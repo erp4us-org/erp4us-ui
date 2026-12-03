@@ -1,0 +1,54 @@
+name: Pinned backend compatibility
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-compatibility-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compatibility:
+    name: ${{ matrix.lane }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [manufacturing-sales-procurement, real-oidc]
+    env:
+      BACKEND_SHA: dcb9bb8963594d25c5d6794d4a40a416c2d07c89
+    steps:
+      - name: Checkout pinned public backend
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: erp4us-org/erp4us
+          ref: ${{ env.BACKEND_SHA }}
+          path: backend
+          persist-credentials: false
+      - name: Checkout candidate UI next to the integration fixtures
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: backend/ui-candidate
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: backend/ui-candidate/.nvmrc
+          package-manager-cache: false
+      - name: Install candidate browser tooling
+        working-directory: backend/ui-candidate
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Run live browser compatibility
+        working-directory: backend/ui-candidate
+        env:
+          LANE: ${{ matrix.lane }}
+        run: bash scripts/rehearsal/backend-compatibility.sh "$LANE"
