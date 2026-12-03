@@ -1,6 +1,29 @@
 # Workspace UI
 
-The [local quickstart](../README.md#try-the-local-angular-workspace) is the runnable component showcase. No public login or production API adapter ships with this local preview.
+This is the staged Angular extraction for [erp4us#190](https://github.com/erp4us-org/erp4us/issues/190), not a production distribution.
+
+## Standalone local checks
+
+Use Node from `.nvmrc` and Python 3. From this repository root:
+
+```sh
+npm ci
+npm audit --audit-level=high
+python3 scripts/quality/check-ui-format.py
+npm run lint
+npm run typecheck:tests
+npm run build
+npx playwright install chromium
+npm run test:e2e -- --grep-invert '^real API:'
+```
+
+The last command runs browser fixtures; existing opt-in Manufacturing, Sales and real OIDC tests remain skipped when their environment flags are absent. The real Article registration test is deliberately excluded from this **fixture-only** command, not deleted. The unfiltered `npm run test:e2e` continues to require a running backend. Use `npm start` for the local UI; the development proxy targets loopback only.
+
+## Pinned backend integration (transition)
+
+Backend reference: [dcb9bb8963594d25c5d6794d4a40a416c2d07c89](https://github.com/erp4us-org/erp4us/blob/dcb9bb8963594d25c5d6794d4a40a416c2d07c89/README.md#try-the-local-angular-workspace). The legacy test helpers resolve the backend relative to the UI directory; for a disposable integration rehearsal, check out that exact backend commit, retain its Compose and integration fixtures, and place the candidate UI tree at its `ui/` path in that disposable checkout (not the original working tree). Follow its Compose/OIDC CI setup; run the unfiltered suite there with the existing environment flags. This path is not yet a verified independent integration pipeline or immutable image distribution. No backend build is triggered by the standalone fixture job. Do not report a live test pass until a pinned combination has actually run.
+
+## UI patterns
 
 | Pattern | Example | Usage |
 |---|---|---|

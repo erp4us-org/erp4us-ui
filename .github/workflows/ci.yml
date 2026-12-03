@@ -1,0 +1,47 @@
+name: UI CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  standalone:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Preserve the formatter ratchet
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if ! git cat-file -e "$BASE_SHA:format-baseline.json" 2>/dev/null; then
+            BASE_SHA=b48498c97c77a3530f93e5e3d2178927b8d9e73f
+          fi
+          python3 scripts/quality/check-ui-format.py --base "$BASE_SHA"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: python3 scripts/quality/check-ui-format.py
+      - run: npm run lint
+      - run: npm run typecheck:tests
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Browser fixtures only (not real backend integration)
+        run: npm run test:e2e -- --grep-invert '^real API:'
