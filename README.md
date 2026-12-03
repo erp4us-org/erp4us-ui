@@ -14,14 +14,14 @@ npm run lint
 npm run typecheck:tests
 npm run build
 npx playwright install chromium
-npm run test:e2e -- --grep-invert '^real API:'
+npm run test:e2e -- --grep-invert 'real API:'
 ```
 
 The last command runs browser fixtures; existing opt-in Manufacturing, Sales and real OIDC tests remain skipped when their environment flags are absent. The real Article registration test is deliberately excluded from this **fixture-only** command, not deleted. The unfiltered `npm run test:e2e` continues to require a running backend. Use `npm start` for the local UI; the development proxy targets loopback only.
 
 ## Pinned backend integration (transition)
 
-Backend reference: [dcb9bb8963594d25c5d6794d4a40a416c2d07c89](https://github.com/erp4us-org/erp4us/blob/dcb9bb8963594d25c5d6794d4a40a416c2d07c89/README.md#try-the-local-angular-workspace). The legacy test helpers resolve the backend relative to the UI directory; for a disposable integration rehearsal, check out that exact backend commit, retain its Compose and integration fixtures, and place the candidate UI tree at its `ui/` path in that disposable checkout (not the original working tree). Follow its Compose/OIDC CI setup; run the unfiltered suite there with the existing environment flags. This path is not yet a verified independent integration pipeline or immutable image distribution. No backend build is triggered by the standalone fixture job. Do not report a live test pass until a pinned combination has actually run.
+Backend reference: [dcb9bb8963594d25c5d6794d4a40a416c2d07c89](https://github.com/erp4us-org/erp4us/blob/dcb9bb8963594d25c5d6794d4a40a416c2d07c89/README.md#try-the-local-angular-workspace). The legacy test helpers resolve the backend relative to the UI directory; for a disposable integration rehearsal, check out that exact backend commit, retain its Compose and integration fixtures, and place the candidate UI tree at its `ui/` path in that disposable checkout (not the original working tree). Follow its Compose/OIDC CI setup; run the unfiltered suite there with the existing environment flags. The separate CI job `pinned-article` checks out this exact backend source into `backend/` and the candidate UI into `backend/ui-candidate/`, builds Master Data locally, initializes synthetic identity, checks readiness, runs the real Article browser test, and tears down its disposable Compose stack. This is a source-pinned rehearsal, not a published immutable image distribution. Sales, Manufacturing, Procurement and real OIDC remain separate upstream integration obligations until equivalent cross-repository gates are verified. No backend build is triggered by the standalone fixture job. Do not report a live test pass until a pinned combination has actually run.
 
 ## UI patterns
 

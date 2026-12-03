@@ -44,4 +44,63 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Browser fixtures only (not real backend integration)
-        run: npm run test:e2e -- --grep-invert '^real API:'
+        run: npm run test:e2e -- --grep-invert 'real API:'
+
+  pinned-article:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      COMPOSE_PROJECT_NAME: erp4us-ui-ci
+    steps:
+      - name: Checkout pinned public backend source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: erp4us-org/erp4us
+          ref: dcb9bb8963594d25c5d6794d4a40a416c2d07c89
+          path: backend
+          persist-credentials: false
+      - name: Checkout candidate UI beside backend test fixtures
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: backend/ui-candidate
+          persist-credentials: false
+      - name: Verify source pin and initialize disposable synthetic identity
+        working-directory: backend
+        run: |
+          test "$(git rev-parse HEAD)" = dcb9bb8963594d25c5d6794d4a40a416c2d07c89
+          sh scripts/init-dev.sh
+          python3 tests/integration/identity_fixture.py
+          while IFS='=' read -r _name value; do
+            printf '::add-mask::%s\n' "$value"
+          done < .env
+      - name: Build pinned Master Data source and start local stack
+        working-directory: backend
+        run: |
+          docker compose config --quiet
+          docker compose build master-data
+          docker compose up --no-build --wait --wait-timeout 90
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --max-time 3 http://127.0.0.1:8080/health/ready >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Pinned Master Data did not become ready" >&2
+          exit 1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: backend/ui-candidate/.nvmrc
+          package-manager-cache: false
+      - name: Run real Article browser test against pinned backend
+        working-directory: backend/ui-candidate
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run test:e2e -- --grep 'real API:'
+      - name: Tear down disposable stack
+        if: always()
+        working-directory: backend
+        run: |
+          if [ -f .env ]; then
+            docker compose down -v
+          fi
