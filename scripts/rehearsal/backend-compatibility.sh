@@ -11,7 +11,7 @@ esac
 ui=$(cd -- "$(dirname -- "$0")/../.." && pwd)
 cd -- "$ui/.."
 backend_sha=$(git rev-parse HEAD)
-if [[ "$backend_sha" != dcb9bb8963594d25c5d6794d4a40a416c2d07c89 ]]; then
+if [[ "$backend_sha" != 9a7e749c228590bae37ab8afb0f98bc30fe5b87c ]]; then
     echo "Unexpected backend revision: $backend_sha" >&2
     exit 1
 fi
@@ -97,7 +97,14 @@ compose config --quiet
 compose build "${owners[@]}" delivery-init
 
 if [[ "$lane" == real-oidc ]]; then
-    compose build preview-identity
+    # The caller must verify provenance and pull the qualified artifact before the rehearsal.
+    # No source-build fallback: a missing or mismatched artifact is a failed lane.
+    selection=$(python3 scripts/quality/identity-image-pin.py)
+    grep -Fxq 'qualified=true' <<< "$selection"
+    identity_pin=$(jq -er .image infrastructure/preview-identity-image.json)
+    identity_expected=$(docker image inspect --format '{{.Id}}' "$identity_pin")
+    test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$identity_pin")" = linux/amd64
+    test "$(docker image inspect --format '{{.Id}}' erp4us-preview-keycloak:26.8.2-guava33.8.0)" = "$identity_expected"
     # Match the upstream hosted proof: only the Inventory HTTP owner uses this image.
     compose_files+=(-f tests/integration/compose.receiving-proof.yaml)
     compose build --build-arg ERP4US_INVENTORY_RECEIVING_PROOF_BUILD=1 inventory
@@ -114,6 +121,7 @@ if [[ "$lane" == real-oidc ]]; then
     cp ui/public/demo-oidc.json "$ui/public/demo-oidc.json"
     identity_container=$(compose ps -q preview-identity)
     identity_image=$(docker inspect --format '{{.Image}}' "$identity_container")
+    test "$identity_image" = "$identity_expected"
     sh scripts/scan-preview-identity.sh "$identity_image" "${RUNNER_TEMP:-$PWD}/$COMPOSE_PROJECT_NAME-identity-scan"
 else
     python3 tests/integration/identity_fixture.py
