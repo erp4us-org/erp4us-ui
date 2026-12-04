@@ -1,6 +1,15 @@
-# Workspace UI
+# ERP4US Workspace UI
 
-This is the staged Angular extraction for [erp4us#190](https://github.com/erp4us-org/erp4us/issues/190), not a production distribution.
+The Angular workspace of [ERP4US](https://erp4us.org), including navigation, user-facing business workflows, design system, localization and browser tests. Business data, authorization and business rules remain owned by backend services; the browser consumes their published contracts and must not invent domain behavior.
+
+**Status: integration preview, not a production distribution.** The standalone UI extraction and required compatibility workflows have landed under [erp4us#190](https://github.com/erp4us-org/erp4us/issues/190). The original monorepo UI remains until upstream changes are reconciled and the coordinated cutover is verified. Use synthetic data and a disposable local environment.
+
+## Repository map
+
+- [erp4us](https://github.com/erp4us-org/erp4us): business services, domain contracts, architecture, requirements and central roadmap.
+- [erp4us-sdk](https://github.com/erp4us-org/erp4us-sdk): technical messaging/identity libraries and shared protocol compatibility; not a direct Angular dependency.
+- [erp4us-platform](https://github.com/erp4us-org/erp4us-platform): installation, runtime orchestration, cross-service integration and lifecycle tooling.
+- [Project website](https://erp4us.org).
 
 ## Standalone local checks
 
@@ -21,7 +30,16 @@ The last command runs browser fixtures; existing opt-in Manufacturing, Sales and
 
 ## Pinned backend integration (transition)
 
-Backend reference: [dcb9bb8963594d25c5d6794d4a40a416c2d07c89](https://github.com/erp4us-org/erp4us/blob/dcb9bb8963594d25c5d6794d4a40a416c2d07c89/README.md#try-the-local-angular-workspace). The legacy test helpers resolve the backend relative to the UI directory; for a disposable integration rehearsal, check out that exact backend commit, retain its Compose and integration fixtures, and place the candidate UI tree at its `ui/` path in that disposable checkout (not the original working tree). Follow its Compose/OIDC CI setup; run the unfiltered suite there with the existing environment flags. The separate CI job `pinned-article` checks out this exact backend source into `backend/` and the candidate UI into `backend/ui-candidate/`, builds Master Data locally, initializes synthetic identity, checks readiness, runs the real Article browser test, and tears down its disposable Compose stack. This is a source-pinned rehearsal, not a published immutable image distribution. Sales, Manufacturing, Procurement and real OIDC remain separate upstream integration obligations until equivalent cross-repository gates are verified. No backend build is triggered by the standalone fixture job. Do not report a live test pass until a pinned combination has actually run.
+For local development, follow the [backend synthetic quickstart](https://github.com/erp4us-org/erp4us#run-the-first-slice), then run `npm start` from this repository with the loopback proxy targeting the disposable backend. The legacy integration helpers expect backend fixtures next to the UI; use a separate disposable checkout of the matching pinned backend rather than modifying the original source tree.
+
+Two required CI checks cover different scopes:
+
+| Check | Evidence |
+| --- | --- |
+| `quality-gate` | Standalone lint, formatter ratchet, typecheck, audit, build and fixture browser tests; real Article browser test against backend source `dcb9bb8963594d25c5d6794d4a40a416c2d07c89`. |
+| `backend-compatibility-gate` | Builds the seven standard service images from backend source `9a7e749c228590bae37ab8afb0f98bc30fe5b87c` once per run, verifies and loads the same-run image artifacts in the Manufacturing/Sales/Procurement and real OIDC browser lanes; the real OIDC lane separately checks the published identity artifact's provenance and pulls its pinned digest. |
+
+See [UI CI](.github/workflows/ci.yml), [backend compatibility](.github/workflows/backend-compatibility.yml), and the [rehearsal script](scripts/rehearsal/backend-compatibility.sh). Both workflows passed on UI main `ecca6fcf064114b66d397eeb4d04eafa65edeca6`: [UI CI](https://github.com/erp4us-org/erp4us-ui/actions/runs/47293256125), [compatibility](https://github.com/erp4us-org/erp4us-ui/actions/runs/47293256112). This is evidence for those source pins only, not for arbitrary backend revisions or the newer external SDK backend adoption. The fixture-only job does not build backend services; the current live gates still build pinned backend source. Artifact-only integration against independently published business service images and the final installation remain open.
 
 ## UI patterns
 
@@ -45,3 +63,7 @@ Storybook can help validate interactive component variants independently once a 
 ## Visual tests
 
 Playwright compares Linux Chromium baselines for the light workspace and desktop/mobile Products pages and runs axe checks on the same screens. Run in the pinned Node version. Review intentional visual changes with `npx playwright test tests/shell.spec.ts --update-snapshots` on Linux. Automated rules do not certify WCAG conformance.
+
+## Contributing and license
+
+Follow [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [GOVERNANCE.md](GOVERNANCE.md), including the DCO and required CI gates. Use [the central issue tracker](https://github.com/erp4us-org/erp4us/issues) for strategic requirements and link component implementation issues. Code is licensed under [Apache-2.0](LICENSE); bundled assets retain their respective notices and licenses. Report vulnerabilities according to [SECURITY.md](SECURITY.md).
