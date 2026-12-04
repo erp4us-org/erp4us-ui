@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Requires a fresh public backend checkout and a disposable Docker host.
+# Requires a fresh public backend checkout and verified same-run images loaded
+# by the caller on a disposable Docker host.
 set -euo pipefail
 
 lane=${1:-}
@@ -30,7 +31,7 @@ printf 'Lane: %s\nBackend: %s\nCandidate UI: %s\n' "$lane" "$backend_sha" "$ui_s
 
 export CI=1
 export COMPOSE_PROJECT_NAME="erp4us-ui-${lane}-${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}-$$"
-export COMPOSE_PARALLEL_LIMIT=1
+export ERP4US_MASTER_DATA_IMAGE="$COMPOSE_PROJECT_NAME-master-data"
 export ERP4US_HEARTBEAT_SECONDS=2
 export ERP4US_PROCUREMENT_BUDGET_POLICY_FILE=./contracts/examples/procurement/budget-policy-v1.json
 export ERP4US_PURCHASE_TERMS_E2E=1 ERP4US_BUDGET_APPROVAL_E2E=1
@@ -51,6 +52,8 @@ if [[ "$lane" == real-oidc ]]; then
     export ERP4US_PREVIEW_BUDGET_APPROVALS=1 ERP4US_PREVIEW_PURCHASE_ISSUANCE=1 ERP4US_PREVIEW_RECEIVING=1
     export ERP4US_REAL_OIDC_E2E=1 ERP4US_PURCHASE_ISSUANCE_E2E=1 ERP4US_RECEIVING_BROWSER_E2E=1
     compose_files+=(-f compose.preview-identity.yaml -f compose.diagnostics.yaml)
+    # Only the Inventory HTTP owner uses the proof variant.
+    compose_files+=(-f tests/integration/compose.receiving-proof.yaml)
     owners+=(diagnostics)
 else
     export ERP4US_IDENTITY_DIR=./.dev-auth ERP4US_TEST_IDENTITY_DIR=./.dev-auth
@@ -60,6 +63,18 @@ fi
 
 compose() {
     docker compose --env-file .env -p "$COMPOSE_PROJECT_NAME" "${compose_files[@]}" "$@"
+}
+
+use_backend_image() {
+    local owner=$1 tag=$2 image="erp4us-ci-backend:$1" metadata
+    metadata=$(docker image inspect --format \
+        '{{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}} {{index .Config.Labels "org.erp4us.ci.ui-revision"}} {{index .Config.Labels "org.erp4us.ci.image"}}' \
+        "$image")
+    if [[ "$metadata" != "linux/amd64 $backend_sha $ui_sha $owner" ]]; then
+        echo "Unexpected platform, source or variant for $image: $metadata" >&2
+        return 1
+    fi
+    docker tag "$image" "$tag"
 }
 
 wait_for_health() {
@@ -94,7 +109,10 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 compose config --quiet
-compose build "${owners[@]}" delivery-init
+for owner in "${owners[@]}" article-delivery; do
+    use_backend_image "$owner" "$COMPOSE_PROJECT_NAME-$owner"
+done
+compose pull mongo nats
 
 if [[ "$lane" == real-oidc ]]; then
     # The caller must verify provenance and pull the qualified artifact before the rehearsal.
@@ -105,9 +123,7 @@ if [[ "$lane" == real-oidc ]]; then
     identity_expected=$(docker image inspect --format '{{.Id}}' "$identity_pin")
     test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$identity_pin")" = linux/amd64
     test "$(docker image inspect --format '{{.Id}}' erp4us-preview-keycloak:26.8.2-guava33.8.0)" = "$identity_expected"
-    # Match the upstream hosted proof: only the Inventory HTTP owner uses this image.
-    compose_files+=(-f tests/integration/compose.receiving-proof.yaml)
-    compose build --build-arg ERP4US_INVENTORY_RECEIVING_PROOF_BUILD=1 inventory
+    use_backend_image inventory-receiving-proof erp4us-ci-inventory-receiving-proof:latest
     compose --profile seed config --format json | jq -e --arg normal "$COMPOSE_PROJECT_NAME-inventory" '
       .services as $services
       | ($services.inventory.image == "erp4us-ci-inventory-receiving-proof:latest")
@@ -127,14 +143,14 @@ else
     python3 tests/integration/identity_fixture.py
 fi
 
-compose up --no-build -d --wait --wait-timeout 90 nats
+compose up --no-build --pull never -d --wait --wait-timeout 90 nats
 # Capture the initializer's exit status even if it exits before Compose can attach.
-compose run --rm --no-deps -T delivery-init
-compose up --no-build -d "${owners[@]}" sales-relay article-relay
-compose run --rm -T manufacturing-seed
-compose run --rm -T master-data-seed
-compose run --rm -T inventory-seed
-compose up --no-build -d inventory-worker inventory-plan-relay procurement-worker
+compose run --pull never --rm --no-deps -T delivery-init
+compose up --no-build --pull never -d "${owners[@]}" sales-relay article-relay
+compose run --pull never --rm -T manufacturing-seed
+compose run --pull never --rm -T master-data-seed
+compose run --pull never --rm -T inventory-seed
+compose up --no-build --pull never -d inventory-worker inventory-plan-relay procurement-worker
 for port in "$ERP4US_PORT" "$ERP4US_MANUFACTURING_PORT" "$ERP4US_SALES_PORT" \
     "$ERP4US_INVENTORY_PORT" "$ERP4US_PROCUREMENT_PORT"; do
     wait_for_health "$port" ready

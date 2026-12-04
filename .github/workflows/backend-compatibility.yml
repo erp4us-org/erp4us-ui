@@ -9,24 +9,81 @@ on:
 
 permissions:
   contents: read
-  packages: read
-  attestations: read
+
+env:
+  BACKEND_SHA: 9a7e749c228590bae37ab8afb0f98bc30fe5b87c
+
+defaults:
+  run:
+    shell: bash
 
 concurrency:
   group: backend-compatibility-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  backend-images:
+    name: Build backend images (${{ matrix.group }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [foundation, order-flow, stock-flow]
+    # Each matrix job publishes a different pair of outputs. Dependents use
+    # exact artifact IDs, including when a failed job alone is rerun.
+    outputs:
+      foundation-id: ${{ matrix.group == 'foundation' && steps.upload.outputs.artifact-id || '' }}
+      foundation-sha: ${{ matrix.group == 'foundation' && steps.build.outputs.sha256 || '' }}
+      order-flow-id: ${{ matrix.group == 'order-flow' && steps.upload.outputs.artifact-id || '' }}
+      order-flow-sha: ${{ matrix.group == 'order-flow' && steps.build.outputs.sha256 || '' }}
+      stock-flow-id: ${{ matrix.group == 'stock-flow' && steps.upload.outputs.artifact-id || '' }}
+      stock-flow-sha: ${{ matrix.group == 'stock-flow' && steps.build.outputs.sha256 || '' }}
+    steps:
+      - name: Checkout pinned public backend
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: erp4us-org/erp4us
+          ref: ${{ env.BACKEND_SHA }}
+          path: backend
+          persist-credentials: false
+      - name: Checkout candidate rehearsal tooling
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ui-candidate
+          persist-credentials: false
+      - name: Build and pack pinned backend images
+        id: build
+        working-directory: backend
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          bash ../ui-candidate/scripts/rehearsal/build-backend-images.sh "$GROUP" "$RUNNER_TEMP/$GROUP.tar.zst"
+          digest=$(sha256sum "$RUNNER_TEMP/$GROUP.tar.zst")
+          printf 'sha256=%s\n' "${digest%% *}" >> "$GITHUB_OUTPUT"
+      - name: Upload this run's image archive
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-${{ matrix.group }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/${{ matrix.group }}.tar.zst
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
   compatibility:
     name: ${{ matrix.lane }}
+    needs: [backend-images]
     runs-on: ubuntu-24.04
     timeout-minutes: 75
+    permissions:
+      contents: read
+      packages: read
+      attestations: read
     strategy:
       fail-fast: false
       matrix:
         lane: [manufacturing-sales-procurement, real-oidc]
-    env:
-      BACKEND_SHA: 9a7e749c228590bae37ab8afb0f98bc30fe5b87c
     steps:
       - name: Checkout pinned public backend
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -38,6 +95,29 @@ jobs:
       - name: Verify the exact backend source checkout
         working-directory: backend
         run: test "$(git rev-parse HEAD)" = "$BACKEND_SHA"
+      - name: Download the producing jobs' immutable image archives
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          artifact-ids: ${{ needs.backend-images.outputs.foundation-id }},${{ needs.backend-images.outputs.order-flow-id }},${{ needs.backend-images.outputs.stock-flow-id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/backend-images
+      - name: Check archive digests and load the backend images
+        env:
+          FOUNDATION_SHA: ${{ needs.backend-images.outputs.foundation-sha }}
+          ORDER_FLOW_SHA: ${{ needs.backend-images.outputs.order-flow-sha }}
+          STOCK_FLOW_SHA: ${{ needs.backend-images.outputs.stock-flow-sha }}
+        run: |
+          cd "$RUNNER_TEMP/backend-images"
+          for digest in "$FOUNDATION_SHA" "$ORDER_FLOW_SHA" "$STOCK_FLOW_SHA"; do
+            [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          done
+          printf '%s  %s\n' \
+            "$FOUNDATION_SHA" foundation.tar.zst \
+            "$ORDER_FLOW_SHA" order-flow.tar.zst \
+            "$STOCK_FLOW_SHA" stock-flow.tar.zst | sha256sum --check --strict
+          for group in foundation order-flow stock-flow; do
+            docker load --input "$group.tar.zst"
+          done
       - name: Authenticate read access to published identity
         if: matrix.lane == 'real-oidc'
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
@@ -88,9 +168,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     if: ${{ always() }}
-    needs: [compatibility]
+    needs: [backend-images, compatibility]
     steps:
       - name: Require all pinned backend compatibility lanes
         env:
+          BUILD_RESULT: ${{ needs.backend-images.result }}
           COMPATIBILITY_RESULT: ${{ needs.compatibility.result }}
-        run: test "$COMPATIBILITY_RESULT" = success
+        run: |
+          test "$BUILD_RESULT" = success
+          test "$COMPATIBILITY_RESULT" = success
