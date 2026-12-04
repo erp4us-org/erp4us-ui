@@ -203,7 +203,9 @@ export class ArticleSearch {
             !article ||
             article.name !== filter.value ||
             (previous && previous.sku >= article.sku) ||
-            matches.some((item) => item.id === article.id)
+            matches.some(
+              (item) => item.id.toLowerCase() === article.id.toLowerCase(),
+            )
           )
             throw new Error('Invalid Article match');
           matches.push(article);

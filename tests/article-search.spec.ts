@@ -31,7 +31,7 @@ test('resolves bounded read-only queries without changing exact names', () => {
     expect(parseArticleQuery(input)).toBeNull();
 });
 
-test('scoped results, denial and no matches remain distinct', async ({ page }) => {
+test('distinguishes matches, denial and empty results', async ({ page }) => {
   await page.route('**/v1/session', (route) =>
     route.fulfill({
       json: {
@@ -49,7 +49,9 @@ test('scoped results, denial and no matches remain distinct', async ({ page }) =
   let requests = 0;
   await page.route('**/v1/articles:find-by-sku**', async (route) => {
     expect(route.request().headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(route.request().headers()['x-erp4us-organization']).toBe(organization);
+    expect(route.request().headers()['x-erp4us-organization']).toBe(
+      organization,
+    );
     if (route.request().method() === 'HEAD') {
       await route.fulfill({ status: status === 403 ? 403 : 204 });
       return;
@@ -68,29 +70,34 @@ test('scoped results, denial and no matches remain distinct', async ({ page }) =
     });
   });
   await page.goto('/search');
-  await expect(page.getByRole('status')).toContainText('verified read permission');
+  await expect(page.getByRole('status')).toContainText(
+    'verified read permission',
+  );
   await signIn(page, 'synthetic-reader');
-  await page.getByLabel('Search ERP', { exact: true }).fill('show product NM-1');
+  const input = page.getByLabel('Search ERP', { exact: true });
+  await input.fill('show product NM-1');
   const search = page.getByRole('button', { name: 'Search', exact: true });
   await search.click();
-  await expect(page.getByRole('link', { name: 'NM-1 — Gearbox' })).toBeVisible();
+  const result = page.getByRole('link', { name: 'NM-1 — Gearbox' });
+  await expect(result).toBeVisible();
   status = 404;
   await search.click();
   await expect(page.getByRole('status')).toContainText('No matching Articles');
-  await expect(page.getByRole('link', { name: 'NM-1 — Gearbox' })).toHaveCount(0);
+  await expect(result).toHaveCount(0);
   status = 403;
   await search.click();
-  await expect(page.getByRole('status')).toContainText('verified read permission');
+  await expect(page.getByRole('status')).toContainText(
+    'verified read permission',
+  );
   expect(requests).toBe(2);
 });
 
-test('real API: global Article search uses the owner provider', async ({
-  page,
-}) => {
-  const token = execFileSync('python3', ['tests/integration/identity_fixture.py', 'token'], {
-    cwd: '..',
-    encoding: 'utf8',
-  }).trim();
+test('real API: global Article search', async ({ page }) => {
+  const token = execFileSync(
+    'python3',
+    ['tests/integration/identity_fixture.py', 'token'],
+    { cwd: '..', encoding: 'utf8' },
+  ).trim();
   const sku = 'SEARCH-' + randomUUID().slice(0, 8).toUpperCase();
   const name = 'Search fixture ' + sku;
   const response = await page.request.post('/v1/articles:register', {
@@ -107,10 +114,11 @@ test('real API: global Article search uses the owner provider', async ({
   const button = page.getByRole('button', { name: 'Search', exact: true });
   await input.fill('Find article with SKU ' + sku);
   await button.click();
-  await expect(page.getByRole('link', { name: sku + ' — ' + name })).toBeVisible();
+  const result = page.getByRole('link', { name: sku + ' — ' + name });
+  await expect(result).toBeVisible();
   await input.fill('Find article named "' + name + '"');
   await button.click();
-  await expect(page.getByRole('link', { name: sku + ' — ' + name })).toBeVisible();
+  await expect(result).toBeVisible();
   await input.fill('Find article named "missing ' + sku + '"');
   await button.click();
   await expect(page.getByRole('status')).toContainText('No matching Articles');

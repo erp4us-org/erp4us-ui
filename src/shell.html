@@ -29,7 +29,10 @@
     }
   </span>
   <div class="top-actions">
-    @if (api.freshCredential() && api.grant()?.permissions?.includes('master-data.article.read')) {
+    @if (
+      api.freshCredential() &&
+      api.grant()?.permissions?.includes('master-data.article.read')
+    ) {
       <a class="button" routerLink="/search">{{ t()('articleSearch') }}</a>
     }
     <label class="sr-only" for="language">{{ t()('language') }}</label>

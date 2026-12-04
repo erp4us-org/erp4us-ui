@@ -375,21 +375,25 @@ const en = {
 };
 const de: typeof en = {
   articleSearch: 'ERP durchsuchen',
-  articleSearchIntro: 'Artikelsuche ohne Änderungen in der gewählten Organisation.',
+  articleSearchIntro:
+    'Artikelsuche ohne Änderungen in der gewählten Organisation.',
   articleSearchHint:
     'Versuche NM-1000 oder Finde Artikel mit Bezeichnung Getriebe. Andere Anfragen werden noch nicht unterstützt.',
   articleSearchSubmit: 'Suchen',
   articleSearchReady: 'Gib eine SKU oder eine exakte Artikelbezeichnung ein.',
-  articleSearchUnsupported: 'Verwende eine einzelne SKU oder eine exakte Bezeichnung.',
+  articleSearchUnsupported:
+    'Verwende eine einzelne SKU oder eine exakte Bezeichnung.',
   articleSearchPending: 'Suche läuft …',
   articleSearchFound: 'Passende Artikel',
   articleSearchEmpty: 'Keine passenden Artikel in dieser Organisation.',
-  articleSearchDenied: 'Die Artikelsuche erfordert eine verifizierte Leseberechtigung.',
+  articleSearchDenied:
+    'Die Artikelsuche erfordert eine verifizierte Leseberechtigung.',
   articleSearchUnavailable: 'Artikelsuche nicht verfügbar. Versuche es erneut.',
   articleSearchFilter: 'Interpretierter Filter',
   articleSearchValue: 'Wert',
   articleSearchScope: 'Organisation',
-  articleSearchMore: 'Weitere Treffer vorhanden. Grenze die Suche über die SKU ein.',
+  articleSearchMore:
+    'Weitere Treffer vorhanden. Grenze die Suche über die SKU ein.',
   administration: 'Administration',
   platformContext: 'Plattformbetrieb',
   diagnosticsIntro:
