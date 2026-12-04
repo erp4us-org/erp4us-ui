@@ -94,7 +94,29 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 compose config --quiet
-compose build "${owners[@]}" delivery-init
+if [[ "${ERP4US_PREBUILT_IMAGES:-0}" == 1 ]]; then
+    # The workflow has already verified the same-run archives with the pinned
+    # backend helper. Re-tag only exact local images for this isolated project.
+    for service in "${owners[@]}" article-delivery; do
+        source="erp4us-ci-$service:latest"
+        test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$source")" = linux/amd64
+        test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$source")" = "$backend_sha"
+        docker tag "$source" "$COMPOSE_PROJECT_NAME-$service"
+    done
+    # Refuse any mismatched Compose image override instead of falling back to
+    # a registry pull or an unverified source build.
+    config=$(compose config --format json)
+    for service in "${owners[@]}" delivery-init; do
+        image_service=$service
+        if [[ "$service" == delivery-init ]]; then image_service=article-delivery; fi
+        test "$(jq -er --arg service "$service" '.services[$service].image' <<< "$config")" = "$COMPOSE_PROJECT_NAME-$image_service"
+    done
+elif [[ "${GITHUB_ACTIONS:-false}" == true ]]; then
+    echo 'Hosted rehearsal requires verified same-run backend images' >&2
+    exit 1
+else
+    compose build "${owners[@]}" delivery-init
+fi
 
 if [[ "$lane" == real-oidc ]]; then
     # The caller must verify provenance and pull the qualified artifact before the rehearsal.
