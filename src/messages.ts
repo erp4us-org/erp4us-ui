@@ -1,4 +1,20 @@
 const en = {
+  articleSearch: 'Search ERP',
+  articleSearchIntro: 'Read-only Article search in the selected organization.',
+  articleSearchHint:
+    'Try NM-1000 or Find article named Gearbox. Other requests are not supported yet.',
+  articleSearchSubmit: 'Search',
+  articleSearchReady: 'Enter an Article SKU or exact name.',
+  articleSearchUnsupported: 'Use a single SKU or an exact Article name query.',
+  articleSearchPending: 'Searching …',
+  articleSearchFound: 'Matching Articles',
+  articleSearchEmpty: 'No matching Articles in this organization.',
+  articleSearchDenied: 'Article search requires a verified read permission.',
+  articleSearchUnavailable: 'Article search unavailable. Try again.',
+  articleSearchFilter: 'Interpreted filter',
+  articleSearchValue: 'Value',
+  articleSearchScope: 'Organization',
+  articleSearchMore: 'More matches exist. Search by SKU to narrow the results.',
   administration: 'Administration',
   platformContext: 'Platform operations',
   diagnosticsIntro: 'Read-only diagnostics for the configured preview.',
@@ -358,6 +374,22 @@ const en = {
   unavailable: 'Request failed. Check the local API service and try again.',
 };
 const de: typeof en = {
+  articleSearch: 'ERP durchsuchen',
+  articleSearchIntro: 'Artikelsuche ohne Änderungen in der gewählten Organisation.',
+  articleSearchHint:
+    'Versuche NM-1000 oder Finde Artikel mit Bezeichnung Getriebe. Andere Anfragen werden noch nicht unterstützt.',
+  articleSearchSubmit: 'Suchen',
+  articleSearchReady: 'Gib eine SKU oder eine exakte Artikelbezeichnung ein.',
+  articleSearchUnsupported: 'Verwende eine einzelne SKU oder eine exakte Bezeichnung.',
+  articleSearchPending: 'Suche läuft …',
+  articleSearchFound: 'Passende Artikel',
+  articleSearchEmpty: 'Keine passenden Artikel in dieser Organisation.',
+  articleSearchDenied: 'Die Artikelsuche erfordert eine verifizierte Leseberechtigung.',
+  articleSearchUnavailable: 'Artikelsuche nicht verfügbar. Versuche es erneut.',
+  articleSearchFilter: 'Interpretierter Filter',
+  articleSearchValue: 'Wert',
+  articleSearchScope: 'Organisation',
+  articleSearchMore: 'Weitere Treffer vorhanden. Grenze die Suche über die SKU ein.',
   administration: 'Administration',
   platformContext: 'Plattformbetrieb',
   diagnosticsIntro:
