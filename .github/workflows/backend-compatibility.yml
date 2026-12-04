@@ -35,6 +35,9 @@ jobs:
           ref: ${{ env.BACKEND_SHA }}
           path: backend
           persist-credentials: false
+      - name: Verify the exact backend source checkout
+        working-directory: backend
+        run: test "$(git rev-parse HEAD)" = "$BACKEND_SHA"
       - name: Authenticate read access to published identity
         if: matrix.lane == 'real-oidc'
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
@@ -80,3 +83,14 @@ jobs:
         env:
           LANE: ${{ matrix.lane }}
         run: bash scripts/rehearsal/backend-compatibility.sh "$LANE"
+
+  backend-compatibility-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    if: ${{ always() }}
+    needs: [compatibility]
+    steps:
+      - name: Require all pinned backend compatibility lanes
+        env:
+          COMPATIBILITY_RESULT: ${{ needs.compatibility.result }}
+        run: test "$COMPATIBILITY_RESULT" = success
