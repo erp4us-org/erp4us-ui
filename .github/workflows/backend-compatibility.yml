@@ -1,0 +1,96 @@
+name: Pinned backend compatibility
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+  attestations: read
+
+concurrency:
+  group: backend-compatibility-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compatibility:
+    name: ${{ matrix.lane }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [manufacturing-sales-procurement, real-oidc]
+    env:
+      BACKEND_SHA: 9a7e749c228590bae37ab8afb0f98bc30fe5b87c
+    steps:
+      - name: Checkout pinned public backend
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: erp4us-org/erp4us
+          ref: ${{ env.BACKEND_SHA }}
+          path: backend
+          persist-credentials: false
+      - name: Verify the exact backend source checkout
+        working-directory: backend
+        run: test "$(git rev-parse HEAD)" = "$BACKEND_SHA"
+      - name: Authenticate read access to published identity
+        if: matrix.lane == 'real-oidc'
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify and pull the qualified identity artifact
+        if: matrix.lane == 'real-oidc'
+        working-directory: backend
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          selection=$(python3 scripts/quality/identity-image-pin.py)
+          grep -Fxq 'qualified=true' <<< "$selection"
+          identity_image=$(jq -er .image infrastructure/preview-identity-image.json)
+          identity_source=$(jq -er .source infrastructure/preview-identity-image.json)
+          gh attestation verify "oci://$identity_image" --repo erp4us-org/erp4us \
+            --signer-workflow erp4us-org/erp4us/.github/workflows/publish-preview-identity.yml \
+            --source-ref refs/heads/main --source-digest "$identity_source" \
+            --cert-oidc-issuer https://token.actions.githubusercontent.com \
+            --predicate-type https://slsa.dev/provenance/v1 --deny-self-hosted-runners
+          docker pull --platform linux/amd64 "$identity_image"
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$identity_image")" = linux/amd64
+          docker tag "$identity_image" erp4us-preview-keycloak:26.8.2-guava33.8.0
+      - name: Checkout candidate UI next to the integration fixtures
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: backend/ui-candidate
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: backend/ui-candidate/.nvmrc
+          package-manager-cache: false
+      - name: Install candidate browser tooling
+        working-directory: backend/ui-candidate
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Run live browser compatibility
+        working-directory: backend/ui-candidate
+        env:
+          LANE: ${{ matrix.lane }}
+        run: bash scripts/rehearsal/backend-compatibility.sh "$LANE"
+
+  backend-compatibility-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    if: ${{ always() }}
+    needs: [compatibility]
+    steps:
+      - name: Require all pinned backend compatibility lanes
+        env:
+          COMPATIBILITY_RESULT: ${{ needs.compatibility.result }}
+        run: test "$COMPATIBILITY_RESULT" = success
