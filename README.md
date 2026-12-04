@@ -2,7 +2,7 @@
 
 The Angular workspace of [ERP4US](https://erp4us.org), including navigation, user-facing business workflows, design system, localization and browser tests. Business data, authorization and business rules remain owned by backend services; the browser consumes their published contracts and must not invent domain behavior.
 
-**Status: integration preview, not a production distribution.** The standalone UI extraction and required compatibility workflows have landed under [erp4us#190](https://github.com/erp4us-org/erp4us/issues/190). The original monorepo UI remains until upstream changes are reconciled and the coordinated cutover is verified. Use synthetic data and a disposable local environment.
+**Status: integration preview, not a production distribution.** The standalone UI and its required compatibility workflows have landed under [erp4us#190](https://github.com/erp4us-org/erp4us/issues/190), including runtime diagnostics in [UI #9](https://github.com/erp4us-org/erp4us-ui/pull/9). Develop UI features here; the original monorepo UI is retained during reconciliation of legacy open PRs, including [#131](https://github.com/erp4us-org/erp4us/pull/131) and [#138](https://github.com/erp4us-org/erp4us/pull/138). Use synthetic data and a disposable local environment.
 
 ## Repository map
 
@@ -36,10 +36,10 @@ Two required CI checks cover different scopes:
 
 | Check | Evidence |
 | --- | --- |
-| `quality-gate` | Standalone lint, formatter ratchet, typecheck, audit, build and fixture browser tests; real Article browser test against backend source `dcb9bb8963594d25c5d6794d4a40a416c2d07c89`. |
-| `backend-compatibility-gate` | Builds the seven standard service images from backend source `9a7e749c228590bae37ab8afb0f98bc30fe5b87c` once per run, verifies and loads the same-run image artifacts in the Manufacturing/Sales/Procurement and real OIDC browser lanes; the real OIDC lane separately checks the published identity artifact's provenance and pulls its pinned digest. |
+| `quality-gate` | Standalone lint, formatter ratchet, typecheck, audit, build and fixture browser tests; real Article browser test against backend source `8d772c3773f2af8b51f9cfa739e4ddfe67d553f9`. |
+| `backend-compatibility-gate` | Builds the seven standard service images from backend source `8d772c3773f2af8b51f9cfa739e4ddfe67d553f9` once per run, verifies and loads the same-run image artifacts in the Manufacturing/Sales/Procurement and real OIDC browser lanes; the real OIDC lane separately checks the published identity artifact's provenance and pulls its pinned digest. |
 
-See [UI CI](.github/workflows/ci.yml), [backend compatibility](.github/workflows/backend-compatibility.yml), and the [rehearsal script](scripts/rehearsal/backend-compatibility.sh). Both workflows passed on UI main `ecca6fcf064114b66d397eeb4d04eafa65edeca6`: [UI CI](https://github.com/erp4us-org/erp4us-ui/actions/runs/47293256125), [compatibility](https://github.com/erp4us-org/erp4us-ui/actions/runs/47293256112). This is evidence for those source pins only, not for arbitrary backend revisions or the newer external SDK backend adoption. The fixture-only job does not build backend services; the current live gates still build pinned backend source. Artifact-only integration against independently published business service images and the final installation remain open.
+See [UI CI](.github/workflows/ci.yml), [backend compatibility](.github/workflows/backend-compatibility.yml), and the [rehearsal script](scripts/rehearsal/backend-compatibility.sh). Both workflows passed on UI main `ca21e197a13809173344dc2e898d57275990e5b6`: [UI CI](https://github.com/erp4us-org/erp4us-ui/actions/runs/47409312309), [compatibility](https://github.com/erp4us-org/erp4us-ui/actions/runs/47409312329). This is evidence for those source pins only, including the locked external SDK adoption. The separate [Platform live rehearsal](https://github.com/erp4us-org/erp4us-platform/actions/runs/47418376464) passed against this UI main revision and backend main `1c05ca999d63525412cbae7235f829e21c14c5ac`. The fixture-only job does not build backend services; the current live gates still build pinned backend source. Artifact-only integration against independently published business service images and the final distribution remain open under [#144](https://github.com/erp4us-org/erp4us/issues/144). This does not block development in the standalone UI.
 
 ## UI patterns
 
