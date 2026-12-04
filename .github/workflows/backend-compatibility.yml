@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BACKEND_SHA: 9fa3c1aab138f59ef042e444b8640c7d00d77290
+  BACKEND_SHA: 8d772c3773f2af8b51f9cfa739e4ddfe67d553f9
   DOCKER_BUILD_RECORD_UPLOAD: 'false'
 
 jobs:

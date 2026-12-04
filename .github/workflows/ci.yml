@@ -56,7 +56,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: erp4us-org/erp4us
-          ref: 9fa3c1aab138f59ef042e444b8640c7d00d77290
+          ref: 8d772c3773f2af8b51f9cfa739e4ddfe67d553f9
           path: backend
           persist-credentials: false
       - name: Checkout candidate UI beside backend test fixtures
@@ -67,7 +67,7 @@ jobs:
       - name: Verify source pin and initialize disposable synthetic identity
         working-directory: backend
         run: |
-          test "$(git rev-parse HEAD)" = 9fa3c1aab138f59ef042e444b8640c7d00d77290
+          test "$(git rev-parse HEAD)" = 8d772c3773f2af8b51f9cfa739e4ddfe67d553f9
           sh scripts/init-dev.sh
           python3 tests/integration/identity_fixture.py
           while IFS='=' read -r _name value; do
