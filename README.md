@@ -37,7 +37,7 @@ Two required CI checks cover different scopes:
 | Check | Evidence |
 | --- | --- |
 | `quality-gate` | Standalone lint, formatter ratchet, typecheck, audit, build and fixture browser tests; real Article browser test against backend source `8d772c3773f2af8b51f9cfa739e4ddfe67d553f9`. |
-| `backend-compatibility-gate` | Builds the seven standard service images from backend source `e1fb71341c6a00cd9951e82f03364633de3108c0` once per run, verifies and loads the same-run image artifacts in the Manufacturing/Sales/Procurement and real OIDC browser lanes; the real OIDC lane separately checks the published identity artifact's provenance and pulls its pinned digest. |
+| `backend-compatibility-gate` | Builds the seven standard service images from backend source `7b3542da1d2e4398f72553a64c78e19e5a080a42` once per run, verifies and loads the same-run image artifacts in the Manufacturing/Sales/Procurement and real OIDC browser lanes; the real OIDC lane separately checks the published identity artifact's provenance and pulls its pinned digest. |
 
 See [UI CI](.github/workflows/ci.yml), [backend compatibility](.github/workflows/backend-compatibility.yml), and the [rehearsal script](scripts/rehearsal/backend-compatibility.sh). Both workflows passed on UI main `ca21e197a13809173344dc2e898d57275990e5b6`: [UI CI](https://github.com/erp4us-org/erp4us-ui/actions/runs/47409312309), [compatibility](https://github.com/erp4us-org/erp4us-ui/actions/runs/47409312329). This is evidence for those source pins only, including the locked external SDK adoption. The separate [Platform live rehearsal](https://github.com/erp4us-org/erp4us-platform/actions/runs/47418376464) passed against this UI main revision and backend main `1c05ca999d63525412cbae7235f829e21c14c5ac`. The fixture-only job does not build backend services; the current live gates still build pinned backend source. Artifact-only integration against independently published business service images and the final distribution remain open under [#144](https://github.com/erp4us-org/erp4us/issues/144). This does not block development in the standalone UI.
 
@@ -54,6 +54,14 @@ For an authenticated catalog reader, the global header links to `/search`. This 
 Buyers with `procurement.manual-draft.write` can open **Prepare a purchase draft** from the global header or `/purchase-drafts`. With `master-data.article.read`, try “Order 20 new input sockets for the machine” or “Bestelle 20 neue Eingangsbuchsen für die Maschine”, using the exact Article name in the selected organization. Procurement interprets the request, resolves Article evidence and returns a preview. An explicit unverified description is also available for purchases without an Article.
 
 Review the line and unresolved supplier and price before choosing **Save draft**. The preview creates no record, and saving creates a non-binding draft. With `procurement.manual-draft.read`, the saved draft can be reopened by its link. The Manufacturing/Sales/Procurement compatibility lane runs `tests/manual-purchase-live.spec.ts` against the pinned owners; `tests/manual-purchase.spec.ts` uses browser fixtures.
+
+## Supplier-confirmed delivery dates
+
+Open **Supplier confirmation date** from the global header, an issued purchase batch, or `/supplier-confirmations`. With `procurement.purchase-order.read`, enter the plan ID and paste the five labeled fields shown in the form. Review the exact issued supplier and line, source line numbers, quantity and current confirmed date. The requested date is unknown because the issued snapshot does not contain it.
+
+With the additional `procurement.purchase-order.confirmation.write` grant, explicitly confirm a reviewed date when the quantity agrees and the evidence is complete. A conflict requires another read and review. For an unknown outcome, retry the same change in the current access context; the retry uses the original command and excerpt. Procurement records the buyer's evidence and preserves the original issued snapshot.
+
+The Manufacturing/Sales/Procurement lane extends its synthetic NovaMotion sales-to-procurement scenario to approve and issue a purchase, preview without changing the owner state, explicitly record the date, and re-read the stored confirmation and unchanged issuance. `tests/supplier-confirmation.spec.ts` covers browser fixtures, including failure and retry paths. The backend revision is the [merge of #242](https://github.com/erp4us-org/erp4us/pull/242), with an identical tree to the [passing candidate](https://github.com/erp4us-org/erp4us/actions/runs/47511847246).
 
 ## UI patterns
 

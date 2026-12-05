@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
+import { reviewAndApplySupplierDate } from './support/supplier-confirmation-live';
 
 test('fixture: review and confirm a saved order in the authorized scope', async ({
   page,
@@ -8,6 +9,9 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
     process.env.ERP4US_SALES_E2E !== '1',
     'Requires the scoped Sales fixture stack',
   );
+  const supplierConfirmation =
+    process.env.ERP4US_SUPPLIER_CONFIRMATION_E2E === '1';
+  if (supplierConfirmation) test.slow();
   const token = execFileSync(
     'python3',
     ['tests/integration/identity_fixture.py', 'token'],
@@ -66,7 +70,7 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
     .click();
   const result = await committedPlan;
   expect(result.status()).toBe(201);
-  const data: { materials: { sku: string; uncovered: string }[] } =
+  const data: { id: string; materials: { sku: string; uncovered: string }[] } =
     await result.json();
   const endPlates = data.materials.find((item) => item.sku === 'NM-ENDPLATE');
   const rowForEndPlates = page
@@ -154,4 +158,8 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
   await expect(
     page.getByRole('heading', { name: 'Draft purchase terms' }),
   ).toHaveCount(0);
+  if (supplierConfirmation) {
+    await test.step('Review and apply one date against the real Procurement owner', () =>
+      reviewAndApplySupplierDate(page, data.id));
+  }
 });

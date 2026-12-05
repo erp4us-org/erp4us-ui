@@ -11,6 +11,8 @@ import { Shell } from './shell';
 import { Workspace, DemoAccess } from './workspace';
 import { ArticleSearch } from './article-search';
 import { ManualPurchase } from './manual-purchase';
+import { SupplierConfirmation } from './supplier-confirmation';
+import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import { isLoopback, platformDiagnosticsPermissions } from './article-api';
 import {
   Products,
@@ -121,6 +123,11 @@ const routes: Routes = [
   {
     path: 'purchase-drafts/:id',
     component: ManualPurchase,
+    data: { module: 'workspace' },
+  },
+  {
+    path: supplierConfirmationRoute.slice(1),
+    component: SupplierConfirmation,
     data: { module: 'workspace' },
   },
   {

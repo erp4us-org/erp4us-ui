@@ -19,6 +19,7 @@ import {
 } from '@angular/router';
 import {
   LucideBuilding2,
+  LucideCalendarCheck,
   LucideCircleHelp,
   LucidePanelLeft,
   LucideShoppingCart,
@@ -28,6 +29,7 @@ import { SHELL_REGISTRATION, permits, visibleModules } from './navigation';
 import { Preferences } from './preferences';
 import { ArticleApi } from './article-api';
 import { manualDraftRoute, manualDraftWrite } from './manual-purchase-api';
+import { supplierConfirmationRoute } from './supplier-confirmation-api';
 
 @Component({
   selector: 'app-root',
@@ -38,6 +40,7 @@ import { manualDraftRoute, manualDraftWrite } from './manual-purchase-api';
     NgComponentOutlet,
     NgTemplateOutlet,
     LucideBuilding2,
+    LucideCalendarCheck,
     LucideCircleHelp,
     LucidePanelLeft,
     LucideShoppingCart,
@@ -53,6 +56,7 @@ export class Shell {
   readonly api = inject(ArticleApi);
   readonly manualDraftRoute = manualDraftRoute;
   readonly manualDraftWrite = manualDraftWrite;
+  readonly supplierConfirmationRoute = supplierConfirmationRoute;
   readonly visible = computed(() =>
     visibleModules(this.registration.modules, {
       ...this.registration.access,

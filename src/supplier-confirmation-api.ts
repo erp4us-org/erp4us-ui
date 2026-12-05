@@ -190,6 +190,7 @@ async function request(
     headers: body
       ? { ...headers, 'Content-Type': 'application/json' }
       : headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
     cache: 'no-store',
     redirect: 'error',
@@ -256,18 +257,26 @@ export async function previewSupplierConfirmation(
   if (status === 'incomplete_references' || status === 'no_match')
     return { ...evidence, resolution: { status } };
   const line = issuedLine(resolution['line']);
+  if (status !== 'matched' || !line)
+    throw new Error('Invalid issued line match');
   const pieces = fields.proposed_pieces.value;
+  const quantityDiffers =
+    pieces === null ? null : pieces !== line.ordered_pieces;
   if (
-    status !== 'matched' ||
-    !line ||
     fields.supplier_code.value !== line.supplier.code ||
     fields.purchase_order_id.value !== line.purchase_order_id ||
     fields.purchase_line_id.value !== line.purchase_line_id ||
-    quantity_differs !==
-      (pieces === null ? null : pieces !== line.ordered_pieces)
+    quantity_differs !== quantityDiffers
   )
     throw new Error('Invalid issued line match');
-  return { ...evidence, resolution: { status, line, quantity_differs } };
+  return {
+    ...evidence,
+    resolution: {
+      status,
+      line,
+      quantity_differs: quantityDiffers,
+    },
+  };
 }
 
 export async function readSupplierConfirmation(
@@ -284,9 +293,9 @@ export async function readSupplierConfirmation(
     revision < 0 ||
     revision > 2_147_483_647 ||
     requested_delivery_date !== null ||
-    !(revision === 0
-      ? confirmed_delivery_date === null
-      : calendarDate(confirmed_delivery_date))
+    (confirmed_delivery_date !== null &&
+      !calendarDate(confirmed_delivery_date)) ||
+    (revision === 0) !== (confirmed_delivery_date === null)
   )
     throw new Error('Invalid supplier confirmation revision');
   return { revision, confirmed_delivery_date };

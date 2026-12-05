@@ -1,0 +1,186 @@
+<erp-page-heading
+  [title]="t()('supplierConfirmationTitle')"
+  [description]="t()('supplierConfirmationIntro')"
+/>
+@if (scope(); as organization) {
+  <p>{{ t()('selectScope') }}: {{ organization }}</p>
+}
+<erp-feedback
+  [message]="
+    !canRead()
+      ? t()('supplierConfirmationDenied')
+      : notice()
+        ? t()(notice()!)
+        : ''
+  "
+/>
+
+<section class="card form-width">
+  <form [formGroup]="form" (ngSubmit)="preview()">
+    <fieldset [disabled]="!canRead() || busy() || uncertain()">
+      <legend>{{ t()('supplierConfirmationEvidence') }}</legend>
+      <label for="confirmation-plan">{{
+        t()('supplierConfirmationPlan')
+      }}</label>
+      <input
+        #planInput
+        id="confirmation-plan"
+        formControlName="plan"
+        required
+        maxlength="36"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <label for="confirmation-excerpt">{{
+        t()('supplierConfirmationExcerpt')
+      }}</label>
+      <textarea
+        #excerptInput
+        id="confirmation-excerpt"
+        formControlName="excerpt"
+        aria-describedby="confirmation-format confirmation-example"
+        required
+        maxlength="4096"
+        rows="6"
+        spellcheck="false"
+      ></textarea>
+      <small id="confirmation-format">{{
+        t()('supplierConfirmationFormat')
+      }}</small>
+      <pre id="confirmation-example" lang="en">
+Supplier: SUP-1042
+Purchase order: 00000000-0000-4000-8000-000000000101
+Line: 00000000-0000-4000-8000-000000000102
+Quantity: 20 EA
+Delivery date: 2027-03-17</pre>
+      <div class="actions">
+        <button type="submit" class="primary">
+          @if (conflict()) {
+            <svg lucideRefreshCw aria-hidden="true"></svg
+            >{{ t()('supplierConfirmationReviewAgain') }}
+          } @else {
+            <svg lucideClipboardCheck aria-hidden="true"></svg
+            >{{ t()('supplierConfirmationPreview') }}
+          }
+        </button>
+      </div>
+    </fieldset>
+  </form>
+</section>
+
+@if (review(); as reviewed) {
+  <section class="card form-width" aria-labelledby="confirmation-review-title">
+    <h2 #outcomeHeading id="confirmation-review-title" tabindex="-1">
+      {{ t()('supplierConfirmationReview') }}
+    </h2>
+    @if (reviewed.preview.resolution; as resolution) {
+      @if (resolution.status === 'matched') {
+        <p>{{ t()('supplierConfirmationMatched') }}</p>
+        <dl>
+          <dt>{{ t()('supplier') }}</dt>
+          <dd>
+            {{ resolution.line.supplier.name }} ({{
+              resolution.line.supplier.code
+            }}) · {{ resolution.line.supplier.id }}
+          </dd>
+          <dt>{{ t()('supplierConfirmationOrder') }}</dt>
+          <dd>{{ resolution.line.purchase_order_id }}</dd>
+          <dt>{{ t()('supplierConfirmationLine') }}</dt>
+          <dd>{{ resolution.line.purchase_line_id }}</dd>
+          <dt>{{ t()('sku') }}</dt>
+          <dd>
+            {{ resolution.line.sku }}
+            @if (resolution.line.revision) {
+              · {{ t()('revision') }} {{ resolution.line.revision }}
+            }
+          </dd>
+          <dt>{{ t()('supplierConfirmationOrderedPieces') }}</dt>
+          <dd>
+            {{ resolution.line.ordered_pieces }} {{ resolution.line.unit }}
+          </dd>
+          <dt>{{ t()('supplierConfirmationRequestedDate') }}</dt>
+          <dd>{{ t()('supplierConfirmationUnknown') }}</dd>
+          @if (reviewed.current; as current) {
+            <dt>{{ t()('supplierConfirmationCurrentDate') }}</dt>
+            <dd>
+              {{
+                current.confirmed_delivery_date ??
+                  t()('supplierConfirmationNone')
+              }}
+            </dd>
+            <dt>{{ t()('supplierConfirmationRevision') }}</dt>
+            <dd>{{ current.revision }}</dd>
+          }
+        </dl>
+      }
+    }
+
+    <h3>{{ t()('supplierConfirmationExtracted') }}</h3>
+    <dl>
+      @for (field of fields; track field.key) {
+        @let evidence = reviewed.preview.fields[field.key];
+        <dt>{{ t()(field.label) }}</dt>
+        <dd>
+          @if (evidence.status === 'extracted') {
+            {{ evidence.value
+            }}{{ field.key === 'proposed_pieces' ? ' EA' : '' }}
+          } @else {
+            {{ t()(fieldStatus[evidence.status]) }}
+          }
+          @if (evidence.source_lines.length) {
+            · {{ t()('supplierConfirmationSourceLines') }}:
+            {{ evidence.source_lines.join(', ') }}
+          }
+        </dd>
+      }
+      @if (reviewed.preview.unrecognizedLines.length) {
+        <dt>{{ t()('supplierConfirmationUnrecognized') }}</dt>
+        <dd>{{ reviewed.preview.unrecognizedLines.join(', ') }}</dd>
+      }
+    </dl>
+    <h3>{{ t()('supplierConfirmationExcerpt') }}</h3>
+    <pre>{{ reviewed.excerpt }}</pre>
+    @if (reviewGap(); as gap) {
+      <p>{{ t()(gap) }}</p>
+    } @else if (reviewed.current) {
+      <p>{{ t()('supplierConfirmationExplicit') }}</p>
+      <div class="actions">
+        <button
+          type="button"
+          class="primary"
+          [disabled]="busy()"
+          (click)="apply()"
+        >
+          @if (uncertain()) {
+            <svg lucideRefreshCw aria-hidden="true"></svg
+            >{{ t()('supplierConfirmationRetry') }}
+          } @else {
+            <svg lucideCalendarCheck aria-hidden="true"></svg
+            >{{ t()('supplierConfirmationApply') }}
+          }
+        </button>
+      </div>
+    }
+  </section>
+}
+
+@if (result(); as recorded) {
+  <section class="card form-width" aria-labelledby="confirmation-result-title">
+    <h2 #outcomeHeading id="confirmation-result-title" tabindex="-1">
+      {{ t()('supplierConfirmationResult') }}
+    </h2>
+    <dl>
+      <dt>{{ t()('supplierConfirmationPreviousDate') }}</dt>
+      <dd>
+        {{
+          recorded.previous_confirmed_delivery_date ??
+            t()('supplierConfirmationNone')
+        }}
+      </dd>
+      <dt>{{ t()('supplierConfirmationNewDate') }}</dt>
+      <dd>{{ recorded.confirmed_delivery_date }}</dd>
+      <dt>{{ t()('supplierConfirmationRevision') }}</dt>
+      <dd>{{ recorded.revision }}</dd>
+    </dl>
+  </section>
+}
