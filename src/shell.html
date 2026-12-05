@@ -29,6 +29,12 @@
     }
   </span>
   <div class="top-actions">
+    @if (api.freshCredential() && api.canReadPurchaseOrders()) {
+      <a class="button" [routerLink]="supplierConfirmationRoute">
+        <svg lucideCalendarCheck aria-hidden="true"></svg
+        >{{ t()('supplierConfirmationEntry') }}
+      </a>
+    }
     @if (
       api.freshCredential() &&
       api.grant()?.permissions?.includes(manualDraftWrite)

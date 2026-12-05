@@ -1,0 +1,335 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
+const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
+const other = '50c1473d-dfcc-4285-9f93-5d4637b06ca5';
+const plan = '00000000-0000-4000-8000-000000000100';
+const order = '00000000-0000-4000-8000-000000000101';
+const line = '00000000-0000-4000-8000-000000000102';
+const supplier = '00000000-0000-4000-8000-000000000103';
+const read = 'procurement.purchase-order.read';
+const write = 'procurement.purchase-order.confirmation.write';
+const orders = `/v1/procurement/proposals/by-plan/${plan}/purchase-orders`;
+const previewPath = `**${orders}/confirmation-preview`;
+const confirmationPath = `**${orders}/${order}/lines/${line}/supplier-confirmation`;
+const date = '2027-03-17';
+const source = `Supplier: SUP-1042\nPurchase order: ${order}\nLine: ${line}\nQuantity: 20 EA\nDelivery date: ${date}\n`;
+const applyName = 'Confirm and apply date';
+
+async function signIn(
+  page: Page,
+  permissions = [read, write],
+  directPath?: string,
+) {
+  await page.route('**/v1/session', (route) =>
+    route.fulfill({
+      json: {
+        grants: [organization, other].map((organization_id) => ({
+          tenant_id: tenant,
+          organization_id,
+          permissions,
+        })),
+      },
+    }),
+  );
+  await page.goto(directPath ?? '/local-access');
+  if (directPath)
+    await page.getByRole('link', { name: 'Local demo access' }).click();
+  await page.getByLabel('Demo token').fill('synthetic-confirmation-buyer');
+  await page.getByRole('button', { name: 'Use for this session' }).click();
+  await expect(page.getByLabel('Company and organization')).toBeVisible();
+  if (directPath) await page.goBack();
+}
+
+function preview(pieces = '20') {
+  const field = (value: string, lineNumber: number) => ({
+    status: 'extracted',
+    value,
+    source_lines: [lineNumber],
+  });
+  return {
+    plan_id: plan,
+    extracted: {
+      supplier_code: field('SUP-1042', 1),
+      purchase_order_id: field(order, 2),
+      purchase_line_id: field(line, 3),
+      proposed_pieces: field(pieces, 4),
+      proposed_delivery_date: field(date, 5),
+      unrecognized_lines: [],
+    },
+    resolution: {
+      status: 'matched',
+      quantity_differs: pieces !== '20',
+      line: {
+        purchase_order_id: order,
+        purchase_line_id: line,
+        supplier: {
+          id: supplier,
+          code: 'SUP-1042',
+          name: 'Synthetic bearings',
+        },
+        sku: 'NM-31',
+        revision: null,
+        unit: 'EA',
+        ordered_pieces: '20',
+      },
+    },
+  };
+}
+
+const state = (revision = 0, current: string | null = null) => ({
+  revision,
+  confirmed_delivery_date: current,
+  requested_delivery_date: null,
+});
+
+async function enterEvidence(page: Page, text = source) {
+  await page.getByLabel('Plan ID').fill(plan);
+  await page.getByRole('textbox', { name: 'Source excerpt' }).fill(text);
+  await page.getByRole('button', { name: 'Preview evidence' }).press('Enter');
+}
+
+test('fixture: keyboard preview is read-only and an uncertain apply replays the exact command', async ({
+  page,
+}) => {
+  let commandBody: string | null = null;
+  let attempts = 0;
+  await page.route(previewPath, async (route) => {
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().postDataJSON()).toEqual({ text: source });
+    await route.fulfill({ json: preview() });
+  });
+  await page.route(confirmationPath, async (route) => {
+    const request = route.request();
+    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    if (request.method() === 'GET') return route.fulfill({ json: state() });
+    expect(request.method()).toBe('POST');
+    const { command_id } = request.postDataJSON();
+    expect(command_id).toMatch(/^[a-f0-9-]{36}$/);
+    expect(request.postDataJSON()).toEqual({
+      command_id,
+      expected_revision: 0,
+      supplier_id: supplier,
+      supplier_code: 'SUP-1042',
+      confirmed_pieces: '20',
+      confirmed_delivery_date: date,
+      source_excerpt: source,
+    });
+    if (++attempts === 1) {
+      commandBody = request.postData();
+      await route.abort('failed');
+      return;
+    }
+    expect(request.postData()).toBe(commandBody);
+    await route.fulfill({
+      json: {
+        command_id,
+        revision: 1,
+        previous_confirmed_delivery_date: null,
+        confirmed_delivery_date: date,
+        recorded_at: '2027-01-03T10:00:00Z',
+      },
+    });
+  });
+  await signIn(page);
+  await page
+    .getByRole('link', { name: 'Supplier confirmation date' })
+    .press('Enter');
+  await enterEvidence(page);
+  const review = page.getByRole('region', {
+    name: 'Review the supplier confirmation',
+  });
+  await expect(review.getByRole('heading', { level: 2 })).toBeFocused();
+  await expect(review).toContainText('Synthetic bearings (SUP-1042)');
+  await expect(review).toContainText(
+    `Confirmed quantity in evidence 20 EA · Source lines: 4`,
+  );
+  await expect(review).toContainText('Requested delivery date Unknown', {
+    useInnerText: true,
+  });
+  await expect(review).toContainText('Current confirmed date None recorded');
+  await expect(review).toContainText('Confirmation revision 0', {
+    useInnerText: true,
+  });
+  expect(attempts).toBe(0);
+  const scan = await new AxeBuilder({ page })
+    .include('main')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(scan.violations).toEqual([]);
+  await page.getByRole('button', { name: applyName }).press('Enter');
+  await expect(page.getByRole('status')).toContainText(
+    'The outcome is unknown',
+  );
+  await expect(
+    page.getByRole('textbox', { name: 'Source excerpt' }),
+  ).toBeDisabled();
+  await page
+    .getByRole('button', { name: 'Retry the same change' })
+    .press('Enter');
+  const result = page.getByRole('region', {
+    name: 'Recorded supplier confirmation',
+  });
+  await expect(result).toContainText(`Recorded confirmed date ${date}`, {
+    useInnerText: true,
+  });
+  await expect(result).toContainText('Previous confirmed date None recorded');
+  await expect(result).toContainText('Confirmation revision 1', {
+    useInnerText: true,
+  });
+  await expect(
+    page.getByRole('textbox', { name: 'Source excerpt' }),
+  ).toHaveValue('');
+  expect(attempts).toBe(2);
+});
+
+test('fixture: conflict requires a new read, review and command', async ({
+  page,
+}) => {
+  let reads = 0;
+  let firstId: string | null = null;
+  const currentDate = '2027-03-16';
+  await page.route(previewPath, (route) => route.fulfill({ json: preview() }));
+  await page.route(confirmationPath, async (route) => {
+    if (route.request().method() === 'GET') {
+      return route.fulfill({
+        json: ++reads === 1 ? state() : state(1, currentDate),
+      });
+    }
+    const { command_id, expected_revision } = route.request().postDataJSON();
+    if (!firstId) {
+      expect(expected_revision).toBe(0);
+      firstId = command_id;
+      return route.fulfill({ status: 409 });
+    }
+    expect(command_id).not.toBe(firstId);
+    expect(expected_revision).toBe(1);
+    await route.fulfill({
+      status: 201,
+      json: {
+        command_id,
+        revision: 2,
+        previous_confirmed_delivery_date: currentDate,
+        confirmed_delivery_date: date,
+        recorded_at: '2027-01-03T10:00:00Z',
+      },
+    });
+  });
+  await signIn(page, [read, write], `/supplier-confirmations?plan=${plan}`);
+  await expect(page.getByLabel('Plan ID')).toHaveValue(plan);
+  await enterEvidence(page);
+  await page.getByRole('button', { name: applyName }).click();
+  await expect(page.getByRole('status')).toContainText(
+    'The reviewed change conflicts',
+  );
+  await expect(page.getByRole('button', { name: applyName })).toHaveCount(0);
+  expect(reads).toBe(1);
+  await page.getByRole('button', { name: 'Reload and review again' }).click();
+  await expect(
+    page.getByRole('region', { name: 'Review the supplier confirmation' }),
+  ).toContainText(`Current confirmed date ${currentDate}`);
+  expect(reads).toBe(2);
+  await page.getByRole('button', { name: applyName }).click();
+  await expect(
+    page.getByRole('region', { name: 'Recorded supplier confirmation' }),
+  ).toContainText(`Previous confirmed date ${currentDate}`);
+});
+
+test('fixture: a denied write clears the approval even when the session advertised the grant', async ({
+  page,
+}) => {
+  let writes = 0;
+  await page.route(previewPath, (route) => route.fulfill({ json: preview() }));
+  await page.route(confirmationPath, (route) => {
+    if (route.request().method() === 'GET')
+      return route.fulfill({ json: state() });
+    writes++;
+    return route.fulfill({ status: 403 });
+  });
+  await signIn(page);
+  await page.getByRole('link', { name: 'Supplier confirmation date' }).click();
+  await enterEvidence(page);
+  await page.getByRole('button', { name: applyName }).click();
+  await expect(page.getByRole('status')).toContainText(
+    'Access denied for this action',
+  );
+  await expect(page.getByRole('button', { name: applyName })).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', { name: 'Recorded supplier confirmation' }),
+  ).toHaveCount(0);
+  expect(writes).toBe(1);
+});
+
+for (const scenario of [
+  'read-only',
+  'mismatch',
+  'ambiguous',
+  'server denial',
+] as const) {
+  test(`fixture: ${scenario} cannot apply a date`, async ({ page }) => {
+    const ambiguous = scenario === 'ambiguous';
+    const mismatch = scenario === 'mismatch';
+    const text = ambiguous
+      ? `${source}Line: ${line}`
+      : mismatch
+        ? source.replace('20 EA', '21 EA')
+        : source;
+    const response = preview(mismatch ? '21' : '20');
+    await page.route(previewPath, (route) =>
+      route.fulfill({
+        json: ambiguous
+          ? {
+              ...response,
+              extracted: {
+                ...response.extracted,
+                purchase_line_id: {
+                  status: 'ambiguous',
+                  value: null,
+                  source_lines: [3, 6],
+                },
+              },
+              resolution: { status: 'incomplete_references' },
+            }
+          : response,
+      }),
+    );
+    await page.route(confirmationPath, async (route) => {
+      expect(route.request().method()).toBe('GET');
+      expect(ambiguous).toBe(false);
+      return scenario === 'server denial'
+        ? route.fulfill({ status: 403 })
+        : route.fulfill({ json: state() });
+    });
+    await signIn(
+      page,
+      scenario === 'read-only' ? [read] : [read, write],
+      '/supplier-confirmations',
+    );
+    await enterEvidence(page, text);
+    const messages = {
+      'read-only': 'you do not have permission to apply the date',
+      mismatch: 'the confirmed quantity differs',
+      ambiguous: 'Ambiguous · Source lines: 3, 6',
+      'server denial': 'Access denied for this action',
+    };
+    await expect(page.getByRole('main')).toContainText(messages[scenario]);
+    await expect(page.getByRole('button', { name: applyName })).toHaveCount(0);
+    if (scenario === 'read-only') {
+      await page.getByLabel('Language').selectOption('de');
+      await expect(
+        page.getByRole('heading', { name: 'Lieferbestätigung prüfen' }),
+      ).toBeVisible();
+      await page
+        .getByLabel('Mandant und Organisation')
+        .selectOption({ index: 1 });
+      await expect(
+        page.getByRole('textbox', { name: 'Quellauszug' }),
+      ).toHaveValue('');
+      await expect(
+        page.getByRole('heading', { name: 'Lieferbestätigung prüfen' }),
+      ).toHaveCount(0);
+    }
+  });
+}

@@ -1,4 +1,10 @@
+import {
+  supplierConfirmationDe,
+  supplierConfirmationEn,
+} from './supplier-confirmation-messages';
+
 const en = {
+  ...supplierConfirmationEn,
   manualPurchaseTitle: 'Prepare a purchase draft',
   manualPurchaseIntro:
     'Review a non-binding purchase request in the selected organization.',
@@ -433,6 +439,7 @@ const en = {
     'The access context changed. Retrieve the article again in the selected context.',
 };
 const de: typeof en = {
+  ...supplierConfirmationDe,
   manualPurchaseTitle: 'Einkaufsentwurf vorbereiten',
   manualPurchaseIntro:
     'Prüfe eine unverbindliche Einkaufsanfrage in der ausgewählten Organisation.',

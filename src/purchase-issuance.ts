@@ -8,7 +8,9 @@ import {
   linkedSignal,
   untracked,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
+  LucideCalendarCheck,
   LucideCheck,
   LucideClipboardList,
   LucideRefreshCw,
@@ -18,6 +20,7 @@ import { ArticleApi, isArticleId } from './article-api';
 import type { BudgetApproval } from './budget-approval';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import { Feedback } from './ui';
 
 interface PurchaseLine {
@@ -102,6 +105,8 @@ class IssuanceCommands {
   selector: 'erp-purchase-issuance',
   imports: [
     Feedback,
+    RouterLink,
+    LucideCalendarCheck,
     LucideCheck,
     LucideClipboardList,
     LucideRefreshCw,
@@ -118,6 +123,16 @@ class IssuanceCommands {
     <erp-feedback [message]="message() ? t()(message()!) : ''" />
 
     @if (batch(); as issued) {
+      <div class="actions">
+        <a
+          class="button"
+          [routerLink]="confirmationRoute"
+          [queryParams]="{ plan: issued.plan_id }"
+        >
+          <svg lucideCalendarCheck aria-hidden="true"></svg
+          >{{ t()('supplierConfirmationEntry') }}
+        </a>
+      </div>
       <p>
         {{ t()('purchaseBatchId') }}: {{ issued.batch_id }} ·
         {{ t()('purchaseIssuedAt') }}:
@@ -235,6 +250,7 @@ export class PurchaseIssuancePanel {
   readonly orderId = input.required<string>();
   readonly lineId = input.required<string>();
   readonly approval = input<BudgetApproval | null>(null);
+  readonly confirmationRoute = supplierConfirmationRoute;
   readonly api = inject(ArticleApi);
   readonly t = inject(Preferences).t;
   private readonly commands = inject(IssuanceCommands).byPlan;

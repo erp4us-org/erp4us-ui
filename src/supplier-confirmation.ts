@@ -1,0 +1,364 @@
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
+import {
+  LucideCalendarCheck,
+  LucideClipboardCheck,
+  LucideRefreshCw,
+} from '@lucide/angular';
+import { ArticleApi } from './article-api';
+import type { Message } from './messages';
+import { Preferences } from './preferences';
+import { receiptId } from './purchase-receipt-api';
+import {
+  applySupplierConfirmation,
+  boundedConfirmationExcerpt,
+  type ConfirmationCommand,
+  ConfirmationFailure,
+  confirmationPath,
+  type ConfirmationPreview,
+  type ConfirmationResult,
+  type EvidenceField,
+  previewSupplierConfirmation,
+  readSupplierConfirmation,
+  supplierConfirmationWrite,
+} from './supplier-confirmation-api';
+import { Feedback, PageHeading } from './ui';
+
+type Current = Awaited<ReturnType<typeof readSupplierConfirmation>>;
+
+interface Review {
+  plan: string;
+  excerpt: string;
+  preview: ConfirmationPreview;
+  current?: Current;
+}
+
+interface PendingCommand {
+  path: string;
+  body: ConfirmationCommand;
+  previousDate: string | null;
+}
+
+@Component({
+  imports: [
+    PageHeading,
+    Feedback,
+    ReactiveFormsModule,
+    LucideCalendarCheck,
+    LucideClipboardCheck,
+    LucideRefreshCw,
+  ],
+  templateUrl: './supplier-confirmation.html',
+  styles: `
+    section + section {
+      margin-block-start: var(--content-gap);
+    }
+    textarea {
+      display: block;
+      width: 100%;
+      resize: vertical;
+      border: var(--border-width) solid var(--edge-strong);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  `,
+})
+export class SupplierConfirmation {
+  private readonly api = inject(ArticleApi);
+  private readonly injector = inject(Injector);
+  readonly t = inject(Preferences).t;
+  private readonly routePlan =
+    inject(ActivatedRoute).snapshot.queryParamMap.get('plan');
+  readonly form = new FormGroup({
+    plan: new FormControl(this.routePlan ?? '', { nonNullable: true }),
+    excerpt: new FormControl('', { nonNullable: true }),
+  });
+  private readonly context = computed(() => ({
+    scope: this.api.scopedContext(),
+    grant: this.api.freshCredential() ? this.api.grant() : undefined,
+  }));
+  readonly scope = computed(() => {
+    const grant = this.context().grant;
+    return grant ? this.api.scopeLabel(grant) : '';
+  });
+  readonly canRead = computed(
+    () => !!this.context().grant && this.api.canReadPurchaseOrders(),
+  );
+  readonly canWrite = computed(
+    () =>
+      this.canRead() &&
+      !!this.context().grant?.permissions.includes(supplierConfirmationWrite),
+  );
+  readonly review = signal<Review | null>(null);
+  readonly result = signal<ConfirmationResult | null>(null);
+  readonly busy = signal(false);
+  readonly uncertain = signal(false);
+  readonly notice = signal<Message | null>(null);
+  readonly conflict = computed(
+    () => this.notice() === 'supplierConfirmationConflict',
+  );
+  readonly planInput =
+    viewChild.required<ElementRef<HTMLInputElement>>('planInput');
+  readonly excerptInput =
+    viewChild.required<ElementRef<HTMLTextAreaElement>>('excerptInput');
+  private readonly outcomeHeading =
+    viewChild<ElementRef<HTMLElement>>('outcomeHeading');
+  private reviewContext?: ReturnType<typeof this.context>;
+  private pendingRequest?: AbortController;
+  private pendingCommand?: PendingCommand;
+
+  readonly fields: ReadonlyArray<{ key: EvidenceField; label: Message }> = [
+    { key: 'supplier_code', label: 'supplier' },
+    { key: 'purchase_order_id', label: 'supplierConfirmationOrder' },
+    { key: 'purchase_line_id', label: 'supplierConfirmationLine' },
+    { key: 'proposed_pieces', label: 'supplierConfirmationProposedPieces' },
+    {
+      key: 'proposed_delivery_date',
+      label: 'supplierConfirmationProposedDate',
+    },
+  ];
+  readonly fieldStatus = {
+    missing: 'supplierConfirmationMissing',
+    ambiguous: 'supplierConfirmationAmbiguous',
+    invalid: 'supplierConfirmationInvalid',
+  } satisfies Record<string, Message>;
+
+  readonly reviewGap = computed<Message | null>(() => {
+    const review = this.review();
+    if (!review) return null;
+    const { resolution, fields, unrecognizedLines } = review.preview;
+    if (resolution.status === 'no_match') return 'supplierConfirmationNoMatch';
+    if (resolution.status === 'matched' && resolution.quantity_differs)
+      return 'supplierConfirmationMismatch';
+    if (
+      unrecognizedLines.length ||
+      Object.values(fields).some((field) => field.status !== 'extracted')
+    )
+      return 'supplierConfirmationIncomplete';
+    if (!this.canWrite()) return 'supplierConfirmationReadOnly';
+    return null;
+  });
+
+  constructor() {
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.review.set(null);
+      this.result.set(null);
+      this.notice.set(null);
+    });
+    let previousContext = this.context();
+    effect(() => {
+      const context = this.context();
+      if (context === previousContext) return;
+      const hadScope = !!previousContext.grant;
+      previousContext = context;
+      this.cancel();
+      this.review.set(null);
+      this.result.set(null);
+      this.uncertain.set(false);
+      this.pendingCommand = undefined;
+      if (hadScope) {
+        this.form.reset({ plan: '', excerpt: '' }, { emitEvent: false });
+        this.notice.set('supplierConfirmationScopeChanged');
+      }
+    });
+    inject(DestroyRef).onDestroy(() => this.cancel());
+  }
+
+  async preview() {
+    if (!this.canRead() || this.busy() || this.uncertain()) return;
+    const { plan: inputPlan, excerpt } = this.form.getRawValue();
+    const plan = inputPlan.trim();
+    if (!receiptId(plan) || !boundedConfirmationExcerpt(excerpt)) {
+      this.notice.set('supplierConfirmationInputInvalid');
+      (receiptId(plan)
+        ? this.excerptInput()
+        : this.planInput()
+      ).nativeElement.focus();
+      return;
+    }
+    this.review.set(null);
+    this.result.set(null);
+    await this.run(
+      'supplierConfirmationLoading',
+      async (headers, signal, isCurrent) => {
+        const preview = await previewSupplierConfirmation(
+          plan,
+          excerpt,
+          headers,
+          signal,
+        );
+        if (!isCurrent()) return;
+        const review = { plan, excerpt, preview };
+        this.review.set(review);
+        if (preview.resolution.status === 'matched') {
+          const path = confirmationPath(plan, preview.resolution.line);
+          const current = await readSupplierConfirmation(path, headers, signal);
+          if (!isCurrent()) return;
+          this.reviewContext = this.context();
+          this.review.set({ ...review, current });
+        }
+        this.notice.set(null);
+        this.focusOutcome(isCurrent);
+      },
+    );
+  }
+
+  apply() {
+    if (
+      this.busy() ||
+      !this.canWrite() ||
+      this.context() !== this.reviewContext
+    )
+      return;
+    const review = this.review();
+    if (this.uncertain()) {
+      if (this.pendingCommand) return this.send(this.pendingCommand);
+      return;
+    }
+    if (
+      !review?.current ||
+      this.reviewGap() ||
+      review.preview.resolution.status !== 'matched'
+    )
+      return;
+    const { line } = review.preview.resolution;
+    const pieces = review.preview.fields.proposed_pieces.value;
+    const date = review.preview.fields.proposed_delivery_date.value;
+    if (!pieces || !date) return;
+    const pending = {
+      path: confirmationPath(review.plan, line),
+      previousDate: review.current.confirmed_delivery_date,
+      body: {
+        command_id: crypto.randomUUID(),
+        expected_revision: review.current.revision,
+        supplier_id: line.supplier.id,
+        supplier_code: line.supplier.code,
+        confirmed_pieces: pieces,
+        confirmed_delivery_date: date,
+        source_excerpt: review.excerpt,
+      },
+    };
+    this.pendingCommand = pending;
+    return this.send(pending);
+  }
+
+  private send(pending: PendingCommand) {
+    return this.run(
+      'supplierConfirmationSaving',
+      async (headers, signal, isCurrent) => {
+        const result = await applySupplierConfirmation(
+          pending.path,
+          pending.body,
+          pending.previousDate,
+          headers,
+          signal,
+        );
+        if (!isCurrent()) return;
+        this.result.set(result);
+        this.review.set(null);
+        this.uncertain.set(false);
+        this.pendingCommand = undefined;
+        this.form.controls.excerpt.reset('', { emitEvent: false });
+        this.notice.set('supplierConfirmationSaved');
+        this.focusOutcome(isCurrent);
+      },
+    );
+  }
+
+  private focusOutcome(isCurrent: () => boolean) {
+    afterNextRender(
+      () => {
+        if (isCurrent()) this.outcomeHeading()?.nativeElement.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private cancel() {
+    this.pendingRequest?.abort();
+    this.pendingRequest = undefined;
+    this.busy.set(false);
+  }
+
+  private async run(
+    progress: 'supplierConfirmationLoading' | 'supplierConfirmationSaving',
+    operation: (
+      headers: Record<string, string>,
+      signal: AbortSignal,
+      isCurrent: () => boolean,
+    ) => Promise<void>,
+  ) {
+    if (!this.api.credentialStillCurrent()) return;
+    const context = this.context();
+    const controller = new AbortController();
+    const sameScope = () =>
+      this.context() === context && this.api.credentialStillCurrent();
+    const isCurrent = () => !controller.signal.aborted && sameScope();
+    this.pendingRequest = controller;
+    this.busy.set(true);
+    this.notice.set(progress);
+    try {
+      await operation(this.api.requestHeaders(), controller.signal, isCurrent);
+    } catch (error) {
+      if (!isCurrent()) return;
+      this.handleFailure(error, progress === 'supplierConfirmationSaving');
+      if (this.review()) this.focusOutcome(isCurrent);
+    } finally {
+      if (this.pendingRequest === controller) {
+        this.pendingRequest = undefined;
+        this.busy.set(false);
+      }
+    }
+  }
+
+  private handleFailure(error: unknown, writing: boolean) {
+    const status = error instanceof ConfirmationFailure ? error.status : 0;
+    const denied = status === 401 || status === 403;
+    if (
+      writing &&
+      (![400, 401, 403, 404, 409].includes(status) ||
+        (denied && this.uncertain()))
+    ) {
+      this.uncertain.set(true);
+      this.notice.set(
+        denied
+          ? 'supplierConfirmationRetryDenied'
+          : 'supplierConfirmationUncertain',
+      );
+      return;
+    }
+    this.pendingCommand = undefined;
+    this.uncertain.set(false);
+    if (writing || denied) this.review.set(null);
+    const notice: Message = denied
+      ? 'supplierConfirmationDenied'
+      : status === 409
+        ? 'supplierConfirmationConflict'
+        : status === 404
+          ? 'supplierConfirmationNotFound'
+          : status === 400
+            ? 'supplierConfirmationRejected'
+            : 'supplierConfirmationUnavailable';
+    this.notice.set(notice);
+  }
+}

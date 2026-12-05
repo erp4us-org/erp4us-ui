@@ -11,7 +11,7 @@ esac
 ui=$(cd -- "$(dirname -- "$0")/../.." && pwd)
 cd -- "$ui/.."
 backend_sha=$(git rev-parse HEAD)
-if [[ "$backend_sha" != e1fb71341c6a00cd9951e82f03364633de3108c0 ]]; then
+if [[ "$backend_sha" != 7b3542da1d2e4398f72553a64c78e19e5a080a42 ]]; then
     echo "Unexpected backend revision: $backend_sha" >&2
     exit 1
 fi
@@ -56,6 +56,7 @@ else
     export ERP4US_IDENTITY_DIR=./.dev-auth ERP4US_TEST_IDENTITY_DIR=./.dev-auth
     unset ERP4US_REAL_OIDC_E2E
     export ERP4US_MANUFACTURING_E2E=1 ERP4US_SALES_E2E=1 ERP4US_PROCUREMENT_E2E=1 ERP4US_MANUAL_DRAFT_E2E=1
+    export ERP4US_SUPPLIER_CONFIRMATION_E2E=1
 fi
 
 compose() {
