@@ -78,6 +78,32 @@ Storybook can help validate interactive component variants independently once a 
 
 Playwright compares Linux Chromium baselines for the light workspace and desktop/mobile Products pages and runs axe checks on the same screens. Run in the pinned Node version. Review intentional visual changes with `npx playwright test tests/shell.spec.ts --update-snapshots` on Linux. Automated rules do not certify WCAG conformance.
 
+## Website walkthrough recordings
+
+From a clean checkout of the revision to record, use Node from `.nvmrc`. On Linux, install the Playwright browser and system dependencies, then run:
+
+```sh
+npm ci
+npx playwright install --with-deps chromium
+npx playwright test --config playwright.walkthrough.config.ts
+```
+
+The recorder starts the actual Angular app on `127.0.0.1:14219` and refuses to reuse an existing server. It uses a fresh English, light-mode Chromium context at 1280×800 and fixed synthetic browser fixtures. Session setup runs off-camera; no backend, identity provider, account or customer data is needed. Use the same Node, Playwright and OS for comparable rendering; timing, generated draft IDs and encoding can still vary.
+
+Each successful capture under `dist/walkthrough/` contains:
+
+- `walkthrough.webm`: silent WebM with on-screen English captions; no conversion needed.
+- `poster.png`: the scoped search result or reviewed purchase preview.
+- `transcript.md`: the caption text in viewing order.
+- `provenance.json`: scenario version, Git commit, UTC recording date, browser, viewport and locale.
+
+Each recording run replaces the previous output under `dist/walkthrough/`. The committed captures and media metadata are in [`docs/demo-recordings/`](docs/demo-recordings/):
+
+- [`global-article-search-v1`](docs/demo-recordings/global-article-search-v1) shows an exact-SKU search and opens the synthetic NovaMotion Article.
+- [`manual-purchase-draft-v1`](docs/demo-recordings/manual-purchase-draft-v1) shows the natural-language workflow from [UI #16](https://github.com/erp4us-org/erp4us-ui/issues/16): preview, explicitly save a non-binding draft, and reopen it. The fixture accepts only the expected preview, save and reopen requests; no purchase is issued.
+
+The [Platform scenario inventory (#19, delivered by #20)](https://github.com/erp4us-org/erp4us-platform/pull/20) tracks separate live owner evidence. These captures demonstrate Angular behavior against browser fixtures. Recording does not publish artifacts; website integration is tracked in [Pages #20](https://github.com/erp4us-org/erp4us-org.github.io/issues/20) and [draft PR #21](https://github.com/erp4us-org/erp4us-org.github.io/pull/21).
+
 ## Contributing and license
 
 Follow [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [GOVERNANCE.md](GOVERNANCE.md), including the DCO and required CI gates. Use [the central issue tracker](https://github.com/erp4us-org/erp4us/issues) for strategic requirements and link component implementation issues. Code is licensed under [Apache-2.0](LICENSE); bundled assets retain their respective notices and licenses. Report vulnerabilities according to [SECURITY.md](SECURITY.md).

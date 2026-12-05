@@ -1,0 +1,32 @@
+{
+  "scenario": "global-article-search-v1",
+  "commit": "756cf4631b80ad10fef94f38ee9e46f6736adc0b",
+  "recordedAt": "2026-12-05T10:14:26.646Z",
+  "evidence": "synthetic-browser-fixture",
+  "browser": "Chromium 159.0.8154.6",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "locale": "en-US",
+  "media": {
+    "walkthrough.webm": {
+      "codec": "VP9",
+      "width": 1280,
+      "height": 800,
+      "durationSeconds": 18.36,
+      "bytes": 1639709,
+      "gitBlobSha": "196ef6aa6fdf9eaeba31f88cb4ea081efc0cb1a1",
+      "sha256": "c9c5d481045e0f16899516f2fbbef63f2c2e0640e3a5a35310a20d5d1abb74c8"
+    },
+    "poster.png": {
+      "codec": "PNG",
+      "width": 1280,
+      "height": 800,
+      "durationSeconds": null,
+      "bytes": 62656,
+      "gitBlobSha": "babed9aa7e11245e5c04661463f5ebaf4ded446b",
+      "sha256": "fe95fe2c829285bc376bd1cab60cc0733a26c78f3c5d6353f13d564dada0ac2b"
+    }
+  }
+}

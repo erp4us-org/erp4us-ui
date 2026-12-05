@@ -1,0 +1,32 @@
+{
+  "scenario": "manual-purchase-draft-v1",
+  "commit": "a6dfab36d8c0fb609aac4475c3cbae096c5809ad",
+  "recordedAt": "2026-12-05T10:50:23.475Z",
+  "evidence": "synthetic-browser-fixture",
+  "browser": "Chromium 159.0.8154.6",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "locale": "en-US",
+  "media": {
+    "walkthrough.webm": {
+      "codec": "VP9",
+      "width": 1280,
+      "height": 800,
+      "durationSeconds": 25.28,
+      "bytes": 2334790,
+      "gitBlobSha": "161df9a14bf5c58c65cf8559f6ad91b50045077d",
+      "sha256": "8ba93b0ecfe0bee1d37faec6a4f7179f89174b61fad6be0cf032ca0139c3c3ca"
+    },
+    "poster.png": {
+      "codec": "PNG",
+      "width": 1280,
+      "height": 800,
+      "durationSeconds": null,
+      "bytes": 70107,
+      "gitBlobSha": "3b7592d163f316bd1d7c0ba8fb8f90cce937d3aa",
+      "sha256": "4e9badb0da300ac81afb7447e1d83a78a2df2613747b3be4058bf88f67e8667e"
+    }
+  }
+}
