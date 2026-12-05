@@ -3,6 +3,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { ArticleApi } from './article-api';
 import { manualDraftRoute, manualDraftWrite } from './manual-purchase-api';
+import { materialShortagesRoute } from './material-shortages-api';
 import { SHELL_REGISTRATION } from './navigation';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import type { WorkspaceGoal } from './workspace-goal';
@@ -12,6 +13,7 @@ const destinations = {
   article: { module: 'master-data', route: articleSearchRoute },
   purchase: { module: 'procurement', route: manualDraftRoute },
   confirmation: { module: 'procurement', route: supplierConfirmationRoute },
+  shortages: { module: 'manufacturing', route: materialShortagesRoute },
 } as const;
 
 @Injectable({ providedIn: 'root' })
@@ -63,6 +65,7 @@ export class WorkspaceGoalNavigation {
     )
       return false;
     if (kind === 'confirmation') return this.api.canReadPurchaseOrders();
+    if (kind === 'shortages') return this.api.canExplainMaterialShortages();
     const permission =
       kind === 'article' ? 'master-data.article.read' : manualDraftWrite;
     return this.api.grant()?.permissions.includes(permission) ?? false;

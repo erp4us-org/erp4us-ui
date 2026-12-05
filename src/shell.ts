@@ -25,12 +25,14 @@ import {
   LucideSearch,
   LucideShoppingCart,
   LucideX,
+  LucideListChecks,
 } from '@lucide/angular';
 import { SHELL_REGISTRATION, permits, visibleModules } from './navigation';
 import { Preferences } from './preferences';
 import { ArticleApi } from './article-api';
 import { manualDraftRoute } from './manual-purchase-api';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
+import { materialShortagesRoute } from './material-shortages-api';
 import { WorkspaceGoalInput } from './workspace-goal-input';
 import {
   articleSearchRoute,
@@ -52,6 +54,7 @@ import {
     LucideSearch,
     LucideShoppingCart,
     LucideX,
+    LucideListChecks,
     WorkspaceGoalInput,
   ],
   templateUrl: './shell.html',
@@ -66,6 +69,7 @@ export class Shell {
   readonly articleSearchRoute = articleSearchRoute;
   readonly manualDraftRoute = manualDraftRoute;
   readonly supplierConfirmationRoute = supplierConfirmationRoute;
+  readonly materialShortagesRoute = materialShortagesRoute;
   readonly visible = computed(() =>
     visibleModules(this.registration.modules, {
       ...this.registration.access,

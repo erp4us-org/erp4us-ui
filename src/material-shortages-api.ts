@@ -153,7 +153,8 @@ export async function readFrozenShortages(
   if (response.status === 404) return { kind: 'missing' };
   if (response.status === 409) return { kind: 'stale' };
   if (!response.ok) return { kind: 'unavailable' };
-  const body = await readBoundedJson(response, 8 * 1024 * 1024);
+  // The pinned owner bounds the entire tree to 256 nodes and 16 levels.
+  const body = await readBoundedJson(response, 1024 * 1024);
   return {
     kind: 'historical',
     evidence: decodeEvidence(body, selection, path),

@@ -29,6 +29,8 @@ import { ApplicationDiagnostics } from './application-diagnostics';
 import { SalesOrders } from './sales-orders';
 import { OrderReservation } from './order-reservation';
 import { articleSearchRoute } from './workspace-goal-navigation';
+import { MaterialShortages } from './material-shortages';
+import { materialShortagesRoute } from './material-shortages-api';
 
 const registration: ShellRegistration = {
   modules: [
@@ -135,6 +137,16 @@ const routes: Routes = [
   {
     path: supplierConfirmationRoute.slice(1),
     component: SupplierConfirmation,
+    data: { module: 'workspace' },
+  },
+  {
+    path: materialShortagesRoute.slice(1),
+    component: MaterialShortages,
+    data: { module: 'workspace' },
+  },
+  {
+    path: `${materialShortagesRoute.slice(1)}/:order/:line/:plan`,
+    component: MaterialShortages,
     data: { module: 'workspace' },
   },
   {
