@@ -108,6 +108,46 @@
         <dd>{{ evidence.sourceEventId }}</dd>
       </dl>
     </section>
+    <section class="shortage-results" aria-labelledby="allocation-heading">
+      <h2 id="allocation-heading">{{ t()('allocationHeading') }}</h2>
+      <p>{{ t()('allocationLimits') }}</p>
+      <erp-feedback [message]="t()(allocationNotice())" />
+      @let observation = allocation();
+      @if (observation.kind === 'observed' || observation.kind === 'partial') {
+        <dl>
+          <dt>{{ t()('allocationSource') }}</dt>
+          <dd>{{ t()('allocationInventory') }}</dd>
+          <dt>{{ t()('shortagesPlanId') }}</dt>
+          <dd>{{ request.selection.plan }}</dd>
+          <dt>{{ t()('shortagesProductRevision') }}</dt>
+          <dd>{{ evidence.product.sku }} / {{ evidence.product.revision }}</dd>
+          <dt>{{ t()('allocationObservedAt') }}</dt>
+          <dd>
+            <time [attr.datetime]="observation.observedAt">{{
+              formatDate(observation.observedAt)
+            }}</time>
+          </dd>
+        </dl>
+      }
+      @if (observation.kind === 'observed') {
+        @if (observation.leaves.length === 0) {
+          <p>{{ t()('allocationEmpty') }}</p>
+        }
+        @for (leaf of observation.leaves; track leaf.sku) {
+          <section class="card">
+            <h3>{{ leaf.sku }}</h3>
+            <dl>
+              <dt>{{ t()('allocationRequired') }}</dt>
+              <dd>{{ formatQuantity(leaf.required) }} {{ evidence.unit }}</dd>
+              <dt>{{ t()('allocationHeld') }}</dt>
+              <dd>{{ formatQuantity(leaf.held) }} {{ evidence.unit }}</dd>
+              <dt>{{ t()('allocationMissing') }}</dt>
+              <dd>{{ formatQuantity(leaf.missing) }} {{ evidence.unit }}</dd>
+            </dl>
+          </section>
+        }
+      }
+    </section>
   }
   @if (sourceLink(); as link) {
     @if (

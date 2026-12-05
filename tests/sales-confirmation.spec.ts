@@ -114,9 +114,9 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
       await expect(
         history.getByText('NM-1100 / A', { exact: true }),
       ).toBeVisible();
-      await expect(history).toContainText(
-        'Current allocation and expected open purchase supply were not evaluated',
-      );
+      await expect(
+        page.getByRole('region', { name: 'Observed current allocation' }),
+      ).toContainText('Current allocation is unavailable in this runtime');
       await page
         .getByRole('link', { name: 'Open source material plan' })
         .click();
