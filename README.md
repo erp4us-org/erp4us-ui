@@ -45,9 +45,21 @@ See [UI CI](.github/workflows/ci.yml), [backend compatibility](.github/workflows
 
 On the Article detail page, retry an unavailable read without entering the ID again. Denial and a missing record remain distinct. If the access context changes, the previous result is cleared and retrieval requires an explicit retry in the new context. This ports the contribution in [erp4us#138](https://github.com/erp4us-org/erp4us/pull/138); the original PR remains preserved until this standalone port is verified.
 
+## Global workspace input
+
+With a verified organization grant, use the header's **What do you want to do?** field to open one supported goal:
+
+| Goal | Example and next step |
+| --- | --- |
+| Article lookup | `Find article NM-1000`, `Finde Artikel NM-1000`, or `Find article named "Input socket"` runs the existing exact, read-only search. |
+| Manual purchase draft | `Order 20 input sockets` or `Bestelle 20 Eingangsbuchsen` prefills an exact Article name and whole-piece quantity for preview. The full machine phrases below are also supported. |
+| Supplier confirmation | `Record supplier confirmation` or `Lieferantenbestätigung erfassen` opens the issued-line evidence form; provide the plan ID and excerpt there. |
+
+The header shows examples for the selected grant and installed, enabled modules. An unsupported or ambiguous goal asks for clarification. Routing keeps prefills in memory and clears them when the access scope changes. A purchase preview, draft save and confirmation apply are separate actions in their existing forms. The direct header links and routes remain available with their existing grants.
+
 ## Article search preview
 
-For an authenticated catalog reader, the global header links to `/search`. This deterministic, read-only slice accepts exact SKU and exact-name requests in English and German; it shows the interpreted filter, selected organization and links to matching records. Other ERP questions and writes are not supported. The Article search provider is [backend #222](https://github.com/erp4us-org/erp4us/pull/222); the dedicated Article lane uses its merged source revision `4dda78a2efec63eaccc8474d3f193afd6514369e`. No AI or external provider is used.
+The direct `/search` form also accepts a bare SKU. It shows the interpreted filter, selected organization and links to matching records. The Article search provider is [backend #222](https://github.com/erp4us-org/erp4us/pull/222); the dedicated Article lane uses its merged source revision `4dda78a2efec63eaccc8474d3f193afd6514369e`. No AI or external provider is used.
 
 ## Manual purchase draft preview
 

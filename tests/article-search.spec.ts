@@ -10,7 +10,6 @@ async function signIn(page: Page, token: string) {
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill(token);
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await page.getByRole('link', { name: 'Search ERP' }).click();
 }
 
 test('resolves bounded read-only queries without changing exact names', () => {
@@ -74,6 +73,7 @@ test('distinguishes matches, denial and empty results', async ({ page }) => {
     'verified read permission',
   );
   await signIn(page, 'synthetic-reader');
+  await page.getByRole('link', { name: 'Search ERP' }).click();
   const input = page.getByLabel('Search ERP', { exact: true });
   await input.fill('show product NM-1');
   const search = page.getByRole('button', { name: 'Search', exact: true });
@@ -110,12 +110,13 @@ test('real API: global Article search', async ({ page }) => {
   });
   expect(response.ok()).toBeTruthy();
   await signIn(page, token);
-  const input = page.getByLabel('Search ERP', { exact: true });
-  const button = page.getByRole('button', { name: 'Search', exact: true });
-  await input.fill('Find article with SKU ' + sku);
-  await button.click();
+  const goal = page.getByLabel('What do you want to do?');
+  await goal.fill('Find article ' + sku);
+  await goal.press('Enter');
   const result = page.getByRole('link', { name: sku + ' — ' + name });
   await expect(result).toBeVisible();
+  const input = page.getByLabel('Search ERP', { exact: true });
+  const button = page.getByRole('button', { name: 'Search', exact: true });
   await input.fill('Find article named "' + name + '"');
   await button.click();
   await expect(result).toBeVisible();

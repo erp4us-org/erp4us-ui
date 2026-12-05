@@ -28,6 +28,7 @@ import { Partners } from './partners';
 import { ApplicationDiagnostics } from './application-diagnostics';
 import { SalesOrders } from './sales-orders';
 import { OrderReservation } from './order-reservation';
+import { articleSearchRoute } from './workspace-goal-navigation';
 
 const registration: ShellRegistration = {
   modules: [
@@ -96,6 +97,7 @@ const registration: ShellRegistration = {
     installed: new Set([
       'workspace',
       'master-data',
+      'procurement',
       'manufacturing',
       'administration',
       'sales',
@@ -103,6 +105,7 @@ const registration: ShellRegistration = {
     enabled: new Set([
       'workspace',
       'master-data',
+      'procurement',
       'manufacturing',
       'administration',
       'sales',
@@ -114,7 +117,11 @@ const registration: ShellRegistration = {
 
 const routes: Routes = [
   { path: '', component: Workspace, data: { module: 'workspace' } },
-  { path: 'search', component: ArticleSearch, data: { module: 'workspace' } },
+  {
+    path: articleSearchRoute.slice(1),
+    component: ArticleSearch,
+    data: { module: 'workspace' },
+  },
   {
     path: 'purchase-drafts',
     component: ManualPurchase,

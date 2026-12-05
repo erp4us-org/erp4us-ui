@@ -22,14 +22,20 @@ import {
   LucideCalendarCheck,
   LucideCircleHelp,
   LucidePanelLeft,
+  LucideSearch,
   LucideShoppingCart,
   LucideX,
 } from '@lucide/angular';
 import { SHELL_REGISTRATION, permits, visibleModules } from './navigation';
 import { Preferences } from './preferences';
 import { ArticleApi } from './article-api';
-import { manualDraftRoute, manualDraftWrite } from './manual-purchase-api';
+import { manualDraftRoute } from './manual-purchase-api';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
+import { WorkspaceGoalInput } from './workspace-goal-input';
+import {
+  articleSearchRoute,
+  WorkspaceGoalNavigation,
+} from './workspace-goal-navigation';
 
 @Component({
   selector: 'app-root',
@@ -43,8 +49,10 @@ import { supplierConfirmationRoute } from './supplier-confirmation-api';
     LucideCalendarCheck,
     LucideCircleHelp,
     LucidePanelLeft,
+    LucideSearch,
     LucideShoppingCart,
     LucideX,
+    WorkspaceGoalInput,
   ],
   templateUrl: './shell.html',
 })
@@ -54,8 +62,9 @@ export class Shell {
   readonly loopback = this.registration.localSetup;
   readonly t = this.prefs.t;
   readonly api = inject(ArticleApi);
+  readonly goalNavigation = inject(WorkspaceGoalNavigation);
+  readonly articleSearchRoute = articleSearchRoute;
   readonly manualDraftRoute = manualDraftRoute;
-  readonly manualDraftWrite = manualDraftWrite;
   readonly supplierConfirmationRoute = supplierConfirmationRoute;
   readonly visible = computed(() =>
     visibleModules(this.registration.modules, {
