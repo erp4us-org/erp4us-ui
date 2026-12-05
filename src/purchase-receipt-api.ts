@@ -47,6 +47,38 @@ const planPieces = (v: unknown): v is string => v === '0' || receiptPieces(v);
 export const receiptLineKey = (line: ReceiptSourceLine) =>
   `${line.purchase_order_id}/${line.purchase_line_id}`;
 
+export function decodeReceiptSourceLine(
+  row: unknown,
+): ReceiptSourceLine | null {
+  if (!object(row)) return null;
+  const {
+    purchase_order_id,
+    purchase_line_id,
+    sku,
+    revision,
+    unit,
+    ordered_pieces,
+  } = row;
+  if (
+    !receiptId(purchase_order_id) ||
+    !receiptId(purchase_line_id) ||
+    !matches(sku, /^[A-Z0-9-]{1,64}(?![\s\S])/) ||
+    (revision !== null &&
+      !matches(revision, /^[A-Za-z0-9._-]{1,32}(?![\s\S])/)) ||
+    unit !== 'EA' ||
+    !receiptPieces(ordered_pieces)
+  )
+    return null;
+  return {
+    purchase_order_id,
+    purchase_line_id,
+    sku,
+    revision,
+    unit,
+    ordered_pieces,
+  };
+}
+
 export function receiptSource(
   body: unknown,
   plan: string,
@@ -62,34 +94,8 @@ export function receiptSource(
   const lines: ReceiptSourceLine[] = [];
   const seen = new Set<string>();
   for (const row of body['lines'] as unknown[]) {
-    if (!object(row)) return null;
-    const {
-      purchase_order_id,
-      purchase_line_id,
-      sku,
-      revision,
-      unit,
-      ordered_pieces,
-    } = row;
-    if (
-      !receiptId(purchase_order_id) ||
-      !receiptId(purchase_line_id) ||
-      !matches(sku, /^[A-Z0-9-]{1,64}(?![\s\S])/) ||
-      (revision !== null &&
-        !matches(revision, /^[A-Za-z0-9._-]{1,32}(?![\s\S])/)) ||
-      unit !== 'EA' ||
-      !receiptPieces(ordered_pieces)
-    )
-      return null;
-    // Keep only the narrow contract fields even if the server sends something else.
-    const line = {
-      purchase_order_id,
-      purchase_line_id,
-      sku,
-      revision,
-      unit,
-      ordered_pieces,
-    } as const;
+    const line = decodeReceiptSourceLine(row);
+    if (!line) return null;
     const key = receiptLineKey(line);
     if (seen.has(key)) return null;
     seen.add(key);

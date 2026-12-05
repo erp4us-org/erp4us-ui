@@ -7,6 +7,7 @@ interface Settings {
   clientId: string;
   executionPreview: boolean;
   currentLeafAllocation: boolean;
+  purchaseSupplyEvidence: boolean;
 }
 interface Pending {
   verifier: string;
@@ -33,6 +34,9 @@ export class BrowserIdentity {
   );
   readonly currentLeafAllocation = computed(
     () => this.configuration()?.currentLeafAllocation === true,
+  );
+  readonly purchaseSupplyEvidence = computed(
+    () => this.configuration()?.purchaseSupplyEvidence === true,
   );
 
   async configure(): Promise<Settings | null> {
@@ -77,6 +81,9 @@ export class BrowserIdentity {
         currentLeafAllocation:
           'currentLeafAllocation' in config &&
           config.currentLeafAllocation === true,
+        purchaseSupplyEvidence:
+          'purchaseSupplyEvidence' in config &&
+          config.purchaseSupplyEvidence === true,
       };
       this.configuration.set(settings);
       return settings;

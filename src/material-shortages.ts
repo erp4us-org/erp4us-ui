@@ -22,6 +22,7 @@ import {
 } from './material-shortages-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { PurchaseSupply } from './purchase-supply';
 import { Feedback, PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
@@ -62,6 +63,7 @@ const partialNotices: Record<
     LucideArrowLeft,
     LucideListChecks,
     PageHeading,
+    PurchaseSupply,
     ReactiveFormsModule,
     RouterLink,
   ],
@@ -98,6 +100,13 @@ export class MaterialShortages {
     this.navigation.hasDestination('shortages'),
   );
   readonly canOpenSource = this.api.canReadReservation;
+  readonly purchaseSupplyNotice = computed(() => {
+    if (!this.identity.purchaseSupplyEvidence())
+      return 'purchaseSupplyDisabled';
+    if (!this.api.freshCredential() || !this.api.canReadPurchaseOrders())
+      return 'purchaseSupplyDenied';
+    return null;
+  });
   readonly idPattern =
     '(?!00000000-0000-0000-0000-000000000000$)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
   readonly fields = [
