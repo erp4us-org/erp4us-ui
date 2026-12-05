@@ -111,8 +111,8 @@ test('find an Article from the workspace and open its details', async ({
   async function caption(text: string, hold = 2800, screenshot?: string) {
     captions.push(text);
     const overlay = await page.screencast.showOverlay(
-      `<div style="position:absolute;inset:auto 0 18px;text-align:center">
-        <span style="display:inline-block;background:#14213a;color:white;padding:10px 18px;border-radius:6px;font:600 19px/1.4 system-ui">
+      `<div style="position:absolute;inset:auto 0 52px;text-align:center">
+        <span style="display:inline-block;background:#14213a;color:white;padding:10px 18px;border-radius:6px;font:600 19px/1.4 var(--font-ui, sans-serif)">
           Synthetic UI walkthrough · ${text}
         </span></div>`,
     );
