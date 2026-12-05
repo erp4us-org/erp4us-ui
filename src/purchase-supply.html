@@ -1,0 +1,71 @@
+<button type="button" [attr.aria-disabled]="busy() || null" (click)="read()">
+  <svg lucideSearch aria-hidden="true"></svg>
+  {{ t()('purchaseSupplyRead') }} · {{ sku() }}
+</button>
+@if (notice(); as message) {
+  <erp-feedback [message]="t()(message)" />
+}
+@if (observed(); as evidence) {
+  <dl>
+    <dt>{{ t()('allocationSource') }}</dt>
+    <dd>{{ t()('purchaseSupplySource') }}</dd>
+    <dt>{{ t()('shortagesPlanId') }}</dt>
+    <dd>{{ plan() }}</dd>
+    <dt>{{ t()('sku') }}</dt>
+    <dd>{{ sku() }}</dd>
+    <dt>{{ t()('purchaseBatchId') }}</dt>
+    <dd>{{ evidence.batchId }}</dd>
+    <dt>{{ t()('purchaseSupplyIssuedAt') }}</dt>
+    <dd>
+      <time [attr.datetime]="evidence.issuedAt">{{
+        formatTime(evidence.issuedAt)
+      }}</time>
+    </dd>
+    <dt>{{ t()('allocationObservedAt') }}</dt>
+    <dd>
+      <time [attr.datetime]="evidence.observedAt">{{
+        formatTime(evidence.observedAt)
+      }}</time>
+    </dd>
+    <dt>{{ t()('purchaseSupplyBalance') }}</dt>
+    <dd>{{ t()('purchaseSupplyBalanceUnavailable') }}</dd>
+  </dl>
+  @if (evidence.lines.length && evidence.hasRevisionedLines) {
+    <p>{{ t()('purchaseSupplyRevisionExcluded') }}</p>
+  }
+  @if (evidence.lines.length) {
+    <p>{{ t()('purchaseSupplyLimits') }}</p>
+    <ul>
+      @for (line of evidence.lines; track line.key) {
+        <li>
+          <dl>
+            <dt>{{ t()('purchaseOrderId') }}</dt>
+            <dd>{{ line.purchase_order_id }}</dd>
+            <dt>{{ t()('purchaseLineId') }}</dt>
+            <dd>{{ line.purchase_line_id }}</dd>
+            <dt>{{ t()('purchaseSupplyIssuedPieces') }}</dt>
+            <dd>{{ formatPieces(line.ordered_pieces) }} {{ line.unit }}</dd>
+            <dt>{{ t()('purchaseSupplyDate') }}</dt>
+            @if (line.delivery.status === 'confirmed') {
+              <dd>
+                <time [attr.datetime]="line.delivery.date">{{
+                  formatDate(line.delivery.date)
+                }}</time>
+              </dd>
+              <dt>{{ t()('purchaseSupplyRecordedAt') }}</dt>
+              <dd>
+                <time [attr.datetime]="line.delivery.recordedAt">{{
+                  formatTime(line.delivery.recordedAt)
+                }}</time>
+              </dd>
+              <dt>{{ t()('purchaseSupplyConfirmationRevision') }}</dt>
+              <dd>{{ line.delivery.revision }}</dd>
+            } @else {
+              <dd>{{ t()('purchaseSupplyDateUnknown') }}</dd>
+            }
+          </dl>
+        </li>
+      }
+    </ul>
+  }
+}
