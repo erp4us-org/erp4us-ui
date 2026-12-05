@@ -372,6 +372,9 @@ const en = {
   denied: 'Access denied. Check the local demo credential.',
   missing: 'No article found with this ID.',
   unavailable: 'Request failed. Check the local API service and try again.',
+  retryArticle: 'Retry article retrieval',
+  articleContextChanged:
+    'The access context changed. Retrieve the article again in the selected context.',
 };
 const de: typeof en = {
   articleSearch: 'ERP durchsuchen',
@@ -768,6 +771,9 @@ const de: typeof en = {
   missing: 'Kein Artikel mit dieser ID gefunden.',
   unavailable:
     'Die Anfrage ist fehlgeschlagen. Prüfe den lokalen API-Dienst und versuche es erneut.',
+  retryArticle: 'Artikel erneut abrufen',
+  articleContextChanged:
+    'Der Zugriffskontext hat sich geändert. Rufe den Artikel im gewählten Kontext erneut ab.',
 };
 export const messages = { en, de };
 export type Message = keyof typeof en;
