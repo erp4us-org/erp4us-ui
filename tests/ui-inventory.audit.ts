@@ -1,0 +1,94 @@
+import { expect } from '@playwright/test';
+import { capture, test } from './support/ui-audit';
+import { openFixtureWorkspace } from './walkthrough/fixture';
+
+test('UI inventory: local access, classic navigation and preferences', async ({
+  page,
+}) => {
+  await page.goto('/local-access');
+  await expect(page.getByLabel('Demo token')).toHaveValue('');
+  await capture(page, 'local-demo-access');
+
+  await page.goto('/products');
+  const moduleNav = page.getByRole('navigation', { name: 'Master data' });
+  const toggle = page.getByRole('button', { name: 'Module navigation' });
+  const catalog = moduleNav.getByRole('button', { name: 'Catalog' });
+  if (test.info().project.name.startsWith('mobile')) {
+    await expect(moduleNav).toBeHidden();
+    await toggle.press('Enter');
+    await expect(catalog).toBeFocused();
+  } else {
+    await catalog.focus();
+  }
+  await expect(moduleNav.getByRole('link', { name: 'Products' })).toBeVisible();
+  await capture(page, 'master-data-navigation');
+
+  if (test.info().project.name === 'mobile-dark') {
+    await catalog.press('Escape');
+    await expect(toggle).toBeFocused();
+    await page.getByLabel('Language', { exact: true }).selectOption('de');
+    await page.getByLabel('Farbschema').selectOption('dark');
+    await page.getByLabel('Anzeigedichte').selectOption('compact');
+    await expect(
+      page.getByRole('heading', { name: 'Produkte', exact: true }),
+    ).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-density',
+      'compact',
+    );
+    await capture(page, 'preferences-german-compact');
+  }
+});
+
+test('UI inventory: Sales list and confirmation review with synthetic orders', async ({
+  page,
+  baseURL,
+}) => {
+  const items = Array.from({ length: 6 }, (_, index) => ({
+    id: `00000000-0000-4000-8000-00000000010${index}`,
+    customer: {
+      id: '00000000-0000-4000-8000-000000000200',
+      name: 'Atlas Handling Technologies GmbH',
+      code: 'CUS-ATLAS',
+    },
+    status: index % 2 === 0 ? 'draft' : 'confirmed',
+    revision: index % 2,
+    currency: 'EUR',
+    total: '24900.00',
+    line: {
+      id: `00000000-0000-4000-8000-00000000030${index}`,
+      sku: 'NM-1000',
+      product_revision: 'A',
+      pieces: '10',
+      unit_price: '2490.00',
+      unit: 'EA',
+    },
+  }));
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['sales.order.read', 'sales.order.confirm', 'inventory.reservation.read'],
+    (route, url) => {
+      if (
+        url.pathname === '/v1/sales/orders' &&
+        route.request().method() === 'GET'
+      )
+        return route.fulfill({ json: { items, next_after: null } });
+      return undefined;
+    },
+  );
+  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  const table = page.getByRole('table');
+  await expect(table.getByRole('row')).toHaveCount(items.length + 1);
+  await capture(page, 'sales-dense-table');
+
+  await table
+    .getByRole('button', { name: 'Review confirmation' })
+    .first()
+    .press('Enter');
+  await expect(
+    page.getByRole('button', { name: 'Confirm order' }),
+  ).toBeVisible();
+  await capture(page, 'sales-confirmation-review');
+  expect(unexpected).toEqual([]);
+});

@@ -1,4 +1,5 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, type Page, type Route } from '@playwright/test';
+import { capture, test } from './support/ui-audit';
 
 const runtime = 'platform.runtime.read';
 const logs = 'platform.logs.read';
@@ -194,6 +195,7 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
       page.getByRole('cell', { name: 'Not responding' }),
     ).toBeVisible();
     await expect(page.getByText('Heartbeats disabled')).toBeVisible();
+    await capture(page, 'diagnostics-health');
     await expect(runtimeInventory.or(diagnosticLogs)).toHaveCount(0);
     await tick();
     expect(
@@ -230,6 +232,7 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
     await expect(
       runtimeInventory.getByRole('row', { name: /Master data/ }),
     ).toContainText('Present, running');
+    await capture(page, 'diagnostics-runtime');
     await expect(
       runtimeInventory.getByRole('row', { name: /Manufacturing/ }),
     ).toContainText('Present, exited');

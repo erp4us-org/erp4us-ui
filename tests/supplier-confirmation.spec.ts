@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { capture, test } from './support/ui-audit';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -154,6 +155,7 @@ test('fixture: keyboard preview is read-only and an uncertain apply replays the 
     useInnerText: true,
   });
   expect(attempts).toBe(0);
+  await capture(page, 'supplier-confirmation-review');
   const scan = await new AxeBuilder({ page })
     .include('main')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -183,6 +185,7 @@ test('fixture: keyboard preview is read-only and an uncertain apply replays the 
     page.getByRole('textbox', { name: 'Source excerpt' }),
   ).toHaveValue('');
   expect(attempts).toBe(2);
+  await capture(page, 'supplier-confirmation-recorded');
 });
 
 test('fixture: conflict requires a new read, review and command', async ({

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { capture, test } from './support/ui-audit';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -134,6 +135,7 @@ test('fixture: review by keyboard, retry the same save after a lost response and
     page.getByText('Supplier and unit price are unresolved.'),
   ).toBeVisible();
   expect(writes).toBe(0);
+  await capture(page, 'procurement-draft-review');
   const scan = await new AxeBuilder({ page })
     .include('main')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -155,6 +157,7 @@ test('fixture: review by keyboard, retry the same save after a lost response and
   await expect(page).toHaveURL(`/purchase-drafts/${proposal?.draft_id}`);
   await expect(page.getByRole('status')).toHaveText('Draft opened.');
   await expect(page.getByText('input sockets', { exact: true })).toBeVisible();
+  await capture(page, 'procurement-saved-draft');
 });
 
 test('fixture: changing organization aborts a pending preview and clears a previous review', async ({
