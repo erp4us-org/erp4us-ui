@@ -3,20 +3,36 @@ import {
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
   signal,
+  untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { LucideSearch } from '@lucide/angular';
+import { NavigationStart, Router, RouterLink } from '@angular/router';
+import { LucideFilter, LucideSearch, LucideX } from '@lucide/angular';
 import { ArticleApi, isArticleId, type Article } from './article-api';
-import { parseArticleQuery, type ArticleQuery } from './article-query';
+import {
+  parseArticleContinuation,
+  parseArticleQuery,
+  type ArticleQuery,
+} from './article-query';
 import { readBoundedJson } from './bounded-json';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
+
+const continuationLifetime = 120_000;
+
+interface Continuation {
+  candidates: readonly Article[];
+  expiresAt: number;
+  elapsedDeadline: number;
+  scope: ReturnType<ArticleApi['scopedContext']>;
+}
 
 function decodeArticle(value: unknown): Article | null {
   if (!value || typeof value !== 'object') return null;
@@ -28,7 +44,8 @@ function decodeArticle(value: unknown): Article | null {
     !/^[A-Z0-9-]{1,32}$/.test(article.sku) ||
     typeof article.name !== 'string' ||
     typeof article.revision !== 'number' ||
-    !Number.isSafeInteger(article.revision)
+    !Number.isSafeInteger(article.revision) ||
+    article.revision < 1
   )
     return null;
   return {
@@ -40,7 +57,14 @@ function decodeArticle(value: unknown): Article | null {
 }
 
 @Component({
-  imports: [PageHeading, ReactiveFormsModule, RouterLink, LucideSearch],
+  imports: [
+    PageHeading,
+    ReactiveFormsModule,
+    RouterLink,
+    LucideSearch,
+    LucideFilter,
+    LucideX,
+  ],
   template: `
     <erp-page-heading
       [title]="t()('articleSearch')"
@@ -51,6 +75,7 @@ function decodeArticle(value: unknown): Article | null {
         <form (submit)="$event.preventDefault(); search()">
           <label for="article-query">{{ t()('articleSearch') }}</label>
           <input
+            #searchInput
             id="article-query"
             [formControl]="query"
             maxlength="320"
@@ -88,6 +113,62 @@ function decodeArticle(value: unknown): Article | null {
         @if (hasMore()) {
           <p>{{ t()('articleSearchMore') }}</p>
         }
+        @if (continuation(); as origin) {
+          <section
+            #continuationPanel
+            aria-labelledby="article-continuation-heading"
+            (keydown.escape)="clearContinuation()"
+          >
+            <h2 id="article-continuation-heading">
+              {{ t()('articleContinuationOrigin') }}: {{ interpreted()?.value }}
+            </h2>
+            <form (submit)="$event.preventDefault(); continueWithPhrase()">
+              <label for="article-follow-up">{{
+                t()('articleFollowUp')
+              }}</label>
+              <input
+                id="article-follow-up"
+                [formControl]="followUp"
+                maxlength="64"
+                autocomplete="off"
+                aria-describedby="article-follow-up-hint"
+              />
+              <small id="article-follow-up-hint">{{
+                t()('articleFollowUpHint')
+              }}</small>
+              <div class="actions">
+                <button type="submit">
+                  <svg lucideFilter aria-hidden="true"></svg>
+                  {{ t()('articleFollowUpSubmit') }}
+                </button>
+              </div>
+            </form>
+            <form (submit)="$event.preventDefault(); narrow(selection.value)">
+              <label for="article-sku-selection">{{
+                t()('articleSelectSku')
+              }}</label>
+              <select id="article-sku-selection" [formControl]="selection">
+                <option value="">{{ t()('articleSelectPlaceholder') }}</option>
+                @for (article of origin.candidates; track article.id) {
+                  <option [value]="article.sku">{{ article.sku }}</option>
+                }
+              </select>
+              <div class="actions">
+                <button type="submit" [disabled]="!selection.value">
+                  <svg lucideFilter aria-hidden="true"></svg>
+                  {{ t()('articleSelectionSubmit') }}
+                </button>
+                <button type="button" (click)="clearContinuation()">
+                  <svg lucideX aria-hidden="true"></svg>
+                  {{ t()('articleContinuationClear') }}
+                </button>
+              </div>
+            </form>
+            @if (confirmed(); as article) {
+              <p>{{ t()('revision') }}: {{ article.revision }}</p>
+            }
+          </section>
+        }
       </section>
     } @else {
       <p role="status">{{ t()('articleSearchDenied') }}</p>
@@ -98,6 +179,8 @@ export class ArticleSearch {
   private readonly api = inject(ArticleApi);
   readonly t = inject(Preferences).t;
   readonly query = new FormControl('', { nonNullable: true });
+  readonly followUp = new FormControl('', { nonNullable: true });
+  readonly selection = new FormControl('', { nonNullable: true });
   readonly allowed = computed(
     () =>
       this.api.freshCredential() &&
@@ -112,28 +195,40 @@ export class ArticleSearch {
   readonly matches = signal<Article[]>([]);
   readonly hasMore = signal(false);
   readonly notice = signal<Message>('articleSearchReady');
+  readonly continuation = signal<Continuation | null>(null);
+  readonly confirmed = computed(() =>
+    this.notice() === 'articleContinuationConfirmed' ? this.matches()[0] : null,
+  );
+  private readonly searchInput =
+    viewChild<ElementRef<HTMLInputElement>>('searchInput');
+  private readonly continuationPanel =
+    viewChild<ElementRef<HTMLElement>>('continuationPanel');
+  private scope = this.api.scopedContext();
+  private access = this.allowed();
+  private expiryTimer?: ReturnType<typeof setTimeout>;
   private pending?: AbortController;
 
   constructor() {
-    let scope = this.api.scopedContext();
-    let allowed = this.allowed();
-    effect(() => {
-      const currentScope = this.api.scopedContext();
-      const currentAccess = this.allowed();
-      if (scope === currentScope && allowed === currentAccess) return;
-      scope = currentScope;
-      allowed = currentAccess;
-      this.pending?.abort();
-      this.interpreted.set(null);
-      this.matches.set([]);
-      this.hasMore.set(false);
-      this.notice.set('articleSearchReady');
-      this.query.reset();
+    effect(() => this.syncAccess());
+    this.query.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.resetAnswer();
     });
+    this.followUp.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.cancelNarrowing();
+    });
+    this.selection.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.cancelNarrowing();
+    });
+    inject(Router)
+      .events.pipe(takeUntilDestroyed())
+      .subscribe((event) => {
+        if (event instanceof NavigationStart) this.resetAnswer();
+      });
     inject(WorkspaceGoalNavigation)
       .incoming.pipe(takeUntilDestroyed())
       .subscribe((goal) => {
         if (goal?.kind !== 'article') return;
+        this.syncAccess();
         const { filter } = goal;
         this.query.setValue(
           filter.kind === 'sku'
@@ -142,20 +237,135 @@ export class ArticleSearch {
         );
         void this.searchFilter(filter);
       });
-    inject(DestroyRef).onDestroy(() => this.pending?.abort());
+    inject(DestroyRef).onDestroy(() => {
+      this.pending?.abort();
+      clearTimeout(this.expiryTimer);
+    });
   }
 
-  async search() {
-    const filter = parseArticleQuery(this.query.value);
-    await this.searchFilter(filter);
+  search() {
+    this.syncAccess();
+    return this.searchFilter(parseArticleQuery(this.query.value));
   }
 
-  private async searchFilter(filter: ArticleQuery | null) {
+  private syncAccess() {
+    const scope = this.api.scopedContext();
+    const access = this.allowed();
+    if (this.scope === scope && this.access === access) return;
+    this.scope = scope;
+    this.access = access;
+    untracked(() => this.resetAnswer());
+    this.query.reset('', { emitEvent: false });
+  }
+
+  private resetAnswer(notice: Message = 'articleSearchReady') {
     this.pending?.abort();
+    this.pending = undefined;
+    clearTimeout(this.expiryTimer);
+    this.continuation.set(null);
+    this.followUp.reset('', { emitEvent: false });
+    this.selection.reset('', { emitEvent: false });
     this.matches.set([]);
     this.hasMore.set(false);
     this.interpreted.set(null);
-    if (!this.allowed()) return;
+    this.notice.set(notice);
+  }
+
+  clearContinuation() {
+    this.closeContinuation('articleSearchReady');
+  }
+
+  private closeContinuation(notice: Message) {
+    const restoreFocus = this.continuationPanel()?.nativeElement.contains(
+      document.activeElement,
+    );
+    this.resetAnswer(notice);
+    if (restoreFocus) this.searchInput()?.nativeElement.focus();
+  }
+
+  private cancelNarrowing() {
+    if (!this.continuation()) return;
+    this.pending?.abort();
+    this.pending = undefined;
+    if (this.confirmed()) this.matches.set([]);
+    this.notice.set('articleContinuationChoose');
+  }
+
+  continueWithPhrase() {
+    return this.narrow(parseArticleContinuation(this.followUp.value));
+  }
+
+  async narrow(sku: string | null) {
+    this.syncAccess();
+    const origin = this.continuation();
+    if (!origin || !this.api.credentialStillCurrent()) return;
+    const expired = () =>
+      Date.now() >= origin.expiresAt ||
+      performance.now() >= origin.elapsedDeadline;
+    if (expired()) {
+      this.closeContinuation('articleContinuationExpired');
+      return;
+    }
+    this.cancelNarrowing();
+    const candidate = origin.candidates.find((article) => article.sku === sku);
+    if (!candidate) {
+      this.notice.set(
+        sku ? 'articleContinuationUnshown' : 'articleContinuationUnsupported',
+      );
+      return;
+    }
+    const controller = new AbortController();
+    this.pending = controller;
+    this.matches.set([]);
+    this.hasMore.set(false);
+    this.notice.set('articleContinuationPending');
+
+    const result = await this.api.get(candidate.id, controller.signal);
+    if (
+      !this.isCurrent(controller, origin.scope) ||
+      this.continuation() !== origin
+    )
+      return;
+    if (expired()) {
+      this.closeContinuation('articleContinuationExpired');
+      return;
+    }
+    this.pending = undefined;
+    if ('error' in result) {
+      if (result.error === 'denied')
+        this.closeContinuation('articleSearchDenied');
+      else if (result.error === 'missing')
+        this.closeContinuation('articleContinuationStale');
+      else this.notice.set('articleSearchUnavailable');
+      return;
+    }
+    const { article } = result;
+    if (
+      article.id !== candidate.id ||
+      article.sku !== candidate.sku ||
+      article.name !== candidate.name ||
+      article.revision !== candidate.revision
+    ) {
+      this.closeContinuation('articleContinuationStale');
+      return;
+    }
+    this.matches.set([article]);
+    this.notice.set('articleContinuationConfirmed');
+  }
+
+  private isCurrent(controller: AbortController, scope: Continuation['scope']) {
+    return (
+      this.pending === controller &&
+      !controller.signal.aborted &&
+      this.allowed() &&
+      this.api.credentialStillCurrent() &&
+      this.api.scopedContext() === scope
+    );
+  }
+
+  private async searchFilter(filter: ArticleQuery | null) {
+    this.resetAnswer();
+    if (!this.allowed() || !this.api.credentialStillCurrent()) return;
     if (!filter) {
       this.notice.set('articleSearchUnsupported');
       return;
@@ -164,12 +374,7 @@ export class ArticleSearch {
     this.pending = controller;
     const context = this.api.scopedContext();
     const headers = this.api.requestHeaders();
-    const current = () =>
-      !controller.signal.aborted &&
-      this.pending === controller &&
-      this.allowed() &&
-      this.api.credentialStillCurrent() &&
-      this.api.scopedContext() === context;
+    const current = () => this.isCurrent(controller, context);
     const path = '/v1/articles:find-by-' + filter.kind;
     const signal = AbortSignal.any([
       controller.signal,
@@ -235,12 +440,30 @@ export class ArticleSearch {
         }
         this.matches.set(matches);
         this.hasMore.set(result.hasMore);
+        if (matches.length > 1) {
+          this.continuation.set({
+            candidates: matches,
+            expiresAt: Date.now() + continuationLifetime,
+            elapsedDeadline: performance.now() + continuationLifetime,
+            scope: context,
+          });
+          this.expiryTimer = setTimeout(
+            () => this.closeContinuation('articleContinuationExpired'),
+            continuationLifetime,
+          );
+        }
       }
       this.notice.set(
-        this.matches().length ? 'articleSearchFound' : 'articleSearchEmpty',
+        this.continuation()
+          ? 'articleContinuationChoose'
+          : this.matches().length
+            ? 'articleSearchFound'
+            : 'articleSearchEmpty',
       );
     } catch {
       if (current()) this.notice.set('articleSearchUnavailable');
+    } finally {
+      if (this.pending === controller) this.pending = undefined;
     }
   }
 

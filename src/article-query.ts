@@ -2,6 +2,13 @@
 // The owning service remains authoritative for authorization and exact matching.
 export type ArticleQuery = { kind: 'sku' | 'name'; value: string };
 
+export function parseArticleContinuation(input: string): string | null {
+  const match = /^(?:Only SKU|Nur SKU) ([A-Za-z0-9-]{1,32})$/i.exec(
+    input.trim(),
+  );
+  return match?.[1].toUpperCase() ?? null;
+}
+
 const namePrefixes = [
   'find article named',
   'show articles named',

@@ -77,6 +77,24 @@ const en = {
   articleSearchValue: 'Value',
   articleSearchScope: 'Organization',
   articleSearchMore: 'More matches exist. Search by SKU to narrow the results.',
+  articleContinuationOrigin: 'Exact-name search',
+  articleFollowUp: 'Follow-up',
+  articleFollowUpHint: 'Use “Only SKU <SKU>” with a displayed SKU.',
+  articleFollowUpSubmit: 'Run follow-up',
+  articleSelectSku: 'Choose a displayed SKU',
+  articleSelectPlaceholder: 'Select a SKU',
+  articleSelectionSubmit: 'Check selected SKU',
+  articleContinuationClear: 'Clear search context',
+  articleContinuationChoose: 'Several Articles match. Choose one by SKU.',
+  articleContinuationPending: 'Checking the selected Article …',
+  articleContinuationConfirmed: 'Selected Article verified.',
+  articleContinuationUnsupported:
+    'Use “Only SKU <SKU>” or choose a displayed SKU.',
+  articleContinuationUnshown:
+    'That SKU was not displayed. Use a separate SKU search.',
+  articleContinuationStale:
+    'The selected Article changed or is no longer available. Search again.',
+  articleContinuationExpired: 'The search context expired. Search again.',
   administration: 'Administration',
   platformContext: 'Platform operations',
   diagnosticsIntro: 'Read-only diagnostics for the configured preview.',
@@ -621,6 +639,25 @@ const de: typeof en = {
   articleSearchScope: 'Organisation',
   articleSearchMore:
     'Weitere Treffer vorhanden. Grenze die Suche über die SKU ein.',
+  articleContinuationOrigin: 'Suche nach exakter Bezeichnung',
+  articleFollowUp: 'Folgeabfrage',
+  articleFollowUpHint: 'Verwende „Nur SKU <SKU>“ mit einer angezeigten SKU.',
+  articleFollowUpSubmit: 'Folgeabfrage ausführen',
+  articleSelectSku: 'Angezeigte SKU wählen',
+  articleSelectPlaceholder: 'SKU auswählen',
+  articleSelectionSubmit: 'Gewählte SKU prüfen',
+  articleContinuationClear: 'Suchkontext löschen',
+  articleContinuationChoose:
+    'Mehrere Artikel passen. Wähle einen anhand der SKU.',
+  articleContinuationPending: 'Der gewählte Artikel wird geprüft …',
+  articleContinuationConfirmed: 'Gewählter Artikel verifiziert.',
+  articleContinuationUnsupported:
+    'Verwende „Nur SKU <SKU>“ oder wähle eine angezeigte SKU.',
+  articleContinuationUnshown:
+    'Diese SKU wurde nicht angezeigt. Starte eine separate SKU-Suche.',
+  articleContinuationStale:
+    'Der gewählte Artikel hat sich geändert oder ist nicht mehr verfügbar. Suche erneut.',
+  articleContinuationExpired: 'Der Suchkontext ist abgelaufen. Suche erneut.',
   administration: 'Administration',
   platformContext: 'Plattformbetrieb',
   diagnosticsIntro:
