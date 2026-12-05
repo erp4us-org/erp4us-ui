@@ -215,7 +215,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Liefer');
   expect(businessRequests).toEqual([`POST ${previewPath}`]);
 
-  await page.getByLabel('Language', { exact: true }).selectOption('en');
+  await page.getByLabel('Sprache', { exact: true }).selectOption('en');
   await page
     .getByLabel('Company and organization')
     .selectOption({ value: '1' });

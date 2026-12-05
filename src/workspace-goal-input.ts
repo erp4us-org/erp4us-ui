@@ -11,7 +11,7 @@ import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
   selector: 'erp-workspace-goal',
   imports: [ReactiveFormsModule, LucideArrowRight],
   template: `
-    <form class="lookup-form" (ngSubmit)="submit()">
+    <form class="lookup-form" (submit)="$event.preventDefault(); submit()">
       <div>
         <label for="workspace-goal">{{ t()('workspaceGoalLabel') }}</label>
         <input
