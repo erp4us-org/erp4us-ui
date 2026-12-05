@@ -391,7 +391,52 @@ test('query edits, verified scope changes and leaving search discard the context
   await expect(followUpInput).toHaveCount(0);
 });
 
-test('real API: global Article search and exact-ID continuation', async ({
+test('Products search uses the exact name in the selected scope', async ({
+  page,
+}) => {
+  const name = '  Gear  Box? ';
+  await page.route('**/v1/session', (route) =>
+    route.fulfill({
+      json: {
+        grants: [
+          {
+            tenant_id: tenant,
+            organization_id: organization,
+            permissions: ['master-data.article.read'],
+          },
+        ],
+      },
+    }),
+  );
+  await page.route('**/v1/articles:find-by-name**', (route) => {
+    if (route.request().method() === 'HEAD')
+      return route.fulfill({ status: 204 });
+    expect(new URL(route.request().url()).searchParams.get('name')).toBe(name);
+    expect(route.request().headers()['x-erp4us-organization']).toBe(
+      organization,
+    );
+    return route.fulfill({
+      json: { matches: [{ ...first, name }], hasMore: false },
+    });
+  });
+  await page.goto('/products/search-by-name');
+  await expect(page.getByRole('status')).toContainText(
+    'verified read permission',
+  );
+  await signIn(page, 'synthetic-reader');
+  await page.getByRole('link', { name: 'Master data', exact: true }).click();
+  await page
+    .getByRole('link', { name: 'Find Articles by name' })
+    .press('Enter');
+  const input = page.getByRole('textbox', { name: 'Name', exact: true });
+  await input.fill(name);
+  await input.press('Enter');
+  await expect(
+    page.getByRole('link', { name: /NM-1 — Gear Box/ }),
+  ).toBeVisible();
+});
+
+test('real API: global and Products Article search and exact-ID continuation', async ({
   page,
 }) => {
   const token = execFileSync(
@@ -425,6 +470,16 @@ test('real API: global Article search and exact-ID continuation', async ({
   await button.click();
   await expect(result).toBeVisible();
   const other = page.getByRole('link', { name: otherSku + ' — ' + name });
+  await expect(other).toBeVisible();
+  await page.getByRole('link', { name: 'Master data', exact: true }).click();
+  await page
+    .getByRole('link', { name: 'Find Articles by name' })
+    .press('Enter');
+  const exactName = page.getByRole('textbox', { name: 'Name', exact: true });
+  await exactName.fill(name);
+  await exactName.press('Enter');
+  await expect(result).toBeVisible();
+  await expect(other).toBeVisible();
   const ownerPath = (await other.getAttribute('href'))?.replace(
     '/products/',
     '/v1/articles/',
@@ -440,7 +495,7 @@ test('real API: global Article search and exact-ID continuation', async ({
   await expect(page.getByRole('status')).toHaveText(confirmation);
   await expect(other).toBeVisible();
   await expect(result).toHaveCount(0);
-  await input.fill('Find article named "missing ' + sku + '"');
+  await exactName.fill('missing ' + sku);
   await button.click();
   await expect(page.getByRole('status')).toContainText('No matching Articles');
 });

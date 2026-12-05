@@ -94,6 +94,11 @@ export class ArticleApi {
   readonly freshCredential = computed(
     () => !this.credentialExpired() && this.hasCredential(),
   );
+  readonly canSearchArticles = computed(
+    () =>
+      this.freshCredential() &&
+      (this.grant()?.permissions.includes('master-data.article.read') ?? false),
+  );
   readonly canDiscoverReceiptSource = computed(
     () =>
       this.freshCredential() &&

@@ -62,6 +62,9 @@ const en = {
     'Access changed. Open the draft again to check it in the current organization.',
   manualPurchaseNew: 'Prepare another draft',
   articleSearch: 'Search ERP',
+  articleNameSearch: 'Find Articles by name',
+  articleNameSearchHint: 'Enter the stored Article name exactly as written.',
+  articleNameSearchInvalid: 'Enter a valid exact Article name.',
   articleSearchIntro: 'Read-only Article search in the selected organization.',
   articleSearchHint:
     'Try NM-1000 or Find article named Gearbox. Other requests are not supported yet.',
@@ -620,6 +623,10 @@ const de: typeof en = {
     'Der Zugriff hat sich geändert. Öffne den Entwurf erneut, um ihn in der aktuellen Organisation zu prüfen.',
   manualPurchaseNew: 'Weiteren Entwurf vorbereiten',
   articleSearch: 'ERP durchsuchen',
+  articleNameSearch: 'Artikel nach Bezeichnung suchen',
+  articleNameSearchHint:
+    'Gib die Artikelbezeichnung exakt wie gespeichert ein.',
+  articleNameSearchInvalid: 'Gib eine gültige exakte Artikelbezeichnung ein.',
   articleSearchIntro:
     'Artikelsuche ohne Änderungen in der gewählten Organisation.',
   articleSearchHint:
