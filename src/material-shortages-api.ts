@@ -1,0 +1,161 @@
+import { readBoundedJson } from './bounded-json';
+import { receiptId, receiptPieces } from './purchase-receipt-api';
+
+export const materialShortagesRoute = '/material-shortages';
+
+export interface PlanSelection {
+  order: string;
+  line: string;
+  plan: string;
+}
+
+export function exactPlan(
+  order: unknown,
+  line: unknown,
+  plan: unknown,
+): PlanSelection | null {
+  return receiptId(order) && receiptId(line) && receiptId(plan)
+    ? { order, line, plan }
+    : null;
+}
+
+const object = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const sku = (value: unknown): value is string =>
+  typeof value === 'string' && /^[A-Z0-9-]{1,64}(?![\s\S])/.test(value);
+const revision = (value: unknown): value is string =>
+  typeof value === 'string' && /^[A-Za-z0-9._-]{1,32}(?![\s\S])/.test(value);
+
+interface Assembly {
+  sku: string;
+  revision: string;
+}
+
+interface Shortage {
+  sku: string;
+  requested: string;
+  reserved: string;
+  uncovered: string;
+  parent_paths: Assembly[][] | null;
+}
+
+interface FrozenEvidence {
+  product: Assembly;
+  createdAt: string;
+  sourceEventId: string;
+  unit: 'EA';
+  shortages: Shortage[];
+}
+
+export type ShortageResult =
+  | { kind: 'historical'; evidence: FrozenEvidence }
+  | { kind: 'denied' | 'missing' | 'stale' | 'unavailable' };
+
+function decodePath(value: unknown, root: Assembly): Assembly[] {
+  if (!Array.isArray(value) || !value.length || value.length > 16)
+    throw new Error('Invalid pinned path');
+  const path = value.map((node: unknown) => {
+    if (!object(node) || !sku(node['sku']) || !revision(node['revision']))
+      throw new Error('Invalid pinned assembly');
+    return { sku: node['sku'], revision: node['revision'] };
+  });
+  if (path[0].sku !== root.sku || path[0].revision !== root.revision)
+    throw new Error('Pinned path does not start at the selected product');
+  return path;
+}
+
+function decodeShortage(value: unknown, root: Assembly): Shortage {
+  if (!object(value)) throw new Error('Invalid shortage');
+  const { requested, reserved, uncovered, parent_paths } = value;
+  const item = value['sku'];
+  if (
+    !sku(item) ||
+    !receiptPieces(requested) ||
+    !(reserved === '0' || receiptPieces(reserved)) ||
+    !receiptPieces(uncovered) ||
+    Number(requested) - Number(reserved) !== Number(uncovered)
+  )
+    throw new Error('Invalid historical quantities');
+  if (
+    parent_paths !== null &&
+    (!Array.isArray(parent_paths) ||
+      !parent_paths.length ||
+      parent_paths.length > 256)
+  )
+    throw new Error('Invalid pinned paths');
+  return {
+    sku: item,
+    requested,
+    reserved,
+    uncovered,
+    parent_paths:
+      parent_paths?.map((path: unknown) => decodePath(path, root)) ?? null,
+  };
+}
+
+function decodeEvidence(
+  body: unknown,
+  selection: PlanSelection,
+  materialPlanPath: string,
+): FrozenEvidence {
+  if (!object(body)) throw new Error('Invalid frozen material evidence');
+  const { created_at, source_event_id, shortages, unit, product_revision } =
+    body;
+  const productSku = body['sku'];
+  if (
+    body['basis'] !== 'frozen_net_plan' ||
+    body['order_id'] !== selection.order ||
+    body['line_id'] !== selection.line ||
+    body['plan_id'] !== selection.plan ||
+    body['material_plan_path'] !== materialPlanPath ||
+    body['current_allocation'] !== 'not_evaluated' ||
+    body['expected_open_purchase_supply'] !== 'not_evaluated' ||
+    unit !== 'EA' ||
+    !sku(productSku) ||
+    !revision(product_revision) ||
+    !receiptId(source_event_id) ||
+    typeof created_at !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})(?![\s\S])/.test(
+      created_at,
+    ) ||
+    !Number.isFinite(Date.parse(created_at)) ||
+    !Array.isArray(shortages) ||
+    shortages.length > 256
+  )
+    throw new Error('Invalid frozen material evidence');
+  const product = { sku: productSku, revision: product_revision };
+  const rows = shortages.map((row: unknown) => decodeShortage(row, product));
+  if (rows.some((row, index) => index > 0 && rows[index - 1].sku >= row.sku))
+    throw new Error('Invalid shortage order or duplicate material');
+  return {
+    product,
+    createdAt: created_at,
+    sourceEventId: source_event_id,
+    unit,
+    shortages: rows,
+  };
+}
+
+export async function readFrozenShortages(
+  selection: PlanSelection,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<ShortageResult> {
+  const path = `/v1/inventory/reservations/${selection.order}/${selection.line}/material-plan`;
+  const response = await fetch(`${path}/${selection.plan}/shortages`, {
+    headers,
+    signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
+    cache: 'no-store',
+    redirect: 'error',
+  });
+  if (response.status === 401 || response.status === 403)
+    return { kind: 'denied' };
+  if (response.status === 404) return { kind: 'missing' };
+  if (response.status === 409) return { kind: 'stale' };
+  if (!response.ok) return { kind: 'unavailable' };
+  const body = await readBoundedJson(response, 8 * 1024 * 1024);
+  return {
+    kind: 'historical',
+    evidence: decodeEvidence(body, selection, path),
+  };
+}
