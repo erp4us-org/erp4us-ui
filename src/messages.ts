@@ -409,6 +409,10 @@ const en = {
   workspaceIntro: 'Start a task in an available module.',
   workspaceGoalLabel: 'What do you want to do?',
   workspaceGoalOpen: 'Continue',
+  workspaceGoalExamples: 'Try one of these:',
+  workspaceGoalUnavailable:
+    'No workspace goals are available in this access scope. Use the navigation to open available areas.',
+  workspaceGoalEmpty: 'Enter a goal or try an example below.',
   workspaceGoalArticleExample: '“Find article NM-1000”',
   workspaceGoalPurchaseExample: '“Order 20 input sockets”',
   workspaceGoalConfirmationExample: '“Record supplier confirmation”',
@@ -503,7 +507,7 @@ const en = {
   purchaseSupplyRecordedAt: 'Confirmation recorded at (UTC)',
   purchaseSupplyConfirmationRevision: 'Confirmation revision',
   workspaceGoalClarify:
-    'Enter one supported goal. Use an exact Article SKU or name, or choose an available workflow from the header.',
+    'This request did not match a supported goal. Try one example at a time, or use the direct links below.',
   workspaceGoalDenied:
     'This goal is not available in the selected access scope.',
   workspaceGoalNotOpened: 'The workspace could not open this goal. Try again.',
@@ -990,6 +994,10 @@ const de: typeof en = {
   workspaceIntro: 'Starte eine Aufgabe in einem verfügbaren Modul.',
   workspaceGoalLabel: 'Was möchtest du tun?',
   workspaceGoalOpen: 'Weiter',
+  workspaceGoalExamples: 'Probiere eines dieser Beispiele:',
+  workspaceGoalUnavailable:
+    'In diesem Zugriffsbereich sind keine Ziele verfügbar. Öffne verfügbare Bereiche über die Navigation.',
+  workspaceGoalEmpty: 'Gib ein Ziel ein oder probiere ein Beispiel unten.',
   workspaceGoalArticleExample: '„Finde Artikel NM-1000“',
   workspaceGoalPurchaseExample: '„Bestelle 20 Eingangsbuchsen“',
   workspaceGoalConfirmationExample: '„Lieferantenbestätigung erfassen“',
@@ -1090,7 +1098,7 @@ const de: typeof en = {
   purchaseSupplyRecordedAt: 'Bestätigung erfasst am (UTC)',
   purchaseSupplyConfirmationRevision: 'Revision der Bestätigung',
   workspaceGoalClarify:
-    'Gib ein einzelnes unterstütztes Ziel ein. Verwende eine exakte Artikelnummer oder -bezeichnung oder wähle einen verfügbaren Ablauf in der Kopfzeile.',
+    'Diese Eingabe entspricht keinem unterstützten Ziel. Probiere jeweils ein Beispiel oder nutze die Direktlinks unten.',
   workspaceGoalDenied:
     'Dieses Ziel ist im gewählten Zugriffsbereich nicht verfügbar.',
   workspaceGoalNotOpened:
