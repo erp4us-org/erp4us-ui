@@ -51,6 +51,36 @@ export type ShortageResult =
   | { kind: 'historical'; evidence: FrozenEvidence }
   | { kind: 'denied' | 'missing' | 'stale' | 'unavailable' };
 
+interface CurrentLeaf {
+  sku: string;
+  required: string;
+  held: string;
+  missing: string;
+}
+
+export type AllocationResult =
+  | { kind: 'observed'; observedAt: string; leaves: CurrentLeaf[] }
+  | {
+      kind: 'partial';
+      observedAt: string;
+      reason: 'missing_structure' | 'not_waiting' | 'execution_started';
+    }
+  | { kind: 'denied' | 'stale' | 'unavailable' };
+
+const timestamp = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})(?![\s\S])/.test(
+    value,
+  ) &&
+  Number.isFinite(Date.parse(value));
+
+const balance = (value: unknown): value is string =>
+  value === '0' || receiptPieces(value);
+
+function materialPlanPath({ order, line }: PlanSelection) {
+  return `/v1/inventory/reservations/${order}/${line}/material-plan`;
+}
+
 function decodePath(value: unknown, root: Assembly): Assembly[] {
   if (!Array.isArray(value) || !value.length || value.length > 16)
     throw new Error('Invalid pinned path');
@@ -71,7 +101,7 @@ function decodeShortage(value: unknown, root: Assembly): Shortage {
   if (
     !sku(item) ||
     !receiptPieces(requested) ||
-    !(reserved === '0' || receiptPieces(reserved)) ||
+    !balance(reserved) ||
     !receiptPieces(uncovered) ||
     Number(requested) - Number(reserved) !== Number(uncovered)
   )
@@ -114,11 +144,7 @@ function decodeEvidence(
     !sku(productSku) ||
     !revision(product_revision) ||
     !receiptId(source_event_id) ||
-    typeof created_at !== 'string' ||
-    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})(?![\s\S])/.test(
-      created_at,
-    ) ||
-    !Number.isFinite(Date.parse(created_at)) ||
+    !timestamp(created_at) ||
     !Array.isArray(shortages) ||
     shortages.length > 256
   )
@@ -141,7 +167,7 @@ export async function readFrozenShortages(
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<ShortageResult> {
-  const path = `/v1/inventory/reservations/${selection.order}/${selection.line}/material-plan`;
+  const path = materialPlanPath(selection);
   const response = await fetch(`${path}/${selection.plan}/shortages`, {
     headers,
     signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
@@ -159,4 +185,96 @@ export async function readFrozenShortages(
     kind: 'historical',
     evidence: decodeEvidence(body, selection, path),
   };
+}
+
+function decodeCurrentLeaf(value: unknown): CurrentLeaf {
+  if (!object(value)) throw new Error('Invalid leaf allocation');
+  const { required_pieces, held_pieces, missing_pieces } = value;
+  const item = value['sku'];
+  if (
+    !sku(item) ||
+    !receiptPieces(required_pieces) ||
+    !balance(held_pieces) ||
+    !balance(missing_pieces) ||
+    Number(required_pieces) - Number(held_pieces) !== Number(missing_pieces)
+  )
+    throw new Error('Invalid allocation quantities');
+  return {
+    sku: item,
+    required: required_pieces,
+    held: held_pieces,
+    missing: missing_pieces,
+  };
+}
+
+function decodeAllocation(
+  body: unknown,
+  selection: PlanSelection,
+  historical: FrozenEvidence,
+): AllocationResult {
+  if (!object(body)) throw new Error('Invalid allocation evidence');
+  const { observed_at, allocation } = body;
+  if (
+    body['order_id'] !== selection.order ||
+    body['line_id'] !== selection.line ||
+    body['plan_id'] !== selection.plan ||
+    body['sku'] !== historical.product.sku ||
+    body['product_revision'] !== historical.product.revision ||
+    body['unit'] !== historical.unit ||
+    !timestamp(observed_at) ||
+    !object(allocation)
+  )
+    throw new Error('Unverified allocation evidence');
+  // The owner records the observation to second precision.
+  if (
+    Date.parse(observed_at) <
+    Math.floor(Date.parse(historical.createdAt) / 1000) * 1000
+  )
+    return { kind: 'stale' };
+
+  if (allocation['state'] === 'unavailable' && !('leaves' in allocation)) {
+    const reason = allocation['reason'];
+    if (
+      reason === 'missing_structure' ||
+      reason === 'not_waiting' ||
+      reason === 'execution_started'
+    )
+      return { kind: 'partial', reason, observedAt: observed_at };
+  }
+  const leaves = allocation['leaves'];
+  if (
+    allocation['state'] !== 'observed' ||
+    'reason' in allocation ||
+    !Array.isArray(leaves) ||
+    leaves.length > 256
+  )
+    throw new Error('Invalid allocation state');
+  const rows = leaves.map(decodeCurrentLeaf);
+  if (rows.some((row, index) => index > 0 && rows[index - 1].sku >= row.sku))
+    throw new Error('Invalid allocation order or duplicate material');
+  return { kind: 'observed', observedAt: observed_at, leaves: rows };
+}
+
+export async function readCurrentAllocation(
+  selection: PlanSelection,
+  historical: FrozenEvidence,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<AllocationResult> {
+  const path = `${materialPlanPath(selection)}/${selection.plan}/current-leaf-allocation`;
+  const response = await fetch(path, {
+    headers,
+    signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
+    cache: 'no-store',
+    redirect: 'error',
+  });
+  if (response.status === 401 || response.status === 403)
+    return { kind: 'denied' };
+  if (response.status === 409) return { kind: 'stale' };
+  if (!response.ok) return { kind: 'unavailable' };
+  return decodeAllocation(
+    await readBoundedJson(response, 128 * 1024),
+    selection,
+    historical,
+  );
 }

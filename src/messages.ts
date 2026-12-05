@@ -391,7 +391,8 @@ const en = {
   workspaceGoalConfirmationExample: '“Record supplier confirmation”',
   workspaceGoalShortagesExample: '“Explain material shortages”',
   materialShortages: 'Explain material shortages',
-  shortagesIntro: 'Inspect the frozen Inventory plan for one Sales order line.',
+  shortagesIntro:
+    'Inspect historical shortages and available allocation evidence for one Sales order line.',
   shortagesExactIds:
     'Use the exact order, line and plan IDs (lowercase UUIDs).',
   shortagesOrderId: 'Sales order ID',
@@ -408,8 +409,7 @@ const en = {
   shortagesUnavailable:
     'Inventory could not provide verifiable shortage evidence. Try the same read again.',
   shortagesHistorical: 'Historical shortages at netting time',
-  shortagesLimits:
-    'Current allocation and expected open purchase supply were not evaluated. This evidence does not establish build readiness.',
+  shortagesLimits: 'These quantities are frozen at netting time.',
   shortagesEmpty: 'This plan had no uncovered leaf material at netting time.',
   shortagesShared:
     'Each material total appears once. Its paths share the total. Materials are listed by SKU.',
@@ -422,6 +422,33 @@ const en = {
   shortagesCreated: 'Plan created (UTC)',
   shortagesSalesEvent: 'Sales confirmation event ID',
   shortagesOpenSource: 'Open source material plan',
+  allocationHeading: 'Observed current allocation',
+  allocationLimits:
+    'Allocation applies only at the observation time. This evidence does not establish build readiness. Expected open purchase supply is not evaluated.',
+  allocationLoading: 'Reading the Inventory allocation snapshot.',
+  allocationDisabled:
+    'Current allocation is unavailable in this runtime. Historical quantities are still shown.',
+  allocationDenied:
+    'Access to current allocation is denied in this company and organization.',
+  allocationStale:
+    'The current allocation evidence is stale. Reopen the authorized material plan and read it again.',
+  allocationUnavailable:
+    'Inventory could not provide verifiable current allocation. Try the same read again.',
+  allocationObserved: 'Current allocation was observed for this waiting plan.',
+  allocationMissingStructure:
+    'Current allocation is unavailable because the pinned structure is missing.',
+  allocationNotWaiting:
+    'Current allocation is unavailable because Inventory could not verify a waiting reservation. The reservation may have been released or unlinked.',
+  allocationExecutionStarted:
+    'Current allocation is unavailable after production or consumption is recorded. Remaining demand and holds are not established.',
+  allocationSource: 'Source',
+  allocationInventory: 'Inventory allocation snapshot',
+  allocationObservedAt: 'Observed at (UTC)',
+  allocationEmpty:
+    'Inventory reported no net leaf requirements in this snapshot.',
+  allocationRequired: 'Required',
+  allocationHeld: 'Held',
+  allocationMissing: 'Missing',
   workspaceGoalClarify:
     'Enter one supported goal. Use an exact Article SKU or name, or choose an available workflow from the header.',
   workspaceGoalDenied:
@@ -891,7 +918,7 @@ const de: typeof en = {
   workspaceGoalShortagesExample: '„Materialengpässe erklären“',
   materialShortages: 'Materialengpässe erklären',
   shortagesIntro:
-    'Den festgeschriebenen Bestandsplan für eine Kundenauftragsposition prüfen.',
+    'Historische Engpässe und verfügbare Zuteilungsdaten für eine Kundenauftragsposition prüfen.',
   shortagesExactIds:
     'Die exakten Auftrags-, Positions- und Plan-IDs eingeben (UUIDs in Kleinschreibung).',
   shortagesOrderId: 'Kundenauftrags-ID',
@@ -908,8 +935,7 @@ const de: typeof en = {
   shortagesUnavailable:
     'Die Bestandsverwaltung konnte keine überprüfbaren Engpassdaten liefern. Den Abruf erneut versuchen.',
   shortagesHistorical: 'Historische Engpässe zum Planungszeitpunkt',
-  shortagesLimits:
-    'Aktuelle Zuteilungen und erwartete offene Einkaufszuflüsse wurden nicht ausgewertet. Daraus lässt sich keine Fertigungsbereitschaft ableiten.',
+  shortagesLimits: 'Diese Mengen wurden zum Planungszeitpunkt festgeschrieben.',
   shortagesEmpty:
     'Zum Planungszeitpunkt gab es für diesen Plan keine ungedeckten Einzelteile.',
   shortagesShared:
@@ -924,6 +950,34 @@ const de: typeof en = {
   shortagesCreated: 'Plan erstellt (UTC)',
   shortagesSalesEvent: 'Ereignis-ID der Auftragsbestätigung',
   shortagesOpenSource: 'Quellmaterialplan öffnen',
+  allocationHeading: 'Beobachtete aktuelle Zuteilung',
+  allocationLimits:
+    'Die Zuteilung gilt nur zum Beobachtungszeitpunkt. Diese Daten belegen keine Fertigungsbereitschaft. Erwartete offene Einkaufszuflüsse werden nicht ausgewertet.',
+  allocationLoading: 'Die Momentaufnahme der Bestandszuteilung wird abgerufen.',
+  allocationDisabled:
+    'In dieser Laufzeitumgebung ist keine aktuelle Zuteilung verfügbar. Die historischen Mengen werden weiterhin angezeigt.',
+  allocationDenied:
+    'Der Zugriff auf die aktuelle Zuteilung ist in dieser Firma und Organisation nicht erlaubt.',
+  allocationStale:
+    'Die Daten zur aktuellen Zuteilung sind veraltet. Den berechtigten Materialplan erneut öffnen und abrufen.',
+  allocationUnavailable:
+    'Die Bestandsverwaltung konnte keine überprüfbare aktuelle Zuteilung liefern. Den Abruf erneut versuchen.',
+  allocationObserved:
+    'Die aktuelle Zuteilung für diesen wartenden Plan wurde erfasst.',
+  allocationMissingStructure:
+    'Die aktuelle Zuteilung ist nicht verfügbar, da die festgeschriebene Struktur fehlt.',
+  allocationNotWaiting:
+    'Die aktuelle Zuteilung ist nicht verfügbar, da die Bestandsverwaltung keine wartende Reservierung bestätigen konnte. Die Reservierung wurde möglicherweise aufgehoben oder vom Plan getrennt.',
+  allocationExecutionStarted:
+    'Nach erfasster Fertigung oder erfasstem Verbrauch ist keine aktuelle Zuteilung verfügbar. Der verbleibende Bedarf und die noch gebundenen Mengen sind nicht belegt.',
+  allocationSource: 'Quelle',
+  allocationInventory: 'Momentaufnahme der Bestandszuteilung',
+  allocationObservedAt: 'Beobachtet am (UTC)',
+  allocationEmpty:
+    'Die Bestandsverwaltung meldet in dieser Momentaufnahme keinen Nettobedarf an Einzelteilen.',
+  allocationRequired: 'Benötigt',
+  allocationHeld: 'Gebunden',
+  allocationMissing: 'Fehlend',
   workspaceGoalClarify:
     'Gib ein einzelnes unterstütztes Ziel ein. Verwende eine exakte Artikelnummer oder -bezeichnung oder wähle einen verfügbaren Ablauf in der Kopfzeile.',
   workspaceGoalDenied:
