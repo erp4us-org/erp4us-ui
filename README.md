@@ -72,6 +72,27 @@ Storybook can help validate interactive component variants independently once a 
 
 Playwright compares Linux Chromium baselines for the light workspace and desktop/mobile Products pages and runs axe checks on the same screens. Run in the pinned Node version. Review intentional visual changes with `npx playwright test tests/shell.spec.ts --update-snapshots` on Linux. Automated rules do not certify WCAG conformance.
 
+## Website walkthrough recordings
+
+From a clean checkout of the revision to record, use Node from `.nvmrc`. On Linux, install the Playwright browser and system dependencies, then run:
+
+```sh
+npm ci
+npx playwright install --with-deps chromium
+npx playwright test --config playwright.walkthrough.config.ts
+```
+
+The recorder starts the actual Angular app on `127.0.0.1:14219` and refuses to reuse an existing server. It uses a fresh English, light-mode Chromium context at 1280×800 and a fixed, read-only browser fixture. Session setup runs off-camera; no backend, identity provider, account or customer data is needed. Use the same Node, Playwright and OS for comparable rendering; timing and encoding can still vary.
+
+The successful `global-article-search-v1` bundle under `dist/walkthrough/` contains:
+
+- `walkthrough.webm`: silent WebM with on-screen English captions; no conversion needed.
+- `poster.png` and `article-details.png`: the scoped result and the linked Article detail.
+- `transcript.md`: the caption text in viewing order.
+- `provenance.json`: scenario version, Git commit, UTC recording date, browser, viewport and locale.
+
+Each recording run replaces the previous output under `dist/walkthrough/`. The recording demonstrates the exact-SKU search and Article navigation with a synthetic NovaMotion record. The [Platform scenario inventory (#19, delivered by #20)](https://github.com/erp4us-org/erp4us-platform/pull/20) tracks the separate live owner rehearsal; no backend behavior is inferred from this clip. The natural-language manual purchase draft is tracked in [UI #16](https://github.com/erp4us-org/erp4us-ui/issues/16). Add its recording after the UI lands and the preview, separate save and reopen are verified on the revision to record. Recording does not publish artifacts; website integration is separate.
+
 ## Contributing and license
 
 Follow [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [GOVERNANCE.md](GOVERNANCE.md), including the DCO and required CI gates. Use [the central issue tracker](https://github.com/erp4us-org/erp4us/issues) for strategic requirements and link component implementation issues. Code is licensed under [Apache-2.0](LICENSE); bundled assets retain their respective notices and licenses. Report vulnerabilities according to [SECURITY.md](SECURITY.md).
