@@ -88,16 +88,21 @@ npx playwright install --with-deps chromium
 npx playwright test --config playwright.walkthrough.config.ts
 ```
 
-The recorder starts the actual Angular app on `127.0.0.1:14219` and refuses to reuse an existing server. It uses a fresh English, light-mode Chromium context at 1280×800 and a fixed, read-only browser fixture. Session setup runs off-camera; no backend, identity provider, account or customer data is needed. Use the same Node, Playwright and OS for comparable rendering; timing and encoding can still vary.
+The recorder starts the actual Angular app on `127.0.0.1:14219` and refuses to reuse an existing server. It uses a fresh English, light-mode Chromium context at 1280×800 and fixed synthetic browser fixtures. Session setup runs off-camera; no backend, identity provider, account or customer data is needed. Use the same Node, Playwright and OS for comparable rendering; timing, generated draft IDs and encoding can still vary.
 
-The successful `global-article-search-v1` bundle under `dist/walkthrough/` contains:
+Each successful capture under `dist/walkthrough/` contains:
 
 - `walkthrough.webm`: silent WebM with on-screen English captions; no conversion needed.
-- `poster.png` and `article-details.png`: the scoped result and the linked Article detail.
+- `poster.png`: the scoped search result or reviewed purchase preview.
 - `transcript.md`: the caption text in viewing order.
 - `provenance.json`: scenario version, Git commit, UTC recording date, browser, viewport and locale.
 
-Each recording run replaces the previous output under `dist/walkthrough/`. The recording demonstrates the exact-SKU search and Article navigation with a synthetic NovaMotion record. The [Platform scenario inventory (#19, delivered by #20)](https://github.com/erp4us-org/erp4us-platform/pull/20) tracks the separate live owner rehearsal; no backend behavior is inferred from this clip. The natural-language manual purchase draft is tracked in [UI #16](https://github.com/erp4us-org/erp4us-ui/issues/16). Add its recording after the UI lands and the preview, separate save and reopen are verified on the revision to record. Recording does not publish artifacts; website integration is separate.
+Each recording run replaces the previous output under `dist/walkthrough/`. The committed captures and media metadata are in [`docs/demo-recordings/`](docs/demo-recordings/):
+
+- [`global-article-search-v1`](docs/demo-recordings/global-article-search-v1) shows an exact-SKU search and opens the synthetic NovaMotion Article.
+- [`manual-purchase-draft-v1`](docs/demo-recordings/manual-purchase-draft-v1) shows the natural-language workflow from [UI #16](https://github.com/erp4us-org/erp4us-ui/issues/16): preview, explicitly save a non-binding draft, and reopen it. The fixture accepts only the expected preview, save and reopen requests; no purchase is issued.
+
+The [Platform scenario inventory (#19, delivered by #20)](https://github.com/erp4us-org/erp4us-platform/pull/20) tracks separate live owner evidence. These captures demonstrate Angular behavior against browser fixtures. Recording does not publish artifacts; website integration is tracked in [Pages #20](https://github.com/erp4us-org/erp4us-org.github.io/issues/20) and [draft PR #21](https://github.com/erp4us-org/erp4us-org.github.io/pull/21).
 
 ## Contributing and license
 
