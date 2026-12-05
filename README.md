@@ -62,6 +62,8 @@ The header shows examples for the selected grant and installed, enabled modules.
 
 The direct `/search` form also accepts a bare SKU. It shows the interpreted filter, selected organization and links to matching records. The Article search provider is [backend #222](https://github.com/erp4us-org/erp4us/pull/222); the dedicated Article lane uses its merged source revision `4dda78a2efec63eaccc8474d3f193afd6514369e`. No AI or external provider is used.
 
+When an exact-name answer shows several Articles, choose one of the displayed SKUs or enter `Only SKU NM-1000` / `Nur SKU NM-1000` in the answer's follow-up field. The original filter stays visible. Master Data rechecks access and the exact Article ID; the answer narrows only if the SKU, name and revision still match. Clear the context explicitly or with Escape in the follow-up controls. Editing the original query, changing access context, navigating away or reaching two minutes also discards it.
+
 ## Frozen material shortages
 
 Open **Explain material shortages** from a saved plan on the Sales line reservation page, from the header, or at `/material-shortages`. The read requires `inventory.material-plan.read` and `manufacturing.plan.read` in the selected organization. Each uncovered leaf appears once; expand its pinned assembly paths to see which branches share the total. The Inventory plan ID, Sales confirmation event, pinned revision and netting time identify the source. When reservation read is available, the result links back to the source plan.

@@ -312,7 +312,7 @@ export class ArticleApi {
         cache: 'no-store',
         signal: signal ? AbortSignal.any([signal, timeLimit]) : timeLimit,
       });
-      if (!response.ok) {
+      if (body ? !response.ok : response.status !== 200) {
         const errors: Partial<Record<number, Message>> = {
           400: body ? 'invalid' : 'invalidId',
           401: 'denied',
@@ -323,15 +323,21 @@ export class ArticleApi {
         };
         return { error: errors[response.status] ?? 'unavailable' };
       }
-      const article: Partial<Article> | null = await response.json();
+      const article: unknown = await response.json();
       if (
         !article ||
+        typeof article !== 'object' ||
+        !('id' in article) ||
+        !('sku' in article) ||
+        !('name' in article) ||
+        !('revision' in article) ||
         typeof article.id !== 'string' ||
         !isArticleId(article.id) ||
         typeof article.sku !== 'string' ||
         typeof article.name !== 'string' ||
         typeof article.revision !== 'number' ||
-        !Number.isSafeInteger(article.revision)
+        !Number.isSafeInteger(article.revision) ||
+        article.revision < 1
       )
         return { error: 'unavailable' };
       return {
