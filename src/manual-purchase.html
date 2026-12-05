@@ -1,0 +1,140 @@
+<erp-page-heading
+  [title]="t()(draftId() ? 'manualPurchaseSavedTitle' : 'manualPurchaseTitle')"
+  [description]="t()('manualPurchaseIntro')"
+/>
+@if (draftId() ? canRead() : canWrite()) {
+  <p>{{ t()('articleSearchScope') }}: {{ scope() }}</p>
+  @if (!draftId() && !saved()) {
+    <section class="card form-width">
+      <form [formGroup]="form" (ngSubmit)="previewRequest()">
+        <fieldset [disabled]="busy() || uncertain()">
+          <legend>{{ t()('manualPurchaseInput') }}</legend>
+          @if (canResolveArticle()) {
+            <label for="manual-purchase-mode">{{ t()('manualPurchaseMode') }}</label>
+            <select id="manual-purchase-mode" formControlName="mode">
+              <option value="text">{{ t()('manualPurchasePrompt') }}</option>
+              <option value="free_text">{{ t()('manualPurchaseFreeText') }}</option>
+            </select>
+          }
+          @if (form.controls.mode.value === 'text') {
+            <label for="manual-purchase-text">{{ t()('manualPurchasePrompt') }}</label>
+            <input id="manual-purchase-text" formControlName="text" required maxlength="560"
+              autocomplete="off" aria-describedby="manual-purchase-hint" />
+            <small id="manual-purchase-hint">{{ t()('manualPurchaseHint') }}</small>
+          } @else {
+            <label for="manual-purchase-description">{{ t()('manualPurchaseDescription') }}</label>
+            <input id="manual-purchase-description" formControlName="description" required maxlength="240" />
+            <label for="manual-purchase-pieces">{{ t()('manualPurchasePieces') }}</label>
+            <input id="manual-purchase-pieces" type="number" formControlName="quantity"
+              required min="1" max="999999" step="1" />
+          }
+          <div class="actions">
+            <button type="submit" class="primary">
+              <svg lucideClipboardCheck aria-hidden="true"></svg>{{ t()('manualPurchasePreview') }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+  }
+  <erp-feedback [message]="t()(notice() ?? 'manualPurchaseEmpty')" />
+  @if (preview(); as result) {
+    <erp-section [title]="t()('manualPurchaseReview')">
+      <dl class="entity-details">
+        <dt>{{ t()('manualPurchaseQuantity') }}</dt>
+        <dd>{{ result.quantity }} EA</dd>
+        @if (result.status === 'exact_article') {
+          <dt>{{ t()('manualPurchaseArticle') }}</dt>
+          <dd><a [routerLink]="['/products', result.article.id]">{{ result.article.sku }} — {{ result.article.name }}</a></dd>
+        }
+        @if (result.status === 'free_text') {
+          <dt>{{ t()('manualPurchaseDescription') }}</dt>
+          <dd>{{ result.proposal.command.line.description }}</dd>
+        }
+      </dl>
+      @if (result.status === 'ambiguous') {
+        <ul>
+          @for (article of result.candidates; track article.id) {
+            <li>
+              <button type="button" [disabled]="busy()"
+                (click)="loadPreview({ kind: 'exact_sku', sku: article.sku, quantity: +result.quantity })">
+                <svg lucideClipboardCheck aria-hidden="true"></svg>{{ article.sku }} — {{ article.name }}
+              </button>
+            </li>
+          }
+        </ul>
+        @if (result.hasMore) { <p>{{ t()('manualPurchaseMore') }}</p> }
+      }
+      @if (result.status === 'exact_article' || result.status === 'free_text') {
+        @if (result.status === 'free_text') { <p>{{ t()('manualPurchaseUnverified') }}</p> }
+        <p>{{ t()('manualPurchaseUnresolved') }}</p>
+        <p>{{ t()('manualPurchaseNonBinding') }}</p>
+        <button type="button" class="primary" [disabled]="busy()" (click)="save(result)">
+          <svg lucideSave aria-hidden="true"></svg>
+          {{ t()(uncertain() ? 'manualPurchaseRetrySave' : 'manualPurchaseSave') }}
+        </button>
+      }
+    </erp-section>
+  }
+  @if (saved(); as draft) {
+    <erp-section [title]="t()('manualPurchaseSavedTitle')">
+      <dl class="entity-details">
+        <dt>{{ t()('manualPurchaseId') }}</dt>
+        <dd>{{ draft.id }}</dd>
+        <dt>{{ t()('revision') }}</dt>
+        <dd>{{ draft.revision }}</dd>
+        <dt>{{ t()('manualPurchaseDescription') }}</dt>
+        <dd>{{ draft.description }}</dd>
+        @if (draft.quantity !== null) {
+          <dt>{{ t()('manualPurchaseQuantity') }}</dt>
+          <dd>{{ draft.quantity }}</dd>
+        }
+        @if (draft.unit !== null) {
+          <dt>{{ t()('manualPurchaseUnit') }}</dt>
+          <dd>{{ draft.unit }}</dd>
+        }
+        @if (draft.supplier !== null) {
+          <dt>{{ t()('supplier') }}</dt>
+          <dd>{{ draft.supplier }}</dd>
+        }
+        @if (draft.price !== null) {
+          <dt>{{ t()('manualPurchasePrice') }}</dt>
+          <dd>{{ draft.price }}</dd>
+        }
+        @if (draft.source !== null) {
+          <dt>{{ t()('manualPurchaseSource') }}</dt>
+          <dd>{{ draft.source }}</dd>
+        }
+      </dl>
+      @if (draft.missing.length) {
+        <p>{{ t()('manualPurchaseMissing') }}</p>
+        <ul>
+          @for (detail of draft.missing; track detail) {
+            <li>{{ t()(detailLabels[detail]) }}</li>
+          }
+        </ul>
+      }
+      @if (!draftId() && canRead()) {
+        <a class="button" [routerLink]="[route, draft.id]">
+          <svg lucideArrowUpRight aria-hidden="true"></svg>{{ t()('manualPurchaseReopen') }}
+        </a>
+      }
+    </erp-section>
+  }
+  @if (draftId() && notice() === 'manualPurchaseUnavailable') {
+    <button type="button" (click)="reopen()">
+      <svg lucideRefreshCw aria-hidden="true"></svg>{{ t()('manualPurchaseRetryOpen') }}
+    </button>
+  }
+  @if (canWrite() && draftId()) {
+    <a class="button" [routerLink]="route">
+      <svg lucideClipboardCheck aria-hidden="true"></svg>{{ t()('manualPurchaseNew') }}
+    </a>
+  } @else if (saved()) {
+    <button type="button" (click)="startNew()">
+      <svg lucideClipboardCheck aria-hidden="true"></svg>{{ t()('manualPurchaseNew') }}
+    </button>
+  }
+} @else {
+  <erp-feedback [message]="t()('manualPurchaseDenied')" />
+}

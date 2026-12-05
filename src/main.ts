@@ -10,6 +10,7 @@ import {
 import { Shell } from './shell';
 import { Workspace, DemoAccess } from './workspace';
 import { ArticleSearch } from './article-search';
+import { ManualPurchase } from './manual-purchase';
 import { isLoopback, platformDiagnosticsPermissions } from './article-api';
 import {
   Products,
@@ -112,6 +113,8 @@ const registration: ShellRegistration = {
 const routes: Routes = [
   { path: '', component: Workspace, data: { module: 'workspace' } },
   { path: 'search', component: ArticleSearch, data: { module: 'workspace' } },
+  { path: 'purchase-drafts', component: ManualPurchase, data: { module: 'workspace' } },
+  { path: 'purchase-drafts/:id', component: ManualPurchase, data: { module: 'workspace' } },
   {
     path: 'products',
     data: { module: 'master-data' },

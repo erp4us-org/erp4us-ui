@@ -21,11 +21,13 @@ import {
   LucideBuilding2,
   LucideCircleHelp,
   LucidePanelLeft,
+  LucideShoppingCart,
   LucideX,
 } from '@lucide/angular';
 import { SHELL_REGISTRATION, permits, visibleModules } from './navigation';
 import { Preferences } from './preferences';
 import { ArticleApi } from './article-api';
+import { manualDraftRoute, manualDraftWrite } from './manual-purchase-api';
 
 @Component({
   selector: 'app-root',
@@ -38,6 +40,7 @@ import { ArticleApi } from './article-api';
     LucideBuilding2,
     LucideCircleHelp,
     LucidePanelLeft,
+    LucideShoppingCart,
     LucideX,
   ],
   templateUrl: './shell.html',
@@ -48,6 +51,8 @@ export class Shell {
   readonly loopback = this.registration.localSetup;
   readonly t = this.prefs.t;
   readonly api = inject(ArticleApi);
+  readonly manualDraftRoute = manualDraftRoute;
+  readonly manualDraftWrite = manualDraftWrite;
   readonly visible = computed(() =>
     visibleModules(this.registration.modules, {
       ...this.registration.access,
