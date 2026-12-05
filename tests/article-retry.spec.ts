@@ -1,7 +1,8 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { capture, test } from './support/ui-audit';
 
 const articleId = 'c91e4897-7e64-4795-9d29-b2640f49c7a1';
 const article = {
@@ -53,11 +54,13 @@ test('retry a temporary failure by keyboard without re-entering the article ID',
   try {
     await openArticle(page);
     await expect(page.getByRole('status')).toHaveText(/Request failed/);
+    await capture(page, 'article-error');
     const retry = page.getByRole('button', { name: 'Retry article retrieval' });
     await retry.focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#article-status')).toBeFocused();
     await expect(page.getByRole('status')).toHaveText('Request in progress …');
+    await capture(page, 'article-loading');
     await expect(page.getByRole('definition')).toHaveCount(0);
     await expect.poll(() => requests.length).toBe(2);
     expect(requests.map((url) => new URL(url).pathname)).toEqual([
@@ -71,6 +74,7 @@ test('retry a temporary failure by keyboard without re-entering the article ID',
       page.getByRole('definition').filter({ hasText: article.sku }),
     ).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`/products/${articleId}$`));
+    await capture(page, 'article-detail');
     await expect(
       page.getByRole('button', { name: 'Retry article retrieval' }),
     ).toHaveCount(0);

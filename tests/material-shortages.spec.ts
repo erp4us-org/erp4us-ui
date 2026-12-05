@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { capture, test } from './support/ui-audit';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -155,7 +156,12 @@ async function signIn(page: Page, allocation = false, purchase = false) {
   }
   await page.goto('/local-access');
   if (allocation || purchase) {
-    await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
+    const signInButton = page.getByRole('button', {
+      name: 'Sign in with Keycloak',
+    });
+    await expect(signInButton).toBeVisible();
+    await capture(page, 'oidc-sign-in-entry');
+    await signInButton.click();
   } else {
     await page.getByLabel('Demo token').fill('synthetic-material-planner');
     await page.getByRole('button', { name: 'Use for this session' }).click();
@@ -390,7 +396,8 @@ test('fixture: distinguishes denied, missing, stale and unavailable evidence and
 test('fixture: a workspace read preserves the frozen quantities beside current allocation and discards a pending observation on scope change', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
+  if (!test.info().project.metadata.uiAuditSourceSha)
+    await page.setViewportSize({ width: 360, height: 800 });
   await page.route(`**${shortagePath}`, (route) =>
     route.fulfill({ json: frozen }),
   );
@@ -431,6 +438,9 @@ test('fixture: a workspace read preserves the frozen quantities beside current a
     'datetime',
     observed.observed_at,
   );
+  if (test.info().project.metadata.uiAuditSourceSha)
+    await history.getByText('Pinned assembly paths · NM-ENDPLATE').click();
+  await capture(page, 'material-shortages-and-allocation');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   const pending = page.waitForRequest((request) =>

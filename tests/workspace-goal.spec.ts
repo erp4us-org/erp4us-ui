@@ -1,7 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { shortPurchaseInput } from '../src/manual-purchase-input';
 import { parseWorkspaceGoal } from '../src/workspace-goal';
+import { capture, test } from './support/ui-audit';
 
 test('recognizes explicit English and German workspace goals', () => {
   expect(parseWorkspaceGoal('Find article NM-1000')).toEqual({
@@ -102,7 +103,8 @@ async function openWorkspace(page: Page) {
 test('fixture: the mobile global input opens the scoped Article read and clears it on scope change', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 320, height: 720 });
+  if (!test.info().project.metadata.uiAuditSourceSha)
+    await page.setViewportSize({ width: 320, height: 720 });
   const methods: string[] = [];
   await page.route('**/v1/articles:find-by-sku**', async (route) => {
     const request = route.request();
@@ -125,11 +127,13 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
   await input.fill('Find article NM-1000');
   await input.press('Tab');
   await expect(page.getByRole('button', { name: 'Continue' })).toBeFocused();
+  await capture(page, 'workspace-global-prompt');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/search$/);
   await expect(page.getByRole('main')).toBeFocused();
   const result = page.getByRole('link', { name: 'NM-1000 — Eingangsbuchsen' });
   await expect(result).toBeVisible();
+  await capture(page, 'search-from-global-prompt');
   expect(methods).toEqual(['HEAD', 'GET']);
   await expect(input).toHaveValue('');
   await input.fill('Find article named "another name"');

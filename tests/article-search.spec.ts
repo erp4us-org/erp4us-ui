@@ -1,7 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { parseArticleQuery } from '../src/article-query';
+import { capture, test } from './support/ui-audit';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -84,12 +85,14 @@ test('distinguishes matches, denial and empty results', async ({ page }) => {
   await search.click();
   await expect(page.getByRole('status')).toContainText('No matching Articles');
   await expect(result).toHaveCount(0);
+  await capture(page, 'search-empty');
   status = 403;
   await search.click();
   await expect(page.getByRole('status')).toContainText(
     'verified read permission',
   );
   expect(requests).toBe(2);
+  await capture(page, 'search-denied');
 });
 
 test('real API: global Article search', async ({ page }) => {
