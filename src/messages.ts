@@ -412,7 +412,7 @@ const en = {
   workspaceGoalExamples: 'Try one of these:',
   workspaceGoalUnavailable:
     'No workspace goals are available in this access scope. Use the navigation to open available areas.',
-  workspaceGoalEmpty: 'Enter a goal or try an example below.',
+  workspaceGoalEmpty: 'Enter a goal.',
   workspaceGoalArticleExample: '“Find article NM-1000”',
   workspaceGoalPurchaseExample: '“Order 20 input sockets”',
   workspaceGoalConfirmationExample: '“Record supplier confirmation”',
@@ -507,7 +507,7 @@ const en = {
   purchaseSupplyRecordedAt: 'Confirmation recorded at (UTC)',
   purchaseSupplyConfirmationRevision: 'Confirmation revision',
   workspaceGoalClarify:
-    'This request did not match a supported goal. Try one example at a time, or use the direct links below.',
+    'This request did not match a supported goal. Check the guidance below or use the navigation.',
   workspaceGoalDenied:
     'This goal is not available in the selected access scope.',
   workspaceGoalNotOpened: 'The workspace could not open this goal. Try again.',
@@ -997,7 +997,7 @@ const de: typeof en = {
   workspaceGoalExamples: 'Probiere eines dieser Beispiele:',
   workspaceGoalUnavailable:
     'In diesem Zugriffsbereich sind keine Ziele verfügbar. Öffne verfügbare Bereiche über die Navigation.',
-  workspaceGoalEmpty: 'Gib ein Ziel ein oder probiere ein Beispiel unten.',
+  workspaceGoalEmpty: 'Gib ein Ziel ein.',
   workspaceGoalArticleExample: '„Finde Artikel NM-1000“',
   workspaceGoalPurchaseExample: '„Bestelle 20 Eingangsbuchsen“',
   workspaceGoalConfirmationExample: '„Lieferantenbestätigung erfassen“',
@@ -1098,7 +1098,7 @@ const de: typeof en = {
   purchaseSupplyRecordedAt: 'Bestätigung erfasst am (UTC)',
   purchaseSupplyConfirmationRevision: 'Revision der Bestätigung',
   workspaceGoalClarify:
-    'Diese Eingabe entspricht keinem unterstützten Ziel. Probiere jeweils ein Beispiel oder nutze die Direktlinks unten.',
+    'Diese Eingabe entspricht keinem unterstützten Ziel. Beachte den Hinweis unten oder nutze die Navigation.',
   workspaceGoalDenied:
     'Dieses Ziel ist im gewählten Zugriffsbereich nicht verfügbar.',
   workspaceGoalNotOpened:

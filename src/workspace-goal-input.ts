@@ -4,7 +4,6 @@ import { LucideArrowRight } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { Feedback } from './ui';
 import { parseWorkspaceGoal } from './workspace-goal';
 import type { WorkspaceGoal } from './workspace-goal';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
@@ -18,48 +17,54 @@ const examples = [
 
 @Component({
   selector: 'erp-workspace-goal',
-  imports: [Feedback, ReactiveFormsModule, LucideArrowRight],
+  imports: [ReactiveFormsModule, LucideArrowRight],
   template: `
-    @if (availableExamples().length) {
-      <form (submit)="$event.preventDefault(); submit()">
-        <label for="workspace-goal">{{ t()('workspaceGoalLabel') }}</label>
-        <div class="goal-controls">
-          <input
-            id="workspace-goal"
-            [formControl]="input"
-            maxlength="560"
-            autocomplete="off"
-            enterkeyhint="go"
-            [attr.aria-describedby]="
-              notice()
-                ? 'workspace-goal-hint workspace-goal-notice'
-                : 'workspace-goal-hint'
-            "
-            [attr.aria-invalid]="invalidInput() || null"
-            (input)="notice.set(null)"
-          />
-          <button type="submit" class="primary" [disabled]="busy()">
-            <svg lucideArrowRight aria-hidden="true"></svg>
-            {{ t()('workspaceGoalOpen') }}
-          </button>
-        </div>
-        <div class="goal-hint" id="workspace-goal-hint">
+    <form (submit)="$event.preventDefault(); submit()">
+      <label for="workspace-goal">{{ t()('workspaceGoalLabel') }}</label>
+      <div class="goal-controls">
+        <input
+          id="workspace-goal"
+          [formControl]="input"
+          maxlength="560"
+          autocomplete="off"
+          enterkeyhint="go"
+          [attr.aria-describedby]="
+            notice()
+              ? 'workspace-goal-hint workspace-goal-notice'
+              : 'workspace-goal-hint'
+          "
+          [attr.aria-invalid]="invalidInput() || null"
+          (input)="notice.set(null)"
+        />
+        <button type="submit" class="primary" [disabled]="busy()">
+          <svg lucideArrowRight aria-hidden="true"></svg>
+          {{ t()('workspaceGoalOpen') }}
+        </button>
+      </div>
+      <div class="goal-hint" id="workspace-goal-hint">
+        @if (availableExamples().length) {
           <span>{{ t()('workspaceGoalExamples') }}</span>
           <ul role="list">
             @for (example of availableExamples(); track example) {
               <li>{{ t()(example) }}</li>
             }
           </ul>
-        </div>
-        <erp-feedback
-          id="workspace-goal-notice"
-          [message]="noticeText()"
-          [tone]="invalidInput() ? 'error' : 'neutral'"
-        />
-      </form>
-    } @else {
-      <p class="no-goals">{{ t()('workspaceGoalUnavailable') }}</p>
-    }
+        } @else {
+          {{ t()('workspaceGoalUnavailable') }}
+        }
+      </div>
+      <p
+        id="workspace-goal-notice"
+        class="feedback"
+        [class.error]="invalidInput()"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        @if (notice(); as message) {
+          {{ t()(message) }}
+        }
+      </p>
+    </form>
   `,
   styles: `
     :host {
@@ -72,8 +77,7 @@ const examples = [
       background: var(--accent-soft);
     }
 
-    form,
-    .no-goals {
+    form {
       max-inline-size: 52rem;
       margin-inline: auto;
     }
@@ -138,10 +142,6 @@ export class WorkspaceGoalInput {
   readonly input = new FormControl('', { nonNullable: true });
   readonly busy = signal(false);
   readonly notice = signal<Message | null>(null);
-  readonly noticeText = computed(() => {
-    const notice = this.notice();
-    return notice ? this.t()(notice) : '';
-  });
   readonly invalidInput = computed(() => {
     const notice = this.notice();
     return notice === 'workspaceGoalEmpty' || notice === 'workspaceGoalClarify';

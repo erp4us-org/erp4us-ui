@@ -93,7 +93,7 @@ async function openWorkspace(page: Page) {
           {
             tenant_id: tenant,
             organization_id: 'fc16349a-e728-4d85-9e45-108da6091b25',
-            permissions: ['master-data.article.create'],
+            permissions: ['master-data.partner.read'],
           },
         ],
       },
@@ -203,9 +203,10 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   });
   await openWorkspace(page);
   const input = page.getByRole('textbox', { name: 'What do you want to do?' });
-  const notice = page.locator('#workspace-goal-notice').getByRole('status');
+  const notice = page.locator('#workspace-goal-notice');
+  await expect(notice).toHaveAttribute('aria-live', 'polite');
   await input.press('Enter');
-  await expect(notice).toContainText('Enter a goal or try an example below.');
+  await expect(notice).toHaveText('Enter a goal.');
   await expect(input).toHaveAttribute('aria-invalid', 'true');
   for (const text of [
     'How much stock is available?',
@@ -268,9 +269,14 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await page
     .getByLabel('Company and organization')
     .selectOption({ value: '2' });
-  await expect(input).toHaveCount(0);
-  await expect(page.getByRole('banner')).toContainText(
-    'No workspace goals are available in this access scope.',
+  await expect(input).toHaveValue('');
+  await expect(input).toHaveAccessibleDescription(
+    /^No workspace goals are available in this access scope\./,
+  );
+  await input.fill('Find article NM-1000');
+  await input.press('Enter');
+  await expect(notice).toContainText(
+    'not available in the selected access scope',
   );
   expect(businessRequests).toEqual([`POST ${previewPath}`]);
 });
