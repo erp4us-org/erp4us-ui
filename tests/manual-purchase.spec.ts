@@ -1,0 +1,348 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
+const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
+const otherOrganization = '50c1473d-dfcc-4285-9f93-5d4637b06ca5';
+const actor = '254474cf-c105-473e-9843-38dd023d8a39';
+const article = {
+  id: '242a290f-4bbc-438e-aefe-e3697a8bcd16',
+  sku: 'NM-1',
+  name: 'input sockets',
+  revision: 1,
+};
+const write = 'procurement.manual-draft.write';
+const read = 'procurement.manual-draft.read';
+const articleRead = 'master-data.article.read';
+const previewPath = '**/v1/procurement/manual-draft-preview';
+const draftPath = '**/v1/procurement/manual-drafts/*';
+
+async function signIn(
+  page: Page,
+  permissions = [articleRead, write, read],
+  otherPermissions = [articleRead],
+) {
+  await page.route('**/v1/session', (route) =>
+    route.fulfill({
+      json: {
+        grants: [
+          { tenant_id: tenant, organization_id: organization, permissions },
+          {
+            tenant_id: tenant,
+            organization_id: otherOrganization,
+            permissions: otherPermissions,
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto('/local-access');
+  await page.getByLabel('Demo token').fill('synthetic-buyer');
+  await page.getByRole('button', { name: 'Use for this session' }).click();
+}
+
+function previewScope(id = organization) {
+  return {
+    tenant_id: tenant,
+    organization_id: id,
+    actor_id: actor,
+    quantity: '20',
+    unit: 'EA',
+  };
+}
+
+test('fixture: review by keyboard, retry the same save after a lost response and reopen', async ({
+  page,
+}) => {
+  const prompt = 'Order twenty new input sockets for the machine.';
+  let proposal: { draft_id: string; command: object } | undefined;
+  const line = {
+    description: article.name,
+    quantity: '20',
+    unit: 'EA',
+    price: null,
+    supplier_id: null,
+    source: null,
+  };
+  const missing = ['supplier', 'price'];
+  await page.route(previewPath, async (route) => {
+    const request = route.request();
+    const { draft_id, command_id } = request.postDataJSON();
+    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.postDataJSON()).toEqual({
+      origin: 'manual',
+      draft_id,
+      command_id,
+      input: { kind: 'text', text: prompt },
+    });
+    proposal = {
+      draft_id,
+      command: { command_id, expected_revision: 0, line },
+    };
+    await route.fulfill({
+      json: {
+        ...previewScope(),
+        resolution: {
+          status: 'exact_article',
+          article,
+          proposal: { ...proposal, missing_details: missing },
+        },
+      },
+    });
+  });
+  let saved: object | undefined;
+  let writes = 0;
+  await page.route(draftPath, async (route) => {
+    const request = route.request();
+    expect(new URL(request.url()).pathname).toBe(
+      `/v1/procurement/manual-drafts/${proposal?.draft_id}`,
+    );
+    if (request.method() === 'GET') {
+      await route.fulfill({ json: saved });
+      return;
+    }
+    expect(request.method()).toBe('POST');
+    expect(request.postDataJSON()).toEqual(proposal?.command);
+    if (++writes === 1) {
+      saved = {
+        draft_id: proposal?.draft_id,
+        status: 'draft',
+        cost_attribution: 'unsupported',
+        revision: 1,
+        line: { ...line, supplier: null },
+        missing_details: missing,
+      };
+      await route.abort('failed');
+      return;
+    }
+    await route.fulfill({ json: saved }); // Owner returns the same saved revision on replay.
+  });
+
+  await signIn(page);
+  await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
+  const input = page.getByRole('textbox', {
+    name: 'Describe what you need to buy',
+  });
+  await input.fill(prompt);
+  await input.press('Enter');
+  await expect(
+    page.getByRole('link', { name: 'NM-1 — input sockets' }),
+  ).toBeVisible();
+  await expect(page.getByText('20 EA')).toBeVisible();
+  await expect(
+    page.getByText('Supplier and unit price are unresolved.'),
+  ).toBeVisible();
+  expect(writes).toBe(0);
+  const scan = await new AxeBuilder({ page })
+    .include('main')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(scan.violations).toEqual([]);
+  await page
+    .getByRole('button', { name: 'Save draft', exact: true })
+    .press('Enter');
+  await expect(page.getByRole('status')).toContainText(
+    'The save could not be confirmed',
+  );
+  await expect(input).toBeDisabled();
+  await page
+    .getByRole('button', { name: 'Retry the same save' })
+    .press('Enter');
+  await expect(page.getByRole('status')).toHaveText('Draft saved.');
+  expect(writes).toBe(2);
+  await page.getByRole('link', { name: 'Open saved draft' }).click();
+  await expect(page).toHaveURL(`/purchase-drafts/${proposal?.draft_id}`);
+  await expect(page.getByRole('status')).toHaveText('Draft opened.');
+  await expect(page.getByText('input sockets', { exact: true })).toBeVisible();
+});
+
+test('fixture: changing organization aborts a pending preview and clears a previous review', async ({
+  page,
+}) => {
+  let release: () => void = () => {};
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let requests = 0;
+  await page.route(previewPath, async (route) => {
+    requests++;
+    const currentOrganization = route.request().headers()[
+      'x-erp4us-organization'
+    ];
+    const exact = currentOrganization === organization;
+    const { draft_id, command_id } = route.request().postDataJSON();
+    if (exact && requests === 2) {
+      await delayed;
+      return;
+    }
+    await route.fulfill({
+      json: {
+        ...previewScope(currentOrganization),
+        resolution: exact
+          ? {
+              status: 'exact_article',
+              article,
+              proposal: {
+                draft_id,
+                missing_details: ['supplier', 'price'],
+                command: {
+                  command_id,
+                  expected_revision: 0,
+                  line: {
+                    description: article.name,
+                    quantity: '20',
+                    unit: 'EA',
+                    price: null,
+                    supplier_id: null,
+                    source: null,
+                  },
+                },
+              },
+            }
+          : { status: 'no_match' },
+      },
+    });
+  });
+  await signIn(page, [articleRead, write, read], [articleRead, write, read]);
+  await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
+  const input = page.getByRole('textbox', {
+    name: 'Describe what you need to buy',
+  });
+  const preview = page.getByRole('button', { name: 'Preview request' });
+  const save = page.getByRole('button', { name: 'Save draft', exact: true });
+  const scope = page.getByLabel('Company and organization');
+  await input.fill('Order 20 new input sockets for the machine');
+  await preview.click();
+  await expect(save).toBeVisible();
+  const canceled = page.waitForEvent('requestfailed', {
+    predicate: (request) => request.url().endsWith('/manual-draft-preview'),
+  });
+  const requested = page.waitForRequest((request) =>
+    request.url().endsWith('/manual-draft-preview'),
+  );
+  try {
+    await preview.click();
+    await requested;
+    await expect(page.getByRole('status')).toHaveText(
+      'Interpreting the request …',
+    );
+    await scope.selectOption('1');
+    await canceled;
+  } finally {
+    release();
+  }
+  await expect(save).toHaveCount(0);
+  await expect(input).toHaveValue('');
+  await input.fill('Order 20 new input sockets for the machine');
+  await preview.click();
+  await expect(page.getByRole('status')).toContainText('No matching Article');
+  await expect(save).toHaveCount(0);
+});
+
+test('fixture: separates unavailable, denied and ambiguous previews', async ({
+  page,
+}) => {
+  let attempt = 0;
+  await page.route(previewPath, (route) => {
+    switch (++attempt) {
+      case 1:
+        return route.fulfill({ status: 503 });
+      case 2:
+        return route.fulfill({ status: 403 });
+      default:
+        return route.fulfill({
+          json: {
+            ...previewScope(),
+            resolution: {
+              status: 'ambiguous',
+              candidates: [article, { ...article, sku: 'NM-2', id: actor }],
+              has_more: false,
+            },
+          },
+        });
+    }
+  });
+  await signIn(page);
+  await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
+  await page
+    .getByRole('textbox', { name: 'Describe what you need to buy' })
+    .fill('Bestelle zwanzig neue Eingangsbuchsen für die Maschine');
+  const preview = page.getByRole('button', { name: 'Preview request' });
+  await preview.click();
+  await expect(page.getByRole('status')).toContainText(
+    'The service is unavailable',
+  );
+  await preview.click();
+  await expect(page.getByRole('status')).toContainText('requires permission');
+  await preview.click();
+  await expect(page.getByRole('status')).toContainText(
+    'Several Articles match',
+  );
+  await expect(
+    page.getByRole('button', { name: 'NM-1 — input sockets' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Save draft', exact: true }),
+  ).toHaveCount(0);
+  await page.getByLabel('Company and organization').selectOption('1');
+  await expect(
+    page.getByRole('link', { name: 'Prepare a purchase draft' }),
+  ).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText('requires permission');
+  expect(attempt).toBe(3);
+});
+
+test('fixture: a buyer without Article access can explicitly preview an unverified description', async ({
+  page,
+}) => {
+  const description = 'On-site calibration';
+  let mismatchedScope = true;
+  await page.route(previewPath, (route) => {
+    const request = route.request();
+    const { draft_id, command_id, input } = request.postDataJSON();
+    expect(input).toEqual({ kind: 'free_text', description, quantity: 20 });
+    return route.fulfill({
+      json: {
+        ...previewScope(mismatchedScope ? otherOrganization : organization),
+        resolution: {
+          status: 'free_text',
+          proposal: {
+            draft_id,
+            missing_details: ['supplier', 'price'],
+            command: {
+              command_id,
+              expected_revision: 0,
+              line: {
+                description,
+                quantity: '20',
+                unit: 'EA',
+                price: null,
+                supplier_id: null,
+                source: null,
+              },
+            },
+          },
+        },
+      },
+    });
+  });
+  await signIn(page, [write]);
+  await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
+  await expect(page.getByRole('link', { name: 'Search ERP' })).toHaveCount(0);
+  await page.getByLabel('Description', { exact: true }).fill(description);
+  await page.getByLabel('Number of pieces').fill('20');
+  const preview = page.getByRole('button', { name: 'Preview request' });
+  const save = page.getByRole('button', { name: 'Save draft', exact: true });
+  await preview.click();
+  await expect(page.getByRole('status')).toContainText(
+    'The service is unavailable',
+  );
+  await expect(save).toHaveCount(0);
+  mismatchedScope = false;
+  await preview.click();
+  await expect(
+    page.getByText('This description has no verified Article match.'),
+  ).toBeVisible();
+  await expect(save).toBeEnabled();
+});
