@@ -113,8 +113,16 @@ const registration: ShellRegistration = {
 const routes: Routes = [
   { path: '', component: Workspace, data: { module: 'workspace' } },
   { path: 'search', component: ArticleSearch, data: { module: 'workspace' } },
-  { path: 'purchase-drafts', component: ManualPurchase, data: { module: 'workspace' } },
-  { path: 'purchase-drafts/:id', component: ManualPurchase, data: { module: 'workspace' } },
+  {
+    path: 'purchase-drafts',
+    component: ManualPurchase,
+    data: { module: 'workspace' },
+  },
+  {
+    path: 'purchase-drafts/:id',
+    component: ManualPurchase,
+    data: { module: 'workspace' },
+  },
   {
     path: 'products',
     data: { module: 'master-data' },

@@ -1,10 +1,12 @@
 const en = {
   manualPurchaseTitle: 'Prepare a purchase draft',
-  manualPurchaseIntro: 'Review a non-binding purchase request in the selected organization.',
+  manualPurchaseIntro:
+    'Review a non-binding purchase request in the selected organization.',
   manualPurchaseInput: 'Purchase request',
   manualPurchaseMode: 'Request type',
   manualPurchasePrompt: 'Describe what you need to buy',
-  manualPurchaseHint: 'For example: Order 20 pieces of SKU NM-EXAMPLE, or Bestelle 20 Stück von Artikel NM-EXAMPLE.',
+  manualPurchaseHint:
+    'Use the exact Article name: “Order 20 new input sockets for the machine” or “Bestelle 20 neue Eingangsbuchsen für die Maschine”.',
   manualPurchaseFreeText: 'Use an unverified description',
   manualPurchaseDescription: 'Description',
   manualPurchasePieces: 'Number of pieces',
@@ -17,31 +19,41 @@ const en = {
   manualPurchaseReview: 'Review purchase draft',
   manualPurchaseReviewReady: 'Review the interpreted request before saving.',
   manualPurchaseEmpty: 'Enter a purchase request to preview the draft.',
-  manualPurchaseDenied: 'This action requires permission in the selected organization.',
+  manualPurchaseDenied:
+    'This action requires permission in the selected organization.',
   manualPurchasePreviewing: 'Interpreting the request …',
   manualPurchaseSaving: 'Saving the draft …',
   manualPurchaseOpening: 'Opening the draft …',
   manualPurchaseUnavailable: 'The service is unavailable. Try again.',
-  manualPurchaseInputInvalid: 'Check the request format and enter a whole quantity from 1 to 999999.',
+  manualPurchaseInputInvalid:
+    'Check the request format and enter a whole quantity from 1 to 999999.',
   manualPurchaseAmbiguous: 'Several Articles match. Select one to preview it.',
-  manualPurchaseMore: 'More matches exist. Use an exact SKU to narrow the request.',
-  manualPurchaseNoMatch: 'No matching Article in this organization. Check the name or SKU, or use an unverified description.',
+  manualPurchaseMore: 'Only the first five matching Articles are shown.',
+  manualPurchaseNoMatch:
+    'No matching Article in this organization. Check the exact name or use an unverified description.',
   manualPurchaseUnverified: 'This description has no verified Article match.',
   manualPurchaseUnresolved: 'Supplier and unit price are unresolved.',
-  manualPurchaseNonBinding: 'Saving creates a draft only. It does not place an order.',
+  manualPurchaseNonBinding:
+    'Saving creates a draft only. It does not place an order.',
   manualPurchaseSave: 'Save draft',
   manualPurchaseRetrySave: 'Retry the same save',
-  manualPurchaseUncertain: 'The save could not be confirmed. Retry the same save to avoid creating a duplicate.',
-  manualPurchaseConflict: 'The draft conflicts with an existing save. Review a new preview before saving.',
-  manualPurchaseRejected: 'The draft was rejected. Check your request and preview again.',
+  manualPurchaseUncertain:
+    'The save could not be confirmed. Retry the same save to avoid creating a duplicate.',
+  manualPurchaseConflict:
+    'The draft conflicts with an existing save. Review a new preview before saving.',
+  manualPurchaseRejected:
+    'The draft was rejected. Check your request and preview again.',
   manualPurchaseSaved: 'Draft saved.',
   manualPurchaseOpened: 'Draft opened.',
   manualPurchaseSavedTitle: 'Saved purchase draft',
   manualPurchaseId: 'Draft ID',
   manualPurchaseMissing: 'Unresolved details:',
-  manualPurchaseNotFound: 'No draft was found for this ID in the selected organization.',
+  manualPurchaseNotFound:
+    'No draft was found for this ID in the selected organization.',
   manualPurchaseReopen: 'Open saved draft',
   manualPurchaseRetryOpen: 'Retry opening draft',
+  manualPurchaseScopeChanged:
+    'Access changed. Open the draft again to check it in the current organization.',
   manualPurchaseNew: 'Prepare another draft',
   articleSearch: 'Search ERP',
   articleSearchIntro: 'Read-only Article search in the selected organization.',
@@ -422,11 +434,13 @@ const en = {
 };
 const de: typeof en = {
   manualPurchaseTitle: 'Einkaufsentwurf vorbereiten',
-  manualPurchaseIntro: 'Prüfe eine unverbindliche Einkaufsanfrage in der ausgewählten Organisation.',
+  manualPurchaseIntro:
+    'Prüfe eine unverbindliche Einkaufsanfrage in der ausgewählten Organisation.',
   manualPurchaseInput: 'Einkaufsanfrage',
   manualPurchaseMode: 'Art der Anfrage',
   manualPurchasePrompt: 'Beschreibe, was du einkaufen möchtest',
-  manualPurchaseHint: 'Zum Beispiel: Bestelle 20 Stück von Artikel NM-EXAMPLE oder Order 20 pieces of SKU NM-EXAMPLE.',
+  manualPurchaseHint:
+    'Verwende die exakte Artikelbezeichnung: „Bestelle 20 neue Eingangsbuchsen für die Maschine“ oder „Order 20 new input sockets for the machine“.',
   manualPurchaseFreeText: 'Ungeprüfte Beschreibung verwenden',
   manualPurchaseDescription: 'Beschreibung',
   manualPurchasePieces: 'Stückzahl',
@@ -439,31 +453,44 @@ const de: typeof en = {
   manualPurchaseReview: 'Einkaufsentwurf prüfen',
   manualPurchaseReviewReady: 'Prüfe die erkannte Anfrage vor dem Speichern.',
   manualPurchaseEmpty: 'Gib eine Einkaufsanfrage für die Entwurfsvorschau ein.',
-  manualPurchaseDenied: 'Diese Aktion erfordert eine Berechtigung in der ausgewählten Organisation.',
+  manualPurchaseDenied:
+    'Diese Aktion erfordert eine Berechtigung in der ausgewählten Organisation.',
   manualPurchasePreviewing: 'Anfrage wird ausgewertet …',
   manualPurchaseSaving: 'Entwurf wird gespeichert …',
   manualPurchaseOpening: 'Entwurf wird geöffnet …',
-  manualPurchaseUnavailable: 'Der Dienst ist nicht verfügbar. Versuche es erneut.',
-  manualPurchaseInputInvalid: 'Prüfe das Anfrageformat und gib eine ganze Stückzahl von 1 bis 999999 ein.',
-  manualPurchaseAmbiguous: 'Mehrere Artikel passen. Wähle einen für die Vorschau aus.',
-  manualPurchaseMore: 'Es gibt weitere Treffer. Verwende eine exakte SKU, um die Anfrage einzugrenzen.',
-  manualPurchaseNoMatch: 'Kein passender Artikel in dieser Organisation. Prüfe den Namen oder die SKU oder verwende eine ungeprüfte Beschreibung.',
-  manualPurchaseUnverified: 'Für diese Beschreibung wurde kein Artikel bestätigt.',
+  manualPurchaseUnavailable:
+    'Der Dienst ist nicht verfügbar. Versuche es erneut.',
+  manualPurchaseInputInvalid:
+    'Prüfe das Anfrageformat und gib eine ganze Stückzahl von 1 bis 999999 ein.',
+  manualPurchaseAmbiguous:
+    'Mehrere Artikel passen. Wähle einen für die Vorschau aus.',
+  manualPurchaseMore: 'Nur die ersten fünf passenden Artikel werden angezeigt.',
+  manualPurchaseNoMatch:
+    'Kein passender Artikel in dieser Organisation. Prüfe die exakte Bezeichnung oder verwende eine ungeprüfte Beschreibung.',
+  manualPurchaseUnverified:
+    'Für diese Beschreibung wurde kein Artikel bestätigt.',
   manualPurchaseUnresolved: 'Lieferant und Stückpreis sind noch offen.',
-  manualPurchaseNonBinding: 'Beim Speichern wird nur ein Entwurf erstellt. Es wird keine Bestellung ausgelöst.',
+  manualPurchaseNonBinding:
+    'Beim Speichern wird nur ein Entwurf erstellt. Es wird keine Bestellung ausgelöst.',
   manualPurchaseSave: 'Entwurf speichern',
   manualPurchaseRetrySave: 'Denselben Speichervorgang wiederholen',
-  manualPurchaseUncertain: 'Das Speichern konnte nicht bestätigt werden. Wiederhole denselben Speichervorgang, um kein Duplikat zu erstellen.',
-  manualPurchaseConflict: 'Der Entwurf steht im Konflikt mit einer bestehenden Speicherung. Prüfe vor dem Speichern eine neue Vorschau.',
-  manualPurchaseRejected: 'Der Entwurf wurde abgelehnt. Prüfe die Anfrage und erstelle eine neue Vorschau.',
+  manualPurchaseUncertain:
+    'Das Speichern konnte nicht bestätigt werden. Wiederhole denselben Speichervorgang, um kein Duplikat zu erstellen.',
+  manualPurchaseConflict:
+    'Der Entwurf steht im Konflikt mit einer bestehenden Speicherung. Prüfe vor dem Speichern eine neue Vorschau.',
+  manualPurchaseRejected:
+    'Der Entwurf wurde abgelehnt. Prüfe die Anfrage und erstelle eine neue Vorschau.',
   manualPurchaseSaved: 'Entwurf gespeichert.',
   manualPurchaseOpened: 'Entwurf geöffnet.',
   manualPurchaseSavedTitle: 'Gespeicherter Einkaufsentwurf',
   manualPurchaseId: 'Entwurfs-ID',
   manualPurchaseMissing: 'Offene Angaben:',
-  manualPurchaseNotFound: 'Für diese ID wurde in der ausgewählten Organisation kein Entwurf gefunden.',
+  manualPurchaseNotFound:
+    'Für diese ID wurde in der ausgewählten Organisation kein Entwurf gefunden.',
   manualPurchaseReopen: 'Gespeicherten Entwurf öffnen',
   manualPurchaseRetryOpen: 'Öffnen des Entwurfs erneut versuchen',
+  manualPurchaseScopeChanged:
+    'Der Zugriff hat sich geändert. Öffne den Entwurf erneut, um ihn in der aktuellen Organisation zu prüfen.',
   manualPurchaseNew: 'Weiteren Entwurf vorbereiten',
   articleSearch: 'ERP durchsuchen',
   articleSearchIntro:

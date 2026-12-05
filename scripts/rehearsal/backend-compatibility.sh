@@ -11,7 +11,7 @@ esac
 ui=$(cd -- "$(dirname -- "$0")/../.." && pwd)
 cd -- "$ui/.."
 backend_sha=$(git rev-parse HEAD)
-if [[ "$backend_sha" != 4dda78a2efec63eaccc8474d3f193afd6514369e ]]; then
+if [[ "$backend_sha" != e1fb71341c6a00cd9951e82f03364633de3108c0 ]]; then
     echo "Unexpected backend revision: $backend_sha" >&2
     exit 1
 fi
@@ -55,7 +55,7 @@ if [[ "$lane" == real-oidc ]]; then
 else
     export ERP4US_IDENTITY_DIR=./.dev-auth ERP4US_TEST_IDENTITY_DIR=./.dev-auth
     unset ERP4US_REAL_OIDC_E2E
-    export ERP4US_MANUFACTURING_E2E=1 ERP4US_SALES_E2E=1 ERP4US_PROCUREMENT_E2E=1
+    export ERP4US_MANUFACTURING_E2E=1 ERP4US_SALES_E2E=1 ERP4US_PROCUREMENT_E2E=1 ERP4US_MANUAL_DRAFT_E2E=1
 fi
 
 compose() {
@@ -166,5 +166,6 @@ if [[ "$lane" == real-oidc ]]; then
     wait_for_health "$ERP4US_DIAGNOSTICS_PORT" live
     npm --prefix "$ui" run test:e2e -- --workers=1 --trace=off tests/preview-signin.spec.ts
 else
-    npm --prefix "$ui" run test:e2e -- --workers=1 --trace=off tests/manufacturing.spec.ts tests/sales-confirmation.spec.ts
+    npm --prefix "$ui" run test:e2e -- --workers=1 --trace=off \
+        tests/manufacturing.spec.ts tests/sales-confirmation.spec.ts tests/manual-purchase-live.spec.ts
 fi

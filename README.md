@@ -37,7 +37,7 @@ Two required CI checks cover different scopes:
 | Check | Evidence |
 | --- | --- |
 | `quality-gate` | Standalone lint, formatter ratchet, typecheck, audit, build and fixture browser tests; real Article browser test against backend source `8d772c3773f2af8b51f9cfa739e4ddfe67d553f9`. |
-| `backend-compatibility-gate` | Builds the seven standard service images from backend source `8d772c3773f2af8b51f9cfa739e4ddfe67d553f9` once per run, verifies and loads the same-run image artifacts in the Manufacturing/Sales/Procurement and real OIDC browser lanes; the real OIDC lane separately checks the published identity artifact's provenance and pulls its pinned digest. |
+| `backend-compatibility-gate` | Builds the seven standard service images from backend source `e1fb71341c6a00cd9951e82f03364633de3108c0` once per run, verifies and loads the same-run image artifacts in the Manufacturing/Sales/Procurement and real OIDC browser lanes; the real OIDC lane separately checks the published identity artifact's provenance and pulls its pinned digest. |
 
 See [UI CI](.github/workflows/ci.yml), [backend compatibility](.github/workflows/backend-compatibility.yml), and the [rehearsal script](scripts/rehearsal/backend-compatibility.sh). Both workflows passed on UI main `ca21e197a13809173344dc2e898d57275990e5b6`: [UI CI](https://github.com/erp4us-org/erp4us-ui/actions/runs/47409312309), [compatibility](https://github.com/erp4us-org/erp4us-ui/actions/runs/47409312329). This is evidence for those source pins only, including the locked external SDK adoption. The separate [Platform live rehearsal](https://github.com/erp4us-org/erp4us-platform/actions/runs/47418376464) passed against this UI main revision and backend main `1c05ca999d63525412cbae7235f829e21c14c5ac`. The fixture-only job does not build backend services; the current live gates still build pinned backend source. Artifact-only integration against independently published business service images and the final distribution remain open under [#144](https://github.com/erp4us-org/erp4us/issues/144). This does not block development in the standalone UI.
 
@@ -47,7 +47,13 @@ On the Article detail page, retry an unavailable read without entering the ID ag
 
 ## Article search preview
 
-For an authenticated catalog reader, the global header links to `/search`. This first deterministic, read-only slice accepts exact SKU and exact-name requests in English and German; it shows the interpreted filter, selected organization and links to matching records. Other ERP questions and writes are not supported. The Article search provider is [backend #222](https://github.com/erp4us-org/erp4us/pull/222), and the UI workflows now target its merged source revision `4dda78a2efec63eaccc8474d3f193afd6514369e`. The earlier evidence above documents the previous verified pins; new live results must come from this PR's CI. No AI or external provider is used.
+For an authenticated catalog reader, the global header links to `/search`. This deterministic, read-only slice accepts exact SKU and exact-name requests in English and German; it shows the interpreted filter, selected organization and links to matching records. Other ERP questions and writes are not supported. The Article search provider is [backend #222](https://github.com/erp4us-org/erp4us/pull/222); the dedicated Article lane uses its merged source revision `4dda78a2efec63eaccc8474d3f193afd6514369e`. No AI or external provider is used.
+
+## Manual purchase draft preview
+
+Buyers with `procurement.manual-draft.write` can open **Prepare a purchase draft** from the global header or `/purchase-drafts`. With `master-data.article.read`, try “Order 20 new input sockets for the machine” or “Bestelle 20 neue Eingangsbuchsen für die Maschine”, using the exact Article name in the selected organization. Procurement interprets the request, resolves Article evidence and returns a preview. An explicit unverified description is also available for purchases without an Article.
+
+Review the line and unresolved supplier and price before choosing **Save draft**. The preview creates no record, and saving creates a non-binding draft. With `procurement.manual-draft.read`, the saved draft can be reopened by its link. The Manufacturing/Sales/Procurement compatibility lane runs `tests/manual-purchase-live.spec.ts` against the pinned owners; `tests/manual-purchase.spec.ts` uses browser fixtures.
 
 ## UI patterns
 

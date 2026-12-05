@@ -59,14 +59,20 @@ async function request(
   body?: unknown,
 ): Promise<unknown> {
   const response = await fetch(path, {
-    headers: body === undefined ? headers : { ...headers, 'Content-Type': 'application/json' },
+    headers:
+      body === undefined
+        ? headers
+        : { ...headers, 'Content-Type': 'application/json' },
     method: body === undefined ? 'GET' : 'POST',
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
     cache: 'no-store',
     redirect: 'error',
   });
-  if (response.status !== 200 && !(body !== undefined && response.status === 201))
+  if (
+    response.status !== 200 &&
+    !(body !== undefined && response.status === 201)
+  )
     throw new ManualPurchaseFailure(response.status);
   return readBoundedJson(response, 32768);
 }
@@ -91,7 +97,8 @@ function text(value: unknown, limit: number): string {
     !value.trim() ||
     Array.from(value).length > limit ||
     /\p{Cc}/u.test(value)
-  ) invalid();
+  )
+    invalid();
   return value;
 }
 
@@ -99,14 +106,30 @@ const pieces = /^[1-9][0-9]{0,5}(?![\s\S])/;
 const sku = /^[A-Z0-9-]{1,32}(?![\s\S])/;
 
 export function isManualDraftId(value: unknown): value is string {
-  return typeof value === 'string' && isArticleId(value) &&
-    value === value.toLowerCase() && value !== '00000000-0000-0000-0000-000000000000';
+  return (
+    typeof value === 'string' &&
+    isArticleId(value) &&
+    value === value.toLowerCase() &&
+    value !== '00000000-0000-0000-0000-000000000000'
+  );
 }
 
 function articleEvidence(value: unknown): ArticleEvidence {
   const article = record(value);
   if (!isManualDraftId(article['id'])) invalid();
-  return { id: article['id'], sku: matches(article['sku'], sku), name: text(article['name'], 120) };
+  const revision = article['revision'];
+  if (
+    typeof revision !== 'number' ||
+    !Number.isInteger(revision) ||
+    revision < 1 ||
+    revision > 4294967295
+  )
+    invalid();
+  return {
+    id: article['id'],
+    sku: matches(article['sku'], sku),
+    name: text(article['name'], 120),
+  };
 }
 
 export async function previewManualPurchase(
@@ -116,15 +139,21 @@ export async function previewManualPurchase(
 ): Promise<Preview> {
   const draft_id = crypto.randomUUID();
   const command_id = crypto.randomUUID();
-  const response = record(await request('/v1/procurement/manual-draft-preview', headers, signal, {
-    origin: 'manual', draft_id, command_id, input,
-  }));
+  const response = record(
+    await request('/v1/procurement/manual-draft-preview', headers, signal, {
+      origin: 'manual',
+      draft_id,
+      command_id,
+      input,
+    }),
+  );
   if (
     response['tenant_id'] !== headers['X-Erp4us-Tenant'] ||
     response['organization_id'] !== headers['X-Erp4us-Organization'] ||
     !isManualDraftId(response['actor_id']) ||
     response['unit'] !== 'EA'
-  ) invalid();
+  )
+    invalid();
   const quantity = matches(response['quantity'], pieces);
   if (input.kind !== 'text' && quantity !== String(input.quantity)) invalid();
   const resolution = record(response['resolution']);
@@ -136,9 +165,20 @@ export async function previewManualPurchase(
     case 'ambiguous': {
       const candidates = resolution['candidates'];
       const hasMore = resolution['has_more'];
-      if (!Array.isArray(candidates) || candidates.length < 2 || candidates.length > 5 ||
-          typeof hasMore !== 'boolean' || (hasMore && candidates.length !== 5)) invalid();
-      return { quantity, status, candidates: candidates.map(articleEvidence), hasMore };
+      if (
+        !Array.isArray(candidates) ||
+        candidates.length < 2 ||
+        candidates.length > 5 ||
+        typeof hasMore !== 'boolean' ||
+        (hasMore && candidates.length !== 5)
+      )
+        invalid();
+      return {
+        quantity,
+        status,
+        candidates: candidates.map(articleEvidence),
+        hasMore,
+      };
     }
     case 'exact_article':
     case 'free_text': {
@@ -148,21 +188,45 @@ export async function previewManualPurchase(
       const missing = proposal['missing_details'];
       const description = text(line['description'], 240);
       if (
-        proposal['draft_id'] !== draft_id || command['command_id'] !== command_id ||
-        command['expected_revision'] !== 0 || line['quantity'] !== quantity ||
-        line['unit'] !== 'EA' || line['price'] !== null || line['supplier_id'] !== null ||
-        line['source'] !== null || !Array.isArray(missing) || missing.length !== 2 ||
-        missing[0] !== 'supplier' || missing[1] !== 'price'
-      ) invalid();
+        proposal['draft_id'] !== draft_id ||
+        command['command_id'] !== command_id ||
+        command['expected_revision'] !== 0 ||
+        line['quantity'] !== quantity ||
+        line['unit'] !== 'EA' ||
+        line['price'] !== null ||
+        line['supplier_id'] !== null ||
+        line['source'] !== null ||
+        !Array.isArray(missing) ||
+        missing.length !== 2 ||
+        missing[0] !== 'supplier' ||
+        missing[1] !== 'price'
+      )
+        invalid();
       const create: Proposal = {
-        draft_id, command: {
-          command_id, expected_revision: 0,
-          line: { description, quantity, unit: 'EA', price: null, supplier_id: null, source: null },
+        draft_id,
+        command: {
+          command_id,
+          expected_revision: 0,
+          line: {
+            description,
+            quantity,
+            unit: 'EA',
+            price: null,
+            supplier_id: null,
+            source: null,
+          },
         },
       };
-      if (status === 'free_text') return { quantity, status, proposal: create };
+      if (status === 'free_text') {
+        if (input.kind !== 'free_text' || description !== input.description)
+          invalid();
+        return { quantity, status, proposal: create };
+      }
       const article = articleEvidence(resolution['article']);
-      if (article.name !== description || (input.kind === 'exact_sku' && article.sku !== input.sku))
+      if (
+        article.name !== description ||
+        (input.kind === 'exact_sku' && article.sku !== input.sku)
+      )
         invalid();
       return { quantity, status, article, proposal: create };
     }
@@ -176,15 +240,27 @@ function decodeDraft(value: unknown, id: string): SavedDraft {
   const line = record(draft['line']);
   const revision = draft['revision'];
   if (
-    draft['draft_id'] !== id || draft['status'] !== 'draft' ||
+    draft['draft_id'] !== id ||
+    draft['status'] !== 'draft' ||
     draft['cost_attribution'] !== 'unsupported' ||
-    typeof revision !== 'number' || !Number.isInteger(revision) ||
-    revision < 1 || revision > 2147483647
-  ) invalid();
+    typeof revision !== 'number' ||
+    !Number.isInteger(revision) ||
+    revision < 1 ||
+    revision > 2147483647
+  )
+    invalid();
   const description = text(line['description'], 240);
-  const quantity = line['quantity'] === null ? null : matches(line['quantity'],
-    /^(?:[1-9][0-9]{0,5}(?:\.[0-9]{0,2}[1-9])?|0\.[0-9]{0,2}[1-9])(?![\s\S])/);
-  const unit = line['unit'] === null ? null : matches(line['unit'], /^[A-Z][A-Z0-9_-]{0,15}(?![\s\S])/);
+  const quantity =
+    line['quantity'] === null
+      ? null
+      : matches(
+          line['quantity'],
+          /^(?:[1-9][0-9]{0,5}(?:\.[0-9]{0,2}[1-9])?|0\.[0-9]{0,2}[1-9])(?![\s\S])/,
+        );
+  const unit =
+    line['unit'] === null
+      ? null
+      : matches(line['unit'], /^[A-Z][A-Z0-9_-]{0,15}(?![\s\S])/);
   let supplier = null;
   if (line['supplier'] !== null) {
     const snapshot = record(line['supplier']);
@@ -200,7 +276,8 @@ function decodeDraft(value: unknown, id: string): SavedDraft {
   let source = null;
   if (line['source'] !== null) {
     const reference = record(line['source']);
-    if (reference['kind'] !== 'quote_reference' && reference['kind'] !== 'url') invalid();
+    if (reference['kind'] !== 'quote_reference' && reference['kind'] !== 'url')
+      invalid();
     source = text(reference['value'], reference['kind'] === 'url' ? 2048 : 240);
   }
   const missing: MissingDetail[] = [];
@@ -209,9 +286,23 @@ function decodeDraft(value: unknown, id: string): SavedDraft {
   if (supplier === null) missing.push('supplier');
   if (price === null) missing.push('price');
   const reported = draft['missing_details'];
-  if (!Array.isArray(reported) || reported.length !== missing.length ||
-      !missing.every((detail) => reported.includes(detail))) invalid();
-  return { id, revision, description, quantity, unit, supplier, price, source, missing };
+  if (
+    !Array.isArray(reported) ||
+    reported.length !== missing.length ||
+    !missing.every((detail) => reported.includes(detail))
+  )
+    invalid();
+  return {
+    id,
+    revision,
+    description,
+    quantity,
+    unit,
+    supplier,
+    price,
+    source,
+    missing,
+  };
 }
 
 export async function saveManualPurchase(
@@ -219,10 +310,20 @@ export async function saveManualPurchase(
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<SavedDraft> {
-  const draft = decodeDraft(await request(`${draftPath}/${draft_id}`, headers, signal, command), draft_id);
-  if (draft.revision !== 1 || draft.description !== command.line.description ||
-      draft.quantity !== command.line.quantity || draft.unit !== command.line.unit ||
-      draft.price !== null || draft.supplier !== null || draft.source !== null) invalid();
+  const draft = decodeDraft(
+    await request(`${draftPath}/${draft_id}`, headers, signal, command),
+    draft_id,
+  );
+  if (
+    draft.revision !== 1 ||
+    draft.description !== command.line.description ||
+    draft.quantity !== command.line.quantity ||
+    draft.unit !== command.line.unit ||
+    draft.price !== null ||
+    draft.supplier !== null ||
+    draft.source !== null
+  )
+    invalid();
   return draft;
 }
 
