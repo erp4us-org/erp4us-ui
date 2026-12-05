@@ -37,9 +37,9 @@ Two required CI checks cover different scopes:
 | Check | Evidence |
 | --- | --- |
 | `quality-gate` | Standalone lint, formatter ratchet, typecheck, audit, build and fixture browser tests; real Article browser test against backend source `8d772c3773f2af8b51f9cfa739e4ddfe67d553f9`. |
-| `backend-compatibility-gate` | Builds the seven standard service images from backend source `7b3542da1d2e4398f72553a64c78e19e5a080a42` once per run, verifies and loads the same-run image artifacts in the Manufacturing/Sales/Procurement and real OIDC browser lanes; the real OIDC lane separately checks the published identity artifact's provenance and pulls its pinned digest. |
+| `backend-compatibility-gate` | Builds the seven standard service images from backend source `0750bfc9661e6017f6205094ba6a051f6a1923b9` once per run, verifies and loads the same-run image artifacts in the Manufacturing/Sales/Procurement and real OIDC browser lanes; the real OIDC lane separately checks the published identity artifact's provenance and pulls its pinned digest. |
 
-See [UI CI](.github/workflows/ci.yml), [backend compatibility](.github/workflows/backend-compatibility.yml), and the [rehearsal script](scripts/rehearsal/backend-compatibility.sh). Both workflows passed on UI main `ca21e197a13809173344dc2e898d57275990e5b6`: [UI CI](https://github.com/erp4us-org/erp4us-ui/actions/runs/47409312309), [compatibility](https://github.com/erp4us-org/erp4us-ui/actions/runs/47409312329). This is evidence for those source pins only, including the locked external SDK adoption. The separate [Platform live rehearsal](https://github.com/erp4us-org/erp4us-platform/actions/runs/47418376464) passed against this UI main revision and backend main `1c05ca999d63525412cbae7235f829e21c14c5ac`. The fixture-only job does not build backend services; the current live gates still build pinned backend source. Artifact-only integration against independently published business service images and the final distribution remain open under [#144](https://github.com/erp4us-org/erp4us/issues/144). This does not block development in the standalone UI.
+See [UI CI](.github/workflows/ci.yml), [backend compatibility](.github/workflows/backend-compatibility.yml), and the [rehearsal script](scripts/rehearsal/backend-compatibility.sh). The earlier [UI CI](https://github.com/erp4us-org/erp4us-ui/actions/runs/47409312309) and [compatibility](https://github.com/erp4us-org/erp4us-ui/actions/runs/47409312329) runs passed on UI main `ca21e197a13809173344dc2e898d57275990e5b6` with the source pins in those runs, including the locked external SDK adoption. The separate [Platform live rehearsal](https://github.com/erp4us-org/erp4us-platform/actions/runs/47418376464) passed against this UI main revision and backend main `1c05ca999d63525412cbae7235f829e21c14c5ac`. The fixture-only job does not build backend services; the current live gates still build pinned backend source. Artifact-only integration against independently published business service images and the final distribution remain open under [#144](https://github.com/erp4us-org/erp4us/issues/144). This does not block development in the standalone UI.
 
 ## Article retrieval recovery
 
@@ -54,12 +54,19 @@ With a verified organization grant, use the header's **What do you want to do?**
 | Article lookup | `Find article NM-1000`, `Finde Artikel NM-1000`, or `Find article named "Input socket"` runs the existing exact, read-only search. |
 | Manual purchase draft | `Order 20 input sockets` or `Bestelle 20 Eingangsbuchsen` prefills an exact Article name and whole-piece quantity for preview. The full machine phrases below are also supported. |
 | Supplier confirmation | `Record supplier confirmation` or `Lieferantenbestätigung erfassen` opens the issued-line evidence form; provide the plan ID and excerpt there. |
+| Frozen material shortages | `Explain material shortages` or `Materialengpässe erklären` opens the exact-plan form. Append the order, line and plan IDs in that order to read the plan directly. |
 
 The header shows examples for the selected grant and installed, enabled modules. An unsupported or ambiguous goal asks for clarification. Routing keeps prefills in memory and clears them when the access scope changes. A purchase preview, draft save and confirmation apply are separate actions in their existing forms. The direct header links and routes remain available with their existing grants.
 
 ## Article search preview
 
 The direct `/search` form also accepts a bare SKU. It shows the interpreted filter, selected organization and links to matching records. The Article search provider is [backend #222](https://github.com/erp4us-org/erp4us/pull/222); the dedicated Article lane uses its merged source revision `4dda78a2efec63eaccc8474d3f193afd6514369e`. No AI or external provider is used.
+
+## Frozen material shortages
+
+Open **Explain material shortages** from a saved plan on the Sales line reservation page, from the header, or at `/material-shortages`. The read requires `inventory.material-plan.read` and `manufacturing.plan.read` in the selected organization. Each uncovered leaf appears once; expand its pinned assembly paths to see which branches share the total. The Inventory plan ID, Sales confirmation event, pinned revision and netting time identify the source. When reservation read is available, the result links back to the source plan.
+
+This is the historical slice of [erp4us#126](https://github.com/erp4us-org/erp4us/issues/126), using the owner read merged in [erp4us#244](https://github.com/erp4us-org/erp4us/pull/244). The separate current allocation read in [erp4us#246](https://github.com/erp4us-org/erp4us/pull/246) requires an opted-in execution preview and the production-readiness grant; it is outside this rehearsal's pinned runtime. Expected open purchase supply is also not evaluated. This read takes no action and does not establish build readiness. `tests/material-shortages.spec.ts` covers browser fixtures; the pinned Manufacturing/Sales/Procurement lane reads the saved synthetic NovaMotion plan through the actual Inventory endpoint.
 
 ## Manual purchase draft preview
 

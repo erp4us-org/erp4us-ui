@@ -1,4 +1,5 @@
 import { parseArticleQuery, type ArticleQuery } from './article-query';
+import { exactPlan, type PlanSelection } from './material-shortages-api';
 import {
   boundedManualPurchaseText,
   shortPurchaseInput,
@@ -7,13 +8,23 @@ import {
 export type WorkspaceGoal =
   | { kind: 'article'; filter: ArticleQuery }
   | { kind: 'purchase'; text: string }
-  | { kind: 'confirmation' };
+  | { kind: 'confirmation' }
+  | { kind: 'shortages'; selection: PlanSelection | null };
 
 export function parseWorkspaceGoal(input: string): WorkspaceGoal | null {
   if (!boundedManualPurchaseText(input)) return null;
   const text = input.trim();
   const filter = parseArticleQuery(text, { allowBareSku: false });
   if (filter) return { kind: 'article', filter };
+  const shortages =
+    /^(?:explain material shortages|materialengpässe erklären)(?:[ \t]+([^ \t]+)[ \t]+([^ \t]+)[ \t]+([^ \t.]+))?\.?$/iu.exec(
+      text,
+    );
+  if (shortages) {
+    const [, order, line, plan] = shortages;
+    const selection = exactPlan(order, line, plan);
+    return order && !selection ? null : { kind: 'shortages', selection };
+  }
   if (
     /^(?:record supplier confirmation|lieferantenbestätigung erfassen)\.?$/iu.test(
       text,

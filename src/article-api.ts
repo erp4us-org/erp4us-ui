@@ -68,6 +68,9 @@ export class ArticleApi {
       this.grant()?.permissions.includes('inventory.material-plan.read') ??
       false,
   );
+  readonly canExplainMaterialShortages = computed(
+    () => this.canReadMaterialPlan() && this.canPlan(),
+  );
   readonly canCreateMaterialPlan = computed(
     () =>
       this.canPlan() &&

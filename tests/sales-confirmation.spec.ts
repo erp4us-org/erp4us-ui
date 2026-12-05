@@ -82,6 +82,47 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
   await expect(rowForEndPlates.getByRole('cell').last()).toHaveText(
     `${endPlates?.uncovered} EA`,
   );
+  if (process.env.ERP4US_FROZEN_SHORTAGES_E2E === '1') {
+    await test.step('Explain the exact frozen plan against the live Inventory owner', async () => {
+      const read = page.waitForResponse((response) =>
+        response.url().endsWith(`/material-plan/${data.id}/shortages`),
+      );
+      await page
+        .getByRole('main')
+        .getByRole('link', { name: 'Explain material shortages' })
+        .click();
+      const explanation = await read;
+      expect(explanation.status()).toBe(200);
+      expect(explanation.request().method()).toBe('GET');
+      const history = page.getByRole('region', {
+        name: 'Historical shortages at netting time',
+      });
+      const endPlateHeading = page.getByRole('heading', {
+        name: 'NM-ENDPLATE · 12 EA uncovered',
+      });
+      await expect(endPlateHeading).toHaveCount(1);
+      const endPlateEvidence = history.locator('section').filter({
+        has: endPlateHeading,
+      });
+      await expect(
+        endPlateEvidence.getByText('20 EA', { exact: true }),
+      ).toBeVisible();
+      await expect(
+        endPlateEvidence.getByText('8 EA', { exact: true }),
+      ).toBeVisible();
+      await history.getByText('Pinned assembly paths · NM-ENDPLATE').click();
+      await expect(
+        history.getByText('NM-1100 / A', { exact: true }),
+      ).toBeVisible();
+      await expect(history).toContainText(
+        'Current allocation and expected open purchase supply were not evaluated',
+      );
+      await page
+        .getByRole('link', { name: 'Open source material plan' })
+        .click();
+      await expect(rowForEndPlates).toBeVisible();
+    });
+  }
   if (process.env.ERP4US_PROCUREMENT_E2E === '1') {
     await page
       .getByRole('button', { name: 'Send shortages to Procurement' })

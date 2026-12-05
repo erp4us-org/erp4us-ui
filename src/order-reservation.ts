@@ -9,9 +9,11 @@ import {
   runPins,
 } from './execution-preview-api';
 import type { Message } from './messages';
+import { materialShortagesRoute, exactPlan } from './material-shortages-api';
 import { Preferences } from './preferences';
 import { ProcurementHandoffPanel } from './procurement-handoff';
 import { ProductionExecution } from './production-execution';
+import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { PurchaseReceiptPanel } from './purchase-receipt';
 import { Feedback, PageHeading } from './ui';
 
@@ -102,6 +104,20 @@ interface Access {
           <p>{{ t()('materialPlanIntro') }}</p>
           <erp-feedback [message]="planMessage() ? t()(planMessage()!) : ''" />
           @if (plan(); as stored) {
+            @if (shortageSelection(); as selection) {
+              <a
+                class="button"
+                [routerLink]="[
+                  shortagesRoute,
+                  selection.order,
+                  selection.line,
+                  selection.plan,
+                ]"
+              >
+                <svg lucideListChecks aria-hidden="true"></svg
+                >{{ t()('materialShortages') }}
+              </a>
+            }
             @for (group of planGroups(stored); track group.label) {
               <table [attr.aria-label]="t()(group.label)">
                 <caption>
@@ -202,7 +218,9 @@ interface Access {
 export class OrderReservation {
   readonly api = inject(ArticleApi);
   readonly preview = inject(ExecutionPreview);
+  private readonly goals = inject(WorkspaceGoalNavigation);
   readonly t = inject(Preferences).t;
+  readonly shortagesRoute = materialShortagesRoute;
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   readonly refresh = signal(0);
   readonly message = signal<Message | null>(null);
@@ -230,6 +248,12 @@ export class OrderReservation {
     )
       return null;
     return { order: access.order, line: access.line, plan: plan.id };
+  });
+  readonly shortageSelection = computed(() => {
+    const selection = this.receivingPlan();
+    return this.goals.hasDestination('shortages') && selection
+      ? exactPlan(selection.order, selection.line, selection.plan)
+      : null;
   });
   private access?: Access;
 

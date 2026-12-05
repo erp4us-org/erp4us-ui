@@ -38,6 +38,9 @@ import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
       @if (navigation.allowsGoal('confirmation')) {
         {{ t()('workspaceGoalConfirmationExample') }}
       }
+      @if (navigation.allowsGoal('shortages')) {
+        {{ t()('workspaceGoalShortagesExample') }}
+      }
     </small>
     <p id="workspace-goal-notice" aria-live="polite" aria-atomic="true">
       @if (notice(); as message) {

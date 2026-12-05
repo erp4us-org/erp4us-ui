@@ -25,6 +25,10 @@ test('recognizes explicit English and German workspace goals', () => {
   ]) {
     expect(parseWorkspaceGoal(text)).toEqual({ kind: 'confirmation' });
   }
+  expect(parseWorkspaceGoal('Materialengpässe erklären.')).toEqual({
+    kind: 'shortages',
+    selection: null,
+  });
   expect(shortPurchaseInput('Bestelle 20 Eingangsbuchsen')).toEqual({
     kind: 'exact_name',
     name: 'Eingangsbuchsen',
@@ -46,6 +50,8 @@ test('requires clarification for unsupported, ambiguous and oversized goals', ()
     'Order 20 new input sockets',
     'Order zero sockets for the machine',
     'Record supplier confirmation for PO-1',
+    'Explain material shortages NM-1000',
+    'Materialengpässe erklären 242a290f-4bbc-438e-aefe-e3697a8bcd16',
     'Find article NM-1000\nRecord supplier confirmation',
     `Bestelle 20 ${'ß'.repeat(280)}`,
     `Order 20 new ${'A'.repeat(121)} for the machine`,

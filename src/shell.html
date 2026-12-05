@@ -29,6 +29,12 @@
     }
   </span>
   <div class="top-actions">
+    @if (goalNavigation.hasDestination('shortages')) {
+      <a class="button" [routerLink]="materialShortagesRoute">
+        <svg lucideListChecks aria-hidden="true"></svg
+        >{{ t()('materialShortages') }}
+      </a>
+    }
     @if (goalNavigation.hasDestination('confirmation')) {
       <a class="button" [routerLink]="supplierConfirmationRoute">
         <svg lucideCalendarCheck aria-hidden="true"></svg

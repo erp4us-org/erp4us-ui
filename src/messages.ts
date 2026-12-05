@@ -389,6 +389,39 @@ const en = {
   workspaceGoalArticleExample: '“Find article NM-1000”',
   workspaceGoalPurchaseExample: '“Order 20 input sockets”',
   workspaceGoalConfirmationExample: '“Record supplier confirmation”',
+  workspaceGoalShortagesExample: '“Explain material shortages”',
+  materialShortages: 'Explain material shortages',
+  shortagesIntro: 'Inspect the frozen Inventory plan for one Sales order line.',
+  shortagesExactIds:
+    'Use the exact order, line and plan IDs (lowercase UUIDs).',
+  shortagesOrderId: 'Sales order ID',
+  shortagesLineId: 'Sales line ID',
+  shortagesPlanId: 'Inventory plan ID',
+  shortagesRead: 'Read frozen shortages',
+  shortagesLoaded: 'Historical shortage evidence loaded.',
+  shortagesDenied:
+    'Access to shortage evidence is denied in this company and organization.',
+  shortagesMissing:
+    'No frozen plan is available for this line in the selected scope. A line without a material plan has no shortage explanation.',
+  shortagesStale:
+    'The selected plan ID no longer matches. Reopen the authorized material plan and use its exact ID.',
+  shortagesUnavailable:
+    'Inventory could not provide verifiable shortage evidence. Try the same read again.',
+  shortagesHistorical: 'Historical shortages at netting time',
+  shortagesLimits:
+    'Current allocation and expected open purchase supply were not evaluated. This evidence does not establish build readiness.',
+  shortagesEmpty: 'This plan had no uncovered leaf material at netting time.',
+  shortagesShared:
+    'Each material total appears once. Its paths share the total. Materials are listed by SKU.',
+  shortagesUncovered: 'uncovered',
+  shortagesPaths: 'Pinned assembly paths',
+  shortagesPathsMissing:
+    'Pinned assembly paths are unavailable for this saved plan.',
+  shortagesSource: 'Source: frozen Inventory material plan',
+  shortagesProductRevision: 'Pinned product / revision',
+  shortagesCreated: 'Plan created (UTC)',
+  shortagesSalesEvent: 'Sales confirmation event ID',
+  shortagesOpenSource: 'Open source material plan',
   workspaceGoalClarify:
     'Enter one supported goal. Use an exact Article SKU or name, or choose an available workflow from the header.',
   workspaceGoalDenied:
@@ -855,6 +888,42 @@ const de: typeof en = {
   workspaceGoalArticleExample: '„Finde Artikel NM-1000“',
   workspaceGoalPurchaseExample: '„Bestelle 20 Eingangsbuchsen“',
   workspaceGoalConfirmationExample: '„Lieferantenbestätigung erfassen“',
+  workspaceGoalShortagesExample: '„Materialengpässe erklären“',
+  materialShortages: 'Materialengpässe erklären',
+  shortagesIntro:
+    'Den festgeschriebenen Bestandsplan für eine Kundenauftragsposition prüfen.',
+  shortagesExactIds:
+    'Die exakten Auftrags-, Positions- und Plan-IDs eingeben (UUIDs in Kleinschreibung).',
+  shortagesOrderId: 'Kundenauftrags-ID',
+  shortagesLineId: 'Auftragspositions-ID',
+  shortagesPlanId: 'Bestandsplan-ID',
+  shortagesRead: 'Historische Engpässe abrufen',
+  shortagesLoaded: 'Historische Engpassdaten geladen.',
+  shortagesDenied:
+    'Der Zugriff auf Engpassdaten ist in dieser Firma und Organisation nicht erlaubt.',
+  shortagesMissing:
+    'Für diese Position ist im gewählten Bereich kein festgeschriebener Plan verfügbar. Für Positionen ohne Materialplan gibt es keine Engpassanalyse.',
+  shortagesStale:
+    'Die gewählte Plan-ID stimmt nicht mehr überein. Den berechtigten Materialplan erneut öffnen und dessen exakte ID verwenden.',
+  shortagesUnavailable:
+    'Die Bestandsverwaltung konnte keine überprüfbaren Engpassdaten liefern. Den Abruf erneut versuchen.',
+  shortagesHistorical: 'Historische Engpässe zum Planungszeitpunkt',
+  shortagesLimits:
+    'Aktuelle Zuteilungen und erwartete offene Einkaufszuflüsse wurden nicht ausgewertet. Daraus lässt sich keine Fertigungsbereitschaft ableiten.',
+  shortagesEmpty:
+    'Zum Planungszeitpunkt gab es für diesen Plan keine ungedeckten Einzelteile.',
+  shortagesShared:
+    'Jede Materialgesamtmenge erscheint einmal. Die Pfade teilen sich diese Menge. Die Materialien sind nach Artikelnummer sortiert.',
+  shortagesUncovered: 'ungedeckt',
+  shortagesPaths: 'Festgeschriebene Baugruppenpfade',
+  shortagesPathsMissing:
+    'Für diesen gespeicherten Plan sind keine festgeschriebenen Baugruppenpfade verfügbar.',
+  shortagesSource:
+    'Quelle: festgeschriebener Materialplan der Bestandsverwaltung',
+  shortagesProductRevision: 'Festgeschriebenes Produkt / Revision',
+  shortagesCreated: 'Plan erstellt (UTC)',
+  shortagesSalesEvent: 'Ereignis-ID der Auftragsbestätigung',
+  shortagesOpenSource: 'Quellmaterialplan öffnen',
   workspaceGoalClarify:
     'Gib ein einzelnes unterstütztes Ziel ein. Verwende eine exakte Artikelnummer oder -bezeichnung oder wähle einen verfügbaren Ablauf in der Kopfzeile.',
   workspaceGoalDenied:
