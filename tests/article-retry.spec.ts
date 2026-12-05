@@ -355,9 +355,7 @@ test('changing organization clears the previous result before an explicit retry'
     'access context changed',
   );
   expect(scopes).toEqual([first]);
-  await page
-    .getByRole('button', { name: 'Retry article retrieval' })
-    .click();
+  await page.getByRole('button', { name: 'Retry article retrieval' }).click();
   await expect(page.getByRole('status')).toHaveText(
     'No article found with this ID.',
   );
