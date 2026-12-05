@@ -155,6 +155,8 @@ const en = {
   salesNextCustomers: 'More customers',
   salesSaved: 'Draft saved',
   salesSavedOrders: 'Saved orders',
+  tableScrollHint:
+    'Scroll sideways for more columns. Use the arrow keys when the table region is focused.',
   salesOrderTotal: 'Order total',
   salesNoOrders: 'No orders in this organization.',
   salesOrderStatus: 'Status',
@@ -702,6 +704,8 @@ const de: typeof en = {
   salesNextCustomers: 'Weitere Kunden',
   salesSaved: 'Entwurf gespeichert',
   salesSavedOrders: 'Gespeicherte Aufträge',
+  tableScrollHint:
+    'Seitlich scrollen für weitere Spalten. Im fokussierten Tabellenbereich die Pfeiltasten verwenden.',
   salesOrderTotal: 'Auftragssumme',
   salesNoOrders: 'Keine Aufträge in dieser Organisation.',
   salesOrderStatus: 'Status',

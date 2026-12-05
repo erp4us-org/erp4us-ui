@@ -30,6 +30,7 @@ import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { ProductionExecution } from './production-execution';
 import { SalesDispatch } from './sales-dispatch';
+import { TableScroll } from './table-scroll';
 import { Feedback, PageHeading } from './ui';
 
 interface Customer {
@@ -110,6 +111,7 @@ async function fetchJson<T>(
     PageHeading,
     ProductionExecution,
     SalesDispatch,
+    TableScroll,
   ],
   template: `
     <erp-page-heading
@@ -213,92 +215,111 @@ async function fetchJson<T>(
           }
         </form>
       }
-      <section class="card sales-list">
-        <h2>{{ t()('salesSavedOrders') }}</h2>
+      <section class="card">
+        <h2 id="sales-saved-orders">{{ t()('salesSavedOrders') }}</h2>
         <erp-feedback [message]="listMessage() ? t()(listMessage()!) : ''" />
         @if (orders().items.length) {
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">{{ t()('customer') }}</th>
-                <th scope="col">{{ t()('planningProduct') }}</th>
-                <th scope="col">{{ t()('planningPieces') }}</th>
-                <th scope="col">{{ t()('salesOrderTotal') }}</th>
-                <th scope="col">{{ t()('salesOrderStatus') }}</th>
-                @if (showActions()) {
-                  <th scope="col">{{ t()('salesActions') }}</th>
-                }
-              </tr>
-            </thead>
-            <tbody>
-              @for (order of orders().items; track order.id) {
+          <erp-table-scroll labelledBy="sales-saved-orders">
+            <table aria-labelledby="sales-saved-orders">
+              <thead>
                 <tr>
-                  <th scope="row">
-                    {{ order.customer.name }} <small>{{ order.id }}</small>
+                  <th scope="col" class="customer-column">
+                    {{ t()('customer') }}
                   </th>
-                  <td>
-                    {{ order.line.sku }} ({{ order.line.product_revision }})
-                  </td>
-                  <td>{{ order.line.pieces }} {{ order.line.unit }}</td>
-                  <td>{{ order.currency }} {{ order.total }}</td>
-                  <td>
-                    {{
-                      t()(
-                        order.status === 'confirmed'
-                          ? 'salesStatusConfirmed'
-                          : 'salesStatusDraft'
-                      )
-                    }}
-                  </td>
+                  <th scope="col" class="product-column">
+                    {{ t()('planningProduct') }}
+                  </th>
+                  <th scope="col">{{ t()('planningPieces') }}</th>
+                  <th scope="col" class="total-column">
+                    {{ t()('salesOrderTotal') }}
+                  </th>
+                  <th scope="col" class="status-column">
+                    {{ t()('salesOrderStatus') }}
+                  </th>
                   @if (showActions()) {
-                    <td>
-                      @if (order.status === 'draft' && api.canConfirmSales()) {
-                        <button
-                          type="button"
-                          (click)="review(order)"
-                          [disabled]="confirmationPending()"
-                        >
-                          <svg lucideClipboardCheck aria-hidden="true"></svg
-                          >{{ t()('salesReviewConfirmation') }}
-                        </button>
-                      }
-                      @if (
-                        order.status === 'confirmed' && api.canReadReservation()
-                      ) {
-                        <a
-                          [routerLink]="[
-                            '/sales/orders',
-                            order.id,
-                            'reservations',
-                            order.line.id,
-                          ]"
-                          >{{ t()('reservationLink') }}</a
-                        >
-                      }
-                      @if (canOpenExecution(order)) {
-                        <button
-                          type="button"
-                          data-testid="execution-details-open"
-                          [attr.aria-expanded]="
-                            executionOrder()?.id === order.id
-                          "
-                          [attr.aria-controls]="
-                            executionOrder()?.id === order.id
-                              ? 'sales-execution'
-                              : null
-                          "
-                          (click)="toggleExecution(order)"
-                        >
-                          <svg lucideListChecks aria-hidden="true"></svg
-                          >{{ preview.texts().details }}
-                        </button>
-                      }
-                    </td>
+                    <th scope="col" class="actions-column">
+                      {{ t()('salesActions') }}
+                    </th>
                   }
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (order of orders().items; track order.id) {
+                  <tr>
+                    <th scope="row">
+                      {{ order.customer.name }} <small>{{ order.id }}</small>
+                    </th>
+                    <td>
+                      {{ order.line.sku }} ({{ order.line.product_revision }})
+                    </td>
+                    <td class="quantity">
+                      {{ order.line.pieces }} {{ order.line.unit }}
+                    </td>
+                    <td class="total">
+                      {{ order.currency }} {{ order.total }}
+                    </td>
+                    <td class="status">
+                      {{
+                        t()(
+                          order.status === 'confirmed'
+                            ? 'salesStatusConfirmed'
+                            : 'salesStatusDraft'
+                        )
+                      }}
+                    </td>
+                    @if (showActions()) {
+                      <td>
+                        @if (
+                          order.status === 'draft' && api.canConfirmSales()
+                        ) {
+                          <button
+                            type="button"
+                            (click)="review(order)"
+                            [disabled]="confirmationPending()"
+                          >
+                            <svg lucideClipboardCheck aria-hidden="true"></svg
+                            >{{ t()('salesReviewConfirmation') }}
+                          </button>
+                        }
+                        @if (
+                          order.status === 'confirmed' &&
+                          api.canReadReservation()
+                        ) {
+                          <a
+                            [routerLink]="[
+                              '/sales/orders',
+                              order.id,
+                              'reservations',
+                              order.line.id,
+                            ]"
+                            >{{ t()('reservationLink') }}</a
+                          >
+                        }
+                        @if (canOpenExecution(order)) {
+                          <button
+                            type="button"
+                            data-testid="execution-details-open"
+                            [attr.aria-expanded]="
+                              executionOrder()?.id === order.id
+                            "
+                            [attr.aria-controls]="
+                              executionOrder()?.id === order.id
+                                ? 'sales-execution'
+                                : null
+                            "
+                            (click)="toggleExecution(order)"
+                          >
+                            <svg lucideListChecks aria-hidden="true"></svg
+                            >{{ preview.texts().details }}
+                          </button>
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </erp-table-scroll>
         }
         @if (orders().next_after; as cursor) {
           <button type="button" (click)="moreOrders(cursor)">
@@ -393,8 +414,8 @@ async function fetchJson<T>(
   `,
   styles: [
     `
-      .sales-list {
-        overflow: auto;
+      form select {
+        max-inline-size: 100%;
       }
       table {
         width: 100%;
@@ -405,8 +426,29 @@ async function fetchJson<T>(
         text-align: left;
         padding: 0.5rem;
       }
+      .customer-column {
+        min-inline-size: 12rem;
+      }
+      .product-column {
+        min-inline-size: 9rem;
+      }
+      .total-column {
+        min-inline-size: 8rem;
+      }
+      .status-column {
+        min-inline-size: 6rem;
+      }
+      .actions-column {
+        min-inline-size: 10rem;
+      }
+      .quantity,
+      .total,
+      .status,
       td button {
         white-space: nowrap;
+      }
+      td :is(button, a) {
+        scroll-margin: var(--space-2);
       }
       th small {
         display: block;
