@@ -16,6 +16,8 @@ const allocationPath = `${sourcePath}/${plan}/current-leaf-allocation`;
 const reservationPage = `/sales/orders/${order}/reservations/${line}`;
 const historicalHeading = 'Historical shortages at netting time';
 const allocationHeading = 'Observed current allocation';
+const purchasePath = `/v1/procurement/proposals/by-plan/${plan}/purchase-orders/expected-supply?sku=NM-ENDPLATE`;
+const purchaseButton = 'Check purchase evidence · NM-ENDPLATE';
 
 const root = { sku: 'NM-1000', revision: 'A' };
 const leaf = {
@@ -63,13 +65,38 @@ const observed = {
     ],
   },
 };
+const issuedLine = {
+  purchase_order_id: 'b6cedb17-31fc-4746-ad00-50e7c856885d',
+  purchase_line_id: '8d8955ff-fdb5-454d-854e-db83e26a44d8',
+  sku: leaf.sku,
+  revision: null,
+  unit: 'EA',
+  ordered_pieces: '4',
+  delivery: {
+    status: 'confirmed',
+    confirmed_delivery_date: '2026-12-10',
+    confirmation_revision: 2,
+    recorded_at: '2026-12-05T13:12:00Z',
+  },
+};
+const purchaseEvidence = {
+  plan_id: plan,
+  sku: leaf.sku,
+  batch_id: '4ce70f7d-1c4f-4f4a-9a9b-99d41bbbdee5',
+  issued_at: '2026-12-05T13:05:00Z',
+  observed_at: '2026-12-05T13:20:00Z',
+  balance_status: 'unavailable',
+  outstanding_pieces: null,
+  lines: [issuedLine],
+};
 
-async function signIn(page: Page, allocation = false) {
+async function signIn(page: Page, allocation = false, purchase = false) {
   const permissions = [
     'manufacturing.plan.read',
     'inventory.material-plan.read',
     'inventory.reservation.read',
     'inventory.production-readiness.read',
+    'procurement.purchase-order.read',
   ];
   await page.route('**/v1/session', (route) =>
     route.fulfill({
@@ -90,7 +117,7 @@ async function signIn(page: Page, allocation = false) {
       },
     }),
   );
-  if (allocation) {
+  if (allocation || purchase) {
     // Exercise the existing sign-in flow with a synthetic browser provider.
     const issuer = 'https://127.0.0.1:9443/realms/erp4us-preview';
     await page.route('**/demo-oidc.json', (route) =>
@@ -98,7 +125,8 @@ async function signIn(page: Page, allocation = false) {
         json: {
           issuer,
           clientId: 'erp4us-workspace',
-          currentLeafAllocation: true,
+          currentLeafAllocation: allocation,
+          purchaseSupplyEvidence: purchase,
         },
       }),
     );
@@ -126,7 +154,7 @@ async function signIn(page: Page, allocation = false) {
     );
   }
   await page.goto('/local-access');
-  if (allocation) {
+  if (allocation || purchase) {
     await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
   } else {
     await page.getByLabel('Demo token').fill('synthetic-material-planner');
@@ -149,6 +177,10 @@ test('fixture: a workspace goal reads shared historical demand once, with keyboa
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   const methods: string[] = [];
+  await page.route('**/v1/procurement/**', (route) => {
+    methods.push(route.request().method());
+    return route.abort();
+  });
   await page.route('**/v1/inventory/**', (route) => {
     methods.push(route.request().method());
     expect(new URL(route.request().url()).pathname).toBe(shortagePath);
@@ -196,6 +228,9 @@ test('fixture: a workspace goal reads shared historical demand once, with keyboa
   await expect(
     page.getByRole('region', { name: allocationHeading }),
   ).toContainText('Current allocation is unavailable in this runtime');
+  await expect(result).toContainText(
+    'Purchase evidence is unavailable in this runtime',
+  );
   expect(methods).toEqual(['GET']);
 
   await page.getByLabel('Company and organization').selectOption({ index: 1 });
@@ -251,7 +286,15 @@ test('fixture: classic navigation reads the exact saved plan and preserves parti
   await page.route(`**${allocationPath}`, (route) =>
     route.fulfill({ json: observed }),
   );
-  await signIn(page, true);
+  let purchaseReads = 0;
+  await page.route('**/expected-supply?**', (route) => {
+    const url = new URL(route.request().url());
+    expect(url.pathname + url.search).toBe(purchasePath);
+    expect(route.request().method()).toBe('GET');
+    purchaseReads++;
+    return route.fulfill({ json: purchaseEvidence });
+  });
+  await signIn(page, true, true);
   await usePlanForm(page);
   await page.getByRole('button', { name: 'Read frozen shortages' }).click();
   await page.getByRole('link', { name: 'Open source material plan' }).click();
@@ -273,6 +316,10 @@ test('fixture: classic navigation reads the exact saved plan and preserves parti
   ).toBeVisible();
   const current = page.getByRole('region', { name: allocationHeading });
   await expect(current.getByText('14 EA', { exact: true })).toBeVisible();
+  expect(purchaseReads).toBe(0);
+  await page.getByRole('button', { name: purchaseButton }).click();
+  await expect(page.getByText(issuedLine.purchase_line_id)).toBeVisible();
+  expect(purchaseReads).toBe(1);
 });
 
 test('fixture: distinguishes denied, missing, stale and unavailable evidence and can retry', async ({
@@ -479,4 +526,195 @@ test('fixture: stale, unavailable and partial snapshots do not replace the histo
   await read.click();
   await expect(current.getByText('14 EA', { exact: true })).toBeVisible();
   expect(reads).toBe(responses.length);
+});
+
+test('fixture: one keyboard read per shared shortage preserves both Inventory lanes and clears on scope change', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  let releasePending = () => {};
+  const delayed = new Promise<void>((resolve) => {
+    releasePending = resolve;
+  });
+  let reads = 0;
+  await page.route('**/v1/{inventory,procurement}/**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    expect(request.method()).toBe('GET');
+    if (url.pathname === shortagePath) {
+      return route.fulfill({ json: frozen });
+    }
+    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    if (url.pathname === allocationPath) {
+      return route.fulfill({ json: observed });
+    }
+    expect(url.pathname + url.search).toBe(purchasePath);
+    if (++reads === 2) await delayed;
+    await route.fulfill({ json: purchaseEvidence });
+  });
+  await signIn(page, true, true);
+  const goal = page.getByLabel('What do you want to do?');
+  await goal.fill('Explain material shortages');
+  await goal.press('Enter');
+  await expect(page.getByLabel('Inventory plan ID')).toBeVisible();
+  await expect(page.getByRole('button', { name: purchaseButton })).toHaveCount(
+    0,
+  );
+  expect(reads).toBe(0);
+
+  const exactGoal = `Explain material shortages ${order} ${line} ${plan}`;
+  await goal.fill(exactGoal);
+  await goal.press('Enter');
+  const history = page.getByRole('region', { name: historicalHeading });
+  const current = page.getByRole('region', { name: allocationHeading });
+  const purchase = history.locator('erp-purchase-supply');
+  const read = purchase.getByRole('button', { name: purchaseButton });
+  await expect(read).toHaveCount(1);
+  await expect(current.getByText('6 EA', { exact: true })).toBeVisible();
+  expect(reads).toBe(0);
+  await history.getByText('Pinned assembly paths · NM-ENDPLATE').press('Enter');
+  await expect(history.getByText('NM-1100 / A')).toBeVisible();
+  await expect(history.getByText('NM-1200 / B')).toBeVisible();
+  await read.press('Enter');
+  await expect(read).toBeFocused();
+  await expect(purchase.getByText('4 EA', { exact: true })).toHaveCount(1);
+  await expect(
+    purchase.getByText('Open remaining purchase quantity'),
+  ).toBeVisible();
+  await expect(
+    purchase.getByText('Unavailable', { exact: true }),
+  ).toBeVisible();
+  for (const reference of [
+    plan,
+    leaf.sku,
+    purchaseEvidence.batch_id,
+    issuedLine.purchase_order_id,
+    issuedLine.purchase_line_id,
+  ]) {
+    await expect(purchase.getByText(reference, { exact: true })).toBeVisible();
+  }
+  for (const timestamp of [
+    purchaseEvidence.issued_at,
+    purchaseEvidence.observed_at,
+    issuedLine.delivery.confirmed_delivery_date,
+    issuedLine.delivery.recorded_at,
+  ]) {
+    await expect(
+      purchase.locator(`time[datetime="${timestamp}"]`),
+    ).toBeVisible();
+  }
+  await expect(
+    history.getByText('12 EA uncovered', { exact: false }),
+  ).toBeVisible();
+  await expect(current.getByText('6 EA', { exact: true })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(reads).toBe(1);
+
+  const pending = page.waitForRequest((request) =>
+    request.url().endsWith(purchasePath),
+  );
+  await read.click();
+  await pending;
+  await expect(purchase.getByText(issuedLine.purchase_line_id)).toHaveCount(0);
+  await page.getByLabel('Company and organization').selectOption({ index: 1 });
+  await expect(history).toHaveCount(0);
+  await expect(
+    page.getByText('Access to shortage evidence is denied', { exact: false }),
+  ).toBeVisible();
+  await page.getByLabel('Company and organization').selectOption({ index: 2 });
+  await goal.fill(exactGoal);
+  await goal.press('Enter');
+  await expect(
+    history.getByText('Access to purchase evidence is denied', {
+      exact: false,
+    }),
+  ).toBeVisible();
+  releasePending();
+  await expect(read).toHaveCount(0);
+  await expect(purchase.getByText(issuedLine.purchase_line_id)).toHaveCount(0);
+  expect(reads).toBe(2);
+});
+
+test('fixture: purchase evidence distinguishes empty, unknown-date, partial, denied, stale and invalid results', async ({
+  page,
+}) => {
+  const revisioned = { ...issuedLine, revision: 'A' };
+  const unknown = { ...issuedLine, delivery: { status: 'unknown' } };
+  const responses = [
+    { status: 403 },
+    { status: 404 },
+    { status: 503 },
+    { status: 206, json: purchaseEvidence },
+    { json: { ...purchaseEvidence, observed_at: '2026-12-05T12:59:59Z' } },
+    { json: { ...purchaseEvidence, plan_id: order } },
+    {
+      json: { ...purchaseEvidence, lines: [{ ...issuedLine, sku: root.sku }] },
+    },
+    { json: { ...purchaseEvidence, outstanding_pieces: '4' } },
+    { json: { ...purchaseEvidence, lines: [issuedLine, issuedLine] } },
+    {
+      json: {
+        ...purchaseEvidence,
+        lines: [
+          {
+            ...issuedLine,
+            delivery: {
+              ...issuedLine.delivery,
+              confirmed_delivery_date: '2026-02-30',
+            },
+          },
+        ],
+      },
+    },
+    { json: { ...purchaseEvidence, lines: [] } },
+    { json: { ...purchaseEvidence, lines: [revisioned] } },
+    { json: { ...purchaseEvidence, lines: [unknown] } },
+  ];
+  await page.route(`**${shortagePath}`, (route) =>
+    route.fulfill({ json: frozen }),
+  );
+  let reads = 0;
+  await page.route('**/v1/procurement/**', (route) => {
+    expect(route.request().method()).toBe('GET');
+    expect(route.request().url().endsWith(purchasePath)).toBe(true);
+    return route.fulfill(responses[reads++]);
+  });
+  await signIn(page, false, true);
+  await usePlanForm(page);
+  await page.getByRole('button', { name: 'Read frozen shortages' }).click();
+  const history = page.getByRole('region', { name: historicalHeading });
+  const status = history.getByRole('status');
+  const unavailable = /could not provide verifiable purchase evidence/;
+  for (const message of [
+    /Access to purchase evidence is denied/,
+    /No issued batch was found/,
+    unavailable,
+    /returned an incomplete response/,
+    /purchase evidence is stale/,
+    unavailable,
+    unavailable,
+    unavailable,
+    unavailable,
+    unavailable,
+    /No matching issued lines/,
+    /only revision-specific issued lines/,
+  ]) {
+    const finished = page.waitForResponse((response) =>
+      response.url().endsWith(purchasePath),
+    );
+    await history.getByRole('button', { name: purchaseButton }).click();
+    await finished;
+    await expect(status).toContainText(message);
+    await expect(history.getByText('4 EA', { exact: true })).toHaveCount(0);
+  }
+  await history.getByRole('button', { name: purchaseButton }).click();
+  await expect(status).toContainText('Partial purchase evidence');
+  await expect(
+    history.getByText('Unknown — no supplier date recorded'),
+  ).toBeVisible();
+  await expect(history.getByText('4 EA', { exact: true })).toBeVisible();
+  expect(reads).toBe(responses.length);
+  await page.getByLabel('Inventory plan ID').fill(order);
+  await expect(history).toHaveCount(0);
 });

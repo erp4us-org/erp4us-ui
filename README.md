@@ -78,6 +78,8 @@ The [Procurement v1 contract at `a6e4f11b1cd0b8ca917ea9d7507efbb330182b26`](http
 
 The pinned contract always returns `balance_status: unavailable` and `outstanding_pieces: null`. Receipts and cancellation/closure are outside this evidence (see [erp4us#257](https://github.com/erp4us-org/erp4us/issues/257)). Issued pieces and dates do not adjust the historical uncovered or observed missing quantities, and the Procurement observation is independent of the Inventory snapshot.
 
+In either entry path, **Check purchase evidence** is available beside each verified shortage when the runtime and scoped read grant allow it. It reads once per activation for that SKU, regardless of how many assembly paths share it. The Inventory leaf has no material revision, so the result excludes revision-specific lines and identifies when those are the only matches. The UI shows the exact plan/SKU, batch and issued tuple references, and confirmed or unknown dates. It rejects malformed or mismatched evidence, and distinguishes denied access, an observation older than the plan or issuance, owner unavailability, and an unexpected partial HTTP response.
+
 Live activation requires reviewed isolated Platform proof against a compatible build of the pinned Procurement owner, with the exact route, existing verified grants, and both browser entry paths. Only then set `purchaseSupplyEvidence: true` in the qualified runtime's existing `demo-oidc.json`. The flag defaults to off, changes no grants, and can be removed to disable the read. No shipped runtime enables it. Existing live gates keep their pins; browser fixtures prove UI behavior only.
 
 ## Manual purchase draft preview

@@ -449,6 +449,36 @@ const en = {
   allocationRequired: 'Required',
   allocationHeld: 'Held',
   allocationMissing: 'Missing',
+  purchaseSupplyRead: 'Check purchase evidence',
+  purchaseSupplyLoading: 'Reading Procurement issuance and delivery evidence.',
+  purchaseSupplyDisabled: 'Purchase evidence is unavailable in this runtime.',
+  purchaseSupplyDenied:
+    'Access to purchase evidence is denied in this company and organization.',
+  purchaseSupplyStale: 'The purchase evidence is stale. Read it again.',
+  purchaseSupplyUnavailable:
+    'Procurement could not provide verifiable purchase evidence. Try the same read again.',
+  purchaseSupplyIncomplete:
+    'Procurement returned an incomplete response. No issued quantities or dates can be verified from it.',
+  purchaseSupplyNoBatch:
+    'No issued batch was found for this plan in the selected company and organization.',
+  purchaseSupplyNoLines: 'No matching issued lines for this SKU in this batch.',
+  purchaseSupplyRevisionOnly:
+    'This batch has only revision-specific issued lines for this SKU. They cannot be matched to the shortage.',
+  purchaseSupplyRevisionExcluded:
+    'Revision-specific issued lines are excluded because this shortage has no material revision.',
+  purchaseSupplyBalancePartial:
+    'Partial purchase evidence: issued lines are available; the open balance is unavailable.',
+  purchaseSupplySource: 'Procurement issued purchase batch',
+  purchaseSupplyIssuedAt: 'Issued at (UTC)',
+  purchaseSupplyBalance: 'Open remaining purchase quantity',
+  purchaseSupplyBalanceUnavailable: 'Unavailable',
+  purchaseSupplyLimits:
+    'The issued quantity is the original order quantity. A recorded delivery date can be in the past. Neither confirms a receipt or an Inventory hold, and neither reduces the missing quantity.',
+  purchaseSupplyIssuedPieces: 'Issued quantity',
+  purchaseSupplyDate: 'Confirmed delivery date',
+  purchaseSupplyDateUnknown: 'Unknown — no supplier date recorded',
+  purchaseSupplyRecordedAt: 'Confirmation recorded at (UTC)',
+  purchaseSupplyConfirmationRevision: 'Confirmation revision',
   workspaceGoalClarify:
     'Enter one supported goal. Use an exact Article SKU or name, or choose an available workflow from the header.',
   workspaceGoalDenied:
@@ -978,6 +1008,39 @@ const de: typeof en = {
   allocationRequired: 'Benötigt',
   allocationHeld: 'Gebunden',
   allocationMissing: 'Fehlend',
+  purchaseSupplyRead: 'Bestellnachweis prüfen',
+  purchaseSupplyLoading:
+    'Bestell- und Liefernachweise werden beim Einkauf abgerufen.',
+  purchaseSupplyDisabled:
+    'Bestellnachweise sind in dieser Laufzeitumgebung nicht verfügbar.',
+  purchaseSupplyDenied:
+    'Der Zugriff auf Bestellnachweise ist in dieser Firma und Organisation nicht erlaubt.',
+  purchaseSupplyStale: 'Der Bestellnachweis ist veraltet. Erneut abrufen.',
+  purchaseSupplyUnavailable:
+    'Der Einkauf konnte keinen überprüfbaren Bestellnachweis liefern. Den Abruf erneut versuchen.',
+  purchaseSupplyIncomplete:
+    'Der Einkauf hat unvollständig geantwortet. Bestellmengen und Liefertermine lassen sich daraus nicht bestätigen.',
+  purchaseSupplyNoBatch:
+    'Für diesen Plan wurde in der gewählten Firma und Organisation kein ausgelöster Bestellvorgang gefunden.',
+  purchaseSupplyNoLines:
+    'Dieser Bestellvorgang enthält keine ausgelösten Positionen für diese Artikelnummer.',
+  purchaseSupplyRevisionOnly:
+    'Dieser Bestellvorgang enthält für diese Artikelnummer nur Positionen mit Materialrevision. Sie lassen sich dem Engpass nicht zuordnen.',
+  purchaseSupplyRevisionExcluded:
+    'Bestellpositionen mit Materialrevision sind ausgeschlossen, da für diesen Engpass keine Materialrevision vorliegt.',
+  purchaseSupplyBalancePartial:
+    'Teilweiser Bestellnachweis: Ausgelöste Bestellpositionen sind verfügbar, der offene Bestellrest ist unbekannt.',
+  purchaseSupplySource: 'Ausgelöster Bestellvorgang des Einkaufs',
+  purchaseSupplyIssuedAt: 'Ausgelöst am (UTC)',
+  purchaseSupplyBalance: 'Offene Bestellrestmenge',
+  purchaseSupplyBalanceUnavailable: 'Nicht verfügbar',
+  purchaseSupplyLimits:
+    'Die ausgelöste Menge ist die ursprüngliche Bestellmenge. Ein erfasster Liefertermin kann in der Vergangenheit liegen. Beides bestätigt weder einen Wareneingang noch eine Bestandsbindung und verringert die Fehlmenge nicht.',
+  purchaseSupplyIssuedPieces: 'Ausgelöste Menge',
+  purchaseSupplyDate: 'Bestätigter Liefertermin',
+  purchaseSupplyDateUnknown: 'Unbekannt — kein Liefertermin erfasst',
+  purchaseSupplyRecordedAt: 'Bestätigung erfasst am (UTC)',
+  purchaseSupplyConfirmationRevision: 'Revision der Bestätigung',
   workspaceGoalClarify:
     'Gib ein einzelnes unterstütztes Ziel ein. Verwende eine exakte Artikelnummer oder -bezeichnung oder wähle einen verfügbaren Ablauf in der Kopfzeile.',
   workspaceGoalDenied:
