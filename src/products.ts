@@ -76,6 +76,12 @@ export class ProductGuide {
       >
     </erp-page-heading>
     <erp-section [title]="t()('lookup')">
+      @if (api.canSearchArticles()) {
+        <a class="button" routerLink="/products/search-by-name">
+          <svg lucideSearch aria-hidden="true"></svg
+          >{{ t()('articleNameSearch') }}
+        </a>
+      }
       <form
         class="lookup-form"
         novalidate
@@ -111,6 +117,7 @@ export class ProductGuide {
   `,
 })
 export class Products {
+  readonly api = inject(ArticleApi);
   readonly t = inject(Preferences).t;
   readonly crumbs = workspaceCrumb;
   readonly id = new FormControl('', { nonNullable: true });

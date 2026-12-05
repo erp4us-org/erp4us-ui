@@ -11,10 +11,16 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { NavigationStart, Router, RouterLink } from '@angular/router';
+import {
+  ActivatedRoute,
+  NavigationStart,
+  Router,
+  RouterLink,
+} from '@angular/router';
 import { LucideFilter, LucideSearch, LucideX } from '@lucide/angular';
 import { ArticleApi, isArticleId, type Article } from './article-api';
 import {
+  exactArticleName,
   parseArticleContinuation,
   parseArticleQuery,
   type ArticleQuery,
@@ -67,13 +73,15 @@ function decodeArticle(value: unknown): Article | null {
   ],
   template: `
     <erp-page-heading
-      [title]="t()('articleSearch')"
+      [title]="t()(searchLabel)"
       [description]="t()('articleSearchIntro')"
     />
     @if (allowed()) {
       <section class="card form-width">
         <form (submit)="$event.preventDefault(); search()">
-          <label for="article-query">{{ t()('articleSearch') }}</label>
+          <label for="article-query">{{
+            t()(nameOnly ? 'name' : searchLabel)
+          }}</label>
           <input
             #searchInput
             id="article-query"
@@ -82,7 +90,9 @@ function decodeArticle(value: unknown): Article | null {
             autocomplete="off"
             aria-describedby="article-query-hint"
           />
-          <small id="article-query-hint">{{ t()('articleSearchHint') }}</small>
+          <small id="article-query-hint">
+            {{ t()(nameOnly ? 'articleNameSearchHint' : 'articleSearchHint') }}
+          </small>
           <div class="actions">
             <button type="submit" class="primary">
               <svg lucideSearch aria-hidden="true"></svg>
@@ -177,16 +187,14 @@ function decodeArticle(value: unknown): Article | null {
 })
 export class ArticleSearch {
   private readonly api = inject(ArticleApi);
+  readonly nameOnly =
+    inject(ActivatedRoute).snapshot.data['exactName'] === true;
+  readonly searchLabel = this.nameOnly ? 'articleNameSearch' : 'articleSearch';
   readonly t = inject(Preferences).t;
   readonly query = new FormControl('', { nonNullable: true });
   readonly followUp = new FormControl('', { nonNullable: true });
   readonly selection = new FormControl('', { nonNullable: true });
-  readonly allowed = computed(
-    () =>
-      this.api.freshCredential() &&
-      (this.api.grant()?.permissions.includes('master-data.article.read') ??
-        false),
-  );
+  readonly allowed = this.api.canSearchArticles;
   readonly scopeLabel = computed(() => {
     const grant = this.api.grant();
     return grant ? this.api.scopeLabel(grant) : '';
@@ -194,7 +202,10 @@ export class ArticleSearch {
   readonly interpreted = signal<ArticleQuery | null>(null);
   readonly matches = signal<Article[]>([]);
   readonly hasMore = signal(false);
-  readonly notice = signal<Message>('articleSearchReady');
+  private readonly readyNotice = this.nameOnly
+    ? 'articleNameSearchHint'
+    : 'articleSearchReady';
+  readonly notice = signal<Message>(this.readyNotice);
   readonly continuation = signal<Continuation | null>(null);
   readonly confirmed = computed(() =>
     this.notice() === 'articleContinuationConfirmed' ? this.matches()[0] : null,
@@ -227,7 +238,7 @@ export class ArticleSearch {
     inject(WorkspaceGoalNavigation)
       .incoming.pipe(takeUntilDestroyed())
       .subscribe((goal) => {
-        if (goal?.kind !== 'article') return;
+        if (this.nameOnly || goal?.kind !== 'article') return;
         this.syncAccess();
         const { filter } = goal;
         this.query.setValue(
@@ -245,7 +256,10 @@ export class ArticleSearch {
 
   search() {
     this.syncAccess();
-    return this.searchFilter(parseArticleQuery(this.query.value));
+    const value = this.query.value;
+    return this.searchFilter(
+      this.nameOnly ? exactArticleName(value) : parseArticleQuery(value),
+    );
   }
 
   private syncAccess() {
@@ -258,7 +272,7 @@ export class ArticleSearch {
     this.query.reset('', { emitEvent: false });
   }
 
-  private resetAnswer(notice: Message = 'articleSearchReady') {
+  private resetAnswer(notice: Message = this.readyNotice) {
     this.pending?.abort();
     this.pending = undefined;
     clearTimeout(this.expiryTimer);
@@ -272,7 +286,7 @@ export class ArticleSearch {
   }
 
   clearContinuation() {
-    this.closeContinuation('articleSearchReady');
+    this.closeContinuation(this.readyNotice);
   }
 
   private closeContinuation(notice: Message) {
@@ -367,7 +381,9 @@ export class ArticleSearch {
     this.resetAnswer();
     if (!this.allowed() || !this.api.credentialStillCurrent()) return;
     if (!filter) {
-      this.notice.set('articleSearchUnsupported');
+      this.notice.set(
+        this.nameOnly ? 'articleNameSearchInvalid' : 'articleSearchUnsupported',
+      );
       return;
     }
     const controller = new AbortController();

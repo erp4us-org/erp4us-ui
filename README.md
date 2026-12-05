@@ -45,6 +45,8 @@ See [UI CI](.github/workflows/ci.yml), [backend compatibility](.github/workflows
 
 On the Article detail page, retry an unavailable read without entering the ID again. Denial and a missing record remain distinct. If the access context changes, the previous result is cleared and retrieval requires an explicit retry in the new context. This ports the contribution in [erp4us#138](https://github.com/erp4us-org/erp4us/pull/138); the original PR remains preserved until this standalone port is verified.
 
+See the [cutover evidence](docs/ui-cutover.md) for the upstream reconciliation, pinned run history and rollback procedure.
+
 ## Global workspace input
 
 With a verified organization grant, use the header's **What do you want to do?** field to open one supported goal:
@@ -61,6 +63,8 @@ The header shows examples for the selected grant and installed, enabled modules.
 ## Article search preview
 
 The direct `/search` form also accepts a bare SKU. It shows the interpreted filter, selected organization and links to matching records. The Article search provider is [backend #222](https://github.com/erp4us-org/erp4us/pull/222); the dedicated Article lane uses its merged source revision `4dda78a2efec63eaccc8474d3f193afd6514369e`. No AI or external provider is used.
+
+From **Products**, choose **Find Articles by name** and enter the stored name as-is, with no search phrase. Both entry paths use the same scoped owner read and result view.
 
 When an exact-name answer shows several Articles, choose one of the displayed SKUs or enter `Only SKU NM-1000` / `Nur SKU NM-1000` in the answer's follow-up field. The original filter stays visible. Master Data rechecks access and the exact Article ID; the answer narrows only if the SKU, name and revision still match. Clear the context explicitly or with Escape in the follow-up controls. Editing the original query, changing access context, navigating away or reaching two minutes also discards it.
 

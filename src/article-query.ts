@@ -2,6 +2,16 @@
 // The owning service remains authoritative for authorization and exact matching.
 export type ArticleQuery = { kind: 'sku' | 'name'; value: string };
 
+export function exactArticleName(value: string): ArticleQuery | null {
+  if (
+    Array.from(value).length > 120 ||
+    !/\P{White_Space}/u.test(value) ||
+    /[\u0000-\u001f\u007f]/u.test(value)
+  )
+    return null;
+  return { kind: 'name', value };
+}
+
 export function parseArticleContinuation(input: string): string | null {
   const match = /^(?:Only SKU|Nur SKU) ([A-Za-z0-9-]{1,32})$/i.exec(
     input.trim(),
@@ -48,14 +58,7 @@ export function parseArticleQuery(
   const raw = stripPrefix(text, namePrefixes);
   if (raw !== null) {
     if (raw.startsWith('"') !== raw.endsWith('"')) return null;
-    const value = raw.startsWith('"') ? raw.slice(1, -1) : raw;
-    if (
-      Array.from(value).length > 120 ||
-      !/\P{White_Space}/u.test(value) ||
-      /[\u0000-\u001f\u007f]/u.test(value)
-    )
-      return null;
-    return { kind: 'name', value };
+    return exactArticleName(raw.startsWith('"') ? raw.slice(1, -1) : raw);
   }
   const clean = text.replace(/\?$/u, '').trimEnd();
   const shortSku = stripPrefix(clean, shortSkuPrefixes);

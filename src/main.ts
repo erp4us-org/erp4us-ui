@@ -155,6 +155,11 @@ const routes: Routes = [
     children: [
       { path: '', component: Products, data: { panel: 'product-guide' } },
       {
+        path: 'search-by-name',
+        component: ArticleSearch,
+        data: { exactName: true },
+      },
+      {
         path: 'new',
         component: ProductRegistration,
         canDeactivate: [confirmLeave],
