@@ -31,6 +31,15 @@
   <div class="top-actions">
     @if (
       api.freshCredential() &&
+      api.grant()?.permissions?.includes(manualDraftWrite)
+    ) {
+      <a class="button" [routerLink]="manualDraftRoute">
+        <svg lucideShoppingCart aria-hidden="true"></svg
+        >{{ t()('manualPurchaseTitle') }}
+      </a>
+    }
+    @if (
+      api.freshCredential() &&
       api.grant()?.permissions?.includes('master-data.article.read')
     ) {
       <a class="button" routerLink="/search">{{ t()('articleSearch') }}</a>
