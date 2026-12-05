@@ -1,5 +1,4 @@
 import { computed, Injectable, signal } from '@angular/core';
-import { readBoundedJson } from './bounded-json';
 import type { Message } from './messages';
 
 export interface Registration {
@@ -324,9 +323,7 @@ export class ArticleApi {
         };
         return { error: errors[response.status] ?? 'unavailable' };
       }
-      const article: unknown = body
-        ? await response.json()
-        : await readBoundedJson(response, 32768);
+      const article: unknown = await response.json();
       if (
         !article ||
         typeof article !== 'object' ||
