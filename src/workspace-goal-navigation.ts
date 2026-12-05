@@ -1,0 +1,93 @@
+import { effect, inject, Injectable } from '@angular/core';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter, map } from 'rxjs';
+import { ArticleApi } from './article-api';
+import { manualDraftRoute, manualDraftWrite } from './manual-purchase-api';
+import { SHELL_REGISTRATION } from './navigation';
+import { supplierConfirmationRoute } from './supplier-confirmation-api';
+import type { WorkspaceGoal } from './workspace-goal';
+
+export const articleSearchRoute = '/search';
+const destinations = {
+  article: { module: 'master-data', route: articleSearchRoute },
+  purchase: { module: 'procurement', route: manualDraftRoute },
+  confirmation: { module: 'procurement', route: supplierConfirmationRoute },
+} as const;
+
+@Injectable({ providedIn: 'root' })
+export class WorkspaceGoalNavigation {
+  private readonly access = inject(SHELL_REGISTRATION).access;
+  private readonly api = inject(ArticleApi);
+  private readonly router = inject(Router);
+  private pending?: {
+    marker: symbol;
+    goal: WorkspaceGoal;
+    scope: ReturnType<ArticleApi['scopedContext']>;
+  };
+
+  readonly incoming = this.router.events.pipe(
+    filter((event) => event instanceof NavigationEnd),
+    map(() => {
+      const pending = this.pending;
+      if (
+        !pending ||
+        pending.marker !== this.router.currentNavigation()?.extras.info
+      )
+        return;
+      this.pending = undefined;
+      if (
+        pending.scope === this.api.scopedContext() &&
+        this.allowsGoal(pending.goal.kind)
+      )
+        return pending.goal;
+      return;
+    }),
+  );
+
+  constructor() {
+    effect(() => {
+      const scope = this.api.scopedContext();
+      const fresh = this.api.freshCredential();
+      if (!fresh || (this.pending && this.pending.scope !== scope))
+        this.pending = undefined;
+    });
+  }
+
+  hasDestination(kind: WorkspaceGoal['kind']): boolean {
+    const { module } = destinations[kind];
+    if (
+      !this.access.installed.has(module) ||
+      !this.access.enabled.has(module) ||
+      !this.api.freshCredential() ||
+      !this.api.credentialStillCurrent()
+    )
+      return false;
+    if (kind === 'confirmation') return this.api.canReadPurchaseOrders();
+    const permission =
+      kind === 'article' ? 'master-data.article.read' : manualDraftWrite;
+    return this.api.grant()?.permissions.includes(permission) ?? false;
+  }
+
+  allowsGoal(kind: WorkspaceGoal['kind']): boolean {
+    return (
+      this.hasDestination(kind) &&
+      (kind !== 'purchase' || this.hasDestination('article'))
+    );
+  }
+
+  async open(goal: WorkspaceGoal): Promise<boolean> {
+    if (!this.allowsGoal(goal.kind)) return false;
+    // History and route URLs receive no payload. Only this navigation can
+    // consume the in-memory handoff; classic links and reloads have no marker.
+    const marker = Symbol();
+    this.pending = { marker, goal, scope: this.api.scopedContext() };
+    try {
+      return await this.router.navigateByUrl(destinations[goal.kind].route, {
+        info: marker,
+        onSameUrlNavigation: 'reload',
+      });
+    } finally {
+      if (this.pending?.marker === marker) this.pending = undefined;
+    }
+  }
+}

@@ -384,6 +384,16 @@ const en = {
   workspaceLabel: 'YOUR WORKSPACE',
   workspace: 'Workspace',
   workspaceIntro: 'Start a task in an available module.',
+  workspaceGoalLabel: 'What do you want to do?',
+  workspaceGoalOpen: 'Continue',
+  workspaceGoalArticleExample: '“Find article NM-1000”',
+  workspaceGoalPurchaseExample: '“Order 20 input sockets”',
+  workspaceGoalConfirmationExample: '“Record supplier confirmation”',
+  workspaceGoalClarify:
+    'Enter one supported goal. Use an exact Article SKU or name, or choose an available workflow from the header.',
+  workspaceGoalDenied:
+    'This goal is not available in the selected access scope.',
+  workspaceGoalNotOpened: 'The workspace could not open this goal. Try again.',
   masterData: 'Master data',
   products: 'Products',
   openProducts: 'Open products',
@@ -840,6 +850,17 @@ const de: typeof en = {
   workspaceLabel: 'DEIN ARBEITSBEREICH',
   workspace: 'Arbeitsbereich',
   workspaceIntro: 'Starte eine Aufgabe in einem verfügbaren Modul.',
+  workspaceGoalLabel: 'Was möchtest du tun?',
+  workspaceGoalOpen: 'Weiter',
+  workspaceGoalArticleExample: '„Finde Artikel NM-1000“',
+  workspaceGoalPurchaseExample: '„Bestelle 20 Eingangsbuchsen“',
+  workspaceGoalConfirmationExample: '„Lieferantenbestätigung erfassen“',
+  workspaceGoalClarify:
+    'Gib ein einzelnes unterstütztes Ziel ein. Verwende eine exakte Artikelnummer oder -bezeichnung oder wähle einen verfügbaren Ablauf in der Kopfzeile.',
+  workspaceGoalDenied:
+    'Dieses Ziel ist im gewählten Zugriffsbereich nicht verfügbar.',
+  workspaceGoalNotOpened:
+    'Der Arbeitsbereich konnte dieses Ziel nicht öffnen. Versuche es erneut.',
   masterData: 'Stammdaten',
   products: 'Produkte',
   openProducts: 'Produkte öffnen',

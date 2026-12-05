@@ -8,6 +8,7 @@ const draftPath = '/v1/procurement/manual-drafts';
 
 export type PreviewInput =
   | { kind: 'text'; text: string }
+  | { kind: 'exact_name'; name: string; quantity: number }
   | { kind: 'exact_sku'; sku: string; quantity: number }
   | { kind: 'free_text'; description: string; quantity: number };
 
@@ -173,10 +174,16 @@ export async function previewManualPurchase(
         (hasMore && candidates.length !== 5)
       )
         invalid();
+      const articles = candidates.map(articleEvidence);
+      if (
+        input.kind === 'exact_name' &&
+        articles.some((article) => article.name !== input.name)
+      )
+        invalid();
       return {
         quantity,
         status,
-        candidates: candidates.map(articleEvidence),
+        candidates: articles,
         hasMore,
       };
     }
@@ -225,6 +232,7 @@ export async function previewManualPurchase(
       const article = articleEvidence(resolution['article']);
       if (
         article.name !== description ||
+        (input.kind === 'exact_name' && article.name !== input.name) ||
         (input.kind === 'exact_sku' && article.sku !== input.sku)
       )
         invalid();

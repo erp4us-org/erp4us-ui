@@ -18,6 +18,7 @@ const skuPrefixes = [
   'finde produkt nach sku',
   'zeige produkt',
 ];
+const shortSkuPrefixes = ['find article', 'finde artikel'];
 
 function stripPrefix(text: string, prefixes: string[]): string | null {
   for (const prefix of prefixes) {
@@ -31,7 +32,10 @@ function stripPrefix(text: string, prefixes: string[]): string | null {
   return null;
 }
 
-export function parseArticleQuery(input: string): ArticleQuery | null {
+export function parseArticleQuery(
+  input: string,
+  { allowBareSku = true } = {},
+): ArticleQuery | null {
   if (input.length > 320) return null;
   const text = input.trim();
   const raw = stripPrefix(text, namePrefixes);
@@ -47,7 +51,10 @@ export function parseArticleQuery(input: string): ArticleQuery | null {
     return { kind: 'name', value };
   }
   const clean = text.replace(/\?$/u, '').trimEnd();
-  const sku = stripPrefix(clean, skuPrefixes) ?? clean;
+  const shortSku = stripPrefix(clean, shortSkuPrefixes);
+  if (shortSku && /^(?:named|with|mit)$/iu.test(shortSku)) return null;
+  const sku =
+    stripPrefix(clean, skuPrefixes) ?? shortSku ?? (allowBareSku ? clean : '');
   return /^[A-Za-z0-9-]{1,32}$/.test(sku)
     ? { kind: 'sku', value: sku.toUpperCase() }
     : null;

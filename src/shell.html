@@ -29,26 +29,22 @@
     }
   </span>
   <div class="top-actions">
-    @if (api.freshCredential() && api.canReadPurchaseOrders()) {
+    @if (goalNavigation.hasDestination('confirmation')) {
       <a class="button" [routerLink]="supplierConfirmationRoute">
         <svg lucideCalendarCheck aria-hidden="true"></svg
         >{{ t()('supplierConfirmationEntry') }}
       </a>
     }
-    @if (
-      api.freshCredential() &&
-      api.grant()?.permissions?.includes(manualDraftWrite)
-    ) {
+    @if (goalNavigation.hasDestination('purchase')) {
       <a class="button" [routerLink]="manualDraftRoute">
         <svg lucideShoppingCart aria-hidden="true"></svg
         >{{ t()('manualPurchaseTitle') }}
       </a>
     }
-    @if (
-      api.freshCredential() &&
-      api.grant()?.permissions?.includes('master-data.article.read')
-    ) {
-      <a class="button" routerLink="/search">{{ t()('articleSearch') }}</a>
+    @if (goalNavigation.hasDestination('article')) {
+      <a class="button" [routerLink]="articleSearchRoute">
+        <svg lucideSearch aria-hidden="true"></svg>{{ t()('articleSearch') }}
+      </a>
     }
     <label class="sr-only" for="language">{{ t()('language') }}</label>
     <select
@@ -97,6 +93,9 @@
       <a class="button" routerLink="/local-access">{{ t()('access') }}</a>
     }
   </div>
+  @if (api.freshCredential() && api.grant()) {
+    <erp-workspace-goal />
+  }
 </header>
 
 <div

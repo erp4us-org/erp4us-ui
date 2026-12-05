@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucideSearch } from '@lucide/angular';
@@ -15,6 +16,7 @@ import { readBoundedJson } from './bounded-json';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { PageHeading } from './ui';
+import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
 function decodeArticle(value: unknown): Article | null {
   if (!value || typeof value !== 'object') return null;
@@ -113,9 +115,14 @@ export class ArticleSearch {
   private pending?: AbortController;
 
   constructor() {
+    let scope = this.api.scopedContext();
+    let allowed = this.allowed();
     effect(() => {
-      this.api.scopedContext();
-      this.allowed();
+      const currentScope = this.api.scopedContext();
+      const currentAccess = this.allowed();
+      if (scope === currentScope && allowed === currentAccess) return;
+      scope = currentScope;
+      allowed = currentAccess;
       this.pending?.abort();
       this.interpreted.set(null);
       this.matches.set([]);
@@ -123,16 +130,32 @@ export class ArticleSearch {
       this.notice.set('articleSearchReady');
       this.query.reset();
     });
+    inject(WorkspaceGoalNavigation)
+      .incoming.pipe(takeUntilDestroyed())
+      .subscribe((goal) => {
+        if (goal?.kind !== 'article') return;
+        const { filter } = goal;
+        this.query.setValue(
+          filter.kind === 'sku'
+            ? filter.value
+            : `Find article named "${filter.value}"`,
+        );
+        void this.searchFilter(filter);
+      });
     inject(DestroyRef).onDestroy(() => this.pending?.abort());
   }
 
   async search() {
+    const filter = parseArticleQuery(this.query.value);
+    await this.searchFilter(filter);
+  }
+
+  private async searchFilter(filter: ArticleQuery | null) {
     this.pending?.abort();
     this.matches.set([]);
     this.hasMore.set(false);
     this.interpreted.set(null);
     if (!this.allowed()) return;
-    const filter = parseArticleQuery(this.query.value);
     if (!filter) {
       this.notice.set('articleSearchUnsupported');
       return;

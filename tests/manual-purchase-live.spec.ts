@@ -42,8 +42,16 @@ test('real API: workspace previews English and German requests, then saves and r
   for (const prompt of [
     `Order twenty new ${name} for the machine.`,
     `Bestelle zwanzig neue ${name} für die Maschine.`,
+    `Bestelle 20 ${name}`,
   ]) {
-    await input.fill(prompt);
+    if (prompt.startsWith('Bestelle 20 ')) {
+      const goal = page.getByLabel('What do you want to do?');
+      await goal.fill(prompt);
+      await goal.press('Enter');
+      await expect(input).toHaveValue(prompt);
+    } else {
+      await input.fill(prompt);
+    }
     const request = page.waitForRequest((request) =>
       request.url().endsWith('/v1/procurement/manual-draft-preview'),
     );

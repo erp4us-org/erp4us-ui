@@ -18,6 +18,10 @@ import {
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
+  boundedManualPurchaseText,
+  shortPurchaseInput,
+} from './manual-purchase-input';
+import {
   isManualDraftId,
   manualDraftRead,
   manualDraftRoute,
@@ -33,6 +37,7 @@ import {
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { Feedback, PageHeading, Section } from './ui';
+import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
 type Review = Extract<Preview, { proposal: unknown }>;
 
@@ -99,16 +104,21 @@ export class ManualPurchase {
   private reviewContext?: ReturnType<typeof this.context>;
 
   constructor() {
+    this.form.controls.mode.setValue(
+      this.canResolveArticle() ? 'text' : 'free_text',
+    );
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.cancel();
       this.preview.set(null);
       this.notice.set(null);
     });
-    let previousId: string | null | undefined;
+    let previousContext = this.context();
     effect(() => {
-      const { id } = this.context();
-      const routeChanged = previousId !== id;
-      previousId = id;
+      const context = this.context();
+      if (previousContext === context) return;
+      const { id } = context;
+      const routeChanged = previousContext.id !== id;
+      previousContext = context;
       untracked(() => {
         this.cancel();
         this.preview.set(null);
@@ -125,18 +135,31 @@ export class ManualPurchase {
         }
       });
     });
+    inject(WorkspaceGoalNavigation)
+      .incoming.pipe(takeUntilDestroyed())
+      .subscribe((goal) => {
+        if (
+          goal?.kind !== 'purchase' ||
+          this.draftId() ||
+          !this.canWrite() ||
+          !this.canResolveArticle() ||
+          this.busy() ||
+          this.uncertain()
+        )
+          return;
+        this.saved.set(null);
+        this.form.reset({ mode: 'text', text: goal.text });
+      });
+    if (this.draftId()) void this.reopen();
     inject(DestroyRef).onDestroy(() => this.cancel());
   }
 
   previewRequest() {
     const { mode, text, description, quantity } = this.form.getRawValue();
     if (mode === 'text' && this.canResolveArticle()) {
-      if (
-        text.trim() &&
-        new TextEncoder().encode(text).length <= 560 &&
-        !/\p{Cc}/u.test(text)
-      ) {
-        return this.loadPreview({ kind: 'text', text });
+      if (boundedManualPurchaseText(text)) {
+        const input = shortPurchaseInput(text.trim()) ?? { kind: 'text', text };
+        return this.loadPreview(input);
       }
     } else if (
       mode === 'free_text' &&
