@@ -28,7 +28,7 @@ import {
 import { readBoundedJson } from './bounded-json';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { PageHeading } from './ui';
+import { Feedback, PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
 const continuationLifetime = 120_000;
@@ -64,6 +64,7 @@ function decodeArticle(value: unknown): Article | null {
 
 @Component({
   imports: [
+    Feedback,
     PageHeading,
     ReactiveFormsModule,
     RouterLink,
@@ -78,29 +79,24 @@ function decodeArticle(value: unknown): Article | null {
     />
     @if (allowed()) {
       <section class="card form-width">
-        <form (submit)="$event.preventDefault(); search()">
-          <label for="article-query">{{
-            t()(nameOnly ? 'name' : searchLabel)
-          }}</label>
-          <input
-            #searchInput
-            id="article-query"
-            [formControl]="query"
-            maxlength="320"
-            autocomplete="off"
-            aria-describedby="article-query-hint"
-          />
-          <small id="article-query-hint">
-            {{ t()(nameOnly ? 'articleNameSearchHint' : 'articleSearchHint') }}
-          </small>
-          <div class="actions">
-            <button type="submit" class="primary">
-              <svg lucideSearch aria-hidden="true"></svg>
-              {{ t()('articleSearchSubmit') }}
-            </button>
-          </div>
-        </form>
-        <p role="status">{{ t()(notice()) }}</p>
+        @if (interpreted()) {
+          <h2>{{ t()('articleSearchResults') }}</h2>
+        }
+        <erp-feedback [message]="t()(notice())" />
+        @if (matches().length) {
+          <ul class="result-links">
+            @for (article of matches(); track article.id) {
+              <li>
+                <a [routerLink]="['/products', article.id]">
+                  {{ article.sku }} — {{ article.name }}
+                </a>
+              </li>
+            }
+          </ul>
+        }
+        @if (hasMore()) {
+          <p>{{ t()('articleSearchMore') }}</p>
+        }
         @if (interpreted(); as filter) {
           <dl class="entity-details">
             <dt>{{ t()('articleSearchFilter') }}</dt>
@@ -110,18 +106,6 @@ function decodeArticle(value: unknown): Article | null {
             <dt>{{ t()('articleSearchScope') }}</dt>
             <dd>{{ scopeLabel() }}</dd>
           </dl>
-        }
-        <ul>
-          @for (article of matches(); track article.id) {
-            <li>
-              <a [routerLink]="['/products', article.id]">
-                {{ article.sku }} — {{ article.name }}
-              </a>
-            </li>
-          }
-        </ul>
-        @if (hasMore()) {
-          <p>{{ t()('articleSearchMore') }}</p>
         }
         @if (continuation(); as origin) {
           <section
@@ -179,9 +163,46 @@ function decodeArticle(value: unknown): Article | null {
             }
           </section>
         }
+        <form
+          [class.after-results]="interpreted()"
+          (submit)="$event.preventDefault(); search()"
+        >
+          <label for="article-query">{{
+            t()(nameOnly ? 'name' : searchLabel)
+          }}</label>
+          <input
+            #searchInput
+            id="article-query"
+            [formControl]="query"
+            maxlength="320"
+            autocomplete="off"
+            aria-describedby="article-query-hint"
+          />
+          <small id="article-query-hint">
+            {{ t()(nameOnly ? 'articleNameSearchHint' : 'articleSearchHint') }}
+          </small>
+          <div class="actions">
+            <button type="submit" class="primary">
+              <svg lucideSearch aria-hidden="true"></svg>
+              {{ t()('articleSearchSubmit') }}
+            </button>
+          </div>
+        </form>
       </section>
     } @else {
       <p role="status">{{ t()('articleSearchDenied') }}</p>
+    }
+  `,
+  styles: `
+    .result-links {
+      padding-inline-start: var(--space-4);
+      font-weight: 600;
+    }
+
+    .after-results {
+      border-block-start: var(--border-width) solid var(--edge);
+      margin-block-start: var(--space-4);
+      padding-block-start: var(--space-4);
     }
   `,
 })
