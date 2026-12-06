@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 
 const uuid = (index: number) =>
@@ -293,6 +294,17 @@ test('issuance requires all stages, matching terms and both purchase grants', as
   await expect(
     page.getByText('Budget approval · Pending', { exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByText(
+      'Requested delivery dates cannot be viewed or changed here',
+      {
+        exact: false,
+      },
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: /Review delivery dates/ }),
+  ).toHaveCount(0);
   await expect(check(page)).toBeEnabled();
   await expect(review(page)).toHaveCount(0);
 
@@ -444,6 +456,42 @@ test('a read-only actor reopens the persisted record after reload without approv
       .filter((call) => call.path === purchasePath && call.token === 'reader')
       .map((call) => call.method),
   ).toEqual(['GET']);
+});
+
+test('a reader opens the exact issued line without supplying confirmation evidence or writing', async ({
+  page,
+}) => {
+  const api = await fixture(page);
+  api.state.batch = batch;
+  await signInOnReservation(page, 'reader');
+  const confirmationRequests: string[] = [];
+  await page.route('**/v2/procurement/**', (route) => {
+    confirmationRequests.push(route.request().method());
+    return route.fulfill({ status: 404 });
+  });
+  const target = issued(page).getByRole('link', {
+    name: 'Review delivery dates: NM-MOTOR · A',
+  });
+  await expect(target).toBeVisible();
+  const accessibility = await new AxeBuilder({ page })
+    .include('.purchase-issuance')
+    .analyze();
+  expect(accessibility.violations).toEqual([]);
+  await target.press('Enter');
+  await expect(page.getByLabel('Plan ID')).toHaveValue(plan);
+  await expect(page.getByLabel('How to enter the confirmation')).toHaveValue(
+    'direct',
+  );
+  await expect(page.getByLabel('Purchase order ID')).toHaveValue(poB);
+  await expect(page.getByLabel('Purchase line ID')).toHaveValue(poLineB);
+  await expect(page.getByLabel('Supplier code')).toHaveValue('');
+  await expect(page.getByLabel('Entered quantity')).toHaveValue('');
+  await expect(page.getByLabel('Proposed confirmed date')).toHaveValue('');
+  await expect(
+    page.getByRole('region', { name: 'Review the supplier confirmation' }),
+  ).toHaveCount(0);
+  expect(confirmationRequests).toEqual([]);
+  expect(api.posts()).toEqual([]);
 });
 
 test('an expired credential removes an already-open confirmation', async ({

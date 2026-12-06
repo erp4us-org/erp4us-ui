@@ -174,6 +174,24 @@ class IssuanceCommands {
                     >{{ t()('purchaseLineId') }}:
                     {{ line.purchase_line_id }}</small
                   >
+                  <a
+                    class="button"
+                    [routerLink]="confirmationRoute"
+                    [queryParams]="{
+                      plan: issued.plan_id,
+                      order: order.purchase_order_id,
+                      line: line.purchase_line_id,
+                    }"
+                    [attr.aria-label]="
+                      t()('supplierConfirmationLineEntry') +
+                      ': ' +
+                      line.sku +
+                      (line.revision ? ' · ' + line.revision : '')
+                    "
+                  >
+                    <svg lucideCalendarCheck aria-hidden="true"></svg>
+                    {{ t()('supplierConfirmationLineEntry') }}
+                  </a>
                 </th>
                 <td>{{ line.pieces }} {{ line.unit }}</td>
                 <td>{{ issued.currency }} {{ line.unit_price }}</td>

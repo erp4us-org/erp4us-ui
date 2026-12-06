@@ -101,10 +101,9 @@ export class SupplierConfirmation {
   private readonly injector = inject(Injector);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
-  private readonly routePlan =
-    inject(ActivatedRoute).snapshot.queryParamMap.get('plan');
+  private readonly routeParams = inject(ActivatedRoute).snapshot.queryParamMap;
   readonly form = new FormGroup({
-    plan: new FormControl(this.routePlan ?? '', { nonNullable: true }),
+    plan: new FormControl('', { nonNullable: true }),
     mode: new FormControl<EvidenceMode>('paste', { nonNullable: true }),
     excerpt: new FormControl('', { nonNullable: true }),
     direct: new FormGroup({
@@ -232,6 +231,18 @@ export class SupplierConfirmation {
   });
 
   constructor() {
+    const plan = this.routeParams.get('plan');
+    const order = this.routeParams.get('order');
+    const line = this.routeParams.get('line');
+    if (receiptId(plan)) {
+      this.form.controls.plan.setValue(plan);
+      if (receiptId(order) && receiptId(line)) {
+        this.form.patchValue({
+          mode: 'direct',
+          direct: { purchase_order_id: order, purchase_line_id: line },
+        });
+      }
+    }
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.review.set(null);
       this.result.set(null);
