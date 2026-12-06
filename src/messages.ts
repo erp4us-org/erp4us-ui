@@ -72,6 +72,7 @@ const en = {
   articleSearchHint:
     'Try NM-1000 or Find article named Gearbox. Other requests are not supported yet.',
   articleSearchSubmit: 'Search',
+  articleSearchResults: 'Search results',
   articleSearchReady: 'Enter an Article SKU or exact name.',
   articleSearchUnsupported: 'Use a single SKU or an exact Article name query.',
   articleSearchPending: 'Searching …',
@@ -645,6 +646,7 @@ const de: typeof en = {
   articleSearchHint:
     'Versuche NM-1000 oder Finde Artikel mit Bezeichnung Getriebe. Andere Anfragen werden noch nicht unterstützt.',
   articleSearchSubmit: 'Suchen',
+  articleSearchResults: 'Suchergebnisse',
   articleSearchReady: 'Gib eine SKU oder eine exakte Artikelbezeichnung ein.',
   articleSearchUnsupported:
     'Verwende eine einzelne SKU oder eine exakte Bezeichnung.',

@@ -83,9 +83,12 @@ test('distinguishes matches, denial and empty results', async ({ page }) => {
   const input = page.getByLabel('Search ERP', { exact: true });
   await input.fill('show product NM-1');
   const search = page.getByRole('button', { name: 'Search', exact: true });
-  await search.click();
+  await input.press('Enter');
   const result = page.getByRole('link', { name: 'NM-1 — Gearbox' });
   await expect(result).toBeVisible();
+  await expect(input).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(result).toBeFocused();
   status = 404;
   await search.click();
   await expect(page.getByRole('status')).toContainText('No matching Articles');

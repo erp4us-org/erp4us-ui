@@ -150,8 +150,23 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
   await expect(page).toHaveURL(/\/search$/);
   await expect(page.getByRole('main')).toBeFocused();
   const result = page.getByRole('link', { name: 'NM-1000 — Eingangsbuchsen' });
+  await expect(
+    page.getByRole('heading', { name: 'Search results' }),
+  ).toBeVisible();
   await expect(result).toBeVisible();
+  await expect(
+    page.getByText('Interpreted filter', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator('main dd', { hasText: /^NovaMotion$/ }),
+  ).toBeVisible();
   await capture(page, 'search-from-global-prompt');
+  await page.keyboard.press('Tab');
+  await expect(result).toBeFocused();
+  await expect(result).toBeInViewport();
+  const search = page.getByLabel('Search ERP', { exact: true });
+  await page.keyboard.press('Tab');
+  await expect(search).toBeFocused();
   expect(methods).toEqual(['HEAD', 'GET']);
   await expect(input).toHaveValue('');
   await input.fill('Find article named "another name"');
@@ -159,7 +174,7 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
   await expect(input).toHaveValue('');
   await expect(input).not.toHaveAccessibleDescription(/Order 20 input sockets/);
   await expect(result).toHaveCount(0);
-  await expect(page.getByLabel('Search ERP', { exact: true })).toHaveValue('');
+  await expect(search).toHaveValue('');
   expect(methods).toEqual(['HEAD', 'GET']);
 });
 
