@@ -513,6 +513,15 @@ const en = {
   purchaseSupplyIssuedPieces: 'Issued quantity',
   purchaseSupplyDate: 'Recorded supplier date',
   purchaseSupplyDateUnknown: 'Unknown — no supplier date recorded',
+  purchaseSupplyReadDates: 'Check recorded delivery dates',
+  purchaseSupplyDatesLoading: 'Reading delivery dates for this issued line.',
+  purchaseSupplyLineMissing:
+    'The exact issued line is unavailable in this scope.',
+  purchaseSupplyLineStale:
+    'The delivery evidence is stale. Check purchase evidence again.',
+  purchaseSupplyDatesUnavailable:
+    'Procurement could not verify the delivery dates.',
+  purchaseSupplyDateUnavailable: 'Unavailable',
   purchaseSupplyRecordedAt: 'Confirmation recorded at (UTC)',
   purchaseSupplyConfirmationRevision: 'Confirmation revision',
   workspaceGoalClarify:
@@ -1113,6 +1122,16 @@ const de: typeof en = {
   purchaseSupplyIssuedPieces: 'Ausgelöste Menge',
   purchaseSupplyDate: 'Erfasster Lieferantentermin',
   purchaseSupplyDateUnknown: 'Unbekannt — kein Liefertermin erfasst',
+  purchaseSupplyReadDates: 'Erfasste Liefertermine abrufen',
+  purchaseSupplyDatesLoading:
+    'Liefertermine für diese Position werden abgerufen.',
+  purchaseSupplyLineMissing:
+    'Die genaue Bestellposition ist in diesem Bereich nicht verfügbar.',
+  purchaseSupplyLineStale:
+    'Der Liefernachweis ist veraltet. Rufen Sie den Bestellnachweis erneut ab.',
+  purchaseSupplyDatesUnavailable:
+    'Der Einkauf konnte die Liefertermine nicht verifizieren.',
+  purchaseSupplyDateUnavailable: 'Nicht verfügbar',
   purchaseSupplyRecordedAt: 'Bestätigung erfasst am (UTC)',
   purchaseSupplyConfirmationRevision: 'Revision der Bestätigung',
   workspaceGoalClarify:

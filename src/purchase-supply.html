@@ -12,12 +12,17 @@
   @if (evidence.lines.length) {
     <ul class="issued-lines">
       @for (line of evidence.lines; track line.key) {
+        @let dates = lineDates().get(line.key);
+        @let datesUnavailable =
+          dates && dates.kind !== 'busy' && dates.kind !== 'verified';
         <li>
           <dl>
             <dt>{{ t()('purchaseSupplyIssuedPieces') }}</dt>
             <dd>{{ formatPieces(line.ordered_pieces) }} {{ line.unit }}</dd>
             <dt>{{ t()('purchaseSupplyDate') }}</dt>
-            @if (line.delivery.status === 'confirmed') {
+            @if (datesUnavailable) {
+              <dd>{{ t()('purchaseSupplyDateUnavailable') }}</dd>
+            } @else if (line.delivery.status === 'confirmed') {
               <dd>
                 <time [attr.datetime]="line.delivery.date">{{
                   formatDate(line.delivery.date)
@@ -25,6 +30,21 @@
               </dd>
             } @else {
               <dd>{{ t()('purchaseSupplyDateUnknown') }}</dd>
+            }
+            @if (dates?.kind === 'verified') {
+              <dt>{{ t()('supplierConfirmationRequestedDate') }}</dt>
+              @if (dates.current.requested_delivery; as request) {
+                <dd>
+                  <time [attr.datetime]="request.date">{{
+                    formatDate(request.date)
+                  }}</time>
+                </dd>
+              } @else {
+                <dd>
+                  {{ t()('supplierConfirmationUnknown') }} —
+                  {{ t()('supplierConfirmationNone') }}
+                </dd>
+              }
             }
           </dl>
           <details>
@@ -36,7 +56,7 @@
               <dd>{{ line.purchase_order_id }}</dd>
               <dt>{{ t()('purchaseLineId') }}</dt>
               <dd>{{ line.purchase_line_id }}</dd>
-              @if (line.delivery.status === 'confirmed') {
+              @if (!datesUnavailable && line.delivery.status === 'confirmed') {
                 <dt>{{ t()('purchaseSupplyRecordedAt') }}</dt>
                 <dd>
                   <time [attr.datetime]="line.delivery.recordedAt">{{
@@ -46,7 +66,46 @@
                 <dt>{{ t()('purchaseSupplyConfirmationRevision') }}</dt>
                 <dd>{{ line.delivery.revision }}</dd>
               }
+              @if (
+                dates?.kind === 'verified' && dates.current.requested_delivery;
+                as request
+              ) {
+                <dt>{{ t()('supplierConfirmationTermsRevision') }}</dt>
+                <dd>{{ request.terms_revision }}</dd>
+                <dt>{{ t()('supplierConfirmationRequestActor') }}</dt>
+                <dd>{{ request.actor_id }}</dd>
+              }
             </dl>
+            @if (
+              dates?.kind === 'verified' && dates.current.requested_delivery
+            ) {
+              <p>{{ t()('supplierConfirmationRequestedSource') }}</p>
+            }
+            <div class="line-actions">
+              <button
+                type="button"
+                [attr.aria-disabled]="dates?.kind === 'busy' || null"
+                (click)="readLineDates(line)"
+              >
+                <svg lucideSearch aria-hidden="true"></svg>
+                {{ t()('purchaseSupplyReadDates') }}
+              </button>
+              <a
+                class="button"
+                [routerLink]="confirmationRoute"
+                [queryParams]="{
+                  plan: plan(),
+                  order: line.purchase_order_id,
+                  line: line.purchase_line_id,
+                }"
+              >
+                <svg lucideCalendarCheck aria-hidden="true"></svg>
+                {{ t()('supplierConfirmationLineEntry') }}
+              </a>
+            </div>
+            @if (dates && dates.kind !== 'verified') {
+              <erp-feedback [message]="t()(lineNotices[dates.kind])" />
+            }
           </details>
         </li>
       }
