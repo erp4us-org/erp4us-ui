@@ -81,6 +81,13 @@ interface PendingCommand {
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
+    .confirmation-comparison {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .confirmation-references {
+      display: grid;
+      gap: var(--space-2);
+    }
   `,
 })
 export class SupplierConfirmation {
@@ -129,10 +136,13 @@ export class SupplierConfirmation {
   private pendingRequest?: AbortController;
   private pendingCommand?: PendingCommand;
 
-  readonly fields: ReadonlyArray<{ key: EvidenceField; label: Message }> = [
+  private readonly referenceFields = [
     { key: 'supplier_code', label: 'supplier' },
     { key: 'purchase_order_id', label: 'supplierConfirmationOrder' },
     { key: 'purchase_line_id', label: 'supplierConfirmationLine' },
+  ] as const satisfies ReadonlyArray<{ key: EvidenceField; label: Message }>;
+  readonly fields: ReadonlyArray<{ key: EvidenceField; label: Message }> = [
+    ...this.referenceFields,
     { key: 'proposed_pieces', label: 'supplierConfirmationProposedPieces' },
     {
       key: 'proposed_delivery_date',
@@ -144,6 +154,15 @@ export class SupplierConfirmation {
     ambiguous: 'supplierConfirmationAmbiguous',
     invalid: 'supplierConfirmationInvalid',
   } satisfies Record<string, Message>;
+
+  readonly referenceGaps = computed(() => {
+    const fields = this.review()?.preview.fields;
+    if (!fields) return [];
+    return this.referenceFields.flatMap(({ key, label }) => {
+      const evidence = fields[key];
+      return evidence.status === 'extracted' ? [] : [{ key, label, evidence }];
+    });
+  });
 
   readonly reviewGap = computed<Message | null>(() => {
     const review = this.review();

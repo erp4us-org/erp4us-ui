@@ -144,16 +144,29 @@ test('fixture: keyboard preview is read-only and an uncertain apply replays the 
   });
   await expect(review.getByRole('heading', { level: 2 })).toBeFocused();
   await expect(review).toContainText('Synthetic bearings (SUP-1042)');
-  await expect(review).toContainText(`Proposed confirmed date ${date}`);
-  await expect(review).toContainText(`Plan ID: ${plan}`);
+  await expect(review).toContainText(`Proposed confirmed date ${date}`, {
+    useInnerText: true,
+  });
+  await expect(review).toContainText('Quantity in excerpt 20 EA', {
+    useInnerText: true,
+  });
+  await expect(review).toContainText(`Purchase order ID ${order}`, {
+    useInnerText: true,
+  });
+  await expect(review).toContainText(`Purchase line ID ${line}`, {
+    useInnerText: true,
+  });
+  await expect(review).toContainText('Preview records nothing');
   await expect(review.locator('button.primary')).toHaveText(applyName);
   const details = review.getByText('Issued line details and source excerpt', {
     exact: true,
   });
+  await page.keyboard.press('Tab');
+  await expect(details).toBeFocused();
   await expect(details.locator('..')).not.toHaveAttribute('open');
-  await details.press('Enter');
+  await page.keyboard.press('Enter');
   await expect(review).toContainText(
-    `Confirmed quantity in evidence 20 EA · Source lines: 4`,
+    `Quantity in excerpt 20 EA · Source lines: 4`,
   );
   await expect(review).toContainText('Requested delivery date Unknown', {
     useInnerText: true,
@@ -162,15 +175,24 @@ test('fixture: keyboard preview is read-only and an uncertain apply replays the 
   await expect(review).toContainText('Confirmation revision 0', {
     useInnerText: true,
   });
+  await expect(review.locator('pre')).toHaveJSProperty('textContent', source);
   expect(attempts).toBe(0);
-  await details.press('Enter');
+  await page.keyboard.press('Enter');
   await capture(page, 'supplier-confirmation-review');
   const scan = await new AxeBuilder({ page })
     .include('main')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
   expect(scan.violations).toEqual([]);
-  await page.getByRole('button', { name: applyName }).press('Enter');
+  const apply = page.getByRole('button', { name: applyName });
+  await page.keyboard.press('Tab');
+  await expect(apply).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Plan ID')).toBeFocused();
+  expect(attempts).toBe(0);
+  await page.keyboard.press('Shift+Tab');
+  await expect(apply).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('status')).toContainText(
     'The outcome is unknown',
   );
@@ -279,39 +301,67 @@ for (const scenario of [
   'read-only',
   'mismatch',
   'ambiguous',
+  'invalid date',
+  'unmatched',
   'server denial',
   'owner unavailable',
 ] as const) {
   test(`fixture: ${scenario} cannot apply a date`, async ({ page }) => {
     const ambiguous = scenario === 'ambiguous';
     const mismatch = scenario === 'mismatch';
+    const invalid = scenario === 'invalid date';
+    const unmatched = scenario === 'unmatched';
+    const confirmationRequests: string[] = [];
     const text = ambiguous
       ? `${source}Line: ${line}`
       : mismatch
         ? source.replace('20 EA', '21 EA')
-        : source;
+        : invalid
+          ? source.replace(date, '2027-02-30')
+          : source;
     const response = preview(mismatch ? '21' : '20');
-    await page.route(previewPath, (route) =>
-      route.fulfill({
-        json: ambiguous
-          ? {
-              ...response,
-              extracted: {
-                ...response.extracted,
-                purchase_line_id: {
-                  status: 'ambiguous',
-                  value: null,
-                  source_lines: [3, 6],
-                },
+    await page.route(previewPath, (route) => {
+      expect(route.request().method()).toBe('POST');
+      if (ambiguous) {
+        return route.fulfill({
+          json: {
+            ...response,
+            extracted: {
+              ...response.extracted,
+              purchase_line_id: {
+                status: 'ambiguous',
+                value: null,
+                source_lines: [3, 6],
               },
-              resolution: { status: 'incomplete_references' },
-            }
+            },
+            resolution: { status: 'incomplete_references' },
+          },
+        });
+      }
+      if (invalid) {
+        return route.fulfill({
+          json: {
+            ...response,
+            extracted: {
+              ...response.extracted,
+              proposed_delivery_date: {
+                status: 'invalid',
+                value: null,
+                source_lines: [5],
+              },
+            },
+          },
+        });
+      }
+      return route.fulfill({
+        json: unmatched
+          ? { ...response, resolution: { status: 'no_match' } }
           : response,
-      }),
-    );
+      });
+    });
     await page.route(confirmationPath, async (route) => {
+      confirmationRequests.push(route.request().method());
       expect(route.request().method()).toBe('GET');
-      expect(ambiguous).toBe(false);
       if (scenario === 'server denial') return route.fulfill({ status: 403 });
       if (scenario === 'owner unavailable')
         return route.fulfill({ status: 503 });
@@ -327,29 +377,69 @@ for (const scenario of [
       'read-only': 'you do not have permission to apply the date',
       mismatch: 'the confirmed quantity differs',
       ambiguous: 'Ambiguous · Source lines: 3, 6',
+      'invalid date': 'Proposed confirmed date Invalid',
+      unmatched: 'no issued purchase line matches',
       'server denial': 'Access denied for this action',
       'owner unavailable': 'Procurement could not complete the review',
     };
-    await expect(page.getByRole('main')).toContainText(messages[scenario]);
+    const review = page.getByRole('region', {
+      name: 'Review the supplier confirmation',
+    });
+    if (scenario === 'server denial' || scenario === 'owner unavailable') {
+      await expect(page.getByRole('status')).toContainText(messages[scenario]);
+    } else {
+      await expect(review).toContainText(messages[scenario], {
+        useInnerText: true,
+      });
+      await expect(review.getByRole('heading', { level: 2 })).toBeFocused();
+      await expect(review.locator('details')).not.toHaveAttribute('open');
+    }
+    if (scenario === 'server denial') await expect(review).toHaveCount(0);
+    if (mismatch) {
+      await expect(review).toContainText('Quantity in excerpt 21 EA', {
+        useInnerText: true,
+      });
+      await expect(review).toContainText('Ordered quantity 20 EA', {
+        useInnerText: true,
+      });
+    }
     await expect(page.getByRole('button', { name: applyName })).toHaveCount(0);
     await expect(
       page.getByRole('region', { name: 'Recorded supplier confirmation' }),
     ).toHaveCount(0);
     if (scenario === 'read-only') {
+      await page.setViewportSize({ width: 320, height: 844 });
+      await page.emulateMedia({ colorScheme: 'dark' });
       await page.getByLabel('Language').selectOption('de');
+      const germanReview = page.getByRole('region', {
+        name: 'Lieferbestätigung prüfen',
+      });
+      await expect(germanReview).toContainText('Menge laut Auszug 20 EA', {
+        useInnerText: true,
+      });
+      await expect(germanReview).toContainText('Du hast keine Berechtigung');
       await expect(
-        page.getByRole('heading', { name: 'Lieferbestätigung prüfen' }),
-      ).toBeVisible();
+        page.getByRole('button', {
+          name: 'Liefertermin bestätigen und übernehmen',
+        }),
+      ).toHaveCount(0);
+      expect(
+        await page.locator('html').evaluate((html) => html.scrollWidth),
+      ).toBe(320);
+      const scan = await new AxeBuilder({ page })
+        .include('main')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      expect(scan.violations).toEqual([]);
       await page
         .getByLabel('Mandant und Organisation')
         .selectOption({ index: 1 });
       await expect(
         page.getByRole('textbox', { name: 'Quellauszug' }),
       ).toHaveValue('');
-      await expect(
-        page.getByRole('heading', { name: 'Lieferbestätigung prüfen' }),
-      ).toHaveCount(0);
+      await expect(germanReview).toHaveCount(0);
     }
+    expect(confirmationRequests).toEqual(ambiguous || unmatched ? [] : ['GET']);
   });
 }
 
