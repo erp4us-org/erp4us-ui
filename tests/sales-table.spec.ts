@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { setWorkspaceLanguage } from './support/workspace-preferences';
 import { openFixtureWorkspace } from './walkthrough/fixture';
 
 const product = {
@@ -140,9 +141,7 @@ for (const scenario of [
         'master-data.partner.read',
         'manufacturing.plan.read',
       ]);
-      await page
-        .getByLabel('Language', { exact: true })
-        .selectOption(scenario.locale);
+      await setWorkspaceLanguage(page, scenario.locale);
       const region = page.getByRole('region', { name: scenario.table });
       const table = region.getByRole('table', { name: scenario.table });
       await expect(table.getByRole('columnheader')).toHaveText([

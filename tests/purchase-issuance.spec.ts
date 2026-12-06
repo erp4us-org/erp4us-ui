@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { setWorkspaceLanguage } from './support/workspace-preferences';
 
 const uuid = (index: number) =>
   `a0000000-0000-4000-8000-${index.toString(16).padStart(12, '0')}`;
@@ -458,7 +459,7 @@ test('requested date stays on its exact SKU revision and an unknown save retries
   expect(api.posts()).toHaveLength(2);
 
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.getByLabel('Language', { exact: true }).selectOption('de');
+  await setWorkspaceLanguage(page, 'de');
   await expect(
     page.getByLabel('Neuer gewünschter Liefertermin NM-ENDPLATE · A'),
   ).toBeVisible();

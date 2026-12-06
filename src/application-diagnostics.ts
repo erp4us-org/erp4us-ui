@@ -1,5 +1,10 @@
-import { Component, effect, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, inject } from '@angular/core';
+import {
+  ApplicationHealth,
+  PIPELINE_CONSUMERS,
+  type HeartbeatState,
+  type Readiness,
+} from './application-health';
 import { ArticleApi } from './article-api';
 import { DiagnosticLogs } from './diagnostic-logs';
 import type { Message } from './messages';
@@ -7,53 +12,8 @@ import { Preferences } from './preferences';
 import { RuntimeDiagnostics } from './runtime-diagnostics';
 import { Feedback, PageHeading } from './ui';
 
-type Readiness = 'ready' | 'unready' | 'unreachable';
-type HeartbeatState =
-  'waiting' | 'fresh' | 'stale' | 'disabled' | 'unavailable';
-interface ConsumerCounters {
-  pending: number;
-  ack_pending: number;
-  redelivered: number;
-}
-const PIPELINE_CONSUMERS = [
-  {
-    key: 'inventory_sales',
-    durable: 'inventory-sales-v1',
-    label: 'jetstreamInventorySales',
-  },
-  {
-    key: 'procurement_material_plans',
-    durable: 'procurement-material-plans-v1',
-    label: 'jetstreamProcurementMaterialPlans',
-  },
-] as const;
-interface Report {
-  observed_at_unix_ms: number;
-  application_checks: { service: string; readiness: Readiness }[];
-  jetstream: {
-    stream: { messages: number; bytes: number } | null;
-    consumer: ConsumerCounters | null;
-    pipeline_consumers?: Record<
-      (typeof PIPELINE_CONSUMERS)[number]['key'],
-      ConsumerCounters | null
-    >;
-  };
-  article_relay_heartbeat?: {
-    state: HeartbeatState;
-    interval_seconds: number | null;
-    instance_id: string | null;
-    age_seconds: number | null;
-  };
-}
-
 @Component({
-  imports: [
-    RouterLink,
-    Feedback,
-    PageHeading,
-    RuntimeDiagnostics,
-    DiagnosticLogs,
-  ],
+  imports: [Feedback, PageHeading, RuntimeDiagnostics, DiagnosticLogs],
   template: `
     <erp-page-heading
       [title]="t()('administration')"
@@ -61,13 +21,12 @@ interface Report {
     />
     @if (!api.diagnosticsPermissions().length) {
       <p>{{ t()('platformGrantRequired') }}</p>
-      <a routerLink="/local-access">{{ t()('access') }}</a>
     }
-    @if (api.canReadHealth()) {
+    @if (health.allowed()) {
       <section class="card">
         <h2>{{ t()('applicationHealth') }}</h2>
         <p>{{ t()('healthIntro') }}</p>
-        <erp-feedback [message]="message() ? t()(message()!) : ''" />
+        <erp-feedback [message]="message()" />
         @if (report(); as latest) {
           <p>
             {{ t()('healthObservedAt') }}:
@@ -120,7 +79,7 @@ interface Report {
               <code>{{ pipeline.durable }}</code>
             </p>
             @if (
-              latest.jetstream.pipeline_consumers?.[pipeline.key];
+              latest.jetstream.pipeline_consumers[pipeline.key];
               as consumer
             ) {
               <dl>
@@ -188,29 +147,28 @@ interface Report {
 })
 export class ApplicationDiagnostics {
   readonly api = inject(ArticleApi);
+  readonly health = inject(ApplicationHealth);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
   readonly pipelineConsumers = PIPELINE_CONSUMERS;
-  readonly report = signal<Report | null>(null);
-  readonly message = signal<Message | null>(null);
-
-  constructor() {
-    effect((onCleanup) => {
-      const allowed = this.api.canReadHealth();
-      const { Authorization } = this.api.bearerHeaders();
-      this.report.set(null);
-      if (!allowed) return;
-      this.message.set('busy');
-      const control = new AbortController();
-      const refresh = () => void this.refresh(Authorization, control.signal);
-      refresh();
-      const timer = window.setInterval(refresh, 6000);
-      onCleanup(() => {
-        window.clearInterval(timer);
-        control.abort();
-      });
-    });
-  }
+  readonly report = computed(() => {
+    const state = this.health.state();
+    return 'report' in state ? state.report : null;
+  });
+  readonly message = computed(() => {
+    switch (this.health.state().kind) {
+      case 'loading':
+        return this.t()('busy');
+      case 'denied':
+        return this.t()('shellHealthDenied');
+      case 'unavailable':
+        return this.t()('unavailable');
+      case 'stale':
+        return this.t()('shellHealthStale');
+      default:
+        return '';
+    }
+  });
 
   observed(ms: number) {
     return new Intl.DateTimeFormat(this.preferences.locale(), {
@@ -237,27 +195,5 @@ export class ApplicationDiagnostics {
       unavailable: 'relayHeartbeatUnavailable',
     };
     return this.t()(translation[state]);
-  }
-
-  private async refresh(Authorization: string, signal: AbortSignal) {
-    try {
-      const response = await fetch('/v1/admin/application-health', {
-        headers: { Authorization },
-        signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
-        cache: 'no-store',
-        redirect: 'error',
-      });
-      if (!response.ok) throw new Error('diagnostics unavailable');
-      const report: Report = await response.json();
-      if (!signal.aborted) {
-        this.report.set(report);
-        this.message.set(null);
-      }
-    } catch {
-      if (!signal.aborted) {
-        this.report.set(null);
-        this.message.set('unavailable');
-      }
-    }
   }
 }

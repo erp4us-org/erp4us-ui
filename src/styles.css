@@ -18,9 +18,10 @@ body {
   margin: 0;
 }
 app-root {
-  min-height: 100dvh;
+  height: 100dvh;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
 }
 a {
   color: var(--accent);
@@ -121,20 +122,75 @@ fieldset:disabled button {
   display: flex;
   align-items: center;
   gap: 0.45rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   color: var(--muted);
   font-size: 0.85rem;
 }
-.top-actions {
+.organization select {
+  min-inline-size: 0;
+}
+.global-controls {
   margin-inline-start: auto;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.45rem;
   font-size: 0.85rem;
 }
+.workspace-settings {
+  inset: 3.75rem var(--space-3) auto auto;
+  margin: 0;
+  inline-size: min(18rem, calc(100% - 2 * var(--space-3)));
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--edge-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--elevation);
+}
+@supports (position-area: block-end span-all) {
+  .workspace-settings {
+    position-area: block-end span-all;
+    inset: auto;
+    justify-self: end;
+    align-self: start;
+    margin-inline-end: var(--space-3);
+  }
+}
+.workspace-settings select {
+  display: block;
+  inline-size: 100%;
+}
+.shell-scroll {
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+.workspace-entry {
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border-block-end: 1px solid var(--edge);
+}
+.workflow-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  font-size: 0.85rem;
+}
+.workflow-links:empty {
+  display: none;
+}
 .shell-body {
+  flex: 1 0 auto;
   display: grid;
-  grid-template-columns: 6rem auto minmax(0, 1fr);
+  grid-template-columns: 11.5rem auto minmax(0, 1fr);
   align-items: stretch;
+}
+.shell-body.rail-collapsed {
+  grid-template-columns: 3.75rem auto minmax(0, 1fr);
 }
 .rail,
 .secondary {
@@ -147,17 +203,32 @@ fieldset:disabled button {
   padding: var(--space-3) var(--space-2);
   gap: var(--space-2);
 }
+.rail-toggle {
+  align-self: start;
+}
 .module-link {
-  display: grid;
-  justify-items: center;
-  gap: 0.2rem;
-  padding: 0.55rem 0.2rem;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--control);
+  padding: var(--space-2);
   color: var(--muted);
-  font-size: 0.76rem;
-  overflow-wrap: anywhere;
+  font-size: 0.85rem;
   text-decoration: none;
   border-radius: var(--radius-sm);
+}
+.module-link > span:first-child {
+  display: flex;
+}
+.rail-collapsed .module-link {
+  justify-content: center;
+}
+.rail-collapsed .module-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .module-link svg {
   width: 1.3rem;
@@ -176,9 +247,6 @@ fieldset:disabled button {
   grid-column: 2;
   width: 13.5rem;
   padding: var(--space-4) var(--space-3);
-}
-.secondary-closed .secondary {
-  display: none;
 }
 .nav-title {
   font-weight: 700;
@@ -235,9 +303,6 @@ main:focus {
   margin-block-end: var(--space-4);
   font-size: 0.83rem;
 }
-.mobile-toggle {
-  display: none;
-}
 .context {
   padding: var(--space-4);
   background: var(--surface);
@@ -257,10 +322,6 @@ main:focus {
   font-size: 0.78rem;
   color: var(--muted);
   border-block-start: 1px solid var(--edge);
-}
-.status-environment {
-  color: var(--accent);
-  font-weight: 700;
 }
 .page-heading {
   display: flex;
@@ -454,9 +515,10 @@ dd {
   .topbar {
     gap: 0.55rem 1rem;
   }
-  .top-actions {
-    width: 100%;
-    margin-inline-start: 0;
+  .statusbar {
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    padding-block: var(--space-2);
   }
   .shell-body {
     display: flex;
@@ -477,18 +539,8 @@ dd {
     padding-inline: 0.65rem;
   }
   .secondary {
-    display: none;
     width: 100%;
     border-block-end: 1px solid var(--edge);
-  }
-  .mobile-open .secondary {
-    display: block;
-  }
-  .desktop-toggle {
-    display: none;
-  }
-  .mobile-toggle {
-    display: inline-flex;
   }
   .feature .button {
     margin-inline-start: 0;

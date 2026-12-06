@@ -1,5 +1,6 @@
 import { expect, type Page, type Route } from '@playwright/test';
 import { capture, test } from './support/ui-audit';
+import { setWorkspaceLanguage } from './support/workspace-preferences';
 
 const runtime = 'platform.runtime.read';
 const logs = 'platform.logs.read';
@@ -133,7 +134,12 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
             { service: 'manufacturing', readiness: 'unreachable' },
           ],
           jetstream: { stream: null, consumer: null },
-          article_relay_heartbeat: { state: 'disabled' },
+          article_relay_heartbeat: {
+            state: 'disabled',
+            interval_seconds: 0,
+            instance_id: null,
+            age_seconds: null,
+          },
         },
       });
     }
@@ -296,11 +302,11 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
     await expect(logTable).toContainText('Relay connected');
     await expect(logTable).not.toContainText('diagnostic-fixture-secret');
     await expect(logTable.locator('img')).toHaveCount(0);
-    await page.getByLabel('Language', { exact: true }).selectOption('de');
+    await setWorkspaceLanguage(page, 'de');
     await expect(
       logTable.getByRole('cell', { name: 'Relay verbunden' }),
     ).toBeVisible();
-    await page.getByLabel('Sprache', { exact: true }).selectOption('en');
+    await setWorkspaceLanguage(page, 'en');
 
     logResponse = (route, cursor) => {
       expect(cursor).toBe('tail_one');
