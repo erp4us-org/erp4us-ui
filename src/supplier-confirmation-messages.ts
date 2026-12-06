@@ -12,12 +12,11 @@ export const supplierConfirmationEn = {
   supplierConfirmationLoading:
     'Checking the issued line and its current date …',
   supplierConfirmationReview: 'Review the supplier confirmation',
-  supplierConfirmationMatched:
-    'An exact issued purchase line matched the references.',
+  supplierConfirmationMatched: 'Matched issued purchase line',
   supplierConfirmationOrder: 'Purchase order ID',
   supplierConfirmationLine: 'Purchase line ID',
   supplierConfirmationOrderedPieces: 'Ordered quantity',
-  supplierConfirmationProposedPieces: 'Confirmed quantity in evidence',
+  supplierConfirmationProposedPieces: 'Quantity in excerpt',
   supplierConfirmationProposedDate: 'Proposed confirmed date',
   supplierConfirmationCurrentDate: 'Current confirmed date',
   supplierConfirmationRequestedDate: 'Requested delivery date',
@@ -42,7 +41,7 @@ export const supplierConfirmationEn = {
   supplierConfirmationReadOnly:
     'Review only: you do not have permission to apply the date in this organization.',
   supplierConfirmationExplicit:
-    'Check the exact excerpt and dates before applying. Procurement retains the excerpt as evidence for your change.',
+    'Preview records nothing. Check the excerpt before confirming. Procurement keeps it as evidence.',
   supplierConfirmationApply: 'Confirm and apply date',
   supplierConfirmationSaving: 'Recording the reviewed date …',
   supplierConfirmationSaved: 'Supplier confirmation date recorded.',
@@ -84,12 +83,11 @@ export const supplierConfirmationDe: typeof supplierConfirmationEn = {
   supplierConfirmationLoading:
     'Bestellposition und aktueller Liefertermin werden geprüft …',
   supplierConfirmationReview: 'Lieferbestätigung prüfen',
-  supplierConfirmationMatched:
-    'Die Angaben stimmen genau mit einer erteilten Bestellposition überein.',
+  supplierConfirmationMatched: 'Zugeordnete erteilte Bestellposition',
   supplierConfirmationOrder: 'Bestell-ID',
   supplierConfirmationLine: 'Positions-ID',
   supplierConfirmationOrderedPieces: 'Bestellte Menge',
-  supplierConfirmationProposedPieces: 'Bestätigte Menge laut Beleg',
+  supplierConfirmationProposedPieces: 'Menge laut Auszug',
   supplierConfirmationProposedDate: 'Vorgeschlagener bestätigter Liefertermin',
   supplierConfirmationCurrentDate: 'Aktuell bestätigter Liefertermin',
   supplierConfirmationRequestedDate: 'Gewünschter Liefertermin',
@@ -115,7 +113,7 @@ export const supplierConfirmationDe: typeof supplierConfirmationEn = {
   supplierConfirmationReadOnly:
     'Nur zur Prüfung: Du hast keine Berechtigung, den Liefertermin in dieser Organisation zu übernehmen.',
   supplierConfirmationExplicit:
-    'Prüfe den genauen Quellauszug und die Termine vor der Übernahme. Der Einkauf speichert den Auszug als Beleg zu deiner Änderung.',
+    'Die Vorschau speichert nichts. Prüfe den Auszug vor der Bestätigung. Der Einkauf speichert ihn als Beleg.',
   supplierConfirmationApply: 'Liefertermin bestätigen und übernehmen',
   supplierConfirmationSaving: 'Der geprüfte Liefertermin wird erfasst …',
   supplierConfirmationSaved: 'Der bestätigte Liefertermin wurde erfasst.',

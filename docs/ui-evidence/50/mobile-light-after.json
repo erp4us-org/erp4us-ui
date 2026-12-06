@@ -1,0 +1,20 @@
+{
+  "image": "supplier-confirmation-review.png",
+  "sourceSha": "c7c4133c5e1e54e81f9cf876419f888fe396cfbe",
+  "route": "/supplier-confirmations",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "fullPage": true,
+  "project": "mobile-light",
+  "browser": "159.0.8154.6",
+  "setup": "Angular dev server on loopback; synthetic Playwright browser fixtures only",
+  "scenario": "fixture: keyboard preview is read-only and an uncertain apply replays the exact command (supplier-confirmation.spec.ts)",
+  "locale": "en",
+  "browserLocale": "en-US",
+  "theme": "light",
+  "density": "comfortable",
+  "documentWidth": 390,
+  "tables": []
+}
