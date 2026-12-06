@@ -97,8 +97,9 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
       const history = page.getByRole('region', {
         name: 'Historical shortages at netting time',
       });
-      const endPlateHeading = page.getByRole('heading', {
-        name: 'NM-ENDPLATE · 12 EA uncovered',
+      const endPlateHeading = history.getByRole('heading', {
+        name: 'NM-ENDPLATE',
+        exact: true,
       });
       await expect(endPlateHeading).toHaveCount(1);
       const endPlateEvidence = history.locator('section').filter({
@@ -110,9 +111,15 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
       await expect(
         endPlateEvidence.getByText('8 EA', { exact: true }),
       ).toBeVisible();
-      await history.getByText('Pinned assembly paths · NM-ENDPLATE').click();
       await expect(
-        history.getByText('NM-1100 / A', { exact: true }),
+        endPlateEvidence.getByText('12 EA', { exact: true }),
+      ).toBeVisible();
+      const otherPaths = endPlateEvidence.getByText(
+        'Other affected paths · NM-ENDPLATE',
+      );
+      if (await otherPaths.count()) await otherPaths.click();
+      await expect(
+        endPlateEvidence.getByText('NM-1100 / A', { exact: true }),
       ).toBeVisible();
       await expect(
         page.getByRole('region', { name: 'Observed current allocation' }),
