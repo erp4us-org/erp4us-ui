@@ -17,6 +17,9 @@ const allocationPath = `${sourcePath}/${plan}/current-leaf-allocation`;
 const reservationPage = `/sales/orders/${order}/reservations/${line}`;
 const historicalHeading = 'Historical shortages at netting time';
 const allocationHeading = 'Observed current allocation';
+const expectedSupplyHeading = 'Expected supply · issued purchase lines';
+const receivedSupplyHeading = 'Received supply';
+const otherPaths = 'Other affected paths · NM-ENDPLATE';
 const purchasePath = `/v1/procurement/proposals/by-plan/${plan}/purchase-orders/expected-supply?sku=NM-ENDPLATE`;
 const purchaseButton = 'Check purchase evidence · NM-ENDPLATE';
 
@@ -209,19 +212,31 @@ test('fixture: a workspace goal reads shared historical demand once, with keyboa
     name: 'Historical shortages at netting time',
   });
   await expect(
-    result.getByRole('heading', { name: 'NM-ENDPLATE · 12 EA uncovered' }),
+    result.getByRole('heading', { name: leaf.sku, exact: true }),
   ).toHaveCount(1);
-  await expect(result.getByText('20 EA', { exact: true })).toHaveCount(1);
-  await expect(result.getByText('8 EA', { exact: true })).toHaveCount(1);
-  const paths = result.getByText('Pinned assembly paths · NM-ENDPLATE');
+  await expect(result.locator('dl dt')).toHaveText([
+    'Required',
+    'Held',
+    'Missing',
+  ]);
+  await expect(result.locator('dl dd')).toHaveText(['20 EA', '8 EA', '12 EA']);
+  const paths = result.getByText(otherPaths);
+  const firstPath = result.locator('ol').first();
+  await expect(firstPath.getByRole('listitem')).toHaveText([
+    'NM-1000 / A',
+    'NM-1100 / A',
+    'NM-ENDPLATE',
+  ]);
+  await expect(result.getByText('NM-1200 / B')).toBeHidden();
   await paths.focus();
   await page.keyboard.press('Enter');
-  await expect(
-    result.getByRole('listitem').filter({ hasText: /^NM-1100 \/ A$/ }),
-  ).toBeVisible();
+  await expect(paths).toBeFocused();
   await expect(
     result.getByRole('listitem').filter({ hasText: /^NM-1200 \/ B$/ }),
   ).toBeVisible();
+  await expect(result.getByText('12 EA', { exact: true })).toHaveCount(1);
+  await expect(page.getByText(sourceEvent)).toBeHidden();
+  await page.getByText('Source: frozen Inventory material plan').press('Enter');
   await expect(page.getByText(sourceEvent)).toBeVisible();
   await expect(page.locator('time')).toHaveAttribute(
     'datetime',
@@ -234,9 +249,9 @@ test('fixture: a workspace goal reads shared historical demand once, with keyboa
   await expect(
     page.getByRole('region', { name: allocationHeading }),
   ).toContainText('Current allocation is unavailable in this runtime');
-  await expect(result).toContainText(
-    'Purchase evidence is unavailable in this runtime',
-  );
+  await expect(
+    page.getByRole('region', { name: expectedSupplyHeading }),
+  ).toContainText('Purchase evidence is unavailable in this runtime');
   expect(methods).toEqual(['GET']);
 
   await page.getByLabel('Company and organization').selectOption({ index: 1 });
@@ -302,7 +317,10 @@ test('fixture: classic navigation reads the exact saved plan and preserves parti
   });
   await signIn(page, true, true);
   await usePlanForm(page);
-  await page.getByRole('button', { name: 'Read frozen shortages' }).click();
+  await page.getByLabel('Inventory plan ID').press('Enter');
+  await expect(
+    page.getByRole('heading', { name: historicalHeading }),
+  ).toBeFocused();
   await page.getByRole('link', { name: 'Open source material plan' }).click();
   await expect(page).toHaveURL(new RegExp(`${reservationPage}$`));
   await page
@@ -318,13 +336,16 @@ test('fixture: classic navigation reads the exact saved plan and preserves parti
     ),
   ).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'NM-ENDPLATE · 12 EA uncovered' }),
+    page
+      .getByRole('region', { name: historicalHeading })
+      .getByText('12 EA', { exact: true }),
   ).toBeVisible();
   const current = page.getByRole('region', { name: allocationHeading });
   await expect(current.getByText('14 EA', { exact: true })).toBeVisible();
   expect(purchaseReads).toBe(0);
   await page.getByRole('button', { name: purchaseButton }).click();
-  await expect(page.getByText(issuedLine.purchase_line_id)).toBeVisible();
+  await expect(page.getByText('4 EA', { exact: true })).toBeVisible();
+  await expect(page.getByText(issuedLine.purchase_line_id)).toBeHidden();
   expect(purchaseReads).toBe(1);
 });
 
@@ -423,23 +444,21 @@ test('fixture: a workspace read preserves the frozen quantities beside current a
   const current = page.getByRole('region', { name: allocationHeading });
   await expect(history.getByText('20 EA', { exact: true })).toBeVisible();
   await expect(history.getByText('8 EA', { exact: true })).toBeVisible();
-  await expect(
-    history.getByText('12 EA uncovered', { exact: false }),
-  ).toBeVisible();
+  await expect(history.getByText('12 EA', { exact: true })).toBeVisible();
   for (const pieces of ['20 EA', '14 EA', '6 EA']) {
     await expect(current.getByText(pieces, { exact: true })).toBeVisible();
   }
-  await expect(
-    current.getByText('Inventory allocation snapshot'),
-  ).toBeVisible();
-  await expect(current.getByText(plan)).toBeVisible();
-  await expect(current.getByText('NM-1000 / A')).toBeVisible();
-  await expect(current.locator('time')).toHaveAttribute(
+  const snapshot = page.locator('details').filter({
+    has: page.getByText('Inventory allocation snapshot', { exact: true }),
+  });
+  await expect(snapshot.locator('time')).toBeHidden();
+  await snapshot.locator('summary').press('Enter');
+  await expect(snapshot.getByText(plan)).toBeVisible();
+  await expect(snapshot.getByText('NM-1000 / A')).toBeVisible();
+  await expect(snapshot.locator('time')).toHaveAttribute(
     'datetime',
     observed.observed_at,
   );
-  if (test.info().project.metadata.uiAuditSourceSha)
-    await history.getByText('Pinned assembly paths · NM-ENDPLATE').click();
   await capture(page, 'material-shortages-and-allocation');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
@@ -529,7 +548,12 @@ test('fixture: stale, unavailable and partial snapshots do not replace the histo
         .getByText('8 EA', { exact: true }),
     ).toBeVisible();
   }
-  await expect(current.locator('time')).toHaveAttribute(
+  const snapshot = page.locator('details').filter({
+    has: page.getByText('Inventory allocation snapshot', { exact: true }),
+  });
+  await expect(snapshot.locator('time')).toBeHidden();
+  await snapshot.locator('summary').press('Enter');
+  await expect(snapshot.locator('time')).toHaveAttribute(
     'datetime',
     observed.observed_at,
   );
@@ -578,23 +602,36 @@ test('fixture: one keyboard read per shared shortage preserves both Inventory la
   await goal.press('Enter');
   const history = page.getByRole('region', { name: historicalHeading });
   const current = page.getByRole('region', { name: allocationHeading });
-  const purchase = history.locator('erp-purchase-supply');
+  const expected = page.getByRole('region', { name: expectedSupplyHeading });
+  const received = page.getByRole('region', { name: receivedSupplyHeading });
+  const purchase = expected.locator('erp-purchase-supply');
   const read = purchase.getByRole('button', { name: purchaseButton });
   await expect(read).toHaveCount(1);
   await expect(current.getByText('6 EA', { exact: true })).toBeVisible();
   expect(reads).toBe(0);
-  await history.getByText('Pinned assembly paths · NM-ENDPLATE').press('Enter');
+  await history.getByText(otherPaths).press('Enter');
   await expect(history.getByText('NM-1100 / A')).toBeVisible();
   await expect(history.getByText('NM-1200 / B')).toBeVisible();
   await read.press('Enter');
   await expect(read).toBeFocused();
   await expect(purchase.getByText('4 EA', { exact: true })).toHaveCount(1);
   await expect(
-    purchase.getByText('Open remaining purchase quantity'),
+    purchase.getByText(/the open balance is unavailable/),
   ).toBeVisible();
+  await expect(purchase.getByText(/not a delivery guarantee/)).toBeVisible();
+  await expect(received).toContainText('This view has no receipt evidence');
+  await expect(received.getByText(/\d+ EA/)).toHaveCount(0);
+  await expect(purchase.getByText(issuedLine.purchase_line_id)).toBeHidden();
+  await expect(purchase.getByText(purchaseEvidence.batch_id)).toBeHidden();
   await expect(
-    purchase.getByText('Unavailable', { exact: true }),
-  ).toBeVisible();
+    purchase.locator(`time[datetime="${purchaseEvidence.observed_at}"]`),
+  ).toBeHidden();
+  const lineSource = purchase.getByText('Issued line references · 1');
+  await lineSource.press('Enter');
+  await expect(lineSource).toBeFocused();
+  await purchase
+    .getByText('Procurement issued purchase batch · NM-ENDPLATE')
+    .press('Enter');
   for (const reference of [
     plan,
     leaf.sku,
@@ -614,9 +651,7 @@ test('fixture: one keyboard read per shared shortage preserves both Inventory la
       purchase.locator(`time[datetime="${timestamp}"]`),
     ).toBeVisible();
   }
-  await expect(
-    history.getByText('12 EA uncovered', { exact: false }),
-  ).toBeVisible();
+  await expect(history.getByText('12 EA', { exact: true })).toBeVisible();
   await expect(current.getByText('6 EA', { exact: true })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(reads).toBe(1);
@@ -636,7 +671,7 @@ test('fixture: one keyboard read per shared shortage preserves both Inventory la
   await goal.fill(exactGoal);
   await goal.press('Enter');
   await expect(
-    history.getByText('Access to purchase evidence is denied', {
+    expected.getByText('Access to purchase evidence is denied', {
       exact: false,
     }),
   ).toBeVisible();
@@ -693,8 +728,8 @@ test('fixture: purchase evidence distinguishes empty, unknown-date, partial, den
   await signIn(page, false, true);
   await usePlanForm(page);
   await page.getByRole('button', { name: 'Read frozen shortages' }).click();
-  const history = page.getByRole('region', { name: historicalHeading });
-  const status = history.getByRole('status');
+  const expected = page.getByRole('region', { name: expectedSupplyHeading });
+  const status = expected.getByRole('status');
   const unavailable = /could not provide verifiable purchase evidence/;
   for (const message of [
     /Access to purchase evidence is denied/,
@@ -713,18 +748,92 @@ test('fixture: purchase evidence distinguishes empty, unknown-date, partial, den
     const finished = page.waitForResponse((response) =>
       response.url().endsWith(purchasePath),
     );
-    await history.getByRole('button', { name: purchaseButton }).click();
+    await expected.getByRole('button', { name: purchaseButton }).click();
     await finished;
     await expect(status).toContainText(message);
-    await expect(history.getByText('4 EA', { exact: true })).toHaveCount(0);
+    await expect(expected.getByText('4 EA', { exact: true })).toHaveCount(0);
   }
-  await history.getByRole('button', { name: purchaseButton }).click();
+  await expected.getByRole('button', { name: purchaseButton }).click();
   await expect(status).toContainText('Partial purchase evidence');
   await expect(
-    history.getByText('Unknown — no supplier date recorded'),
+    expected.getByText('Unknown — no supplier date recorded'),
   ).toBeVisible();
-  await expect(history.getByText('4 EA', { exact: true })).toBeVisible();
+  await expect(expected.getByText('4 EA', { exact: true })).toBeVisible();
   expect(reads).toBe(responses.length);
   await page.getByLabel('Inventory plan ID').fill(order);
-  await expect(history).toHaveCount(0);
+  await expect(expected).toHaveCount(0);
+});
+
+test('fixture: material shortages reflow in German dark mode', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.route(`**${shortagePath}`, (route) =>
+    route.fulfill({
+      json: {
+        ...frozen,
+        shortages: [{ ...leaf, requested: '1234', uncovered: '1226' }],
+      },
+    }),
+  );
+  await signIn(page);
+  const goal = page.getByLabel('What do you want to do?');
+  await goal.fill(`Explain material shortages ${order} ${line} ${plan}`);
+  await goal.press('Enter');
+  await page.getByLabel('Language', { exact: true }).selectOption('de');
+  const history = page.getByRole('region', {
+    name: 'Historische Engpässe zum Planungszeitpunkt',
+  });
+  await expect(history.locator('dl dt')).toHaveText([
+    'Benötigt',
+    'Gebunden',
+    'Fehlend',
+  ]);
+  await expect(history.locator('dl dd')).toHaveText([
+    '1.234 EA',
+    '8 EA',
+    '1.226 EA',
+  ]);
+  await expect(history.getByText('NM-1100 / A')).toBeVisible();
+  await history
+    .getByText('Weitere betroffene Pfade · NM-ENDPLATE')
+    .press('Enter');
+  await expect(history.getByText('NM-1200 / B')).toBeVisible();
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('fixture: capture material shortage comparison with issued supply', async ({
+  page,
+}) => {
+  await page.route(`**${shortagePath}`, (route) =>
+    route.fulfill({ json: frozen }),
+  );
+  await page.route(`**${allocationPath}`, (route) =>
+    route.fulfill({ json: observed }),
+  );
+  await page.route(`**${purchasePath}`, (route) =>
+    route.fulfill({ json: purchaseEvidence }),
+  );
+  await signIn(page, true, true);
+  const goal = page.getByLabel('What do you want to do?');
+  await goal.fill(`Explain material shortages ${order} ${line} ${plan}`);
+  await goal.press('Enter');
+  await expect(
+    page.getByRole('region', { name: historicalHeading }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: allocationHeading })
+      .getByText('6 EA', { exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: purchaseButton }).press('Enter');
+  await expect(page.getByText('4 EA', { exact: true })).toBeVisible();
+  await expect(page.locator('html')).toHaveJSProperty(
+    'scrollWidth',
+    page.viewportSize()?.width,
+  );
+  await capture(page, 'shortages-with-issued-supply');
 });

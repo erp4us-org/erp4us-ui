@@ -422,7 +422,7 @@ const en = {
   workspaceGoalShortagesExample: '“Explain material shortages”',
   materialShortages: 'Explain material shortages',
   shortagesIntro:
-    'Inspect historical shortages and available allocation evidence for one Sales order line.',
+    'See which components were short in the frozen plan and what Inventory has since verified for this Sales line.',
   shortagesExactIds:
     'Use the exact order, line and plan IDs (lowercase UUIDs).',
   shortagesOrderId: 'Sales order ID',
@@ -442,9 +442,9 @@ const en = {
   shortagesLimits: 'These quantities are frozen at netting time.',
   shortagesEmpty: 'This plan had no uncovered leaf material at netting time.',
   shortagesShared:
-    'Each material total appears once. Its paths share the total. Materials are listed by SKU.',
-  shortagesUncovered: 'uncovered',
-  shortagesPaths: 'Pinned assembly paths',
+    'These paths share the same missing quantity for this material.',
+  shortagesPaths: 'Affected component path (frozen plan)',
+  shortagesOtherPaths: 'Other affected paths',
   shortagesPathsMissing:
     'Pinned assembly paths are unavailable for this saved plan.',
   shortagesSource: 'Source: frozen Inventory material plan',
@@ -454,7 +454,7 @@ const en = {
   shortagesOpenSource: 'Open source material plan',
   allocationHeading: 'Observed current allocation',
   allocationLimits:
-    'Allocation applies only at the observation time. This evidence does not establish build readiness. Expected open purchase supply is not evaluated.',
+    'Allocation applies only at the observation time. This evidence does not establish build readiness.',
   allocationLoading: 'Reading the Inventory allocation snapshot.',
   allocationDisabled:
     'Current allocation is unavailable in this runtime. Historical quantities are still shown.',
@@ -471,7 +471,6 @@ const en = {
     'Current allocation is unavailable because Inventory could not verify a waiting reservation. The reservation may have been released or unlinked.',
   allocationExecutionStarted:
     'Current allocation is unavailable after production or consumption is recorded. Remaining demand and holds are not established.',
-  allocationSource: 'Source',
   allocationInventory: 'Inventory allocation snapshot',
   allocationObservedAt: 'Observed at (UTC)',
   allocationEmpty:
@@ -479,6 +478,10 @@ const en = {
   allocationRequired: 'Required',
   allocationHeld: 'Held',
   allocationMissing: 'Missing',
+  purchaseSupplyExpected: 'Expected supply · issued purchase lines',
+  purchaseSupplyReceived: 'Received supply',
+  purchaseSupplyNoReceiptEvidence:
+    'This view has no receipt evidence. Issued purchases and supplier dates do not show what was received. See current allocation above for verified holds.',
   purchaseSupplyRead: 'Check purchase evidence',
   purchaseSupplyLoading: 'Reading Procurement issuance and delivery evidence.',
   purchaseSupplyDisabled: 'Purchase evidence is unavailable in this runtime.',
@@ -499,13 +502,12 @@ const en = {
   purchaseSupplyBalancePartial:
     'Partial purchase evidence: issued lines are available; the open balance is unavailable.',
   purchaseSupplySource: 'Procurement issued purchase batch',
+  purchaseSupplyLineSource: 'Issued line references',
   purchaseSupplyIssuedAt: 'Issued at (UTC)',
-  purchaseSupplyBalance: 'Open remaining purchase quantity',
-  purchaseSupplyBalanceUnavailable: 'Unavailable',
   purchaseSupplyLimits:
-    'The issued quantity is the original order quantity. A recorded delivery date can be in the past. Neither confirms a receipt or an Inventory hold, and neither reduces the missing quantity.',
+    'The issued quantity is the original order quantity. A recorded supplier date is not a delivery guarantee. This evidence does not reduce the missing quantity.',
   purchaseSupplyIssuedPieces: 'Issued quantity',
-  purchaseSupplyDate: 'Confirmed delivery date',
+  purchaseSupplyDate: 'Recorded supplier date',
   purchaseSupplyDateUnknown: 'Unknown — no supplier date recorded',
   purchaseSupplyRecordedAt: 'Confirmation recorded at (UTC)',
   purchaseSupplyConfirmationRevision: 'Confirmation revision',
@@ -1010,7 +1012,7 @@ const de: typeof en = {
   workspaceGoalShortagesExample: '„Materialengpässe erklären“',
   materialShortages: 'Materialengpässe erklären',
   shortagesIntro:
-    'Historische Engpässe und verfügbare Zuteilungsdaten für eine Kundenauftragsposition prüfen.',
+    'Zeigt, welche Komponenten im festgeschriebenen Plan fehlten und was die Bestandsverwaltung seitdem für diese Auftragsposition bestätigt hat.',
   shortagesExactIds:
     'Die exakten Auftrags-, Positions- und Plan-IDs eingeben (UUIDs in Kleinschreibung).',
   shortagesOrderId: 'Kundenauftrags-ID',
@@ -1031,9 +1033,9 @@ const de: typeof en = {
   shortagesEmpty:
     'Zum Planungszeitpunkt gab es für diesen Plan keine ungedeckten Einzelteile.',
   shortagesShared:
-    'Jede Materialgesamtmenge erscheint einmal. Die Pfade teilen sich diese Menge. Die Materialien sind nach Artikelnummer sortiert.',
-  shortagesUncovered: 'ungedeckt',
-  shortagesPaths: 'Festgeschriebene Baugruppenpfade',
+    'Diese Pfade teilen sich dieselbe Fehlmenge für dieses Material.',
+  shortagesPaths: 'Betroffener Komponentenpfad (festgeschriebener Plan)',
+  shortagesOtherPaths: 'Weitere betroffene Pfade',
   shortagesPathsMissing:
     'Für diesen gespeicherten Plan sind keine festgeschriebenen Baugruppenpfade verfügbar.',
   shortagesSource:
@@ -1044,7 +1046,7 @@ const de: typeof en = {
   shortagesOpenSource: 'Quellmaterialplan öffnen',
   allocationHeading: 'Beobachtete aktuelle Zuteilung',
   allocationLimits:
-    'Die Zuteilung gilt nur zum Beobachtungszeitpunkt. Diese Daten belegen keine Fertigungsbereitschaft. Erwartete offene Einkaufszuflüsse werden nicht ausgewertet.',
+    'Die Zuteilung gilt nur zum Beobachtungszeitpunkt. Diese Daten belegen keine Fertigungsbereitschaft.',
   allocationLoading: 'Die Momentaufnahme der Bestandszuteilung wird abgerufen.',
   allocationDisabled:
     'In dieser Laufzeitumgebung ist keine aktuelle Zuteilung verfügbar. Die historischen Mengen werden weiterhin angezeigt.',
@@ -1062,7 +1064,6 @@ const de: typeof en = {
     'Die aktuelle Zuteilung ist nicht verfügbar, da die Bestandsverwaltung keine wartende Reservierung bestätigen konnte. Die Reservierung wurde möglicherweise aufgehoben oder vom Plan getrennt.',
   allocationExecutionStarted:
     'Nach erfasster Fertigung oder erfasstem Verbrauch ist keine aktuelle Zuteilung verfügbar. Der verbleibende Bedarf und die noch gebundenen Mengen sind nicht belegt.',
-  allocationSource: 'Quelle',
   allocationInventory: 'Momentaufnahme der Bestandszuteilung',
   allocationObservedAt: 'Beobachtet am (UTC)',
   allocationEmpty:
@@ -1070,6 +1071,10 @@ const de: typeof en = {
   allocationRequired: 'Benötigt',
   allocationHeld: 'Gebunden',
   allocationMissing: 'Fehlend',
+  purchaseSupplyExpected: 'Erwarteter Zugang · ausgelöste Bestellpositionen',
+  purchaseSupplyReceived: 'Wareneingang',
+  purchaseSupplyNoReceiptEvidence:
+    'Diese Ansicht enthält keine Wareneingangsnachweise. Ausgelöste Bestellungen und Lieferantentermine zeigen nicht, was eingegangen ist. Nachgewiesene Bestandsbindungen stehen oben unter der aktuellen Zuteilung.',
   purchaseSupplyRead: 'Bestellnachweis prüfen',
   purchaseSupplyLoading:
     'Bestell- und Liefernachweise werden beim Einkauf abgerufen.',
@@ -1093,13 +1098,12 @@ const de: typeof en = {
   purchaseSupplyBalancePartial:
     'Teilweiser Bestellnachweis: Ausgelöste Bestellpositionen sind verfügbar, der offene Bestellrest ist unbekannt.',
   purchaseSupplySource: 'Ausgelöster Bestellvorgang des Einkaufs',
+  purchaseSupplyLineSource: 'Referenzen der ausgelösten Position',
   purchaseSupplyIssuedAt: 'Ausgelöst am (UTC)',
-  purchaseSupplyBalance: 'Offene Bestellrestmenge',
-  purchaseSupplyBalanceUnavailable: 'Nicht verfügbar',
   purchaseSupplyLimits:
-    'Die ausgelöste Menge ist die ursprüngliche Bestellmenge. Ein erfasster Liefertermin kann in der Vergangenheit liegen. Beides bestätigt weder einen Wareneingang noch eine Bestandsbindung und verringert die Fehlmenge nicht.',
+    'Die ausgelöste Menge ist die ursprüngliche Bestellmenge. Ein erfasster Lieferantentermin ist keine Liefergarantie. Dieser Nachweis verringert die Fehlmenge nicht.',
   purchaseSupplyIssuedPieces: 'Ausgelöste Menge',
-  purchaseSupplyDate: 'Bestätigter Liefertermin',
+  purchaseSupplyDate: 'Erfasster Lieferantentermin',
   purchaseSupplyDateUnknown: 'Unbekannt — kein Liefertermin erfasst',
   purchaseSupplyRecordedAt: 'Bestätigung erfasst am (UTC)',
   purchaseSupplyConfirmationRevision: 'Revision der Bestätigung',

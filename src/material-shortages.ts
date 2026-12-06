@@ -1,10 +1,14 @@
 import {
+  afterNextRender,
   Component,
   computed,
   DestroyRef,
   effect,
   inject,
+  Injector,
   signal,
+  viewChild,
+  type ElementRef,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -70,9 +74,9 @@ const partialNotices: Record<
   templateUrl: './material-shortages.html',
   styles: `
     form,
-    .shortage-results,
     .source {
-      max-inline-size: 46rem;
+      max-inline-size: 42rem;
+      margin-block: var(--content-gap);
     }
     form label {
       display: block;
@@ -80,9 +84,55 @@ const partialNotices: Record<
     form input {
       inline-size: min(100%, 28rem);
     }
-    .shortage-results,
+    .evidence-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+      gap: var(--content-gap);
+      align-items: start;
+      max-inline-size: 64rem;
+      margin-block: var(--content-gap);
+    }
+    .evidence-grid > section,
     .source {
       overflow-wrap: anywhere;
+    }
+    .current {
+      border-block-start: 3px solid var(--info);
+    }
+    .evidence-row {
+      border-block-start: 1px solid var(--edge);
+      margin-block: var(--space-4);
+    }
+    .evidence-row h3 {
+      margin-block: var(--space-3);
+    }
+    .quantities {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-3) var(--space-5);
+      margin-block: var(--space-3);
+    }
+    .quantities dd {
+      margin: 0;
+      font-weight: 700;
+      font-size: 1.15rem;
+    }
+    .component-path {
+      padding-inline-start: var(--space-5);
+      margin-block: var(--space-2) var(--space-3);
+    }
+    summary {
+      cursor: pointer;
+      padding-block: var(--space-2);
+      font-weight: 600;
+    }
+    .source dd {
+      margin-inline-start: 0;
+      margin-block-end: var(--space-2);
+    }
+    erp-purchase-supply {
+      display: block;
+      margin-block: var(--space-3);
     }
   `,
 })
@@ -90,6 +140,9 @@ export class MaterialShortages {
   private readonly api = inject(ArticleApi);
   private readonly identity = inject(BrowserIdentity);
   private readonly navigation = inject(WorkspaceGoalNavigation);
+  private readonly injector = inject(Injector);
+  private readonly resultHeading =
+    viewChild<ElementRef<HTMLHeadingElement>>('resultHeading');
   readonly prefs = inject(Preferences);
   readonly t = this.prefs.t;
   readonly scope = computed(() => {
@@ -100,7 +153,7 @@ export class MaterialShortages {
     this.navigation.hasDestination('shortages'),
   );
   readonly canOpenSource = this.api.canReadReservation;
-  readonly purchaseSupplyNotice = computed(() => {
+  readonly purchaseSupplyNotice = computed<Message | null>(() => {
     if (!this.identity.purchaseSupplyEvidence())
       return 'purchaseSupplyDisabled';
     if (!this.api.freshCredential() || !this.api.canReadPurchaseOrders())
@@ -214,9 +267,14 @@ export class MaterialShortages {
     });
   }
 
-  submit() {
+  submit(form: HTMLFormElement) {
+    if (this.active()?.state.kind === 'busy') return;
     const { order, line, plan } = this.form.getRawValue();
-    void this.open(exactPlan(order, line, plan));
+    const focused = form.ownerDocument.activeElement;
+    void this.open(
+      exactPlan(order, line, plan),
+      form.contains(focused) ? focused : null,
+    );
   }
 
   formatDate(timestamp: string): string {
@@ -236,7 +294,10 @@ export class MaterialShortages {
     this.inputContext = this.api.scopedContext();
   }
 
-  private async open(selection: PlanSelection | null) {
+  private async open(
+    selection: PlanSelection | null,
+    formControlWithFocus: Element | null = null,
+  ) {
     if (!this.allowed()) return;
     this.pending?.abort();
     this.request.set(null);
@@ -261,6 +322,19 @@ export class MaterialShortages {
     ).catch((): ShortageResult => ({ kind: 'unavailable' }));
     if (!isCurrent()) return;
     this.request.set({ context, selection, state });
+    if (state.kind === 'historical' && formControlWithFocus) {
+      afterNextRender(
+        () => {
+          if (
+            isCurrent() &&
+            formControlWithFocus.ownerDocument.activeElement ===
+              formControlWithFocus
+          )
+            this.resultHeading()?.nativeElement.focus();
+        },
+        { injector: this.injector },
+      );
+    }
     if (
       state.kind !== 'historical' ||
       !this.identity.currentLeafAllocation() ||

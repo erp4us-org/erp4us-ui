@@ -5,11 +5,197 @@
 
 @if (allowed()) {
   <p>{{ t()('selectScope') }}: {{ scope() }}</p>
+}
+
+@if (notice(); as message) {
+  <erp-feedback [message]="t()(message)" />
+}
+
+@if (active(); as request) {
+  @if (request.state.kind === 'historical') {
+    @let evidence = request.state.evidence;
+    @let observation = allocation();
+    <div class="evidence-grid">
+      <section class="card" aria-labelledby="historical-heading">
+        <h2 id="historical-heading" tabindex="-1" #resultHeading>
+          {{ t()('shortagesHistorical') }}
+        </h2>
+        <p>{{ t()('shortagesLimits') }}</p>
+        @if (evidence.shortages.length === 0) {
+          <p>{{ t()('shortagesEmpty') }}</p>
+        } @else {
+          @for (row of evidence.shortages; track row.sku) {
+            <section class="evidence-row">
+              <h3>{{ row.sku }}</h3>
+              <dl class="quantities">
+                <div>
+                  <dt>{{ t()('allocationRequired') }}</dt>
+                  <dd>
+                    {{ formatQuantity(row.requested) }} {{ evidence.unit }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ t()('allocationHeld') }}</dt>
+                  <dd>
+                    {{ formatQuantity(row.reserved) }} {{ evidence.unit }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ t()('allocationMissing') }}</dt>
+                  <dd>
+                    {{ formatQuantity(row.uncovered) }} {{ evidence.unit }}
+                  </dd>
+                </div>
+              </dl>
+              @if (row.parent_paths; as paths) {
+                <p>{{ t()('shortagesPaths') }}</p>
+                <ol class="component-path">
+                  @for (assembly of paths[0]; track $index) {
+                    <li>{{ assembly.sku }} / {{ assembly.revision }}</li>
+                  }
+                  <li>{{ row.sku }}</li>
+                </ol>
+                @if (paths.length > 1) {
+                  <details>
+                    <summary>
+                      {{ t()('shortagesOtherPaths') }} · {{ row.sku }}
+                    </summary>
+                    <p>{{ t()('shortagesShared') }}</p>
+                    @for (path of paths.slice(1); track $index) {
+                      <ol class="component-path">
+                        @for (assembly of path; track $index) {
+                          <li>{{ assembly.sku }} / {{ assembly.revision }}</li>
+                        }
+                        <li>{{ row.sku }}</li>
+                      </ol>
+                    }
+                  </details>
+                }
+              } @else {
+                <p>{{ t()('shortagesPathsMissing') }}</p>
+              }
+            </section>
+          }
+        }
+      </section>
+      <section class="card current" aria-labelledby="allocation-heading">
+        <h2 id="allocation-heading">{{ t()('allocationHeading') }}</h2>
+        <erp-feedback [message]="t()(allocationNotice())" />
+        @if (observation.kind === 'observed') {
+          @if (observation.leaves.length === 0) {
+            <p>{{ t()('allocationEmpty') }}</p>
+          }
+          @for (leaf of observation.leaves; track leaf.sku) {
+            <section class="evidence-row">
+              <h3>{{ leaf.sku }}</h3>
+              <dl class="quantities">
+                <div>
+                  <dt>{{ t()('allocationRequired') }}</dt>
+                  <dd>
+                    {{ formatQuantity(leaf.required) }} {{ evidence.unit }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ t()('allocationHeld') }}</dt>
+                  <dd>{{ formatQuantity(leaf.held) }} {{ evidence.unit }}</dd>
+                </div>
+                <div>
+                  <dt>{{ t()('allocationMissing') }}</dt>
+                  <dd>
+                    {{ formatQuantity(leaf.missing) }} {{ evidence.unit }}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          }
+        }
+        <p>{{ t()('allocationLimits') }}</p>
+      </section>
+    </div>
+    @if (sourceLink(); as link) {
+      <a class="button" [routerLink]="link">
+        <svg lucideArrowLeft aria-hidden="true"></svg
+        >{{ t()('shortagesOpenSource') }}
+      </a>
+    }
+    @if (evidence.shortages.length) {
+      <div class="evidence-grid">
+        <section class="card" aria-labelledby="expected-supply">
+          <h2 id="expected-supply">{{ t()('purchaseSupplyExpected') }}</h2>
+          @if (purchaseSupplyNotice(); as message) {
+            <p>{{ t()(message) }}</p>
+          } @else {
+            @for (row of evidence.shortages; track row.sku) {
+              <erp-purchase-supply
+                [plan]="request.selection.plan"
+                [sku]="row.sku"
+                [nettedAt]="evidence.createdAt"
+              />
+            }
+          }
+        </section>
+        <section class="card" aria-labelledby="received-supply">
+          <h2 id="received-supply">{{ t()('purchaseSupplyReceived') }}</h2>
+          <p>{{ t()('purchaseSupplyNoReceiptEvidence') }}</p>
+        </section>
+      </div>
+    }
+    <details class="card source">
+      <summary>{{ t()('shortagesSource') }}</summary>
+      <dl>
+        <dt>{{ t()('shortagesOrderId') }}</dt>
+        <dd>{{ request.selection.order }}</dd>
+        <dt>{{ t()('shortagesLineId') }}</dt>
+        <dd>{{ request.selection.line }}</dd>
+        <dt>{{ t()('shortagesPlanId') }}</dt>
+        <dd>{{ request.selection.plan }}</dd>
+        <dt>{{ t()('shortagesProductRevision') }}</dt>
+        <dd>{{ evidence.product.sku }} / {{ evidence.product.revision }}</dd>
+        <dt>{{ t()('shortagesCreated') }}</dt>
+        <dd>
+          <time [attr.datetime]="evidence.createdAt">{{
+            formatDate(evidence.createdAt)
+          }}</time>
+        </dd>
+        <dt>{{ t()('shortagesSalesEvent') }}</dt>
+        <dd>{{ evidence.sourceEventId }}</dd>
+      </dl>
+    </details>
+    @if (observation.kind === 'observed' || observation.kind === 'partial') {
+      <details class="card source">
+        <summary>{{ t()('allocationInventory') }}</summary>
+        <dl>
+          <dt>{{ t()('shortagesPlanId') }}</dt>
+          <dd>{{ request.selection.plan }}</dd>
+          <dt>{{ t()('shortagesProductRevision') }}</dt>
+          <dd>{{ evidence.product.sku }} / {{ evidence.product.revision }}</dd>
+          <dt>{{ t()('allocationObservedAt') }}</dt>
+          <dd>
+            <time [attr.datetime]="observation.observedAt">{{
+              formatDate(observation.observedAt)
+            }}</time>
+          </dd>
+        </dl>
+      </details>
+    }
+  }
+  @if (sourceLink(); as link) {
+    @if (request.state.kind === 'stale') {
+      <a class="button" [routerLink]="link">
+        <svg lucideArrowLeft aria-hidden="true"></svg
+        >{{ t()('shortagesOpenSource') }}
+      </a>
+    }
+  }
+}
+
+@if (allowed()) {
   <form
+    #planForm
     class="card"
     [formGroup]="form"
     ngNativeValidate
-    (submit)="$event.preventDefault(); submit()"
+    (submit)="$event.preventDefault(); submit(planForm)"
   >
     <p id="exact-plan-hint">{{ t()('shortagesExactIds') }}</p>
     @for (field of fields; track field.key) {
@@ -30,144 +216,9 @@
     <button
       type="submit"
       class="primary"
-      [disabled]="active()?.state?.kind === 'busy'"
+      [attr.aria-disabled]="active()?.state?.kind === 'busy' || null"
     >
       <svg lucideListChecks aria-hidden="true"></svg>{{ t()('shortagesRead') }}
     </button>
   </form>
-}
-
-@if (notice(); as message) {
-  <erp-feedback [message]="t()(message)" />
-}
-
-@if (active(); as request) {
-  @if (request.state.kind === 'historical') {
-    @let evidence = request.state.evidence;
-    <section class="shortage-results" aria-labelledby="historical-heading">
-      <h2 id="historical-heading">{{ t()('shortagesHistorical') }}</h2>
-      <p>{{ t()('shortagesLimits') }}</p>
-      @if (evidence.shortages.length === 0) {
-        <p>{{ t()('shortagesEmpty') }}</p>
-      } @else {
-        <p>{{ t()('shortagesShared') }}</p>
-        @let purchaseNotice = purchaseSupplyNotice();
-        @if (purchaseNotice) {
-          <p>{{ t()(purchaseNotice) }}</p>
-        }
-        @for (row of evidence.shortages; track row.sku) {
-          <section class="card">
-            <h3>
-              {{ row.sku }} · {{ formatQuantity(row.uncovered) }}
-              {{ evidence.unit }}
-              {{ t()('shortagesUncovered') }}
-            </h3>
-            <dl>
-              <dt>{{ t()('reservationRequested') }}</dt>
-              <dd>{{ formatQuantity(row.requested) }} {{ evidence.unit }}</dd>
-              <dt>{{ t()('reservationReserved') }}</dt>
-              <dd>{{ formatQuantity(row.reserved) }} {{ evidence.unit }}</dd>
-            </dl>
-            @if (row.parent_paths; as paths) {
-              <details>
-                <summary>{{ t()('shortagesPaths') }} · {{ row.sku }}</summary>
-                <ul>
-                  @for (path of paths; track $index) {
-                    <li>
-                      <ol>
-                        @for (assembly of path; track $index) {
-                          <li>{{ assembly.sku }} / {{ assembly.revision }}</li>
-                        }
-                        <li>{{ row.sku }}</li>
-                      </ol>
-                    </li>
-                  }
-                </ul>
-              </details>
-            } @else {
-              <p>{{ t()('shortagesPathsMissing') }}</p>
-            }
-            @if (!purchaseNotice) {
-              <erp-purchase-supply
-                [plan]="request.selection.plan"
-                [sku]="row.sku"
-                [nettedAt]="evidence.createdAt"
-              />
-            }
-          </section>
-        }
-      }
-    </section>
-    <section class="card source" aria-labelledby="plan-source">
-      <h2 id="plan-source">{{ t()('shortagesSource') }}</h2>
-      <dl>
-        <dt>{{ t()('shortagesOrderId') }}</dt>
-        <dd>{{ request.selection.order }}</dd>
-        <dt>{{ t()('shortagesLineId') }}</dt>
-        <dd>{{ request.selection.line }}</dd>
-        <dt>{{ t()('shortagesPlanId') }}</dt>
-        <dd>{{ request.selection.plan }}</dd>
-        <dt>{{ t()('shortagesProductRevision') }}</dt>
-        <dd>{{ evidence.product.sku }} / {{ evidence.product.revision }}</dd>
-        <dt>{{ t()('shortagesCreated') }}</dt>
-        <dd>
-          <time [attr.datetime]="evidence.createdAt">{{
-            formatDate(evidence.createdAt)
-          }}</time>
-        </dd>
-        <dt>{{ t()('shortagesSalesEvent') }}</dt>
-        <dd>{{ evidence.sourceEventId }}</dd>
-      </dl>
-    </section>
-    <section class="shortage-results" aria-labelledby="allocation-heading">
-      <h2 id="allocation-heading">{{ t()('allocationHeading') }}</h2>
-      <p>{{ t()('allocationLimits') }}</p>
-      <erp-feedback [message]="t()(allocationNotice())" />
-      @let observation = allocation();
-      @if (observation.kind === 'observed' || observation.kind === 'partial') {
-        <dl>
-          <dt>{{ t()('allocationSource') }}</dt>
-          <dd>{{ t()('allocationInventory') }}</dd>
-          <dt>{{ t()('shortagesPlanId') }}</dt>
-          <dd>{{ request.selection.plan }}</dd>
-          <dt>{{ t()('shortagesProductRevision') }}</dt>
-          <dd>{{ evidence.product.sku }} / {{ evidence.product.revision }}</dd>
-          <dt>{{ t()('allocationObservedAt') }}</dt>
-          <dd>
-            <time [attr.datetime]="observation.observedAt">{{
-              formatDate(observation.observedAt)
-            }}</time>
-          </dd>
-        </dl>
-      }
-      @if (observation.kind === 'observed') {
-        @if (observation.leaves.length === 0) {
-          <p>{{ t()('allocationEmpty') }}</p>
-        }
-        @for (leaf of observation.leaves; track leaf.sku) {
-          <section class="card">
-            <h3>{{ leaf.sku }}</h3>
-            <dl>
-              <dt>{{ t()('allocationRequired') }}</dt>
-              <dd>{{ formatQuantity(leaf.required) }} {{ evidence.unit }}</dd>
-              <dt>{{ t()('allocationHeld') }}</dt>
-              <dd>{{ formatQuantity(leaf.held) }} {{ evidence.unit }}</dd>
-              <dt>{{ t()('allocationMissing') }}</dt>
-              <dd>{{ formatQuantity(leaf.missing) }} {{ evidence.unit }}</dd>
-            </dl>
-          </section>
-        }
-      }
-    </section>
-  }
-  @if (sourceLink(); as link) {
-    @if (
-      request.state.kind === 'historical' || request.state.kind === 'stale'
-    ) {
-      <a class="button" [routerLink]="link">
-        <svg lucideArrowLeft aria-hidden="true"></svg
-        >{{ t()('shortagesOpenSource') }}
-      </a>
-    }
-  }
 }

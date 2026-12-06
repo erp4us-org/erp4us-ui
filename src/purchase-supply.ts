@@ -31,6 +31,23 @@ const notices: Record<Exclude<ReadState['kind'], 'observed'>, Message> = {
   selector: 'erp-purchase-supply',
   imports: [Feedback, LucideSearch],
   templateUrl: './purchase-supply.html',
+  styles: `
+    .issued-lines {
+      padding-inline-start: var(--space-5);
+    }
+    .issued-lines > li + li {
+      margin-block-start: var(--space-3);
+    }
+    dd {
+      margin-inline-start: 0;
+      margin-block-end: var(--space-2);
+    }
+    summary {
+      cursor: pointer;
+      padding-block: var(--space-2);
+      font-weight: 600;
+    }
+  `,
 })
 export class PurchaseSupply {
   private readonly api = inject(ArticleApi);
