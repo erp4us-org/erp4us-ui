@@ -1,11 +1,16 @@
-import { effect, inject, Injectable } from '@angular/core';
+import { computed, effect, inject, Injectable } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { ArticleApi } from './article-api';
+import { BrowserIdentity } from './browser-identity';
 import { manualDraftRoute, manualDraftWrite } from './manual-purchase-api';
 import { materialShortagesRoute } from './material-shortages-api';
 import { SHELL_REGISTRATION } from './navigation';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
+import {
+  stockThresholdPermission,
+  stockThresholdRoute,
+} from './stock-threshold-api';
 import type { WorkspaceGoal } from './workspace-goal';
 
 export const articleSearchRoute = '/search';
@@ -14,18 +19,30 @@ const destinations = {
   purchase: { module: 'procurement', route: manualDraftRoute },
   confirmation: { module: 'procurement', route: supplierConfirmationRoute },
   shortages: { module: 'manufacturing', route: materialShortagesRoute },
+  stock: { module: 'workspace', route: stockThresholdRoute },
 } as const;
 
 @Injectable({ providedIn: 'root' })
 export class WorkspaceGoalNavigation {
   private readonly access = inject(SHELL_REGISTRATION).access;
   private readonly api = inject(ArticleApi);
+  private readonly identity = inject(BrowserIdentity);
   private readonly router = inject(Router);
   private pending?: {
     marker: symbol;
     goal: WorkspaceGoal;
     scope: ReturnType<ArticleApi['scopedContext']>;
   };
+
+  readonly stockWarehouse = computed(() => {
+    const configured = this.identity.available()?.stockThresholdWarehouse;
+    const grant = this.api.grant();
+    return configured &&
+      grant?.tenant_id === configured.tenant_id &&
+      grant.organization_id === configured.organization_id
+      ? configured.warehouse_id
+      : null;
+  });
 
   readonly incoming = this.router.events.pipe(
     filter((event) => event instanceof NavigationEnd),
@@ -66,6 +83,11 @@ export class WorkspaceGoalNavigation {
       return false;
     if (kind === 'confirmation') return this.api.canReadPurchaseOrders();
     if (kind === 'shortages') return this.api.canExplainMaterialShortages();
+    if (kind === 'stock')
+      return Boolean(
+        this.stockWarehouse() &&
+        this.api.grant()?.permissions.includes(stockThresholdPermission),
+      );
     const permission =
       kind === 'article' ? 'master-data.article.read' : manualDraftWrite;
     return this.api.grant()?.permissions.includes(permission) ?? false;

@@ -1,0 +1,127 @@
+<erp-page-heading
+  [title]="t()('stockThresholdTitle')"
+  [description]="t()('stockThresholdIntro')"
+/>
+@if (allowed()) {
+  <section class="card form-width" aria-labelledby="stock-filters">
+    <h2 id="stock-filters">{{ t()('stockFilters') }}</h2>
+    <form novalidate (submit)="$event.preventDefault(); submit()">
+      <label for="stock-warehouse">{{ t()('stockWarehouse') }}</label>
+      <select
+        #warehouseInput
+        id="stock-warehouse"
+        required
+        [formControl]="warehouse"
+        [attr.aria-invalid]="invalid() === 'warehouse' || null"
+        [attr.aria-describedby]="
+          invalid() === 'warehouse' ? 'stock-warehouse-error' : null
+        "
+        (change)="clearAnswer()"
+      >
+        <option value="">{{ t()('stockChooseWarehouse') }}</option>
+        <option [value]="selectedWarehouse()">{{ selectedWarehouse() }}</option>
+      </select>
+      @if (invalid() === 'warehouse') {
+        <small id="stock-warehouse-error">{{
+          t()('stockChooseWarehouse')
+        }}</small>
+      }
+      <label for="stock-threshold">{{ t()('stockExclusiveThreshold') }}</label>
+      <input
+        #thresholdInput
+        id="stock-threshold"
+        type="text"
+        inputmode="numeric"
+        maxlength="7"
+        required
+        [formControl]="threshold"
+        aria-describedby="stock-threshold-hint"
+        [attr.aria-invalid]="invalid() === 'threshold' || null"
+        (input)="clearAnswer()"
+      />
+      <small id="stock-threshold-hint">{{ t()('stockThresholdHint') }}</small>
+      <div class="actions">
+        <button
+          type="submit"
+          class="primary"
+          [disabled]="current()?.state?.kind === 'loading'"
+        >
+          <svg lucideSearch aria-hidden="true"></svg>{{ t()('stockRead') }}
+        </button>
+      </div>
+    </form>
+  </section>
+  <erp-feedback [message]="notice()" />
+  @if (current(); as query) {
+    <section class="card" aria-labelledby="stock-answer">
+      <h2 id="stock-answer">{{ t()('stockAnswer') }}</h2>
+      <dl class="entity-details">
+        <dt>{{ t()('stockWarehouse') }}</dt>
+        <dd>{{ query.warehouse }}</dd>
+        <dt>{{ t()('stockUnit') }}</dt>
+        <dd>{{ t()('stockPieces') }}</dd>
+        <dt>{{ t()('stockExclusiveThreshold') }}</dt>
+        <dd>{{ numberFormat().format(+query.threshold) }}</dd>
+        @if (query.state.kind === 'answer') {
+          <dt>{{ t()('stockObservedAt') }}</dt>
+          <dd>
+            <time [attr.datetime]="query.state.observedAt">{{
+              formatObservation(query.state.observedAt)
+            }}</time>
+          </dd>
+        }
+      </dl>
+      @if (query.state.kind === 'answer' && query.state.rows.length) {
+        <erp-table-scroll labelledBy="stock-answer">
+          <table aria-labelledby="stock-answer">
+            <thead>
+              <tr>
+                <th scope="col">{{ t()('sku') }}</th>
+                <th scope="col">{{ t()('stockRevision') }}</th>
+                <th scope="col">{{ t()('stockAvailable') }}</th>
+                <th scope="col">{{ t()('stockPhysical') }}</th>
+                <th scope="col">{{ t()('stockHeld') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (
+                row of query.state.rows;
+                track row.sku + '/' + row.revision
+              ) {
+                <tr>
+                  <th scope="row">
+                    {{ row.sku }}
+                    @if (canLookUp(row.sku)) {
+                      <button type="button" (click)="lookUp(row.sku)">
+                        <svg lucideSearch aria-hidden="true"></svg
+                        >{{ t()('stockLookUp') }} {{ row.sku }}
+                      </button>
+                    }
+                  </th>
+                  <td>{{ row.revision ?? t()('stockNoRevision') }}</td>
+                  <td>{{ numberFormat().format(row.available) }}</td>
+                  <td>
+                    {{
+                      row.onHand
+                        ? numberFormat().format(row.onHand.physical)
+                        : t()('stockNotEvidenced')
+                    }}
+                  </td>
+                  <td>
+                    {{
+                      row.onHand
+                        ? numberFormat().format(row.onHand.held)
+                        : t()('stockNotEvidenced')
+                    }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </erp-table-scroll>
+      }
+    </section>
+  }
+} @else {
+  <erp-feedback [message]="t()('stockNotEnabled')" />
+}

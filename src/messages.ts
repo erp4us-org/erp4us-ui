@@ -438,6 +438,47 @@ const en = {
   workspaceGoalConfirmationExample:
     '“Record supplier confirmation” (optionally followed by plan, purchase order and line IDs)',
   workspaceGoalShortagesExample: '“Explain material shortages”',
+  workspaceGoalStockExample:
+    '“Which items have fewer than 10 pieces available?”',
+  stockThresholdTitle: 'Check stock below a threshold',
+  stockThresholdIntro:
+    'See recorded available stock for a selected warehouse. Items without a recorded balance are not counted as zero.',
+  stockFilters: 'Stock filters',
+  stockWarehouse: 'Warehouse',
+  stockChooseWarehouse: 'Select the configured warehouse.',
+  stockExclusiveThreshold: 'Available pieces strictly below',
+  stockThresholdHint:
+    'Enter a whole number from 1 to 1,000,000 without separators.',
+  stockRead: 'Check available stock',
+  stockAnswer: 'Inventory evidence',
+  stockUnit: 'Unit',
+  stockPieces: 'Pieces (EA)',
+  stockObservedAt: 'Observed at (UTC)',
+  stockRevision: 'Material revision',
+  stockNoRevision: 'Unrevisioned',
+  stockAvailable: 'Available',
+  stockPhysical: 'Physical',
+  stockHeld: 'Held',
+  stockNotEvidenced: 'Not evidenced',
+  stockLookUp: 'Find Article by SKU',
+  stockMatches: 'Inventory found recorded balances below this threshold.',
+  stockEmpty:
+    'Inventory checked recorded balances. None are below this threshold.',
+  stockMissing:
+    'Inventory has no recorded catalog balance evidence for this warehouse and unit.',
+  stockDenied:
+    'Inventory denied access to the selected warehouse in this organization.',
+  stockFailed:
+    'A complete Inventory answer was unavailable. Check available stock again.',
+  stockOversize:
+    'Inventory could not check this warehouse because it has more than 256 balances in this unit. No partial answer is available.',
+  stockStale:
+    'This Inventory snapshot is no longer current. Check available stock again.',
+  stockOwnerUnavailable:
+    'Inventory could not verify a fresh, consistent snapshot. Check again later.',
+  stockLoading: 'Checking Inventory…',
+  stockNotEnabled:
+    'Stock checking requires a configured warehouse and a verified Inventory grant in the selected organization.',
   materialShortages: 'Explain material shortages',
   shortagesIntro:
     'See which components were short in the frozen plan and what Inventory has since verified for this Sales line.',
@@ -1057,6 +1098,48 @@ const de: typeof en = {
   workspaceGoalConfirmationExample:
     '„Lieferantenbestätigung erfassen“ (optional gefolgt von Plan-, Bestell- und Positions-ID)',
   workspaceGoalShortagesExample: '„Materialengpässe erklären“',
+  workspaceGoalStockExample:
+    '„Welche Artikel haben weniger als 10 Stück auf Lager?“',
+  stockThresholdTitle: 'Bestand unter einer Grenze prüfen',
+  stockThresholdIntro:
+    'Zeigt den erfassten verfügbaren Bestand für ein ausgewähltes Lager. Artikel ohne erfassten Bestand zählen nicht als null.',
+  stockFilters: 'Bestandsfilter',
+  stockWarehouse: 'Lager',
+  stockChooseWarehouse: 'Wählen Sie das konfigurierte Lager aus.',
+  stockExclusiveThreshold: 'Verfügbare Stückzahl kleiner als',
+  stockThresholdHint:
+    'Geben Sie eine ganze Zahl von 1 bis 1.000.000 ohne Trennzeichen ein.',
+  stockRead: 'Verfügbaren Bestand prüfen',
+  stockAnswer: 'Bestandsnachweis',
+  stockUnit: 'Einheit',
+  stockPieces: 'Stück (EA)',
+  stockObservedAt: 'Erfasst am (UTC)',
+  stockRevision: 'Materialrevision',
+  stockNoRevision: 'Ohne Revision',
+  stockAvailable: 'Verfügbar',
+  stockPhysical: 'Physisch',
+  stockHeld: 'Gebunden',
+  stockNotEvidenced: 'Nicht belegt',
+  stockLookUp: 'Artikel nach SKU suchen',
+  stockMatches:
+    'Die Bestandsführung hat erfasste Bestände unter dieser Grenze gefunden.',
+  stockEmpty:
+    'Die erfassten Bestände wurden geprüft. Keiner liegt unter dieser Grenze.',
+  stockMissing:
+    'Für dieses Lager und diese Einheit liegen keine erfassten Artikelbestände vor.',
+  stockDenied:
+    'Die Bestandsführung hat den Zugriff auf das gewählte Lager in dieser Organisation verweigert.',
+  stockFailed:
+    'Es liegt keine vollständige Antwort der Bestandsführung vor. Prüfen Sie den verfügbaren Bestand erneut.',
+  stockOversize:
+    'Die Prüfung war nicht möglich, weil das Lager mehr als 256 Bestände in dieser Einheit hat. Es gibt kein Teilergebnis.',
+  stockStale:
+    'Dieser Bestandsnachweis ist nicht mehr aktuell. Prüfen Sie den verfügbaren Bestand erneut.',
+  stockOwnerUnavailable:
+    'Die Bestandsführung konnte keinen aktuellen, konsistenten Stand bestätigen. Versuchen Sie es später erneut.',
+  stockLoading: 'Bestand wird geprüft…',
+  stockNotEnabled:
+    'Die Bestandsprüfung erfordert ein konfiguriertes Lager und eine bestätigte Bestandsberechtigung in der ausgewählten Organisation.',
   materialShortages: 'Materialengpässe erklären',
   shortagesIntro:
     'Zeigt, welche Komponenten im festgeschriebenen Plan fehlten und was die Bestandsverwaltung seitdem für diese Auftragsposition bestätigt hat.',
