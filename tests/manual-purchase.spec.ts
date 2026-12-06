@@ -94,6 +94,10 @@ test('fixture: review by keyboard, retry the same save after a lost response and
   });
   let saved: object | undefined;
   let writes = 0;
+  let release = () => {};
+  const pendingSave = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   await page.route(draftPath, async (route) => {
     const request = route.request();
     expect(new URL(request.url()).pathname).toBe(
@@ -106,6 +110,7 @@ test('fixture: review by keyboard, retry the same save after a lost response and
     expect(request.method()).toBe('POST');
     expect(request.postDataJSON()).toEqual(proposal?.command);
     if (++writes === 1) {
+      await pendingSave;
       saved = {
         draft_id: proposal?.draft_id,
         status: 'draft',
@@ -127,6 +132,8 @@ test('fixture: review by keyboard, retry the same save after a lost response and
   });
   await input.fill(prompt);
   await input.press('Enter');
+  const review = page.getByRole('region', { name: 'Review purchase draft' });
+  await expect(review.getByRole('heading')).toBeFocused();
   await expect(
     page.getByRole('link', { name: 'NM-1 — input sockets' }),
   ).toBeVisible();
@@ -135,15 +142,27 @@ test('fixture: review by keyboard, retry the same save after a lost response and
     page.getByText('Supplier and unit price are unresolved.'),
   ).toBeVisible();
   expect(writes).toBe(0);
+  await expect(review.locator('button.primary')).toHaveText('Save draft');
+  await expect(
+    page.getByRole('button', { name: 'Preview request' }),
+  ).not.toHaveClass('primary');
   await capture(page, 'procurement-draft-review');
   const scan = await new AxeBuilder({ page })
     .include('main')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
   expect(scan.violations).toEqual([]);
-  await page
-    .getByRole('button', { name: 'Save draft', exact: true })
-    .press('Enter');
+  const save = page.getByRole('button', { name: 'Save draft', exact: true });
+  try {
+    await save.press('Enter');
+    await expect(page.getByRole('status')).toHaveText('Saving the draft …');
+    await expect(save).toBeDisabled();
+    await expect(
+      page.getByRole('link', { name: 'Open saved draft' }),
+    ).toHaveCount(0);
+  } finally {
+    release();
+  }
   await expect(page.getByRole('status')).toContainText(
     'The save could not be confirmed',
   );
@@ -348,4 +367,14 @@ test('fixture: a buyer without Article access can explicitly preview an unverifi
     page.getByText('This description has no verified Article match.'),
   ).toBeVisible();
   await expect(save).toBeEnabled();
+  await page.route(draftPath, (route) => {
+    expect(route.request().method()).toBe('POST');
+    return route.fulfill({ status: 403 });
+  });
+  await save.click();
+  await expect(page.getByRole('status')).toContainText('requires permission');
+  await expect(save).toHaveCount(0);
+  await expect(
+    page.getByRole('region', { name: 'Saved purchase draft' }),
+  ).toHaveCount(0);
 });

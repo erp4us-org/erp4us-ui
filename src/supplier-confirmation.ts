@@ -47,6 +47,8 @@ interface Review {
 }
 
 interface PendingCommand {
+  plan: string;
+  lineId: string;
   path: string;
   body: ConfirmationCommand;
   previousDate: string | null;
@@ -62,10 +64,8 @@ interface PendingCommand {
     LucideRefreshCw,
   ],
   templateUrl: './supplier-confirmation.html',
+  styleUrl: './procurement-review.css',
   styles: `
-    section + section {
-      margin-block-start: var(--content-gap);
-    }
     textarea {
       display: block;
       width: 100%;
@@ -110,7 +110,9 @@ export class SupplierConfirmation {
       !!this.context().grant?.permissions.includes(supplierConfirmationWrite),
   );
   readonly review = signal<Review | null>(null);
-  readonly result = signal<ConfirmationResult | null>(null);
+  readonly result = signal<
+    (Pick<PendingCommand, 'plan' | 'lineId'> & ConfirmationResult) | null
+  >(null);
   readonly busy = signal(false);
   readonly uncertain = signal(false);
   readonly notice = signal<Message | null>(null);
@@ -246,6 +248,8 @@ export class SupplierConfirmation {
     const date = review.preview.fields.proposed_delivery_date.value;
     if (!pieces || !date) return;
     const pending = {
+      plan: review.plan,
+      lineId: line.purchase_line_id,
       path: confirmationPath(review.plan, line),
       previousDate: review.current.confirmed_delivery_date,
       body: {
@@ -274,7 +278,11 @@ export class SupplierConfirmation {
           signal,
         );
         if (!isCurrent()) return;
-        this.result.set(result);
+        this.result.set({
+          ...result,
+          plan: pending.plan,
+          lineId: pending.lineId,
+        });
         this.review.set(null);
         this.uncertain.set(false);
         this.pendingCommand = undefined;

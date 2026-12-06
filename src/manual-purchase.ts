@@ -1,11 +1,15 @@
 import {
+  afterNextRender,
   Component,
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
+  Injector,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -36,7 +40,7 @@ import {
 } from './manual-purchase-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { Feedback, PageHeading, Section } from './ui';
+import { Feedback, PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
 type Review = Extract<Preview, { proposal: unknown }>;
@@ -45,7 +49,6 @@ type Review = Extract<Preview, { proposal: unknown }>;
   imports: [
     PageHeading,
     Feedback,
-    Section,
     RouterLink,
     ReactiveFormsModule,
     LucideArrowUpRight,
@@ -54,9 +57,13 @@ type Review = Extract<Preview, { proposal: unknown }>;
     LucideSave,
   ],
   templateUrl: './manual-purchase.html',
+  styleUrl: './procurement-review.css',
 })
 export class ManualPurchase {
   private readonly api = inject(ArticleApi);
+  private readonly injector = inject(Injector);
+  private readonly outcomeHeading =
+    viewChild<ElementRef<HTMLElement>>('outcomeHeading');
   private readonly params = toSignal(inject(ActivatedRoute).paramMap, {
     requireSync: true,
   });
@@ -284,7 +291,20 @@ export class ManualPurchase {
         this.api.requestHeaders(),
         controller.signal,
       );
-      if (current()) accept(data);
+      if (current()) {
+        accept(data);
+        afterNextRender(
+          () => {
+            if (
+              this.context() === context &&
+              this.api.credentialStillCurrent() &&
+              !this.busy()
+            )
+              this.outcomeHeading()?.nativeElement.focus();
+          },
+          { injector: this.injector },
+        );
+      }
     } catch (error) {
       if (!current()) return;
       const status = error instanceof ManualPurchaseFailure ? error.status : 0;

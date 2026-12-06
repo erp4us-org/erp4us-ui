@@ -3,7 +3,168 @@
   [description]="t()('manualPurchaseIntro')"
 />
 @if (draftId() ? canRead() : canWrite()) {
-  <p>{{ t()('articleSearchScope') }}: {{ scope() }}</p>
+  @let reviewStatus = preview()?.status;
+  <p class="review-scope">{{ t()('articleSearchScope') }}: {{ scope() }}</p>
+  <erp-feedback [message]="t()(notice() ?? 'manualPurchaseEmpty')" />
+  @if (preview(); as result) {
+    <section class="card form-width review-card" aria-labelledby="draft-review">
+      <h2 #outcomeHeading id="draft-review" tabindex="-1">
+        {{ t()('manualPurchaseReview') }}
+      </h2>
+      <dl class="review-summary">
+        @if (result.status === 'exact_article') {
+          <div>
+            <dt>{{ t()('manualPurchaseArticle') }}</dt>
+            <dd>
+              <a [routerLink]="['/products', result.article.id]"
+                >{{ result.article.sku }} — {{ result.article.name }}</a
+              >
+            </dd>
+          </div>
+        }
+        @if (result.status === 'free_text') {
+          <div>
+            <dt>{{ t()('manualPurchaseDescription') }}</dt>
+            <dd>{{ result.proposal.command.line.description }}</dd>
+          </div>
+        }
+        <div>
+          <dt>{{ t()('manualPurchaseQuantity') }}</dt>
+          <dd>{{ result.quantity }} EA</dd>
+        </div>
+      </dl>
+      @if (result.status === 'ambiguous') {
+        <ul>
+          @for (article of result.candidates; track article.id) {
+            <li>
+              <button
+                type="button"
+                [disabled]="busy()"
+                (click)="
+                  loadPreview({
+                    kind: 'exact_sku',
+                    sku: article.sku,
+                    quantity: +result.quantity,
+                  })
+                "
+              >
+                <svg lucideClipboardCheck aria-hidden="true"></svg
+                >{{ article.sku }} — {{ article.name }}
+              </button>
+            </li>
+          }
+        </ul>
+        @if (result.hasMore) {
+          <p>{{ t()('manualPurchaseMore') }}</p>
+        }
+      }
+      @if (result.status === 'exact_article' || result.status === 'free_text') {
+        @if (result.status === 'free_text') {
+          <p>{{ t()('manualPurchaseUnverified') }}</p>
+        }
+        <p>{{ t()('manualPurchaseUnresolved') }}</p>
+        <p>{{ t()('manualPurchaseNonBinding') }}</p>
+        <div class="actions review-actions">
+          <button
+            type="button"
+            class="primary"
+            [disabled]="busy()"
+            (click)="save(result)"
+          >
+            @if (uncertain()) {
+              <svg lucideRefreshCw aria-hidden="true"></svg
+              >{{ t()('manualPurchaseRetrySave') }}
+            } @else {
+              <svg lucideSave aria-hidden="true"></svg
+              >{{ t()('manualPurchaseSave') }}
+            }
+          </button>
+        </div>
+      }
+    </section>
+  }
+  @if (saved(); as draft) {
+    <section class="card form-width review-card" aria-labelledby="draft-saved">
+      <h2 #outcomeHeading id="draft-saved" tabindex="-1">
+        {{
+          t()(draftId() ? 'manualPurchaseDetails' : 'manualPurchaseSavedTitle')
+        }}
+      </h2>
+      <p>{{ t()('manualPurchaseSavedNonBinding') }}</p>
+      <dl class="review-summary">
+        <div>
+          <dt>{{ t()('manualPurchaseDescription') }}</dt>
+          <dd>{{ draft.description }}</dd>
+        </div>
+        @if (draft.quantity !== null) {
+          <div>
+            <dt>{{ t()('manualPurchaseQuantity') }}</dt>
+            <dd>{{ draft.quantity }} {{ draft.unit ?? '' }}</dd>
+          </div>
+        } @else if (draft.unit !== null) {
+          <div>
+            <dt>{{ t()('manualPurchaseUnit') }}</dt>
+            <dd>{{ draft.unit }}</dd>
+          </div>
+        }
+        @if (draft.supplier !== null) {
+          <div>
+            <dt>{{ t()('supplier') }}</dt>
+            <dd>{{ draft.supplier }}</dd>
+          </div>
+        }
+        @if (draft.price !== null) {
+          <div>
+            <dt>{{ t()('manualPurchasePrice') }}</dt>
+            <dd>{{ draft.price }}</dd>
+          </div>
+        }
+        @if (draft.source !== null) {
+          <div>
+            <dt>{{ t()('manualPurchaseSource') }}</dt>
+            <dd>{{ draft.source }}</dd>
+          </div>
+        }
+      </dl>
+      @if (draft.missing.length) {
+        <p>{{ t()('manualPurchaseMissing') }}</p>
+        <ul>
+          @for (detail of draft.missing; track detail) {
+            <li>{{ t()(detailLabels[detail]) }}</li>
+          }
+        </ul>
+      }
+      <div class="actions review-actions">
+        @if (!draftId()) {
+          @if (canRead()) {
+            <a class="button primary" [routerLink]="[route, draft.id]">
+              <svg lucideArrowUpRight aria-hidden="true"></svg
+              >{{ t()('manualPurchaseReopen') }}
+            </a>
+          }
+          <button type="button" (click)="startNew()">
+            <svg lucideClipboardCheck aria-hidden="true"></svg
+            >{{ t()('manualPurchaseNew') }}
+          </button>
+        } @else if (canWrite()) {
+          <a class="button" [routerLink]="route">
+            <svg lucideClipboardCheck aria-hidden="true"></svg
+            >{{ t()('manualPurchaseNew') }}
+          </a>
+        }
+      </div>
+      <dl class="review-summary review-evidence">
+        <div>
+          <dt>{{ t()('manualPurchaseId') }}</dt>
+          <dd>{{ draft.id }}</dd>
+        </div>
+        <div>
+          <dt>{{ t()('revision') }}</dt>
+          <dd>{{ draft.revision }}</dd>
+        </div>
+      </dl>
+    </section>
+  }
   @if (!draftId() && !saved()) {
     <section class="card form-width">
       <form [formGroup]="form" (ngSubmit)="previewRequest()">
@@ -59,7 +220,10 @@
             />
           }
           <div class="actions">
-            <button type="submit" class="primary">
+            <button
+              type="submit"
+              [class.primary]="!reviewStatus || reviewStatus === 'no_match'"
+            >
               <svg lucideClipboardCheck aria-hidden="true"></svg
               >{{ t()('manualPurchasePreview') }}
             </button>
@@ -68,136 +232,21 @@
       </form>
     </section>
   }
-  <erp-feedback [message]="t()(notice() ?? 'manualPurchaseEmpty')" />
-  @if (preview(); as result) {
-    <erp-section [title]="t()('manualPurchaseReview')">
-      <dl class="entity-details">
-        <dt>{{ t()('manualPurchaseQuantity') }}</dt>
-        <dd>{{ result.quantity }} EA</dd>
-        @if (result.status === 'exact_article') {
-          <dt>{{ t()('manualPurchaseArticle') }}</dt>
-          <dd>
-            <a [routerLink]="['/products', result.article.id]"
-              >{{ result.article.sku }} — {{ result.article.name }}</a
-            >
-          </dd>
-        }
-        @if (result.status === 'free_text') {
-          <dt>{{ t()('manualPurchaseDescription') }}</dt>
-          <dd>{{ result.proposal.command.line.description }}</dd>
-        }
-      </dl>
-      @if (result.status === 'ambiguous') {
-        <ul>
-          @for (article of result.candidates; track article.id) {
-            <li>
-              <button
-                type="button"
-                [disabled]="busy()"
-                (click)="
-                  loadPreview({
-                    kind: 'exact_sku',
-                    sku: article.sku,
-                    quantity: +result.quantity,
-                  })
-                "
-              >
-                <svg lucideClipboardCheck aria-hidden="true"></svg
-                >{{ article.sku }} — {{ article.name }}
-              </button>
-            </li>
-          }
-        </ul>
-        @if (result.hasMore) {
-          <p>{{ t()('manualPurchaseMore') }}</p>
-        }
-      }
-      @if (result.status === 'exact_article' || result.status === 'free_text') {
-        @if (result.status === 'free_text') {
-          <p>{{ t()('manualPurchaseUnverified') }}</p>
-        }
-        <p>{{ t()('manualPurchaseUnresolved') }}</p>
-        <p>{{ t()('manualPurchaseNonBinding') }}</p>
-        <button
-          type="button"
-          class="primary"
-          [disabled]="busy()"
-          (click)="save(result)"
-        >
-          <svg lucideSave aria-hidden="true"></svg>
-          {{
-            t()(uncertain() ? 'manualPurchaseRetrySave' : 'manualPurchaseSave')
-          }}
-        </button>
-      }
-    </erp-section>
-  }
-  @if (saved(); as draft) {
-    <erp-section [title]="t()('manualPurchaseSavedTitle')">
-      <dl class="entity-details">
-        <dt>{{ t()('manualPurchaseId') }}</dt>
-        <dd>{{ draft.id }}</dd>
-        <dt>{{ t()('revision') }}</dt>
-        <dd>{{ draft.revision }}</dd>
-        <dt>{{ t()('manualPurchaseDescription') }}</dt>
-        <dd>{{ draft.description }}</dd>
-        @if (draft.quantity !== null) {
-          <dt>{{ t()('manualPurchaseQuantity') }}</dt>
-          <dd>{{ draft.quantity }}</dd>
-        }
-        @if (draft.unit !== null) {
-          <dt>{{ t()('manualPurchaseUnit') }}</dt>
-          <dd>{{ draft.unit }}</dd>
-        }
-        @if (draft.supplier !== null) {
-          <dt>{{ t()('supplier') }}</dt>
-          <dd>{{ draft.supplier }}</dd>
-        }
-        @if (draft.price !== null) {
-          <dt>{{ t()('manualPurchasePrice') }}</dt>
-          <dd>{{ draft.price }}</dd>
-        }
-        @if (draft.source !== null) {
-          <dt>{{ t()('manualPurchaseSource') }}</dt>
-          <dd>{{ draft.source }}</dd>
-        }
-      </dl>
-      @if (draft.missing.length) {
-        <p>{{ t()('manualPurchaseMissing') }}</p>
-        <ul>
-          @for (detail of draft.missing; track detail) {
-            <li>{{ t()(detailLabels[detail]) }}</li>
-          }
-        </ul>
-      }
-      @if (!draftId() && canRead()) {
-        <a class="button" [routerLink]="[route, draft.id]">
-          <svg lucideArrowUpRight aria-hidden="true"></svg
-          >{{ t()('manualPurchaseReopen') }}
-        </a>
-      }
-    </erp-section>
-  }
   @if (
     draftId() &&
     (notice() === 'manualPurchaseUnavailable' ||
       notice() === 'manualPurchaseScopeChanged')
   ) {
-    <button type="button" (click)="reopen()">
+    <button type="button" class="primary" (click)="reopen()">
       <svg lucideRefreshCw aria-hidden="true"></svg
       >{{ t()('manualPurchaseRetryOpen') }}
     </button>
   }
-  @if (canWrite() && draftId()) {
+  @if (canWrite() && draftId() && !saved()) {
     <a class="button" [routerLink]="route">
       <svg lucideClipboardCheck aria-hidden="true"></svg
       >{{ t()('manualPurchaseNew') }}
     </a>
-  } @else if (saved()) {
-    <button type="button" (click)="startNew()">
-      <svg lucideClipboardCheck aria-hidden="true"></svg
-      >{{ t()('manualPurchaseNew') }}
-    </button>
   }
 } @else {
   <erp-feedback [message]="t()('manualPurchaseDenied')" />

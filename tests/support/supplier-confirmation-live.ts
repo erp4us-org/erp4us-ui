@@ -70,6 +70,9 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
   const review = page.getByRole('region', {
     name: 'Review the supplier confirmation',
   });
+  await review
+    .getByText('Issued line details and source excerpt', { exact: true })
+    .click();
   await expect(review).toContainText('Confirmation revision 0', {
     useInnerText: true,
   });

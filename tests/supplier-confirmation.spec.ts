@@ -144,6 +144,14 @@ test('fixture: keyboard preview is read-only and an uncertain apply replays the 
   });
   await expect(review.getByRole('heading', { level: 2 })).toBeFocused();
   await expect(review).toContainText('Synthetic bearings (SUP-1042)');
+  await expect(review).toContainText(`Proposed confirmed date ${date}`);
+  await expect(review).toContainText(`Plan ID: ${plan}`);
+  await expect(review.locator('button.primary')).toHaveText(applyName);
+  const details = review.getByText('Issued line details and source excerpt', {
+    exact: true,
+  });
+  await expect(details.locator('..')).not.toHaveAttribute('open');
+  await details.press('Enter');
   await expect(review).toContainText(
     `Confirmed quantity in evidence 20 EA · Source lines: 4`,
   );
@@ -155,6 +163,7 @@ test('fixture: keyboard preview is read-only and an uncertain apply replays the 
     useInnerText: true,
   });
   expect(attempts).toBe(0);
+  await details.press('Enter');
   await capture(page, 'supplier-confirmation-review');
   const scan = await new AxeBuilder({ page })
     .include('main')
@@ -181,6 +190,7 @@ test('fixture: keyboard preview is read-only and an uncertain apply replays the 
   await expect(result).toContainText('Confirmation revision 1', {
     useInnerText: true,
   });
+  await expect(result).toContainText(`Purchase line ID: ${line}`);
   await expect(
     page.getByRole('textbox', { name: 'Source excerpt' }),
   ).toHaveValue('');
@@ -270,6 +280,7 @@ for (const scenario of [
   'mismatch',
   'ambiguous',
   'server denial',
+  'owner unavailable',
 ] as const) {
   test(`fixture: ${scenario} cannot apply a date`, async ({ page }) => {
     const ambiguous = scenario === 'ambiguous';
@@ -301,9 +312,10 @@ for (const scenario of [
     await page.route(confirmationPath, async (route) => {
       expect(route.request().method()).toBe('GET');
       expect(ambiguous).toBe(false);
-      return scenario === 'server denial'
-        ? route.fulfill({ status: 403 })
-        : route.fulfill({ json: state() });
+      if (scenario === 'server denial') return route.fulfill({ status: 403 });
+      if (scenario === 'owner unavailable')
+        return route.fulfill({ status: 503 });
+      return route.fulfill({ json: state() });
     });
     await signIn(
       page,
@@ -316,9 +328,13 @@ for (const scenario of [
       mismatch: 'the confirmed quantity differs',
       ambiguous: 'Ambiguous · Source lines: 3, 6',
       'server denial': 'Access denied for this action',
+      'owner unavailable': 'Procurement could not complete the review',
     };
     await expect(page.getByRole('main')).toContainText(messages[scenario]);
     await expect(page.getByRole('button', { name: applyName })).toHaveCount(0);
+    await expect(
+      page.getByRole('region', { name: 'Recorded supplier confirmation' }),
+    ).toHaveCount(0);
     if (scenario === 'read-only') {
       await page.getByLabel('Language').selectOption('de');
       await expect(
@@ -336,3 +352,36 @@ for (const scenario of [
     }
   });
 }
+
+test('fixture: a matched excerpt cannot be applied while the issued line date is pending', async ({
+  page,
+}) => {
+  let release = () => {};
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(previewPath, (route) => route.fulfill({ json: preview() }));
+  await page.route(confirmationPath, async (route) => {
+    expect(route.request().method()).toBe('GET');
+    await pending;
+    await route.fulfill({ json: state() });
+  });
+  await signIn(page, [read, write], '/supplier-confirmations');
+  const apply = page.getByRole('button', { name: applyName });
+  try {
+    await enterEvidence(page);
+    await expect(
+      page.getByRole('term').filter({ hasText: /^Proposed confirmed date$/ }),
+    ).toBeVisible();
+    await expect(page.getByRole('status')).toContainText(
+      'Checking the issued line',
+    );
+    await expect(apply).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Preview evidence' }),
+    ).toBeDisabled();
+  } finally {
+    release();
+  }
+  await expect(apply).toBeEnabled();
+});
