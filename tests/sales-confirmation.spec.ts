@@ -97,14 +97,10 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
       const history = page.getByRole('region', {
         name: 'Historical shortages at netting time',
       });
-      const endPlateHeading = history.getByRole('heading', {
-        name: 'NM-ENDPLATE',
-        exact: true,
-      });
-      await expect(endPlateHeading).toHaveCount(1);
       const endPlateEvidence = history.locator('section').filter({
-        has: endPlateHeading,
+        has: page.getByRole('heading', { name: 'NM-ENDPLATE', exact: true }),
       });
+      await expect(endPlateEvidence).toHaveCount(1);
       await expect(
         endPlateEvidence.getByText('20 EA', { exact: true }),
       ).toBeVisible();
