@@ -1,5 +1,6 @@
 export const supplierConfirmationEn = {
   supplierConfirmationEntry: 'Supplier confirmation date',
+  supplierConfirmationLineEntry: 'Review delivery dates',
   supplierConfirmationTitle: 'Update the supplier-confirmed delivery date',
   supplierConfirmationIntro:
     'Enter or paste a confirmation for one issued purchase line in the selected organization. Only an explicit confirmation records the date.',
@@ -96,6 +97,7 @@ export const supplierConfirmationEn = {
 
 export const supplierConfirmationDe: typeof supplierConfirmationEn = {
   supplierConfirmationEntry: 'Lieferbestätigung',
+  supplierConfirmationLineEntry: 'Liefertermine prüfen',
   supplierConfirmationTitle:
     'Vom Lieferanten bestätigten Liefertermin aktualisieren',
   supplierConfirmationIntro:

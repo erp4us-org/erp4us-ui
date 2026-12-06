@@ -73,6 +73,7 @@ const cents = /^(?:0|[1-9][0-9]{0,6})\.[0-9]{2}(?![\s\S])/;
   template: ` <section class="terms">
     <h4>{{ t()('purchaseTerms') }}</h4>
     <p>{{ t()('purchaseTermsIntro') }}</p>
+    <p>{{ t()('purchaseTermsRequestedDateUnavailable') }}</p>
     <erp-feedback [message]="message() ? t()(message()!) : ''" />
     @if (stored(); as terms) {
       <p>

@@ -238,6 +238,8 @@ const en = {
   purchaseTermsIntro:
     'Record a supplier and exact EUR unit price for each shortage. Saving does not approve, order or contact a supplier.',
   purchaseTermsRevision: 'Revision',
+  purchaseTermsRequestedDateUnavailable:
+    'Requested delivery dates cannot be viewed or changed here because Procurement does not return them for draft terms. After issuance, open the purchase line’s delivery-date review to compare the original request with the supplier’s confirmation.',
   purchaseTermsTotal: 'Draft total',
   purchaseTermsUnitPrice: 'Unit price (EUR)',
   purchaseTermsLineTotal: 'Line total',
@@ -823,6 +825,8 @@ const de: typeof en = {
   purchaseTermsIntro:
     'Erfasse je Fehlmenge einen Lieferanten und einen exakten EUR-Stückpreis. Das Speichern löst keine Freigabe, Bestellung oder Nachricht aus.',
   purchaseTermsRevision: 'Version',
+  purchaseTermsRequestedDateUnavailable:
+    'Gewünschte Liefertermine können hier weder eingesehen noch geändert werden, weil der Einkauf sie für Entwürfe nicht zurückliefert. Öffne nach der Bestellauslösung die Terminprüfung für die betreffende Bestellposition, um den ursprünglichen Wunsch mit der Lieferbestätigung zu vergleichen.',
   purchaseTermsTotal: 'Entwurfssumme',
   purchaseTermsUnitPrice: 'Stückpreis (EUR)',
   purchaseTermsLineTotal: 'Positionssumme',
