@@ -4,11 +4,15 @@ import {
   boundedManualPurchaseText,
   shortPurchaseInput,
 } from './manual-purchase-input';
+import { receiptId } from './purchase-receipt-api';
 
 export type WorkspaceGoal =
   | { kind: 'article'; filter: ArticleQuery }
   | { kind: 'purchase'; text: string }
-  | { kind: 'confirmation' }
+  | {
+      kind: 'confirmation';
+      selection: { plan: string; order: string; line: string } | null;
+    }
   | { kind: 'shortages'; selection: PlanSelection | null };
 
 export function parseWorkspaceGoal(input: string): WorkspaceGoal | null {
@@ -25,12 +29,17 @@ export function parseWorkspaceGoal(input: string): WorkspaceGoal | null {
     const selection = exactPlan(order, line, plan);
     return order && !selection ? null : { kind: 'shortages', selection };
   }
-  if (
-    /^(?:record supplier confirmation|lieferantenbestätigung erfassen)\.?$/iu.test(
+  const confirmation =
+    /^(?:record supplier confirmation|lieferantenbestätigung erfassen)(?:[ \t]+([^ \t]+)[ \t]+([^ \t]+)[ \t]+([^ \t.]+))?\.?$/iu.exec(
       text,
-    )
-  )
-    return { kind: 'confirmation' };
+    );
+  if (confirmation) {
+    const [, plan, order, line] = confirmation;
+    if (!plan) return { kind: 'confirmation', selection: null };
+    if (receiptId(plan) && receiptId(order) && receiptId(line))
+      return { kind: 'confirmation', selection: { plan, order, line } };
+    return null;
+  }
   // Recognize the documented long forms by their envelope. Procurement still
   // parses the text and validates quantity, article and scope at preview time.
   const purchaseName =

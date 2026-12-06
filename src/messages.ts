@@ -435,7 +435,8 @@ const en = {
   workspaceGoalEmpty: 'Enter a goal.',
   workspaceGoalArticleExample: '“Find article NM-1000”',
   workspaceGoalPurchaseExample: '“Order 20 input sockets”',
-  workspaceGoalConfirmationExample: '“Record supplier confirmation”',
+  workspaceGoalConfirmationExample:
+    '“Record supplier confirmation” (optionally followed by plan, purchase order and line IDs)',
   workspaceGoalShortagesExample: '“Explain material shortages”',
   materialShortages: 'Explain material shortages',
   shortagesIntro:
@@ -1053,7 +1054,8 @@ const de: typeof en = {
   workspaceGoalEmpty: 'Gib ein Ziel ein.',
   workspaceGoalArticleExample: '„Finde Artikel NM-1000“',
   workspaceGoalPurchaseExample: '„Bestelle 20 Eingangsbuchsen“',
-  workspaceGoalConfirmationExample: '„Lieferantenbestätigung erfassen“',
+  workspaceGoalConfirmationExample:
+    '„Lieferantenbestätigung erfassen“ (optional gefolgt von Plan-, Bestell- und Positions-ID)',
   workspaceGoalShortagesExample: '„Materialengpässe erklären“',
   materialShortages: 'Materialengpässe erklären',
   shortagesIntro:

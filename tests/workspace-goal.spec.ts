@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { shortPurchaseInput } from '../src/manual-purchase-input';
 import { parseWorkspaceGoal } from '../src/workspace-goal';
+import { line, order, plan } from './support/supplier-confirmation-fixture';
 import { capture, test } from './support/ui-audit';
 
 test('recognizes explicit English and German workspace goals', () => {
@@ -24,7 +25,16 @@ test('recognizes explicit English and German workspace goals', () => {
     'Record supplier confirmation',
     'Lieferantenbestätigung erfassen',
   ]) {
-    expect(parseWorkspaceGoal(text)).toEqual({ kind: 'confirmation' });
+    expect(parseWorkspaceGoal(text)).toEqual({
+      kind: 'confirmation',
+      selection: null,
+    });
+    expect(parseWorkspaceGoal(`${text} ${plan} ${order} ${line}.`)).toEqual({
+      kind: 'confirmation',
+      selection: { plan, order, line },
+    });
+    expect(parseWorkspaceGoal(`${text} ${plan} ${order}`)).toBeNull();
+    expect(parseWorkspaceGoal(`${text} ${plan} ${order} 20`)).toBeNull();
   }
   expect(parseWorkspaceGoal('Materialengpässe erklären.')).toEqual({
     kind: 'shortages',
@@ -184,7 +194,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   const businessRequests: string[] = [];
   page.on('request', (request) => {
     const path = new URL(request.url()).pathname;
-    if (path.startsWith('/v1/') && path !== '/v1/session')
+    if (/^\/v[12]\//.test(path) && path !== '/v1/session')
       businessRequests.push(`${request.method()} ${path}`);
   });
   const previewPath = '/v1/procurement/manual-draft-preview';
@@ -267,6 +277,20 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Liefer');
   expect(businessRequests).toEqual([`POST ${previewPath}`]);
 
+  await page.getByLabel('Quellauszug').fill('Earlier unsent excerpt');
+  await germanInput.fill(
+    `Lieferantenbestätigung erfassen ${plan} ${order} ${line}`,
+  );
+  await germanInput.press('Enter');
+  await expect(page.getByLabel('Plan-ID')).toHaveValue(plan);
+  await expect(page.getByLabel('Bestell-ID')).toHaveValue(order);
+  await expect(page.getByLabel('Positions-ID')).toHaveValue(line);
+  await expect(page).toHaveURL(/\/supplier-confirmations$/);
+  await expect(germanInput).toHaveValue('');
+  await page.getByLabel('Art der Erfassung').selectOption('paste');
+  await expect(page.getByLabel('Quellauszug')).toHaveValue('');
+  expect(businessRequests).toEqual([`POST ${previewPath}`]);
+
   await page.getByLabel('Sprache', { exact: true }).selectOption('en');
   await page
     .getByLabel('Company and organization')
@@ -292,6 +316,18 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await input.press('Enter');
   await expect(notice).toContainText(
     'not available in the selected access scope',
+  );
+  await input.fill(`Record supplier confirmation ${plan} ${order} ${line}`);
+  await input.press('Enter');
+  await expect(notice).toContainText(
+    'not available in the selected access scope',
+  );
+  await page
+    .getByLabel('Company and organization')
+    .selectOption({ value: '0' });
+  await expect(page.getByLabel('Plan ID')).toHaveValue('');
+  await expect(page.getByLabel('How to enter the confirmation')).toHaveValue(
+    'paste',
   );
   expect(businessRequests).toEqual([`POST ${previewPath}`]);
 });
