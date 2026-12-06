@@ -192,10 +192,11 @@
 
 @if (allowed()) {
   <form
+    #planForm
     class="card"
     [formGroup]="form"
     ngNativeValidate
-    (submit)="$event.preventDefault(); submit(readButton)"
+    (submit)="$event.preventDefault(); submit(planForm)"
   >
     <p id="exact-plan-hint">{{ t()('shortagesExactIds') }}</p>
     @for (field of fields; track field.key) {
@@ -214,7 +215,6 @@
       </p>
     }
     <button
-      #readButton
       type="submit"
       class="primary"
       [attr.aria-disabled]="active()?.state?.kind === 'busy' || null"

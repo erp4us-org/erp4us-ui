@@ -317,9 +317,7 @@ test('fixture: classic navigation reads the exact saved plan and preserves parti
   });
   await signIn(page, true, true);
   await usePlanForm(page);
-  await page
-    .getByRole('button', { name: 'Read frozen shortages' })
-    .press('Enter');
+  await page.getByLabel('Inventory plan ID').press('Enter');
   await expect(
     page.getByRole('heading', { name: historicalHeading }),
   ).toBeFocused();
@@ -450,11 +448,9 @@ test('fixture: a workspace read preserves the frozen quantities beside current a
   for (const pieces of ['20 EA', '14 EA', '6 EA']) {
     await expect(current.getByText(pieces, { exact: true })).toBeVisible();
   }
-  const snapshot = page
-    .locator('details')
-    .filter({
-      has: page.getByText('Inventory allocation snapshot', { exact: true }),
-    });
+  const snapshot = page.locator('details').filter({
+    has: page.getByText('Inventory allocation snapshot', { exact: true }),
+  });
   await expect(snapshot.locator('time')).toBeHidden();
   await snapshot.locator('summary').press('Enter');
   await expect(snapshot.getByText(plan)).toBeVisible();
@@ -552,11 +548,9 @@ test('fixture: stale, unavailable and partial snapshots do not replace the histo
         .getByText('8 EA', { exact: true }),
     ).toBeVisible();
   }
-  const snapshot = page
-    .locator('details')
-    .filter({
-      has: page.getByText('Inventory allocation snapshot', { exact: true }),
-    });
+  const snapshot = page.locator('details').filter({
+    has: page.getByText('Inventory allocation snapshot', { exact: true }),
+  });
   await expect(snapshot.locator('time')).toBeHidden();
   await snapshot.locator('summary').press('Enter');
   await expect(snapshot.locator('time')).toHaveAttribute(
@@ -807,6 +801,7 @@ test('fixture: material shortages reflow in German dark mode', async ({
     .press('Enter');
   await expect(history.getByText('NM-1200 / B')).toBeVisible();
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 

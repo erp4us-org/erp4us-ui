@@ -267,10 +267,14 @@ export class MaterialShortages {
     });
   }
 
-  submit(button: HTMLButtonElement) {
+  submit(form: HTMLFormElement) {
     if (this.active()?.state.kind === 'busy') return;
     const { order, line, plan } = this.form.getRawValue();
-    void this.open(exactPlan(order, line, plan), button);
+    const focused = form.ownerDocument.activeElement;
+    void this.open(
+      exactPlan(order, line, plan),
+      form.contains(focused) ? focused : null,
+    );
   }
 
   formatDate(timestamp: string): string {
@@ -292,7 +296,7 @@ export class MaterialShortages {
 
   private async open(
     selection: PlanSelection | null,
-    readButton?: HTMLButtonElement,
+    formControlWithFocus: Element | null = null,
   ) {
     if (!this.allowed()) return;
     this.pending?.abort();
@@ -318,12 +322,13 @@ export class MaterialShortages {
     ).catch((): ShortageResult => ({ kind: 'unavailable' }));
     if (!isCurrent()) return;
     this.request.set({ context, selection, state });
-    if (state.kind === 'historical' && readButton) {
+    if (state.kind === 'historical' && formControlWithFocus) {
       afterNextRender(
         () => {
           if (
             isCurrent() &&
-            readButton.ownerDocument.activeElement === readButton
+            formControlWithFocus.ownerDocument.activeElement ===
+              formControlWithFocus
           )
             this.resultHeading()?.nativeElement.focus();
         },
