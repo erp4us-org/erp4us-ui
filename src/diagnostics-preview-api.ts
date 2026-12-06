@@ -5,7 +5,7 @@ export const LOG_LIMIT = 100;
 export const POLL_MS = 6000;
 const PREVIEW_BODY_LIMIT = 64 * 1024;
 
-const SERVICE_LABELS = {
+export const PREVIEW_SERVICES = {
   'master-data': 'diagnosticsMasterData',
   manufacturing: 'manufacturing',
   'article-relay': 'diagnosticsArticleRelay',
@@ -31,18 +31,28 @@ const LOG_CODES = {
   },
 } as const satisfies Record<string, Record<string, Message>>;
 
+export type LogService = keyof typeof LOG_CODES;
+export const LOG_SERVICES = Object.keys(LOG_CODES).filter(isLogService);
+export function isLogService(service: string): service is LogService {
+  return Object.hasOwn(LOG_CODES, service);
+}
+
+export function serviceLabel(service: string): Message | undefined {
+  return lookup(PREVIEW_SERVICES, service);
+}
+
 export type RuntimeReport =
-  | { state: 'unavailable' }
+  | { state: 'unavailable' | 'unknown' | 'denied' }
   | { state: 'stale'; observedAt: number }
   | {
       state: 'fresh';
       observedAt: number;
       expiresAt: number;
-      rows: { service: Message; status: Message }[];
+      rows: ReadonlyMap<string, Message>;
     };
 export interface LogRow {
   observedAt: number;
-  service: Message;
+  service: LogService;
   severity: Message;
   code: Message;
 }
@@ -51,6 +61,11 @@ interface LogPage {
   before: string | null;
   after: string;
   gap: boolean;
+}
+
+export function logSourceUnknown(value: unknown): boolean {
+  const report = object(value);
+  return report?.['state'] === 'unavailable' && report['page'] === null;
 }
 
 const object = (value: unknown): Record<string, unknown> | null =>
@@ -79,6 +94,13 @@ export function runtimeReport(value: unknown, now: number): RuntimeReport {
   const report = object(value);
   const observedAt = report?.['observed_at_unix_ms'];
   const expiresAt = report?.['expires_at_unix_ms'];
+  if (
+    report?.['state'] === 'unavailable' &&
+    observedAt === null &&
+    expiresAt === null &&
+    report['services'] === null
+  )
+    return { state: 'unknown' };
   if (!timestamp(observedAt)) return { state: 'unavailable' };
   if (
     report?.['state'] === 'stale' &&
@@ -95,14 +117,14 @@ export function runtimeReport(value: unknown, now: number): RuntimeReport {
   )
     return { state: 'unavailable' };
   const services = object(report['services']);
-  const labels = Object.entries(SERVICE_LABELS);
-  if (!services || Object.keys(services).length !== labels.length)
+  const names = Object.keys(PREVIEW_SERVICES);
+  if (!services || Object.keys(services).length !== names.length)
     return { state: 'unavailable' };
-  const rows: { service: Message; status: Message }[] = [];
-  for (const [name, service] of labels) {
+  const rows = new Map<string, Message>();
+  for (const name of names) {
     const status = lookup(RUNTIME_STATES, services[name]);
     if (!status) return { state: 'unavailable' };
-    rows.push({ service, status });
+    rows.set(name, status);
   }
   if (now < observedAt || now >= expiresAt)
     return { state: 'stale', observedAt };
@@ -133,16 +155,12 @@ export function logPage(value: unknown): LogPage | null {
     const record = object(value);
     if (!record) continue;
     const { observed_at_unix_ms: observedAt, service, severity, code } = record;
-    const label = lookup(SERVICE_LABELS, service);
+    if (typeof service !== 'string' || !isLogService(service)) continue;
     const level = lookup(SEVERITIES, severity);
-    const codeLabels = lookup<Readonly<Record<string, Message>>>(
-      LOG_CODES,
-      service,
-    );
-    const message = codeLabels && lookup(codeLabels, code);
-    if (timestamp(observedAt) && label && level && message) {
+    const message = lookup<Message>(LOG_CODES[service], code);
+    if (timestamp(observedAt) && level && message) {
       // Never keep or render incidental fields from a nonconforming source.
-      rows.push({ observedAt, service: label, severity: level, code: message });
+      rows.push({ observedAt, service, severity: level, code: message });
     }
   }
   return { rows, before, after, gap };

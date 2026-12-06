@@ -8,7 +8,6 @@ import {
 } from '@lucide/angular';
 import { version } from '../package.json';
 import { ApplicationHealth } from './application-health';
-import type { Message } from './messages';
 import { Preferences } from './preferences';
 
 @Component({
@@ -134,28 +133,7 @@ export class WorkspaceStatus {
   readonly health = inject(ApplicationHealth);
   readonly t = inject(Preferences).t;
   readonly version = version;
-  readonly healthLabel = computed<Message>(() => {
-    const state = this.health.state();
-    switch (state.kind) {
-      case 'restricted':
-        return 'shellHealthRestricted';
-      case 'loading':
-        return 'shellHealthLoading';
-      case 'denied':
-        return 'shellHealthDenied';
-      case 'unavailable':
-        return 'shellHealthUnavailable';
-      case 'stale':
-        return 'shellHealthStale';
-      case 'observed': {
-        const checks = state.report.application_checks;
-        if (!checks.length) return 'shellHealthUnavailable';
-        return checks.every((check) => check.readiness === 'ready')
-          ? 'shellHealthReady'
-          : 'shellHealthWarning';
-      }
-    }
-  });
+  readonly healthLabel = this.health.label;
   readonly relayStale = computed(() => {
     const state = this.health.state();
     return (
