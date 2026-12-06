@@ -300,9 +300,13 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   expect(businessRequests).toEqual([`POST ${previewPath}`]);
 
   await setWorkspaceLanguage(page, 'en');
-  await page
-    .getByLabel('Company and organization')
-    .selectOption({ value: '1' });
+  const scope = page.getByLabel('Company and organization');
+  await input.fill('Find article NM-1000');
+  await scope.selectOption({ value: '1' });
+  await expect(input).toHaveValue('');
+  await expect(input).toHaveAccessibleDescription(
+    'Try one of these: “Find article NM-1000”',
+  );
   await input.fill(prompt);
   await input.press('Enter');
   await expect(notice).toContainText(
@@ -313,9 +317,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await expect(
     page.getByRole('link', { name: 'Prepare a purchase draft' }),
   ).toHaveCount(0);
-  await page
-    .getByLabel('Company and organization')
-    .selectOption({ value: '2' });
+  await scope.selectOption({ value: '2' });
   await expect(input).toHaveValue('');
   await expect(input).toHaveAccessibleDescription(
     /^No workspace goals are available in this access scope\./,
@@ -330,9 +332,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await expect(notice).toContainText(
     'not available in the selected access scope',
   );
-  await page
-    .getByLabel('Company and organization')
-    .selectOption({ value: '0' });
+  await scope.selectOption({ value: '0' });
   await expect(page.getByLabel('Plan ID')).toHaveValue('');
   await expect(page.getByLabel('How to enter the confirmation')).toHaveValue(
     'paste',
