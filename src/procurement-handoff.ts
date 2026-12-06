@@ -10,7 +10,8 @@ import { LucideRefreshCw, LucideSend } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { ProcurementTermsPanel, type PurchaseDraft } from './procurement-terms';
+import type { PurchaseDraft } from './procurement-terms-api';
+import { ProcurementTermsPanel } from './procurement-terms';
 import { PurchaseIssuancePanel } from './purchase-issuance';
 import { Feedback } from './ui';
 

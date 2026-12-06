@@ -22,11 +22,13 @@ const [
 ] = Array.from({ length: 15 }, (_, i) => uuid(i + 1));
 const reservation = `/v1/inventory/reservations/${order}/${line}`;
 const proposalPath = `/v1/procurement/proposals/by-plan/${plan}`;
+const termsPath = `${proposalPath}/terms`;
+const reviewedTermsPath = termsPath.replace('/v1/', '/v2/');
 const purchasePath = `${proposalPath}/purchase-orders`;
 const pagePath = `/sales/orders/${order}/reservations/${line}`;
 const draftLines = [
   { sku: 'NM-ENDPLATE', revision: null, unit: 'EA', pieces: '12' },
-  { sku: 'NM-MOTOR', revision: 'A', unit: 'EA', pieces: '10' },
+  { sku: 'NM-ENDPLATE', revision: 'A', unit: 'EA', pieces: '10' },
 ];
 const suppliers = [
   { id: supplierA, code: 'SUP-PLATES', name: 'Preview Plates' },
@@ -53,6 +55,18 @@ const terms = {
       line_total: '80.30',
     },
   ],
+};
+const request = {
+  date: '2027-03-12',
+  actor_id: uuid(41),
+  terms_revision: 2,
+};
+const reviewedTerms = {
+  ...terms,
+  lines: terms.lines.map((row, i) => ({
+    ...row,
+    requested_delivery: i === 0 ? request : null,
+  })),
 };
 const approval = {
   plan_id: plan,
@@ -106,11 +120,17 @@ async function fixture(page: Page) {
     org: string;
     token: string;
     body?: unknown;
+    wireBody: string | null;
   }[] = [];
   const state = {
     approvals: approval,
     approvalsDown: false,
     termsDown: false,
+    getTerms: (route: Route) =>
+      route.fulfill(
+        state.termsDown ? { status: 503 } : { json: reviewedTerms },
+      ),
+    postTerms: (route: Route) => route.fulfill({ status: 400 }),
     batch: null as typeof batch | null,
     getBatch: undefined as
       ((route: Route, org: string) => Promise<void>) | undefined,
@@ -119,7 +139,7 @@ async function fixture(page: Page) {
   await page.route('**/demo-oidc.json', (route) =>
     route.fulfill({ status: 404 }),
   );
-  await page.route('**/v1/**', async (route) => {
+  await page.route(/\/v[12]\//, async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     const {
@@ -159,6 +179,7 @@ async function fixture(page: Page) {
     if (
       path.startsWith('/v1/inventory/') ||
       path.startsWith('/v1/procurement/') ||
+      path.startsWith('/v2/procurement/') ||
       path === '/v1/partners'
     ) {
       expect(requestTenant).toBe(tenant);
@@ -170,12 +191,14 @@ async function fixture(page: Page) {
       org,
       token,
       body: request.postDataJSON() ?? undefined,
+      wireBody: request.postData(),
     });
     if (method === 'POST') {
-      expect(path).toBe(purchasePath);
       expect(org).toBe(organization);
       expect(token).not.toBe('reader');
       expect(token).not.toBe('without-read');
+      if (path === termsPath) return state.postTerms(route);
+      expect(path).toBe(purchasePath);
       return state.postBatch(route);
     }
     if (path === purchasePath) {
@@ -231,7 +254,8 @@ async function fixture(page: Page) {
           lines: draftLines,
         },
       });
-    if (path === `${proposalPath}/terms`) {
+    if (path === reviewedTermsPath) return state.getTerms(route);
+    if (path === termsPath) {
       return route.fulfill(state.termsDown ? { status: 503 } : { json: terms });
     }
     if (path === `${proposalPath}/approval`) {
@@ -294,14 +318,7 @@ test('issuance requires all stages, matching terms and both purchase grants', as
   await expect(
     page.getByText('Budget approval · Pending', { exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByText(
-      'Requested delivery dates cannot be viewed or changed here',
-      {
-        exact: false,
-      },
-    ),
-  ).toBeVisible();
+  await expect(page.getByText('March 12, 2027', { exact: true })).toBeVisible();
   await expect(
     page.getByRole('link', { name: /Review delivery dates/ }),
   ).toHaveCount(0);
@@ -323,6 +340,7 @@ test('issuance requires all stages, matching terms and both purchase grants', as
     page.getByText('All required stages are approved.', { exact: false }),
   ).toBeVisible();
   await expect(check(page)).toBeEnabled();
+  await expect(page.getByLabel(/^New requested delivery date/)).toHaveCount(0);
   await expect(review(page)).toHaveCount(0);
 
   await signInOnReservation(page, 'without-read');
@@ -333,6 +351,206 @@ test('issuance requires all stages, matching terms and both purchase grants', as
   await expect(review(page)).toHaveCount(0);
   expect(api.posts()).toEqual([]);
 });
+
+const saveTerms = (page: Page) =>
+  page.getByRole('button', { name: 'Save draft purchase terms' });
+const revisedDate = (page: Page) =>
+  page.getByLabel('New requested delivery date NM-ENDPLATE · A', {
+    exact: true,
+  });
+
+test('requested date stays on its exact SKU revision and an unknown save retries the exact command', async ({
+  page,
+}) => {
+  const api = await fixture(page);
+  await signInOnReservation(page, 'issuer');
+  const saved = page.getByRole('table', { name: 'Saved draft purchase terms' });
+  const unrevisioned = saved.getByRole('row', {
+    name: /^NM-ENDPLATE SUP-PLATES/,
+  });
+  const revisionA = saved.getByRole('row', { name: /^NM-ENDPLATE · A/ });
+  await expect(unrevisioned).toContainText('March 12, 2027');
+  await expect(unrevisioned).toContainText(`Recorded by: ${request.actor_id}`);
+  await expect(unrevisioned).toContainText('Terms revision of the request: 2');
+  await expect(revisionA).toContainText('No requested date recorded');
+  await expect(saveTerms(page)).toBeDisabled();
+  const oldDate = page.getByLabel('New requested delivery date NM-ENDPLATE', {
+    exact: true,
+  });
+  await oldDate.fill(request.date);
+  await expect(saveTerms(page)).toBeDisabled();
+  await oldDate.fill('');
+  await page
+    .getByLabel('Unit price (EUR) NM-ENDPLATE · A', { exact: true })
+    .press('Tab');
+  await expect(revisedDate(page)).toBeFocused();
+  await revisedDate(page).fill('2027-03-17');
+  await expect(review(page)).toHaveCount(0);
+  expect(api.posts()).toEqual([]);
+
+  api.state.postTerms = (route) => route.abort('connectionreset');
+  await saveTerms(page).press('Enter');
+  const retry = page.getByRole('button', { name: 'Retry the same draft save' });
+  await expect(retry).toBeEnabled();
+  await expect(revisedDate(page)).toBeDisabled();
+  expect(api.posts()).toEqual([
+    {
+      command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      expected_revision: 4,
+      lines: [
+        {
+          sku: 'NM-ENDPLATE',
+          revision: null,
+          supplier_id: supplierA,
+          unit_price: '2.07',
+        },
+        {
+          sku: 'NM-ENDPLATE',
+          revision: 'A',
+          supplier_id: supplierB,
+          unit_price: '8.03',
+          requested_delivery_date: '2027-03-17',
+        },
+      ],
+    },
+  ]);
+  api.state.postTerms = (route) =>
+    route.fulfill({ json: { ...terms, revision: 5 } });
+  api.state.getTerms = (route) => {
+    expect(
+      new URL(route.request().url()).searchParams.get('expected_revision'),
+    ).toBe('5');
+    return route.fulfill({ status: 503 });
+  };
+  await retry.press('Enter');
+  const verify = page.getByRole('button', { name: 'Verify saved draft terms' });
+  await expect(verify).toBeEnabled();
+  await expect(revisionA).toContainText('No requested date recorded');
+  expect(api.posts()).toHaveLength(2);
+  const saves = api.calls.filter(
+    ({ method, path }) => method === 'POST' && path === termsPath,
+  );
+  expect(saves[1].wireBody).toBe(saves[0].wireBody);
+  api.state.getTerms = (route) =>
+    route.fulfill({
+      json: {
+        ...reviewedTerms,
+        revision: 5,
+        lines: [
+          reviewedTerms.lines[0],
+          {
+            ...reviewedTerms.lines[1],
+            requested_delivery: {
+              date: '2027-03-17',
+              actor_id: uuid(40),
+              terms_revision: 5,
+            },
+          },
+        ],
+      },
+    });
+  await verify.press('Enter');
+  await expect(revisionA).toContainText('March 17, 2027');
+  await expect(revisionA).toContainText('Terms revision of the request: 5');
+  await expect(unrevisioned).toContainText('March 12, 2027');
+  await expect(unrevisioned).toContainText('Terms revision of the request: 2');
+  await expect(saveTerms(page)).toBeDisabled();
+  expect(api.posts()).toHaveLength(2);
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.getByLabel('Language', { exact: true }).selectOption('de');
+  await expect(
+    page.getByLabel('Neuer gewünschter Liefertermin NM-ENDPLATE · A'),
+  ).toBeVisible();
+  await expect(page.getByText('12. März 2027', { exact: true })).toBeVisible();
+  expect(
+    (await new AxeBuilder({ page }).include('.terms').analyze()).violations,
+  ).toEqual([]);
+});
+
+test('stale or denied date save requires a fresh scoped read and review', async ({
+  page,
+}) => {
+  const api = await fixture(page);
+  await signInOnReservation(page, 'issuer');
+  await revisedDate(page).fill('2027-03-17');
+  api.state.postTerms = (route) => route.fulfill({ status: 409 });
+  await saveTerms(page).click();
+  await expect(
+    page.getByText(/The draft changed. Reload and review/),
+  ).toBeVisible();
+  await expect(revisedDate(page)).toHaveCount(0);
+  expect(api.posts()).toHaveLength(1);
+
+  api.state.getTerms = (route) =>
+    route.fulfill({ json: { ...reviewedTerms, revision: 6 } });
+  const reload = page.getByRole('button', {
+    name: 'Reload draft purchase terms',
+  });
+  await reload.click();
+  await expect(revisedDate(page)).toHaveValue('');
+  await expect(saveTerms(page)).toBeDisabled();
+  await expect(
+    page.getByText('Revision: 6 · Draft total: EUR 105.14'),
+  ).toBeVisible();
+  expect(api.posts()).toHaveLength(1);
+  await revisedDate(page).fill('2027-03-17');
+  api.state.postTerms = (route) => route.fulfill({ status: 403 });
+  await saveTerms(page).click();
+  await expect(
+    page.getByText('Procurement denied access to the draft terms.'),
+  ).toBeVisible();
+  await expect(revisedDate(page)).toHaveCount(0);
+  expect(api.posts()[1]).toMatchObject({ expected_revision: 6 });
+  expect(api.posts()[1]).not.toEqual(api.posts()[0]);
+});
+
+for (const [failure, reply] of [
+  ['denied', { status: 403 }],
+  ['unavailable', { status: 503 }],
+  ['missing route', { status: 404 }],
+  ['missing request evidence', { json: terms }],
+  [
+    'duplicate row',
+    {
+      json: {
+        ...reviewedTerms,
+        lines: [reviewedTerms.lines[0], reviewedTerms.lines[0]],
+      },
+    },
+  ],
+  [
+    'future provenance',
+    {
+      json: {
+        ...reviewedTerms,
+        lines: [
+          {
+            ...reviewedTerms.lines[0],
+            requested_delivery: { ...request, terms_revision: 5 },
+          },
+          reviewedTerms.lines[1],
+        ],
+      },
+    },
+  ],
+] as const) {
+  test(`cannot edit date terms with ${failure}`, async ({ page }) => {
+    const api = await fixture(page);
+    api.state.getTerms = (route) => route.fulfill(reply);
+    await signInOnReservation(page, 'issuer');
+    await expect(
+      page.getByText(
+        failure === 'denied'
+          ? 'Procurement denied access to the draft terms.'
+          : 'Verified draft purchase terms are unavailable. Reload before editing.',
+      ),
+    ).toBeVisible();
+    await expect(revisedDate(page)).toHaveCount(0);
+    await expect(saveTerms(page)).toHaveCount(0);
+    expect(api.posts()).toEqual([]);
+  });
+}
 
 test('explicit local issuance reconciles an uncertain result and retries the same command', async ({
   page,
@@ -418,7 +636,7 @@ test('explicit local issuance reconciles an uncertain result and retries the sam
     name: 'SUP-MOTORS · Preview Motors',
   });
   await expect(
-    motors.getByRole('row', { name: /NM-MOTOR · A/ }).getByRole('cell'),
+    motors.getByRole('row', { name: /NM-ENDPLATE · A/ }).getByRole('cell'),
   ).toHaveText(['10 EA', 'EUR 8.03', 'EUR 80.30']);
   await expect(issued(page).getByRole('table')).toHaveCount(2);
   await expect(
@@ -470,7 +688,7 @@ test('a reader opens the exact issued line without supplying confirmation eviden
     return route.fulfill({ status: 404 });
   });
   const target = issued(page).getByRole('link', {
-    name: 'Review delivery dates: NM-MOTOR · A',
+    name: 'Review delivery dates: NM-ENDPLATE · A',
   });
   await expect(target).toBeVisible();
   const accessibility = await new AxeBuilder({ page })

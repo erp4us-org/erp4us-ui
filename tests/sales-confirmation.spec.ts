@@ -191,6 +191,24 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
           budget.getByRole('button', { name: /Approve stage/ }),
         ).toHaveCount(0);
       }
+      if (supplierConfirmation) {
+        await page
+          .getByLabel('New requested delivery date NM-ENDPLATE', {
+            exact: true,
+          })
+          .fill('2027-03-12');
+        await page
+          .getByRole('button', { name: 'Save draft purchase terms' })
+          .click();
+        await expect(
+          page.getByText(`Revision: 2 · Draft total: EUR ${total}.00`),
+        ).toBeVisible();
+        await expect(
+          page
+            .getByRole('table', { name: 'Saved draft purchase terms' })
+            .getByRole('row', { name: /^NM-ENDPLATE/ }),
+        ).toContainText('March 12, 2027');
+      }
     }
   }
   await page.getByLabel('Company and organization').selectOption({ index: 2 });

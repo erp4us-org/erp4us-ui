@@ -397,6 +397,18 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
       .getByRole('button', { name: 'Save draft purchase terms' })
       .click();
     await expect(page.getByText(/Draft total: EUR 1882\.40/)).toBeVisible();
+    const saved = page.getByRole('table', {
+      name: 'Saved draft purchase terms',
+    });
+    const endPlateTerms = saved.getByRole('row', { name: /^NM-ENDPLATE/ });
+    await expect(endPlateTerms).toContainText('No requested date recorded');
+    await page
+      .getByLabel('New requested delivery date NM-ENDPLATE', { exact: true })
+      .fill('2027-03-12');
+    await page
+      .getByRole('button', { name: 'Save draft purchase terms' })
+      .click();
+    await expect(endPlateTerms).toContainText('March 12, 2027');
   }
   await page
     .getByRole('main')
@@ -406,6 +418,11 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   await expect(proposalRef).toHaveText(ref);
   if (process.env.ERP4US_PURCHASE_TERMS_E2E === '1') {
     await expect(page.getByText(/Draft total: EUR 1882\.40/)).toBeVisible();
+    await expect(
+      page
+        .getByRole('table', { name: 'Saved draft purchase terms' })
+        .getByRole('row', { name: /^NM-ENDPLATE/ }),
+    ).toContainText('March 12, 2027');
     await expect(
       page.getByRole('button', { name: 'Save draft purchase terms' }),
     ).toBeDisabled();
