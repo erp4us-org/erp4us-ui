@@ -5,14 +5,23 @@ import { randomUUID } from 'node:crypto';
 async function setDemoAccess(page: Page, token: string) {
   await page.getByRole('link', { name: 'Local demo access' }).click();
   await page.getByLabel('Demo token').fill(token);
-  await page.getByRole('button', { name: 'Use for this session' }).press('Enter');
+  await page
+    .getByRole('button', { name: 'Use for this session' })
+    .press('Enter');
   await expect(page.getByLabel('Demo token')).toBeEmpty();
 }
 
-test('real API: keyboard registration, duplicate recovery and retrieval after reload', async ({ page }) => {
-  const token = execFileSync('python3', ['tests/integration/identity_fixture.py', 'token'], {
-    cwd: '..', encoding: 'utf8',
-  }).trim();
+test('real API: keyboard registration, duplicate recovery and retrieval after reload', async ({
+  page,
+}) => {
+  const token = execFileSync(
+    'python3',
+    ['tests/integration/identity_fixture.py', 'token'],
+    {
+      cwd: '..',
+      encoding: 'utf8',
+    },
+  ).trim();
   await page.goto('/');
   await setDemoAccess(page, token);
   await page.getByRole('link', { name: 'Open products' }).click();
@@ -28,7 +37,9 @@ test('real API: keyboard registration, duplicate recovery and retrieval after re
   await nameInput.fill('Steel bracket');
   await save.press('Enter');
   await expect(page.getByRole('status')).toHaveText('Article registered.');
-  await expect(page.getByRole('definition').filter({ hasText: sku })).toBeVisible();
+  await expect(
+    page.getByRole('definition').filter({ hasText: sku }),
+  ).toBeVisible();
   const detailUrl = page.url();
   const id = new URL(detailUrl).pathname.split('/').at(-1)!;
 
@@ -44,24 +55,37 @@ test('real API: keyboard registration, duplicate recovery and retrieval after re
   await expect(nameInput).toHaveValue('Steel bracket');
 
   await page.goto(detailUrl);
-  await expect(page.getByRole('status')).toHaveText('Set a local demo credential first.');
-  await page.getByRole('banner').getByRole('link', { name: 'Local demo access' }).click();
+  await expect(page.getByRole('status')).toHaveText(
+    'Set a local demo credential first.',
+  );
+  await page
+    .getByRole('banner')
+    .getByRole('link', { name: 'Local demo access' })
+    .click();
   await expect(page.getByLabel('Demo token')).toBeEmpty();
   await page.getByLabel('Demo token').fill(token);
-  await page.getByRole('button', { name: 'Use for this session' }).press('Enter');
+  await page
+    .getByRole('button', { name: 'Use for this session' })
+    .press('Enter');
   await page.getByRole('link', { name: 'Open products' }).click();
   await page.getByLabel('Article ID').fill(id);
   await page.getByRole('button', { name: 'Retrieve article' }).press('Enter');
   await expect(page.getByRole('status')).toHaveText('Article retrieved.');
-  await expect(page.getByRole('definition').filter({ hasText: sku })).toBeVisible();
+  await expect(
+    page.getByRole('definition').filter({ hasText: sku }),
+  ).toBeVisible();
 });
 
-test('lookup displays pending and API error states without inventing a record', async ({ page }) => {
+test('lookup displays pending and API error states without inventing a record', async ({
+  page,
+}) => {
   await page.goto('/');
   await setDemoAccess(page, 'playwright-fixture-credential');
   let release!: () => void;
-  const response = new Promise<void>(resolve => { release = resolve; });
-  await page.route('**/v1/articles/*', async route => {
+  const response = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/v1/articles/*', async (route) => {
     await response;
     await route.fulfill({ status: 503 });
   });
