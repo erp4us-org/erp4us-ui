@@ -12,7 +12,10 @@ type Delivery =
   | { status: 'unknown' }
   | { status: 'confirmed'; date: string; revision: number; recordedAt: string };
 
-type IssuedLine = ReceiptSourceLine & { key: string; delivery: Delivery };
+export type SupplyLine = ReceiptSourceLine & {
+  key: string;
+  delivery: Delivery;
+};
 
 export type PurchaseSupplyResult =
   | {
@@ -20,7 +23,7 @@ export type PurchaseSupplyResult =
       batchId: string;
       issuedAt: string;
       observedAt: string;
-      lines: IssuedLine[];
+      lines: SupplyLine[];
       hasRevisionedLines: boolean;
     }
   | { kind: 'denied' | 'stale' | 'unavailable' | 'missing' | 'incomplete' };
@@ -88,7 +91,7 @@ function decodeSupply(
   if (observedAt < issuedAt || observedAt < Date.parse(selection.nettedAt))
     return { kind: 'stale' };
 
-  const issuedLines: IssuedLine[] = [];
+  const issuedLines: SupplyLine[] = [];
   let hasRevisionedLines = false;
   let previousKey = '';
   for (const row of lines as unknown[]) {

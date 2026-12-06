@@ -245,7 +245,8 @@ export function boundedConfirmationExcerpt(text: string): boolean {
 
 const ordersPath = (version: 'v1' | 'v2', plan: string) =>
   `/${version}/procurement/proposals/by-plan/${plan}/purchase-orders`;
-const confirmationLinePath = (line: IssuedLine) =>
+type LineReference = Pick<IssuedLine, 'purchase_order_id' | 'purchase_line_id'>;
+const confirmationLinePath = (line: LineReference) =>
   `/${line.purchase_order_id}/lines/${line.purchase_line_id}/supplier-confirmation`;
 export const confirmationPath = (plan: string, line: IssuedLine) =>
   `${ordersPath('v1', plan)}${confirmationLinePath(line)}`;
@@ -414,14 +415,28 @@ function confirmationState(body: unknown): ConfirmationState {
   };
 }
 
+export async function readSupplierConfirmation(
+  plan: string,
+  line: LineReference,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<ConfirmationState> {
+  const path = `${ordersPath('v2', plan)}${confirmationLinePath(line)}`;
+  return confirmationState(await request(path, headers, signal));
+}
+
 export async function verifySupplierConfirmation(
   plan: string,
   match: Extract<Resolution, { status: 'matched' }>,
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<void> {
-  const path = `${ordersPath('v2', plan)}${confirmationLinePath(match.line)}`;
-  const current = confirmationState(await request(path, headers, signal));
+  const current = await readSupplierConfirmation(
+    plan,
+    match.line,
+    headers,
+    signal,
+  );
   const requested = current.requested_delivery;
   const previewed = match.current.requested_delivery;
   if (
