@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { setWorkspaceLanguage } from './support/workspace-preferences';
 import {
   applyName,
   confirmationLine,
@@ -298,7 +299,7 @@ for (const scenario of scenarios) {
     );
     const german = entry === 'workspace-de';
     const text = german ? labels.de : labels.en;
-    if (german) await page.getByLabel('Language').selectOption('de');
+    if (german) await setWorkspaceLanguage(page, 'de');
     const started = performance.now();
     const prefilled =
       entry === 'workspace-en' || german || entry === 'issued-link';

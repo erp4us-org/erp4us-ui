@@ -26,9 +26,14 @@ test('UI inventory: local access, classic navigation and preferences', async ({
   if (test.info().project.name === 'mobile-dark') {
     await catalog.press('Escape');
     await expect(toggle).toBeFocused();
+    const preferences = page.getByRole('button', {
+      name: /^(Preferences|Einstellungen)$/,
+    });
+    await preferences.click();
     await page.getByLabel('Language', { exact: true }).selectOption('de');
     await page.getByLabel('Farbschema').selectOption('dark');
     await page.getByLabel('Anzeigedichte').selectOption('compact');
+    await preferences.click();
     await expect(
       page.getByRole('heading', { name: 'Produkte', exact: true }),
     ).toBeVisible();

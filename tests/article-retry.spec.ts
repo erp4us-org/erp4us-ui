@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { capture, test } from './support/ui-audit';
+import { setWorkspaceLanguage } from './support/workspace-preferences';
 
 const articleId = 'c91e4897-7e64-4795-9d29-b2640f49c7a1';
 const article = {
@@ -284,7 +285,7 @@ test('German retry stays available after another failure and is accessible on a 
   });
   try {
     await page.goto('/local-access');
-    await page.getByLabel('Language', { exact: true }).selectOption('de');
+    await setWorkspaceLanguage(page, 'de');
     await page.getByLabel('Demo-Token').fill('synthetic-retry-token');
     await page
       .getByRole('button', { name: 'Für diese Sitzung verwenden' })

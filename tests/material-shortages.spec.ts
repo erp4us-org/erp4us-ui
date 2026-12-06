@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { capture, test } from './support/ui-audit';
+import { setWorkspaceLanguage } from './support/workspace-preferences';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -920,7 +921,7 @@ test('fixture: keyboard reads delivery dates for only the linked line and opens 
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
-  await page.getByLabel('Language', { exact: true }).selectOption('de');
+  await setWorkspaceLanguage(page, 'de');
   const germanDates = page.getByRole('region', {
     name: 'Erwarteter Zugang · ausgelöste Bestellpositionen',
   });
@@ -1076,7 +1077,7 @@ test('fixture: material shortages reflow in German dark mode', async ({
   const goal = page.getByLabel('What do you want to do?');
   await goal.fill(`Explain material shortages ${order} ${line} ${plan}`);
   await goal.press('Enter');
-  await page.getByLabel('Language', { exact: true }).selectOption('de');
+  await setWorkspaceLanguage(page, 'de');
   const history = page.getByRole('region', {
     name: 'Historische Engpässe zum Planungszeitpunkt',
   });

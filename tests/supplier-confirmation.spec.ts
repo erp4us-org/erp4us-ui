@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
+import { setWorkspaceLanguage } from './support/workspace-preferences';
 import {
   applyName,
   confirmationPath,
@@ -481,7 +482,7 @@ test('fixture: German direct fields fit a narrow viewport and clear on scope cha
     return route.fulfill({ json: current });
   });
   await signIn(page, [read, write], `/supplier-confirmations?plan=${plan}`);
-  await page.getByLabel('Language').selectOption('de');
+  await setWorkspaceLanguage(page, 'de');
   const mode = page.getByLabel('Art der Erfassung');
   await mode.selectOption('direct');
   const supplierCode = page.getByLabel('Lieferantencode');
@@ -677,7 +678,7 @@ for (const scenario of [
     if (scenario === 'read-only') {
       await page.setViewportSize({ width: 320, height: 844 });
       await page.emulateMedia({ colorScheme: 'dark' });
-      await page.getByLabel('Language').selectOption('de');
+      await setWorkspaceLanguage(page, 'de');
       const germanReview = page.getByRole('region', {
         name: 'Lieferbestätigung prüfen',
       });

@@ -75,9 +75,17 @@ On the Article detail page, retry an unavailable read without entering the ID ag
 
 See the [cutover evidence](docs/ui-cutover.md) for the upstream reconciliation, pinned run history and rollback procedure.
 
+## Workspace shell
+
+The shared header groups verified company/organization selection, language, theme, density and the existing Local demo access entry where available. Open **Preferences** to change display settings. Collapse the module rail to icons without losing the translated link names or tooltips; **Module navigation** opens or closes the current module's links. Escape closes that navigation and returns focus to its toggle.
+
+The permanent footer shows the UI package version and explicitly marks the deployment environment unknown. The [Platform distribution work](https://github.com/erp4us-org/erp4us-platform/issues/68) tracks versioned runtime composition; the UI has no public deployment environment projection. The application health link uses the [existing platform diagnostics contract](https://github.com/erp4us-org/erp4us/blob/8a4e0c15dfb205e547fd6530769a40a1453aed0b/contracts/openapi/diagnostics-v1.yaml) and shares its read with Administration. Only a verified `platform.health.read` grant enables that read. The summary describes application probes; it surfaces failed probes and an observed stale Article Relay heartbeat. The footer treats observations older than two six-second polling periods as stale and reports denied or unavailable reads separately.
+
+Open **Notifications** from the footer and close the drawer with Escape or its close button. Notification delivery and unread totals require a scoped Notifications projection ([backend architecture](https://github.com/erp4us-org/erp4us/blob/dcb9bb8963594d25c5d6794d4a40a416c2d07c89/docs/architecture/baseline.md)); user-facing background job activity needs an owner projection ([workspace RFC #191](https://github.com/erp4us-org/erp4us/issues/191)). The shell shows these as unavailable and does not derive counts or jobs from diagnostics counters.
+
 ## Global workspace input
 
-With a verified organization grant, use **What do you want to do?** below the organization selector to open one supported goal:
+With a verified organization grant, use **What do you want to do?** in the separate workspace entry below the shared header to open one supported goal:
 
 | Goal | Example and next step |
 | --- | --- |
@@ -87,7 +95,7 @@ With a verified organization grant, use **What do you want to do?** below the or
 | Frozen material shortages | `Explain material shortages` or `Materialengpässe erklären` opens the exact-plan form. Append the order, line and plan IDs in that order to read the plan directly. |
 | Stock below a threshold | `Which items have fewer than 10 pieces available?` or `Welche Artikel haben weniger als 10 Stück auf Lager?` prefills an exclusive threshold for an explicit warehouse selection. |
 
-The field shows examples for the selected grant and installed, enabled modules. If a request does not match a supported goal, the field keeps the text and points to the guidance below it and the navigation. If there are no supported goals in the current scope, the guidance explains this in place of the examples. Routing keeps prefills in memory and clears them when the access scope changes. A purchase preview, draft save and confirmation apply are separate actions in their existing forms. The direct header links and routes remain available with their existing grants.
+The field shows examples for the selected grant and installed, enabled modules. If a request does not match a supported goal, the field keeps the text and points to the guidance below it and the navigation. If there are no supported goals in the current scope, the guidance explains this in place of the examples. Routing keeps prefills in memory and clears them when the access scope changes. A purchase preview, draft save and confirmation apply are separate actions in their existing forms. The direct workflow links below the goal and their routes remain available with their existing grants.
 
 ## Article search preview
 
@@ -107,7 +115,7 @@ The opt-in browser check runs both entry paths and a wrong-warehouse denial agai
 
 ## Frozen material shortages
 
-Open **Explain material shortages** from a saved plan on the Sales line reservation page, from the header, at `/material-shortages`, or through the workspace goal. The read requires `inventory.material-plan.read` and `manufacturing.plan.read` in the selected organization. The frozen plan shows required, held and missing quantities once per uncovered component. Its first affected path starts open; expand assembly branches with Tab and Enter or Space, or use **Read paths in order** for the same paths as ordered lists. Branches point to the same component quantities. If the owner could not supply paths, the historical quantities remain visible. Source details disclose the Inventory plan ID, Sales confirmation event, pinned revision and netting time. When reservation read is available, the result links back to the source plan.
+Open **Explain material shortages** from a saved plan on the Sales line reservation page, from the links below the workspace goal, at `/material-shortages`, or through the workspace goal itself. The read requires `inventory.material-plan.read` and `manufacturing.plan.read` in the selected organization. The frozen plan shows required, held and missing quantities once per uncovered component. Its first affected path starts open; expand assembly branches with Tab and Enter or Space, or use **Read paths in order** for the same paths as ordered lists. Branches point to the same component quantities. If the owner could not supply paths, the historical quantities remain visible. Source details disclose the Inventory plan ID, Sales confirmation event, pinned revision and netting time. When reservation read is available, the result links back to the source plan.
 
 The historical read is from [erp4us#244](https://github.com/erp4us-org/erp4us/pull/244). The pinned Manufacturing/Sales/Procurement lane reads the saved synthetic NovaMotion plan through that Inventory endpoint. The separate current allocation GET is from [erp4us#246](https://github.com/erp4us-org/erp4us/pull/246), merged at `7d8afb612f445fd2fd49ec3f032a28e6badd89d6`. It requires `inventory.material-plan.read` and `inventory.production-readiness.read`, an Inventory build with `preview-execution-proof`, and `ERP4US_PREVIEW_EXECUTION=1` in the configured execution scope and warehouse. The standard UI lane builds only the receiving proof and cannot prove that combination.
 
@@ -131,7 +139,7 @@ Live activation requires reviewed isolated Platform proof against a compatible b
 
 ## Manual purchase draft preview
 
-Buyers with `procurement.manual-draft.write` can open **Prepare a purchase draft** from the global header or `/purchase-drafts`. With `master-data.article.read`, try “Order 20 new input sockets for the machine” or “Bestelle 20 neue Eingangsbuchsen für die Maschine”, using the exact Article name in the selected organization. Procurement interprets the request, resolves Article evidence and returns a preview. An explicit unverified description is also available for purchases without an Article.
+Buyers with `procurement.manual-draft.write` can open **Prepare a purchase draft** below the workspace goal or at `/purchase-drafts`. With `master-data.article.read`, try “Order 20 new input sockets for the machine” or “Bestelle 20 neue Eingangsbuchsen für die Maschine”, using the exact Article name in the selected organization. Procurement interprets the request, resolves Article evidence and returns a preview. An explicit unverified description is also available for purchases without an Article.
 
 Review the line and unresolved supplier and price before choosing **Save draft**. The preview creates no record, and saving creates a non-binding draft. With `procurement.manual-draft.read`, the saved draft can be reopened by its link. The Manufacturing/Sales/Procurement compatibility lane runs `tests/manual-purchase-live.spec.ts` against the pinned owners; `tests/manual-purchase.spec.ts` uses browser fixtures.
 
@@ -147,7 +155,7 @@ After issuance, **Review delivery dates** on a purchase line opens the existing 
 
 ## Supplier-confirmed delivery dates
 
-Open **Supplier confirmation date** from the global header, an issued purchase batch, or `/supplier-confirmations`. With `procurement.purchase-order.read`, enter the plan ID and choose how to provide the confirmation. Paste the five labeled fields as shown in the form, or enter the supplier code, purchase order and line IDs, whole-piece quantity and date directly for a phone acknowledgment. Both paths use the same [Procurement v2 contract](https://github.com/erp4us-org/erp4us/blob/b0c8607ccbbe1510b5e8d6cf12c4b2401a0283a6/contracts/openapi/procurement-v2.yaml): the scoped read-only preview and, for an exact match, the scoped line GET. Compare the buyer's requested, currently confirmed, and proposed dates separately. A proposal of 2027-03-17 is five calendar days later than a request for 2027-03-12. Open the source details for the verified recording actor and terms revision. An unrecorded request or unavailable proposal date is shown as unknown.
+Open **Supplier confirmation date** from the links below the workspace goal, an issued purchase batch, or `/supplier-confirmations`. With `procurement.purchase-order.read`, enter the plan ID and choose how to provide the confirmation. Paste the five labeled fields as shown in the form, or enter the supplier code, purchase order and line IDs, whole-piece quantity and date directly for a phone acknowledgment. Both paths use the same [Procurement v2 contract](https://github.com/erp4us-org/erp4us/blob/b0c8607ccbbe1510b5e8d6cf12c4b2401a0283a6/contracts/openapi/procurement-v2.yaml): the scoped read-only preview and, for an exact match, the scoped line GET. Compare the buyer's requested, currently confirmed, and proposed dates separately. A proposal of 2027-03-17 is five calendar days later than a request for 2027-03-12. Open the source details for the verified recording actor and terms revision. An unrecorded request or unavailable proposal date is shown as unknown.
 
 The review identifies pasted or user-entered evidence without authenticating the supplier. Procurement v1 stores the original pasted excerpt or the five labeled lines generated from direct fields; v1 has no separate source-mode field. With the additional `procurement.purchase-order.confirmation.write` grant, explicitly confirm a reviewed date when the quantity agrees and the evidence is complete. A conflict requires another read and review. For an unknown outcome, retry the same change in the current access context; the retry uses the original command and evidence. Procurement preserves the original issued snapshot.
 
@@ -179,7 +187,7 @@ Storybook can help validate interactive component variants independently once a 
 
 ## Visual tests
 
-Playwright compares Linux Chromium baselines for the light workspace and desktop/mobile Products pages and runs axe checks on the same screens. Run in the pinned Node version. Review intentional visual changes with `npx playwright test tests/shell.spec.ts --update-snapshots` on Linux. Automated rules do not certify WCAG conformance.
+Playwright compares [Linux Chromium baselines](tests/shell.spec.ts-snapshots/) for the light workspace, scoped preferences, dark desktop and light mobile Products pages, and the mobile notification drawer. These are synthetic browser fixtures. The same suite exercises axe, keyboard focus, reflow and a persistent footer while the page scrolls. Run in the pinned Node version. Review intentional visual changes with `npx playwright test tests/shell.spec.ts --update-snapshots` on Linux. Automated rules do not certify WCAG conformance.
 
 ## Website walkthrough recordings
 

@@ -1,5 +1,6 @@
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { FocusMonitor } from '@angular/cdk/a11y';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import {
   Component,
   computed,
@@ -9,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   NavigationEnd,
   Router,
@@ -21,12 +22,17 @@ import {
   LucideBuilding2,
   LucideCalendarCheck,
   LucideCircleHelp,
-  LucidePanelLeft,
+  LucideListChecks,
+  LucideListTree,
+  LucideLogIn,
+  LucidePanelLeftClose,
+  LucidePanelLeftOpen,
+  LucideSettings,
   LucideSearch,
   LucideShoppingCart,
   LucideX,
-  LucideListChecks,
 } from '@lucide/angular';
+import { map } from 'rxjs';
 import { SHELL_REGISTRATION, permits, visibleModules } from './navigation';
 import { Preferences } from './preferences';
 import { ArticleApi } from './article-api';
@@ -39,6 +45,9 @@ import {
   articleSearchRoute,
   WorkspaceGoalNavigation,
 } from './workspace-goal-navigation';
+import { WorkspaceStatus } from './workspace-status';
+
+const narrowScreen = '(max-width: 760px)';
 
 @Component({
   selector: 'app-root',
@@ -51,12 +60,17 @@ import {
     LucideBuilding2,
     LucideCalendarCheck,
     LucideCircleHelp,
-    LucidePanelLeft,
+    LucideListChecks,
+    LucideListTree,
+    LucideLogIn,
+    LucidePanelLeftClose,
+    LucidePanelLeftOpen,
+    LucideSettings,
     LucideSearch,
     LucideShoppingCart,
     LucideX,
-    LucideListChecks,
     WorkspaceGoalInput,
+    WorkspaceStatus,
   ],
   templateUrl: './shell.html',
 })
@@ -84,14 +98,22 @@ export class Shell {
     }),
   );
   readonly routeData = signal<Record<string, unknown>>({});
-  readonly mobileNav = signal(false);
+  private readonly breakpoints = inject(BreakpointObserver);
+  private readonly mobileNav = signal(false);
+  private readonly narrow = toSignal(
+    this.breakpoints.observe(narrowScreen).pipe(map((state) => state.matches)),
+    { initialValue: this.breakpoints.isMatched(narrowScreen) },
+  );
+  readonly secondaryOpen = computed(() =>
+    this.narrow() ? this.mobileNav() : this.prefs.secondary() === 'open',
+  );
   readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
   readonly panelButton =
     viewChild<ElementRef<HTMLButtonElement>>('panelButton');
   readonly panelTitle = viewChild<ElementRef<HTMLElement>>('panelTitle');
   readonly secondaryNav = viewChild<ElementRef<HTMLElement>>('secondaryNav');
-  readonly mobileToggle =
-    viewChild<ElementRef<HTMLButtonElement>>('mobileToggle');
+  readonly secondaryToggle =
+    viewChild<ElementRef<HTMLButtonElement>>('secondaryToggle');
   readonly current = computed(() =>
     this.visible().find((module) => module.id === this.routeData()['module']),
   );
@@ -130,17 +152,20 @@ export class Shell {
   }
 
   toggleNavigation() {
-    if (matchMedia('(max-width: 760px)').matches) {
-      this.mobileNav.update((open) => !open);
-      if (this.mobileNav())
-        requestAnimationFrame(() =>
-          this.secondaryNav()?.nativeElement.querySelector('button')?.focus(),
-        );
-    } else {
-      this.prefs.secondary.update((value) =>
-        value === 'open' ? 'closed' : 'open',
+    this.setNavigation(!this.secondaryOpen());
+    if (this.secondaryOpen())
+      requestAnimationFrame(() =>
+        this.secondaryNav()?.nativeElement.querySelector('button')?.focus(),
       );
-    }
+  }
+
+  private setNavigation(open: boolean) {
+    if (this.narrow()) this.mobileNav.set(open);
+    else this.prefs.secondary.set(open ? 'open' : 'closed');
+  }
+
+  toggleRail() {
+    this.prefs.rail.update((value) => (value === 'open' ? 'closed' : 'open'));
   }
 
   skipToContent(event: Event) {
@@ -170,10 +195,9 @@ export class Shell {
     }
   }
 
-  closeMobileNavigation(event: Event) {
-    if (!this.mobileNav()) return;
+  closeNavigation(event: Event) {
     event.preventDefault();
-    this.mobileNav.set(false);
-    this.mobileToggle()?.nativeElement.focus();
+    this.setNavigation(false);
+    this.secondaryToggle()?.nativeElement.focus();
   }
 }
