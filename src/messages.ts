@@ -238,8 +238,22 @@ const en = {
   purchaseTermsIntro:
     'Record a supplier and exact EUR unit price for each shortage. Saving does not approve, order or contact a supplier.',
   purchaseTermsRevision: 'Revision',
-  purchaseTermsRequestedDateUnavailable:
-    'Requested delivery dates cannot be viewed or changed here because Procurement does not return them for draft terms. After issuance, open the purchase line’s delivery-date review to compare the original request with the supplier’s confirmation.',
+  purchaseTermsRequestedDate: 'Buyer-requested delivery date',
+  purchaseTermsProposedDate: 'New requested delivery date',
+  purchaseTermsDateHint:
+    'Enter a calendar date, for example March 12, 2027. Leave the field blank to keep the saved request or leave it unrecorded.',
+  purchaseTermsDateNotRecorded: 'No requested date recorded',
+  purchaseTermsDateActor: 'Recorded by',
+  purchaseTermsDateSourceRevision: 'Terms revision of the request',
+  purchaseTermsDenied: 'Procurement denied access to the draft terms.',
+  purchaseTermsUnavailable:
+    'Verified draft purchase terms are unavailable. Reload before editing.',
+  purchaseTermsOutcomeUnknown:
+    'The save outcome is unknown. Retry the same draft save to check its outcome.',
+  purchaseTermsSavedUnverified:
+    'Procurement acknowledged the save. Verify the saved revision before continuing.',
+  purchaseTermsRetrySave: 'Retry the same draft save',
+  purchaseTermsVerifySave: 'Verify saved draft terms',
   purchaseTermsTotal: 'Draft total',
   purchaseTermsUnitPrice: 'Unit price (EUR)',
   purchaseTermsLineTotal: 'Line total',
@@ -250,7 +264,7 @@ const en = {
   savePurchaseTerms: 'Save draft purchase terms',
   reloadPurchaseTerms: 'Reload draft purchase terms',
   purchaseTermsConflict:
-    'The draft was changed. Reload the saved terms before trying again.',
+    'The draft changed. Reload and review the saved terms before entering changes again.',
   purchaseTermsInvalid:
     'The terms could not be saved. Check the suppliers and prices (for example, 12.50).',
   purchaseTermsSaved: 'Draft terms saved. No purchase order was placed.',
@@ -834,8 +848,23 @@ const de: typeof en = {
   purchaseTermsIntro:
     'Erfasse je Fehlmenge einen Lieferanten und einen exakten EUR-Stückpreis. Das Speichern löst keine Freigabe, Bestellung oder Nachricht aus.',
   purchaseTermsRevision: 'Version',
-  purchaseTermsRequestedDateUnavailable:
-    'Gewünschte Liefertermine können hier weder eingesehen noch geändert werden, weil der Einkauf sie für Entwürfe nicht zurückliefert. Öffne nach der Bestellauslösung die Terminprüfung für die betreffende Bestellposition, um den ursprünglichen Wunsch mit der Lieferbestätigung zu vergleichen.',
+  purchaseTermsRequestedDate: 'Vom Einkauf gewünschter Liefertermin',
+  purchaseTermsProposedDate: 'Neuer gewünschter Liefertermin',
+  purchaseTermsDateHint:
+    'Gib ein Kalenderdatum ein, zum Beispiel den 12. März 2027. Lass das Feld leer, um den gespeicherten Wunsch beizubehalten oder weiterhin keinen Termin zu hinterlegen.',
+  purchaseTermsDateNotRecorded: 'Kein gewünschter Termin erfasst',
+  purchaseTermsDateActor: 'Erfasst von',
+  purchaseTermsDateSourceRevision: 'Konditionsrevision des Terminwunsches',
+  purchaseTermsDenied:
+    'Der Einkauf hat den Zugriff auf den Entwurf verweigert.',
+  purchaseTermsUnavailable:
+    'Verifizierte Einkaufskonditionen sind nicht verfügbar. Lade den Entwurf vor der Bearbeitung neu.',
+  purchaseTermsOutcomeUnknown:
+    'Das Speicherergebnis ist unbekannt. Wiederhole denselben Speichervorgang, um das Ergebnis zu prüfen.',
+  purchaseTermsSavedUnverified:
+    'Der Einkauf hat das Speichern bestätigt. Prüfe die gespeicherte Revision, bevor du fortfährst.',
+  purchaseTermsRetrySave: 'Denselben Speichervorgang wiederholen',
+  purchaseTermsVerifySave: 'Gespeicherte Einkaufskonditionen prüfen',
   purchaseTermsTotal: 'Entwurfssumme',
   purchaseTermsUnitPrice: 'Stückpreis (EUR)',
   purchaseTermsLineTotal: 'Positionssumme',
@@ -846,7 +875,7 @@ const de: typeof en = {
   savePurchaseTerms: 'Einkaufskonditionen als Entwurf speichern',
   reloadPurchaseTerms: 'Einkaufskonditionen neu laden',
   purchaseTermsConflict:
-    'Der Entwurf wurde geändert. Lade die gespeicherten Konditionen neu.',
+    'Der Entwurf wurde geändert. Lade und prüfe die gespeicherten Konditionen, bevor du erneut Änderungen eingibst.',
   purchaseTermsInvalid:
     'Die Konditionen konnten nicht gespeichert werden. Prüfe Lieferanten und Preise (z. B. 12.50).',
   purchaseTermsSaved:

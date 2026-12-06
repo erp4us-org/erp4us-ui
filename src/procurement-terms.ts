@@ -7,48 +7,34 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, FormRecord, ReactiveFormsModule } from '@angular/forms';
 import { LucideArrowRight, LucideRefreshCw, LucideSave } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
 import { BudgetApprovalPanel } from './budget-approval';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import {
+  readVerifiedTerms,
+  shortageKey,
+  unitPrice,
+  type PurchaseDraft,
+  type Shortage,
+  type Supplier,
+  type Terms,
+} from './procurement-terms-api';
+import { calendarDate } from './supplier-confirmation-api';
+import { TableScroll } from './table-scroll';
 import { Feedback } from './ui';
 
-interface Shortage {
-  sku: string;
-  revision: string | null;
-  unit: string;
-  pieces: string;
-}
-export interface PurchaseDraft {
-  proposal_id: string;
-  plan_id: string;
-  order_id: string;
-  line_id: string;
-  status: 'draft';
-  lines: Shortage[];
-}
-interface Supplier {
-  id: string;
-  code: string;
-  name: string;
-}
 interface Edit {
   supplier_id: string;
   unit_price: string;
 }
-interface Terms {
-  proposal_id: string;
-  plan_id: string;
-  status: 'draft';
+interface PendingSave {
+  body: string;
   revision: number;
-  currency: 'EUR';
-  total: string;
-  lines: (Shortage & {
-    supplier: Supplier;
-    unit_price: string;
-    line_total: string;
-  })[];
+  acknowledged: boolean;
 }
 interface Access {
   draft: PurchaseDraft;
@@ -59,7 +45,6 @@ interface Access {
   refresh: number;
 }
 const empty = { supplier_id: '', unit_price: '' };
-const cents = /^(?:0|[1-9][0-9]{0,6})\.[0-9]{2}(?![\s\S])/;
 
 @Component({
   selector: 'erp-procurement-terms',
@@ -69,102 +54,147 @@ const cents = /^(?:0|[1-9][0-9]{0,6})\.[0-9]{2}(?![\s\S])/;
     LucideRefreshCw,
     LucideSave,
     BudgetApprovalPanel,
+    ReactiveFormsModule,
+    TableScroll,
   ],
   template: ` <section class="terms">
-    <h4>{{ t()('purchaseTerms') }}</h4>
+    <h4 id="draft-purchase-terms">{{ t()('purchaseTerms') }}</h4>
     <p>{{ t()('purchaseTermsIntro') }}</p>
-    <p>{{ t()('purchaseTermsRequestedDateUnavailable') }}</p>
     <erp-feedback [message]="message() ? t()(message()!) : ''" />
     @if (stored(); as terms) {
       <p>
         {{ t()('purchaseTermsRevision') }}: {{ terms.revision }} ·
         {{ t()('purchaseTermsTotal') }}: {{ terms.currency }} {{ terms.total }}
       </p>
-      <table [attr.aria-label]="t()('savedPurchaseTerms')">
-        <thead>
-          <tr>
-            <th scope="col">{{ t()('sku') }}</th>
-            <th scope="col">{{ t()('supplier') }}</th>
-            <th scope="col">{{ t()('purchaseTermsUnitPrice') }}</th>
-            <th scope="col">{{ t()('purchaseTermsLineTotal') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (line of terms.lines; track label(line)) {
+      <erp-table-scroll labelledBy="draft-purchase-terms">
+        <table [attr.aria-label]="t()('savedPurchaseTerms')">
+          <thead>
             <tr>
-              <th scope="row">{{ label(line) }}</th>
-              <td>{{ line.supplier.code }} · {{ line.supplier.name }}</td>
-              <td>EUR {{ line.unit_price }}</td>
-              <td>EUR {{ line.line_total }}</td>
+              <th scope="col">{{ t()('sku') }}</th>
+              <th scope="col">{{ t()('supplier') }}</th>
+              <th scope="col">{{ t()('purchaseTermsUnitPrice') }}</th>
+              <th scope="col">{{ t()('purchaseTermsLineTotal') }}</th>
+              <th scope="col">{{ t()('purchaseTermsRequestedDate') }}</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (line of terms.lines; track key(line)) {
+              <tr>
+                <th scope="row">{{ label(line) }}</th>
+                <td>{{ line.supplier.code }} · {{ line.supplier.name }}</td>
+                <td>EUR {{ line.unit_price }}</td>
+                <td>EUR {{ line.line_total }}</td>
+                <td>
+                  @if (line.requested_delivery; as request) {
+                    <time [attr.datetime]="request.date">{{
+                      displayDate(request.date)
+                    }}</time>
+                    <div>
+                      {{ t()('purchaseTermsDateActor') }}:
+                      {{ request.actor_id }}
+                    </div>
+                    <div>
+                      {{ t()('purchaseTermsDateSourceRevision') }}:
+                      {{ request.terms_revision }}
+                    </div>
+                  } @else {
+                    {{ t()('purchaseTermsDateNotRecorded') }}
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </erp-table-scroll>
       <erp-budget-approval
         [planId]="terms.plan_id"
         [proposalId]="terms.proposal_id"
         [termsRevision]="terms.revision"
-        [locked]="locked() || busy()"
+        [locked]="locked() || busy() || !!pending() || dateChanged()"
       />
     }
     @if (api.canEditProposalTerms() && loaded() && !locked()) {
-      <form (submit)="save($event)">
-        <fieldset [disabled]="busy()">
-          <legend>{{ t()('editPurchaseTerms') }}</legend>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">{{ t()('sku') }}</th>
-                <th scope="col">{{ t()('materialToBuy') }}</th>
-                <th scope="col">{{ t()('supplier') }}</th>
-                <th scope="col">{{ t()('purchaseTermsUnitPrice') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (line of draft().lines; track label(line)) {
+      <form #termsForm (submit)="$event.preventDefault()">
+        <fieldset [disabled]="busy() || !!pending()">
+          <legend id="edit-draft-purchase-terms">
+            {{ t()('editPurchaseTerms') }}
+          </legend>
+          @if (stored()) {
+            <p id="requested-date-hint">{{ t()('purchaseTermsDateHint') }}</p>
+          }
+          <erp-table-scroll labelledBy="edit-draft-purchase-terms">
+            <table>
+              <thead>
                 <tr>
-                  <th scope="row">{{ label(line) }}</th>
-                  <td>{{ line.pieces }} {{ line.unit }}</td>
-                  <td>
-                    <select
-                      required
-                      #supplier
-                      [value]="edit(line).supplier_id"
-                      [attr.aria-label]="t()('supplier') + ' ' + label(line)"
-                      (change)="change(line, { supplier_id: supplier.value })"
-                    >
-                      <option value="">
-                        {{ t()('selectPurchaseSupplier') }}
-                      </option>
-                      @for (option of suppliers(); track option.id) {
-                        <option
-                          [value]="option.id"
-                          [selected]="option.id === edit(line).supplier_id"
-                        >
-                          {{ option.code }} · {{ option.name }}
-                        </option>
-                      }
-                    </select>
-                  </td>
-                  <td>
-                    <input
-                      type="text"
-                      inputmode="decimal"
-                      maxlength="10"
-                      required
-                      placeholder="0.00"
-                      #price
-                      [attr.aria-label]="
-                        t()('purchaseTermsUnitPrice') + ' ' + label(line)
-                      "
-                      [value]="edit(line).unit_price"
-                      (input)="change(line, { unit_price: price.value })"
-                    />
-                  </td>
+                  <th scope="col">{{ t()('sku') }}</th>
+                  <th scope="col">{{ t()('materialToBuy') }}</th>
+                  <th scope="col">{{ t()('supplier') }}</th>
+                  <th scope="col">{{ t()('purchaseTermsUnitPrice') }}</th>
+                  @if (stored()) {
+                    <th scope="col">{{ t()('purchaseTermsProposedDate') }}</th>
+                  }
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (line of draft().lines; track key(line)) {
+                  <tr>
+                    <th scope="row">{{ label(line) }}</th>
+                    <td>{{ line.pieces }} {{ line.unit }}</td>
+                    <td>
+                      <select
+                        required
+                        #supplier
+                        [value]="edit(line).supplier_id"
+                        [attr.aria-label]="t()('supplier') + ' ' + label(line)"
+                        (change)="change(line, { supplier_id: supplier.value })"
+                      >
+                        <option value="">
+                          {{ t()('selectPurchaseSupplier') }}
+                        </option>
+                        @for (option of suppliers(); track option.id) {
+                          <option
+                            [value]="option.id"
+                            [selected]="option.id === edit(line).supplier_id"
+                          >
+                            {{ option.code }} · {{ option.name }}
+                          </option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        maxlength="10"
+                        required
+                        placeholder="0.00"
+                        #price
+                        [attr.aria-label]="
+                          t()('purchaseTermsUnitPrice') + ' ' + label(line)
+                        "
+                        [value]="edit(line).unit_price"
+                        (input)="change(line, { unit_price: price.value })"
+                      />
+                    </td>
+                    @if (dateForm.controls[key(line)]; as date) {
+                      <td>
+                        <input
+                          type="date"
+                          min="0001-01-01"
+                          max="9999-12-31"
+                          [formControl]="date"
+                          [attr.aria-label]="
+                            t()('purchaseTermsProposedDate') + ' ' + label(line)
+                          "
+                          aria-describedby="requested-date-hint"
+                        />
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </erp-table-scroll>
           @if (next(); as cursor) {
             <button
               type="button"
@@ -176,8 +206,9 @@ const cents = /^(?:0|[1-9][0-9]{0,6})\.[0-9]{2}(?![\s\S])/;
             </button>
           }
           <button
-            type="submit"
-            [disabled]="!complete() || !dirty() || conflict()"
+            type="button"
+            (click)="save(termsForm)"
+            [disabled]="!complete() || !dirty()"
           >
             <svg lucideSave aria-hidden="true"></svg
             >{{ t()('savePurchaseTerms') }}
@@ -185,7 +216,25 @@ const cents = /^(?:0|[1-9][0-9]{0,6})\.[0-9]{2}(?![\s\S])/;
         </fieldset>
       </form>
     }
-    @if (conflict() || message() === 'unavailable') {
+    @if (pending(); as save) {
+      @if (!busy() && !locked()) {
+        <button type="button" (click)="retry()">
+          <svg lucideRefreshCw aria-hidden="true"></svg>
+          {{
+            t()(
+              save.acknowledged
+                ? 'purchaseTermsVerifySave'
+                : 'purchaseTermsRetrySave'
+            )
+          }}
+        </button>
+      }
+    } @else if (
+      message() === 'purchaseTermsConflict' ||
+      message() === 'purchaseTermsUnavailable' ||
+      message() === 'purchaseTermsDenied' ||
+      message() === 'unavailable'
+    ) {
       <button
         type="button"
         (click)="reload.update((n) => n + 1)"
@@ -210,6 +259,9 @@ const cents = /^(?:0|[1-9][0-9]{0,6})\.[0-9]{2}(?![\s\S])/;
       .terms input {
         width: 9em;
       }
+      .terms fieldset {
+        min-inline-size: 0;
+      }
     `,
   ],
 })
@@ -217,16 +269,28 @@ export class ProcurementTermsPanel {
   readonly draft = input.required<PurchaseDraft>();
   readonly locked = input(false);
   readonly api = inject(ArticleApi);
-  readonly t = inject(Preferences).t;
+  private readonly preferences = inject(Preferences);
+  readonly t = this.preferences.t;
+  private readonly dateFormat = computed(
+    () =>
+      new Intl.DateTimeFormat(this.preferences.locale(), {
+        dateStyle: 'long',
+        timeZone: 'UTC',
+      }),
+  );
+  readonly key = shortageKey;
   readonly stored = signal<Terms | null>(null);
   readonly loaded = signal(false);
   readonly edits = signal<Record<string, Edit>>({});
+  readonly dateForm = new FormRecord<FormControl<string>>({});
+  private readonly dates = toSignal(this.dateForm.valueChanges, {
+    initialValue: this.dateForm.value,
+  });
   readonly suppliers = signal<Supplier[]>([]);
   readonly next = signal<string | null>(null);
   readonly message = signal<Message | null>(null);
   readonly busy = signal(false);
   readonly loadingSuppliers = signal(false);
-  readonly conflict = signal(false);
   readonly reload = signal(0);
   private readonly budget = viewChild(BudgetApprovalPanel);
   readonly approved = computed(() => {
@@ -236,7 +300,8 @@ export class ProcurementTermsPanel {
       approval &&
       this.isCurrent(this.access) &&
       !this.busy() &&
-      !this.conflict() &&
+      !this.pending() &&
+      !this.dateChanged() &&
       approval.plan_id === saved.plan_id &&
       approval.proposal_id === saved.proposal_id &&
       approval.terms_revision === saved.revision &&
@@ -245,19 +310,40 @@ export class ProcurementTermsPanel {
       ? approval
       : null;
   });
-  readonly complete = computed(() =>
-    this.draft().lines.every((line) => {
-      const edit = this.edit(line);
-      return (
-        cents.test(edit.unit_price) &&
-        this.suppliers().some((supplier) => supplier.id === edit.supplier_id)
-      );
-    }),
+  readonly complete = computed(
+    () =>
+      Object.values(this.dates()).every(
+        (date) => !date || calendarDate(date),
+      ) &&
+      this.draft().lines.every((line) => {
+        const edit = this.edit(line);
+        return (
+          unitPrice.test(edit.unit_price) &&
+          this.suppliers().some((supplier) => supplier.id === edit.supplier_id)
+        );
+      }),
+  );
+  private readonly dateChanges = computed(
+    () =>
+      new Map(
+        this.stored()?.lines.map((line) => {
+          const key = this.key(line);
+          const date = this.dates()[key];
+          return [
+            key,
+            date === line.requested_delivery?.date ? undefined : date,
+          ] as const;
+        }),
+      ),
+  );
+  readonly dateChanged = computed(() =>
+    [...this.dateChanges().values()].some(Boolean),
   );
   readonly dirty = computed(() => {
     const saved = this.stored();
     return (
       !saved ||
+      this.dateChanged() ||
       saved.lines.some((line) => {
         const edit = this.edit(line);
         return (
@@ -268,7 +354,7 @@ export class ProcurementTermsPanel {
     );
   });
   private access?: Access;
-  private pending?: { signature: string; id: string };
+  readonly pending = signal<PendingSave | null>(null);
 
   constructor() {
     effect((onCleanup) => {
@@ -278,17 +364,19 @@ export class ProcurementTermsPanel {
       const headers = this.api.requestHeaders();
       const canEdit = this.api.canEditProposalTerms();
       this.access = undefined;
-      this.pending = undefined;
-      this.stored.set(null);
+      this.pending.set(null);
+      this.setStored(null);
       this.loaded.set(false);
-      this.edits.set({});
       this.suppliers.set([]);
       this.next.set(null);
       this.message.set(null);
       this.busy.set(false);
       this.loadingSuppliers.set(false);
-      this.conflict.set(false);
       if (!this.api.canReadProposal() || !isArticleId(draft.plan_id)) return;
+      if (!this.api.freshCredential()) {
+        this.message.set('purchaseTermsDenied');
+        return;
+      }
       const controller = new AbortController();
       onCleanup(() => controller.abort());
       this.access = {
@@ -306,13 +394,16 @@ export class ProcurementTermsPanel {
   label(line: Shortage) {
     return line.revision ? `${line.sku} · ${line.revision}` : line.sku;
   }
+  displayDate(date: string) {
+    return this.dateFormat().format(Date.parse(date));
+  }
   edit(line: Shortage) {
-    return this.edits()[this.label(line)] ?? empty;
+    return this.edits()[this.key(line)] ?? empty;
   }
   change(line: Shortage, update: Partial<Edit>) {
     this.edits.update((edits) => ({
       ...edits,
-      [this.label(line)]: { ...this.edit(line), ...update },
+      [this.key(line)]: { ...this.edit(line), ...update },
     }));
   }
 
@@ -327,8 +418,7 @@ export class ProcurementTermsPanel {
     }
   }
 
-  async save(event: Event) {
-    event.preventDefault();
+  save(form: HTMLFormElement) {
     const access = this.access;
     if (
       !this.isCurrent(access) ||
@@ -336,66 +426,119 @@ export class ProcurementTermsPanel {
       this.locked() ||
       !this.loaded() ||
       this.busy() ||
+      this.pending() ||
       !this.complete() ||
       !this.dirty() ||
-      this.conflict()
+      !form.reportValidity()
     )
       return;
-    const { draft } = access;
-    const intent = {
-      expected_revision: this.stored()?.revision ?? 0,
-      lines: draft.lines.map((line) => ({
+    const stored = this.stored();
+    const expectedRevision = stored?.revision ?? 0;
+    const lines = (stored?.lines ?? access.draft.lines).map((line) => {
+      const date = this.dateChanges().get(this.key(line));
+      return {
         sku: line.sku,
         revision: line.revision,
         ...this.edit(line),
-      })),
+        ...(date ? { requested_delivery_date: date } : {}),
+      };
+    });
+    const pending = {
+      body: JSON.stringify({
+        command_id: crypto.randomUUID(),
+        expected_revision: expectedRevision,
+        lines,
+      }),
+      revision: expectedRevision + 1,
+      acknowledged: false,
     };
-    const signature = JSON.stringify(intent);
-    if (this.pending?.signature !== signature)
-      this.pending = { signature, id: crypto.randomUUID() };
+    this.pending.set(pending);
+    void this.finishSave(access, pending);
+  }
+
+  retry() {
+    const access = this.access;
+    const pending = this.pending();
+    if (
+      pending &&
+      this.isCurrent(access) &&
+      access.canEdit &&
+      !this.locked() &&
+      !this.busy()
+    )
+      void this.finishSave(access, pending);
+  }
+
+  private async finishSave(access: Access, pending: PendingSave) {
+    const { draft } = access;
     this.busy.set(true);
     this.message.set('busy');
     try {
+      if (!pending.acknowledged) {
+        const response = await this.request(
+          access,
+          this.path(draft.plan_id, 'v1'),
+          pending.body,
+        );
+        if (!this.isCurrent(access)) return;
+        if (this.stopForStatus(response.status)) return;
+        if (response.status === 400) {
+          this.pending.set(null);
+          this.message.set('purchaseTermsInvalid');
+          return;
+        }
+        if (response.status !== 200 && response.status !== 201)
+          throw new Error('Terms save outcome unknown');
+        pending = { ...pending, acknowledged: true };
+        this.pending.set(pending);
+      }
+      // The v1 acknowledgement cannot establish requested dates or their source.
       const response = await this.request(
         access,
-        this.path(draft.plan_id),
-        JSON.stringify({
-          command_id: this.pending.id,
-          ...intent,
-        }),
+        `${this.path(draft.plan_id, 'v2')}?expected_revision=${pending.revision}`,
       );
+      if (!this.isCurrent(access) || this.stopForStatus(response.status))
+        return;
+      const terms = await readVerifiedTerms(response, draft, pending.revision);
       if (!this.isCurrent(access)) return;
-      if (response.status === 409) {
-        this.conflict.set(true);
-        this.message.set('purchaseTermsConflict');
-      } else if (response.status === 400) {
-        this.message.set('purchaseTermsInvalid');
-      } else {
-        const terms = await this.readTerms(response, draft);
-        if (!this.isCurrent(access)) return;
-        this.stored.set(terms);
-        this.pending = undefined;
-        this.message.set('purchaseTermsSaved');
-      }
+      this.setStored(terms);
+      this.pending.set(null);
+      this.message.set('purchaseTermsSaved');
     } catch {
-      if (this.isCurrent(access)) this.message.set('unavailable');
+      if (this.isCurrent(access))
+        this.message.set(
+          pending.acknowledged
+            ? 'purchaseTermsSavedUnverified'
+            : 'purchaseTermsOutcomeUnknown',
+        );
     } finally {
       if (this.isCurrent(access)) this.busy.set(false);
     }
+  }
+
+  private stopForStatus(status: number) {
+    const denied = status === 401 || status === 403;
+    if (!denied && status !== 409) return false;
+    this.pending.set(null);
+    this.setStored(null);
+    this.loaded.set(false);
+    this.message.set(denied ? 'purchaseTermsDenied' : 'purchaseTermsConflict');
+    return true;
   }
 
   private isCurrent(access?: Access): access is Access {
     return (
       !!access &&
       !access.signal.aborted &&
+      this.api.credentialStillCurrent() &&
       access.context === this.api.scopedContext() &&
       access.refresh === this.reload() &&
       access.draft === this.draft()
     );
   }
 
-  private path(plan: string) {
-    return `/v1/procurement/proposals/by-plan/${plan}/terms`;
+  private path(plan: string, version: 'v1' | 'v2') {
+    return `/${version}/procurement/proposals/by-plan/${plan}/terms`;
   }
   private request(access: Access, path: string, body?: string) {
     return fetch(path, {
@@ -414,56 +557,63 @@ export class ProcurementTermsPanel {
     });
   }
 
-  private async readTerms(
-    response: Response,
-    draft: PurchaseDraft,
-  ): Promise<Terms> {
-    if (!response.ok) throw new Error('Terms unavailable');
-    const terms: Terms = await response.json();
-    if (
-      terms.plan_id !== draft.plan_id ||
-      terms.proposal_id !== draft.proposal_id ||
-      terms.status !== 'draft' ||
-      terms.currency !== 'EUR'
-    ) {
-      throw new Error('Invalid purchase terms reference');
-    }
-    return terms;
+  private setStored(terms: Terms | null) {
+    for (const key of Object.keys(this.dateForm.controls))
+      this.dateForm.removeControl(key);
+    for (const line of terms?.lines ?? [])
+      this.dateForm.addControl(
+        this.key(line),
+        new FormControl('', { nonNullable: true }),
+      );
+    this.stored.set(terms);
+    this.edits.set(
+      Object.fromEntries(
+        (terms?.lines ?? []).map((line) => [
+          this.key(line),
+          { supplier_id: line.supplier.id, unit_price: line.unit_price },
+        ]),
+      ),
+    );
+    if (terms) this.mergeSuppliers(terms.lines.map((line) => line.supplier));
   }
 
   private async load(access: Access) {
     try {
       const response = await this.request(
         access,
-        this.path(access.draft.plan_id),
+        this.path(access.draft.plan_id, 'v2'),
       );
-      if (!this.isCurrent(access)) return;
-      if (response.status !== 404) {
-        const stored = await this.readTerms(response, access.draft);
-        if (!this.isCurrent(access)) return;
-        this.stored.set(stored);
-        this.edits.set(
-          Object.fromEntries(
-            stored.lines.map((line) => [
-              this.label(line),
-              {
-                supplier_id: line.supplier.id,
-                unit_price: line.unit_price,
-              },
-            ]),
-          ),
+      if (!this.isCurrent(access) || this.stopForStatus(response.status))
+        return;
+      if (response.status === 404) {
+        // A missing v2 route can also return 404. Permit initial supplier/price
+        // entry only when the legacy owner read also reports no saved terms.
+        const legacy = await this.request(
+          access,
+          this.path(access.draft.plan_id, 'v1'),
         );
-        this.suppliers.set([
-          ...new Map(
-            stored.lines.map((line) => [line.supplier.id, line.supplier]),
-          ).values(),
-        ]);
+        if (!this.isCurrent(access) || this.stopForStatus(legacy.status))
+          return;
+        if (legacy.status !== 404)
+          throw new Error('Verified terms unavailable');
+      } else {
+        const stored = await readVerifiedTerms(response, access.draft);
+        if (!this.isCurrent(access)) return;
+        this.setStored(stored);
       }
       this.loaded.set(true);
       if (access.canEdit) await this.loadSuppliers(access);
     } catch {
-      if (this.isCurrent(access)) this.message.set('unavailable');
+      if (this.isCurrent(access)) this.message.set('purchaseTermsUnavailable');
     }
+  }
+
+  private mergeSuppliers(suppliers: Supplier[]) {
+    this.suppliers.update((previous) => [
+      ...new Map(
+        [...previous, ...suppliers].map((supplier) => [supplier.id, supplier]),
+      ).values(),
+    ]);
   }
 
   private async loadSuppliers(access: Access, cursor?: string) {
@@ -476,17 +626,11 @@ export class ProcurementTermsPanel {
       const page: { items: Supplier[]; next_after: string | null } =
         await response.json();
       if (!this.isCurrent(access)) return;
-      this.suppliers.update((previous) => [
-        ...new Map(
-          [...previous, ...page.items].map((supplier) => [
-            supplier.id,
-            supplier,
-          ]),
-        ).values(),
-      ]);
+      this.mergeSuppliers(page.items);
       this.next.set(page.next_after);
     } catch {
-      if (this.isCurrent(access)) this.message.set('unavailable');
+      if (this.isCurrent(access) && !this.message())
+        this.message.set('unavailable');
     } finally {
       if (this.isCurrent(access)) this.loadingSuppliers.set(false);
     }

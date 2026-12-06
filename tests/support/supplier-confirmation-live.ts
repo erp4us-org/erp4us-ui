@@ -22,7 +22,7 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
     };
   };
   const base = `/v1/procurement/proposals/by-plan/${plan}`;
-  const termsPath = `${base}/terms`;
+  const termsPath = `${base.replace('/v1/', '/v2/')}/terms?expected_revision=2`;
   const preparer = headers('synthetic-writer');
   const terms = await page.request.get(termsPath, { headers: preparer });
   expect(terms.status()).toBe(200);
@@ -31,34 +31,30 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
     lines: {
       sku: string;
       revision: string | null;
-      supplier: { id: string };
-      unit_price: string;
+      requested_delivery: {
+        date: string;
+        actor_id: string;
+        terms_revision: number;
+      } | null;
     }[];
   } = await terms.json();
   const requestedSku = 'NM-ENDPLATE';
   const requestedDate = '2027-03-12';
-  const updated = await page.request.post(termsPath, {
-    headers: preparer,
-    data: {
-      expected_revision: draft.revision,
-      command_id: randomUUID(),
-      lines: draft.lines.map(({ sku, revision, supplier, unit_price }) => ({
-        sku,
-        revision,
-        supplier_id: supplier.id,
-        unit_price,
-        ...(sku === requestedSku
-          ? { requested_delivery_date: requestedDate }
-          : {}),
-      })),
-    },
-  });
-  expect(updated.status()).toBe(201);
+  expect(draft.revision).toBe(2);
   const requested_delivery = {
     date: requestedDate,
     actor_id: '242a290f-4bbc-438e-aefe-e3697a8bcd16',
-    terms_revision: draft.revision + 1,
+    terms_revision: draft.revision,
   };
+  expect(
+    draft.lines.find(
+      ({ sku, revision }) => sku === requestedSku && revision === null,
+    )?.requested_delivery,
+  ).toEqual(requested_delivery);
+  const neighbors = draft.lines.filter(({ sku }) => sku !== requestedSku);
+  expect(neighbors.length).toBeGreaterThan(0);
+  for (const neighbor of neighbors)
+    expect(neighbor.requested_delivery).toBeNull();
   const approvalPath = `${base}/approval`;
   const department = headers('synthetic-department-approver');
   const pending = await page.request.get(approvalPath, { headers: department });

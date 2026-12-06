@@ -174,7 +174,7 @@ function issuedLine(body: unknown) {
 }
 
 type IssuedLine = NonNullable<ReturnType<typeof issuedLine>>;
-interface RequestedDelivery {
+export interface RequestedDelivery {
   date: string;
   actor_id: string;
   terms_revision: number;
@@ -385,7 +385,9 @@ function isRevision(value: unknown, minimum: number): value is number {
   );
 }
 
-function requestedDelivery(body: unknown): RequestedDelivery | null {
+export function decodeRequestedDelivery(
+  body: unknown,
+): RequestedDelivery | null {
   if (body === null) return null;
   if (!object(body, 3)) throw new InvalidConfirmationEvidence();
   const { date, actor_id, terms_revision } = body;
@@ -411,7 +413,7 @@ function confirmationState(body: unknown): ConfirmationState {
   return {
     revision,
     confirmed_delivery_date,
-    requested_delivery: requestedDelivery(requested_delivery),
+    requested_delivery: decodeRequestedDelivery(requested_delivery),
   };
 }
 
