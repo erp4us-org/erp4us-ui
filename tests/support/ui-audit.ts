@@ -11,7 +11,10 @@ export const test = base.extend({
           return route.abort();
         if (url.pathname === '/demo-oidc.json')
           return route.fulfill({ status: 404 });
-        if (url.pathname.startsWith('/v1/'))
+        if (
+          url.pathname.startsWith('/v1/') ||
+          url.pathname.startsWith('/v2/procurement/')
+        )
           return route.fulfill({ status: 503 });
         return route.continue();
       });

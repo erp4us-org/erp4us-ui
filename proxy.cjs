@@ -11,6 +11,9 @@ module.exports = {
   '/v1/procurement/**': {
     target: `http://127.0.0.1:${process.env.ERP4US_PROCUREMENT_PORT || '8094'}`,
   },
+  '/v2/procurement/**': {
+    target: `http://127.0.0.1:${process.env.ERP4US_PROCUREMENT_PORT || '8094'}`,
+  },
   '/v1/manufacturing/**': {
     target: `http://127.0.0.1:${process.env.ERP4US_MANUFACTURING_PORT || '8090'}`,
   },

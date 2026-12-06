@@ -22,11 +22,49 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
     };
   };
   const base = `/v1/procurement/proposals/by-plan/${plan}`;
+  const termsPath = `${base}/terms`;
+  const preparer = headers('synthetic-writer');
+  const terms = await page.request.get(termsPath, { headers: preparer });
+  expect(terms.status()).toBe(200);
+  const draft: {
+    revision: number;
+    lines: {
+      sku: string;
+      revision: string | null;
+      supplier: { id: string };
+      unit_price: string;
+    }[];
+  } = await terms.json();
+  const requestedSku = 'NM-ENDPLATE';
+  const requestedDate = '2027-03-12';
+  const updated = await page.request.post(termsPath, {
+    headers: preparer,
+    data: {
+      expected_revision: draft.revision,
+      command_id: randomUUID(),
+      lines: draft.lines.map(({ sku, revision, supplier, unit_price }) => ({
+        sku,
+        revision,
+        supplier_id: supplier.id,
+        unit_price,
+        ...(sku === requestedSku
+          ? { requested_delivery_date: requestedDate }
+          : {}),
+      })),
+    },
+  });
+  expect(updated.status()).toBe(201);
+  const requested_delivery = {
+    date: requestedDate,
+    actor_id: '242a290f-4bbc-438e-aefe-e3697a8bcd16',
+    terms_revision: draft.revision + 1,
+  };
   const approvalPath = `${base}/approval`;
   const department = headers('synthetic-department-approver');
   const pending = await page.request.get(approvalPath, { headers: department });
   expect(pending.status()).toBe(200);
   const { terms_revision, policy_id, policy_revision } = await pending.json();
+  expect(terms_revision).toBe(requested_delivery.terms_revision);
   const reviewedTerms = { terms_revision, policy_id, policy_revision };
   for (const stage of ['department', 'budget']) {
     const decision = await page.request.post(approvalPath, {
@@ -46,8 +84,13 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
   expect(issued.status()).toBe(201);
   const batch = await issued.json();
   const [order] = batch.purchase_orders;
-  const [line] = order.lines;
-  const path = `${orders}/${order.purchase_order_id}/lines/${line.purchase_line_id}/supplier-confirmation`;
+  const line = order.lines.find(
+    (item: { sku: string }) => item.sku === requestedSku,
+  );
+  expect(line).toBeDefined();
+  const linePath = `/${order.purchase_order_id}/lines/${line.purchase_line_id}/supplier-confirmation`;
+  const readPath = `${orders.replace('/v1/', '/v2/')}${linePath}`;
+  const applyPath = `${orders}${linePath}`;
   const buyer = headers('synthetic-confirmation-buyer');
   const date = '2027-03-17';
   const excerpt = [
@@ -76,15 +119,43 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
   await expect(review).toContainText('Confirmation revision 0', {
     useInnerText: true,
   });
+  await expect(review).toContainText(
+    `Requested delivery date ${requestedDate}`,
+  );
+  await expect(review).toContainText('Current confirmed date None recorded');
+  await expect(review).toContainText('Proposed versus requested 5 days later', {
+    useInnerText: true,
+  });
+  await expect(review).toContainText(
+    'Verified against approved purchase terms',
+  );
+  await expect(review).toContainText(requested_delivery.actor_id);
+  await expect(review).toContainText(
+    `Terms revision of the request ${terms_revision}`,
+    { useInnerText: true },
+  );
   await expect(review).toContainText(line.purchase_line_id);
-  const before = await page.request.get(path, { headers: buyer });
+  const before = await page.request.get(readPath, { headers: buyer });
   expect(before.status()).toBe(200);
   expect(await before.json()).toEqual({
     revision: 0,
     confirmed_delivery_date: null,
-    requested_delivery_date: null,
+    requested_delivery,
   });
+  expect(
+    (await page.request.get(readPath, { headers: department })).status(),
+  ).toBe(403);
+  const otherScope = headers('synthetic-other-confirmation-buyer');
+  otherScope['X-Erp4us-Organization'] = '8af68084-19d6-4e31-8203-f9f4708b9bee';
+  expect(
+    (await page.request.get(readPath, { headers: otherScope })).status(),
+  ).toBe(404);
 
+  const applied = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(applyPath) &&
+      response.request().method() === 'POST',
+  );
   await page.getByRole('button', { name: 'Confirm and apply date' }).click();
   const result = page.getByRole('region', {
     name: 'Recorded supplier confirmation',
@@ -92,12 +163,20 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
   await expect(result).toContainText(`Recorded confirmed date ${date}`, {
     useInnerText: true,
   });
-  const stored = await page.request.get(path, { headers: buyer });
+  const appliedResponse = await applied;
+  expect(appliedResponse.status()).toBe(201);
+  const replay = await page.request.post(applyPath, {
+    headers: buyer,
+    data: appliedResponse.request().postDataJSON(),
+  });
+  expect(replay.status()).toBe(200);
+  expect(await replay.json()).toEqual(await appliedResponse.json());
+  const stored = await page.request.get(readPath, { headers: buyer });
   expect(stored.status()).toBe(200);
   expect(await stored.json()).toEqual({
     revision: 1,
     confirmed_delivery_date: date,
-    requested_delivery_date: null,
+    requested_delivery,
   });
   const unchanged = await page.request.get(orders, { headers: buyer });
   expect(unchanged.status()).toBe(200);

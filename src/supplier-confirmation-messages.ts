@@ -34,6 +34,16 @@ export const supplierConfirmationEn = {
   supplierConfirmationProposedDate: 'Proposed confirmed date',
   supplierConfirmationCurrentDate: 'Current confirmed date',
   supplierConfirmationRequestedDate: 'Requested delivery date',
+  supplierConfirmationDateDifference: 'Proposed versus requested',
+  supplierConfirmationSameDay: 'Same day',
+  supplierConfirmationOneDayLater: '1 day later',
+  supplierConfirmationOneDayEarlier: '1 day earlier',
+  supplierConfirmationDaysLater: '{days} days later',
+  supplierConfirmationDaysEarlier: '{days} days earlier',
+  supplierConfirmationRequestedSource:
+    'Verified against approved purchase terms',
+  supplierConfirmationTermsRevision: 'Terms revision of the request',
+  supplierConfirmationRequestActor: 'Recorded by (actor ID)',
   supplierConfirmationPreviousDate: 'Previous confirmed date',
   supplierConfirmationNewDate: 'Recorded confirmed date',
   supplierConfirmationRevision: 'Confirmation revision',
@@ -70,6 +80,8 @@ export const supplierConfirmationEn = {
     'Procurement rejected the request. Check the evidence and preview again.',
   supplierConfirmationUnavailable:
     'Procurement could not complete the review. Try the preview again.',
+  supplierConfirmationInvalidEvidence:
+    'Procurement returned invalid or inconsistent evidence. Try the preview again.',
   supplierConfirmationScopeChanged:
     'The access context changed. Enter evidence and review again.',
   supplierConfirmationConflict:
@@ -120,6 +132,17 @@ export const supplierConfirmationDe: typeof supplierConfirmationEn = {
   supplierConfirmationProposedDate: 'Vorgeschlagener bestätigter Liefertermin',
   supplierConfirmationCurrentDate: 'Aktuell bestätigter Liefertermin',
   supplierConfirmationRequestedDate: 'Gewünschter Liefertermin',
+  supplierConfirmationDateDifference: 'Vorschlag gegenüber Wunsch',
+  supplierConfirmationSameDay: 'Am selben Tag',
+  supplierConfirmationOneDayLater: '1 Tag später',
+  supplierConfirmationOneDayEarlier: '1 Tag früher',
+  supplierConfirmationDaysLater: '{days} Tage später',
+  supplierConfirmationDaysEarlier: '{days} Tage früher',
+  supplierConfirmationRequestedSource:
+    'Anhand der genehmigten Einkaufsbedingungen geprüft',
+  supplierConfirmationTermsRevision:
+    'Revision der Bedingungen zum Wunschtermin',
+  supplierConfirmationRequestActor: 'Erfasst von (Akteur-ID)',
   supplierConfirmationPreviousDate: 'Bisher bestätigter Liefertermin',
   supplierConfirmationNewDate: 'Erfasster bestätigter Liefertermin',
   supplierConfirmationRevision: 'Revision der Bestätigung',
@@ -157,6 +180,8 @@ export const supplierConfirmationDe: typeof supplierConfirmationEn = {
     'Der Einkauf hat die Anfrage abgelehnt. Prüfe den Beleg und öffne die Vorschau erneut.',
   supplierConfirmationUnavailable:
     'Der Einkauf konnte die Prüfung nicht abschließen. Wiederhole die Vorschau.',
+  supplierConfirmationInvalidEvidence:
+    'Der Einkauf hat ungültige oder widersprüchliche Belege geliefert. Wiederhole die Vorschau.',
   supplierConfirmationScopeChanged:
     'Der Zugriffskontext hat sich geändert. Gib den Beleg ein und prüfe ihn erneut.',
   supplierConfirmationConflict:

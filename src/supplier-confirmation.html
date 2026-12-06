@@ -19,6 +19,7 @@
 
 @if (review(); as reviewed) {
   @let resolution = reviewed.preview.resolution;
+  @let current = resolution.status === 'matched' ? resolution.current : null;
   @let proposedDate = reviewed.preview.fields.proposed_delivery_date;
   @let proposedPieces = reviewed.preview.fields.proposed_pieces;
   @let gap = reviewGap();
@@ -50,17 +51,16 @@
       </p>
     }
     <dl class="review-summary confirmation-comparison">
-      <div>
-        <dt>{{ t()('supplierConfirmationProposedDate') }}</dt>
-        <dd>
-          {{
-            proposedDate.status === 'extracted'
-              ? proposedDate.value
-              : t()(fieldStatus[proposedDate.status])
-          }}
-        </dd>
-      </div>
-      @if (reviewed.current; as current) {
+      @if (current) {
+        <div>
+          <dt>{{ t()('supplierConfirmationRequestedDate') }}</dt>
+          <dd>
+            {{
+              current.requested_delivery?.date ??
+                t()('supplierConfirmationUnknown')
+            }}
+          </dd>
+        </div>
         <div>
           <dt>{{ t()('supplierConfirmationCurrentDate') }}</dt>
           <dd>
@@ -68,6 +68,24 @@
               current.confirmed_delivery_date ?? t()('supplierConfirmationNone')
             }}
           </dd>
+        </div>
+      }
+      <div>
+        <dt>{{ t()('supplierConfirmationProposedDate') }}</dt>
+        <dd>
+          @if (proposedDate.status === 'extracted') {
+            {{ proposedDate.value }}
+          } @else {
+            {{ t()('supplierConfirmationUnknown') }} ({{
+              t()(fieldStatus[proposedDate.status])
+            }})
+          }
+        </dd>
+      </div>
+      @if (current) {
+        <div>
+          <dt>{{ t()('supplierConfirmationDateDifference') }}</dt>
+          <dd>{{ dateDifference() }}</dd>
         </div>
       }
       <div>
@@ -136,7 +154,7 @@
         )
       }}
     </p>
-    @if (!gap && reviewed.current && !uncertain()) {
+    @if (!gap && current && !uncertain()) {
       <p>{{ t()('supplierConfirmationExplicit') }}</p>
     }
     <details class="review-evidence">
@@ -151,14 +169,21 @@
             <dt>{{ t()('revision') }}</dt>
             <dd>{{ resolution.line.revision }}</dd>
           }
-          <dt>{{ t()('supplierConfirmationRequestedDate') }}</dt>
-          <dd>{{ t()('supplierConfirmationUnknown') }}</dd>
-          @if (reviewed.current; as current) {
-            <dt>{{ t()('supplierConfirmationRevision') }}</dt>
-            <dd>{{ current.revision }}</dd>
-          }
+        }
+        @if (current) {
+          <dt>{{ t()('supplierConfirmationRevision') }}</dt>
+          <dd>{{ current.revision }}</dd>
         }
       </dl>
+      @if (current?.requested_delivery; as request) {
+        <h3>{{ t()('supplierConfirmationRequestedSource') }}</h3>
+        <dl>
+          <dt>{{ t()('supplierConfirmationTermsRevision') }}</dt>
+          <dd>{{ request.terms_revision }}</dd>
+          <dt>{{ t()('supplierConfirmationRequestActor') }}</dt>
+          <dd class="technical">{{ request.actor_id }}</dd>
+        </dl>
+      }
       <h3>{{ t()('supplierConfirmationExtracted') }}</h3>
       <dl>
         @for (field of fields; track field.key) {
@@ -198,7 +223,7 @@
         reviewed.excerpt
       }}</pre>
     </details>
-    @if (!gap && reviewed.current) {
+    @if (!gap && current) {
       <div class="actions review-actions">
         <button
           type="button"
@@ -336,7 +361,11 @@ Delivery date: 2027-03-17</pre>
       <div class="actions">
         <button
           type="submit"
-          [class.primary]="!result() && (!review()?.current || !!reviewGap())"
+          [class.primary]="
+            !result() &&
+            (review()?.preview?.resolution?.status !== 'matched' ||
+              !!reviewGap())
+          "
         >
           @if (conflict()) {
             <svg lucideRefreshCw aria-hidden="true"></svg
