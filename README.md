@@ -55,7 +55,7 @@ With a verified organization grant, use **What do you want to do?** below the or
 | --- | --- |
 | Article lookup | `Find article NM-1000`, `Finde Artikel NM-1000`, or `Find article named "Input socket"` runs the existing exact, read-only search. |
 | Manual purchase draft | `Order 20 input sockets` or `Bestelle 20 Eingangsbuchsen` prefills an exact Article name and whole-piece quantity for preview. The full machine phrases below are also supported. |
-| Supplier confirmation | `Record supplier confirmation` or `Lieferantenbestätigung erfassen` opens the issued-line evidence form; provide the plan ID and enter or paste the confirmation there. |
+| Supplier confirmation | `Record supplier confirmation` or `Lieferantenbestätigung erfassen` opens the issued-line evidence form. If the references are already known, append the plan, purchase order and line IDs in that order to prefill the direct form. Enter the remaining evidence and preview explicitly. |
 | Frozen material shortages | `Explain material shortages` or `Materialengpässe erklären` opens the exact-plan form. Append the order, line and plan IDs in that order to read the plan directly. |
 
 The field shows examples for the selected grant and installed, enabled modules. If a request does not match a supported goal, the field keeps the text and points to the guidance below it and the navigation. If there are no supported goals in the current scope, the guidance explains this in place of the examples. Routing keeps prefills in memory and clears them when the access scope changes. A purchase preview, draft save and confirmation apply are separate actions in their existing forms. The direct header links and routes remain available with their existing grants.
@@ -117,6 +117,8 @@ The review identifies pasted or user-entered evidence without authenticating the
 Route `/v2/procurement/**` and `/v1/procurement/**` on the same origin to the Procurement owner. The review requires v2; a denied, unavailable, malformed, or missing v2 response stops the review. The development proxy routes both versions to the same loopback owner. Roll back the UI and backend pins together if returning to a v1-only runtime.
 
 The Manufacturing/Sales/Procurement lane extends its synthetic NovaMotion sales-to-procurement scenario for the contract from [backend #275](https://github.com/erp4us-org/erp4us/pull/275): save a requested date in terms, approve and issue the purchase, preview without changing owner state, explicitly record the date and replay the v1 command, then verify the original request and issuance are unchanged. Both live lanes pin the [merge of backend #279](https://github.com/erp4us-org/erp4us/pull/279), which restored exact identity artifact qualification. `tests/supplier-confirmation.spec.ts` covers browser fixtures, including comparison, failure and retry paths.
+
+Run the [buyer confirmation pilot](docs/buyer-confirmation-pilot.md) to compare the existing entry paths and inspect per-scenario browser fixture measurements.
 
 ## UI patterns
 

@@ -1,116 +1,27 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
+import {
+  applyName,
+  confirmationPath,
+  date,
+  line,
+  order,
+  organization,
+  plan,
+  preview,
+  previewPath,
+  read,
+  requested,
+  reviewName,
+  reviewResponse,
+  signIn,
+  source,
+  state,
+  supplier,
+  tenant,
+  write,
+} from './support/supplier-confirmation-fixture';
 import { capture, test } from './support/ui-audit';
-
-const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
-const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
-const other = '50c1473d-dfcc-4285-9f93-5d4637b06ca5';
-const plan = '00000000-0000-4000-8000-000000000100';
-const order = '00000000-0000-4000-8000-000000000101';
-const line = '00000000-0000-4000-8000-000000000102';
-const supplier = '00000000-0000-4000-8000-000000000103';
-const read = 'procurement.purchase-order.read';
-const write = 'procurement.purchase-order.confirmation.write';
-const orders = `/procurement/proposals/by-plan/${plan}/purchase-orders`;
-const previewPath = `**/v2${orders}/confirmation-preview`;
-const confirmationLine = `${orders}/${order}/lines/${line}/supplier-confirmation`;
-const confirmationPath = new RegExp(`/v[12]${confirmationLine}$`);
-const date = '2027-03-17';
-const requested = {
-  date: '2027-03-12',
-  actor_id: '00000000-0000-4000-8000-000000000104',
-  terms_revision: 2,
-};
-const source = `Supplier: SUP-1042\nPurchase order: ${order}\nLine: ${line}\nQuantity: 20 EA\nDelivery date: ${date}\n`;
-const applyName = 'Confirm and apply date';
-const reviewName = 'Review the supplier confirmation';
-
-async function signIn(
-  page: Page,
-  permissions = [read, write],
-  directPath?: string,
-) {
-  await page.route(`**/v1${orders}/confirmation-preview`, () => {
-    throw new Error('Review must use the Procurement v2 preview');
-  });
-  page.on('request', (request) => {
-    if (confirmationPath.test(request.url())) {
-      const version = request.method() === 'GET' ? 'v2' : 'v1';
-      expect(new URL(request.url()).pathname).toBe(
-        `/${version}${confirmationLine}`,
-      );
-    }
-  });
-  await page.route('**/v1/session', (route) =>
-    route.fulfill({
-      json: {
-        grants: [organization, other].map((organization_id) => ({
-          tenant_id: tenant,
-          organization_id,
-          permissions,
-        })),
-      },
-    }),
-  );
-  await page.goto(directPath ?? '/local-access');
-  if (directPath)
-    await page.getByRole('link', { name: 'Local demo access' }).click();
-  await page.getByLabel('Demo token').fill('synthetic-confirmation-buyer');
-  await page.getByRole('button', { name: 'Use for this session' }).click();
-  await expect(page.getByLabel('Company and organization')).toBeVisible();
-  if (directPath) await page.goBack();
-}
-
-function preview(pieces = '20', proposed = date) {
-  const field = (value: string, lineNumber: number) => ({
-    status: 'extracted',
-    value,
-    source_lines: [lineNumber],
-  });
-  return {
-    plan_id: plan,
-    extracted: {
-      supplier_code: field('SUP-1042', 1),
-      purchase_order_id: field(order, 2),
-      purchase_line_id: field(line, 3),
-      proposed_pieces: field(pieces, 4),
-      proposed_delivery_date: field(proposed, 5),
-      unrecognized_lines: [],
-    },
-    resolution: {
-      status: 'matched',
-      quantity_differs: pieces !== '20',
-      line: {
-        purchase_order_id: order,
-        purchase_line_id: line,
-        supplier: {
-          id: supplier,
-          code: 'SUP-1042',
-          name: 'Synthetic bearings',
-        },
-        sku: 'NM-31',
-        revision: null,
-        unit: 'EA',
-        ordered_pieces: '20',
-      },
-    },
-  };
-}
-
-const state = (
-  revision = 0,
-  current: string | null = null,
-  requestedDelivery: typeof requested | null = null,
-) => ({
-  revision,
-  confirmed_delivery_date: current,
-  requested_delivery: requestedDelivery,
-});
-
-const reviewResponse = (
-  review = preview(),
-  current_confirmation: ReturnType<typeof state> | null = state(),
-) => ({ review, current_confirmation });
 
 async function enterEvidence(page: Page, text = source) {
   await page.getByLabel('Plan ID').fill(plan);

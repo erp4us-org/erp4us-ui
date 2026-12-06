@@ -39,6 +39,7 @@ import {
   verifySupplierConfirmation,
 } from './supplier-confirmation-api';
 import { Feedback, PageHeading } from './ui';
+import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
 type EvidenceMode = 'paste' | 'direct';
 
@@ -234,15 +235,9 @@ export class SupplierConfirmation {
     const plan = this.routeParams.get('plan');
     const order = this.routeParams.get('order');
     const line = this.routeParams.get('line');
-    if (receiptId(plan)) {
-      this.form.controls.plan.setValue(plan);
-      if (receiptId(order) && receiptId(line)) {
-        this.form.patchValue({
-          mode: 'direct',
-          direct: { purchase_order_id: order, purchase_line_id: line },
-        });
-      }
-    }
+    if (receiptId(plan) && receiptId(order) && receiptId(line))
+      this.prefillIssuedLine(plan, order, line);
+    else if (receiptId(plan)) this.form.controls.plan.setValue(plan);
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.review.set(null);
       this.result.set(null);
@@ -266,7 +261,30 @@ export class SupplierConfirmation {
         this.notice.set('supplierConfirmationScopeChanged');
       }
     });
+    inject(WorkspaceGoalNavigation)
+      .incoming.pipe(takeUntilDestroyed())
+      .subscribe((goal) => {
+        if (
+          goal?.kind !== 'confirmation' ||
+          !goal.selection ||
+          !this.canRead() ||
+          this.busy() ||
+          this.uncertain()
+        )
+          return;
+        const { plan, order, line } = goal.selection;
+        this.prefillIssuedLine(plan, order, line);
+      });
     inject(DestroyRef).onDestroy(() => this.cancel());
+  }
+
+  private prefillIssuedLine(plan: string, order: string, line: string) {
+    // Replace any earlier evidence on same-page navigation.
+    this.form.reset({
+      plan,
+      mode: 'direct',
+      direct: { purchase_order_id: order, purchase_line_id: line },
+    });
   }
 
   async preview() {
