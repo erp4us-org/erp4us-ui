@@ -17,13 +17,16 @@ const url = `http://127.0.0.1:${port || '4200'}`;
 export default defineConfig({
   testDir: './tests',
   use: { baseURL: url, locale: 'en-US' },
-  webServer: {
-    command: execution
-      ? 'npm start -- --port 14200 --live-reload=false --hmr=false'
-      : port
-        ? `npm start -- --port ${port}`
-        : 'npm start',
-    url,
-    reuseExistingServer: !execution && !process.env.CI,
-  },
+  webServer:
+    process.env.ERP4US_E2E_STATIC_RUNTIME === '1'
+      ? undefined
+      : {
+          command: execution
+            ? 'npm start -- --port 14200 --live-reload=false --hmr=false'
+            : port
+              ? `npm start -- --port ${port}`
+              : 'npm start',
+          url,
+          reuseExistingServer: !execution && !process.env.CI,
+        },
 });

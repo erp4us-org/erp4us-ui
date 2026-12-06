@@ -19,8 +19,126 @@ concurrency:
 env:
   BACKEND_SHA: 8a4e0c15dfb205e547fd6530769a40a1453aed0b
   DOCKER_BUILD_RECORD_UPLOAD: 'false'
+  UI_RUNTIME_TAG: erp4us-ci-workspace-ui:latest
 
 jobs:
+  runtime-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ui-candidate
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: erp4us-org/erp4us
+          ref: ${{ env.BACKEND_SHA }}
+          path: backend
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+        with:
+          version: v0.31.1
+          cache-binary: false
+          driver-opts: image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+      - name: Export Linux amd64 runtime OCI archive
+        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
+        with:
+          context: ui-candidate
+          platforms: linux/amd64
+          tags: ${{ env.UI_RUNTIME_TAG }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+          outputs: type=oci,dest=${{ runner.temp }}/ui.oci.tar
+          provenance: mode=min
+          sbom: generator=docker/buildkit-syft-scanner:1.10.0@sha256:490c3821680b55fe995766f7f22db4e6566ccef41c4cea13b370c4384d7eb3f2
+      - name: Verify the SBOM and provenance subjects and record archive identities
+        run: |
+          set -euo pipefail
+          test "$(git -C backend rev-parse HEAD)" = "$BACKEND_SHA"
+          test "$(git -C ui-candidate rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 backend/scripts/quality/image-evidence.py "$RUNNER_TEMP/ui.oci.tar" \
+            amd64 "$RUNNER_TEMP/ui-runtime"
+          cd "$RUNNER_TEMP/ui-runtime"
+          mv "$RUNNER_TEMP/ui.oci.tar" ui.oci.tar
+          sha256sum ui.oci.tar > archive.sha256
+          digest=$(cat image-digest.txt)
+          tar -xOf ui.oci.tar "blobs/sha256/${digest#sha256:}" | jq -er .config.digest > image-config-digest.txt
+          printf '%s\n' "$GITHUB_SHA" > source-commit.txt
+          printf 'UI runtime manifest: %s (Linux amd64)\n' "$digest" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-runtime-under-test
+          path: ${{ runner.temp }}/ui-runtime/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+          overwrite: true
+
+  runtime-verification:
+    needs: [runtime-image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      COMPOSE_PROJECT_NAME: erp4us-ui-runtime-ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: erp4us-org/erp4us
+          ref: ${{ env.BACKEND_SHA }}
+          path: backend
+          persist-credentials: false
+      - uses: docker/setup-docker-action@3f1ab1ab0e29231562e4db4ca600c1a49653bac6 # v5.7.0
+        with:
+          version: v28.5.2
+          daemon-config: '{"features":{"containerd-snapshotter":true}}'
+          set-host: true
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: ui-runtime-under-test
+          path: ${{ runner.temp }}/ui-runtime
+      - name: Load the exact runtime
+        id: load
+        env:
+          ERP4US_UI_RUNTIME_IMAGE: ${{ env.UI_RUNTIME_TAG }}
+        run: bash scripts/rehearsal/load-static-runtime.sh "$RUNNER_TEMP/ui-runtime"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Verify routes and browser fixtures on the loaded image
+        env:
+          ERP4US_UI_RUNTIME_IMAGE: ${{ env.UI_RUNTIME_TAG }}
+        run: bash scripts/rehearsal/static-runtime.sh
+      - name: Scan HIGH and CRITICAL findings on the loaded runtime
+        if: ${{ !cancelled() && steps.load.outcome == 'success' }}
+        id: scan
+        run: |
+          set -euo pipefail
+          test "$(git -C backend rev-parse HEAD)" = "$BACKEND_SHA"
+          sh backend/scripts/install-dependency-scanner.sh trivy "$RUNNER_TEMP/ui-tools"
+          scanner="$RUNNER_TEMP/ui-tools/trivy"
+          mkdir "$RUNNER_TEMP/ui-scan"
+          cp "$RUNNER_TEMP/ui-runtime/"{image-digest.txt,image-config-digest.txt,source-commit.txt} "$RUNNER_TEMP/ui-scan/"
+          report="$RUNNER_TEMP/ui-scan/trivy.json"
+          "$scanner" image --cache-dir "$RUNNER_TEMP/trivy-cache" --image-src docker \
+            --scanners vuln --severity HIGH,CRITICAL --format json --output "$report" \
+            "$UI_RUNTIME_TAG"
+          "$scanner" convert --format table "$report"
+          jq -e '[.Results[].Vulnerabilities[]? | select((.FixedVersion // "") != "")] | length == 0' "$report"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.scan.outcome != 'skipped' && steps.load.outcome == 'success' }}
+        with:
+          name: ui-runtime-scan
+          path: ${{ runner.temp }}/ui-scan/
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
 
   backend-images:
     name: Backend image (${{ matrix.service }})
@@ -76,14 +194,16 @@ jobs:
           overwrite: true
 
   compatibility:
-    needs: [backend-images]
-    name: ${{ matrix.lane }}
+    needs: [backend-images, runtime-image]
+    name: ${{ matrix.lane }} (${{ matrix.ui }})
+    if: ${{ !cancelled() && needs.backend-images.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
         lane: [manufacturing-sales-procurement, real-oidc]
+        ui: [source, static-runtime]
     steps:
       - name: Checkout pinned public backend
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -140,6 +260,19 @@ jobs:
         with:
           path: backend/ui-candidate
           persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        if: matrix.ui == 'static-runtime'
+        with:
+          name: ui-runtime-under-test
+          path: ${{ runner.temp }}/ui-runtime
+      - name: Load the exact standalone UI runtime image
+        if: matrix.ui == 'static-runtime'
+        working-directory: backend/ui-candidate
+        env:
+          ERP4US_UI_RUNTIME_IMAGE: ${{ env.UI_RUNTIME_TAG }}
+        run: |
+          bash scripts/rehearsal/load-static-runtime.sh "$RUNNER_TEMP/ui-runtime"
+          printf 'ERP4US_UI_RUNTIME_IMAGE=%s\n' "$ERP4US_UI_RUNTIME_IMAGE" >> "$GITHUB_ENV"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: backend/ui-candidate/.nvmrc
@@ -160,10 +293,47 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     if: ${{ always() }}
-    needs: [backend-images, compatibility]
+    needs: [backend-images, compatibility, runtime-verification]
     steps:
       - name: Require all pinned backend compatibility lanes
         env:
           BUILD_RESULT: ${{ needs.backend-images.result }}
           COMPATIBILITY_RESULT: ${{ needs.compatibility.result }}
-        run: test "$BUILD_RESULT" = success && test "$COMPATIBILITY_RESULT" = success
+          RUNTIME_RESULT: ${{ needs.runtime-verification.result }}
+        run: test "$BUILD_RESULT" = success && test "$COMPATIBILITY_RESULT" = success && test "$RUNTIME_RESULT" = success
+
+  main-runtime-candidate:
+    if: github.repository == 'erp4us-org/erp4us-ui' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: [backend-compatibility-gate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: ui-runtime-under-test
+          path: ${{ runner.temp }}/ui-candidate/runtime
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: ui-runtime-scan
+          path: ${{ runner.temp }}/ui-candidate/scan
+      - name: Bind the qualified archive and scan to this main run
+        working-directory: ${{ runner.temp }}/ui-candidate/runtime
+        run: |
+          set -euo pipefail
+          sha256sum --check --strict archive.sha256
+          test "$(cat source-commit.txt)" = "$GITHUB_SHA"
+          for identity in image-digest.txt image-config-digest.txt source-commit.txt; do
+            cmp "$identity" "../scan/$identity"
+          done
+          printf '%s/%s/actions/runs/%s/attempts/%s\n' "$GITHUB_SERVER_URL" \
+            "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > ../workflow-run.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-runtime-candidate-linux-amd64-${{ github.sha }}
+          path: ${{ runner.temp }}/ui-candidate/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true

@@ -1,0 +1,11 @@
+services:
+  workspace-ui:
+    image: ${ERP4US_UI_RUNTIME_IMAGE:?load and select the tested UI image}
+    pull_policy: never
+    ports:
+      - '127.0.0.1:4200:8080'
+    read_only: true
+    tmpfs:
+      - /tmp:uid=101,gid=101,mode=0700
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# With browser tooling installed, exercise a loaded image on the disposable daemon.
+set -euo pipefail
+
+cd -- "$(dirname -- "$0")/../.."
+: "${COMPOSE_PROJECT_NAME:?select the disposable Compose project}"
+: "${ERP4US_UI_RUNTIME_IMAGE:?select the local runtime image}"
+origin=http://127.0.0.1:4200
+compose_files=(-f runtime/compose.yaml -f runtime/compose.smoke.yaml)
+scratch=$(mktemp -d)
+
+cleanup() {
+    local result=$?
+    if (( result != 0 )); then
+        docker compose "${compose_files[@]}" ps --all || true
+    fi
+    if ! docker compose "${compose_files[@]}" down --volumes; then
+        result=1
+    fi
+    rm -rf -- "$scratch"
+    exit "$result"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+fetch() {
+    curl --silent --show-error --max-time 5 "$@"
+}
+
+docker compose "${compose_files[@]}" config --quiet
+docker compose "${compose_files[@]}" up --no-build --pull never --wait --wait-timeout 60
+container=$(docker compose "${compose_files[@]}" ps -q workspace-ui)
+test "$(docker inspect --format '{{.Image}}' "$container")" = \
+    "$(docker image inspect --format '{{.Id}}' "$ERP4US_UI_RUNTIME_IMAGE")"
+test "$(docker exec "$container" id -u)" = 101
+
+fetch --fail "$origin/" > "$scratch/index.html"
+grep -q '<app-root' "$scratch/index.html"
+for path in /products/example-article '/auth/callback?error=access_denied'; do
+    fetch --fail "$origin$path" | cmp "$scratch/index.html" -
+done
+for path in /demo-oidc.json /missing.js /v2/unknown/route; do
+    test "$(fetch -o /dev/null -w '%{http_code}' "$origin$path")" = 404
+done
+
+while read -r port path; do
+    test "$(fetch --fail -X POST -H 'Authorization: Bearer synthetic-fixture' \
+        -H 'X-Tenant-Id: synthetic-scope' "$origin$path?sample=1")" = \
+        "$port POST $path?sample=1 Bearer synthetic-fixture synthetic-scope"
+done <<'ROUTES'
+8080 /v1/session
+8080 /v1/articles
+8090 /v1/manufacturing/plans
+8091 /v1/admin/health
+8092 /v1/sales/orders
+8093 /v1/inventory/stock-threshold
+8094 /v1/procurement/proposals
+8094 /v2/procurement/proposals
+ROUTES
+test "$(fetch -o /dev/null -w '%{http_code}' "$origin/v2/procurement/proposals?deny=yes")" = 403
+docker compose "${compose_files[@]}" stop owner-fixture
+# A stopped owner may be unreachable immediately or after a connection timeout.
+[[ "$(fetch -o /dev/null -w '%{http_code}' "$origin/v1/articles")" =~ ^50[24]$ ]]
+
+CI=1 ERP4US_E2E_STATIC_RUNTIME=1 npm run test:e2e -- --grep-invert 'real API:'
+
+export ERP4US_UI_PUBLIC_OIDC_FILE="$scratch/demo-oidc.json"
+printf '%s\n' '{"issuer":"https://127.0.0.1:9443/realms/erp4us-preview","clientId":"erp4us-workspace"}' \
+    > "$ERP4US_UI_PUBLIC_OIDC_FILE"
+chmod 644 "$ERP4US_UI_PUBLIC_OIDC_FILE"
+compose_files+=(-f runtime/compose.oidc.yaml)
+docker compose "${compose_files[@]}" config --quiet
+docker compose "${compose_files[@]}" up --no-build --pull never --wait --wait-timeout 60 workspace-ui
+fetch --fail -D "$scratch/headers" "$origin/demo-oidc.json" | cmp "$ERP4US_UI_PUBLIC_OIDC_FILE" -
+grep -iq '^Cache-Control: no-store' "$scratch/headers"
