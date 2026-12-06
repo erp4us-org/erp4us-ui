@@ -27,6 +27,7 @@ export const supplierConfirmationEn = {
   supplierConfirmationUnknown: 'Unknown',
   supplierConfirmationNone: 'None recorded',
   supplierConfirmationExtracted: 'Extracted evidence',
+  supplierConfirmationSourceDetails: 'Issued line details and source excerpt',
   supplierConfirmationSourceLines: 'Source lines',
   supplierConfirmationUnrecognized: 'Unrecognized source lines',
   supplierConfirmationMissing: 'Missing',
@@ -98,6 +99,8 @@ export const supplierConfirmationDe: typeof supplierConfirmationEn = {
   supplierConfirmationUnknown: 'Unbekannt',
   supplierConfirmationNone: 'Nicht erfasst',
   supplierConfirmationExtracted: 'Erkannte Angaben',
+  supplierConfirmationSourceDetails:
+    'Details zur erteilten Position und Quellauszug',
   supplierConfirmationSourceLines: 'Quellzeilen',
   supplierConfirmationUnrecognized: 'Nicht erkannte Quellzeilen',
   supplierConfirmationMissing: 'Fehlt',

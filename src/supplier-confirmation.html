@@ -3,7 +3,9 @@
   [description]="t()('supplierConfirmationIntro')"
 />
 @if (scope(); as organization) {
-  <p>{{ t()('selectScope') }}: {{ organization }}</p>
+  <p class="review-scope">
+    {{ t()('articleSearchScope') }}: {{ organization }}
+  </p>
 }
 <erp-feedback
   [message]="
@@ -14,6 +16,175 @@
         : ''
   "
 />
+
+@if (review(); as reviewed) {
+  @let resolution = reviewed.preview.resolution;
+  @let proposedDate = reviewed.preview.fields.proposed_delivery_date;
+  @let gap = reviewGap();
+  <section
+    class="card form-width review-card"
+    aria-labelledby="confirmation-review-title"
+  >
+    <h2 #outcomeHeading id="confirmation-review-title" tabindex="-1">
+      {{ t()('supplierConfirmationReview') }}
+    </h2>
+    @if (resolution.status === 'matched') {
+      <p>{{ t()('supplierConfirmationMatched') }}</p>
+    }
+    @if (
+      resolution.status === 'matched' || proposedDate.status === 'extracted'
+    ) {
+      <dl class="review-summary">
+        @if (resolution.status === 'matched') {
+          <div>
+            <dt>{{ t()('supplier') }}</dt>
+            <dd>
+              {{ resolution.line.supplier.name }} ({{
+                resolution.line.supplier.code
+              }})
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t()('supplierConfirmationOrderedPieces') }}</dt>
+            <dd>
+              {{ resolution.line.ordered_pieces }} {{ resolution.line.unit }}
+            </dd>
+            <dd>
+              <small>{{ t()('sku') }}: {{ resolution.line.sku }}</small>
+            </dd>
+          </div>
+        }
+        @if (reviewed.current; as current) {
+          <div>
+            <dt>{{ t()('supplierConfirmationCurrentDate') }}</dt>
+            <dd>
+              {{
+                current.confirmed_delivery_date ??
+                  t()('supplierConfirmationNone')
+              }}
+            </dd>
+          </div>
+        }
+        @if (proposedDate.status === 'extracted') {
+          <div>
+            <dt>{{ t()('supplierConfirmationProposedDate') }}</dt>
+            <dd>{{ proposedDate.value }}</dd>
+            <dd>
+              <small
+                >{{ t()('supplierConfirmationSourceLines') }}:
+                {{ proposedDate.source_lines.join(', ') }}</small
+              >
+            </dd>
+          </div>
+        }
+      </dl>
+    }
+    <p>{{ t()('supplierConfirmationPlan') }}: {{ reviewed.plan }}</p>
+    @if (gap) {
+      <p>{{ t()(gap) }}</p>
+    } @else if (reviewed.current) {
+      <p>{{ t()('supplierConfirmationExplicit') }}</p>
+    }
+    <details class="review-evidence" [open]="!!gap">
+      <summary>{{ t()('supplierConfirmationSourceDetails') }}</summary>
+      @if (resolution.status === 'matched') {
+        <dl>
+          <dt>{{ t()('supplierConfirmationOrder') }}</dt>
+          <dd>{{ resolution.line.purchase_order_id }}</dd>
+          <dt>{{ t()('supplierConfirmationLine') }}</dt>
+          <dd>{{ resolution.line.purchase_line_id }}</dd>
+          <dt>{{ t()('supplier') }}</dt>
+          <dd>{{ resolution.line.supplier.id }}</dd>
+          @if (resolution.line.revision) {
+            <dt>{{ t()('revision') }}</dt>
+            <dd>{{ resolution.line.revision }}</dd>
+          }
+          <dt>{{ t()('supplierConfirmationRequestedDate') }}</dt>
+          <dd>{{ t()('supplierConfirmationUnknown') }}</dd>
+          @if (reviewed.current; as current) {
+            <dt>{{ t()('supplierConfirmationRevision') }}</dt>
+            <dd>{{ current.revision }}</dd>
+          }
+        </dl>
+      }
+      <h3>{{ t()('supplierConfirmationExtracted') }}</h3>
+      <dl>
+        @for (field of fields; track field.key) {
+          @let evidence = reviewed.preview.fields[field.key];
+          <dt>{{ t()(field.label) }}</dt>
+          <dd>
+            @if (evidence.status === 'extracted') {
+              {{ evidence.value
+              }}{{ field.key === 'proposed_pieces' ? ' EA' : '' }}
+            } @else {
+              {{ t()(fieldStatus[evidence.status]) }}
+            }
+            @if (evidence.source_lines.length) {
+              · {{ t()('supplierConfirmationSourceLines') }}:
+              {{ evidence.source_lines.join(', ') }}
+            }
+          </dd>
+        }
+        @if (reviewed.preview.unrecognizedLines.length) {
+          <dt>{{ t()('supplierConfirmationUnrecognized') }}</dt>
+          <dd>{{ reviewed.preview.unrecognizedLines.join(', ') }}</dd>
+        }
+      </dl>
+      <h3>{{ t()('supplierConfirmationExcerpt') }}</h3>
+      <pre>{{ reviewed.excerpt }}</pre>
+    </details>
+    @if (!gap && reviewed.current) {
+      <div class="actions review-actions">
+        <button
+          type="button"
+          class="primary"
+          [disabled]="busy()"
+          (click)="apply()"
+        >
+          @if (uncertain()) {
+            <svg lucideRefreshCw aria-hidden="true"></svg
+            >{{ t()('supplierConfirmationRetry') }}
+          } @else {
+            <svg lucideCalendarCheck aria-hidden="true"></svg
+            >{{ t()('supplierConfirmationApply') }}
+          }
+        </button>
+      </div>
+    }
+  </section>
+}
+
+@if (result(); as recorded) {
+  <section
+    class="card form-width review-card"
+    aria-labelledby="confirmation-result-title"
+  >
+    <h2 #outcomeHeading id="confirmation-result-title" tabindex="-1">
+      {{ t()('supplierConfirmationResult') }}
+    </h2>
+    <dl class="review-summary">
+      <div>
+        <dt>{{ t()('supplierConfirmationNewDate') }}</dt>
+        <dd>{{ recorded.confirmed_delivery_date }}</dd>
+      </div>
+      <div>
+        <dt>{{ t()('supplierConfirmationPreviousDate') }}</dt>
+        <dd>
+          {{
+            recorded.previous_confirmed_delivery_date ??
+              t()('supplierConfirmationNone')
+          }}
+        </dd>
+      </div>
+      <div>
+        <dt>{{ t()('supplierConfirmationRevision') }}</dt>
+        <dd>{{ recorded.revision }}</dd>
+      </div>
+    </dl>
+    <p>{{ t()('supplierConfirmationPlan') }}: {{ recorded.plan }}</p>
+    <p>{{ t()('supplierConfirmationLine') }}: {{ recorded.lineId }}</p>
+  </section>
+}
 
 <section class="card form-width">
   <form [formGroup]="form" (ngSubmit)="preview()">
@@ -54,7 +225,10 @@ Line: 00000000-0000-4000-8000-000000000102
 Quantity: 20 EA
 Delivery date: 2027-03-17</pre>
       <div class="actions">
-        <button type="submit" class="primary">
+        <button
+          type="submit"
+          [class.primary]="!result() && (!review()?.current || !!reviewGap())"
+        >
           @if (conflict()) {
             <svg lucideRefreshCw aria-hidden="true"></svg
             >{{ t()('supplierConfirmationReviewAgain') }}
@@ -67,120 +241,3 @@ Delivery date: 2027-03-17</pre>
     </fieldset>
   </form>
 </section>
-
-@if (review(); as reviewed) {
-  <section class="card form-width" aria-labelledby="confirmation-review-title">
-    <h2 #outcomeHeading id="confirmation-review-title" tabindex="-1">
-      {{ t()('supplierConfirmationReview') }}
-    </h2>
-    @if (reviewed.preview.resolution; as resolution) {
-      @if (resolution.status === 'matched') {
-        <p>{{ t()('supplierConfirmationMatched') }}</p>
-        <dl>
-          <dt>{{ t()('supplier') }}</dt>
-          <dd>
-            {{ resolution.line.supplier.name }} ({{
-              resolution.line.supplier.code
-            }}) · {{ resolution.line.supplier.id }}
-          </dd>
-          <dt>{{ t()('supplierConfirmationOrder') }}</dt>
-          <dd>{{ resolution.line.purchase_order_id }}</dd>
-          <dt>{{ t()('supplierConfirmationLine') }}</dt>
-          <dd>{{ resolution.line.purchase_line_id }}</dd>
-          <dt>{{ t()('sku') }}</dt>
-          <dd>
-            {{ resolution.line.sku }}
-            @if (resolution.line.revision) {
-              · {{ t()('revision') }} {{ resolution.line.revision }}
-            }
-          </dd>
-          <dt>{{ t()('supplierConfirmationOrderedPieces') }}</dt>
-          <dd>
-            {{ resolution.line.ordered_pieces }} {{ resolution.line.unit }}
-          </dd>
-          <dt>{{ t()('supplierConfirmationRequestedDate') }}</dt>
-          <dd>{{ t()('supplierConfirmationUnknown') }}</dd>
-          @if (reviewed.current; as current) {
-            <dt>{{ t()('supplierConfirmationCurrentDate') }}</dt>
-            <dd>
-              {{
-                current.confirmed_delivery_date ??
-                  t()('supplierConfirmationNone')
-              }}
-            </dd>
-            <dt>{{ t()('supplierConfirmationRevision') }}</dt>
-            <dd>{{ current.revision }}</dd>
-          }
-        </dl>
-      }
-    }
-
-    <h3>{{ t()('supplierConfirmationExtracted') }}</h3>
-    <dl>
-      @for (field of fields; track field.key) {
-        @let evidence = reviewed.preview.fields[field.key];
-        <dt>{{ t()(field.label) }}</dt>
-        <dd>
-          @if (evidence.status === 'extracted') {
-            {{ evidence.value
-            }}{{ field.key === 'proposed_pieces' ? ' EA' : '' }}
-          } @else {
-            {{ t()(fieldStatus[evidence.status]) }}
-          }
-          @if (evidence.source_lines.length) {
-            · {{ t()('supplierConfirmationSourceLines') }}:
-            {{ evidence.source_lines.join(', ') }}
-          }
-        </dd>
-      }
-      @if (reviewed.preview.unrecognizedLines.length) {
-        <dt>{{ t()('supplierConfirmationUnrecognized') }}</dt>
-        <dd>{{ reviewed.preview.unrecognizedLines.join(', ') }}</dd>
-      }
-    </dl>
-    <h3>{{ t()('supplierConfirmationExcerpt') }}</h3>
-    <pre>{{ reviewed.excerpt }}</pre>
-    @if (reviewGap(); as gap) {
-      <p>{{ t()(gap) }}</p>
-    } @else if (reviewed.current) {
-      <p>{{ t()('supplierConfirmationExplicit') }}</p>
-      <div class="actions">
-        <button
-          type="button"
-          class="primary"
-          [disabled]="busy()"
-          (click)="apply()"
-        >
-          @if (uncertain()) {
-            <svg lucideRefreshCw aria-hidden="true"></svg
-            >{{ t()('supplierConfirmationRetry') }}
-          } @else {
-            <svg lucideCalendarCheck aria-hidden="true"></svg
-            >{{ t()('supplierConfirmationApply') }}
-          }
-        </button>
-      </div>
-    }
-  </section>
-}
-
-@if (result(); as recorded) {
-  <section class="card form-width" aria-labelledby="confirmation-result-title">
-    <h2 #outcomeHeading id="confirmation-result-title" tabindex="-1">
-      {{ t()('supplierConfirmationResult') }}
-    </h2>
-    <dl>
-      <dt>{{ t()('supplierConfirmationPreviousDate') }}</dt>
-      <dd>
-        {{
-          recorded.previous_confirmed_delivery_date ??
-            t()('supplierConfirmationNone')
-        }}
-      </dd>
-      <dt>{{ t()('supplierConfirmationNewDate') }}</dt>
-      <dd>{{ recorded.confirmed_delivery_date }}</dd>
-      <dt>{{ t()('supplierConfirmationRevision') }}</dt>
-      <dd>{{ recorded.revision }}</dd>
-    </dl>
-  </section>
-}
