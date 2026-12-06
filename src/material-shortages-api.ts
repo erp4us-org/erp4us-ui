@@ -26,7 +26,7 @@ const sku = (value: unknown): value is string =>
 const revision = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-Za-z0-9._-]{1,32}(?![\s\S])/.test(value);
 
-interface Assembly {
+export interface Assembly {
   sku: string;
   revision: string;
 }

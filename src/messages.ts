@@ -442,9 +442,10 @@ const en = {
   shortagesLimits: 'These quantities are frozen at netting time.',
   shortagesEmpty: 'This plan had no uncovered leaf material at netting time.',
   shortagesShared:
-    'These paths share the same missing quantity for this material.',
-  shortagesPaths: 'Affected component path (frozen plan)',
-  shortagesOtherPaths: 'Other affected paths',
+    'These paths lead to the same shortage component. The quantities above are shared across the paths.',
+  shortagesPaths: 'Affected assembly paths (frozen plan)',
+  shortagesLinear: 'Read paths in order',
+  shortagesLeaf: 'Shortage component',
   shortagesPathsMissing:
     'Pinned assembly paths are unavailable for this saved plan.',
   shortagesSource: 'Source: frozen Inventory material plan',
@@ -1033,9 +1034,10 @@ const de: typeof en = {
   shortagesEmpty:
     'Zum Planungszeitpunkt gab es für diesen Plan keine ungedeckten Einzelteile.',
   shortagesShared:
-    'Diese Pfade teilen sich dieselbe Fehlmenge für dieses Material.',
-  shortagesPaths: 'Betroffener Komponentenpfad (festgeschriebener Plan)',
-  shortagesOtherPaths: 'Weitere betroffene Pfade',
+    'Diese Pfade führen zur selben fehlenden Komponente. Die obigen Mengen gelten gemeinsam für alle Pfade.',
+  shortagesPaths: 'Betroffene Baugruppenpfade (festgeschriebener Plan)',
+  shortagesLinear: 'Pfade der Reihe nach lesen',
+  shortagesLeaf: 'Fehlende Komponente',
   shortagesPathsMissing:
     'Für diesen gespeicherten Plan sind keine festgeschriebenen Baugruppenpfade verfügbar.',
   shortagesSource:

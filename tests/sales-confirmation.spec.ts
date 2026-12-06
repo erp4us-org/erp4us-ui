@@ -110,12 +110,11 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
       await expect(
         endPlateEvidence.getByText('12 EA', { exact: true }),
       ).toBeVisible();
-      const otherPaths = endPlateEvidence.getByText(
-        'Other affected paths · NM-ENDPLATE',
-      );
-      if (await otherPaths.count()) await otherPaths.click();
+      const paths = endPlateEvidence.getByRole('list', {
+        name: 'Affected assembly paths (frozen plan)',
+      });
       await expect(
-        endPlateEvidence.getByText('NM-1100 / A', { exact: true }),
+        paths.getByText('NM-1100 / A', { exact: true }),
       ).toBeVisible();
       await expect(
         page.getByRole('region', { name: 'Observed current allocation' }),
