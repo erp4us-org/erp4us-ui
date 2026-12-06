@@ -821,9 +821,8 @@ test('fixture: capture material shortage comparison with issued supply', async (
   const goal = page.getByLabel('What do you want to do?');
   await goal.fill(`Explain material shortages ${order} ${line} ${plan}`);
   await goal.press('Enter');
-  await expect(
-    page.getByRole('region', { name: historicalHeading }),
-  ).toBeVisible();
+  const history = page.getByRole('region', { name: historicalHeading });
+  await expect(history).toBeVisible();
   await expect(
     page
       .getByRole('region', { name: allocationHeading })
@@ -831,6 +830,9 @@ test('fixture: capture material shortage comparison with issued supply', async (
   ).toBeVisible();
   await page.getByRole('button', { name: purchaseButton }).press('Enter');
   await expect(page.getByText('4 EA', { exact: true })).toBeVisible();
+  await capture(page, 'shortages-initial-path');
+  await history.getByText(otherPaths).press('Enter');
+  await expect(history.getByText('NM-1200 / B')).toBeVisible();
   await expect(page.locator('html')).toHaveJSProperty(
     'scrollWidth',
     page.viewportSize()?.width,
