@@ -14,6 +14,7 @@
 @if (active(); as request) {
   @if (request.state.kind === 'historical') {
     @let evidence = request.state.evidence;
+    @let observation = allocation();
     <div class="evidence-grid">
       <section class="card" aria-labelledby="historical-heading">
         <h2 id="historical-heading" tabindex="-1" #resultHeading>
@@ -79,7 +80,6 @@
       </section>
       <section class="card current" aria-labelledby="allocation-heading">
         <h2 id="allocation-heading">{{ t()('allocationHeading') }}</h2>
-        @let observation = allocation();
         <erp-feedback [message]="t()(allocationNotice())" />
         @if (observation.kind === 'observed') {
           @if (observation.leaves.length === 0) {
@@ -161,7 +161,6 @@
         <dd>{{ evidence.sourceEventId }}</dd>
       </dl>
     </details>
-    @let observation = allocation();
     @if (observation.kind === 'observed' || observation.kind === 'partial') {
       <details class="card source">
         <summary>{{ t()('allocationInventory') }}</summary>

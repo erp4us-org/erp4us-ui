@@ -153,7 +153,7 @@ export class MaterialShortages {
     this.navigation.hasDestination('shortages'),
   );
   readonly canOpenSource = this.api.canReadReservation;
-  readonly purchaseSupplyNotice = computed(() => {
+  readonly purchaseSupplyNotice = computed<Message | null>(() => {
     if (!this.identity.purchaseSupplyEvidence())
       return 'purchaseSupplyDisabled';
     if (!this.api.freshCredential() || !this.api.canReadPurchaseOrders())
