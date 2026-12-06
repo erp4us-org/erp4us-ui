@@ -31,6 +31,8 @@ import { OrderReservation } from './order-reservation';
 import { articleSearchRoute } from './workspace-goal-navigation';
 import { MaterialShortages } from './material-shortages';
 import { materialShortagesRoute } from './material-shortages-api';
+import { StockThreshold } from './stock-threshold';
+import { stockThresholdRoute } from './stock-threshold-api';
 
 const registration: ShellRegistration = {
   modules: [
@@ -119,6 +121,11 @@ const registration: ShellRegistration = {
 
 const routes: Routes = [
   { path: '', component: Workspace, data: { module: 'workspace' } },
+  {
+    path: stockThresholdRoute.slice(1),
+    component: StockThreshold,
+    data: { module: 'workspace' },
+  },
   {
     path: articleSearchRoute.slice(1),
     component: ArticleSearch,

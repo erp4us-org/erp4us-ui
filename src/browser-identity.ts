@@ -1,6 +1,10 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ArticleApi, isLoopback } from './article-api';
 import { readBoundedJson } from './bounded-json';
+import {
+  decodeStockWarehouse,
+  type StockWarehouse,
+} from './stock-threshold-api';
 
 interface Settings {
   issuer: string;
@@ -8,6 +12,7 @@ interface Settings {
   executionPreview: boolean;
   currentLeafAllocation: boolean;
   purchaseSupplyEvidence: boolean;
+  stockThresholdWarehouse: StockWarehouse | null;
 }
 interface Pending {
   verifier: string;
@@ -84,6 +89,11 @@ export class BrowserIdentity {
         purchaseSupplyEvidence:
           'purchaseSupplyEvidence' in config &&
           config.purchaseSupplyEvidence === true,
+        stockThresholdWarehouse: decodeStockWarehouse(
+          'stockThresholdWarehouse' in config
+            ? config.stockThresholdWarehouse
+            : null,
+        ),
       };
       this.configuration.set(settings);
       return settings;

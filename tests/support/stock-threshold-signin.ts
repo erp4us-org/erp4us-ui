@@ -1,0 +1,46 @@
+import { expect, type Page } from '@playwright/test';
+
+const origin = 'http://127.0.0.1:4200';
+const issuer = 'https://127.0.0.1:9443/realms/erp4us-preview';
+const authorize = `${issuer}/protocol/openid-connect/auth?**`;
+const exchange = `${issuer}/protocol/openid-connect/token`;
+
+export async function connectStockReader(
+  page: Page,
+  token: string,
+  warehouse?: {
+    tenant_id: string;
+    organization_id: string;
+    warehouse_id: string;
+  },
+) {
+  await page.unroute('**/demo-oidc.json');
+  await page.unroute(authorize);
+  await page.unroute(exchange);
+  await page.route('**/demo-oidc.json', (route) =>
+    route.fulfill({
+      json: {
+        issuer,
+        clientId: 'erp4us-workspace',
+        ...(warehouse ? { stockThresholdWarehouse: warehouse } : {}),
+      },
+    }),
+  );
+  // Use the workspace's normal PKCE callback with a synthetic provider.
+  await page.route(authorize, (route) => {
+    const request = new URL(route.request().url());
+    const callback = new URL('/auth/callback', origin);
+    callback.searchParams.set('state', request.searchParams.get('state') ?? '');
+    callback.searchParams.set('code', 'synthetic-stock-code');
+    return route.fulfill({ status: 302, headers: { location: callback.href } });
+  });
+  await page.route(exchange, (route) =>
+    route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': origin },
+      json: { access_token: token, token_type: 'Bearer' },
+    }),
+  );
+  await page.goto('/local-access');
+  await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
+  await expect(page.getByLabel('Company and organization')).toBeVisible();
+}

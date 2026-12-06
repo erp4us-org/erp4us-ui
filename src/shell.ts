@@ -33,6 +33,7 @@ import { ArticleApi } from './article-api';
 import { manualDraftRoute } from './manual-purchase-api';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import { materialShortagesRoute } from './material-shortages-api';
+import { stockThresholdRoute } from './stock-threshold-api';
 import { WorkspaceGoalInput } from './workspace-goal-input';
 import {
   articleSearchRoute,
@@ -70,6 +71,7 @@ export class Shell {
   readonly manualDraftRoute = manualDraftRoute;
   readonly supplierConfirmationRoute = supplierConfirmationRoute;
   readonly materialShortagesRoute = materialShortagesRoute;
+  readonly stockThresholdRoute = stockThresholdRoute;
   readonly visible = computed(() =>
     visibleModules(this.registration.modules, {
       ...this.registration.access,

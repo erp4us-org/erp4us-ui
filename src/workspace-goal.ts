@@ -5,10 +5,12 @@ import {
   shortPurchaseInput,
 } from './manual-purchase-input';
 import { receiptId } from './purchase-receipt-api';
+import { stockThresholdValue } from './stock-threshold-api';
 
 export type WorkspaceGoal =
   | { kind: 'article'; filter: ArticleQuery }
   | { kind: 'purchase'; text: string }
+  | { kind: 'stock'; threshold: string }
   | {
       kind: 'confirmation';
       selection: { plan: string; order: string; line: string } | null;
@@ -20,6 +22,14 @@ export function parseWorkspaceGoal(input: string): WorkspaceGoal | null {
   const text = input.trim();
   const filter = parseArticleQuery(text, { allowBareSku: false });
   if (filter) return { kind: 'article', filter };
+  const threshold =
+    /^Which (?:items|articles) have fewer than ([0-9]{1,7}) pieces (?:available|in stock)\??$/iu.exec(
+      text,
+    )?.[1] ??
+    /^Welche Artikel haben weniger als ([0-9]{1,7}) Stück auf Lager\??$/iu.exec(
+      text,
+    )?.[1];
+  if (stockThresholdValue(threshold)) return { kind: 'stock', threshold };
   const shortages =
     /^(?:explain material shortages|materialengpässe erklären)(?:[ \t]+([^ \t]+)[ \t]+([^ \t]+)[ \t]+([^ \t.]+))?\.?$/iu.exec(
       text,

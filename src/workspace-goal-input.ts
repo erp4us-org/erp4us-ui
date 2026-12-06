@@ -13,6 +13,7 @@ const examples = [
   ['purchase', 'workspaceGoalPurchaseExample'],
   ['confirmation', 'workspaceGoalConfirmationExample'],
   ['shortages', 'workspaceGoalShortagesExample'],
+  ['stock', 'workspaceGoalStockExample'],
 ] as const satisfies readonly (readonly [WorkspaceGoal['kind'], Message])[];
 
 @Component({
