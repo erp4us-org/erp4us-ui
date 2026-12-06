@@ -21,14 +21,14 @@ export const calendarDate = (value: unknown): value is string => {
   );
 };
 
-const fieldValidators = {
+export const confirmationFieldValidators = {
   supplier_code: code,
   purchase_order_id: receiptId,
   purchase_line_id: receiptId,
   proposed_pieces: receiptPieces,
   proposed_delivery_date: calendarDate,
 };
-export type EvidenceField = keyof typeof fieldValidators;
+export type EvidenceField = keyof typeof confirmationFieldValidators;
 
 type Field =
   | { status: 'extracted'; value: string; source_lines: number[] }
@@ -58,7 +58,7 @@ function field(key: EvidenceField, body: unknown, lineCount: number): Field {
       if (
         status === 'extracted' &&
         source_lines.length === 1 &&
-        fieldValidators[key](value)
+        confirmationFieldValidators[key](value)
       )
         return { status, value, source_lines };
       if (

@@ -71,7 +71,15 @@
         </div>
       }
       <div>
-        <dt>{{ t()('supplierConfirmationProposedPieces') }}</dt>
+        <dt>
+          {{
+            t()(
+              reviewed.mode === 'direct'
+                ? 'supplierConfirmationEnteredPieces'
+                : 'supplierConfirmationProposedPieces'
+            )
+          }}
+        </dt>
         <dd>
           @if (proposedPieces.status === 'extracted') {
             {{ proposedPieces.value }} EA
@@ -119,6 +127,15 @@
         }
       </dl>
     }
+    <p>
+      {{
+        t()(
+          reviewed.mode === 'direct'
+            ? 'supplierConfirmationDirectSource'
+            : 'supplierConfirmationPasteSource'
+        )
+      }}
+    </p>
     @if (!gap && reviewed.current && !uncertain()) {
       <p>{{ t()('supplierConfirmationExplicit') }}</p>
     }
@@ -146,7 +163,14 @@
       <dl>
         @for (field of fields; track field.key) {
           @let evidence = reviewed.preview.fields[field.key];
-          <dt>{{ t()(field.label) }}</dt>
+          <dt>
+            {{
+              t()(
+                (reviewed.mode === 'direct' && directLabels[field.key]) ||
+                  field.label
+              )
+            }}
+          </dt>
           <dd>
             @if (evidence.status === 'extracted') {
               {{ evidence.value
@@ -161,8 +185,18 @@
           </dd>
         }
       </dl>
-      <h3>{{ t()('supplierConfirmationExcerpt') }}</h3>
-      <pre>{{ reviewed.excerpt }}</pre>
+      <h3>
+        {{
+          t()(
+            reviewed.mode === 'direct'
+              ? 'supplierConfirmationGeneratedExcerpt'
+              : 'supplierConfirmationExcerpt'
+          )
+        }}
+      </h3>
+      <pre [attr.lang]="reviewed.mode === 'direct' ? 'en' : null">{{
+        reviewed.excerpt
+      }}</pre>
     </details>
     @if (!gap && reviewed.current) {
       <div class="actions review-actions">
@@ -233,28 +267,72 @@
         autocomplete="off"
         spellcheck="false"
       />
-      <label for="confirmation-excerpt">{{
-        t()('supplierConfirmationExcerpt')
+      <label for="confirmation-mode">{{
+        t()('supplierConfirmationMode')
       }}</label>
-      <textarea
-        #excerptInput
-        id="confirmation-excerpt"
-        formControlName="excerpt"
-        aria-describedby="confirmation-format confirmation-example"
-        required
-        maxlength="4096"
-        rows="6"
-        spellcheck="false"
-      ></textarea>
-      <small id="confirmation-format">{{
-        t()('supplierConfirmationFormat')
-      }}</small>
-      <pre id="confirmation-example" lang="en">
+      <select id="confirmation-mode" formControlName="mode">
+        <option value="paste">{{ t()('supplierConfirmationPaste') }}</option>
+        <option value="direct">{{ t()('supplierConfirmationDirect') }}</option>
+      </select>
+      @if (form.controls.mode.value === 'direct') {
+        <div formGroupName="direct">
+          <p id="confirmation-direct-format">
+            {{ t()('supplierConfirmationDirectFormat') }}
+          </p>
+          @for (field of fields; track field.key) {
+            @let invalid = invalidDirectField() === field.key;
+            <label [for]="field.key">{{
+              t()(directLabels[field.key] ?? field.label)
+            }}</label>
+            <input
+              #directInput
+              [id]="field.key"
+              [formControlName]="field.key"
+              [type]="field.key === 'proposed_delivery_date' ? 'date' : 'text'"
+              [attr.inputmode]="
+                field.key === 'proposed_pieces' ? 'numeric' : null
+              "
+              [attr.aria-invalid]="invalid ? 'true' : null"
+              [attr.aria-describedby]="
+                invalid
+                  ? 'confirmation-direct-invalid confirmation-direct-format'
+                  : 'confirmation-direct-format'
+              "
+              required
+              autocomplete="off"
+              spellcheck="false"
+            />
+            @if (invalid) {
+              <small id="confirmation-direct-invalid" role="alert">
+                {{ t()('supplierConfirmationDirectInvalid') }}
+              </small>
+            }
+          }
+        </div>
+      } @else {
+        <label for="confirmation-excerpt">{{
+          t()('supplierConfirmationExcerpt')
+        }}</label>
+        <textarea
+          #excerptInput
+          id="confirmation-excerpt"
+          formControlName="excerpt"
+          aria-describedby="confirmation-format confirmation-example"
+          required
+          maxlength="4096"
+          rows="6"
+          spellcheck="false"
+        ></textarea>
+        <small id="confirmation-format">{{
+          t()('supplierConfirmationFormat')
+        }}</small>
+        <pre id="confirmation-example" lang="en">
 Supplier: SUP-1042
 Purchase order: 00000000-0000-4000-8000-000000000101
 Line: 00000000-0000-4000-8000-000000000102
 Quantity: 20 EA
 Delivery date: 2027-03-17</pre>
+      }
       <div class="actions">
         <button
           type="submit"

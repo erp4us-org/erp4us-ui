@@ -9,6 +9,7 @@ import {
   Injector,
   signal,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -27,6 +28,7 @@ import {
   boundedConfirmationExcerpt,
   type ConfirmationCommand,
   ConfirmationFailure,
+  confirmationFieldValidators,
   confirmationPath,
   type ConfirmationPreview,
   type ConfirmationResult,
@@ -38,9 +40,11 @@ import {
 import { Feedback, PageHeading } from './ui';
 
 type Current = Awaited<ReturnType<typeof readSupplierConfirmation>>;
+type EvidenceMode = 'paste' | 'direct';
 
 interface Review {
   plan: string;
+  mode: EvidenceMode;
   excerpt: string;
   preview: ConfirmationPreview;
   current?: Current;
@@ -81,6 +85,9 @@ interface PendingCommand {
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
+    select {
+      max-inline-size: 100%;
+    }
     .confirmation-comparison {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -98,7 +105,15 @@ export class SupplierConfirmation {
     inject(ActivatedRoute).snapshot.queryParamMap.get('plan');
   readonly form = new FormGroup({
     plan: new FormControl(this.routePlan ?? '', { nonNullable: true }),
+    mode: new FormControl<EvidenceMode>('paste', { nonNullable: true }),
     excerpt: new FormControl('', { nonNullable: true }),
+    direct: new FormGroup({
+      supplier_code: new FormControl('', { nonNullable: true }),
+      purchase_order_id: new FormControl('', { nonNullable: true }),
+      purchase_line_id: new FormControl('', { nonNullable: true }),
+      proposed_pieces: new FormControl('', { nonNullable: true }),
+      proposed_delivery_date: new FormControl('', { nonNullable: true }),
+    }),
   });
   private readonly context = computed(() => ({
     scope: this.api.scopedContext(),
@@ -123,6 +138,7 @@ export class SupplierConfirmation {
   readonly busy = signal(false);
   readonly uncertain = signal(false);
   readonly notice = signal<Message | null>(null);
+  readonly invalidDirectField = signal<EvidenceField | null>(null);
   readonly conflict = computed(
     () => this.notice() === 'supplierConfirmationConflict',
   );
@@ -130,6 +146,8 @@ export class SupplierConfirmation {
     viewChild.required<ElementRef<HTMLInputElement>>('planInput');
   readonly excerptInput =
     viewChild.required<ElementRef<HTMLTextAreaElement>>('excerptInput');
+  private readonly directInputs =
+    viewChildren<ElementRef<HTMLInputElement>>('directInput');
   private readonly outcomeHeading =
     viewChild<ElementRef<HTMLElement>>('outcomeHeading');
   private reviewContext?: ReturnType<typeof this.context>;
@@ -149,6 +167,10 @@ export class SupplierConfirmation {
       label: 'supplierConfirmationProposedDate',
     },
   ];
+  readonly directLabels: Partial<Record<EvidenceField, Message>> = {
+    supplier_code: 'supplierConfirmationSupplierCode',
+    proposed_pieces: 'supplierConfirmationEnteredPieces',
+  };
   readonly fieldStatus = {
     missing: 'supplierConfirmationMissing',
     ambiguous: 'supplierConfirmationAmbiguous',
@@ -185,6 +207,7 @@ export class SupplierConfirmation {
       this.review.set(null);
       this.result.set(null);
       this.notice.set(null);
+      this.invalidDirectField.set(null);
     });
     let previousContext = this.context();
     effect(() => {
@@ -198,7 +221,8 @@ export class SupplierConfirmation {
       this.uncertain.set(false);
       this.pendingCommand = undefined;
       if (hadScope) {
-        this.form.reset({ plan: '', excerpt: '' }, { emitEvent: false });
+        this.form.reset({ plan: '' }, { emitEvent: false });
+        this.invalidDirectField.set(null);
         this.notice.set('supplierConfirmationScopeChanged');
       }
     });
@@ -207,14 +231,22 @@ export class SupplierConfirmation {
 
   async preview() {
     if (!this.canRead() || this.busy() || this.uncertain()) return;
-    const { plan: inputPlan, excerpt } = this.form.getRawValue();
+    const { plan: inputPlan, mode, excerpt: pasted } = this.form.getRawValue();
     const plan = inputPlan.trim();
-    if (!receiptId(plan) || !boundedConfirmationExcerpt(excerpt)) {
+    if (!receiptId(plan)) {
+      this.notice.set(
+        mode === 'direct'
+          ? 'supplierConfirmationPlanInvalid'
+          : 'supplierConfirmationInputInvalid',
+      );
+      this.planInput().nativeElement.focus();
+      return;
+    }
+    const excerpt = mode === 'direct' ? this.directExcerpt() : pasted;
+    if (excerpt === null) return;
+    if (!boundedConfirmationExcerpt(excerpt)) {
       this.notice.set('supplierConfirmationInputInvalid');
-      (receiptId(plan)
-        ? this.excerptInput()
-        : this.planInput()
-      ).nativeElement.focus();
+      if (mode === 'paste') this.excerptInput().nativeElement.focus();
       return;
     }
     this.review.set(null);
@@ -229,7 +261,7 @@ export class SupplierConfirmation {
           signal,
         );
         if (!isCurrent()) return;
-        const review = { plan, excerpt, preview };
+        const review = { plan, mode, excerpt, preview };
         this.review.set(review);
         if (preview.resolution.status === 'matched') {
           const path = confirmationPath(plan, preview.resolution.line);
@@ -242,6 +274,29 @@ export class SupplierConfirmation {
         this.focusOutcome(isCurrent);
       },
     );
+  }
+
+  private directExcerpt(): string | null {
+    const direct = this.form.controls.direct.getRawValue();
+    const invalid = this.fields.find(
+      ({ key }) => !confirmationFieldValidators[key](direct[key].trim()),
+    );
+    if (invalid) {
+      this.invalidDirectField.set(invalid.key);
+      this.directInputs()
+        .find(({ nativeElement }) => nativeElement.id === invalid.key)
+        ?.nativeElement.focus();
+      return null;
+    }
+    // V1 accepts exactly these labels and uses the same excerpt on apply.
+    return [
+      `Supplier: ${direct.supplier_code.trim()}`,
+      `Purchase order: ${direct.purchase_order_id.trim()}`,
+      `Line: ${direct.purchase_line_id.trim()}`,
+      `Quantity: ${direct.proposed_pieces.trim()} EA`,
+      `Delivery date: ${direct.proposed_delivery_date.trim()}`,
+      '',
+    ].join('\n');
   }
 
   apply() {
@@ -305,7 +360,10 @@ export class SupplierConfirmation {
         this.review.set(null);
         this.uncertain.set(false);
         this.pendingCommand = undefined;
-        this.form.controls.excerpt.reset('', { emitEvent: false });
+        const { direct, excerpt, mode } = this.form.controls;
+        if (mode.value === 'direct')
+          direct.reset(undefined, { emitEvent: false });
+        else excerpt.reset('', { emitEvent: false });
         this.notice.set('supplierConfirmationSaved');
         this.focusOutcome(isCurrent);
       },
