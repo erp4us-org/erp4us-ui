@@ -19,7 +19,6 @@ const historicalHeading = 'Historical shortages at netting time';
 const allocationHeading = 'Observed current allocation';
 const expectedSupplyHeading = 'Expected supply · issued purchase lines';
 const receivedSupplyHeading = 'Received supply';
-const otherPaths = 'Other affected paths · NM-ENDPLATE';
 const purchasePath = `/v1/procurement/proposals/by-plan/${plan}/purchase-orders/expected-supply?sku=NM-ENDPLATE`;
 const purchaseButton = 'Check purchase evidence · NM-ENDPLATE';
 
@@ -185,6 +184,16 @@ test('fixture: a workspace goal reads shared historical demand once, with keyboa
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
+  const [first, alternative] = leaf.parent_paths;
+  const nested = { sku: 'NM-1110', revision: 'A' };
+  const shortage = {
+    ...leaf,
+    parent_paths: [
+      [...first, nested],
+      [...first, { ...nested, revision: 'B' }],
+      [...alternative, nested],
+    ],
+  };
   const methods: string[] = [];
   await page.route('**/v1/procurement/**', (route) => {
     methods.push(route.request().method());
@@ -197,7 +206,7 @@ test('fixture: a workspace goal reads shared historical demand once, with keyboa
     expect(route.request().headers()['x-erp4us-organization']).toBe(
       organization,
     );
-    return route.fulfill({ json: frozen });
+    return route.fulfill({ json: { ...frozen, shortages: [shortage] } });
   });
   await signIn(page);
   const goal = page.getByLabel('What do you want to do?');
@@ -220,20 +229,66 @@ test('fixture: a workspace goal reads shared historical demand once, with keyboa
     'Missing',
   ]);
   await expect(result.locator('dl dd')).toHaveText(['20 EA', '8 EA', '12 EA']);
-  const paths = result.getByText(otherPaths);
-  const firstPath = result.locator('ol').first();
-  await expect(firstPath.getByRole('listitem')).toHaveText([
-    'NM-1000 / A',
-    'NM-1100 / A',
-    'NM-ENDPLATE',
-  ]);
-  await expect(result.getByText('NM-1200 / B')).toBeHidden();
-  await paths.focus();
-  await page.keyboard.press('Enter');
-  await expect(paths).toBeFocused();
+  const paths = result.getByRole('list', {
+    name: 'Affected assembly paths (frozen plan)',
+  });
+  const rootAssembly = paths.getByText('NM-1000 / A', { exact: true });
+  const firstAssembly = paths.getByText('NM-1100 / A', { exact: true });
+  const alternateRevision = paths.getByText('NM-1110 / B', { exact: true });
+  const alternativeAssembly = paths.getByText('NM-1200 / B', { exact: true });
+  const leafReferences = paths.getByText('Shortage component: NM-ENDPLATE', {
+    exact: true,
+  });
+  await expect(firstAssembly).toHaveCount(1);
   await expect(
-    result.getByRole('listitem').filter({ hasText: /^NM-1200 \/ B$/ }),
+    paths.getByText('NM-1110 / A', { exact: true }).first(),
   ).toBeVisible();
+  await expect(leafReferences.filter({ visible: true })).toHaveCount(1);
+  await rootAssembly.focus();
+  await page.keyboard.press('Tab');
+  await expect(firstAssembly).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(
+    paths.getByText('NM-1110 / A', { exact: true }).first(),
+  ).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(alternateRevision).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(alternateRevision).toBeFocused();
+  await expect(leafReferences.filter({ visible: true })).toHaveCount(2);
+  await page.keyboard.press('Tab');
+  await expect(alternativeAssembly).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(
+    paths.getByText('NM-1110 / A', { exact: true }).last(),
+  ).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(leafReferences.filter({ visible: true })).toHaveCount(3);
+  await expect(result.getByText('12 EA', { exact: true })).toHaveCount(1);
+  await expect(paths.getByRole('link')).toHaveCount(0);
+  await expect(paths.getByText(/\d+ EA/)).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await rootAssembly.press('Enter');
+  await expect(rootAssembly).toBeFocused();
+  await expect(firstAssembly).toBeHidden();
+  await page.keyboard.press('Tab');
+  const linear = result.getByText('Read paths in order · NM-ENDPLATE');
+  await expect(linear).toBeFocused();
+  await page.keyboard.press('Space');
+  const orderedPaths = result.getByRole('list', {
+    name: 'Read paths in order',
+  });
+  await expect(orderedPaths).toBeVisible();
+  const steps = orderedPaths.getByRole('list');
+  await expect(steps).toHaveCount(shortage.parent_paths.length);
+  for (const [index, path] of shortage.parent_paths.entries()) {
+    await expect(steps.nth(index).getByRole('listitem')).toHaveText([
+      ...path.map(({ sku, revision }) => `${sku} / ${revision}`),
+      leaf.sku,
+    ]);
+  }
   await expect(result.getByText('12 EA', { exact: true })).toHaveCount(1);
   await expect(page.getByText(sourceEvent)).toBeHidden();
   await page.getByText('Source: frozen Inventory material plan').press('Enter');
@@ -299,9 +354,13 @@ test('fixture: classic navigation reads the exact saved plan and preserves parti
   await page.route(`**${sourcePath}/procurement-handoff`, (route) =>
     route.fulfill({ status: 404 }),
   );
+  let historicalReads = 0;
   await page.route(`**${shortagePath}`, (route) =>
     route.fulfill({
-      json: { ...frozen, shortages: [{ ...leaf, parent_paths: null }] },
+      json:
+        historicalReads++ === 0
+          ? { ...frozen, shortages: [{ ...leaf, parent_paths: null }] }
+          : frozen,
     }),
   );
   await page.route(`**${allocationPath}`, (route) =>
@@ -321,6 +380,17 @@ test('fixture: classic navigation reads the exact saved plan and preserves parti
   await expect(
     page.getByRole('heading', { name: historicalHeading }),
   ).toBeFocused();
+  const history = page.getByRole('region', { name: historicalHeading });
+  const paths = history.getByRole('list', {
+    name: 'Affected assembly paths (frozen plan)',
+  });
+  await expect(
+    history.getByText(
+      'Pinned assembly paths are unavailable for this saved plan.',
+    ),
+  ).toBeVisible();
+  await expect(paths).toHaveCount(0);
+  await expect(history.getByText('12 EA', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Open source material plan' }).click();
   await expect(page).toHaveURL(new RegExp(`${reservationPage}$`));
   await page
@@ -330,16 +400,14 @@ test('fixture: classic navigation reads the exact saved plan and preserves parti
   await expect(page).toHaveURL(
     new RegExp(`/material-shortages/${order}/${line}/${plan}$`),
   );
+  await expect(paths.getByText('NM-1100 / A', { exact: true })).toBeVisible();
+  await paths.getByText('NM-1200 / B', { exact: true }).click();
   await expect(
-    page.getByText(
-      'Pinned assembly paths are unavailable for this saved plan.',
-    ),
-  ).toBeVisible();
-  await expect(
-    page
-      .getByRole('region', { name: historicalHeading })
-      .getByText('12 EA', { exact: true }),
-  ).toBeVisible();
+    paths
+      .getByText('Shortage component: NM-ENDPLATE', { exact: true })
+      .filter({ visible: true }),
+  ).toHaveCount(2);
+  await expect(history.getByText('12 EA', { exact: true })).toBeVisible();
   const current = page.getByRole('region', { name: allocationHeading });
   await expect(current.getByText('14 EA', { exact: true })).toBeVisible();
   expect(purchaseReads).toBe(0);
@@ -359,6 +427,12 @@ test('fixture: distinguishes denied, missing, stale and unavailable evidence and
     { status: 503 },
     { json: { ...frozen, shortages: [leaf, leaf] } },
     { json: { ...frozen, plan_id: order } },
+    {
+      json: {
+        ...frozen,
+        shortages: [{ ...leaf, parent_paths: [[{ ...root, revision: 'B' }]] }],
+      },
+    },
     { json: { ...frozen, shortages: [] } },
   ];
   let readCount = 0;
@@ -373,6 +447,7 @@ test('fixture: distinguishes denied, missing, stale and unavailable evidence and
     'Access to shortage evidence is denied',
     'No frozen plan is available',
     'The selected plan ID no longer matches',
+    'Inventory could not provide verifiable shortage evidence',
     'Inventory could not provide verifiable shortage evidence',
     'Inventory could not provide verifiable shortage evidence',
     'Inventory could not provide verifiable shortage evidence',
@@ -604,14 +679,20 @@ test('fixture: one keyboard read per shared shortage preserves both Inventory la
   const current = page.getByRole('region', { name: allocationHeading });
   const expected = page.getByRole('region', { name: expectedSupplyHeading });
   const received = page.getByRole('region', { name: receivedSupplyHeading });
+  const paths = history.getByRole('list', {
+    name: 'Affected assembly paths (frozen plan)',
+  });
   const purchase = expected.locator('erp-purchase-supply');
   const read = purchase.getByRole('button', { name: purchaseButton });
   await expect(read).toHaveCount(1);
   await expect(current.getByText('6 EA', { exact: true })).toBeVisible();
   expect(reads).toBe(0);
-  await history.getByText(otherPaths).press('Enter');
-  await expect(history.getByText('NM-1100 / A')).toBeVisible();
-  await expect(history.getByText('NM-1200 / B')).toBeVisible();
+  await paths.getByText('NM-1200 / B', { exact: true }).press('Enter');
+  await expect(
+    paths
+      .getByText('Shortage component: NM-ENDPLATE', { exact: true })
+      .filter({ visible: true }),
+  ).toHaveCount(2);
   await read.press('Enter');
   await expect(read).toBeFocused();
   await expect(purchase.getByText('4 EA', { exact: true })).toHaveCount(1);
@@ -769,11 +850,26 @@ test('fixture: material shortages reflow in German dark mode', async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.emulateMedia({ colorScheme: 'dark' });
+  const [first, alternative] = leaf.parent_paths;
+  const deepPath = [
+    ...first,
+    ...Array.from({ length: 14 }, (_, index) => ({
+      sku: `NM-${index}-${'COMPONENT'.repeat(6)}`,
+      revision: 'LONG-REVISION-0123456789',
+    })),
+  ];
   await page.route(`**${shortagePath}`, (route) =>
     route.fulfill({
       json: {
         ...frozen,
-        shortages: [{ ...leaf, requested: '1234', uncovered: '1226' }],
+        shortages: [
+          {
+            ...leaf,
+            requested: '1234',
+            uncovered: '1226',
+            parent_paths: [deepPath, alternative],
+          },
+        ],
       },
     }),
   );
@@ -795,11 +891,16 @@ test('fixture: material shortages reflow in German dark mode', async ({
     '8 EA',
     '1.226 EA',
   ]);
-  await expect(history.getByText('NM-1100 / A')).toBeVisible();
-  await history
-    .getByText('Weitere betroffene Pfade · NM-ENDPLATE')
-    .press('Enter');
-  await expect(history.getByText('NM-1200 / B')).toBeVisible();
+  const paths = history.getByRole('list', {
+    name: 'Betroffene Baugruppenpfade (festgeschriebener Plan)',
+  });
+  await expect(paths.getByText('NM-1100 / A', { exact: true })).toBeVisible();
+  await paths.getByText('NM-1200 / B', { exact: true }).press('Enter');
+  await expect(
+    history
+      .getByText('Fehlende Komponente: NM-ENDPLATE', { exact: true })
+      .filter({ visible: true }),
+  ).toHaveCount(2);
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -821,9 +922,8 @@ test('fixture: capture material shortage comparison with issued supply', async (
   const goal = page.getByLabel('What do you want to do?');
   await goal.fill(`Explain material shortages ${order} ${line} ${plan}`);
   await goal.press('Enter');
-  await expect(
-    page.getByRole('region', { name: historicalHeading }),
-  ).toBeVisible();
+  const history = page.getByRole('region', { name: historicalHeading });
+  await expect(history).toBeVisible();
   await expect(
     page
       .getByRole('region', { name: allocationHeading })
@@ -831,6 +931,16 @@ test('fixture: capture material shortage comparison with issued supply', async (
   ).toBeVisible();
   await page.getByRole('button', { name: purchaseButton }).press('Enter');
   await expect(page.getByText('4 EA', { exact: true })).toBeVisible();
+  await capture(page, 'shortages-initial-path');
+  const paths = history.getByRole('list', {
+    name: 'Affected assembly paths (frozen plan)',
+  });
+  await paths.getByText('NM-1200 / B', { exact: true }).press('Enter');
+  await expect(
+    paths
+      .getByText('Shortage component: NM-ENDPLATE', { exact: true })
+      .filter({ visible: true }),
+  ).toHaveCount(2);
   await expect(page.locator('html')).toHaveJSProperty(
     'scrollWidth',
     page.viewportSize()?.width,

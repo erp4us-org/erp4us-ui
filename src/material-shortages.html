@@ -48,29 +48,7 @@
                 </div>
               </dl>
               @if (row.parent_paths; as paths) {
-                <p>{{ t()('shortagesPaths') }}</p>
-                <ol class="component-path">
-                  @for (assembly of paths[0]; track $index) {
-                    <li>{{ assembly.sku }} / {{ assembly.revision }}</li>
-                  }
-                  <li>{{ row.sku }}</li>
-                </ol>
-                @if (paths.length > 1) {
-                  <details>
-                    <summary>
-                      {{ t()('shortagesOtherPaths') }} · {{ row.sku }}
-                    </summary>
-                    <p>{{ t()('shortagesShared') }}</p>
-                    @for (path of paths.slice(1); track $index) {
-                      <ol class="component-path">
-                        @for (assembly of path; track $index) {
-                          <li>{{ assembly.sku }} / {{ assembly.revision }}</li>
-                        }
-                        <li>{{ row.sku }}</li>
-                      </ol>
-                    }
-                  </details>
-                }
+                <erp-shortage-paths [sku]="row.sku" [paths]="paths" />
               } @else {
                 <p>{{ t()('shortagesPathsMissing') }}</p>
               }

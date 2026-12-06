@@ -27,6 +27,7 @@ import {
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { PurchaseSupply } from './purchase-supply';
+import { ShortagePaths } from './shortage-paths';
 import { Feedback, PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
@@ -70,6 +71,7 @@ const partialNotices: Record<
     PurchaseSupply,
     ReactiveFormsModule,
     RouterLink,
+    ShortagePaths,
   ],
   templateUrl: './material-shortages.html',
   styles: `
@@ -116,10 +118,6 @@ const partialNotices: Record<
       margin: 0;
       font-weight: 700;
       font-size: 1.15rem;
-    }
-    .component-path {
-      padding-inline-start: var(--space-5);
-      margin-block: var(--space-2) var(--space-3);
     }
     summary {
       cursor: pointer;
