@@ -2,9 +2,23 @@ export const supplierConfirmationEn = {
   supplierConfirmationEntry: 'Supplier confirmation date',
   supplierConfirmationTitle: 'Update the supplier-confirmed delivery date',
   supplierConfirmationIntro:
-    'Review a pasted confirmation for one issued purchase line in the selected organization. Only an explicit confirmation records the date.',
+    'Enter or paste a confirmation for one issued purchase line in the selected organization. Only an explicit confirmation records the date.',
   supplierConfirmationEvidence: 'Supplier confirmation evidence',
   supplierConfirmationPlan: 'Plan ID',
+  supplierConfirmationMode: 'How to enter the confirmation',
+  supplierConfirmationPaste: 'Paste a source excerpt',
+  supplierConfirmationDirect: 'Enter the details directly',
+  supplierConfirmationDirectFormat:
+    'Use the supplier code (for example SUP-1042), the full purchase order and line IDs, a whole quantity from 1 to 1,000,000 pieces (EA), and the confirmed delivery date.',
+  supplierConfirmationDirectInvalid: 'Enter a valid value for this field.',
+  supplierConfirmationPlanInvalid: 'Enter a valid plan ID.',
+  supplierConfirmationSupplierCode: 'Supplier code',
+  supplierConfirmationEnteredPieces: 'Entered quantity',
+  supplierConfirmationDirectSource:
+    'Source: User-entered details. The supplier’s identity has not been verified.',
+  supplierConfirmationPasteSource:
+    'Source: Pasted excerpt. The supplier’s identity has not been verified.',
+  supplierConfirmationGeneratedExcerpt: 'Evidence generated from your entries',
   supplierConfirmationExcerpt: 'Source excerpt',
   supplierConfirmationFormat:
     'Use the five English labels shown below with the actual issued IDs and quantity. Limit: 4096 UTF-8 bytes and 32 lines. The excerpt does not authenticate the supplier.',
@@ -41,7 +55,7 @@ export const supplierConfirmationEn = {
   supplierConfirmationReadOnly:
     'Review only: you do not have permission to apply the date in this organization.',
   supplierConfirmationExplicit:
-    'Preview records nothing. Check the excerpt before confirming. Procurement keeps it as evidence.',
+    'Preview records nothing. Check the evidence before confirming. Procurement keeps the source text as evidence.',
   supplierConfirmationApply: 'Confirm and apply date',
   supplierConfirmationSaving: 'Recording the reviewed date …',
   supplierConfirmationSaved: 'Supplier confirmation date recorded.',
@@ -73,9 +87,24 @@ export const supplierConfirmationDe: typeof supplierConfirmationEn = {
   supplierConfirmationTitle:
     'Vom Lieferanten bestätigten Liefertermin aktualisieren',
   supplierConfirmationIntro:
-    'Prüfe eine eingefügte Bestätigung für eine bereits erteilte Bestellposition in der ausgewählten Organisation. Der Termin wird erst nach ausdrücklicher Bestätigung erfasst.',
+    'Gib eine Bestätigung für eine erteilte Bestellposition in der ausgewählten Organisation ein oder füge sie ein. Der Termin wird erst nach ausdrücklicher Bestätigung erfasst.',
   supplierConfirmationEvidence: 'Beleg zur Lieferbestätigung',
   supplierConfirmationPlan: 'Plan-ID',
+  supplierConfirmationMode: 'Art der Erfassung',
+  supplierConfirmationPaste: 'Quellauszug einfügen',
+  supplierConfirmationDirect: 'Angaben direkt eingeben',
+  supplierConfirmationDirectFormat:
+    'Verwende den Lieferantencode (z. B. SUP-1042), die vollständigen Bestell- und Positions-IDs, eine ganze Menge von 1 bis 1.000.000 Stück (EA) und den bestätigten Liefertermin.',
+  supplierConfirmationDirectInvalid:
+    'Gib für dieses Feld einen gültigen Wert ein.',
+  supplierConfirmationPlanInvalid: 'Gib eine gültige Plan-ID ein.',
+  supplierConfirmationSupplierCode: 'Lieferantencode',
+  supplierConfirmationEnteredPieces: 'Eingegebene Menge',
+  supplierConfirmationDirectSource:
+    'Quelle: Manuell erfasste Angaben. Die Identität des Lieferanten wurde nicht geprüft.',
+  supplierConfirmationPasteSource:
+    'Quelle: Eingefügter Auszug. Die Identität des Lieferanten wurde nicht geprüft.',
+  supplierConfirmationGeneratedExcerpt: 'Aus deinen Angaben erzeugter Beleg',
   supplierConfirmationExcerpt: 'Quellauszug',
   supplierConfirmationFormat:
     'Verwende die fünf englischen Feldnamen aus dem Beispiel mit den IDs und der Menge der erteilten Bestellung. Höchstens 4096 UTF-8-Bytes und 32 Zeilen. Der Auszug bestätigt nicht die Identität des Lieferanten.',
@@ -113,7 +142,7 @@ export const supplierConfirmationDe: typeof supplierConfirmationEn = {
   supplierConfirmationReadOnly:
     'Nur zur Prüfung: Du hast keine Berechtigung, den Liefertermin in dieser Organisation zu übernehmen.',
   supplierConfirmationExplicit:
-    'Die Vorschau speichert nichts. Prüfe den Auszug vor der Bestätigung. Der Einkauf speichert ihn als Beleg.',
+    'Die Vorschau speichert nichts. Prüfe den Beleg vor der Bestätigung. Der Einkauf speichert den Quelltext als Beleg.',
   supplierConfirmationApply: 'Liefertermin bestätigen und übernehmen',
   supplierConfirmationSaving: 'Der geprüfte Liefertermin wird erfasst …',
   supplierConfirmationSaved: 'Der bestätigte Liefertermin wurde erfasst.',

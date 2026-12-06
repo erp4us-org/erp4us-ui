@@ -272,6 +272,164 @@ test('fixture: conflict requires a new read, review and command', async ({
   ).toContainText(`Previous confirmed date ${currentDate}`);
 });
 
+test('fixture: direct entry and paste review the same facts before an explicit apply', async ({
+  page,
+}) => {
+  const pasted = source.replace('Supplier:', '  Supplier:');
+  const previewInputs: string[] = [];
+  let writes = 0;
+  await page.route(previewPath, (route) => {
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().headers()['x-erp4us-organization']).toBe(
+      organization,
+    );
+    previewInputs.push(route.request().postDataJSON().text);
+    return route.fulfill({ json: preview() });
+  });
+  await page.route(confirmationPath, (route) => {
+    if (route.request().method() === 'GET')
+      return route.fulfill({ json: state() });
+    writes++;
+    expect(route.request().method()).toBe('POST');
+    const { command_id } = route.request().postDataJSON();
+    expect(route.request().postDataJSON()).toEqual({
+      command_id,
+      expected_revision: 0,
+      supplier_id: supplier,
+      supplier_code: 'SUP-1042',
+      confirmed_pieces: '20',
+      confirmed_delivery_date: date,
+      source_excerpt: source,
+    });
+    return route.fulfill({
+      json: {
+        command_id,
+        revision: 1,
+        previous_confirmed_delivery_date: null,
+        confirmed_delivery_date: date,
+        recorded_at: '2027-01-03T10:00:00Z',
+      },
+    });
+  });
+  await signIn(page, [read, write], `/supplier-confirmations?plan=${plan}`);
+  await enterEvidence(page, pasted);
+  const review = page.getByRole('region', {
+    name: 'Review the supplier confirmation',
+  });
+  const previewButton = page.getByRole('button', { name: 'Preview evidence' });
+  const apply = page.getByRole('button', { name: applyName });
+  await expect(apply).toBeEnabled();
+  await expect(review).toContainText('Source: Pasted excerpt');
+  await review.locator('summary').press('Enter');
+  await expect(review.locator('pre')).toHaveJSProperty('textContent', pasted);
+  const reviewedValues = await review
+    .locator('.review-summary, .confirmation-references')
+    .getByRole('definition')
+    .allInnerTexts();
+  expect(reviewedValues).toEqual([
+    date,
+    'None recorded',
+    '20 EA',
+    '20 EA',
+    order,
+    line,
+  ]);
+  expect(writes).toBe(0);
+
+  const mode = page.getByLabel('How to enter the confirmation');
+  await mode.selectOption('direct');
+  await expect(apply).toHaveCount(0);
+  await mode.press('Tab');
+  const supplierCode = page.getByLabel('Supplier code');
+  await expect(supplierCode).toBeFocused();
+  await supplierCode.fill('SUP-1042');
+  await page.getByLabel('Purchase order ID').fill(order);
+  await page.getByLabel('Purchase line ID').fill(line);
+  const quantity = page.getByLabel('Entered quantity');
+  await quantity.fill('20.5');
+  await page.getByLabel('Proposed confirmed date').fill(date);
+  await previewButton.press('Enter');
+  await expect(quantity).toBeFocused();
+  await expect(quantity).toHaveAttribute('aria-invalid', 'true');
+  expect(previewInputs).toEqual([pasted]);
+  expect(writes).toBe(0);
+
+  await quantity.fill('20');
+  await mode.selectOption('paste');
+  await expect(page.getByLabel('Source excerpt')).toHaveValue(pasted);
+  await mode.selectOption('direct');
+  await previewButton.press('Enter');
+  await expect(review.getByRole('heading', { level: 2 })).toBeFocused();
+  await expect(review).toContainText('Source: User-entered details');
+  await expect(review).toContainText('identity has not been verified');
+  await expect(review).toContainText('Synthetic bearings (SUP-1042)');
+  expect(
+    await review
+      .locator('.review-summary, .confirmation-references')
+      .getByRole('definition')
+      .allInnerTexts(),
+  ).toEqual(reviewedValues);
+  await page.keyboard.press('Tab');
+  await expect(review.locator('summary')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(
+    review.getByText('Evidence generated from your entries'),
+  ).toBeVisible();
+  await expect(review.locator('pre')).toHaveJSProperty('textContent', source);
+  expect(previewInputs).toEqual([pasted, source]);
+  expect(writes).toBe(0);
+  await page.keyboard.press('Tab');
+  await expect(apply).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('region', { name: 'Recorded supplier confirmation' }),
+  ).toContainText(`Recorded confirmed date ${date}`, { useInnerText: true });
+  expect(writes).toBe(1);
+});
+
+test('fixture: German direct fields fit a narrow viewport and clear on scope change', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.route(previewPath, (route) => route.fulfill({ json: preview() }));
+  await page.route(confirmationPath, (route) => {
+    expect(route.request().method()).toBe('GET');
+    return route.fulfill({ json: state() });
+  });
+  await signIn(page, [read, write], `/supplier-confirmations?plan=${plan}`);
+  await page.getByLabel('Language').selectOption('de');
+  const mode = page.getByLabel('Art der Erfassung');
+  await mode.selectOption('direct');
+  const supplierCode = page.getByLabel('Lieferantencode');
+  await supplierCode.fill('SUP-1042');
+  await page.getByLabel('Bestell-ID').fill(order);
+  await page.getByLabel('Positions-ID').fill(line);
+  await page.getByLabel('Eingegebene Menge').fill('20');
+  await page.getByLabel('Vorgeschlagener bestätigter Liefertermin').fill(date);
+  await page
+    .getByRole('button', { name: 'Belegvorschau anzeigen' })
+    .press('Enter');
+  const review = page.getByRole('region', { name: 'Lieferbestätigung prüfen' });
+  await expect(review.getByRole('heading', { level: 2 })).toBeFocused();
+  await expect(review).toContainText('Quelle: Manuell erfasste Angaben');
+  expect(await page.locator('html').evaluate((html) => html.scrollWidth)).toBe(
+    320,
+  );
+  const scan = await new AxeBuilder({ page })
+    .include('main')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(scan.violations).toEqual([]);
+  await page.getByLabel('Mandant und Organisation').selectOption({ index: 1 });
+  await expect(page.getByLabel('Plan-ID')).toHaveValue('');
+  await expect(review).toHaveCount(0);
+  await expect(mode).toHaveValue('paste');
+  await mode.selectOption('direct');
+  await expect(supplierCode).toHaveValue('');
+  await expect(page.getByLabel('Eingegebene Menge')).toHaveValue('');
+});
+
 test('fixture: a denied write clears the approval even when the session advertised the grant', async ({
   page,
 }) => {
