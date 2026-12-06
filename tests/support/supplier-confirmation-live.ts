@@ -92,6 +92,7 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
   const readPath = `${orders.replace('/v1/', '/v2/')}${linePath}`;
   const applyPath = `${orders}${linePath}`;
   const buyer = headers('synthetic-confirmation-buyer');
+  const expectedSupply = `${orders}/expected-supply?sku=${requestedSku}`;
   const date = '2027-03-17';
   const excerpt = [
     `Supplier: ${order.supplier.code}`,
@@ -142,6 +143,27 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
     confirmed_delivery_date: null,
     requested_delivery,
   });
+  const initialSupply = await page.request.get(expectedSupply, {
+    headers: buyer,
+  });
+  expect(initialSupply.status()).toBe(200);
+  const supply = await initialSupply.json();
+  const linkedLine = {
+    purchase_order_id: order.purchase_order_id,
+    purchase_line_id: line.purchase_line_id,
+    sku: requestedSku,
+    revision: null,
+    unit: 'EA',
+    ordered_pieces: line.pieces,
+  };
+  expect(supply).toMatchObject({
+    plan_id: plan,
+    batch_id: batch.batch_id,
+    sku: requestedSku,
+    balance_status: 'unavailable',
+    outstanding_pieces: null,
+    lines: [{ ...linkedLine, delivery: { status: 'unknown' } }],
+  });
   expect(
     (await page.request.get(readPath, { headers: department })).status(),
   ).toBe(403);
@@ -149,6 +171,12 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
   otherScope['X-Erp4us-Organization'] = '8af68084-19d6-4e31-8203-f9f4708b9bee';
   expect(
     (await page.request.get(readPath, { headers: otherScope })).status(),
+  ).toBe(404);
+  expect(
+    (await page.request.get(expectedSupply, { headers: department })).status(),
+  ).toBe(403);
+  expect(
+    (await page.request.get(expectedSupply, { headers: otherScope })).status(),
   ).toBe(404);
 
   const applied = page.waitForResponse(
@@ -165,18 +193,39 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
   });
   const appliedResponse = await applied;
   expect(appliedResponse.status()).toBe(201);
+  const recorded = await appliedResponse.json();
   const replay = await page.request.post(applyPath, {
     headers: buyer,
     data: appliedResponse.request().postDataJSON(),
   });
   expect(replay.status()).toBe(200);
-  expect(await replay.json()).toEqual(await appliedResponse.json());
+  expect(await replay.json()).toEqual(recorded);
   const stored = await page.request.get(readPath, { headers: buyer });
   expect(stored.status()).toBe(200);
   expect(await stored.json()).toEqual({
     revision: 1,
     confirmed_delivery_date: date,
     requested_delivery,
+  });
+  const updatedSupply = await page.request.get(expectedSupply, {
+    headers: buyer,
+  });
+  expect(updatedSupply.status()).toBe(200);
+  expect(await updatedSupply.json()).toMatchObject({
+    plan_id: plan,
+    balance_status: 'unavailable',
+    outstanding_pieces: null,
+    lines: [
+      {
+        ...linkedLine,
+        delivery: {
+          status: 'confirmed',
+          confirmed_delivery_date: date,
+          confirmation_revision: 1,
+          recorded_at: recorded.recorded_at,
+        },
+      },
+    ],
   });
   const unchanged = await page.request.get(orders, { headers: buyer });
   expect(unchanged.status()).toBe(200);

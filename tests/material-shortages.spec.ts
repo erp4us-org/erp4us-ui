@@ -92,6 +92,16 @@ const purchaseEvidence = {
   outstanding_pieces: null,
   lines: [issuedLine],
 };
+const lineDatesPath = `/v2/procurement/proposals/by-plan/${plan}/purchase-orders/${issuedLine.purchase_order_id}/lines/${issuedLine.purchase_line_id}/supplier-confirmation`;
+const lineDates = {
+  revision: issuedLine.delivery.confirmation_revision,
+  confirmed_delivery_date: issuedLine.delivery.confirmed_delivery_date,
+  requested_delivery: {
+    date: '2026-12-07',
+    actor_id: '9545cf40-a81a-4aeb-84e8-496aabf246ad',
+    terms_revision: 3,
+  },
+};
 
 async function signIn(page: Page, allocation = false, purchase = false) {
   const permissions = [
@@ -843,6 +853,195 @@ test('fixture: purchase evidence distinguishes empty, unknown-date, partial, den
   expect(reads).toBe(responses.length);
   await page.getByLabel('Inventory plan ID').fill(order);
   await expect(expected).toHaveCount(0);
+});
+
+test('fixture: keyboard reads delivery dates for only the linked line and opens review on mobile', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.route(`**${shortagePath}`, (route) =>
+    route.fulfill({ json: frozen }),
+  );
+  await page.route(`**${purchasePath}`, (route) =>
+    route.fulfill({ json: purchaseEvidence }),
+  );
+  const nonReads: string[] = [];
+  page.on('request', (request) => {
+    if (
+      new URL(request.url()).pathname.includes('/procurement/') &&
+      request.method() !== 'GET'
+    )
+      nonReads.push(request.method());
+  });
+  const reads: string[] = [];
+  await page.route('**/v2/procurement/**', (route) => {
+    const request = route.request();
+    reads.push(new URL(request.url()).pathname);
+    expect(request.method()).toBe('GET');
+    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    return route.fulfill({ json: lineDates });
+  });
+  await signIn(page, false, true);
+  await usePlanForm(page);
+  await page.getByLabel('Inventory plan ID').press('Enter');
+  await page.getByRole('button', { name: purchaseButton }).press('Enter');
+  await page.getByText('Issued line references · 1').press('Enter');
+  expect(reads).toEqual([]);
+  const read = page.getByRole('button', {
+    name: 'Check recorded delivery dates',
+  });
+  await read.press('Enter');
+  await expect(read).toBeFocused();
+  const dates = page.getByRole('region', { name: expectedSupplyHeading });
+  const requested = dates.locator(
+    `time[datetime="${lineDates.requested_delivery.date}"]`,
+  );
+  const confirmed = dates.locator(
+    `time[datetime="${lineDates.confirmed_delivery_date}"]`,
+  );
+  await expect(requested).toHaveText('Dec 7, 2026');
+  await expect(confirmed).toHaveText('Dec 10, 2026');
+  await expect(
+    dates.getByText('Verified against approved purchase terms'),
+  ).toBeVisible();
+  await expect(
+    dates.getByText(lineDates.requested_delivery.actor_id),
+  ).toBeVisible();
+  await expect(
+    dates
+      .locator('dl')
+      .filter({ hasText: 'Terms revision of the request' })
+      .getByText('3', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: historicalHeading }),
+  ).toContainText('12 EA');
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.getByLabel('Language', { exact: true }).selectOption('de');
+  const germanDates = page.getByRole('region', {
+    name: 'Erwarteter Zugang · ausgelöste Bestellpositionen',
+  });
+  await expect(
+    germanDates.locator(
+      `time[datetime="${lineDates.requested_delivery.date}"]`,
+    ),
+  ).toHaveText('07.12.2026');
+  await expect(
+    germanDates.locator(
+      `time[datetime="${lineDates.confirmed_delivery_date}"]`,
+    ),
+  ).toHaveText('10.12.2026');
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  const review = page.getByRole('link', { name: 'Liefertermine prüfen' });
+  const query = new URLSearchParams({
+    plan,
+    order: issuedLine.purchase_order_id,
+    line: issuedLine.purchase_line_id,
+  });
+  await expect(review).toHaveAttribute(
+    'href',
+    `/supplier-confirmations?${query}`,
+  );
+  await review.press('Enter');
+  await expect(page).toHaveURL(new RegExp('/supplier-confirmations\\?'));
+  expect(reads).toEqual([lineDatesPath]);
+  expect(nonReads).toEqual([]);
+});
+
+test('fixture: line-date failures clear dates, and a same-SKU ad hoc line is never looked up', async ({
+  page,
+}) => {
+  await page.route(`**${shortagePath}`, (route) =>
+    route.fulfill({ json: frozen }),
+  );
+  let batchReads = 0;
+  await page.route(`**${purchasePath}`, (route) =>
+    route.fulfill({
+      json:
+        batchReads++ === 0
+          ? purchaseEvidence
+          : { ...purchaseEvidence, lines: [] },
+    }),
+  );
+  const responses = [
+    { json: lineDates },
+    { status: 403 },
+    { status: 404 },
+    { json: { ...lineDates, revision: lineDates.revision + 1 } },
+    { json: { ...lineDates, confirmed_delivery_date: '2026-12-11' } },
+    { status: 503 },
+    {
+      json: {
+        revision: lineDates.revision,
+        confirmed_delivery_date: lineDates.confirmed_delivery_date,
+      },
+    },
+    { json: { ...lineDates, requested_delivery: null } },
+  ];
+  let reads = 0;
+  await page.route('**/v2/procurement/**', (route) => {
+    expect(new URL(route.request().url()).pathname).toBe(lineDatesPath);
+    expect(route.request().method()).toBe('GET');
+    return route.fulfill(responses[reads++]);
+  });
+  // This ad hoc issuance of the same SKU has no tuple in the selected batch.
+  const adHocOrder = 'c6cee29c-4c65-4340-a79a-96d43789e5c4';
+  let adHocReads = 0;
+  await page.route(`**/v2/procurement/**/${adHocOrder}/lines/**`, (route) => {
+    adHocReads++;
+    return route.fulfill({ json: lineDates });
+  });
+  await signIn(page, false, true);
+  await usePlanForm(page);
+  await page.getByLabel('Inventory plan ID').press('Enter');
+  const batch = page.getByRole('button', { name: purchaseButton });
+  await batch.press('Enter');
+  await page.getByText('Issued line references · 1').press('Enter');
+  const read = page.getByRole('button', {
+    name: 'Check recorded delivery dates',
+  });
+  const evidence = page.getByRole('region', { name: expectedSupplyHeading });
+  await read.click();
+  await expect(
+    evidence.getByText(lineDates.requested_delivery.actor_id),
+  ).toBeVisible();
+  for (const message of [
+    'Access to purchase evidence is denied',
+    'The exact issued line is unavailable',
+    'The delivery evidence is stale',
+    'The delivery evidence is stale',
+    'Procurement could not verify the delivery dates',
+    'Procurement could not verify the delivery dates',
+  ]) {
+    await read.click();
+    await expect(
+      evidence.getByRole('status').filter({ hasText: message }),
+    ).toBeVisible();
+    await expect(
+      evidence.locator(
+        `time[datetime="${lineDates.confirmed_delivery_date}"], time[datetime="${lineDates.requested_delivery.date}"]`,
+      ),
+    ).toHaveCount(0);
+    await expect(
+      evidence.getByText(lineDates.requested_delivery.actor_id),
+    ).toHaveCount(0);
+  }
+  await read.click();
+  await expect(evidence.getByText('Unknown — None recorded')).toBeVisible();
+  await batch.press('Enter');
+  await expect(
+    evidence.getByText('No matching issued lines', { exact: false }),
+  ).toBeVisible();
+  await expect(
+    evidence.getByRole('link', { name: 'Review delivery dates' }),
+  ).toHaveCount(0);
+  await expect(read).toHaveCount(0);
+  expect(reads).toBe(responses.length);
+  expect(adHocReads).toBe(0);
 });
 
 test('fixture: material shortages reflow in German dark mode', async ({
