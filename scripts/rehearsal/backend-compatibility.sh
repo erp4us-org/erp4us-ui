@@ -11,7 +11,7 @@ esac
 ui=$(cd -- "$(dirname -- "$0")/../.." && pwd)
 cd -- "$ui/.."
 backend_sha=$(git rev-parse HEAD)
-if [[ "$backend_sha" != 0750bfc9661e6017f6205094ba6a051f6a1923b9 ]]; then
+if [[ "$backend_sha" != cfb16754ef3386bef893c62d5a461387fc51f18f ]]; then
     echo "Unexpected backend revision: $backend_sha" >&2
     exit 1
 fi

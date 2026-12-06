@@ -33,13 +33,13 @@ import {
   type ConfirmationPreview,
   type ConfirmationResult,
   type EvidenceField,
+  InvalidConfirmationEvidence,
   previewSupplierConfirmation,
-  readSupplierConfirmation,
   supplierConfirmationWrite,
+  verifySupplierConfirmation,
 } from './supplier-confirmation-api';
 import { Feedback, PageHeading } from './ui';
 
-type Current = Awaited<ReturnType<typeof readSupplierConfirmation>>;
 type EvidenceMode = 'paste' | 'direct';
 
 interface Review {
@@ -47,7 +47,6 @@ interface Review {
   mode: EvidenceMode;
   excerpt: string;
   preview: ConfirmationPreview;
-  current?: Current;
 }
 
 interface PendingCommand {
@@ -89,7 +88,7 @@ interface PendingCommand {
       max-inline-size: 100%;
     }
     .confirmation-comparison {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
     }
     .confirmation-references {
       display: grid;
@@ -100,7 +99,8 @@ interface PendingCommand {
 export class SupplierConfirmation {
   private readonly api = inject(ArticleApi);
   private readonly injector = inject(Injector);
-  readonly t = inject(Preferences).t;
+  private readonly preferences = inject(Preferences);
+  readonly t = this.preferences.t;
   private readonly routePlan =
     inject(ActivatedRoute).snapshot.queryParamMap.get('plan');
   readonly form = new FormGroup({
@@ -202,6 +202,35 @@ export class SupplierConfirmation {
     return null;
   });
 
+  readonly dateDifference = computed(() => {
+    const preview = this.review()?.preview;
+    const resolution = preview?.resolution;
+    const requested =
+      resolution?.status === 'matched'
+        ? resolution.current.requested_delivery?.date
+        : undefined;
+    const proposed = preview?.fields.proposed_delivery_date.value;
+    const t = this.t();
+    if (!requested || !proposed) return t('supplierConfirmationUnknown');
+    // Both dates have been validated as Gregorian dates; UTC midnights make
+    // the comparison independent of the browser's timezone and DST.
+    const days =
+      (Date.parse(`${proposed}T00:00:00Z`) -
+        Date.parse(`${requested}T00:00:00Z`)) /
+      86_400_000;
+    if (days === 0) return t('supplierConfirmationSameDay');
+    if (days === 1) return t('supplierConfirmationOneDayLater');
+    if (days === -1) return t('supplierConfirmationOneDayEarlier');
+    const formatted = new Intl.NumberFormat(this.preferences.locale()).format(
+      Math.abs(days),
+    );
+    return t(
+      days > 0
+        ? 'supplierConfirmationDaysLater'
+        : 'supplierConfirmationDaysEarlier',
+    ).replace('{days}', formatted);
+  });
+
   constructor() {
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.review.set(null);
@@ -260,16 +289,18 @@ export class SupplierConfirmation {
           headers,
           signal,
         );
-        if (!isCurrent()) return;
-        const review = { plan, mode, excerpt, preview };
-        this.review.set(review);
         if (preview.resolution.status === 'matched') {
-          const path = confirmationPath(plan, preview.resolution.line);
-          const current = await readSupplierConfirmation(path, headers, signal);
           if (!isCurrent()) return;
-          this.reviewContext = this.context();
-          this.review.set({ ...review, current });
+          await verifySupplierConfirmation(
+            plan,
+            preview.resolution,
+            headers,
+            signal,
+          );
         }
+        if (!isCurrent()) return;
+        this.reviewContext = this.context();
+        this.review.set({ plan, mode, excerpt, preview });
         this.notice.set(null);
         this.focusOutcome(isCurrent);
       },
@@ -312,12 +343,12 @@ export class SupplierConfirmation {
       return;
     }
     if (
-      !review?.current ||
+      !review ||
       this.reviewGap() ||
       review.preview.resolution.status !== 'matched'
     )
       return;
-    const { line } = review.preview.resolution;
+    const { line, current } = review.preview.resolution;
     const pieces = review.preview.fields.proposed_pieces.value;
     const date = review.preview.fields.proposed_delivery_date.value;
     if (!pieces || !date) return;
@@ -325,10 +356,10 @@ export class SupplierConfirmation {
       plan: review.plan,
       lineId: line.purchase_line_id,
       path: confirmationPath(review.plan, line),
-      previousDate: review.current.confirmed_delivery_date,
+      previousDate: current.confirmed_delivery_date,
       body: {
         command_id: crypto.randomUUID(),
-        expected_revision: review.current.revision,
+        expected_revision: current.revision,
         supplier_id: line.supplier.id,
         supplier_code: line.supplier.code,
         confirmed_pieces: pieces,
@@ -435,15 +466,18 @@ export class SupplierConfirmation {
     this.pendingCommand = undefined;
     this.uncertain.set(false);
     if (writing || denied) this.review.set(null);
-    const notice: Message = denied
-      ? 'supplierConfirmationDenied'
-      : status === 409
-        ? 'supplierConfirmationConflict'
-        : status === 404
-          ? 'supplierConfirmationNotFound'
-          : status === 400
-            ? 'supplierConfirmationRejected'
-            : 'supplierConfirmationUnavailable';
+    const notice: Message =
+      !writing && error instanceof InvalidConfirmationEvidence
+        ? 'supplierConfirmationInvalidEvidence'
+        : denied
+          ? 'supplierConfirmationDenied'
+          : status === 409
+            ? 'supplierConfirmationConflict'
+            : status === 404
+              ? 'supplierConfirmationNotFound'
+              : status === 400
+                ? 'supplierConfirmationRejected'
+                : 'supplierConfirmationUnavailable';
     this.notice.set(notice);
   }
 }
