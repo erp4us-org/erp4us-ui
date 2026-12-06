@@ -29,7 +29,7 @@ fi
 printf 'Lane: %s\nBackend: %s\nCandidate UI: %s\n' "$lane" "$backend_sha" "$ui_sha"
 
 export CI=1
-export COMPOSE_PROJECT_NAME="erp4us-ui-${lane}-${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}-$$"
+export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-erp4us-ui-${lane}-${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}-$$}"
 export COMPOSE_PARALLEL_LIMIT=1
 export ERP4US_HEARTBEAT_SECONDS=2
 export ERP4US_PROCUREMENT_BUDGET_POLICY_FILE=./contracts/examples/procurement/budget-policy-v1.json
@@ -141,8 +141,10 @@ if [[ "$lane" == real-oidc ]]; then
     python3 scripts/preview-identity.py prepare
     compose up --no-build --pull never -d preview-identity
     python3 scripts/preview-identity.py configure
-    # The pinned helper writes only to the backend's ui/ tree; serve its public realm metadata from the candidate.
-    cp ui/public/demo-oidc.json "$ui/public/demo-oidc.json"
+    # The pinned helper writes only to the backend's ui/ tree.
+    if [[ -z "${ERP4US_UI_RUNTIME_IMAGE:-}" ]]; then
+        cp ui/public/demo-oidc.json "$ui/public/demo-oidc.json"
+    fi
     identity_container=$(compose ps -q preview-identity)
     identity_image=$(docker inspect --format '{{.Image}}' "$identity_container")
     test "$identity_image" = "$identity_expected"
@@ -163,6 +165,22 @@ for port in "$ERP4US_PORT" "$ERP4US_MANUFACTURING_PORT" "$ERP4US_SALES_PORT" \
     "$ERP4US_INVENTORY_PORT" "$ERP4US_PROCUREMENT_PORT"; do
     wait_for_health "$port" ready
 done
+
+if [[ -n "${ERP4US_UI_RUNTIME_IMAGE:-}" ]]; then
+    compose_files+=(-f "$ui/runtime/compose.yaml")
+    if [[ "$lane" == real-oidc ]]; then
+        export ERP4US_UI_PUBLIC_OIDC_FILE="$PWD/ui/public/demo-oidc.json"
+        compose_files+=(-f "$ui/runtime/compose.oidc.yaml")
+    fi
+    compose config --quiet
+    compose up --no-build --pull never --wait --wait-timeout 60 workspace-ui
+    ui_container=$(compose ps -q workspace-ui)
+    test "$(docker inspect --format '{{.Image}}' "$ui_container")" = \
+        "$(docker image inspect --format '{{.Id}}' "$ERP4US_UI_RUNTIME_IMAGE")"
+    export ERP4US_E2E_STATIC_RUNTIME=1
+else
+    unset ERP4US_E2E_STATIC_RUNTIME
+fi
 
 if [[ "$lane" == real-oidc ]]; then
     wait_for_health "$ERP4US_DIAGNOSTICS_PORT" live

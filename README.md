@@ -37,9 +37,37 @@ Two required CI checks cover different scopes:
 | Check | Evidence |
 | --- | --- |
 | `quality-gate` | Standalone lint, formatter ratchet, typecheck, audit, build and fixture browser tests; real Article browser test against backend source `8d772c3773f2af8b51f9cfa739e4ddfe67d553f9`. |
-| `backend-compatibility-gate` | Builds the seven standard service images from backend source `8a4e0c15dfb205e547fd6530769a40a1453aed0b` once per run, verifies and loads the same-run image artifacts in the Manufacturing/Sales/Procurement and real OIDC browser lanes; the real OIDC lane separately checks the published identity artifact's provenance and pulls its pinned digest. |
+| `backend-compatibility-gate` | Builds the seven standard service images from backend source `8a4e0c15dfb205e547fd6530769a40a1453aed0b` once per run and runs the Manufacturing/Sales/Procurement and real OIDC browser lanes with both the source server and the same-run static UI image. The real OIDC lanes separately verify and pull the pinned identity artifact. The exact static UI image also runs the routing smoke, browser fixtures and advisory scan. |
 
 See [UI CI](.github/workflows/ci.yml), [backend compatibility](.github/workflows/backend-compatibility.yml), and the [rehearsal script](scripts/rehearsal/backend-compatibility.sh). The earlier [UI CI](https://github.com/erp4us-org/erp4us-ui/actions/runs/47409312309) and [compatibility](https://github.com/erp4us-org/erp4us-ui/actions/runs/47409312329) runs passed on UI main `ca21e197a13809173344dc2e898d57275990e5b6` with the source pins in those runs, including the locked external SDK adoption. The separate [Platform live rehearsal](https://github.com/erp4us-org/erp4us-platform/actions/runs/47418376464) passed against this UI main revision and backend main `1c05ca999d63525412cbae7235f829e21c14c5ac`. The fixture-only job does not build backend services; the current live gates still build pinned backend source. Artifact-only integration against independently published business service images and the final distribution remain open under [#144](https://github.com/erp4us-org/erp4us/issues/144). This does not block development in the standalone UI.
+
+## Static UI runtime candidate (Linux amd64)
+
+The [Dockerfile](Dockerfile) builds Angular with the Node pin and `npm ci`; only browser build output and the nginx configuration are added to the non-root runtime. `/healthz` checks the UI listener; check each backend owner separately. The [Compose service](runtime/compose.yaml) publishes HTTP on `127.0.0.1:4200`, uses a read-only filesystem with temporary scratch space, and expects these owner DNS names and ports on its Compose network:
+
+| Same-origin API | Upstream |
+| --- | --- |
+| `/v1/admin/**` | `diagnostics:8091` |
+| `/v1/sales/**` | `sales:8092` |
+| `/v1/inventory/**` | `inventory:8093` |
+| `/v1/procurement/**`, `/v2/procurement/**` | `procurement:8094` |
+| `/v1/manufacturing/**` | `manufacturing:8090` |
+| Other `/v1/**`, including `/v1/session` | `master-data:8080` |
+
+Methods, paths, query strings and bearer headers go to the owners. Other versioned API paths return 404. Deep links and `/auth/callback` load the Angular shell; missing assets and owner errors retain their HTTP status.
+
+For sign-in, add [the OIDC overlay](runtime/compose.oidc.yaml) and set `ERP4US_UI_PUBLIC_OIDC_FILE` to the absolute path of a readable file containing only public configuration. The pinned preview identity helper produces `{"issuer":"https://127.0.0.1:9443/realms/erp4us-preview","clientId":"erp4us-workspace"}`. Mount this single file read-only. The response is non-cacheable; the browser retains its existing issuer, UI origin and client allowlist. The approved origin for this preview client is `http://127.0.0.1:4200`; set the Keycloak redirect URI to `http://127.0.0.1:4200/auth/callback`. There is no client secret. Leave the overlay out for a 404 and no OIDC sign-in. Never mount the identity configuration directory, private keys or credentials.
+
+For local smoke on a disposable daemon, install the browser tooling from the standalone checks, select the disposable `COMPOSE_PROJECT_NAME`, and run:
+
+```sh
+docker build --platform linux/amd64 --tag erp4us-ui-runtime:local .
+ERP4US_UI_RUNTIME_IMAGE=erp4us-ui-runtime:local bash scripts/rehearsal/static-runtime.sh
+```
+
+The script tests the image, deep links, API ownership, forwarding, denials, owner outages and the mounted public file, and runs the existing browser fixtures. It removes its Compose project and volumes on exit. The hosted live lanes separately prove the real Keycloak login/callback and pinned business flows. Use `npm start` for the source fallback; the development proxy still targets loopback.
+
+Hosted CI builds one OCI archive and uses it for the static browser lanes. The archive carries the Linux amd64 manifest digest, source commit, archive checksum, SPDX SBOM and BuildKit provenance; the scan report identifies the same image and gates on fixable HIGH and CRITICAL findings. The main-only candidate job packages the exact tested archive and evidence after the gate succeeds. CI provenance is unsigned and the GitHub artifact is for rehearsal; registry publication, signed release provenance and Platform pull-only qualification require separate reviewed approval ([Platform #68](https://github.com/erp4us-org/erp4us-platform/issues/68)). For rollback, select the previous reviewed UI and compatible owner set or use the source path.
 
 ## Article retrieval recovery
 

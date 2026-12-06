@@ -1,0 +1,14 @@
+services:
+  owner-fixture:
+    image: ${ERP4US_UI_RUNTIME_IMAGE:?load and select the tested UI image}
+    pull_policy: never
+    read_only: true
+    tmpfs:
+      - /tmp:uid=101,gid=101,mode=0700
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./smoke.nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      default:
+        aliases: [master-data, manufacturing, diagnostics, sales, inventory, procurement]
