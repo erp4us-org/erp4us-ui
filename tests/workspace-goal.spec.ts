@@ -90,6 +90,11 @@ async function openWorkspace(page: Page) {
             organization_id: otherOrganization,
             permissions: ['master-data.article.read'],
           },
+          {
+            tenant_id: tenant,
+            organization_id: 'fc16349a-e728-4d85-9e45-108da6091b25',
+            permissions: ['master-data.partner.read'],
+          },
         ],
       },
     }),
@@ -119,6 +124,19 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
   });
   await openWorkspace(page);
   const input = page.getByRole('textbox', { name: 'What do you want to do?' });
+  const scope = page.getByLabel('Company and organization');
+  await scope.focus();
+  await page.keyboard.press('Tab');
+  await expect(input).toBeFocused();
+  expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBe(
+    page.viewportSize()?.width,
+  );
+  await expect(input).toHaveAccessibleDescription(
+    /Find article NM-1000.*Order 20 input sockets.*Record supplier confirmation/,
+  );
+  await expect(input).not.toHaveAccessibleDescription(
+    /Explain material shortages/,
+  );
   const scan = await new AxeBuilder({ page })
     .include('header')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -137,10 +155,9 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
   expect(methods).toEqual(['HEAD', 'GET']);
   await expect(input).toHaveValue('');
   await input.fill('Find article named "another name"');
-  await page
-    .getByLabel('Company and organization')
-    .selectOption({ value: '1' });
+  await scope.selectOption({ value: '1' });
   await expect(input).toHaveValue('');
+  await expect(input).not.toHaveAccessibleDescription(/Order 20 input sockets/);
   await expect(result).toHaveCount(0);
   await expect(page.getByLabel('Search ERP', { exact: true })).toHaveValue('');
   expect(methods).toEqual(['HEAD', 'GET']);
@@ -187,13 +204,23 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await openWorkspace(page);
   const input = page.getByRole('textbox', { name: 'What do you want to do?' });
   const notice = page.locator('#workspace-goal-notice');
+  await expect(notice).toHaveAttribute('aria-live', 'polite');
+  await input.press('Enter');
+  await expect(notice).toHaveText('Enter a goal.');
+  await expect(input).toHaveAttribute('aria-invalid', 'true');
   for (const text of [
     'How much stock is available?',
     'Find article NM-1000 or NM-2000',
   ]) {
     await input.fill(text);
+    await expect(notice).toBeEmpty();
     await input.press('Enter');
-    await expect(notice).toContainText('Enter one supported goal');
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue(text);
+    await expect(input).toHaveAccessibleDescription(
+      /did not match a supported goal/,
+    );
+    await expect(notice).toContainText('did not match a supported goal');
     await expect(page).toHaveURL(/\/$/);
     expect(businessRequests).toEqual([]);
   }
@@ -234,9 +261,22 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await expect(notice).toContainText(
     'not available in the selected access scope',
   );
+  await expect(input).not.toHaveAttribute('aria-invalid', 'true');
   await expect(page).toHaveURL(/\/supplier-confirmations$/);
   await expect(
     page.getByRole('link', { name: 'Prepare a purchase draft' }),
   ).toHaveCount(0);
+  await page
+    .getByLabel('Company and organization')
+    .selectOption({ value: '2' });
+  await expect(input).toHaveValue('');
+  await expect(input).toHaveAccessibleDescription(
+    /^No workspace goals are available in this access scope\./,
+  );
+  await input.fill('Find article NM-1000');
+  await input.press('Enter');
+  await expect(notice).toContainText(
+    'not available in the selected access scope',
+  );
   expect(businessRequests).toEqual([`POST ${previewPath}`]);
 });

@@ -49,7 +49,7 @@ See the [cutover evidence](docs/ui-cutover.md) for the upstream reconciliation, 
 
 ## Global workspace input
 
-With a verified organization grant, use the header's **What do you want to do?** field to open one supported goal:
+With a verified organization grant, use **What do you want to do?** below the organization selector to open one supported goal:
 
 | Goal | Example and next step |
 | --- | --- |
@@ -58,7 +58,7 @@ With a verified organization grant, use the header's **What do you want to do?**
 | Supplier confirmation | `Record supplier confirmation` or `Lieferantenbestätigung erfassen` opens the issued-line evidence form; provide the plan ID and excerpt there. |
 | Frozen material shortages | `Explain material shortages` or `Materialengpässe erklären` opens the exact-plan form. Append the order, line and plan IDs in that order to read the plan directly. |
 
-The header shows examples for the selected grant and installed, enabled modules. An unsupported or ambiguous goal asks for clarification. Routing keeps prefills in memory and clears them when the access scope changes. A purchase preview, draft save and confirmation apply are separate actions in their existing forms. The direct header links and routes remain available with their existing grants.
+The field shows examples for the selected grant and installed, enabled modules. If a request does not match a supported goal, the field keeps the text and points to the guidance below it and the navigation. If there are no supported goals in the current scope, the guidance explains this in place of the examples. Routing keeps prefills in memory and clears them when the access scope changes. A purchase preview, draft save and confirmation apply are separate actions in their existing forms. The direct header links and routes remain available with their existing grants.
 
 ## Article search preview
 
