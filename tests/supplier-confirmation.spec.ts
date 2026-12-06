@@ -371,7 +371,7 @@ test('fixture: a matched excerpt cannot be applied while the issued line date is
   try {
     await enterEvidence(page);
     await expect(
-      page.getByText('Proposed confirmed date', { exact: true }),
+      page.getByRole('term').filter({ hasText: /^Proposed confirmed date$/ }),
     ).toBeVisible();
     await expect(page.getByRole('status')).toContainText(
       'Checking the issued line',
