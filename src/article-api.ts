@@ -18,6 +18,7 @@ export const platformDiagnosticsPermissions = [
   'platform.health.read',
   'platform.runtime.read',
   'platform.logs.read',
+  'platform.service.restart',
 ] as const;
 
 interface Grant {
@@ -154,6 +155,9 @@ export class ArticleApi {
   );
   readonly canReadLogs = computed(() =>
     this.diagnosticsPermissions().includes('platform.logs.read'),
+  );
+  readonly hasRestartGrant = computed(() =>
+    this.diagnosticsPermissions().includes('platform.service.restart'),
   );
   readonly credentialGeneration = this.sessionVersion.asReadonly();
   readonly scopedContext = computed(

@@ -487,6 +487,86 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
   });
 });
 
+test('restart availability requires a verified platform grant and never calls Diagnostics', async ({
+  page,
+}) => {
+  const restart = 'platform.service.restart';
+  const now = new Date('2026-01-01T12:00:00Z');
+  const exp = now.getTime() / 1000 + 120;
+  const operatorToken = `fixture.${Buffer.from(JSON.stringify({ exp })).toString('base64url')}.fixture`;
+  const calls: string[] = [];
+
+  await page.clock.install({ time: now });
+  await page.route('**/demo-oidc.json', (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.route('**/v1/session', (route) =>
+    route.fulfill({
+      json:
+        route.request().headers()['authorization'] === `Bearer ${operatorToken}`
+          ? { grants: [], platform_permissions: [restart] }
+          : businessSession(restart),
+    }),
+  );
+  await page.route('**/v1/admin/**', (route) => {
+    calls.push(
+      `${route.request().method()} ${new URL(route.request().url()).pathname}`,
+    );
+    return route.fulfill({ status: 403 });
+  });
+
+  const admin = page.getByRole('link', { name: 'Administration', exact: true });
+  const denied = page.getByText(
+    'A platform diagnostics permission is required.',
+  );
+  const lifecycle = page.getByRole('region', {
+    name: 'Deployment and lifecycle',
+  });
+
+  await page.goto('/administration');
+  await useCredential(page, 'business-with-organization-restart-grant');
+  await page.goBack();
+  await expect(denied).toBeVisible();
+  await expect(admin).toHaveCount(0);
+  await expect(lifecycle).toHaveCount(0);
+
+  await useCredential(page, operatorToken);
+  await admin.press('Enter');
+  await expect(lifecycle).toContainText('Manufacturing restart preview');
+  await expect(lifecycle.getByRole('status')).toContainText(
+    'Unavailable — this workspace has no verified restart preview',
+  );
+  await expect(lifecycle).toContainText('Restart execution is disabled.');
+  await expect(lifecycle.getByRole('button')).toHaveCount(0);
+  await expect(lifecycle.getByRole('textbox')).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', { name: 'Application health' }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', { name: 'Diagnostic logs (preview)' }),
+  ).toHaveCount(0);
+
+  await lifecycle
+    .getByRole('link', { name: /Shared lifecycle controls/ })
+    .focus();
+  await page.keyboard.press('Tab');
+  const proof = lifecycle.getByRole('link', {
+    name: 'Restart qualification (erp4us #324)',
+  });
+  await expect(proof).toBeFocused();
+  await expect(proof).toHaveAttribute(
+    'href',
+    'https://github.com/erp4us-org/erp4us/issues/324',
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.clock.fastForward(121_000);
+  await expect(denied).toBeVisible();
+  await expect(lifecycle).toHaveCount(0);
+  await expect(admin).toHaveCount(0);
+  expect(calls).toEqual([]);
+});
+
 test('service evidence stays separate and old reads cannot survive a scope change or denial', async ({
   page,
 }) => {
@@ -619,12 +699,18 @@ test('service evidence stays separate and old reads cannot survive a scope chang
     'Image, version and deployment details',
   );
   await expect(lifecycle).toContainText('no image, version');
-  await expect(lifecycle).toContainText('Restart service');
+  await expect(lifecycle).toContainText('Manufacturing restart preview');
+  await expect(lifecycle.getByRole('status')).toHaveText(
+    'Access denied — a dedicated platform restart grant is required.',
+  );
+  await expect(
+    lifecycle.getByRole('link', { name: /Restart qualification/ }),
+  ).toHaveCount(0);
   await expect(lifecycle).toContainText('Selective update');
   await expect(lifecycle).toContainText('Reset demonstrator');
   await expect(
     lifecycle.getByText(/Unavailable — no authorized erpctl/),
-  ).toHaveCount(3);
+  ).toHaveCount(2);
   await expect(lifecycle.getByRole('button')).toHaveCount(0);
   await expect(
     services.getByRole('link', { name: /Platform #74/ }),
