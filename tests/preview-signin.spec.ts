@@ -11,6 +11,12 @@ import { join } from 'node:path';
 import { verifyReceiptBrowser } from './receipt-browser-walkthrough';
 import { verifyReceiptOwners } from './receipt-owner-probe';
 import { executionWalkthrough } from './execution-browser-walkthrough';
+import {
+  checkApplicationReadiness,
+  checkAuditorOwnerDenials,
+  checkNovaMotionCalculation,
+  fillKeycloakLogin,
+} from './support/preview-browser';
 
 test.use({ ignoreHTTPSErrors: true }); // Only for the locally generated preview certificate.
 
@@ -68,18 +74,14 @@ async function login(
   page.on('requestfailed', onFailure);
   try {
     await page.goto('/local-access');
-    await Promise.all([
-      page.waitForURL(
-        execution
-          ? 'https://127.0.0.1:19443/realms/erp4us-execution/**'
-          : 'https://127.0.0.1:9443/**',
-        { waitUntil: 'commit' },
-      ),
-      page.getByRole('button', { name: 'Sign in with Keycloak' }).click(),
-    ]);
-    await page.locator('#username').fill(user);
-    await page.locator('#password').fill(passwords[user]);
-    await page.locator('#kc-login').click();
+    await fillKeycloakLogin(
+      page,
+      execution
+        ? 'https://127.0.0.1:19443/realms/erp4us-execution'
+        : 'https://127.0.0.1:9443/realms/erp4us-preview',
+      user,
+      passwords[user],
+    );
     if (user === 'platform-monitor') {
       await expect(page.getByRole('banner')).toContainText(
         'Platform operations',
@@ -109,11 +111,7 @@ test('real OIDC: production planner calculates the NovaMotion bill of materials'
     'Requires the dedicated Keycloak preview stack',
   );
   await login(page, 'production');
-  await page.getByRole('link', { name: 'Manufacturing' }).click();
-  await page.getByRole('button', { name: 'Calculate gross needs' }).click();
-  await expect(
-    page.getByRole('row').filter({ hasText: 'NM-ENDPLATE' }),
-  ).toContainText('20 EA');
+  await checkNovaMotionCalculation(page);
   await page.getByRole('link', { name: 'Master data', exact: true }).click();
   await page.getByRole('link', { name: 'Business partners' }).click();
   await page.getByLabel('Role', { exact: true }).selectOption('customer');
@@ -151,21 +149,7 @@ test('real OIDC: the other tenant cannot read NovaMotion manufacturing data', as
   expect(await page.getByRole('link', { name: 'Sales orders' }).count()).toBe(
     0,
   );
-  const result = await page.request.get('/v1/manufacturing/products', {
-    headers: {
-      Authorization: authorization,
-      'X-Erp4us-Tenant': 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
-      'X-Erp4us-Organization': '3e793fb5-75a7-45f6-8f66-45a58fcec674',
-    },
-  });
-  expect(result.status()).toBe(403);
-  expect(
-    (
-      await page.request.get('/v1/admin/application-health', {
-        headers: { Authorization: authorization },
-      })
-    ).status(),
-  ).toBe(403);
+  await checkAuditorOwnerDenials(page, authorization);
 });
 
 test('real OIDC: the workspace goal reads an Article with assistance off', async ({
@@ -224,28 +208,7 @@ test('real OIDC: platform monitor sees actual application health', async ({
     'Requires the dedicated Keycloak preview stack',
   );
   await login(page, 'platform-monitor');
-  await page.getByRole('link', { name: 'Administration' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Application health' }),
-  ).toBeVisible();
-  await expect(
-    page
-      .getByRole('row')
-      .filter({ hasText: 'master-data' })
-      .getByRole('cell', { name: 'Ready', exact: true }),
-  ).toBeVisible();
-  await expect(
-    page
-      .getByRole('row')
-      .filter({ hasText: 'manufacturing' })
-      .getByRole('cell', { name: 'Ready', exact: true }),
-  ).toBeVisible();
-  await expect(
-    page
-      .getByRole('row')
-      .filter({ hasText: 'jetstream' })
-      .getByRole('cell', { name: 'Ready', exact: true }),
-  ).toBeVisible();
+  await checkApplicationReadiness(page);
   await expect(
     page.getByText('Stored messages', { exact: true }),
   ).toBeVisible();

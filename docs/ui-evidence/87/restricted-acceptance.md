@@ -64,8 +64,8 @@ window.dispatchEvent(new PopStateEvent('popstate'));
   no Article details are disclosed. Manufacturing and Sales navigation are
   absent; direct `/manufacturing` asks for planning permission and shows no
   NovaMotion product or BOM.
-  Direct `/administration` shows the permission requirement. Run the existing
-  auditor check below for owner-side `403` on the foreign Manufacturing product
+  Direct `/administration` shows the permission requirement. The replay below
+  checks the owner's `403` on the foreign Manufacturing product
   list and platform health; hidden navigation alone does not prove owner denial.
 - [ ] **Platform monitor — health only.** Confirm **Platform operations** in
   the header with no business scope. In **Administration → Application health**,
@@ -84,36 +84,74 @@ window.dispatchEvent(new PopStateEvent('popstate'));
   design and change-management actions in [erp4us#191](https://github.com/erp4us-org/erp4us/issues/191)
   are concepts, not additional steps or acceptance claims.
 
-## Repeatable checks and evidence
+## Replay from the separate probe workstation
 
-At the browser pause, the Platform runbook's [probe setup](https://github.com/erp4us-org/erp4us-platform/blob/09f7843b507f88af977b5421d81bb1a51ac95ba6/docs/development/pull-only-alpha.md#browser-checks-from-a-separate-probe-workstation)
-prepares the pinned probe-only UI checkout and local synthetic sign-in. From
-that checkout, run just the read-only OIDC subset for this checklist, after
-installing the pinned dependencies and Chromium per the [UI README](../../../README.md#standalone-local-checks):
+For [Platform #81](https://github.com/erp4us-org/erp4us-platform/issues/81),
+start at the Platform runbook's [browser pause](https://github.com/erp4us-org/erp4us-platform/blob/09f7843b507f88af977b5421d81bb1a51ac95ba6/docs/development/pull-only-alpha.md#browser-checks-from-a-separate-probe-workstation).
+The operator must have authenticated the `restricted-ai-off` bundle and reached
+the pause after the runner matched the loaded images and running containers to
+that bundle, verified TLS discovery, and checked seed and owner readiness. The
+browser cannot verify what containers sit behind a port forward.
+
+Use the two loopback-bound forwards on a separate, isolated probe workstation
+with no external egress during the run. Compare the TLS certificate fingerprint
+on both ends as in the Platform runbook. In a private directory **outside** the
+UI checkout, make available the authenticated `manifest.json`, the public
+Preview Keycloak `provider/localhost.crt` (never the key), and the operator's
+locally generated default `credentials.json` with mode `0600`. Use the manifest
+SHA-256 returned by trusted `erpctl release verify-bundle` for this paused run.
+
+From a **probe-only UI checkout containing this replay**, install the lockfile
+dependencies with `npm ci` and Chromium with `npx playwright install chromium`
+per the [UI README](../../../README.md#standalone-local-checks). Record `git rev-parse HEAD`
+as the **probe revision**. The target still serves the immutable Workspace
+image at `06f97616fc6333ec05444855abc4345b6cb1e088`; do not start Angular or build
+an image from the probe checkout.
 
 ```sh
-test "$(git rev-parse HEAD)" = 06f97616fc6333ec05444855abc4345b6cb1e088 &&
-  ERP4US_REAL_OIDC_E2E=1 ERP4US_E2E_STATIC_RUNTIME=1 ERP4US_EXECUTION_E2E=0 \
-  npm run test:e2e -- --workers=1 --retries=0 --trace=off --reporter=line \
-  tests/preview-signin.spec.ts \
-  --grep 'production planner calculates|other tenant cannot read|platform monitor sees'
+# Set PRIVATE_PROBE_INPUTS to the absolute private directory described above,
+# and VERIFIED_MANIFEST_SHA256 to the authenticated manifest hash.
+env -u DEBUG -u PWDEBUG -u NODE_DEBUG \
+  ERP4US_RESTRICTED_TARGET=synthetic-disposable-ai-off \
+  ERP4US_RESTRICTED_UI_ORIGIN=http://127.0.0.1:4200 \
+  ERP4US_RESTRICTED_IDENTITY_ORIGIN=https://127.0.0.1:9443 \
+  ERP4US_RESTRICTED_MANIFEST="$PRIVATE_PROBE_INPUTS/manifest.json" \
+  ERP4US_RESTRICTED_MANIFEST_SHA256="$VERIFIED_MANIFEST_SHA256" \
+  ERP4US_RESTRICTED_CERT="$PRIVATE_PROBE_INPUTS/localhost.crt" \
+  ERP4US_RESTRICTED_CREDENTIALS="$PRIVATE_PROBE_INPUTS/credentials.json" \
+  npm run test:e2e -- --config playwright.restricted-acceptance.config.ts
 ```
 
-Expect three passes, no skips. This subset leaves the Article setup and search
-to the manual steps above. It does not replace the Platform runbook's full
-product gate.
+Expect a `PASS` for each step and `Restricted browser acceptance: passed`.
+The probe checks the manifest hash and all nine pinned publication references,
+requires the two signed store roles, and verifies the AI-off public OIDC
+configuration before loading credentials. It uses a fresh browser, pins the
+local Keycloak public key, and runs all three roles in one tab through real
+sign-out and sign-in. Its one explicit write creates a fresh `DEMO-…` Article;
+leave it for the Platform runner's `down --volumes`. Reruns use a new SKU.
+Use the dedicated configuration and its redacted reporter without debug
+logging, traces, video or screenshots. An unexpected browser request fails the
+probe. Probe-side routing guards requests; retain the runbook's isolated
+transport boundary for redirects and browser-level traffic.
+
+This reuses the OIDC subset's check helpers and does not require rerunning that
+subset separately for this checklist. Keep the Platform runbook's full
+**pinned** product gate and recorded UI commit at its browser prompt; this
+probe does not cover the separate order-to-procurement gate.
+
+## Evidence
 
 Record UTC date, image digests, seed/profile and Pass / Fail / Not run per
 check, with reason and sanitized evidence. Keep only route paths, status codes
 and visible outcomes; omit credentials, headers, callback URLs and raw logs.
 Track results separately:
 
-| Evidence | Status at checklist delivery |
+| Evidence | Status at replay delivery |
 | --- | --- |
-| Published pair, default role browser smoke | **Not run** — [Platform #95](https://github.com/erp4us-org/erp4us-platform/pull/95) verified exact image intake and pulls. MongoDB/NATS qualification and a complete signed product fixture remain open under [Platform #81](https://github.com/erp4us-org/erp4us-platform/issues/81). |
+| Published pair, default role browser smoke | **Not run** — [Platform #95](https://github.com/erp4us-org/erp4us-platform/pull/95) verified exact image intake and pulls. Run the replay above under [Platform #81](https://github.com/erp4us-org/erp4us-platform/issues/81) once qualified MongoDB/NATS and the signed disposable product bundle are available. |
 | Published pair, positive runtime/log evidence | **Not run** — needs an approved live observer and independent platform grants. |
 | Exact-source compatibility | [UI `47877205226/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47877205226/attempts/1) exercised the same source pins with CI-built images. |
-| Browser fixture coverage | `tests/workspace-goal.spec.ts`, `tests/article-search.spec.ts` and `tests/diagnostics-preview.spec.ts` cover UI behavior using synthetic responses; see the PR for this change's results. |
+| Browser fixture coverage | `tests/restricted-acceptance-guard.spec.ts` covers opt-in, manifest and browser traffic guards. `tests/workspace-goal.spec.ts`, `tests/article-search.spec.ts` and `tests/diagnostics-preview.spec.ts` cover UI behavior with synthetic responses. |
 
 [erp4us#152](https://github.com/erp4us-org/erp4us/issues/152) owns full
 order-to-delivery seed proof; [erp4us#154](https://github.com/erp4us-org/erp4us/issues/154)
