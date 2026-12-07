@@ -1,8 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import { defineConfig } from '@playwright/test';
 
-// The app only enables the preview sign-in flow at its reviewed loopback origin.
-const port = 4200;
+const fixturePort = process.env.ERP4US_PLAYWRIGHT_FIXTURE_PORT;
+const port =
+  fixturePort &&
+  /^[1-9]\d{3,4}$/.test(fixturePort) &&
+  Number(fixturePort) <= 65535
+    ? Number(fixturePort)
+    : 4200;
 const baseURL = `http://127.0.0.1:${port}`;
 const sourceSha = execFileSync('git', ['rev-parse', 'HEAD'], {
   encoding: 'utf8',
@@ -41,7 +46,7 @@ export default defineConfig({
     'material-shortages.spec.ts',
     'diagnostics-preview.spec.ts',
   ].map((file) => `**/${file}`),
-  grep: /UI inventory:|the mobile global input opens|distinguishes matches, denial and empty results|retry a temporary failure by keyboard|review by keyboard, retry the same save|keyboard preview is read-only|a workspace read preserves the frozen quantities|capture material shortage comparison with issued supply|proposed platform diagnostics are independent/,
+  grep: /UI inventory:|the mobile global input opens|distinguishes matches, denial and empty results|retry a temporary failure by keyboard|review by keyboard, retry the same save|keyboard preview is read-only|a workspace read preserves the frozen quantities|capture material shortage comparison with issued supply|proposed platform diagnostics are independent|service evidence stays separate/,
   outputDir: './dist/ui-audit',
   preserveOutput: 'always',
   workers: 1,

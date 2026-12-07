@@ -13,6 +13,10 @@ const tenantGrant = {
 };
 const sessions = {
   tenant: { grants: [tenantGrant], platform_permissions: [] },
+  buyer: businessSession('procurement.manual-draft.read'),
+  sales: businessSession('sales.order.read'),
+  planner: businessSession('inventory.material-plan.read'),
+  warehouse: businessSession('inventory.purchase-receipt.read'),
   monitor: { grants: [], platform_permissions: [health] },
   runtime: { grants: [], platform_permissions: [runtime] },
   logs: { grants: [], platform_permissions: [logs] },
@@ -27,6 +31,12 @@ const sessions = {
     platform_permissions: [runtime, logs],
   },
 };
+function businessSession(permission: string) {
+  return {
+    grants: [{ ...tenantGrant, permissions: [permission] }],
+    platform_permissions: [],
+  };
+}
 const unknownRuntime = {
   state: 'unavailable',
   observed_at_unix_ms: null,
@@ -196,15 +206,18 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
   const tick = () => page.clock.fastForward(6100);
 
   await test.step('only platform grants reveal and request their own panels', async () => {
-    await page.goto('/administration');
-    await useCredential(page, 'tenant');
-    await expect(page.getByLabel('Company and organization')).toBeVisible();
-    await page.goBack();
-    await expect(
-      page.getByText('A platform diagnostics permission is required.'),
-    ).toBeVisible();
-    await expect(admin).toHaveCount(0);
-    await expect(services.or(diagnosticLogs)).toHaveCount(0);
+    for (const role of ['tenant', 'buyer', 'sales', 'planner', 'warehouse']) {
+      await page.goto('/administration');
+      await useCredential(page, role);
+      await expect(page.getByLabel('Company and organization')).toBeVisible();
+      await page.goBack();
+      await expect(
+        page.getByText('A platform diagnostics permission is required.'),
+      ).toBeVisible();
+      await expect(admin).toHaveCount(0);
+      await expect(services.or(diagnosticLogs)).toHaveCount(0);
+    }
+    await capture(page, 'diagnostics-business-denied');
     await tick();
     expect(requests).toEqual([]);
 
@@ -254,6 +267,8 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
     );
     await page.clock.fastForward(4100);
     await expect(services).toContainText('Runtime observation is stale');
+    await expect(services).toContainText('Runtime scan observed at');
+    await expect(services).not.toContainText('Runtime scan expires at');
     await expect(services).not.toContainText(/Present,|Absent from/);
     runtimeBody = async () => ({
       ...(await fresh()),
@@ -595,7 +610,22 @@ test('service evidence stays separate and old reads cannot survive a scope chang
   });
   await expect(manufacturing).toContainText('Unready');
   await expect(manufacturing).toContainText('Present, running');
-  await expect(services.locator('time[datetime]')).toHaveCount(2);
+  await expect(services.locator('time[datetime]')).toHaveCount(3);
+  await expect(services).toContainText('Runtime scan expires at');
+  const lifecycle = services.getByRole('region', {
+    name: 'Deployment and lifecycle',
+  });
+  await expect(lifecycle).toContainText(
+    'Image, version and deployment details',
+  );
+  await expect(lifecycle).toContainText('no image, version');
+  await expect(lifecycle).toContainText('Restart service');
+  await expect(lifecycle).toContainText('Selective update');
+  await expect(lifecycle).toContainText('Reset demonstrator');
+  await expect(
+    lifecycle.getByText(/Unavailable — no authorized erpctl/),
+  ).toHaveCount(3);
+  await expect(lifecycle.getByRole('button')).toHaveCount(0);
   await expect(
     services.getByRole('link', { name: /Platform #74/ }),
   ).toHaveAttribute(
@@ -621,6 +651,7 @@ test('service evidence stays separate and old reads cannot survive a scope chang
   await expect(logsPanel).not.toContainText('Relay connected');
   await logsPanel.getByRole('button', { name: 'Show all log sources' }).click();
   await expect(logsPanel).toContainText('Relay connected');
+  await capture(page, 'diagnostics-operator');
 
   await page.setViewportSize({ width: 360, height: 800 });
   await setWorkspaceLanguage(page, 'de');

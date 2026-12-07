@@ -41,14 +41,18 @@ const RUNTIME_STATUS: Record<RuntimeReport['state'], Message> = {
       <p>
         <span role="status">{{ t()(probeNotice()) }}.</span>
         @if (probeTime(); as time) {
-          {{ t()('healthObservedAt') }}:
+          {{ t()('probeObservedAt') }}:
           <time [attr.datetime]="time.iso">{{ time.label }}</time>
         }
       </p>
       <p>
         <span role="status">{{ t()(runtimeNotice()) }}.</span>
         @if (runtimeTime(); as time) {
-          {{ t()('healthObservedAt') }}:
+          {{ t()('runtimeObservedAt') }}:
+          <time [attr.datetime]="time.iso">{{ time.label }}</time>
+        }
+        @if (runtimeExpiry(); as time) {
+          · {{ t()('runtimeExpiresAt') }}:
           <time [attr.datetime]="time.iso">{{ time.label }}</time>
         }
       </p>
@@ -83,16 +87,27 @@ const RUNTIME_STATUS: Record<RuntimeReport['state'], Message> = {
           </li>
         }
       </ul>
-      <h3>{{ t()('serviceLifecycle') }}</h3>
-      <p>{{ t()('serviceLifecycleUnavailable') }}</p>
-      <div class="actions">
-        <a href="https://github.com/erp4us-org/erp4us/issues/154">{{
-          t()('serviceLifecycleIssue')
-        }}</a>
-        <a href="https://github.com/erp4us-org/erp4us-platform/issues/74">{{
-          t()('servicePlanIssue')
-        }}</a>
-      </div>
+      <section aria-labelledby="lifecycle-title">
+        <h3 id="lifecycle-title">{{ t()('serviceLifecycle') }}</h3>
+        <dl>
+          <dt>{{ t()('serviceDeploymentEvidence') }}</dt>
+          <dd>{{ t()('serviceDeploymentUnavailable') }}</dd>
+          <dt>{{ t()('serviceRestart') }}</dt>
+          <dd>{{ t()('serviceRestartUnavailable') }}</dd>
+          <dt>{{ t()('serviceSelectiveUpdate') }}</dt>
+          <dd>{{ t()('serviceSelectiveUpdateUnavailable') }}</dd>
+          <dt>{{ t()('serviceReset') }}</dt>
+          <dd>{{ t()('serviceResetUnavailable') }}</dd>
+        </dl>
+        <div class="actions">
+          <a href="https://github.com/erp4us-org/erp4us/issues/154">{{
+            t()('serviceLifecycleIssue')
+          }}</a>
+          <a href="https://github.com/erp4us-org/erp4us-platform/issues/74">{{
+            t()('servicePlanIssue')
+          }}</a>
+        </div>
+      </section>
     </section>
   `,
   styles: `
@@ -140,6 +155,10 @@ export class RuntimeDiagnostics {
     return report && 'observedAt' in report
       ? this.time(report.observedAt)
       : null;
+  });
+  readonly runtimeExpiry = computed(() => {
+    const report = this.report();
+    return report?.state === 'fresh' ? this.time(report.expiresAt) : null;
   });
   readonly runtimeNotice = computed<Message>(() => {
     if (!this.api.canReadRuntime()) return 'runtimeRestricted';
@@ -217,7 +236,8 @@ export class RuntimeDiagnostics {
       iso: new Date(ms).toISOString(),
       label: new Intl.DateTimeFormat(this.preferences.locale(), {
         dateStyle: 'medium',
-        timeStyle: 'medium',
+        timeStyle: 'long',
+        timeZone: 'UTC',
       }).format(ms),
     };
   }
