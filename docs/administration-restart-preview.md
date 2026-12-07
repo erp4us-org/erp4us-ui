@@ -1,0 +1,18 @@
+# Administration restart preview — UI #93
+
+The operator needs to determine whether the registered demonstrator's Manufacturing service can be restarted. Administration shows **Access denied** without the dedicated verified `platform.service.restart` grant and **Unavailable** with it. An organization grant, health probe, container observation or log window provides no restart authority or revision. This view makes no preview, execution, or capability-probe request.
+
+## Reviewed development candidate
+
+- Diagnostics: [`49e501b426ec3da8ec6fb10c2880eee34583045d`](https://github.com/erp4us-org/erp4us/tree/49e501b426ec3da8ec6fb10c2880eee34583045d), [OpenAPI](https://github.com/erp4us-org/erp4us/blob/49e501b426ec3da8ec6fb10c2880eee34583045d/contracts/openapi/diagnostics-restart-preview-v1.yaml), [owner implementation](https://github.com/erp4us-org/erp4us/blob/49e501b426ec3da8ec6fb10c2880eee34583045d/services/diagnostics/src/restart.rs) and [canonical CI](https://github.com/erp4us-org/erp4us/actions/runs/47879165034/attempts/1).
+- Platform: [`4c07e9d44a9a5426033329b92a3ba1653fa13172`](https://github.com/erp4us-org/erp4us-platform/tree/4c07e9d44a9a5426033329b92a3ba1653fa13172), [private agent protocol and recovery](https://github.com/erp4us-org/erp4us-platform/blob/4c07e9d44a9a5426033329b92a3ba1653fa13172/docs/development/diagnostics-restart-agent.md).
+
+Use the Diagnostics pin above for `cargo test --locked -p diagnostics` in a separate disposable Backend checkout. It exercises signed synthetic principals, owner HTTP outcomes, concurrent replay and the disposable socket protocol. The shared UI compatibility and publication pins still refer to the selected alpha pair. The browser tests in `tests/diagnostics-preview.spec.ts` establish UI availability, permission isolation and keyboard behavior using fixtures.
+
+## Owner gap
+
+The Diagnostics `POST /v1/admin/service-restarts:preview` requires the platform grant and the operator-configured deployment UUID and binds the resulting 60-second preview to the authenticated actor. Its Platform `snapshot` request carries only the target. The agent checks its configured actor on **execute**, so a successful preview alone cannot establish that the current actor is the one registered on the host. There is also no verified browser-facing capability that identifies the exact deployment and binds it to the current registered actor. The contract requires both POST routes to stay off public ingress. An unverified configuration flag, deployment identifier copied from the URL, or trial POST through the general Diagnostics proxy cannot fill these gaps.
+
+Before a browser preview can be enabled, the owners need a reviewed private browser route and an owner-backed way to establish the exact authorized actor and deployment for preview. Before execution, [Backend #324](https://github.com/erp4us-org/erp4us/issues/324) must also establish joint host proof and the deployment must verify the capability. No activation setting is shipped.
+
+The current UI has no preview or confirmation receipt to display. In the reviewed owner contract, `state_changed` is an execution conflict; `preview_gone` combines expiry, unknown ID and a no-longer-usable preview. Local expiry may be shown only from an actual preview timestamp. Identical confirmations return the same bounded outcome, without a separate duplicate marker. `recovery_required` requires host reconciliation; for uncertainty following a confirmation, preserve the original preview ID and never request a fresh preview as a retry. The preview itself can also return `recovery_required` when the host is blocked; that response supplies no operation ID.

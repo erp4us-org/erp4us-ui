@@ -147,9 +147,12 @@ const en = {
   serviceDeploymentEvidence: 'Image, version and deployment details',
   serviceDeploymentUnavailable:
     'Unavailable — the observer reports container presence and state only. It provides no image, version, release, override, uptime, resource or dependency data.',
-  serviceRestart: 'Restart service',
+  serviceRestart: 'Manufacturing restart preview',
+  serviceRestartDenied:
+    'Access denied — a dedicated platform restart grant is required.',
   serviceRestartUnavailable:
-    'Unavailable — no authorized erpctl management API for per-service restart.',
+    'Unavailable — this workspace has no verified restart preview for the registered operator and deployment. Restart execution is disabled.',
+  serviceRestartProofIssue: 'Restart qualification (erp4us #324)',
   serviceSelectiveUpdate: 'Selective update',
   serviceSelectiveUpdateUnavailable:
     'Unavailable — no authorized erpctl management API for candidates, exact-plan approval, application or progress.',
@@ -879,9 +882,12 @@ const de: typeof en = {
   serviceDeploymentEvidence: 'Image, Version und Bereitstellungsdetails',
   serviceDeploymentUnavailable:
     'Nicht verfügbar — die Beobachtung erfasst nur, ob Container vorhanden sind und in welchem Zustand sie sich befinden. Angaben zu Image, Version, Release, Abweichungen, Laufzeitdauer, Ressourcen und Abhängigkeiten fehlen.',
-  serviceRestart: 'Dienst neu starten',
+  serviceRestart: 'Neustartvorschau für die Fertigung',
+  serviceRestartDenied:
+    'Zugriff verweigert — eine eigene Plattformberechtigung für Neustarts ist erforderlich.',
   serviceRestartUnavailable:
-    'Nicht verfügbar — keine autorisierte erpctl-Verwaltungs-API für den Neustart einzelner Dienste.',
+    'Nicht verfügbar — für den registrierten Betreiber und die Bereitstellung liegt in diesem Arbeitsbereich keine verifizierte Neustartvorschau vor. Die Ausführung ist deaktiviert.',
+  serviceRestartProofIssue: 'Nachweis für Neustarts (erp4us #324)',
   serviceSelectiveUpdate: 'Selektives Update',
   serviceSelectiveUpdateUnavailable:
     'Nicht verfügbar — keine autorisierte erpctl-Verwaltungs-API für Update-Kandidaten, Freigabe des konkreten Plans, Ausführung oder Fortschritt.',

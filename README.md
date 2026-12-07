@@ -101,6 +101,8 @@ Open **Notifications** from the footer and close the drawer with Escape or its c
 
 Open **Administration** to compare probe readiness with the optional observer's timestamped container states for Master Data, Manufacturing and Article Relay. The probe evidence shares the footer's health read. The [runtime and log contracts](https://github.com/erp4us-org/erp4us/blob/ca5dd67427c47979666f21918966fcad0c78661d/contracts/openapi/diagnostics-runtime-preview-v1.yaml) require independent platform grants. Choosing Manufacturing or Article Relay filters the already bounded diagnostic log window in the browser, with the same live and history controls. A company or organization switch closes the previous log window and clears observations before loading the new context.
 
+**Manufacturing restart preview** shows access denied to diagnostics users without `platform.service.restart`. A verified platform grant lets the operator open Administration and see that the preview is unavailable and execution is disabled. See the [restart preview owner handoff](docs/administration-restart-preview.md) for the development-only pin and the gaps that prevent a safe browser preview.
+
 See the [demonstrator role walkthrough](docs/ui-evidence/87/README.md) for the seeded demo accounts, sign-in and scope checks, and separate Administration fixture evidence.
 
 ## Global workspace input

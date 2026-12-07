@@ -93,7 +93,15 @@ const RUNTIME_STATUS: Record<RuntimeReport['state'], Message> = {
           <dt>{{ t()('serviceDeploymentEvidence') }}</dt>
           <dd>{{ t()('serviceDeploymentUnavailable') }}</dd>
           <dt>{{ t()('serviceRestart') }}</dt>
-          <dd>{{ t()('serviceRestartUnavailable') }}</dd>
+          <dd>
+            <span role="status">{{
+              t()(
+                hasRestartGrant()
+                  ? 'serviceRestartUnavailable'
+                  : 'serviceRestartDenied'
+              )
+            }}</span>
+          </dd>
           <dt>{{ t()('serviceSelectiveUpdate') }}</dt>
           <dd>{{ t()('serviceSelectiveUpdateUnavailable') }}</dd>
           <dt>{{ t()('serviceReset') }}</dt>
@@ -103,6 +111,11 @@ const RUNTIME_STATUS: Record<RuntimeReport['state'], Message> = {
           <a href="https://github.com/erp4us-org/erp4us/issues/154">{{
             t()('serviceLifecycleIssue')
           }}</a>
+          @if (hasRestartGrant()) {
+            <a href="https://github.com/erp4us-org/erp4us/issues/324">{{
+              t()('serviceRestartProofIssue')
+            }}</a>
+          }
           <a href="https://github.com/erp4us-org/erp4us-platform/issues/74">{{
             t()('servicePlanIssue')
           }}</a>
@@ -142,6 +155,7 @@ export class RuntimeDiagnostics {
   private readonly report = signal<RuntimeReport | null>(null);
 
   readonly t = this.preferences.t;
+  readonly hasRestartGrant = this.api.hasRestartGrant;
   readonly viewLogs = output<LogService>();
   readonly probeNotice = this.health.label;
   readonly probeTime = computed(() => {
