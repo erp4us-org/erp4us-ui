@@ -90,6 +90,7 @@ export class StockThresholdEvidence {
   readonly headingId = input.required<string>();
   readonly warehouse = input.required<string>();
   readonly threshold = input.required<string>();
+  readonly evidenceCurrent = input<() => boolean>();
   readonly answer = input.required<Extract<
     StockResult,
     { kind: 'answer' }
@@ -118,6 +119,7 @@ export class StockThresholdEvidence {
   }
 
   protected lookUp(sku: string) {
+    if (this.evidenceCurrent()?.() === false) return;
     const filter = parseArticleQuery(sku);
     const answer = this.answer();
     if (answer && Date.now() < answer.expiresAt && filter)

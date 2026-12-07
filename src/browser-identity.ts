@@ -14,6 +14,7 @@ interface Settings {
   purchaseSupplyEvidence: boolean;
   stockThresholdWarehouse: StockWarehouse | null;
   workspaceIntentFixture: boolean;
+  workspaceIntentGateway: boolean;
 }
 interface Pending {
   verifier: string;
@@ -93,6 +94,9 @@ export class BrowserIdentity {
         workspaceIntentFixture:
           'workspaceIntentFixture' in config &&
           config.workspaceIntentFixture === true,
+        workspaceIntentGateway:
+          'workspaceIntentGateway' in config &&
+          config.workspaceIntentGateway === true,
         stockThresholdWarehouse: decodeStockWarehouse(
           'stockThresholdWarehouse' in config
             ? config.stockThresholdWarehouse

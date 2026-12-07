@@ -24,6 +24,7 @@ import {
 import {
   evaluateWorkspaceIntent,
   pilotRead,
+  type PilotMode,
   type PilotResult,
 } from './workspace-intent-api';
 
@@ -40,7 +41,9 @@ import {
   template: `
     @if (enabled()) {
       <section aria-labelledby="pilot-title">
-        <h2 id="pilot-title">{{ t()('pilotTitle') }}</h2>
+        <h2 id="pilot-title">
+          {{ t()(mode() === 'fixture' ? 'pilotFixtureTitle' : 'pilotTitle') }}
+        </h2>
         <p id="pilot-disclosure">{{ t()('pilotDisclosure') }}</p>
         @if (context().read?.kind === 'stock') {
           <label for="pilot-warehouse">{{ t()('stockWarehouse') }}</label>
@@ -116,6 +119,7 @@ import {
                 [hasMore]="result.hasMore"
                 [filter]="result.filter"
                 [scopeLabel]="scopeLabel()"
+                [evidenceCurrent]="evidenceCurrent"
               />
             } @else {
               <erp-stock-threshold-evidence
@@ -123,6 +127,7 @@ import {
                 [warehouse]="result.warehouse"
                 [threshold]="result.threshold"
                 [answer]="result.answer"
+                [evidenceCurrent]="evidenceCurrent"
               />
             }
           }
@@ -163,9 +168,15 @@ export class WorkspaceIntentPilot {
     initialValue: this.warehouse.value,
   });
   readonly question = input.required<string>();
+  protected readonly mode = computed<PilotMode | null>(() => {
+    const config = this.identity.available();
+    if (config?.workspaceIntentFixture === config?.workspaceIntentGateway)
+      return null;
+    return config?.workspaceIntentFixture ? 'fixture' : 'gateway';
+  });
   protected readonly enabled = computed(
     () =>
-      this.identity.available()?.workspaceIntentFixture === true &&
+      this.mode() !== null &&
       (this.navigation.allowsGoal('article') ||
         this.navigation.allowsGoal('stock')),
   );
@@ -178,6 +189,7 @@ export class WorkspaceIntentPilot {
     const read = this.enabled() ? pilotRead(text) : null;
     return {
       text,
+      mode: this.mode(),
       scope: this.api.scopedContext(),
       read: read && this.navigation.allowsGoal(read.kind) ? read : null,
       warehouse: this.navigation.stockWarehouse(),
@@ -191,6 +203,13 @@ export class WorkspaceIntentPilot {
     const attempt = this.attempt();
     return attempt?.context === this.context() ? attempt.result : null;
   });
+  protected readonly evidenceCurrent = () => {
+    const result = this.current();
+    return (
+      (result?.kind === 'article' || result?.kind === 'stock') &&
+      this.api.credentialStillCurrent()
+    );
+  };
   protected readonly canSend = computed(() => {
     const { read, warehouse } = this.context();
     return Boolean(
@@ -246,9 +265,15 @@ export class WorkspaceIntentPilot {
 
   protected async send() {
     const context = this.context();
-    const { read, text, warehouse } = context;
+    const { mode, read, text, warehouse } = context;
     const grant = this.api.grant();
-    if (!read || !grant || this.pending || !this.api.credentialStillCurrent())
+    if (
+      !mode ||
+      !read ||
+      !grant ||
+      this.pending ||
+      !this.api.credentialStillCurrent()
+    )
       return;
     const selected =
       read.kind === 'article'
@@ -266,6 +291,7 @@ export class WorkspaceIntentPilot {
       this.api.credentialStillCurrent();
     this.attempt.set({ context, result: { kind: 'loading' } });
     const result = await evaluateWorkspaceIntent(
+      mode,
       text,
       selected,
       grant,

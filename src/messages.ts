@@ -484,7 +484,8 @@ const en = {
     'Specify the threshold in whole pieces or open the stock form to set the threshold and choose a warehouse.',
   workspaceGoalArticleForm: 'Open Article search form',
   workspaceGoalStockForm: 'Open stock threshold form',
-  pilotTitle: 'Optional model assistance — browser fixture only',
+  pilotTitle: 'Optional model assistance — isolated pilot',
+  pilotFixtureTitle: 'Optional model assistance — browser fixture only',
   pilotDisclosure:
     'Use synthetic text only. Sending this question lets the gateway use model assistance for an exact Article or stock read. Continue uses the classic path.',
   pilotSend: 'Send this question for assistance',
@@ -493,7 +494,8 @@ const en = {
   pilotReorder: 'A stock observation cannot tell you what to reorder.',
   pilotArticleFilter: 'Specify an exact Article SKU or use the Article form.',
   pilotDenied: 'The workspace pilot denied access in the selected scope.',
-  pilotRouteUnavailable: 'The workspace fixture route is unavailable.',
+  pilotFixtureRouteUnavailable: 'The workspace fixture route is unavailable.',
+  pilotRouteUnavailable: 'The workspace gateway route is unavailable.',
   pilotUnavailable: 'The workspace pilot or its owner evidence is unavailable.',
   pilotTimeout: 'The workspace pilot request timed out.',
   pilotBusy: 'The workspace pilot is at capacity. Try the classic form.',
@@ -1213,7 +1215,8 @@ const de: typeof en = {
     'Gib die Grenze in ganzen Stückzahlen an oder öffne das Bestandsformular, um die Grenze festzulegen und ein Lager auszuwählen.',
   workspaceGoalArticleForm: 'Artikelsuchformular öffnen',
   workspaceGoalStockForm: 'Formular zur Bestandsprüfung öffnen',
-  pilotTitle: 'Optionale Modellassistenz — nur Browser-Testdaten',
+  pilotTitle: 'Optionale Modellassistenz — isolierter Pilot',
+  pilotFixtureTitle: 'Optionale Modellassistenz — nur Browser-Testdaten',
   pilotDisclosure:
     'Verwende nur synthetischen Text. Beim Senden darf das Gateway Modellassistenz für eine genaue Artikel- oder Bestandsabfrage nutzen. Weiter nutzt den klassischen Weg.',
   pilotSend: 'Diese Frage für Modellassistenz senden',
@@ -1226,7 +1229,8 @@ const de: typeof en = {
     'Gib eine genaue Artikel-SKU an oder nutze das Artikelformular.',
   pilotDenied:
     'Der Workspace-Pilot hat den Zugriff im gewählten Bereich verweigert.',
-  pilotRouteUnavailable: 'Die Workspace-Testroute ist nicht verfügbar.',
+  pilotFixtureRouteUnavailable: 'Die Workspace-Testroute ist nicht verfügbar.',
+  pilotRouteUnavailable: 'Die Workspace-Gateway-Route ist nicht verfügbar.',
   pilotUnavailable:
     'Der Workspace-Pilot oder seine Quelldaten sind nicht verfügbar.',
   pilotTimeout: 'Die Anfrage an den Workspace-Piloten hat zu lange gedauert.',

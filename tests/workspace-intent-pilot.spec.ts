@@ -18,6 +18,9 @@ const article = {
   sku: 'NM-1000',
   name: 'Eingangsbuchsen',
   revision: 1,
+  created_by: '77ced91e-b988-4121-a4ed-f77055df87f5',
+  created_at: '2026-12-01T10:00:00Z',
+  schema_version: 1,
 };
 const articleAnswer = {
   kind: 'answer',
@@ -29,7 +32,11 @@ const english = 'Could you pull up SKU NM-1000 for me?';
 const german = 'Bitte zeig den Lagerbestand unter 10 Stück.';
 const germanExact = 'Welche Artikel haben weniger als 10 Stück auf Lager?';
 
-async function openWorkspace(page: Page, fixtureEnabled = true) {
+async function openWorkspace(
+  page: Page,
+  mode: 'fixture' | 'gateway' | 'both' | 'off' = 'fixture',
+  accessToken = token,
+) {
   await page.route('**/v1/session', (route) =>
     route.fulfill({
       json: {
@@ -53,19 +60,24 @@ async function openWorkspace(page: Page, fixtureEnabled = true) {
   );
   await connectStockReader(
     page,
-    token,
+    accessToken,
     {
       tenant_id: tenant,
       organization_id: organization,
       warehouse_id: warehouse,
     },
-    { workspaceIntentFixture: fixtureEnabled },
+    {
+      workspaceIntentFixture: mode === 'fixture' || mode === 'both',
+      workspaceIntentGateway: mode === 'gateway' || mode === 'both',
+    },
   );
 }
 
 async function interceptPilot(
   page: Page,
   reply: (route: Route) => Promise<void>,
+  mode: 'fixture' | 'gateway' = 'fixture',
+  accessToken = token,
 ) {
   await page.route(`**${goalPath}`, (route) => {
     const request = route.request();
@@ -76,50 +88,57 @@ async function interceptPilot(
       expect(headers['authorization']).toBeUndefined();
       expect(headers['x-erp4us-tenant']).toBeUndefined();
       expect(headers['x-erp4us-organization']).toBeUndefined();
+      expect(headers['cookie']).toBeUndefined();
+      expect(headers['referer']).toBeUndefined();
       return route.fulfill({
         status: 204,
-        headers: { 'X-Erp4us-Workspace-Intent-Fixture': '1' },
+        headers:
+          mode === 'fixture'
+            ? { 'X-Erp4us-Workspace-Intent-Fixture': '1' }
+            : { 'X-Erp4us-Workspace-Intent-Contract': 'read-v1' },
       });
     }
     expect(request.method()).toBe('POST');
-    expect(headers['authorization']).toBe(`Bearer ${token}`);
+    expect(headers['authorization']).toBe(`Bearer ${accessToken}`);
     expect(headers['x-erp4us-tenant']).toBe(tenant);
     expect(headers['x-erp4us-organization']).toBe(organization);
     return reply(route);
   });
 }
 
-test('fixture: AI-off leaves classic Article search available', async ({
-  page,
-}) => {
-  const methods: string[] = [];
-  page.on('request', (request) => {
-    if (new URL(request.url()).pathname === goalPath)
-      methods.push(request.method());
+for (const mode of ['off', 'both'] as const) {
+  test(`fixture: ${mode === 'off' ? 'missing opt-in' : 'conflicting opt-ins'} leaves classic Article search available`, async ({
+    page,
+  }) => {
+    const methods: string[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === goalPath)
+        methods.push(request.method());
+    });
+    await page.route('**/v1/articles:find-by-sku**', (route) =>
+      route.request().method() === 'HEAD'
+        ? route.fulfill({ status: 204 })
+        : route.fulfill({ json: article }),
+    );
+    await openWorkspace(page, mode);
+    const question = page.getByLabel('What do you want to do?');
+    await expect(
+      page.getByRole('heading', { name: /optional model assistance/i }),
+    ).toHaveCount(0);
+    await question.fill(english);
+    await question.press('Enter');
+    await expect(page.locator('#workspace-goal-notice')).toContainText(
+      'did not match',
+    );
+    await page.getByRole('button', { name: 'Find article NM-1000' }).click();
+    await question.press('Enter');
+    await expect(page).toHaveURL(/\/search$/);
+    await expect(
+      page.getByRole('link', { name: 'NM-1000 — Eingangsbuchsen' }),
+    ).toBeVisible();
+    expect(methods).toEqual([]);
   });
-  await page.route('**/v1/articles:find-by-sku**', (route) =>
-    route.request().method() === 'HEAD'
-      ? route.fulfill({ status: 204 })
-      : route.fulfill({ json: article }),
-  );
-  await openWorkspace(page, false);
-  const question = page.getByLabel('What do you want to do?');
-  await expect(
-    page.getByRole('heading', { name: /optional model assistance/i }),
-  ).toHaveCount(0);
-  await question.fill(english);
-  await question.press('Enter');
-  await expect(page.locator('#workspace-goal-notice')).toContainText(
-    'did not match',
-  );
-  await page.getByRole('button', { name: 'Find article NM-1000' }).click();
-  await question.press('Enter');
-  await expect(page).toHaveURL(/\/search$/);
-  await expect(
-    page.getByRole('link', { name: 'NM-1000 — Eingangsbuchsen' }),
-  ).toBeVisible();
-  expect(methods).toEqual([]);
-});
+}
 
 test('fixture: only the separate English send action transmits a complete question', async ({
   page,
@@ -195,6 +214,117 @@ test('fixture: a missing route marker prevents any POST even after opt-in', asyn
   expect(methods).toEqual(['HEAD']);
 });
 
+test('gateway profile: only the versioned marker qualifies the exact same-origin route', async ({
+  page,
+}) => {
+  const methods: string[] = [];
+  const foreignRequests: string[] = [];
+  const foreignUrl = `http://127.0.0.1:4201${goalPath}`;
+  await page.route(foreignUrl, (route) => {
+    foreignRequests.push(route.request().method());
+    return route.abort();
+  });
+  let probes = 0;
+  await page.route(`http://127.0.0.1:4200${goalPath}`, (route) => {
+    const request = route.request();
+    methods.push(request.method());
+    if (request.method() === 'POST') {
+      expect(request.postDataJSON()).toEqual({
+        text: english,
+        allow_model: true,
+      });
+      return route.fulfill({ status: 307, headers: { location: foreignUrl } });
+    }
+    expect(request.postData()).toBeNull();
+    expect(request.headers()['authorization']).toBeUndefined();
+    expect(request.headers()['x-erp4us-tenant']).toBeUndefined();
+    expect(request.headers()['x-erp4us-organization']).toBeUndefined();
+    probes++;
+    if (probes === 1)
+      return route.fulfill({
+        status: 204,
+        headers: { 'X-Erp4us-Workspace-Intent-Fixture': '1' },
+      });
+    if (probes === 2)
+      return route.fulfill({
+        status: 204,
+        headers: { 'X-Erp4us-Workspace-Intent-Contract': 'read-v2' },
+      });
+    if (probes === 3)
+      return route.fulfill({ status: 307, headers: { location: foreignUrl } });
+    return route.fulfill({
+      status: 204,
+      headers: { 'X-Erp4us-Workspace-Intent-Contract': 'read-v1' },
+    });
+  });
+  await openWorkspace(page, 'gateway');
+  await page.getByLabel('What do you want to do?').fill(english);
+  const pilot = page.getByRole('region', { name: /isolated pilot/ });
+  const send = pilot.getByRole('button', {
+    name: 'Send this question for assistance',
+  });
+  expect(methods).toEqual([]);
+  for (const status of [
+    'The workspace gateway route is unavailable.',
+    'The workspace gateway route is unavailable.',
+    'The workspace gateway route is unavailable.',
+    'The workspace pilot or its owner evidence is unavailable.',
+  ]) {
+    await send.click();
+    await expect(pilot.getByRole('status')).toHaveText(status);
+  }
+  expect(methods).toEqual(['HEAD', 'HEAD', 'HEAD', 'HEAD', 'POST']);
+  expect(foreignRequests).toEqual([]);
+});
+
+test('gateway profile: exact English and paraphrased German SKU reads use distinct consent and evidence sources', async ({
+  page,
+}) => {
+  const exact = 'Find article with SKU nm-1000';
+  const paraphrase = 'Welcher Artikel gehört zur SKU NM-1000?';
+  let posts = 0;
+  await interceptPilot(
+    page,
+    (route) => {
+      const allowModel = posts++ === 1;
+      expect(route.request().postDataJSON()).toEqual({
+        text: allowModel ? paraphrase : exact,
+        allow_model: allowModel,
+      });
+      return route.fulfill({
+        json: {
+          ...articleAnswer,
+          source: allowModel ? 'model' : 'deterministic',
+        },
+      });
+    },
+    'gateway',
+  );
+  await openWorkspace(page, 'gateway');
+  const question = page.getByLabel('What do you want to do?');
+  const pilot = page.getByRole('region', { name: /isolated pilot/ });
+  const send = pilot.getByRole('button', {
+    name: 'Send this question for assistance',
+  });
+  await question.fill(exact);
+  await send.click();
+  await expect(pilot.getByText('Interpretation: deterministic')).toBeVisible();
+  await question.fill(paraphrase);
+  await send.click();
+  await expect(pilot.getByText('Interpretation: model-assisted')).toBeVisible();
+  await expect(
+    pilot.getByRole('link', { name: 'NM-1000 — Eingangsbuchsen' }),
+  ).toBeVisible();
+  await page.route(`**/v1/articles/${article.id}`, (route) =>
+    route.fulfill({ json: article }),
+  );
+  await pilot
+    .getByRole('link', { name: 'NM-1000 — Eingangsbuchsen' })
+    .press('Enter');
+  await expect(page).toHaveURL(`/products/${article.id}`);
+  expect(posts).toBe(2);
+});
+
 test('fixture: an exact German Article name works without a warehouse', async ({
   page,
 }) => {
@@ -204,7 +334,7 @@ test('fixture: an exact German Article name works without a warehouse', async ({
   await interceptPilot(page, (route) => {
     expect(route.request().postDataJSON()).toEqual({
       text,
-      allow_model: true,
+      allow_model: false,
     });
     return route.fulfill({
       json: {
@@ -242,7 +372,7 @@ test('fixture: German stock requires an explicit scoped warehouse and separates 
   await interceptPilot(page, (route) => {
     expect(route.request().postDataJSON()).toEqual({
       text: posts === 0 ? german : germanExact,
-      allow_model: true,
+      allow_model: posts === 0,
       warehouse_id: warehouse,
     });
     posts += 1;
@@ -337,6 +467,8 @@ test('fixture: malformed, foreign, denied and unavailable responses never render
     },
     { json: { ...articleAnswer, data: { ...article, sku: 'NM-2000' } } },
     { json: { ...articleAnswer, source: 'unverified' } },
+    { json: { ...articleAnswer, source: 'deterministic' } },
+    { json: { ...articleAnswer, data: { ...article, revision: '1' } } },
     { body: 'invalid JSON' },
     { status: 403 },
     { status: 503 },
@@ -350,7 +482,7 @@ test('fixture: malformed, foreign, denied and unavailable responses never render
   await page.getByLabel('What do you want to do?').fill(english);
   const pilot = page.getByRole('region', { name: /browser fixture only/ });
   for (const message of [
-    ...Array<string>(6).fill('invalid or mismatched evidence'),
+    ...Array<string>(8).fill('invalid or mismatched evidence'),
     'denied access',
     'owner evidence is unavailable',
     'Specify an exact Article SKU',
@@ -394,8 +526,18 @@ test('fixture: changing organization clears a result and cancels an outstanding 
   await question.fill(english);
   await send.click();
   await expect(link).toBeVisible();
-  await scope.selectOption('1');
+  await scope.evaluate((element) => {
+    const previousLink = document.querySelector<HTMLAnchorElement>(
+      'erp-workspace-intent-pilot a[href^="/products/"]',
+    );
+    if (!(element instanceof HTMLSelectElement) || !previousLink)
+      throw new Error('Expected selected scope and evidence link');
+    element.value = '1';
+    element.dispatchEvent(new Event('change', { bubbles: true }));
+    previousLink.click();
+  });
   await expect(link).toHaveCount(0);
+  await expect(page).not.toHaveURL(/\/products\//);
   await expect(question).toHaveValue('');
   await scope.selectOption('0');
   await question.fill(english);
@@ -412,6 +554,67 @@ test('fixture: changing organization clears a result and cancels an outstanding 
   await expect(link).toHaveCount(0);
   await expect(send).toBeDisabled();
   expect(posts).toBe(2);
+});
+
+test('gateway profile: credential expiry prevents drill-down before the expiry timer redraws evidence', async ({
+  page,
+}) => {
+  const expires = Math.floor(Date.now() / 1000) + 60;
+  const accessToken = `fixture.${Buffer.from(JSON.stringify({ exp: expires })).toString('base64url')}.fixture`;
+  await interceptPilot(
+    page,
+    (route) => route.fulfill({ json: articleAnswer }),
+    'gateway',
+    accessToken,
+  );
+  await openWorkspace(page, 'gateway', accessToken);
+  await page.getByLabel('What do you want to do?').fill(english);
+  await page
+    .getByRole('button', { name: 'Send this question for assistance' })
+    .click();
+  const link = page.getByRole('link', { name: 'NM-1000 — Eingangsbuchsen' });
+  await expect(link).toBeVisible();
+  const prevented = await link.evaluate((element, expiry) => {
+    const realNow = Date.now;
+    Date.now = () => expiry;
+    try {
+      return !element.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true }),
+      );
+    } finally {
+      Date.now = realNow;
+    }
+  }, expires * 1000);
+  expect(prevented).toBe(true);
+  await expect(page).not.toHaveURL(/\/products\//);
+});
+
+test('gateway profile: changing scope during readiness cannot send the previous question', async ({
+  page,
+}) => {
+  const methods: string[] = [];
+  await page.route(`**${goalPath}`, async (route) => {
+    methods.push(route.request().method());
+    // Leave readiness pending until the browser aborts it on scope change.
+  });
+  await openWorkspace(page, 'gateway');
+  const question = page.getByLabel('What do you want to do?');
+  await question.fill(english);
+  const probe = page.waitForRequest(
+    (request) =>
+      request.url().endsWith(goalPath) && request.method() === 'HEAD',
+  );
+  await page
+    .getByRole('button', { name: 'Send this question for assistance' })
+    .click();
+  await probe;
+  const aborted = page.waitForEvent('requestfailed', {
+    predicate: (request) => request.url().endsWith(goalPath),
+  });
+  await page.getByLabel('Company and organization').selectOption('1');
+  expect((await aborted).failure()?.errorText).toBe('net::ERR_ABORTED');
+  await expect(question).toHaveValue('');
+  expect(methods).toEqual(['HEAD']);
 });
 
 test('fixture: the browser bounds an unresponsive request without retry or fallback', async ({
