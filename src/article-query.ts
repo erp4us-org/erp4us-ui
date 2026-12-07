@@ -37,6 +37,21 @@ const skuPrefixes = [
 ];
 const shortSkuPrefixes = ['find article', 'finde artikel'];
 
+export function missingArticleQueryField(
+  input: string,
+): ArticleQuery['kind'] | null {
+  const phrase = input
+    .trim()
+    .replace(/\?$/u, '')
+    .trimEnd()
+    .replace(/\s+/gu, ' ')
+    .toLowerCase();
+  if (namePrefixes.includes(phrase.replace(/ ""$/u, ''))) return 'name';
+  if (skuPrefixes.includes(phrase) || shortSkuPrefixes.includes(phrase))
+    return 'sku';
+  return null;
+}
+
 function stripPrefix(text: string, prefixes: string[]): string | null {
   for (const prefix of prefixes) {
     const pattern = new RegExp(
