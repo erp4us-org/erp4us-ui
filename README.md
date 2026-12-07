@@ -103,6 +103,8 @@ Open **Administration** to compare probe readiness with the optional observer's 
 
 **Manufacturing restart preview** shows access denied to diagnostics users without `platform.service.restart`. A verified platform grant lets the operator open Administration and see that the preview is unavailable and execution is disabled. See the [restart preview owner handoff](docs/administration-restart-preview.md) for the development-only pin and the gaps that prevent a safe browser preview.
 
+With `platform.health.read`, **Check model status** shows Registry's optional chat (fast route) and embedding capabilities separately. The [reviewed Registry response at `c6b990b2`](https://github.com/erp4us-org/erp4us/blob/c6b990b2f03584eb44768d5e02ba85544cda3a9c/docs/development/workspace-intent-pilot.md#draft-internal-http-interface) gives local configuration and callability, without probing a provider. Legacy responses do not establish either capability's status. Classic business search stays available without AI. A compatible deployment needs an exact same-origin `GET /v1/admin/workspace-model-health` route to the trusted Registry owner ahead of the generic diagnostics route. The published alpha and standard compatibility profile do not wire this optional Registry route; [`tests/model-capability-status.spec.ts`](tests/model-capability-status.spec.ts) supplies browser fixture evidence.
+
 See the [demonstrator role walkthrough](docs/ui-evidence/87/README.md) for the seeded demo accounts, sign-in and scope checks, and separate Administration fixture evidence.
 
 ## Global workspace input

@@ -3,6 +3,7 @@ import type { Message } from './messages';
 
 export const LOG_LIMIT = 100;
 export const POLL_MS = 6000;
+export const MODEL_HEALTH_PATH = '/v1/admin/workspace-model-health';
 const PREVIEW_BODY_LIMIT = 64 * 1024;
 
 export const PREVIEW_SERVICES = {
@@ -178,7 +179,7 @@ type PreviewResponse =
   { kind: 'ok'; body: unknown } | { kind: 'denied' | 'gap' | 'unavailable' };
 
 export async function readPreview(
-  path: '/v1/admin/runtime' | LogPath,
+  path: '/v1/admin/runtime' | LogPath | typeof MODEL_HEALTH_PATH,
   headers: { Authorization: string },
   signal: AbortSignal,
 ): Promise<PreviewResponse> {
@@ -190,7 +191,10 @@ export async function readPreview(
       credentials: 'omit',
       redirect: 'error',
     });
-    if (response.ok) {
+    if (
+      response.ok &&
+      (path !== MODEL_HEALTH_PATH || response.status === 200)
+    ) {
       const body = await readBoundedJson(response, PREVIEW_BODY_LIMIT);
       return { kind: 'ok', body };
     }
