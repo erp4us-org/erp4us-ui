@@ -467,17 +467,23 @@ const en = {
   workspaceIntro: 'Start a task in an available module.',
   workspaceGoalLabel: 'What do you want to do?',
   workspaceGoalOpen: 'Continue',
-  workspaceGoalExamples: 'Try one of these:',
+  workspaceGoalExamples: 'Choose an example to fill the goal:',
   workspaceGoalUnavailable:
     'No workspace goals are available in this access scope. Use the navigation to open available areas.',
   workspaceGoalEmpty: 'Enter a goal.',
-  workspaceGoalArticleExample: '“Find article NM-1000”',
-  workspaceGoalPurchaseExample: '“Order 20 input sockets”',
-  workspaceGoalConfirmationExample:
-    '“Record supplier confirmation” (optionally followed by plan, purchase order and line IDs)',
-  workspaceGoalShortagesExample: '“Explain material shortages”',
-  workspaceGoalStockExample:
-    '“Which items have fewer than 10 pieces available?”',
+  workspaceGoalArticleExample: 'Find article NM-1000',
+  workspaceGoalPurchaseExample: 'Order 20 input sockets',
+  workspaceGoalConfirmationExample: 'Record supplier confirmation',
+  workspaceGoalShortagesExample: 'Explain material shortages',
+  workspaceGoalStockExample: 'Which items have fewer than 10 pieces available?',
+  workspaceGoalMissingSku:
+    'Add the exact Article SKU or open the Article search form.',
+  workspaceGoalMissingName:
+    'Add the exact Article name or open the Article search form.',
+  workspaceGoalMissingThreshold:
+    'Specify the threshold in whole pieces or open the stock form to set the threshold and choose a warehouse.',
+  workspaceGoalArticleForm: 'Open Article search form',
+  workspaceGoalStockForm: 'Open stock threshold form',
   stockThresholdTitle: 'Check stock below a threshold',
   stockThresholdIntro:
     'See recorded available stock for a selected warehouse. Items without a recorded balance are not counted as zero.',
@@ -1166,17 +1172,24 @@ const de: typeof en = {
   workspaceIntro: 'Starte eine Aufgabe in einem verfügbaren Modul.',
   workspaceGoalLabel: 'Was möchtest du tun?',
   workspaceGoalOpen: 'Weiter',
-  workspaceGoalExamples: 'Probiere eines dieser Beispiele:',
+  workspaceGoalExamples: 'Wähle ein Beispiel für das Zielfeld:',
   workspaceGoalUnavailable:
     'In diesem Zugriffsbereich sind keine Ziele verfügbar. Öffne verfügbare Bereiche über die Navigation.',
   workspaceGoalEmpty: 'Gib ein Ziel ein.',
-  workspaceGoalArticleExample: '„Finde Artikel NM-1000“',
-  workspaceGoalPurchaseExample: '„Bestelle 20 Eingangsbuchsen“',
-  workspaceGoalConfirmationExample:
-    '„Lieferantenbestätigung erfassen“ (optional gefolgt von Plan-, Bestell- und Positions-ID)',
-  workspaceGoalShortagesExample: '„Materialengpässe erklären“',
+  workspaceGoalArticleExample: 'Finde Artikel NM-1000',
+  workspaceGoalPurchaseExample: 'Bestelle 20 Eingangsbuchsen',
+  workspaceGoalConfirmationExample: 'Lieferantenbestätigung erfassen',
+  workspaceGoalShortagesExample: 'Materialengpässe erklären',
   workspaceGoalStockExample:
-    '„Welche Artikel haben weniger als 10 Stück auf Lager?“',
+    'Welche Artikel haben weniger als 10 Stück auf Lager?',
+  workspaceGoalMissingSku:
+    'Ergänze die genaue Artikel-SKU oder öffne das Suchformular.',
+  workspaceGoalMissingName:
+    'Ergänze die genaue Artikelbezeichnung oder öffne das Suchformular.',
+  workspaceGoalMissingThreshold:
+    'Gib die Grenze in ganzen Stückzahlen an oder öffne das Bestandsformular, um die Grenze festzulegen und ein Lager auszuwählen.',
+  workspaceGoalArticleForm: 'Artikelsuchformular öffnen',
+  workspaceGoalStockForm: 'Formular zur Bestandsprüfung öffnen',
   stockThresholdTitle: 'Bestand unter einer Grenze prüfen',
   stockThresholdIntro:
     'Zeigt den erfassten verfügbaren Bestand für ein ausgewähltes Lager. Artikel ohne erfassten Bestand zählen nicht als null.',

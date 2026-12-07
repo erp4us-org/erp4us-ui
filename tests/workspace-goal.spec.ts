@@ -1,7 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { shortPurchaseInput } from '../src/manual-purchase-input';
-import { parseWorkspaceGoal } from '../src/workspace-goal';
+import {
+  missingWorkspaceField,
+  parseWorkspaceGoal,
+} from '../src/workspace-goal';
 import { line, order, plan } from './support/supplier-confirmation-fixture';
 import { capture, test } from './support/ui-audit';
 import { setWorkspaceLanguage } from './support/workspace-preferences';
@@ -69,6 +72,31 @@ test('requires clarification for unsupported, ambiguous and oversized goals', ()
     `Order 20 new ${'A'.repeat(121)} for the machine`,
   ]) {
     expect(parseWorkspaceGoal(text), text).toBeNull();
+  }
+});
+
+test('only offers a missing field for a whole, incomplete read-only phrase', () => {
+  for (const [text, field] of [
+    ['Find article with SKU?', 'article-sku'],
+    ['Finde Artikel', 'article-sku'],
+    ['Find article named ""', 'article-name'],
+    ['Zeige Artikel namens', 'article-name'],
+    ['Which items have fewer than?', 'stock-threshold'],
+    ['Welche Artikel haben weniger als Stück auf Lager?', 'stock-threshold'],
+  ] as const) {
+    expect(parseWorkspaceGoal(text), text).toBeNull();
+    expect(missingWorkspaceField(text), text).toBe(field);
+  }
+  for (const text of [
+    'Help',
+    'Find article NM-1000 or NM-2000',
+    'Find article with SKU and update it',
+    'Reorder which items have fewer than 10 pieces available?',
+    'Welche Artikel haben weniger als Stück auf Lager und sollen nachbestellt werden?',
+    'Which items have at most 10 pieces available?',
+    'Find article\nwith SKU',
+  ]) {
+    expect(missingWorkspaceField(text), text).toBeNull();
   }
 });
 
@@ -160,9 +188,20 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
   expect(scan.violations).toEqual([]);
-  await input.fill('Find article NM-1000');
-  await input.press('Tab');
-  await expect(page.getByRole('button', { name: 'Continue' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  const submit = page.getByRole('button', { name: 'Continue' });
+  await expect(submit).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(
+    page.getByRole('button', { name: 'Find article NM-1000', exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('Find article NM-1000');
+  await expect(page).toHaveURL(/\/$/);
+  expect(methods).toEqual([]);
+  await page.keyboard.press('Tab');
+  await expect(submit).toBeFocused();
   await capture(page, 'workspace-global-prompt');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/search$/);
@@ -194,6 +233,71 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
   await expect(result).toHaveCount(0);
   await expect(search).toHaveValue('');
   expect(methods).toEqual(['HEAD', 'GET']);
+});
+
+test('fixture: incomplete Article goals keep the text and offer the authorized classic search', async ({
+  page,
+}) => {
+  const businessRequests: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (/^\/v[12]\//.test(path) && path !== '/v1/session')
+      businessRequests.push(path);
+  });
+  await openWorkspace(page);
+  const input = page.getByRole('textbox', { name: 'What do you want to do?' });
+  const notice = page.locator('#workspace-goal-notice');
+  const articleForm = page.getByRole('link', {
+    name: 'Open Article search form',
+  });
+  await input.fill('Find article with SKU');
+  await input.press('Enter');
+  await expect(input).toHaveValue('Find article with SKU');
+  await expect(input).toHaveAccessibleDescription(/Add the exact Article SKU/);
+  await expect(articleForm).toBeVisible();
+  await input.fill('Find article with SKU and update it');
+  await expect(articleForm).toHaveCount(0);
+  await input.press('Enter');
+  await expect(notice).toContainText('did not match a supported goal');
+  await expect(articleForm).toHaveCount(0);
+
+  await setWorkspaceLanguage(page, 'de');
+  const germanInput = page.getByRole('textbox', {
+    name: 'Was möchtest du tun?',
+  });
+  const germanForm = page.getByRole('link', {
+    name: 'Artikelsuchformular öffnen',
+  });
+  await germanInput.fill('Zeige Artikel namens');
+  await germanInput.press('Enter');
+  await expect(notice).toContainText('Ergänze die genaue Artikelbezeichnung');
+  await germanInput.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(germanForm).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/search$/);
+  await expect(germanInput).toHaveValue('Zeige Artikel namens');
+  await expect(
+    page.getByRole('textbox', { name: 'ERP durchsuchen', exact: true }),
+  ).toHaveValue('');
+
+  await setWorkspaceLanguage(page, 'en');
+  await page
+    .getByLabel('Company and organization')
+    .selectOption({ value: '2' });
+  await expect(input).toHaveValue('');
+  await expect(notice).toBeEmpty();
+  await expect(articleForm).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Find article NM-1000' }),
+  ).toHaveCount(0);
+  await input.fill('Find article named');
+  await input.press('Enter');
+  await expect(notice).toContainText(
+    'not available in the selected access scope',
+  );
+  await expect(articleForm).toHaveCount(0);
+  expect(businessRequests).toEqual([]);
 });
 
 test('fixture: write goals only open existing review forms, and ambiguous or denied goals stay put', async ({
@@ -244,6 +348,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   for (const text of [
     'How much stock is available?',
     'Find article NM-1000 or NM-2000',
+    'Reorder which items have fewer than 10 pieces available?',
   ]) {
     await input.fill(text);
     await expect(notice).toBeEmpty();
@@ -259,7 +364,17 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   }
 
   const prompt = 'Bestelle 20 Eingangsbuchsen';
-  await input.fill(prompt);
+  await setWorkspaceLanguage(page, 'de');
+  const germanInput = page.getByRole('textbox', {
+    name: 'Was möchtest du tun?',
+  });
+  await page.getByRole('button', { name: prompt, exact: true }).click();
+  await expect(germanInput).toHaveValue(prompt);
+  await expect(germanInput).toBeFocused();
+  await expect(notice).toBeEmpty();
+  await expect(page).toHaveURL(/\/$/);
+  expect(businessRequests).toEqual([]);
+  await setWorkspaceLanguage(page, 'en');
   await input.press('Enter');
   await expect(page).toHaveURL(/\/purchase-drafts$/);
   const purchaseInput = page.getByLabel('Describe what you need to buy');
@@ -276,9 +391,6 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   expect(businessRequests).toEqual([`POST ${previewPath}`]);
 
   await setWorkspaceLanguage(page, 'de');
-  const germanInput = page.getByRole('textbox', {
-    name: 'Was möchtest du tun?',
-  });
   await germanInput.fill('Lieferantenbestätigung erfassen');
   await germanInput.press('Enter');
   await expect(page).toHaveURL(/\/supplier-confirmations$/);
@@ -305,7 +417,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await scope.selectOption({ value: '1' });
   await expect(input).toHaveValue('');
   await expect(input).toHaveAccessibleDescription(
-    'Try one of these: “Find article NM-1000”',
+    'Choose an example to fill the goal: Find article NM-1000',
   );
   await input.fill(prompt);
   await input.press('Enter');

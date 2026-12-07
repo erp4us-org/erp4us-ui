@@ -1,12 +1,21 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { LucideArrowRight } from '@lucide/angular';
+import { RouterLink } from '@angular/router';
+import {
+  LucideArrowRight,
+  LucideCornerDownLeft,
+  LucideSearch,
+} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { parseWorkspaceGoal } from './workspace-goal';
-import type { WorkspaceGoal } from './workspace-goal';
-import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
+import { stockThresholdRoute } from './stock-threshold-api';
+import { missingWorkspaceField, parseWorkspaceGoal } from './workspace-goal';
+import type { MissingWorkspaceField, WorkspaceGoal } from './workspace-goal';
+import {
+  articleSearchRoute,
+  WorkspaceGoalNavigation,
+} from './workspace-goal-navigation';
 
 const examples = [
   ['article', 'workspaceGoalArticleExample'],
@@ -16,21 +25,53 @@ const examples = [
   ['stock', 'workspaceGoalStockExample'],
 ] as const satisfies readonly (readonly [WorkspaceGoal['kind'], Message])[];
 
+const articleForm = {
+  kind: 'article',
+  route: articleSearchRoute,
+  action: 'workspaceGoalArticleForm',
+} as const;
+const clarifications = {
+  'article-sku': { ...articleForm, message: 'workspaceGoalMissingSku' },
+  'article-name': { ...articleForm, message: 'workspaceGoalMissingName' },
+  'stock-threshold': {
+    kind: 'stock',
+    route: stockThresholdRoute,
+    action: 'workspaceGoalStockForm',
+    message: 'workspaceGoalMissingThreshold',
+  },
+} as const satisfies Record<
+  MissingWorkspaceField,
+  {
+    kind: WorkspaceGoal['kind'];
+    route: string;
+    action: Message;
+    message: Message;
+  }
+>;
+type Clarification = (typeof clarifications)[MissingWorkspaceField];
+
 @Component({
   selector: 'erp-workspace-goal',
-  imports: [ReactiveFormsModule, LucideArrowRight],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    LucideArrowRight,
+    LucideCornerDownLeft,
+    LucideSearch,
+  ],
   template: `
     <form (submit)="$event.preventDefault(); submit()">
       <label for="workspace-goal">{{ t()('workspaceGoalLabel') }}</label>
       <div class="goal-controls">
         <input
+          #goalInput
           id="workspace-goal"
           [formControl]="input"
           maxlength="560"
           autocomplete="off"
           enterkeyhint="go"
           [attr.aria-describedby]="
-            notice()
+            noticeMessage()
               ? 'workspace-goal-hint workspace-goal-notice'
               : 'workspace-goal-hint'
           "
@@ -42,18 +83,6 @@ const examples = [
           {{ t()('workspaceGoalOpen') }}
         </button>
       </div>
-      <div class="goal-hint" id="workspace-goal-hint">
-        @if (availableExamples().length) {
-          <span>{{ t()('workspaceGoalExamples') }}</span>
-          <ul role="list">
-            @for (example of availableExamples(); track example) {
-              <li>{{ t()(example) }}</li>
-            }
-          </ul>
-        } @else {
-          {{ t()('workspaceGoalUnavailable') }}
-        }
-      </div>
       <p
         id="workspace-goal-notice"
         class="feedback"
@@ -61,10 +90,37 @@ const examples = [
         aria-live="polite"
         aria-atomic="true"
       >
-        @if (notice(); as message) {
+        @if (noticeMessage(); as message) {
           {{ t()(message) }}
         }
       </p>
+      @if (clarification(); as next) {
+        <a class="button" [routerLink]="next.route">
+          <svg lucideSearch aria-hidden="true"></svg>
+          {{ t()(next.action) }}
+        </a>
+      }
+      <div class="goal-hint" id="workspace-goal-hint">
+        @if (availableExamples().length) {
+          <span>{{ t()('workspaceGoalExamples') }}</span>
+          <ul role="list">
+            @for (example of availableExamples(); track example) {
+              <li>
+                <button
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="useExample(example, goalInput)"
+                >
+                  <svg lucideCornerDownLeft aria-hidden="true"></svg>
+                  {{ t()(example[1]) }}
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          {{ t()('workspaceGoalUnavailable') }}
+        }
+      </div>
     </form>
   `,
   styles: `
@@ -114,15 +170,18 @@ const examples = [
     }
 
     ul {
+      min-inline-size: 0;
       margin: 0;
       padding: 0;
       list-style: none;
     }
 
     li {
-      padding-inline: var(--space-2);
-      border-radius: var(--radius-sm);
-      background: var(--surface);
+      max-inline-size: 100%;
+    }
+
+    .goal-hint button {
+      text-align: start;
     }
 
     @media (max-width: 760px) {
@@ -142,15 +201,30 @@ export class WorkspaceGoalInput {
   readonly t = inject(Preferences).t;
   readonly input = new FormControl('', { nonNullable: true });
   readonly busy = signal(false);
-  readonly notice = signal<Message | null>(null);
+  readonly notice = signal<Message | Clarification | null>(null);
+  readonly clarification = computed(() => {
+    const notice = this.notice();
+    return notice &&
+      typeof notice !== 'string' &&
+      this.navigation.allowsGoal(notice.kind)
+      ? notice
+      : null;
+  });
+  readonly noticeMessage = computed(() => {
+    const notice = this.notice();
+    if (typeof notice !== 'object' || notice === null) return notice;
+    return this.clarification()?.message ?? 'workspaceGoalDenied';
+  });
   readonly invalidInput = computed(() => {
     const notice = this.notice();
-    return notice === 'workspaceGoalEmpty' || notice === 'workspaceGoalClarify';
+    return (
+      notice === 'workspaceGoalEmpty' ||
+      notice === 'workspaceGoalClarify' ||
+      this.clarification() !== null
+    );
   });
   readonly availableExamples = computed(() =>
-    examples
-      .filter(([kind]) => this.navigation.allowsGoal(kind))
-      .map(([, message]) => message),
+    examples.filter(([kind]) => this.navigation.allowsGoal(kind)),
   );
 
   constructor() {
@@ -161,6 +235,17 @@ export class WorkspaceGoalInput {
     });
   }
 
+  useExample(
+    [kind, message]: (typeof examples)[number],
+    field: HTMLInputElement,
+  ) {
+    if (this.busy() || !this.navigation.allowsGoal(kind)) return;
+    this.input.setValue(this.t()(message));
+    this.notice.set(null);
+    field.focus();
+    field.setSelectionRange(field.value.length, field.value.length);
+  }
+
   async submit() {
     if (this.busy()) return;
     if (!this.input.value.trim()) {
@@ -169,7 +254,10 @@ export class WorkspaceGoalInput {
     }
     const goal = parseWorkspaceGoal(this.input.value);
     if (!goal) {
-      this.notice.set('workspaceGoalClarify');
+      const missing = missingWorkspaceField(this.input.value);
+      this.notice.set(
+        missing ? clarifications[missing] : 'workspaceGoalClarify',
+      );
       return;
     }
     if (!this.navigation.allowsGoal(goal.kind)) {

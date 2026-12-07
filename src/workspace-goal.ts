@@ -1,4 +1,8 @@
-import { parseArticleQuery, type ArticleQuery } from './article-query';
+import {
+  missingArticleQueryField,
+  parseArticleQuery,
+  type ArticleQuery,
+} from './article-query';
 import { exactPlan, type PlanSelection } from './material-shortages-api';
 import {
   boundedManualPurchaseText,
@@ -16,6 +20,28 @@ export type WorkspaceGoal =
       selection: { plan: string; order: string; line: string } | null;
     }
   | { kind: 'shortages'; selection: PlanSelection | null };
+
+export type MissingWorkspaceField =
+  'article-sku' | 'article-name' | 'stock-threshold';
+
+// Guidance only: recognize whole incomplete phrases after the exact parser
+// declines them. Never extract a read goal from part of a longer request.
+export function missingWorkspaceField(
+  input: string,
+): MissingWorkspaceField | null {
+  if (!boundedManualPurchaseText(input)) return null;
+  const articleField = missingArticleQueryField(input);
+  if (articleField) return `article-${articleField}`;
+  const text = input.trim();
+  if (
+    /^Which (?:items|articles) have fewer than(?: pieces (?:available|in stock))?\??$/iu.test(
+      text,
+    ) ||
+    /^Welche Artikel haben weniger als(?: Stück auf Lager)?\??$/iu.test(text)
+  )
+    return 'stock-threshold';
+  return null;
+}
 
 export function parseWorkspaceGoal(input: string): WorkspaceGoal | null {
   if (!boundedManualPurchaseText(input)) return null;
