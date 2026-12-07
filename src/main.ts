@@ -13,6 +13,7 @@ import { ArticleSearch } from './article-search';
 import { ManualPurchase } from './manual-purchase';
 import { SupplierConfirmation } from './supplier-confirmation';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
+import { supplierPricesRoute } from './supplier-prices-api';
 import { isLoopback, platformDiagnosticsPermissions } from './article-api';
 import {
   Products,
@@ -144,6 +145,12 @@ const routes: Routes = [
   {
     path: supplierConfirmationRoute.slice(1),
     component: SupplierConfirmation,
+    data: { module: 'workspace' },
+  },
+  {
+    path: supplierPricesRoute.slice(1),
+    loadComponent: () =>
+      import('./supplier-prices').then((page) => page.SupplierPrices),
     data: { module: 'workspace' },
   },
   {

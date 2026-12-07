@@ -30,6 +30,7 @@ import {
   LucideSettings,
   LucideSearch,
   LucideShoppingCart,
+  LucideTag,
   LucideX,
 } from '@lucide/angular';
 import { map } from 'rxjs';
@@ -38,6 +39,7 @@ import { Preferences } from './preferences';
 import { ArticleApi } from './article-api';
 import { manualDraftRoute } from './manual-purchase-api';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
+import { supplierPricesRoute } from './supplier-prices-api';
 import { materialShortagesRoute } from './material-shortages-api';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { WorkspaceGoalInput } from './workspace-goal-input';
@@ -68,6 +70,7 @@ const narrowScreen = '(max-width: 760px)';
     LucideSettings,
     LucideSearch,
     LucideShoppingCart,
+    LucideTag,
     LucideX,
     WorkspaceGoalInput,
     WorkspaceStatus,
@@ -84,6 +87,7 @@ export class Shell {
   readonly articleSearchRoute = articleSearchRoute;
   readonly manualDraftRoute = manualDraftRoute;
   readonly supplierConfirmationRoute = supplierConfirmationRoute;
+  readonly supplierPricesRoute = supplierPricesRoute;
   readonly materialShortagesRoute = materialShortagesRoute;
   readonly stockThresholdRoute = stockThresholdRoute;
   readonly visible = computed(() =>

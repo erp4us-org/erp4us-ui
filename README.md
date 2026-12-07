@@ -111,10 +111,17 @@ With a verified organization grant, use **What do you want to do?** in the separ
 | Article lookup | `Find article NM-1000`, `Finde Artikel NM-1000`, or `Find article named "Input socket"` runs the existing exact, read-only search. |
 | Manual purchase draft | `Order 20 input sockets` or `Bestelle 20 Eingangsbuchsen` prefills an exact Article name and whole-piece quantity for preview. The full machine phrases below are also supported. |
 | Supplier confirmation | `Record supplier confirmation` or `Lieferantenbestätigung erfassen` opens the issued-line evidence form. If the references are already known, append the plan, purchase order and line IDs in that order to prefill the direct form. Enter the remaining evidence and preview explicitly. |
+| Supplier prices | `Preview supplier prices` or `Lieferantenpreise prüfen` opens the scoped supplier and CSV form when the preview is enabled. |
 | Frozen material shortages | `Explain material shortages` or `Materialengpässe erklären` opens the exact-plan form. Append the order, line and plan IDs in that order to read the plan directly. |
 | Stock below a threshold | `Which items have fewer than 10 pieces available?` or `Welche Artikel haben weniger als 10 Stück auf Lager?` prefills an exclusive threshold for an explicit warehouse selection. |
 
 Choose an example for the selected grant and installed, enabled modules to fill and focus the goal field. Submit it separately with **Continue**. For an incomplete read-only phrase such as `Find article with SKU`, `Find article named`, or `Which items have fewer than pieces available?`, the field keeps your text and asks for the missing value or links to the corresponding authorized form. Opening that form does not run a search or select a warehouse. Unsupported or ambiguous requests keep the text and point to examples and navigation. If there are no supported goals in the current scope, the guidance explains this in place of the examples. Routing keeps prefills in memory and clears them when the access scope changes. A purchase preview, draft save and confirmation apply are separate actions in their existing forms. The direct workflow links below the goal and their routes remain available with their existing grants.
+
+### Supplier price-list preview — off by default
+
+The workspace link and `/supplier-prices` require existing `master-data.partner.read` and `master-data.supplier-catalog.read` in the selected verified organization. Choose a supplier from the scoped list, paste CSV and select **Preview CSV**. Only this explicit action sends the CSV to the same-origin Master Data owner. The [reviewed contract from Backend #308](https://github.com/erp4us-org/erp4us/blob/5d5e6da6b279a0f1139c7a63ed7f67a5575ab375/contracts/openapi/master-data-v1.yaml) preserves original source lines and exact proposed values and distinguishes unknown current price, missing mapping, duplicates, conflicts, invalid rows and unavailable lookups. A mapping does not establish a current catalogue price. There is no approval or write.
+
+The existing default backend pins predate this route, and `tests/supplier-prices.spec.ts` uses synthetic responses. For isolated loopback qualification with a compatible Master Data build and synthetic data, opt in with `supplierPricePreview: true` in the profile's existing public `demo-oidc.json`. Remove the flag to disable the preview. No shipped profile enables it.
 
 ### Optional intent pilot — off by default
 

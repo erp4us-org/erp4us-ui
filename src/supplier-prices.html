@@ -1,0 +1,193 @@
+<erp-page-heading
+  [title]="t()('supplierPricesGoal')"
+  [description]="t()('supplierPricesIntro')"
+/>
+@if (!enabled()) {
+  <erp-feedback [message]="t()('supplierPricesDisabled')" />
+} @else if (!allowed()) {
+  <erp-feedback [message]="t()('supplierPricesDenied')" tone="error" />
+} @else {
+  <section class="card form-width" aria-labelledby="supplier-prices-input">
+    <h2 id="supplier-prices-input">{{ t()('supplierPricesInput') }}</h2>
+    @let suppliers = supplierPage();
+    @if (!suppliers) {
+      <erp-feedback [message]="t()('supplierPricesSuppliersLoading')" />
+    } @else if (suppliers.kind !== 'ready') {
+      <erp-feedback
+        [message]="
+          t()(
+            suppliers.kind === 'denied'
+              ? 'supplierPricesDenied'
+              : 'supplierPricesSuppliersFailed'
+          )
+        "
+        tone="error"
+      />
+      <button
+        type="button"
+        (click)="loadSuppliers(supplierCursor()); supplierInput.focus()"
+      >
+        <svg lucideRefreshCw aria-hidden="true"></svg
+        >{{ t()('supplierPricesRetry') }}
+      </button>
+    } @else if (suppliers.items.length === 0) {
+      <erp-feedback [message]="t()('supplierPricesEmpty')" />
+    }
+    <form
+      [formGroup]="form"
+      novalidate
+      (ngSubmit)="submit(supplierInput, csvInput)"
+    >
+      <label for="price-supplier">{{ t()('supplier') }}</label>
+      <select
+        #supplierInput
+        id="price-supplier"
+        required
+        formControlName="supplier"
+        [attr.aria-invalid]="invalid() === 'supplier' || null"
+        [attr.aria-describedby]="
+          invalid() === 'supplier' ? 'price-supplier-error' : null
+        "
+      >
+        <option value="">{{ t()('supplierPricesChoose') }}</option>
+        @if (suppliers?.kind === 'ready') {
+          @for (supplier of suppliers.items; track supplier.id) {
+            <option [value]="supplier.id">
+              {{ supplier.code }} · {{ supplier.name }}
+            </option>
+          }
+        }
+      </select>
+      @if (invalid() === 'supplier') {
+        <small id="price-supplier-error">{{
+          t()('supplierPricesChoose')
+        }}</small>
+      }
+      @if (
+        suppliers &&
+        (supplierCursor() || (suppliers.kind === 'ready' && suppliers.next))
+      ) {
+        <div class="actions">
+          @if (supplierCursor()) {
+            <button
+              type="button"
+              (click)="loadSuppliers(null); supplierInput.focus()"
+            >
+              <svg lucideArrowLeft aria-hidden="true"></svg
+              >{{ t()('supplierPricesFirstPage') }}
+            </button>
+          }
+          @if (suppliers.kind === 'ready' && suppliers.next; as next) {
+            <button
+              type="button"
+              (click)="loadSuppliers(next); supplierInput.focus()"
+            >
+              <svg lucideArrowRight aria-hidden="true"></svg
+              >{{ t()('nextPage') }}
+            </button>
+          }
+        </div>
+      }
+      <label for="price-csv">{{ t()('supplierPricesCsv') }}</label>
+      <textarea
+        #csvInput
+        id="price-csv"
+        formControlName="csv"
+        required
+        rows="8"
+        [attr.maxlength]="maxBytes + 1"
+        spellcheck="false"
+        [attr.aria-invalid]="invalid() === 'csv' || null"
+        [attr.aria-describedby]="
+          invalid() === 'csv'
+            ? 'price-csv-error price-csv-hint'
+            : 'price-csv-hint'
+        "
+      ></textarea>
+      @if (invalid() === 'csv') {
+        <small id="price-csv-error">{{
+          t()('supplierPricesInputError')
+        }}</small>
+      }
+      <small id="price-csv-hint">
+        {{
+          t()('supplierPricesFormat').replace('{bytes}', maxBytes.toString())
+        }}
+        <br />
+        <code>{{ header }}</code>
+      </small>
+      <div class="actions">
+        <button
+          type="submit"
+          class="primary"
+          [disabled]="suppliers?.kind !== 'ready' || !suppliers.items.length"
+          [attr.aria-disabled]="state()?.kind === 'loading' ? 'true' : null"
+        >
+          <svg lucideSearch aria-hidden="true"></svg
+          >{{ t()('supplierPricesSubmit') }}
+        </button>
+      </div>
+    </form>
+  </section>
+  @let preview = state();
+  <erp-feedback
+    [message]="notice()"
+    [tone]="
+      preview && preview.kind !== 'ready' && preview.kind !== 'loading'
+        ? 'error'
+        : 'neutral'
+    "
+  />
+  @if (preview?.kind === 'ready') {
+    <section class="card" aria-labelledby="supplier-price-results">
+      <h2 id="supplier-price-results">{{ t()('supplierPricesResults') }}</h2>
+      <erp-table-scroll labelledBy="supplier-price-results">
+        <table aria-labelledby="supplier-price-results">
+          <thead>
+            <tr>
+              <th scope="col">{{ t()('supplierPricesLine') }}</th>
+              <th scope="col">{{ t()('supplierPricesSource') }}</th>
+              <th scope="col">{{ t()('supplierPricesProposal') }}</th>
+              <th scope="col">{{ t()('supplierPricesOutcome') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of preview.rows; track row.sourceLine) {
+              <tr>
+                <th scope="row">{{ row.sourceLine }}</th>
+                <td>
+                  <code>{{ row.source }}</code>
+                </td>
+                <td>
+                  @if (row.proposed; as proposal) {
+                    <bdi>{{ proposal.supplierItemId }}</bdi><br />
+                    <span
+                      >{{ proposal.price }} {{ proposal.currency }} /
+                      {{ proposal.unit }}</span
+                    ><br />
+                    <time [attr.datetime]="proposal.effectiveDate">{{
+                      proposal.effectiveDate
+                    }}</time>
+                  } @else {
+                    —
+                  }
+                </td>
+                <td>
+                  {{ t()(outcomeMessages[row.outcome.status]) }}
+                  @if (row.outcome.status === 'invalidRow') {
+                    <small>{{ t()(invalidReasons[row.outcome.reason]) }}</small>
+                  } @else if (row.outcome.status === 'currentPriceUnknown') {
+                    <small
+                      >{{ t()('supplierPricesArticle') }}:
+                      <code>{{ row.outcome.articleId }}</code></small
+                    >
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </erp-table-scroll>
+    </section>
+  }
+}

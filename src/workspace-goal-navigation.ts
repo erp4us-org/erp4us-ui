@@ -8,6 +8,10 @@ import { materialShortagesRoute } from './material-shortages-api';
 import { SHELL_REGISTRATION } from './navigation';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import {
+  supplierPricePermission,
+  supplierPricesRoute,
+} from './supplier-prices-api';
+import {
   stockThresholdPermission,
   stockThresholdRoute,
 } from './stock-threshold-api';
@@ -18,6 +22,7 @@ const destinations = {
   article: { module: 'master-data', route: articleSearchRoute },
   purchase: { module: 'procurement', route: manualDraftRoute },
   confirmation: { module: 'procurement', route: supplierConfirmationRoute },
+  'supplier-prices': { module: 'master-data', route: supplierPricesRoute },
   shortages: { module: 'manufacturing', route: materialShortagesRoute },
   stock: { module: 'workspace', route: stockThresholdRoute },
 } as const;
@@ -82,6 +87,13 @@ export class WorkspaceGoalNavigation {
     )
       return false;
     if (kind === 'confirmation') return this.api.canReadPurchaseOrders();
+    if (kind === 'supplier-prices')
+      return (
+        this.identity.available()?.supplierPricePreview === true &&
+        this.api.canReadPartners() &&
+        (this.api.grant()?.permissions.includes(supplierPricePermission) ??
+          false)
+      );
     if (kind === 'shortages') return this.api.canExplainMaterialShortages();
     if (kind === 'stock')
       return Boolean(

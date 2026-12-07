@@ -117,6 +117,12 @@
             >{{ t()('supplierConfirmationEntry') }}
           </a>
         }
+        @if (goalNavigation.hasDestination('supplier-prices')) {
+          <a class="button" [routerLink]="supplierPricesRoute">
+            <svg lucideTag aria-hidden="true"></svg
+            >{{ t()('supplierPricesEntry') }}
+          </a>
+        }
         @if (goalNavigation.hasDestination('purchase')) {
           <a class="button" [routerLink]="manualDraftRoute">
             <svg lucideShoppingCart aria-hidden="true"></svg

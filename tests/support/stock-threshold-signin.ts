@@ -13,7 +13,11 @@ export async function connectStockReader(
     organization_id: string;
     warehouse_id: string;
   },
-  { workspaceIntentFixture = false, workspaceIntentGateway = false } = {},
+  {
+    workspaceIntentFixture = false,
+    workspaceIntentGateway = false,
+    supplierPricePreview = false,
+  } = {},
 ) {
   await page.unroute('**/demo-oidc.json');
   await page.unroute(authorize);
@@ -26,6 +30,7 @@ export async function connectStockReader(
         ...(warehouse ? { stockThresholdWarehouse: warehouse } : {}),
         ...(workspaceIntentFixture ? { workspaceIntentFixture } : {}),
         ...(workspaceIntentGateway ? { workspaceIntentGateway } : {}),
+        ...(supplierPricePreview ? { supplierPricePreview } : {}),
       },
     }),
   );
