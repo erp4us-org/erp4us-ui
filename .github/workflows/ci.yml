@@ -52,7 +52,7 @@ jobs:
     timeout-minutes: 45
     env:
       COMPOSE_PROJECT_NAME: erp4us-ui-ci
-      BACKEND_SHA: 21b1b57d5a4d6fa2bff66930161309b688ffc884
+      BACKEND_SHA: ca5dd67427c47979666f21918966fcad0c78661d
     steps:
       - name: Checkout pinned public backend source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

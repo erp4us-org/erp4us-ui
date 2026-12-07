@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BACKEND_SHA: 21b1b57d5a4d6fa2bff66930161309b688ffc884
+  BACKEND_SHA: ca5dd67427c47979666f21918966fcad0c78661d
   DOCKER_BUILD_RECORD_UPLOAD: 'false'
   UI_RUNTIME_TAG: erp4us-ci-workspace-ui:latest
 
