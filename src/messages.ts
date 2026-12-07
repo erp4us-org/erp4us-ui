@@ -484,6 +484,29 @@ const en = {
     'Specify the threshold in whole pieces or open the stock form to set the threshold and choose a warehouse.',
   workspaceGoalArticleForm: 'Open Article search form',
   workspaceGoalStockForm: 'Open stock threshold form',
+  pilotTitle: 'Optional model assistance — browser fixture only',
+  pilotDisclosure:
+    'Use synthetic text only. Sending this question lets the gateway use model assistance for an exact Article or stock read. Continue uses the classic path.',
+  pilotSend: 'Send this question for assistance',
+  pilotLoading: 'Waiting for the workspace pilot…',
+  pilotUnsupported: 'This question needs clarification. Try the classic form.',
+  pilotReorder: 'A stock observation cannot tell you what to reorder.',
+  pilotArticleFilter: 'Specify an exact Article SKU or use the Article form.',
+  pilotDenied: 'The workspace pilot denied access in the selected scope.',
+  pilotRouteUnavailable: 'The workspace fixture route is unavailable.',
+  pilotUnavailable: 'The workspace pilot or its owner evidence is unavailable.',
+  pilotTimeout: 'The workspace pilot request timed out.',
+  pilotBusy: 'The workspace pilot is at capacity. Try the classic form.',
+  pilotModelDisabled: 'Model assistance is disabled in this scope.',
+  pilotModelUnavailable: 'Model assistance is unavailable.',
+  pilotModelTimeout: 'Model assistance timed out.',
+  pilotModelBudget: 'The model assistance budget is exhausted.',
+  pilotModelInvalid: 'Model assistance did not return a usable interpretation.',
+  pilotInvalidEvidence: 'The pilot returned invalid or mismatched evidence.',
+  pilotModelSource: 'Interpretation: model-assisted',
+  pilotDeterministicSource: 'Interpretation: deterministic',
+  pilotArticleEvidence: 'Master Data evidence:',
+  pilotStockEvidence: 'Inventory evidence:',
   stockThresholdTitle: 'Check stock below a threshold',
   stockThresholdIntro:
     'See recorded available stock for a selected warehouse. Items without a recorded balance are not counted as zero.',
@@ -1190,6 +1213,37 @@ const de: typeof en = {
     'Gib die Grenze in ganzen Stückzahlen an oder öffne das Bestandsformular, um die Grenze festzulegen und ein Lager auszuwählen.',
   workspaceGoalArticleForm: 'Artikelsuchformular öffnen',
   workspaceGoalStockForm: 'Formular zur Bestandsprüfung öffnen',
+  pilotTitle: 'Optionale Modellassistenz — nur Browser-Testdaten',
+  pilotDisclosure:
+    'Verwende nur synthetischen Text. Beim Senden darf das Gateway Modellassistenz für eine genaue Artikel- oder Bestandsabfrage nutzen. Weiter nutzt den klassischen Weg.',
+  pilotSend: 'Diese Frage für Modellassistenz senden',
+  pilotLoading: 'Warte auf den Workspace-Piloten…',
+  pilotUnsupported:
+    'Diese Frage muss präzisiert werden. Nutze das klassische Formular.',
+  pilotReorder:
+    'Eine Bestandsabfrage sagt nicht, was nachbestellt werden sollte.',
+  pilotArticleFilter:
+    'Gib eine genaue Artikel-SKU an oder nutze das Artikelformular.',
+  pilotDenied:
+    'Der Workspace-Pilot hat den Zugriff im gewählten Bereich verweigert.',
+  pilotRouteUnavailable: 'Die Workspace-Testroute ist nicht verfügbar.',
+  pilotUnavailable:
+    'Der Workspace-Pilot oder seine Quelldaten sind nicht verfügbar.',
+  pilotTimeout: 'Die Anfrage an den Workspace-Piloten hat zu lange gedauert.',
+  pilotBusy:
+    'Der Workspace-Pilot ist ausgelastet. Nutze das klassische Formular.',
+  pilotModelDisabled: 'Die Modellassistenz ist in diesem Bereich deaktiviert.',
+  pilotModelUnavailable: 'Die Modellassistenz ist nicht verfügbar.',
+  pilotModelTimeout: 'Die Modellassistenz hat zu lange gedauert.',
+  pilotModelBudget: 'Das Budget für die Modellassistenz ist ausgeschöpft.',
+  pilotModelInvalid:
+    'Die Modellassistenz hat keine verwendbare Interpretation geliefert.',
+  pilotInvalidEvidence:
+    'Der Pilot hat ungültige oder unpassende Quelldaten geliefert.',
+  pilotModelSource: 'Interpretation: modellgestützt',
+  pilotDeterministicSource: 'Interpretation: deterministisch',
+  pilotArticleEvidence: 'Nachweis aus den Stammdaten:',
+  pilotStockEvidence: 'Nachweis aus der Bestandsführung:',
   stockThresholdTitle: 'Bestand unter einer Grenze prüfen',
   stockThresholdIntro:
     'Zeigt den erfassten verfügbaren Bestand für ein ausgewähltes Lager. Artikel ohne erfassten Bestand zählen nicht als null.',
