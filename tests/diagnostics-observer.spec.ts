@@ -5,10 +5,10 @@ const administration = 'Administration';
 const servicesName = 'Service administration';
 const logsName = 'Diagnostic logs (preview)';
 
-async function signIn(page: Page, subject: string) {
+function fixtureToken(subject: string): string {
   const fixture = process.env['ERP4US_DIAGNOSTICS_FIXTURE_DIR'];
   if (!fixture) throw new Error('Missing pinned synthetic identity fixture');
-  const token = execFileSync(
+  return execFileSync(
     'python3',
     [
       '-c',
@@ -17,11 +17,14 @@ async function signIn(page: Page, subject: string) {
     ],
     { cwd: fixture, encoding: 'utf8' },
   ).trim();
+}
+
+async function signIn(page: Page, subject: string) {
   await page
     .getByRole('banner')
     .getByRole('link', { name: 'Local demo access' })
     .click();
-  await page.getByLabel('Demo token').fill(token);
+  await page.getByLabel('Demo token').fill(fixtureToken(subject));
   const verified = page.waitForResponse(
     (response) =>
       response.request().method() === 'GET' &&
@@ -35,6 +38,40 @@ async function signIn(page: Page, subject: string) {
 
 test.describe('live local diagnostics observer', () => {
   test.skip(process.env['ERP4US_RUNTIME_DIAGNOSTICS_E2E'] !== '1');
+
+  test('the Diagnostics owner enforces independent platform grants through the UI origin', async ({
+    request,
+  }) => {
+    const paths = [
+      '/v1/admin/application-health',
+      '/v1/admin/runtime',
+      '/v1/admin/diagnostic-logs?limit=100',
+    ];
+    const roles = [
+      ['synthetic-tenant-admin', [403, 403, 403]],
+      ['synthetic-manual-buyer', [403, 403, 403]],
+      ['synthetic-sales-observer', [403, 403, 403]],
+      ['synthetic-planning-reader', [403, 403, 403]],
+      ['synthetic-platform', [200, 403, 403]],
+      ['synthetic-runtime', [403, 200, 403]],
+      ['synthetic-logs', [403, 403, 200]],
+    ] as const;
+    for (const [subject, expected] of roles) {
+      const headers = { Authorization: `Bearer ${fixtureToken(subject)}` };
+      const statuses = await Promise.all(
+        paths.map(async (path) => {
+          const response = await request.get(path, {
+            headers,
+            maxRedirects: 0,
+          });
+          const status = response.status();
+          await response.dispose();
+          return status;
+        }),
+      );
+      expect(statuses, subject).toEqual(expected);
+    }
+  });
 
   test('the workspace keeps runtime, history and health grants independent', async ({
     page,
@@ -68,6 +105,9 @@ test.describe('live local diagnostics observer', () => {
         has: page.getByRole('heading', { name: 'Manufacturing', exact: true }),
       }),
     ).toContainText('Present, running');
+    await expect(services).toContainText('Runtime scan observed at');
+    await expect(services).toContainText('Runtime scan expires at');
+    await expect(services).toContainText('no image, version');
     await expect(page.getByRole('region', { name: logsName })).toHaveCount(0);
 
     await signIn(page, 'synthetic-logs');

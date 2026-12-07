@@ -144,10 +144,23 @@ const en = {
   serviceDiagnostics: 'View diagnostics',
   serviceLogs: 'View diagnostic logs',
   serviceLifecycle: 'Deployment and lifecycle',
-  serviceLifecycleUnavailable:
-    'Release, overrides, version, image digest, uptime, resource usage, dependencies, update candidates and progress, and lifecycle actions are unavailable in this view.',
+  serviceDeploymentEvidence: 'Image, version and deployment details',
+  serviceDeploymentUnavailable:
+    'Unavailable — the observer reports container presence and state only. It provides no image, version, release, override, uptime, resource or dependency data.',
+  serviceRestart: 'Restart service',
+  serviceRestartUnavailable:
+    'Unavailable — no authorized erpctl management API for per-service restart.',
+  serviceSelectiveUpdate: 'Selective update',
+  serviceSelectiveUpdateUnavailable:
+    'Unavailable — no authorized erpctl management API for candidates, exact-plan approval, application or progress.',
+  serviceReset: 'Reset demonstrator',
+  serviceResetUnavailable:
+    'Unavailable — no authorized erpctl management API for a reset scoped to the demonstrator.',
   serviceLifecycleIssue: 'Shared lifecycle controls (erp4us #154)',
   servicePlanIssue: 'Selective update plan (Platform #74)',
+  probeObservedAt: 'Application probes observed at',
+  runtimeObservedAt: 'Runtime scan observed at',
+  runtimeExpiresAt: 'Runtime scan expires at',
   runtimeState: 'Runtime state',
   runtimeRestricted: 'Runtime: platform access required',
   runtimeLoading: 'Runtime observation: loading',
@@ -861,10 +874,23 @@ const de: typeof en = {
   serviceDiagnostics: 'Diagnose öffnen',
   serviceLogs: 'Diagnoseprotokoll öffnen',
   serviceLifecycle: 'Bereitstellung und Lebenszyklus',
-  serviceLifecycleUnavailable:
-    'Release, Abweichungen, Version, Image-Digest, Laufzeitdauer, Ressourcennutzung, Abhängigkeiten, verfügbare Updates, Updatefortschritt und Lebenszyklusaktionen sind in dieser Ansicht nicht verfügbar.',
+  serviceDeploymentEvidence: 'Image, Version und Bereitstellungsdetails',
+  serviceDeploymentUnavailable:
+    'Nicht verfügbar — die Beobachtung erfasst nur, ob Container vorhanden sind und in welchem Zustand sie sich befinden. Angaben zu Image, Version, Release, Abweichungen, Laufzeitdauer, Ressourcen und Abhängigkeiten fehlen.',
+  serviceRestart: 'Dienst neu starten',
+  serviceRestartUnavailable:
+    'Nicht verfügbar — keine autorisierte erpctl-Verwaltungs-API für den Neustart einzelner Dienste.',
+  serviceSelectiveUpdate: 'Selektives Update',
+  serviceSelectiveUpdateUnavailable:
+    'Nicht verfügbar — keine autorisierte erpctl-Verwaltungs-API für Update-Kandidaten, Freigabe des konkreten Plans, Ausführung oder Fortschritt.',
+  serviceReset: 'Demonstrator zurücksetzen',
+  serviceResetUnavailable:
+    'Nicht verfügbar — keine autorisierte erpctl-Verwaltungs-API für einen auf den Demonstrator beschränkten Reset.',
   serviceLifecycleIssue: 'Gemeinsame Lebenszyklusaktionen (erp4us #154)',
   servicePlanIssue: 'Selektiver Updateplan (Platform #74)',
+  probeObservedAt: 'Anwendungsprüfungen beobachtet um',
+  runtimeObservedAt: 'Containerzustände beobachtet um',
+  runtimeExpiresAt: 'Containerbeobachtung gültig bis',
   runtimeState: 'Laufzeitstatus',
   runtimeRestricted: 'Laufzeit: Plattformzugriff erforderlich',
   runtimeLoading: 'Laufzeitbeobachtung: wird geladen',

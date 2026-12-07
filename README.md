@@ -98,9 +98,9 @@ Open **Notifications** from the footer and close the drawer with Escape or its c
 
 ## Read-only service administration
 
-Open **Administration** to compare probe readiness and separately timestamped runtime observations. The probe evidence shares the footer's existing health read. The [runtime and log contracts](https://github.com/erp4us-org/erp4us/blob/8a4e0c15dfb205e547fd6530769a40a1453aed0b/contracts/openapi/diagnostics-runtime-preview-v1.yaml) require independent platform grants. The optional runtime source covers Master Data, Manufacturing and Article Relay. Logs are available for Manufacturing and Article Relay; choosing one filters the already bounded window in the browser, with the same live and history controls. A company or organization switch closes the previous log window and clears observations before loading the new context.
+Open **Administration** to compare probe readiness with the optional observer's timestamped container states for Master Data, Manufacturing and Article Relay. The probe evidence shares the footer's health read. The [runtime and log contracts](https://github.com/erp4us-org/erp4us/blob/21b1b57d5a4d6fa2bff66930161309b688ffc884/contracts/openapi/diagnostics-runtime-preview-v1.yaml) require independent platform grants. Choosing Manufacturing or Article Relay filters the already bounded diagnostic log window in the browser, with the same live and history controls. A company or organization switch closes the previous log window and clears observations before loading the new context.
 
-Versions, image digests, resource usage and lifecycle information are unavailable. [erp4us#154](https://github.com/erp4us-org/erp4us/issues/154) tracks shared lifecycle controls and [Platform #74](https://github.com/erp4us-org/erp4us-platform/issues/74) tracks the selective update plan. The browser tests use synthetic responses. The optional live observer remains a separate [Platform rehearsal](https://github.com/erp4us-org/erp4us-platform/pull/11).
+See the [administration role walkthrough](docs/ui-evidence/87/README.md) for what each role can see, screenshots, the exact owner pins and the missing deployment metadata and lifecycle contracts.
 
 ## Global workspace input
 
