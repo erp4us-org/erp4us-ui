@@ -22,14 +22,15 @@ require separate qualification.
    a new reviewed selection; use **Re-run all jobs** to obtain a complete new
    attempt.
 2. Before dispatch, confirm required PR gates passed and the reviewed workflow
-   is on `main`. Configure the `workspace-runtime-promotion` environment to
-   allow only `main`. Give this repository's Actions token write access to
-   the target package (or permission to create it under the organization
-   policy) and confirm Platform's intended package read access. Keep the
-   workflow as the exclusive writer of its `dev-<source>-<run>-<attempt>` tag
-   namespace. GHCR tags are mutable and the collision check and write are
-   separate requests; workflow concurrency serializes this writer. Consumers
-   use the immutable `repo@sha256:…` reference.
+   is on `main`. Before enabling publication, configure the
+   `workspace-runtime-promotion` environment to allow only `main` and require
+   maintainer approval. Confirm that this repository's Actions token can write
+   to the target package (or create it under the organization policy) and that
+   Platform has an approved pull path. Keep the workflow as the exclusive
+   writer of its `dev-<source>-<run>-<attempt>` tag namespace. GHCR tags are
+   mutable and the collision check and write are separate requests; workflow
+   concurrency serializes this writer. Consumers use the immutable
+   `repo@sha256:…` reference.
 3. Run **Promote qualified Workspace runtime** on `main` with `publish` left
    off. The read-only job verifies the exact attempt and compares the candidate
    contents to the original producer ZIPs. Its local OCI-to-OCI transfer
@@ -63,26 +64,31 @@ set while a new attempt is qualified. Platform owns pull-only clean-host
 qualification of the compatible product set. This workflow does not create an
 official release, Git tag, signed release provenance or deployment.
 
-## Demonstrator promotion handoff — UI #89
+## Demonstrator promotion handoff — UI #91
 
-[`runtime/promotion-review.json`](../runtime/promotion-review.json) selects the
-merged Administration image at UI `de7778c5c9a926e8d221b3c3ff3fde25245327dd`.
-Both [UI CI `47858606686/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47858606686/attempts/1)
-and [Pinned backend compatibility `47858606758/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47858606758/attempts/1)
-passed. The candidate `16077967463`, runtime `16077181456` and scan `16076279357`
-belong to that compatibility attempt. Local preflight verified the candidate
-against the original artifact ZIPs and copied its OCI manifest, config and layers
-to a clean local layout by digest. The reviewed manifest is
-`sha256:e085a5794d9d2ef10af9974c1a811c4d8efb5cf424b2609b6331bb425355fdce`.
-This is a candidate digest; a successful protected publication and readback
-would establish the registry reference.
+[`runtime/promotion-review.json`](../runtime/promotion-review.json) selects
+merged UI `06f97616fc6333ec05444855abc4345b6cb1e088` with Backend
+`ca5dd67427c47979666f21918966fcad0c78661d`. Both canonical `main` push
+runs passed: [UI CI `47877206456/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47877206456/attempts/1)
+and [Pinned backend compatibility `47877205226/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47877205226/attempts/1).
+Local preflight verified all required jobs in those attempts, both source
+pins, the ZIP digests, and the candidate contents against the original
+runtime and scan bytes. The local OCI transfer verified the Linux amd64
+manifest, config and every layer. The scan, SPDX SBOM and unsigned BuildKit
+provenance are bound to that image.
 
-This image is paired with Backend `21b1b57d5a4d6fa2bff66930161309b688ffc884`
-and its [existing publication receipt `16037727936`](https://github.com/erp4us-org/erp4us/actions/runs/47769038130/artifacts/16037727936).
-For this pair, use **Review and dispatch** above after the review input lands on
-`main`. The original runtime ZIP is scheduled to expire on 2026-12-09 at
-15:49 UTC, before the scan ZIP. If either is unavailable, qualify a fresh
-complete attempt and review all replacement IDs and digests.
+| Artifact from compatibility attempt 1 | ZIP SHA-256 | Expires (UTC) |
+| --- | --- | --- |
+| [Candidate `16087910818`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47877205226/artifacts/16087910818) | `33ec41565a5f2a60c06d371dd83d04c6f5307f32f68a9c4d34a305af9743c91c` | 2026-12-14 17:33:39 |
+| [Original runtime `16084713077`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47877205226/artifacts/16084713077) | `82d7c57f72cc45f282269a32aef8d64e903d22bb99388f88008615ea30dc4b77` | 2026-12-09 17:19:36 |
+| [Original scan `16086801139`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47877205226/artifacts/16086801139) | `b4e6c1043336ff9b8154fcd30e6ea9d61b22b3c99bf41ba8ab542ddc84b582ae` | 2026-12-14 17:23:58 |
+
+Expected immutable reference after protected publication and readback:
+`ghcr.io/erp4us-org/workspace-ui@sha256:61f63953cd9ef1d33004abd5a1412c6142b9128f15bf3473b2e65eed12404b33`.
+The image config digest is
+`sha256:a183e89385885a953068f0d94ca2850490f60b910a6fa8546555001a177f6767`.
+The reviewed bytes are candidate evidence; there is no publication receipt
+for this UI selection yet.
 
 For the new Backend pin `ca5dd67427c47979666f21918966fcad0c78661d`, the
 [canonical owner attempt `47836778240/1`](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/attempts/1)
@@ -104,37 +110,70 @@ eight readback manifest digests were checked against the
 The UI compatibility build uses `ca5dd674` source; Platform uses the immutable
 references in that receipt for pull-only intake.
 
-To hand off the updated sign-in guidance with that Backend:
+### Maintainer dispatch and Platform intake
 
-1. Require both UI workflows on the same canonical UI `main` SHA, including
-   all jobs of a single compatibility attempt. If any compatibility job
-   fails, choose **Re-run all jobs**. Select the fresh candidate and original
-   runtime/scan ZIPs by ID and digest and review a new promotion input.
-2. Use **Review and dispatch** for the newly reviewed UI candidate. After the
-   dry run, an authorized maintainer can approve development publication.
-   Deliver the resulting UI receipt and Backend receipt `16081301031` to
-   Platform #81. The older UI candidate above is qualified only with its
-   previous Backend pin.
-3. Keep the previous reviewed pair or source fallback until Platform qualifies
-   clean-host intake. In [Platform #81](https://github.com/erp4us-org/erp4us-platform/issues/81),
-   confirm approved pull access for Workspace and Keycloak, and verify passing
-   advisory and producer evidence for the exact MongoDB and NATS amd64 images.
-   The earlier Workspace digest returned HTTP 401 anonymously (see below).
-   [Platform #90](https://github.com/erp4us-org/erp4us-platform/issues/90)
-   tracks the store candidates: the tested NATS variants failed the advisory
-   gate, and the MongoDB UBI slim alternatives need producer evidence and
-   qualification of bootstrap and dump/restore.
-   Local preflight and the Backend candidate are evidence for their respective
-   images; pull-only product readiness requires Platform's rehearsal.
+After the reviewed input and verifier land on `main` with green PR gates,
+confirm `main` still has this selection. On 2026-12-07 GitHub reported no
+protection rules or deployment branch policy on `workspace-runtime-promotion`.
+Before publication, an authorized maintainer must restrict that environment
+to `main`, confirm its approval controls and confirm producer package access
+as described above. The only dispatch input is `publish`;
+the workflow reads the IDs and digests from the checked-in JSON. Run the
+read-only preflight:
+
+```sh
+gh workflow run promote-workspace-runtime.yml -R erp4us-org/erp4us-ui --ref main -f publish=false
+```
+
+Wait for success and check `dry-run.json` and `preflight.json` against the
+pins and digests above. Confirm `main` still selects the same input. When
+the environment approval controls are in place and all original ZIPs are
+still available, request publication:
+
+```sh
+gh workflow run promote-workspace-runtime.yml -R erp4us-org/erp4us-ui --ref main -f publish=true
+```
+
+The development tag is
+`dev-06f97616fc6333ec05444855abc4345b6cb1e088-47877205226-1`.
+Use the immutable digest for intake. If an original ZIP expires (the runtime
+expires first, on **2026-12-09 at 17:19:36 UTC**), stop and review replacement
+artifacts from a complete canonical attempt. Do not mix attempts.
+
+Deliver the UI publication receipt (run/attempt, evidence artifact ID and
+ZIP SHA-256) alongside Backend receipt `16081301031` to
+[Platform #81](https://github.com/erp4us-org/erp4us-platform/issues/81).
+On 2026-12-07 a credential-free `regctl manifest get --format raw-body`
+retrieved the earlier published Workspace and pinned Preview Keycloak
+manifests, and the response bytes hashed to their requested digests. This
+supersedes the earlier anonymous Workspace manifest denial for that
+reference. [Platform's partial intake](https://github.com/erp4us-org/erp4us-platform/issues/81#issuecomment-7490525301)
+also verified anonymous manifest/config lookup for the seven Backend roles
+and Keycloak. The [Keycloak owner separately verified a full anonymous pull](https://github.com/erp4us-org/erp4us/issues/303#issuecomment-7476118317)
+of the same pinned digest. Once the new Workspace receipt exists, Platform
+must verify that the approved disposable operator host can pull its exact
+digest and the rest of the selected images. Use anonymous access where
+available or an explicitly approved pull-only path; a producer write token
+does not establish consumer access.
+
+Platform still needs digest-bound Keycloak SBOM and raw scan and passing,
+reviewed amd64 store inputs ([Platform #90](https://github.com/erp4us-org/erp4us-platform/issues/90)):
+the tested NATS variants failed the advisory gate; the MongoDB UBI slim
+alternatives still need producer, bootstrap and dump/restore evidence. Keep
+the previous reviewed compatible pair or the source fallback until
+clean-host intake qualifies. The [UI #89 review](https://github.com/erp4us-org/erp4us-ui/pull/90)
+selected UI `de7778c5` for Backend `21b1b57d`; it does not qualify as a
+substitute for the candidate in this handoff.
 
 ## Independent anonymous access check — UI #83
 
 On 2026-12-07 at 06:29 UTC and again at 06:34 UTC, GHCR denied an anonymous
 pull of the exact published Linux amd64 Workspace image. The Platform intake
 ([#81](https://github.com/erp4us-org/erp4us-platform/issues/81) /
-[#68](https://github.com/erp4us-org/erp4us-platform/issues/68)) should treat
-anonymous access to this digest as denied. Package visibility and permissions
-were unchanged.
+[#68](https://github.com/erp4us-org/erp4us-platform/issues/68)) recorded that
+denial. The [later manifest check](#maintainer-dispatch-and-platform-intake)
+obtained anonymous manifest access for this digest; a full pull still needs
+verification.
 
 | Evidence | Verified identity |
 | --- | --- |

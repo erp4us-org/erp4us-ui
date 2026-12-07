@@ -112,7 +112,13 @@ def verify_original(kind, expected, verifier, work, candidate, run, producer, no
 
 
 def prepare(review_path, backend_root, output, work):
-    verifier = import_module("runtime-promotion")
+    try:
+        verifier = import_module("runtime_promotion")
+    except ModuleNotFoundError as error:
+        if error.name != "runtime_promotion":
+            raise
+        # Older reviewed backend pins expose the verifier through the CLI module.
+        verifier = import_module("runtime-promotion")
     compatibility = import_module("verify-compatibility-attempt")
     review = json.loads(review_path.read_bytes(), object_pairs_hook=verifier.unique_object)
     verifier.require_fields(review, {"schema_version": 1}, "Workspace review")
