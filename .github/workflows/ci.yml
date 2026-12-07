@@ -51,12 +51,13 @@ jobs:
     timeout-minutes: 45
     env:
       COMPOSE_PROJECT_NAME: erp4us-ui-ci
+      BACKEND_SHA: 21b1b57d5a4d6fa2bff66930161309b688ffc884
     steps:
       - name: Checkout pinned public backend source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: erp4us-org/erp4us
-          ref: 4dda78a2efec63eaccc8474d3f193afd6514369e
+          ref: ${{ env.BACKEND_SHA }}
           path: backend
           persist-credentials: false
       - name: Checkout candidate UI beside backend test fixtures
@@ -67,7 +68,7 @@ jobs:
       - name: Verify source pin and initialize disposable synthetic identity
         working-directory: backend
         run: |
-          test "$(git rev-parse HEAD)" = 4dda78a2efec63eaccc8474d3f193afd6514369e
+          test "$(git rev-parse HEAD)" = "$BACKEND_SHA"
           sh scripts/init-dev.sh
           python3 tests/integration/identity_fixture.py
           while IFS='=' read -r _name value; do
@@ -79,7 +80,7 @@ jobs:
           docker compose config --quiet
           docker compose build master-data
           docker compose up --no-build --wait --wait-timeout 90
-          for attempt in $(seq 1 60); do
+          for ((attempt = 0; attempt < 60; attempt++)); do
             if curl --fail --silent --max-time 3 http://127.0.0.1:8080/health/ready >/dev/null; then
               exit 0
             fi
