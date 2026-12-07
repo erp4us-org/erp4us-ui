@@ -20,6 +20,7 @@ npm ci
 npm audit --audit-level=high
 python3 scripts/quality/check-ui-format.py
 python3 scripts/quality/test_verify_compatibility_attempt.py
+python3 scripts/quality/test_workspace_promotion.py
 npm run lint
 npm run typecheck:tests
 npm run build
@@ -77,7 +78,7 @@ ERP4US_UI_RUNTIME_IMAGE=erp4us-ui-runtime:local bash scripts/rehearsal/static-ru
 
 The script tests the image, deep links, API ownership, forwarding, denials, owner outages and the mounted public file, and runs the existing browser fixtures. It removes its Compose project and volumes on exit. The hosted live lanes separately prove the real Keycloak login/callback and pinned business flows. Use `npm start` for the source fallback; the development proxy still targets loopback.
 
-Hosted CI builds one OCI archive and uses it for the static browser lanes. The archive carries the Linux amd64 manifest digest, source commit, archive checksum, SPDX SBOM and BuildKit provenance; the scan report identifies the same image and gates on fixable HIGH and CRITICAL findings. The main-only candidate job packages the exact tested archive and evidence after the gate succeeds. CI provenance is unsigned and the GitHub artifact is for rehearsal; registry publication, signed release provenance and Platform pull-only qualification require separate reviewed approval ([Platform #68](https://github.com/erp4us-org/erp4us-platform/issues/68)). For rollback, select the previous reviewed UI and compatible owner set or use the source path.
+Hosted CI builds one OCI archive and uses it for the static browser lanes. The archive carries the Linux amd64 manifest digest, source commit, archive checksum, SPDX SBOM and BuildKit provenance; the scan report identifies the same image and gates on fixable HIGH and CRITICAL findings. The main-only candidate job packages the exact tested archive and evidence after the gate succeeds. See [Workspace development image promotion](docs/workspace-runtime-promotion.md) for verified GHCR transfer and the evidence handoff to Platform. BuildKit provenance is unsigned. For rollback, select the previous reviewed UI and compatible owner set or use the source path.
 
 For **Pinned backend compatibility**, choose **Re-run all jobs** when retrying a failed attempt. Each attempt has its own immutable backend images, UI archive and scan artifact. The gate checks that all seven builders, the UI builder, runtime verification and all four browser jobs succeeded in that attempt; inherited successes do not qualify. The main-only candidate downloads the archive and scan by their producing artifact IDs. Record the final candidate's exact artifact ID and run attempt for [offline review](https://github.com/erp4us-org/erp4us/blob/f4ecac7caa21ebe7857557cb50ffda31a547660c/docs/development/runtime-promotion.md).
 

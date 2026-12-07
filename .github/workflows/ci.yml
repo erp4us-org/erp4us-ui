@@ -39,6 +39,7 @@ jobs:
       - run: npm ci
       - run: npm audit --audit-level=high
       - run: python3 scripts/quality/check-ui-format.py
+      - run: python3 scripts/quality/test_workspace_promotion.py
       - run: npm run lint
       - run: npm run typecheck:tests
       - run: npm run build
