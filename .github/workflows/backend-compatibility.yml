@@ -25,6 +25,8 @@ jobs:
   runtime-image:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,18 +68,20 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > source-commit.txt
           printf 'UI runtime manifest: %s (Linux amd64)\n' "$digest" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
         with:
-          name: ui-runtime-under-test
+          name: ui-runtime-under-test-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ui-runtime/
           compression-level: 0
           if-no-files-found: error
           retention-days: 2
-          overwrite: true
 
   runtime-verification:
     needs: [runtime-image]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
     env:
       COMPOSE_PROJECT_NAME: erp4us-ui-runtime-ci
     steps:
@@ -95,9 +99,10 @@ jobs:
           version: v28.5.2
           daemon-config: '{"features":{"containerd-snapshotter":true}}'
           set-host: true
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+      - name: Download this attempt's UI runtime (Re-run all jobs if missing)
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
-          name: ui-runtime-under-test
+          name: ui-runtime-under-test-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ui-runtime
       - name: Load the exact runtime
         id: load
@@ -132,13 +137,13 @@ jobs:
           "$scanner" convert --format table "$report"
           jq -e '[.Results[].Vulnerabilities[]? | select((.FixedVersion // "") != "")] | length == 0' "$report"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
         if: ${{ !cancelled() && steps.scan.outcome != 'skipped' && steps.load.outcome == 'success' }}
         with:
-          name: ui-runtime-scan
+          name: ui-runtime-scan-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ui-scan/
           if-no-files-found: error
           retention-days: 7
-          overwrite: true
 
   backend-images:
     name: Backend image (${{ matrix.service }})
@@ -179,19 +184,18 @@ jobs:
           tags: erp4us-ci-${{ matrix.service }}:latest
           labels: org.opencontainers.image.revision=${{ env.BACKEND_SHA }}
           load: true
-      - name: Save exact image for same-run browser lanes
+      - name: Save exact image for browser lanes in this attempt
         working-directory: backend
         env:
           SERVICE: ${{ matrix.service }}
         run: GITHUB_SHA="$BACKEND_SHA" bash scripts/quality/compose-image-artifact.sh save "$RUNNER_TEMP/compose-image-$SERVICE-$BACKEND_SHA" "$SERVICE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: compose-image-${{ matrix.service }}-${{ env.BACKEND_SHA }}
+          name: compose-image-${{ matrix.service }}-${{ env.BACKEND_SHA }}-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/compose-image-${{ matrix.service }}-${{ env.BACKEND_SHA }}
           compression-level: 0
           if-no-files-found: error
           retention-days: 2
-          overwrite: true
 
   compatibility:
     needs: [backend-images, runtime-image]
@@ -220,15 +224,28 @@ jobs:
           version: v28.5.2
           daemon-config: '{"features":{"containerd-snapshotter":true}}'
           set-host: true
-      - name: Download exact backend images from this workflow run
+      - name: Download exact backend images from this attempt
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
-          pattern: compose-image-*-${{ env.BACKEND_SHA }}
-          path: ${{ runner.temp }}/compose-images
+          pattern: compose-image-*-${{ env.BACKEND_SHA }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/compose-downloads
           merge-multiple: false
       - name: Verify and load backend image source, config and layers
         working-directory: backend
-        run: GITHUB_SHA="$BACKEND_SHA" bash scripts/quality/compose-image-artifact.sh load "$RUNNER_TEMP/compose-images"
+        run: |
+          set -euo pipefail
+          services=$(python3 scripts/quality/service-catalog.py names)
+          mkdir "$RUNNER_TEMP/compose-images"
+          while IFS= read -r service; do
+            image="compose-image-$service-$BACKEND_SHA"
+            download="$RUNNER_TEMP/compose-downloads/$image-attempt-$GITHUB_RUN_ATTEMPT"
+            if [[ ! -f "$download/SHA256SUMS" ]]; then
+              echo "::error::Missing $service image for attempt $GITHUB_RUN_ATTEMPT. Select 'Re-run all jobs' to rebuild and test one complete attempt."
+              exit 1
+            fi
+            mv "$download" "$RUNNER_TEMP/compose-images/$image"
+          done <<< "$services"
+          GITHUB_SHA="$BACKEND_SHA" bash scripts/quality/compose-image-artifact.sh load "$RUNNER_TEMP/compose-images"
       - name: Authenticate read access to published identity
         if: matrix.lane == 'real-oidc'
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
@@ -260,10 +277,11 @@ jobs:
         with:
           path: backend/ui-candidate
           persist-credentials: false
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+      - name: Download this attempt's UI runtime (Re-run all jobs if missing)
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         if: matrix.ui == 'static-runtime'
         with:
-          name: ui-runtime-under-test
+          name: ui-runtime-under-test-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ui-runtime
       - name: Load the exact standalone UI runtime image
         if: matrix.ui == 'static-runtime'
@@ -293,30 +311,68 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     if: ${{ always() }}
-    needs: [backend-images, compatibility, runtime-verification]
+    needs: [backend-images, compatibility, runtime-image, runtime-verification]
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      qualified-attempt: ${{ steps.attempt.outputs.qualified-attempt }}
     steps:
       - name: Require all pinned backend compatibility lanes
         env:
           BUILD_RESULT: ${{ needs.backend-images.result }}
           COMPATIBILITY_RESULT: ${{ needs.compatibility.result }}
+          RUNTIME_BUILD_RESULT: ${{ needs.runtime-image.result }}
           RUNTIME_RESULT: ${{ needs.runtime-verification.result }}
-        run: test "$BUILD_RESULT" = success && test "$COMPATIBILITY_RESULT" = success && test "$RUNTIME_RESULT" = success
+        run: |
+          test "$BUILD_RESULT" = success && test "$COMPATIBILITY_RESULT" = success \
+            && test "$RUNTIME_BUILD_RESULT" = success && test "$RUNTIME_RESULT" = success
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 scripts/quality/test_verify_compatibility_attempt.py
+      - name: Require successful producer and browser jobs from this attempt
+        id: attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # GitHub can report inherited job results as successful in needs.
+          gh api --paginate \
+            "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            | jq --slurp . \
+            | python3 scripts/quality/verify-compatibility-attempt.py "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+          printf 'qualified-attempt=%s/%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
 
   main-runtime-candidate:
     if: github.repository == 'erp4us-org/erp4us-ui' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    needs: [backend-compatibility-gate]
+    needs: [backend-compatibility-gate, runtime-image, runtime-verification]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
     steps:
+      - name: Require the gate and exact artifact handles from this attempt
+        env:
+          QUALIFIED_ATTEMPT: ${{ needs.backend-compatibility-gate.outputs.qualified-attempt }}
+          RUNTIME_ID: ${{ needs.runtime-image.outputs.artifact-id }}
+          SCAN_ID: ${{ needs.runtime-verification.outputs.artifact-id }}
+        run: |
+          if [[ "$QUALIFIED_ATTEMPT" != "$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" ||
+                ! "$RUNTIME_ID" =~ ^[1-9][0-9]*$ || ! "$SCAN_ID" =~ ^[1-9][0-9]*$ ||
+                "$RUNTIME_ID" == "$SCAN_ID" ]]; then
+            echo "::error::This attempt lacks a fresh compatibility gate or exact runtime/scan artifacts. Select 'Re-run all jobs'."
+            exit 1
+          fi
+          printf 'Qualified runtime artifact ID: %s\nQualified scan artifact ID: %s\n' \
+            "$RUNTIME_ID" "$SCAN_ID" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
-          name: ui-runtime-under-test
+          artifact-ids: ${{ needs.runtime-image.outputs.artifact-id }}
           path: ${{ runner.temp }}/ui-candidate/runtime
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
-          name: ui-runtime-scan
+          artifact-ids: ${{ needs.runtime-verification.outputs.artifact-id }}
           path: ${{ runner.temp }}/ui-candidate/scan
       - name: Bind the qualified archive and scan to this main run
         working-directory: ${{ runner.temp }}/ui-candidate/runtime
@@ -336,4 +392,5 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
+          # Keep the offline verifier's candidate name; a full rerun gets a new artifact ID.
           overwrite: true
