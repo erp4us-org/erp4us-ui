@@ -105,7 +105,7 @@
           } @else {
             @for (row of evidence.shortages; track row.sku) {
               <erp-purchase-supply
-                [plan]="request.selection.plan"
+                [selection]="request.selection"
                 [sku]="row.sku"
                 [nettedAt]="evidence.createdAt"
               />
@@ -114,7 +114,15 @@
         </section>
         <section class="card" aria-labelledby="received-supply">
           <h2 id="received-supply">{{ t()('purchaseSupplyReceived') }}</h2>
-          <p>{{ t()('purchaseSupplyNoReceiptEvidence') }}</p>
+          <p>
+            {{
+              t()(
+                receiptFixture() && !purchaseSupplyNotice()
+                  ? 'purchaseReceiptCheckpointGuide'
+                  : 'purchaseSupplyNoReceiptEvidence'
+              )
+            }}
+          </p>
         </section>
       </div>
     }

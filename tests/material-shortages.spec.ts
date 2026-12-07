@@ -103,14 +103,44 @@ const lineDates = {
     terms_revision: 3,
   },
 };
+const checkpointPath = `${sourcePath}/purchase-orders/${issuedLine.purchase_order_id}/lines/${issuedLine.purchase_line_id}/receipts/checkpoint`;
+const checkpointMarker = {
+  'X-Erp4us-Purchase-Receipt-Checkpoint-Fixture': '1',
+};
+const receiptGrants = [
+  'inventory.purchase-receipt.read',
+  'procurement.purchase-order.receipt-source.read',
+];
+const committedCheckpoint = {
+  tenant_id: tenant,
+  organization_id: organization,
+  order_id: order,
+  line_id: line,
+  plan_id: plan,
+  purchase_order_id: issuedLine.purchase_order_id,
+  purchase_line_id: issuedLine.purchase_line_id,
+  sku: issuedLine.sku,
+  revision: issuedLine.revision,
+  unit: 'EA',
+  accepted_pieces: '8',
+  through_receipt_sequence: 1,
+  observed_at: '2026-12-05T13:21:00Z',
+  completeness: 'complete',
+};
 
-async function signIn(page: Page, allocation = false, purchase = false) {
+async function signIn(
+  page: Page,
+  allocation = false,
+  purchase = false,
+  checkpointGrants?: string[],
+) {
   const permissions = [
     'manufacturing.plan.read',
     'inventory.material-plan.read',
     'inventory.reservation.read',
     'inventory.production-readiness.read',
     'procurement.purchase-order.read',
+    ...(checkpointGrants ?? []),
   ];
   await page.route('**/v1/session', (route) =>
     route.fulfill({
@@ -141,6 +171,7 @@ async function signIn(page: Page, allocation = false, purchase = false) {
           clientId: 'erp4us-workspace',
           currentLeafAllocation: allocation,
           purchaseSupplyEvidence: purchase,
+          purchaseReceiptCheckpointFixture: checkpointGrants !== undefined,
         },
       }),
     );
@@ -184,11 +215,213 @@ async function signIn(page: Page, allocation = false, purchase = false) {
   ).toBeVisible();
 }
 
+async function mockCheckpointIssuance(
+  page: Page,
+  lines = [{ ...issuedLine, ordered_pieces: '12' }],
+) {
+  await page.route(`**${shortagePath}`, (route) =>
+    route.fulfill({ json: frozen }),
+  );
+  await page.route(`**${purchasePath}`, (route) =>
+    route.fulfill({ json: { ...purchaseEvidence, lines } }),
+  );
+}
+
 async function usePlanForm(page: Page) {
   await page.getByRole('link', { name: 'Explain material shortages' }).click();
   await page.getByLabel('Sales order ID').fill(order);
   await page.getByLabel('Sales line ID').fill(line);
   await page.getByLabel('Inventory plan ID').fill(plan);
+}
+
+test('fixture: the German workspace goal shows committed receipts by exact line without calculating a balance', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await mockCheckpointIssuance(page);
+  const methods: string[] = [];
+  await page.route('**/v1/inventory/**/receipts/**', (route) => {
+    const request = route.request();
+    methods.push(request.method());
+    expect(new URL(request.url()).pathname).toBe(checkpointPath);
+    const headers = request.headers();
+    if (request.method() === 'HEAD') {
+      expect(headers.authorization).toBeUndefined();
+      expect(headers['x-erp4us-tenant']).toBeUndefined();
+      expect(headers['x-erp4us-organization']).toBeUndefined();
+      expect(headers.referer).toBeUndefined();
+      return route.fulfill({ status: 204, headers: checkpointMarker });
+    }
+    expect(request.method()).toBe('GET');
+    expect(headers.authorization).toBe('Bearer synthetic-material-planner');
+    expect(headers['x-erp4us-tenant']).toBe(tenant);
+    expect(headers['x-erp4us-organization']).toBe(organization);
+    return route.fulfill({
+      headers: checkpointMarker,
+      json: committedCheckpoint,
+    });
+  });
+  await signIn(page, false, true, receiptGrants);
+  const goal = page.getByLabel('What do you want to do?');
+  await goal.fill(`Explain material shortages ${order} ${line} ${plan}`);
+  await goal.press('Enter');
+  await page.getByRole('button', { name: purchaseButton }).press('Enter');
+  await setWorkspaceLanguage(page, 'de');
+  const purchase = page.locator('erp-purchase-supply');
+  const read = purchase.getByRole('button', {
+    name: 'Wareneingangs-Testdaten für Position prüfen · NM-ENDPLATE · 1',
+  });
+  await expect(read).toBeVisible();
+  expect(methods).toEqual([]);
+  await read.press('Enter');
+  await expect(read).toBeFocused();
+  await expect(purchase.getByText('12 EA', { exact: true })).toBeVisible();
+  await expect(purchase.getByText('8 EA', { exact: true })).toBeVisible();
+  await expect(
+    purchase.locator(`time[datetime="${committedCheckpoint.observed_at}"]`),
+  ).toBeVisible();
+  await expect(purchase.getByText(/Bestellrest.*unbekannt/)).toHaveCount(2);
+  await expect(purchase.getByText('4 EA', { exact: true })).toHaveCount(0);
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(methods).toEqual(['HEAD', 'GET']);
+  await setWorkspaceLanguage(page, 'en');
+  await page.getByLabel('Company and organization').selectOption({ index: 2 });
+  await expect(purchase).toHaveCount(0);
+});
+
+test('fixture: the classic shortage view keeps accepted quantity unknown for denied, foreign, missing, stale or incomplete evidence', async ({
+  page,
+}) => {
+  await mockCheckpointIssuance(page);
+  const emptyCheckpoint = {
+    ...committedCheckpoint,
+    accepted_pieces: '0',
+    through_receipt_sequence: 0,
+    observed_at: purchaseEvidence.observed_at,
+  };
+  const cases = [
+    { status: 200, json: emptyCheckpoint, text: /shows accepted receipts/ },
+    { status: 200, json: committedCheckpoint, text: /shows accepted receipts/ },
+    {
+      status: 200,
+      json: {
+        ...committedCheckpoint,
+        accepted_pieces: '0',
+        through_receipt_sequence: 0,
+      },
+      text: /checkpoint is stale/,
+    },
+    { status: 403, text: /Access to the receipt checkpoint is denied/ },
+    {
+      status: 404,
+      text: /No checkpoint is available for this exact issued line/,
+    },
+    ...[
+      { tenant_id: otherTenant },
+      { organization_id: otherOrganization },
+      { line_id: order },
+      { purchase_line_id: line },
+    ].map((foreign) => ({
+      status: 200,
+      json: { ...committedCheckpoint, ...foreign },
+      text: /No verifiable receipt checkpoint/,
+    })),
+    {
+      status: 200,
+      json: { ...committedCheckpoint, observed_at: frozen.created_at },
+      text: /checkpoint is stale/,
+    },
+    {
+      status: 200,
+      json: { ...committedCheckpoint, completeness: 'unknown' },
+      text: /checkpoint is incomplete/,
+    },
+    {
+      status: 206,
+      json: committedCheckpoint,
+      text: /checkpoint is incomplete/,
+    },
+  ];
+  let reads = 0;
+  await page.route(`**${checkpointPath}`, (route) => {
+    if (route.request().method() === 'HEAD')
+      return route.fulfill({ status: 204, headers: checkpointMarker });
+    expect(route.request().method()).toBe('GET');
+    const { status, json } = cases[reads++] ?? {
+      status: 200,
+      json: emptyCheckpoint,
+    };
+    return route.fulfill({ status, json, headers: checkpointMarker });
+  });
+  await signIn(page, false, true, receiptGrants);
+  await usePlanForm(page);
+  await page.getByLabel('Inventory plan ID').press('Enter');
+  await page.getByRole('button', { name: purchaseButton }).press('Enter');
+  const purchase = page.locator('erp-purchase-supply');
+  const read = purchase.getByRole('button', {
+    name: 'Check receipt fixture for issued line · NM-ENDPLATE · 1',
+  });
+  for (const [index, { text }] of cases.entries()) {
+    await read.press('Enter');
+    await expect(purchase.getByRole('status').last()).toContainText(text);
+    await expect(purchase.getByText('12 EA', { exact: true })).toBeVisible();
+    await expect(purchase.getByText('8 EA', { exact: true })).toHaveCount(
+      index === 1 ? 1 : 0,
+    );
+    await expect(purchase.getByText('0 EA', { exact: true })).toHaveCount(
+      index === 0 ? 1 : 0,
+    );
+  }
+  expect(reads).toBe(cases.length);
+  await page.getByRole('button', { name: purchaseButton }).press('Enter');
+  await read.press('Enter');
+  await expect(purchase.getByRole('status').last()).toContainText(
+    'The receipt checkpoint is stale.',
+  );
+  await expect(purchase.getByText('0 EA', { exact: true })).toHaveCount(0);
+  expect(reads).toBe(cases.length + 1);
+});
+
+for (const gate of ['missing grant', 'no linked line', 'unmarked route']) {
+  test(`fixture: no checkpoint GET with ${gate}`, async ({ page }) => {
+    await mockCheckpointIssuance(
+      page,
+      gate === 'no linked line' ? [] : undefined,
+    );
+    const methods: string[] = [];
+    await page.route(`**${checkpointPath}`, (route) => {
+      methods.push(route.request().method());
+      return route.fulfill({ status: 204 });
+    });
+    await signIn(
+      page,
+      false,
+      true,
+      gate === 'missing grant' ? receiptGrants.slice(0, 1) : receiptGrants,
+    );
+    await usePlanForm(page);
+    await page.getByLabel('Inventory plan ID').press('Enter');
+    await page.getByRole('button', { name: purchaseButton }).press('Enter');
+    const read = page.getByRole('button', { name: /Check receipt fixture/ });
+    if (gate === 'unmarked route') {
+      await read.press('Enter');
+      await expect(
+        page.getByText(/No verifiable receipt checkpoint/),
+      ).toBeVisible();
+      expect(methods).toEqual(['HEAD']);
+    } else {
+      await expect(
+        page.getByText(
+          gate === 'missing grant'
+            ? /Access to the receipt checkpoint is denied/
+            : /No matching issued lines/,
+        ),
+      ).toBeVisible();
+      await expect(read).toHaveCount(0);
+      expect(methods).toEqual([]);
+    }
+  });
 }
 
 test('fixture: a workspace goal reads shared historical demand once, with keyboard-accessible paths', async ({
