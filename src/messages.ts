@@ -2,9 +2,11 @@ import {
   supplierConfirmationDe,
   supplierConfirmationEn,
 } from './supplier-confirmation-messages';
+import { supplierPricesDe, supplierPricesEn } from './supplier-prices-messages';
 
 const en = {
   ...supplierConfirmationEn,
+  ...supplierPricesEn,
   manualPurchaseTitle: 'Prepare a purchase draft',
   manualPurchaseIntro:
     'Review a non-binding purchase request in the selected organization.',
@@ -710,6 +712,7 @@ const en = {
 };
 const de: typeof en = {
   ...supplierConfirmationDe,
+  ...supplierPricesDe,
   manualPurchaseTitle: 'Einkaufsentwurf vorbereiten',
   manualPurchaseIntro:
     'Prüfe eine unverbindliche Einkaufsanfrage in der ausgewählten Organisation.',

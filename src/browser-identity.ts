@@ -12,6 +12,7 @@ interface Settings {
   executionPreview: boolean;
   currentLeafAllocation: boolean;
   purchaseSupplyEvidence: boolean;
+  supplierPricePreview: boolean;
   stockThresholdWarehouse: StockWarehouse | null;
   workspaceIntentFixture: boolean;
   workspaceIntentGateway: boolean;
@@ -91,6 +92,9 @@ export class BrowserIdentity {
         purchaseSupplyEvidence:
           'purchaseSupplyEvidence' in config &&
           config.purchaseSupplyEvidence === true,
+        supplierPricePreview:
+          'supplierPricePreview' in config &&
+          config.supplierPricePreview === true,
         workspaceIntentFixture:
           'workspaceIntentFixture' in config &&
           config.workspaceIntentFixture === true,
