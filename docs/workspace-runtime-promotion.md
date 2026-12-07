@@ -89,6 +89,10 @@ For the new Backend pin `ca5dd67427c47979666f21918966fcad0c78661d`, the
 passed all seven amd64 builders, Compose, real OIDC and `quality-gate`, and
 produced [Backend candidate `16068847094`](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/artifacts/16068847094).
 The Backend owner selected that producer source in [#319](https://github.com/erp4us-org/erp4us/pull/319).
+Backend `main` at `6a1a59a105f3f82c7fc4be5c2ae461866eac77fd` also passed
+[canonical CI `47866233088/1`](https://github.com/erp4us-org/erp4us/actions/runs/47866233088/attempts/1),
+including `quality-gate` and `backend-runtime-candidate`. The owner reviewed and
+published the `ca5dd674` producer artifacts, so that source remains the UI pin.
 [Publication `47866696370/1`](https://github.com/erp4us-org/erp4us/actions/runs/47866696370/attempts/1)
 ran from the merged promotion configuration at `6a1a59a105f3f82c7fc4be5c2ae461866eac77fd`.
 Its [receipt `16081301031`](https://github.com/erp4us-org/erp4us/actions/runs/47866696370/artifacts/16081301031)
