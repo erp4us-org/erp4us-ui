@@ -1,5 +1,5 @@
 import { Component, inject, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import type { Article } from './article-api';
 import type { ArticleQuery } from './article-query';
 import { Preferences } from './preferences';
@@ -12,9 +12,19 @@ import { Preferences } from './preferences';
       <ul class="result-links">
         @for (article of matches(); track article.id) {
           <li>
-            <a [routerLink]="['/products', article.id]">
-              {{ article.sku }} — {{ article.name }}
-            </a>
+            @if (evidenceCurrent()) {
+              <a
+                [attr.href]="'/products/' + article.id"
+                (click)="openEvidence($event, article.id)"
+                (auxclick)="openEvidence($event, article.id)"
+              >
+                {{ article.sku }} — {{ article.name }}
+              </a>
+            } @else {
+              <a [routerLink]="['/products', article.id]">
+                {{ article.sku }} — {{ article.name }}
+              </a>
+            }
           </li>
         }
       </ul>
@@ -45,9 +55,28 @@ import { Preferences } from './preferences';
   `,
 })
 export class ArticleSearchEvidence {
+  private readonly router = inject(Router);
   protected readonly t = inject(Preferences).t;
   readonly matches = input.required<readonly Article[]>();
   readonly hasMore = input.required<boolean>();
   readonly filter = input.required<ArticleQuery | null>();
   readonly scopeLabel = input.required<string>();
+  readonly evidenceCurrent = input<() => boolean>();
+
+  protected openEvidence(event: MouseEvent, id: string) {
+    if (!this.evidenceCurrent()?.()) {
+      event.preventDefault();
+      return;
+    }
+    if (
+      event.button !== 0 ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    event.preventDefault();
+    void this.router.navigate(['/products', id]);
+  }
 }
