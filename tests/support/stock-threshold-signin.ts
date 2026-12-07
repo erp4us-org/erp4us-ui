@@ -13,6 +13,7 @@ export async function connectStockReader(
     organization_id: string;
     warehouse_id: string;
   },
+  { workspaceIntentFixture = false } = {},
 ) {
   await page.unroute('**/demo-oidc.json');
   await page.unroute(authorize);
@@ -23,6 +24,7 @@ export async function connectStockReader(
         issuer,
         clientId: 'erp4us-workspace',
         ...(warehouse ? { stockThresholdWarehouse: warehouse } : {}),
+        ...(workspaceIntentFixture ? { workspaceIntentFixture } : {}),
       },
     }),
   );

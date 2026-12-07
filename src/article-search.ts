@@ -11,20 +11,21 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import {
-  ActivatedRoute,
-  NavigationStart,
-  Router,
-  RouterLink,
-} from '@angular/router';
+import { ActivatedRoute, NavigationStart, Router } from '@angular/router';
 import { LucideFilter, LucideSearch, LucideX } from '@lucide/angular';
-import { ArticleApi, isArticleId, type Article } from './article-api';
+import { ArticleApi, type Article } from './article-api';
 import {
   exactArticleName,
   parseArticleContinuation,
   parseArticleQuery,
   type ArticleQuery,
 } from './article-query';
+import {
+  articleSearchEvidence,
+  articleSearchPath,
+  decodeArticleMatches,
+} from './article-search-api';
+import { ArticleSearchEvidence } from './article-search-evidence';
 import { readBoundedJson } from './bounded-json';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -40,34 +41,12 @@ interface Continuation {
   scope: ReturnType<ArticleApi['scopedContext']>;
 }
 
-function decodeArticle(value: unknown): Article | null {
-  if (!value || typeof value !== 'object') return null;
-  const article = value as Partial<Article>;
-  if (
-    typeof article.id !== 'string' ||
-    !isArticleId(article.id) ||
-    typeof article.sku !== 'string' ||
-    !/^[A-Z0-9-]{1,32}$/.test(article.sku) ||
-    typeof article.name !== 'string' ||
-    typeof article.revision !== 'number' ||
-    !Number.isSafeInteger(article.revision) ||
-    article.revision < 1
-  )
-    return null;
-  return {
-    id: article.id,
-    sku: article.sku,
-    name: article.name,
-    revision: article.revision,
-  };
-}
-
 @Component({
   imports: [
     Feedback,
     PageHeading,
     ReactiveFormsModule,
-    RouterLink,
+    ArticleSearchEvidence,
     LucideSearch,
     LucideFilter,
     LucideX,
@@ -83,30 +62,12 @@ function decodeArticle(value: unknown): Article | null {
           <h2>{{ t()('articleSearchResults') }}</h2>
         }
         <erp-feedback [message]="t()(notice())" />
-        @if (matches().length) {
-          <ul class="result-links">
-            @for (article of matches(); track article.id) {
-              <li>
-                <a [routerLink]="['/products', article.id]">
-                  {{ article.sku }} — {{ article.name }}
-                </a>
-              </li>
-            }
-          </ul>
-        }
-        @if (hasMore()) {
-          <p>{{ t()('articleSearchMore') }}</p>
-        }
-        @if (interpreted(); as filter) {
-          <dl class="entity-details">
-            <dt>{{ t()('articleSearchFilter') }}</dt>
-            <dd>{{ t()(filter.kind === 'sku' ? 'sku' : 'name') }}</dd>
-            <dt>{{ t()('articleSearchValue') }}</dt>
-            <dd>{{ filter.value }}</dd>
-            <dt>{{ t()('articleSearchScope') }}</dt>
-            <dd>{{ scopeLabel() }}</dd>
-          </dl>
-        }
+        <erp-article-search-evidence
+          [matches]="matches()"
+          [hasMore]="hasMore()"
+          [filter]="interpreted()"
+          [scopeLabel]="scopeLabel()"
+        />
         @if (continuation(); as origin) {
           <section
             #continuationPanel
@@ -194,11 +155,6 @@ function decodeArticle(value: unknown): Article | null {
     }
   `,
   styles: `
-    .result-links {
-      padding-inline-start: var(--space-4);
-      font-weight: 600;
-    }
-
     .after-results {
       border-block-start: var(--border-width) solid var(--edge);
       margin-block-start: var(--space-4);
@@ -412,7 +368,6 @@ export class ArticleSearch {
     const context = this.api.scopedContext();
     const headers = this.api.requestHeaders();
     const current = () => this.isCurrent(controller, context);
-    const path = '/v1/articles:find-by-' + filter.kind;
     const signal = AbortSignal.any([
       controller.signal,
       AbortSignal.timeout(15000),
@@ -426,14 +381,16 @@ export class ArticleSearch {
     this.interpreted.set(filter);
     this.notice.set('articleSearchPending');
     try {
-      const probe = await fetch(path, { ...options, method: 'HEAD' });
+      const probe = await fetch(articleSearchPath(filter.kind), {
+        ...options,
+        method: 'HEAD',
+      });
       if (!current()) return;
       if (probe.status !== 204) {
         this.fail(probe.status);
         return;
       }
-      const parameters = new URLSearchParams({ [filter.kind]: filter.value });
-      const response = await fetch(path + '?' + parameters, options);
+      const response = await fetch(articleSearchEvidence(filter), options);
       if (!current()) return;
       if (response.status === 404 && filter.kind === 'sku') {
         this.notice.set('articleSearchEmpty');
@@ -445,50 +402,21 @@ export class ArticleSearch {
       }
       const value = await readBoundedJson(response, 32768);
       if (!current()) return;
-      if (filter.kind === 'sku') {
-        const article = decodeArticle(value);
-        if (!article || article.sku !== filter.value)
-          throw new Error('Invalid Article response');
-        this.matches.set([article]);
-      } else {
-        const result = value as { matches?: unknown; hasMore?: unknown } | null;
-        if (
-          !result ||
-          !Array.isArray(result.matches) ||
-          result.matches.length > 5 ||
-          typeof result.hasMore !== 'boolean' ||
-          (result.hasMore && result.matches.length !== 5)
-        )
-          throw new Error('Invalid Article search response');
-        const matches: Article[] = [];
-        for (const candidate of result.matches) {
-          const article = decodeArticle(candidate);
-          const previous = matches.at(-1);
-          if (
-            !article ||
-            article.name !== filter.value ||
-            (previous && previous.sku >= article.sku) ||
-            matches.some(
-              (item) => item.id.toLowerCase() === article.id.toLowerCase(),
-            )
-          )
-            throw new Error('Invalid Article match');
-          matches.push(article);
-        }
-        this.matches.set(matches);
-        this.hasMore.set(result.hasMore);
-        if (matches.length > 1) {
-          this.continuation.set({
-            candidates: matches,
-            expiresAt: Date.now() + continuationLifetime,
-            elapsedDeadline: performance.now() + continuationLifetime,
-            scope: context,
-          });
-          this.expiryTimer = setTimeout(
-            () => this.closeContinuation('articleContinuationExpired'),
-            continuationLifetime,
-          );
-        }
+      const result = decodeArticleMatches(value, filter);
+      if (!result) throw new Error('Invalid Article search response');
+      this.matches.set(result.matches);
+      this.hasMore.set(result.hasMore);
+      if (result.matches.length > 1) {
+        this.continuation.set({
+          candidates: result.matches,
+          expiresAt: Date.now() + continuationLifetime,
+          elapsedDeadline: performance.now() + continuationLifetime,
+          scope: context,
+        });
+        this.expiryTimer = setTimeout(
+          () => this.closeContinuation('articleContinuationExpired'),
+          continuationLifetime,
+        );
       }
       this.notice.set(
         this.continuation()

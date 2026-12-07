@@ -12,11 +12,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { LucideSearch } from '@lucide/angular';
 import { ArticleApi } from './article-api';
-import { parseArticleQuery } from './article-query';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { readStockThreshold, stockThresholdValue } from './stock-threshold-api';
-import { TableScroll } from './table-scroll';
+import { StockThresholdEvidence } from './stock-threshold-evidence';
 import { Feedback, PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
@@ -42,17 +41,13 @@ const notices = {
     Feedback,
     PageHeading,
     ReactiveFormsModule,
-    TableScroll,
+    StockThresholdEvidence,
     LucideSearch,
   ],
   templateUrl: './stock-threshold.html',
   styles: `
     select {
       max-inline-size: 100%;
-    }
-
-    .entity-details {
-      overflow-wrap: anywhere;
     }
   `,
 })
@@ -98,17 +93,6 @@ export class StockThreshold {
         : notices[state.kind],
     );
   });
-  private readonly dateFormat = computed(
-    () =>
-      new Intl.DateTimeFormat(this.preferences.locale(), {
-        dateStyle: 'medium',
-        timeStyle: 'long',
-        timeZone: 'UTC',
-      }),
-  );
-  protected readonly numberFormat = computed(
-    () => new Intl.NumberFormat(this.preferences.locale()),
-  );
   private pending?: AbortController;
   private expiry?: ReturnType<typeof setTimeout>;
 
@@ -181,26 +165,5 @@ export class StockThreshold {
         Math.max(0, state.expiresAt - Date.now()),
       );
     }
-  }
-
-  protected canLookUp(sku: string) {
-    return (
-      this.navigation.hasDestination('article') &&
-      parseArticleQuery(sku) !== null
-    );
-  }
-
-  protected formatObservation(timestamp: string) {
-    return this.dateFormat().format(Date.parse(timestamp));
-  }
-
-  protected lookUp(sku: string) {
-    const filter = parseArticleQuery(sku);
-    if (
-      this.current()?.state.kind === 'answer' &&
-      filter &&
-      this.api.credentialStillCurrent()
-    )
-      void this.navigation.open({ kind: 'article', filter });
   }
 }

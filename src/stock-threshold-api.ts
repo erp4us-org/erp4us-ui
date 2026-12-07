@@ -29,7 +29,7 @@ interface StockRow {
   onHand: { physical: number; held: number } | null;
 }
 
-type StockResult =
+export type StockResult =
   | { kind: 'answer'; observedAt: string; expiresAt: number; rows: StockRow[] }
   | {
       kind:
@@ -76,7 +76,7 @@ function decodeRow(value: unknown, threshold: number): StockRow | null {
     : null;
 }
 
-function decodeAnswer(
+export function decodeStockAnswer(
   value: unknown,
   warehouse: string,
   threshold: string,
@@ -134,20 +134,16 @@ export async function readStockThreshold(
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<StockResult> {
-  const query = new URLSearchParams({ unit: 'EA', threshold });
   try {
-    const response = await fetch(
-      `/v1/inventory/warehouses/${warehouse}/stock-threshold?${query}`,
-      {
-        headers,
-        signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
-        cache: 'no-store',
-        redirect: 'error',
-      },
-    );
+    const response = await fetch(stockThresholdEvidence(warehouse, threshold), {
+      headers,
+      signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+      cache: 'no-store',
+      redirect: 'error',
+    });
     switch (response.status) {
       case 200:
-        return decodeAnswer(
+        return decodeStockAnswer(
           await readBoundedJson(response, 128 * 1024),
           warehouse,
           threshold,
@@ -167,4 +163,12 @@ export async function readStockThreshold(
   } catch {
     return { kind: 'failed' };
   }
+}
+
+export function stockThresholdEvidence(
+  warehouse: string,
+  threshold: string,
+): string {
+  const query = new URLSearchParams({ unit: 'EA', threshold });
+  return `/v1/inventory/warehouses/${warehouse}/stock-threshold?${query}`;
 }

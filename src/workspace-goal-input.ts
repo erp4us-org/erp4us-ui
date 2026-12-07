@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -16,6 +17,7 @@ import {
   articleSearchRoute,
   WorkspaceGoalNavigation,
 } from './workspace-goal-navigation';
+import { WorkspaceIntentPilot } from './workspace-intent-pilot';
 
 const examples = [
   ['article', 'workspaceGoalArticleExample'],
@@ -58,6 +60,7 @@ type Clarification = (typeof clarifications)[MissingWorkspaceField];
     LucideArrowRight,
     LucideCornerDownLeft,
     LucideSearch,
+    WorkspaceIntentPilot,
   ],
   template: `
     <form (submit)="$event.preventDefault(); submit()">
@@ -122,6 +125,7 @@ type Clarification = (typeof clarifications)[MissingWorkspaceField];
         }
       </div>
     </form>
+    <erp-workspace-intent-pilot [question]="question()" />
   `,
   styles: `
     :host {
@@ -200,6 +204,9 @@ export class WorkspaceGoalInput {
   private readonly navigation = inject(WorkspaceGoalNavigation);
   readonly t = inject(Preferences).t;
   readonly input = new FormControl('', { nonNullable: true });
+  protected readonly question = toSignal(this.input.valueChanges, {
+    initialValue: this.input.value,
+  });
   readonly busy = signal(false);
   readonly notice = signal<Message | Clarification | null>(null);
   readonly clarification = computed(() => {
