@@ -63,6 +63,59 @@ set while a new attempt is qualified. Platform owns pull-only clean-host
 qualification of the compatible product set. This workflow does not create an
 official release, Git tag, signed release provenance or deployment.
 
+## Demonstrator promotion handoff — UI #89
+
+[`runtime/promotion-review.json`](../runtime/promotion-review.json) selects the
+merged Administration image at UI `de7778c5c9a926e8d221b3c3ff3fde25245327dd`.
+Both [UI CI `47858606686/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47858606686/attempts/1)
+and [Pinned backend compatibility `47858606758/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47858606758/attempts/1)
+passed. The candidate `16077967463`, runtime `16077181456` and scan `16076279357`
+belong to that compatibility attempt. Local preflight verified the candidate
+against the original artifact ZIPs and copied its OCI manifest, config and layers
+to a clean local layout by digest. The reviewed manifest is
+`sha256:e085a5794d9d2ef10af9974c1a811c4d8efb5cf424b2609b6331bb425355fdce`.
+This is a candidate digest; a successful protected publication and readback
+would establish the registry reference.
+
+This image is paired with Backend `21b1b57d5a4d6fa2bff66930161309b688ffc884`
+and its [existing publication receipt `16037727936`](https://github.com/erp4us-org/erp4us/actions/runs/47769038130/artifacts/16037727936).
+For this pair, use **Review and dispatch** above after the review input lands on
+`main`. The original runtime ZIP is scheduled to expire on 2026-12-09 at
+15:49 UTC, before the scan ZIP. If either is unavailable, qualify a fresh
+complete attempt and review all replacement IDs and digests.
+
+For the new Backend pin `ca5dd67427c47979666f21918966fcad0c78661d`, the
+[canonical owner attempt `47836778240/1`](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/attempts/1)
+passed all seven amd64 builders, Compose, real OIDC and `quality-gate`, and
+produced [Backend candidate `16068847094`](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/artifacts/16068847094).
+The older [Diagnostics builder failure](https://github.com/erp4us-org/erp4us/actions/runs/47820011977/job/146632002695)
+was on a different commit. At the #89 review, the newer Backend main
+`6a1a59a105f3f82c7fc4be5c2ae461866eac77fd` was still in
+[canonical CI `47866233088/1`](https://github.com/erp4us-org/erp4us/actions/runs/47866233088/attempts/1),
+without a completed `quality-gate` and runtime candidate. Use the qualified
+`ca5dd674` revision for this change. To hand off a pair containing that pin and
+the updated sign-in guidance:
+
+1. Require both UI workflows on the same canonical UI `main` SHA, including
+   all jobs of a single compatibility attempt. If any compatibility job
+   fails, choose **Re-run all jobs**. Select the fresh candidate and original
+   runtime/scan ZIPs by ID and digest and review a new promotion input.
+2. Obtain a matching new Backend publication receipt via the
+   [Backend owner workflow](https://github.com/erp4us-org/erp4us/blob/ca5dd67427c47979666f21918966fcad0c78661d/docs/development/runtime-promotion.md).
+   After the UI dry run, an authorized maintainer can approve development
+   publication and deliver the two exact receipts to Platform #81.
+3. Keep the previous reviewed pair or source fallback until Platform qualifies
+   clean-host intake. In [Platform #81](https://github.com/erp4us-org/erp4us-platform/issues/81),
+   confirm approved pull access for Workspace and Keycloak, and verify passing
+   advisory and producer evidence for the exact MongoDB and NATS amd64 images.
+   The earlier Workspace digest returned HTTP 401 anonymously (see below).
+   [Platform #90](https://github.com/erp4us-org/erp4us-platform/issues/90)
+   tracks the store candidates: the tested NATS variants failed the advisory
+   gate, and the MongoDB UBI slim alternatives need producer evidence and
+   qualification of bootstrap and dump/restore.
+   Local preflight and the Backend candidate are evidence for their respective
+   images; pull-only product readiness requires Platform's rehearsal.
+
 ## Independent anonymous access check — UI #83
 
 On 2026-12-07 at 06:29 UTC and again at 06:34 UTC, GHCR denied an anonymous

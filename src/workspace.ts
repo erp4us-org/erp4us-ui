@@ -79,8 +79,14 @@ export class Workspace {
     />
     <section class="card form-width">
       @if (identity.available()) {
+        <p id="demo-sign-in-hint">{{ t()('demoSignInHint') }}</p>
         <div class="actions">
-          <button type="button" class="primary" (click)="signIn()">
+          <button
+            type="button"
+            class="primary"
+            aria-describedby="demo-sign-in-hint"
+            (click)="signIn()"
+          >
             <svg lucideLogIn aria-hidden="true"></svg>{{ t()('signIn') }}
           </button>
           @if (api.hasCredential()) {

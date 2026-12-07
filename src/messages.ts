@@ -424,6 +424,8 @@ const en = {
   nextPage: 'Next page',
   noPartners: 'No partners match this filter.',
   signIn: 'Sign in with Keycloak',
+  demoSignInHint:
+    'Use the demo account provided for this preview. After signing in, check the company and organization if a selection is available. Sign out before trying another account.',
   signOut: 'Sign out',
   signInFailed: 'Sign-in failed. Start again from local access.',
   selectScope: 'Company and organization',
@@ -1167,6 +1169,8 @@ const de: typeof en = {
   nextPage: 'Nächste Seite',
   noPartners: 'Keine Geschäftspartner für diesen Filter.',
   signIn: 'Mit Keycloak anmelden',
+  demoSignInHint:
+    'Verwende das bereitgestellte Demokonto. Prüfe nach der Anmeldung Mandant und Organisation, falls eine Auswahl verfügbar ist. Melde dich ab, bevor du ein anderes Konto verwendest.',
   signOut: 'Abmelden',
   signInFailed: 'Anmeldung fehlgeschlagen. Starte erneut beim lokalen Zugang.',
   selectScope: 'Mandant und Organisation',
