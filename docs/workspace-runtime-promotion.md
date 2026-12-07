@@ -88,22 +88,29 @@ For the new Backend pin `ca5dd67427c47979666f21918966fcad0c78661d`, the
 [canonical owner attempt `47836778240/1`](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/attempts/1)
 passed all seven amd64 builders, Compose, real OIDC and `quality-gate`, and
 produced [Backend candidate `16068847094`](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/artifacts/16068847094).
-The older [Diagnostics builder failure](https://github.com/erp4us-org/erp4us/actions/runs/47820011977/job/146632002695)
-was on a different commit. At the #89 review, the newer Backend main
-`6a1a59a105f3f82c7fc4be5c2ae461866eac77fd` was still in
-[canonical CI `47866233088/1`](https://github.com/erp4us-org/erp4us/actions/runs/47866233088/attempts/1),
-without a completed `quality-gate` and runtime candidate. Use the qualified
-`ca5dd674` revision for this change. To hand off a pair containing that pin and
-the updated sign-in guidance:
+The Backend owner selected that producer source in [#319](https://github.com/erp4us-org/erp4us/pull/319).
+[Publication `47866696370/1`](https://github.com/erp4us-org/erp4us/actions/runs/47866696370/attempts/1)
+ran from the merged promotion configuration at `6a1a59a105f3f82c7fc4be5c2ae461866eac77fd`.
+Its [receipt `16081301031`](https://github.com/erp4us-org/erp4us/actions/runs/47866696370/artifacts/16081301031)
+(ZIP SHA-256 `3c7ee7f000c2161eb08c07a87a4cb1945e32bb017dd2c8671843753f0c9e8a2c`)
+records immutable registry readback for the seven standard images and optional
+Registry. The receipt ZIP checksum, source run and attempt, artifact IDs, and
+eight readback manifest digests were checked against the
+[owner's reviewed selection](https://github.com/erp4us-org/erp4us/blob/6a1a59a105f3f82c7fc4be5c2ae461866eac77fd/docs/development/promotion-301/README.md).
+The UI compatibility build uses `ca5dd674` source; Platform uses the immutable
+references in that receipt for pull-only intake.
+
+To hand off the updated sign-in guidance with that Backend:
 
 1. Require both UI workflows on the same canonical UI `main` SHA, including
    all jobs of a single compatibility attempt. If any compatibility job
    fails, choose **Re-run all jobs**. Select the fresh candidate and original
    runtime/scan ZIPs by ID and digest and review a new promotion input.
-2. Obtain a matching new Backend publication receipt via the
-   [Backend owner workflow](https://github.com/erp4us-org/erp4us/blob/ca5dd67427c47979666f21918966fcad0c78661d/docs/development/runtime-promotion.md).
-   After the UI dry run, an authorized maintainer can approve development
-   publication and deliver the two exact receipts to Platform #81.
+2. Use **Review and dispatch** for the newly reviewed UI candidate. After the
+   dry run, an authorized maintainer can approve development publication.
+   Deliver the resulting UI receipt and Backend receipt `16081301031` to
+   Platform #81. The older UI candidate above is qualified only with its
+   previous Backend pin.
 3. Keep the previous reviewed pair or source fallback until Platform qualifies
    clean-host intake. In [Platform #81](https://github.com/erp4us-org/erp4us-platform/issues/81),
    confirm approved pull access for Workspace and Keycloak, and verify passing

@@ -47,6 +47,7 @@ Both gates pin backend `ca5dd67427c47979666f21918966fcad0c78661d` ([canonical ma
 | --- | --- |
 | Standard backend OCI bundle | [Artifact `16068847094`](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/artifacts/16068847094), backend main attempt 1. This is separate from the images built and reused within each UI CI attempt. |
 | Optional Registry OCI candidate | [Artifact `16066669325`](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/artifacts/16066669325), same backend main attempt, Linux amd64 manifest `sha256:de3d22f4d7a9dc7d6e40b1c39c5f512d3399cad31f66410a768ab06cfe007094`. |
+| Published backend images | [Owner receipt `16081301031`](https://github.com/erp4us-org/erp4us/actions/runs/47866696370/artifacts/16081301031) records digest readback for the seven standard roles and optional Registry from `ca5dd674`. |
 | Keycloak OCI image | Unchanged source `014ce2eae7cfba52aae415027e45597f6591be14`, `ghcr.io/erp4us-org/preview-keycloak@sha256:6516ee25d7eb95cc6eaf222eace815333314d8f52ddae74fcbcaf7d6d1cd9520`. |
 | Selected static UI promotion candidate | [Artifact `16077967463`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47858606758/artifacts/16077967463) at UI main `de7778c5c9a926e8d221b3c3ff3fde25245327dd`, attempt 1. It qualified with the **previous** compatibility pin. See the [promotion handoff](docs/workspace-runtime-promotion.md#demonstrator-promotion-handoff--ui-89). |
 
