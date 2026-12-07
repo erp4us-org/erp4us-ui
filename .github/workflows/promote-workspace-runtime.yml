@@ -1,0 +1,140 @@
+name: Promote qualified Workspace runtime
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to GHCR after preflight (default is a local transfer only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workspace-runtime-promotion
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    if: github.repository == 'erp4us-org/erp4us-ui' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.stage.outputs.artifact-id }}
+      staged-attempt: ${{ steps.staged-attempt.outputs.value }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Read the reviewed backend pin
+        id: review
+        run: |
+          set -euo pipefail
+          pin=$(jq -er '.backend_sha | select(test("^[a-f0-9]{40}$"))' runtime/promotion-review.json)
+          printf 'backend-sha=%s\n' "$pin" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: erp4us-org/erp4us
+          ref: ${{ steps.review.outputs.backend-sha }}
+          path: backend
+          persist-credentials: false
+      - name: Verify the exact main attempt, ZIPs, compatibility pins and runtime identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="$GITHUB_WORKSPACE/backend/scripts/quality"
+          python3 scripts/quality/prepare-workspace-promotion.py \
+            --review runtime/promotion-review.json --backend-root backend \
+            --output "$RUNNER_TEMP/workspace-promotion"
+      - name: Exercise digest-preserving transfer locally
+        run: |
+          set -euo pipefail
+          bash scripts/quality/install-regctl.sh "$RUNNER_TEMP/workspace-tools"
+          export PATH="$RUNNER_TEMP/workspace-tools:$PATH"
+          export REGCTL_CONFIG="$RUNNER_TEMP/workspace-dry-run-regctl.json"
+          regctl config set --docker-cred=false --docker-cert=false
+          python3 scripts/quality/workspace_oci.py "$RUNNER_TEMP/workspace-promotion"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !inputs.publish }}
+        with:
+          name: workspace-promotion-dry-run-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/workspace-promotion/evidence/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.publish
+        id: stage
+        with:
+          name: workspace-verified-transfer-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/workspace-promotion/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - name: Record the staging attempt
+        if: inputs.publish
+        id: staged-attempt
+        run: printf 'value=%s/%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+
+  publish:
+    if: github.repository == 'erp4us-org/erp4us-ui' && github.ref == 'refs/heads/main' && inputs.publish
+    needs: preflight
+    environment: workspace-runtime-promotion
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+      packages: write
+    steps:
+      - name: Require this attempt's exact staging artifact ID
+        env:
+          STAGED_ID: ${{ needs.preflight.outputs.artifact-id }}
+          STAGED_ATTEMPT: ${{ needs.preflight.outputs.staged-attempt }}
+        run: |
+          if [[ ! "$STAGED_ID" =~ ^[1-9][0-9]*$ || "$STAGED_ATTEMPT" != "$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" ]]; then
+            echo "::error::This attempt lacks fresh staging evidence. Select 'Re-run all jobs'."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          artifact-ids: ${{ needs.preflight.outputs.artifact-id }}
+          path: ${{ runner.temp }}/workspace-promotion
+      - name: Install the pinned OCI copier
+        run: bash scripts/quality/install-regctl.sh "$RUNNER_TEMP/workspace-tools"
+      - name: Publish one development tag and pull back the manifest by digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          export PATH="$RUNNER_TEMP/workspace-tools:$PATH"
+          export REGCTL_CONFIG="$RUNNER_TEMP/workspace-regctl.json"
+          trap 'rm -f -- "$REGCTL_CONFIG"' EXIT
+          regctl config set --docker-cred=false --docker-cert=false
+          printf '%s' "$GH_TOKEN" | regctl registry login ghcr.io --user "$GITHUB_ACTOR" --pass-stdin
+          python3 scripts/quality/workspace_oci.py "$RUNNER_TEMP/workspace-promotion" --publish
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: receipt
+        with:
+          name: workspace-publication-evidence-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/workspace-promotion/evidence/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Link the verified pull reference and immutable receipt
+        env:
+          RECEIPT_URL: ${{ steps.receipt.outputs.artifact-url }}
+          RECEIPT_DIGEST: ${{ steps.receipt.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          reference=$(jq -er .reference "$RUNNER_TEMP/workspace-promotion/evidence/publication.json")
+          printf 'Verified pull reference: %s\n\n[Evidence ZIP](%s) (SHA-256 %s)\n' \
+            "$reference" "$RECEIPT_URL" "$RECEIPT_DIGEST" >> "$GITHUB_STEP_SUMMARY"
