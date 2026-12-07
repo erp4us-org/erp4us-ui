@@ -83,6 +83,12 @@ The permanent footer shows the UI package version and explicitly marks the deplo
 
 Open **Notifications** from the footer and close the drawer with Escape or its close button. Notification delivery and unread totals require a scoped Notifications projection ([backend architecture](https://github.com/erp4us-org/erp4us/blob/dcb9bb8963594d25c5d6794d4a40a416c2d07c89/docs/architecture/baseline.md)); user-facing background job activity needs an owner projection ([workspace RFC #191](https://github.com/erp4us-org/erp4us/issues/191)). The shell shows these as unavailable and does not derive counts or jobs from diagnostics counters.
 
+## Read-only service administration
+
+Open **Administration** to compare probe readiness and separately timestamped runtime observations. The probe evidence shares the footer's existing health read. The [runtime and log contracts](https://github.com/erp4us-org/erp4us/blob/8a4e0c15dfb205e547fd6530769a40a1453aed0b/contracts/openapi/diagnostics-runtime-preview-v1.yaml) require independent platform grants. The optional runtime source covers Master Data, Manufacturing and Article Relay. Logs are available for Manufacturing and Article Relay; choosing one filters the already bounded window in the browser, with the same live and history controls. A company or organization switch closes the previous log window and clears observations before loading the new context.
+
+Versions, image digests, resource usage and lifecycle information are unavailable. [erp4us#154](https://github.com/erp4us-org/erp4us/issues/154) tracks shared lifecycle controls and [Platform #74](https://github.com/erp4us-org/erp4us-platform/issues/74) tracks the selective update plan. The browser tests use synthetic responses. The optional live observer remains a separate [Platform rehearsal](https://github.com/erp4us-org/erp4us-platform/pull/11).
+
 ## Global workspace input
 
 With a verified organization grant, use **What do you want to do?** in the separate workspace entry below the shared header to open one supported goal:

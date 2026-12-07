@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 
 const administration = 'Administration';
-const runtimeName = 'Runtime inventory (preview)';
+const servicesName = 'Service administration';
 const logsName = 'Diagnostic logs (preview)';
 
 async function signIn(page: Page, subject: string) {
@@ -57,23 +57,23 @@ test.describe('live local diagnostics observer', () => {
     await expect(
       page.getByRole('row', { name: /manufacturing Ready/i }),
     ).toBeVisible();
-    await expect(page.getByRole('region', { name: runtimeName })).toHaveCount(
-      0,
-    );
+    const services = page.getByRole('region', { name: servicesName });
+    await expect(services).toContainText('Runtime: platform access required');
     await expect(page.getByRole('region', { name: logsName })).toHaveCount(0);
 
     await signIn(page, 'synthetic-runtime');
     await page.getByRole('link', { name: administration }).click();
-    const runtime = page.getByRole('region', { name: runtimeName });
     await expect(
-      runtime.getByRole('row', { name: /Manufacturing/ }),
+      services.getByRole('listitem').filter({
+        has: page.getByRole('heading', { name: 'Manufacturing', exact: true }),
+      }),
     ).toContainText('Present, running');
     await expect(page.getByRole('region', { name: logsName })).toHaveCount(0);
 
     await signIn(page, 'synthetic-logs');
     await page.getByRole('link', { name: administration }).click();
     const logs = page.getByRole('region', { name: logsName });
-    await expect(runtime).toHaveCount(0);
+    await expect(services).toContainText('Runtime: platform access required');
     const logPage = page.waitForResponse((response) =>
       response.url().includes('/v1/admin/diagnostic-logs?'),
     );

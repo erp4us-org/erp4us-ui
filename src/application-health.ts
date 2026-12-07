@@ -2,6 +2,7 @@ import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { ArticleApi } from './article-api';
 import { readBoundedJson } from './bounded-json';
 import { POLL_MS } from './diagnostics-preview-api';
+import type { Message } from './messages';
 
 export const PIPELINE_CONSUMERS = [
   {
@@ -16,6 +17,11 @@ export const PIPELINE_CONSUMERS = [
   },
 ] as const;
 export type Readiness = 'ready' | 'unready' | 'unreachable';
+export const READINESS_LABELS: Record<Readiness, Message> = {
+  ready: 'healthReady',
+  unready: 'healthUnready',
+  unreachable: 'healthUnreachable',
+};
 export type HeartbeatState =
   'waiting' | 'fresh' | 'stale' | 'disabled' | 'unavailable';
 
@@ -142,15 +148,35 @@ export class ApplicationHealth {
     state: HealthState;
   } | null>(null);
 
-  readonly allowed = computed(
-    () => this.api.freshCredential() && this.api.canReadHealth(),
-  );
+  readonly allowed = this.api.canReadHealth;
   readonly state = computed<HealthState>(() => {
     if (!this.allowed()) return { kind: 'restricted' };
     const result = this.result();
     return result?.context === this.api.diagnosticsContext()
       ? result.state
       : { kind: 'loading' };
+  });
+  readonly label = computed<Message>(() => {
+    const state = this.state();
+    switch (state.kind) {
+      case 'restricted':
+        return 'shellHealthRestricted';
+      case 'loading':
+        return 'shellHealthLoading';
+      case 'denied':
+        return 'shellHealthDenied';
+      case 'unavailable':
+        return 'shellHealthUnavailable';
+      case 'stale':
+        return 'shellHealthStale';
+      case 'observed': {
+        const checks = state.report.application_checks;
+        if (!checks.length) return 'shellHealthUnknown';
+        return checks.every((check) => check.readiness === 'ready')
+          ? 'shellHealthReady'
+          : 'shellHealthWarning';
+      }
+    }
   });
 
   constructor() {
@@ -162,7 +188,7 @@ export class ApplicationHealth {
       const context = this.api.diagnosticsContext();
       const headers = this.api.bearerHeaders();
       const lifetime = new AbortController();
-      const { signal } = lifetime;
+      const signal = AbortSignal.any([context, lifetime.signal]);
       let expiration: number | undefined;
       let poll: number | undefined;
       const publish = (state: HealthState) =>
@@ -181,12 +207,17 @@ export class ApplicationHealth {
         if (state.kind !== 'denied')
           poll = window.setTimeout(() => void refresh(), POLL_MS);
       };
+      signal.addEventListener(
+        'abort',
+        () => {
+          window.clearTimeout(poll);
+          window.clearTimeout(expiration);
+          this.result.set(null);
+        },
+        { once: true },
+      );
       void refresh();
-      onCleanup(() => {
-        lifetime.abort();
-        window.clearTimeout(poll);
-        window.clearTimeout(expiration);
-      });
+      onCleanup(() => lifetime.abort());
     });
   }
 }

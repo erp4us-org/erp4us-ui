@@ -1,9 +1,9 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, viewChild } from '@angular/core';
 import {
   ApplicationHealth,
   PIPELINE_CONSUMERS,
+  READINESS_LABELS,
   type HeartbeatState,
-  type Readiness,
 } from './application-health';
 import { ArticleApi } from './article-api';
 import { DiagnosticLogs } from './diagnostic-logs';
@@ -22,6 +22,14 @@ import { Feedback, PageHeading } from './ui';
     @if (!api.diagnosticsPermissions().length) {
       <p>{{ t()('platformGrantRequired') }}</p>
     }
+    @for (context of [api.diagnosticsContext()]; track context) {
+      @if (api.diagnosticsPermissions().length) {
+        <erp-service-evidence (viewLogs)="logs()?.show($event)" />
+      }
+      @if (api.canReadLogs()) {
+        <erp-diagnostic-logs />
+      }
+    }
     @if (health.allowed()) {
       <section class="card">
         <h2>{{ t()('applicationHealth') }}</h2>
@@ -32,6 +40,8 @@ import { Feedback, PageHeading } from './ui';
             {{ t()('healthObservedAt') }}:
             {{ observed(latest.observed_at_unix_ms) }}
           </p>
+        }
+        @if (currentReport(); as latest) {
           <table>
             <thead>
               <tr>
@@ -42,8 +52,10 @@ import { Feedback, PageHeading } from './ui';
             <tbody>
               @for (row of latest.application_checks; track row.service) {
                 <tr>
-                  <th scope="row">{{ row.service }}</th>
-                  <td>{{ status(row.readiness) }}</td>
+                  <th scope="row" [id]="'probe-' + $index" tabindex="-1">
+                    {{ row.service }}
+                  </th>
+                  <td>{{ t()(readinessLabels[row.readiness]) }}</td>
                 </tr>
               }
             </tbody>
@@ -94,7 +106,9 @@ import { Feedback, PageHeading } from './ui';
               <p>{{ t()('jetstreamNotObserved') }}</p>
             }
           }
-          <h3>{{ t()('relayHeartbeat') }}</h3>
+          <h3 id="relay-heartbeat" tabindex="-1">
+            {{ t()('relayHeartbeat') }}
+          </h3>
           <p>{{ t()('relayHeartbeatIntro') }}</p>
           <p>
             {{
@@ -122,14 +136,6 @@ import { Feedback, PageHeading } from './ui';
         }
       </section>
     }
-    @for (context of [api.diagnosticsContext()]; track context) {
-      @if (api.canReadRuntime()) {
-        <erp-runtime-diagnostics />
-      }
-      @if (api.canReadLogs()) {
-        <erp-diagnostic-logs />
-      }
-    }
   `,
   styles: [
     `
@@ -148,12 +154,18 @@ import { Feedback, PageHeading } from './ui';
 export class ApplicationDiagnostics {
   readonly api = inject(ArticleApi);
   readonly health = inject(ApplicationHealth);
+  readonly logs = viewChild(DiagnosticLogs);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
   readonly pipelineConsumers = PIPELINE_CONSUMERS;
+  readonly readinessLabels = READINESS_LABELS;
   readonly report = computed(() => {
     const state = this.health.state();
     return 'report' in state ? state.report : null;
+  });
+  readonly currentReport = computed(() => {
+    const state = this.health.state();
+    return state.kind === 'observed' ? state.report : null;
   });
   readonly message = computed(() => {
     switch (this.health.state().kind) {
@@ -175,15 +187,6 @@ export class ApplicationDiagnostics {
       dateStyle: 'medium',
       timeStyle: 'medium',
     }).format(ms);
-  }
-
-  status(state: Readiness) {
-    const translation: Record<Readiness, Message> = {
-      ready: 'healthReady',
-      unready: 'healthUnready',
-      unreachable: 'healthUnreachable',
-    };
-    return this.t()(translation[state]);
   }
 
   heartbeatStatus(state: HeartbeatState) {

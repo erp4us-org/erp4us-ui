@@ -140,9 +140,11 @@ export class ArticleApi {
       (this.grant()?.permissions.includes('sales.order.draft.create') ?? false),
   );
   readonly diagnosticsPermissions = computed(() =>
-    platformDiagnosticsPermissions.filter((permission) =>
-      this.verifiedPlatform().includes(permission),
-    ),
+    this.freshCredential()
+      ? platformDiagnosticsPermissions.filter((permission) =>
+          this.verifiedPlatform().includes(permission),
+        )
+      : [],
   );
   readonly canReadHealth = computed(() =>
     this.diagnosticsPermissions().includes('platform.health.read'),
@@ -157,7 +159,17 @@ export class ArticleApi {
   readonly scopedContext = computed(
     () => [this.sessionVersion(), this.selected()] as const,
   );
-  readonly diagnosticsContext = this.scopedContext;
+  private readonly diagnosticsLifetime = signal(new AbortController());
+  readonly diagnosticsContext = computed(
+    () => this.diagnosticsLifetime().signal,
+  );
+
+  private invalidateDiagnostics() {
+    // Platform reads have no tenant headers, but their observations and cursors
+    // must not survive a local context transition.
+    this.diagnosticsLifetime().abort();
+    this.diagnosticsLifetime.set(new AbortController());
+  }
 
   setCredential(value: string) {
     if (!isLoopback() || !value.trim()) return false;
@@ -177,6 +189,7 @@ export class ArticleApi {
   }
 
   clearCredential() {
+    this.invalidateDiagnostics();
     this.pending?.abort();
     clearTimeout(this.expiryTimer);
     this.expiresAt = Infinity;
@@ -215,15 +228,20 @@ export class ArticleApi {
 
   private watchExpiry() {
     const delay = this.expiresAt - Date.now();
-    if (delay <= 0) this.credentialExpired.set(true);
-    else
+    if (delay <= 0) {
+      this.credentialExpired.set(true);
+      this.invalidateDiagnostics();
+    } else
       this.expiryTimer = setTimeout(
         () => this.watchExpiry(),
         Math.min(delay, 2_147_483_647),
       );
   }
   selectGrant(index: number) {
-    if (this.grants()[index]) this.selected.set(index);
+    if (this.grants()[index] && index !== this.selected()) {
+      this.invalidateDiagnostics();
+      this.selected.set(index);
+    }
   }
   scopeLabel(grant: Grant) {
     return grant.tenant_id === fixtureScope.tenant_id &&
