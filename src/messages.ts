@@ -111,6 +111,38 @@ const en = {
     'Observe the actual readiness of configured applications. These readings are not container states or logs.',
   platformGrantRequired: 'A platform diagnostics permission is required.',
   applicationHealth: 'Application health',
+  modelCapabilities: 'Optional model capabilities',
+  modelCapabilitiesIntro:
+    'Registry reports its local configuration and whether an adapter can be called locally at the time of the check. It does not contact the provider or verify end-to-end availability.',
+  modelClassicSearch: 'Classic business search works without AI.',
+  modelCheckStatus: 'Check model status',
+  modelStatusIdle: 'Model status has not been checked in this view.',
+  modelStatusLoading: 'Checking model status…',
+  modelStatusDenied: 'Access denied to model status.',
+  modelStatusUnavailable:
+    'Model status is currently unavailable. Try checking again later.',
+  modelChat: 'Chat (fast route)',
+  modelEmbedding: 'Embedding',
+  modelUnknown: 'Unknown — no usable capability report',
+  modelUsableLocally: 'Configured and locally usable',
+  modelNotConfigured: 'Not configured',
+  modelConfiguredUnusable: 'Configured but unusable',
+  modelReasonDisabled: 'model configuration is disabled',
+  modelReasonUnrouted: 'no route is declared',
+  modelReasonPolicy: 'model policy is invalid',
+  modelReasonMissingProfile: 'the referenced profile is missing',
+  modelReasonUnsupportedCapability:
+    'the profile does not support this capability',
+  modelReasonInvalidProvider: 'provider configuration is invalid',
+  modelReasonInvalidSecret:
+    'the server-side credential configuration is invalid',
+  modelReasonInvalidTrustAnchor: 'the server-side trust anchor is invalid',
+  modelReasonMissingEmbeddingSettings: 'embedding settings are missing',
+  modelReasonInvalidEmbeddingSettings: 'embedding settings are invalid',
+  modelReasonIncompatibleIndex:
+    'the index declaration is missing or incompatible',
+  modelReasonAdapterUnavailable: 'no callable adapter is available',
+  modelReasonUnknown: 'unrecognized reason category',
   healthObservedAt: 'Observed at',
   healthService: 'Service',
   healthReadiness: 'Readiness',
@@ -846,6 +878,42 @@ const de: typeof en = {
   platformGrantRequired:
     'Hierfür ist die Plattformberechtigung für die Diagnose erforderlich.',
   applicationHealth: 'Anwendungsdiagnose',
+  modelCapabilities: 'Optionale Modellfunktionen',
+  modelCapabilitiesIntro:
+    'Die Registry meldet ihre lokale Konfiguration und ob ein Adapter zum Prüfzeitpunkt lokal aufrufbar ist. Sie kontaktiert dabei keinen Anbieter und prüft keine durchgängige Verfügbarkeit.',
+  modelClassicSearch:
+    'Die klassische Suche nach Geschäftsdaten funktioniert ohne KI.',
+  modelCheckStatus: 'Modellstatus prüfen',
+  modelStatusIdle:
+    'Der Modellstatus wurde in dieser Ansicht noch nicht geprüft.',
+  modelStatusLoading: 'Modellstatus wird geprüft…',
+  modelStatusDenied: 'Zugriff auf den Modellstatus verweigert.',
+  modelStatusUnavailable:
+    'Der Modellstatus ist derzeit nicht verfügbar. Prüfen Sie ihn später erneut.',
+  modelChat: 'Chat (schnelle Route)',
+  modelEmbedding: 'Einbettung',
+  modelUnknown: 'Unbekannt — kein auswertbarer Funktionsstatus',
+  modelUsableLocally: 'Konfiguriert und lokal nutzbar',
+  modelNotConfigured: 'Nicht konfiguriert',
+  modelConfiguredUnusable: 'Konfiguriert, aber nicht nutzbar',
+  modelReasonDisabled: 'die Modellkonfiguration ist deaktiviert',
+  modelReasonUnrouted: 'es ist keine Route deklariert',
+  modelReasonPolicy: 'die Modellrichtlinie ist ungültig',
+  modelReasonMissingProfile: 'das referenzierte Profil fehlt',
+  modelReasonUnsupportedCapability:
+    'das Profil unterstützt diese Funktion nicht',
+  modelReasonInvalidProvider: 'die Anbieterkonfiguration ist ungültig',
+  modelReasonInvalidSecret:
+    'die serverseitige Zugangskonfiguration ist ungültig',
+  modelReasonInvalidTrustAnchor:
+    'der serverseitige Vertrauensanker ist ungültig',
+  modelReasonMissingEmbeddingSettings: 'Einbettungseinstellungen fehlen',
+  modelReasonInvalidEmbeddingSettings:
+    'die Einbettungseinstellungen sind ungültig',
+  modelReasonIncompatibleIndex:
+    'die Indexdeklaration fehlt oder ist inkompatibel',
+  modelReasonAdapterUnavailable: 'kein aufrufbarer Adapter verfügbar',
+  modelReasonUnknown: 'unbekannte Grundkategorie',
   healthObservedAt: 'Geprüft um',
   healthService: 'Dienst',
   healthReadiness: 'Bereitschaft',

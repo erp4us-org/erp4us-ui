@@ -8,12 +8,19 @@ import {
 import { ArticleApi } from './article-api';
 import { DiagnosticLogs } from './diagnostic-logs';
 import type { Message } from './messages';
+import { ModelCapabilityStatus } from './model-capability-status';
 import { Preferences } from './preferences';
 import { RuntimeDiagnostics } from './runtime-diagnostics';
 import { Feedback, PageHeading } from './ui';
 
 @Component({
-  imports: [Feedback, PageHeading, RuntimeDiagnostics, DiagnosticLogs],
+  imports: [
+    Feedback,
+    PageHeading,
+    RuntimeDiagnostics,
+    DiagnosticLogs,
+    ModelCapabilityStatus,
+  ],
   template: `
     <erp-page-heading
       [title]="t()('administration')"
@@ -28,6 +35,9 @@ import { Feedback, PageHeading } from './ui';
       }
       @if (api.canReadLogs()) {
         <erp-diagnostic-logs />
+      }
+      @if (health.allowed()) {
+        <erp-model-capability-status />
       }
     }
     @if (health.allowed()) {
