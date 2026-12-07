@@ -5,6 +5,7 @@ import {
   type Request,
   type Response,
 } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { verifyReceiptBrowser } from './receipt-browser-walkthrough';
@@ -165,6 +166,54 @@ test('real OIDC: the other tenant cannot read NovaMotion manufacturing data', as
       })
     ).status(),
   ).toBe(403);
+});
+
+test('real OIDC: the workspace goal reads an Article with assistance off', async ({
+  page,
+}) => {
+  test.skip(
+    process.env.ERP4US_REAL_OIDC_E2E !== '1' || execution,
+    'Requires the standard Keycloak preview stack',
+  );
+  const intentRequests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/v1/workspace/goals') {
+      intentRequests.push(request.method());
+    }
+  });
+  await login(page, 'production');
+  // Create the disposable record explicitly before exercising the read path.
+  const sku = `GOAL-${randomUUID().slice(0, 8).toUpperCase()}`;
+  const name = 'Workspace goal proof';
+  await page.getByRole('link', { name: 'Master data', exact: true }).click();
+  await page.getByRole('link', { name: 'Register product' }).click();
+  await page.getByLabel('SKU', { exact: true }).fill(sku);
+  await page.getByLabel('Name', { exact: true }).fill(name);
+  await page.getByRole('button', { name: 'Save product' }).click();
+  await expect(page.getByRole('status')).toHaveText('Article registered.');
+
+  const goal = page.getByLabel('What do you want to do?');
+  await goal.fill(`Find article ${sku}`);
+  await expect(
+    page.getByRole('button', { name: 'Send this question for assistance' }),
+  ).toHaveCount(0);
+  const [ownerRead] = await Promise.all([
+    page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.origin === origin &&
+        url.pathname === '/v1/articles:find-by-sku' &&
+        url.searchParams.get('sku') === sku &&
+        response.request().method() === 'GET'
+      );
+    }),
+    goal.press('Enter'),
+  ]);
+  expect(ownerRead.status()).toBe(200);
+  await expect(
+    page.getByRole('link', { name: `${sku} — ${name}` }),
+  ).toBeVisible();
+  expect(intentRequests).toEqual([]);
 });
 
 test('real OIDC: platform monitor sees actual application health', async ({

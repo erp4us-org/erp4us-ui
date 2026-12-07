@@ -11,7 +11,7 @@ esac
 ui=$(cd -- "$(dirname -- "$0")/../.." && pwd)
 cd -- "$ui/.."
 backend_sha=$(git rev-parse HEAD)
-if [[ "$backend_sha" != 8a4e0c15dfb205e547fd6530769a40a1453aed0b ]]; then
+if [[ "$backend_sha" != 21b1b57d5a4d6fa2bff66930161309b688ffc884 ]]; then
     echo "Unexpected backend revision: $backend_sha" >&2
     exit 1
 fi
@@ -148,7 +148,7 @@ if [[ "$lane" == real-oidc ]]; then
     identity_container=$(compose ps -q preview-identity)
     identity_image=$(docker inspect --format '{{.Image}}' "$identity_container")
     test "$identity_image" = "$identity_expected"
-    sh scripts/scan-preview-identity.sh "$identity_image" "${RUNNER_TEMP:-$PWD}/$COMPOSE_PROJECT_NAME-identity-scan"
+    sh scripts/scan-preview-identity.sh "$identity_image" "${RUNNER_TEMP:-${TMPDIR:-$PWD}}/$COMPOSE_PROJECT_NAME-identity-scan"
 else
     python3 tests/integration/identity_fixture.py
 fi

@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BACKEND_SHA: 8a4e0c15dfb205e547fd6530769a40a1453aed0b
+  BACKEND_SHA: 21b1b57d5a4d6fa2bff66930161309b688ffc884
   DOCKER_BUILD_RECORD_UPLOAD: 'false'
   UI_RUNTIME_TAG: erp4us-ci-workspace-ui:latest
 
@@ -58,7 +58,7 @@ jobs:
           set -euo pipefail
           test "$(git -C backend rev-parse HEAD)" = "$BACKEND_SHA"
           test "$(git -C ui-candidate rev-parse HEAD)" = "$GITHUB_SHA"
-          python3 backend/scripts/quality/image-evidence.py "$RUNNER_TEMP/ui.oci.tar" \
+          python3 backend/scripts/quality/image_evidence.py "$RUNNER_TEMP/ui.oci.tar" \
             amd64 "$RUNNER_TEMP/ui-runtime"
           cd "$RUNNER_TEMP/ui-runtime"
           mv "$RUNNER_TEMP/ui.oci.tar" ui.oci.tar
@@ -234,7 +234,7 @@ jobs:
         working-directory: backend
         run: |
           set -euo pipefail
-          services=$(python3 scripts/quality/service-catalog.py names)
+          services=$(python3 scripts/quality/service_catalog.py names)
           mkdir "$RUNNER_TEMP/compose-images"
           while IFS= read -r service; do
             image="compose-image-$service-$BACKEND_SHA"
