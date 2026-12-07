@@ -1,5 +1,7 @@
 # Demonstrator: role walkthrough
 
+For an acceptance run against the published pair, use the [restricted demo checklist](restricted-acceptance.md). The walkthrough below also describes source rehearsals and optional Administration fixtures.
+
 ## Sign in to the restricted preview
 
 Use the approved loopback setup in the [Platform runbook](https://github.com/erp4us-org/erp4us-platform/blob/897f443acd23954864b9397e2f1ca0b64565c025/docs/development/restricted-demonstrator.md#health-and-browser-smoke). Open `http://127.0.0.1:4200/local-access`, then use Tab and Enter to choose **Sign in with Keycloak**. Use the account supplied for the scenario by the demonstrator operator. After the callback, confirm the company and organization in the header when a selection is available. To switch accounts, **Sign out**, complete any Keycloak prompt and start again from **Local demo access**. If Keycloak sign-in is missing, verify the approved origin and public OIDC configuration with the operator before continuing.

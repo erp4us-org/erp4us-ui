@@ -150,6 +150,12 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
   if (!test.info().project.metadata.uiAuditSourceSha)
     await page.setViewportSize({ width: 320, height: 720 });
   const methods: string[] = [];
+  const intentRequests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/v1/workspace/goals') {
+      intentRequests.push(request.method());
+    }
+  });
   await page.route('**/v1/articles:find-by-sku**', async (route) => {
     const request = route.request();
     methods.push(request.method());
@@ -198,6 +204,9 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
   await page.keyboard.press('Space');
   await expect(input).toBeFocused();
   await expect(input).toHaveValue('Find article NM-1000');
+  await expect(
+    page.getByRole('button', { name: 'Send this question for assistance' }),
+  ).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
   expect(methods).toEqual([]);
   await page.keyboard.press('Tab');
@@ -233,6 +242,7 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
   await expect(result).toHaveCount(0);
   await expect(search).toHaveValue('');
   expect(methods).toEqual(['HEAD', 'GET']);
+  expect(intentRequests).toEqual([]);
 });
 
 test('fixture: incomplete Article goals keep the text and offer the authorized classic search', async ({
