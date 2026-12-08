@@ -1,0 +1,484 @@
+{
+  "fixture_version": 1,
+  "backend_revision": "e01778a103747bcaffecb071f732da994fb0a990",
+  "scope": {
+    "tenant": "synthetic-tenant",
+    "organization": "synthetic-organization"
+  },
+  "as_of": "2030-01-15T09:00:00Z",
+  "build": {
+    "job": "build-Y",
+    "source": {
+      "source": "operation-Y",
+      "number": 2
+    },
+    "skill": "acceptance-test",
+    "requested": {
+      "interval": {
+        "start": "2030-01-15T11:00:00Z",
+        "end": "2030-01-15T13:00:00Z"
+      },
+      "person": "technician-T1",
+      "bench": "bench-A",
+      "state": "blocked",
+      "findings": [
+        {
+          "resource": {
+            "role": "person",
+            "name": "technician-T1"
+          },
+          "requirement": "calendar",
+          "state": "verified",
+          "reason": "verified for entire interval",
+          "source": {
+            "source": "technician-T1/calendar",
+            "number": 3
+          },
+          "assignments": []
+        },
+        {
+          "resource": {
+            "role": "person",
+            "name": "technician-T1"
+          },
+          "requirement": "exclusive capacity",
+          "state": "blocked",
+          "reason": "committed assignment",
+          "source": {
+            "source": "technician-T1/exclusive capacity",
+            "number": 3
+          },
+          "assignments": [
+            {
+              "interval": {
+                "start": "2030-01-15T10:00:00Z",
+                "end": "2030-01-15T12:00:00Z"
+              },
+              "job": "build-X"
+            }
+          ]
+        },
+        {
+          "resource": {
+            "role": "person",
+            "name": "technician-T1"
+          },
+          "requirement": "qualification",
+          "state": "verified",
+          "reason": "verified for entire interval",
+          "source": {
+            "source": "technician-T1/qualification",
+            "number": 3
+          },
+          "assignments": []
+        },
+        {
+          "resource": {
+            "role": "bench",
+            "name": "bench-A"
+          },
+          "requirement": "calendar",
+          "state": "verified",
+          "reason": "verified for entire interval",
+          "source": {
+            "source": "bench-A/calendar",
+            "number": 3
+          },
+          "assignments": []
+        },
+        {
+          "resource": {
+            "role": "bench",
+            "name": "bench-A"
+          },
+          "requirement": "exclusive capacity",
+          "state": "blocked",
+          "reason": "committed assignment",
+          "source": {
+            "source": "bench-A/exclusive capacity",
+            "number": 3
+          },
+          "assignments": [
+            {
+              "interval": {
+                "start": "2030-01-15T10:00:00Z",
+                "end": "2030-01-15T12:00:00Z"
+              },
+              "job": "build-X"
+            }
+          ]
+        }
+      ]
+    },
+    "bench_swap": {
+      "interval": {
+        "start": "2030-01-15T11:00:00Z",
+        "end": "2030-01-15T13:00:00Z"
+      },
+      "person": "technician-T1",
+      "bench": "bench-B",
+      "state": "blocked",
+      "findings": [
+        {
+          "resource": {
+            "role": "person",
+            "name": "technician-T1"
+          },
+          "requirement": "calendar",
+          "state": "verified",
+          "reason": "verified for entire interval",
+          "source": {
+            "source": "technician-T1/calendar",
+            "number": 3
+          },
+          "assignments": []
+        },
+        {
+          "resource": {
+            "role": "person",
+            "name": "technician-T1"
+          },
+          "requirement": "exclusive capacity",
+          "state": "blocked",
+          "reason": "committed assignment",
+          "source": {
+            "source": "technician-T1/exclusive capacity",
+            "number": 3
+          },
+          "assignments": [
+            {
+              "interval": {
+                "start": "2030-01-15T10:00:00Z",
+                "end": "2030-01-15T12:00:00Z"
+              },
+              "job": "build-X"
+            }
+          ]
+        },
+        {
+          "resource": {
+            "role": "person",
+            "name": "technician-T1"
+          },
+          "requirement": "qualification",
+          "state": "verified",
+          "reason": "verified for entire interval",
+          "source": {
+            "source": "technician-T1/qualification",
+            "number": 3
+          },
+          "assignments": []
+        },
+        {
+          "resource": {
+            "role": "bench",
+            "name": "bench-B"
+          },
+          "requirement": "calendar",
+          "state": "blocked",
+          "reason": "downtime",
+          "source": {
+            "source": "bench-B/calendar",
+            "number": 3
+          },
+          "assignments": []
+        },
+        {
+          "resource": {
+            "role": "bench",
+            "name": "bench-B"
+          },
+          "requirement": "exclusive capacity",
+          "state": "verified",
+          "reason": "verified for entire interval",
+          "source": {
+            "source": "bench-B/exclusive capacity",
+            "number": 3
+          },
+          "assignments": []
+        }
+      ]
+    },
+    "suggested": {
+      "interval": {
+        "start": "2030-01-15T13:00:00Z",
+        "end": "2030-01-15T15:00:00Z"
+      },
+      "person": "technician-T1",
+      "bench": "bench-B",
+      "state": "verified",
+      "findings": [
+        {
+          "resource": {
+            "role": "person",
+            "name": "technician-T1"
+          },
+          "requirement": "calendar",
+          "state": "verified",
+          "reason": "verified for entire interval",
+          "source": {
+            "source": "technician-T1/calendar",
+            "number": 3
+          },
+          "assignments": []
+        },
+        {
+          "resource": {
+            "role": "person",
+            "name": "technician-T1"
+          },
+          "requirement": "exclusive capacity",
+          "state": "verified",
+          "reason": "verified for entire interval",
+          "source": {
+            "source": "technician-T1/exclusive capacity",
+            "number": 3
+          },
+          "assignments": []
+        },
+        {
+          "resource": {
+            "role": "person",
+            "name": "technician-T1"
+          },
+          "requirement": "qualification",
+          "state": "verified",
+          "reason": "verified for entire interval",
+          "source": {
+            "source": "technician-T1/qualification",
+            "number": 3
+          },
+          "assignments": []
+        },
+        {
+          "resource": {
+            "role": "bench",
+            "name": "bench-B"
+          },
+          "requirement": "calendar",
+          "state": "verified",
+          "reason": "verified for entire interval",
+          "source": {
+            "source": "bench-B/calendar",
+            "number": 3
+          },
+          "assignments": []
+        },
+        {
+          "resource": {
+            "role": "bench",
+            "name": "bench-B"
+          },
+          "requirement": "exclusive capacity",
+          "state": "verified",
+          "reason": "verified for entire interval",
+          "source": {
+            "source": "bench-B/exclusive capacity",
+            "number": 3
+          },
+          "assignments": []
+        }
+      ]
+    }
+  },
+  "unknown": {
+    "interval": {
+      "start": "2030-01-15T13:00:00Z",
+      "end": "2030-01-15T15:00:00Z"
+    },
+    "person": "technician-T1",
+    "bench": "bench-B",
+    "state": "unknown",
+    "findings": [
+      {
+        "resource": {
+          "role": "person",
+          "name": "technician-T1"
+        },
+        "requirement": "calendar",
+        "state": "verified",
+        "reason": "verified for entire interval",
+        "source": {
+          "source": "technician-T1/calendar",
+          "number": 3
+        },
+        "assignments": []
+      },
+      {
+        "resource": {
+          "role": "person",
+          "name": "technician-T1"
+        },
+        "requirement": "exclusive capacity",
+        "state": "verified",
+        "reason": "verified for entire interval",
+        "source": {
+          "source": "technician-T1/exclusive capacity",
+          "number": 3
+        },
+        "assignments": []
+      },
+      {
+        "resource": {
+          "role": "person",
+          "name": "technician-T1"
+        },
+        "requirement": "qualification",
+        "state": "unknown",
+        "reason": "missing evidence",
+        "source": null,
+        "assignments": []
+      },
+      {
+        "resource": {
+          "role": "bench",
+          "name": "bench-B"
+        },
+        "requirement": "calendar",
+        "state": "verified",
+        "reason": "verified for entire interval",
+        "source": {
+          "source": "bench-B/calendar",
+          "number": 3
+        },
+        "assignments": []
+      },
+      {
+        "resource": {
+          "role": "bench",
+          "name": "bench-B"
+        },
+        "requirement": "exclusive capacity",
+        "state": "verified",
+        "reason": "verified for entire interval",
+        "source": {
+          "source": "bench-B/exclusive capacity",
+          "number": 3
+        },
+        "assignments": []
+      }
+    ]
+  },
+  "service": {
+    "job": "project-Y",
+    "source": {
+      "source": "service-visit",
+      "number": 1
+    },
+    "skill": "consulting",
+    "requested": {
+      "interval": {
+        "start": "2030-01-15T10:00:00Z",
+        "end": "2030-01-15T12:00:00Z"
+      },
+      "person": "technician-T1",
+      "bench": null,
+      "state": "blocked",
+      "findings": [
+        {
+          "resource": {
+            "role": "person",
+            "name": "technician-T1"
+          },
+          "requirement": "calendar",
+          "state": "verified",
+          "reason": "verified for entire interval",
+          "source": {
+            "source": "technician-T1/calendar",
+            "number": 3
+          },
+          "assignments": []
+        },
+        {
+          "resource": {
+            "role": "person",
+            "name": "technician-T1"
+          },
+          "requirement": "exclusive capacity",
+          "state": "blocked",
+          "reason": "committed assignment",
+          "source": {
+            "source": "technician-T1/exclusive capacity",
+            "number": 3
+          },
+          "assignments": [
+            {
+              "interval": {
+                "start": "2030-01-15T10:00:00Z",
+                "end": "2030-01-15T12:00:00Z"
+              },
+              "job": "project-X"
+            }
+          ]
+        },
+        {
+          "resource": {
+            "role": "person",
+            "name": "technician-T1"
+          },
+          "requirement": "qualification",
+          "state": "verified",
+          "reason": "verified for entire interval",
+          "source": {
+            "source": "technician-T1/qualification",
+            "number": 3
+          },
+          "assignments": []
+        }
+      ]
+    },
+    "suggested": {
+      "interval": {
+        "start": "2030-01-15T12:00:00Z",
+        "end": "2030-01-15T14:00:00Z"
+      },
+      "person": "technician-T1",
+      "bench": null,
+      "state": "verified",
+      "findings": [
+        {
+          "resource": {
+            "role": "person",
+            "name": "technician-T1"
+          },
+          "requirement": "calendar",
+          "state": "verified",
+          "reason": "verified for entire interval",
+          "source": {
+            "source": "technician-T1/calendar",
+            "number": 3
+          },
+          "assignments": []
+        },
+        {
+          "resource": {
+            "role": "person",
+            "name": "technician-T1"
+          },
+          "requirement": "exclusive capacity",
+          "state": "verified",
+          "reason": "verified for entire interval",
+          "source": {
+            "source": "technician-T1/exclusive capacity",
+            "number": 3
+          },
+          "assignments": []
+        },
+        {
+          "resource": {
+            "role": "person",
+            "name": "technician-T1"
+          },
+          "requirement": "qualification",
+          "state": "verified",
+          "reason": "verified for entire interval",
+          "source": {
+            "source": "technician-T1/qualification",
+            "number": 3
+          },
+          "assignments": []
+        }
+      ]
+    }
+  }
+}

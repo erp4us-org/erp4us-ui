@@ -1,0 +1,114 @@
+@if (enabled()) {
+  <button
+    type="button"
+    [attr.aria-expanded]="!!proof()"
+    aria-controls="capacity-proof"
+    (click)="toggle()"
+  >
+    <svg lucideCalendarSearch aria-hidden="true"></svg>
+    {{ t()('capacityAction') }}
+  </button>
+  <section
+    id="capacity-proof"
+    aria-labelledby="capacity-title"
+    [hidden]="!proof()"
+  >
+    <h2 id="capacity-title">{{ t()('capacityTitle') }}</h2>
+    <p>{{ t()('capacityIntro') }}</p>
+    @let state = proof();
+    <p class="feedback" role="status">
+      @switch (state?.status) {
+        @case ('loading') {
+          {{ t()('capacityLoading') }}
+        }
+        @case ('error') {
+          {{ t()(state.reason) }}
+        }
+        @case ('ready') {
+          {{ t()('capacityReady') }}
+        }
+      }
+    </p>
+    @if (state?.status === 'ready') {
+      <p>
+        {{ t()('capacityCutoff') }}:
+        <time [attr.datetime]="state.capacity.cutoff">{{
+          utc(state.capacity.cutoff)
+        }}</time>
+        UTC
+      </p>
+      @for (example of state.capacity.cases; track example.title) {
+        <section class="capacity-case" [attr.aria-labelledby]="example.title">
+          <h3 [id]="example.title">
+            {{ t()(example.title) }}: <code>{{ example.job }}</code>
+          </h3>
+          <p>{{ t()('capacityQualification') }}: {{ t()(example.skill) }}</p>
+          @if (example.title === 'capacityService') {
+            <p>{{ t()('capacityPersonOnly') }}</p>
+          }
+          <div class="capacity-windows">
+            @for (slot of example.windows; track slot.title) {
+              @let view = slot.view;
+              @let heading = example.title + '-' + slot.title;
+              <section class="card" [attr.aria-labelledby]="heading">
+                <h4 [id]="heading">{{ t()(slot.title) }}</h4>
+                <p>
+                  <strong>{{ t()(view.outcome) }}</strong> ·
+                  {{ window(view.interval) }} UTC
+                </p>
+                <p>
+                  @if (view.bench) {
+                    {{ t()('capacityBench') }}: <code>{{ view.bench }}</code> ·
+                  }
+                  {{ t()('capacityPerson') }}: <code>{{ view.person }}</code>
+                </p>
+                @if (view.nonVerified.length) {
+                  <ul>
+                    @for (finding of view.nonVerified; track finding.key) {
+                      <li>
+                        <code>{{ finding.name }}</code> ·
+                        {{ t()(finding.requirement) }}:
+                        {{ t()(finding.reason) }}
+                        @for (assignment of finding.assignments; track $index) {
+                          <br />
+                          <code>{{ assignment.job }}</code> ·
+                          {{ window(assignment.interval) }} UTC
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+                <details>
+                  <summary>{{ t()('capacitySources') }}</summary>
+                  <ul>
+                    <li>
+                      {{ t()('capacityDemand') }}:
+                      <code>{{ example.source.source }}</code> ·
+                      {{ t()('revision') }} {{ example.source.number }}
+                    </li>
+                    @for (finding of view.findings; track finding.key) {
+                      <li>
+                        <code>{{ finding.name }}</code> ·
+                        {{ t()(finding.requirement) }}:
+                        {{ t()(finding.reason) }}
+                        @if (finding.source; as source) {
+                          <br />
+                          <code>{{ source.source }}</code> ·
+                          {{ t()('revision') }} {{ source.number }}
+                        }
+                      </li>
+                    }
+                  </ul>
+                </details>
+              </section>
+            }
+          </div>
+        </section>
+      }
+      <p>
+        {{ t()('capacityBackend') }}:
+        <code>{{ state.capacity.backendRevision }}</code>
+      </p>
+    }
+  </section>
+}
