@@ -205,16 +205,16 @@
           </div>
         }
         <div class="actions">
-          <button type="submit" class="primary">
-            <svg lucideCalculator aria-hidden="true"></svg>
-            {{ t()(authorized() ? 'supplierQuotePreview' : 'quoteCalculate') }}
-          </button>
           @if (authorized()) {
             <button type="button" (click)="review('policy-versioned')">
               <svg lucideCalculator aria-hidden="true"></svg>
               {{ t()('supplierQuotePolicyPreview') }}
             </button>
           }
+          <button type="submit" class="primary">
+            <svg lucideCalculator aria-hidden="true"></svg>
+            {{ t()(authorized() ? 'supplierQuotePreview' : 'quoteCalculate') }}
+          </button>
         </div>
       </fieldset>
     </form>

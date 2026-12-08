@@ -326,7 +326,7 @@ for (const language of ['en', 'de'] as const) {
         name: de ? 'Vorschau vom Einkauf abrufen' : previewButton,
       })
       .focus();
-    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
     await expect(preview).toBeFocused();
     expect(calls).toEqual([]);
     await page.keyboard.press('Space');
@@ -521,8 +521,8 @@ test('fixture: switching scope aborts a pending policy preview; expiry clears re
   const scope = page.getByLabel('Company and organization');
   await scope.selectOption({ index: 1 });
   await expect(page.getByText(/access scope changed/)).toBeVisible();
-  await canceled;
   release();
+  await canceled;
   await complete;
   await scope.selectOption({ index: 0 });
   await expect(page.getByLabel('Quantity', { exact: true })).toHaveValue('');
