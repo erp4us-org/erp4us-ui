@@ -1,0 +1,102 @@
+# Disposable HTTPS rehearsal, layered over the pinned Backend compose.yaml
+# and the Workspace base Compose file. There are no published ports.
+# Use the disposable daemon's security profile for this isolated test project.
+services:
+  stage:
+    profiles: [probe]
+    image: &browser-image mcr.microsoft.com/playwright@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+    pull_policy: never
+    network_mode: none
+    volumes:
+      - ingress:/fixture/ingress
+      - keycloak:/fixture/keycloak
+      - mongo-scripts:/fixture/mongo
+      - mongo-startup:/fixture/mongo-startup
+      - owner:/fixture/owner
+      - probe:/fixture/probe
+      - public:/fixture/public
+  mongo:
+    pull_policy: never
+    entrypoint: ['/bin/sh', '/fixture/start-mongo.sh']
+    volumes: !override
+      - mongo-data:/data/db
+      - mongo-scripts:/fixture:ro
+      - mongo-startup:/docker-entrypoint-initdb.d:ro
+  mongo-init:
+    pull_policy: never
+    entrypoint: ['/bin/sh', '/fixture/init-replica-set.sh']
+    volumes: !override
+      - mongo-scripts:/fixture:ro
+  master-data:
+    image: ghcr.io/erp4us-org/erp4us-runtime-master-data@sha256:d533165c40f88f1f3e23825c2f2ee4a535c73e0457174105c83d5f0b8e489fb0
+    pull_policy: never
+    ports: !reset []
+    security_opt: !reset []
+    volumes: !override
+      - owner:/etc/erp4us:ro
+  workspace-ui:
+    ports: !reset []
+    security_opt: !reset []
+    volumes:
+      - public:/etc/erp4us/public:ro
+  workspace-ingress:
+    image: ${ERP4US_UI_RUNTIME_IMAGE}
+    pull_policy: never
+    depends_on: [workspace-ui]
+    read_only: true
+    tmpfs:
+      - /tmp:uid=101,gid=101,mode=0700
+    cap_drop: [ALL]
+    volumes:
+      - ingress:/etc/nginx/conf.d:ro
+    networks:
+      default:
+        aliases: ['${HTTPS_WORKSPACE_HOST}']
+    healthcheck:
+      disable: true
+  keycloak:
+    image: ghcr.io/erp4us-org/preview-keycloak@sha256:6516ee25d7eb95cc6eaf222eace815333314d8f52ddae74fcbcaf7d6d1cd9520
+    pull_policy: never
+    environment:
+      JAVA_OPTS_APPEND: '-XX:ActiveProcessorCount=2 -Xms128m -Xmx512m'
+    command:
+      - start-dev
+      - --import-realm
+      - --hostname=https://${HTTPS_IDENTITY_HOST}:8443
+      - --http-enabled=false
+      - --https-certificate-file=/opt/keycloak/data/import/server.crt
+      - --https-certificate-key-file=/opt/keycloak/data/import/server.key
+    cap_drop: [ALL]
+    volumes:
+      - keycloak:/opt/keycloak/data/import:ro
+    networks:
+      default:
+        aliases: ['${HTTPS_IDENTITY_HOST}']
+  browser:
+    profiles: [probe]
+    image: *browser-image
+    pull_policy: never
+    user: '${HTTPS_FIXTURE_UID}:${HTTPS_FIXTURE_GID}'
+    working_dir: /probe
+    init: true
+    environment:
+      HOME: /probe/browser-home
+      CI: '1'
+      ERP4US_E2E_STATIC_RUNTIME: '1'
+      ERP4US_HTTPS_WORKSPACE_ORIGIN: https://${HTTPS_WORKSPACE_HOST}:8443
+      ERP4US_HTTPS_ISSUER: https://${HTTPS_IDENTITY_HOST}:8443/realms/erp4us-preview
+    volumes:
+      - probe:/probe
+
+networks:
+  default:
+    internal: true
+
+volumes:
+  ingress:
+  keycloak:
+  mongo-scripts:
+  mongo-startup:
+  owner:
+  probe:
+  public:

@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# Two private, disposable profiles using the same UI image and published owners.
+set -euo pipefail
+
+: "${TMPDIR:?use a private scratch directory}"
+: "${COMPOSE_PROJECT_NAME:?select the disposable Compose project}"
+: "${ERP4US_UI_RUNTIME_IMAGE:?load and select the tested UI image}"
+ui=$(cd -- "$(dirname -- "$0")/../.." && pwd)
+backend=$(cd -- "${1:?supply a clean checkout of the pinned Backend}" && pwd)
+test "$(git -C "$backend" rev-parse HEAD)" = ca5dd67427c47979666f21918966fcad0c78661d
+test "$(node --version)" = "v$(cat "$ui/.nvmrc")"
+export HTTPS_FIXTURE_UID HTTPS_FIXTURE_GID
+node=$(realpath "$(command -v node)")
+HTTPS_FIXTURE_UID=$(id -u)
+HTTPS_FIXTURE_GID=$(id -g)
+test "$HTTPS_FIXTURE_UID" != 0
+command -v certutil >/dev/null
+test -z "$(docker ps -aq --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME")"
+
+scratch=$(mktemp -d "$TMPDIR/workspace-https.XXXXXX")
+# Public files and their staged directories must be readable by the image UIDs.
+# mktemp keeps the host scratch private; account and CA key files stay private.
+umask 022
+compose() {
+    docker compose --profile probe --env-file "$scratch/fixture.env" \
+        -f "$backend/compose.yaml" \
+        -f "$ui/runtime/compose.yaml" \
+        -f "$ui/runtime/compose.https-smoke.yaml" "$@"
+}
+cleanup() {
+    local result=$?
+    if [[ -f "$scratch/fixture.env" && -n "${fixture_dir:-}" ]]; then
+        compose down --volumes || result=1
+    fi
+    rm -rf -- "$scratch"
+    exit "$result"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+ERP4US_ENV_FILE="$scratch/fixture.env" sh "$backend/scripts/init-dev.sh"
+export PYTHONDONTWRITEBYTECODE=1
+
+for profile in north south; do
+    fixture_dir="$scratch/$profile"
+    export HTTPS_WORKSPACE_HOST="workspace.$profile.test" HTTPS_IDENTITY_HOST="login.$profile.test"
+    workspace="https://$HTTPS_WORKSPACE_HOST:8443"
+    issuer="https://$HTTPS_IDENTITY_HOST:8443/realms/erp4us-preview"
+    mkdir -p "$fixture_dir"/{ingress,keycloak,mongo,mongo-startup,owner,probe/browser-home/.pki/nssdb,public}
+    tls="$fixture_dir/ingress"
+    # Trust only the disposable CA in the dedicated browser home; use normal TLS verification.
+    openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=ERP4US $profile fixture CA" \
+        -keyout "$fixture_dir/ca.key" -out "$tls/ca.crt" >/dev/null 2>&1
+    chmod 600 "$fixture_dir/ca.key"
+    openssl req -new -newkey rsa:2048 -nodes -subj "/CN=$HTTPS_WORKSPACE_HOST" \
+        -keyout "$tls/server.key" -out "$fixture_dir/server.csr" >/dev/null 2>&1
+    printf 'subjectAltName=DNS:%s,DNS:%s\nextendedKeyUsage=serverAuth\n' \
+        "$HTTPS_WORKSPACE_HOST" "$HTTPS_IDENTITY_HOST" > "$fixture_dir/extensions"
+    openssl x509 -req -days 1 -in "$fixture_dir/server.csr" \
+        -CA "$tls/ca.crt" -CAkey "$fixture_dir/ca.key" -set_serial 1 \
+        -extfile "$fixture_dir/extensions" -out "$tls/server.crt" >/dev/null 2>&1
+    # Two distinct non-root services read the synthetic leaf key below the private scratch directory.
+    chmod 644 "$tls/server.key"
+    nss="$fixture_dir/probe/browser-home/.pki/nssdb"
+    certutil -N --empty-password -d "sql:$nss"
+    certutil -A -d "sql:$nss" -n "ERP4US $profile fixture CA" -t 'C,,' -i "$tls/ca.crt"
+
+    python3 - "$backend" "$fixture_dir" "$workspace" "$issuer" <<'PY'
+import importlib.util
+import sys
+from pathlib import Path
+
+backend, directory, workspace, issuer = sys.argv[1:]
+spec = importlib.util.spec_from_file_location(
+    "preview_identity", Path(backend) / "scripts/preview-identity.py"
+)
+fixture = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fixture)
+fixture.ORIGIN = workspace
+fixture.ISSUER = issuer
+fixture.prepare(Path(directory) / "identity")
+fixture.save(Path(directory) / "public/demo-oidc.json", {
+    "workspaceOrigin": workspace, "issuer": issuer, "clientId": fixture.CLIENT,
+}, 0o644)
+PY
+    cp "$tls"/server.{crt,key} "$fixture_dir/keycloak/"
+    mv "$fixture_dir/identity/realm/erp4us-preview-realm.json" "$fixture_dir/keycloak/"
+    mv "$fixture_dir/identity/identity-policy.json" "$fixture_dir/owner/"
+    mv "$fixture_dir/identity/credentials.json" "$fixture_dir/probe/synthetic-accounts.json"
+    cp "$backend/infrastructure/compose/"{start-mongo,init-replica-set}.sh "$fixture_dir/mongo/"
+    cp "$backend/infrastructure/compose/init-master-data.sh" "$fixture_dir/mongo-startup/"
+    cp "$node" "$fixture_dir/probe/node"
+    mkdir -p "$fixture_dir/probe/"{tests/support,node_modules/@playwright}
+    cp "$ui/playwright.config.ts" "$fixture_dir/probe/"
+    cp "$ui/tests/https-workspace.spec.ts" "$fixture_dir/probe/tests/"
+    cp "$ui/tests/support/preview-browser.ts" "$fixture_dir/probe/tests/support/"
+    cp -R "$ui/node_modules/"{playwright,playwright-core} "$fixture_dir/probe/node_modules/"
+    cp -R "$ui/node_modules/@playwright/test" "$fixture_dir/probe/node_modules/@playwright/"
+    cat > "$fixture_dir/ingress/default.conf" <<EOF
+server {
+    listen 8443 ssl;
+    server_name $HTTPS_WORKSPACE_HOST;
+    ssl_certificate /etc/nginx/conf.d/server.crt;
+    ssl_certificate_key /etc/nginx/conf.d/server.key;
+    access_log off;
+    error_log /dev/null;
+    location / {
+        proxy_set_header Host \$http_host;
+        proxy_pass http://workspace-ui:8080;
+    }
+}
+EOF
+    compose config --quiet
+    tar -C "$fixture_dir" -cf - ingress keycloak mongo mongo-startup owner probe public |
+        compose run --rm --no-deps -T stage tar -C /fixture -xf -
+    compose up --no-build --pull never -d keycloak workspace-ui workspace-ingress
+    test "$(docker inspect --format '{{.Image}}' "$(compose ps -q workspace-ui)")" = \
+        "$(docker image inspect --format '{{.Id}}' "$ERP4US_UI_RUNTIME_IMAGE")"
+    # The fixture CA and network alias validate the actual Keycloak endpoint.
+    if ! compose exec -T workspace-ingress curl --fail --silent \
+        --retry 90 --retry-connrefused --retry-delay 2 --max-time 5 --cacert /etc/nginx/conf.d/ca.crt \
+        "$issuer/protocol/openid-connect/certs" > "$fixture_dir/owner/issuer-jwks.json"; then
+        compose ps --all
+        compose logs --no-color --tail 10 keycloak
+        exit 1
+    fi
+    compose run --rm --no-deps -T stage sh -ec 'cat > /fixture/owner/issuer-jwks.json' \
+        < "$fixture_dir/owner/issuer-jwks.json"
+    compose up --no-build --pull never -d --wait --wait-timeout 90 master-data
+    compose exec -T workspace-ingress curl --fail --silent --show-error \
+        --retry 20 --retry-all-errors --retry-delay 1 --max-time 5 \
+        http://master-data:8080/health/ready -o /dev/null
+    compose run --rm --no-deps -T browser ./node node_modules/playwright/cli.js test \
+        --output /probe/browser-home/results --workers 1 --trace off tests/https-workspace.spec.ts
+    compose down --volumes
+    unset fixture_dir
+done

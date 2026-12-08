@@ -466,7 +466,11 @@ const en = {
   demoSignInHint:
     'Use the demo account provided for this preview. After signing in, check the company and organization if a selection is available. Sign out before trying another account.',
   signOut: 'Sign out',
-  signInFailed: 'Sign-in failed. Start again from local access.',
+  signInFailed: 'Sign-in failed. Start again from the access page.',
+  workspaceAccess: 'Workspace access',
+  workspaceSignInHint:
+    'Use your organization’s account. After signing in, check your company and organization. Sign out before switching accounts.',
+  signInUnavailable: 'Sign-in is unavailable. Contact your administrator.',
   selectScope: 'Company and organization',
   manufacturing: 'Manufacturing',
   manufacturingIntro:
@@ -1272,7 +1276,12 @@ const de: typeof en = {
   demoSignInHint:
     'Verwende das bereitgestellte Demokonto. Prüfe nach der Anmeldung Mandant und Organisation, falls eine Auswahl verfügbar ist. Melde dich ab, bevor du ein anderes Konto verwendest.',
   signOut: 'Abmelden',
-  signInFailed: 'Anmeldung fehlgeschlagen. Starte erneut beim lokalen Zugang.',
+  signInFailed: 'Anmeldung fehlgeschlagen. Starte erneut auf der Zugangsseite.',
+  workspaceAccess: 'Arbeitsbereich-Zugang',
+  workspaceSignInHint:
+    'Verwende das Konto deiner Organisation. Prüfe nach der Anmeldung Mandant und Organisation. Melde dich vor einem Kontowechsel ab.',
+  signInUnavailable:
+    'Die Anmeldung ist nicht verfügbar. Wende dich an deine Administration.',
   selectScope: 'Mandant und Organisation',
   manufacturing: 'Fertigung',
   manufacturingIntro:

@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { BrowserIdentity } from './browser-identity';
+import { isLoopback } from './article-api';
+import { authCallbackPath, BrowserIdentity } from './browser-identity';
 import { Preferences } from './preferences';
 import { Feedback, PageHeading } from './ui';
 
@@ -10,11 +11,14 @@ import { Feedback, PageHeading } from './ui';
     <erp-page-heading [title]="t()('signIn')" />
     <erp-feedback [message]="failed() ? t()('signInFailed') : t()('busy')" />
     @if (failed()) {
-      <a routerLink="/local-access">{{ t()('access') }}</a>
+      <a routerLink="/local-access">{{
+        t()(loopback ? 'access' : 'workspaceAccess')
+      }}</a>
     }
   `,
 })
 export class SignInCallback {
+  readonly loopback = isLoopback();
   readonly t = inject(Preferences).t;
   private readonly identity = inject(BrowserIdentity);
   private readonly router = inject(Router);
@@ -23,7 +27,7 @@ export class SignInCallback {
   constructor() {
     const params = new URLSearchParams(location.search);
     // Remove the authorization code from the visible URL before networking.
-    history.replaceState(history.state, '', '/auth/callback');
+    history.replaceState(history.state, '', authCallbackPath);
     void this.identity.complete(params).then((ok) => {
       if (ok) void this.router.navigateByUrl('/', { replaceUrl: true });
       else this.failed.set(true);

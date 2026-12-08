@@ -37,6 +37,7 @@ import { map } from 'rxjs';
 import { SHELL_REGISTRATION, permits, visibleModules } from './navigation';
 import { Preferences } from './preferences';
 import { ArticleApi } from './article-api';
+import { authCallbackPath, BrowserIdentity } from './browser-identity';
 import { manualDraftRoute } from './manual-purchase-api';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import { supplierPricesRoute } from './supplier-prices-api';
@@ -83,6 +84,7 @@ export class Shell {
   readonly loopback = this.registration.localSetup;
   readonly t = this.prefs.t;
   readonly api = inject(ArticleApi);
+  readonly identity = inject(BrowserIdentity);
   readonly goalNavigation = inject(WorkspaceGoalNavigation);
   readonly articleSearchRoute = articleSearchRoute;
   readonly manualDraftRoute = manualDraftRoute;
@@ -136,6 +138,9 @@ export class Shell {
   private readonly focus = inject(FocusMonitor);
 
   constructor() {
+    // Let the callback remove the authorization code before loading config.
+    if (!this.loopback && location.pathname !== authCallbackPath)
+      void this.identity.configure();
     this.router.events
       .pipe(takeUntilDestroyed(inject(DestroyRef)))
       .subscribe((event) => {
