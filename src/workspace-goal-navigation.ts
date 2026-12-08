@@ -2,6 +2,7 @@ import { computed, effect, inject, Injectable } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { ArticleApi } from './article-api';
+import { bomRevisionRoute } from './bom-revision-api';
 import { BrowserIdentity } from './browser-identity';
 import { manualDraftRoute, manualDraftWrite } from './manual-purchase-api';
 import { materialShortagesRoute } from './material-shortages-api';
@@ -24,6 +25,7 @@ const destinations = {
   confirmation: { module: 'procurement', route: supplierConfirmationRoute },
   'supplier-prices': { module: 'master-data', route: supplierPricesRoute },
   shortages: { module: 'manufacturing', route: materialShortagesRoute },
+  'bom-revision': { module: 'manufacturing', route: bomRevisionRoute },
   stock: { module: 'workspace', route: stockThresholdRoute },
 } as const;
 
@@ -95,6 +97,7 @@ export class WorkspaceGoalNavigation {
           false)
       );
     if (kind === 'shortages') return this.api.canExplainMaterialShortages();
+    if (kind === 'bom-revision') return this.api.canPlan();
     if (kind === 'stock')
       return Boolean(
         this.stockWarehouse() &&
