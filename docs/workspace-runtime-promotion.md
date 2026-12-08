@@ -81,6 +81,11 @@ then packaged the tested runtime and scan in `main-runtime-candidate`.
 | [Original runtime `16156466681`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48035950444/artifacts/16156466681) | `d1a05a451fd900d3ec884362be69aabe84e0f0578fb58281eea1d697c56f4870` | 2026-12-10 10:05:41 |
 | [Original scan `16157211445`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48035950444/artifacts/16157211445) | `8d515948cff74596c95236741e8cc4dd3c3c611e2bde52973a35549cd1850a78` | 2026-12-15 10:08:55 |
 
+Local preflight with the pinned Backend verifier checked the exact attempts
+and source pins, hashed all three downloaded ZIPs, and matched the candidate
+contents byte-for-byte against the original runtime and scan. The local
+`regctl` OCI copy and readback checked the manifest, config and every layer.
+
 Expected immutable reference after protected publication and readback:
 `ghcr.io/erp4us-org/workspace-ui@sha256:dffecd8a04861b14b69de08dd6b9dd36934d8e6207b35c206bc99b89b308abae`.
 The Linux amd64 config is
