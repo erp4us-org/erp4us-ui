@@ -48,6 +48,7 @@ import {
 } from './supplier-quote-api';
 import { SupplierQuoteWorkflow } from './supplier-quote-workflow';
 import { SupplierQuoteReference } from './supplier-quote-reference';
+import { formatSupplierQuoteNet } from './supplier-quote-format';
 
 const emptyQuote: QuoteEntry = {
   quantity: '',
@@ -208,6 +209,10 @@ export class QuoteEntryPreview {
 
   protected localize(value: string) {
     return value.replace('.', this.separator());
+  }
+
+  protected formatOwnerNet(calculation: SupplierQuoteCalculation) {
+    return formatSupplierQuoteNet(calculation, this.separator(), this.t());
   }
 
   protected async review() {

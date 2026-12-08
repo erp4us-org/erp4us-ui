@@ -48,7 +48,24 @@ export interface SupplierQuoteCommand {
   rule_id: string;
   rule_revision: number;
 }
-export interface SupplierQuoteCalculation {
+type LegacyRounding = {
+  policy: 'supplier-quote-net-line';
+  revision: 1;
+  mode: 'half-even';
+  scale: 2;
+};
+export type SupplierQuoteRounding =
+  | LegacyRounding
+  | {
+      policy: 'supplier-quote-net-line';
+      revision: 2;
+      mode: 'half-up';
+      scale: 2;
+    };
+
+export interface SupplierQuoteCalculation<
+  Rounding extends SupplierQuoteRounding = LegacyRounding,
+> {
   terms: SupplierQuoteTerms;
   supplier: { id: string; code: string; name: string };
   pack_rule: Scope & {
@@ -67,7 +84,7 @@ export interface SupplierQuoteCalculation {
     decimal: string | null;
   };
   rounded_net: Money;
-  rounding: { policy: string; revision: number; mode: string; scale: number };
+  rounding: Rounding;
 }
 
 interface Context {
@@ -150,11 +167,38 @@ export function decodeSupplierQuoteTerms(
   };
 }
 
-function calculation(
+function knownRounding(data: unknown): SupplierQuoteRounding | null {
+  if (!record(data)) return null;
+  const { policy, revision, mode, scale } = data;
+  if (policy !== 'supplier-quote-net-line' || scale !== 2) return null;
+  if (revision === 1 && mode === 'half-even')
+    return { policy, revision, mode, scale };
+  if (revision === 2 && mode === 'half-up')
+    return { policy, revision, mode, scale };
+  return null;
+}
+
+function legacyRounding(data: unknown): LegacyRounding | null {
+  const evidence = knownRounding(data);
+  return evidence?.revision === 1 ? evidence : null;
+}
+
+// Reads calculation evidence only. The reviewed additive owner contract must
+// establish the response envelope and operation-specific checks before wiring.
+export function decodePolicyAwareSupplierQuoteCalculation(
   data: unknown,
   scope: Scope,
   expected?: SupplierQuoteTerms,
-): SupplierQuoteCalculation | null {
+): SupplierQuoteCalculation<SupplierQuoteRounding> | null {
+  return calculation(data, scope, knownRounding, expected);
+}
+
+function calculation<Rounding extends SupplierQuoteRounding>(
+  data: unknown,
+  scope: Scope,
+  decodeRounding: (data: unknown) => Rounding | null,
+  expected?: SupplierQuoteTerms,
+): SupplierQuoteCalculation<Rounding> | null {
   if (!record(data)) return null;
   const {
     supplier,
@@ -204,21 +248,17 @@ function calculation(
     ![purchase_unit, stock_quantity.unit].includes(original.unit_price.per.unit)
   )
     return null;
-  if (!record(unrounded_net) || !record(rounded_net) || !record(rounding))
-    return null;
+  if (!record(unrounded_net) || !record(rounded_net)) return null;
   const { numerator, denominator, decimal } = unrounded_net;
   const { amount, currency } = rounded_net;
-  const { policy, revision: roundingRevision, mode, scale } = rounding;
+  const roundingEvidence = decodeRounding(rounding);
   if (
     !matches(numerator, /^(?:0|[1-9][0-9]*)(?![\s\S])/) ||
     !matches(denominator, /^[1-9][0-9]*(?![\s\S])/) ||
     (decimal !== null && !matches(decimal, exactDecimal)) ||
     !matches(amount, /^(?:0|[1-9][0-9]{0,17})\.[0-9]{2}(?![\s\S])/) ||
     currency !== original.unit_price.currency ||
-    policy !== 'supplier-quote-net-line' ||
-    roundingRevision !== 1 ||
-    mode !== 'half-even' ||
-    scale !== 2
+    !roundingEvidence
   )
     return null;
   return {
@@ -242,7 +282,7 @@ function calculation(
     stock_quantity,
     unrounded_net: { numerator, denominator, decimal },
     rounded_net: { amount, currency: original.unit_price.currency },
-    rounding: { policy, revision: roundingRevision, mode, scale },
+    rounding: roundingEvidence,
   };
 }
 
@@ -286,6 +326,7 @@ async function request(
     const result = calculation(
       draftId && record(data) ? data['calculation'] : data,
       context.scope,
+      legacyRounding,
       command?.terms ?? (body && 'article_id' in body ? body : undefined),
     );
     if (

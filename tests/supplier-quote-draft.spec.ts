@@ -1,6 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import fixture from './fixtures/supplier-quote-draft-v1.json';
+import {
+  halfUpMidpoint,
+  historicalMidpoint,
+} from './fixtures/supplier-quote-policy';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
   fillSupplierQuote,
@@ -248,7 +252,11 @@ for (const language of ['en', 'de'] as const) {
       reviewed.getByText(de ? 'EUR 0,11' : 'EUR 0.11', { exact: true }),
     ).toBeVisible();
     await expect(
-      reviewed.getByText(/supplier-quote-net-line · Revision 1/),
+      reviewed.getByText(
+        de
+          ? /supplier-quote-net-line · Revision 1.*zur geraden Ziffer/
+          : /supplier-quote-net-line · Revision 1.*ties go to the even digit/,
+      ),
     ).toBeVisible();
     expect(saves).toBe(0);
     expect(
@@ -267,6 +275,61 @@ for (const language of ['en', 'de'] as const) {
     expect(saves).toBe(1);
   });
 }
+
+test('fixture: all existing v1 quote operations reject revision 2 evidence', async ({
+  page,
+}) => {
+  let previewCalculation = halfUpMidpoint;
+  let savedCalculation = halfUpMidpoint;
+  await page.route(`**${quotePreview}`, (route) =>
+    route.fulfill({ json: previewCalculation }),
+  );
+  await page.route(`**${quoteDrafts}*`, (route) => {
+    const request = route.request();
+    return route.fulfill({
+      status: request.method() === 'POST' ? 201 : 200,
+      json: {
+        ...fixture.saved_draft,
+        draft_id: new URL(request.url()).pathname.slice(quoteDrafts.length),
+        calculation: savedCalculation,
+      },
+    });
+  });
+  await openQuote(page);
+  await fillSupplierQuote(page, historicalMidpoint.terms);
+  const preview = page.getByRole('button', { name: previewButton });
+  const save = page.getByRole('button', { name: saveButton });
+  const review = page.getByRole('region', { name: reviewRegion });
+  const saved = page.getByRole('region', { name: savedRegion });
+
+  await preview.press('Enter');
+  await expect(page.getByText(/evidence is unavailable/)).toBeVisible();
+  await expect(review).toHaveCount(0);
+  await expect(save).toHaveCount(0);
+
+  previewCalculation = historicalMidpoint;
+  await preview.press('Enter');
+  await expect(review.getByText('EUR 1.00', { exact: true })).toBeVisible();
+  await save.press('Enter');
+  await expect(page.getByText(/save could not be confirmed/)).toBeVisible();
+  await expect(saved).toHaveCount(0);
+
+  const draftId = page.getByLabel('Saved draft ID');
+  await draftId.fill(fixture.saved_draft.draft_id);
+  await draftId.press('Enter');
+  await expect(page.getByText(/evidence is unavailable/)).toBeVisible();
+  await expect(saved).toHaveCount(0);
+
+  savedCalculation = historicalMidpoint;
+  await draftId.press('Enter');
+  await expect(page.getByText(/original saved evidence/)).toBeVisible();
+  await expect(saved.getByText('EUR 1.005', { exact: true })).toBeVisible();
+  await expect(saved.getByText('EUR 1.00', { exact: true })).toBeVisible();
+  await expect(saved.getByText(/Revision 1.*even digit/)).toBeVisible();
+  await page.getByLabel('Company and organization').selectOption({ index: 1 });
+  await expect(page.getByText(/access scope changed/)).toBeVisible();
+  await expect(saved).toHaveCount(0);
+});
 
 test('fixture: an uncertain save keeps exactly one command across scope and route changes', async ({
   page,
