@@ -52,7 +52,7 @@ export class CostForecastProof {
     () =>
       new Intl.DateTimeFormat(this.prefs.locale(), {
         dateStyle: 'medium',
-        timeStyle: 'short',
+        timeStyle: 'medium',
         timeZone: 'UTC',
       }),
   );

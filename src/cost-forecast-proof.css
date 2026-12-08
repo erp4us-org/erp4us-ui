@@ -24,6 +24,10 @@ button {
   min-inline-size: 0;
 }
 
+.owner-evidence {
+  margin-block-end: var(--content-gap);
+}
+
 .forecast-amounts dt {
   font-weight: 600;
 }

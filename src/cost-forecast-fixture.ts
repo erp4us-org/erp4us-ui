@@ -2,6 +2,35 @@ import { readBoundedJson } from './bounded-json';
 import type { Message } from './messages';
 
 const backendRevision = '524a71aa42713a8da6215b724e6d31964a2a14ba';
+const ownerRevision = '7271b9d46e9e857fdbc84293a20a8932782f0750';
+const ownerScope = [
+  '00000000-0000-0000-0000-000000000001',
+  '00000000-0000-0000-0000-000000000002',
+] as const;
+const ownerReferences = [
+  ['tenant_id', 'forecastOwnerTenant'],
+  ['organization_id', 'forecastOwnerOrganization'],
+  ['plan_id', 'forecastOwnerPlan'],
+  ['proposal_id', 'forecastOwnerProposal'],
+  ['sales_order_id', 'forecastOwnerSalesOrder'],
+  ['sales_line_id', 'forecastOwnerSalesLine'],
+  ['batch_id', 'forecastOwnerBatch'],
+  ['purchase_order_id', 'forecastOwnerOrder'],
+  ['purchase_line_id', 'forecastOwnerLine'],
+  ['policy_id', 'forecastOwnerPolicy'],
+] as const satisfies readonly (readonly [string, Message])[];
+const ownerUnresolved = [
+  ['approved_baseline', 'forecastBaseline'],
+  ['comparable_plan', 'forecastComparablePlan'],
+  ['recognized_actuals', 'forecastActuals'],
+  ['open_commitments', 'forecastCommitted'],
+  ['rates_and_quotes', 'forecastOwnerRates'],
+  ['uncommitted_remaining_estimate', 'forecastOther'],
+  ['remaining_cost', 'forecastRemaining'],
+  ['estimate_at_completion', 'forecastCompletion'],
+  ['completion_variance', 'forecastVariance'],
+  ['actual_variance', 'forecastOwnerActualVariance'],
+] as const satisfies readonly (readonly [string, Message])[];
 const buildScope = ['synthetic-novamotion', 'factory', 'build-01'] as const;
 const serviceScope = [
   'synthetic-consultancy',
@@ -145,7 +174,91 @@ function fixtureCases(raw: unknown) {
   return object(fixture['cases']);
 }
 
-function decodeForecast(build: unknown, service: unknown) {
+function positiveInteger(value: unknown, maximum: number): number {
+  if (
+    typeof value !== 'number' ||
+    !Number.isInteger(value) ||
+    value < 1 ||
+    value > maximum
+  )
+    throw new Error('Invalid issued-line integer');
+  return value;
+}
+
+function decodeOwnerAssembly(raw: unknown) {
+  const fixture = object(raw);
+  if (
+    fixture['fixture_version'] !== 1 ||
+    fixture['backend_revision'] !== ownerRevision
+  )
+    throw new Error('Unsupported owner assembly fixture');
+
+  const assembly = object(fixture['assembly']);
+  const unresolved = assembly['unresolved'];
+  if (
+    Object.keys(assembly).length !== 4 ||
+    assembly['issued_line_status'] !== 'available' ||
+    !Array.isArray(unresolved) ||
+    unresolved.length !== ownerUnresolved.length ||
+    !ownerUnresolved.every(([key], index) => unresolved[index] === key)
+  )
+    throw new Error('Invalid owner assembly outcome');
+
+  const cutoff = object(assembly['cutoff']);
+  const line = object(assembly['issued_line']);
+  const pin = object(line['pin']);
+  // Owner test provenance is distinct from the browser fixture session gate.
+  if (
+    pin['tenant_id'] !== ownerScope[0] ||
+    pin['organization_id'] !== ownerScope[1]
+  )
+    throw new FixtureFailure('forecastDenied');
+  const references = ownerReferences.map(([key, label]) => {
+    const value = pin[key];
+    if (
+      typeof value !== 'string' ||
+      !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value) ||
+      value === '00000000-0000-0000-0000-000000000000'
+    )
+      throw new Error('Invalid issued-line reference');
+    return { label, value };
+  });
+  const asOf = utc(cutoff['as_of']);
+  const knownAt = utc(cutoff['known_at']);
+  const issuedAt = utc(line['issued_at']);
+  const currency = line['currency'];
+  const sku = pin['sku'];
+  const itemRevision = pin['item_revision'];
+  if (
+    issuedAt > asOf ||
+    asOf > knownAt ||
+    currency !== 'EUR' ||
+    typeof sku !== 'string' ||
+    !/^[A-Z0-9-]{1,64}$/.test(sku) ||
+    (itemRevision !== null &&
+      (typeof itemRevision !== 'string' ||
+        !/^[A-Za-z0-9._-]{1,32}$/.test(itemRevision)))
+  )
+    throw new Error('Invalid issued-line evidence');
+
+  return {
+    revision: ownerRevision,
+    asOf,
+    knownAt,
+    issuedAt,
+    currency,
+    sku,
+    itemRevision,
+    pieces: positiveInteger(line['ordered_pieces'], 1_000_000),
+    gross: cents(line['gross_cents']),
+    termsRevision: positiveInteger(pin['terms_revision'], 2_147_483_647),
+    policyRevision: positiveInteger(pin['policy_revision'], 2_147_483_647),
+    references,
+    unresolved: ownerUnresolved.map(([, label]) => label),
+  };
+}
+
+function decodeForecast(build: unknown, service: unknown, owner: unknown) {
   const cases = fixtureCases(build);
   const incomplete = object(cases['incomplete']);
   const incompleteCutoff = scopedCutoff(incomplete, buildScope);
@@ -158,6 +271,7 @@ function decodeForecast(build: unknown, service: unknown) {
     throw new Error('Invalid unknown fixture');
   return {
     backendRevision,
+    owner: decodeOwnerAssembly(owner),
     incompleteCutoff,
     scenarios: [
       {
@@ -223,11 +337,12 @@ export async function readForecastProof(
   | { status: 'error'; reason: FixtureError }
 > {
   try {
-    const [build, service] = await Promise.all([
+    const [build, service, owner] = await Promise.all([
       readFixture('/fixtures/job-forecast-v1.json', signal),
       readFixture('/fixtures/service-forecast-v1.json', signal),
+      readFixture('/fixtures/cost-forecast-owner-v1.json', signal),
     ]);
-    return { status: 'ready', forecast: decodeForecast(build, service) };
+    return { status: 'ready', forecast: decodeForecast(build, service, owner) };
   } catch (error) {
     return {
       status: 'error',
