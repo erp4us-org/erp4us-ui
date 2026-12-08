@@ -43,6 +43,7 @@ ERP4US_ENV_FILE="$scratch/fixture.env" sh "$backend/scripts/init-dev.sh"
 export PYTHONDONTWRITEBYTECODE=1
 
 for profile in north south; do
+    printf 'Rehearsing the %s HTTPS profile\n' "$profile"
     fixture_dir="$scratch/$profile"
     export HTTPS_WORKSPACE_HOST="workspace.$profile.test" HTTPS_IDENTITY_HOST="login.$profile.test"
     workspace="https://$HTTPS_WORKSPACE_HOST:8443"
@@ -114,17 +115,16 @@ EOF
     compose config --quiet
     tar -C "$fixture_dir" -cf - ingress keycloak mongo mongo-startup owner probe public |
         compose run --rm --no-deps -T stage tar -C /fixture -xf -
+    # Initialize the replica set before starting the JVM to avoid competing
+    # with Keycloak during MongoDB's temporary-server startup.
+    compose up --no-build --pull never -d --wait --wait-timeout 90 mongo mongo-init
     compose up --no-build --pull never -d keycloak workspace-ui workspace-ingress
     test "$(docker inspect --format '{{.Image}}' "$(compose ps -q workspace-ui)")" = \
         "$(docker image inspect --format '{{.Id}}' "$ERP4US_UI_RUNTIME_IMAGE")"
     # The fixture CA and network alias validate the actual Keycloak endpoint.
-    if ! compose exec -T workspace-ingress curl --fail --silent \
+    compose exec -T workspace-ingress curl --fail --silent --show-error \
         --retry 90 --retry-connrefused --retry-delay 2 --max-time 5 --cacert /etc/nginx/conf.d/ca.crt \
-        "$issuer/protocol/openid-connect/certs" > "$fixture_dir/owner/issuer-jwks.json"; then
-        compose ps --all
-        compose logs --no-color --tail 10 keycloak
-        exit 1
-    fi
+        "$issuer/protocol/openid-connect/certs" > "$fixture_dir/owner/issuer-jwks.json"
     compose run --rm --no-deps -T stage sh -ec 'cat > /fixture/owner/issuer-jwks.json' \
         < "$fixture_dir/owner/issuer-jwks.json"
     compose up --no-build --pull never -d --wait --wait-timeout 90 master-data
