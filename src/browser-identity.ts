@@ -19,6 +19,7 @@ interface Settings {
   capacityFixture: boolean;
   quantityPriceFixture: boolean;
   supplierPricePreview: boolean;
+  bomRevisionAuthoring: boolean;
   stockThresholdWarehouse: StockWarehouse | null;
   workspaceIntentFixture: boolean;
   workspaceIntentGateway: boolean;
@@ -184,6 +185,11 @@ export class BrowserIdentity {
         supplierPricePreview:
           'supplierPricePreview' in config &&
           config.supplierPricePreview === true,
+        bomRevisionAuthoring:
+          isLoopback() &&
+          !executionPreview &&
+          'bomRevisionAuthoring' in config &&
+          config.bomRevisionAuthoring === true,
         workspaceIntentFixture:
           'workspaceIntentFixture' in config &&
           config.workspaceIntentFixture === true,

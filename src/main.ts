@@ -14,6 +14,7 @@ import { ManualPurchase } from './manual-purchase';
 import { SupplierConfirmation } from './supplier-confirmation';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import { supplierPricesRoute } from './supplier-prices-api';
+import { bomRevisionRoute } from './bom-revision-api';
 import { isLoopback, platformDiagnosticsPermissions } from './article-api';
 import { authCallbackPath, supportsBrowserSignIn } from './browser-identity';
 import {
@@ -146,6 +147,12 @@ const routes: Routes = [
   {
     path: supplierConfirmationRoute.slice(1),
     component: SupplierConfirmation,
+    data: { module: 'workspace' },
+  },
+  {
+    path: bomRevisionRoute.slice(1),
+    loadComponent: () =>
+      import('./bom-revision').then((page) => page.BomRevision),
     data: { module: 'workspace' },
   },
   {

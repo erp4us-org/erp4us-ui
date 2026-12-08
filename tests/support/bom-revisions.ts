@@ -1,0 +1,74 @@
+import { expect, type Page } from '@playwright/test';
+
+export const bomApi = '/v1/manufacturing/bom-revisions';
+export const grossApi = '/v1/manufacturing/requirements:preview';
+export const bomTitle = 'Define and preview a BOM revision';
+
+export async function connectBomPlanner(
+  page: Page,
+  token: string,
+  optIn = true,
+) {
+  const metadata = '**/demo-oidc.json';
+  await page.route(metadata, (route) => route.fulfill({ status: 404 }));
+  await page.goto('/local-access');
+  await page.getByLabel('Demo token').fill(token);
+  const session = page.waitForResponse('**/v1/session');
+  await page.getByRole('button', { name: 'Use for this session' }).click();
+  expect((await session).status()).toBe(200);
+  await expect(page.getByLabel('Company and organization')).toBeVisible();
+  if (!optIn) return;
+
+  // Reload public settings through client navigation so the verified
+  // session stays in memory. An active OIDC configuration hides token entry.
+  await page.unroute(metadata);
+  await page.route(metadata, (route) =>
+    route.fulfill({
+      json: {
+        issuer: 'https://127.0.0.1:9443/realms/erp4us-preview',
+        clientId: 'erp4us-workspace',
+        bomRevisionAuthoring: true,
+      },
+    }),
+  );
+  await page.getByRole('link', { name: 'erp4us', exact: true }).click();
+  await page.getByRole('link', { name: 'Local demo access' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Sign in with Keycloak' }),
+  ).toBeVisible();
+}
+
+export async function findBomArticle(page: Page, sku: string) {
+  const input = page.getByLabel('Find an Article by SKU');
+  await input.fill(sku);
+  await input.press('Enter');
+  await expect(
+    page.getByRole('button', { name: 'Use as output' }),
+  ).toBeVisible();
+}
+
+export async function draftBom(
+  page: Page,
+  output: string,
+  component: string,
+  pieces: string,
+  componentRevision?: string,
+  revision = 'UI-A',
+) {
+  const author = page.getByRole('region', { name: 'Define a BOM revision' });
+  await findBomArticle(page, output);
+  await page.getByRole('button', { name: 'Use as output' }).press('Enter');
+  await findBomArticle(page, component);
+  if (componentRevision) {
+    await page.getByLabel('Component type').selectOption('assembly');
+    await author
+      .getByLabel('Component BOM revision code', { exact: true })
+      .fill(componentRevision);
+  }
+  await page.getByLabel('Whole pieces per output (EA)').fill(pieces);
+  await page.getByRole('button', { name: 'Add component' }).press('Enter');
+  await expect(page.getByLabel('Find an Article by SKU')).toBeFocused();
+  await author
+    .getByLabel('New BOM revision code', { exact: true })
+    .fill(revision);
+}

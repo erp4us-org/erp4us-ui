@@ -8,6 +8,75 @@ import {
 import { supplierPricesDe, supplierPricesEn } from './supplier-prices-messages';
 
 const en = {
+  bomTitle: 'Define and preview a BOM revision',
+  bomGoal: 'Define a BOM revision',
+  bomIntro:
+    'Save a new immutable assembly definition, read its exact revision, and preview gross material requirements.',
+  bomUnsupported:
+    'BOM revisions are unavailable in this runtime. This workflow requires the opt-in Manufacturing owner profile.',
+  bomReadGrant:
+    'The selected scope requires manufacturing.plan.read to read and preview BOM revisions.',
+  bomExpired:
+    'Your session expired. Sign in again and read the exact revision in its original scope to check an earlier save.',
+  bomCreateGrant:
+    'To create a revision, the same scope also requires manufacturing.bom-revision.create and master-data.article.read.',
+  bomFind: 'Find an Article by SKU',
+  bomFindHelp:
+    'Search for an existing output or component Article in the selected company and organization.',
+  bomArticleSelected: 'Article selected. You can look up another SKU.',
+  bomSkuInvalid:
+    'Enter the exact Article SKU (1–32 uppercase letters, digits or hyphens).',
+  bomOutput: 'Output Article',
+  bomUseOutput: 'Use as output',
+  bomUseComponent: 'Add component',
+  bomComponents: 'Direct components per 1 EA of output',
+  bomComponentType: 'Component type',
+  bomLeaf: 'Leaf (no assembly revision)',
+  bomAssembly: 'Assembly with an exact revision',
+  bomComponentRevisionCode: 'Component BOM revision code',
+  bomNewRevisionCode: 'New BOM revision code',
+  bomSavedRevisionCode: 'Saved BOM revision code',
+  bomRevisionHelp:
+    'Enter 1–32 letters, digits, dots, underscores or hyphens. A single dot or two dots are not valid codes.',
+  bomComponentPieces: 'Whole pieces per output (EA)',
+  bomComponentInvalid:
+    'Choose a leaf or enter an exact assembly revision. Enter 1–1,000,000 whole pieces.',
+  bomDraftInvalid:
+    'Choose an output, enter a valid revision code, and add 1–32 distinct components different from the output.',
+  bomRemove: 'Remove component',
+  bomSave: 'Save new immutable revision',
+  bomOpen: 'Read an exact saved revision',
+  bomCheckSave: 'Check the exact revision',
+  bomDuplicate:
+    'That SKU and revision are already in use. The existing definition was not changed.',
+  bomRejected:
+    'Manufacturing rejected the definition. Check the Articles, exact pins, quantities and any circular references.',
+  bomUnknown:
+    'The save outcome is unknown. Check the exact SKU and revision before attempting another save.',
+  bomReadbackPending:
+    'The save was acknowledged. Read the exact revision to verify the stored definition.',
+  bomStillMissing:
+    'The exact revision is not visible yet. The save outcome is still unverified; check again without resubmitting.',
+  bomSaved: 'Manufacturing confirmed the saved revision by exact readback.',
+  bomRecovered:
+    'The exact pin contains the submitted definition. The original save response was unavailable.',
+  bomDifferent:
+    'This pin contains a different definition. Review the stored revision; your submitted definition was not verified.',
+  bomStored: 'Saved Manufacturing revision',
+  bomReadMissing:
+    'Manufacturing has no authored definition for that exact SKU and revision in this scope.',
+  bomPinInvalid: 'Enter the exact Article SKU and a valid BOM revision code.',
+  bomDenied:
+    'Manufacturing workflow access was denied or your session expired.',
+  bomContextChanged:
+    'The access context changed. Previous selections and results were cleared. To verify an earlier save, return to its scope and read the exact pin.',
+  bomOutputPieces: 'Requested output quantity (EA)',
+  bomOutputInvalid: 'Enter 1–1,000 whole output pieces.',
+  bomPreview: 'Preview gross requirements',
+  bomPreviewRejected:
+    'Manufacturing could not preview this revision and output quantity.',
+  bomGrossOnly:
+    'Gross requirements cover material demand only. They provide no stock, pricing, readiness or run release evidence.',
   ...capacityEn,
   ...costForecastEn,
   ...quoteEn,
@@ -791,6 +860,78 @@ const en = {
     'The access context changed. Retrieve the article again in the selected context.',
 };
 const de: typeof en = {
+  bomTitle: 'Stücklistenrevision anlegen und prüfen',
+  bomGoal: 'Stücklistenrevision anlegen',
+  bomIntro:
+    'Eine neue unveränderliche Baugruppendefinition speichern, die exakte Revision lesen und den Bruttomaterialbedarf prüfen.',
+  bomUnsupported:
+    'Stücklistenrevisionen sind in dieser Laufzeit nicht verfügbar. Der Ablauf erfordert das eigens aktivierte Fertigungsprofil.',
+  bomReadGrant:
+    'Zum Lesen und Prüfen von Stücklistenrevisionen ist im gewählten Bereich manufacturing.plan.read erforderlich.',
+  bomExpired:
+    'Deine Sitzung ist abgelaufen. Melde dich erneut an und lies die exakte Revision im ursprünglichen Bereich, um einen früheren Speichervorgang zu prüfen.',
+  bomCreateGrant:
+    'Zum Anlegen sind im selben Bereich zusätzlich manufacturing.bom-revision.create und master-data.article.read erforderlich.',
+  bomFind: 'Artikel anhand der Artikelnummer finden',
+  bomFindHelp:
+    'Einen vorhandenen Artikel für die Baugruppe oder eine Komponente im gewählten Unternehmen und in der gewählten Organisation suchen.',
+  bomArticleSelected:
+    'Artikel ausgewählt. Eine weitere Artikelnummer kann gesucht werden.',
+  bomSkuInvalid:
+    'Die genaue Artikelnummer eingeben (1–32 Großbuchstaben, Ziffern oder Bindestriche).',
+  bomOutput: 'Artikel der Baugruppe',
+  bomUseOutput: 'Als Baugruppe verwenden',
+  bomUseComponent: 'Komponente hinzufügen',
+  bomComponents: 'Direkte Komponenten je 1 EA der Baugruppe',
+  bomComponentType: 'Komponententyp',
+  bomLeaf: 'Einzelteil (ohne Baugruppenrevision)',
+  bomAssembly: 'Baugruppe mit exakter Revision',
+  bomComponentRevisionCode: 'Revisionscode der Komponente',
+  bomNewRevisionCode: 'Neuer Stücklistenrevisionscode',
+  bomSavedRevisionCode: 'Gespeicherter Stücklistenrevisionscode',
+  bomRevisionHelp:
+    '1–32 Buchstaben, Ziffern, Punkte, Unter- oder Bindestriche eingeben. Ein oder zwei Punkte allein sind keine gültigen Codes.',
+  bomComponentPieces: 'Ganze Stück je Baugruppe (EA)',
+  bomComponentInvalid:
+    'Einzelteil wählen oder die exakte Baugruppenrevision eingeben. 1–1.000.000 ganze Stück eingeben.',
+  bomDraftInvalid:
+    'Eine Baugruppe wählen, einen gültigen Revisionscode eingeben und 1–32 verschiedene Komponenten hinzufügen. Die Baugruppe darf keine eigene Komponente sein.',
+  bomRemove: 'Komponente entfernen',
+  bomSave: 'Neue unveränderliche Revision speichern',
+  bomOpen: 'Exakte gespeicherte Revision lesen',
+  bomCheckSave: 'Exakte Revision prüfen',
+  bomDuplicate:
+    'Artikelnummer und Revision sind bereits belegt. Die bestehende Definition wurde nicht verändert.',
+  bomRejected:
+    'Die Fertigung hat die Definition abgelehnt. Artikel, exakte Revisionen, Mengen und mögliche Zyklen prüfen.',
+  bomUnknown:
+    'Das Speicherergebnis ist unbekannt. Vor einem weiteren Speicherversuch die exakte Artikelnummer und Revision prüfen.',
+  bomReadbackPending:
+    'Der Speichervorgang wurde bestätigt. Die exakte Revision lesen, um die gespeicherte Definition zu überprüfen.',
+  bomStillMissing:
+    'Die exakte Revision ist noch nicht sichtbar. Das Speicherergebnis bleibt ungeprüft; erneut lesen, ohne erneut zu speichern.',
+  bomSaved:
+    'Die Fertigung hat die gespeicherte Revision durch erneutes Lesen bestätigt.',
+  bomRecovered:
+    'Die exakte Revision enthält die übermittelte Definition. Die ursprüngliche Speicherantwort war nicht verfügbar.',
+  bomDifferent:
+    'Diese Revision enthält eine andere Definition. Die gespeicherte Revision prüfen; die übermittelte Definition wurde nicht bestätigt.',
+  bomStored: 'Gespeicherte Fertigungsrevision',
+  bomReadMissing:
+    'Für diese exakte Artikelnummer und Revision ist im gewählten Bereich keine angelegte Definition vorhanden.',
+  bomPinInvalid:
+    'Genaue Artikelnummer und gültigen Stücklistenrevisionscode eingeben.',
+  bomDenied:
+    'Der Zugriff auf den Fertigungsablauf wurde verweigert oder die Sitzung ist abgelaufen.',
+  bomContextChanged:
+    'Der Zugriffsbereich hat sich geändert. Auswahl und Ergebnisse wurden verworfen. Um einen früheren Speichervorgang zu prüfen, zum zugehörigen Bereich wechseln und die exakte Revision lesen.',
+  bomOutputPieces: 'Gewünschte Ausbringungsmenge (EA)',
+  bomOutputInvalid: '1–1.000 ganze Stück eingeben.',
+  bomPreview: 'Bruttomaterialbedarf prüfen',
+  bomPreviewRejected:
+    'Die Fertigung konnte für diese Revision und Ausbringungsmenge keinen Bruttobedarf ermitteln.',
+  bomGrossOnly:
+    'Der Bruttobedarf zeigt nur den Materialbedarf. Er belegt weder Bestand noch Preise, Fertigungsbereitschaft oder Fertigungsfreigabe.',
   ...capacityDe,
   ...costForecastDe,
   ...quoteDe,
