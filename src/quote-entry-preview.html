@@ -1,6 +1,12 @@
 <erp-section [title]="t()(authorized() ? 'supplierQuoteTerms' : 'quoteTitle')">
   @if (authorized()) {
     <p>{{ t()('supplierQuoteIntro') }}</p>
+    @if (proposal(); as suggested) {
+      <p>{{ t()('supplierQuoteAssistTransferred') }}</p>
+      @if (suggested.reportedPackSize; as size) {
+        <p>{{ t()('supplierQuoteAssistPack') }}: {{ localize(size) }}</p>
+      }
+    }
     @if (owner.canWrite() || owner.canRead()) {
       <p>
         {{
@@ -55,7 +61,7 @@
       [formGroup]="form"
       (ngSubmit)="
         authorized()
-          ? review('legacy')
+          ? review(proposal() ? 'half-up-save' : 'legacy')
           : preview(quantityField, amountField, basisField)
       "
     >
@@ -213,7 +219,7 @@
           </div>
         }
         <div class="actions">
-          @if (authorized()) {
+          @if (authorized() && !proposal()) {
             @let reviewedSave = owner.reviewedSaveEnabled();
             <button
               type="button"
@@ -233,7 +239,15 @@
           }
           <button type="submit" class="primary">
             <svg lucideCalculator aria-hidden="true"></svg>
-            {{ t()(authorized() ? 'supplierQuotePreview' : 'quoteCalculate') }}
+            {{
+              t()(
+                proposal()
+                  ? 'supplierQuoteHalfUpPreview'
+                  : authorized()
+                    ? 'supplierQuotePreview'
+                    : 'quoteCalculate'
+              )
+            }}
           </button>
         </div>
       </fieldset>

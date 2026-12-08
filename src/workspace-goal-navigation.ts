@@ -8,6 +8,7 @@ import { manualDraftRoute, manualDraftWrite } from './manual-purchase-api';
 import { materialShortagesRoute } from './material-shortages-api';
 import { SHELL_REGISTRATION } from './navigation';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
+import { supplierQuoteRoute, supplierQuoteWrite } from './supplier-quote-api';
 import {
   supplierPricePermission,
   supplierPricesRoute,
@@ -22,6 +23,7 @@ export const articleSearchRoute = '/search';
 const destinations = {
   article: { module: 'master-data', route: articleSearchRoute },
   purchase: { module: 'procurement', route: manualDraftRoute },
+  'supplier-quote': { module: 'procurement', route: supplierQuoteRoute },
   confirmation: { module: 'procurement', route: supplierConfirmationRoute },
   'supplier-prices': { module: 'master-data', route: supplierPricesRoute },
   shortages: { module: 'manufacturing', route: materialShortagesRoute },
@@ -89,6 +91,20 @@ export class WorkspaceGoalNavigation {
     )
       return false;
     if (kind === 'confirmation') return this.api.canReadPurchaseOrders();
+    if (kind === 'supplier-quote') {
+      const config = this.identity.available();
+      const permissions = this.api.grant()?.permissions ?? [];
+      return (
+        config?.workspaceIntentGateway === true &&
+        !config.workspaceIntentFixture &&
+        config.supplierQuoteDrafts &&
+        config.supplierQuoteReviewedSave &&
+        config.supplierQuoteModelAssistance &&
+        supplierQuoteWrite.every((permission) =>
+          permissions.includes(permission),
+        )
+      );
+    }
     if (kind === 'supplier-prices')
       return (
         this.identity.available()?.supplierPricePreview === true &&

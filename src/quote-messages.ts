@@ -6,6 +6,8 @@ export const quoteEn = {
   supplierQuoteAssistDisclosure:
     'This sends the goal text to the configured model. Send only the quoted quantity and price. Select the records and enter the quote reference in the review form.',
   supplierQuoteAssistSend: 'Suggest quote terms with model assistance',
+  supplierQuoteAssistExample:
+    'Review supplier quote: 2 cases of 12, EUR .45 per 100 pieces',
   supplierQuoteAssistTitle: 'Suggested supplier quote terms',
   supplierQuoteAssistPack: 'Reported units per pack',
   supplierQuoteAssistMissing: 'Still to supply',
@@ -151,6 +153,8 @@ export const quoteDe: Record<keyof typeof quoteEn, string> = {
   supplierQuoteAssistDisclosure:
     'Diese Aktion sendet den Zieltext an das konfigurierte Modell. Senden Sie nur die angebotene Menge und den Preis. Wählen Sie die Datensätze und erfassen Sie die Angebotsreferenz im Prüfformular.',
   supplierQuoteAssistSend: 'Angebotsdaten mit Modellassistenz vorschlagen',
+  supplierQuoteAssistExample:
+    'Lieferantenangebot prüfen: 2 CASE of 12, EUR .45 per 100 EA',
   supplierQuoteAssistTitle: 'Vorgeschlagene Lieferantenangebotsdaten',
   supplierQuoteAssistPack: 'Angegebene Einheiten je Packung',
   supplierQuoteAssistMissing: 'Noch zu ergänzen',

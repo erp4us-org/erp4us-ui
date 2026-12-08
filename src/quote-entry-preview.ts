@@ -6,8 +6,9 @@ import {
   input,
   linkedSignal,
   signal,
+  untracked,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
 import {
   LucideCalculator,
@@ -55,6 +56,8 @@ import {
 } from './supplier-quote-workflow';
 import { SupplierQuoteReference } from './supplier-quote-reference';
 import { formatSupplierQuoteNet } from './supplier-quote-format';
+import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
+import type { WorkspaceQuoteProposal } from './workspace-quote-proposal';
 
 const emptyQuote: QuoteEntry = {
   quantity: '',
@@ -137,6 +140,8 @@ export class QuoteEntryPreview {
   protected readonly evidence = packEvidence;
   protected readonly form = inject(FormBuilder).nonNullable.group({
     ...emptyQuote,
+    quantityUnit: new FormControl('', { nonNullable: true }),
+    priceUnit: new FormControl('', { nonNullable: true }),
     articleId: '',
     supplierId: '',
     quoteReference: '',
@@ -169,22 +174,55 @@ export class QuoteEntryPreview {
     return false;
   });
   protected readonly readingInvalid = signal(false);
-
-  constructor() {
-    effect(() => {
-      if (!this.authorized()) return;
+  protected readonly proposal = linkedSignal<WorkspaceQuoteProposal | null>(
+    () => {
       this.api.scopedContext();
       this.api.freshCredential();
-      this.form.reset();
+      return null;
+    },
+  );
+
+  constructor() {
+    inject(WorkspaceGoalNavigation)
+      .incoming.pipe(takeUntilDestroyed())
+      .subscribe((goal) => {
+        if (goal?.kind === 'supplier-quote' && this.authorized())
+          this.proposal.set(goal.proposal);
+      });
+    effect(() => {
+      if (!this.authorized()) return;
+      const proposal = this.proposal();
+      untracked(() =>
+        this.form.reset(
+          proposal
+            ? {
+                quantity: this.localize(proposal.quantity?.value ?? ''),
+                quantityUnit: proposal.quantity?.unit ?? '',
+                amount: this.localize(proposal.amount ?? ''),
+                currency: proposal.currency ?? '',
+                basis: this.localize(proposal.basis ?? ''),
+                priceUnit: proposal.priceUnit ?? '',
+              }
+            : undefined,
+        ),
+      );
       this.draftId.reset();
       this.readingInvalid.set(false);
     });
   }
-  protected readonly result = computed(() =>
-    this.previewRequested()
-      ? previewQuote(this.entry(), this.separator())
-      : null,
-  );
+  protected readonly result = computed(() => {
+    if (!this.previewRequested()) return null;
+    const entry = this.entry();
+    return previewQuote(
+      {
+        ...entry,
+        quantityUnit:
+          quoteUnits.find((unit) => unit === entry.quantityUnit) ?? '',
+        priceUnit: quoteUnits.find((unit) => unit === entry.priceUnit) ?? '',
+      },
+      this.separator(),
+    );
+  });
   protected readonly comparison = computed(() => {
     const comparable = this.result()?.comparable;
     return comparable
@@ -222,6 +260,8 @@ export class QuoteEntryPreview {
   }
 
   protected async review(view: SupplierQuotePreview) {
+    const proposal = this.proposal();
+    if (proposal && view !== 'half-up-save') return;
     if (this.owner.busy() || this.owner.pending() || !this.owner.canWrite())
       return;
     const context = this.reviewContext();
@@ -249,7 +289,20 @@ export class QuoteEntryPreview {
     this.entryInvalid.set(!terms);
     if (!terms) return;
     const reviewed = await this.owner.preview(terms, view);
-    if (context === this.reviewContext()) this.reviewed.set(reviewed);
+    if (context !== this.reviewContext() || proposal !== this.proposal())
+      return;
+    if (
+      reviewed &&
+      proposal?.reportedPackSize &&
+      (reviewed.calculation.pack_rule.purchase_unit !==
+        proposal.quantity?.unit ||
+        reviewed.calculation.pack_rule.stock_per_purchase.value !==
+          proposal.reportedPackSize)
+    ) {
+      this.owner.notice.set('supplierQuoteAssistPackConflict');
+      return;
+    }
+    this.reviewed.set(reviewed);
   }
 
   protected async save() {

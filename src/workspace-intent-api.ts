@@ -23,9 +23,11 @@ type Source = 'deterministic' | 'model';
 type ArticleRead = { kind: 'article'; filter: ArticleQuery };
 type StockRead = { kind: 'stock'; threshold: string };
 export type PilotRead = (ArticleRead | StockRead) & { source: Source };
-type SelectedIntent = ((ArticleRead | (StockRead & { warehouse: string })) & {
-  source: Source;
-}) | { kind: 'quote'; source: 'model' };
+type SelectedIntent =
+  | ((ArticleRead | (StockRead & { warehouse: string })) & {
+      source: Source;
+    })
+  | { kind: 'quote'; source: 'model' };
 type Scope = { tenant_id: string; organization_id: string };
 type Evidence = { source: Source; evidence: string };
 type ArticleMatches = NonNullable<ReturnType<typeof decodeArticleMatches>>;
@@ -41,24 +43,26 @@ export type PilotResult =
   | { kind: 'notice'; message: Message };
 
 function boundedQuestion(text: string): boolean {
-  return Boolean(text.trim()) &&
+  return (
+    Boolean(text.trim()) &&
     !/\p{Cc}/u.test(text) &&
-    new TextEncoder().encode(text).length <= 320;
+    new TextEncoder().encode(text).length <= 320
+  );
 }
 
 export function pilotQuote(text: string): boolean {
-  return boundedQuestion(text) &&
-    /^(?:review supplier quote|lieferantenangebot prüfen):\s*\S/iu.test(text.trim());
+  return (
+    boundedQuestion(text) &&
+    /^(?:review supplier quote|lieferantenangebot prüfen):\s*\S/iu.test(
+      text.trim(),
+    )
+  );
 }
 
 // Keep this pilot slice to explicit, complete read questions. The gateway
 // still interprets the question and the owner still authorizes the operation.
 export function pilotRead(text: string): PilotRead | null {
-  if (
-    !boundedQuestion(text) ||
-    missingWorkspaceField(text)
-  )
-    return null;
+  if (!boundedQuestion(text) || missingWorkspaceField(text)) return null;
   const classic = parseWorkspaceGoal(text);
   if (classic?.kind === 'article')
     return classic.filter.kind === 'name' || usableSku(classic.filter.value)

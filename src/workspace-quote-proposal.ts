@@ -27,7 +27,10 @@ export interface WorkspaceQuoteProposal {
   missing: readonly Message[];
 }
 
-function fields(value: unknown, names: readonly string[]): value is Record<string, unknown> {
+function fields(
+  value: unknown,
+  names: readonly string[],
+): value is Record<string, unknown> {
   return (
     typeof value === 'object' &&
     value !== null &&
@@ -50,17 +53,51 @@ function unit(value: unknown): value is string {
   return typeof value === 'string' && supplierQuoteUnit.test(value);
 }
 
-export function decodeWorkspaceQuoteProposal(value: unknown): WorkspaceQuoteProposal | null {
-  if (!fields(value, ['kind', 'source', 'terms', 'reported_pack_size', 'missing', 'preview']))
+function validQuantity(
+  value: unknown,
+): value is SupplierQuoteTerms['quantity'] {
+  return (
+    fields(value, ['value', 'unit']) &&
+    decimal(value['value']) &&
+    unit(value['unit'])
+  );
+}
+
+export function decodeWorkspaceQuoteProposal(
+  value: unknown,
+): WorkspaceQuoteProposal | null {
+  if (
+    !fields(value, [
+      'kind',
+      'source',
+      'terms',
+      'reported_pack_size',
+      'missing',
+      'preview',
+    ])
+  )
     return null;
-  const { kind, source, terms, reported_pack_size: reportedPackSize, missing, preview } = value;
+  const {
+    kind,
+    source,
+    terms,
+    reported_pack_size: reportedPackSize,
+    missing,
+    preview,
+  } = value;
   // This request never supplies buyer-selected IDs or a reference. Registry
   // cannot return an owner preview for it, even when all commercial terms exist.
   if (
     kind !== 'supplier_quote_review' ||
     source !== 'model' ||
     preview !== null ||
-    !fields(terms, ['article_id', 'supplier_id', 'quote_reference', 'quantity', 'unit_price']) ||
+    !fields(terms, [
+      'article_id',
+      'supplier_id',
+      'quote_reference',
+      'quantity',
+      'unit_price',
+    ]) ||
     terms['article_id'] !== null ||
     terms['supplier_id'] !== null ||
     terms['quote_reference'] !== null
@@ -68,8 +105,7 @@ export function decodeWorkspaceQuoteProposal(value: unknown): WorkspaceQuoteProp
     return null;
   const { quantity, unit_price: price } = terms;
   if (
-    (quantity !== null &&
-      (!fields(quantity, ['value', 'unit']) || !decimal(quantity['value']) || !unit(quantity['unit']))) ||
+    (quantity !== null && !validQuantity(quantity)) ||
     (reportedPackSize !== null && (!quantity || !decimal(reportedPackSize))) ||
     !fields(price, ['amount', 'currency', 'per'])
   )
@@ -84,16 +120,18 @@ export function decodeWorkspaceQuoteProposal(value: unknown): WorkspaceQuoteProp
     (priceUnit !== null && (!basis || !unit(priceUnit)))
   )
     return null;
-  const expected = Object.entries({
-    article_id: null,
-    supplier_id: null,
-    quote_reference: null,
-    quantity,
-    price_amount: amount,
-    currency,
-    price_basis_value: basis,
-    price_basis_unit: priceUnit,
-  } satisfies Record<keyof typeof missingLabels, unknown>)
+  const expected = (
+    [
+      ['article_id', null],
+      ['supplier_id', null],
+      ['quote_reference', null],
+      ['quantity', quantity],
+      ['price_amount', amount],
+      ['currency', currency],
+      ['price_basis_value', basis],
+      ['price_basis_unit', priceUnit],
+    ] as const
+  )
     .filter(([, field]) => field === null)
     .map(([name]) => name);
   if (
@@ -103,12 +141,12 @@ export function decodeWorkspaceQuoteProposal(value: unknown): WorkspaceQuoteProp
   )
     return null;
   return {
-    quantity: quantity && { value: quantity['value'], unit: quantity['unit'] },
+    quantity,
     amount,
     currency,
     basis,
     priceUnit,
     reportedPackSize,
-    missing: expected.map((name) => missingLabels[name as keyof typeof missingLabels]),
+    missing: expected.map((name) => missingLabels[name]),
   };
 }

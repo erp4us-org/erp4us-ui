@@ -10,10 +10,12 @@ import {
 } from './manual-purchase-input';
 import { receiptId } from './purchase-receipt-api';
 import { stockThresholdValue } from './stock-threshold-api';
+import type { WorkspaceQuoteProposal } from './workspace-quote-proposal';
 
 export type WorkspaceGoal =
   | { kind: 'article'; filter: ArticleQuery }
   | { kind: 'purchase'; text: string }
+  | { kind: 'supplier-quote'; proposal: WorkspaceQuoteProposal }
   | { kind: 'stock'; threshold: string }
   | { kind: 'supplier-prices' }
   | { kind: 'bom-revision' }
