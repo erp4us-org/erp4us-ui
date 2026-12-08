@@ -189,6 +189,18 @@ export function decodePolicyAwareSupplierQuoteCalculation(
   scope: Scope,
   expected?: SupplierQuoteTerms,
 ): SupplierQuoteCalculation<SupplierQuoteRounding> | null {
+  const terms = record(data) ? data['terms'] : null;
+  if (
+    !record(terms) ||
+    Object.keys(terms).length !== 5 ||
+    !record(terms['quantity']) ||
+    Object.keys(terms['quantity']).length !== 2 ||
+    !record(terms['unit_price']) ||
+    Object.keys(terms['unit_price']).length !== 3 ||
+    !record(terms['unit_price']['per']) ||
+    Object.keys(terms['unit_price']['per']).length !== 2
+  )
+    return null;
   return calculation(data, scope, knownRounding, expected);
 }
 

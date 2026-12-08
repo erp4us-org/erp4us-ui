@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import fixture from './fixtures/supplier-quote-draft-v1.json';
+import policyFixture from './fixtures/supplier-quote-policy-versioned.json';
 import {
   halfUpMidpoint,
   historicalMidpoint,
@@ -10,6 +11,12 @@ import {
   fillSupplierQuote,
   fillSupplierQuoteTerms,
   fixtureTerms,
+  policyPreview,
+  policyPreviewButton,
+  policyRead,
+  policyReadButton,
+  policyReviewRegion,
+  policySavedRegion,
   previewButton,
   quoteDrafts,
   quotePage,
@@ -275,6 +282,266 @@ for (const language of ['en', 'de'] as const) {
     expect(saves).toBe(1);
   });
 }
+
+const historical = policyFixture.historical_half_even_draft;
+const halfUp = policyFixture.half_up_reader_example;
+
+for (const language of ['en', 'de'] as const) {
+  test(`fixture: ${language} keyboard actions review revision 2 and reopen both policies without a write`, async ({
+    page,
+  }) => {
+    const de = language === 'de';
+    await page.setViewportSize({ width: 320, height: 900 });
+    const calls: string[] = [];
+    await page.route(/\/v1\/procurement\/supplier-quote-draft/, (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      calls.push(`${request.method()} ${path}`);
+      expect(request.headers()['x-erp4us-tenant']).toBe(tenant_id);
+      expect(request.headers()['x-erp4us-organization']).toBe(organization_id);
+      if (path === policyPreview) {
+        expect(request.postDataJSON()).toEqual(halfUp.calculation.terms);
+        return route.fulfill({ json: halfUp.calculation });
+      }
+      return route.fulfill({
+        json: path === policyRead(historical.draft_id) ? historical : halfUp,
+      });
+    });
+    await openQuote(page);
+    if (de) await setWorkspaceLanguage(page, 'de');
+    await fillSupplierQuote(page, halfUp.calculation.terms, de);
+    const preview = page.getByRole('button', {
+      name: de ? 'Vorschau mit Rundungsregel Revision 2' : policyPreviewButton,
+    });
+    const review = page.getByRole('region', {
+      name: de
+        ? 'Vorschau mit Rundungsregel Revision 2 (schreibgeschützt)'
+        : policyReviewRegion,
+    });
+    const save = page.getByRole('button', {
+      name: de ? 'Unverbindlichen Entwurf speichern' : saveButton,
+    });
+    await page
+      .getByRole('button', {
+        name: de ? 'Vorschau vom Einkauf abrufen' : previewButton,
+      })
+      .focus();
+    await page.keyboard.press('Tab');
+    await expect(preview).toBeFocused();
+    expect(calls).toEqual([]);
+    await page.keyboard.press('Space');
+    await expect(
+      review.getByText(de ? 'EUR 1,005' : 'EUR 1.005', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      review.getByText(de ? 'EUR 1,01' : 'EUR 1.01', { exact: true }),
+    ).toBeVisible();
+    await expect(review.getByText(/Revision 2/)).toBeVisible();
+    await expect(save).toHaveCount(0);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+    const id = page.getByLabel(
+      de ? 'ID des gespeicherten Entwurfs' : 'Saved draft ID',
+    );
+    const read = page.getByRole('button', {
+      name: de
+        ? 'Entwurf mit gespeicherter Rundungsregel abrufen'
+        : policyReadButton,
+    });
+    const saved = page.getByRole('region', {
+      name: de
+        ? 'Entwurf mit gespeicherter Rundungsregel (schreibgeschützt)'
+        : policySavedRegion,
+    });
+    for (const [draft, amount] of [
+      [historical, '1.00'],
+      [halfUp, '1.01'],
+    ] as const) {
+      await id.fill(draft.draft_id);
+      await id.focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await expect(read).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(
+        saved.getByText(`EUR ${de ? amount.replace('.', ',') : amount}`, {
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(saved).toContainText(draft.draft_id);
+      await expect(review).toHaveCount(0);
+      await expect(save).toHaveCount(0);
+    }
+    expect(calls).toEqual([
+      `POST ${policyPreview}`,
+      `GET ${policyRead(historical.draft_id)}`,
+      `GET ${policyRead(halfUp.draft_id)}`,
+    ]);
+  });
+}
+
+test('fixture: policy-versioned operations reject malformed, mismatched and denied evidence', async ({
+  page,
+}) => {
+  let response: { status?: number; json?: unknown } = {};
+  await page.route(`**${policyPreview}`, (route) => route.fulfill(response));
+  await page.route(`**${policyRead(historical.draft_id)}`, (route) =>
+    route.fulfill(response),
+  );
+  await openQuote(page);
+  const preview = page.getByRole('button', { name: policyPreviewButton });
+  const review = page.getByRole('region', { name: policyReviewRegion });
+  const read = page.getByRole('button', { name: policyReadButton });
+  const saved = page.getByRole('region', { name: policySavedRegion });
+  const rev2 = halfUp.calculation;
+  const unavailable = page.getByText('Procurement evidence is unavailable.');
+  await fillSupplierQuote(page, rev2.terms);
+  for (const invalid of [
+    { json: historical.calculation },
+    { json: halfUp },
+    { status: 201, json: rev2 },
+    {
+      json: {
+        ...rev2,
+        terms: { ...rev2.terms, quote_reference: 'Unsubmitted terms' },
+      },
+    },
+    {
+      json: {
+        ...rev2,
+        pack_rule: { ...rev2.pack_rule, organization_id: foreignOrganization },
+      },
+    },
+  ]) {
+    response = invalid;
+    const requested = page.waitForResponse(`**${policyPreview}`);
+    await preview.press('Enter');
+    await requested;
+    await expect(preview).toBeEnabled();
+    await expect(unavailable).toBeVisible();
+    await expect(review).toHaveCount(0);
+    await expect(page.getByRole('button', { name: saveButton })).toHaveCount(0);
+  }
+  await page.getByLabel('Saved draft ID').fill(historical.draft_id);
+  for (const invalid of [
+    { status: 206, json: historical },
+    { json: historical.calculation },
+    { json: { ...historical, draft_id: halfUp.draft_id } },
+    { json: { ...historical, status: 'issued' } },
+    {
+      json: {
+        ...historical,
+        calculation: { ...rev2, rounding: { ...rev2.rounding, revision: 3 } },
+      },
+    },
+    {
+      json: {
+        ...historical,
+        calculation: {
+          ...rev2,
+          rounding: { ...rev2.rounding, mode: 'half-even' },
+        },
+      },
+    },
+    {
+      json: {
+        ...historical,
+        calculation: {
+          ...rev2,
+          terms: { ...rev2.terms, organization_id: foreignOrganization },
+        },
+      },
+    },
+    {
+      json: {
+        ...historical,
+        calculation: {
+          ...rev2,
+          pack_rule: { ...rev2.pack_rule, tenant_id: foreignOrganization },
+        },
+      },
+    },
+  ]) {
+    response = invalid;
+    const requested = page.waitForResponse(
+      `**${policyRead(historical.draft_id)}`,
+    );
+    await read.press('Enter');
+    await requested;
+    await expect(read).toBeEnabled();
+    await expect(unavailable).toBeVisible();
+    await expect(saved).toHaveCount(0);
+  }
+  response = { json: historical };
+  await read.press('Enter');
+  await expect(saved).toBeVisible();
+  response = { status: 403 };
+  await read.press('Enter');
+  await expect(
+    page.getByText(/Access denied for this supplier quote action/),
+  ).toBeVisible();
+  await expect(saved).toHaveCount(0);
+  response = { status: 404 };
+  await read.press('Enter');
+  await expect(page.getByText(/draft was not found/)).toBeVisible();
+});
+
+test('fixture: switching scope aborts a pending policy preview; expiry clears recorded-policy evidence', async ({
+  page,
+}) => {
+  const start = new Date('2026-01-01T00:00:00Z');
+  await page.clock.install({ time: start });
+  const claims = Buffer.from(
+    JSON.stringify({ exp: start.getTime() / 1000 + 300 }),
+  ).toString('base64url');
+  await openQuote(page, undefined, `synthetic.${claims}.fixture`);
+  let release = () => {};
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let completed = () => {};
+  const complete = new Promise<void>((resolve) => {
+    completed = resolve;
+  });
+  await page.route(`**${policyPreview}`, async (route) => {
+    await delayed;
+    await route.fulfill({ json: halfUp.calculation }).catch(() => {});
+    completed();
+  });
+  await fillSupplierQuote(page, halfUp.calculation.terms);
+  const requested = page.waitForRequest(`**${policyPreview}`);
+  const canceled = page.waitForEvent('requestfailed', {
+    predicate: (request) => new URL(request.url()).pathname === policyPreview,
+  });
+  await page.getByRole('button', { name: policyPreviewButton }).press('Enter');
+  await requested;
+  const scope = page.getByLabel('Company and organization');
+  await scope.selectOption({ index: 1 });
+  await expect(page.getByText(/access scope changed/)).toBeVisible();
+  await canceled;
+  release();
+  await complete;
+  await scope.selectOption({ index: 0 });
+  await expect(page.getByLabel('Quantity', { exact: true })).toHaveValue('');
+  await expect(
+    page.getByRole('region', { name: policyReviewRegion }),
+  ).toHaveCount(0);
+
+  await page.route(`**${policyRead(historical.draft_id)}`, (route) =>
+    route.fulfill({ json: historical }),
+  );
+  await page.getByLabel('Saved draft ID').fill(historical.draft_id);
+  const read = page.getByRole('button', { name: policyReadButton });
+  await read.press('Enter');
+  const saved = page.getByRole('region', { name: policySavedRegion });
+  await expect(saved).toContainText('EUR 1.00');
+  await page.clock.fastForward(301_000);
+  await expect(saved).toHaveCount(0);
+  await expect(read).toHaveCount(0);
+});
 
 test('fixture: all existing v1 quote operations reject revision 2 evidence', async ({
   page,

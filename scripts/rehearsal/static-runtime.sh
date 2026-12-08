@@ -59,6 +59,31 @@ done <<'ROUTES'
 8094 /v2/procurement/proposals
 ROUTES
 test "$(fetch -o /dev/null -w '%{http_code}' "$origin/v2/procurement/proposals?deny=yes")" = 403
+
+quote_preview=/v1/procurement/supplier-quote-draft-preview
+quote_draft=/v1/procurement/supplier-quote-drafts/084230ae-1bf0-4ff7-9a9d-cd80269b1a1d
+while read -r method path; do
+    test "$(fetch --fail -X "$method" "$origin$path")" = "8094 $method $path  "
+done <<ROUTES
+POST $quote_preview
+POST $quote_preview/policy-versioned
+POST $quote_draft
+GET $quote_draft
+GET $quote_draft/policy-versioned
+ROUTES
+while read -r method path; do
+    test "$(fetch -X "$method" -o /dev/null -w '%{http_code}' "$origin$path")" = 404
+done <<ROUTES
+GET $quote_preview/policy-versioned
+POST $quote_preview/policy-versioned/
+POST $quote_draft/policy-versioned
+GET $quote_draft/policy-versioned/extra
+GET $quote_draft/policy-versioned?extra=1
+GET $quote_draft/%70olicy-versioned
+GET /v1/procurement/supplier-quote-drafts/not-a-draft-id/policy-versioned
+GET /v2${quote_draft#/v1}/policy-versioned
+ROUTES
+
 docker compose "${compose_files[@]}" stop owner-fixture
 # A stopped owner may be unreachable immediately or after a connection timeout.
 [[ "$(fetch -o /dev/null -w '%{http_code}' "$origin/v1/articles")" =~ ^50[24]$ ]]

@@ -8,15 +8,21 @@ import {
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import {
+  previewPolicyVersionedSupplierQuote,
   previewSupplierQuote,
+  readPolicyVersionedSupplierQuote,
   readSupplierQuote,
   saveSupplierQuote,
   supplierQuoteRead,
   supplierQuoteWrite,
   type SupplierQuoteCalculation,
   type SupplierQuoteCommand,
+  type SupplierQuoteRounding,
   type SupplierQuoteTerms,
 } from './supplier-quote-api';
+
+export type SupplierQuoteView = 'legacy' | 'policy-versioned';
+type QuoteEvidence = SupplierQuoteCalculation<SupplierQuoteRounding>;
 
 interface Attempt {
   id: string;
@@ -91,7 +97,8 @@ export class SupplierQuoteWorkflow {
   });
   readonly saved = linkedSignal<{
     id: string;
-    calculation: SupplierQuoteCalculation;
+    calculation: QuoteEvidence;
+    view: SupplierQuoteView;
   } | null>(() => {
     this.context();
     return null;
@@ -129,20 +136,27 @@ export class SupplierQuoteWorkflow {
     };
   }
 
-  async preview(terms: SupplierQuoteTerms) {
+  async preview(terms: SupplierQuoteTerms, view: SupplierQuoteView) {
     if (!this.canWrite() || this.pending()) return null;
     const context = this.start();
     if (!context) return null;
-    const result = await previewSupplierQuote(context, terms);
+    const result = await (view === 'legacy'
+      ? previewSupplierQuote(context, terms)
+      : previewPolicyVersionedSupplierQuote(context, terms));
     if (!context.current()) return null;
     this.busy.set(false);
     this.notice.set(
-      result.kind === 'ready' ? 'supplierQuoteReviewed' : failures[result.kind],
+      result.kind === 'ready'
+        ? view === 'legacy'
+          ? 'supplierQuoteReviewed'
+          : 'supplierQuotePolicyReviewed'
+        : failures[result.kind],
     );
     return result.kind === 'ready' ? result.calculation : null;
   }
 
-  async save(review?: SupplierQuoteCalculation) {
+  async save(review?: QuoteEvidence) {
+    if (review && review.rounding.revision !== 1) return;
     const pending = this.pending();
     if (!this.canWrite() || (!pending && !review)) return;
     const context = this.start();
@@ -168,7 +182,11 @@ export class SupplierQuoteWorkflow {
     this.busy.set(false);
     if (result.kind === 'ready') {
       this.attempts.set(undefined);
-      this.saved.set({ id: attempt.id, calculation: result.calculation });
+      this.saved.set({
+        id: attempt.id,
+        calculation: result.calculation,
+        view: 'legacy',
+      });
       this.notice.set('supplierQuoteSaved');
     } else {
       // A failure to confirm a write never creates a fresh retry key.
@@ -186,16 +204,19 @@ export class SupplierQuoteWorkflow {
     }
   }
 
-  async read(id: string) {
+  async read(id: string, view: SupplierQuoteView) {
     if (!this.canRead()) return;
     const context = this.start();
     if (!context) return;
-    const result = await readSupplierQuote(context, id);
+    const result = await (view === 'legacy'
+      ? readSupplierQuote(context, id)
+      : readPolicyVersionedSupplierQuote(context, id));
     if (!context.current()) return;
     this.busy.set(false);
     if (result.kind === 'ready') {
       const attempt = this.pending();
       if (
+        view === 'legacy' &&
         attempt?.id === id &&
         attempt.command.rule_id === result.calculation.pack_rule.rule_id &&
         attempt.command.rule_revision ===
@@ -205,7 +226,7 @@ export class SupplierQuoteWorkflow {
       ) {
         this.attempts.set(undefined);
       }
-      this.saved.set({ id, calculation: result.calculation });
+      this.saved.set({ id, calculation: result.calculation, view });
       this.notice.set('supplierQuoteReadBack');
     } else {
       this.notice.set(
