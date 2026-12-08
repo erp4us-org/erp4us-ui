@@ -48,20 +48,24 @@ export interface SupplierQuoteCommand {
   rule_id: string;
   rule_revision: number;
 }
+export interface ReviewedHalfUpSupplierQuote {
+  id: string;
+  calculation: SupplierQuoteCalculation<HalfUpRounding>;
+  reviewToken: string;
+}
 type LegacyRounding = {
   policy: 'supplier-quote-net-line';
   revision: 1;
   mode: 'half-even';
   scale: 2;
 };
-export type SupplierQuoteRounding =
-  | LegacyRounding
-  | {
-      policy: 'supplier-quote-net-line';
-      revision: 2;
-      mode: 'half-up';
-      scale: 2;
-    };
+type HalfUpRounding = {
+  policy: 'supplier-quote-net-line';
+  revision: 2;
+  mode: 'half-up';
+  scale: 2;
+};
+export type SupplierQuoteRounding = LegacyRounding | HalfUpRounding;
 
 export interface SupplierQuoteCalculation<
   Rounding extends SupplierQuoteRounding = LegacyRounding,
@@ -92,8 +96,8 @@ interface Context {
   scope: Scope;
   signal: AbortSignal;
 }
-type QuoteResult<Rounding extends SupplierQuoteRounding> =
-  | { kind: 'ready'; calculation: SupplierQuoteCalculation<Rounding> }
+type QuoteResult<T> =
+  | ({ kind: 'ready' } & T)
   | { kind: 'denied' | 'unknown' | 'invalid' | 'conflict' | 'unavailable' };
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -287,27 +291,27 @@ function calculation<Rounding extends SupplierQuoteRounding>(
       organization_id,
       purchase_unit,
       purchase_scale,
-      stock_per_purchase,
+      stock_per_purchase: {
+        value: stock_per_purchase.value,
+        unit: stock_per_purchase.unit,
+      },
       stock_scale,
     },
-    stock_quantity,
+    stock_quantity: { value: stock_quantity.value, unit: stock_quantity.unit },
     unrounded_net: { numerator, denominator, decimal },
     rounded_net: { amount, currency: original.unit_price.currency },
     rounding: roundingEvidence,
   };
 }
 
-async function request<Rounding extends SupplierQuoteRounding>(
+async function request<T extends object>(
   context: Context,
   path: string,
-  decode: (
-    data: unknown,
-    scope: Scope,
-    expected?: SupplierQuoteTerms,
-  ) => SupplierQuoteCalculation<Rounding> | null,
-  body?: SupplierQuoteTerms | SupplierQuoteCommand,
+  decode: (data: unknown) => T | null,
+  body: object | undefined,
   draftId?: string,
-): Promise<QuoteResult<Rounding>> {
+  acceptsCreated = false,
+): Promise<QuoteResult<T>> {
   if (draftId !== undefined && !supplierQuoteId(draftId))
     return { kind: 'invalid' };
   try {
@@ -329,34 +333,57 @@ async function request<Rounding extends SupplierQuoteRounding>(
     if (status === 404) return { kind: 'unknown' };
     if (status === 400 || status === 422) return { kind: 'invalid' };
     if (status === 409) return { kind: 'conflict' };
-    if (status !== 200 && !(status === 201 && draftId && body))
+    if (status !== 200 && !(status === 201 && acceptsCreated))
       return { kind: 'unavailable' };
-    const data = await readBoundedJson(response, 16_384);
-    const command = body && 'terms' in body ? body : undefined;
-    if (
-      draftId &&
-      (!record(data) ||
-        data['draft_id'] !== draftId ||
-        data['status'] !== 'draft')
-    ) {
-      return { kind: 'unavailable' };
-    }
-    const result = decode(
-      draftId && record(data) ? data['calculation'] : data,
-      context.scope,
-      command?.terms ?? (body && 'article_id' in body ? body : undefined),
-    );
-    if (
-      !result ||
-      (command &&
-        (result.pack_rule.rule_id !== command.rule_id ||
-          result.pack_rule.revision !== command.rule_revision))
-    )
-      return { kind: 'unavailable' };
-    return { kind: 'ready', calculation: result };
+    const result = decode(await readBoundedJson(response, 16_384));
+    return result ? { kind: 'ready', ...result } : { kind: 'unavailable' };
   } catch {
     return { kind: 'unavailable' };
   }
+}
+
+function draftCalculation(data: unknown, draftId: string): unknown {
+  return record(data) &&
+    data['draft_id'] === draftId &&
+    data['status'] === 'draft'
+    ? data['calculation']
+    : null;
+}
+
+function requestCalculation<Rounding extends SupplierQuoteRounding>(
+  context: Context,
+  path: string,
+  decode: (
+    data: unknown,
+    scope: Scope,
+    expected?: SupplierQuoteTerms,
+  ) => SupplierQuoteCalculation<Rounding> | null,
+  body?: SupplierQuoteTerms | SupplierQuoteCommand,
+  draftId?: string,
+) {
+  const command = body && 'terms' in body ? body : undefined;
+  return request(
+    context,
+    path,
+    (data) => {
+      const result = decode(
+        draftId ? draftCalculation(data, draftId) : data,
+        context.scope,
+        command?.terms ?? (body && 'article_id' in body ? body : undefined),
+      );
+      if (
+        !result ||
+        (command &&
+          (result.pack_rule.rule_id !== command.rule_id ||
+            result.pack_rule.revision !== command.rule_revision))
+      )
+        return null;
+      return { calculation: result };
+    },
+    body,
+    draftId,
+    !!command,
+  );
 }
 
 function decodeLegacyCalculation(
@@ -371,14 +398,19 @@ export function previewSupplierQuote(
   context: Context,
   terms: SupplierQuoteTerms,
 ) {
-  return request(context, previewPath, decodeLegacyCalculation, terms);
+  return requestCalculation(
+    context,
+    previewPath,
+    decodeLegacyCalculation,
+    terms,
+  );
 }
 export function saveSupplierQuote(
   context: Context,
   id: string,
   command: SupplierQuoteCommand,
 ) {
-  return request(
+  return requestCalculation(
     context,
     `${draftPath}/${encodeURIComponent(id)}`,
     decodeLegacyCalculation,
@@ -387,7 +419,7 @@ export function saveSupplierQuote(
   );
 }
 export function readSupplierQuote(context: Context, id: string) {
-  return request(
+  return requestCalculation(
     context,
     `${draftPath}/${encodeURIComponent(id)}`,
     decodeLegacyCalculation,
@@ -400,7 +432,7 @@ export async function previewPolicyVersionedSupplierQuote(
   context: Context,
   terms: SupplierQuoteTerms,
 ) {
-  const result = await request(
+  const result = await requestCalculation(
     context,
     `${previewPath}/policy-versioned`,
     decodePolicyAwareSupplierQuoteCalculation,
@@ -412,11 +444,70 @@ export async function previewPolicyVersionedSupplierQuote(
 }
 
 export function readPolicyVersionedSupplierQuote(context: Context, id: string) {
-  return request(
+  return requestCalculation(
     context,
     `${draftPath}/${encodeURIComponent(id)}/policy-versioned`,
     decodePolicyAwareSupplierQuoteCalculation,
     undefined,
     id,
+  );
+}
+
+export function reviewHalfUpSupplierQuote(
+  context: Context,
+  id: string,
+  terms: SupplierQuoteTerms,
+) {
+  return request(
+    context,
+    `${draftPath}/${id}/policy-versioned/preview`,
+    (data): ReviewedHalfUpSupplierQuote | null => {
+      if (!record(data) || Object.keys(data).length !== 2) return null;
+      const token = data['review_token'];
+      if (!matches(token, /^[0-9a-f]{64}(?![\s\S])/)) return null;
+      const evidence = decodePolicyAwareSupplierQuoteCalculation(
+        data['calculation'],
+        context.scope,
+        terms,
+      );
+      if (evidence?.rounding.revision !== 2) return null;
+      return {
+        id,
+        calculation: { ...evidence, rounding: evidence.rounding },
+        reviewToken: token,
+      };
+    },
+    terms,
+    id,
+  );
+}
+
+export function sameQuoteEvidence(
+  reviewed: ReviewedHalfUpSupplierQuote,
+  saved: SupplierQuoteCalculation<SupplierQuoteRounding>,
+) {
+  return JSON.stringify(reviewed.calculation) === JSON.stringify(saved);
+}
+
+export function saveReviewedSupplierQuote(
+  context: Context,
+  review: ReviewedHalfUpSupplierQuote,
+) {
+  return request(
+    context,
+    `${draftPath}/${review.id}/policy-versioned`,
+    (data) => {
+      const evidence = decodePolicyAwareSupplierQuoteCalculation(
+        draftCalculation(data, review.id),
+        context.scope,
+        review.calculation.terms,
+      );
+      return evidence && sameQuoteEvidence(review, evidence)
+        ? { calculation: evidence }
+        : null;
+    },
+    { terms: review.calculation.terms, review_token: review.reviewToken },
+    review.id,
+    true,
   );
 }

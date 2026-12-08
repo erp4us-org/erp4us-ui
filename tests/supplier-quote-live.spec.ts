@@ -4,6 +4,10 @@ import policyFixture from './fixtures/supplier-quote-policy-versioned.json';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
   fillSupplierQuoteTerms,
+  halfUpPreviewButton,
+  halfUpReviewRegion,
+  halfUpSaveButton,
+  policyDraftPreview,
   policyPreview,
   policyPreviewButton,
   policyRead,
@@ -52,14 +56,14 @@ ${code}
   );
 }
 
-test('pinned owners: review half-up, explicitly save half-even, and read the frozen draft after a pack revision', async ({
+test('pinned owners: explicitly save, retry and reopen each policy across pack revisions', async ({
   page,
 }) => {
   test.skip(
     !backend,
-    'Requires the isolated Backend #371 supplier quote rehearsal.',
+    'Requires the isolated Backend #373 supplier quote rehearsal.',
   );
-  test.setTimeout(155_000);
+  test.setTimeout(185_000);
   const {
     buyer,
     writer,
@@ -241,6 +245,120 @@ master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
   await expect(policySaved).toContainText('1 CASE = 12 EA');
   await expect(policySaved).toContainText(/Revision 1.*even digit/);
 
+  const revisePack = (revision: number, stock: string) =>
+    ownerSetup(
+      `
+master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
+    **rule, "expected_revision": int(sys.argv[2]),
+    "stock_per_purchase": {"value": sys.argv[3], "unit": "EA"},
+})
+`,
+      [article.id, String(revision), stock],
+    );
+  revisePack(2, '12');
+  await connectStockReader(page, writer, undefined, {
+    supplierQuoteDrafts: true,
+    supplierQuoteReviewedSave: true,
+  });
+  await scope.selectOption({ label: 'NovaMotion' });
+  await page.getByRole('link', { name: quoteTitle }).click();
+  await page.getByLabel('Article ID', { exact: true }).fill(article.id);
+  await page.getByLabel('Supplier ID', { exact: true }).fill(supplier.id);
+  await fillSupplierQuoteTerms(page, terms);
+  const writerHeaders = {
+    Authorization: `Bearer ${writer}`,
+    'X-Erp4us-Tenant': tenant,
+    'X-Erp4us-Organization': organization,
+  };
+  const halfUpReview = page.getByRole('region', { name: halfUpReviewRegion });
+  const saveHalfUp = page.getByRole('button', {
+    name: halfUpSaveButton,
+    exact: true,
+  });
+  const reviewHalfUp = async () => {
+    const response = page.waitForResponse(`**${policyDraftPreview('*')}`);
+    await page
+      .getByRole('button', { name: halfUpPreviewButton })
+      .press('Enter');
+    const reviewed = await response;
+    expect(reviewed.status()).toBe(200);
+    expect(reviewed.headers()['cache-control']).toBe('no-store');
+    expect(reviewed.request().postDataJSON()).toEqual(terms);
+    const url = new URL(reviewed.url());
+    const draftId = url.pathname.slice(quoteDrafts.length).split('/')[0];
+    expect(url.pathname).toBe(policyDraftPreview(draftId));
+    expect(url.search).toBe('');
+    await expect(halfUpReview).toContainText(draftId);
+    await expect(halfUpReview).toContainText('EUR 1.005');
+    await expect(halfUpReview).toContainText('EUR 1.01');
+    return draftId;
+  };
+  const staleId = await reviewHalfUp();
+  expect(
+    (
+      await page.request.get(policyRead(staleId), { headers: writerHeaders })
+    ).status(),
+  ).toBe(404);
+  revisePack(3, '10');
+  const conflicting = page.waitForResponse(`**${policyRead(staleId)}`);
+  await saveHalfUp.press('Enter');
+  expect((await conflicting).status()).toBe(409);
+  await expect(page.getByText(/review is stale/)).toBeVisible();
+  await expect(saveHalfUp).toHaveCount(0);
+  expect(
+    (
+      await page.request.get(policyRead(staleId), { headers: writerHeaders })
+    ).status(),
+  ).toBe(404);
+  revisePack(4, '12');
+  const halfUpId = await reviewHalfUp();
+  expect(halfUpId).not.toBe(staleId);
+  const halfUpPath = policyRead(halfUpId);
+  let reviewedBody: string | null = null;
+  let halfUpSnapshot: unknown;
+  await page.route(
+    `**${halfUpPath}`,
+    async (route) => {
+      const request = route.request();
+      expect(request.method()).toBe('POST');
+      expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+      expect(request.headers()['x-erp4us-organization']).toBe(organization);
+      reviewedBody = request.postData();
+      if (!reviewedBody) throw new Error('Missing reviewed save body');
+      const [first, concurrent] = await Promise.all([
+        route.fetch(),
+        page.request.post(halfUpPath, {
+          headers: { ...writerHeaders, 'Content-Type': 'application/json' },
+          data: reviewedBody,
+        }),
+      ]);
+      expect([first.status(), concurrent.status()].sort()).toEqual([200, 201]);
+      halfUpSnapshot = await first.json();
+      expect(await concurrent.json()).toEqual(halfUpSnapshot);
+      await route.fulfill({ status: 503 });
+    },
+    { times: 1 },
+  );
+  await saveHalfUp.press('Enter');
+  await expect(page.getByText(/save could not be confirmed/)).toBeVisible();
+  revisePack(5, '10');
+  const sameSave = page.waitForResponse(`**${halfUpPath}`);
+  await page.getByRole('button', { name: retryButton }).press('Enter');
+  const halfUpRetry = await sameSave;
+  expect(halfUpRetry.status()).toBe(200);
+  expect(halfUpRetry.request().postData() === reviewedBody).toBe(true);
+  expect(await halfUpRetry.json()).toEqual(halfUpSnapshot);
+  await id.fill(halfUpId);
+  const reopen = page.waitForResponse(`**${halfUpPath}`);
+  await policyReadAction.press('Enter');
+  expect(await (await reopen).json()).toEqual(halfUpSnapshot);
+  await expect(policySaved).toContainText('EUR 1.01');
+  await expect(policySaved).toContainText('1 CASE = 12 EA');
+  await expect(policySaved).toContainText(/Revision 2.*away from zero/);
+  await id.fill(halfUpId);
+  await page.getByRole('button', { name: 'Read saved draft' }).press('Enter');
+  await expect(page.getByText(/draft was not found/)).toBeVisible();
+
   // These requests still cross the actual UI development proxy; the owner
   // denies callers without a current quote grant even when the path is valid.
   const deniedHeaders = {
@@ -259,10 +377,28 @@ master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
       })
     ).status(),
   ).toBe(403);
+  expect(
+    (
+      await page.request.post(policyDraftPreview(halfUpId), {
+        headers: deniedHeaders,
+        data: terms,
+      })
+    ).status(),
+  ).toBe(403);
+  expect(
+    (
+      await page.request.post(halfUpPath, {
+        headers: { ...deniedHeaders, 'Content-Type': 'application/json' },
+        data: reviewedBody ?? '',
+      })
+    ).status(),
+  ).toBe(403);
   for (const [method, path] of [
     ['GET', policyPreview],
-    ['POST', policyPath],
     ['HEAD', policyPath],
+    ['GET', policyDraftPreview(halfUpId)],
+    ['POST', `${policyDraftPreview(halfUpId)}?extra=1`],
+    ['POST', policyDraftPreview('not-a-draft-id')],
     ['GET', `${policyPath}/`],
     ['GET', `${policyPath}?extra=1`],
     ['GET', policyRead('not-a-draft-id')],
@@ -280,7 +416,14 @@ master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
   await connectStockReader(page, buyer, undefined, {
     supplierQuoteDrafts: true,
   });
+  await scope.selectOption({ label: 'NovaMotion' });
   await page.getByRole('link', { name: quoteTitle }).click();
+  await expect(
+    page.getByRole('button', { name: halfUpPreviewButton }),
+  ).toHaveCount(0);
+  await id.fill(halfUpId);
+  await policyReadAction.press('Enter');
+  await expect(policySaved).toContainText('EUR 1.01');
   for (const [tenantId, organizationId] of [
     [tenant, otherOrganization],
     [otherTenant, externalOrganization],
@@ -290,8 +433,8 @@ master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
     });
     await expect(saved).toHaveCount(0);
     await expect(policySaved).toHaveCount(0);
-    await id.fill(draftId);
-    const notFound = page.waitForResponse(`**${policyPath}`);
+    await id.fill(halfUpId);
+    const notFound = page.waitForResponse(`**${halfUpPath}`);
     await policyReadAction.press('Enter');
     expect((await notFound).status()).toBe(404);
     await expect(page.getByText(/draft was not found/)).toBeVisible();

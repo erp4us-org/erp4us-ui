@@ -78,7 +78,7 @@ while read -r method path; do
 done <<ROUTES
 GET $quote_preview/policy-versioned
 POST $quote_preview/policy-versioned/
-HEAD $quote_draft/policy-versioned
+DELETE $quote_draft/policy-versioned
 GET $quote_draft/policy-versioned/preview
 POST $quote_draft/policy-versioned/preview?extra=1
 POST $quote_draft/policy-versioned/preview/
