@@ -212,7 +212,7 @@ export class QuoteEntryPreview {
   }
 
   protected formatOwnerNet(calculation: SupplierQuoteCalculation) {
-    return formatSupplierQuoteNet(calculation, this.separator(), this.t()());
+    return formatSupplierQuoteNet(calculation, this.separator(), this.t());
   }
 
   protected async review() {
