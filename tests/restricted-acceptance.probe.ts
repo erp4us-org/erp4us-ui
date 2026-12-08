@@ -121,60 +121,62 @@ test('restricted published-pair acceptance', async () => {
     const sku = `DEMO-${randomUUID().replaceAll('-', '').slice(0, 27).toUpperCase()}`;
     const name = 'Restricted acceptance Article';
     const traffic = await restrictBrowserTraffic(context, sku, name);
-    const page = await context.newPage();
-    const passwords =
-      await test.step('confirm AI-off public configuration and read operator input', async () => {
-        await page.goto(access);
-        const config: unknown = await page.evaluate(async () => {
-          const response = await fetch('/demo-oidc.json', {
-            redirect: 'error',
-            signal: AbortSignal.timeout(5000),
-          });
-          return response.ok ? response.json() : null;
-        });
-        expect(config).toEqual({
-          issuer,
-          clientId: 'erp4us-workspace',
-        });
-        return readDemoPasswords(process.env.ERP4US_RESTRICTED_CREDENTIALS);
-      });
-
-    async function signIn(role: DemoRole) {
-      const password = passwords.get(role);
-      if (!password) throw new Error('Missing local Preview password.');
-      const session = ownerResponse(page, '/v1/session');
-      const callback = ownerResponse(page, '/auth/callback');
-      const token = page.waitForResponse(
-        (response) =>
-          response.url() === `${issuer}/protocol/openid-connect/token` &&
-          response.request().method() === 'POST',
-      );
-      await fillKeycloakLogin(page, issuer, role, password);
-      expect((await callback).status()).toBe(200);
-      expect((await token).status()).toBe(200);
-      const verified = await session;
-      expect(verified.status()).toBe(200);
-      expect(await verified.json()).toMatchObject({ actor_id: actors[role] });
-      await expect(page).toHaveURL(`${workspaceOrigin}/`);
-      return verified;
-    }
-
-    const search = async () => {
-      await page.getByRole('link', { name: 'Search ERP', exact: true }).click();
-      const input = page.getByLabel('Search ERP', { exact: true });
-      await input.fill(sku);
-      const [response] = await Promise.all([
-        ownerResponse(page, articleSearch),
-        input.press('Enter'),
-      ]);
-      return response;
-    };
-    const result = page.getByRole('link', {
-      name: `${sku} — ${name}`,
-      exact: true,
-    });
-    let detail = '';
     try {
+      const page = await context.newPage();
+      const passwords =
+        await test.step('confirm AI-off public configuration and read operator input', async () => {
+          await page.goto(access);
+          const config: unknown = await page.evaluate(async () => {
+            const response = await fetch('/demo-oidc.json', {
+              redirect: 'error',
+              signal: AbortSignal.timeout(5000),
+            });
+            return response.ok ? response.json() : null;
+          });
+          expect(config).toEqual({
+            issuer,
+            clientId: 'erp4us-workspace',
+          });
+          return readDemoPasswords(process.env.ERP4US_RESTRICTED_CREDENTIALS);
+        });
+
+      async function signIn(role: DemoRole) {
+        const password = passwords.get(role);
+        if (!password) throw new Error('Missing local Preview password.');
+        const session = ownerResponse(page, '/v1/session');
+        const callback = ownerResponse(page, '/auth/callback');
+        const token = page.waitForResponse(
+          (response) =>
+            response.url() === `${issuer}/protocol/openid-connect/token` &&
+            response.request().method() === 'POST',
+        );
+        await fillKeycloakLogin(page, issuer, role, password);
+        expect((await callback).status()).toBe(200);
+        expect((await token).status()).toBe(200);
+        const verified = await session;
+        expect(verified.status()).toBe(200);
+        expect(await verified.json()).toMatchObject({ actor_id: actors[role] });
+        await expect(page).toHaveURL(`${workspaceOrigin}/`);
+        return verified;
+      }
+
+      const search = async () => {
+        await page
+          .getByRole('link', { name: 'Search ERP', exact: true })
+          .click();
+        const input = page.getByLabel('Search ERP', { exact: true });
+        await input.fill(sku);
+        const [response] = await Promise.all([
+          ownerResponse(page, articleSearch),
+          input.press('Enter'),
+        ]);
+        return response;
+      };
+      const result = page.getByRole('link', {
+        name: `${sku} — ${name}`,
+        exact: true,
+      });
+      let detail = '';
       await test.step('production: verified NovaMotion OIDC session', async () => {
         await signIn('production');
         await expect(
@@ -248,9 +250,10 @@ test('restricted published-pair acceptance', async () => {
         await checkAdminDenied(page);
       });
 
+      await test.step('production: complete Keycloak sign-out', () =>
+        signOut(page));
       const auditorSession =
-        await test.step('auditor: sign out production and verify foreign OIDC scope', async () => {
-          await signOut(page);
+        await test.step('auditor: verify foreign OIDC scope', async () => {
           const verified = await signIn('auditor');
           await expect(
             page.getByLabel(scope).locator('option:checked'),
@@ -336,6 +339,12 @@ test('restricted published-pair acceptance', async () => {
         await signOut(page);
       });
     } finally {
+      if (traffic.rejected) {
+        await test.info().attach('restricted-traffic', {
+          body: JSON.stringify(traffic.diagnostics),
+          contentType: 'application/json',
+        });
+      }
       await test.step('no unexpected network, AI, management or business dispatch', () => {
         expect(traffic.rejected).toBe(0);
       });

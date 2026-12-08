@@ -148,3 +148,63 @@ test('browser traffic guard blocks dispatch and allows only one armed synthetic 
   expect(reached).toEqual(['/', articleRegistration, preview]);
   expect(traffic.rejected).toBe(7);
 });
+
+test('allows only the exact Keycloak confirmation POST and bounds rejected request diagnostics', async ({
+  context,
+  page,
+}) => {
+  const realm = '/realms/erp4us-preview';
+  const logout = `${realm}/protocol/openid-connect/logout`;
+  const confirm = `${logout}-confirm`;
+  await context.route('**/*', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<title>Fixture only</title>',
+    }),
+  );
+  const traffic = await restrictBrowserTraffic(context, 'DEMO-GUARD', 'Guard');
+  await page.goto(`${keycloakOrigin}${logout}`);
+  const submit = (path: string, method: string) =>
+    page.evaluate(
+      async ({ path, method }) => {
+        try {
+          return (await fetch(path, { method })).status;
+        } catch {
+          return 'blocked';
+        }
+      },
+      { path, method },
+    );
+  const query = '?session_code=synthetic-secret';
+  expect(await submit(`${confirm}${query}`, 'POST')).toBe(200);
+  expect(await submit(`${confirm}${query}`, 'GET')).toBe('blocked');
+  expect(await submit(`${realm}/login-actions/logout-confirm`, 'POST')).toBe(
+    'blocked',
+  );
+  expect(await submit(`${confirm}/synthetic-secret`, 'POST')).toBe('blocked');
+  for (let index = 0; index < 7; index++) {
+    expect(await submit('https://other.invalid/synthetic-secret', 'GET')).toBe(
+      'blocked',
+    );
+  }
+  const other = {
+    kind: 'route',
+    method: 'GET',
+    origin: 'other',
+    path: '[redacted]',
+  };
+  expect(traffic.diagnostics).toEqual({
+    rejected: 10,
+    samples: [
+      { kind: 'route', method: 'GET', origin: 'identity', path: confirm },
+      {
+        kind: 'route',
+        method: 'POST',
+        origin: 'identity',
+        path: `${realm}/login-actions/logout-confirm`,
+      },
+      { kind: 'route', method: 'POST', origin: 'identity', path: '[redacted]' },
+      ...Array.from({ length: 5 }, () => other),
+    ],
+  });
+});
