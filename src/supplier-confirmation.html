@@ -223,8 +223,12 @@
         reviewed.excerpt
       }}</pre>
     </details>
-    @if (resolution.status === 'matched' && showCommitmentEvidence()) {
-      <erp-delivery-reliability [plan]="reviewed.plan" [match]="resolution" />
+    @if (resolution.status === 'matched' && commitmentMode(); as mode) {
+      <erp-delivery-reliability
+        [plan]="reviewed.plan"
+        [match]="resolution"
+        [mode]="mode"
+      />
     }
     @if (!gap && current) {
       <div class="actions review-actions">

@@ -22,6 +22,12 @@ import { setWorkspaceLanguage } from './support/workspace-preferences';
 const routePath = `/v2/procurement/proposals/by-plan/${plan}/purchase-orders/${order}/lines/${line}/delivery-reliability`;
 const marker = { 'X-Erp4us-Delivery-Reliability-Fixture': '1' };
 const action = 'Check recorded commitments';
+const joinedPath = `${routePath}/receipt-timing`;
+const joinedAction = 'Check commitments and receipt timing';
+const timingGrants = [
+  'inventory.purchase-receipt.read',
+  'procurement.purchase-order.receipt-source.read',
+];
 const original = {
   revision: 1,
   confirmed_delivery_date: '2027-03-15',
@@ -53,7 +59,14 @@ const reliability = {
 
 async function openReview(
   page: Page,
-  options: { fixture?: boolean; unrecorded?: boolean; direct?: boolean } = {},
+  options: {
+    fixture?: boolean;
+    joined?: boolean;
+    permissions?: string[];
+    credential?: string;
+    unrecorded?: boolean;
+    direct?: boolean;
+  } = {},
 ) {
   // Sign in with the existing synthetic session before loading the optional
   // configuration, which replaces the token form with the Keycloak entry.
@@ -72,10 +85,11 @@ async function openReview(
   });
   await signIn(
     page,
-    [read],
+    options.permissions ?? [read],
     options.direct
       ? `/supplier-confirmations?plan=${plan}&order=${order}&line=${line}`
       : '/supplier-confirmations',
+    options.credential,
   );
   await page.route('**/demo-oidc.json', (route) =>
     route.fulfill({
@@ -83,6 +97,7 @@ async function openReview(
         issuer: 'https://127.0.0.1:9443/realms/erp4us-preview',
         clientId: 'erp4us-workspace',
         deliveryReliabilityFixture: options.fixture !== false,
+        purchaseReceiptTiming: options.joined === true,
       },
     }),
   );
@@ -104,6 +119,320 @@ async function openReview(
   await expect(
     page.getByRole('heading', { name: 'Review the supplier confirmation' }),
   ).toBeFocused();
+}
+
+const observed = '2027-03-20T14:00:00Z';
+const posted = '2027-03-20T13:00:00Z';
+const accepted = '2027-03-15T12:00:00Z';
+const timing = {
+  checkpoint: {
+    tenant_id: tenant,
+    organization_id: organization,
+    order_id: order,
+    line_id: line,
+    plan_id: plan,
+    purchase_order_id: order,
+    purchase_line_id: line,
+    sku: reliability.line.sku,
+    revision: reliability.line.revision,
+    unit: 'EA',
+    accepted_pieces: '10',
+    through_receipt_sequence: 2,
+    observed_at: observed,
+    completeness: 'complete',
+  },
+  source: 'inventory_confirmed_purchase_receipts',
+  corrections: 'unsupported',
+  record_completeness: 'complete',
+  effective_time_completeness: 'incomplete',
+  receipts: [
+    {
+      receipt_id: original.command_id,
+      sequence: 1,
+      pieces: '4',
+      posted_at: posted,
+      effective_accepted_at: accepted,
+      effective_time_source: 'receiver_attested',
+    },
+    {
+      receipt_id: latest.command_id,
+      sequence: 2,
+      pieces: '6',
+      posted_at: posted,
+      effective_accepted_at: null,
+      effective_time_source: 'unknown',
+    },
+  ],
+};
+const joined = { commitment_evidence: reliability, receipt_timing: timing };
+const joinedOptions = {
+  fixture: false,
+  joined: true,
+  permissions: [read, ...timingGrants],
+};
+
+for (const locale of ['en', 'de'] as const) {
+  test(`joined route: ${locale} posting and physical acceptance remain distinct`, async ({
+    page,
+  }) => {
+    const calls: string[] = [];
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.route(`**${routePath}**`, (route) => {
+      const request = route.request();
+      const headers = request.headers();
+      calls.push(request.method());
+      expect(new URL(request.url()).pathname).toBe(joinedPath);
+      expect(new URL(request.url()).search).toBe('');
+      expect(headers['authorization']).toBe(
+        'Bearer synthetic-confirmation-buyer',
+      );
+      expect(headers['x-erp4us-tenant']).toBe(tenant);
+      expect(headers['x-erp4us-organization']).toBe(organization);
+      expect(headers['referer']).toBeUndefined();
+      expect(request.postData()).toBeNull();
+      return route.fulfill({ json: joined });
+    });
+    await openReview(page, { ...joinedOptions, direct: locale === 'de' });
+    expect(calls).toEqual([]);
+    if (locale === 'de') await setWorkspaceLanguage(page, 'de');
+    const section = page.getByRole('region', {
+      name:
+        locale === 'en'
+          ? 'Supplier commitment evidence'
+          : 'Belege zu Lieferzusagen',
+    });
+    const button = section.getByRole('button', {
+      name:
+        locale === 'en'
+          ? joinedAction
+          : 'Lieferzusagen und Wareneingangszeiten prüfen',
+    });
+    if (locale === 'en') {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await expect(button).toBeFocused();
+      await page.keyboard.press('Space');
+    } else {
+      await button.press('Enter');
+    }
+    await expect(button).toBeFocused();
+    await expect(section.getByRole('status')).toContainText(
+      locale === 'en'
+        ? 'Delivery reliability: Unknown'
+        : 'Lieferzuverlässigkeit: Unbekannt',
+    );
+    await expect(section.locator('.review-summary time')).toHaveText(
+      locale === 'en'
+        ? ['Mar 12, 2027', 'Mar 15, 2027', 'Mar 18, 2027']
+        : ['12.03.2027', '15.03.2027', '18.03.2027'],
+    );
+    await expect(section.locator(`time[datetime="${observed}"]`)).toBeVisible();
+    const lots = section.getByRole('listitem');
+    await expect(lots).toHaveCount(2);
+    await expect(lots.nth(0).locator('time[datetime]')).toHaveCount(2);
+    await expect(lots.nth(0).locator('time').nth(0)).toHaveAttribute(
+      'datetime',
+      accepted,
+    );
+    await expect(lots.nth(0).locator('time').nth(1)).toHaveAttribute(
+      'datetime',
+      posted,
+    );
+    await expect(lots.nth(1)).toContainText(
+      locale === 'en' ? 'Unknown' : 'Unbekannt',
+    );
+    await expect(lots.nth(1).locator('time')).toHaveAttribute(
+      'datetime',
+      posted,
+    );
+    expect(
+      await page.locator('html').evaluate((html) => html.scrollWidth),
+    ).toBe(320);
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .include('main')
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+          .analyze()
+      ).violations,
+    ).toEqual([]);
+    expect(calls).toEqual(['GET']);
+  });
+}
+
+for (const [label, response, notice] of [
+  [
+    'owner returned no authorized snapshot',
+    { json: { ...joined, receipt_timing: null } },
+    'Inventory supplied no verified snapshot',
+  ],
+  [
+    'owner denied the joined read',
+    { status: 403, body: 'raw-peer-error' },
+    'Access denied',
+  ],
+  [
+    'classic owner has no joined route',
+    { status: 404 },
+    'joined read is unavailable',
+  ],
+  [
+    'foreign tenant',
+    {
+      json: {
+        ...joined,
+        receipt_timing: {
+          ...timing,
+          checkpoint: { ...timing.checkpoint, tenant_id: plan },
+        },
+      },
+    },
+    'invalid or does not match',
+  ],
+  [
+    'foreign organization',
+    {
+      json: {
+        ...joined,
+        receipt_timing: {
+          ...timing,
+          checkpoint: { ...timing.checkpoint, organization_id: order },
+        },
+      },
+    },
+    'invalid or does not match',
+  ],
+  [
+    'wrong purchase line',
+    {
+      json: {
+        ...joined,
+        receipt_timing: {
+          ...timing,
+          checkpoint: { ...timing.checkpoint, purchase_line_id: order },
+        },
+      },
+    },
+    'invalid or does not match',
+  ],
+  [
+    'missing timing field',
+    { json: { commitment_evidence: reliability, another: null } },
+    'invalid or does not match',
+  ],
+  [
+    'non-reconciled snapshot',
+    {
+      json: {
+        ...joined,
+        receipt_timing: { ...timing, receipts: timing.receipts.slice(0, 1) },
+      },
+    },
+    'invalid or does not match',
+  ],
+  [
+    'oversized body',
+    { body: ' '.repeat(36 * 1024 + 1) },
+    'invalid or does not match',
+  ],
+  [
+    'revision changed',
+    {
+      json: {
+        ...joined,
+        commitment_evidence: {
+          ...reliability,
+          latest_confirmation: { ...latest, revision: 3 },
+        },
+      },
+    },
+    'differs from the reviewed confirmation',
+  ],
+] as const) {
+  test(`joined route: ${label} clears previously displayed timing`, async ({
+    page,
+  }) => {
+    let reads = 0;
+    await page.route(`**${joinedPath}`, (route) =>
+      route.fulfill(++reads === 1 ? { json: joined } : response),
+    );
+    await openReview(page, joinedOptions);
+    const section = page.getByRole('region', {
+      name: 'Supplier commitment evidence',
+    });
+    const button = section.getByRole('button', { name: joinedAction });
+    await button.click();
+    await expect(section.locator(`time[datetime="${observed}"]`)).toBeVisible();
+    await button.click();
+    await expect(section).toContainText(notice);
+    await expect(section.getByRole('listitem')).toHaveCount(0);
+    await expect(section).not.toContainText('raw-peer-error');
+    if (label === 'owner returned no authorized snapshot')
+      await expect(section).toContainText('Delivery reliability: Unknown');
+  });
+}
+
+test('joined route: opt-in and both receipt grants are required', async ({
+  page,
+}) => {
+  await page.route(`**${joinedPath}`, () => {
+    throw new Error('Unexpected joined read');
+  });
+  for (const options of [
+    { ...joinedOptions, joined: false },
+    { ...joinedOptions, permissions: [read, timingGrants[0]] },
+    { ...joinedOptions, permissions: [read, timingGrants[1]] },
+  ]) {
+    await openReview(page, options);
+    await expect(page.getByRole('button', { name: joinedAction })).toHaveCount(
+      0,
+    );
+  }
+});
+
+for (const transition of ['scope', 'session'] as const) {
+  test(`joined route: changing ${transition} cancels the scoped request`, async ({
+    page,
+  }) => {
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(`**${joinedPath}`, async (route) => {
+      await held;
+      await route.fulfill({ json: joined });
+    });
+    const now = new Date();
+    const expiry = Math.floor(now.getTime() / 1000) + 60;
+    const credential =
+      transition === 'session'
+        ? `fixture.${Buffer.from(JSON.stringify({ exp: expiry })).toString('base64url')}.fixture`
+        : undefined;
+    if (credential) await page.clock.install({ time: now });
+    await openReview(page, { ...joinedOptions, credential });
+    const request = page.waitForRequest(`**${joinedPath}`);
+    const cancelled = page.waitForEvent('requestfailed', {
+      predicate: (failed) => new URL(failed.url()).pathname === joinedPath,
+    });
+    await page.getByRole('button', { name: joinedAction }).click();
+    await request;
+    try {
+      if (transition === 'scope') {
+        await page
+          .getByLabel('Company and organization')
+          .selectOption({ index: 1 });
+      } else {
+        await page.clock.fastForward(61_000);
+      }
+      await expect(
+        page.getByRole('button', { name: joinedAction }),
+      ).toHaveCount(0);
+    } finally {
+      release();
+    }
+    await cancelled;
+    await expect(page.locator(`time[datetime="${observed}"]`)).toHaveCount(0);
+  });
 }
 
 for (const locale of ['en', 'de'] as const) {

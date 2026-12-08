@@ -28,6 +28,7 @@ export async function signIn(
   page: Page,
   permissions = [read, write],
   directPath?: string,
+  credential = 'synthetic-confirmation-buyer',
 ) {
   await page.route(`**/v1${confirmationPreview}`, () => {
     throw new Error('Review must use the Procurement v2 preview');
@@ -54,7 +55,7 @@ export async function signIn(
   await page.goto(directPath ?? '/local-access');
   if (directPath)
     await page.getByRole('link', { name: 'Local demo access' }).click();
-  await page.getByLabel('Demo token').fill('synthetic-confirmation-buyer');
+  await page.getByLabel('Demo token').fill(credential);
   await page.getByRole('button', { name: 'Use for this session' }).click();
   await expect(page.getByLabel('Company and organization')).toBeVisible();
   if (directPath) await page.goBack();

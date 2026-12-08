@@ -14,6 +14,7 @@ interface Settings {
   purchaseSupplyEvidence: boolean;
   purchaseReceiptCheckpointFixture: boolean;
   deliveryReliabilityFixture: boolean;
+  purchaseReceiptTiming: boolean;
   costForecastFixture: boolean;
   capacityFixture: boolean;
   supplierPricePreview: boolean;
@@ -55,6 +56,9 @@ export class BrowserIdentity {
   );
   readonly deliveryReliabilityFixture = computed(
     () => this.configuration()?.deliveryReliabilityFixture === true,
+  );
+  readonly purchaseReceiptTiming = computed(
+    () => this.configuration()?.purchaseReceiptTiming === true,
   );
 
   async configure(): Promise<Settings | null> {
@@ -108,6 +112,10 @@ export class BrowserIdentity {
         deliveryReliabilityFixture:
           'deliveryReliabilityFixture' in config &&
           config.deliveryReliabilityFixture === true,
+        purchaseReceiptTiming:
+          !executionPreview &&
+          'purchaseReceiptTiming' in config &&
+          config.purchaseReceiptTiming === true,
         costForecastFixture:
           'costForecastFixture' in config &&
           config.costForecastFixture === true,
