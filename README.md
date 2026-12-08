@@ -39,7 +39,7 @@ Two required CI checks cover different scopes:
 | Check | Evidence |
 | --- | --- |
 | `quality-gate` | Standalone lint, formatter ratchet, typecheck, audit, build and fixture browser tests; real Article and opt-in receipt-timing browser lanes against their exact backend pins. |
-| `backend-compatibility-gate` | Builds the seven standard service images from the same pin once per complete attempt. Runs the Manufacturing/Sales/Procurement and real OIDC browser lanes with both the source server and the same-attempt static UI image. The real OIDC lanes separately verify and pull the pinned identity artifact. The exact static UI image also runs the routing smoke, browser fixtures and advisory scan. |
+| `backend-compatibility-gate` | Builds the seven standard service images from the same pin once per complete attempt. Runs the Manufacturing/Sales/Procurement and real OIDC browser lanes with both the source server and the same-attempt static UI image. The real OIDC lanes separately verify and pull the pinned identity artifact. The exact static UI image also runs the two HTTPS profiles, routing smoke, browser fixtures and advisory scan. |
 
 The Article and standard compatibility lanes pin backend `ca5dd67427c47979666f21918966fcad0c78661d` ([canonical main CI, attempt 1](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/attempts/1)). The receipt-timing lane qualifies a separate, opt-in proof build. The previous shared pin was `21b1b57d5a4d6fa2bff66930161309b688ffc884`. The catalog still contains seven standard images and lists Registry separately as optional. Compare these exact runtime selections:
 
@@ -68,7 +68,7 @@ The [Dockerfile](Dockerfile) builds Angular with the Node pin and `npm ci`; only
 
 Methods, paths, query strings and bearer headers go to the owners. Other versioned API paths return 404. Deep links and `/auth/callback` load the Angular shell; missing assets and owner errors retain their HTTP status.
 
-For sign-in, add [the OIDC overlay](runtime/compose.oidc.yaml) and set `ERP4US_UI_PUBLIC_OIDC_FILE` to the absolute path of a readable file containing only public configuration. The pinned preview identity helper produces `{"issuer":"https://127.0.0.1:9443/realms/erp4us-preview","clientId":"erp4us-workspace"}`. Mount this single file read-only. The response is non-cacheable; the browser retains its existing issuer, UI origin and client allowlist. The approved origin for this preview client is `http://127.0.0.1:4200`; set the Keycloak redirect URI to `http://127.0.0.1:4200/auth/callback`. There is no client secret. Leave the overlay out for a 404 and no OIDC sign-in. Never mount the identity configuration directory, private keys or credentials.
+For sign-in, add [the OIDC overlay](runtime/compose.oidc.yaml) and set `ERP4US_UI_PUBLIC_OIDC_FILE` to the absolute path of the administrator-owned public JSON file. The same image uses either [the HTTPS installation contract](docs/workspace-https-runtime.md) or one of the explicit loopback development profiles. The pinned preview identity helper still produces `{"issuer":"https://127.0.0.1:9443/realms/erp4us-preview","clientId":"erp4us-workspace"}` for `http://127.0.0.1:4200`. The mount is read-only and the response is non-cacheable. Leave the overlay out for a 404 and no OIDC sign-in. Never mount the identity configuration directory, private keys or credentials.
 
 For local smoke on a disposable daemon, install the browser tooling from the standalone checks, select the disposable `COMPOSE_PROJECT_NAME`, and run:
 
