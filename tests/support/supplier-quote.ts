@@ -17,13 +17,21 @@ export async function fillSupplierQuote(
   terms = fixtureTerms,
   german = false,
 ) {
-  const decimal = (value: string) => (german ? value.replace('.', ',') : value);
   await page
     .getByLabel(german ? 'Artikel-ID' : 'Article ID', { exact: true })
     .fill(terms.article_id);
   await page
     .getByLabel(german ? 'Lieferanten-ID' : 'Supplier ID', { exact: true })
     .fill(terms.supplier_id);
+  await fillSupplierQuoteTerms(page, terms, german);
+}
+
+export async function fillSupplierQuoteTerms(
+  page: Page,
+  terms = fixtureTerms,
+  german = false,
+) {
+  const decimal = (value: string) => (german ? value.replace('.', ',') : value);
   await page
     .getByLabel(
       german ? 'Lieferanten-Angebotsreferenz' : 'Supplier quote reference',

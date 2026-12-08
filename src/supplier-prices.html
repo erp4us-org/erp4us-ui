@@ -38,26 +38,16 @@
       novalidate
       (ngSubmit)="submit(supplierInput, csvInput)"
     >
-      <label for="price-supplier">{{ t()('supplier') }}</label>
-      <select
+      <erp-business-reference-select
         #supplierInput
-        id="price-supplier"
-        required
-        formControlName="supplier"
-        [attr.aria-invalid]="invalid() === 'supplier' || null"
-        [attr.aria-describedby]="
-          invalid() === 'supplier' ? 'price-supplier-error' : null
-        "
-      >
-        <option value="">{{ t()('supplierPricesChoose') }}</option>
-        @if (suppliers?.kind === 'ready') {
-          @for (supplier of suppliers.items; track supplier.id) {
-            <option [value]="supplier.id">
-              {{ supplier.code }} · {{ supplier.name }}
-            </option>
-          }
-        }
-      </select>
+        fieldId="price-supplier"
+        [label]="t()('supplier')"
+        [control]="form.controls.supplier"
+        [placeholder]="t()('supplierPricesChoose')"
+        [options]="suppliers?.kind === 'ready' ? suppliers.items : []"
+        [required]="true"
+        [errorId]="invalid() === 'supplier' ? 'price-supplier-error' : null"
+      />
       @if (invalid() === 'supplier') {
         <small id="price-supplier-error">{{
           t()('supplierPricesChoose')
