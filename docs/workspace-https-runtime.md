@@ -4,7 +4,7 @@
 
 ## Platform contract
 
-1. Terminate TLS at the trusted Workspace ingress and route the exact Workspace host to the private UI listener on port 8080. Forward `/local-access`, `/auth/callback`, `/demo-oidc.json`, assets and the existing same-origin owner paths unchanged. Keycloak uses its own canonical public HTTPS URL and valid TLS. Keep owner listeners private.
+1. Terminate TLS at the trusted Workspace ingress and route the exact Workspace host to the private UI listener on port 8080. Forward `/local-access`, `/auth/callback`, `/demo-oidc.json`, assets and the existing same-origin owner paths unchanged. Keycloak uses its own canonical public HTTPS URL and valid TLS. Keep owner listeners, stores and Keycloak administration private.
 2. Set `ERP4US_UI_PUBLIC_OIDC_FILE` to the absolute path of a readable, administrator-managed file for this ingress. The [OIDC overlay](../runtime/compose.oidc.yaml) mounts just this file read-only at `/etc/erp4us/public/demo-oidc.json`; nginx serves it on the exact same-origin `/demo-oidc.json` path with `Cache-Control: no-store`. The ingress must preserve that response and must never route the path to uploads or user-controlled content. Do not mount credentials or TLS keys into Workspace.
 
    ```json
@@ -40,6 +40,6 @@ ERP4US_UI_RUNTIME_IMAGE=erp4us-ui-runtime:local \
   bash scripts/rehearsal/https-runtime.sh "$BACKEND_CHECKOUT"
 ```
 
-The script uses two independent synthetic DNS pairs and private Compose networks without published ports. Chromium trusts each fixture CA in a disposable NSS database and performs normal certificate validation. It uses real Keycloak, nginx and published Master Data with MongoDB for OIDC code exchange, logout and account switching, classic Article registration/search/detail, and owner role and scope denials. Separate browser assertions substitute invalid config responses. The project is removed with `docker compose down --volumes`.
+The script uses two independent synthetic DNS pairs and private Compose networks without published ports. Chromium trusts each fixture CA in a disposable NSS database and performs normal certificate validation. It uses real Keycloak, nginx and published Master Data with a disposable MongoDB data directory in tmpfs for OIDC code exchange, logout and account switching, classic Article registration/search/detail, and owner role and scope denials. Separate browser assertions substitute invalid config responses. The project is removed with `docker compose down --volumes`.
 
 The existing [backend compatibility workflow](../.github/workflows/backend-compatibility.yml) runs the two HTTPS profiles after the static real OIDC lane on the same loaded Linux amd64 OCI image. Use the exact PR attempt's runtime and scan artifact IDs, manifest/config digests, source commit, backend SHA and verification results for review. The eligible candidate is assembled only on canonical `main` after the complete gate. Follow the [owner promotion runbook](workspace-runtime-promotion.md) for a reviewed selection and read-only dry run; publishing an image or updating Platform's product pin requires separate authorization.

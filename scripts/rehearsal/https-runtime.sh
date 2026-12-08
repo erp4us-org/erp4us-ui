@@ -122,9 +122,12 @@ EOF
     test "$(docker inspect --format '{{.Image}}' "$(compose ps -q workspace-ui)")" = \
         "$(docker image inspect --format '{{.Id}}' "$ERP4US_UI_RUNTIME_IMAGE")"
     # The fixture CA and network alias validate the actual Keycloak endpoint.
-    compose exec -T workspace-ingress curl --fail --silent --show-error \
+    if ! compose exec -T workspace-ingress curl --fail --silent \
         --retry 90 --retry-connrefused --retry-delay 2 --max-time 5 --cacert /etc/nginx/conf.d/ca.crt \
-        "$issuer/protocol/openid-connect/certs" > "$fixture_dir/owner/issuer-jwks.json"
+        "$issuer/protocol/openid-connect/certs" > "$fixture_dir/owner/issuer-jwks.json"; then
+        printf 'Keycloak HTTPS JWKS unavailable in the %s fixture\n' "$profile" >&2
+        exit 1
+    fi
     compose run --rm --no-deps -T stage sh -ec 'cat > /fixture/owner/issuer-jwks.json' \
         < "$fixture_dir/owner/issuer-jwks.json"
     compose up --no-build --pull never -d --wait --wait-timeout 90 master-data

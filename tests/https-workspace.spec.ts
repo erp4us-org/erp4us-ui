@@ -97,6 +97,10 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
 
   const statuses = await page.evaluate(
     async ({ authorization, novaMotion }) => {
+      const auditorScope = {
+        'x-erp4us-tenant': 'a260610d-ebcf-4bb7-b871-9d221ace30a8',
+        'x-erp4us-organization': '2886c61e-85d8-4688-813a-b59c6641f9f8',
+      };
       const read = (scope: typeof novaMotion) =>
         fetch('/v1/articles:find-by-sku?sku=HTTPS-PROOF', {
           headers: { authorization, ...scope },
@@ -105,24 +109,32 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
       const foreign = await read(novaMotion);
       const wrongOrganization = await read({
         ...novaMotion,
-        'x-erp4us-tenant': 'a260610d-ebcf-4bb7-b871-9d221ace30a8',
+        'x-erp4us-tenant': auditorScope['x-erp4us-tenant'],
+      });
+      const wrongTenant = await read({
+        ...auditorScope,
+        'x-erp4us-tenant': novaMotion['x-erp4us-tenant'],
       });
       const write = await fetch('/v1/articles:register', {
         method: 'POST',
         headers: {
           authorization,
-          'x-erp4us-tenant': 'a260610d-ebcf-4bb7-b871-9d221ace30a8',
-          'x-erp4us-organization': '2886c61e-85d8-4688-813a-b59c6641f9f8',
+          ...auditorScope,
           'content-type': 'application/json',
         },
         body: JSON.stringify({ sku: 'DENIED', name: 'Denied registration' }),
         redirect: 'error',
       });
-      return [foreign.status, wrongOrganization.status, write.status];
+      return [
+        foreign.status,
+        wrongOrganization.status,
+        wrongTenant.status,
+        write.status,
+      ];
     },
     { authorization, novaMotion },
   );
-  expect(statuses).toEqual([403, 403, 403]);
+  expect(statuses).toEqual([403, 403, 403, 403]);
 });
 
 test('real HTTPS: invalid, missing and redirected runtime config cannot enable sign-in', async ({

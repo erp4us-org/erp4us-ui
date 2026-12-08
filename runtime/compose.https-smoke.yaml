@@ -19,9 +19,10 @@ services:
     pull_policy: never
     entrypoint: ['/bin/sh', '/fixture/start-mongo.sh']
     volumes: !override
-      - mongo-data:/data/db
       - mongo-scripts:/fixture:ro
       - mongo-startup:/docker-entrypoint-initdb.d:ro
+    tmpfs:
+      - /data/db:size=512m
   mongo-init:
     pull_policy: never
     entrypoint: ['/bin/sh', '/fixture/init-replica-set.sh']
@@ -58,7 +59,7 @@ services:
     image: ghcr.io/erp4us-org/preview-keycloak@sha256:6516ee25d7eb95cc6eaf222eace815333314d8f52ddae74fcbcaf7d6d1cd9520
     pull_policy: never
     environment:
-      JAVA_OPTS_APPEND: '-XX:ActiveProcessorCount=2 -Xms128m -Xmx512m'
+      JAVA_OPTS_APPEND: '-XX:ActiveProcessorCount=2 -Xms64m -Xmx256m'
     command:
       - start-dev
       - --import-realm
@@ -67,6 +68,8 @@ services:
       - --https-certificate-file=/opt/keycloak/data/import/server.crt
       - --https-certificate-key-file=/opt/keycloak/data/import/server.key
     cap_drop: [ALL]
+    tmpfs:
+      - /tmp:size=64m,mode=1777
     volumes:
       - keycloak:/opt/keycloak/data/import:ro
     networks:
