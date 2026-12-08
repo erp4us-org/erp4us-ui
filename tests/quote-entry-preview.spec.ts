@@ -51,9 +51,10 @@ for (const locale of ['en', 'de'] as const) {
   test(`fixture: ${locale} compares a case-pack quote with the keyboard at 320px`, async ({
     page,
   }) => {
-    const unexpected = await openWorkspace(page, true);
-    await page.setViewportSize({ width: 320, height: 900 });
     const de = locale === 'de';
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.emulateMedia({ colorScheme: de ? 'dark' : 'light' });
+    const unexpected = await openWorkspace(page, true);
     if (de) await setWorkspaceLanguage(page, 'de');
 
     const goal = page.getByRole('button', {
@@ -70,11 +71,12 @@ for (const locale of ['en', 'de'] as const) {
     await page.keyboard.press('Tab');
     await expect(goal).toBeFocused();
     await page.keyboard.press('Enter');
-    await page.keyboard.press('Tab');
-
     const example = page.getByRole('button', {
       name: de ? 'Kartonbeispiel laden' : 'Load case-pack example',
     });
+    await expect(example).toBeVisible();
+    await expect(goal).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(example).toBeFocused();
     await page.keyboard.press('Space');
     const entry = page.locator('#workspace-quote');
@@ -128,9 +130,7 @@ test('fixture: manual entry, unknown evidence, invalid input and scope reset', a
   await entry.getByLabel('Price unit').selectOption('EA');
   await calculate.click();
   await expect(result.getByText('EUR 0.0045 per 1 EA')).toBeVisible();
-  await expect(
-    result.locator('dd').filter({ hasText: /^Unknown$/ }),
-  ).toHaveCount(4);
+  await expect(result.getByText('Unknown', { exact: true })).toHaveCount(4);
   await expect(result.getByText('24 EA')).toHaveCount(0);
   await entry.getByRole('checkbox', { name: /PACK-12/ }).check();
   await expect(result).toHaveCount(0);
@@ -146,6 +146,13 @@ test('fixture: manual entry, unknown evidence, invalid input and scope reset', a
   await expect(
     result.getByText('No conversion required; the units match.'),
   ).toBeVisible();
+  await setWorkspaceLanguage(page, 'de');
+  await expect(
+    entry.getByRole('region', { name: 'Synthetische Vorschau' }),
+  ).toHaveCount(0);
+  await setWorkspaceLanguage(page, 'en');
+  await expect(result).toHaveCount(0);
+  await expect(quantity).toHaveValue('1.25');
   await quantity.fill('1,25');
   await expect(result).toHaveCount(0);
   await calculate.click();

@@ -34,7 +34,7 @@ export const serviceQuote: QuoteEntry = {
   usePackEvidence: false,
 };
 
-interface Decimal {
+export interface Decimal {
   coefficient: bigint;
   scale: number;
 }

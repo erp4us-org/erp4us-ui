@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { LucideCalculator, LucideCornerDownLeft } from '@lucide/angular';
@@ -15,7 +15,7 @@ import {
   quoteUnits,
   serviceQuote,
 } from './quote-values';
-import type { DecimalSeparator, QuoteEntry } from './quote-values';
+import type { Decimal, DecimalSeparator, QuoteEntry } from './quote-values';
 import { Feedback, Section } from './ui';
 
 const emptyQuote: QuoteEntry = {
@@ -89,18 +89,16 @@ export class QuoteEntryPreview {
   private readonly separator = computed<DecimalSeparator>(() =>
     this.preferences.locale() === 'de' ? ',' : '.',
   );
-  private readonly submitted = signal<{
-    entry: QuoteEntry;
-    separator: DecimalSeparator;
-  } | null>(null);
-  protected readonly result = computed(() => {
-    const submitted = this.submitted();
-    const entry = this.entry();
-    const separator = this.separator();
-    return submitted?.entry === entry && submitted.separator === separator
-      ? previewQuote(entry, separator)
-      : null;
+  private readonly previewRequested = linkedSignal(() => {
+    this.entry();
+    this.separator();
+    return false;
   });
+  protected readonly result = computed(() =>
+    this.previewRequested()
+      ? previewQuote(this.entry(), this.separator())
+      : null,
+  );
   protected readonly comparison = computed(() => {
     const comparable = this.result()?.comparable;
     return comparable
@@ -110,8 +108,9 @@ export class QuoteEntryPreview {
         }))
       : [];
   });
-  protected readonly format = (value: Parameters<typeof exactText>[0]) =>
-    exactText(value, this.separator());
+  protected format(value: Decimal): string {
+    return exactText(value, this.separator());
+  }
 
   protected load(example: QuoteEntry) {
     this.form.setValue({
@@ -125,7 +124,7 @@ export class QuoteEntryPreview {
     quantityField: HTMLInputElement,
     amountField: HTMLInputElement,
   ) {
-    this.submitted.set({ entry: this.entry(), separator: this.separator() });
+    this.previewRequested.set(true);
     const result = this.result();
     if (result?.quantity.status === 'invalid') quantityField.focus();
     else if (result?.amount.status === 'invalid') amountField.focus();
