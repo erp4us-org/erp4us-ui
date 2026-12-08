@@ -10,7 +10,7 @@
     <section class="card form-width" aria-labelledby="bom-author">
       <h2 id="bom-author">{{ t()('bomGoal') }}</h2>
       <fieldset [disabled]="busy() || !!attempt()">
-        <form (ngSubmit)="findArticle()">
+        <form (submit)="$event.preventDefault(); findArticle()">
           <label for="bom-article-sku">{{ t()('bomFind') }}</label>
           <p id="bom-find-help">{{ t()('bomFindHelp') }}</p>
           <input
@@ -122,7 +122,7 @@
   }
   <section class="card form-width" aria-labelledby="bom-read-heading">
     <h2 id="bom-read-heading">{{ t()('bomOpen') }}</h2>
-    <form (ngSubmit)="openRevision()">
+    <form (submit)="$event.preventDefault(); openRevision()">
       <fieldset [disabled]="busy()">
         <label for="bom-read-sku">{{ t()('sku') }}</label>
         <input
@@ -168,7 +168,7 @@
           </li>
         }
       </ul>
-      <form (ngSubmit)="showPreview()">
+      <form (submit)="$event.preventDefault(); showPreview()">
         <fieldset [disabled]="busy()">
           <label for="bom-output-pieces">{{ t()('bomOutputPieces') }}</label>
           <input
