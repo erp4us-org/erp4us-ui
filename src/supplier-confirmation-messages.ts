@@ -113,6 +113,24 @@ export const supplierConfirmationEn = {
     'The timestamp shows when a buyer recorded the commitment. It does not show when the supplier made it or verify the supplier’s identity.',
   deliveryReliabilityBatch: 'Issued batch ID',
   deliveryReliabilityCommand: 'Recording command ID',
+  purchaseReceiptTimingRead: 'Check commitments and receipt timing',
+  purchaseReceiptTimingLoading:
+    'Checking commitments and receipt timing for this issued line …',
+  purchaseReceiptTimingDenied: 'Access denied. Receipt timing is unknown.',
+  purchaseReceiptTimingInvalid:
+    'Receipt timing is unknown. The response is invalid or does not match this issued line.',
+  purchaseReceiptTimingUnavailable:
+    'Receipt timing is unknown. The joined read is unavailable for this line.',
+  purchaseReceiptTimingTitle: 'Recorded receipt timing',
+  purchaseReceiptTimingSource: 'Source: Inventory confirmed purchase receipts',
+  purchaseReceiptTimingObserved: 'Snapshot observed at (UTC):',
+  purchaseReceiptTimingLot: 'Posting',
+  purchaseReceiptTimingAccepted: 'Physical acceptance (receiver-attested, UTC)',
+  purchaseReceiptTimingPosted: 'ERP posting (UTC)',
+  purchaseReceiptTimingEmpty:
+    'No ERP postings in this snapshot. Physical acceptance is unknown.',
+  purchaseReceiptTimingUnknown:
+    'Receipt timing is unknown. Inventory supplied no verified snapshot.',
 };
 
 export const supplierConfirmationDe: typeof supplierConfirmationEn = {
@@ -237,4 +255,25 @@ export const supplierConfirmationDe: typeof supplierConfirmationEn = {
     'Der Zeitstempel zeigt, wann der Einkauf die Zusage erfasst hat. Er belegt weder den Zeitpunkt der Zusage durch den Lieferanten noch dessen Identität.',
   deliveryReliabilityBatch: 'ID des erteilten Bestellpakets',
   deliveryReliabilityCommand: 'Befehls-ID der Erfassung',
+  purchaseReceiptTimingRead: 'Lieferzusagen und Wareneingangszeiten prüfen',
+  purchaseReceiptTimingLoading:
+    'Lieferzusagen und Wareneingangszeiten für diese Bestellzeile werden geprüft …',
+  purchaseReceiptTimingDenied:
+    'Zugriff verweigert. Die Wareneingangszeiten sind unbekannt.',
+  purchaseReceiptTimingInvalid:
+    'Die Wareneingangszeiten sind unbekannt. Die Antwort ist ungültig oder passt nicht zu dieser erteilten Bestellposition.',
+  purchaseReceiptTimingUnavailable:
+    'Die Wareneingangszeiten sind unbekannt. Die verknüpfte Abfrage ist für diese Zeile nicht verfügbar.',
+  purchaseReceiptTimingTitle: 'Erfasste Wareneingangszeiten',
+  purchaseReceiptTimingSource:
+    'Quelle: Bestätigte Wareneingänge der Lagerverwaltung',
+  purchaseReceiptTimingObserved: 'Momentaufnahme beobachtet am (UTC):',
+  purchaseReceiptTimingLot: 'Buchung',
+  purchaseReceiptTimingAccepted:
+    'Physische Annahme (vom Wareneingang bestätigt, UTC)',
+  purchaseReceiptTimingPosted: 'ERP-Buchung (UTC)',
+  purchaseReceiptTimingEmpty:
+    'Keine ERP-Buchungen in dieser Momentaufnahme. Die physische Annahme ist unbekannt.',
+  purchaseReceiptTimingUnknown:
+    'Die Wareneingangszeiten sind unbekannt. Die Lagerverwaltung lieferte keine verifizierte Momentaufnahme.',
 };

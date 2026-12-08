@@ -1,9 +1,17 @@
 <section aria-labelledby="delivery-reliability-title">
   <h3 id="delivery-reliability-title">{{ t()('deliveryReliabilityTitle') }}</h3>
-  <p>{{ t()('deliveryReliabilityFixture') }}</p>
+  @if (mode() === 'fixture') {
+    <p>{{ t()('deliveryReliabilityFixture') }}</p>
+  }
   <button type="button" [attr.aria-disabled]="busy()" (click)="read()">
     <svg lucideSearch aria-hidden="true"></svg>
-    {{ t()('deliveryReliabilityRead') }}
+    {{
+      t()(
+        mode() === 'joined'
+          ? 'purchaseReceiptTimingRead'
+          : 'deliveryReliabilityRead'
+      )
+    }}
   </button>
   @let message = notice();
   <erp-feedback [message]="message ? t()(message) : ''" />
@@ -37,6 +45,48 @@
         </div>
       }
     </dl>
+    @if (mode() === 'joined') {
+      <h4>{{ t()('purchaseReceiptTimingTitle') }}</h4>
+      @if (timing(); as snapshot) {
+        <p>
+          {{ t()('purchaseReceiptTimingSource') }} ·
+          {{ t()('purchaseReceiptTimingObserved') }}
+          <time [attr.datetime]="snapshot.observedAt">{{
+            formatTime(snapshot.observedAt)
+          }}</time>
+        </p>
+        @if (snapshot.lots.length) {
+          <ol>
+            @for (lot of snapshot.lots; track lot.id) {
+              <li>
+                {{ t()('purchaseReceiptTimingLot') }} {{ lot.sequence }}:
+                {{ lot.pieces }} EA
+                <dl>
+                  <dt>{{ t()('purchaseReceiptTimingAccepted') }}</dt>
+                  <dd>
+                    @if (lot.acceptedAt; as date) {
+                      <time [attr.datetime]="date">{{ formatTime(date) }}</time>
+                    } @else {
+                      {{ t()('supplierConfirmationUnknown') }}
+                    }
+                  </dd>
+                  <dt>{{ t()('purchaseReceiptTimingPosted') }}</dt>
+                  <dd>
+                    <time [attr.datetime]="lot.postedAt">{{
+                      formatTime(lot.postedAt)
+                    }}</time>
+                  </dd>
+                </dl>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p>{{ t()('purchaseReceiptTimingEmpty') }}</p>
+        }
+      } @else {
+        <p>{{ t()('purchaseReceiptTimingUnknown') }}</p>
+      }
+    }
     <details class="review-evidence">
       <summary>{{ t()('deliveryReliabilityProvenance') }}</summary>
       <p>{{ t()('deliveryReliabilityRecordedByBuyer') }}</p>

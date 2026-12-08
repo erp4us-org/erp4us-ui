@@ -1,6 +1,11 @@
 import { readBoundedJson } from './bounded-json';
 import { timestamp } from './material-shortages-api';
 import { receiptId, receiptPieces } from './purchase-receipt-api';
+import {
+  decodeReceiptTiming,
+  type ReceiptTiming,
+  type ReceiptTimingScope,
+} from './purchase-receipt-timing-api';
 
 export const supplierConfirmationRoute = '/supplier-confirmations';
 export const supplierConfirmationWrite =
@@ -483,7 +488,11 @@ interface DeliveryReliability {
 }
 
 export type DeliveryReliabilityResult =
-  | { kind: 'verified'; evidence: DeliveryReliability }
+  | {
+      kind: 'verified';
+      evidence: DeliveryReliability;
+      timing?: ReceiptTiming | null;
+    }
   | { kind: 'denied' | 'missing' | 'invalid' | 'stale' | 'unavailable' };
 
 function decodeCommitment(body: unknown): RecordedCommitment | null {
@@ -575,12 +584,15 @@ export function decodeDeliveryReliability(
 
 const reliabilityFixtureMarker = 'X-Erp4us-Delivery-Reliability-Fixture';
 
-export async function readFixtureDeliveryReliability(
+export type DeliveryReliabilityMode = 'fixture' | 'joined';
+
+export async function readDeliveryReliability(
   plan: string,
   match: MatchedConfirmation,
   headers: Record<string, string>,
   lifetime: AbortSignal,
   isCurrent: () => boolean,
+  access: { mode: 'fixture' } | { mode: 'joined'; scope: ReceiptTimingScope },
 ): Promise<DeliveryReliabilityResult> {
   const { line } = match;
   if (
@@ -589,7 +601,11 @@ export async function readFixtureDeliveryReliability(
     !receiptId(line.purchase_line_id)
   )
     return { kind: 'invalid' };
-  const path = `${ordersPath('v2', plan)}${purchaseLinePath(line)}/delivery-reliability`;
+  const commitmentPath = `${ordersPath('v2', plan)}${purchaseLinePath(line)}/delivery-reliability`;
+  const path =
+    access.mode === 'joined'
+      ? `${commitmentPath}/receipt-timing`
+      : commitmentPath;
   const options = {
     signal: AbortSignal.any([lifetime, AbortSignal.timeout(10_000)]),
     cache: 'no-store',
@@ -599,25 +615,54 @@ export async function readFixtureDeliveryReliability(
   } satisfies RequestInit;
   try {
     // The alpha proxy and the real owner never emit this test-only marker.
-    const probe = await fetch(path, { ...options, method: 'HEAD' });
-    if (
-      probe.status !== 204 ||
-      probe.headers.get(reliabilityFixtureMarker) !== '1' ||
-      !isCurrent()
-    )
-      return { kind: 'unavailable' };
+    if (access.mode === 'fixture') {
+      const probe = await fetch(path, { ...options, method: 'HEAD' });
+      if (
+        probe.status !== 204 ||
+        probe.headers.get(reliabilityFixtureMarker) !== '1'
+      )
+        return { kind: 'unavailable' };
+    }
+    if (!isCurrent()) return { kind: 'stale' };
 
     const response = await fetch(path, { ...options, headers });
+    if (!isCurrent()) {
+      void response.body?.cancel().catch(() => {});
+      return { kind: 'stale' };
+    }
+    if (response.status !== 200) void response.body?.cancel().catch(() => {});
     switch (response.status) {
       case 200:
-        if (response.headers.get(reliabilityFixtureMarker) !== '1')
+        if (
+          access.mode === 'fixture' &&
+          response.headers.get(reliabilityFixtureMarker) !== '1'
+        ) {
+          void response.body?.cancel().catch(() => {});
           return { kind: 'unavailable' };
+        }
         try {
-          return decodeDeliveryReliability(
-            await readBoundedJson(response, 4096),
+          const body = await readBoundedJson(
+            response,
+            access.mode === 'joined' ? 36 * 1024 : 4096,
+          );
+          if (access.mode === 'fixture')
+            return decodeDeliveryReliability(body, plan, match);
+          if (!object(body, 2)) return { kind: 'invalid' };
+          const result = decodeDeliveryReliability(
+            body['commitment_evidence'],
             plan,
             match,
           );
+          if (result.kind !== 'verified') return result;
+          return {
+            ...result,
+            timing: decodeReceiptTiming(
+              body['receipt_timing'],
+              access.scope,
+              plan,
+              line,
+            ),
+          };
         } catch {
           return { kind: 'invalid' };
         }

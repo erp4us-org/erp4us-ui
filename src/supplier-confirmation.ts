@@ -36,6 +36,7 @@ import {
   type ConfirmationResult,
   type EvidenceField,
   InvalidConfirmationEvidence,
+  type DeliveryReliabilityMode,
   previewSupplierConfirmation,
   supplierConfirmationWrite,
   verifySupplierConfirmation,
@@ -102,8 +103,7 @@ interface PendingCommand {
 })
 export class SupplierConfirmation {
   private readonly api = inject(ArticleApi);
-  private readonly reliabilityFixture =
-    inject(BrowserIdentity).deliveryReliabilityFixture;
+  private readonly identity = inject(BrowserIdentity);
   private readonly injector = inject(Injector);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
@@ -142,14 +142,22 @@ export class SupplierConfirmation {
   >(null);
   readonly busy = signal(false);
   readonly uncertain = signal(false);
-  readonly showCommitmentEvidence = computed(
-    () =>
-      this.reliabilityFixture() &&
-      this.canRead() &&
-      !this.busy() &&
-      !this.uncertain() &&
-      this.context() === this.reviewContext,
-  );
+  readonly commitmentMode = computed<DeliveryReliabilityMode | null>(() => {
+    if (
+      !this.canRead() ||
+      this.busy() ||
+      this.uncertain() ||
+      this.context() !== this.reviewContext
+    )
+      return null;
+    if (
+      this.identity.purchaseReceiptTiming() &&
+      this.api.canReadReceiptAllocation() &&
+      this.api.canDiscoverReceiptSource()
+    )
+      return 'joined';
+    return this.identity.deliveryReliabilityFixture() ? 'fixture' : null;
+  });
   readonly notice = signal<Message | null>(null);
   readonly invalidDirectField = signal<EvidenceField | null>(null);
   readonly conflict = computed(

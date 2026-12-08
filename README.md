@@ -28,7 +28,7 @@ npx playwright install chromium
 npm run test:e2e -- --grep-invert 'real API:'
 ```
 
-The last command runs browser fixtures; existing opt-in Manufacturing, Sales and real OIDC tests remain skipped when their environment flags are absent. The real Article registration test is deliberately excluded from this **fixture-only** command, not deleted. The unfiltered `npm run test:e2e` continues to require a running backend. Use `npm start` for the local UI; the development proxy targets loopback only.
+The last command runs browser fixtures; opt-in Manufacturing, Sales, real OIDC and live receipt-timing tests remain skipped when their environment flags are absent. The real Article registration test is deliberately excluded from this **fixture-only** command, not deleted. The unfiltered `npm run test:e2e` continues to require a running backend. Use `npm start` for the local UI; the development proxy targets loopback only.
 
 ## Pinned backend integration (transition)
 
@@ -38,10 +38,10 @@ Two required CI checks cover different scopes:
 
 | Check | Evidence |
 | --- | --- |
-| `quality-gate` | Standalone lint, formatter ratchet, typecheck, audit, build and fixture browser tests; real Article browser tests against Master Data built from the reviewed backend pin. |
+| `quality-gate` | Standalone lint, formatter ratchet, typecheck, audit, build and fixture browser tests; real Article and opt-in receipt-timing browser lanes against their exact backend pins. |
 | `backend-compatibility-gate` | Builds the seven standard service images from the same pin once per complete attempt. Runs the Manufacturing/Sales/Procurement and real OIDC browser lanes with both the source server and the same-attempt static UI image. The real OIDC lanes separately verify and pull the pinned identity artifact. The exact static UI image also runs the routing smoke, browser fixtures and advisory scan. |
 
-Both gates pin backend `ca5dd67427c47979666f21918966fcad0c78661d` ([canonical main CI, attempt 1](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/attempts/1)). The previous shared pin was `21b1b57d5a4d6fa2bff66930161309b688ffc884`. The catalog still contains seven standard images and lists Registry separately as optional. Compare these exact runtime selections:
+The Article and standard compatibility lanes pin backend `ca5dd67427c47979666f21918966fcad0c78661d` ([canonical main CI, attempt 1](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/attempts/1)). The receipt-timing lane qualifies a separate, opt-in proof build. The previous shared pin was `21b1b57d5a4d6fa2bff66930161309b688ffc884`. The catalog still contains seven standard images and lists Registry separately as optional. Compare these exact runtime selections:
 
 | Runtime evidence | Reviewed source and artifact |
 | --- | --- |
@@ -247,7 +247,17 @@ After a confirmation preview matches an issued line, **Check recorded commitment
 
 [Procurement v2.1 at `7c48232f` (Backend #334)](https://github.com/erp4us-org/erp4us/blob/7c48232ff91c481938a4bb060e7405a3a1769ad5/contracts/openapi/procurement-v2.yaml) defines `GET /v2/procurement/proposals/by-plan/{plan_id}/purchase-orders/{purchase_order_id}/lines/{purchase_line_id}/delivery-reliability` with the existing `procurement.purchase-order.read` grant and no query parameters. The alpha compatibility pin `ca5dd67427c47979666f21918966fcad0c78661d` has no such route. The contract does not echo the tenant or organization: the owner scopes the read using the verified bearer and both selectors. The client discards responses after a scope change and requires the exact plan and immutable line, original request, and latest confirmation revision and date to agree with the verified review. A changed confirmation requires a fresh preview.
 
-The browser suite intercepts loopback `demo-oidc.json` with `deliveryReliabilityFixture: true`. An exact credentialless `HEAD` must return `204` with `X-Erp4us-Delivery-Reliability-Fixture: 1` before the scoped GET; a successful GET must carry the same marker. Removing the config disables the action. No shipped profile or owner supplies this fixture opt-in. The existing alpha read and apply workflow remains available with its current pin. Browser fixtures only demonstrate UI behavior; live activation requires separate reviewed qualification with the newer Procurement owner.
+The browser suite intercepts loopback `demo-oidc.json` with `deliveryReliabilityFixture: true`. An exact credentialless `HEAD` must return `204` with `X-Erp4us-Delivery-Reliability-Fixture: 1` before the scoped GET; a successful GET must carry the same marker. Removing the config disables the action. No shipped profile or owner supplies this fixture opt-in. The existing alpha read and apply workflow remains available with its current pin.
+
+### Joined receipt timing — isolated opt-in
+
+After matching the issued line in the supplier confirmation review, **Check commitments and receipt timing** compares the first and latest supplier promises with the Inventory posting snapshot. Each lot distinguishes receiver-attested physical acceptance from its ERP posting time. A legacy lot keeps its posting but the physical acceptance is unknown. A verified empty snapshot means no recorded postings at the observation time. For a `null` snapshot, the owner supplies no reason; the UI preserves verified commitments and shows receipt timing as unknown. The read supplies no score, historical cutoff, fulfillment or current open balance.
+
+[Backend #338 at `6b364046`](https://github.com/erp4us-org/erp4us/blob/6b364046920b13f52d7942573598829b6bd9b4dc/contracts/openapi/procurement-v2.yaml) keeps the v2.1 read and adds an exact same-origin `GET …/delivery-reliability/receipt-timing` with no query parameters. The client sends the original bearer and selected tenant and organization; Procurement forwards them to Inventory. The action requires all three existing grants in that scope: `procurement.purchase-order.read`, `inventory.purchase-receipt.read`, and `procurement.purchase-order.receipt-source.read`. Owners still enforce scope and issuance separation. [SDK #92](https://github.com/erp4us-org/erp4us-sdk/pull/92) checks the original bodies against both owner schemas independently.
+
+The `pinned-receipt-timing` CI lane runs the Backend #338 owner proof and then opens the same seeded lines in a browser using a disposable signed reader. Session, review and joined responses come from the pinned owners; the test only supplies the public opt-in. Run the same proof with `bash scripts/rehearsal/receipt-timing.sh "$BACKEND_CHECKOUT"` after the standalone setup. Use a fresh checkout of that exact SHA under `$TMPDIR`, unused loopback ports (including UI port 4200), and a disposable Docker project. The script tears down its Compose project and volumes.
+
+Only a reviewed, isolated preview runtime with both owners qualified may set `purchaseReceiptTiming: true` in its existing loopback `demo-oidc.json`. The Procurement owner must set `ERP4US_PROCUREMENT_RECEIPT_TIMING_PROOF=1`; Inventory needs the `preview-receiving-proof` build, `ERP4US_INVENTORY_RECEIVING_PROOF=1` and the trusted receipt-source connection. No shipped profile opts in. Remove the public flag to disable the UI action; the classic workflow and v2.1 fixture remain available.
 
 ## UI patterns
 
