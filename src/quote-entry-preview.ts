@@ -8,7 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
 import {
   LucideCalculator,
@@ -56,7 +56,6 @@ import {
 } from './supplier-quote-workflow';
 import { SupplierQuoteReference } from './supplier-quote-reference';
 import { formatSupplierQuoteNet } from './supplier-quote-format';
-import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import type { WorkspaceQuoteProposal } from './workspace-quote-proposal';
 
 const emptyQuote: QuoteEntry = {
@@ -128,6 +127,7 @@ export class QuoteEntryPreview {
   private readonly api = inject(ArticleApi);
   private readonly preferences = inject(Preferences);
   readonly authorized = input(false);
+  readonly proposal = input<WorkspaceQuoteProposal | null>(null);
   protected readonly owner = inject(SupplierQuoteWorkflow);
   protected readonly t = this.preferences.t;
   protected readonly units = quoteUnits;
@@ -174,21 +174,8 @@ export class QuoteEntryPreview {
     return false;
   });
   protected readonly readingInvalid = signal(false);
-  protected readonly proposal = linkedSignal<WorkspaceQuoteProposal | null>(
-    () => {
-      this.api.scopedContext();
-      this.api.freshCredential();
-      return null;
-    },
-  );
 
   constructor() {
-    inject(WorkspaceGoalNavigation)
-      .incoming.pipe(takeUntilDestroyed())
-      .subscribe((goal) => {
-        if (goal?.kind === 'supplier-quote' && this.authorized())
-          this.proposal.set(goal.proposal);
-      });
     effect(() => {
       if (!this.authorized()) return;
       this.api.scopedContext();
