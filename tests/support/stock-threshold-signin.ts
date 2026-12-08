@@ -19,6 +19,7 @@ export async function connectStockReader(
     supplierPricePreview = false,
     costForecastFixture = false,
     capacityFixture = false,
+    quantityPriceFixture = false,
   } = {},
 ) {
   await page.unroute('**/demo-oidc.json');
@@ -35,6 +36,7 @@ export async function connectStockReader(
         ...(supplierPricePreview ? { supplierPricePreview } : {}),
         ...(costForecastFixture ? { costForecastFixture } : {}),
         ...(capacityFixture ? { capacityFixture } : {}),
+        ...(quantityPriceFixture ? { quantityPriceFixture } : {}),
       },
     }),
   );

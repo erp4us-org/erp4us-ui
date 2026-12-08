@@ -1,5 +1,6 @@
 import { capacityDe, capacityEn } from './capacity-messages';
 import { costForecastDe, costForecastEn } from './cost-forecast-messages';
+import { quoteDe, quoteEn } from './quote-messages';
 import {
   supplierConfirmationDe,
   supplierConfirmationEn,
@@ -78,6 +79,7 @@ const en = {
     'Gross requirements cover material demand only. They provide no stock, pricing, readiness or run release evidence.',
   ...capacityEn,
   ...costForecastEn,
+  ...quoteEn,
   ...supplierConfirmationEn,
   ...supplierPricesEn,
   manualPurchaseTitle: 'Prepare a purchase draft',
@@ -932,6 +934,7 @@ const de: typeof en = {
     'Der Bruttobedarf zeigt nur den Materialbedarf. Er belegt weder Bestand noch Preise, Fertigungsbereitschaft oder Fertigungsfreigabe.',
   ...capacityDe,
   ...costForecastDe,
+  ...quoteDe,
   ...supplierConfirmationDe,
   ...supplierPricesDe,
   manualPurchaseTitle: 'Einkaufsentwurf vorbereiten',

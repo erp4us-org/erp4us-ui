@@ -1,0 +1,98 @@
+export const quoteEn = {
+  quoteGoal: 'Understand a supplier quote (synthetic)',
+  quoteTitle: 'Compare quantity and price basis',
+  quoteIntro:
+    'Synthetic examples and manual entry for local comparison. This preview does not contact a supplier or post anything.',
+  quotePackExample: 'Load case-pack example',
+  quoteServiceExample: 'Load service-hours example',
+  quoteQuantityTerms: 'Quoted quantity',
+  quotePriceTerms: 'Quoted price',
+  quoteQuantity: 'Quantity',
+  quoteQuantityUnit: 'Quantity unit',
+  quoteAmount: 'Price amount',
+  quoteCurrency: 'Currency',
+  quoteBasis: 'Price basis (per)',
+  quotePriceUnit: 'Price unit',
+  quoteEvidence: 'Conversion evidence',
+  quotePackEvidence: 'Synthetic pack sheet',
+  quoteUnknown: 'Unknown',
+  quoteInvalid: 'Invalid input',
+  quoteQuantityError: 'Enter a positive quantity at the scale of its unit.',
+  quoteAmountError: 'Enter a nonnegative amount using the format shown.',
+  quoteBasisError: 'Enter a positive basis at the scale of the price unit.',
+  quoteDecimalHint:
+    'Use a decimal point (e.g. 1.25), without digit grouping. Up to 18 integer and 6 fractional digits. Quantity and basis use whole EA or CASE, up to 3 decimal places for KG, and up to 2 for H.',
+  quoteCalculate: 'Preview exact values',
+  quoteResult: 'Synthetic preview',
+  quoteOriginalQuantity: 'Original quantity and unit',
+  quoteOriginalPrice: 'Original price and basis',
+  quoteInPriceUnit: 'Quantity in price unit',
+  quoteComparison: 'Equivalent prices',
+  quoteLineAmount: 'Exact net line amount before rounding',
+  quoteRoundedLineAmount: 'Rounded net line amount (synthetic)',
+  quoteRoundedOutOfRange:
+    'Unknown: the rounded amount exceeds 18 integer digits.',
+  quoteRoundingPolicy: 'Synthetic rounding policy',
+  quoteHalfEven: 'Round once to currency precision; ties go to the even digit',
+  quotePostingAmount: 'Posted amount',
+  quoteNoConversion: 'No conversion required; the units match.',
+  quoteIncompatible: 'The selected evidence does not convert these units.',
+  quoteConversionOutOfRange:
+    'The converted quantity exceeds the range or scale of the price unit.',
+  quotePer: 'per',
+  quoteReady: 'Synthetic preview updated.',
+  quoteIncomplete: 'Preview updated. Some values are unknown.',
+  quoteFixInput: 'Correct the marked decimal entry to complete the preview.',
+};
+
+export const quoteDe: Record<keyof typeof quoteEn, string> = {
+  quoteGoal: 'Ein Lieferantenangebot verstehen (synthetisch)',
+  quoteTitle: 'Menge und Preisbasis vergleichen',
+  quoteIntro:
+    'Synthetische Beispiele und manuelle Eingabe für den lokalen Vergleich. Die Vorschau kontaktiert keinen Lieferanten und löst keine Buchung aus.',
+  quotePackExample: 'Kartonbeispiel laden',
+  quoteServiceExample: 'Dienstleistungsbeispiel laden',
+  quoteQuantityTerms: 'Angebotsmenge',
+  quotePriceTerms: 'Angebotspreis',
+  quoteQuantity: 'Menge',
+  quoteQuantityUnit: 'Mengeneinheit',
+  quoteAmount: 'Preisbetrag',
+  quoteCurrency: 'Währung',
+  quoteBasis: 'Preisbasis (je)',
+  quotePriceUnit: 'Preiseinheit',
+  quoteEvidence: 'Umrechnungsnachweis',
+  quotePackEvidence: 'Synthetisches Verpackungsdatenblatt',
+  quoteUnknown: 'Unbekannt',
+  quoteInvalid: 'Ungültige Eingabe',
+  quoteQuantityError:
+    'Eine positive Menge mit der für die Einheit zulässigen Genauigkeit eingeben.',
+  quoteAmountError:
+    'Einen nichtnegativen Betrag im angegebenen Format eingeben.',
+  quoteBasisError:
+    'Eine positive Basis mit der für die Preiseinheit zulässigen Genauigkeit eingeben.',
+  quoteDecimalHint:
+    'Dezimalkomma verwenden (z. B. 1,25), ohne Tausendertrennzeichen. Bis zu 18 Vor- und 6 Nachkommastellen. Für Menge und Basis: EA und CASE ganzzahlig, KG bis zu 3 und H bis zu 2 Nachkommastellen.',
+  quoteCalculate: 'Exakte Werte anzeigen',
+  quoteResult: 'Synthetische Vorschau',
+  quoteOriginalQuantity: 'Ursprüngliche Menge und Einheit',
+  quoteOriginalPrice: 'Ursprünglicher Preis und Preisbasis',
+  quoteInPriceUnit: 'Menge in Preiseinheit',
+  quoteComparison: 'Gleichwertige Preise',
+  quoteLineAmount: 'Exakter Nettopositionsbetrag vor Rundung',
+  quoteRoundedLineAmount: 'Gerundeter Nettopositionsbetrag (synthetisch)',
+  quoteRoundedOutOfRange:
+    'Unbekannt: Der gerundete Betrag überschreitet 18 Vorkommastellen.',
+  quoteRoundingPolicy: 'Synthetische Rundungsregel',
+  quoteHalfEven:
+    'Einmal auf die Währungsgenauigkeit runden; bei Gleichstand zur geraden Ziffer',
+  quotePostingAmount: 'Buchungsbetrag',
+  quoteNoConversion: 'Keine Umrechnung nötig; die Einheiten stimmen überein.',
+  quoteIncompatible: 'Der gewählte Nachweis passt nicht zu diesen Einheiten.',
+  quoteConversionOutOfRange:
+    'Die umgerechnete Menge überschreitet den Wertebereich oder die Genauigkeit der Preiseinheit.',
+  quotePer: 'je',
+  quoteReady: 'Synthetische Vorschau aktualisiert.',
+  quoteIncomplete: 'Vorschau aktualisiert. Einige Werte sind unbekannt.',
+  quoteFixInput:
+    'Die markierte Dezimaleingabe korrigieren, um die Vorschau zu vervollständigen.',
+};
