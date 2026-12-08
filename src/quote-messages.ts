@@ -1,4 +1,19 @@
 export const quoteEn = {
+  supplierQuoteAssistAmbiguous:
+    'The quote terms could not be interpreted unambiguously. Clarify the quantity and price, or enter them manually.',
+  supplierQuoteAssistUnavailable:
+    'Model-assisted quote review is unavailable. You can enter the terms manually.',
+  supplierQuoteAssistDisclosure:
+    'This sends the goal text to the configured model. Send only the quoted quantity and price. Select the records and enter the quote reference in the review form.',
+  supplierQuoteAssistSend: 'Suggest quote terms with model assistance',
+  supplierQuoteAssistTitle: 'Suggested supplier quote terms',
+  supplierQuoteAssistPack: 'Reported units per pack',
+  supplierQuoteAssistMissing: 'Still to supply',
+  supplierQuoteAssistTransfer: 'Use suggested terms in buyer review',
+  supplierQuoteAssistTransferred:
+    'Review and edit the suggested terms. Choose the exact Article and supplier, enter the quote reference, and explicitly supply any missing unit before requesting Procurement review.',
+  supplierQuoteAssistPackConflict:
+    'The reported pack size does not match the current Article pack rule. Check the original quote and your Article and unit selection.',
   quoteGoal: 'Understand a supplier quote (synthetic)',
   quoteTitle: 'Compare quantity and price basis',
   quoteIntro:
@@ -129,6 +144,21 @@ export const quoteEn = {
 };
 
 export const quoteDe: Record<keyof typeof quoteEn, string> = {
+  supplierQuoteAssistAmbiguous:
+    'Die Angebotsdaten konnten nicht eindeutig erkannt werden. Präzisieren Sie Menge und Preis oder geben Sie sie manuell ein.',
+  supplierQuoteAssistUnavailable:
+    'Die Modellassistenz für Angebote ist nicht verfügbar. Sie können die Daten manuell eingeben.',
+  supplierQuoteAssistDisclosure:
+    'Diese Aktion sendet den Zieltext an das konfigurierte Modell. Senden Sie nur die angebotene Menge und den Preis. Wählen Sie die Datensätze und erfassen Sie die Angebotsreferenz im Prüfformular.',
+  supplierQuoteAssistSend: 'Angebotsdaten mit Modellassistenz vorschlagen',
+  supplierQuoteAssistTitle: 'Vorgeschlagene Lieferantenangebotsdaten',
+  supplierQuoteAssistPack: 'Angegebene Einheiten je Packung',
+  supplierQuoteAssistMissing: 'Noch zu ergänzen',
+  supplierQuoteAssistTransfer: 'Vorgeschlagene Daten in die Prüfung übernehmen',
+  supplierQuoteAssistTransferred:
+    'Prüfen und bearbeiten Sie die vorgeschlagenen Daten. Wählen Sie den genauen Artikel und Lieferanten, geben Sie die Angebotsreferenz ein und ergänzen Sie fehlende Einheiten, bevor Sie die Prüfung durch den Einkauf anfordern.',
+  supplierQuoteAssistPackConflict:
+    'Die angegebene Packungsgröße stimmt nicht mit der aktuellen Verpackungsregel überein. Prüfen Sie das Originalangebot und die Auswahl von Artikel und Einheit.',
   quoteGoal: 'Ein Lieferantenangebot verstehen (synthetisch)',
   quoteTitle: 'Menge und Preisbasis vergleichen',
   quoteIntro:
