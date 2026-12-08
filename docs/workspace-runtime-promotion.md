@@ -125,7 +125,15 @@ uses the [HTTPS runtime contract](workspace-https-runtime.md), including the
 exact `workspaceOrigin`, `issuer` and `clientId`. Platform needs a publication
 receipt with digest readback before pinning this image. Clean-host install,
 exact product-set risk review, and the decision to expose a public demo remain
-separate under the [engineering and release stages](https://github.com/erp4us-org/erp4us/blob/ebc07d9095b8dfde573f9ab65d3f741ec10cb0a3/docs/engineering/release-stages.md).
+separate under the [engineering and release stages](https://github.com/erp4us-org/erp4us/blob/7e7a9087fa5e802eca00b56fb8901b32452b312d/docs/engineering/release-stages.md).
+
+Reuse the exact Workspace CI and digest-bound evidence selected in [UI #118](https://github.com/erp4us-org/erp4us-ui/pull/118)
+where revisions, inputs, platform, tested scope, trust context and freshness
+match. Use the unchanged qualified image by digest. If only the vulnerability
+assessment is stale, refresh it against that digest. The hosted two-profile
+smoke provides real HTTPS/OIDC evidence for its tested scope. Platform still
+needs actual HTTPS/OIDC business smoke and role and scope denials through the
+intended Alpha access path, along with evidence for any changed scope.
 
 ## Demonstrator promotion handoff — UI #91
 
