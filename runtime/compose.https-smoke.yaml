@@ -22,7 +22,9 @@ services:
       - mongo-scripts:/fixture:ro
       - mongo-startup:/docker-entrypoint-initdb.d:ro
     tmpfs:
-      - /data/db:size=512m
+      # Leave MongoDB's default 500 MB of free space for startup index builds
+      # after the replica set has allocated its journal and data files.
+      - /data/db:size=1g
   mongo-init:
     pull_policy: never
     entrypoint: ['/bin/sh', '/fixture/init-replica-set.sh']
