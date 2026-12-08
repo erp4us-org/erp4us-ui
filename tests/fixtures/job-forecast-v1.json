@@ -1,0 +1,260 @@
+{
+  "fixture_version": 1,
+  "backend_revision": "524a71aa42713a8da6215b724e6d31964a2a14ba",
+  "cases": {
+    "initial": {
+      "status": "complete",
+      "scope": {
+        "tenant": "synthetic-novamotion",
+        "organization": "factory",
+        "job": "build-01"
+      },
+      "cutoff": {
+        "as_of": "2026-11-15T00:00:00+00:00",
+        "known_at": "2026-11-15T00:00:00+00:00"
+      },
+      "currency": "EUR",
+      "sources": {
+        "baseline": [
+          {
+            "source": "synthetic:job/approved-baseline",
+            "revision": 1,
+            "through": "2026-11-01T00:00:00+00:00",
+            "recorded_at": "2026-11-01T00:00:00+00:00"
+          }
+        ],
+        "comparable_plan": [
+          {
+            "source": "synthetic:job/comparable-plan",
+            "revision": 1,
+            "through": "2026-11-15T00:00:00+00:00",
+            "recorded_at": "2026-11-15T00:00:00+00:00"
+          }
+        ],
+        "actuals": [
+          {
+            "source": "synthetic:recognized/costs",
+            "revision": 1,
+            "through": "2026-11-15T00:00:00+00:00",
+            "recorded_at": "2026-11-15T00:00:00+00:00"
+          }
+        ],
+        "commitments": [
+          {
+            "source": "synthetic:purchasing/commitments",
+            "revision": 1,
+            "through": "2026-11-15T00:00:00+00:00",
+            "recorded_at": "2026-11-15T00:00:00+00:00"
+          }
+        ],
+        "other_estimate": [
+          {
+            "source": "synthetic:job/remaining-estimate",
+            "revision": 1,
+            "through": "2026-11-15T00:00:00+00:00",
+            "recorded_at": "2026-11-15T00:00:00+00:00"
+          }
+        ]
+      },
+      "amounts": {
+        "baseline_cents": 10000000,
+        "actual_cents": 5000000,
+        "open_committed_cents": 3500000,
+        "other_estimate_cents": 2500000,
+        "eac_cents": 11000000
+      }
+    },
+    "recognized": {
+      "status": "complete",
+      "scope": {
+        "tenant": "synthetic-novamotion",
+        "organization": "factory",
+        "job": "build-01"
+      },
+      "cutoff": {
+        "as_of": "2026-11-20T00:00:00+00:00",
+        "known_at": "2026-11-21T00:00:00+00:00"
+      },
+      "currency": "EUR",
+      "sources": {
+        "baseline": [
+          {
+            "source": "synthetic:job/approved-baseline",
+            "revision": 1,
+            "through": "2026-11-01T00:00:00+00:00",
+            "recorded_at": "2026-11-01T00:00:00+00:00"
+          }
+        ],
+        "comparable_plan": [
+          {
+            "source": "synthetic:job/comparable-plan",
+            "revision": 1,
+            "through": "2026-11-15T00:00:00+00:00",
+            "recorded_at": "2026-11-15T00:00:00+00:00"
+          },
+          {
+            "source": "synthetic:job/comparable-plan",
+            "revision": 2,
+            "through": "2026-11-20T00:00:00+00:00",
+            "recorded_at": "2026-11-20T00:00:00+00:00"
+          }
+        ],
+        "actuals": [
+          {
+            "source": "synthetic:recognized/costs",
+            "revision": 1,
+            "through": "2026-11-15T00:00:00+00:00",
+            "recorded_at": "2026-11-15T00:00:00+00:00"
+          },
+          {
+            "source": "synthetic:recognized/costs",
+            "revision": 2,
+            "through": "2026-11-20T00:00:00+00:00",
+            "recorded_at": "2026-11-20T00:00:00+00:00"
+          }
+        ],
+        "commitments": [
+          {
+            "source": "synthetic:purchasing/commitments",
+            "revision": 1,
+            "through": "2026-11-15T00:00:00+00:00",
+            "recorded_at": "2026-11-15T00:00:00+00:00"
+          },
+          {
+            "source": "synthetic:purchasing/commitments",
+            "revision": 2,
+            "through": "2026-11-20T00:00:00+00:00",
+            "recorded_at": "2026-11-20T00:00:00+00:00"
+          }
+        ],
+        "other_estimate": [
+          {
+            "source": "synthetic:job/remaining-estimate",
+            "revision": 1,
+            "through": "2026-11-15T00:00:00+00:00",
+            "recorded_at": "2026-11-15T00:00:00+00:00"
+          },
+          {
+            "source": "synthetic:job/remaining-estimate",
+            "revision": 2,
+            "through": "2026-11-20T00:00:00+00:00",
+            "recorded_at": "2026-11-20T00:00:00+00:00"
+          }
+        ]
+      },
+      "amounts": {
+        "baseline_cents": 10000000,
+        "actual_cents": 6000000,
+        "open_committed_cents": 2500000,
+        "other_estimate_cents": 2500000,
+        "eac_cents": 11000000
+      }
+    },
+    "alternative": {
+      "status": "complete",
+      "scope": {
+        "tenant": "synthetic-novamotion",
+        "organization": "factory",
+        "job": "build-01"
+      },
+      "cutoff": {
+        "as_of": "2026-11-20T00:00:00+00:00",
+        "known_at": "2026-11-21T00:00:00+00:00"
+      },
+      "currency": "EUR",
+      "sources": {
+        "baseline": [
+          {
+            "source": "synthetic:job/approved-baseline",
+            "revision": 1,
+            "through": "2026-11-01T00:00:00+00:00",
+            "recorded_at": "2026-11-01T00:00:00+00:00"
+          }
+        ],
+        "comparable_plan": [
+          {
+            "source": "synthetic:job/comparable-plan",
+            "revision": 1,
+            "through": "2026-11-15T00:00:00+00:00",
+            "recorded_at": "2026-11-15T00:00:00+00:00"
+          },
+          {
+            "source": "synthetic:job/comparable-plan",
+            "revision": 2,
+            "through": "2026-11-20T00:00:00+00:00",
+            "recorded_at": "2026-11-20T00:00:00+00:00"
+          }
+        ],
+        "actuals": [
+          {
+            "source": "synthetic:recognized/costs",
+            "revision": 1,
+            "through": "2026-11-15T00:00:00+00:00",
+            "recorded_at": "2026-11-15T00:00:00+00:00"
+          },
+          {
+            "source": "synthetic:recognized/costs",
+            "revision": 2,
+            "through": "2026-11-20T00:00:00+00:00",
+            "recorded_at": "2026-11-20T00:00:00+00:00"
+          }
+        ],
+        "commitments": [
+          {
+            "source": "synthetic:purchasing/commitments",
+            "revision": 1,
+            "through": "2026-11-15T00:00:00+00:00",
+            "recorded_at": "2026-11-15T00:00:00+00:00"
+          },
+          {
+            "source": "synthetic:purchasing/commitments",
+            "revision": 2,
+            "through": "2026-11-20T00:00:00+00:00",
+            "recorded_at": "2026-11-20T00:00:00+00:00"
+          }
+        ],
+        "other_estimate": [
+          {
+            "source": "synthetic:job/remaining-estimate",
+            "revision": 1,
+            "through": "2026-11-15T00:00:00+00:00",
+            "recorded_at": "2026-11-15T00:00:00+00:00"
+          },
+          {
+            "source": "synthetic:job/remaining-estimate",
+            "revision": 2,
+            "through": "2026-11-20T00:00:00+00:00",
+            "recorded_at": "2026-11-20T00:00:00+00:00"
+          },
+          {
+            "source": "synthetic:job/remaining-estimate",
+            "revision": 3,
+            "through": "2026-11-20T00:00:00+00:00",
+            "recorded_at": "2026-11-21T00:00:00+00:00"
+          }
+        ]
+      },
+      "amounts": {
+        "baseline_cents": 10000000,
+        "actual_cents": 6000000,
+        "open_committed_cents": 2500000,
+        "other_estimate_cents": 1700000,
+        "eac_cents": 10200000
+      }
+    },
+    "incomplete": {
+      "status": "unknown",
+      "scope": {
+        "tenant": "synthetic-novamotion",
+        "organization": "factory",
+        "job": "build-01"
+      },
+      "cutoff": {
+        "as_of": "2026-11-20T00:00:00+00:00",
+        "known_at": "2026-11-21T00:00:00+00:00"
+      },
+      "currency": "EUR",
+      "missing": "other_estimate"
+    }
+  }
+}

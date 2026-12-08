@@ -1,0 +1,138 @@
+@if (enabled()) {
+  <button
+    type="button"
+    [attr.aria-expanded]="!!proof()"
+    aria-controls="cost-forecast-proof"
+    (click)="toggle()"
+  >
+    <svg lucideCalculator aria-hidden="true"></svg>
+    {{ t()('forecastAction') }}
+  </button>
+  <section
+    id="cost-forecast-proof"
+    aria-labelledby="cost-forecast-title"
+    [hidden]="!proof()"
+  >
+    <h2 id="cost-forecast-title">{{ t()('forecastTitle') }}</h2>
+    <p>{{ t()('forecastIntro') }}</p>
+    <p class="feedback" role="status">
+      @let state = proof();
+      @switch (state?.status) {
+        @case ('loading') {
+          {{ t()('forecastLoading') }}
+        }
+        @case ('error') {
+          {{ t()(state.reason) }}
+        }
+        @case ('ready') {
+          {{ t()('forecastReady') }}
+        }
+      }
+    </p>
+    @if (state?.status === 'ready') {
+      <div class="forecast-cases">
+        @for (scenario of state.forecast.scenarios; track scenario.title) {
+          @let view = scenario.view;
+          <section class="card" [attr.aria-labelledby]="scenario.title">
+            <h3 [id]="scenario.title">{{ t()(scenario.title) }}</h3>
+            <p>
+              <code>{{ view.scope }}</code>
+            </p>
+            @if (scenario.title === 'forecastService') {
+              <p>{{ t()('forecastNoInventory') }}</p>
+            }
+            <dl class="forecast-amounts">
+              <dt>{{ t()('forecastCompletion') }}</dt>
+              <dd>
+                <strong>{{ money(view.completion) }}</strong>
+              </dd>
+              <dt>{{ t()('forecastVariance') }}</dt>
+              <dd>
+                @if (view.variance > 0) {
+                  {{ money(view.variance) }} {{ t()('forecastOver') }}
+                } @else if (view.variance < 0) {
+                  {{ money(-view.variance) }} {{ t()('forecastUnder') }}
+                } @else {
+                  {{ t()('forecastOnBaseline') }}
+                }
+              </dd>
+              <dt>{{ t()('forecastBaseline') }}</dt>
+              <dd>{{ money(view.baseline) }}</dd>
+              <dt>{{ t()('forecastActuals') }}</dt>
+              <dd>{{ money(view.actuals) }}</dd>
+              <dt>{{ t()('forecastRemaining') }}</dt>
+              <dd>{{ money(view.remaining) }}</dd>
+              <dt>{{ t()('forecastCommitted') }}</dt>
+              <dd>{{ money(view.committed) }}</dd>
+              <dt>{{ t()('forecastOther') }}</dt>
+              <dd>{{ money(view.other) }}</dd>
+            </dl>
+            @if (scenario.title === 'forecastRecognized') {
+              <p>{{ t()('forecastRecognition') }}</p>
+            }
+            @if (scenario.title === 'forecastAlternate') {
+              <p>{{ t()('forecastComparison') }}</p>
+            }
+            <dl>
+              <dt>{{ t()('forecastAsOf') }}</dt>
+              <dd>
+                <time [attr.datetime]="view.cutoff.asOf">
+                  {{ utc(view.cutoff.asOf) }}
+                </time>
+              </dd>
+              <dt>{{ t()('forecastKnownAt') }}</dt>
+              <dd>
+                <time [attr.datetime]="view.cutoff.knownAt">
+                  {{ utc(view.cutoff.knownAt) }}
+                </time>
+              </dd>
+            </dl>
+            <details>
+              <summary>{{ t()('forecastSources') }}</summary>
+              @for (history of view.sources; track history.label) {
+                <h4>{{ t()(history.label) }}</h4>
+                <ul>
+                  @for (ref of history.revisions; track ref.revision) {
+                    <li>
+                      <code>{{ ref.source }}</code> · {{ t()('revision') }}
+                      {{ ref.revision }}<br />
+                      {{ t()('forecastThrough') }}:
+                      <time [attr.datetime]="ref.through">
+                        {{ utc(ref.through) }}
+                      </time>
+                      · {{ t()('forecastRecorded') }}:
+                      <time [attr.datetime]="ref.recordedAt">
+                        {{ utc(ref.recordedAt) }}
+                      </time>
+                    </li>
+                  }
+                </ul>
+              }
+            </details>
+          </section>
+        }
+        <section class="card" aria-labelledby="forecast-incomplete">
+          <h3 id="forecast-incomplete">{{ t()('forecastIncomplete') }}</h3>
+          <p>{{ t()('forecastUnknown') }}</p>
+          @let cutoff = state.forecast.incompleteCutoff;
+          <dl>
+            <dt>{{ t()('forecastAsOf') }}</dt>
+            <dd>
+              <time [attr.datetime]="cutoff.asOf">{{ utc(cutoff.asOf) }}</time>
+            </dd>
+            <dt>{{ t()('forecastKnownAt') }}</dt>
+            <dd>
+              <time [attr.datetime]="cutoff.knownAt">{{
+                utc(cutoff.knownAt)
+              }}</time>
+            </dd>
+          </dl>
+        </section>
+      </div>
+      <p>
+        {{ t()('forecastProvenance') }}:
+        <code>{{ state.forecast.backendRevision }}</code>
+      </p>
+    }
+  </section>
+}

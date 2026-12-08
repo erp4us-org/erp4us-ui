@@ -1,0 +1,68 @@
+{
+  "fixture_version": 1,
+  "backend_revision": "524a71aa42713a8da6215b724e6d31964a2a14ba",
+  "cases": {
+    "service": {
+      "status": "complete",
+      "scope": {
+        "tenant": "synthetic-consultancy",
+        "organization": "delivery",
+        "job": "project-01"
+      },
+      "cutoff": {
+        "as_of": "2026-11-15T00:00:00+00:00",
+        "known_at": "2026-11-15T00:00:00+00:00"
+      },
+      "currency": "EUR",
+      "sources": {
+        "baseline": [
+          {
+            "source": "synthetic:project/approved-baseline",
+            "revision": 1,
+            "through": "2026-11-01T00:00:00+00:00",
+            "recorded_at": "2026-11-01T00:00:00+00:00"
+          }
+        ],
+        "comparable_plan": [
+          {
+            "source": "synthetic:project/comparable-plan",
+            "revision": 1,
+            "through": "2026-11-15T00:00:00+00:00",
+            "recorded_at": "2026-11-15T00:00:00+00:00"
+          }
+        ],
+        "actuals": [
+          {
+            "source": "synthetic:time-and-expenses/actuals",
+            "revision": 1,
+            "through": "2026-11-15T00:00:00+00:00",
+            "recorded_at": "2026-11-15T00:00:00+00:00"
+          }
+        ],
+        "commitments": [
+          {
+            "source": "synthetic:project/external-commitments",
+            "revision": 1,
+            "through": "2026-11-15T00:00:00+00:00",
+            "recorded_at": "2026-11-15T00:00:00+00:00"
+          }
+        ],
+        "other_estimate": [
+          {
+            "source": "synthetic:project/remaining-effort",
+            "revision": 1,
+            "through": "2026-11-15T00:00:00+00:00",
+            "recorded_at": "2026-11-15T00:00:00+00:00"
+          }
+        ]
+      },
+      "amounts": {
+        "baseline_cents": 1000000,
+        "actual_cents": 325001,
+        "open_committed_cents": 0,
+        "other_estimate_cents": 700002,
+        "eac_cents": 1025003
+      }
+    }
+  }
+}
