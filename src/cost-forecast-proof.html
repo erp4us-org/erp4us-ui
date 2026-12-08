@@ -30,11 +30,74 @@
       }
     </p>
     @if (state?.status === 'ready') {
+      @let owner = state.forecast.owner;
+      <section class="card owner-evidence" aria-labelledby="forecast-owner">
+        <h3 id="forecast-owner">{{ t()('forecastOwnerTitle') }}</h3>
+        <p>{{ t()('forecastOwnerIntro') }}</p>
+        <dl>
+          <dt>{{ t()('forecastOwnerCommitment') }}</dt>
+          <dd class="owner-commitment">
+            <strong>{{ money(owner.gross) }}</strong>
+            · {{ owner.pieces }} EA · <code>{{ owner.sku }}</code>
+          </dd>
+        </dl>
+        <p>{{ t()('forecastOwnerBoundary') }}</p>
+        <h4>{{ t()('forecastOwnerUnknown') }}</h4>
+        <ul>
+          @for (label of owner.unresolved; track label) {
+            <li>{{ t()(label) }}</li>
+          }
+        </ul>
+        <dl>
+          <dt>{{ t()('forecastOwnerCurrency') }}</dt>
+          <dd>{{ owner.currency }}</dd>
+          <dt>{{ t()('forecastAsOf') }}</dt>
+          <dd>
+            <time [attr.datetime]="owner.asOf">{{ utc(owner.asOf) }}</time>
+          </dd>
+          <dt>{{ t()('forecastOwnerObserved') }}</dt>
+          <dd>
+            <time [attr.datetime]="owner.knownAt">{{
+              utc(owner.knownAt)
+            }}</time>
+          </dd>
+          <dt>{{ t()('forecastOwnerIssued') }}</dt>
+          <dd>
+            <time [attr.datetime]="owner.issuedAt">{{
+              utc(owner.issuedAt)
+            }}</time>
+          </dd>
+          <dt>{{ t()('forecastProvenance') }}</dt>
+          <dd>
+            <code>{{ owner.revision }}</code>
+          </dd>
+        </dl>
+        <details>
+          <summary>{{ t()('forecastOwnerSources') }}</summary>
+          <dl>
+            @for (reference of owner.references; track reference.label) {
+              <dt>{{ t()(reference.label) }}</dt>
+              <dd>
+                <code>{{ reference.value }}</code>
+              </dd>
+            }
+            <dt>{{ t()('forecastOwnerTermsRevision') }}</dt>
+            <dd>{{ owner.termsRevision }}</dd>
+            <dt>{{ t()('forecastOwnerPolicyRevision') }}</dt>
+            <dd>{{ owner.policyRevision }}</dd>
+            <dt>{{ t()('forecastOwnerItemRevision') }}</dt>
+            <dd>
+              {{ owner.itemRevision ?? t()('forecastOwnerNoItemRevision') }}
+            </dd>
+          </dl>
+        </details>
+      </section>
+      <h3>{{ t()('forecastSyntheticCases') }}</h3>
       <div class="forecast-cases">
         @for (scenario of state.forecast.scenarios; track scenario.title) {
           @let view = scenario.view;
           <section class="card" [attr.aria-labelledby]="scenario.title">
-            <h3 [id]="scenario.title">{{ t()(scenario.title) }}</h3>
+            <h4 [id]="scenario.title">{{ t()(scenario.title) }}</h4>
             <p>
               <code>{{ view.scope }}</code>
             </p>
@@ -90,7 +153,7 @@
             <details>
               <summary>{{ t()('forecastSources') }}</summary>
               @for (history of view.sources; track history.label) {
-                <h4>{{ t()(history.label) }}</h4>
+                <h5>{{ t()(history.label) }}</h5>
                 <ul>
                   @for (ref of history.revisions; track ref.revision) {
                     <li>
@@ -112,7 +175,7 @@
           </section>
         }
         <section class="card" aria-labelledby="forecast-incomplete">
-          <h3 id="forecast-incomplete">{{ t()('forecastIncomplete') }}</h3>
+          <h4 id="forecast-incomplete">{{ t()('forecastIncomplete') }}</h4>
           <p>{{ t()('forecastUnknown') }}</p>
           @let cutoff = state.forecast.incompleteCutoff;
           <dl>

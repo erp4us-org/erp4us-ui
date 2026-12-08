@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import ownerFixture from './fixtures/cost-forecast-owner-v1.json';
 import buildFixture from './fixtures/job-forecast-v1.json';
 import serviceFixture from './fixtures/service-forecast-v1.json';
 import { connectStockReader } from './support/stock-threshold-signin';
@@ -10,6 +11,7 @@ const organization = 'c0570002-0000-4000-8000-000000000105';
 const foreign = 'c0570003-0000-4000-8000-000000000105';
 const buildPath = '**/fixtures/job-forecast-v1.json';
 const servicePath = '**/fixtures/service-forecast-v1.json';
+const ownerPath = '**/fixtures/cost-forecast-owner-v1.json';
 const englishAction = 'Compare cost forecasts (synthetic)';
 const recognizedCase = buildFixture.cases.recognized;
 
@@ -52,6 +54,7 @@ async function offerFixtures(page: Page) {
   for (const [path, json] of [
     [buildPath, buildFixture],
     [servicePath, serviceFixture],
+    [ownerPath, ownerFixture],
   ] as const) {
     await page.route(path, async (route) => {
       const request = route.request();
@@ -105,7 +108,71 @@ for (const locale of ['en', 'de'] as const) {
     await expect(proof.getByRole('status')).toContainText(
       english ? 'ready to compare' : 'zum Vergleich bereit',
     );
-    expect([...reads].sort()).toEqual([buildPath, servicePath].sort());
+    expect([...reads].sort()).toEqual(
+      [buildPath, servicePath, ownerPath].sort(),
+    );
+    const owner = proof.getByRole('region', {
+      name: english
+        ? 'What does the owner evidence support? (fixture)'
+        : 'Was belegt das Quellsystem? (Testdaten)',
+    });
+    await expect(owner.locator('.owner-commitment')).toHaveText(
+      `${english ? '€361.20' : '361,20 €'} · 12 EA · NM-ENDPLATE`,
+    );
+    await expect(owner).toContainText('EUR');
+    await expect(owner).toContainText(ownerFixture.backend_revision);
+    await expect(owner.getByRole('listitem')).toHaveCount(10);
+    for (const label of english
+      ? [
+          'Recognized actuals',
+          'Open committed work',
+          'Estimated completion cost',
+          'Completion variance',
+        ]
+      : [
+          'Erfasste Ist-Kosten',
+          'Offene gebundene Leistungen',
+          'Geschätzte Gesamtkosten',
+          'Abschlussabweichung',
+        ]) {
+      await expect(
+        owner.getByRole('listitem').filter({ hasText: label }),
+      ).toHaveText(label);
+    }
+    await expect(owner.locator('strong')).toHaveCount(1);
+    await expect(owner.locator('time')).toHaveCount(3);
+    const { cutoff, issued_line: line } = ownerFixture.assembly;
+    await expect(owner.locator('time').nth(0)).toHaveAttribute(
+      'datetime',
+      cutoff.as_of,
+    );
+    await expect(owner.locator('time').nth(1)).toHaveAttribute(
+      'datetime',
+      cutoff.known_at,
+    );
+    await expect(owner.locator('time').nth(2)).toHaveAttribute(
+      'datetime',
+      line.issued_at,
+    );
+    const provenance = owner.locator('summary');
+    await page.keyboard.press('Tab');
+    await expect(provenance).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(owner.locator('details dd')).toHaveText([
+      line.pin.tenant_id,
+      line.pin.organization_id,
+      line.pin.plan_id,
+      line.pin.proposal_id,
+      line.pin.sales_order_id,
+      line.pin.sales_line_id,
+      line.pin.batch_id,
+      line.pin.purchase_order_id,
+      line.pin.purchase_line_id,
+      line.pin.policy_id,
+      String(line.pin.terms_revision),
+      String(line.pin.policy_revision),
+      line.pin.item_revision,
+    ]);
     const recognized = proof.getByRole('region', {
       name: english
         ? 'Build after recognition'
@@ -286,6 +353,61 @@ for (const [name, reply, message] of [
     const proof = page.locator('#cost-forecast-proof');
     await expect(proof.getByRole('status')).toContainText(message);
     await expect(proof.locator('.forecast-amounts')).toHaveCount(0);
+    await expect(proof.locator('.owner-commitment')).toHaveCount(0);
+  });
+}
+
+const assembly = ownerFixture.assembly;
+const issued = assembly.issued_line;
+for (const [name, patch, message] of [
+  [
+    'fractional gross cents',
+    { issued_line: { ...issued, gross_cents: 36120.5 } },
+    'the synthetic fixture is invalid',
+  ],
+  [
+    'issuance after the cutoff',
+    { issued_line: { ...issued, issued_at: '2026-03-20T09:46:41+00:00' } },
+    'the synthetic fixture is invalid',
+  ],
+  [
+    'unsupported total',
+    { totals: { estimate_at_completion: 36120 } },
+    'the synthetic fixture is invalid',
+  ],
+  [
+    'missing unknown inputs',
+    { unresolved: [] },
+    'the synthetic fixture is invalid',
+  ],
+  [
+    'wrong owner tenant',
+    { issued_line: { ...issued, pin: { ...issued.pin, tenant_id: foreign } } },
+    'Access denied',
+  ],
+  [
+    'wrong owner organization',
+    {
+      issued_line: {
+        ...issued,
+        pin: { ...issued.pin, organization_id: foreign },
+      },
+    },
+    'Access denied',
+  ],
+] as const) {
+  test(`fixture: rejects owner assembly with ${name}`, async ({ page }) => {
+    await offerFixtures(page);
+    await page.route(ownerPath, (route) =>
+      route.fulfill({
+        json: { ...ownerFixture, assembly: { ...assembly, ...patch } },
+      }),
+    );
+    await openWorkspace(page);
+    await page.getByRole('button', { name: englishAction }).press('Enter');
+    const proof = page.locator('#cost-forecast-proof');
+    await expect(proof.getByRole('status')).toContainText(message);
+    await expect(proof.locator('.owner-commitment')).toHaveCount(0);
   });
 }
 
@@ -298,6 +420,7 @@ test('fixture: switching verified tenant or organization discards the proof and 
   const proof = page.locator('#cost-forecast-proof');
   await action.press('Enter');
   await expect(proof).toContainText('€110,000.00');
+  await expect(proof.locator('.owner-commitment')).toBeVisible();
   const scope = page.getByLabel('Company and organization');
   for (const index of ['1', '2']) {
     await scope.selectOption(index);
@@ -305,8 +428,34 @@ test('fixture: switching verified tenant or organization discards the proof and 
     await action.press('Enter');
     await expect(proof.getByRole('status')).toContainText('Access denied');
     await expect(proof.locator('.forecast-amounts')).toHaveCount(0);
+    await expect(proof.locator('.owner-commitment')).toHaveCount(0);
   }
   await scope.selectOption('0');
   await expect(proof).toBeHidden();
-  expect(reads).toHaveLength(2);
+  expect(reads).toHaveLength(3);
+});
+
+test('fixture: a pending owner response is discarded when the selected scope changes', async ({
+  page,
+}) => {
+  await offerFixtures(page);
+  let release: (() => void) | undefined;
+  await page.route(ownerPath, async (route) => {
+    await new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await route.fulfill({ json: ownerFixture }).catch(() => {}); // The browser may already have aborted the request.
+  });
+  await openWorkspace(page);
+  const action = page.getByRole('button', { name: englishAction });
+  const proof = page.locator('#cost-forecast-proof');
+  await action.press('Enter');
+  await expect.poll(() => !!release).toBe(true);
+  const scope = page.getByLabel('Company and organization');
+  await scope.selectOption('1');
+  await expect(proof).toBeHidden();
+  release?.();
+  await scope.selectOption('0');
+  await expect(proof).toBeHidden();
+  await expect(proof.locator('.owner-commitment')).toHaveCount(0);
 });
