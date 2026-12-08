@@ -1,3 +1,4 @@
+import { capacityDe, capacityEn } from './capacity-messages';
 import { costForecastDe, costForecastEn } from './cost-forecast-messages';
 import {
   supplierConfirmationDe,
@@ -6,6 +7,7 @@ import {
 import { supplierPricesDe, supplierPricesEn } from './supplier-prices-messages';
 
 const en = {
+  ...capacityEn,
   ...costForecastEn,
   ...supplierConfirmationEn,
   ...supplierPricesEn,
@@ -783,6 +785,7 @@ const en = {
     'The access context changed. Retrieve the article again in the selected context.',
 };
 const de: typeof en = {
+  ...capacityDe,
   ...costForecastDe,
   ...supplierConfirmationDe,
   ...supplierPricesDe,

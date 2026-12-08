@@ -8,6 +8,7 @@ import {
   LucideSearch,
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
+import { CapacityProof } from './capacity-proof';
 import { CostForecastProof } from './cost-forecast-proof';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -64,6 +65,7 @@ type Clarification = (typeof clarifications)[MissingWorkspaceField];
     LucideSearch,
     WorkspaceIntentPilot,
     CostForecastProof,
+    CapacityProof,
   ],
   template: `
     <form (submit)="$event.preventDefault(); submit()">
@@ -130,6 +132,7 @@ type Clarification = (typeof clarifications)[MissingWorkspaceField];
     </form>
     <erp-workspace-intent-pilot [question]="question()" />
     <erp-cost-forecast-proof />
+    <erp-capacity-proof />
   `,
   styles: `
     :host {

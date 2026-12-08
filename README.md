@@ -136,6 +136,21 @@ The current Backend compatibility pin includes this route. Browser evidence in `
 
 To review the proof, run `npm run test:e2e -- tests/cost-forecast.spec.ts --grep 'exact comparison' --debug` on the existing loopback browser fixture profile. The test supplies `costForecastFixture: true` through `demo-oidc.json`, the reserved synthetic scope in its verified session fixture, and both test-only JSON assets. A scope change discards the proof. Removing the flag hides the action. The fixtures are outside the shipped asset directory; there is no live costing endpoint or permission. Future runtime decisions remain with [erp4us#129](https://github.com/erp4us-org/erp4us/issues/129) and [erp4us#128](https://github.com/erp4us-org/erp4us/issues/128).
 
+### Shared capacity explanation — browser fixture only
+
+**Explain capacity conflicts (synthetic)** in the Workspace goal entry shows why `build-Y` cannot use the test bench and qualified technician in the requested window. Both resources are already committed to `build-X`; changing benches in the same window leaves the technician conflict and introduces bench downtime. Compare the suggested but unbooked window with the same candidate when qualification evidence is missing. The service-only example uses qualified time without a bench, BOM or inventory. All times are UTC. Each window exposes **Source revisions** alongside the shared evidence cutoff.
+
+[`capacity-v1.json`](tests/fixtures/capacity-v1.json) projects the actual evaluator output from [Backend #332 at `e01778a1`](https://github.com/erp4us-org/erp4us/blob/e01778a103747bcaffecb071f732da994fb0a990/docs/development/synthetic-capacity-explanation.md). Given a checkout at that exact revision, reproduce the browser data and run the owner fixture suite from the UI root:
+
+```sh
+python3 -m unittest discover -s "$BACKEND_CHECKOUT/tests/contracts/capacity" -v
+python3 tests/fixtures/export-capacity.py "$BACKEND_CHECKOUT/tests/contracts/capacity" > "$TMPDIR/capacity-v1.json"
+diff -u tests/fixtures/capacity-v1.json "$TMPDIR/capacity-v1.json"
+npm run test:e2e -- tests/capacity.spec.ts
+```
+
+The browser suite supplies `capacityFixture: true` through the existing loopback `demo-oidc.json`, a verified session fixture with the reserved synthetic scope, and the test-only JSON. The read sends no credentials or scope headers; changing the verified scope discards the result. The flag defaults to off, and the data is outside the shipped asset directory. Business scheduling remains in the Backend fixture; [erp4us#127](https://github.com/erp4us-org/erp4us/issues/127) tracks the owner evidence and authorization still needed for a live capacity read.
+
 ### Optional intent pilot — off by default
 
 The client follows the [merged Registry pilot contract at `0852182c`](https://github.com/erp4us-org/erp4us/blob/0852182cdfa7a87557be545a01f1a8eaa343d5ec/docs/development/workspace-intent-pilot.md) ([erp4us#295](https://github.com/erp4us-org/erp4us/pull/295)). **Continue** uses the classic path. Only **Send this question for assistance** can send a complete allowlisted read question (at most 320 UTF-8 bytes) with the original bearer and selected scope headers. Exact reads use `allow_model: false`; supported paraphrases such as `Could you pull up SKU NM-1000 for me?` and `Bitte zeig den Lagerbestand unter 10 Stück.` use `allow_model: true`. Stock requires an explicit selection of the configured in-scope warehouse; only then is its UUID included as `warehouse_id`.

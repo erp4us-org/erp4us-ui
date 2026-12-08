@@ -1,0 +1,31 @@
+:host:has(> button) {
+  display: block;
+  max-inline-size: 52rem;
+  margin: var(--space-3) auto 0;
+  overflow-wrap: anywhere;
+}
+
+button {
+  max-inline-size: 100%;
+  text-align: start;
+}
+
+#capacity-proof,
+.capacity-case {
+  margin-block-start: var(--space-3);
+}
+
+.capacity-windows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--content-gap);
+}
+
+.capacity-windows > section {
+  min-inline-size: 0;
+}
+
+summary {
+  cursor: pointer;
+  color: var(--ink);
+}
