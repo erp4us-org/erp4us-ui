@@ -10,8 +10,14 @@ import { RouterLink } from '@angular/router';
 import { LucideCalendarCheck, LucideSearch } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
+import type { PlanSelection } from './material-shortages-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import {
+  readFixtureCheckpoint,
+  type CheckpointResult,
+  type ReceiptCheckpoint,
+} from './purchase-receipt-checkpoint';
 import {
   readPurchaseSupply,
   type PurchaseSupplyResult,
@@ -45,6 +51,22 @@ const notices: Record<Exclude<ReadState['kind'], 'observed'>, Message> = {
   unavailable: 'purchaseSupplyUnavailable',
   missing: 'purchaseSupplyNoBatch',
   incomplete: 'purchaseSupplyIncomplete',
+};
+type CheckpointRead = CheckpointResult | { kind: 'busy' };
+interface LineCheckpointRead {
+  result: CheckpointRead | null;
+  latest?: ReceiptCheckpoint;
+}
+const checkpointNotices: Record<
+  Exclude<CheckpointRead['kind'], 'verified'>,
+  Message
+> = {
+  busy: 'purchaseReceiptCheckpointLoading',
+  denied: 'purchaseReceiptCheckpointDenied',
+  missing: 'purchaseReceiptCheckpointMissing',
+  stale: 'purchaseReceiptCheckpointStale',
+  incomplete: 'purchaseReceiptCheckpointIncomplete',
+  unavailable: 'purchaseReceiptCheckpointUnavailable',
 };
 
 @Component({
@@ -80,7 +102,8 @@ export class PurchaseSupply {
   private readonly identity = inject(BrowserIdentity);
   private readonly prefs = inject(Preferences);
   private readonly destroyRef = inject(DestroyRef);
-  readonly plan = input.required<string>();
+  readonly selection = input.required<PlanSelection>();
+  readonly plan = computed(() => this.selection().plan);
   readonly sku = input.required<string>();
   readonly nettedAt = input.required<string>();
   readonly t = this.prefs.t;
@@ -88,6 +111,18 @@ export class PurchaseSupply {
   readonly lineNotices = lineNotices;
   private readonly dateReads = signal(new Map<string, LineDates>());
   readonly lineDates = this.dateReads.asReadonly();
+  readonly receiptFixture = this.identity.purchaseReceiptCheckpointFixture;
+  readonly canReadCheckpoint = computed(
+    () =>
+      this.receiptFixture() &&
+      this.api.canReadReceiptAllocation() &&
+      this.api.canDiscoverReceiptSource(),
+  );
+  readonly checkpointNotices = checkpointNotices;
+  private readonly checkpointReads = signal(
+    new Map<string, LineCheckpointRead>(),
+  );
+  readonly lineCheckpoints = this.checkpointReads.asReadonly();
   private readonly result = signal<ReadState | null>(null);
   readonly notice = computed(() => {
     const state = this.result();
@@ -169,7 +204,65 @@ export class PurchaseSupply {
         readPurchaseSupply(selection, headers, controller.signal).catch(
           (): PurchaseSupplyResult => ({ kind: 'unavailable' }),
         ),
-      (result) => this.result.set(result),
+      (result) => {
+        if (result.kind === 'observed') {
+          // A fresh issuance read clears the displayed checkpoint, but cannot
+          // make an older observation for the same immutable line current.
+          const previous = this.checkpointReads();
+          const retained = new Map<string, LineCheckpointRead>();
+          for (const { key } of result.lines) {
+            const latest = previous.get(key)?.latest;
+            if (latest) retained.set(key, { result: null, latest });
+          }
+          this.checkpointReads.set(retained);
+        }
+        this.result.set(result);
+      },
+    );
+  }
+
+  async readCheckpoint(line: SupplyLine) {
+    const signal = this.pending?.signal;
+    const evidence = this.observed();
+    const scope = this.api.grant();
+    const previous = this.lineCheckpoints().get(line.key);
+    if (
+      !signal ||
+      signal.aborted ||
+      !scope ||
+      !this.canRead() ||
+      !this.canReadCheckpoint() ||
+      !evidence?.lines.includes(line) ||
+      previous?.result?.kind === 'busy'
+    )
+      return;
+
+    const save = (result: CheckpointRead) =>
+      this.checkpointReads.update((states) =>
+        new Map(states).set(line.key, {
+          result,
+          latest:
+            result.kind === 'verified' ? result.checkpoint : previous?.latest,
+        }),
+      );
+    save({ kind: 'busy' });
+    const selection = {
+      scope,
+      plan: this.selection(),
+      line,
+      issuedAt: evidence.issuedAt,
+      nettedAt: this.nettedAt(),
+    };
+    await this.readInScope(
+      signal,
+      (headers) =>
+        readFixtureCheckpoint(
+          selection,
+          headers,
+          signal,
+          previous?.latest,
+        ).catch((): CheckpointResult => ({ kind: 'unavailable' })),
+      save,
     );
   }
 

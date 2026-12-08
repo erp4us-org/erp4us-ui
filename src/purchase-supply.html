@@ -15,6 +15,7 @@
         @let dates = lineDates().get(line.key);
         @let datesUnavailable =
           dates && dates.kind !== 'busy' && dates.kind !== 'verified';
+        @let receipt = lineCheckpoints().get(line.key)?.result;
         <li>
           <dl>
             <dt>{{ t()('purchaseSupplyIssuedPieces') }}</dt>
@@ -47,6 +48,45 @@
               }
             }
           </dl>
+          @if (receiptFixture()) {
+            @if (canReadCheckpoint()) {
+              <button
+                type="button"
+                [attr.aria-disabled]="receipt?.kind === 'busy' || null"
+                (click)="readCheckpoint(line)"
+              >
+                <svg lucideSearch aria-hidden="true"></svg>
+                {{ t()('purchaseReceiptCheckpointRead') }} · {{ sku() }} ·
+                {{ $index + 1 }}
+              </button>
+              <div role="status">
+                @if (receipt?.kind === 'verified') {
+                  <dl>
+                    <dt>{{ t()('purchaseReceiptCheckpointAccepted') }}</dt>
+                    <dd>
+                      {{ formatPieces(receipt.checkpoint.acceptedPieces) }}
+                      {{ line.unit }}
+                    </dd>
+                    <dt>{{ t()('allocationObservedAt') }}</dt>
+                    <dd>
+                      <time [attr.datetime]="receipt.checkpoint.observedAt">{{
+                        formatTime(receipt.checkpoint.observedAt)
+                      }}</time>
+                    </dd>
+                    <dt>{{ t()('purchaseReceiptCheckpointSequence') }}</dt>
+                    <dd>{{ receipt.checkpoint.sequence }}</dd>
+                  </dl>
+                  <p>{{ t()('purchaseReceiptCheckpointLimits') }}</p>
+                } @else if (receipt) {
+                  <p>{{ t()(checkpointNotices[receipt.kind]) }}</p>
+                } @else {
+                  <p>{{ t()('purchaseReceiptCheckpointUnknown') }}</p>
+                }
+              </div>
+            } @else {
+              <p>{{ t()('purchaseReceiptCheckpointDenied') }}</p>
+            }
+          }
           <details>
             <summary>
               {{ t()('purchaseSupplyLineSource') }} · {{ $index + 1 }}

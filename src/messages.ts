@@ -663,6 +663,26 @@ const en = {
   purchaseSupplyReceived: 'Received supply',
   purchaseSupplyNoReceiptEvidence:
     'This view has no receipt evidence. Issued purchases and supplier dates do not show what was received. See current allocation above for verified holds.',
+  purchaseReceiptCheckpointGuide:
+    'Receipt quantities are unknown until checked for an exact issued line below Expected supply. The receipt check uses synthetic Inventory evidence.',
+  purchaseReceiptCheckpointRead: 'Check receipt fixture for issued line',
+  purchaseReceiptCheckpointUnknown: 'Accepted receipt quantity is unknown.',
+  purchaseReceiptCheckpointLoading: 'Checking the Inventory receipt fixture.',
+  purchaseReceiptCheckpointDenied:
+    'Access to the receipt checkpoint is denied in this company and organization. Accepted quantity is unknown.',
+  purchaseReceiptCheckpointMissing:
+    'No checkpoint is available for this exact issued line. Accepted quantity is unknown.',
+  purchaseReceiptCheckpointStale:
+    'The receipt checkpoint is stale. Accepted quantity is unknown.',
+  purchaseReceiptCheckpointIncomplete:
+    'The receipt checkpoint is incomplete. Accepted quantity is unknown.',
+  purchaseReceiptCheckpointUnavailable:
+    'No verifiable receipt checkpoint is available. Accepted quantity is unknown.',
+  purchaseReceiptCheckpointAccepted:
+    'Accepted quantity · committed Inventory snapshot (fixture)',
+  purchaseReceiptCheckpointSequence: 'Through committed receipt sequence',
+  purchaseReceiptCheckpointLimits:
+    'The fixture shows accepted receipts at the observed time. The current outstanding balance, operational closure and allocation remain unknown from this checkpoint.',
   purchaseSupplyRead: 'Check purchase evidence',
   purchaseSupplyLoading: 'Reading Procurement issuance and delivery evidence.',
   purchaseSupplyDisabled: 'Purchase evidence is unavailable in this runtime.',
@@ -1461,6 +1481,28 @@ const de: typeof en = {
   purchaseSupplyReceived: 'Wareneingang',
   purchaseSupplyNoReceiptEvidence:
     'Diese Ansicht enthält keine Wareneingangsnachweise. Ausgelöste Bestellungen und Lieferantentermine zeigen nicht, was eingegangen ist. Nachgewiesene Bestandsbindungen stehen oben unter der aktuellen Zuteilung.',
+  purchaseReceiptCheckpointGuide:
+    'Die Wareneingangsmenge bleibt bis zur Prüfung einer konkreten Bestellposition unter „Erwarteter Zugang“ unbekannt. Die Prüfung verwendet synthetische Bestandsdaten.',
+  purchaseReceiptCheckpointRead: 'Wareneingangs-Testdaten für Position prüfen',
+  purchaseReceiptCheckpointUnknown:
+    'Die angenommene Wareneingangsmenge ist unbekannt.',
+  purchaseReceiptCheckpointLoading:
+    'Die Wareneingangs-Testdaten werden geprüft.',
+  purchaseReceiptCheckpointDenied:
+    'Der Zugriff auf den Wareneingangsnachweis ist in dieser Firma und Organisation nicht erlaubt. Die angenommene Menge ist unbekannt.',
+  purchaseReceiptCheckpointMissing:
+    'Für diese Bestellposition liegt kein Wareneingangsnachweis vor. Die angenommene Menge ist unbekannt.',
+  purchaseReceiptCheckpointStale:
+    'Der Wareneingangsnachweis ist veraltet. Die angenommene Menge ist unbekannt.',
+  purchaseReceiptCheckpointIncomplete:
+    'Der Wareneingangsnachweis ist unvollständig. Die angenommene Menge ist unbekannt.',
+  purchaseReceiptCheckpointUnavailable:
+    'Es liegt kein überprüfbarer Wareneingangsnachweis vor. Die angenommene Menge ist unbekannt.',
+  purchaseReceiptCheckpointAccepted:
+    'Angenommene Menge · bestätigte Bestandsmomentaufnahme (Testdaten)',
+  purchaseReceiptCheckpointSequence: 'Bis einschließlich Wareneingangssequenz',
+  purchaseReceiptCheckpointLimits:
+    'Die Testdaten zeigen die zum Beobachtungszeitpunkt angenommenen Wareneingänge. Der aktuelle Bestellrest, der operative Abschluss und die Zuteilung bleiben aus diesem Nachweis unbekannt.',
   purchaseSupplyRead: 'Bestellnachweis prüfen',
   purchaseSupplyLoading:
     'Bestell- und Liefernachweise werden beim Einkauf abgerufen.',
