@@ -1,0 +1,204 @@
+import { isArticleId } from './article-api';
+import { readBoundedJson } from './bounded-json';
+
+export const supplierQuoteRoute = '/supplier-quote-drafts';
+export const supplierQuoteRead = 'procurement.supplier-quote-draft.read';
+export const supplierQuoteWrite = [
+  'procurement.supplier-quote-draft.write',
+  'master-data.article-pack-rule.read',
+  'master-data.partner.read',
+] as const;
+export const supplierQuoteCurrencies = ['EUR', 'USD', 'CHF', 'GBP', 'CNY'] as const;
+
+const previewPath = '/v1/procurement/supplier-quote-draft-preview';
+const draftPath = '/v1/procurement/supplier-quote-drafts';
+const canonicalDecimal = /^(?:0|[1-9][0-9]{0,17}|(?:0|[1-9][0-9]{0,17})\.[0-9]{0,5}[1-9])(?![\s\S])/;
+export const supplierQuoteUnit = /^[A-Z][A-Z0-9-]{0,15}(?![\s\S])/;
+const exactDecimal = /^(?:0|[1-9][0-9]*)(?:\.[0-9]*[1-9])?(?![\s\S])/;
+
+type Currency = (typeof supplierQuoteCurrencies)[number];
+interface Quantity {
+  value: string;
+  unit: string;
+}
+interface Money {
+  amount: string;
+  currency: Currency;
+}
+interface Scope {
+  tenant_id: string;
+  organization_id: string;
+}
+export interface SupplierQuoteTerms {
+  article_id: string;
+  supplier_id: string;
+  quote_reference: string;
+  quantity: Quantity;
+  unit_price: Money & { per: Quantity };
+}
+export interface SupplierQuoteCommand {
+  terms: SupplierQuoteTerms;
+  rule_id: string;
+  rule_revision: number;
+}
+export interface SupplierQuoteCalculation {
+  terms: SupplierQuoteTerms;
+  supplier: { id: string; code: string; name: string };
+  pack_rule: Scope & {
+    rule_id: string;
+    revision: number;
+    article_id: string;
+    purchase_unit: string;
+    purchase_scale: number;
+    stock_per_purchase: Quantity;
+    stock_scale: number;
+  };
+  stock_quantity: Quantity;
+  unrounded_net: { numerator: string; denominator: string; decimal: string | null };
+  rounded_net: Money;
+  rounding: { policy: string; revision: number; mode: string; scale: number };
+}
+
+interface Context {
+  headers: Record<string, string>;
+  scope: Scope;
+  signal: AbortSignal;
+}
+type QuoteResult =
+  | { kind: 'ready'; calculation: SupplierQuoteCalculation }
+  | { kind: 'denied' | 'unknown' | 'invalid' | 'conflict' | 'unavailable' };
+
+function record(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+function matches(value: unknown, pattern: RegExp): value is string {
+  return typeof value === 'string' && pattern.test(value);
+}
+export function supplierQuoteId(value: unknown): value is string {
+  return typeof value === 'string' && value === value.trim() &&
+    isArticleId(value) && value === value.toLowerCase();
+}
+function integer(value: unknown, min: number, max: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+}
+function quantity(value: unknown): value is Quantity {
+  return record(value) && matches(value['value'], canonicalDecimal) &&
+    value['value'] !== '0' && matches(value['unit'], supplierQuoteUnit);
+}
+export function supplierQuoteCurrency(value: unknown): value is Currency {
+  return supplierQuoteCurrencies.some((currency) => currency === value);
+}
+function terms(data: unknown): SupplierQuoteTerms | null {
+  if (!record(data)) return null;
+  const { article_id, supplier_id, quote_reference, quantity: ordered, unit_price } = data;
+  if (
+    !supplierQuoteId(article_id) || !supplierQuoteId(supplier_id) ||
+    typeof quote_reference !== 'string' || !quote_reference.trim() ||
+    Array.from(quote_reference).length > 240 || /\p{Cc}/u.test(quote_reference) ||
+    !quantity(ordered) || !record(unit_price)
+  ) return null;
+  const { amount, currency, per } = unit_price;
+  if (!matches(amount, canonicalDecimal) || !supplierQuoteCurrency(currency) || !quantity(per)) return null;
+  return {
+    article_id, supplier_id, quote_reference,
+    quantity: { value: ordered.value, unit: ordered.unit },
+    unit_price: { amount, currency, per: { value: per.value, unit: per.unit } },
+  };
+}
+
+function calculation(data: unknown, scope: Scope, expected?: SupplierQuoteTerms): SupplierQuoteCalculation | null {
+  if (!record(data)) return null;
+  const { supplier, pack_rule: rule, stock_quantity, unrounded_net, rounded_net, rounding } = data;
+  const original = terms(data['terms']);
+  if (!original || (expected && JSON.stringify(original) !== JSON.stringify(expected))) return null;
+  if (!record(supplier) || supplier['id'] !== original.supplier_id ||
+      typeof supplier['code'] !== 'string' || typeof supplier['name'] !== 'string') return null;
+  if (!record(rule)) return null;
+  const { rule_id, revision, article_id, tenant_id, organization_id, purchase_unit,
+    purchase_scale, stock_per_purchase, stock_scale } = rule;
+  if (
+    !supplierQuoteId(rule_id) || !integer(revision, 1, 2_147_483_647) ||
+    article_id !== original.article_id || tenant_id !== scope.tenant_id ||
+    organization_id !== scope.organization_id || purchase_unit !== original.quantity.unit ||
+    !integer(purchase_scale, 0, 6) || !integer(stock_scale, 0, 6) ||
+    !quantity(stock_per_purchase) || !quantity(stock_quantity) ||
+    stock_quantity.unit !== stock_per_purchase.unit ||
+    ![purchase_unit, stock_quantity.unit].includes(original.unit_price.per.unit)
+  ) return null;
+  if (!record(unrounded_net) || !record(rounded_net) || !record(rounding)) return null;
+  const { numerator, denominator, decimal } = unrounded_net;
+  const { amount, currency } = rounded_net;
+  const { policy, revision: roundingRevision, mode, scale } = rounding;
+  if (
+    !matches(numerator, /^(?:0|[1-9][0-9]*)(?![\s\S])/) ||
+    !matches(denominator, /^[1-9][0-9]*(?![\s\S])/) ||
+    (decimal !== null && !matches(decimal, exactDecimal)) ||
+    !matches(amount, /^(?:0|[1-9][0-9]{0,17})\.[0-9]{2}(?![\s\S])/) ||
+    currency !== original.unit_price.currency ||
+    policy !== 'supplier-quote-net-line' || roundingRevision !== 1 ||
+    mode !== 'half-even' || scale !== 2
+  ) return null;
+  return {
+    terms: original,
+    supplier: { id: original.supplier_id, code: supplier['code'], name: supplier['name'] },
+    pack_rule: { rule_id, revision, article_id, tenant_id, organization_id, purchase_unit,
+      purchase_scale, stock_per_purchase, stock_scale },
+    stock_quantity, unrounded_net: { numerator, denominator, decimal },
+    rounded_net: { amount, currency }, rounding: { policy, revision: roundingRevision, mode, scale },
+  };
+}
+
+export function prepareSupplierQuote(data: SupplierQuoteTerms): SupplierQuoteTerms | null {
+  return terms(data);
+}
+
+async function request(
+  context: Context,
+  path: string,
+  body?: SupplierQuoteTerms | SupplierQuoteCommand,
+  draftId?: string,
+): Promise<QuoteResult> {
+  try {
+    const response = await fetch(path, {
+      method: body ? 'POST' : 'GET',
+      headers: { ...context.headers, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.any([context.signal, AbortSignal.timeout(10_000)]),
+      credentials: 'omit',
+      cache: 'no-store',
+      redirect: 'error',
+      mode: 'same-origin',
+    });
+    const { status } = response;
+    if (status === 401 || status === 403) return { kind: 'denied' };
+    if (status === 404) return { kind: 'unknown' };
+    if (status === 400 || status === 422) return { kind: 'invalid' };
+    if (status === 409) return { kind: 'conflict' };
+    if (status !== 200 && !(status === 201 && draftId && body)) return { kind: 'unavailable' };
+    const data = await readBoundedJson(response, 16_384);
+    const command = body && 'terms' in body ? body : undefined;
+    if (draftId && (!record(data) || data['draft_id'] !== draftId || data['status'] !== 'draft')) {
+      return { kind: 'unavailable' };
+    }
+    const result = calculation(
+      draftId && record(data) ? data['calculation'] : data,
+      context.scope,
+      command?.terms ?? (body && 'article_id' in body ? body : undefined),
+    );
+    if (!result || (command && (result.pack_rule.rule_id !== command.rule_id ||
+      result.pack_rule.revision !== command.rule_revision))) return { kind: 'unavailable' };
+    return { kind: 'ready', calculation: result };
+  } catch {
+    return { kind: 'unavailable' };
+  }
+}
+
+export function previewSupplierQuote(context: Context, terms: SupplierQuoteTerms) {
+  return request(context, previewPath, terms);
+}
+export function saveSupplierQuote(context: Context, id: string, command: SupplierQuoteCommand) {
+  return request(context, `${draftPath}/${encodeURIComponent(id)}`, command, id);
+}
+export function readSupplierQuote(context: Context, id: string) {
+  return request(context, `${draftPath}/${encodeURIComponent(id)}`, undefined, id);
+}
