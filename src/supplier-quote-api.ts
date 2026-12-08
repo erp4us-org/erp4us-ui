@@ -56,7 +56,12 @@ type LegacyRounding = {
 };
 export type SupplierQuoteRounding =
   | LegacyRounding
-  | { policy: 'supplier-quote-net-line'; revision: 2; mode: 'half-up'; scale: 2 };
+  | {
+      policy: 'supplier-quote-net-line';
+      revision: 2;
+      mode: 'half-up';
+      scale: 2;
+    };
 
 export interface SupplierQuoteCalculation<
   Rounding extends SupplierQuoteRounding = LegacyRounding,

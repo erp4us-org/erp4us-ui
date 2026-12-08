@@ -1,13 +1,26 @@
-import type { SupplierQuoteRounding } from './supplier-quote-api';
+import type {
+  SupplierQuoteCalculation,
+  SupplierQuoteRounding,
+} from './supplier-quote-api';
+import type { DecimalSeparator } from './quote-values';
 
-export function formatSupplierQuoteRounding(
-  evidence: SupplierQuoteRounding,
+export function formatSupplierQuoteNet(
+  calculation: SupplierQuoteCalculation<SupplierQuoteRounding>,
+  separator: DecimalSeparator,
   translate: (
     key: 'supplierQuoteRevision' | 'quoteHalfEven' | 'quoteHalfUp',
   ) => string,
-): string {
+): { exact: string; rounded: string; rounding: string } {
+  const { unrounded_net: exact, rounded_net: rounded, rounding } = calculation;
+  const exactAmount =
+    exact.decimal?.replace('.', separator) ??
+    `${exact.numerator}/${exact.denominator}`;
   const mode = translate(
-    evidence.mode === 'half-even' ? 'quoteHalfEven' : 'quoteHalfUp',
+    rounding.mode === 'half-even' ? 'quoteHalfEven' : 'quoteHalfUp',
   );
-  return `${evidence.policy} · ${translate('supplierQuoteRevision')} ${evidence.revision} · ${mode}`;
+  return {
+    exact: `${rounded.currency} ${exactAmount}`,
+    rounded: `${rounded.currency} ${rounded.amount.replace('.', separator)}`,
+    rounding: `${rounding.policy} · ${translate('supplierQuoteRevision')} ${rounding.revision} · ${mode}`,
+  };
 }

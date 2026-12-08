@@ -295,24 +295,13 @@
             {{ localize(calculation.stock_quantity.value) }}
             {{ calculation.stock_quantity.unit }}
           </dd>
+          @let net = formatOwnerNet(calculation);
           <dt>{{ t()('quoteLineAmount') }}</dt>
-          <dd>
-            {{ calculation.terms.unit_price.currency }}
-            @if (calculation.unrounded_net.decimal !== null) {
-              {{ localize(calculation.unrounded_net.decimal) }}
-            } @else {
-              {{ calculation.unrounded_net.numerator }}/{{
-                calculation.unrounded_net.denominator
-              }}
-            }
-          </dd>
+          <dd>{{ net.exact }}</dd>
           <dt>{{ t()('supplierQuoteRounded') }}</dt>
-          <dd>
-            {{ calculation.rounded_net.currency }}
-            {{ localize(calculation.rounded_net.amount) }}
-          </dd>
+          <dd>{{ net.rounded }}</dd>
           <dt>{{ t()('supplierQuoteRounding') }}</dt>
-          <dd>{{ formatSupplierQuoteRounding(calculation.rounding, t()) }}</dd>
+          <dd>{{ net.rounding }}</dd>
         </dl>
         @if (reviewed() && !pending && owner.canWrite()) {
           <button
