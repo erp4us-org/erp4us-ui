@@ -71,9 +71,7 @@ import {
         <div class="actions">
           <button
             type="button"
-            [disabled]="
-              (!canSend() && !context().quote) || current()?.kind === 'loading'
-            "
+            [disabled]="!canSend() || current()?.kind === 'loading'"
             [attr.aria-describedby]="
               context().quote ? 'pilot-quote-disclosure' : 'pilot-disclosure'
             "
@@ -267,11 +265,14 @@ export class WorkspaceIntentPilot {
     );
   };
   protected readonly canSend = computed(() => {
-    const { read, warehouse } = this.context();
-    return Boolean(
-      read &&
-      (read.kind === 'article' ||
-        (warehouse && this.warehouseSelection() === warehouse)),
+    const { quote, read, warehouse } = this.context();
+    return (
+      quote ||
+      Boolean(
+        read &&
+        (read.kind === 'article' ||
+          (warehouse && this.warehouseSelection() === warehouse)),
+      )
     );
   });
   protected readonly message = computed(() => {

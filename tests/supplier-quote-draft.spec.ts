@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { decodeWorkspaceQuoteProposal } from '../src/workspace-quote-proposal';
 import fixture from './fixtures/supplier-quote-draft-v1.json';
 import policyFixture from './fixtures/supplier-quote-policy-versioned.json';
 import reviewedFixture from './fixtures/supplier-quote-reviewed-save.json';
@@ -161,9 +162,7 @@ async function openQuote(
     supplierQuoteModelAssistance: options.assist,
     workspaceIntentGateway: options.workspace,
   });
-  if (options.workspace) {
-    await page.goto('/');
-  } else if (options.enabled && options.grants.length) {
+  if (!options.workspace && options.enabled && options.grants.length) {
     await page.getByRole('link', { name: quoteTitle }).click();
     await expect(page).toHaveURL(new RegExp(`${quotePage}$`));
   }
@@ -176,13 +175,8 @@ const assistSend = 'Suggest quote terms with model assistance';
 const useProposal = 'Use suggested terms in buyer review';
 const modelOptions = { ...reviewedSaveOptions, workspace: true, assist: true };
 const proposedTerms = {
-  ...halfUpTerms,
+  ...fixtureTerms,
   quote_reference: 'Q-MODEL-REVIEW',
-  unit_price: {
-    amount: '0.45',
-    currency: 'EUR',
-    per: { value: '100', unit: 'EA' },
-  },
 };
 
 function quoteProposal(explicitBasis: boolean) {
@@ -209,6 +203,39 @@ function quoteProposal(explicitBasis: boolean) {
     preview: null,
   };
 }
+
+test('bounded quote response preserves unknown terms and rejects a substituted selection or preview', () => {
+  const proposal = quoteProposal(false);
+  expect(decodeWorkspaceQuoteProposal(proposal)).toEqual({
+    quantity: { value: '2', unit: 'CASE' },
+    amount: '0.45',
+    currency: 'EUR',
+    basis: '100',
+    priceUnit: null,
+    reportedPackSize: '12',
+    missing: [
+      'supplierQuoteArticle',
+      'supplierQuoteSupplier',
+      'supplierQuoteReference',
+      'quotePriceUnit',
+    ],
+  });
+  expect(decodeWorkspaceQuoteProposal(quoteProposal(true))?.priceUnit).toBe(
+    'EA',
+  );
+  for (const invalid of [
+    { ...proposal, missing: proposal.missing.slice(0, -1) },
+    {
+      ...proposal,
+      terms: { ...proposal.terms, article_id: proposedTerms.article_id },
+    },
+    { ...proposal, reported_pack_size: '1e10' },
+    { ...proposal, preview: reviewedFixture.review_response.calculation },
+    { ...proposal, review_token: reviewedFixture.review_response.review_token },
+  ]) {
+    expect(decodeWorkspaceQuoteProposal(invalid)).toBeNull();
+  }
+});
 
 async function interceptQuoteGoal(
   page: Page,
@@ -251,10 +278,9 @@ for (const explicitBasis of [false, true]) {
       return route.fulfill({ json: quoteProposal(explicitBasis) });
     });
     const evidence = {
-      ...reviewedFixture.review_response.calculation,
+      ...calculation,
       terms: proposedTerms,
-      unrounded_net: { numerator: '27', denominator: '250', decimal: '0.108' },
-      rounded_net: { amount: '0.11', currency: 'EUR' },
+      rounding: reviewedFixture.review_response.calculation.rounding,
     };
     const token = reviewedFixture.review_response.review_token;
     let id = '';

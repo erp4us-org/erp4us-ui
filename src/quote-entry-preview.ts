@@ -191,6 +191,8 @@ export class QuoteEntryPreview {
       });
     effect(() => {
       if (!this.authorized()) return;
+      this.api.scopedContext();
+      this.api.freshCredential();
       const proposal = this.proposal();
       untracked(() =>
         this.form.reset(
