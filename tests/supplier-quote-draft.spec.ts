@@ -336,7 +336,13 @@ for (const language of ['en', 'de'] as const) {
     await expect(
       review.getByText(de ? 'EUR 1,01' : 'EUR 1.01', { exact: true }),
     ).toBeVisible();
-    await expect(review.getByText(/Revision 2/)).toBeVisible();
+    await expect(
+      review.getByText(
+        de
+          ? /supplier-quote-net-line · Revision 2.*von null weg/
+          : /supplier-quote-net-line · Revision 2.*away from zero/,
+      ),
+    ).toBeVisible();
     await expect(save).toHaveCount(0);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
