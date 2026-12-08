@@ -92,8 +92,8 @@ interface Context {
   scope: Scope;
   signal: AbortSignal;
 }
-type QuoteResult =
-  | { kind: 'ready'; calculation: SupplierQuoteCalculation }
+type QuoteResult<Rounding extends SupplierQuoteRounding> =
+  | { kind: 'ready'; calculation: SupplierQuoteCalculation<Rounding> }
   | { kind: 'denied' | 'unknown' | 'invalid' | 'conflict' | 'unavailable' };
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -183,13 +183,24 @@ function legacyRounding(data: unknown): LegacyRounding | null {
   return evidence?.revision === 1 ? evidence : null;
 }
 
-// Reads calculation evidence only. The reviewed additive owner contract must
-// establish the response envelope and operation-specific checks before wiring.
+// The transport checks the operation-specific envelope before decoding evidence.
 export function decodePolicyAwareSupplierQuoteCalculation(
   data: unknown,
   scope: Scope,
   expected?: SupplierQuoteTerms,
 ): SupplierQuoteCalculation<SupplierQuoteRounding> | null {
+  const terms = record(data) ? data['terms'] : null;
+  if (
+    !record(terms) ||
+    Object.keys(terms).length !== 5 ||
+    !record(terms['quantity']) ||
+    Object.keys(terms['quantity']).length !== 2 ||
+    !record(terms['unit_price']) ||
+    Object.keys(terms['unit_price']).length !== 3 ||
+    !record(terms['unit_price']['per']) ||
+    Object.keys(terms['unit_price']['per']).length !== 2
+  )
+    return null;
   return calculation(data, scope, knownRounding, expected);
 }
 
@@ -286,12 +297,19 @@ function calculation<Rounding extends SupplierQuoteRounding>(
   };
 }
 
-async function request(
+async function request<Rounding extends SupplierQuoteRounding>(
   context: Context,
   path: string,
+  decode: (
+    data: unknown,
+    scope: Scope,
+    expected?: SupplierQuoteTerms,
+  ) => SupplierQuoteCalculation<Rounding> | null,
   body?: SupplierQuoteTerms | SupplierQuoteCommand,
   draftId?: string,
-): Promise<QuoteResult> {
+): Promise<QuoteResult<Rounding>> {
+  if (draftId !== undefined && !supplierQuoteId(draftId))
+    return { kind: 'invalid' };
   try {
     const response = await fetch(path, {
       method: body ? 'POST' : 'GET',
@@ -323,10 +341,9 @@ async function request(
     ) {
       return { kind: 'unavailable' };
     }
-    const result = calculation(
+    const result = decode(
       draftId && record(data) ? data['calculation'] : data,
       context.scope,
-      legacyRounding,
       command?.terms ?? (body && 'article_id' in body ? body : undefined),
     );
     if (
@@ -342,11 +359,19 @@ async function request(
   }
 }
 
+function decodeLegacyCalculation(
+  data: unknown,
+  scope: Scope,
+  expected?: SupplierQuoteTerms,
+) {
+  return calculation(data, scope, legacyRounding, expected);
+}
+
 export function previewSupplierQuote(
   context: Context,
   terms: SupplierQuoteTerms,
 ) {
-  return request(context, previewPath, terms);
+  return request(context, previewPath, decodeLegacyCalculation, terms);
 }
 export function saveSupplierQuote(
   context: Context,
@@ -356,6 +381,7 @@ export function saveSupplierQuote(
   return request(
     context,
     `${draftPath}/${encodeURIComponent(id)}`,
+    decodeLegacyCalculation,
     command,
     id,
   );
@@ -364,6 +390,32 @@ export function readSupplierQuote(context: Context, id: string) {
   return request(
     context,
     `${draftPath}/${encodeURIComponent(id)}`,
+    decodeLegacyCalculation,
+    undefined,
+    id,
+  );
+}
+
+export async function previewPolicyVersionedSupplierQuote(
+  context: Context,
+  terms: SupplierQuoteTerms,
+) {
+  const result = await request(
+    context,
+    `${previewPath}/policy-versioned`,
+    decodePolicyAwareSupplierQuoteCalculation,
+    terms,
+  );
+  return result.kind === 'ready' && result.calculation.rounding.revision !== 2
+    ? ({ kind: 'unavailable' } as const)
+    : result;
+}
+
+export function readPolicyVersionedSupplierQuote(context: Context, id: string) {
+  return request(
+    context,
+    `${draftPath}/${encodeURIComponent(id)}/policy-versioned`,
+    decodePolicyAwareSupplierQuoteCalculation,
     undefined,
     id,
   );

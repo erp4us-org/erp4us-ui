@@ -139,7 +139,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: erp4us-org/erp4us
-          ref: 264df5ef48f44c10aaa55ea39cbbca7f7b27d7f4
+          ref: af4a87eff7b9b4dbb348dffff9f3a296488cda9d
           path: backend
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

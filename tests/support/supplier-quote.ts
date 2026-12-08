@@ -3,6 +3,13 @@ import fixture from '../fixtures/supplier-quote-draft-v1.json';
 
 export const quotePreview = '/v1/procurement/supplier-quote-draft-preview';
 export const quoteDrafts = '/v1/procurement/supplier-quote-drafts/';
+export const policyPreview = `${quotePreview}/policy-versioned`;
+export const policyRead = (id: string) =>
+  `${quoteDrafts}${id}/policy-versioned`;
+export const policyPreviewButton = 'Preview with policy revision 2';
+export const policyReadButton = 'Read with recorded policy';
+export const policyReviewRegion = 'Policy revision 2 preview (read-only)';
+export const policySavedRegion = 'Saved draft with recorded policy (read-only)';
 export const quotePage = '/supplier-quote-drafts';
 export const quoteTitle = 'Review a supplier quote';
 export const previewButton = 'Preview with Procurement';

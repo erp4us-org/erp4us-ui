@@ -45,8 +45,12 @@ import {
   supplierQuoteCurrency,
   supplierQuoteId,
   type SupplierQuoteCalculation,
+  type SupplierQuoteRounding,
 } from './supplier-quote-api';
-import { SupplierQuoteWorkflow } from './supplier-quote-workflow';
+import {
+  SupplierQuoteWorkflow,
+  type SupplierQuoteView,
+} from './supplier-quote-workflow';
 import { SupplierQuoteReference } from './supplier-quote-reference';
 import { formatSupplierQuoteNet } from './supplier-quote-format';
 
@@ -154,12 +158,11 @@ export class QuoteEntryPreview {
     scope: this.api.scopedContext(),
     fresh: this.api.freshCredential(),
   }));
-  protected readonly reviewed = linkedSignal<SupplierQuoteCalculation | null>(
-    () => {
+  protected readonly reviewed =
+    linkedSignal<SupplierQuoteCalculation<SupplierQuoteRounding> | null>(() => {
       this.reviewContext();
       return null;
-    },
-  );
+    });
   protected readonly entryInvalid = linkedSignal(() => {
     this.reviewContext();
     return false;
@@ -211,11 +214,13 @@ export class QuoteEntryPreview {
     return value.replace('.', this.separator());
   }
 
-  protected formatOwnerNet(calculation: SupplierQuoteCalculation) {
+  protected formatOwnerNet(
+    calculation: SupplierQuoteCalculation<SupplierQuoteRounding>,
+  ) {
     return formatSupplierQuoteNet(calculation, this.separator(), this.t());
   }
 
-  protected async review() {
+  protected async review(view: SupplierQuoteView) {
     if (this.owner.busy() || this.owner.pending() || !this.owner.canWrite())
       return;
     const context = this.reviewContext();
@@ -242,22 +247,24 @@ export class QuoteEntryPreview {
       });
     this.entryInvalid.set(!terms);
     if (!terms) return;
-    const reviewed = await this.owner.preview(terms);
+    const reviewed = await this.owner.preview(terms, view);
     if (context === this.reviewContext()) this.reviewed.set(reviewed);
   }
 
   protected save() {
     const review = this.reviewed();
-    if (!review) return;
+    if (review?.rounding.revision !== 1) return;
     this.reviewed.set(null);
     void this.owner.save(review);
   }
 
-  protected read(id: string) {
+  protected read(id: string, view: SupplierQuoteView) {
+    if (this.owner.busy()) return;
     this.readingInvalid.set(!supplierQuoteId(id));
     if (!this.readingInvalid()) {
       this.reviewed.set(null);
-      void this.owner.read(id);
+      this.entryInvalid.set(false);
+      void this.owner.read(id, view);
     }
   }
 

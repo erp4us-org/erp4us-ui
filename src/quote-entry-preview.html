@@ -1,6 +1,9 @@
 <erp-section [title]="t()(authorized() ? 'supplierQuoteTerms' : 'quoteTitle')">
   @if (authorized()) {
     <p>{{ t()('supplierQuoteIntro') }}</p>
+    @if (owner.canWrite() || owner.canRead()) {
+      <p>{{ t()('supplierQuotePolicyReadOnly') }}</p>
+    }
     @if (!owner.canWrite() && !owner.canRead()) {
       <erp-feedback [message]="t()('supplierQuoteDenied')" tone="error" />
     }
@@ -44,7 +47,7 @@
       [formGroup]="form"
       (ngSubmit)="
         authorized()
-          ? review()
+          ? review('legacy')
           : preview(quantityField, amountField, basisField)
       "
     >
@@ -202,6 +205,12 @@
           </div>
         }
         <div class="actions">
+          @if (authorized()) {
+            <button type="button" (click)="review('policy-versioned')">
+              <svg lucideCalculator aria-hidden="true"></svg>
+              {{ t()('supplierQuotePolicyPreview') }}
+            </button>
+          }
           <button type="submit" class="primary">
             <svg lucideCalculator aria-hidden="true"></svg>
             {{ t()(authorized() ? 'supplierQuotePreview' : 'quoteCalculate') }}
@@ -216,11 +225,14 @@
     @let calculation = saved?.calculation ?? reviewed();
     @let pending = owner.pending();
     @let notice = owner.notice();
+    @let reviewNotice =
+      notice === 'supplierQuoteReviewed' ||
+      notice === 'supplierQuotePolicyReviewed';
     <erp-feedback
       [message]="
         entryInvalid()
           ? t()('supplierQuoteInvalid')
-          : notice && (notice !== 'supplierQuoteReviewed' || calculation)
+          : notice && (!reviewNotice || calculation)
             ? t()(notice)
             : ''
       "
@@ -237,7 +249,7 @@
         <button
           type="button"
           [disabled]="owner.busy()"
-          (click)="read(pending.id)"
+          (click)="read(pending.id, 'legacy')"
         >
           <svg lucideSearch aria-hidden="true"></svg>
           {{ t()('supplierQuoteCheckPending') }}
@@ -247,7 +259,17 @@
     @if (calculation) {
       <section aria-labelledby="supplier-quote-evidence">
         <h3 id="supplier-quote-evidence">
-          {{ t()(saved ? 'supplierQuoteSnapshot' : 'supplierQuoteReview') }}
+          {{
+            t()(
+              saved
+                ? saved.view === 'policy-versioned'
+                  ? 'supplierQuotePolicySnapshot'
+                  : 'supplierQuoteSnapshot'
+                : calculation.rounding.revision === 2
+                  ? 'supplierQuotePolicyReview'
+                  : 'supplierQuoteReview'
+            )
+          }}
         </h3>
         <dl>
           @if (saved) {
@@ -303,7 +325,12 @@
           <dt>{{ t()('supplierQuoteRounding') }}</dt>
           <dd>{{ net.rounding }}</dd>
         </dl>
-        @if (reviewed() && !pending && owner.canWrite()) {
+        @if (
+          !saved &&
+          calculation.rounding.revision === 1 &&
+          !pending &&
+          owner.canWrite()
+        ) {
           <button
             type="button"
             class="primary"
@@ -317,12 +344,15 @@
       </section>
     }
     @if (owner.canRead()) {
-      <form (submit)="$event.preventDefault(); read(draftId.value.trim())">
+      <form
+        (submit)="$event.preventDefault(); read(draftId.value.trim(), 'legacy')"
+      >
         <label for="quote-draft-id">{{ t()('supplierQuoteDraftId') }}</label>
         <input
           id="quote-draft-id"
           [formControl]="draftId"
           autocomplete="off"
+          [readOnly]="owner.busy()"
           [attr.aria-invalid]="readingInvalid() || null"
           (input)="readingInvalid.set(false)"
         />
@@ -336,6 +366,14 @@
           <button type="submit" [disabled]="owner.busy()">
             <svg lucideSearch aria-hidden="true"></svg>
             {{ t()('supplierQuoteRead') }}
+          </button>
+          <button
+            type="button"
+            [disabled]="owner.busy()"
+            (click)="read(draftId.value.trim(), 'policy-versioned')"
+          >
+            <svg lucideSearch aria-hidden="true"></svg>
+            {{ t()('supplierQuotePolicyRead') }}
           </button>
         </div>
       </form>

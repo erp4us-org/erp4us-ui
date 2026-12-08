@@ -88,6 +88,14 @@ export const quoteEn = {
   supplierQuotePendingId: 'Draft ID for recovery',
   supplierQuoteDraftId: 'Saved draft ID',
   supplierQuoteRead: 'Read saved draft',
+  supplierQuotePolicyReadOnly:
+    'Policy-versioned actions are read-only. To save a draft, start with the standard Procurement preview.',
+  supplierQuotePolicyPreview: 'Preview with policy revision 2',
+  supplierQuotePolicyReview: 'Policy revision 2 preview (read-only)',
+  supplierQuotePolicyReviewed:
+    'Procurement returned the read-only revision 2 preview.',
+  supplierQuotePolicyRead: 'Read with recorded policy',
+  supplierQuotePolicySnapshot: 'Saved draft with recorded policy (read-only)',
   supplierQuoteInvalidId: 'Enter the exact saved draft UUID.',
   supplierQuoteSnapshot: 'Saved Procurement draft',
   supplierQuoteRule: 'Article pack rule',
@@ -214,6 +222,16 @@ export const quoteDe: Record<keyof typeof quoteEn, string> = {
   supplierQuotePendingId: 'Entwurfs-ID für die Wiederherstellung',
   supplierQuoteDraftId: 'ID des gespeicherten Entwurfs',
   supplierQuoteRead: 'Gespeicherten Entwurf abrufen',
+  supplierQuotePolicyReadOnly:
+    'Aktionen mit versionierter Rundungsregel sind schreibgeschützt. Zum Speichern zuerst die Standardvorschau vom Einkauf abrufen.',
+  supplierQuotePolicyPreview: 'Vorschau mit Rundungsregel Revision 2',
+  supplierQuotePolicyReview:
+    'Vorschau mit Rundungsregel Revision 2 (schreibgeschützt)',
+  supplierQuotePolicyReviewed:
+    'Die schreibgeschützte Vorschau des Einkaufs mit Revision 2 liegt vor.',
+  supplierQuotePolicyRead: 'Entwurf mit gespeicherter Rundungsregel abrufen',
+  supplierQuotePolicySnapshot:
+    'Entwurf mit gespeicherter Rundungsregel (schreibgeschützt)',
   supplierQuoteInvalidId:
     'Die genaue UUID des gespeicherten Entwurfs eingeben.',
   supplierQuoteSnapshot: 'Gespeicherter Einkaufsentwurf',
