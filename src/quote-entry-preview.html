@@ -312,11 +312,7 @@
             {{ localize(calculation.rounded_net.amount) }}
           </dd>
           <dt>{{ t()('supplierQuoteRounding') }}</dt>
-          <dd>
-            {{ calculation.rounding.policy }} ·
-            {{ t()('supplierQuoteRevision') }}
-            {{ calculation.rounding.revision }} · {{ t()('quoteHalfEven') }}
-          </dd>
+          <dd>{{ formatSupplierQuoteRounding(calculation.rounding, t()) }}</dd>
         </dl>
         @if (reviewed() && !pending && owner.canWrite()) {
           <button

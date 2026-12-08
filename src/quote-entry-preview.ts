@@ -48,6 +48,7 @@ import {
 } from './supplier-quote-api';
 import { SupplierQuoteWorkflow } from './supplier-quote-workflow';
 import { SupplierQuoteReference } from './supplier-quote-reference';
+import { formatSupplierQuoteRounding } from './supplier-quote-format';
 
 const emptyQuote: QuoteEntry = {
   quantity: '',
@@ -122,6 +123,7 @@ export class QuoteEntryPreview {
   protected readonly t = this.preferences.t;
   protected readonly units = quoteUnits;
   protected readonly rounding = defaultLineRounding;
+  protected readonly formatSupplierQuoteRounding = formatSupplierQuoteRounding;
   protected readonly currencies = computed(() =>
     this.authorized() ? supplierQuoteCurrencies : quoteCurrencies,
   );

@@ -34,6 +34,7 @@ export const quoteEn = {
     'Unknown: the rounded amount exceeds 18 integer digits.',
   quoteRoundingPolicy: 'Synthetic rounding policy',
   quoteHalfEven: 'Round once to currency precision; ties go to the even digit',
+  quoteHalfUp: 'Round once to currency precision; ties go away from zero',
   quotePostingAmount: 'Posted amount',
   quoteNoConversion: 'No conversion required; the units match.',
   quoteIncompatible: 'The selected evidence does not convert these units.',
@@ -154,6 +155,8 @@ export const quoteDe: Record<keyof typeof quoteEn, string> = {
   quoteRoundingPolicy: 'Synthetische Rundungsregel',
   quoteHalfEven:
     'Einmal auf die Währungsgenauigkeit runden; bei Gleichstand zur geraden Ziffer',
+  quoteHalfUp:
+    'Einmal auf die Währungsgenauigkeit runden; bei Gleichstand von null weg',
   quotePostingAmount: 'Buchungsbetrag',
   quoteNoConversion: 'Keine Umrechnung nötig; die Einheiten stimmen überein.',
   quoteIncompatible: 'Der gewählte Nachweis passt nicht zu diesen Einheiten.',
