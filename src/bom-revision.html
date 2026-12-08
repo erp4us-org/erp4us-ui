@@ -1,6 +1,8 @@
 <erp-page-heading [title]="t()('bomTitle')" [description]="t()('bomIntro')" />
 @if (!supported()) {
   <p>{{ t()('bomUnsupported') }}</p>
+} @else if (expired()) {
+  <p>{{ t()('bomExpired') }}</p>
 } @else if (!canRead()) {
   <p>{{ t()('bomReadGrant') }}</p>
 } @else {
@@ -127,6 +129,7 @@
           id="bom-read-sku"
           [formControl]="readSku"
           [readonly]="!!attempt()"
+          (input)="clearRead()"
           autocomplete="off"
           maxlength="32"
         />
@@ -135,6 +138,7 @@
           id="bom-read-revision"
           [formControl]="readRevision"
           [readonly]="!!attempt()"
+          (input)="clearRead()"
           autocomplete="off"
           maxlength="32"
         />

@@ -105,6 +105,9 @@ export class BomRevision {
   protected readonly canRead = computed(() =>
     this.navigation.hasDestination('bom-revision'),
   );
+  protected readonly expired = computed(
+    () => this.api.hasCredential() && !this.api.freshCredential(),
+  );
   protected readonly canCreate = computed(
     () =>
       this.canRead() &&
@@ -359,13 +362,18 @@ export class BomRevision {
       this.notice.set('bomPinInvalid');
       return;
     }
-    this.saved.set(null);
-    this.clearPreview();
+    this.clearRead();
     this.notice.set('busy');
     await this.run(
       (context) => this.read(context, pin, attempt),
       () => this.readUnavailable(),
     );
+  }
+
+  protected clearRead() {
+    this.saved.set(null);
+    this.clearPreview();
+    this.notice.set(null);
   }
 
   private readUnavailable() {

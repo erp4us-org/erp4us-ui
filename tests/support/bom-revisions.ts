@@ -9,23 +9,33 @@ export async function connectBomPlanner(
   token: string,
   optIn = true,
 ) {
-  await page.route('**/demo-oidc.json', (route) =>
-    optIn
-      ? route.fulfill({
-          json: {
-            issuer: 'https://127.0.0.1:9443/realms/erp4us-preview',
-            clientId: 'erp4us-workspace',
-            bomRevisionAuthoring: true,
-          },
-        })
-      : route.fulfill({ status: 404 }),
-  );
+  const metadata = '**/demo-oidc.json';
+  await page.route(metadata, (route) => route.fulfill({ status: 404 }));
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill(token);
   const session = page.waitForResponse('**/v1/session');
   await page.getByRole('button', { name: 'Use for this session' }).click();
   expect((await session).status()).toBe(200);
   await expect(page.getByLabel('Company and organization')).toBeVisible();
+  if (!optIn) return;
+
+  // Reload public settings through client navigation so the verified
+  // session stays in memory. An active OIDC configuration hides token entry.
+  await page.unroute(metadata);
+  await page.route(metadata, (route) =>
+    route.fulfill({
+      json: {
+        issuer: 'https://127.0.0.1:9443/realms/erp4us-preview',
+        clientId: 'erp4us-workspace',
+        bomRevisionAuthoring: true,
+      },
+    }),
+  );
+  await page.getByRole('link', { name: 'erp4us', exact: true }).click();
+  await page.getByRole('link', { name: 'Local demo access' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Sign in with Keycloak' }),
+  ).toBeVisible();
 }
 
 export async function findBomArticle(page: Page, sku: string) {

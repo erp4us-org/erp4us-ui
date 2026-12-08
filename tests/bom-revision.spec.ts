@@ -268,9 +268,7 @@ test('expired session discards the draft and prevents submission', async ({
   await expect(
     page.getByRole('button', { name: 'Save new immutable revision' }),
   ).toHaveCount(0);
-  await expect(
-    page.getByText(/requires manufacturing.plan.read/),
-  ).toBeVisible();
+  await expect(page.getByText(/Your session expired/)).toBeVisible();
 });
 
 test('German keyboard entry reflows on a narrow viewport', async ({ page }) => {

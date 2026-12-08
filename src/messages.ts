@@ -15,6 +15,8 @@ const en = {
     'BOM revisions are unavailable in this runtime. This workflow requires the opt-in Manufacturing owner profile.',
   bomReadGrant:
     'The selected scope requires manufacturing.plan.read to read and preview BOM revisions.',
+  bomExpired:
+    'Your session expired. Sign in again and read the exact revision in its original scope to check an earlier save.',
   bomCreateGrant:
     'To create a revision, the same scope also requires manufacturing.bom-revision.create and master-data.article.read.',
   bomFind: 'Find an Article by SKU',
@@ -862,6 +864,8 @@ const de: typeof en = {
     'Stücklistenrevisionen sind in dieser Laufzeit nicht verfügbar. Der Ablauf erfordert das eigens aktivierte Fertigungsprofil.',
   bomReadGrant:
     'Zum Lesen und Prüfen von Stücklistenrevisionen ist im gewählten Bereich manufacturing.plan.read erforderlich.',
+  bomExpired:
+    'Deine Sitzung ist abgelaufen. Melde dich erneut an und lies die exakte Revision im ursprünglichen Bereich, um einen früheren Speichervorgang zu prüfen.',
   bomCreateGrant:
     'Zum Anlegen sind im selben Bereich zusätzlich manufacturing.bom-revision.create und master-data.article.read erforderlich.',
   bomFind: 'Artikel anhand der Artikelnummer finden',
