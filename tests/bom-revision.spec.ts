@@ -158,7 +158,7 @@ test('recovers a lost write result through the exact pin without repeating the w
   await draftBom(page, kit.sku, clip.sku, '4');
   await page
     .getByRole('region', { name: 'Define a BOM revision' })
-    .getByLabel('BOM revision code')
+    .getByLabel('New BOM revision code', { exact: true })
     .press('Enter');
   expect(writes).toBe(0);
   await page
@@ -201,7 +201,7 @@ test('keeps duplicate, invalid structure, denied and unsupported owner outcomes 
   );
   await connectBomPlanner(page, 'synthetic-bom-planner');
   await page.getByRole('link', { name: bomTitle }).click();
-  await draftBom(page, kit.sku, clip.sku, '4');
+  await draftBom(page, kit.sku, clip.sku, '4', 'CLIP-A');
   const save = page.getByRole('button', {
     name: 'Save new immutable revision',
   });
@@ -293,6 +293,19 @@ test('German keyboard entry reflows on a narrow viewport', async ({ page }) => {
       name: 'Neue unveränderliche Revision speichern',
     }),
   ).toBeVisible();
+  const article = page.getByLabel('Artikel anhand der Artikelnummer finden');
+  await article.fill(clip.sku);
+  await article.press('Enter');
+  await page.getByLabel('Komponententyp').selectOption('assembly');
+  for (const name of [
+    'Revisionscode der Komponente',
+    'Neuer Stücklistenrevisionscode',
+    'Gespeicherter Stücklistenrevisionscode',
+  ]) {
+    await expect(
+      page.getByRole('textbox', { name, exact: true }),
+    ).toBeVisible();
+  }
   expect(
     await page
       .locator('main')

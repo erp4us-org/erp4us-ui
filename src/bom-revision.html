@@ -44,7 +44,7 @@
           </select>
           @if (kind.value === 'assembly') {
             <label for="bom-component-revision">{{
-              t()('bomRevisionCode')
+              t()('bomComponentRevisionCode')
             }}</label>
             <input
               id="bom-component-revision"
@@ -100,7 +100,7 @@
             }
           </ul>
         }
-        <label for="bom-new-revision">{{ t()('bomRevisionCode') }}</label>
+        <label for="bom-new-revision">{{ t()('bomNewRevisionCode') }}</label>
         <p id="bom-revision-help">{{ t()('bomRevisionHelp') }}</p>
         <input
           id="bom-new-revision"
@@ -133,7 +133,7 @@
           autocomplete="off"
           maxlength="32"
         />
-        <label for="bom-read-revision">{{ t()('bomRevisionCode') }}</label>
+        <label for="bom-read-revision">{{ t()('bomSavedRevisionCode') }}</label>
         <input
           id="bom-read-revision"
           [formControl]="readRevision"

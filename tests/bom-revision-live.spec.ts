@@ -106,7 +106,9 @@ print(json.dumps({
     name: 'Read an exact saved revision',
   });
   await exact.getByLabel('SKU', { exact: true }).fill('FIELD-KIT');
-  await exact.getByLabel('BOM revision code').fill('UI-A');
+  await exact
+    .getByLabel('Saved BOM revision code', { exact: true })
+    .fill('UI-A');
   await exact
     .getByRole('button', { name: 'Read an exact saved revision' })
     .press('Enter');
@@ -127,7 +129,9 @@ print(json.dumps({
   await expect(page.getByText('30 EA · FIELD-CLIP — Clip')).toHaveCount(0);
   await expect(exact.getByLabel('SKU', { exact: true })).toHaveValue('');
   await exact.getByLabel('SKU', { exact: true }).fill('FIELD-KIT');
-  await exact.getByLabel('BOM revision code').fill('UI-A');
+  await exact
+    .getByLabel('Saved BOM revision code', { exact: true })
+    .fill('UI-A');
   const foreign = page.waitForResponse(`**${bomApi}/FIELD-KIT/UI-A`);
   await exact
     .getByRole('button', { name: 'Read an exact saved revision' })

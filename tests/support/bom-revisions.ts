@@ -61,13 +61,14 @@ export async function draftBom(
   await findBomArticle(page, component);
   if (componentRevision) {
     await page.getByLabel('Component type').selectOption('assembly');
-    await page
-      .getByLabel('BOM revision code', { exact: true })
-      .first()
+    await author
+      .getByLabel('Component BOM revision code', { exact: true })
       .fill(componentRevision);
   }
   await page.getByLabel('Whole pieces per output (EA)').fill(pieces);
   await page.getByRole('button', { name: 'Add component' }).press('Enter');
   await expect(page.getByLabel('Find an Article by SKU')).toBeFocused();
-  await author.getByLabel('BOM revision code', { exact: true }).fill(revision);
+  await author
+    .getByLabel('New BOM revision code', { exact: true })
+    .fill(revision);
 }

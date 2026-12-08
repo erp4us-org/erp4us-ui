@@ -32,7 +32,9 @@ const en = {
   bomComponentType: 'Component type',
   bomLeaf: 'Leaf (no assembly revision)',
   bomAssembly: 'Assembly with an exact revision',
-  bomRevisionCode: 'BOM revision code',
+  bomComponentRevisionCode: 'Component BOM revision code',
+  bomNewRevisionCode: 'New BOM revision code',
+  bomSavedRevisionCode: 'Saved BOM revision code',
   bomRevisionHelp:
     'Enter 1–32 letters, digits, dots, underscores or hyphens. A single dot or two dots are not valid codes.',
   bomComponentPieces: 'Whole pieces per output (EA)',
@@ -882,7 +884,9 @@ const de: typeof en = {
   bomComponentType: 'Komponententyp',
   bomLeaf: 'Einzelteil (ohne Baugruppenrevision)',
   bomAssembly: 'Baugruppe mit exakter Revision',
-  bomRevisionCode: 'Stücklistenrevisionscode',
+  bomComponentRevisionCode: 'Revisionscode der Komponente',
+  bomNewRevisionCode: 'Neuer Stücklistenrevisionscode',
+  bomSavedRevisionCode: 'Gespeicherter Stücklistenrevisionscode',
   bomRevisionHelp:
     '1–32 Buchstaben, Ziffern, Punkte, Unter- oder Bindestriche eingeben. Ein oder zwei Punkte allein sind keine gültigen Codes.',
   bomComponentPieces: 'Ganze Stück je Baugruppe (EA)',
