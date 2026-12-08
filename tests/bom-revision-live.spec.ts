@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
+import type { ComponentPin } from '../src/bom-revision-api';
 import {
   bomApi,
   bomTitle,
@@ -47,7 +48,7 @@ print(json.dumps({
   const save = page.getByRole('button', {
     name: 'Save new immutable revision',
   });
-  async function saveAndRead(sku: string) {
+  async function saveAndRead(sku: string, component: ComponentPin) {
     const write = page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname === bomApi &&
@@ -63,7 +64,12 @@ print(json.dumps({
     const stored = await read;
     expect(stored.request().method()).toBe('GET');
     expect(stored.status()).toBe(200);
-    expect(await stored.json()).toEqual(await created.json());
+    // The UI uses only the POST status; the exact GET is the stored evidence.
+    expect(await stored.json()).toMatchObject({
+      sku,
+      revision: 'UI-A',
+      components: [component],
+    });
     await expect(
       page.getByText(
         'Manufacturing confirmed the saved revision by exact readback.',
@@ -72,9 +78,17 @@ print(json.dumps({
   }
 
   await draftBom(page, 'FIELD-TRAY', 'FIELD-CLIP', '5');
-  await saveAndRead('FIELD-TRAY');
+  await saveAndRead('FIELD-TRAY', {
+    sku: 'FIELD-CLIP',
+    revision: null,
+    pieces: 5,
+  });
   await draftBom(page, 'FIELD-KIT', 'FIELD-TRAY', '2', 'UI-A');
-  await saveAndRead('FIELD-KIT');
+  await saveAndRead('FIELD-KIT', {
+    sku: 'FIELD-TRAY',
+    revision: 'UI-A',
+    pieces: 2,
+  });
   await expect(
     page.getByRole('region', {
       name: 'Saved Manufacturing revision: FIELD-KIT / UI-A',
