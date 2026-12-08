@@ -18,6 +18,65 @@ const publicUiPaths = [
 const ownerReads = ['/v1/session', '/v1/manufacturing/products', health];
 const staticTypes = ['script', 'stylesheet', 'font', 'image'];
 const identityPath = new URL(issuer).pathname;
+const oidcPath = `${identityPath}/protocol/openid-connect`;
+const logoutConfirmation = `${oidcPath}/logout/logout-confirm`;
+const manufacturingPreview = '/v1/manufacturing/requirements:preview';
+const diagnosticLimit = 8;
+const diagnosticMethods = [
+  'CONNECT',
+  'DELETE',
+  'GET',
+  'HEAD',
+  'OPTIONS',
+  'PATCH',
+  'POST',
+  'PUT',
+  'TRACE',
+];
+const identityDiagnosticPaths = [
+  `${oidcPath}/auth`,
+  `${oidcPath}/logout`,
+  logoutConfirmation,
+  `${oidcPath}/token`,
+  `${identityPath}/login-actions/authenticate`,
+  `${identityPath}/login-actions/logout-confirm`,
+];
+const workspaceDiagnosticPaths = [
+  ...publicUiPaths,
+  ...ownerReads,
+  articleRegistration,
+  articleSearch,
+  manufacturingPreview,
+  '/v1/workspace/goals',
+  '/v1/admin/runtime',
+  '/brand/favicon.svg',
+];
+
+function describeRejected(
+  kind: 'route' | 'redirect' | 'websocket',
+  method: string,
+  url: URL,
+) {
+  const origin =
+    url.origin === workspaceOrigin || url.origin === 'ws://127.0.0.1:4200'
+      ? 'workspace'
+      : url.origin === keycloakOrigin || url.origin === 'wss://127.0.0.1:9443'
+        ? 'identity'
+        : 'other';
+  const paths =
+    origin === 'workspace'
+      ? workspaceDiagnosticPaths
+      : origin === 'identity'
+        ? identityDiagnosticPaths
+        : [];
+  // Only print fixed route names. Even a pathname can contain credentials.
+  return {
+    kind,
+    method: diagnosticMethods.find((value) => value === method) ?? 'other',
+    origin,
+    path: paths.find((path) => path === url.pathname) ?? '[redacted]',
+  };
+}
 
 function matchesWrite(
   request: Request,
@@ -41,7 +100,7 @@ function matchesWrite(
           body?.sku === sku &&
           body?.name === name &&
           Object.keys(body).length === 2
-      : url.pathname === '/v1/manufacturing/requirements:preview' &&
+      : url.pathname === manufacturingPreview &&
           body?.sku === 'NM-1000' &&
           body?.revision === 'A' &&
           body?.pieces === '10' &&
@@ -58,6 +117,16 @@ export async function restrictBrowserTraffic(
 ) {
   let registrationArmed = false;
   let rejected = 0;
+  const samples: ReturnType<typeof describeRejected>[] = [];
+  const reject = (
+    kind: 'route' | 'redirect' | 'websocket',
+    method: string,
+    url: string,
+  ) => {
+    rejected++;
+    if (samples.length < diagnosticLimit)
+      samples.push(describeRejected(kind, method, new URL(url)));
+  };
   const allowed = (request: Request) => {
     const url = new URL(request.url());
     const path = url.pathname;
@@ -65,10 +134,8 @@ export async function restrictBrowserTraffic(
     if (url.origin === keycloakOrigin) {
       if (method === 'GET')
         return (
-          ['/auth', '/logout'].some(
-            (endpoint) =>
-              path === `${identityPath}/protocol/openid-connect${endpoint}`,
-          ) ||
+          path === `${oidcPath}/auth` ||
+          path === `${oidcPath}/logout` ||
           path.startsWith(`${identityPath}/login-actions/`) ||
           (path.startsWith('/resources/') &&
             (path.endsWith('/favicon.ico') ||
@@ -78,8 +145,8 @@ export async function restrictBrowserTraffic(
         method === 'POST' &&
         [
           `${identityPath}/login-actions/authenticate`,
-          `${identityPath}/login-actions/logout-confirm`,
-          `${identityPath}/protocol/openid-connect/token`,
+          logoutConfirmation,
+          `${oidcPath}/token`,
         ].includes(path)
       );
     }
@@ -103,7 +170,7 @@ export async function restrictBrowserTraffic(
   await context.route('**/*', async (route) => {
     const request = route.request();
     if (!allowed(request)) {
-      rejected++;
+      reject('route', request.method(), request.url());
       await route.abort();
       return;
     }
@@ -114,10 +181,11 @@ export async function restrictBrowserTraffic(
   // Playwright routing sees the initial request; observe redirect destinations
   // too. The disposable probe's network isolation still applies.
   context.on('request', (request) => {
-    if (request.redirectedFrom() && !allowed(request)) rejected++;
+    if (request.redirectedFrom() && !allowed(request))
+      reject('redirect', request.method(), request.url());
   });
   await context.routeWebSocket('**/*', (socket) => {
-    rejected++;
+    reject('websocket', 'GET', socket.url());
     void socket.close();
   });
   return {
@@ -126,6 +194,9 @@ export async function restrictBrowserTraffic(
     },
     get rejected() {
       return rejected;
+    },
+    get diagnostics() {
+      return { rejected, samples: [...samples] };
     },
   };
 }

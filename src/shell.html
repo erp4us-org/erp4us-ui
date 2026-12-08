@@ -32,9 +32,10 @@
     <button type="button" popovertarget="workspace-settings">
       <svg lucideSettings aria-hidden="true"></svg>{{ t()('shellSettings') }}
     </button>
-    @if (loopback) {
+    @if (loopback || identity.available()) {
       <a class="button" routerLink="/local-access">
-        <svg lucideLogIn aria-hidden="true"></svg>{{ t()('access') }}
+        <svg lucideLogIn aria-hidden="true"></svg
+        >{{ t()(loopback ? 'access' : 'workspaceAccess') }}
       </a>
     }
   </div>

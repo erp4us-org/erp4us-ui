@@ -15,6 +15,7 @@ import { SupplierConfirmation } from './supplier-confirmation';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import { supplierPricesRoute } from './supplier-prices-api';
 import { isLoopback, platformDiagnosticsPermissions } from './article-api';
+import { authCallbackPath, supportsBrowserSignIn } from './browser-identity';
 import {
   Products,
   ProductRegistration,
@@ -186,8 +187,16 @@ const routes: Routes = [
       },
     ],
   },
-  { path: 'local-access', component: DemoAccess, canMatch: [isLoopback] },
-  { path: 'auth/callback', component: SignInCallback, canMatch: [isLoopback] },
+  {
+    path: 'local-access',
+    component: DemoAccess,
+    canMatch: [supportsBrowserSignIn],
+  },
+  {
+    path: authCallbackPath.slice(1),
+    component: SignInCallback,
+    canMatch: [supportsBrowserSignIn],
+  },
   { path: 'partners', component: Partners, data: { module: 'master-data' } },
   {
     path: 'manufacturing',

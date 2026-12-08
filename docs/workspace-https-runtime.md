@@ -1,0 +1,45 @@
+# Workspace HTTPS runtime configuration
+
+[UI #115](https://github.com/erp4us-org/erp4us-ui/issues/115) adds an installation-time public config to the existing Workspace image and OIDC mount. Platform selects the public Workspace origin and the Keycloak realm issuer. Installations can use different values with the same image.
+
+## Platform contract
+
+1. Terminate TLS at the trusted Workspace ingress and route the exact Workspace host to the private UI listener on port 8080. Forward `/local-access`, `/auth/callback`, `/demo-oidc.json`, assets and the existing same-origin owner paths unchanged. Keycloak uses its own canonical public HTTPS URL and valid TLS. Keep owner listeners, stores and Keycloak administration private.
+2. Set `ERP4US_UI_PUBLIC_OIDC_FILE` to the absolute path of a readable, administrator-managed file for this ingress. The [OIDC overlay](../runtime/compose.oidc.yaml) mounts just this file read-only at `/etc/erp4us/public/demo-oidc.json`; nginx serves it on the exact same-origin `/demo-oidc.json` path with `Cache-Control: no-store`. The ingress must preserve that response and must never route the path to uploads or user-controlled content. Do not mount credentials or TLS keys into Workspace.
+
+   ```json
+   {
+     "workspaceOrigin": "https://erp4us.cloud",
+     "issuer": "https://auth.erp4us.cloud/realms/erp4us",
+     "clientId": "erp4us-workspace"
+   }
+   ```
+
+   The HTTPS object has exactly these three keys. `workspaceOrigin` must equal the browser's exact canonical HTTPS origin; `issuer` is a canonical HTTPS origin followed by `/realms/<realm>` (letters, digits, underscores and hyphens, beginning with a letter or digit). Both accept dotted DNS names and optional non-default ports. Use lower-case ASCII DNS names (ASCII Punycode for international names), no credentials, extra path, trailing slash, query, fragment, wildcard or URL normalization. Sign-in remains unavailable if the file is absent, invalid, oversized, unavailable or redirects. The browser does not take configuration from URLs, storage or discovery. It does not show the local credential input or activate local proof flags in this mode.
+3. Configure `erp4us-workspace` as a public Keycloak OpenID Connect client, with authorization code flow and S256 PKCE, without implicit flow, password grants or a browser client secret. Keep the existing resource audience mapper (`erp4us-master-data` in the alpha fixture). Configure only these exact values for the example:
+
+   | Keycloak setting | Value |
+   | --- | --- |
+   | Web Origins | `https://erp4us.cloud` |
+   | Valid Redirect URIs | `https://erp4us.cloud/auth/callback` |
+   | Valid Post Logout Redirect URIs | `https://erp4us.cloud/local-access` |
+
+   Retain Keycloak's authorization response `iss` parameter. The browser binds the PKCE transaction to the exact Workspace origin and issuer, verifies `iss` before code exchange, and uses the configured realm's fixed authorization, token and logout paths. Redirect destinations are derived from the verified Workspace origin. No wildcard or CORS change is needed at the UI/API ingress.
+4. Configure the owners' existing trusted issuer, audience, issuer JWKS and subject-to-scope bindings from the same realm. Owners continue to verify tokens and enforce permissions, tenant and organization; the public file grants no access. Restart affected services when replacing mounted files and start a fresh sign-in after switching installations.
+
+Only the Workspace image needs this code change. The existing pinned Keycloak image accepts the installation-specific hostname, TLS and realm/client configuration. The published Master Data image accepts the matching issuer and JWKS without rebuilding. The other business images use the existing owner identity inputs and same-origin routes; no image code change is indicated by this contract. The two-domain test below exercises Master Data; full-set qualification remains with pinned compatibility CI and Platform intake.
+
+Omitting `workspaceOrigin` retains the two explicit loopback development pairs: `http://127.0.0.1:4200` with `https://127.0.0.1:9443/realms/erp4us-preview`, and `http://127.0.0.1:14200` with `https://127.0.0.1:19443/realms/erp4us-execution` and `executionPreview: true`. Keep using the documented `npm start` source path for local development. The published alpha.1 digests remain unchanged; rolling back to that Workspace digest requires its matching loopback profile.
+
+## Qualification and promotion
+
+Run the local HTTPS proof on a disposable Linux amd64 daemon with pinned Node, dependencies from `npm ci`, Python 3, OpenSSL, NSS `certutil`, Docker Compose, a private `TMPDIR` and a disposable project. Supply an exact checkout of Backend `ca5dd67427c47979666f21918966fcad0c78661d`. Load the selected Workspace image and anonymously pull the immutable Master Data, Keycloak and Playwright references in [`compose.https-smoke.yaml`](../runtime/compose.https-smoke.yaml) and MongoDB reference in the pinned Backend `compose.yaml`.
+
+```sh
+ERP4US_UI_RUNTIME_IMAGE=erp4us-ui-runtime:local \
+  bash scripts/rehearsal/https-runtime.sh "$BACKEND_CHECKOUT"
+```
+
+The script uses two independent synthetic DNS pairs and private Compose networks without published ports. Chromium trusts each fixture CA in a disposable NSS database and performs normal certificate validation. It uses real Keycloak, nginx and published Master Data with a disposable MongoDB data directory in tmpfs for OIDC code exchange, logout and account switching, classic Article registration/search/detail, and owner role and scope denials. Separate browser assertions substitute invalid config responses. The project is removed with `docker compose down --volumes`.
+
+The existing [backend compatibility workflow](../.github/workflows/backend-compatibility.yml) runs the two HTTPS profiles after the static real OIDC lane on the same loaded Linux amd64 OCI image. Use the exact PR attempt's runtime and scan artifact IDs, manifest/config digests, source commit, backend SHA and verification results for review. The eligible candidate is assembled only on canonical `main` after the complete gate. See the [alpha.2 candidate handoff](workspace-runtime-promotion.md#selected-https-workspace-candidate-for-alpha2--ui-117) for the canonical input and read-only dry run. Publishing the image or updating Platform's product pin requires separate authorization.

@@ -64,9 +64,72 @@ set while a new attempt is qualified. Platform owns pull-only clean-host
 qualification of the compatible product set. This workflow does not create an
 official release, Git tag, signed release provenance or deployment.
 
+## Selected HTTPS Workspace candidate for alpha.2 — UI #117
+
+The [review input](../runtime/promotion-review.json) selects UI
+`d5d37e950403055b2d63431635e326dffb65e537` ([#116](https://github.com/erp4us-org/erp4us-ui/pull/116))
+with unchanged Backend `ca5dd67427c47979666f21918966fcad0c78661d`. Both canonical
+`main` push attempts passed: [UI CI `48035950402/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48035950402/attempts/1)
+and [Pinned backend compatibility `48035950444/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48035950444/attempts/1).
+The compatibility attempt passed `backend-compatibility-gate`, including the
+[two HTTPS profiles on the exact static runtime](https://github.com/erp4us-org/erp4us-ui/actions/runs/48035950444/job/147377865682),
+then packaged the tested runtime and scan in `main-runtime-candidate`.
+
+| Artifact from compatibility attempt 1 | ZIP SHA-256 | Expires (UTC) |
+| --- | --- | --- |
+| [Candidate `16158290523`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48035950444/artifacts/16158290523) | `263a33e24e0c5f7d34f1c658ffb48d4bf441541c7c27f3c35d50f3dc487382b1` | 2026-12-15 10:23:38 |
+| [Original runtime `16156466681`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48035950444/artifacts/16156466681) | `d1a05a451fd900d3ec884362be69aabe84e0f0578fb58281eea1d697c56f4870` | 2026-12-10 10:05:41 |
+| [Original scan `16157211445`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48035950444/artifacts/16157211445) | `8d515948cff74596c95236741e8cc4dd3c3c611e2bde52973a35549cd1850a78` | 2026-12-15 10:08:55 |
+
+Local preflight with the pinned Backend verifier checked the exact attempts
+and source pins, hashed all three downloaded ZIPs, and matched the candidate
+contents byte-for-byte against the original runtime and scan. The local
+`regctl` OCI copy and readback checked the manifest, config and every layer.
+
+Expected immutable reference after protected publication and readback:
+`ghcr.io/erp4us-org/workspace-ui@sha256:dffecd8a04861b14b69de08dd6b9dd36934d8e6207b35c206bc99b89b308abae`.
+The Linux amd64 config is
+`sha256:f08441b0a1d918907c58727d9bfbafc4868db9eb5d8bd6b23983f338f3b5befc`
+and the expected development tag is
+`dev-d5d37e950403055b2d63431635e326dffb65e537-48035950444-1`.
+Keep the [previously published selection](#demonstrator-promotion-handoff--ui-91)
+until reviewed publication and compatible Platform intake.
+
+The digest-bound [Trivy scan](https://github.com/erp4us-org/erp4us-ui/actions/runs/48035950444/job/147373236123)
+reported zero HIGH/CRITICAL findings for the Alpine 3.24.2 Workspace image
+at qualification time. Its severity filter excludes lower severities. The
+[low `minimatch` advisory](https://github.com/advisories/GHSA-3924-r96c-gp9w)
+recorded in [#116](https://github.com/erp4us-org/erp4us-ui/pull/116) concerns
+the ESLint development dependency; it is separate from the runtime scan.
+The SPDX SBOM and unsigned BuildKit statement accompany the candidate.
+
+After review, green PR gates and merge, confirm `main` contains this exact
+selection and run the existing read-only workflow:
+
+```sh
+gh workflow run promote-workspace-runtime.yml -R erp4us-org/erp4us-ui --ref main -f publish=false
+```
+
+Check `preflight.json` and `dry-run.json` against the pins above. The first
+required ZIP expires on **2026-12-10 at 10:05:41 UTC**. If it expires before
+promotion, review replacement inputs from a complete canonical attempt.
+On 2026-12-08 GitHub reported no protection rules or deployment branch policy
+for `workspace-runtime-promotion`. The read-only job does not use this
+environment. Before a separate publication dispatch, an authorized maintainer
+must restrict it to `main`, require maintainer approval for the publish job,
+and confirm package write access and Platform's approved pull path.
+
+For [Platform #105](https://github.com/erp4us-org/erp4us-platform/issues/105) /
+[#107](https://github.com/erp4us-org/erp4us-platform/pull/107), the candidate
+uses the [HTTPS runtime contract](workspace-https-runtime.md), including the
+exact `workspaceOrigin`, `issuer` and `clientId`. Platform needs a publication
+receipt with digest readback before pinning this image. Clean-host install,
+exact product-set risk review, and the decision to expose a public demo remain
+separate under the [engineering and release stages](https://github.com/erp4us-org/erp4us/blob/ebc07d9095b8dfde573f9ab65d3f741ec10cb0a3/docs/engineering/release-stages.md).
+
 ## Demonstrator promotion handoff — UI #91
 
-[`runtime/promotion-review.json`](../runtime/promotion-review.json) selects
+The [previous review input](https://github.com/erp4us-org/erp4us-ui/blob/d5d37e950403055b2d63431635e326dffb65e537/runtime/promotion-review.json) selected
 merged UI `06f97616fc6333ec05444855abc4345b6cb1e088` with Backend
 `ca5dd67427c47979666f21918966fcad0c78661d`. Both canonical `main` push
 runs passed: [UI CI `47877206456/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47877206456/attempts/1)
@@ -87,8 +150,9 @@ Expected immutable reference after protected publication and readback:
 `ghcr.io/erp4us-org/workspace-ui@sha256:61f63953cd9ef1d33004abd5a1412c6142b9128f15bf3473b2e65eed12404b33`.
 The image config digest is
 `sha256:a183e89385885a953068f0d94ca2850490f60b910a6fa8546555001a177f6767`.
-The reviewed bytes are candidate evidence; there is no publication receipt
-for this UI selection yet.
+[Publication `47893645198/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47893645198/attempts/1)
+subsequently produced [receipt `16094225425`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47893645198/artifacts/16094225425)
+with ZIP SHA-256 `18b871b78410fe1e033f33643ae24aa55579c79b66cc23adec2de0dce860a4eb`.
 
 For the new Backend pin `ca5dd67427c47979666f21918966fcad0c78661d`, the
 [canonical owner attempt `47836778240/1`](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/attempts/1)
@@ -111,6 +175,10 @@ The UI compatibility build uses `ca5dd674` source; Platform uses the immutable
 references in that receipt for pull-only intake.
 
 ### Maintainer dispatch and Platform intake
+
+This procedure records the #91 handoff at the time of selection; use the
+[#117 handoff](#selected-https-workspace-candidate-for-alpha2--ui-117) for the
+current input.
 
 After the reviewed input and verifier land on `main` with green PR gates,
 confirm `main` still has this selection. On 2026-12-07 GitHub reported no

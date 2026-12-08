@@ -184,7 +184,7 @@ export class ArticleApi {
   }
 
   async acceptAccessToken(token: string): Promise<boolean> {
-    if (!isLoopback() || !token.trim()) return false;
+    if (!token.trim()) return false;
     this.clearCredential();
     this.setSessionToken(token);
     if (await this.readGrants(token)) return true;
@@ -325,7 +325,7 @@ export class ArticleApi {
     body?: Registration,
     signal?: AbortSignal,
   ): Promise<Result> {
-    if (!isLoopback() || !this.credential()) return { error: 'tokenMissing' };
+    if (!this.credential()) return { error: 'tokenMissing' };
     const timeLimit = AbortSignal.timeout(15000);
     try {
       const response = await fetch(path, {

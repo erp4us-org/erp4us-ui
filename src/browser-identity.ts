@@ -8,7 +8,7 @@ import {
 
 interface Settings {
   issuer: string;
-  clientId: string;
+  workspaceOrigin: string;
   executionPreview: boolean;
   currentLeafAllocation: boolean;
   purchaseSupplyEvidence: boolean;
@@ -23,11 +23,38 @@ interface Settings {
   workspaceIntentGateway: boolean;
 }
 interface Pending {
+  issuer: string;
+  workspaceOrigin: string;
   verifier: string;
   state: string;
   created: number;
 }
 const PENDING = 'erp4us.preview-pkce';
+const CLIENT_ID = 'erp4us-workspace';
+export const authCallbackPath = '/auth/callback';
+const LOGOUT_RETURN = '/local-access';
+const DNS_LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
+const HTTPS_ORIGIN = new RegExp(
+  `^https://(?:${DNS_LABEL}\\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::[0-9]+)?$`,
+);
+const REALM_PATH = /^\/realms\/[A-Za-z0-9][A-Za-z0-9_-]*$/;
+
+function isHttpsOrigin(value: string): boolean {
+  return HTTPS_ORIGIN.test(value) && new URL(value).origin === value;
+}
+
+function isHttpsIssuer(value: string): boolean {
+  const url = new URL(value);
+  return (
+    isHttpsOrigin(url.origin) &&
+    REALM_PATH.test(url.pathname) &&
+    value === url.origin + url.pathname
+  );
+}
+
+export const supportsBrowserSignIn = () =>
+  isLoopback() || location.protocol === 'https:';
+
 const validRandom = (value: unknown) =>
   typeof value === 'string' && /^[\w-]{43}$/.test(value);
 const encode = (bytes: Uint8Array) =>
@@ -41,6 +68,7 @@ const random = () => encode(crypto.getRandomValues(new Uint8Array(32)));
 export class BrowserIdentity {
   private readonly api = inject(ArticleApi);
   private readonly configuration = signal<Settings | null>(null);
+  private loading: Promise<Settings | null> | null = null;
   readonly available = this.configuration.asReadonly();
   readonly executionPreview = computed(
     () => this.configuration()?.executionPreview === true,
@@ -61,14 +89,24 @@ export class BrowserIdentity {
     () => this.configuration()?.purchaseReceiptTiming === true,
   );
 
-  async configure(): Promise<Settings | null> {
-    if (!isLoopback()) return null;
-    this.configuration.set(null);
+  configure(): Promise<Settings | null> {
+    return (this.loading ??= this.load().then((settings) => {
+      this.configuration.set(settings);
+      this.loading = null;
+      return settings;
+    }));
+  }
+
+  private async load(): Promise<Settings | null> {
+    if (!supportsBrowserSignIn()) return null;
     try {
       const response = await fetch('/demo-oidc.json', {
         signal: AbortSignal.timeout(5000),
+        credentials: 'omit',
         cache: 'no-store',
         redirect: 'error',
+        mode: 'same-origin',
+        referrerPolicy: 'no-referrer',
       });
       if (!response.ok) return null;
       const config = await readBoundedJson(response, 4096);
@@ -76,29 +114,46 @@ export class BrowserIdentity {
         !config ||
         typeof config !== 'object' ||
         !('issuer' in config) ||
-        !('clientId' in config)
+        typeof config.issuer !== 'string' ||
+        !('clientId' in config) ||
+        config.clientId !== CLIENT_ID
       )
         return null;
+      const { issuer } = config;
+      const workspaceOrigin = location.origin;
       const executionFlag =
         'executionPreview' in config ? config.executionPreview : undefined;
       const executionPreview = executionFlag === true;
-      // Only the two reviewed loopback origin/issuer pairs can initiate sign-in.
-      const issuer = executionPreview
-        ? 'https://127.0.0.1:19443/realms/erp4us-execution'
-        : 'https://127.0.0.1:9443/realms/erp4us-preview';
-      const origin = executionPreview
-        ? 'http://127.0.0.1:14200'
-        : 'http://127.0.0.1:4200';
-      if (
-        config.issuer !== issuer ||
-        config.clientId !== 'erp4us-workspace' ||
-        location.origin !== origin ||
-        (executionFlag !== undefined && typeof executionFlag !== 'boolean')
-      )
-        return null;
-      const settings = {
+      if ('workspaceOrigin' in config) {
+        // The ingress serves this file from an administrator-owned read-only mount.
+        // HTTPS installations cannot activate any loopback preview or fixture flags.
+        if (
+          config.workspaceOrigin !== workspaceOrigin ||
+          !isHttpsOrigin(workspaceOrigin) ||
+          !isHttpsIssuer(issuer) ||
+          Object.keys(config).length !== 3
+        )
+          return null;
+      } else {
+        const [origin, reviewedIssuer] = executionPreview
+          ? [
+              'http://127.0.0.1:14200',
+              'https://127.0.0.1:19443/realms/erp4us-execution',
+            ]
+          : [
+              'http://127.0.0.1:4200',
+              'https://127.0.0.1:9443/realms/erp4us-preview',
+            ];
+        if (
+          workspaceOrigin !== origin ||
+          issuer !== reviewedIssuer ||
+          (executionFlag !== undefined && typeof executionFlag !== 'boolean')
+        )
+          return null;
+      }
+      return {
         issuer,
-        clientId: config.clientId,
+        workspaceOrigin,
         executionPreview,
         currentLeafAllocation:
           'currentLeafAllocation' in config &&
@@ -136,8 +191,6 @@ export class BrowserIdentity {
             : null,
         ),
       };
-      this.configuration.set(settings);
-      return settings;
     } catch {
       return null;
     }
@@ -159,12 +212,18 @@ export class BrowserIdentity {
       );
       sessionStorage.setItem(
         PENDING,
-        JSON.stringify({ verifier, state, created: Date.now() }),
+        JSON.stringify({
+          verifier,
+          state,
+          created: Date.now(),
+          issuer: config.issuer,
+          workspaceOrigin: config.workspaceOrigin,
+        } satisfies Pending),
       );
       const url = new URL(config.issuer + '/protocol/openid-connect/auth');
       url.search = new URLSearchParams({
-        client_id: config.clientId,
-        redirect_uri: location.origin + '/auth/callback',
+        client_id: CLIENT_ID,
+        redirect_uri: config.workspaceOrigin + authCallbackPath,
         response_type: 'code',
         scope: 'openid',
         state,
@@ -198,7 +257,13 @@ export class BrowserIdentity {
       )
         return false;
       const config = await this.configure();
-      if (!config || (params.has('iss') && params.get('iss') !== config.issuer))
+      if (
+        !config ||
+        pending.issuer !== config.issuer ||
+        pending.workspaceOrigin !== config.workspaceOrigin ||
+        ((config.workspaceOrigin.startsWith('https:') || params.has('iss')) &&
+          params.get('iss') !== config.issuer)
+      )
         return false;
       const response = await fetch(
         `${config.issuer}/protocol/openid-connect/token`,
@@ -210,10 +275,10 @@ export class BrowserIdentity {
           signal: AbortSignal.timeout(15000),
           body: new URLSearchParams({
             grant_type: 'authorization_code',
-            client_id: config.clientId,
+            client_id: CLIENT_ID,
             code,
             code_verifier: pending.verifier,
-            redirect_uri: location.origin + '/auth/callback',
+            redirect_uri: config.workspaceOrigin + authCallbackPath,
           }),
         },
       );
@@ -235,12 +300,13 @@ export class BrowserIdentity {
 
   signOut() {
     this.api.clearCredential();
+    sessionStorage.removeItem(PENDING);
     const config = this.configuration();
     if (config) {
       const url = new URL(`${config.issuer}/protocol/openid-connect/logout`);
       url.search = new URLSearchParams({
-        client_id: config.clientId,
-        post_logout_redirect_uri: location.origin + '/local-access',
+        client_id: CLIENT_ID,
+        post_logout_redirect_uri: config.workspaceOrigin + LOGOUT_RETURN,
       }).toString();
       location.assign(url);
     }

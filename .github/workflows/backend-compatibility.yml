@@ -306,6 +306,21 @@ jobs:
           LANE: ${{ matrix.lane }}
           ERP4US_PREBUILT_IMAGES: '1'
         run: bash scripts/rehearsal/backend-compatibility.sh "$LANE"
+      - name: Rehearse two HTTPS profiles on this attempt's Workspace image
+        if: matrix.lane == 'real-oidc' && matrix.ui == 'static-runtime'
+        working-directory: backend/ui-candidate
+        env:
+          COMPOSE_PROJECT_NAME: erp4us-ui-https-compat
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y --no-install-recommends libnss3-tools
+          export TMPDIR="$RUNNER_TEMP"
+          docker_config=$(mktemp -d "$TMPDIR/https-docker-config.XXXXXX")
+          trap 'rm -rf -- "$docker_config"' EXIT
+          export DOCKER_CONFIG="$docker_config"
+          docker pull --platform linux/amd64 ghcr.io/erp4us-org/erp4us-runtime-master-data@sha256:d533165c40f88f1f3e23825c2f2ee4a535c73e0457174105c83d5f0b8e489fb0
+          docker pull --platform linux/amd64 mcr.microsoft.com/playwright@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+          bash scripts/rehearsal/https-runtime.sh ..
 
   backend-compatibility-gate:
     runs-on: ubuntu-24.04

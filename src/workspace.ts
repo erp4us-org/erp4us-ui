@@ -11,7 +11,7 @@ import {
   LucideStar,
   LucideTrash2,
 } from '@lucide/angular';
-import { ArticleApi } from './article-api';
+import { ArticleApi, isLoopback } from './article-api';
 import { BrowserIdentity } from './browser-identity';
 import { Preferences } from './preferences';
 import { Feedback, PageHeading } from './ui';
@@ -74,12 +74,14 @@ export class Workspace {
   ],
   template: `
     <erp-page-heading
-      [title]="t()('access')"
-      [description]="t()('accessIntro')"
+      [title]="t()(loopback ? 'access' : 'workspaceAccess')"
+      [description]="loopback ? t()('accessIntro') : ''"
     />
     <section class="card form-width">
       @if (identity.available()) {
-        <p id="demo-sign-in-hint">{{ t()('demoSignInHint') }}</p>
+        <p id="demo-sign-in-hint">
+          {{ t()(loopback ? 'demoSignInHint' : 'workspaceSignInHint') }}
+        </p>
         <div class="actions">
           <button
             type="button"
@@ -95,7 +97,7 @@ export class Workspace {
             </button>
           }
         </div>
-      } @else {
+      } @else if (loopback) {
         <form (submit)="$event.preventDefault(); connect()">
           <label for="credential">{{ t()('token') }}</label>
           <input
@@ -122,6 +124,10 @@ export class Workspace {
             </button>
           </div>
         </form>
+      } @else {
+        <erp-feedback
+          [message]="t()(loading() ? 'busy' : 'signInUnavailable')"
+        />
       }
       <erp-feedback [message]="notice() ? t()(notice()!) : ''" />
       <a routerLink="/products">{{ t()('openProducts') }}</a>
@@ -129,6 +135,8 @@ export class Workspace {
   `,
 })
 export class DemoAccess {
+  readonly loopback = isLoopback();
+  readonly loading = signal(true);
   readonly t = inject(Preferences).t;
   readonly api = inject(ArticleApi);
   readonly identity = inject(BrowserIdentity);
@@ -142,7 +150,7 @@ export class DemoAccess {
   >(null);
 
   constructor() {
-    void this.identity.configure();
+    void this.identity.configure().then(() => this.loading.set(false));
   }
 
   async signIn() {
