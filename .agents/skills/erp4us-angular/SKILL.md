@@ -7,6 +7,6 @@ Required reading: [frontend](https://github.com/erp4us-org/erp4us/blob/dcb9bb896
 
 1. Start with the actor's decision; identify the owner operation, primitives and translation keys.
 2. Preserve verified scope, handle denied/error/stale results and use stable accessible labels and tokens.
-3. Run the standalone checks in README and validate affected browser workflows, keyboard behavior and axe checks. For backend changes use the pinned integration path.
+3. Use the focused local checks and existing CI described in [AGENTS.md](../../../AGENTS.md). Validate affected browser workflows, keyboard behavior and accessibility with axe. Preserve the pinned integration path for backend contract changes.
 
 Do not add frontend authority, unapproved runtime UI code or alternative business logic for the command bar. Label evidence fixture or live.

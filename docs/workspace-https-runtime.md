@@ -33,7 +33,7 @@ Omitting `workspaceOrigin` retains the two explicit loopback development pairs: 
 
 ## Qualification and promotion
 
-Run the local HTTPS proof on a disposable Linux amd64 daemon with pinned Node, dependencies from `npm ci`, Python 3, OpenSSL, NSS `certutil`, Docker Compose, a private `TMPDIR` and a disposable project. Supply an exact checkout of Backend `ca5dd67427c47979666f21918966fcad0c78661d`. Load the selected Workspace image and anonymously pull the immutable Master Data, Keycloak and Playwright references in [`compose.https-smoke.yaml`](../runtime/compose.https-smoke.yaml) and MongoDB reference in the pinned Backend `compose.yaml`.
+Use the required hosted HTTPS profiles when they cover the selected inputs and scope. To reproduce a failure or fill a gap those profiles leave open, run the local HTTPS proof on a disposable Linux amd64 daemon with pinned Node, dependencies from `npm ci`, Python 3, OpenSSL, NSS `certutil`, Docker Compose, a private `TMPDIR` and a disposable project. Supply an exact checkout of Backend `ca5dd67427c47979666f21918966fcad0c78661d`. Load the selected Workspace image and anonymously pull the immutable Master Data, Keycloak and Playwright references in [`compose.https-smoke.yaml`](../runtime/compose.https-smoke.yaml) and MongoDB reference in the pinned Backend `compose.yaml`.
 
 ```sh
 ERP4US_UI_RUNTIME_IMAGE=erp4us-ui-runtime:local \

@@ -13,7 +13,7 @@ The Angular workspace of [ERP4US](https://erp4us.org), including navigation, use
 
 ## Standalone local checks
 
-Use Node from `.nvmrc` and Python 3. From this repository root:
+Use Node from `.nvmrc` and Python 3. Select focused commands from this list for the affected behavior. Use existing CI for expensive suites it covers and run a focused local rehearsal when it fills an evidence gap. From this repository root:
 
 ```sh
 npm ci
