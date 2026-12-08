@@ -1,15 +1,22 @@
-<erp-section [title]="t()('quoteTitle')">
-  <p>{{ t()('quoteIntro') }}</p>
-  <div class="actions">
-    <button type="button" (click)="load(samplePack)">
-      <svg lucideCornerDownLeft aria-hidden="true"></svg>
-      {{ t()('quotePackExample') }}
-    </button>
-    <button type="button" (click)="load(sampleService)">
-      <svg lucideCornerDownLeft aria-hidden="true"></svg>
-      {{ t()('quoteServiceExample') }}
-    </button>
-  </div>
+<erp-section [title]="t()(authorized() ? 'supplierQuoteTerms' : 'quoteTitle')">
+  @if (authorized()) {
+    <p>{{ t()('supplierQuoteIntro') }}</p>
+    @if (!owner.canWrite() && !owner.canRead()) {
+      <erp-feedback [message]="t()('supplierQuoteDenied')" tone="error" />
+    }
+  } @else {
+    <p>{{ t()('quoteIntro') }}</p>
+    <div class="actions">
+      <button type="button" (click)="load(samplePack)">
+        <svg lucideCornerDownLeft aria-hidden="true"></svg>
+        {{ t()('quotePackExample') }}
+      </button>
+      <button type="button" (click)="load(sampleService)">
+        <svg lucideCornerDownLeft aria-hidden="true"></svg>
+        {{ t()('quoteServiceExample') }}
+      </button>
+    </div>
+  }
   @let values = entry();
   @let previewResult = result();
   @let quantityInvalid = previewResult?.quantity?.status === 'invalid';
@@ -17,228 +24,451 @@
   @let basisInvalid = previewResult?.basis?.status === 'invalid';
   @let inputInvalid = quantityInvalid || amountInvalid || basisInvalid;
   @let unknown = t()('quoteUnknown');
-  <form
-    [formGroup]="form"
-    (ngSubmit)="preview(quantityField, amountField, basisField)"
-  >
-    <p id="quote-decimal-hint">{{ t()('quoteDecimalHint') }}</p>
-    <fieldset>
-      <legend>{{ t()('quoteQuantityTerms') }}</legend>
-      <div class="quote-fields">
-        <div>
-          <label for="quote-quantity">{{ t()('quoteQuantity') }}</label>
-          <input
-            #quantityField
-            id="quote-quantity"
-            formControlName="quantity"
-            inputmode="decimal"
-            autocomplete="off"
-            [attr.aria-invalid]="quantityInvalid || null"
-            [attr.aria-describedby]="
-              quantityInvalid
-                ? 'quote-decimal-hint quote-quantity-error'
-                : 'quote-decimal-hint'
-            "
-          />
-          @if (quantityInvalid) {
-            <p id="quote-quantity-error" class="feedback error">
-              {{ t()('quoteQuantityError') }}
-            </p>
-          }
-        </div>
-        <div>
-          <label for="quote-quantity-unit">{{
-            t()('quoteQuantityUnit')
-          }}</label>
-          <select id="quote-quantity-unit" formControlName="quantityUnit">
-            <option value="">{{ unknown }}</option>
-            @for (unit of units; track unit) {
-              <option [value]="unit">{{ unit }}</option>
-            }
-          </select>
-        </div>
-      </div>
-    </fieldset>
-    <fieldset>
-      <legend>{{ t()('quotePriceTerms') }}</legend>
-      <div class="quote-fields">
-        <div>
-          <label for="quote-amount">{{ t()('quoteAmount') }}</label>
-          <input
-            #amountField
-            id="quote-amount"
-            formControlName="amount"
-            inputmode="decimal"
-            autocomplete="off"
-            [attr.aria-invalid]="amountInvalid || null"
-            [attr.aria-describedby]="
-              amountInvalid
-                ? 'quote-decimal-hint quote-amount-error'
-                : 'quote-decimal-hint'
-            "
-          />
-          @if (amountInvalid) {
-            <p id="quote-amount-error" class="feedback error">
-              {{ t()('quoteAmountError') }}
-            </p>
-          }
-        </div>
-        <div>
-          <label for="quote-currency">{{ t()('quoteCurrency') }}</label>
-          <select id="quote-currency" formControlName="currency">
-            <option value="">{{ unknown }}</option>
-            @for (currency of currencies; track currency) {
-              <option [value]="currency">{{ currency }}</option>
-            }
-          </select>
-        </div>
-        <div>
-          <label for="quote-basis">{{ t()('quoteBasis') }}</label>
-          <input
-            #basisField
-            id="quote-basis"
-            formControlName="basis"
-            inputmode="decimal"
-            autocomplete="off"
-            [attr.aria-invalid]="basisInvalid || null"
-            [attr.aria-describedby]="
-              basisInvalid
-                ? 'quote-decimal-hint quote-basis-error'
-                : 'quote-decimal-hint'
-            "
-          />
-          @if (basisInvalid) {
-            <p id="quote-basis-error" class="feedback error">
-              {{ t()('quoteBasisError') }}
-            </p>
-          }
-        </div>
-        <div>
-          <label for="quote-price-unit">{{ t()('quotePriceUnit') }}</label>
-          <select id="quote-price-unit" formControlName="priceUnit">
-            <option value="">{{ unknown }}</option>
-            @for (unit of units; track unit) {
-              <option [value]="unit">{{ unit }}</option>
-            }
-          </select>
-        </div>
-      </div>
-    </fieldset>
-    <div>
-      <label>
-        <input type="checkbox" formControlName="usePackEvidence" />
-        {{ t()('quotePackEvidence') }} {{ evidence.reference }} · 1
-        {{ evidence.from }} = {{ evidence.factor }} {{ evidence.to }}
-      </label>
-    </div>
-    <div class="actions">
-      <button type="submit" class="primary">
-        <svg lucideCalculator aria-hidden="true"></svg>
-        {{ t()('quoteCalculate') }}
-      </button>
-    </div>
-  </form>
-
-  <erp-feedback
-    [message]="
-      previewResult
-        ? t()(
-            inputInvalid
-              ? 'quoteFixInput'
-              : previewResult.rounded.status === 'known'
-                ? 'quoteReady'
-                : 'quoteIncomplete'
-          )
-        : ''
-    "
-    [tone]="inputInvalid ? 'error' : 'neutral'"
-  />
-  @if (previewResult) {
-    <section aria-labelledby="quote-result">
-      <h3 id="quote-result">{{ t()('quoteResult') }}</h3>
-      <dl>
-        <dt>{{ t()('quoteInPriceUnit') }}</dt>
-        <dd>
-          @if (previewResult.inPriceUnit; as quantity) {
-            {{ format(quantity) }} {{ values.priceUnit }}
-          } @else {
-            {{ unknown }}
-          }
-        </dd>
-        <dt>{{ t()('quoteLineAmount') }}</dt>
-        <dd>
-          @if (previewResult.total; as total) {
-            {{ values.currency }} {{ formatRatio(total) }}
-          } @else {
-            {{ unknown }}
-          }
-        </dd>
-        <dt>{{ t()('quoteRoundedLineAmount') }}</dt>
-        <dd>
-          @if (previewResult.rounded.status === 'known') {
-            {{ values.currency }}
-            {{ format(previewResult.rounded.value, true) }}
-          } @else if (previewResult.rounded.status === 'invalid') {
-            {{ t()('quoteRoundedOutOfRange') }}
-          } @else {
-            {{ unknown }}
-          }
-        </dd>
-        <dt>{{ t()('quoteRoundingPolicy') }}</dt>
-        <dd>{{ t()('quoteHalfEven') }} ({{ rounding.version }})</dd>
-        <dt>{{ t()('quoteComparison') }}</dt>
-        <dd>
-          @if (comparison().length) {
-            <ul>
-              @for (item of comparison(); track item.basis) {
-                <li>
-                  {{ values.currency }} {{ item.amount }} {{ t()('quotePer') }}
-                  {{ item.basis }} {{ values.priceUnit }}
-                </li>
+  @if (!authorized() || owner.canWrite()) {
+    <form
+      [formGroup]="form"
+      (ngSubmit)="
+        authorized()
+          ? review()
+          : preview(quantityField, amountField, basisField)
+      "
+    >
+      <p id="quote-decimal-hint">
+        {{ t()(authorized() ? 'supplierQuoteDecimal' : 'quoteDecimalHint') }}
+      </p>
+      <fieldset
+        class="quote-entry"
+        [disabled]="authorized() && (owner.busy() || !!owner.pending())"
+      >
+        @if (authorized()) {
+          <fieldset>
+            <legend>{{ t()('supplierQuoteReferences') }}</legend>
+            <div class="quote-fields">
+              <div>
+                <label for="quote-article">{{
+                  t()('supplierQuoteArticle')
+                }}</label>
+                <input
+                  id="quote-article"
+                  formControlName="articleId"
+                  required
+                  autocomplete="off"
+                />
+              </div>
+              <div>
+                <label for="quote-supplier">{{
+                  t()('supplierQuoteSupplier')
+                }}</label>
+                <input
+                  id="quote-supplier"
+                  formControlName="supplierId"
+                  required
+                  autocomplete="off"
+                />
+              </div>
+              <div>
+                <label for="quote-reference">{{
+                  t()('supplierQuoteReference')
+                }}</label>
+                <input
+                  id="quote-reference"
+                  formControlName="quoteReference"
+                  required
+                  autocomplete="off"
+                />
+              </div>
+            </div>
+          </fieldset>
+        }
+        <fieldset>
+          <legend>{{ t()('quoteQuantityTerms') }}</legend>
+          <div class="quote-fields">
+            <div>
+              <label for="quote-quantity">{{ t()('quoteQuantity') }}</label>
+              <input
+                #quantityField
+                id="quote-quantity"
+                formControlName="quantity"
+                inputmode="decimal"
+                autocomplete="off"
+                [attr.aria-invalid]="quantityInvalid || null"
+                [attr.aria-describedby]="
+                  quantityInvalid
+                    ? 'quote-decimal-hint quote-quantity-error'
+                    : 'quote-decimal-hint'
+                "
+              />
+              @if (quantityInvalid) {
+                <p id="quote-quantity-error" class="feedback error">
+                  {{ t()('quoteQuantityError') }}
+                </p>
               }
-            </ul>
-          } @else {
-            {{ unknown }}
+            </div>
+            <div>
+              <label for="quote-quantity-unit">{{
+                t()('quoteQuantityUnit')
+              }}</label>
+              @if (authorized()) {
+                <input
+                  id="quote-quantity-unit"
+                  formControlName="quantityUnit"
+                  maxlength="16"
+                  required
+                  autocomplete="off"
+                />
+              } @else {
+                <select id="quote-quantity-unit" formControlName="quantityUnit">
+                  <option value="">{{ unknown }}</option>
+                  @for (unit of units; track unit) {
+                    <option [value]="unit">{{ unit }}</option>
+                  }
+                </select>
+              }
+            </div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>{{ t()('quotePriceTerms') }}</legend>
+          <div class="quote-fields">
+            <div>
+              <label for="quote-amount">{{ t()('quoteAmount') }}</label>
+              <input
+                #amountField
+                id="quote-amount"
+                formControlName="amount"
+                inputmode="decimal"
+                autocomplete="off"
+                [attr.aria-invalid]="amountInvalid || null"
+                [attr.aria-describedby]="
+                  amountInvalid
+                    ? 'quote-decimal-hint quote-amount-error'
+                    : 'quote-decimal-hint'
+                "
+              />
+              @if (amountInvalid) {
+                <p id="quote-amount-error" class="feedback error">
+                  {{ t()('quoteAmountError') }}
+                </p>
+              }
+            </div>
+            <div>
+              <label for="quote-currency">{{ t()('quoteCurrency') }}</label>
+              <select id="quote-currency" formControlName="currency">
+                <option value="">{{ unknown }}</option>
+                @for (currency of currencies(); track currency) {
+                  <option [value]="currency">{{ currency }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label for="quote-basis">{{ t()('quoteBasis') }}</label>
+              <input
+                #basisField
+                id="quote-basis"
+                formControlName="basis"
+                inputmode="decimal"
+                autocomplete="off"
+                [attr.aria-invalid]="basisInvalid || null"
+                [attr.aria-describedby]="
+                  basisInvalid
+                    ? 'quote-decimal-hint quote-basis-error'
+                    : 'quote-decimal-hint'
+                "
+              />
+              @if (basisInvalid) {
+                <p id="quote-basis-error" class="feedback error">
+                  {{ t()('quoteBasisError') }}
+                </p>
+              }
+            </div>
+            <div>
+              <label for="quote-price-unit">{{ t()('quotePriceUnit') }}</label>
+              @if (authorized()) {
+                <input
+                  id="quote-price-unit"
+                  formControlName="priceUnit"
+                  maxlength="16"
+                  required
+                  autocomplete="off"
+                />
+              } @else {
+                <select id="quote-price-unit" formControlName="priceUnit">
+                  <option value="">{{ unknown }}</option>
+                  @for (unit of units; track unit) {
+                    <option [value]="unit">{{ unit }}</option>
+                  }
+                </select>
+              }
+            </div>
+          </div>
+        </fieldset>
+        @if (!authorized()) {
+          <div>
+            <label>
+              <input type="checkbox" formControlName="usePackEvidence" />
+              {{ t()('quotePackEvidence') }} {{ evidence.reference }} · 1
+              {{ evidence.from }} = {{ evidence.factor }} {{ evidence.to }}
+            </label>
+          </div>
+        }
+        <div class="actions">
+          <button type="submit" class="primary">
+            <svg lucideCalculator aria-hidden="true"></svg>
+            {{ t()(authorized() ? 'supplierQuotePreview' : 'quoteCalculate') }}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  }
+
+  @if (authorized()) {
+    @let saved = owner.saved();
+    @let calculation = saved?.calculation ?? reviewed();
+    @let pending = owner.pending();
+    @let notice = owner.notice();
+    <erp-feedback
+      [message]="
+        entryInvalid()
+          ? t()('supplierQuoteInvalid')
+          : notice && (notice !== 'supplierQuoteReviewed' || calculation)
+            ? t()(notice)
+            : ''
+      "
+    />
+    @if (pending) {
+      <p>{{ t()('supplierQuotePendingId') }}: {{ pending.id }}</p>
+      @if (owner.canWrite()) {
+        <button type="button" [disabled]="owner.busy()" (click)="owner.save()">
+          <svg lucideSave aria-hidden="true"></svg>
+          {{ t()('supplierQuoteRetry') }}
+        </button>
+      }
+      @if (owner.canRead()) {
+        <button
+          type="button"
+          [disabled]="owner.busy()"
+          (click)="read(pending.id)"
+        >
+          <svg lucideSearch aria-hidden="true"></svg>
+          {{ t()('supplierQuoteCheckPending') }}
+        </button>
+      }
+    }
+    @if (calculation) {
+      <section aria-labelledby="supplier-quote-evidence">
+        <h3 id="supplier-quote-evidence">
+          {{ t()(saved ? 'supplierQuoteSnapshot' : 'supplierQuoteReview') }}
+        </h3>
+        <dl>
+          @if (saved) {
+            <dt>{{ t()('supplierQuoteDraftId') }}</dt>
+            <dd>{{ saved.id }}</dd>
           }
-        </dd>
-        <dt>{{ t()('quoteOriginalQuantity') }}</dt>
-        <dd>
-          {{ values.quantity.trim() || unknown }}
-          {{ values.quantityUnit || unknown }}
-          @if (quantityInvalid) {
-            ({{ t()('quoteInvalid') }})
-          }
-        </dd>
-        <dt>{{ t()('quoteOriginalPrice') }}</dt>
-        <dd>
-          {{ values.currency || unknown }} {{ values.amount.trim() || unknown }}
-          {{ t()('quotePer') }} {{ values.basis.trim() || unknown }}
-          {{ values.priceUnit || unknown }}
-          @if (amountInvalid || basisInvalid) {
-            ({{ t()('quoteInvalid') }})
-          }
-        </dd>
-        <dt>{{ t()('quoteEvidence') }}</dt>
-        <dd>
-          @if (previewResult.sameUnit) {
-            {{ t()('quoteNoConversion') }}
-          } @else if (previewResult.appliedPack) {
-            {{ t()('quotePackEvidence') }} {{ evidence.reference }} · 1
-            {{ evidence.from }} = {{ evidence.factor }} {{ evidence.to }}
-            @if (previewResult.invalidConversion) {
-              {{ t()('quoteConversionOutOfRange') }}
+          <dt>{{ t()('supplierQuoteReference') }}</dt>
+          <dd>{{ calculation.terms.quote_reference }}</dd>
+          <dt>{{ t()('supplierQuoteSupplier') }}</dt>
+          <dd>
+            {{ calculation.supplier.name }} · {{ calculation.supplier.code }} ·
+            {{ calculation.supplier.id }}
+          </dd>
+          <dt>{{ t()('supplierQuoteArticle') }}</dt>
+          <dd>{{ calculation.terms.article_id }}</dd>
+          <dt>{{ t()('quoteOriginalQuantity') }}</dt>
+          <dd>
+            {{ localize(calculation.terms.quantity.value) }}
+            {{ calculation.terms.quantity.unit }}
+          </dd>
+          <dt>{{ t()('quoteOriginalPrice') }}</dt>
+          <dd>
+            {{ calculation.terms.unit_price.currency }}
+            {{ localize(calculation.terms.unit_price.amount) }}
+            {{ t()('quotePer') }}
+            {{ localize(calculation.terms.unit_price.per.value) }}
+            {{ calculation.terms.unit_price.per.unit }}
+          </dd>
+          <dt>{{ t()('supplierQuoteRule') }}</dt>
+          <dd>
+            1 {{ calculation.pack_rule.purchase_unit }} =
+            {{ localize(calculation.pack_rule.stock_per_purchase.value) }}
+            {{ calculation.pack_rule.stock_per_purchase.unit }} ·
+            {{ calculation.pack_rule.rule_id }} ·
+            {{ t()('supplierQuoteRevision') }}
+            {{ calculation.pack_rule.revision }}
+          </dd>
+          <dt>{{ t()('supplierQuoteScope') }}</dt>
+          <dd>
+            {{ calculation.pack_rule.tenant_id }} /
+            {{ calculation.pack_rule.organization_id }}
+          </dd>
+          <dt>{{ t()('supplierQuoteStockQuantity') }}</dt>
+          <dd>
+            {{ localize(calculation.stock_quantity.value) }}
+            {{ calculation.stock_quantity.unit }}
+          </dd>
+          <dt>{{ t()('quoteLineAmount') }}</dt>
+          <dd>
+            {{ calculation.terms.unit_price.currency }}
+            @if (calculation.unrounded_net.decimal !== null) {
+              {{ localize(calculation.unrounded_net.decimal) }}
+            } @else {
+              {{ calculation.unrounded_net.numerator }}/{{
+                calculation.unrounded_net.denominator
+              }}
             }
-          } @else if (
-            values.usePackEvidence && values.quantityUnit && values.priceUnit
-          ) {
-            {{ t()('quoteIncompatible') }}
-          } @else {
-            {{ unknown }}
-          }
-        </dd>
-        <dt>{{ t()('quotePostingAmount') }}</dt>
-        <dd>{{ unknown }}</dd>
-      </dl>
-    </section>
+          </dd>
+          <dt>{{ t()('supplierQuoteRounded') }}</dt>
+          <dd>
+            {{ calculation.rounded_net.currency }}
+            {{ localize(calculation.rounded_net.amount) }}
+          </dd>
+          <dt>{{ t()('supplierQuoteRounding') }}</dt>
+          <dd>
+            {{ calculation.rounding.policy }} ·
+            {{ t()('supplierQuoteRevision') }}
+            {{ calculation.rounding.revision }} · {{ t()('quoteHalfEven') }}
+          </dd>
+        </dl>
+        @if (reviewed() && !pending && owner.canWrite()) {
+          <button
+            type="button"
+            class="primary"
+            [disabled]="owner.busy()"
+            (click)="save()"
+          >
+            <svg lucideSave aria-hidden="true"></svg>
+            {{ t()('supplierQuoteSave') }}
+          </button>
+        }
+      </section>
+    }
+    @if (owner.canRead()) {
+      <form (ngSubmit)="read(draftId.value.trim())">
+        <label for="quote-draft-id">{{ t()('supplierQuoteDraftId') }}</label>
+        <input
+          id="quote-draft-id"
+          [formControl]="draftId"
+          autocomplete="off"
+          [attr.aria-invalid]="readingInvalid() || null"
+          (input)="readingInvalid.set(false)"
+        />
+        @if (readingInvalid()) {
+          <erp-feedback
+            [message]="t()('supplierQuoteInvalidId')"
+            tone="error"
+          />
+        }
+        <div class="actions">
+          <button type="submit" [disabled]="owner.busy()">
+            <svg lucideSearch aria-hidden="true"></svg>
+            {{ t()('supplierQuoteRead') }}
+          </button>
+        </div>
+      </form>
+    }
+  } @else {
+    <erp-feedback
+      [message]="
+        previewResult
+          ? t()(
+              inputInvalid
+                ? 'quoteFixInput'
+                : previewResult.rounded.status === 'known'
+                  ? 'quoteReady'
+                  : 'quoteIncomplete'
+            )
+          : ''
+      "
+      [tone]="inputInvalid ? 'error' : 'neutral'"
+    />
+    @if (previewResult) {
+      <section aria-labelledby="quote-result">
+        <h3 id="quote-result">{{ t()('quoteResult') }}</h3>
+        <dl>
+          <dt>{{ t()('quoteInPriceUnit') }}</dt>
+          <dd>
+            @if (previewResult.inPriceUnit; as quantity) {
+              {{ format(quantity) }} {{ values.priceUnit }}
+            } @else {
+              {{ unknown }}
+            }
+          </dd>
+          <dt>{{ t()('quoteLineAmount') }}</dt>
+          <dd>
+            @if (previewResult.total; as total) {
+              {{ values.currency }} {{ formatRatio(total) }}
+            } @else {
+              {{ unknown }}
+            }
+          </dd>
+          <dt>{{ t()('quoteRoundedLineAmount') }}</dt>
+          <dd>
+            @if (previewResult.rounded.status === 'known') {
+              {{ values.currency }}
+              {{ format(previewResult.rounded.value, true) }}
+            } @else if (previewResult.rounded.status === 'invalid') {
+              {{ t()('quoteRoundedOutOfRange') }}
+            } @else {
+              {{ unknown }}
+            }
+          </dd>
+          <dt>{{ t()('quoteRoundingPolicy') }}</dt>
+          <dd>{{ t()('quoteHalfEven') }} ({{ rounding.version }})</dd>
+          <dt>{{ t()('quoteComparison') }}</dt>
+          <dd>
+            @if (comparison().length) {
+              <ul>
+                @for (item of comparison(); track item.basis) {
+                  <li>
+                    {{ values.currency }} {{ item.amount }}
+                    {{ t()('quotePer') }} {{ item.basis }}
+                    {{ values.priceUnit }}
+                  </li>
+                }
+              </ul>
+            } @else {
+              {{ unknown }}
+            }
+          </dd>
+          <dt>{{ t()('quoteOriginalQuantity') }}</dt>
+          <dd>
+            {{ values.quantity.trim() || unknown }}
+            {{ values.quantityUnit || unknown }}
+            @if (quantityInvalid) {
+              ({{ t()('quoteInvalid') }})
+            }
+          </dd>
+          <dt>{{ t()('quoteOriginalPrice') }}</dt>
+          <dd>
+            {{ values.currency || unknown }}
+            {{ values.amount.trim() || unknown }} {{ t()('quotePer') }}
+            {{ values.basis.trim() || unknown }}
+            {{ values.priceUnit || unknown }}
+            @if (amountInvalid || basisInvalid) {
+              ({{ t()('quoteInvalid') }})
+            }
+          </dd>
+          <dt>{{ t()('quoteEvidence') }}</dt>
+          <dd>
+            @if (previewResult.sameUnit) {
+              {{ t()('quoteNoConversion') }}
+            } @else if (previewResult.appliedPack) {
+              {{ t()('quotePackEvidence') }} {{ evidence.reference }} · 1
+              {{ evidence.from }} = {{ evidence.factor }} {{ evidence.to }}
+              @if (previewResult.invalidConversion) {
+                {{ t()('quoteConversionOutOfRange') }}
+              }
+            } @else if (
+              values.usePackEvidence && values.quantityUnit && values.priceUnit
+            ) {
+              {{ t()('quoteIncompatible') }}
+            } @else {
+              {{ unknown }}
+            }
+          </dd>
+          <dt>{{ t()('quotePostingAmount') }}</dt>
+          <dd>{{ unknown }}</dd>
+        </dl>
+      </section>
+    }
   }
 </erp-section>

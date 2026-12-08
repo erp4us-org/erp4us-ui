@@ -43,6 +43,53 @@ export const quoteEn = {
   quoteReady: 'Synthetic preview updated.',
   quoteIncomplete: 'Preview updated. Some values are unknown.',
   quoteFixInput: 'Correct the marked decimal entry to complete the preview.',
+  supplierQuoteTitle: 'Review a supplier quote',
+  supplierQuoteTerms: 'Supplier quote terms',
+  supplierQuoteIntro:
+    'Enter the original terms from the quote. Procurement checks the supplier and the Article pack rule in the selected scope. Save separately to record a non-binding draft.',
+  supplierQuoteDisabled:
+    'Supplier quote drafts are unavailable in this workspace profile.',
+  supplierQuoteReferences: 'References in the selected scope',
+  supplierQuoteArticle: 'Article ID',
+  supplierQuoteSupplier: 'Supplier ID',
+  supplierQuoteReference: 'Supplier quote reference',
+  supplierQuoteDecimal:
+    'Use a decimal point (e.g. 0.45), without digit grouping. Use up to 18 integer and 6 fractional digits and the scoped unit codes.',
+  supplierQuotePreview: 'Preview with Procurement',
+  supplierQuoteReview: 'Procurement preview for review',
+  supplierQuoteReviewed:
+    'Procurement returned the preview. Review the original terms and rule before saving.',
+  supplierQuoteSave: 'Save non-binding draft',
+  supplierQuoteRetry: 'Retry the same draft save',
+  supplierQuoteCheckPending: 'Check this draft by ID',
+  supplierQuotePendingId: 'Draft ID for recovery',
+  supplierQuoteDraftId: 'Saved draft ID',
+  supplierQuoteRead: 'Read saved draft',
+  supplierQuoteInvalidId: 'Enter the exact saved draft UUID.',
+  supplierQuoteSnapshot: 'Saved Procurement draft',
+  supplierQuoteRule: 'Article pack rule',
+  supplierQuoteRevision: 'Revision',
+  supplierQuoteScope: 'Tenant / organization',
+  supplierQuoteStockQuantity: 'Quantity in stock unit',
+  supplierQuoteRounded: 'Rounded net line amount',
+  supplierQuoteRounding: 'Procurement rounding policy',
+  supplierQuoteSaved: 'Procurement confirmed the non-binding draft.',
+  supplierQuoteReadBack: 'Procurement returned the original saved evidence.',
+  supplierQuoteDenied:
+    'Access denied for this supplier quote action in the selected scope.',
+  supplierQuoteMissingRule:
+    'Unknown: Procurement found no Article pack rule in the selected scope.',
+  supplierQuoteMissingDraft:
+    'Unknown: the draft was not found in the selected scope.',
+  supplierQuoteInvalid:
+    'Check the scoped IDs, quote reference, units and exact decimal terms.',
+  supplierQuoteConflict:
+    'The reviewed rule or draft ID conflicted. Preview again before saving a new draft.',
+  supplierQuoteUnavailable: 'Procurement evidence is unavailable.',
+  supplierQuoteUncertain:
+    'The save could not be confirmed. Retry this same draft or check it by ID.',
+  supplierQuoteStaleScope:
+    'The access scope changed. Review again in the selected scope.',
 };
 
 export const quoteDe: Record<keyof typeof quoteEn, string> = {
@@ -95,4 +142,53 @@ export const quoteDe: Record<keyof typeof quoteEn, string> = {
   quoteIncomplete: 'Vorschau aktualisiert. Einige Werte sind unbekannt.',
   quoteFixInput:
     'Die markierte Dezimaleingabe korrigieren, um die Vorschau zu vervollständigen.',
+  supplierQuoteTitle: 'Ein Lieferantenangebot prüfen',
+  supplierQuoteTerms: 'Konditionen des Lieferantenangebots',
+  supplierQuoteIntro:
+    'Die ursprünglichen Angebotskonditionen eingeben. Der Einkauf prüft Lieferant und Artikel-Verpackungsregel im gewählten Geltungsbereich. Ein unverbindlicher Entwurf wird separat gespeichert.',
+  supplierQuoteDisabled:
+    'Lieferantenangebotsentwürfe sind in diesem Arbeitsbereichsprofil nicht verfügbar.',
+  supplierQuoteReferences: 'Referenzen im gewählten Geltungsbereich',
+  supplierQuoteArticle: 'Artikel-ID',
+  supplierQuoteSupplier: 'Lieferanten-ID',
+  supplierQuoteReference: 'Lieferanten-Angebotsreferenz',
+  supplierQuoteDecimal:
+    'Dezimalkomma verwenden (z. B. 0,45), ohne Tausendertrennzeichen. Bis zu 18 Vor- und 6 Nachkommastellen sowie die gültigen Einheitencodes verwenden.',
+  supplierQuotePreview: 'Vorschau vom Einkauf abrufen',
+  supplierQuoteReview: 'Vorschau des Einkaufs zur Prüfung',
+  supplierQuoteReviewed:
+    'Die Vorschau liegt vor. Vor dem Speichern die ursprünglichen Konditionen und die Regel prüfen.',
+  supplierQuoteSave: 'Unverbindlichen Entwurf speichern',
+  supplierQuoteRetry: 'Denselben Speichervorgang wiederholen',
+  supplierQuoteCheckPending: 'Diesen Entwurf per ID prüfen',
+  supplierQuotePendingId: 'Entwurfs-ID für die Wiederherstellung',
+  supplierQuoteDraftId: 'ID des gespeicherten Entwurfs',
+  supplierQuoteRead: 'Gespeicherten Entwurf abrufen',
+  supplierQuoteInvalidId:
+    'Die genaue UUID des gespeicherten Entwurfs eingeben.',
+  supplierQuoteSnapshot: 'Gespeicherter Einkaufsentwurf',
+  supplierQuoteRule: 'Verpackungsregel des Artikels',
+  supplierQuoteRevision: 'Revision',
+  supplierQuoteScope: 'Mandant / Organisation',
+  supplierQuoteStockQuantity: 'Menge in Lagereinheit',
+  supplierQuoteRounded: 'Gerundeter Nettopositionsbetrag',
+  supplierQuoteRounding: 'Rundungsregel des Einkaufs',
+  supplierQuoteSaved: 'Der Einkauf hat den unverbindlichen Entwurf bestätigt.',
+  supplierQuoteReadBack:
+    'Der Einkauf hat die ursprünglich gespeicherten Nachweise geliefert.',
+  supplierQuoteDenied:
+    'Zugriff auf diese Angebotsaktion im gewählten Geltungsbereich verweigert.',
+  supplierQuoteMissingRule:
+    'Unbekannt: Im gewählten Geltungsbereich wurde keine Artikel-Verpackungsregel gefunden.',
+  supplierQuoteMissingDraft:
+    'Unbekannt: Der Entwurf wurde im gewählten Geltungsbereich nicht gefunden.',
+  supplierQuoteInvalid:
+    'IDs, Angebotsreferenz, Einheiten und exakte Dezimalwerte prüfen.',
+  supplierQuoteConflict:
+    'Die geprüfte Regel oder Entwurfs-ID steht im Konflikt. Vor einem neuen Entwurf erneut die Vorschau abrufen.',
+  supplierQuoteUnavailable: 'Die Nachweise des Einkaufs sind nicht verfügbar.',
+  supplierQuoteUncertain:
+    'Das Speichern konnte nicht bestätigt werden. Denselben Entwurf erneut speichern oder per ID prüfen.',
+  supplierQuoteStaleScope:
+    'Der Geltungsbereich hat sich geändert. Im gewählten Geltungsbereich erneut prüfen.',
 };

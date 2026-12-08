@@ -85,6 +85,14 @@ function readDecimal(raw: string, separator: DecimalSeparator): Value<Decimal> {
   };
 }
 
+export function canonicalQuoteDecimal(
+  raw: string,
+  separator: DecimalSeparator,
+): string {
+  const parsed = readDecimal(raw, separator);
+  return parsed.status === 'known' ? exactText(parsed.value, '.') : '';
+}
+
 export function exactText(
   { coefficient, scale }: Decimal,
   separator: DecimalSeparator,

@@ -15,6 +15,11 @@ import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { QuoteEntryPreview } from './quote-entry-preview';
 import { stockThresholdRoute } from './stock-threshold-api';
+import {
+  supplierQuoteRead,
+  supplierQuoteRoute,
+  supplierQuoteWrite,
+} from './supplier-quote-api';
 import { missingWorkspaceField, parseWorkspaceGoal } from './workspace-goal';
 import type { MissingWorkspaceField, WorkspaceGoal } from './workspace-goal';
 import {
@@ -137,6 +142,12 @@ type Clarification = (typeof clarifications)[MissingWorkspaceField];
     <erp-workspace-intent-pilot [question]="question()" />
     <erp-cost-forecast-proof />
     <erp-capacity-proof />
+    @if (supplierQuotesEnabled()) {
+      <a class="button" [routerLink]="supplierQuotePath">
+        <svg lucideArrowRight aria-hidden="true"></svg>
+        {{ t()('supplierQuoteTitle') }}
+      </a>
+    }
     @if (quoteEnabled()) {
       <div class="quote-goal">
         <button
@@ -247,6 +258,18 @@ export class WorkspaceGoalInput {
     () => this.identity.available()?.quantityPriceFixture === true,
   );
   protected readonly quoteOpened = signal(false);
+  protected readonly supplierQuotePath = supplierQuoteRoute;
+  protected readonly supplierQuotesEnabled = computed(() => {
+    const permissions = this.api.grant()?.permissions ?? [];
+    return (
+      this.identity.available()?.supplierQuoteDrafts === true &&
+      this.api.freshCredential() &&
+      (permissions.includes(supplierQuoteRead) ||
+        supplierQuoteWrite.every((permission) =>
+          permissions.includes(permission),
+        ))
+    );
+  });
   readonly input = new FormControl('', { nonNullable: true });
   protected readonly question = toSignal(this.input.valueChanges, {
     initialValue: this.input.value,
