@@ -93,6 +93,26 @@ export const supplierConfirmationEn = {
   supplierConfirmationRetryDenied:
     'The retry was denied. The original outcome is still unknown.',
   supplierConfirmationRetry: 'Retry the same change',
+  deliveryReliabilityTitle: 'Supplier commitment evidence',
+  deliveryReliabilityFixture: 'Synthetic browser fixture for development only.',
+  deliveryReliabilityRead: 'Check recorded commitments',
+  deliveryReliabilityLoading: 'Checking commitments for this issued line …',
+  deliveryReliabilityInvalid:
+    'The commitment evidence is invalid or does not match this issued line.',
+  deliveryReliabilityStale:
+    'The latest commitment differs from the reviewed confirmation. Reload the confirmation preview before comparing the dates.',
+  deliveryReliabilityUnavailable: 'The commitment fixture is unavailable.',
+  deliveryReliabilityUnknown: 'Delivery reliability: Unknown',
+  deliveryReliabilityMissingSources:
+    'The timeline of accepted receipts through the cutoff and the business-day cutoff (including its time zone) are unavailable.',
+  deliveryReliabilityBuyerRequest: 'Original buyer request',
+  deliveryReliabilityOriginal: 'Original supplier commitment',
+  deliveryReliabilityLatest: 'Latest supplier commitment',
+  deliveryReliabilityProvenance: 'Recording provenance',
+  deliveryReliabilityRecordedByBuyer:
+    'The timestamp shows when a buyer recorded the commitment. It does not show when the supplier made it or verify the supplier’s identity.',
+  deliveryReliabilityBatch: 'Issued batch ID',
+  deliveryReliabilityCommand: 'Recording command ID',
 };
 
 export const supplierConfirmationDe: typeof supplierConfirmationEn = {
@@ -194,4 +214,27 @@ export const supplierConfirmationDe: typeof supplierConfirmationEn = {
   supplierConfirmationRetryDenied:
     'Die Wiederholung wurde abgelehnt. Das ursprüngliche Ergebnis ist weiterhin unbekannt.',
   supplierConfirmationRetry: 'Dieselbe Änderung erneut versuchen',
+  deliveryReliabilityTitle: 'Belege zu Lieferzusagen',
+  deliveryReliabilityFixture:
+    'Synthetische Browser-Testdaten, nur für die Entwicklung.',
+  deliveryReliabilityRead: 'Erfasste Lieferzusagen prüfen',
+  deliveryReliabilityLoading:
+    'Lieferzusagen für diese erteilte Bestellposition werden geprüft …',
+  deliveryReliabilityInvalid:
+    'Die Belege zu den Lieferzusagen sind ungültig oder passen nicht zu dieser erteilten Bestellposition.',
+  deliveryReliabilityStale:
+    'Die letzte Lieferzusage weicht von der geprüften Bestätigung ab. Lade die Vorschau der Bestätigung neu, bevor du die Termine vergleichst.',
+  deliveryReliabilityUnavailable:
+    'Die Testdaten zu den Lieferzusagen sind nicht verfügbar.',
+  deliveryReliabilityUnknown: 'Lieferzuverlässigkeit: Unbekannt',
+  deliveryReliabilityMissingSources:
+    'Der zeitliche Verlauf der angenommenen Wareneingänge bis zum Stichtag und die geschäftliche Stichtagsregel samt Zeitzone sind nicht verfügbar.',
+  deliveryReliabilityBuyerRequest: 'Ursprünglicher Wunschtermin des Einkaufs',
+  deliveryReliabilityOriginal: 'Ursprüngliche Lieferzusage',
+  deliveryReliabilityLatest: 'Letzte Lieferzusage',
+  deliveryReliabilityProvenance: 'Herkunft der erfassten Angaben',
+  deliveryReliabilityRecordedByBuyer:
+    'Der Zeitstempel zeigt, wann der Einkauf die Zusage erfasst hat. Er belegt weder den Zeitpunkt der Zusage durch den Lieferanten noch dessen Identität.',
+  deliveryReliabilityBatch: 'ID des erteilten Bestellpakets',
+  deliveryReliabilityCommand: 'Befehls-ID der Erfassung',
 };

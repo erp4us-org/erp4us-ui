@@ -13,6 +13,7 @@ interface Settings {
   currentLeafAllocation: boolean;
   purchaseSupplyEvidence: boolean;
   purchaseReceiptCheckpointFixture: boolean;
+  deliveryReliabilityFixture: boolean;
   supplierPricePreview: boolean;
   stockThresholdWarehouse: StockWarehouse | null;
   workspaceIntentFixture: boolean;
@@ -49,6 +50,9 @@ export class BrowserIdentity {
   );
   readonly purchaseReceiptCheckpointFixture = computed(
     () => this.configuration()?.purchaseReceiptCheckpointFixture === true,
+  );
+  readonly deliveryReliabilityFixture = computed(
+    () => this.configuration()?.deliveryReliabilityFixture === true,
   );
 
   async configure(): Promise<Settings | null> {
@@ -99,6 +103,9 @@ export class BrowserIdentity {
         purchaseReceiptCheckpointFixture:
           'purchaseReceiptCheckpointFixture' in config &&
           config.purchaseReceiptCheckpointFixture === true,
+        deliveryReliabilityFixture:
+          'deliveryReliabilityFixture' in config &&
+          config.deliveryReliabilityFixture === true,
         supplierPricePreview:
           'supplierPricePreview' in config &&
           config.supplierPricePreview === true,

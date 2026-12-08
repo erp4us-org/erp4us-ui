@@ -223,6 +223,9 @@
         reviewed.excerpt
       }}</pre>
     </details>
+    @if (resolution.status === 'matched' && showCommitmentEvidence()) {
+      <erp-delivery-reliability [plan]="reviewed.plan" [match]="resolution" />
+    }
     @if (!gap && current) {
       <div class="actions review-actions">
         <button

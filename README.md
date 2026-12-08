@@ -218,6 +218,14 @@ The Manufacturing/Sales/Procurement lane extends its synthetic NovaMotion sales-
 
 Run the [buyer confirmation pilot](docs/buyer-confirmation-pilot.md) to compare the existing entry paths and inspect per-scenario browser fixture measurements.
 
+### Supplier commitment evidence — browser fixture only
+
+After a confirmation preview matches an issued line, **Check recorded commitments** compares the original buyer request with the first and latest recorded supplier commitments for that line. Recording provenance shows the request's original terms revision and actor, plus each commitment's revision, buyer, recording command and UTC recording time. The owner reports **Delivery reliability: Unknown**: it has neither an effective accepted-receipt timeline through a historical cutoff nor a business-day cutoff rule. The read provides no fulfillment quantities, percentages or overdue/open status. See [ERP4US #124](https://github.com/erp4us-org/erp4us/issues/124).
+
+[Procurement v2.1 at `7c48232f` (Backend #334)](https://github.com/erp4us-org/erp4us/blob/7c48232ff91c481938a4bb060e7405a3a1769ad5/contracts/openapi/procurement-v2.yaml) defines `GET /v2/procurement/proposals/by-plan/{plan_id}/purchase-orders/{purchase_order_id}/lines/{purchase_line_id}/delivery-reliability` with the existing `procurement.purchase-order.read` grant and no query parameters. The alpha compatibility pin `ca5dd67427c47979666f21918966fcad0c78661d` has no such route. The contract does not echo the tenant or organization: the owner scopes the read using the verified bearer and both selectors. The client discards responses after a scope change and requires the exact plan and immutable line, original request, and latest confirmation revision and date to agree with the verified review. A changed confirmation requires a fresh preview.
+
+The browser suite intercepts loopback `demo-oidc.json` with `deliveryReliabilityFixture: true`. An exact credentialless `HEAD` must return `204` with `X-Erp4us-Delivery-Reliability-Fixture: 1` before the scoped GET; a successful GET must carry the same marker. Removing the config disables the action. No shipped profile or owner supplies this fixture opt-in. The existing alpha read and apply workflow remains available with its current pin. Browser fixtures only demonstrate UI behavior; live activation requires separate reviewed qualification with the newer Procurement owner.
+
 ## UI patterns
 
 | Pattern | Example | Usage |

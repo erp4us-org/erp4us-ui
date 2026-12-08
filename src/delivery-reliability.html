@@ -1,0 +1,77 @@
+<section aria-labelledby="delivery-reliability-title">
+  <h3 id="delivery-reliability-title">{{ t()('deliveryReliabilityTitle') }}</h3>
+  <p>{{ t()('deliveryReliabilityFixture') }}</p>
+  <button type="button" [attr.aria-disabled]="busy()" (click)="read()">
+    <svg lucideSearch aria-hidden="true"></svg>
+    {{ t()('deliveryReliabilityRead') }}
+  </button>
+  @let message = notice();
+  <erp-feedback [message]="message ? t()(message) : ''" />
+  @if (evidence(); as recorded) {
+    <p>{{ t()('deliveryReliabilityMissingSources') }}</p>
+    <dl class="review-summary">
+      <div>
+        <dt>{{ t()('deliveryReliabilityBuyerRequest') }}</dt>
+        <dd>
+          @if (recorded.requested; as request) {
+            <time [attr.datetime]="request.date">{{
+              formatDate(request.date)
+            }}</time>
+          } @else {
+            {{ t()('supplierConfirmationUnknown') }}
+          }
+        </dd>
+      </div>
+      @for (commitment of commitments(); track commitment.label) {
+        <div>
+          <dt>{{ t()(commitment.label) }}</dt>
+          <dd>
+            @if (commitment.record; as record) {
+              <time [attr.datetime]="record.confirmed_delivery_date">{{
+                formatDate(record.confirmed_delivery_date)
+              }}</time>
+            } @else {
+              {{ t()('supplierConfirmationNone') }}
+            }
+          </dd>
+        </div>
+      }
+    </dl>
+    <details class="review-evidence">
+      <summary>{{ t()('deliveryReliabilityProvenance') }}</summary>
+      <p>{{ t()('deliveryReliabilityRecordedByBuyer') }}</p>
+      <dl>
+        <dt>{{ t()('deliveryReliabilityBatch') }}</dt>
+        <dd class="technical">{{ recorded.batchId }}</dd>
+      </dl>
+      @if (recorded.requested; as request) {
+        <h4>{{ t()('supplierConfirmationRequestedSource') }}</h4>
+        <dl>
+          <dt>{{ t()('supplierConfirmationTermsRevision') }}</dt>
+          <dd>{{ request.terms_revision }}</dd>
+          <dt>{{ t()('supplierConfirmationRequestActor') }}</dt>
+          <dd class="technical">{{ request.actor_id }}</dd>
+        </dl>
+      }
+      @for (commitment of commitments(); track commitment.label) {
+        @if (commitment.record; as record) {
+          <h4>{{ t()(commitment.label) }}</h4>
+          <dl>
+            <dt>{{ t()('supplierConfirmationRevision') }}</dt>
+            <dd>{{ record.revision }}</dd>
+            <dt>{{ t()('purchaseSupplyRecordedAt') }}</dt>
+            <dd>
+              <time [attr.datetime]="record.recorded_at">{{
+                formatTime(record.recorded_at)
+              }}</time>
+            </dd>
+            <dt>{{ t()('supplierConfirmationRequestActor') }}</dt>
+            <dd class="technical">{{ record.actor_id }}</dd>
+            <dt>{{ t()('deliveryReliabilityCommand') }}</dt>
+            <dd class="technical">{{ record.command_id }}</dd>
+          </dl>
+        }
+      }
+    </details>
+  }
+</section>
