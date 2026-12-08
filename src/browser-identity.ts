@@ -18,6 +18,7 @@ interface Settings {
   costForecastFixture: boolean;
   capacityFixture: boolean;
   quantityPriceFixture: boolean;
+  supplierQuoteDrafts: boolean;
   supplierPricePreview: boolean;
   bomRevisionAuthoring: boolean;
   stockThresholdWarehouse: StockWarehouse | null;
@@ -182,6 +183,10 @@ export class BrowserIdentity {
           !executionPreview &&
           'quantityPriceFixture' in config &&
           config.quantityPriceFixture === true,
+        supplierQuoteDrafts:
+          !executionPreview &&
+          'supplierQuoteDrafts' in config &&
+          config.supplierQuoteDrafts === true,
         supplierPricePreview:
           'supplierPricePreview' in config &&
           config.supplierPricePreview === true,

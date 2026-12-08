@@ -111,7 +111,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     if: ${{ always() }}
-    needs: [standalone, pinned-article, pinned-receipt-timing, pinned-bom-revisions]
+    needs: [standalone, pinned-article, pinned-receipt-timing, pinned-bom-revisions, pinned-supplier-quotes]
     steps:
       - name: Require all UI CI lanes
         env:
@@ -119,11 +119,36 @@ jobs:
           PINNED_ARTICLE_RESULT: ${{ needs.pinned-article.result }}
           PINNED_RECEIPT_TIMING_RESULT: ${{ needs.pinned-receipt-timing.result }}
           PINNED_BOM_REVISIONS_RESULT: ${{ needs.pinned-bom-revisions.result }}
+          PINNED_SUPPLIER_QUOTES_RESULT: ${{ needs.pinned-supplier-quotes.result }}
         run: |
           test "$STANDALONE_RESULT" = success
           test "$PINNED_ARTICLE_RESULT" = success
           test "$PINNED_RECEIPT_TIMING_RESULT" = success
           test "$PINNED_BOM_REVISIONS_RESULT" = success
+          test "$PINNED_SUPPLIER_QUOTES_RESULT" = success
+
+  pinned-supplier-quotes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      COMPOSE_PROJECT_NAME: erp4us-ui-quotes-ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Checkout the exact supplier quote owners
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: erp4us-org/erp4us
+          ref: 264df5ef48f44c10aaa55ea39cbbca7f7b27d7f4
+          path: backend
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: bash scripts/rehearsal/supplier-quotes.sh backend
 
   pinned-bom-revisions:
     runs-on: ubuntu-24.04

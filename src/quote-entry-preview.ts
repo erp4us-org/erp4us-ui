@@ -1,10 +1,25 @@
-import { Component, computed, inject, linkedSignal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { LucideCalculator, LucideCornerDownLeft } from '@lucide/angular';
+import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
+import {
+  LucideCalculator,
+  LucideCornerDownLeft,
+  LucideSave,
+  LucideSearch,
+} from '@lucide/angular';
 import { map } from 'rxjs';
+import { ArticleApi } from './article-api';
 import { Preferences } from './preferences';
 import {
+  canonicalQuoteDecimal,
   comparisonBases,
   defaultLineRounding,
   exactText,
@@ -24,6 +39,14 @@ import type {
   Ratio,
 } from './quote-values';
 import { Feedback, Section } from './ui';
+import {
+  decodeSupplierQuoteTerms,
+  supplierQuoteCurrencies,
+  supplierQuoteCurrency,
+  supplierQuoteId,
+  type SupplierQuoteCalculation,
+} from './supplier-quote-api';
+import { SupplierQuoteWorkflow } from './supplier-quote-workflow';
 
 const emptyQuote: QuoteEntry = {
   quantity: '',
@@ -41,9 +64,12 @@ const emptyQuote: QuoteEntry = {
     ReactiveFormsModule,
     LucideCalculator,
     LucideCornerDownLeft,
+    LucideSave,
+    LucideSearch,
     Section,
     Feedback,
   ],
+  providers: [SupplierQuoteWorkflow],
   templateUrl: './quote-entry-preview.html',
   styles: `
     :host {
@@ -73,6 +99,13 @@ const emptyQuote: QuoteEntry = {
       margin-block-start: var(--space-3);
     }
 
+    .quote-entry {
+      border: 0;
+      margin: 0;
+      min-inline-size: 0;
+      padding: 0;
+    }
+
     button {
       max-inline-size: 100%;
       text-align: start;
@@ -80,15 +113,26 @@ const emptyQuote: QuoteEntry = {
   `,
 })
 export class QuoteEntryPreview {
+  private readonly api = inject(ArticleApi);
   private readonly preferences = inject(Preferences);
+  readonly authorized = input(false);
+  protected readonly owner = inject(SupplierQuoteWorkflow);
   protected readonly t = this.preferences.t;
   protected readonly units = quoteUnits;
   protected readonly rounding = defaultLineRounding;
-  protected readonly currencies = quoteCurrencies;
+  protected readonly currencies = computed(() =>
+    this.authorized() ? supplierQuoteCurrencies : quoteCurrencies,
+  );
   protected readonly samplePack = packQuote;
   protected readonly sampleService = serviceQuote;
   protected readonly evidence = packEvidence;
-  protected readonly form = inject(FormBuilder).nonNullable.group(emptyQuote);
+  protected readonly form = inject(FormBuilder).nonNullable.group({
+    ...emptyQuote,
+    articleId: '',
+    supplierId: '',
+    quoteReference: '',
+  });
+  protected readonly draftId = new FormControl('', { nonNullable: true });
   protected readonly entry = toSignal(
     this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
     { initialValue: this.form.getRawValue() },
@@ -101,6 +145,33 @@ export class QuoteEntryPreview {
     this.separator();
     return false;
   });
+  private readonly reviewContext = computed(() => ({
+    entry: this.entry(),
+    separator: this.separator(),
+    scope: this.api.scopedContext(),
+  }));
+  protected readonly reviewed = linkedSignal<SupplierQuoteCalculation | null>(
+    () => {
+      this.reviewContext();
+      return null;
+    },
+  );
+  protected readonly entryInvalid = linkedSignal(() => {
+    this.reviewContext();
+    return false;
+  });
+  protected readonly readingInvalid = signal(false);
+
+  constructor() {
+    effect(() => {
+      if (!this.authorized()) return;
+      this.api.scopedContext();
+      this.api.freshCredential();
+      this.form.reset();
+      this.draftId.reset();
+      this.readingInvalid.set(false);
+    });
+  }
   protected readonly result = computed(() =>
     this.previewRequested()
       ? previewQuote(this.entry(), this.separator())
@@ -124,12 +195,62 @@ export class QuoteEntryPreview {
   }
 
   protected load(example: QuoteEntry) {
-    this.form.setValue({
+    this.form.patchValue({
       ...example,
       quantity: example.quantity.replace('.', this.separator()),
       amount: example.amount.replace('.', this.separator()),
       basis: example.basis.replace('.', this.separator()),
     });
+  }
+
+  protected localize(value: string) {
+    return value.replace('.', this.separator());
+  }
+
+  protected async review() {
+    if (this.owner.busy() || this.owner.pending() || !this.owner.canWrite())
+      return;
+    const context = this.reviewContext();
+    const values = context.entry;
+    this.reviewed.set(null);
+    this.owner.notice.set(null);
+    const decimal = (value: string) =>
+      canonicalQuoteDecimal(value, context.separator);
+    const terms =
+      supplierQuoteCurrency(values.currency) &&
+      decodeSupplierQuoteTerms({
+        article_id: values.articleId.trim(),
+        supplier_id: values.supplierId.trim(),
+        quote_reference: values.quoteReference,
+        quantity: {
+          value: decimal(values.quantity),
+          unit: values.quantityUnit,
+        },
+        unit_price: {
+          amount: decimal(values.amount),
+          currency: values.currency,
+          per: { value: decimal(values.basis), unit: values.priceUnit },
+        },
+      });
+    this.entryInvalid.set(!terms);
+    if (!terms) return;
+    const reviewed = await this.owner.preview(terms);
+    if (context === this.reviewContext()) this.reviewed.set(reviewed);
+  }
+
+  protected save() {
+    const review = this.reviewed();
+    if (!review) return;
+    this.reviewed.set(null);
+    void this.owner.save(review);
+  }
+
+  protected read(id: string) {
+    this.readingInvalid.set(!supplierQuoteId(id));
+    if (!this.readingInvalid()) {
+      this.reviewed.set(null);
+      void this.owner.read(id);
+    }
   }
 
   protected preview(

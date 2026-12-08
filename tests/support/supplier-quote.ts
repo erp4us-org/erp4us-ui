@@ -1,0 +1,50 @@
+import type { Page } from '@playwright/test';
+import fixture from '../fixtures/supplier-quote-draft-v1.json';
+
+export const quotePreview = '/v1/procurement/supplier-quote-draft-preview';
+export const quoteDrafts = '/v1/procurement/supplier-quote-drafts/';
+export const quotePage = '/supplier-quote-drafts';
+export const quoteTitle = 'Review a supplier quote';
+export const previewButton = 'Preview with Procurement';
+export const saveButton = 'Save non-binding draft';
+export const retryButton = 'Retry the same draft save';
+export const reviewRegion = 'Procurement preview for review';
+export const savedRegion = 'Saved Procurement draft';
+export const fixtureTerms = fixture.save_draft.terms;
+
+export async function fillSupplierQuote(
+  page: Page,
+  terms = fixtureTerms,
+  german = false,
+) {
+  const decimal = (value: string) => (german ? value.replace('.', ',') : value);
+  await page
+    .getByLabel(german ? 'Artikel-ID' : 'Article ID', { exact: true })
+    .fill(terms.article_id);
+  await page
+    .getByLabel(german ? 'Lieferanten-ID' : 'Supplier ID', { exact: true })
+    .fill(terms.supplier_id);
+  await page
+    .getByLabel(
+      german ? 'Lieferanten-Angebotsreferenz' : 'Supplier quote reference',
+    )
+    .fill(terms.quote_reference);
+  await page
+    .getByLabel(german ? 'Menge' : 'Quantity', { exact: true })
+    .fill(decimal(terms.quantity.value));
+  await page
+    .getByLabel(german ? 'Mengeneinheit' : 'Quantity unit')
+    .fill(terms.quantity.unit);
+  await page
+    .getByLabel(german ? 'Preisbetrag' : 'Price amount')
+    .fill(decimal(terms.unit_price.amount));
+  await page
+    .getByLabel(german ? 'Währung' : 'Currency')
+    .selectOption(terms.unit_price.currency);
+  await page
+    .getByLabel(german ? 'Preisbasis (je)' : 'Price basis (per)')
+    .fill(decimal(terms.unit_price.per.value));
+  await page
+    .getByLabel(german ? 'Preiseinheit' : 'Price unit')
+    .fill(terms.unit_price.per.unit);
+}
