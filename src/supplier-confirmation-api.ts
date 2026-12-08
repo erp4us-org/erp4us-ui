@@ -1,4 +1,5 @@
 import { readBoundedJson } from './bounded-json';
+import { timestamp } from './material-shortages-api';
 import { receiptId, receiptPieces } from './purchase-receipt-api';
 
 export const supplierConfirmationRoute = '/supplier-confirmations';
@@ -194,6 +195,8 @@ type Resolution =
       current: ConfirmationState;
     };
 
+export type MatchedConfirmation = Extract<Resolution, { status: 'matched' }>;
+
 export interface ConfirmationPreview {
   fields: Record<EvidenceField, Field>;
   unrecognizedLines: number[];
@@ -246,10 +249,10 @@ export function boundedConfirmationExcerpt(text: string): boolean {
 const ordersPath = (version: 'v1' | 'v2', plan: string) =>
   `/${version}/procurement/proposals/by-plan/${plan}/purchase-orders`;
 type LineReference = Pick<IssuedLine, 'purchase_order_id' | 'purchase_line_id'>;
-const confirmationLinePath = (line: LineReference) =>
-  `/${line.purchase_order_id}/lines/${line.purchase_line_id}/supplier-confirmation`;
+const purchaseLinePath = (line: LineReference) =>
+  `/${line.purchase_order_id}/lines/${line.purchase_line_id}`;
 export const confirmationPath = (plan: string, line: IssuedLine) =>
-  `${ordersPath('v1', plan)}${confirmationLinePath(line)}`;
+  `${ordersPath('v1', plan)}${purchaseLinePath(line)}/supplier-confirmation`;
 
 async function request(
   path: string,
@@ -423,13 +426,24 @@ export async function readSupplierConfirmation(
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<ConfirmationState> {
-  const path = `${ordersPath('v2', plan)}${confirmationLinePath(line)}`;
+  const path = `${ordersPath('v2', plan)}${purchaseLinePath(line)}/supplier-confirmation`;
   return confirmationState(await request(path, headers, signal));
+}
+
+function sameRequestedDelivery(
+  first: RequestedDelivery | null,
+  second: RequestedDelivery | null,
+) {
+  return (
+    first?.date === second?.date &&
+    first?.actor_id === second?.actor_id &&
+    first?.terms_revision === second?.terms_revision
+  );
 }
 
 export async function verifySupplierConfirmation(
   plan: string,
-  match: Extract<Resolution, { status: 'matched' }>,
+  match: MatchedConfirmation,
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<void> {
@@ -439,12 +453,11 @@ export async function verifySupplierConfirmation(
     headers,
     signal,
   );
-  const requested = current.requested_delivery;
-  const previewed = match.current.requested_delivery;
   if (
-    requested?.date !== previewed?.date ||
-    requested?.actor_id !== previewed?.actor_id ||
-    requested?.terms_revision !== previewed?.terms_revision
+    !sameRequestedDelivery(
+      current.requested_delivery,
+      match.current.requested_delivery,
+    )
   )
     throw new InvalidConfirmationEvidence();
   if (
@@ -452,6 +465,176 @@ export async function verifySupplierConfirmation(
     current.confirmed_delivery_date !== match.current.confirmed_delivery_date
   )
     throw new ConfirmationFailure(409);
+}
+
+interface RecordedCommitment {
+  revision: number;
+  confirmed_delivery_date: string;
+  recorded_at: string;
+  actor_id: string;
+  command_id: string;
+}
+
+interface DeliveryReliability {
+  batchId: string;
+  requested: RequestedDelivery | null;
+  original: RecordedCommitment | null;
+  latest: RecordedCommitment | null;
+}
+
+export type DeliveryReliabilityResult =
+  | { kind: 'verified'; evidence: DeliveryReliability }
+  | { kind: 'denied' | 'missing' | 'invalid' | 'stale' | 'unavailable' };
+
+function decodeCommitment(body: unknown): RecordedCommitment | null {
+  if (body === null) return null;
+  if (!object(body, 5)) throw new InvalidConfirmationEvidence();
+  const {
+    revision,
+    confirmed_delivery_date,
+    recorded_at,
+    actor_id,
+    command_id,
+  } = body;
+  if (
+    !isRevision(revision, 1) ||
+    !calendarDate(confirmed_delivery_date) ||
+    !timestamp(recorded_at) ||
+    !/(?:Z|\+00:00)$/.test(recorded_at) ||
+    new Date(recorded_at).toISOString().slice(0, 19) !==
+      recorded_at.slice(0, 19) ||
+    !receiptId(actor_id) ||
+    !receiptId(command_id)
+  )
+    throw new InvalidConfirmationEvidence();
+  return {
+    revision,
+    confirmed_delivery_date,
+    recorded_at,
+    actor_id,
+    command_id,
+  };
+}
+
+export function decodeDeliveryReliability(
+  body: unknown,
+  plan: string,
+  match: MatchedConfirmation,
+): DeliveryReliabilityResult {
+  if (!object(body, 9)) throw new InvalidConfirmationEvidence();
+  const { batch_id, unavailable_sources } = body;
+  const line = issuedLine(body['line']);
+  const expected = match.line;
+  if (
+    body['plan_id'] !== plan ||
+    !receiptId(batch_id) ||
+    !line ||
+    line.purchase_order_id !== expected.purchase_order_id ||
+    line.purchase_line_id !== expected.purchase_line_id ||
+    line.sku !== expected.sku ||
+    line.revision !== expected.revision ||
+    line.ordered_pieces !== expected.ordered_pieces ||
+    line.supplier.id !== expected.supplier.id ||
+    line.supplier.code !== expected.supplier.code ||
+    line.supplier.name !== expected.supplier.name ||
+    body['assessment_version'] !== 1 ||
+    body['status'] !== 'unknown' ||
+    !Array.isArray(unavailable_sources) ||
+    unavailable_sources.length !== 2 ||
+    unavailable_sources[0] !== 'accepted_receipt_timeline_at_cutoff' ||
+    unavailable_sources[1] !== 'business_date_cutoff'
+  )
+    throw new InvalidConfirmationEvidence();
+
+  const requested = decodeRequestedDelivery(body['requested_delivery']);
+  const original = decodeCommitment(body['original_confirmation']);
+  const latest = decodeCommitment(body['latest_confirmation']);
+  if (
+    !sameRequestedDelivery(requested, match.current.requested_delivery) ||
+    (original === null) !== (latest === null) ||
+    (original !== null && original.revision !== 1) ||
+    (original &&
+      latest?.revision === 1 &&
+      (original.confirmed_delivery_date !== latest.confirmed_delivery_date ||
+        original.recorded_at !== latest.recorded_at ||
+        original.actor_id !== latest.actor_id ||
+        original.command_id !== latest.command_id))
+  )
+    throw new InvalidConfirmationEvidence();
+  if (
+    (latest?.revision ?? 0) !== match.current.revision ||
+    (latest?.confirmed_delivery_date ?? null) !==
+      match.current.confirmed_delivery_date
+  )
+    return { kind: 'stale' };
+  return {
+    kind: 'verified',
+    evidence: { batchId: batch_id, requested, original, latest },
+  };
+}
+
+const reliabilityFixtureMarker = 'X-Erp4us-Delivery-Reliability-Fixture';
+
+export async function readFixtureDeliveryReliability(
+  plan: string,
+  match: MatchedConfirmation,
+  headers: Record<string, string>,
+  lifetime: AbortSignal,
+  isCurrent: () => boolean,
+): Promise<DeliveryReliabilityResult> {
+  const { line } = match;
+  if (
+    !receiptId(plan) ||
+    !receiptId(line.purchase_order_id) ||
+    !receiptId(line.purchase_line_id)
+  )
+    return { kind: 'invalid' };
+  const path = `${ordersPath('v2', plan)}${purchaseLinePath(line)}/delivery-reliability`;
+  const options = {
+    signal: AbortSignal.any([lifetime, AbortSignal.timeout(10_000)]),
+    cache: 'no-store',
+    redirect: 'error',
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+  } satisfies RequestInit;
+  try {
+    // The alpha proxy and the real owner never emit this test-only marker.
+    const probe = await fetch(path, { ...options, method: 'HEAD' });
+    if (
+      probe.status !== 204 ||
+      probe.headers.get(reliabilityFixtureMarker) !== '1' ||
+      !isCurrent()
+    )
+      return { kind: 'unavailable' };
+
+    const response = await fetch(path, { ...options, headers });
+    switch (response.status) {
+      case 200:
+        if (response.headers.get(reliabilityFixtureMarker) !== '1')
+          return { kind: 'unavailable' };
+        try {
+          return decodeDeliveryReliability(
+            await readBoundedJson(response, 4096),
+            plan,
+            match,
+          );
+        } catch {
+          return { kind: 'invalid' };
+        }
+      case 401:
+      case 403:
+        return { kind: 'denied' };
+      case 404:
+        return { kind: 'missing' };
+      case 400:
+      case 206:
+        return { kind: 'invalid' };
+      default:
+        return { kind: 'unavailable' };
+    }
+  } catch {
+    return { kind: 'unavailable' };
+  }
 }
 
 export async function applySupplierConfirmation(

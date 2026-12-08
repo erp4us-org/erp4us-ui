@@ -20,6 +20,8 @@ import {
   LucideRefreshCw,
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
+import { BrowserIdentity } from './browser-identity';
+import { DeliveryReliability } from './delivery-reliability';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { receiptId } from './purchase-receipt-api';
@@ -62,6 +64,7 @@ interface PendingCommand {
   imports: [
     PageHeading,
     Feedback,
+    DeliveryReliability,
     ReactiveFormsModule,
     LucideCalendarCheck,
     LucideClipboardCheck,
@@ -99,6 +102,8 @@ interface PendingCommand {
 })
 export class SupplierConfirmation {
   private readonly api = inject(ArticleApi);
+  private readonly reliabilityFixture =
+    inject(BrowserIdentity).deliveryReliabilityFixture;
   private readonly injector = inject(Injector);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
@@ -137,6 +142,14 @@ export class SupplierConfirmation {
   >(null);
   readonly busy = signal(false);
   readonly uncertain = signal(false);
+  readonly showCommitmentEvidence = computed(
+    () =>
+      this.reliabilityFixture() &&
+      this.canRead() &&
+      !this.busy() &&
+      !this.uncertain() &&
+      this.context() === this.reviewContext,
+  );
   readonly notice = signal<Message | null>(null);
   readonly invalidDirectField = signal<EvidenceField | null>(null);
   readonly conflict = computed(
