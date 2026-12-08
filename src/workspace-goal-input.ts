@@ -8,10 +8,12 @@ import {
   LucideSearch,
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
+import { BrowserIdentity } from './browser-identity';
 import { CapacityProof } from './capacity-proof';
 import { CostForecastProof } from './cost-forecast-proof';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { QuoteEntryPreview } from './quote-entry-preview';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { missingWorkspaceField, parseWorkspaceGoal } from './workspace-goal';
 import type { MissingWorkspaceField, WorkspaceGoal } from './workspace-goal';
@@ -66,6 +68,7 @@ type Clarification = (typeof clarifications)[MissingWorkspaceField];
     WorkspaceIntentPilot,
     CostForecastProof,
     CapacityProof,
+    QuoteEntryPreview,
   ],
   template: `
     <form (submit)="$event.preventDefault(); submit()">
@@ -133,6 +136,24 @@ type Clarification = (typeof clarifications)[MissingWorkspaceField];
     <erp-workspace-intent-pilot [question]="question()" />
     <erp-cost-forecast-proof />
     <erp-capacity-proof />
+    @if (quoteEnabled()) {
+      <div class="quote-goal">
+        <button
+          type="button"
+          aria-controls="workspace-quote"
+          [attr.aria-expanded]="quoteOpened()"
+          (click)="quoteOpened.set(!quoteOpened())"
+        >
+          <svg lucideSearch aria-hidden="true"></svg>
+          {{ t()('quoteGoal') }}
+        </button>
+        <div id="workspace-quote" [hidden]="!quoteOpened()">
+          @if (quoteOpened()) {
+            <erp-quote-entry-preview />
+          }
+        </div>
+      </div>
+    }
   `,
   styles: `
     :host {
@@ -148,6 +169,16 @@ type Clarification = (typeof clarifications)[MissingWorkspaceField];
     form {
       max-inline-size: 52rem;
       margin-inline: auto;
+    }
+
+    .quote-goal {
+      max-inline-size: 52rem;
+      margin: var(--space-3) auto 0;
+    }
+
+    .quote-goal button {
+      max-inline-size: 100%;
+      text-align: start;
     }
 
     label {
@@ -210,6 +241,11 @@ export class WorkspaceGoalInput {
   private readonly api = inject(ArticleApi);
   private readonly navigation = inject(WorkspaceGoalNavigation);
   readonly t = inject(Preferences).t;
+  private readonly identity = inject(BrowserIdentity);
+  protected readonly quoteEnabled = computed(
+    () => this.identity.available()?.quantityPriceFixture === true,
+  );
+  protected readonly quoteOpened = signal(false);
   readonly input = new FormControl('', { nonNullable: true });
   protected readonly question = toSignal(this.input.valueChanges, {
     initialValue: this.input.value,
@@ -246,6 +282,7 @@ export class WorkspaceGoalInput {
       this.api.scopedContext();
       this.input.reset();
       this.notice.set(null);
+      this.quoteOpened.set(false);
     });
   }
 

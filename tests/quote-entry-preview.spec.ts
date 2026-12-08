@@ -1,0 +1,167 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { connectStockReader } from './support/stock-threshold-signin';
+import { setWorkspaceLanguage } from './support/workspace-preferences';
+
+const englishAction = 'Understand a supplier quote (synthetic)';
+const tenant = '12100001-0000-4000-8000-000000000001';
+const organizations = [
+  '12100002-0000-4000-8000-000000000001',
+  '12100002-0000-4000-8000-000000000002',
+];
+
+async function openWorkspace(page: Page, quantityPriceFixture: boolean) {
+  const unexpected: string[] = [];
+  await page.route(/\/v[0-9]+\//, (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path !== '/v1/session' || request.method() !== 'GET') {
+      unexpected.push(`${request.method()} ${path}`);
+      return route.abort();
+    }
+    return route.fulfill({
+      json: {
+        grants: organizations.map((organization_id) => ({
+          tenant_id: tenant,
+          organization_id,
+          permissions: [],
+        })),
+      },
+    });
+  });
+  await connectStockReader(page, 'synthetic-quote-buyer', undefined, {
+    quantityPriceFixture,
+  });
+  await page.waitForURL(/\/$/);
+  await expect(page.getByLabel('What do you want to do?')).toBeVisible();
+  return unexpected;
+}
+
+test('fixture: the quote goal is off by default in a verified Workspace', async ({
+  page,
+}) => {
+  const unexpected = await openWorkspace(page, false);
+  await expect(page.getByRole('button', { name: englishAction })).toHaveCount(
+    0,
+  );
+  expect(unexpected).toEqual([]);
+});
+
+for (const locale of ['en', 'de'] as const) {
+  test(`fixture: ${locale} compares a case-pack quote with the keyboard at 320px`, async ({
+    page,
+  }) => {
+    const unexpected = await openWorkspace(page, true);
+    await page.setViewportSize({ width: 320, height: 900 });
+    const de = locale === 'de';
+    if (de) await setWorkspaceLanguage(page, 'de');
+
+    const goal = page.getByRole('button', {
+      name: de
+        ? 'Ein Lieferantenangebot verstehen (synthetisch)'
+        : englishAction,
+    });
+    await page
+      .getByRole('button', {
+        name: de ? 'Weiter' : 'Continue',
+        exact: true,
+      })
+      .focus();
+    await page.keyboard.press('Tab');
+    await expect(goal).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+
+    const example = page.getByRole('button', {
+      name: de ? 'Kartonbeispiel laden' : 'Load case-pack example',
+    });
+    await expect(example).toBeFocused();
+    await page.keyboard.press('Space');
+    const entry = page.locator('#workspace-quote');
+    await expect(
+      entry.getByLabel(de ? 'Preisbetrag' : 'Price amount'),
+    ).toHaveValue(de ? '0,45' : '0.45');
+    const result = entry.getByRole('region', {
+      name: de ? 'Synthetische Vorschau' : 'Synthetic preview',
+    });
+    await expect(result).toHaveCount(0);
+    await entry
+      .getByLabel(de ? 'Menge' : 'Quantity', { exact: true })
+      .press('Enter');
+    await expect(result.getByText('24 EA', { exact: true })).toBeVisible();
+    await expect(
+      result.getByText(de ? 'EUR 0,108' : 'EUR 0.108', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      result.getByText(de ? 'EUR 0,0045 je 1 EA' : 'EUR 0.0045 per 1 EA', {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      result.getByText(/PACK-12 \/ 1.*1 CASE = 12 EA/),
+    ).toBeVisible();
+    await expect(result.getByText('2 CASE', { exact: true })).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(unexpected).toEqual([]);
+  });
+}
+
+test('fixture: manual entry, unknown evidence, invalid input and scope reset', async ({
+  page,
+}) => {
+  const unexpected = await openWorkspace(page, true);
+  const goal = page.getByRole('button', { name: englishAction });
+  await goal.click();
+  const entry = page.locator('#workspace-quote');
+  const result = entry.getByRole('region', { name: 'Synthetic preview' });
+  const calculate = entry.getByRole('button', { name: 'Preview exact values' });
+  const quantity = entry.getByLabel('Quantity', { exact: true });
+
+  await quantity.fill('2');
+  await entry.getByLabel('Quantity unit').selectOption('CASE');
+  await entry.getByLabel('Price amount').fill('0.45');
+  await entry.getByLabel('Currency').selectOption('EUR');
+  await entry.getByLabel('Price basis (per)').selectOption('100');
+  await entry.getByLabel('Price unit').selectOption('EA');
+  await calculate.click();
+  await expect(result.getByText('EUR 0.0045 per 1 EA')).toBeVisible();
+  await expect(
+    result.locator('dd').filter({ hasText: /^Unknown$/ }),
+  ).toHaveCount(4);
+  await expect(result.getByText('24 EA')).toHaveCount(0);
+  await entry.getByRole('checkbox', { name: /PACK-12/ }).check();
+  await expect(result).toHaveCount(0);
+  await calculate.click();
+  await expect(result.getByText('24 EA', { exact: true })).toBeVisible();
+
+  await entry
+    .getByRole('button', { name: 'Load service-hours example' })
+    .click();
+  await calculate.click();
+  await expect(result.getByText('1.25 H', { exact: true })).toHaveCount(2);
+  await expect(result.getByText('EUR 100', { exact: true })).toBeVisible();
+  await expect(
+    result.getByText('No conversion required; the units match.'),
+  ).toBeVisible();
+  await quantity.fill('1,25');
+  await expect(result).toHaveCount(0);
+  await calculate.click();
+  await expect(quantity).toBeFocused();
+  await expect(quantity).toHaveAttribute('aria-invalid', 'true');
+  await expect(result.getByText('EUR 100', { exact: true })).toHaveCount(0);
+  const tooPrecise = '1234567890123456.123456789';
+  await quantity.fill(tooPrecise);
+  await calculate.click();
+  await expect(quantity).toHaveValue(tooPrecise);
+  await expect(quantity).toHaveAttribute('aria-invalid', 'true');
+
+  await page.getByLabel('Company and organization').selectOption('1');
+  await expect(goal).toHaveAttribute('aria-expanded', 'false');
+  await goal.click();
+  await expect(quantity).toHaveValue('');
+  await expect(result).toHaveCount(0);
+  expect(unexpected).toEqual([]);
+});

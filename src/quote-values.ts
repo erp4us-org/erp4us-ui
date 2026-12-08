@@ -14,6 +14,26 @@ export const packEvidence = {
   factor: 12n,
 } as const;
 
+export const packQuote: QuoteEntry = {
+  quantity: '2',
+  quantityUnit: 'CASE',
+  amount: '0.45',
+  currency: 'EUR',
+  basis: '100',
+  priceUnit: 'EA',
+  usePackEvidence: true,
+};
+
+export const serviceQuote: QuoteEntry = {
+  quantity: '1.25',
+  quantityUnit: 'H',
+  amount: '80',
+  currency: 'EUR',
+  basis: '1',
+  priceUnit: 'H',
+  usePackEvidence: false,
+};
+
 interface Decimal {
   coefficient: bigint;
   scale: number;
@@ -35,6 +55,7 @@ export interface QuoteEntry {
 function readDecimal(raw: string, separator: DecimalSeparator): Value<Decimal> {
   const text = raw.trim();
   if (!text) return { status: 'unknown' };
+  if (text.length > 25) return { status: 'invalid' };
   const [whole, fraction = '', extra] = text.split(separator);
   if (
     extra !== undefined ||
@@ -62,15 +83,16 @@ export function exactText(
 // values without deciding how an owner should round a posted line.
 const basisPlaces: Record<PriceBasis, number> = { '1': 0, '100': 2, '1000': 3 };
 
+function wholeUnits(value: Decimal): boolean {
+  return value.coefficient % 10n ** BigInt(value.scale) === 0n;
+}
+
 export function previewQuote(entry: QuoteEntry, separator: DecimalSeparator) {
   const enteredQuantity = readDecimal(entry.quantity, separator);
   const quantity: Value<Decimal> =
     enteredQuantity.status === 'known' &&
     (enteredQuantity.value.coefficient === 0n ||
-      (entry.quantityUnit === 'EA' &&
-        enteredQuantity.value.coefficient %
-          10n ** BigInt(enteredQuantity.value.scale) !==
-          0n))
+      (entry.quantityUnit === 'EA' && !wholeUnits(enteredQuantity.value)))
       ? { status: 'invalid' }
       : enteredQuantity;
   const amount = readDecimal(entry.amount, separator);
@@ -91,7 +113,7 @@ export function previewQuote(entry: QuoteEntry, separator: DecimalSeparator) {
     entry.usePackEvidence &&
     entry.quantityUnit === packEvidence.from &&
     entry.priceUnit === packEvidence.to;
-  const inPriceUnit =
+  const converted =
     quantity.status === 'known' && (sameUnit || appliedPack)
       ? {
           ...quantity.value,
@@ -100,6 +122,9 @@ export function previewQuote(entry: QuoteEntry, separator: DecimalSeparator) {
             (appliedPack ? packEvidence.factor : 1n),
         }
       : null;
+  const fractionalPieces =
+    converted !== null && entry.priceUnit === 'EA' && !wholeUnits(converted);
+  const inPriceUnit = fractionalPieces ? null : converted;
   const total =
     comparable && inPriceUnit
       ? {
@@ -113,6 +138,7 @@ export function previewQuote(entry: QuoteEntry, separator: DecimalSeparator) {
     amount,
     sameUnit,
     appliedPack,
+    fractionalPieces,
     inPriceUnit,
     comparable,
     total,

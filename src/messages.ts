@@ -1,5 +1,6 @@
 import { capacityDe, capacityEn } from './capacity-messages';
 import { costForecastDe, costForecastEn } from './cost-forecast-messages';
+import { quoteDe, quoteEn } from './quote-messages';
 import {
   supplierConfirmationDe,
   supplierConfirmationEn,
@@ -9,6 +10,7 @@ import { supplierPricesDe, supplierPricesEn } from './supplier-prices-messages';
 const en = {
   ...capacityEn,
   ...costForecastEn,
+  ...quoteEn,
   ...supplierConfirmationEn,
   ...supplierPricesEn,
   manualPurchaseTitle: 'Prepare a purchase draft',
@@ -791,6 +793,7 @@ const en = {
 const de: typeof en = {
   ...capacityDe,
   ...costForecastDe,
+  ...quoteDe,
   ...supplierConfirmationDe,
   ...supplierPricesDe,
   manualPurchaseTitle: 'Einkaufsentwurf vorbereiten',

@@ -1,20 +1,11 @@
 import { expect, test } from '@playwright/test';
 import {
   exactText,
+  packQuote,
   previewQuote,
   priceForBasis,
   type QuoteEntry,
 } from '../src/quote-values';
-
-const packQuote: QuoteEntry = {
-  quantity: '2',
-  quantityUnit: 'CASE',
-  amount: '0.45',
-  currency: 'EUR',
-  basis: '100',
-  priceUnit: 'EA',
-  usePackEvidence: true,
-};
 
 test('exact quote: case conversion and all price bases preserve sub-cent values', () => {
   const { inPriceUnit, comparable, total } = previewQuote(packQuote, '.');
@@ -29,6 +20,15 @@ test('exact quote: case conversion and all price bases preserve sub-cent values'
   expect(comparable && exactText(priceForBasis(comparable, '1000'), '.')).toBe(
     '4.5',
   );
+});
+
+test('exact quote: a fractional case cannot imply fractional pieces', () => {
+  const fractional = previewQuote({ ...packQuote, quantity: '0.1' }, '.');
+  expect(fractional.fractionalPieces).toBe(true);
+  expect(fractional.inPriceUnit).toBeNull();
+  expect(fractional.total).toBeNull();
+  const half = previewQuote({ ...packQuote, quantity: '0.5' }, '.');
+  expect(half.inPriceUnit && exactText(half.inPriceUnit, '.')).toBe('6');
 });
 
 test('exact quote: fractional hours, zero price and large integer coefficients remain exact', () => {

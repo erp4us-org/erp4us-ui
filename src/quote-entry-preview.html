@@ -1,0 +1,214 @@
+<erp-section [title]="t()('quoteTitle')">
+  <p>{{ t()('quoteIntro') }}</p>
+  <div class="actions">
+    <button type="button" (click)="load(samplePack)">
+      <svg lucideCornerDownLeft aria-hidden="true"></svg>
+      {{ t()('quotePackExample') }}
+    </button>
+    <button type="button" (click)="load(sampleService)">
+      <svg lucideCornerDownLeft aria-hidden="true"></svg>
+      {{ t()('quoteServiceExample') }}
+    </button>
+  </div>
+  @let values = entry();
+  @let previewResult = result();
+  @let quantityInvalid = previewResult?.quantity?.status === 'invalid';
+  @let amountInvalid = previewResult?.amount?.status === 'invalid';
+  @let unknown = t()('quoteUnknown');
+  <form [formGroup]="form" (ngSubmit)="preview(quantityField, amountField)">
+    <p id="quote-decimal-hint">{{ t()('quoteDecimalHint') }}</p>
+    <fieldset>
+      <legend>{{ t()('quoteQuantityTerms') }}</legend>
+      <div class="quote-fields">
+        <div>
+          <label for="quote-quantity">{{ t()('quoteQuantity') }}</label>
+          <input
+            #quantityField
+            id="quote-quantity"
+            formControlName="quantity"
+            inputmode="decimal"
+            autocomplete="off"
+            [attr.aria-invalid]="quantityInvalid || null"
+            [attr.aria-describedby]="
+              quantityInvalid
+                ? 'quote-decimal-hint quote-quantity-error'
+                : 'quote-decimal-hint'
+            "
+          />
+          @if (quantityInvalid) {
+            <p id="quote-quantity-error" class="feedback error">
+              {{ t()('quoteQuantityError') }}
+            </p>
+          }
+        </div>
+        <div>
+          <label for="quote-quantity-unit">{{
+            t()('quoteQuantityUnit')
+          }}</label>
+          <select id="quote-quantity-unit" formControlName="quantityUnit">
+            <option value="">{{ unknown }}</option>
+            @for (unit of units; track unit) {
+              <option [value]="unit">{{ unit }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>{{ t()('quotePriceTerms') }}</legend>
+      <div class="quote-fields">
+        <div>
+          <label for="quote-amount">{{ t()('quoteAmount') }}</label>
+          <input
+            #amountField
+            id="quote-amount"
+            formControlName="amount"
+            inputmode="decimal"
+            autocomplete="off"
+            [attr.aria-invalid]="amountInvalid || null"
+            [attr.aria-describedby]="
+              amountInvalid
+                ? 'quote-decimal-hint quote-amount-error'
+                : 'quote-decimal-hint'
+            "
+          />
+          @if (amountInvalid) {
+            <p id="quote-amount-error" class="feedback error">
+              {{ t()('quoteAmountError') }}
+            </p>
+          }
+        </div>
+        <div>
+          <label for="quote-currency">{{ t()('quoteCurrency') }}</label>
+          <select id="quote-currency" formControlName="currency">
+            <option value="">{{ unknown }}</option>
+            @for (currency of currencies; track currency) {
+              <option [value]="currency">{{ currency }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label for="quote-basis">{{ t()('quoteBasis') }}</label>
+          <select id="quote-basis" formControlName="basis">
+            <option value="">{{ unknown }}</option>
+            @for (basis of bases; track basis) {
+              <option [value]="basis">{{ basis }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label for="quote-price-unit">{{ t()('quotePriceUnit') }}</label>
+          <select id="quote-price-unit" formControlName="priceUnit">
+            <option value="">{{ unknown }}</option>
+            @for (unit of units; track unit) {
+              <option [value]="unit">{{ unit }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </fieldset>
+    <div>
+      <label>
+        <input type="checkbox" formControlName="usePackEvidence" />
+        {{ t()('quotePackEvidence') }} {{ evidence.reference }} · 1
+        {{ evidence.from }} = {{ evidence.factor }} {{ evidence.to }}
+      </label>
+    </div>
+    <div class="actions">
+      <button type="submit" class="primary">
+        <svg lucideCalculator aria-hidden="true"></svg>
+        {{ t()('quoteCalculate') }}
+      </button>
+    </div>
+  </form>
+
+  <erp-feedback
+    [message]="
+      previewResult
+        ? t()(
+            quantityInvalid || amountInvalid
+              ? 'quoteFixInput'
+              : previewResult.total
+                ? 'quoteReady'
+                : 'quoteIncomplete'
+          )
+        : ''
+    "
+    [tone]="quantityInvalid || amountInvalid ? 'error' : 'neutral'"
+  />
+  @if (previewResult) {
+    <section aria-labelledby="quote-result">
+      <h3 id="quote-result">{{ t()('quoteResult') }}</h3>
+      <dl>
+        <dt>{{ t()('quoteInPriceUnit') }}</dt>
+        <dd>
+          @if (previewResult.inPriceUnit; as quantity) {
+            {{ format(quantity) }} {{ values.priceUnit }}
+          } @else {
+            {{ unknown }}
+          }
+        </dd>
+        <dt>{{ t()('quoteLineAmount') }}</dt>
+        <dd>
+          @if (previewResult.total; as total) {
+            {{ values.currency }} {{ format(total) }}
+          } @else {
+            {{ unknown }}
+          }
+        </dd>
+        <dt>{{ t()('quoteComparison') }}</dt>
+        <dd>
+          @if (comparison().length) {
+            <ul>
+              @for (item of comparison(); track item.basis) {
+                <li>
+                  {{ values.currency }} {{ item.amount }} {{ t()('quotePer') }}
+                  {{ item.basis }} {{ values.priceUnit }}
+                </li>
+              }
+            </ul>
+          } @else {
+            {{ unknown }}
+          }
+        </dd>
+        <dt>{{ t()('quoteOriginalQuantity') }}</dt>
+        <dd>
+          {{ values.quantity.trim() || unknown }}
+          {{ values.quantityUnit || unknown }}
+          @if (quantityInvalid) {
+            ({{ t()('quoteInvalid') }})
+          }
+        </dd>
+        <dt>{{ t()('quoteOriginalPrice') }}</dt>
+        <dd>
+          {{ values.currency || unknown }} {{ values.amount.trim() || unknown }}
+          {{ t()('quotePer') }} {{ values.basis || unknown }}
+          {{ values.priceUnit || unknown }}
+          @if (amountInvalid) {
+            ({{ t()('quoteInvalid') }})
+          }
+        </dd>
+        <dt>{{ t()('quoteEvidence') }}</dt>
+        <dd>
+          @if (previewResult.sameUnit) {
+            {{ t()('quoteNoConversion') }}
+          } @else if (previewResult.appliedPack) {
+            {{ t()('quotePackEvidence') }} {{ evidence.reference }} · 1
+            {{ evidence.from }} = {{ evidence.factor }} {{ evidence.to }}
+            @if (previewResult.fractionalPieces) {
+              {{ t()('quoteFractionalPieces') }}
+            }
+          } @else if (
+            values.usePackEvidence && values.quantityUnit && values.priceUnit
+          ) {
+            {{ t()('quoteIncompatible') }}
+          } @else {
+            {{ unknown }}
+          }
+        </dd>
+        <dt>{{ t()('quotePostingAmount') }}</dt>
+        <dd>{{ unknown }}</dd>
+      </dl>
+    </section>
+  }
+</erp-section>
