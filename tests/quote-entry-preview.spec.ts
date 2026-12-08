@@ -95,6 +95,10 @@ for (const locale of ['en', 'de'] as const) {
       result.getByText(de ? 'EUR 0,108' : 'EUR 0.108', { exact: true }),
     ).toBeVisible();
     await expect(
+      result.getByText(de ? 'EUR 0,11' : 'EUR 0.11', { exact: true }),
+    ).toBeVisible();
+    await expect(result.getByText(/half-even-v1/)).toBeVisible();
+    await expect(
       result.getByText(de ? 'EUR 0,0045 je 1 EA' : 'EUR 0.0045 per 1 EA', {
         exact: true,
       }),
@@ -121,21 +125,27 @@ test('fixture: manual entry, unknown evidence, invalid input and scope reset', a
   const result = entry.getByRole('region', { name: 'Synthetic preview' });
   const calculate = entry.getByRole('button', { name: 'Preview exact values' });
   const quantity = entry.getByLabel('Quantity', { exact: true });
+  const basis = entry.getByLabel('Price basis (per)');
 
   await quantity.fill('2');
   await entry.getByLabel('Quantity unit').selectOption('CASE');
   await entry.getByLabel('Price amount').fill('0.45');
   await entry.getByLabel('Currency').selectOption('EUR');
-  await entry.getByLabel('Price basis (per)').selectOption('100');
+  await basis.fill('100');
   await entry.getByLabel('Price unit').selectOption('EA');
   await calculate.click();
   await expect(result.getByText('EUR 0.0045 per 1 EA')).toBeVisible();
-  await expect(result.getByText('Unknown', { exact: true })).toHaveCount(4);
+  await expect(result.getByText('Unknown', { exact: true })).toHaveCount(5);
   await expect(result.getByText('24 EA')).toHaveCount(0);
   await entry.getByRole('checkbox', { name: /PACK-12/ }).check();
   await expect(result).toHaveCount(0);
   await calculate.click();
   await expect(result.getByText('24 EA', { exact: true })).toBeVisible();
+
+  await basis.fill('0.5');
+  await calculate.click();
+  await expect(basis).toBeFocused();
+  await expect(basis).toHaveAttribute('aria-invalid', 'true');
 
   await entry
     .getByRole('button', { name: 'Load service-hours example' })
@@ -170,5 +180,42 @@ test('fixture: manual entry, unknown evidence, invalid input and scope reset', a
   await goal.click();
   await expect(quantity).toHaveValue('');
   await expect(result).toHaveCount(0);
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: a manual fractional basis and operational currency produce an exact ratio', async ({
+  page,
+}) => {
+  const unexpected = await openWorkspace(page, true);
+  await setWorkspaceLanguage(page, 'de');
+  await page
+    .getByRole('button', {
+      name: 'Ein Lieferantenangebot verstehen (synthetisch)',
+    })
+    .click();
+  const entry = page.locator('#workspace-quote');
+  await entry.getByLabel('Menge', { exact: true }).fill('1');
+  await entry.getByLabel('Mengeneinheit').selectOption('KG');
+  await entry.getByLabel('Preisbetrag').fill('1');
+  const currency = entry.getByLabel('Währung');
+  await expect(currency.locator('option')).toHaveText([
+    'Unbekannt',
+    'EUR',
+    'USD',
+    'CHF',
+    'GBP',
+    'CNY',
+  ]);
+  await currency.selectOption('CNY');
+  await entry.getByLabel('Preisbasis (je)').fill('0,3');
+  await entry.getByLabel('Preiseinheit').selectOption('KG');
+  await entry.getByRole('button', { name: 'Exakte Werte anzeigen' }).click();
+  const result = entry.getByRole('region', { name: 'Synthetische Vorschau' });
+  await expect(
+    result.getByText('CNY 1 je 0,3 KG', { exact: true }),
+  ).toBeVisible();
+  await expect(result.getByText('CNY 10/3', { exact: true })).toBeVisible();
+  await expect(result.getByText('CNY 3,33', { exact: true })).toBeVisible();
+  await expect(result.getByText('Unbekannt', { exact: true })).toHaveCount(1);
   expect(unexpected).toEqual([]);
 });

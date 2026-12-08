@@ -5,17 +5,24 @@ import { LucideCalculator, LucideCornerDownLeft } from '@lucide/angular';
 import { map } from 'rxjs';
 import { Preferences } from './preferences';
 import {
+  comparisonBases,
+  defaultLineRounding,
   exactText,
   packEvidence,
   packQuote,
   previewQuote,
-  priceBases,
   priceForBasis,
   quoteCurrencies,
   quoteUnits,
+  ratioText,
   serviceQuote,
 } from './quote-values';
-import type { Decimal, DecimalSeparator, QuoteEntry } from './quote-values';
+import type {
+  Decimal,
+  DecimalSeparator,
+  QuoteEntry,
+  Ratio,
+} from './quote-values';
 import { Feedback, Section } from './ui';
 
 const emptyQuote: QuoteEntry = {
@@ -76,7 +83,7 @@ export class QuoteEntryPreview {
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly units = quoteUnits;
-  protected readonly bases = priceBases;
+  protected readonly rounding = defaultLineRounding;
   protected readonly currencies = quoteCurrencies;
   protected readonly samplePack = packQuote;
   protected readonly sampleService = serviceQuote;
@@ -102,14 +109,18 @@ export class QuoteEntryPreview {
   protected readonly comparison = computed(() => {
     const comparable = this.result()?.comparable;
     return comparable
-      ? this.bases.map((basis) => ({
+      ? comparisonBases.map((basis) => ({
           basis,
-          amount: this.format(priceForBasis(comparable, basis)),
+          amount: this.formatRatio(priceForBasis(comparable, basis)),
         }))
       : [];
   });
-  protected format(value: Decimal): string {
-    return exactText(value, this.separator());
+  protected format(value: Decimal, fixedScale = false): string {
+    return exactText(value, this.separator(), fixedScale);
+  }
+
+  protected formatRatio(value: Ratio): string {
+    return ratioText(value, this.separator());
   }
 
   protected load(example: QuoteEntry) {
@@ -117,16 +128,19 @@ export class QuoteEntryPreview {
       ...example,
       quantity: example.quantity.replace('.', this.separator()),
       amount: example.amount.replace('.', this.separator()),
+      basis: example.basis.replace('.', this.separator()),
     });
   }
 
   protected preview(
     quantityField: HTMLInputElement,
     amountField: HTMLInputElement,
+    basisField: HTMLInputElement,
   ) {
     this.previewRequested.set(true);
     const result = this.result();
     if (result?.quantity.status === 'invalid') quantityField.focus();
     else if (result?.amount.status === 'invalid') amountField.focus();
+    else if (result?.basis.status === 'invalid') basisField.focus();
   }
 }

@@ -1,11 +1,22 @@
 // Local quote fixture values only. These are not an owner command or wire schema.
-export const quoteUnits = ['EA', 'CASE', 'H'] as const;
-export const priceBases = ['1', '100', '1000'] as const;
-export const quoteCurrencies = ['EUR', 'USD'] as const;
-export type QuoteUnit = (typeof quoteUnits)[number];
-export type PriceBasis = (typeof priceBases)[number];
-export type QuoteCurrency = (typeof quoteCurrencies)[number];
+export const quoteUnits = ['EA', 'CASE', 'KG', 'H'] as const;
+export const comparisonBases = [1n, 100n, 1000n];
+export const quoteCurrencies = ['EUR', 'USD', 'CHF', 'GBP', 'CNY'] as const;
+type QuoteUnit = (typeof quoteUnits)[number];
+type QuoteCurrency = (typeof quoteCurrencies)[number];
 export type DecimalSeparator = '.' | ',';
+
+// Synthetic operation context, not a lookup of scoped unit or currency policy.
+const unitScale: Record<QuoteUnit, number> = { EA: 0, CASE: 0, KG: 3, H: 2 };
+const currencyScale: Record<QuoteCurrency, number> = {
+  EUR: 2,
+  USD: 2,
+  CHF: 2,
+  GBP: 2,
+  CNY: 2,
+};
+export const defaultLineRounding = { version: 'half-even-v1' } as const;
+const integerLimit = 10n ** 18n;
 
 export const packEvidence = {
   reference: 'PACK-12 / 1',
@@ -39,6 +50,11 @@ export interface Decimal {
   scale: number;
 }
 
+export interface Ratio {
+  numerator: bigint;
+  denominator: bigint;
+}
+
 type Value<T> =
   { status: 'known'; value: T } | { status: 'unknown' } | { status: 'invalid' };
 
@@ -47,7 +63,7 @@ export interface QuoteEntry {
   quantityUnit: QuoteUnit | '';
   amount: string;
   currency: QuoteCurrency | '';
-  basis: PriceBasis | '';
+  basis: string;
   priceUnit: QuoteUnit | '';
   usePackEvidence: boolean;
 }
@@ -59,8 +75,8 @@ function readDecimal(raw: string, separator: DecimalSeparator): Value<Decimal> {
   const [whole, fraction = '', extra] = text.split(separator);
   if (
     extra !== undefined ||
-    !/^[0-9]{1,16}$/.test(whole) ||
-    (text.includes(separator) && !/^[0-9]{1,8}$/.test(fraction))
+    !/^[0-9]{1,18}(?![\s\S])/.test(whole) ||
+    (text.includes(separator) && !/^[0-9]{1,6}(?![\s\S])/.test(fraction))
   )
     return { status: 'invalid' };
   return {
@@ -72,39 +88,98 @@ function readDecimal(raw: string, separator: DecimalSeparator): Value<Decimal> {
 export function exactText(
   { coefficient, scale }: Decimal,
   separator: DecimalSeparator,
+  fixedScale = false,
 ): string {
   const digits = coefficient.toString().padStart(scale + 1, '0');
   const whole = digits.slice(0, digits.length - scale);
-  const fraction = digits.slice(digits.length - scale).replace(/0+$/, '');
+  const places = digits.slice(digits.length - scale);
+  const fraction = fixedScale ? places : places.replace(/0+$/, '');
   return fraction ? whole + separator + fraction : whole;
 }
 
-// All supported bases are powers of ten. Shifting scale preserves sub-cent
-// values without deciding how an owner should round a posted line.
-const basisPlaces: Record<PriceBasis, number> = { '1': 0, '100': 2, '1000': 3 };
+function fitsUnitScale(value: Decimal, unit: QuoteUnit): boolean {
+  const excess = Math.max(0, value.scale - unitScale[unit]);
+  return value.coefficient % 10n ** BigInt(excess) === 0n;
+}
 
-function wholeUnits(value: Decimal): boolean {
-  return value.coefficient % 10n ** BigInt(value.scale) === 0n;
+function readPositiveQuantity(
+  raw: string,
+  unit: QuoteUnit | '',
+  separator: DecimalSeparator,
+): Value<Decimal> {
+  const parsed = readDecimal(raw, separator);
+  if (
+    parsed.status === 'known' &&
+    (parsed.value.coefficient === 0n ||
+      (unit && !fitsUnitScale(parsed.value, unit)))
+  )
+    return { status: 'invalid' };
+  return parsed;
+}
+
+function ratio(numerator: bigint, denominator: bigint): Ratio {
+  let a = numerator;
+  let b = denominator;
+  while (b !== 0n) {
+    [a, b] = [b, a % b];
+  }
+  return { numerator: numerator / a, denominator: denominator / a };
+}
+
+export function ratioText(value: Ratio, separator: DecimalSeparator): string {
+  const reduced = ratio(value.numerator, value.denominator);
+  let remainder = reduced.denominator;
+  for (const factor of [2n, 5n]) {
+    while (remainder % factor === 0n) remainder /= factor;
+  }
+  if (remainder !== 1n) return `${reduced.numerator}/${reduced.denominator}`;
+
+  let scale = 0;
+  let coefficient = reduced.numerator;
+  while (coefficient % reduced.denominator !== 0n) {
+    coefficient *= 10n;
+    scale++;
+  }
+  return exactText(
+    { coefficient: coefficient / reduced.denominator, scale },
+    separator,
+  );
+}
+
+function fitsWidth(value: Decimal): boolean {
+  return value.coefficient < integerLimit * 10n ** BigInt(value.scale);
+}
+
+function roundLine(value: Ratio, scale: number): Value<Decimal> {
+  const scaled = value.numerator * 10n ** BigInt(scale);
+  const floor = scaled / value.denominator;
+  const twiceRemainder = (scaled % value.denominator) * 2n;
+  const roundUp =
+    twiceRemainder > value.denominator ||
+    (twiceRemainder === value.denominator && floor % 2n !== 0n);
+  const rounded = { coefficient: floor + (roundUp ? 1n : 0n), scale };
+  return fitsWidth(rounded)
+    ? { status: 'known', value: rounded }
+    : { status: 'invalid' };
 }
 
 export function previewQuote(entry: QuoteEntry, separator: DecimalSeparator) {
-  const enteredQuantity = readDecimal(entry.quantity, separator);
-  const quantity: Value<Decimal> =
-    enteredQuantity.status === 'known' &&
-    (enteredQuantity.value.coefficient === 0n ||
-      (entry.quantityUnit === 'EA' && !wholeUnits(enteredQuantity.value)))
-      ? { status: 'invalid' }
-      : enteredQuantity;
+  const quantity = readPositiveQuantity(
+    entry.quantity,
+    entry.quantityUnit,
+    separator,
+  );
+  const basis = readPositiveQuantity(entry.basis, entry.priceUnit, separator);
   const amount = readDecimal(entry.amount, separator);
   const comparable =
     amount.status === 'known' &&
+    basis.status === 'known' &&
     entry.currency &&
-    entry.basis &&
     entry.priceUnit
-      ? {
-          ...amount.value,
-          scale: amount.value.scale + basisPlaces[entry.basis],
-        }
+      ? ratio(
+          amount.value.coefficient * 10n ** BigInt(basis.value.scale),
+          basis.value.coefficient * 10n ** BigInt(amount.value.scale),
+        )
       : null;
 
   const sameUnit =
@@ -122,32 +197,40 @@ export function previewQuote(entry: QuoteEntry, separator: DecimalSeparator) {
             (appliedPack ? packEvidence.factor : 1n),
         }
       : null;
-  const fractionalPieces =
-    converted !== null && entry.priceUnit === 'EA' && !wholeUnits(converted);
-  const inPriceUnit = fractionalPieces ? null : converted;
+  const invalidConversion =
+    converted !== null &&
+    entry.priceUnit !== '' &&
+    (!fitsWidth(converted) || !fitsUnitScale(converted, entry.priceUnit));
+  const inPriceUnit = invalidConversion ? null : converted;
   const total =
     comparable && inPriceUnit
-      ? {
-          coefficient: comparable.coefficient * inPriceUnit.coefficient,
-          scale: comparable.scale + inPriceUnit.scale,
-        }
+      ? ratio(
+          comparable.numerator * inPriceUnit.coefficient,
+          comparable.denominator * 10n ** BigInt(inPriceUnit.scale),
+        )
       : null;
+  const rounded: Value<Decimal> =
+    total && entry.currency
+      ? roundLine(total, currencyScale[entry.currency])
+      : { status: 'unknown' };
 
   return {
     quantity,
     amount,
+    basis,
     sameUnit,
     appliedPack,
-    fractionalPieces,
+    invalidConversion,
     inPriceUnit,
     comparable,
     total,
+    rounded,
   };
 }
 
-export function priceForBasis(perOne: Decimal, basis: PriceBasis): Decimal {
+export function priceForBasis(perOne: Ratio, basis: bigint): Ratio {
   return {
-    coefficient: perOne.coefficient * 10n ** BigInt(basisPlaces[basis]),
-    scale: perOne.scale,
+    numerator: perOne.numerator * basis,
+    denominator: perOne.denominator,
   };
 }

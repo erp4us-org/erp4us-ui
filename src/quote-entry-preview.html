@@ -14,8 +14,13 @@
   @let previewResult = result();
   @let quantityInvalid = previewResult?.quantity?.status === 'invalid';
   @let amountInvalid = previewResult?.amount?.status === 'invalid';
+  @let basisInvalid = previewResult?.basis?.status === 'invalid';
+  @let inputInvalid = quantityInvalid || amountInvalid || basisInvalid;
   @let unknown = t()('quoteUnknown');
-  <form [formGroup]="form" (ngSubmit)="preview(quantityField, amountField)">
+  <form
+    [formGroup]="form"
+    (ngSubmit)="preview(quantityField, amountField, basisField)"
+  >
     <p id="quote-decimal-hint">{{ t()('quoteDecimalHint') }}</p>
     <fieldset>
       <legend>{{ t()('quoteQuantityTerms') }}</legend>
@@ -89,12 +94,24 @@
         </div>
         <div>
           <label for="quote-basis">{{ t()('quoteBasis') }}</label>
-          <select id="quote-basis" formControlName="basis">
-            <option value="">{{ unknown }}</option>
-            @for (basis of bases; track basis) {
-              <option [value]="basis">{{ basis }}</option>
-            }
-          </select>
+          <input
+            #basisField
+            id="quote-basis"
+            formControlName="basis"
+            inputmode="decimal"
+            autocomplete="off"
+            [attr.aria-invalid]="basisInvalid || null"
+            [attr.aria-describedby]="
+              basisInvalid
+                ? 'quote-decimal-hint quote-basis-error'
+                : 'quote-decimal-hint'
+            "
+          />
+          @if (basisInvalid) {
+            <p id="quote-basis-error" class="feedback error">
+              {{ t()('quoteBasisError') }}
+            </p>
+          }
         </div>
         <div>
           <label for="quote-price-unit">{{ t()('quotePriceUnit') }}</label>
@@ -126,15 +143,15 @@
     [message]="
       previewResult
         ? t()(
-            quantityInvalid || amountInvalid
+            inputInvalid
               ? 'quoteFixInput'
-              : previewResult.total
+              : previewResult.rounded.status === 'known'
                 ? 'quoteReady'
                 : 'quoteIncomplete'
           )
         : ''
     "
-    [tone]="quantityInvalid || amountInvalid ? 'error' : 'neutral'"
+    [tone]="inputInvalid ? 'error' : 'neutral'"
   />
   @if (previewResult) {
     <section aria-labelledby="quote-result">
@@ -151,11 +168,24 @@
         <dt>{{ t()('quoteLineAmount') }}</dt>
         <dd>
           @if (previewResult.total; as total) {
-            {{ values.currency }} {{ format(total) }}
+            {{ values.currency }} {{ formatRatio(total) }}
           } @else {
             {{ unknown }}
           }
         </dd>
+        <dt>{{ t()('quoteRoundedLineAmount') }}</dt>
+        <dd>
+          @if (previewResult.rounded.status === 'known') {
+            {{ values.currency }}
+            {{ format(previewResult.rounded.value, true) }}
+          } @else if (previewResult.rounded.status === 'invalid') {
+            {{ t()('quoteRoundedOutOfRange') }}
+          } @else {
+            {{ unknown }}
+          }
+        </dd>
+        <dt>{{ t()('quoteRoundingPolicy') }}</dt>
+        <dd>{{ t()('quoteHalfEven') }} ({{ rounding.version }})</dd>
         <dt>{{ t()('quoteComparison') }}</dt>
         <dd>
           @if (comparison().length) {
@@ -182,9 +212,9 @@
         <dt>{{ t()('quoteOriginalPrice') }}</dt>
         <dd>
           {{ values.currency || unknown }} {{ values.amount.trim() || unknown }}
-          {{ t()('quotePer') }} {{ values.basis || unknown }}
+          {{ t()('quotePer') }} {{ values.basis.trim() || unknown }}
           {{ values.priceUnit || unknown }}
-          @if (amountInvalid) {
+          @if (amountInvalid || basisInvalid) {
             ({{ t()('quoteInvalid') }})
           }
         </dd>
@@ -195,8 +225,8 @@
           } @else if (previewResult.appliedPack) {
             {{ t()('quotePackEvidence') }} {{ evidence.reference }} · 1
             {{ evidence.from }} = {{ evidence.factor }} {{ evidence.to }}
-            @if (previewResult.fractionalPieces) {
-              {{ t()('quoteFractionalPieces') }}
+            @if (previewResult.invalidConversion) {
+              {{ t()('quoteConversionOutOfRange') }}
             }
           } @else if (
             values.usePackEvidence && values.quantityUnit && values.priceUnit
