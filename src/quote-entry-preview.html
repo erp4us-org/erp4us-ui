@@ -24,6 +24,21 @@
   @let basisInvalid = previewResult?.basis?.status === 'invalid';
   @let inputInvalid = quantityInvalid || amountInvalid || basisInvalid;
   @let unknown = t()('quoteUnknown');
+  @if (authorized() && owner.canWrite()) {
+    <fieldset>
+      <legend>{{ t()('supplierQuoteReferences') }}</legend>
+      <erp-supplier-quote-reference
+        kind="article"
+        [idControl]="form.controls.articleId"
+        [disabled]="owner.busy() || !!owner.pending()"
+      />
+      <erp-supplier-quote-reference
+        kind="supplier"
+        [idControl]="form.controls.supplierId"
+        [disabled]="owner.busy() || !!owner.pending()"
+      />
+    </fieldset>
+  }
   @if (!authorized() || owner.canWrite()) {
     <form
       [formGroup]="form"
@@ -41,44 +56,19 @@
         [disabled]="authorized() && (owner.busy() || !!owner.pending())"
       >
         @if (authorized()) {
-          <fieldset>
-            <legend>{{ t()('supplierQuoteReferences') }}</legend>
-            <div class="quote-fields">
-              <div>
-                <label for="quote-article">{{
-                  t()('supplierQuoteArticle')
-                }}</label>
-                <input
-                  id="quote-article"
-                  formControlName="articleId"
-                  required
-                  autocomplete="off"
-                />
-              </div>
-              <div>
-                <label for="quote-supplier">{{
-                  t()('supplierQuoteSupplier')
-                }}</label>
-                <input
-                  id="quote-supplier"
-                  formControlName="supplierId"
-                  required
-                  autocomplete="off"
-                />
-              </div>
-              <div>
-                <label for="quote-reference">{{
-                  t()('supplierQuoteReference')
-                }}</label>
-                <input
-                  id="quote-reference"
-                  formControlName="quoteReference"
-                  required
-                  autocomplete="off"
-                />
-              </div>
+          <div class="quote-fields">
+            <div>
+              <label for="quote-reference">{{
+                t()('supplierQuoteReference')
+              }}</label>
+              <input
+                id="quote-reference"
+                formControlName="quoteReference"
+                required
+                autocomplete="off"
+              />
             </div>
-          </fieldset>
+          </div>
         }
         <fieldset>
           <legend>{{ t()('quoteQuantityTerms') }}</legend>

@@ -16,6 +16,7 @@ import {
   LucideSearch,
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
+import { BusinessReferenceSelect } from './business-reference-select';
 import { BrowserIdentity } from './browser-identity';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -55,6 +56,7 @@ const notices = {
     PageHeading,
     Feedback,
     TableScroll,
+    BusinessReferenceSelect,
     ReactiveFormsModule,
     LucideArrowLeft,
     LucideArrowRight,
@@ -77,9 +79,6 @@ const notices = {
     code {
       overflow-wrap: anywhere;
       white-space: pre-wrap;
-    }
-    select {
-      max-inline-size: 100%;
     }
   `,
 })
@@ -204,7 +203,7 @@ export class SupplierPrices {
   }
 
   protected async submit(
-    supplierInput: HTMLSelectElement,
+    supplierInput: BusinessReferenceSelect,
     csvInput: HTMLTextAreaElement,
   ) {
     if (!this.navigation.hasDestination('supplier-prices') || this.pending)

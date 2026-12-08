@@ -4,6 +4,7 @@ import fixture from './fixtures/supplier-quote-draft-v1.json';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
   fillSupplierQuote,
+  fillSupplierQuoteTerms,
   fixtureTerms,
   previewButton,
   quoteDrafts,
@@ -26,10 +27,89 @@ const permissions = [
   'master-data.article-pack-rule.read',
   'master-data.partner.read',
 ];
+const lookupPermissions = [...permissions, 'master-data.article.read'];
+
+const article = {
+  id: fixtureTerms.article_id,
+  sku: 'NM-PACK',
+  name: 'Quote pack',
+  revision: 1,
+};
+const supplier = {
+  id: fixtureTerms.supplier_id,
+  code: 'NM-SUPPLIER',
+  name: 'Quote supplier',
+  roles: ['supplier'],
+  tenant_id,
+  organization_id,
+};
+
+async function selectQuoteReferences(page: Page, de: boolean) {
+  const articleInput = page.getByRole('group', {
+    name: de ? 'Artikel' : 'Article',
+    exact: true,
+  });
+  const supplierInput = page.getByRole('group', {
+    name: de ? 'Lieferant' : 'Supplier',
+    exact: true,
+  });
+  const mode = de ? 'Suchen nach' : 'Find by';
+  const name = de ? 'Genauer Name' : 'Exact name';
+  const use = de ? 'Ausgewählten Datensatz übernehmen' : 'Use selected record';
+
+  await articleInput.getByLabel(mode).selectOption('name');
+  await articleInput.getByLabel(name).fill(article.name);
+  await articleInput.getByLabel(name).press('Enter');
+  await expect(articleInput.getByRole('status')).toContainText(
+    de ? 'Mehrere Datensätze passen' : 'Several records match',
+  );
+  const articleChoice = articleInput.getByLabel(
+    de ? 'Passende Artikel' : 'Matching Articles',
+  );
+  await articleChoice.focus();
+  await page.keyboard.press('End');
+  await expect(articleChoice).toHaveValue(article.id);
+  await page.keyboard.press('Tab');
+  await expect(articleInput.getByRole('button', { name: use })).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(
+    articleInput.getByText(`: ${article.sku} · ${article.name}`),
+  ).toBeVisible();
+
+  await supplierInput.getByLabel(mode).selectOption('name');
+  await supplierInput.getByLabel(name).fill(supplier.name);
+  await supplierInput.getByLabel(name).press('Enter');
+  await expect(supplierInput.getByRole('status')).toContainText(
+    de ? 'Weitere Lieferantenseiten' : 'More supplier pages',
+  );
+  await supplierInput
+    .getByRole('button', {
+      name: de
+        ? 'Nächste Lieferantenseite prüfen'
+        : 'Check the next supplier page',
+    })
+    .press('Enter');
+  await expect(supplierInput.getByRole('status')).toContainText(
+    de ? 'Mehrere Datensätze passen' : 'Several records match',
+  );
+  const supplierChoice = supplierInput.getByLabel(
+    de ? 'Passende Lieferanten' : 'Matching suppliers',
+  );
+  await supplierChoice.focus();
+  await page.keyboard.press('End');
+  await expect(supplierChoice).toHaveValue(supplier.id);
+  await page.keyboard.press('Tab');
+  await expect(supplierInput.getByRole('button', { name: use })).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(
+    supplierInput.getByText(`: ${supplier.code} · ${supplier.name}`),
+  ).toBeVisible();
+}
 
 async function openQuote(
   page: Page,
   options = { enabled: true, grants: permissions },
+  token = 'synthetic-quote-buyer',
 ) {
   await page.route('**/v1/session', (route) =>
     route.fulfill({
@@ -42,7 +122,7 @@ async function openQuote(
       },
     }),
   );
-  await connectStockReader(page, 'synthetic-quote-buyer', undefined, {
+  await connectStockReader(page, token, undefined, {
     supplierQuoteDrafts: options.enabled,
   });
   if (options.enabled && options.grants.length) {
@@ -52,7 +132,7 @@ async function openQuote(
 }
 
 for (const language of ['en', 'de'] as const) {
-  test(`fixture: ${language} reviews owner values and saves only by explicit keyboard action`, async ({
+  test(`fixture: ${language} selects exact records, reviews owner values and saves only by explicit keyboard action`, async ({
     page,
   }) => {
     const de = language === 'de';
@@ -60,6 +140,60 @@ for (const language of ['en', 'de'] as const) {
     await page.emulateMedia({ colorScheme: de ? 'dark' : 'light' });
     let previews = 0;
     let saves = 0;
+    await page.route('**/v1/articles:find-by-name?*', (route) => {
+      expect(new URL(route.request().url()).searchParams.get('name')).toBe(
+        article.name,
+      );
+      expect(route.request().headers()['x-erp4us-organization']).toBe(
+        organization_id,
+      );
+      return route.fulfill({
+        json: {
+          matches: [
+            {
+              ...article,
+              id: '00000000-0000-4000-8000-000000000001',
+              sku: 'A-OTHER',
+            },
+            article,
+          ],
+          hasMore: false,
+        },
+      });
+    });
+    await page.route('**/v1/articles:find-by-sku?*', (route) => {
+      expect(new URL(route.request().url()).searchParams.get('sku')).toBe(
+        article.sku,
+      );
+      return route.fulfill({
+        json: { ...article, tenant_id, organization_id },
+      });
+    });
+    await page.route('**/v1/partners?*', (route) => {
+      const request = route.request();
+      expect(request.method()).toBe('GET');
+      expect(request.headers()['x-erp4us-tenant']).toBe(tenant_id);
+      expect(request.headers()['x-erp4us-organization']).toBe(organization_id);
+      const query = new URL(request.url()).searchParams;
+      expect(query.get('role')).toBe('supplier');
+      expect(query.has('name')).toBe(false);
+      const after = query.get('after');
+      if (after) expect(after).toBe('A-SUPPLIER');
+      return route.fulfill({
+        json: after
+          ? { items: [supplier], next_after: null }
+          : {
+              items: [
+                {
+                  ...supplier,
+                  id: '00000000-0000-4000-8000-000000000002',
+                  code: 'A-SUPPLIER',
+                },
+              ],
+              next_after: 'A-SUPPLIER',
+            },
+      });
+    });
     await page.route(`**${quotePreview}`, (route) => {
       const request = route.request();
       expect(request.method()).toBe('POST');
@@ -82,9 +216,10 @@ for (const language of ['en', 'de'] as const) {
         },
       });
     });
-    await openQuote(page);
+    await openQuote(page, { enabled: true, grants: lookupPermissions });
     if (de) await setWorkspaceLanguage(page, 'de');
-    await fillSupplierQuote(page, fixtureTerms, de);
+    await selectQuoteReferences(page, de);
+    await fillSupplierQuoteTerms(page, fixtureTerms, de);
     const preview = page.getByRole('button', {
       name: de ? 'Vorschau vom Einkauf abrufen' : previewButton,
     });
@@ -309,6 +444,195 @@ test('fixture: a scope change discards an in-flight owner preview', async ({
   await expect(page.getByLabel('Quantity', { exact: true })).toHaveValue('');
   await expect(page.getByRole('region', { name: reviewRegion })).toHaveCount(0);
   await expect(page.getByRole('button', { name: saveButton })).toHaveCount(0);
+});
+
+test('fixture: missing, denied, foreign and stale reference evidence cannot be selected', async ({
+  page,
+}) => {
+  let skuStatus = 404;
+  await page.route('**/v1/articles:find-by-sku?*', (route) =>
+    route.fulfill({
+      status: skuStatus,
+      json: { ...article, tenant_id, organization_id, revision: 2 },
+    }),
+  );
+  await page.route('**/v1/articles:find-by-name?*', (route) =>
+    route.fulfill({ json: { matches: [article], hasMore: false } }),
+  );
+  let supplierReply: 'empty' | 'unknown' | 'organization' | 'tenant' = 'empty';
+  await page.route('**/v1/partners?*', (route) =>
+    route.fulfill({
+      json: {
+        items:
+          supplierReply === 'empty'
+            ? []
+            : [
+                {
+                  ...supplier,
+                  tenant_id:
+                    supplierReply === 'tenant'
+                      ? foreignOrganization
+                      : tenant_id,
+                  organization_id:
+                    supplierReply === 'organization'
+                      ? foreignOrganization
+                      : organization_id,
+                },
+              ],
+        next_after: null,
+      },
+    }),
+  );
+  await openQuote(page, { enabled: true, grants: lookupPermissions });
+  const articleInput = page.getByRole('group', {
+    name: 'Article',
+    exact: true,
+  });
+  const supplierInput = page.getByRole('group', {
+    name: 'Supplier',
+    exact: true,
+  });
+  const sku = articleInput.getByLabel('SKU', { exact: true });
+  await sku.fill(article.sku);
+  await sku.press('Enter');
+  await expect(
+    articleInput.getByText(/Unknown: no matching reference/),
+  ).toBeVisible();
+  skuStatus = 403;
+  await sku.press('Enter');
+  await expect(articleInput.getByText(/lookup is denied/)).toBeVisible();
+  skuStatus = 200;
+  await articleInput.getByLabel('Find by').selectOption('name');
+  const name = articleInput.getByLabel('Exact name');
+  await name.fill(article.name);
+  await name.press('Enter');
+  await articleInput.getByLabel('Matching Articles').selectOption(article.id);
+  await articleInput
+    .getByRole('button', { name: 'Use selected record' })
+    .click();
+  await expect(
+    articleInput.getByText(/selected Article changed/),
+  ).toBeVisible();
+  await expect(articleInput.getByLabel('Article ID')).toHaveValue('');
+
+  const code = supplierInput.getByLabel('Supplier code');
+  await code.fill('UNKNOWN');
+  await code.press('Enter');
+  await expect(
+    supplierInput.getByText(/No suppliers on this page/),
+  ).toBeVisible();
+  supplierReply = 'unknown';
+  await code.press('Enter');
+  await expect(
+    supplierInput.getByText(/Unknown: no matching reference/),
+  ).toBeVisible();
+  await code.fill(supplier.code);
+  for (const foreign of ['organization', 'tenant'] as const) {
+    supplierReply = foreign;
+    await code.press('Enter');
+    await expect(
+      supplierInput.getByText('Reference lookup is unavailable.'),
+    ).toBeVisible();
+    await expect(supplierInput.getByLabel('Matching suppliers')).toHaveCount(0);
+    await expect(supplierInput.getByLabel('Supplier ID')).toHaveValue('');
+  }
+});
+
+test('fixture: editing the lookup or switching scope discards references and pending results', async ({
+  page,
+}) => {
+  let releaseSuppliers: () => void = () => {};
+  const delayed = new Promise<void>((resolve) => {
+    releaseSuppliers = resolve;
+  });
+  await page.route('**/v1/partners?*', async (route) => {
+    await delayed;
+    await route
+      .fulfill({ json: { items: [supplier], next_after: null } })
+      .catch(() => {
+        // The old request may already have been canceled by the browser.
+      });
+  });
+  await page.route('**/v1/articles:find-by-sku?*', (route) =>
+    route.fulfill({ json: { ...article, tenant_id, organization_id } }),
+  );
+  await openQuote(page, { enabled: true, grants: lookupPermissions });
+  const articleInput = page.getByRole('group', {
+    name: 'Article',
+    exact: true,
+  });
+  const sku = articleInput.getByLabel('SKU', { exact: true });
+  const chooseArticle = async () => {
+    await sku.fill(article.sku.toLowerCase());
+    await sku.press('Enter');
+    await articleInput.getByLabel('Matching Articles').selectOption(article.id);
+    await articleInput
+      .getByRole('button', { name: 'Use selected record' })
+      .click();
+    await expect(
+      articleInput.getByText(`Selected: ${article.sku}`, { exact: false }),
+    ).toBeVisible();
+  };
+  await chooseArticle();
+  await sku.fill('NM-DIFFERENT');
+  await expect(articleInput.getByLabel('Article ID')).toHaveValue('');
+  await chooseArticle();
+
+  const code = page.getByLabel('Supplier code');
+  await code.fill(supplier.code);
+  const requested = page.waitForRequest('**/v1/partners?*');
+  await code.press('Enter');
+  await requested;
+  const scope = page.getByLabel('Company and organization');
+  await scope.selectOption({ index: 1 });
+  await expect(page.getByLabel('Article ID')).toHaveValue('');
+  await expect(code).toHaveValue('');
+  releaseSuppliers();
+  await scope.selectOption({ index: 0 });
+  await expect(page.getByLabel('Matching Articles')).toHaveCount(0);
+  await expect(page.getByLabel('Matching suppliers')).toHaveCount(0);
+  await expect(page.getByLabel('Supplier ID')).toHaveValue('');
+});
+
+test('fixture: session expiry removes selected references before another sign-in', async ({
+  page,
+}) => {
+  const start = new Date('2026-01-01T00:00:00Z');
+  await page.clock.install({ time: start });
+  const claims = Buffer.from(
+    JSON.stringify({ exp: start.getTime() / 1000 + 300 }),
+  ).toString('base64url');
+  const options = { enabled: true, grants: lookupPermissions };
+  await page.route('**/v1/partners?*', (route) =>
+    route.fulfill({ json: { items: [supplier], next_after: null } }),
+  );
+  await openQuote(page, options, `synthetic.${claims}.fixture`);
+  const supplierInput = page.getByRole('group', {
+    name: 'Supplier',
+    exact: true,
+  });
+  const code = supplierInput.getByLabel('Supplier code');
+  await code.fill(supplier.code);
+  await code.press('Enter');
+  await supplierInput
+    .getByLabel('Matching suppliers')
+    .selectOption(supplier.id);
+  await supplierInput
+    .getByRole('button', { name: 'Use selected record' })
+    .click();
+  const selected = supplierInput.getByText(`Selected: ${supplier.code}`, {
+    exact: false,
+  });
+  await expect(selected).toBeVisible();
+  await page.clock.fastForward(301_000);
+  await expect(supplierInput).toHaveCount(0);
+  await expect(page.getByRole('button', { name: previewButton })).toHaveCount(
+    0,
+  );
+  await openQuote(page, options);
+  await expect(code).toHaveValue('');
+  await expect(selected).toHaveCount(0);
+  await expect(supplierInput.getByLabel('Supplier ID')).toHaveValue('');
 });
 
 test('fixture: the owner quote route defaults off and a read-only scope cannot preview or save', async ({

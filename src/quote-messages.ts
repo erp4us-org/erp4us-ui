@@ -46,13 +46,35 @@ export const quoteEn = {
   supplierQuoteTitle: 'Review a supplier quote',
   supplierQuoteTerms: 'Supplier quote terms',
   supplierQuoteIntro:
-    'Enter the original terms from the quote. Procurement checks the supplier and the Article pack rule in the selected scope. Save separately to record a non-binding draft.',
+    'Choose the Article and supplier by business reference or enter known IDs, then enter the original quote terms. Procurement checks the supplier and Article pack rule in the selected scope. Save separately to record a non-binding draft.',
   supplierQuoteDisabled:
     'Supplier quote drafts are unavailable in this workspace profile.',
   supplierQuoteReferences: 'References in the selected scope',
   supplierQuoteArticle: 'Article ID',
   supplierQuoteSupplier: 'Supplier ID',
   supplierQuoteReference: 'Supplier quote reference',
+  quoteLookupArticle: 'Article',
+  quoteLookupBy: 'Find by',
+  quoteLookupCode: 'Supplier code',
+  quoteLookupName: 'Exact name',
+  quoteLookupArticleChoice: 'Matching Articles',
+  quoteLookupSupplierChoice: 'Matching suppliers',
+  quoteLookupPlaceholder: 'Choose a record',
+  quoteLookupUse: 'Use selected record',
+  quoteLookupSelected: 'Selected',
+  quoteLookupClear: 'Clear selection',
+  quoteLookupNext: 'Check the next supplier page',
+  quoteLookupInvalid: 'Enter the exact name or a valid SKU or supplier code.',
+  quoteLookupDenied: 'Reference lookup is denied in the selected scope.',
+  quoteLookupUnknown: 'Unknown: no matching reference in the selected scope.',
+  quoteLookupFailed: 'Reference lookup is unavailable.',
+  quoteLookupPartial:
+    'More supplier pages are available. Continue checking for matches.',
+  quoteLookupAmbiguous:
+    'Several records match. Choose the exact SKU or supplier code.',
+  quoteLookupTooMany:
+    'More records match than are shown. Use an exact SKU or supplier code to narrow the results.',
+  quoteLookupChoose: 'Choose the exact record to use in this quote.',
   supplierQuoteDecimal:
     'Use a decimal point (e.g. 0.45), without digit grouping. Use up to 18 integer and 6 fractional digits and the scoped unit codes.',
   supplierQuotePreview: 'Preview with Procurement',
@@ -145,13 +167,38 @@ export const quoteDe: Record<keyof typeof quoteEn, string> = {
   supplierQuoteTitle: 'Ein Lieferantenangebot prüfen',
   supplierQuoteTerms: 'Konditionen des Lieferantenangebots',
   supplierQuoteIntro:
-    'Die ursprünglichen Angebotskonditionen eingeben. Der Einkauf prüft Lieferant und Artikel-Verpackungsregel im gewählten Geltungsbereich. Ein unverbindlicher Entwurf wird separat gespeichert.',
+    'Artikel und Lieferant per Geschäftsreferenz auswählen oder bekannte IDs eingeben. Danach die ursprünglichen Angebotskonditionen eingeben. Der Einkauf prüft Lieferant und Artikel-Verpackungsregel im gewählten Geltungsbereich. Ein unverbindlicher Entwurf wird separat gespeichert.',
   supplierQuoteDisabled:
     'Lieferantenangebotsentwürfe sind in diesem Arbeitsbereichsprofil nicht verfügbar.',
   supplierQuoteReferences: 'Referenzen im gewählten Geltungsbereich',
   supplierQuoteArticle: 'Artikel-ID',
   supplierQuoteSupplier: 'Lieferanten-ID',
   supplierQuoteReference: 'Lieferanten-Angebotsreferenz',
+  quoteLookupArticle: 'Artikel',
+  quoteLookupBy: 'Suchen nach',
+  quoteLookupCode: 'Lieferantencode',
+  quoteLookupName: 'Genauer Name',
+  quoteLookupArticleChoice: 'Passende Artikel',
+  quoteLookupSupplierChoice: 'Passende Lieferanten',
+  quoteLookupPlaceholder: 'Datensatz auswählen',
+  quoteLookupUse: 'Ausgewählten Datensatz übernehmen',
+  quoteLookupSelected: 'Ausgewählt',
+  quoteLookupClear: 'Auswahl löschen',
+  quoteLookupNext: 'Nächste Lieferantenseite prüfen',
+  quoteLookupInvalid:
+    'Den genauen Namen, eine gültige SKU oder einen gültigen Lieferantencode eingeben.',
+  quoteLookupDenied:
+    'Die Suche nach Referenzen ist im gewählten Geltungsbereich nicht erlaubt.',
+  quoteLookupUnknown:
+    'Unbekannt: Im gewählten Geltungsbereich passt keine Referenz.',
+  quoteLookupFailed: 'Die Suche nach Referenzen ist nicht verfügbar.',
+  quoteLookupPartial:
+    'Weitere Lieferantenseiten sind verfügbar. Die Suche dort fortsetzen.',
+  quoteLookupAmbiguous:
+    'Mehrere Datensätze passen. Die genaue SKU oder den genauen Lieferantencode auswählen.',
+  quoteLookupTooMany:
+    'Weitere Datensätze passen. Die Suche mit der genauen SKU oder dem genauen Lieferantencode eingrenzen.',
+  quoteLookupChoose: 'Den genauen Datensatz für dieses Angebot auswählen.',
   supplierQuoteDecimal:
     'Dezimalkomma verwenden (z. B. 0,45), ohne Tausendertrennzeichen. Bis zu 18 Vor- und 6 Nachkommastellen sowie die gültigen Einheitencodes verwenden.',
   supplierQuotePreview: 'Vorschau vom Einkauf abrufen',

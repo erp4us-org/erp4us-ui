@@ -47,6 +47,7 @@ import {
   type SupplierQuoteCalculation,
 } from './supplier-quote-api';
 import { SupplierQuoteWorkflow } from './supplier-quote-workflow';
+import { SupplierQuoteReference } from './supplier-quote-reference';
 
 const emptyQuote: QuoteEntry = {
   quantity: '',
@@ -68,6 +69,7 @@ const emptyQuote: QuoteEntry = {
     LucideSearch,
     Section,
     Feedback,
+    SupplierQuoteReference,
   ],
   providers: [SupplierQuoteWorkflow],
   templateUrl: './quote-entry-preview.html',
@@ -149,6 +151,7 @@ export class QuoteEntryPreview {
     entry: this.entry(),
     separator: this.separator(),
     scope: this.api.scopedContext(),
+    fresh: this.api.freshCredential(),
   }));
   protected readonly reviewed = linkedSignal<SupplierQuoteCalculation | null>(
     () => {
