@@ -143,8 +143,8 @@ For [UI #113](https://github.com/erp4us-org/erp4us-ui/issues/113) and
 revision for the **restricted** probe checkout and `RESTRICTED_BROWSER_PROBE`
 in Platform's `scripts/alpha_product.py`. Keep the product checkout at
 `06f97616fc6333ec05444855abc4345b6cb1e088` and all eleven image digests from the
-reviewed alpha bundle. [Keycloak confirmation](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/protocol/oidc/endpoints/LogoutEndpoint.java#L374-L409)
-submits `POST /realms/erp4us-preview/protocol/openid-connect/logout-confirm` before
+reviewed alpha bundle. [Keycloak confirmation](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/services/Urls.java#L126-L128)
+submits `POST /realms/erp4us-preview/protocol/openid-connect/logout/logout-confirm` before
 the browser returns to `/local-access`. Record both the completed
 production sign-out and the verified auditor session, along with the final
 zero-rejection outcome and teardown status. If it fails, retain the bounded

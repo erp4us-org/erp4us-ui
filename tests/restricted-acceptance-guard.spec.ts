@@ -155,7 +155,7 @@ test('allows only the exact Keycloak confirmation POST and bounds rejected reque
 }) => {
   const realm = '/realms/erp4us-preview';
   const logout = `${realm}/protocol/openid-connect/logout`;
-  const confirm = `${logout}-confirm`;
+  const confirm = `${logout}/logout-confirm`;
   await context.route('**/*', (route) =>
     route.fulfill({
       contentType: 'text/html',
@@ -181,6 +181,7 @@ test('allows only the exact Keycloak confirmation POST and bounds rejected reque
   expect(await submit(`${realm}/login-actions/logout-confirm`, 'POST')).toBe(
     'blocked',
   );
+  expect(await submit(`${logout}-confirm`, 'POST')).toBe('blocked');
   expect(await submit(`${confirm}/synthetic-secret`, 'POST')).toBe('blocked');
   for (let index = 0; index < 7; index++) {
     expect(await submit('https://other.invalid/synthetic-secret', 'GET')).toBe(
@@ -194,7 +195,7 @@ test('allows only the exact Keycloak confirmation POST and bounds rejected reque
     path: '[redacted]',
   };
   expect(traffic.diagnostics).toEqual({
-    rejected: 10,
+    rejected: 11,
     samples: [
       { kind: 'route', method: 'GET', origin: 'identity', path: confirm },
       {
@@ -204,7 +205,8 @@ test('allows only the exact Keycloak confirmation POST and bounds rejected reque
         path: `${realm}/login-actions/logout-confirm`,
       },
       { kind: 'route', method: 'POST', origin: 'identity', path: '[redacted]' },
-      ...Array.from({ length: 5 }, () => other),
+      { kind: 'route', method: 'POST', origin: 'identity', path: '[redacted]' },
+      ...Array.from({ length: 4 }, () => other),
     ],
   });
 });
