@@ -342,7 +342,7 @@
       </section>
     }
     @if (owner.canRead()) {
-      <form (ngSubmit)="read(draftId.value.trim())">
+      <form (submit)="$event.preventDefault(); read(draftId.value.trim())">
         <label for="quote-draft-id">{{ t()('supplierQuoteDraftId') }}</label>
         <input
           id="quote-draft-id"
