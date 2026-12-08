@@ -344,10 +344,17 @@ test('fixture: the classic shortage view keeps accepted quantity unknown for den
     },
   ];
   let reads = 0;
-  await page.route(`**${checkpointPath}`, (route) => {
+  const purchase = page.locator('erp-purchase-supply');
+  const receiptNotice = purchase.getByRole('status').last();
+  await page.route(`**${checkpointPath}`, async (route) => {
     if (route.request().method() === 'HEAD')
       return route.fulfill({ status: 204, headers: checkpointMarker });
     expect(route.request().method()).toBe('GET');
+    // Consecutive responses can show the same text. Observe the loading state
+    // before fulfilling this GET so the previous result cannot pass the check.
+    await expect(receiptNotice).toContainText(
+      'Checking the Inventory receipt fixture.',
+    );
     const { status, json } = cases[reads++] ?? {
       status: 200,
       json: emptyCheckpoint,
@@ -358,13 +365,21 @@ test('fixture: the classic shortage view keeps accepted quantity unknown for den
   await usePlanForm(page);
   await page.getByLabel('Inventory plan ID').press('Enter');
   await page.getByRole('button', { name: purchaseButton }).press('Enter');
-  const purchase = page.locator('erp-purchase-supply');
   const read = purchase.getByRole('button', {
     name: 'Check receipt fixture for issued line · NM-ENDPLATE · 1',
   });
-  for (const [index, { text }] of cases.entries()) {
+  const checkReceipt = async (text: RegExp) => {
+    const finished = page.waitForResponse(
+      (response) =>
+        response.url().endsWith(checkpointPath) &&
+        response.request().method() === 'GET',
+    );
     await read.press('Enter');
-    await expect(purchase.getByRole('status').last()).toContainText(text);
+    await finished;
+    await expect(receiptNotice).toContainText(text);
+  };
+  for (const [index, { text }] of cases.entries()) {
+    await checkReceipt(text);
     await expect(purchase.getByText('12 EA', { exact: true })).toBeVisible();
     await expect(purchase.getByText('8 EA', { exact: true })).toHaveCount(
       index === 1 ? 1 : 0,
@@ -375,10 +390,10 @@ test('fixture: the classic shortage view keeps accepted quantity unknown for den
   }
   expect(reads).toBe(cases.length);
   await page.getByRole('button', { name: purchaseButton }).press('Enter');
-  await read.press('Enter');
-  await expect(purchase.getByRole('status').last()).toContainText(
-    'The receipt checkpoint is stale.',
+  await expect(receiptNotice).toHaveText(
+    'Accepted receipt quantity is unknown.',
   );
+  await checkReceipt(/checkpoint is stale/);
   await expect(purchase.getByText('0 EA', { exact: true })).toHaveCount(0);
   expect(reads).toBe(cases.length + 1);
 });
