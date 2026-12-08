@@ -83,6 +83,10 @@ print(json.dumps({
     revision: null,
     pieces: 5,
   });
+  // The editor retains the draft after saving. The kit uses the clip only through the tray.
+  await page
+    .getByRole('button', { name: 'Remove component: FIELD-CLIP', exact: true })
+    .press('Enter');
   await draftBom(page, 'FIELD-KIT', 'FIELD-TRAY', '2', 'UI-A');
   await saveAndRead('FIELD-KIT', {
     sku: 'FIELD-TRAY',
