@@ -4,8 +4,13 @@ import fixture from '../fixtures/supplier-quote-draft-v1.json';
 export const quotePreview = '/v1/procurement/supplier-quote-draft-preview';
 export const quoteDrafts = '/v1/procurement/supplier-quote-drafts/';
 export const policyPreview = `${quotePreview}/policy-versioned`;
-export const policyRead = (id: string) =>
+export const policyDraft = (id: string) =>
   `${quoteDrafts}${id}/policy-versioned`;
+export const policyDraftPreview = (id: string) => `${policyDraft(id)}/preview`;
+export const policyRead = policyDraft;
+export const halfUpPreviewButton = 'Review with rounding revision 2';
+export const halfUpReviewRegion = 'Procurement review with rounding revision 2';
+export const halfUpSaveButton = 'Save non-binding draft with revision 2';
 export const policyPreviewButton = 'Preview with policy revision 2';
 export const policyReadButton = 'Read with recorded policy';
 export const policyReviewRegion = 'Policy revision 2 preview (read-only)';

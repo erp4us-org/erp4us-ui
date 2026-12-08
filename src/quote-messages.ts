@@ -90,6 +90,11 @@ export const quoteEn = {
   supplierQuoteRead: 'Read saved draft',
   supplierQuotePolicyReadOnly:
     'Policy-versioned actions are read-only. To save a draft, start with the standard Procurement preview.',
+  supplierQuoteReviewedSaveIntro:
+    'The standard preview uses revision 1. To save a draft using half-up rounding, review revision 2 and confirm it separately. Use the recorded-policy reader to reopen it.',
+  supplierQuoteHalfUpPreview: 'Review with rounding revision 2',
+  supplierQuoteHalfUpReview: 'Procurement review with rounding revision 2',
+  supplierQuoteHalfUpSave: 'Save non-binding draft with revision 2',
   supplierQuotePolicyPreview: 'Preview with policy revision 2',
   supplierQuotePolicyReview: 'Policy revision 2 preview (read-only)',
   supplierQuotePolicyReviewed:
@@ -115,7 +120,7 @@ export const quoteEn = {
   supplierQuoteInvalid:
     'Check the scoped IDs, quote reference, units and exact decimal terms.',
   supplierQuoteConflict:
-    'The reviewed rule or draft ID conflicted. Preview again before saving a new draft.',
+    'The review is stale or the draft ID conflicted. Preview again before saving a new draft.',
   supplierQuoteUnavailable: 'Procurement evidence is unavailable.',
   supplierQuoteUncertain:
     'The save could not be confirmed. Retry this same draft or check it by ID.',
@@ -224,6 +229,12 @@ export const quoteDe: Record<keyof typeof quoteEn, string> = {
   supplierQuoteRead: 'Gespeicherten Entwurf abrufen',
   supplierQuotePolicyReadOnly:
     'Aktionen mit versionierter Rundungsregel sind schreibgeschützt. Zum Speichern zuerst die Standardvorschau vom Einkauf abrufen.',
+  supplierQuoteReviewedSaveIntro:
+    'Die Standardvorschau verwendet Revision 1. Für einen kaufmännisch gerundeten Entwurf Revision 2 prüfen und separat bestätigen. Zum erneuten Öffnen die gespeicherte Rundungsregel abrufen.',
+  supplierQuoteHalfUpPreview: 'Mit Rundungsregel Revision 2 prüfen',
+  supplierQuoteHalfUpReview:
+    'Prüfung des Einkaufs mit Rundungsregel Revision 2',
+  supplierQuoteHalfUpSave: 'Unverbindlichen Entwurf mit Revision 2 speichern',
   supplierQuotePolicyPreview: 'Vorschau mit Rundungsregel Revision 2',
   supplierQuotePolicyReview:
     'Vorschau mit Rundungsregel Revision 2 (schreibgeschützt)',
@@ -253,7 +264,7 @@ export const quoteDe: Record<keyof typeof quoteEn, string> = {
   supplierQuoteInvalid:
     'IDs, Angebotsreferenz, Einheiten und exakte Dezimalwerte prüfen.',
   supplierQuoteConflict:
-    'Die geprüfte Regel oder Entwurfs-ID steht im Konflikt. Vor einem neuen Entwurf erneut die Vorschau abrufen.',
+    'Die Prüfung ist veraltet oder die Entwurfs-ID steht im Konflikt. Vor einem neuen Entwurf erneut die Vorschau abrufen.',
   supplierQuoteUnavailable: 'Die Nachweise des Einkaufs sind nicht verfügbar.',
   supplierQuoteUncertain:
     'Das Speichern konnte nicht bestätigt werden. Denselben Entwurf erneut speichern oder per ID prüfen.',

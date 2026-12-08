@@ -2,7 +2,15 @@
   @if (authorized()) {
     <p>{{ t()('supplierQuoteIntro') }}</p>
     @if (owner.canWrite() || owner.canRead()) {
-      <p>{{ t()('supplierQuotePolicyReadOnly') }}</p>
+      <p>
+        {{
+          t()(
+            owner.reviewedSaveEnabled()
+              ? 'supplierQuoteReviewedSaveIntro'
+              : 'supplierQuotePolicyReadOnly'
+          )
+        }}
+      </p>
     }
     @if (!owner.canWrite() && !owner.canRead()) {
       <erp-feedback [message]="t()('supplierQuoteDenied')" tone="error" />
@@ -206,9 +214,21 @@
         }
         <div class="actions">
           @if (authorized()) {
-            <button type="button" (click)="review('policy-versioned')">
+            @let reviewedSave = owner.reviewedSaveEnabled();
+            <button
+              type="button"
+              (click)="
+                review(reviewedSave ? 'half-up-save' : 'policy-versioned')
+              "
+            >
               <svg lucideCalculator aria-hidden="true"></svg>
-              {{ t()('supplierQuotePolicyPreview') }}
+              {{
+                t()(
+                  reviewedSave
+                    ? 'supplierQuoteHalfUpPreview'
+                    : 'supplierQuotePolicyPreview'
+                )
+              }}
             </button>
           }
           <button type="submit" class="primary">
@@ -222,7 +242,8 @@
 
   @if (authorized()) {
     @let saved = owner.saved();
-    @let calculation = saved?.calculation ?? reviewed();
+    @let review = reviewed();
+    @let calculation = saved?.calculation ?? review?.calculation;
     @let pending = owner.pending();
     @let notice = owner.notice();
     @let reviewNotice =
@@ -249,7 +270,7 @@
         <button
           type="button"
           [disabled]="owner.busy()"
-          (click)="read(pending.id, 'legacy')"
+          (click)="read(pending.id, pending.view)"
         >
           <svg lucideSearch aria-hidden="true"></svg>
           {{ t()('supplierQuoteCheckPending') }}
@@ -265,9 +286,11 @@
                 ? saved.view === 'policy-versioned'
                   ? 'supplierQuotePolicySnapshot'
                   : 'supplierQuoteSnapshot'
-                : calculation.rounding.revision === 2
-                  ? 'supplierQuotePolicyReview'
-                  : 'supplierQuoteReview'
+                : review?.view === 'half-up-save'
+                  ? 'supplierQuoteHalfUpReview'
+                  : review?.view === 'policy-versioned'
+                    ? 'supplierQuotePolicyReview'
+                    : 'supplierQuoteReview'
             )
           }}
         </h3>
@@ -275,6 +298,9 @@
           @if (saved) {
             <dt>{{ t()('supplierQuoteDraftId') }}</dt>
             <dd>{{ saved.id }}</dd>
+          } @else if (review?.view === 'half-up-save') {
+            <dt>{{ t()('supplierQuotePendingId') }}</dt>
+            <dd>{{ review.id }}</dd>
           }
           <dt>{{ t()('supplierQuoteReference') }}</dt>
           <dd>{{ calculation.terms.quote_reference }}</dd>
@@ -327,7 +353,8 @@
         </dl>
         @if (
           !saved &&
-          calculation.rounding.revision === 1 &&
+          review &&
+          review.view !== 'policy-versioned' &&
           !pending &&
           owner.canWrite()
         ) {
@@ -338,7 +365,13 @@
             (click)="save()"
           >
             <svg lucideSave aria-hidden="true"></svg>
-            {{ t()('supplierQuoteSave') }}
+            {{
+              t()(
+                review.view === 'half-up-save'
+                  ? 'supplierQuoteHalfUpSave'
+                  : 'supplierQuoteSave'
+              )
+            }}
           </button>
         }
       </section>

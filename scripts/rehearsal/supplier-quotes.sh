@@ -3,8 +3,8 @@
 set -euo pipefail
 
 ui=$(cd -- "$(dirname -- "$0")/../.." && pwd)
-cd -- "${1:?Pass a fresh disposable checkout of Backend #371}"
-backend_sha=af4a87eff7b9b4dbb348dffff9f3a296488cda9d
+cd -- "${1:?Pass a fresh disposable checkout of Backend #373}"
+backend_sha=5ccf7b9dd5d452053f2d5f6f2e94e1bd11783cf0
 test "$(git rev-parse HEAD)" = "$backend_sha"
 test -z "$(git status --porcelain --untracked-files=normal)"
 for path in .env .dev-auth; do
@@ -20,13 +20,33 @@ export ERP4US_TEST_ENV_FILE=.env ERP4US_SUPPLIER_QUOTE_BACKEND="$PWD"
 unset ERP4US_PLAYWRIGHT_FIXTURE_PORT ERP4US_E2E_STATIC_RUNTIME
 unset ERP4US_REAL_OIDC_E2E ERP4US_EXECUTION_E2E ERP4US_MASTER_DATA_IMAGE
 
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+export QUOTE_REVIEW_KEY="$scratch/review.key"
+head -c 32 /dev/urandom > "$QUOTE_REVIEW_KEY"
+# The read-only bind mount must be readable by the non-root owner process.
+chmod 444 "$QUOTE_REVIEW_KEY"
+cat > "$scratch/quote-review.yaml" <<'YAML'
+services:
+  procurement:
+    environment:
+      ERP4US_PROCUREMENT_SUPPLIER_QUOTE_REVIEW_KEY_FILE: /etc/erp4us/quote-review.key
+    volumes:
+      - type: bind
+        source: ${QUOTE_REVIEW_KEY:?Generate disposable review key}
+        target: /etc/erp4us/quote-review.key
+        read_only: true
+YAML
+
 compose() {
-    docker compose --env-file .env -f compose.yaml -f compose.delivery.yaml -f compose.procurement.yaml "$@"
+    docker compose --env-file .env -f compose.yaml -f compose.delivery.yaml \
+        -f compose.procurement.yaml -f "$scratch/quote-review.yaml" "$@"
 }
 
 cleanup() {
     local status=$?
-    compose down --volumes || exit 1
+    compose down --volumes || status=1
+    rm -rf -- "$scratch"
     exit "$status"
 }
 

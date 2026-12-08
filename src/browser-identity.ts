@@ -19,6 +19,7 @@ interface Settings {
   capacityFixture: boolean;
   quantityPriceFixture: boolean;
   supplierQuoteDrafts: boolean;
+  supplierQuoteReviewedSave: boolean;
   supplierPricePreview: boolean;
   bomRevisionAuthoring: boolean;
   stockThresholdWarehouse: StockWarehouse | null;
@@ -187,6 +188,12 @@ export class BrowserIdentity {
           !executionPreview &&
           'supplierQuoteDrafts' in config &&
           config.supplierQuoteDrafts === true,
+        supplierQuoteReviewedSave:
+          !executionPreview &&
+          'supplierQuoteDrafts' in config &&
+          config.supplierQuoteDrafts === true &&
+          'supplierQuoteReviewedSave' in config &&
+          config.supplierQuoteReviewedSave === true,
         supplierPricePreview:
           'supplierPricePreview' in config &&
           config.supplierPricePreview === true,

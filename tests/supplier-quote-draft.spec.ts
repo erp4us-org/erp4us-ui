@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import fixture from './fixtures/supplier-quote-draft-v1.json';
 import policyFixture from './fixtures/supplier-quote-policy-versioned.json';
+import reviewedFixture from './fixtures/supplier-quote-reviewed-save.json';
 import {
   halfUpMidpoint,
   historicalMidpoint,
@@ -11,6 +12,10 @@ import {
   fillSupplierQuote,
   fillSupplierQuoteTerms,
   fixtureTerms,
+  halfUpPreviewButton,
+  halfUpReviewRegion,
+  halfUpSaveButton,
+  policyDraftPreview,
   policyPreview,
   policyPreviewButton,
   policyRead,
@@ -39,6 +44,14 @@ const permissions = [
   'master-data.partner.read',
 ];
 const lookupPermissions = [...permissions, 'master-data.article.read'];
+const reviewedSaveOptions = {
+  enabled: true,
+  grants: permissions,
+  reviewedSave: true,
+};
+const halfUpTerms = reviewedFixture.save_request.terms;
+const reviewedPreviewRoute = `**${policyDraftPreview('*')}`;
+const reviewedDraftRoute = `**${policyRead('*')}`;
 
 const article = {
   id: fixtureTerms.article_id,
@@ -119,7 +132,10 @@ async function selectQuoteReferences(page: Page, de: boolean) {
 
 async function openQuote(
   page: Page,
-  options = { enabled: true, grants: permissions },
+  options: { enabled: boolean; grants: string[]; reviewedSave?: boolean } = {
+    enabled: true,
+    grants: permissions,
+  },
   token = 'synthetic-quote-buyer',
 ) {
   await page.route('**/v1/session', (route) =>
@@ -135,12 +151,222 @@ async function openQuote(
   );
   await connectStockReader(page, token, undefined, {
     supplierQuoteDrafts: options.enabled,
+    supplierQuoteReviewedSave: options.reviewedSave,
   });
   if (options.enabled && options.grants.length) {
     await page.getByRole('link', { name: quoteTitle }).click();
     await expect(page).toHaveURL(new RegExp(`${quotePage}$`));
   }
 }
+
+for (const language of ['en', 'de'] as const) {
+  test(`fixture: ${language} explicitly saves the reviewed half-up draft and reopens it by keyboard`, async ({
+    page,
+  }) => {
+    const de = language === 'de';
+    await page.setViewportSize({ width: 320, height: 900 });
+    let id = '';
+    let writes = 0;
+    await page.route(reviewedPreviewRoute, (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      id = url.pathname.slice(quoteDrafts.length).split('/')[0];
+      expect(url.pathname).toBe(policyDraftPreview(id));
+      expect(id).toMatch(/^[a-f0-9-]{36}$/);
+      expect(url.search).toBe('');
+      expect(request.method()).toBe('POST');
+      expect(request.postDataJSON()).toEqual(halfUpTerms);
+      expect(request.headers()['x-erp4us-organization']).toBe(organization_id);
+      return route.fulfill({ json: reviewedFixture.review_response });
+    });
+    await page.route(reviewedDraftRoute, (route) => {
+      const request = route.request();
+      expect(new URL(request.url()).pathname).toBe(policyRead(id));
+      if (request.method() === 'POST') {
+        writes++;
+        expect(request.postDataJSON()).toEqual(reviewedFixture.save_request);
+      } else {
+        expect(request.method()).toBe('GET');
+      }
+      return route.fulfill({
+        status: request.method() === 'POST' ? 201 : 200,
+        json: {
+          draft_id: id,
+          status: 'draft',
+          calculation: reviewedFixture.review_response.calculation,
+        },
+      });
+    });
+    await openQuote(page, reviewedSaveOptions);
+    if (de) await setWorkspaceLanguage(page, 'de');
+    await fillSupplierQuote(page, halfUpTerms, de);
+    await page
+      .getByRole('button', {
+        name: de ? 'Mit Rundungsregel Revision 2 prüfen' : halfUpPreviewButton,
+      })
+      .press('Enter');
+    const review = page.getByRole('region', {
+      name: de
+        ? 'Prüfung des Einkaufs mit Rundungsregel Revision 2'
+        : halfUpReviewRegion,
+    });
+    await expect(review).toContainText(de ? 'EUR 1,005' : 'EUR 1.005');
+    await expect(review).toContainText(de ? 'EUR 1,01' : 'EUR 1.01');
+    await expect(review).toContainText(id);
+    await expect(
+      page.getByText(reviewedFixture.review_response.review_token),
+    ).toHaveCount(0);
+    expect(writes).toBe(0);
+    const accessibility = await new AxeBuilder({ page }).analyze();
+    expect(accessibility.violations).toEqual([]);
+    await page
+      .getByRole('button', {
+        name: de
+          ? 'Unverbindlichen Entwurf mit Revision 2 speichern'
+          : halfUpSaveButton,
+        exact: true,
+      })
+      .press('Space');
+    const saved = page.getByRole('region', {
+      name: de
+        ? 'Entwurf mit gespeicherter Rundungsregel (schreibgeschützt)'
+        : policySavedRegion,
+    });
+    await expect(saved).toContainText(id);
+    await expect(
+      page.getByLabel(de ? 'ID des gespeicherten Entwurfs' : 'Saved draft ID'),
+    ).toHaveValue(id);
+    await page
+      .getByRole('button', {
+        name: de
+          ? 'Entwurf mit gespeicherter Rundungsregel abrufen'
+          : policyReadButton,
+      })
+      .press('Enter');
+    await expect(
+      page.getByText(
+        de
+          ? 'Der Einkauf hat die ursprünglich gespeicherten Nachweise geliefert.'
+          : 'Procurement returned the original saved evidence.',
+      ),
+    ).toBeVisible();
+    await expect(saved).toContainText(de ? 'EUR 1,01' : 'EUR 1.01');
+    expect(writes).toBe(1);
+  });
+}
+
+test('fixture: a stale review needs a fresh ID and uncertain acknowledgement retries the same reviewed command', async ({
+  page,
+}) => {
+  const previews: string[] = [];
+  const writes: { path: string; body: string | null }[] = [];
+  await page.route(reviewedPreviewRoute, (route) => {
+    previews.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ json: reviewedFixture.review_response });
+  });
+  await page.route(reviewedDraftRoute, (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    writes.push({ path, body: request.postData() });
+    if (writes.length === 1) return route.fulfill({ status: 409 });
+    const id = path.slice(quoteDrafts.length).split('/')[0];
+    return route.fulfill({
+      status: writes.length === 2 ? 201 : 200,
+      json: {
+        draft_id: writes.length === 2 ? reviewedFixture.draft_id : id,
+        status: 'draft',
+        calculation: reviewedFixture.review_response.calculation,
+      },
+    });
+  });
+  await openQuote(page, reviewedSaveOptions);
+  await fillSupplierQuote(page, halfUpTerms);
+  const preview = page.getByRole('button', { name: halfUpPreviewButton });
+  const save = page.getByRole('button', {
+    name: halfUpSaveButton,
+    exact: true,
+  });
+  await preview.press('Enter');
+  await expect(save).toBeVisible();
+  const quantity = page.getByLabel('Quantity', { exact: true });
+  await quantity.fill('3');
+  await expect(save).toHaveCount(0);
+  await quantity.fill('2');
+  await expect(save).toHaveCount(0);
+  await preview.press('Enter');
+  await save.press('Enter');
+  await expect(page.getByText(/review is stale/)).toBeVisible();
+  await expect(save).toHaveCount(0);
+  await preview.press('Enter');
+  await save.press('Enter');
+  await expect(page.getByText(/save could not be confirmed/)).toBeVisible();
+  await page.getByRole('button', { name: retryButton }).press('Enter');
+  await expect(
+    page.getByRole('region', { name: policySavedRegion }),
+  ).toBeVisible();
+  expect(new Set(previews).size).toBe(3);
+  expect(previews.slice(1)).toEqual(
+    writes.slice(0, 2).map(({ path }) => `${path}/preview`),
+  );
+  expect(writes).toHaveLength(3);
+  expect(writes[2]).toEqual(writes[1]);
+});
+
+test('fixture: denied scope, malformed owner evidence, scope changes and expiry invalidate half-up review', async ({
+  page,
+}) => {
+  const start = new Date('2026-01-01T00:00:00Z');
+  await page.clock.install({ time: start });
+  const claims = Buffer.from(
+    JSON.stringify({ exp: start.getTime() / 1000 + 300 }),
+  ).toString('base64url');
+  let response: { status?: number; json?: unknown };
+  await page.route(reviewedPreviewRoute, (route) => route.fulfill(response));
+  await openQuote(page, reviewedSaveOptions, `synthetic.${claims}.fixture`);
+  const preview = page.getByRole('button', { name: halfUpPreviewButton });
+  const save = page.getByRole('button', {
+    name: halfUpSaveButton,
+    exact: true,
+  });
+  const scope = page.getByLabel('Company and organization');
+  await scope.selectOption({ index: 1 });
+  await fillSupplierQuote(page, halfUpTerms);
+  response = { status: 403 };
+  await preview.press('Enter');
+  await expect(
+    page.getByText(/Access denied for this supplier quote action/),
+  ).toBeVisible();
+  await expect(save).toHaveCount(0);
+  await scope.selectOption({ index: 0 });
+  await fillSupplierQuote(page, halfUpTerms);
+  for (const json of [
+    { ...reviewedFixture.review_response, review_token: 'invalid' },
+    { ...reviewedFixture.review_response, draft_id: reviewedFixture.draft_id },
+    { ...reviewedFixture.review_response, calculation: historicalMidpoint },
+  ]) {
+    response = { json };
+    const requested = page.waitForResponse((result) =>
+      result.url().endsWith('/policy-versioned/preview'),
+    );
+    await preview.press('Enter');
+    await requested;
+    await expect(preview).toBeEnabled();
+    await expect(page.getByText(/evidence is unavailable/)).toBeVisible();
+    await expect(save).toHaveCount(0);
+  }
+  response = { json: reviewedFixture.review_response };
+  await preview.press('Enter');
+  await expect(save).toBeVisible();
+  await scope.selectOption({ index: 1 });
+  await expect(save).toHaveCount(0);
+  await scope.selectOption({ index: 0 });
+  await fillSupplierQuote(page, halfUpTerms);
+  await preview.press('Enter');
+  await expect(save).toBeVisible();
+  await page.clock.fastForward(301_000);
+  await expect(save).toHaveCount(0);
+  await expect(preview).toHaveCount(0);
+});
 
 for (const language of ['en', 'de'] as const) {
   test(`fixture: ${language} selects exact records, reviews owner values and saves only by explicit keyboard action`, async ({

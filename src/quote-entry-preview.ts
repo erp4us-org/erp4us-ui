@@ -49,6 +49,8 @@ import {
 } from './supplier-quote-api';
 import {
   SupplierQuoteWorkflow,
+  type SupplierQuotePreview,
+  type SupplierQuoteReview,
   type SupplierQuoteView,
 } from './supplier-quote-workflow';
 import { SupplierQuoteReference } from './supplier-quote-reference';
@@ -158,11 +160,10 @@ export class QuoteEntryPreview {
     scope: this.api.scopedContext(),
     fresh: this.api.freshCredential(),
   }));
-  protected readonly reviewed =
-    linkedSignal<SupplierQuoteCalculation<SupplierQuoteRounding> | null>(() => {
-      this.reviewContext();
-      return null;
-    });
+  protected readonly reviewed = linkedSignal<SupplierQuoteReview | null>(() => {
+    this.reviewContext();
+    return null;
+  });
   protected readonly entryInvalid = linkedSignal(() => {
     this.reviewContext();
     return false;
@@ -220,7 +221,7 @@ export class QuoteEntryPreview {
     return formatSupplierQuoteNet(calculation, this.separator(), this.t());
   }
 
-  protected async review(view: SupplierQuoteView) {
+  protected async review(view: SupplierQuotePreview) {
     if (this.owner.busy() || this.owner.pending() || !this.owner.canWrite())
       return;
     const context = this.reviewContext();
@@ -251,11 +252,17 @@ export class QuoteEntryPreview {
     if (context === this.reviewContext()) this.reviewed.set(reviewed);
   }
 
-  protected save() {
+  protected async save() {
     const review = this.reviewed();
-    if (review?.rounding.revision !== 1) return;
+    if (!review || review.view === 'policy-versioned' || this.owner.busy())
+      return;
     this.reviewed.set(null);
-    void this.owner.save(review);
+    await this.owner.save(review);
+    const saved = this.owner.saved();
+    if (review.view === 'half-up-save' && saved?.id === review.id) {
+      this.draftId.setValue(saved.id);
+      this.readingInvalid.set(false);
+    }
   }
 
   protected read(id: string, view: SupplierQuoteView) {

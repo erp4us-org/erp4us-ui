@@ -6,15 +6,20 @@ import {
   linkedSignal,
 } from '@angular/core';
 import { ArticleApi } from './article-api';
+import { BrowserIdentity } from './browser-identity';
 import type { Message } from './messages';
 import {
   previewPolicyVersionedSupplierQuote,
   previewSupplierQuote,
   readPolicyVersionedSupplierQuote,
   readSupplierQuote,
+  reviewHalfUpSupplierQuote,
+  sameQuoteEvidence,
+  saveReviewedSupplierQuote,
   saveSupplierQuote,
   supplierQuoteRead,
   supplierQuoteWrite,
+  type ReviewedHalfUpSupplierQuote,
   type SupplierQuoteCalculation,
   type SupplierQuoteCommand,
   type SupplierQuoteRounding,
@@ -22,29 +27,52 @@ import {
 } from './supplier-quote-api';
 
 export type SupplierQuoteView = 'legacy' | 'policy-versioned';
+export type SupplierQuotePreview = SupplierQuoteView | 'half-up-save';
 type QuoteEvidence = SupplierQuoteCalculation<SupplierQuoteRounding>;
+export type SupplierQuoteReview =
+  | { view: 'legacy'; calculation: SupplierQuoteCalculation }
+  | { view: 'policy-versioned'; calculation: QuoteEvidence }
+  | ({ view: 'half-up-save' } & ReviewedHalfUpSupplierQuote);
 
-interface Attempt {
+interface LegacyAttempt {
+  view: 'legacy';
   id: string;
   command: SupplierQuoteCommand;
 }
+type HalfUpAttempt = { view: 'policy-versioned' } & ReviewedHalfUpSupplierQuote;
+type Attempt = LegacyAttempt | HalfUpAttempt;
 
 @Injectable({ providedIn: 'root' })
 class PendingSupplierQuote {
   private readonly api = inject(ArticleApi);
   // Keep the retry key through route and scope changes in this verified session.
-  private readonly attempts = linkedSignal(() => {
+  private readonly legacy = linkedSignal(() => {
     this.api.credentialGeneration();
     this.api.freshCredential();
-    return new Map<number, Attempt>();
+    return new Map<number, LegacyAttempt>();
   });
-  readonly current = computed(() =>
-    this.attempts().get(this.api.selectedIndex()),
+  private readonly reviewed = linkedSignal<HalfUpAttempt | undefined>(() => {
+    this.api.scopedContext();
+    this.api.freshCredential();
+    return undefined;
+  });
+  readonly current = computed(
+    () => this.reviewed() ?? this.legacy().get(this.api.selectedIndex()),
   );
 
-  set(attempt: Attempt | undefined) {
+  retain(attempt: Attempt) {
+    if (attempt.view === 'policy-versioned') this.reviewed.set(attempt);
+    else this.setLegacy(attempt);
+  }
+
+  clear(attempt: Attempt) {
+    if (attempt.view === 'policy-versioned') this.reviewed.set(undefined);
+    else this.setLegacy(undefined);
+  }
+
+  private setLegacy(attempt: LegacyAttempt | undefined) {
     const index = this.api.selectedIndex();
-    this.attempts.update((previous) => {
+    this.legacy.update((previous) => {
       const next = new Map(previous);
       if (attempt) next.set(index, attempt);
       else next.delete(index);
@@ -64,7 +92,11 @@ const failures = {
 @Injectable()
 export class SupplierQuoteWorkflow {
   private readonly api = inject(ArticleApi);
+  private readonly identity = inject(BrowserIdentity);
   private readonly attempts = inject(PendingSupplierQuote);
+  readonly reviewedSaveEnabled = computed(
+    () => this.identity.available()?.supplierQuoteReviewedSave === true,
+  );
   private readonly context = computed(() => ({
     scope: this.api.grant(),
     selection: this.api.scopedContext(),
@@ -103,7 +135,10 @@ export class SupplierQuoteWorkflow {
     this.context();
     return null;
   });
-  readonly pending = this.attempts.current;
+  readonly pending = computed(() => {
+    const attempt = this.attempts.current();
+    return attempt ? { id: attempt.id, view: attempt.view } : undefined;
+  });
 
   constructor() {
     effect((onCleanup) => {
@@ -136,65 +171,111 @@ export class SupplierQuoteWorkflow {
     };
   }
 
-  async preview(terms: SupplierQuoteTerms, view: SupplierQuoteView) {
-    if (!this.canWrite() || this.pending()) return null;
+  async preview(
+    terms: SupplierQuoteTerms,
+    view: SupplierQuotePreview,
+  ): Promise<SupplierQuoteReview | null> {
+    if (
+      !this.canWrite() ||
+      this.pending() ||
+      (view === 'half-up-save' && !this.reviewedSaveEnabled())
+    )
+      return null;
     const context = this.start();
     if (!context) return null;
-    const result = await (view === 'legacy'
-      ? previewSupplierQuote(context, terms)
-      : previewPolicyVersionedSupplierQuote(context, terms));
+    const result = await this.requestReview(context, terms, view);
     if (!context.current()) return null;
     this.busy.set(false);
+    if (result.kind !== 'ready') {
+      this.notice.set(failures[result.kind]);
+      return null;
+    }
     this.notice.set(
-      result.kind === 'ready'
-        ? view === 'legacy'
-          ? 'supplierQuoteReviewed'
-          : 'supplierQuotePolicyReviewed'
-        : failures[result.kind],
+      result.view === 'policy-versioned'
+        ? 'supplierQuotePolicyReviewed'
+        : 'supplierQuoteReviewed',
     );
-    return result.kind === 'ready' ? result.calculation : null;
+    return result;
   }
 
-  async save(review?: QuoteEvidence) {
-    if (review && review.rounding.revision !== 1) return;
-    const pending = this.pending();
-    if (!this.canWrite() || (!pending && !review)) return;
+  private async requestReview(
+    context: NonNullable<ReturnType<SupplierQuoteWorkflow['start']>>,
+    terms: SupplierQuoteTerms,
+    view: SupplierQuotePreview,
+  ) {
+    switch (view) {
+      case 'legacy':
+        return { ...(await previewSupplierQuote(context, terms)), view };
+      case 'policy-versioned':
+        return {
+          ...(await previewPolicyVersionedSupplierQuote(context, terms)),
+          view,
+        };
+      case 'half-up-save':
+        return {
+          ...(await reviewHalfUpSupplierQuote(
+            context,
+            crypto.randomUUID(),
+            terms,
+          )),
+          view,
+        };
+    }
+  }
+
+  async save(review?: SupplierQuoteReview) {
+    const pending = this.attempts.current();
+    if (
+      !this.canWrite() ||
+      (!pending && (!review || review.view === 'policy-versioned'))
+    )
+      return;
+    if (
+      (pending?.view === 'policy-versioned' ||
+        review?.view === 'half-up-save') &&
+      !this.reviewedSaveEnabled()
+    )
+      return;
     const context = this.start();
     if (!context) return;
-    const attempt =
+    const attempt: Attempt | undefined =
       pending ??
-      (review && {
-        id: crypto.randomUUID(),
-        command: {
-          terms: review.terms,
-          rule_id: review.pack_rule.rule_id,
-          rule_revision: review.pack_rule.revision,
-        },
-      });
+      (review?.view === 'half-up-save'
+        ? { ...review, view: 'policy-versioned' }
+        : review?.view === 'legacy'
+          ? {
+              view: 'legacy',
+              id: crypto.randomUUID(),
+              command: {
+                terms: review.calculation.terms,
+                rule_id: review.calculation.pack_rule.rule_id,
+                rule_revision: review.calculation.pack_rule.revision,
+              },
+            }
+          : undefined);
     if (!attempt) return;
-    this.attempts.set(attempt);
-    const result = await saveSupplierQuote(
-      context,
-      attempt.id,
-      attempt.command,
-    );
+    this.attempts.retain(attempt);
+    const result = await (attempt.view === 'legacy'
+      ? saveSupplierQuote(context, attempt.id, attempt.command)
+      : saveReviewedSupplierQuote(context, attempt));
     if (!context.current()) return;
     this.busy.set(false);
     if (result.kind === 'ready') {
-      this.attempts.set(undefined);
+      this.attempts.clear(attempt);
       this.saved.set({
         id: attempt.id,
         calculation: result.calculation,
-        view: 'legacy',
+        view: attempt.view,
       });
       this.notice.set('supplierQuoteSaved');
     } else {
       // A failure to confirm a write never creates a fresh retry key.
       if (
         result.kind === 'conflict' ||
+        (attempt.view === 'policy-versioned' && result.kind === 'denied') ||
         (!pending && result.kind !== 'unavailable')
       ) {
-        this.attempts.set(undefined);
+        this.attempts.clear(attempt);
       }
       this.notice.set(
         result.kind === 'unavailable'
@@ -214,17 +295,19 @@ export class SupplierQuoteWorkflow {
     if (!context.current()) return;
     this.busy.set(false);
     if (result.kind === 'ready') {
-      const attempt = this.pending();
-      if (
-        view === 'legacy' &&
-        attempt?.id === id &&
-        attempt.command.rule_id === result.calculation.pack_rule.rule_id &&
-        attempt.command.rule_revision ===
-          result.calculation.pack_rule.revision &&
-        JSON.stringify(attempt.command.terms) ===
-          JSON.stringify(result.calculation.terms)
-      ) {
-        this.attempts.set(undefined);
+      const attempt = this.attempts.current();
+      if (attempt?.id === id) {
+        const matches =
+          attempt.view === 'policy-versioned'
+            ? sameQuoteEvidence(attempt, result.calculation)
+            : view === 'legacy' &&
+              attempt.command.rule_id ===
+                result.calculation.pack_rule.rule_id &&
+              attempt.command.rule_revision ===
+                result.calculation.pack_rule.revision &&
+              JSON.stringify(attempt.command.terms) ===
+                JSON.stringify(result.calculation.terms);
+        if (matches) this.attempts.clear(attempt);
       }
       this.saved.set({ id, calculation: result.calculation, view });
       this.notice.set('supplierQuoteReadBack');
