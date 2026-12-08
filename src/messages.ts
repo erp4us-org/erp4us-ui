@@ -1,3 +1,4 @@
+import { costForecastDe, costForecastEn } from './cost-forecast-messages';
 import {
   supplierConfirmationDe,
   supplierConfirmationEn,
@@ -5,6 +6,7 @@ import {
 import { supplierPricesDe, supplierPricesEn } from './supplier-prices-messages';
 
 const en = {
+  ...costForecastEn,
   ...supplierConfirmationEn,
   ...supplierPricesEn,
   manualPurchaseTitle: 'Prepare a purchase draft',
@@ -781,6 +783,7 @@ const en = {
     'The access context changed. Retrieve the article again in the selected context.',
 };
 const de: typeof en = {
+  ...costForecastDe,
   ...supplierConfirmationDe,
   ...supplierPricesDe,
   manualPurchaseTitle: 'Einkaufsentwurf vorbereiten',

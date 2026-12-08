@@ -14,6 +14,7 @@ interface Settings {
   purchaseSupplyEvidence: boolean;
   purchaseReceiptCheckpointFixture: boolean;
   deliveryReliabilityFixture: boolean;
+  costForecastFixture: boolean;
   supplierPricePreview: boolean;
   stockThresholdWarehouse: StockWarehouse | null;
   workspaceIntentFixture: boolean;
@@ -106,6 +107,9 @@ export class BrowserIdentity {
         deliveryReliabilityFixture:
           'deliveryReliabilityFixture' in config &&
           config.deliveryReliabilityFixture === true,
+        costForecastFixture:
+          'costForecastFixture' in config &&
+          config.costForecastFixture === true,
         supplierPricePreview:
           'supplierPricePreview' in config &&
           config.supplierPricePreview === true,

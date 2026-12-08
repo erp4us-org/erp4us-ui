@@ -1,0 +1,38 @@
+:host:has(> button) {
+  display: block;
+  max-inline-size: 52rem;
+  margin: var(--space-3) auto 0;
+  overflow-wrap: anywhere;
+}
+
+button {
+  max-inline-size: 100%;
+  text-align: start;
+}
+
+#cost-forecast-proof {
+  margin-block-start: var(--space-3);
+}
+
+.forecast-cases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--content-gap);
+}
+
+.forecast-cases > section {
+  min-inline-size: 0;
+}
+
+.forecast-amounts dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0 0 var(--space-2);
+}
+
+summary {
+  cursor: pointer;
+  color: var(--ink);
+}

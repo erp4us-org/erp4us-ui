@@ -17,6 +17,7 @@ export async function connectStockReader(
     workspaceIntentFixture = false,
     workspaceIntentGateway = false,
     supplierPricePreview = false,
+    costForecastFixture = false,
   } = {},
 ) {
   await page.unroute('**/demo-oidc.json');
@@ -31,6 +32,7 @@ export async function connectStockReader(
         ...(workspaceIntentFixture ? { workspaceIntentFixture } : {}),
         ...(workspaceIntentGateway ? { workspaceIntentGateway } : {}),
         ...(supplierPricePreview ? { supplierPricePreview } : {}),
+        ...(costForecastFixture ? { costForecastFixture } : {}),
       },
     }),
   );
