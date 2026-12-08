@@ -40,7 +40,7 @@ import type {
 } from './quote-values';
 import { Feedback, Section } from './ui';
 import {
-  prepareSupplierQuote,
+  decodeSupplierQuoteTerms,
   supplierQuoteCurrencies,
   supplierQuoteCurrency,
   supplierQuoteId,
@@ -150,10 +150,12 @@ export class QuoteEntryPreview {
     separator: this.separator(),
     scope: this.api.scopedContext(),
   }));
-  protected readonly reviewed = linkedSignal(() => {
-    this.reviewContext();
-    return null as SupplierQuoteCalculation | null;
-  });
+  protected readonly reviewed = linkedSignal<SupplierQuoteCalculation | null>(
+    () => {
+      this.reviewContext();
+      return null;
+    },
+  );
   protected readonly entryInvalid = linkedSignal(() => {
     this.reviewContext();
     return false;
@@ -216,7 +218,7 @@ export class QuoteEntryPreview {
       canonicalQuoteDecimal(value, context.separator);
     const terms =
       supplierQuoteCurrency(values.currency) &&
-      prepareSupplierQuote({
+      decodeSupplierQuoteTerms({
         article_id: values.articleId.trim(),
         supplier_id: values.supplierId.trim(),
         quote_reference: values.quoteReference,

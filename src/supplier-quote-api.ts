@@ -112,7 +112,9 @@ function quantity(value: unknown): value is Quantity {
 export function supplierQuoteCurrency(value: unknown): value is Currency {
   return supplierQuoteCurrencies.some((currency) => currency === value);
 }
-function terms(data: unknown): SupplierQuoteTerms | null {
+export function decodeSupplierQuoteTerms(
+  data: unknown,
+): SupplierQuoteTerms | null {
   if (!record(data)) return null;
   const {
     article_id,
@@ -162,7 +164,7 @@ function calculation(
     rounded_net,
     rounding,
   } = data;
-  const original = terms(data['terms']);
+  const original = decodeSupplierQuoteTerms(data['terms']);
   if (
     !original ||
     (expected && JSON.stringify(original) !== JSON.stringify(expected))
@@ -242,12 +244,6 @@ function calculation(
     rounded_net: { amount, currency: original.unit_price.currency },
     rounding: { policy, revision: roundingRevision, mode, scale },
   };
-}
-
-export function prepareSupplierQuote(
-  data: SupplierQuoteTerms,
-): SupplierQuoteTerms | null {
-  return terms(data);
 }
 
 async function request(

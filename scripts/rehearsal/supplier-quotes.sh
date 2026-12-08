@@ -21,7 +21,7 @@ unset ERP4US_PLAYWRIGHT_FIXTURE_PORT ERP4US_E2E_STATIC_RUNTIME
 unset ERP4US_REAL_OIDC_E2E ERP4US_EXECUTION_E2E ERP4US_MASTER_DATA_IMAGE
 
 compose() {
-    docker compose --env-file .env -f compose.yaml -f compose.procurement.yaml "$@"
+    docker compose --env-file .env -f compose.yaml -f compose.delivery.yaml -f compose.procurement.yaml "$@"
 }
 
 cleanup() {

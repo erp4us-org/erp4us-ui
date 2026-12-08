@@ -283,6 +283,34 @@ test('fixture: missing, denied, unavailable and foreign evidence never enable sa
   }
 });
 
+test('fixture: a scope change discards an in-flight owner preview', async ({
+  page,
+}) => {
+  let releasePreview: () => void = () => {};
+  const delayed = new Promise<void>((resolve) => {
+    releasePreview = resolve;
+  });
+  await page.route(`**${quotePreview}`, async (route) => {
+    await delayed;
+    await route.fulfill({ json: calculation }).catch(() => {
+      // The old request may already have been canceled by the browser.
+    });
+  });
+  await openQuote(page);
+  await fillSupplierQuote(page);
+  const requested = page.waitForRequest(`**${quotePreview}`);
+  await page.getByRole('button', { name: previewButton }).click();
+  await requested;
+  const scope = page.getByLabel('Company and organization');
+  await scope.selectOption({ index: 1 });
+  await expect(page.getByText(/access scope changed/)).toBeVisible();
+  releasePreview();
+  await scope.selectOption({ index: 0 });
+  await expect(page.getByLabel('Quantity', { exact: true })).toHaveValue('');
+  await expect(page.getByRole('region', { name: reviewRegion })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: saveButton })).toHaveCount(0);
+});
+
 test('fixture: the owner quote route defaults off and a read-only scope cannot preview or save', async ({
   page,
 }) => {

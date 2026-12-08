@@ -4,7 +4,6 @@ import {
   inject,
   Injectable,
   linkedSignal,
-  signal,
 } from '@angular/core';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
@@ -90,9 +89,12 @@ export class SupplierQuoteWorkflow {
     computation: (_, previous): Message | null =>
       previous ? 'supplierQuoteStaleScope' : null,
   });
-  readonly saved = linkedSignal(() => {
+  readonly saved = linkedSignal<{
+    id: string;
+    calculation: SupplierQuoteCalculation;
+  } | null>(() => {
     this.context();
-    return null as { id: string; calculation: SupplierQuoteCalculation } | null;
+    return null;
   });
   readonly pending = this.attempts.current;
 
