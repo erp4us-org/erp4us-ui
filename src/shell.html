@@ -112,6 +112,12 @@
             >{{ t()('materialShortages') }}
           </a>
         }
+        @if (goalNavigation.hasDestination('bom-revision')) {
+          <a class="button" [routerLink]="bomRevisionRoute">
+            <svg lucideListChecks aria-hidden="true"></svg>
+            {{ t()('bomTitle') }}
+          </a>
+        }
         @if (goalNavigation.hasDestination('confirmation')) {
           <a class="button" [routerLink]="supplierConfirmationRoute">
             <svg lucideCalendarCheck aria-hidden="true"></svg

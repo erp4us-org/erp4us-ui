@@ -16,6 +16,7 @@ export type WorkspaceGoal =
   | { kind: 'purchase'; text: string }
   | { kind: 'stock'; threshold: string }
   | { kind: 'supplier-prices' }
+  | { kind: 'bom-revision' }
   | {
       kind: 'confirmation';
       selection: { plan: string; order: string; line: string } | null;
@@ -59,6 +60,8 @@ export function parseWorkspaceGoal(input: string): WorkspaceGoal | null {
   if (stockThresholdValue(threshold)) return { kind: 'stock', threshold };
   if (/^(?:preview supplier prices|lieferantenpreise prüfen)\.?$/iu.test(text))
     return { kind: 'supplier-prices' };
+  if (/^(?:define a bom revision|stücklistenrevision anlegen)\.?$/iu.test(text))
+    return { kind: 'bom-revision' };
   const shortages =
     /^(?:explain material shortages|materialengpässe erklären)(?:[ \t]+([^ \t]+)[ \t]+([^ \t]+)[ \t]+([^ \t.]+))?\.?$/iu.exec(
       text,

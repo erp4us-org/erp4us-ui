@@ -42,6 +42,7 @@ import { manualDraftRoute } from './manual-purchase-api';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import { supplierPricesRoute } from './supplier-prices-api';
 import { materialShortagesRoute } from './material-shortages-api';
+import { bomRevisionRoute } from './bom-revision-api';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { WorkspaceGoalInput } from './workspace-goal-input';
 import {
@@ -90,6 +91,7 @@ export class Shell {
   readonly manualDraftRoute = manualDraftRoute;
   readonly supplierConfirmationRoute = supplierConfirmationRoute;
   readonly supplierPricesRoute = supplierPricesRoute;
+  readonly bomRevisionRoute = bomRevisionRoute;
   readonly materialShortagesRoute = materialShortagesRoute;
   readonly stockThresholdRoute = stockThresholdRoute;
   readonly visible = computed(() =>

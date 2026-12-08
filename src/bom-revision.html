@@ -1,0 +1,204 @@
+<erp-page-heading [title]="t()('bomTitle')" [description]="t()('bomIntro')" />
+@if (!supported()) {
+  <p>{{ t()('bomUnsupported') }}</p>
+} @else if (!canRead()) {
+  <p>{{ t()('bomReadGrant') }}</p>
+} @else {
+  @if (canCreate()) {
+    <section class="card form-width" aria-labelledby="bom-author">
+      <h2 id="bom-author">{{ t()('bomGoal') }}</h2>
+      <fieldset [disabled]="busy() || !!attempt()">
+        <form (ngSubmit)="findArticle()">
+          <label for="bom-article-sku">{{ t()('bomFind') }}</label>
+          <p id="bom-find-help">{{ t()('bomFindHelp') }}</p>
+          <input
+            #articleSku
+            id="bom-article-sku"
+            [formControl]="sku"
+            (input)="clearSearch()"
+            aria-describedby="bom-find-help"
+            autocomplete="off"
+            maxlength="32"
+          />
+          <div class="actions">
+            <button type="submit">
+              <svg lucideSearch aria-hidden="true"></svg>
+              {{ t()('articleSearchSubmit') }}
+            </button>
+          </div>
+        </form>
+        @if (found(); as article) {
+          <p>
+            <strong>{{ article.sku }} — {{ article.name }}</strong>
+          </p>
+          <button type="button" (click)="chooseOutput(articleSku)">
+            <svg lucidePlus aria-hidden="true"></svg>
+            {{ t()('bomUseOutput') }}
+          </button>
+          <label for="bom-component-kind">{{ t()('bomComponentType') }}</label>
+          <select id="bom-component-kind" [formControl]="kind">
+            <option value="leaf">{{ t()('bomLeaf') }}</option>
+            <option value="assembly">{{ t()('bomAssembly') }}</option>
+          </select>
+          @if (kind.value === 'assembly') {
+            <label for="bom-component-revision">{{
+              t()('bomRevisionCode')
+            }}</label>
+            <input
+              id="bom-component-revision"
+              [formControl]="componentRevision"
+              aria-describedby="bom-revision-help"
+              autocomplete="off"
+              maxlength="32"
+            />
+          }
+          <label for="bom-component-pieces">{{
+            t()('bomComponentPieces')
+          }}</label>
+          <input
+            id="bom-component-pieces"
+            [formControl]="componentPieces"
+            inputmode="numeric"
+            maxlength="7"
+          />
+          <div class="actions">
+            <button type="button" (click)="addComponent(articleSku)">
+              <svg lucidePlus aria-hidden="true"></svg>
+              {{ t()('bomUseComponent') }}
+            </button>
+          </div>
+        }
+      </fieldset>
+      @let articleMessage = searchNotice();
+      <erp-feedback [message]="articleMessage ? t()(articleMessage) : ''" />
+      <fieldset [disabled]="busy() || !!attempt()">
+        @if (output(); as article) {
+          <p>
+            <strong>{{ t()('bomOutput') }}:</strong> {{ article.sku }} —
+            {{ article.name }}
+          </p>
+        }
+        <h3>{{ t()('bomComponents') }}</h3>
+        @if (components().length) {
+          <ul>
+            @for (part of components(); track part.sku) {
+              <li>
+                {{ part.pieces }} EA · {{ part.sku }} —
+                {{ part.article.name }} ·
+                {{ part.revision ?? t()('bomLeaf') }}
+                <button
+                  type="button"
+                  (click)="removeComponent(part.sku); articleSku.focus()"
+                  [attr.aria-label]="t()('bomRemove') + ': ' + part.sku"
+                >
+                  <svg lucideTrash2 aria-hidden="true"></svg>
+                  {{ t()('bomRemove') }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+        <label for="bom-new-revision">{{ t()('bomRevisionCode') }}</label>
+        <p id="bom-revision-help">{{ t()('bomRevisionHelp') }}</p>
+        <input
+          id="bom-new-revision"
+          [formControl]="revision"
+          aria-describedby="bom-revision-help"
+          autocomplete="off"
+          maxlength="32"
+        />
+        <div class="actions">
+          <button type="button" class="primary" (click)="save()">
+            <svg lucideSave aria-hidden="true"></svg>
+            {{ t()('bomSave') }}
+          </button>
+        </div>
+      </fieldset>
+    </section>
+  } @else {
+    <p>{{ t()('bomCreateGrant') }}</p>
+  }
+  <section class="card form-width" aria-labelledby="bom-read-heading">
+    <h2 id="bom-read-heading">{{ t()('bomOpen') }}</h2>
+    <form (ngSubmit)="openRevision()">
+      <fieldset [disabled]="busy()">
+        <label for="bom-read-sku">{{ t()('sku') }}</label>
+        <input
+          id="bom-read-sku"
+          [formControl]="readSku"
+          [readonly]="!!attempt()"
+          autocomplete="off"
+          maxlength="32"
+        />
+        <label for="bom-read-revision">{{ t()('bomRevisionCode') }}</label>
+        <input
+          id="bom-read-revision"
+          [formControl]="readRevision"
+          [readonly]="!!attempt()"
+          autocomplete="off"
+          maxlength="32"
+        />
+        <div class="actions">
+          <button type="submit">
+            <svg lucideFileCheck aria-hidden="true"></svg>
+            {{ t()(attempt() ? 'bomCheckSave' : 'bomOpen') }}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+    @let readMessage = notice();
+    <erp-feedback [message]="readMessage ? t()(readMessage) : ''" />
+  </section>
+  @if (saved(); as definition) {
+    <section class="card form-width" aria-labelledby="bom-stored-heading">
+      <h2 id="bom-stored-heading">
+        {{ t()('bomStored') }}: {{ definition.sku }} / {{ definition.revision }}
+      </h2>
+      <p>{{ definition.name }}</p>
+      <h3>{{ t()('bomComponents') }}</h3>
+      <ul>
+        @for (part of definition.components; track part.sku) {
+          <li>
+            {{ part.pieces }} EA · {{ part.sku }} — {{ part.name }} ·
+            {{ part.revision ?? t()('bomLeaf') }}
+          </li>
+        }
+      </ul>
+      <form (ngSubmit)="showPreview()">
+        <fieldset [disabled]="busy()">
+          <label for="bom-output-pieces">{{ t()('bomOutputPieces') }}</label>
+          <input
+            id="bom-output-pieces"
+            [formControl]="outputPieces"
+            (input)="clearPreview()"
+            inputmode="numeric"
+            maxlength="4"
+          />
+          <div class="actions">
+            <button type="submit" class="primary">
+              <svg lucideCalculator aria-hidden="true"></svg>
+              {{ t()('bomPreview') }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+      @let previewMessage = previewNotice();
+      <erp-feedback [message]="previewMessage ? t()(previewMessage) : ''" />
+      @if (preview(); as result) {
+        <h3>
+          {{ t()('grossMaterials') }} · {{ result.sku }} /
+          {{ result.revision }} × {{ result.pieces }} EA
+        </h3>
+        <p>{{ t()('bomGrossOnly') }}</p>
+        <ul>
+          @for (part of result.materials; track part.sku) {
+            <li>
+              {{ part.pieces }} {{ part.unit }} · {{ part.sku }} —
+              {{ part.name }}
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+}
