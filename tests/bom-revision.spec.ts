@@ -156,6 +156,10 @@ test('recovers a lost write result through the exact pin without repeating the w
     .getByRole('button', { name: 'Continue', exact: true })
     .press('Enter');
   await draftBom(page, kit.sku, clip.sku, '4');
+  await page
+    .getByRole('region', { name: 'Define a BOM revision' })
+    .getByLabel('BOM revision code')
+    .press('Enter');
   expect(writes).toBe(0);
   await page
     .getByRole('button', { name: 'Save new immutable revision' })
