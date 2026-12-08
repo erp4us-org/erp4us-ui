@@ -4,7 +4,8 @@ const allowedSupplierQuoteRequest = new RegExp(
   `^(?:POST /v1/procurement/supplier-quote-draft-preview(?:\\?.*)?|` +
     `(?:GET|HEAD|POST) /v1/procurement/supplier-quote-drafts/${uuid}(?:\\?.*)?|` +
     `POST /v1/procurement/supplier-quote-draft-preview/policy-versioned|` +
-    `GET /v1/procurement/supplier-quote-drafts/${uuid}/policy-versioned)$`,
+    `GET /v1/procurement/supplier-quote-drafts/${uuid}/policy-versioned|` +
+    `POST /v1/procurement/supplier-quote-drafts/${uuid}/policy-versioned(?:/preview)?)$`,
 );
 
 const procurement = {

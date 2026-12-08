@@ -70,13 +70,18 @@ POST $quote_preview/policy-versioned
 POST $quote_draft
 GET $quote_draft
 GET $quote_draft/policy-versioned
+POST $quote_draft/policy-versioned
+POST $quote_draft/policy-versioned/preview
 ROUTES
 while read -r method path; do
     test "$(fetch -X "$method" -o /dev/null -w '%{http_code}' "$origin$path")" = 404
 done <<ROUTES
 GET $quote_preview/policy-versioned
 POST $quote_preview/policy-versioned/
-POST $quote_draft/policy-versioned
+HEAD $quote_draft/policy-versioned
+GET $quote_draft/policy-versioned/preview
+POST $quote_draft/policy-versioned/preview?extra=1
+POST $quote_draft/policy-versioned/preview/
 GET $quote_draft/policy-versioned/extra
 GET $quote_draft/policy-versioned?extra=1
 GET $quote_draft/%70olicy-versioned
