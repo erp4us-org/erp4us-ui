@@ -30,6 +30,7 @@ compose() {
 cleanup() {
     local result=$?
     if [[ -f "$scratch/fixture.env" && -n "${fixture_dir:-}" ]]; then
+        if (( result != 0 )); then compose ps --all || true; fi
         compose down --volumes || result=1
     fi
     rm -rf -- "$scratch"
@@ -87,8 +88,8 @@ PY
     mv "$fixture_dir/identity/realm/erp4us-preview-realm.json" "$fixture_dir/keycloak/"
     mv "$fixture_dir/identity/identity-policy.json" "$fixture_dir/owner/"
     mv "$fixture_dir/identity/credentials.json" "$fixture_dir/probe/synthetic-accounts.json"
-    cp "$backend/infrastructure/compose/"{start-mongo,init-replica-set}.sh "$fixture_dir/mongo/"
-    cp "$backend/infrastructure/compose/init-master-data.sh" "$fixture_dir/mongo-startup/"
+    install -m 0644 "$backend/infrastructure/compose/"{start-mongo,init-replica-set}.sh "$fixture_dir/mongo/"
+    install -m 0644 "$backend/infrastructure/compose/init-master-data.sh" "$fixture_dir/mongo-startup/"
     cp "$node" "$fixture_dir/probe/node"
     mkdir -p "$fixture_dir/probe/"{tests/support,node_modules/@playwright}
     cp "$ui/playwright.config.ts" "$fixture_dir/probe/"
