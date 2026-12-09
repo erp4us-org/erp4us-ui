@@ -101,7 +101,10 @@
     >
       <erp-workspace-goal />
     </section>
-    <div class="workflow-links">
+    <nav
+      class="workflow-links"
+      [attr.aria-label]="t()('workspaceWorkflowLinks')"
+    >
       @if (goalNavigation.hasDestination('stock')) {
         <a class="button" [routerLink]="stockThresholdRoute">
           <svg lucideSearch aria-hidden="true"></svg
@@ -138,7 +141,7 @@
           >{{ t()('manualPurchaseTitle') }}
         </a>
       }
-    </div>
+    </nav>
   }
   <div class="shell-body" [class.rail-collapsed]="prefs.rail() === 'closed'">
     <nav class="rail" [attr.aria-label]="t()('modules')">

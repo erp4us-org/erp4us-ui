@@ -323,9 +323,7 @@ test('fixture: the compact Workspace search keeps keyboard access and remembers 
   await expect(
     page.getByRole('link', { name: 'Lieferbestätigung', exact: true }),
   ).toBeVisible();
-  const scan = await new AxeBuilder({ page })
-    .include('.workspace-entry')
-    .analyze();
+  const scan = await new AxeBuilder({ page }).analyze();
   expect(scan.violations).toEqual([]);
 
   await openWorkspace(page);

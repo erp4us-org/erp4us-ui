@@ -603,6 +603,7 @@ const en = {
   workspaceGoalOpen: 'Continue',
   workspaceGoalShow: 'Show Workspace search',
   workspaceGoalHide: 'Hide Workspace search',
+  workspaceWorkflowLinks: 'Workspace workflows',
   workspaceGoalExamples: 'Choose an example to fill the goal:',
   workspaceGoalUnavailable:
     'No workspace goals are available in this access scope. Use the navigation to open available areas.',
@@ -1485,6 +1486,7 @@ const de: typeof en = {
   workspaceGoalOpen: 'Weiter',
   workspaceGoalShow: 'Suche im Arbeitsbereich einblenden',
   workspaceGoalHide: 'Suche im Arbeitsbereich ausblenden',
+  workspaceWorkflowLinks: 'Abläufe im Arbeitsbereich',
   workspaceGoalExamples: 'Wähle ein Beispiel für das Zielfeld:',
   workspaceGoalUnavailable:
     'In diesem Zugriffsbereich sind keine Ziele verfügbar. Öffne verfügbare Bereiche über die Navigation.',
