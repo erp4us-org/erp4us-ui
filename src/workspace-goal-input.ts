@@ -16,6 +16,7 @@ import { Preferences } from './preferences';
 import { QuoteEntryPreview } from './quote-entry-preview';
 import { stockThresholdRoute } from './stock-threshold-api';
 import {
+  configuredSupplierQuoteWrite,
   supplierQuoteRead,
   supplierQuoteRoute,
   supplierQuoteWrite,
@@ -261,13 +262,18 @@ export class WorkspaceGoalInput {
   protected readonly supplierQuotePath = supplierQuoteRoute;
   protected readonly supplierQuotesEnabled = computed(() => {
     const permissions = this.api.grant()?.permissions ?? [];
+    const config = this.identity.available();
     return (
-      this.identity.available()?.supplierQuoteDrafts === true &&
+      config?.supplierQuoteDrafts === true &&
       this.api.freshCredential() &&
       (permissions.includes(supplierQuoteRead) ||
         supplierQuoteWrite.every((permission) =>
           permissions.includes(permission),
-        ))
+        ) ||
+        (config.supplierQuoteConfiguredUnits &&
+          configuredSupplierQuoteWrite.every((permission) =>
+            permissions.includes(permission),
+          )))
     );
   });
   readonly input = new FormControl('', { nonNullable: true });

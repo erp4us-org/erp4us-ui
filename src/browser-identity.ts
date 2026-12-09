@@ -20,6 +20,7 @@ interface Settings {
   quantityPriceFixture: boolean;
   supplierQuoteDrafts: boolean;
   supplierQuoteReviewedSave: boolean;
+  supplierQuoteConfiguredUnits: boolean;
   supplierQuoteModelAssistance: boolean;
   supplierPricePreview: boolean;
   bomRevisionAuthoring: boolean;
@@ -196,6 +197,12 @@ export class BrowserIdentity {
           config.supplierQuoteDrafts === true &&
           'supplierQuoteReviewedSave' in config &&
           config.supplierQuoteReviewedSave === true,
+        supplierQuoteConfiguredUnits:
+          !executionPreview &&
+          'supplierQuoteDrafts' in config &&
+          config.supplierQuoteDrafts === true &&
+          'supplierQuoteConfiguredUnits' in config &&
+          config.supplierQuoteConfiguredUnits === true,
         supplierQuoteModelAssistance:
           'supplierQuoteModelAssistance' in config &&
           config.supplierQuoteModelAssistance === true,

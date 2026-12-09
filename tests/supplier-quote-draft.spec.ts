@@ -4,6 +4,7 @@ import { decodeWorkspaceQuoteProposal } from '../src/workspace-quote-proposal';
 import fixture from './fixtures/supplier-quote-draft-v1.json';
 import policyFixture from './fixtures/supplier-quote-policy-versioned.json';
 import reviewedFixture from './fixtures/supplier-quote-reviewed-save.json';
+import configuredFixture from './fixtures/supplier-quote-configured-units.json';
 import {
   halfUpMidpoint,
   historicalMidpoint,
@@ -137,6 +138,7 @@ async function openQuote(
     enabled: boolean;
     grants: string[];
     reviewedSave?: boolean;
+    configuredUnits?: boolean;
     workspace?: boolean;
     assist?: boolean;
   } = {
@@ -159,6 +161,7 @@ async function openQuote(
   await connectStockReader(page, token, undefined, {
     supplierQuoteDrafts: options.enabled,
     supplierQuoteReviewedSave: options.reviewedSave,
+    supplierQuoteConfiguredUnits: options.configuredUnits,
     supplierQuoteModelAssistance: options.assist,
     workspaceIntentGateway: options.workspace,
   });
@@ -564,6 +567,373 @@ for (const language of ['en', 'de'] as const) {
     expect(writes).toBe(1);
   });
 }
+
+const configuredEvidence = configuredFixture.calculation;
+const configuredTerms = configuredEvidence.terms;
+const configuredToken = reviewedFixture.review_response.review_token;
+const configuredPermissions = permissions.map((permission) =>
+  permission === 'master-data.article-pack-rule.read'
+    ? 'master-data.article-unit-roles.read'
+    : permission,
+);
+const configuredOptions = {
+  enabled: true,
+  configuredUnits: true,
+  grants: configuredPermissions,
+};
+const configuredPreview = 'Review with configured Article units';
+const configuredSave = 'Save non-binding draft with configured units';
+const configuredRead = 'Read draft with configured units';
+const configuredPath = (id: string) => `${quoteDrafts}${id}/configured-units`;
+
+for (const language of ['en', 'de'] as const) {
+  test(`fixture: ${language} reviews, saves and reopens configured unit evidence by keyboard`, async ({
+    page,
+  }) => {
+    const de = language === 'de';
+    await page.setViewportSize({ width: 320, height: 900 });
+    const evidence = de
+      ? {
+          ...configuredEvidence,
+          terms: {
+            ...configuredTerms,
+            quantity: { value: '0.125', unit: 'KG' },
+            unit_price: {
+              amount: '8.04',
+              currency: 'EUR',
+              per: { value: '1', unit: 'KG' },
+            },
+          },
+          unit_roles: {
+            article_id: configuredTerms.article_id,
+            tenant_id,
+            organization_id,
+            revision: 3,
+            stock: { unit: 'KG', increment: '0.125' },
+            purchase: { unit: 'KG', increment: '0.125', stock_per_unit: '1' },
+          },
+          stock_quantity: { value: '0.125', unit: 'KG' },
+          unrounded_net: {
+            numerator: '201',
+            denominator: '200',
+            decimal: '1.005',
+          },
+          rounded_net: { amount: '1.01', currency: 'EUR' },
+        }
+      : configuredEvidence;
+    let id = '';
+    const operations: string[] = [];
+    await page.route(/\/v1\/procurement\/supplier-quote-draft/, (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const headers = request.headers();
+      expect(url.search).toBe('');
+      expect(headers['x-erp4us-tenant']).toBe(tenant_id);
+      expect(headers['x-erp4us-organization']).toBe(organization_id);
+      expect(headers['authorization']).toBe('Bearer synthetic-quote-buyer');
+      if (url.pathname.endsWith('/preview')) {
+        id = url.pathname.slice(quoteDrafts.length).split('/')[0];
+        expect(id).toMatch(/^[a-f0-9-]{36}$/);
+        expect(url.pathname).toBe(`${configuredPath(id)}/preview`);
+        expect(request.method()).toBe('POST');
+        expect(request.postDataJSON()).toEqual(evidence.terms);
+        operations.push('review');
+        return route.fulfill({
+          json: { calculation: evidence, review_token: configuredToken },
+        });
+      }
+      expect(url.pathname).toBe(configuredPath(id));
+      const saving = request.method() === 'POST';
+      expect(request.postDataJSON()).toEqual(
+        saving
+          ? { terms: evidence.terms, review_token: configuredToken }
+          : null,
+      );
+      operations.push(saving ? 'save' : request.method());
+      return route.fulfill({
+        status: saving ? 201 : 200,
+        json: { draft_id: id, status: 'draft', calculation: evidence },
+      });
+    });
+    await openQuote(page, configuredOptions);
+    if (de) await setWorkspaceLanguage(page, 'de');
+    await page
+      .getByText(
+        de
+          ? 'Hilfe zu konfigurierten Artikeleinheiten'
+          : 'About configured Article units',
+        {
+          exact: true,
+        },
+      )
+      .press('Enter');
+    await expect(
+      page.getByText(
+        de
+          ? /Die Angebotsmenge in der Einkaufseinheit/
+          : /Enter the quoted quantity/,
+      ),
+    ).toBeVisible();
+    await fillSupplierQuote(page, evidence.terms, de);
+    expect(operations).toEqual([]);
+    await page
+      .getByRole('button', {
+        name: de
+          ? 'Mit konfigurierten Artikeleinheiten prüfen'
+          : configuredPreview,
+      })
+      .press('Enter');
+    const review = page.getByRole('region', {
+      name: de
+        ? 'Prüfung des Einkaufs mit konfigurierten Artikeleinheiten'
+        : 'Procurement review with configured Article units',
+    });
+    for (const value of de
+      ? [
+          'EUR 1,005',
+          'EUR 1,01',
+          '0,125 KG',
+          '1 KG = 1 KG',
+          'Von der Lagereinheit übernommen (keine Verpackungsregel)',
+          'EUR 8,04 je 1 KG',
+        ]
+      : [
+          'EUR 0.108',
+          'EUR 0.11',
+          '24 EA',
+          '1 CASE = 12 EA',
+          'EUR 0.45 per 100 EA',
+          `${configuredEvidence.unit_roles.purchase_pack_rule.rule_id} · Revision 1`,
+        ]) {
+      await expect(
+        review.getByText(value, { exact: true }).first(),
+      ).toBeVisible();
+    }
+    await expect(review.getByText(id, { exact: true })).toBeVisible();
+    await expect(page.getByText(configuredToken)).toHaveCount(0);
+    expect(operations).toEqual(['review']);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await review
+      .getByRole('button', {
+        name: de
+          ? 'Unverbindlichen Entwurf mit konfigurierten Einheiten speichern'
+          : configuredSave,
+      })
+      .press('Space');
+    const saved = page.getByRole('region', {
+      name: de
+        ? 'Gespeicherter Entwurf mit konfigurierten Artikeleinheiten'
+        : 'Saved draft with configured Article units',
+    });
+    await expect(saved).toContainText(id);
+    const frozen = await saved.innerText();
+    await page
+      .getByRole('button', {
+        name: de
+          ? 'Entwurf mit konfigurierten Einheiten abrufen'
+          : configuredRead,
+      })
+      .press('Enter');
+    await expect(
+      page.getByText(
+        de ? /ursprünglich gespeicherten Nachweise/ : /original saved evidence/,
+      ),
+    ).toBeVisible();
+    expect(await saved.innerText()).toBe(frozen);
+    expect(operations).toEqual(['review', 'save', 'GET']);
+  });
+}
+
+test('fixture: configured quote failures stay distinct and uncertain save reuses the same command', async ({
+  page,
+}) => {
+  const reviewResponse = {
+    calculation: configuredEvidence,
+    review_token: configuredToken,
+  };
+  let preview: { status?: number; json?: unknown } = { status: 404 };
+  const ids: string[] = [];
+  const writes: { url: string; body: string | null }[] = [];
+  let draftFound = false;
+  await page.route(`**${configuredPath('*')}/preview`, (route) => {
+    ids.push(route.request().url().split('/').at(-3) ?? '');
+    return route.fulfill(preview);
+  });
+  await page.route(`**${configuredPath('*')}`, (route) => {
+    const request = route.request();
+    if (request.method() === 'GET') {
+      return draftFound
+        ? route.fulfill({
+            json: {
+              ...configuredFixture,
+              draft_id: ids.at(-1),
+              calculation: {
+                ...configuredEvidence,
+                unit_roles: { ...configuredEvidence.unit_roles, revision: 2 },
+              },
+            },
+          })
+        : route.fulfill({ status: 404 });
+    }
+    writes.push({ url: request.url(), body: request.postData() });
+    if (writes.length === 1) return route.fulfill({ status: 409 });
+    if (writes.length === 2) return route.fulfill({ status: 503 });
+    return route.fulfill({
+      json: { ...configuredFixture, draft_id: ids.at(-1) },
+    });
+  });
+  await openQuote(page, configuredOptions);
+  await fillSupplierQuote(page, configuredTerms);
+  const review = page.getByRole('button', { name: configuredPreview });
+  const save = page.getByRole('button', { name: configuredSave });
+  for (const [status, message] of [
+    [404, /no configured Article unit roles/],
+    [403, /Access denied/],
+    [422, /exact increments and numeric limits/],
+    [503, /evidence is unavailable/],
+  ] as const) {
+    preview = { status };
+    await review.press('Enter');
+    await expect(page.getByText(message)).toBeVisible();
+    await expect(save).toHaveCount(0);
+  }
+  preview = {
+    json: {
+      ...reviewResponse,
+      calculation: {
+        ...configuredEvidence,
+        unit_roles: {
+          ...configuredEvidence.unit_roles,
+          organization_id: foreignOrganization,
+        },
+      },
+    },
+  };
+  // The preceding 503 shows the same message; wait for this review to settle.
+  const foreignPreview = page.waitForResponse(
+    `**${configuredPath('*')}/preview`,
+  );
+  await review.press('Enter');
+  await foreignPreview;
+  await expect(review).toBeEnabled();
+  await expect(page.getByText(/evidence is unavailable/)).toBeVisible();
+  await expect(save).toHaveCount(0);
+  preview = { json: reviewResponse };
+  await review.press('Enter');
+  await expect(save).toBeVisible();
+  const scope = page.getByLabel('Company and organization');
+  await scope.selectOption({ index: 1 });
+  await expect(save).toHaveCount(0);
+  await scope.selectOption({ index: 0 });
+  await fillSupplierQuote(page, configuredTerms);
+  await review.press('Enter');
+  await save.press('Enter');
+  await expect(page.getByText(/review is stale/)).toBeVisible();
+  await expect(save).toHaveCount(0);
+  await review.press('Enter');
+  await save.press('Enter');
+  await expect(page.getByText(/save could not be confirmed/)).toBeVisible();
+  const checkDraft = page.getByRole('button', {
+    name: 'Check this draft by ID',
+  });
+  await checkDraft.press('Enter');
+  await expect(page.getByText(/save is still unconfirmed/)).toBeVisible();
+  draftFound = true;
+  await checkDraft.press('Enter');
+  await expect(
+    page.getByText(/read does not confirm the attempted save/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('region', {
+      name: 'Saved draft with configured Article units',
+    }),
+  ).toHaveCount(0);
+  expect(writes).toHaveLength(2);
+  expect(writes[0].url).not.toBe(writes[1].url);
+  await page.getByRole('button', { name: retryButton }).press('Enter');
+  await expect(
+    page.getByRole('region', {
+      name: 'Saved draft with configured Article units',
+    }),
+  ).toBeVisible();
+  expect(writes).toHaveLength(3);
+  expect(writes[2]).toEqual(writes[1]);
+});
+
+test('fixture: configured review requires correction when the reported model pack size disagrees', async ({
+  page,
+}) => {
+  await interceptQuoteGoal(page, (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      text: explicitQuote,
+      allow_model: true,
+    });
+    return route.fulfill({
+      json: { ...quoteProposal(true), reported_pack_size: '10' },
+    });
+  });
+  const terms = {
+    ...configuredTerms,
+    quote_reference: proposedTerms.quote_reference,
+  };
+  const ids: string[] = [];
+  await page.route(/\/v1\/procurement\/supplier-quote-draft/, (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const id = path.slice(quoteDrafts.length).split('/')[0];
+    expect(path).toBe(`${configuredPath(id)}/preview`);
+    expect(request.method()).toBe('POST');
+    expect(request.postDataJSON()).toEqual(terms);
+    ids.push(id);
+    return route.fulfill({
+      json: {
+        calculation: { ...configuredEvidence, terms },
+        review_token: configuredToken,
+      },
+    });
+  });
+  await openQuote(page, {
+    ...modelOptions,
+    configuredUnits: true,
+    grants: [...permissions, 'master-data.article-unit-roles.read'],
+  });
+  await page.getByLabel('What do you want to do?').fill(explicitQuote);
+  await page.getByRole('button', { name: assistSend }).press('Enter');
+  await page.getByRole('button', { name: useProposal }).press('Enter');
+  await expect(page).toHaveURL(new RegExp(`${quotePage}$`));
+  expect(ids).toEqual([]);
+  await expect(page.getByLabel('Price amount')).toHaveValue('0.45');
+  await page.getByLabel('Article ID').fill(terms.article_id);
+  await page.getByLabel('Supplier ID').fill(terms.supplier_id);
+  await page.getByLabel('Supplier quote reference').fill(terms.quote_reference);
+  const review = page.getByRole('button', { name: configuredPreview });
+  const save = page.getByRole('button', { name: configuredSave });
+  await review.press('Enter');
+  await expect(
+    page.getByText(/suggested pack size or unit differs/),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Configured purchase-to-stock ratio: 1 CASE = 12 EA'),
+  ).toBeVisible();
+  await expect(save).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: halfUpPreviewButton }),
+  ).toHaveCount(0);
+  const correction = page.getByLabel(
+    'Pack size verified against the original quote',
+  );
+  await correction.fill('12');
+  await expect(save).toHaveCount(0);
+  await review.press('Enter');
+  await expect(save).toBeVisible();
+  expect(ids).toHaveLength(2);
+  expect(ids[1]).not.toBe(ids[0]);
+  await correction.fill('10');
+  await expect(save).toHaveCount(0);
+});
 
 test('fixture: a stale review needs a fresh ID and uncertain acknowledgement retries the same reviewed command', async ({
   page,
@@ -1527,4 +1897,21 @@ test('fixture: the owner quote route defaults off and a read-only scope cannot p
     0,
   );
   await expect(page.getByRole('button', { name: saveButton })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: configuredRead })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole('button', { name: configuredPreview }),
+  ).toHaveCount(0);
+  await openQuote(page, {
+    enabled: true,
+    grants: ['procurement.supplier-quote-draft.read'],
+    configuredUnits: true,
+  });
+  await expect(
+    page.getByRole('button', { name: configuredRead }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: configuredPreview }),
+  ).toHaveCount(0);
 });

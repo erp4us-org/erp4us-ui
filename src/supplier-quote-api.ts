@@ -8,6 +8,11 @@ export const supplierQuoteWrite = [
   'master-data.article-pack-rule.read',
   'master-data.partner.read',
 ] as const;
+export const configuredSupplierQuoteWrite = [
+  'procurement.supplier-quote-draft.write',
+  'master-data.article-unit-roles.read',
+  'master-data.partner.read',
+] as const;
 export const supplierQuoteCurrencies = [
   'EUR',
   'USD',
@@ -48,11 +53,15 @@ export interface SupplierQuoteCommand {
   rule_id: string;
   rule_revision: number;
 }
-export interface ReviewedHalfUpSupplierQuote {
+export interface ReviewedHalfUpSupplierQuote<
+  Evidence extends SupplierQuoteEvidence =
+    SupplierQuoteCalculation<HalfUpRounding>,
+> {
   id: string;
-  calculation: SupplierQuoteCalculation<HalfUpRounding>;
+  calculation: Evidence;
   reviewToken: string;
 }
+type ReviewedQuoteRoute = 'policy-versioned' | 'configured-units';
 type LegacyRounding = {
   policy: 'supplier-quote-net-line';
   revision: 1;
@@ -67,20 +76,9 @@ type HalfUpRounding = {
 };
 export type SupplierQuoteRounding = LegacyRounding | HalfUpRounding;
 
-export interface SupplierQuoteCalculation<
-  Rounding extends SupplierQuoteRounding = LegacyRounding,
-> {
+interface QuoteAmounts<Rounding extends SupplierQuoteRounding> {
   terms: SupplierQuoteTerms;
   supplier: { id: string; code: string; name: string };
-  pack_rule: Scope & {
-    rule_id: string;
-    revision: number;
-    article_id: string;
-    purchase_unit: string;
-    purchase_scale: number;
-    stock_per_purchase: Quantity;
-    stock_scale: number;
-  };
   stock_quantity: Quantity;
   unrounded_net: {
     numerator: string;
@@ -90,6 +88,33 @@ export interface SupplierQuoteCalculation<
   rounded_net: Money;
   rounding: Rounding;
 }
+
+export interface SupplierQuoteCalculation<
+  Rounding extends SupplierQuoteRounding = LegacyRounding,
+> extends QuoteAmounts<Rounding> {
+  pack_rule: Scope & {
+    rule_id: string;
+    revision: number;
+    article_id: string;
+    purchase_unit: string;
+    purchase_scale: number;
+    stock_per_purchase: Quantity;
+    stock_scale: number;
+  };
+}
+
+export interface ConfiguredQuoteCalculation extends QuoteAmounts<HalfUpRounding> {
+  unit_roles: Scope & {
+    article_id: string;
+    revision: number;
+    stock: { unit: string; increment: string };
+    purchase: { unit: string; increment: string; stock_per_unit: string };
+    purchase_pack_rule?: { rule_id: string; revision: number };
+  };
+}
+
+export type SupplierQuoteEvidence =
+  SupplierQuoteCalculation<SupplierQuoteRounding> | ConfiguredQuoteCalculation;
 
 interface Context {
   headers: Record<string, string>;
@@ -193,36 +218,32 @@ export function decodePolicyAwareSupplierQuoteCalculation(
   scope: Scope,
   expected?: SupplierQuoteTerms,
 ): SupplierQuoteCalculation<SupplierQuoteRounding> | null {
-  const terms = record(data) ? data['terms'] : null;
-  if (
-    !record(terms) ||
-    Object.keys(terms).length !== 5 ||
-    !record(terms['quantity']) ||
-    Object.keys(terms['quantity']).length !== 2 ||
-    !record(terms['unit_price']) ||
-    Object.keys(terms['unit_price']).length !== 3 ||
-    !record(terms['unit_price']['per']) ||
-    Object.keys(terms['unit_price']['per']).length !== 2
-  )
-    return null;
-  return calculation(data, scope, knownRounding, expected);
+  return hasExactTerms(data)
+    ? calculation(data, scope, knownRounding, expected)
+    : null;
 }
 
-function calculation<Rounding extends SupplierQuoteRounding>(
-  data: unknown,
-  scope: Scope,
+function hasExactTerms(data: unknown): data is Record<string, unknown> {
+  const terms = record(data) ? data['terms'] : null;
+  return (
+    record(terms) &&
+    Object.keys(terms).length === 5 &&
+    record(terms['quantity']) &&
+    Object.keys(terms['quantity']).length === 2 &&
+    record(terms['unit_price']) &&
+    Object.keys(terms['unit_price']).length === 3 &&
+    record(terms['unit_price']['per']) &&
+    Object.keys(terms['unit_price']['per']).length === 2
+  );
+}
+
+function quoteAmounts<Rounding extends SupplierQuoteRounding>(
+  data: Record<string, unknown>,
   decodeRounding: (data: unknown) => Rounding | null,
   expected?: SupplierQuoteTerms,
-): SupplierQuoteCalculation<Rounding> | null {
-  if (!record(data)) return null;
-  const {
-    supplier,
-    pack_rule: rule,
-    stock_quantity,
-    unrounded_net,
-    rounded_net,
-    rounding,
-  } = data;
+): QuoteAmounts<Rounding> | null {
+  const { supplier, stock_quantity, unrounded_net, rounded_net, rounding } =
+    data;
   const original = decodeSupplierQuoteTerms(data['terms']);
   if (
     !original ||
@@ -233,37 +254,12 @@ function calculation<Rounding extends SupplierQuoteRounding>(
     !record(supplier) ||
     supplier['id'] !== original.supplier_id ||
     typeof supplier['code'] !== 'string' ||
-    typeof supplier['name'] !== 'string'
-  )
-    return null;
-  if (!record(rule)) return null;
-  const {
-    rule_id,
-    revision,
-    article_id,
-    tenant_id,
-    organization_id,
-    purchase_unit,
-    purchase_scale,
-    stock_per_purchase,
-    stock_scale,
-  } = rule;
-  if (
-    !supplierQuoteId(rule_id) ||
-    !integer(revision, 1, 2_147_483_647) ||
-    article_id !== original.article_id ||
-    tenant_id !== scope.tenant_id ||
-    organization_id !== scope.organization_id ||
-    purchase_unit !== original.quantity.unit ||
-    !integer(purchase_scale, 0, 6) ||
-    !integer(stock_scale, 0, 6) ||
-    !quantity(stock_per_purchase) ||
+    typeof supplier['name'] !== 'string' ||
     !quantity(stock_quantity) ||
-    stock_quantity.unit !== stock_per_purchase.unit ||
-    ![purchase_unit, stock_quantity.unit].includes(original.unit_price.per.unit)
+    !record(unrounded_net) ||
+    !record(rounded_net)
   )
     return null;
-  if (!record(unrounded_net) || !record(rounded_net)) return null;
   const { numerator, denominator, decimal } = unrounded_net;
   const { amount, currency } = rounded_net;
   const roundingEvidence = decodeRounding(rounding);
@@ -283,6 +279,50 @@ function calculation<Rounding extends SupplierQuoteRounding>(
       code: supplier['code'],
       name: supplier['name'],
     },
+    stock_quantity: { value: stock_quantity.value, unit: stock_quantity.unit },
+    unrounded_net: { numerator, denominator, decimal },
+    rounded_net: { amount, currency: original.unit_price.currency },
+    rounding: roundingEvidence,
+  };
+}
+
+function calculation<Rounding extends SupplierQuoteRounding>(
+  data: unknown,
+  scope: Scope,
+  decodeRounding: (data: unknown) => Rounding | null,
+  expected?: SupplierQuoteTerms,
+): SupplierQuoteCalculation<Rounding> | null {
+  if (!record(data) || !record(data['pack_rule'])) return null;
+  const amounts = quoteAmounts(data, decodeRounding, expected);
+  if (!amounts) return null;
+  const { terms, stock_quantity } = amounts;
+  const {
+    rule_id,
+    revision,
+    article_id,
+    tenant_id,
+    organization_id,
+    purchase_unit,
+    purchase_scale,
+    stock_per_purchase,
+    stock_scale,
+  } = data['pack_rule'];
+  if (
+    !supplierQuoteId(rule_id) ||
+    !integer(revision, 1, 2_147_483_647) ||
+    article_id !== terms.article_id ||
+    tenant_id !== scope.tenant_id ||
+    organization_id !== scope.organization_id ||
+    purchase_unit !== terms.quantity.unit ||
+    !integer(purchase_scale, 0, 6) ||
+    !integer(stock_scale, 0, 6) ||
+    !quantity(stock_per_purchase) ||
+    stock_quantity.unit !== stock_per_purchase.unit ||
+    ![purchase_unit, stock_quantity.unit].includes(terms.unit_price.per.unit)
+  )
+    return null;
+  return {
+    ...amounts,
     pack_rule: {
       rule_id,
       revision,
@@ -297,10 +337,87 @@ function calculation<Rounding extends SupplierQuoteRounding>(
       },
       stock_scale,
     },
-    stock_quantity: { value: stock_quantity.value, unit: stock_quantity.unit },
-    unrounded_net: { numerator, denominator, decimal },
-    rounded_net: { amount, currency: original.unit_price.currency },
-    rounding: roundingEvidence,
+  };
+}
+
+function positiveDecimal(value: unknown): value is string {
+  return matches(value, canonicalDecimal) && value !== '0';
+}
+
+function packReference(value: unknown) {
+  if (
+    !record(value) ||
+    !supplierQuoteId(value['rule_id']) ||
+    !integer(value['revision'], 1, 2_147_483_647)
+  )
+    return null;
+  return { rule_id: value['rule_id'], revision: value['revision'] };
+}
+
+function configuredCalculation(
+  data: unknown,
+  scope: Scope,
+  expected?: SupplierQuoteTerms,
+): ConfiguredQuoteCalculation | null {
+  if (
+    !hasExactTerms(data) ||
+    !record(data['unit_roles']) ||
+    Object.keys(data).length !== 7
+  )
+    return null;
+  const amounts = quoteAmounts(
+    data,
+    (value) => {
+      const rounding = knownRounding(value);
+      return rounding?.revision === 2 ? rounding : null;
+    },
+    expected,
+  );
+  if (!amounts) return null;
+  const { terms, stock_quantity } = amounts;
+  const { article_id, tenant_id, organization_id, revision, stock, purchase } =
+    data['unit_roles'];
+  const rawPin = data['unit_roles']['purchase_pack_rule'];
+  const pin = packReference(rawPin);
+  if (
+    article_id !== terms.article_id ||
+    tenant_id !== scope.tenant_id ||
+    organization_id !== scope.organization_id ||
+    !integer(revision, 1, 2_147_483_647) ||
+    !record(stock) ||
+    stock['unit'] !== stock_quantity.unit ||
+    !positiveDecimal(stock['increment']) ||
+    !record(purchase) ||
+    purchase['unit'] !== terms.quantity.unit ||
+    !positiveDecimal(purchase['increment']) ||
+    !positiveDecimal(purchase['stock_per_unit']) ||
+    ![stock['unit'], purchase['unit']].includes(terms.unit_price.per.unit)
+  )
+    return null;
+  const inherited = stock['unit'] === purchase['unit'];
+  if (
+    inherited
+      ? rawPin !== undefined ||
+        purchase['stock_per_unit'] !== '1' ||
+        stock['increment'] !== purchase['increment']
+      : !pin
+  )
+    return null;
+  return {
+    ...amounts,
+    unit_roles: {
+      article_id,
+      tenant_id,
+      organization_id,
+      revision,
+      stock: { unit: stock['unit'], increment: stock['increment'] },
+      purchase: {
+        unit: purchase['unit'],
+        increment: purchase['increment'],
+        stock_per_unit: purchase['stock_per_unit'],
+      },
+      ...(pin ? { purchase_pack_rule: pin } : {}),
+    },
   };
 }
 
@@ -453,27 +570,29 @@ export function readPolicyVersionedSupplierQuote(context: Context, id: string) {
   );
 }
 
-export function reviewHalfUpSupplierQuote(
+function reviewQuote<Evidence extends SupplierQuoteEvidence>(
   context: Context,
   id: string,
   terms: SupplierQuoteTerms,
+  route: ReviewedQuoteRoute,
+  decode: (
+    data: unknown,
+    scope: Scope,
+    terms?: SupplierQuoteTerms,
+  ) => Evidence | null,
 ) {
   return request(
     context,
-    `${draftPath}/${id}/policy-versioned/preview`,
-    (data): ReviewedHalfUpSupplierQuote | null => {
+    `${draftPath}/${id}/${route}/preview`,
+    (data): ReviewedHalfUpSupplierQuote<Evidence> | null => {
       if (!record(data) || Object.keys(data).length !== 2) return null;
       const token = data['review_token'];
       if (!matches(token, /^[0-9a-f]{64}(?![\s\S])/)) return null;
-      const evidence = decodePolicyAwareSupplierQuoteCalculation(
-        data['calculation'],
-        context.scope,
-        terms,
-      );
+      const evidence = decode(data['calculation'], context.scope, terms);
       if (evidence?.rounding.revision !== 2) return null;
       return {
         id,
-        calculation: { ...evidence, rounding: evidence.rounding },
+        calculation: evidence,
         reviewToken: token,
       };
     },
@@ -482,22 +601,81 @@ export function reviewHalfUpSupplierQuote(
   );
 }
 
+function halfUpCalculation(
+  data: unknown,
+  scope: Scope,
+  terms?: SupplierQuoteTerms,
+) {
+  const evidence = decodePolicyAwareSupplierQuoteCalculation(
+    data,
+    scope,
+    terms,
+  );
+  return evidence?.rounding.revision === 2
+    ? { ...evidence, rounding: evidence.rounding }
+    : null;
+}
+
+export function reviewHalfUpSupplierQuote(
+  context: Context,
+  id: string,
+  terms: SupplierQuoteTerms,
+) {
+  return reviewQuote(context, id, terms, 'policy-versioned', halfUpCalculation);
+}
+
+export function reviewConfiguredSupplierQuote(
+  context: Context,
+  id: string,
+  terms: SupplierQuoteTerms,
+) {
+  return reviewQuote(
+    context,
+    id,
+    terms,
+    'configured-units',
+    configuredCalculation,
+  );
+}
+
+export function readConfiguredSupplierQuote(context: Context, id: string) {
+  return request(
+    context,
+    `${draftPath}/${encodeURIComponent(id)}/configured-units`,
+    (data) => {
+      const evidence = configuredCalculation(
+        draftCalculation(data, id),
+        context.scope,
+      );
+      return evidence ? { calculation: evidence } : null;
+    },
+    undefined,
+    id,
+  );
+}
+
 export function sameQuoteEvidence(
-  reviewed: ReviewedHalfUpSupplierQuote,
-  saved: SupplierQuoteCalculation<SupplierQuoteRounding>,
+  reviewed: ReviewedHalfUpSupplierQuote<SupplierQuoteEvidence>,
+  saved: SupplierQuoteEvidence,
 ) {
   return JSON.stringify(reviewed.calculation) === JSON.stringify(saved);
 }
 
-export function saveReviewedSupplierQuote(
+function saveReviewedQuote<Evidence extends SupplierQuoteEvidence>(
   context: Context,
-  review: ReviewedHalfUpSupplierQuote,
+  review: ReviewedHalfUpSupplierQuote<Evidence>,
+  route: ReviewedQuoteRoute,
+  decode: (
+    data: unknown,
+    scope: Scope,
+    terms?: SupplierQuoteTerms,
+  ) => Evidence | null,
 ) {
   return request(
     context,
-    `${draftPath}/${review.id}/policy-versioned`,
+    `${draftPath}/${review.id}/${route}`,
     (data) => {
-      const evidence = decodePolicyAwareSupplierQuoteCalculation(
+      const evidence = decode(
         draftCalculation(data, review.id),
         context.scope,
         review.calculation.terms,
@@ -509,5 +687,29 @@ export function saveReviewedSupplierQuote(
     { terms: review.calculation.terms, review_token: review.reviewToken },
     review.id,
     true,
+  );
+}
+
+export function saveReviewedSupplierQuote(
+  context: Context,
+  review: ReviewedHalfUpSupplierQuote,
+) {
+  return saveReviewedQuote(
+    context,
+    review,
+    'policy-versioned',
+    halfUpCalculation,
+  );
+}
+
+export function saveConfiguredSupplierQuote(
+  context: Context,
+  review: ReviewedHalfUpSupplierQuote<ConfiguredQuoteCalculation>,
+) {
+  return saveReviewedQuote(
+    context,
+    review,
+    'configured-units',
+    configuredCalculation,
   );
 }

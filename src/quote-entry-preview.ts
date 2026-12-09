@@ -45,8 +45,7 @@ import {
   supplierQuoteCurrencies,
   supplierQuoteCurrency,
   supplierQuoteId,
-  type SupplierQuoteCalculation,
-  type SupplierQuoteRounding,
+  type SupplierQuoteEvidence,
 } from './supplier-quote-api';
 import {
   SupplierQuoteWorkflow,
@@ -145,6 +144,7 @@ export class QuoteEntryPreview {
     articleId: '',
     supplierId: '',
     quoteReference: '',
+    confirmedPackSize: '',
   });
   protected readonly draftId = new FormControl('', { nonNullable: true });
   protected readonly entry = toSignal(
@@ -174,6 +174,23 @@ export class QuoteEntryPreview {
     return false;
   });
   protected readonly readingInvalid = signal(false);
+  protected readonly packCorrection = linkedSignal<string | null>(() => {
+    this.proposal();
+    this.api.scopedContext();
+    this.api.freshCredential();
+    return null;
+  });
+  protected readonly primaryReview = computed<SupplierQuotePreview | null>(
+    () => {
+      if (this.proposal()) {
+        if (!this.packCorrection() && this.owner.canReview('half-up-save'))
+          return 'half-up-save';
+      } else if (this.owner.canWrite()) {
+        return 'legacy';
+      }
+      return this.owner.canWriteConfigured() ? 'configured-units' : null;
+    },
+  );
 
   constructor() {
     effect(() => {
@@ -242,16 +259,21 @@ export class QuoteEntryPreview {
     return value.replace('.', this.separator());
   }
 
-  protected formatOwnerNet(
-    calculation: SupplierQuoteCalculation<SupplierQuoteRounding>,
-  ) {
+  protected formatOwnerNet(calculation: SupplierQuoteEvidence) {
     return formatSupplierQuoteNet(calculation, this.separator(), this.t());
   }
 
-  protected async review(view: SupplierQuotePreview) {
+  protected async review(view: SupplierQuotePreview | null) {
     const proposal = this.proposal();
-    if (proposal && view !== 'half-up-save') return;
-    if (this.owner.busy() || this.owner.pending() || !this.owner.canWrite())
+    if (
+      !view ||
+      (proposal &&
+        view !== 'configured-units' &&
+        (view !== 'half-up-save' || this.packCorrection())) ||
+      this.owner.busy() ||
+      this.owner.pending() ||
+      !this.owner.canReview(view)
+    )
       return;
     const context = this.reviewContext();
     const values = context.entry;
@@ -259,6 +281,15 @@ export class QuoteEntryPreview {
     this.owner.notice.set(null);
     const decimal = (value: string) =>
       canonicalQuoteDecimal(value, context.separator);
+    const correction =
+      view === 'configured-units' && this.packCorrection()
+        ? values.confirmedPackSize.trim()
+        : '';
+    const confirmedSize = decimal(correction);
+    if (correction && (!confirmedSize || confirmedSize === '0')) {
+      this.owner.notice.set('supplierQuotePackSizeInvalid');
+      return;
+    }
     const terms =
       supplierQuoteCurrency(values.currency) &&
       decodeSupplierQuoteTerms({
@@ -280,28 +311,48 @@ export class QuoteEntryPreview {
     const reviewed = await this.owner.preview(terms, view);
     if (context !== this.reviewContext() || proposal !== this.proposal())
       return;
-    if (
-      reviewed &&
-      proposal?.reportedPackSize &&
-      (reviewed.calculation.pack_rule.purchase_unit !==
-        proposal.quantity?.unit ||
-        reviewed.calculation.pack_rule.stock_per_purchase.value !==
-          proposal.reportedPackSize)
-    ) {
-      this.owner.notice.set('supplierQuoteAssistPackConflict');
-      return;
+    if (reviewed && proposal?.reportedPackSize) {
+      const evidence = reviewed.calculation;
+      const roles = 'unit_roles' in evidence ? evidence.unit_roles : null;
+      const purchaseUnit = evidence.terms.quantity.unit;
+      const ratio =
+        'pack_rule' in evidence
+          ? evidence.pack_rule.stock_per_purchase.value
+          : evidence.unit_roles.purchase.stock_per_unit;
+      const expectedUnit = correction
+        ? values.quantityUnit
+        : proposal.quantity?.unit;
+      if (
+        purchaseUnit !== expectedUnit ||
+        ratio !== (confirmedSize || proposal.reportedPackSize)
+      ) {
+        if (roles) {
+          this.packCorrection.set(
+            `1 ${purchaseUnit} = ${this.localize(ratio)} ${roles.stock.unit}`,
+          );
+          this.owner.notice.set('supplierQuoteConfiguredPackConflict');
+        } else {
+          this.owner.notice.set('supplierQuoteAssistPackConflict');
+        }
+        return;
+      }
     }
     this.reviewed.set(reviewed);
   }
 
   protected async save() {
     const review = this.reviewed();
-    if (!review || review.view === 'policy-versioned' || this.owner.busy())
+    if (
+      !review ||
+      review.view === 'policy-versioned' ||
+      this.owner.busy() ||
+      !this.owner.canReview(review.view)
+    )
       return;
     this.reviewed.set(null);
     await this.owner.save(review);
     const saved = this.owner.saved();
-    if (review.view === 'half-up-save' && saved?.id === review.id) {
+    if (review.view !== 'legacy' && saved?.id === review.id) {
       this.draftId.setValue(saved.id);
       this.readingInvalid.set(false);
     }

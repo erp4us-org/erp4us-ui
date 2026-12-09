@@ -22,6 +22,7 @@ export async function connectStockReader(
     quantityPriceFixture = false,
     supplierQuoteDrafts = false,
     supplierQuoteReviewedSave = false,
+    supplierQuoteConfiguredUnits = false,
     supplierQuoteModelAssistance = false,
   } = {},
 ) {
@@ -42,6 +43,9 @@ export async function connectStockReader(
         ...(quantityPriceFixture ? { quantityPriceFixture } : {}),
         ...(supplierQuoteDrafts ? { supplierQuoteDrafts } : {}),
         ...(supplierQuoteReviewedSave ? { supplierQuoteReviewedSave } : {}),
+        ...(supplierQuoteConfiguredUnits
+          ? { supplierQuoteConfiguredUnits }
+          : {}),
         ...(supplierQuoteModelAssistance
           ? { supplierQuoteModelAssistance }
           : {}),
