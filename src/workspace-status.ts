@@ -1,8 +1,10 @@
-import { Component, computed, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   LucideActivity,
   LucideBell,
+  LucideInfo,
   LucideTriangleAlert,
   LucideX,
 } from '@lucide/angular';
@@ -13,18 +15,23 @@ import { Preferences } from './preferences';
 @Component({
   selector: 'footer[erpWorkspaceStatus]',
   imports: [
+    NgTemplateOutlet,
     RouterLink,
     LucideActivity,
     LucideBell,
+    LucideInfo,
     LucideTriangleAlert,
     LucideX,
   ],
   template: `
-    <div class="status-metadata">
+    <ng-template #metadata>
       <span>{{ t()('shellEnvironmentUnknown') }}</span>
       <span
         >{{ t()('shellUiVersion') }} <b>{{ version }}</b></span
       >
+    </ng-template>
+    <div class="status-metadata desktop-status">
+      <ng-container *ngTemplateOutlet="metadata" />
     </div>
     <div class="status-observations">
       @if (health.allowed()) {
@@ -45,16 +52,44 @@ import { Preferences } from './preferences';
       } @else {
         <span>{{ t()('shellHealthRestricted') }}</span>
       }
-      <span>{{ t()('shellActivityUnavailable') }}</span>
+      <span class="desktop-status">{{ t()('shellActivityUnavailable') }}</span>
     </div>
     <button
+      #detailsToggle
       type="button"
-      aria-haspopup="dialog"
-      aria-controls="workspace-notifications"
-      (click)="drawer.showModal()"
+      class="mobile-status"
+      aria-controls="workspace-status-details"
+      [attr.aria-expanded]="detailsOpen()"
+      (click)="detailsOpen.set(!detailsOpen())"
+      (keydown.escape)="closeDetails(detailsToggle)"
     >
-      <svg lucideBell aria-hidden="true"></svg>{{ t()('shellNotifications') }}
+      <svg lucideInfo aria-hidden="true"></svg>{{ t()('shellStatusDetails') }}
     </button>
+    <div
+      class="mobile-status status-details"
+      id="workspace-status-details"
+      [hidden]="!detailsOpen()"
+      (keydown.escape)="closeDetails(detailsToggle)"
+    >
+      <div class="status-metadata">
+        <ng-container *ngTemplateOutlet="metadata" />
+      </div>
+      <span>{{ t()('shellActivityUnavailable') }}</span>
+      <ng-container *ngTemplateOutlet="notifications" />
+    </div>
+    <div class="desktop-notifications desktop-status">
+      <ng-container *ngTemplateOutlet="notifications" />
+    </div>
+    <ng-template #notifications>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-controls="workspace-notifications"
+        (click)="drawer.showModal()"
+      >
+        <svg lucideBell aria-hidden="true"></svg>{{ t()('shellNotifications') }}
+      </button>
+    </ng-template>
     <dialog
       #drawer
       id="workspace-notifications"
@@ -118,13 +153,47 @@ import { Preferences } from './preferences';
       background: color-mix(in srgb, var(--bg) 75%, transparent);
     }
 
+    .mobile-status {
+      display: none;
+    }
+
+    .desktop-notifications {
+      display: contents;
+    }
+
     @media (max-width: 760px) {
-      .status-metadata {
-        flex-basis: 100%;
+      :host {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+
+      .desktop-status {
+        display: none;
+      }
+
+      button.mobile-status {
+        display: inline-flex;
+      }
+
+      button,
+      .health-link {
+        min-block-size: max(var(--control), 2.75rem);
       }
 
       .status-observations {
-        flex: 1 1 11rem;
+        align-content: center;
+        overflow-wrap: anywhere;
+      }
+
+      .status-details {
+        display: grid;
+        grid-column: 1 / -1;
+        justify-items: start;
+        gap: var(--space-2);
+        max-block-size: 30dvh;
+        overflow: auto;
+        padding: var(--space-2);
+        border-block-start: var(--border-width) solid var(--edge);
       }
     }
   `,
@@ -133,6 +202,7 @@ export class WorkspaceStatus {
   readonly health = inject(ApplicationHealth);
   readonly t = inject(Preferences).t;
   readonly version = version;
+  readonly detailsOpen = signal(false);
   readonly healthLabel = this.health.label;
   readonly relayStale = computed(() => {
     const state = this.health.state();
@@ -141,4 +211,9 @@ export class WorkspaceStatus {
       state.report.article_relay_heartbeat?.state === 'stale'
     );
   });
+
+  closeDetails(toggle: HTMLButtonElement): void {
+    this.detailsOpen.set(false);
+    toggle.focus();
+  }
 }

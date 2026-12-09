@@ -318,6 +318,11 @@ type LiteralResult = Extract<
       .goal-controls {
         flex-direction: column;
       }
+
+      .goal-toggle button,
+      .goal-controls > * {
+        min-block-size: max(var(--control), 2.75rem);
+      }
     }
   `,
 })
