@@ -850,9 +850,14 @@ function offerSummary(quote: typeof compatibleQuote) {
   return { draft_id: quote.draft_id, ...terms, stock_quantity, rounded_net };
 }
 
-async function signInForQuoteSelection(page: Page, actor: string) {
+async function signInForQuoteSelection(
+  page: Page,
+  actor: string,
+  workspaceIntentGateway = false,
+) {
   await connectStockReader(page, actor, undefined, {
     plannedQuoteSelection: true,
+    workspaceIntentGateway,
   });
   // Open the existing workspace route within the verified in-memory session.
   await page.evaluate((path) => {
@@ -860,6 +865,232 @@ async function signInForQuoteSelection(page: Page, actor: string) {
     dispatchEvent(new PopStateEvent('popstate'));
   }, pagePath);
 }
+
+test('fixture: the German Workspace saved-offer question guides the buyer from orders to classic discovery', async ({
+  page,
+}) => {
+  const api = await fixture(page, true);
+  api.state.quoteRoute = (route) =>
+    new URL(route.request().url()).pathname === discoveryPath
+      ? route.fulfill({
+          json: { items: [offerSummary(compatibleQuote)], truncated: false },
+        })
+      : route.fulfill({ json: [] });
+  await page.route('**/v1/sales/orders*', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: order,
+            customer: { id: uuid(51), code: 'DEMO', name: 'Demo Buyer' },
+            status: 'confirmed',
+            revision: 1,
+            currency: 'EUR',
+            total: '12.00',
+            line: {
+              id: line,
+              sku: 'NM-1000',
+              product_revision: 'A',
+              pieces: '1',
+              unit_price: '12.00',
+              unit: 'EA',
+            },
+          },
+        ],
+        next_after: null,
+      },
+    }),
+  );
+  await connectStockReader(page, 'issuer', undefined, {
+    plannedQuoteSelection: true,
+  });
+  await setWorkspaceLanguage(page, 'de');
+  const question =
+    'Zeige gespeicherte Lieferantenangebote für diese geplante Einkaufsposition';
+  const goal = page.getByRole('textbox', { name: 'Was möchtest du tun?' });
+  await page.getByRole('button', { name: question, exact: true }).click();
+  await expect(goal).toBeFocused();
+  await expect(goal).toHaveValue(question);
+  await goal.press('Enter');
+  await expect(page).toHaveURL(/\/sales\/orders$/);
+  await expect(
+    page.getByText('Öffnen Sie für die Angebotssuche', { exact: false }),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'Reservierung prüfen' }).click();
+  await expect(page).toHaveURL(new RegExp(`${pagePath}$`));
+  const picker = page.getByLabel('Genaue geplante Einkaufsposition');
+  await expect(picker).toBeFocused();
+  await expect(picker).toHaveValue('');
+  await expect(picker).toHaveAccessibleDescription(
+    /Wählen Sie im Einkaufsentwurf eine genaue geplante Einkaufsposition/,
+  );
+  await expect(
+    page.getByRole('button', { name: 'Gespeicherte Angebote suchen' }),
+  ).toHaveCount(0);
+  await picker.selectOption('NM-ENDPLATE/A');
+  await page
+    .getByRole('button', { name: 'Gespeicherte Angebote suchen' })
+    .click();
+  await expect(
+    page.getByRole('table', { name: /Gespeicherte Lieferantenangebote/ }),
+  ).toContainText('80,30');
+  expect(api.calls.filter(({ path }) => path === discoveryPath)).toMatchObject([
+    { method: 'GET', org: organization },
+  ]);
+  expect(
+    api.calls.filter(({ path }) => path === '/v1/workspace/goals'),
+  ).toEqual([]);
+  expect(api.posts()).toEqual([]);
+});
+
+test('fixture: the English Workspace question sends only the selected scoped filters to the provider-off gateway', async ({
+  page,
+}) => {
+  const api = await fixture(page, true);
+  api.state.quoteRoute = (route) => route.fulfill({ json: [] });
+  const question = 'Show saved supplier quotes for this planned purchase line?';
+  const offer = offerSummary(compatibleQuote);
+  const gateway = '/v1/workspace/goals';
+  let marker = true;
+  let status = 200;
+  let expectedRevision: string | null = 'A';
+  let expectedSupplier: string | undefined;
+  let evidenceOverride: string | undefined;
+  let data: unknown = { items: [offer], truncated: false };
+  let sends = 0;
+  await page.route(`**${gateway}`, (route) => {
+    const request = route.request();
+    const headers = request.headers();
+    if (request.method() === 'HEAD') {
+      expect(headers.authorization).toBeUndefined();
+      expect(headers['x-erp4us-tenant']).toBeUndefined();
+      expect(headers['x-erp4us-organization']).toBeUndefined();
+      return route.fulfill({
+        status: 204,
+        headers: marker
+          ? { 'X-Erp4us-Workspace-Intent-Contract': 'read-v1' }
+          : {},
+      });
+    }
+    sends++;
+    expect(request.method()).toBe('POST');
+    expect(headers.authorization).toBe('Bearer issuer');
+    expect(headers['x-erp4us-tenant']).toBe(tenant);
+    expect(headers['x-erp4us-organization']).toBe(organization);
+    expect(request.postDataJSON()).toEqual({
+      text: question,
+      allow_model: false,
+      planned_purchase_line: {
+        plan_id: plan,
+        sku: 'NM-ENDPLATE',
+        revision: expectedRevision,
+        ...(expectedSupplier ? { supplier_id: expectedSupplier } : {}),
+        limit: 20,
+      },
+    });
+    if (status !== 200) return route.fulfill({ status });
+    const revision = expectedRevision ? `&revision=${expectedRevision}` : '';
+    const supplier = expectedSupplier ? `&supplier_id=${expectedSupplier}` : '';
+    return route.fulfill({
+      json: {
+        kind: 'answer',
+        source: 'deterministic',
+        evidence:
+          evidenceOverride ??
+          `${discoveryPath}?sku=NM-ENDPLATE${revision}${supplier}&limit=20`,
+        data,
+      },
+    });
+  });
+  await signInForQuoteSelection(page, 'issuer', true);
+  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+  await goal.fill(question);
+  await goal.press('Enter');
+  await expect(page).toHaveURL(new RegExp(`${pagePath}$`));
+  const panel = quotePanel(page);
+  const picker = panel.getByLabel('Exact planned purchase line');
+  const offers = panel.getByRole('table', { name: /Saved supplier offers/ });
+  await expect(picker).toBeFocused();
+  expect(sends).toBe(0);
+  await picker.selectOption('NM-ENDPLATE/A');
+  await findOffers(page).click();
+  await expect(offers).toContainText('80.30');
+
+  await picker.selectOption('NM-ENDPLATE/');
+  await expect(offers).toHaveCount(0);
+  expectedRevision = null;
+  expectedSupplier = supplierB;
+  await panel
+    .getByText('Filter by supplier (optional)', { exact: true })
+    .click();
+  const lookup = panel.locator('erp-supplier-quote-reference');
+  await lookup.getByLabel('Supplier code').fill('SUP-MOTORS');
+  await lookup.getByRole('button', { name: 'Search', exact: true }).click();
+  await lookup.getByLabel('Matching suppliers').selectOption(supplierB);
+  await lookup.getByRole('button', { name: 'Use selected record' }).click();
+  data = { items: [], truncated: false };
+  await findOffers(page).click();
+  await expect(panel.getByText(/No saved offers match/)).toBeVisible();
+
+  data = {
+    items: Array.from({ length: 20 }, (_, i) => ({
+      ...offer,
+      draft_id: uuid(100 + i),
+    })),
+    truncated: true,
+  };
+  await findOffers(page).click();
+  await expect(panel.getByText(/Only the first 20 offers/)).toBeVisible();
+  await expect(offers.getByRole('row')).toHaveCount(21);
+
+  evidenceOverride = `${discoveryPath}?sku=NM-ENDPLATE&revision=A&supplier_id=${supplierB}&limit=20`;
+  await findOffers(page).click();
+  await expect(panel.getByText(/invalid or mismatched evidence/)).toBeVisible();
+  await expect(offers).toHaveCount(0);
+  evidenceOverride = undefined;
+  for (const badOffer of [
+    { ...offer, supplier_id: supplierA },
+    { ...offer, organization_id: otherOrg },
+  ]) {
+    data = { items: [badOffer], truncated: false };
+    await findOffers(page).click();
+    await expect(
+      panel.getByText(/invalid or mismatched evidence/),
+    ).toBeVisible();
+    await expect(offers).toHaveCount(0);
+  }
+  for (const [failure, message] of [
+    [403, /Access to saved offers was denied/],
+    [503, /Saved offers are unavailable/],
+    [404, /selected planned purchase line was not found/],
+  ] as const) {
+    status = failure;
+    await findOffers(page).click();
+    await expect(panel.getByText(message)).toBeVisible();
+    await expect(offers).toHaveCount(0);
+  }
+  marker = false;
+  await findOffers(page).click();
+  await expect(
+    panel.getByText(/workspace gateway route is unavailable/),
+  ).toBeVisible();
+  expect(sends).toBe(9);
+  marker = true;
+  status = 200;
+  data = { items: [offer], truncated: false };
+  await findOffers(page).click();
+  await expect(offers).toContainText('80.30');
+  expect(api.calls.filter(({ path }) => path === discoveryPath)).toEqual([]);
+  expect(api.posts()).toEqual([]);
+  await page.getByLabel('Company and organization').selectOption('1');
+  await expect(panel).toHaveCount(0);
+  await goal.fill(question);
+  await goal.press('Enter');
+  await expect(
+    page.getByText(/This goal is not available in the selected access scope/),
+  ).toBeVisible();
+  expect(sends).toBe(10);
+});
 
 async function lookupPlannedQuote(page: Page, id: string) {
   const panel = quotePanel(page);

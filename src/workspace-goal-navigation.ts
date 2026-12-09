@@ -1,5 +1,5 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { ArticleApi } from './article-api';
@@ -62,6 +62,7 @@ export class WorkspaceGoalNavigation {
   readonly savedOffersGoal = computed(() => {
     const handoff = this.offersHandoff();
     return handoff?.scope === this.api.scopedContext() &&
+      (this.routePath() === 'sales/orders' || this.onReservation()) &&
       this.hasDestination('saved-offers')
       ? handoff.goal
       : null;
@@ -110,15 +111,6 @@ export class WorkspaceGoalNavigation {
       if (this.offersHandoff() && !this.savedOffersGoal())
         this.offersHandoff.set(null);
     });
-    this.router.events
-      .pipe(
-        filter((event) => event instanceof NavigationEnd),
-        takeUntilDestroyed(),
-      )
-      .subscribe(() => {
-        if (this.routePath() !== 'sales/orders' && !this.onReservation())
-          this.offersHandoff.set(null);
-      });
   }
 
   hasDestination(kind: WorkspaceGoal['kind']): boolean {
@@ -191,9 +183,8 @@ export class WorkspaceGoalNavigation {
       const scope = this.api.scopedContext();
       const opened =
         this.onReservation() ||
-        (await this.router.navigateByUrl(destinations[goal.kind].route, {
-          onSameUrlNavigation: 'reload',
-        }));
+        this.routePath() === 'sales/orders' ||
+        (await this.router.navigateByUrl(destinations[goal.kind].route));
       if (opened && scope === this.api.scopedContext())
         this.offersHandoff.set({ goal, scope });
       return opened;

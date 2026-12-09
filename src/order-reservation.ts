@@ -69,9 +69,6 @@ interface Access {
       [description]="t()('reservationIntro')"
     />
     <a routerLink="/sales/orders">{{ t()('salesOrders') }}</a>
-    @if (goals.savedOffersGoal()) {
-      <erp-feedback [message]="t()('workspaceSavedOffersChooseLine')" />
-    }
     @if (!api.canReadReservation()) {
       <p>{{ t()('reservationDenied') }}</p>
     } @else {
@@ -106,6 +103,11 @@ interface Access {
           <h2>{{ t()('materialPlan') }}</h2>
           <p>{{ t()('materialPlanIntro') }}</p>
           <erp-feedback [message]="planMessage() ? t()(planMessage()!) : ''" />
+          @if (
+            goals.savedOffersGoal() && !plan() && !planBusy() && !planMessage()
+          ) {
+            <erp-feedback [message]="t()('workspaceSavedOffersNoDraft')" />
+          }
           @if (plan(); as stored) {
             @if (shortageSelection(); as selection) {
               <a

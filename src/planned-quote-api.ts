@@ -33,6 +33,59 @@ type Result<T> =
 export const isTermsRevision = (value: number) =>
   Number.isInteger(value) && value >= 1 && value <= 2_147_483_647;
 
+export const plannedQuoteLimit = 20;
+
+export interface PlannedQuoteFilters extends Pick<
+  Shortage,
+  'sku' | 'revision'
+> {
+  plan_id: string;
+  supplier_id?: string;
+  limit?: number;
+}
+
+const proposalPath = (plan: string) =>
+  `/v1/procurement/proposals/by-plan/${encodeURIComponent(plan)}`;
+
+export function plannedQuoteEvidence(filters: PlannedQuoteFilters): string {
+  const query = new URLSearchParams({ sku: filters.sku });
+  if (filters.revision !== null) query.set('revision', filters.revision);
+  if (filters.supplier_id) query.set('supplier_id', filters.supplier_id);
+  if (filters.limit !== undefined) query.set('limit', String(filters.limit));
+  return `${proposalPath(filters.plan_id)}/configured-quote-drafts?${query}`;
+}
+
+export function decodePlannedQuoteDiscovery(
+  data: unknown,
+  filters: PlannedQuoteFilters,
+) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  const { items, truncated } = data as Record<string, unknown>;
+  const limit = filters.limit ?? plannedQuoteLimit;
+  if (
+    !Array.isArray(items) ||
+    items.length > limit ||
+    typeof truncated !== 'boolean' ||
+    (truncated && items.length !== limit)
+  )
+    return null;
+  const quotes: ConfiguredQuoteSummary[] = [];
+  for (const item of items as unknown[]) {
+    const quote = decodeConfiguredQuoteSummary(item);
+    const previous = quotes.at(-1);
+    if (
+      !quote ||
+      (filters.supplier_id && quote.supplier_id !== filters.supplier_id) ||
+      (previous &&
+        (previous.draft_id >= quote.draft_id ||
+          previous.article_id !== quote.article_id))
+    )
+      return null;
+    quotes.push(quote);
+  }
+  return { quotes, truncated };
+}
+
 function decode(
   data: unknown,
   context: SupplierQuoteContext,
@@ -76,28 +129,24 @@ function decode(
 
 async function request<T>(
   context: SupplierQuoteContext,
-  plan: string,
+  path: string,
   read: (response: Response) => Promise<T>,
-  suffix: string,
   command?: SelectPlannedQuote,
 ): Promise<Result<T>> {
   try {
-    const response = await fetch(
-      `/v1/procurement/proposals/by-plan/${encodeURIComponent(plan)}${suffix}`,
-      {
-        method: command ? 'POST' : 'GET',
-        headers: {
-          ...context.headers,
-          ...(command ? { 'Content-Type': 'application/json' } : {}),
-        },
-        body: command ? JSON.stringify(command) : undefined,
-        signal: AbortSignal.any([context.signal, AbortSignal.timeout(10_000)]),
-        credentials: 'omit',
-        cache: 'no-store',
-        redirect: 'error',
-        mode: 'same-origin',
+    const response = await fetch(path, {
+      method: command ? 'POST' : 'GET',
+      headers: {
+        ...context.headers,
+        ...(command ? { 'Content-Type': 'application/json' } : {}),
       },
-    );
+      body: command ? JSON.stringify(command) : undefined,
+      signal: AbortSignal.any([context.signal, AbortSignal.timeout(10_000)]),
+      credentials: 'omit',
+      cache: 'no-store',
+      redirect: 'error',
+      mode: 'same-origin',
+    });
     if (response.status === 401 || response.status === 403)
       return { kind: 'denied' };
     if (response.status === 404) return { kind: 'missing' };
@@ -117,41 +166,18 @@ export function findPlannedQuotes(
   line: Shortage,
   supplierId: string,
 ) {
-  const query = new URLSearchParams({ sku: line.sku });
-  if (line.revision !== null) query.set('revision', line.revision);
-  if (supplierId) query.set('supplier_id', supplierId);
-  return request(
-    context,
-    draft.plan_id,
-    async (response) => {
-      const data = await readBoundedJson(response, 20 * 2048);
-      if (!data || typeof data !== 'object' || Array.isArray(data))
-        throw new Error('Invalid configured quote list');
-      const { items, truncated } = data as Record<string, unknown>;
-      if (
-        !Array.isArray(items) ||
-        items.length > 20 ||
-        typeof truncated !== 'boolean'
-      )
-        throw new Error('Invalid configured quote list');
-      const quotes: ConfiguredQuoteSummary[] = [];
-      for (const item of items as unknown[]) {
-        const quote = decodeConfiguredQuoteSummary(item);
-        const previous = quotes.at(-1);
-        if (
-          !quote ||
-          (supplierId && quote.supplier_id !== supplierId) ||
-          (previous &&
-            (previous.draft_id >= quote.draft_id ||
-              previous.article_id !== quote.article_id))
-        )
-          throw new Error('Invalid configured quote summary');
-        quotes.push(quote);
-      }
-      return { quotes, truncated };
-    },
-    `/configured-quote-drafts?${query}`,
-  );
+  const filters = {
+    plan_id: draft.plan_id,
+    sku: line.sku,
+    revision: line.revision,
+    supplier_id: supplierId || undefined,
+  };
+  return request(context, plannedQuoteEvidence(filters), async (response) => {
+    const data = await readBoundedJson(response, plannedQuoteLimit * 2048);
+    const result = decodePlannedQuoteDiscovery(data, filters);
+    if (!result) throw new Error('Invalid configured quote list');
+    return result;
+  });
 }
 
 export function readPlannedQuotes(
@@ -161,7 +187,7 @@ export function readPlannedQuotes(
 ) {
   return request(
     context,
-    draft.plan_id,
+    `${proposalPath(draft.plan_id)}/terms/configured-quote?terms_revision=${termsRevision}`,
     async (response) => {
       const data = await readBoundedJson(response, 32 * 16_384);
       if (!Array.isArray(data) || data.length > draft.lines.length)
@@ -173,7 +199,6 @@ export function readPlannedQuotes(
         throw new Error('Duplicate configured quote line');
       return selections;
     },
-    `/terms/configured-quote?terms_revision=${termsRevision}`,
   );
 }
 
@@ -185,7 +210,7 @@ export function selectPlannedQuote(
 ) {
   return request(
     context,
-    draft.plan_id,
+    `${proposalPath(draft.plan_id)}/terms/configured-quote`,
     async (response) => {
       const selection = decode(
         await readBoundedJson(response, 16_384),
@@ -202,7 +227,6 @@ export function selectPlannedQuote(
         throw new Error('Unexpected quote selection acknowledgement');
       return selection;
     },
-    '/terms/configured-quote',
     command,
   );
 }

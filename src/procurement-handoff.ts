@@ -16,6 +16,7 @@ import type { PurchaseDraft } from './procurement-terms-api';
 import { ProcurementTermsPanel } from './procurement-terms';
 import { PurchaseIssuancePanel } from './purchase-issuance';
 import { Feedback } from './ui';
+import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
 interface Handoff {
   plan_id: string;
@@ -52,6 +53,9 @@ interface Access {
         <h3>{{ t()('procurementDraft') }}</h3>
         <p>{{ t()('procurementDraftIntro') }}</p>
         <erp-feedback [message]="message() ? t()(message()!) : ''" />
+        @if (goals.savedOffersGoal() && !draft() && !busy() && !message()) {
+          <erp-feedback [message]="t()('workspaceSavedOffersNoDraft')" />
+        }
         @if (handoff(); as sent) {
           <p>
             {{
@@ -152,6 +156,7 @@ interface Access {
 export class ProcurementHandoffPanel {
   readonly api = inject(ArticleApi);
   readonly identity = inject(BrowserIdentity);
+  protected readonly goals = inject(WorkspaceGoalNavigation);
   readonly t = inject(Preferences).t;
   readonly orderId = input.required<string>();
   readonly lineId = input.required<string>();

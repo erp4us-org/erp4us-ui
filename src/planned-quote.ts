@@ -27,6 +27,7 @@ import type { Message } from './messages';
 import {
   findPlannedQuotes,
   isTermsRevision,
+  plannedQuoteLimit,
   readPlannedQuotes,
   selectPlannedQuote,
   type PlannedQuote,
@@ -49,6 +50,8 @@ import { formatSupplierQuoteNet } from './supplier-quote-format';
 import { SupplierQuoteReference } from './supplier-quote-reference';
 import { TableScroll } from './table-scroll';
 import { Feedback } from './ui';
+import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
+import { evaluateWorkspaceIntent } from './workspace-intent-api';
 
 interface Review {
   id: string;
@@ -125,10 +128,13 @@ export class PlannedQuotePanel {
 
   protected readonly api = inject(ArticleApi);
   private readonly identity = inject(BrowserIdentity);
+  protected readonly goals = inject(WorkspaceGoalNavigation);
   private readonly preferences = inject(Preferences);
   private readonly injector = inject(Injector);
   private readonly reviewHeading =
     viewChild<ElementRef<HTMLElement>>('reviewHeading');
+  private readonly linePicker =
+    viewChild<ElementRef<HTMLSelectElement>>('linePicker');
   readonly t = this.preferences.t;
   readonly key = shortageKey;
 
@@ -213,8 +219,17 @@ export class PlannedQuotePanel {
   });
   private readonly discoveryContext = computed(() => {
     const context = this.lookupContexts()[0];
+    const goal = this.goals.savedOffersGoal();
+    const config = this.identity.available();
     return context && this.api.canSearchArticles()
-      ? { ...context, supplier: this.supplierId() }
+      ? {
+          ...context,
+          supplier: this.supplierId(),
+          question:
+            config?.workspaceIntentGateway && !config.workspaceIntentFixture
+              ? goal?.text
+              : undefined,
+        }
       : undefined;
   });
   private readonly discoveryRequest = linkedSignal({
@@ -223,13 +238,42 @@ export class PlannedQuotePanel {
   });
   protected readonly discovery = resource({
     params: this.discoveryRequest,
-    loader: ({ params, abortSignal }) =>
-      findPlannedQuotes(
-        { ...params.view, signal: abortSignal },
-        params.view.draft,
-        params.line,
-        params.supplier,
-      ),
+    loader: async ({ params, abortSignal }) => {
+      const { view, line, supplier, question } = params;
+      if (!question)
+        return findPlannedQuotes(
+          { ...view, signal: abortSignal },
+          view.draft,
+          line,
+          supplier,
+        );
+      const result = await evaluateWorkspaceIntent(
+        'gateway',
+        question,
+        {
+          kind: 'saved-offers',
+          source: 'deterministic',
+          filters: {
+            plan_id: view.draft.plan_id,
+            sku: line.sku,
+            revision: line.revision,
+            supplier_id: supplier || undefined,
+            limit: plannedQuoteLimit,
+          },
+        },
+        view.scope,
+        view.headers,
+        abortSignal,
+        () =>
+          this.discoveryContext() === params &&
+          this.api.credentialStillCurrent(),
+      );
+      if (result.kind === 'saved-offers')
+        return { kind: 'ready' as const, value: result.value };
+      return result.kind === 'notice'
+        ? result
+        : { kind: 'unavailable' as const };
+    },
   });
   protected readonly discoveredOffers = computed(() => {
     const result = this.discovery.value();
@@ -252,6 +296,7 @@ export class PlannedQuotePanel {
     }
     if (result.kind === 'denied') return 'plannedQuoteDiscoveryDenied';
     if (result.kind === 'missing') return 'plannedQuoteDiscoveryMissing';
+    if (result.kind === 'notice') return result.message;
     return 'plannedQuoteDiscoveryUnavailable';
   });
   readonly validId = computed(() => supplierQuoteId(this.idValue().trim()));
@@ -337,6 +382,21 @@ export class PlannedQuotePanel {
   );
 
   constructor() {
+    effect(() => {
+      const goal = this.goals.savedOffersGoal();
+      const picker = this.linePicker();
+      if (goal && picker)
+        afterNextRender(
+          () => {
+            if (
+              goal === this.goals.savedOffersGoal() &&
+              picker === this.linePicker()
+            )
+              picker.nativeElement.focus();
+          },
+          { injector: this.injector },
+        );
+    });
     effect(() => {
       this.planView();
       this.line.reset();

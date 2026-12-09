@@ -32,10 +32,21 @@
     }
 
     <div>
+      @if (goals.savedOffersGoal() && !chosenLine()) {
+        <p [id]="'planned-quote-prompt-' + draft().plan_id">
+          {{ t()('workspaceSavedOffersChooseLine') }}
+        </p>
+      }
       <label>
         {{ t()('plannedQuoteLine') }}
         <select
+          #linePicker
           [formControl]="line"
+          [attr.aria-describedby]="
+            goals.savedOffersGoal() && !chosenLine()
+              ? 'planned-quote-prompt-' + draft().plan_id
+              : null
+          "
           [attr.disabled]="blocksEdits() ? '' : null"
           (change)="changeLine()"
         >
