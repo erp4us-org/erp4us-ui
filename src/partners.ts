@@ -95,7 +95,7 @@ type CatalogView =
               [value]="view().role"
               [attr.aria-invalid]="validation() === 'partnerSearchRole' || null"
               aria-describedby="partner-role-hint"
-              (change)="chooseRole(roleSelect.value)"
+              (change)="chooseRole(roleSelect)"
             >
               <option value="">{{ t()('allPartners') }}</option>
               <option value="customer">{{ t()('customer') }}</option>
@@ -388,11 +388,15 @@ export class Partners {
       });
   }
 
-  protected chooseRole(value: string) {
+  protected async chooseRole(select: HTMLSelectElement) {
+    const { value } = select;
     const role = value === 'customer' || value === 'supplier' ? value : null;
-    void this.router.navigate([partnersRoute], {
+    const hadFocus = select.matches(':focus');
+    this.validation.set(null);
+    const opened = await this.router.navigate([partnersRoute], {
       queryParams: partnerCatalogQuery(this.api.grant(), role),
     });
+    if (opened && hadFocus && select.isConnected) select.focus();
   }
 
   private resetBrowse(role: PartnerRole | '') {

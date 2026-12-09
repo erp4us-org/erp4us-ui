@@ -75,7 +75,7 @@ export function recordReturnTarget(value: unknown): string | null {
       '/products/search-by-name',
       '/search',
       '/sales/orders',
-      '/partners',
+      partnersRoute,
     ].includes(value)
   )
     return value;

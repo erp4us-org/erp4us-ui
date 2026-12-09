@@ -205,8 +205,10 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
   await catalogCrumb.press('Enter');
   await expect(first).toBeVisible();
   const role = page.getByLabel('Role', { exact: true });
+  await role.focus();
   await role.selectOption('supplier');
   await expect(page).toHaveURL(supplierCatalog);
+  await expect(role).toBeFocused();
   await expect(page.getByText('No partners match this filter.')).toBeVisible();
   await page.goBack();
   await expect(role).toHaveValue('customer');
