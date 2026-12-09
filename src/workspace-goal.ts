@@ -9,13 +9,14 @@ import {
   shortPurchaseInput,
 } from './manual-purchase-input';
 import { receiptId } from './purchase-receipt-api';
-import type { PartnerRole } from './partner-api';
+import { partnerSearchQuery, type PartnerRole } from './partner-api';
 import { stockThresholdValue } from './stock-threshold-api';
 import type { WorkspaceQuoteProposal } from './workspace-quote-proposal';
 
 export type WorkspaceGoal =
   | { kind: 'article'; filter: ArticleQuery }
-  | { kind: 'partners'; role: PartnerRole | '' }
+  | { kind: 'partners'; role: PartnerRole | ''; query?: never }
+  | { kind: 'partners'; role: PartnerRole; query: string }
   | { kind: 'purchase'; text: string }
   | { kind: 'supplier-quote'; proposal: WorkspaceQuoteProposal }
   | { kind: 'stock'; threshold: string }
@@ -29,7 +30,10 @@ export type WorkspaceGoal =
   | { kind: 'shortages'; selection: PlanSelection | null };
 
 export type MissingWorkspaceField =
-  'article-sku' | 'article-name' | 'stock-threshold';
+  'article-sku' | 'article-name' | 'partner-query' | 'stock-threshold';
+
+const customerLookup = /^(?:Find customer|Finde Kunde)(?: +(.+))?$/iu;
+const supplierLookup = /^(?:Find supplier|Finde Lieferant)(?: +(.+))?$/iu;
 
 // Guidance only: recognize whole incomplete phrases after the exact parser
 // declines them. Never extract a read goal from part of a longer request.
@@ -40,6 +44,8 @@ export function missingWorkspaceField(
   const articleField = missingArticleQueryField(input);
   if (articleField) return `article-${articleField}`;
   const text = input.trim();
+  if (customerLookup.test(text) || supplierLookup.test(text))
+    return 'partner-query';
   if (
     /^Which (?:items|articles) have fewer than(?: pieces (?:available|in stock))?\??$/iu.test(
       text,
@@ -68,6 +74,14 @@ export function parseWorkspaceGoal(
     return { kind: 'partners', role: 'customer' };
   if (/^(?:browse suppliers|lieferanten durchsuchen)\.?$/iu.test(text))
     return { kind: 'partners', role: 'supplier' };
+  const customer = customerLookup.exec(text);
+  const supplier = supplierLookup.exec(text);
+  if (customer || supplier) {
+    const query = partnerSearchQuery(customer?.[1] ?? supplier?.[1] ?? '');
+    return query
+      ? { kind: 'partners', role: customer ? 'customer' : 'supplier', query }
+      : null;
+  }
   const threshold =
     /^Which (?:items|articles) have fewer than ([0-9]{1,7}) pieces (?:available|in stock)\??$/iu.exec(
       text,

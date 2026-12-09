@@ -54,7 +54,7 @@ async function connect(page: Page) {
   await expect(page.getByLabel('Company and organization')).toBeVisible();
 }
 
-test('fixture: page by role, filter by name or code, and open the scoped profile by keyboard', async ({
+test('fixture: page by role and open the scoped profile by keyboard', async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -116,16 +116,7 @@ test('fixture: page by role, filter by name or code, and open the scoped profile
     'customer',
   );
   await expect(page.getByRole('link', { name: 'C-001' })).toBeVisible();
-  const filter = page.getByRole('searchbox', {
-    name: 'Filter this page by code or name',
-  });
-  await filter.fill('synthetic customer 001');
-  await expect(page.getByRole('link', { name: 'C-001' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'C-002' })).toHaveCount(0);
-  await filter.fill('c-026');
-  await expect(
-    page.getByText('No matching code or name on this page.'),
-  ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'C-026' })).toHaveCount(0);
   expect(requests).toEqual(['customer:null']);
   const next = page.getByRole('button', { name: 'Next page' });
   await next.press('Enter');
@@ -134,9 +125,7 @@ test('fixture: page by role, filter by name or code, and open the scoped profile
   const link = page.getByRole('link', { name: 'C-026' });
   await expect(link).toHaveAttribute('href', scopedDetail);
   await page.getByRole('button', { name: 'Previous page' }).press('Enter');
-  await expect(
-    page.getByText('No matching code or name on this page.'),
-  ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'C-001' })).toBeVisible();
   await next.press('Enter');
   await link.press('Enter');
   await expect(page).toHaveURL(scopedDetail);
@@ -211,7 +200,7 @@ test('fixture: German mobile catalog and detail support keyboard and axe', async
     guide.getByRole('heading', { name: 'Geschäftspartnerhilfe' }),
   ).toBeFocused();
   await expect(guide).toContainText(
-    'Der Filter nach Code oder Name gilt für die aktuelle Seite.',
+    'Wähle Kunde oder Lieferant, um nach Nummer oder Name in der ausgewählten Organisation zu suchen.',
   );
   await expect(guide).toContainText('Zahlungsfrist von 30 Tagen');
   expect(
@@ -224,16 +213,19 @@ test('fixture: German mobile catalog and detail support keyboard and axe', async
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();
   await expect(role).toHaveValue('supplier');
-  const filter = page.getByRole('searchbox', {
-    name: 'Diese Seite nach Nummer oder Name filtern',
+  const search = page.getByRole('searchbox', {
+    name: 'Partnernummer oder Name',
   });
-  await filter.fill(last.code);
   const link = page.getByRole('link', { name: last.code });
   await expect(link).toBeVisible();
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
   ).toEqual([]);
-  await filter.press('Tab');
+  await search.press('Tab');
+  await expect(
+    page.getByRole('button', { name: 'Geschäftspartner suchen' }),
+  ).toBeFocused();
+  await page.keyboard.press('Tab');
   const scrollport = page.locator('erp-table-scroll').getByRole('region');
   if (await scrollport.count()) {
     await expect(scrollport).toBeFocused();
