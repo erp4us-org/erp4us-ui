@@ -1,4 +1,5 @@
 import { isArticleId } from './article-api';
+import { isManualDraftId, manualDraftRoute } from './manual-purchase-api';
 import type { Message } from './messages';
 import { partnersRoute, type PartnerRole } from './partner-api';
 
@@ -96,7 +97,12 @@ export function recordReturnTarget(value: unknown): string | null {
     segments[4] === 'reservations' &&
     isArticleId(segments[5]);
   const partnerCatalog = path === partnersRoute;
-  if (!masterRecord && !reservation && !partnerCatalog) return null;
+  const manualDraft =
+    segments.length === 3 &&
+    path.startsWith(`${manualDraftRoute}/`) &&
+    isManualDraftId(segments[2]);
+  if (!masterRecord && !reservation && !partnerCatalog && !manualDraft)
+    return null;
   if (query === undefined) return path;
   const params = new URLSearchParams(query);
   const scope = recordLinkScope(params);

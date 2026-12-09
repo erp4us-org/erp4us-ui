@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
+import { connectStockReader } from './support/stock-threshold-signin';
 import { capture, test } from './support/ui-audit';
+import { setWorkspaceLanguage } from './support/workspace-preferences';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -173,10 +175,171 @@ test('fixture: review by keyboard, retry the same save after a lost response and
   await expect(page.getByRole('status')).toHaveText('Draft saved.');
   expect(writes).toBe(2);
   await page.getByRole('link', { name: 'Open saved draft' }).click();
-  await expect(page).toHaveURL(`/purchase-drafts/${proposal?.draft_id}`);
+  await expect(page).toHaveURL(
+    `/purchase-drafts/${proposal?.draft_id}?tenant=${tenant}&organization=${organization}`,
+  );
   await expect(page.getByRole('status')).toHaveText('Draft opened.');
   await expect(page.getByText('input sockets', { exact: true })).toBeVisible();
   await capture(page, 'procurement-saved-draft');
+});
+
+test('fixture: a saved draft link restores scope after sign-in and history, without purchasing writes', async ({
+  page,
+}) => {
+  const id = 'a0405c65-051a-41f0-8049-d63d3d9addbf';
+  const target = `/purchase-drafts/${id}?tenant=${tenant}&organization=${organization}`;
+  const otherTenant = '7ce39b13-bd32-46be-8cf5-e2f2341dd853';
+  let permitted = true;
+  let ownerStatus = 200;
+  await page.route('**/v1/session', (route) =>
+    route.fulfill({
+      json: {
+        grants: [
+          {
+            tenant_id: otherTenant,
+            organization_id: otherOrganization,
+            permissions: [read],
+          },
+          {
+            tenant_id: tenant,
+            organization_id: organization,
+            permissions: permitted ? [read, write, articleRead] : [write],
+          },
+        ],
+      },
+    }),
+  );
+  const operations: string[] = [];
+  await page.route(
+    (url) => url.pathname.startsWith('/v1/procurement/manual-draft'),
+    (route) => {
+      const request = route.request();
+      operations.push(request.method());
+      expect(request.method()).toBe('GET');
+      expect(new URL(request.url()).pathname).toBe(
+        `/v1/procurement/manual-drafts/${id}`,
+      );
+      expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+      expect(request.headers()['x-erp4us-organization']).toBe(organization);
+      if (ownerStatus !== 200) return route.fulfill({ status: ownerStatus });
+      return route.fulfill({
+        json: {
+          draft_id: id,
+          status: 'draft',
+          cost_attribution: 'unsupported',
+          revision: 1,
+          line: {
+            description: 'Synthetic input sockets',
+            quantity: '20',
+            unit: 'EA',
+            price: null,
+            supplier: null,
+            source: null,
+          },
+          missing_details: ['supplier', 'price'],
+        },
+      });
+    },
+  );
+  await connectStockReader(page, 'synthetic-draft-reader');
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(target);
+  const main = page.getByRole('main');
+  const description = main.getByText('Synthetic input sockets', {
+    exact: true,
+  });
+  const access = page.getByRole('banner').getByRole('link', {
+    name: 'Local demo access',
+  });
+  const signInFromDraft = async () => {
+    await access.press('Enter');
+    await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
+    await expect(page).toHaveURL(target);
+  };
+  await expect(main).toContainText('Sign in to open this purchase draft.');
+  await signInFromDraft();
+  await expect(main).toContainText(
+    'Select the company and organization from the link',
+  );
+  await expect(main).toContainText('NovaMotion');
+  expect(operations).toEqual([]);
+  const scope = page.getByLabel('Company and organization');
+  await scope.selectOption('1');
+  await expect(description).toBeVisible();
+  await expect(page.getByLabel('What do you want to do?')).toBeVisible();
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
+  await main
+    .getByRole('link', { name: 'Prepare another draft' })
+    .press('Enter');
+  await expect(page).toHaveURL('/purchase-drafts');
+  await page.goBack();
+  await expect(page).toHaveURL(target);
+  await expect(description).toBeVisible();
+  await page.goForward();
+  await expect(page).toHaveURL('/purchase-drafts');
+  await page.goBack();
+  await expect(description).toBeVisible();
+  expect(operations).toEqual(['GET', 'GET', 'GET']);
+
+  await scope.selectOption('0');
+  await expect(description).toHaveCount(0);
+  await expect(main).toContainText(
+    'Select the company and organization from the link',
+  );
+  await page.reload();
+  await expect(main).toContainText('Sign in to open this purchase draft.');
+  await signInFromDraft();
+  await scope.selectOption('1');
+  await expect(description).toBeVisible();
+  expect(operations).toEqual(['GET', 'GET', 'GET', 'GET']);
+
+  await scope.selectOption('0');
+  ownerStatus = 503;
+  await scope.selectOption('1');
+  await expect(main).toContainText('The service is unavailable');
+  await expect(description).toHaveCount(0);
+  ownerStatus = 404;
+  await main
+    .getByRole('button', { name: 'Retry opening draft' })
+    .press('Enter');
+  await expect(main).toContainText('No draft was found for this ID');
+  await scope.selectOption('0');
+  ownerStatus = 403;
+  await scope.selectOption('1');
+  await expect(main).toContainText(
+    'requires permission in the selected organization',
+  );
+  expect(operations).toEqual(Array<string>(7).fill('GET'));
+
+  permitted = false;
+  await page.reload();
+  await signInFromDraft();
+  await scope.selectOption('1');
+  await expect(main).toContainText(
+    'where you have permission to open this record',
+  );
+  await expect(description).toHaveCount(0);
+  expect(operations).toHaveLength(7);
+  await setWorkspaceLanguage(page, 'de');
+  await expect(main).toContainText(
+    'in denen Sie diesen Datensatz öffnen dürfen',
+  );
+  const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
+  await help.press('Enter');
+  const guide = page.getByRole('complementary', {
+    name: 'Hilfe zum manuellen Einkaufsentwurf',
+  });
+  await expect(guide.getByRole('heading', { level: 2 })).toBeFocused();
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(help).toBeFocused();
 });
 
 test('fixture: changing organization aborts a pending preview and clears a previous review', async ({

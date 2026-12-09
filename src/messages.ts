@@ -160,6 +160,7 @@ const en = {
   manualPurchaseEmpty: 'Enter a purchase request to preview the draft.',
   manualPurchaseDenied:
     'This action requires permission in the selected organization.',
+  manualPurchaseSignInRequired: 'Sign in to open this purchase draft.',
   manualPurchasePreviewing: 'Interpreting the request …',
   manualPurchaseSaving: 'Saving the draft …',
   manualPurchaseOpening: 'Opening the draft …',
@@ -1154,6 +1155,8 @@ const de: typeof en = {
   manualPurchaseEmpty: 'Gib eine Einkaufsanfrage für die Entwurfsvorschau ein.',
   manualPurchaseDenied:
     'Diese Aktion erfordert eine Berechtigung in der ausgewählten Organisation.',
+  manualPurchaseSignInRequired:
+    'Melde dich an, um diesen Einkaufsentwurf zu öffnen.',
   manualPurchasePreviewing: 'Anfrage wird ausgewertet …',
   manualPurchaseSaving: 'Entwurf wird gespeichert …',
   manualPurchaseOpening: 'Entwurf wird geöffnet …',

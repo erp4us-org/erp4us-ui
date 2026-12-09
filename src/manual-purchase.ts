@@ -40,7 +40,11 @@ import {
 } from './manual-purchase-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { recordScopeQuery } from './record-links';
+import {
+  recordLinkScope,
+  recordScopeQuery,
+  recordScopeStatus,
+} from './record-links';
 import { Feedback, PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
@@ -62,17 +66,28 @@ type Review = Extract<Preview, { proposal: unknown }>;
 })
 export class ManualPurchase {
   private readonly api = inject(ArticleApi);
-  protected readonly articleScope = computed(() =>
+  protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
   private readonly injector = inject(Injector);
   private readonly outcomeHeading =
     viewChild<ElementRef<HTMLElement>>('outcomeHeading');
-  private readonly params = toSignal(inject(ActivatedRoute).paramMap, {
+  private readonly activatedRoute = inject(ActivatedRoute);
+  private readonly params = toSignal(this.activatedRoute.paramMap, {
+    requireSync: true,
+  });
+  private readonly query = toSignal(this.activatedRoute.queryParamMap, {
     requireSync: true,
   });
   readonly t = inject(Preferences).t;
   readonly draftId = computed(() => this.params().get('id'));
+  private readonly linkedScope = computed<ReturnType<typeof recordLinkScope>>(
+    () => (this.draftId() ? recordLinkScope(this.query()) : null),
+  );
+  protected readonly linkedScopeLabel = computed(() => {
+    const scope = this.linkedScope();
+    return scope && scope !== 'invalid' ? this.api.scopeLabel(scope) : null;
+  });
   readonly route = manualDraftRoute;
   readonly form = new FormGroup({
     mode: new FormControl<'text' | 'free_text'>('text', { nonNullable: true }),
@@ -80,17 +95,35 @@ export class ManualPurchase {
     description: new FormControl('', { nonNullable: true }),
     quantity: new FormControl<number | null>(null),
   });
-  private readonly context = computed(() => ({
-    scope: this.api.scopedContext(),
-    grant: this.api.freshCredential() ? this.api.grant() : undefined,
-    id: this.draftId(),
-  }));
+  private readonly context = computed(
+    () =>
+      ({
+        scope: this.api.scopedContext(),
+        grant: this.api.freshCredential() ? this.api.grant() : undefined,
+        id: this.draftId(),
+        linkedScope: this.linkedScope(),
+      }) as const,
+  );
   readonly canWrite = computed(
     () => this.context().grant?.permissions.includes(manualDraftWrite) ?? false,
   );
-  readonly canRead = computed(
+  protected readonly canRead = computed(
     () => this.context().grant?.permissions.includes(manualDraftRead) ?? false,
   );
+  protected readonly accessError = computed<Message | null>(() => {
+    const { id, grant, linkedScope } = this.context();
+    if (id === null) return this.canWrite() ? null : 'manualPurchaseDenied';
+    if (!isManualDraftId(id)) return 'manualPurchaseNotFound';
+    if (!this.api.freshCredential()) return 'manualPurchaseSignInRequired';
+    return (
+      recordScopeStatus(
+        linkedScope,
+        grant,
+        this.api.grants(),
+        manualDraftRead,
+      ) ?? (this.canRead() ? null : 'manualPurchaseDenied')
+    );
+  });
   readonly canResolveArticle = computed(
     () =>
       this.context().grant?.permissions.includes('master-data.article.read') ??
@@ -101,7 +134,14 @@ export class ManualPurchase {
     return grant ? this.api.scopeLabel(grant) : '';
   });
   readonly preview = signal<Preview | null>(null);
-  readonly saved = signal<SavedDraft | null>(null);
+  private readonly savedResult = signal<{
+    context: ReturnType<ManualPurchase['context']>;
+    draft: SavedDraft;
+  } | null>(null);
+  protected readonly saved = computed(() => {
+    const result = this.savedResult();
+    return result?.context === this.context() ? result.draft : null;
+  });
   readonly busy = signal(false);
   readonly uncertain = signal(false);
   readonly notice = signal<Message | null>(null);
@@ -123,27 +163,32 @@ export class ManualPurchase {
       this.preview.set(null);
       this.notice.set(null);
     });
-    let previousContext = this.context();
+    let previousContext: ReturnType<typeof this.context> | undefined;
     effect(() => {
       const context = this.context();
-      if (previousContext === context) return;
-      const { id } = context;
-      const routeChanged = previousContext.id !== id;
+      const previous = previousContext;
       previousContext = context;
       untracked(() => {
-        this.cancel();
-        this.preview.set(null);
-        this.saved.set(null);
-        this.notice.set(null);
-        this.uncertain.set(false);
-        this.form.reset(
-          { mode: this.canResolveArticle() ? 'text' : 'free_text' },
-          { emitEvent: false },
-        );
-        if (id !== null) {
-          if (routeChanged) void this.reopen();
-          else this.notice.set('manualPurchaseScopeChanged');
+        if (previous) {
+          this.cancel();
+          this.preview.set(null);
+          this.savedResult.set(null);
+          this.notice.set(null);
+          this.uncertain.set(false);
+          this.form.reset(
+            { mode: this.canResolveArticle() ? 'text' : 'free_text' },
+            { emitEvent: false },
+          );
         }
+        if (context.id === null) return;
+        if (
+          !previous ||
+          previous.id !== context.id ||
+          previous.linkedScope ||
+          context.linkedScope
+        )
+          void this.reopen();
+        else this.notice.set('manualPurchaseScopeChanged');
       });
     });
     inject(WorkspaceGoalNavigation)
@@ -158,10 +203,9 @@ export class ManualPurchase {
           this.uncertain()
         )
           return;
-        this.saved.set(null);
+        this.savedResult.set(null);
         this.form.reset({ mode: 'text', text: goal.text });
       });
-    if (this.draftId()) void this.reopen();
     inject(DestroyRef).onDestroy(() => this.cancel());
   }
 
@@ -220,19 +264,21 @@ export class ManualPurchase {
   }
 
   async save(review: Review) {
+    const context = this.context();
     if (
+      context.id !== null ||
       !this.canWrite() ||
       this.busy() ||
       this.saved() ||
       this.preview() !== review ||
-      this.context() !== this.reviewContext
+      context !== this.reviewContext
     )
       return;
     await this.run(
       'manualPurchaseSaving',
       (headers, signal) => saveManualPurchase(review.proposal, headers, signal),
       (draft) => {
-        this.saved.set(draft);
+        this.savedResult.set({ context, draft });
         this.preview.set(null);
         this.uncertain.set(false);
         this.notice.set('manualPurchaseSaved');
@@ -241,25 +287,22 @@ export class ManualPurchase {
   }
 
   async reopen() {
-    const id = this.draftId();
-    if (!this.canRead() || this.busy()) return;
-    if (!isManualDraftId(id)) {
-      this.notice.set('manualPurchaseNotFound');
-      return;
-    }
-    this.saved.set(null);
+    const context = this.context();
+    const { id } = context;
+    if (this.accessError() || this.busy() || !isManualDraftId(id)) return;
+    this.savedResult.set(null);
     await this.run(
       'manualPurchaseOpening',
       (headers, signal) => reopenManualPurchase(id, headers, signal),
       (draft) => {
-        this.saved.set(draft);
+        this.savedResult.set({ context, draft });
         this.notice.set('manualPurchaseOpened');
       },
     );
   }
 
   startNew() {
-    this.saved.set(null);
+    this.savedResult.set(null);
     this.form.reset({ mode: this.canResolveArticle() ? 'text' : 'free_text' });
   }
 

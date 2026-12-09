@@ -253,6 +253,30 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   );
 });
 
+test('real HTTPS: sign-in returns to a purchase draft link and denies the foreign scope', async ({
+  page,
+}) => {
+  const query = new URLSearchParams({
+    tenant: novaMotion['x-erp4us-tenant'],
+    organization: novaMotion['x-erp4us-organization'],
+  });
+  const target = `${workspace}/purchase-drafts/a0405c65-051a-41f0-8049-d63d3d9addbf?${query}`;
+  const procurementCalls: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/v1/procurement/'))
+      procurementCalls.push(request.method());
+  });
+  await page.goto(target);
+  const main = page.getByRole('main');
+  await expect(main).toContainText('Sign in to open this purchase draft.');
+  await page.getByRole('link', { name: 'Workspace access' }).click();
+  await login(page, 'auditor', target);
+  await expect(main).toContainText(
+    'where you have permission to open this record',
+  );
+  expect(procurementCalls).toEqual([]);
+});
+
 test('real HTTPS: find a customer beyond the first page and open the scoped profile', async ({
   page,
 }) => {

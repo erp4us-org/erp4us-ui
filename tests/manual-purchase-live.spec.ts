@@ -89,7 +89,48 @@ test('real API: workspace previews English and German requests, then saves and r
     headers: { ...headers, 'X-Erp4us-Organization': randomUUID() },
   });
   expect(wrongScope.status()).toBe(403);
-  await page.getByRole('link', { name: 'Open saved draft' }).click();
+  const link = page.getByRole('link', { name: 'Open saved draft' });
+  const target = `/purchase-drafts/${draftPath.split('/').at(-1)}?tenant=${headers['X-Erp4us-Tenant']}&organization=${headers['X-Erp4us-Organization']}`;
+  await expect(link).toHaveAttribute('href', target);
+  const reads: string[] = [];
+  page.on('request', (request) => {
+    if (
+      new URL(request.url()).pathname.startsWith('/v1/procurement/manual-draft')
+    )
+      reads.push(request.method());
+  });
+  await link.click();
+  await expect(page).toHaveURL(target);
   await expect(page.getByRole('status')).toHaveText('Draft opened.');
   await expect(page.getByText(name, { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Prepare another draft' }).click();
+  await page.goBack();
+  await expect(page).toHaveURL(target);
+  await expect(page.getByText(name, { exact: true })).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole('main')).toContainText(
+    'Sign in to open this purchase draft.',
+  );
+  expect(reads).toEqual(['GET', 'GET']);
+  await page.getByRole('link', { name: 'Local demo access' }).click();
+  await page.getByLabel('Demo token').fill(token);
+  await page.getByRole('button', { name: 'Use for this session' }).click();
+  const reopened = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === draftPath,
+  );
+  await page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .click();
+  await expect(page).toHaveURL(target);
+  const response = await reopened;
+  expect(response.status()).toBe(200);
+  expect(response.request().headers()['x-erp4us-tenant']).toBe(
+    headers['X-Erp4us-Tenant'],
+  );
+  expect(response.request().headers()['x-erp4us-organization']).toBe(
+    headers['X-Erp4us-Organization'],
+  );
+  await expect(page.getByText(name, { exact: true })).toBeVisible();
+  expect(reads).toEqual(['GET', 'GET', 'GET']);
 });

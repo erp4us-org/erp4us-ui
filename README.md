@@ -334,7 +334,9 @@ Before any live activation, qualify the exact same-origin Inventory GET in an is
 
 Buyers with `procurement.manual-draft.write` can open **Prepare a purchase draft** below the workspace goal or at `/purchase-drafts`. With `master-data.article.read`, try “Order 20 new input sockets for the machine” or “Bestelle 20 neue Eingangsbuchsen für die Maschine”, using the exact Article name in the selected organization. Procurement interprets the request, resolves Article evidence and returns a preview. An explicit unverified description is also available for purchases without an Article.
 
-Review the line and unresolved supplier and price before choosing **Save draft**. The preview creates no record, and saving creates a non-binding draft. With `procurement.manual-draft.read`, the saved draft can be reopened by its link. The Manufacturing/Sales/Procurement compatibility lane runs `tests/manual-purchase-live.spec.ts` against the pinned owners; `tests/manual-purchase.spec.ts` uses browser fixtures.
+Review the line and unresolved supplier and price before choosing **Save draft**. The preview creates no record, and saving creates a non-binding draft. **Open saved draft** links to the draft ID and the verified company and organization. Reopen or refresh the URL, or return via browser history, to read the same draft from Procurement. Sign in through Workspace access to return to the link. If you have `procurement.manual-draft.read` in the linked scope but another scope is selected, select the linked company and organization in the header. A scope without permission is denied. Older links without scope use the current verified selection; switching scope requires an explicit retry. Opening the link never previews, saves or issues a purchase.
+
+The Manufacturing/Sales/Procurement compatibility lane runs `tests/manual-purchase-live.spec.ts` against the pinned owners with synthetic identity. `tests/manual-purchase.spec.ts` uses browser fixtures, including the sign-in callback with a synthetic provider.
 
 ## Requested delivery dates in planned purchases
 
