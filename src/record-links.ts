@@ -60,16 +60,17 @@ export function recordReturnTarget(value: unknown): string | null {
       '/products/search-by-name',
       '/search',
       '/sales/orders',
+      '/partners',
     ].includes(value)
   )
     return value;
   const [path, query, ...extra] = value.split('?');
   if (extra.length) return null;
   const segments = path.split('/');
-  const article =
+  const masterRecord =
     segments.length === 3 &&
     segments[0] === '' &&
-    segments[1] === 'products' &&
+    (segments[1] === 'products' || segments[1] === 'partners') &&
     isArticleId(segments[2]);
   const reservation =
     segments.length === 6 &&
@@ -79,7 +80,7 @@ export function recordReturnTarget(value: unknown): string | null {
     isArticleId(segments[3]) &&
     segments[4] === 'reservations' &&
     isArticleId(segments[5]);
-  if (!article && !reservation) return null;
+  if (!masterRecord && !reservation) return null;
   if (query === undefined) return path;
   const params = new URLSearchParams(query);
   const scope = recordLinkScope(params);

@@ -16,6 +16,7 @@ import {
   checkAuditorOwnerDenials,
   checkNovaMotionCalculation,
   fillKeycloakLogin,
+  novaMotion,
 } from './support/preview-browser';
 
 test.use({ ignoreHTTPSErrors: true }); // Only for the locally generated preview certificate.
@@ -126,6 +127,29 @@ test('real OIDC: production planner calculates the NovaMotion bill of materials'
   await page.getByLabel('Role', { exact: true }).selectOption('supplier');
   await expect(
     page.getByRole('row').filter({ hasText: 'VectorDrive' }),
+  ).toBeVisible();
+  const supplier = page
+    .getByRole('row')
+    .filter({ hasText: 'VectorDrive' })
+    .getByRole('link');
+  const target = new URL((await supplier.getAttribute('href')) ?? '', origin);
+  const [detail] = await Promise.all([
+    page.waitForResponse(`${origin}/v1${target.pathname}`),
+    supplier.press('Enter'),
+  ]);
+  expect(detail.request().method()).toBe('GET');
+  expect(detail.request().headers()['x-erp4us-organization']).toBe(
+    novaMotion['x-erp4us-organization'],
+  );
+  expect(detail.status()).toBe(200);
+  await expect(
+    page.getByRole('heading', { name: /VectorDrive/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Billing address', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Payment term in days', { exact: true }),
   ).toBeVisible();
 });
 

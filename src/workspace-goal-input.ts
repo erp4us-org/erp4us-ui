@@ -47,6 +47,7 @@ import { WorkspaceIntentPilot } from './workspace-intent-pilot';
 
 const examples = [
   ['article', 'workspaceGoalArticleExample'],
+  ['partners', 'partnerGoal'],
   ['purchase', 'workspaceGoalPurchaseExample'],
   ['confirmation', 'workspaceGoalConfirmationExample'],
   ['supplier-prices', 'supplierPricesGoal'],

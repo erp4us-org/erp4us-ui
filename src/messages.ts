@@ -534,17 +534,37 @@ const en = {
   partnersIntro: 'Browse customers and suppliers in the selected organization.',
   partnerGrantRequired:
     'This organization does not grant access to business partners.',
+  partnerSignInRequired:
+    'Sign in to browse business partners in your organization.',
   partnerRole: 'Role',
   customer: 'Customer',
   supplier: 'Supplier',
   allPartners: 'All partners',
   partnerCode: 'Partner code',
-  partnerContact: 'Contact and addresses',
-  partnerAddress: 'Address',
   deliveryAddress: 'Delivery address',
   paymentDays: 'Payment term in days',
   nextPage: 'Next page',
   noPartners: 'No partners match this filter.',
+  partnerCatalog: 'Partner catalog',
+  partnerFilter: 'Filter this page by code or name',
+  partnerFilterHint:
+    'Only the current page is filtered. Use Next page to continue through the catalog.',
+  partnerNoPageMatch: 'No matching code or name on this page.',
+  partnerPrevious: 'Previous page',
+  partnerRetry: 'Retry partner list',
+  partnerUnavailable:
+    'Master Data could not provide business partners. Try again later.',
+  partnerGoal: 'Browse business partners',
+  partnerDetail: 'Business partner',
+  partnerProfile: 'Partner profile',
+  partnerContactName: 'Contact',
+  partnerCurrency: 'Currency',
+  partnerBilling: 'Billing address',
+  partnerPaymentHint: 'The payment period recorded on this partner profile.',
+  partnerProfileMissing: 'No additional profile information is recorded.',
+  partnerAddressesMissing: 'No billing or delivery address is recorded.',
+  partnerNotFound:
+    'No partner with this ID was found in the selected organization.',
   signIn: 'Sign in with Keycloak',
   demoSignInHint:
     'Use the demo account provided for this preview. After signing in, check the company and organization if a selection is available. Sign out before trying another account.',
@@ -1430,17 +1450,40 @@ const de: typeof en = {
   partnersIntro: 'Zeige Kunden und Lieferanten der ausgewählten Organisation.',
   partnerGrantRequired:
     'Für diese Organisation fehlt die Leseberechtigung für Geschäftspartner.',
+  partnerSignInRequired:
+    'Melde dich an, um Geschäftspartner deiner Organisation zu sehen.',
   partnerRole: 'Rolle',
   customer: 'Kunde',
   supplier: 'Lieferant',
   allPartners: 'Alle Geschäftspartner',
   partnerCode: 'Partnernummer',
-  partnerContact: 'Kontakt und Adressen',
-  partnerAddress: 'Anschrift',
   deliveryAddress: 'Lieferanschrift',
   paymentDays: 'Zahlungsziel in Tagen',
   nextPage: 'Nächste Seite',
   noPartners: 'Keine Geschäftspartner für diesen Filter.',
+  partnerCatalog: 'Geschäftspartnerkatalog',
+  partnerFilter: 'Diese Seite nach Nummer oder Name filtern',
+  partnerFilterHint:
+    'Der Filter gilt nur für die aktuelle Seite. Mit „Nächste Seite“ blätterst du im Katalog weiter.',
+  partnerNoPageMatch:
+    'Auf dieser Seite passt keine Partnernummer und kein Name.',
+  partnerPrevious: 'Vorherige Seite',
+  partnerRetry: 'Geschäftspartnerliste erneut abrufen',
+  partnerUnavailable:
+    'Die Geschäftspartner konnten nicht aus den Stammdaten abgerufen werden. Versuche es später erneut.',
+  partnerGoal: 'Geschäftspartner durchsuchen',
+  partnerDetail: 'Geschäftspartner',
+  partnerProfile: 'Geschäftspartnerprofil',
+  partnerContactName: 'Kontakt',
+  partnerCurrency: 'Währung',
+  partnerBilling: 'Rechnungsanschrift',
+  partnerPaymentHint:
+    'Die im Geschäftspartnerprofil hinterlegte Zahlungsfrist.',
+  partnerProfileMissing: 'Es sind keine weiteren Profilangaben hinterlegt.',
+  partnerAddressesMissing:
+    'Es ist keine Rechnungs- oder Lieferanschrift hinterlegt.',
+  partnerNotFound:
+    'In der ausgewählten Organisation wurde kein Geschäftspartner mit dieser ID gefunden.',
   signIn: 'Mit Keycloak anmelden',
   demoSignInHint:
     'Verwende das bereitgestellte Demokonto. Prüfe nach der Anmeldung Mandant und Organisation, falls eine Auswahl verfügbar ist. Melde dich ab, bevor du ein anderes Konto verwendest.',

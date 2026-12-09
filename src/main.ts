@@ -29,6 +29,8 @@ import { SHELL_REGISTRATION, type ShellRegistration } from './navigation';
 import { Manufacturing } from './manufacturing';
 import { SignInCallback } from './sign-in-callback';
 import { Partners } from './partners';
+import { partnersRoute, partnerRead } from './partner-api';
+import { PartnerDetail } from './partner-detail';
 import { ApplicationDiagnostics } from './application-diagnostics';
 import { SalesOrders } from './sales-orders';
 import { OrderReservation } from './order-reservation';
@@ -63,8 +65,8 @@ const registration: ShellRegistration = {
             {
               id: 'partners',
               label: 'partners',
-              route: '/partners',
-              permissions: ['master-data.partner.read'],
+              route: partnersRoute,
+              permissions: [partnerRead],
             },
           ],
         },
@@ -211,7 +213,16 @@ const routes: Routes = [
     component: SignInCallback,
     canMatch: [supportsBrowserSignIn],
   },
-  { path: 'partners', component: Partners, data: { module: 'master-data' } },
+  {
+    path: partnersRoute.slice(1),
+    component: Partners,
+    data: { module: 'master-data' },
+  },
+  {
+    path: `${partnersRoute.slice(1)}/:id`,
+    component: PartnerDetail,
+    data: { module: 'master-data' },
+  },
   {
     path: 'manufacturing',
     component: Manufacturing,

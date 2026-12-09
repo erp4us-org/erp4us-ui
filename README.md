@@ -128,6 +128,7 @@ With a verified organization grant, use **What do you want to do?** below the sh
 | Goal | Example and next step |
 | --- | --- |
 | Article lookup | `NM-1000`, `Find article NM-1000`, `Finde Artikel NM-1000`, or `Find article named "Input socket"` searches for Articles. Compatible profiles can also search by partial SKU or approximate name, such as `NM-10`, `Motro 48V` or `Getribe`. Results link to the Article records. The Products **Find Articles by name** route uses the same input. |
+| Business partners | `Browse customers`, `Browse suppliers`, `Kunden durchsuchen` or `Lieferanten durchsuchen` opens the same catalog as **Master data → Business partners**, with the requested role selected. |
 | Manual purchase draft | `Order 20 input sockets` or `Bestelle 20 Eingangsbuchsen` prefills an exact Article name and whole-piece quantity for preview. The full machine phrases below are also supported. |
 | Supplier confirmation | `Record supplier confirmation` or `Lieferantenbestätigung erfassen` opens the issued-line evidence form. If the references are already known, append the plan, purchase order and line IDs in that order to prefill the direct form. Enter the remaining evidence and preview explicitly. |
 | Supplier prices | `Preview supplier prices` or `Lieferantenpreise prüfen` opens the scoped supplier and CSV form when the preview is enabled. |
@@ -137,6 +138,12 @@ With a verified organization grant, use **What do you want to do?** below the sh
 | Stock below a threshold | `Which items have fewer than 10 pieces available?` or `Welche Artikel haben weniger als 10 Stück auf Lager?` prefills an exclusive threshold for an explicit warehouse selection. |
 
 Choose an example for the selected grant and installed, enabled modules to fill and focus the goal field. Submit it separately with **Continue**. An incomplete Article request keeps your text and asks for the missing SKU or name below the field. An incomplete stock request can also link to the authorized warehouse form; opening it does not select a warehouse or run a search. Routing keeps prefills in memory and clears them when the access scope changes. A purchase preview, draft save and confirmation apply are separate actions in their existing forms.
+
+### Business partner catalog
+
+With `master-data.partner.read` in the selected company and organization, browse 25 records at a time in partner code order and narrow the owner list by customer or supplier role. The code/name filter applies to the current page and stays in place as you move between pages. Select a partner code to read the current profile, including recorded addresses and payment terms when available. A bookmarked detail verifies its company and organization before reading again.
+
+The [Master Data partner contract](https://github.com/erp4us-org/erp4us/blob/ca5dd67427c47979666f21918966fcad0c78661d/contracts/openapi/master-data-v1.yaml) exposes the list (`role`, `after`, `limit`) and exact UUID read. Catalog-wide search by code or name needs a Master Data contract with scoped matching and bounded results ([UI #157](https://github.com/erp4us-org/erp4us-ui/issues/157), [capability review #40](https://github.com/erp4us-org/erp4us/issues/40)).
 
 ### Deterministic Article search — isolated opt-in
 

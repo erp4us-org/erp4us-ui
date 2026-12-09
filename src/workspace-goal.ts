@@ -9,11 +9,13 @@ import {
   shortPurchaseInput,
 } from './manual-purchase-input';
 import { receiptId } from './purchase-receipt-api';
+import type { PartnerRole } from './partner-api';
 import { stockThresholdValue } from './stock-threshold-api';
 import type { WorkspaceQuoteProposal } from './workspace-quote-proposal';
 
 export type WorkspaceGoal =
   | { kind: 'article'; filter: ArticleQuery }
+  | { kind: 'partners'; role: PartnerRole | '' }
   | { kind: 'purchase'; text: string }
   | { kind: 'supplier-quote'; proposal: WorkspaceQuoteProposal }
   | { kind: 'stock'; threshold: string }
@@ -56,6 +58,16 @@ export function parseWorkspaceGoal(
   const text = input.trim();
   const filter = parseArticleQuery(text, { allowBareSku });
   if (filter) return { kind: 'article', filter };
+  if (
+    /^(?:browse business partners|geschäftspartner durchsuchen)\.?$/iu.test(
+      text,
+    )
+  )
+    return { kind: 'partners', role: '' };
+  if (/^(?:browse customers|kunden durchsuchen)\.?$/iu.test(text))
+    return { kind: 'partners', role: 'customer' };
+  if (/^(?:browse suppliers|lieferanten durchsuchen)\.?$/iu.test(text))
+    return { kind: 'partners', role: 'supplier' };
   const threshold =
     /^Which (?:items|articles) have fewer than ([0-9]{1,7}) pieces (?:available|in stock)\??$/iu.exec(
       text,

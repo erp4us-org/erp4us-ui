@@ -16,9 +16,11 @@ const article = `/products/${order}`;
 test('sign-in return targets accept only supported routes and validated record scope', () => {
   for (const target of [
     '/products',
+    '/partners',
     '/search',
     '/sales/orders',
     article,
+    `/partners/${order}?${query}`,
     reservation,
   ]) {
     expect(recordReturnTarget(target)).toBe(target);
@@ -29,6 +31,8 @@ test('sign-in return targets accept only supported routes and validated record s
     `/auth/callback`,
     `${article}?token=example`,
     `${article}?${query}&q=private+search`,
+    `/partners/${order}?${query}&q=private+search`,
+    `/partners/not-a-uuid?${query}`,
     `${article}?${query}&organization=${organization}`,
     `${article}?tenant=${tenant}`,
     `${reservation}#section`,
