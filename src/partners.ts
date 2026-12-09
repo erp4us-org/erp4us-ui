@@ -8,7 +8,12 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  ActivatedRoute,
+  NavigationStart,
+  Router,
+  RouterLink,
+} from '@angular/router';
 import {
   LucideArrowLeft,
   LucideArrowRight,
@@ -327,16 +332,23 @@ export class Partners {
   });
 
   constructor() {
-    let context = this.listContext();
+    let context = this.api.scopedContext();
     this.searchText.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.validation.set(null));
     effect(() => {
-      const current = this.listContext();
+      const current = this.api.scopedContext();
       if (context !== current) {
         context = current;
         this.searchText.reset();
       }
+    });
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      if (
+        event instanceof NavigationStart &&
+        event.navigationTrigger === 'popstate'
+      )
+        this.searchText.reset();
     });
     effect((onCleanup) => {
       const request = this.request();
@@ -363,7 +375,7 @@ export class Partners {
       .incoming.pipe(takeUntilDestroyed())
       .subscribe((goal) => {
         if (goal?.kind === 'partners') {
-          context = this.listContext();
+          context = this.api.scopedContext();
           this.searchText.setValue(goal.query ?? '');
           if (goal.query !== undefined)
             this.view.set({

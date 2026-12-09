@@ -219,7 +219,7 @@ export class WorkspaceGoalNavigation {
     try {
       if (goal.kind === 'partners')
         return await this.router.navigate([partnersRoute], {
-          queryParams: partnerCatalogQuery(this.api.grant(), goal.role),
+          queryParams: partnerCatalogQuery(this.api.grant(), goal.role || null),
           info: marker,
           onSameUrlNavigation: 'reload',
         });

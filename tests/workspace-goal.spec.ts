@@ -274,6 +274,7 @@ test('fixture: the model-off Workspace shows owner-ranked typo and prefix result
   await expect(heading).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL('/');
+  await expect(results).toHaveCount(0);
   await page.goForward();
   await expect(page).toHaveURL(detail);
   await expect(heading).toBeVisible();

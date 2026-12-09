@@ -143,6 +143,8 @@ Choose an example for the selected grant and installed, enabled modules to fill 
 
 With `master-data.partner.read` in the selected company and organization, browse 25 records at a time in partner code order. Choose **Customer** or **Supplier** to narrow browsing and to search by code or name across the selected organization. The Workspace goals `Find customer NovaMotion` and `Find supplier NM-SUP` (`Finde Kunde NovaMotion` and `Finde Lieferant NM-SUP`) run that same search in the catalog. Search text stays out of URLs. Select a partner code to read the current profile, including recorded addresses and payment terms when available. A bookmarked detail verifies its company and organization before reading again.
 
+Scoped catalog links keep the selected role. Browser history and the profile breadcrumb return to that scoped catalog; it starts on the first page without replaying a search. Search phrases and pagination cursors stay in memory. If another scope is selected, the linked catalog waits for the company and organization in the link.
+
 The [Master Data partner contract at Backend #404](https://github.com/erp4us-org/erp4us/blob/3209652cbfbbbcc7ec560da83f0fae2a3aee682e/contracts/openapi/master-data-v1.yaml) keeps cursor-based browsing and adds the read-only `POST /v1/partners:search`. Master Data ranks matches and returns up to ten results on this path. If results are incomplete, refine the code or name; there is no search total or next page. **Back to browsing** returns to the role-filtered list. Older owners can still serve browse and detail, while search reports unavailable. No Registry or model is required.
 
 ### Master Data contextual help

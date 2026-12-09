@@ -317,6 +317,24 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
   await expect(
     page.getByRole('heading', { name: 'Synthetic HTTPS Partner 026' }),
   ).toBeVisible();
+  const detail = page.url();
+  await page.goBack();
+  await expect(page).toHaveURL(catalog);
+  await expect(field).toHaveValue('');
+  await expect(page.getByRole('link', { name: 'HTTPS-C-025' })).toBeVisible();
+  await expect(link).toHaveCount(0);
+  await page.goForward();
+  await expect(page).toHaveURL(detail);
+  await page.reload();
+  await page
+    .getByRole('banner')
+    .getByRole('link', { name: 'Workspace access' })
+    .click();
+  await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
+  await expect(page).toHaveURL(detail);
+  await expect(
+    page.getByRole('heading', { name: 'Synthetic HTTPS Partner 026' }),
+  ).toBeVisible();
 
   await goal.fill('Find supplier HTTPS-C-025');
   await goal.press('Enter');
