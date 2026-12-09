@@ -13,12 +13,14 @@ const article = {
   revision: 1,
 };
 
-async function openArticle(page: Page) {
+async function openArticle(page: Page, verifiedScope = false) {
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill('synthetic-retry-token');
   await page
     .getByRole('button', { name: 'Use for this session' })
     .press('Enter');
+  if (verifiedScope)
+    await expect(page.getByLabel('Company and organization')).toBeVisible();
   await page.getByRole('link', { name: 'Open products' }).press('Enter');
   await page.getByLabel('Article ID').fill(articleId);
   await page.getByRole('button', { name: 'Retrieve article' }).press('Enter');
@@ -350,7 +352,7 @@ test('a scoped link clears the previous result until its organization is selecte
       ? route.fulfill({ status: 200, json: article })
       : route.fulfill({ status: 404 });
   });
-  await openArticle(page);
+  await openArticle(page, true);
   await expect(
     page.getByRole('definition').filter({ hasText: article.sku }),
   ).toBeVisible();
