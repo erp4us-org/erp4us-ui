@@ -28,7 +28,10 @@ export function recordLinkScope(params: ScopeParameters) {
     !otherOrganizations.length &&
     isArticleId(tenant) &&
     isArticleId(organization)
-    ? { tenant_id: tenant, organization_id: organization }
+    ? {
+        tenant_id: tenant.toLowerCase(),
+        organization_id: organization.toLowerCase(),
+      }
     : 'invalid';
 }
 
@@ -41,8 +44,8 @@ export function recordScopeStatus(
   if (!scope) return null;
   if (scope === 'invalid') return 'recordScopeDenied';
   const allowsRecord = (grant: RecordGrant) =>
-    grant.tenant_id === scope.tenant_id &&
-    grant.organization_id === scope.organization_id &&
+    grant.tenant_id.toLowerCase() === scope.tenant_id &&
+    grant.organization_id.toLowerCase() === scope.organization_id &&
     grant.permissions.includes(permission);
   if (selected && allowsRecord(selected)) return null;
   return grants.some(allowsRecord) ? 'recordScopeSelect' : 'recordScopeDenied';

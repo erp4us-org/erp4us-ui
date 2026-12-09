@@ -231,6 +231,14 @@ export class OrderReservation {
   readonly t = inject(Preferences).t;
   readonly shortagesRoute = materialShortagesRoute;
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
+  private readonly reference = computed(() => {
+    const params = this.params();
+    const order = params?.get('orderId');
+    const line = params?.get('lineId');
+    return order && line && isArticleId(order) && isArticleId(line)
+      ? { order: order.toLowerCase(), line: line.toLowerCase() }
+      : null;
+  });
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, {
     requireSync: true,
   });
@@ -262,14 +270,14 @@ export class OrderReservation {
     const access = this.receiptBasis(),
       plan = this.plan(),
       row = this.reservation(),
-      params = this.params();
+      reference = this.reference();
     if (
       !access ||
       access.signal.aborted ||
       access.context !== this.api.scopedContext() ||
       !this.api.freshCredential() ||
-      params?.get('orderId') !== access.order ||
-      params?.get('lineId') !== access.line ||
+      reference?.order !== access.order ||
+      reference.line !== access.line ||
       plan?.order_id !== access.order ||
       plan.line_id !== access.line ||
       row?.order_id !== access.order ||
@@ -289,7 +297,7 @@ export class OrderReservation {
   constructor() {
     effect((onCleanup) => {
       this.refresh();
-      const params = this.params();
+      const reference = this.reference();
       const context = this.api.scopedContext();
       const error = this.accessError();
       const canReadPlan = this.api.canReadMaterialPlan();
@@ -302,14 +310,13 @@ export class OrderReservation {
       this.planMessage.set(null);
       this.planBusy.set(false);
       if (error) return;
-      const order = params?.get('orderId');
-      const line = params?.get('lineId');
-      if (!order || !line || !isArticleId(order) || !isArticleId(line)) {
+      if (!reference) {
         this.message.set('reservationMissing');
         return;
       }
       const control = new AbortController();
       onCleanup(() => control.abort());
+      const { order, line } = reference;
       this.access = {
         order,
         line,
@@ -362,12 +369,13 @@ export class OrderReservation {
   }
 
   private isCurrent(access: Access) {
+    const reference = this.reference();
     return (
       this.api.scopedContext() === access.context &&
       this.api.credentialStillCurrent() &&
       !this.accessError() &&
-      this.params()?.get('orderId') === access.order &&
-      this.params()?.get('lineId') === access.line
+      reference?.order === access.order &&
+      reference.line === access.line
     );
   }
 
