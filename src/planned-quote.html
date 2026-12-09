@@ -1,0 +1,225 @@
+@if (view()) {
+  <section [attr.aria-labelledby]="'planned-quote-' + draft().plan_id">
+    <h4 [id]="'planned-quote-' + draft().plan_id">
+      {{ t()('plannedQuoteTitle') }}
+    </h4>
+
+    @if (currentQuotes(); as quotes) {
+      <h5>{{ t()('plannedQuoteCurrent') }} {{ termsRevision() }}</h5>
+      <ng-container
+        *ngTemplateOutlet="selections; context: { $implicit: quotes }"
+      />
+      @if (reviewOnly() && canSelect() && !locked()) {
+        <p>{{ t()('plannedQuoteReplace') }}</p>
+      }
+    } @else {
+      @let result = current.value();
+      <erp-feedback
+        [message]="
+          current.isLoading()
+            ? t()('busy')
+            : result && result.kind !== 'ready'
+              ? t()(readMessage(result.kind))
+              : ''
+        "
+      />
+      @if (!current.isLoading()) {
+        <button type="button" (click)="current.reload()">
+          <svg lucideRefreshCw aria-hidden="true"></svg>
+          {{ t()('plannedQuoteEvidenceRetry') }}
+        </button>
+      }
+    }
+
+    @if (canSelect() && !locked()) {
+      @if (pending(); as selection) {
+        <p>
+          {{ t()('purchaseTermsRevision') }}:
+          {{ selection.command.expected_revision + 1 }} ·
+          {{ label(selection.command) }} ·
+          {{ selection.command.quote_draft_id }}
+        </p>
+        <button type="button" (click)="retry()" [disabled]="busy()">
+          <svg lucideRefreshCw aria-hidden="true"></svg>
+          {{
+            t()(
+              selection.acknowledgement
+                ? 'plannedQuoteVerify'
+                : 'plannedQuoteRetry'
+            )
+          }}
+        </button>
+      } @else if (needsRefresh()) {
+        <button type="button" (click)="reloadTerms.emit(null)">
+          <svg lucideRefreshCw aria-hidden="true"></svg>
+          {{ t()('reloadPurchaseTerms') }}
+        </button>
+      } @else if (currentQuotes()) {
+        @if (dirty()) {
+          <p>{{ t()('plannedQuoteDirty') }}</p>
+        } @else {
+          <p [id]="'planned-quote-lookup-' + draft().plan_id">
+            {{ t()('plannedQuoteLookupHint') }}
+          </p>
+          <form (submit)="$event.preventDefault(); readDraft()">
+            <label>
+              {{ t()('plannedQuoteLine') }}
+              <select [formControl]="line" (change)="review.set(null)" required>
+                <option value="">{{ t()('plannedQuoteChooseLine') }}</option>
+                @for (row of draft().lines; track key(row)) {
+                  <option [value]="key(row)">
+                    {{ label(row) }} · {{ row.pieces }} {{ row.unit }}
+                  </option>
+                }
+              </select>
+            </label>
+            <label>
+              {{ t()('supplierQuoteDraftId') }}
+              <input
+                type="text"
+                [formControl]="draftId"
+                (input)="review.set(null)"
+                [attr.aria-describedby]="
+                  'planned-quote-lookup-' + draft().plan_id
+                "
+                maxlength="36"
+                autocomplete="off"
+                spellcheck="false"
+                required
+              />
+            </label>
+            <button
+              type="submit"
+              [disabled]="!chosenLine() || !validId() || busy()"
+            >
+              <svg lucideSearch aria-hidden="true"></svg>
+              {{ t()('plannedQuoteRead') }}
+            </button>
+          </form>
+          @if (reviewed(); as quote) {
+            <h5>{{ t()('plannedQuoteReview') }}: {{ label(quote.line) }}</h5>
+            <p>{{ t()('plannedQuoteBasis') }}: {{ termsRevision() }}</p>
+            <ng-container
+              *ngTemplateOutlet="
+                evidence;
+                context: { $implicit: quote.calculation, id: quote.id }
+              "
+            />
+            <p [id]="'planned-quote-confirm-' + draft().plan_id">
+              {{ t()('plannedQuoteSelectHint') }}
+            </p>
+            <button
+              type="button"
+              [attr.aria-describedby]="
+                'planned-quote-confirm-' + draft().plan_id
+              "
+              (click)="confirm()"
+              [disabled]="busy()"
+            >
+              <svg lucideCheck aria-hidden="true"></svg>
+              {{ t()('plannedQuoteSelect') }}
+            </button>
+          }
+        }
+      }
+    }
+    <erp-feedback [message]="message() ? t()(message()!) : ''" />
+
+    <details>
+      <summary>{{ t()('plannedQuoteHistory') }}</summary>
+      <form (submit)="$event.preventDefault(); readHistory()">
+        <label>
+          {{ t()('plannedQuoteHistoryRevision') }}
+          <input
+            type="text"
+            inputmode="numeric"
+            [formControl]="historicalRevision"
+            [readOnly]="historyMessage() === 'busy'"
+            maxlength="10"
+            required
+          />
+        </label>
+        <button
+          type="submit"
+          [disabled]="!historyRevision() || historyMessage() === 'busy'"
+        >
+          <svg lucideSearch aria-hidden="true"></svg>
+          {{ t()('plannedQuoteHistory') }}
+        </button>
+      </form>
+      <erp-feedback
+        [message]="historyMessage() ? t()(historyMessage()!) : ''"
+      />
+      @if (history(); as result) {
+        <h5>{{ t()('plannedQuoteHistoryResult') }} {{ result.revision }}</h5>
+        <ng-container
+          *ngTemplateOutlet="selections; context: { $implicit: result.quotes }"
+        />
+      }
+    </details>
+  </section>
+}
+
+<ng-template #selections let-quotes>
+  @for (quote of quotes; track key(quote)) {
+    <h6>{{ label(quote) }}</h6>
+    <p>
+      {{
+        t()(
+          quote.compatible_with_issuance
+            ? 'plannedQuoteCompatible'
+            : 'plannedQuoteReviewOnly'
+        )
+      }}
+    </p>
+    <ng-container
+      *ngTemplateOutlet="
+        evidence;
+        context: { $implicit: quote.calculation, id: quote.quote_draft_id }
+      "
+    />
+  } @empty {
+    <p>{{ t()('plannedQuoteNone') }}</p>
+  }
+</ng-template>
+
+<ng-template #evidence let-calculation let-id="id">
+  @let terms = calculation.terms;
+  @let price = terms.unit_price;
+  @let amounts = net(calculation);
+  <dl class="quote-evidence">
+    <dt>{{ t()('supplierQuoteDraftId') }}</dt>
+    <dd>{{ id }}</dd>
+    <dt>{{ t()('supplierQuoteReference') }}</dt>
+    <dd>{{ terms.quote_reference }}</dd>
+    <dt>{{ t()('supplierQuoteArticle') }}</dt>
+    <dd>{{ terms.article_id }}</dd>
+    <dt>{{ t()('supplierQuoteRoleRevision') }}</dt>
+    <dd>{{ calculation.unit_roles.revision }}</dd>
+    @if (calculation.unit_roles.purchase_pack_rule; as pin) {
+      <dt>{{ t()('supplierQuotePinnedPack') }}</dt>
+      <dd>
+        {{ pin.rule_id }} · {{ t()('supplierQuoteRevision') }}
+        {{ pin.revision }}
+      </dd>
+    }
+    <dt>{{ t()('supplier') }}</dt>
+    <dd>{{ calculation.supplier.code }} · {{ calculation.supplier.name }}</dd>
+    <dt>{{ t()('quoteQuantityTerms') }}</dt>
+    <dd>{{ decimal(terms.quantity.value) }} {{ terms.quantity.unit }}</dd>
+    <dt>{{ t()('supplierQuoteStockQuantity') }}</dt>
+    <dd>
+      {{ decimal(calculation.stock_quantity.value) }}
+      {{ calculation.stock_quantity.unit }}
+    </dd>
+    <dt>{{ t()('quoteOriginalPrice') }}</dt>
+    <dd>
+      {{ price.currency }} {{ decimal(price.amount) }} /
+      {{ decimal(price.per.value) }} {{ price.per.unit }}
+    </dd>
+    <dt>{{ t()('quoteLineAmount') }}</dt>
+    <dd>{{ amounts.exact }}</dd>
+    <dt>{{ t()('supplierQuoteRounded') }}</dt>
+    <dd>{{ amounts.rounded }} · {{ amounts.rounding }}</dd>
+  </dl>
+</ng-template>

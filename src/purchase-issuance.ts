@@ -264,9 +264,11 @@ class IssuanceCommands {
   ],
 })
 export class PurchaseIssuancePanel {
-  readonly planId = input.required<string>();
-  readonly orderId = input.required<string>();
-  readonly lineId = input.required<string>();
+  // The host can inspect batch state through its view query before Angular
+  // binds the references. Until then there is no scoped issuance request.
+  readonly planId = input('');
+  readonly orderId = input('');
+  readonly lineId = input('');
   readonly approval = input<BudgetApproval | null>(null);
   readonly confirmationRoute = supplierConfirmationRoute;
   readonly api = inject(ArticleApi);

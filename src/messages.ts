@@ -4,6 +4,7 @@ import {
   articleUnitRolesEn,
 } from './article-unit-roles-messages';
 import { costForecastDe, costForecastEn } from './cost-forecast-messages';
+import { plannedQuoteDe, plannedQuoteEn } from './planned-quote-messages';
 import { quoteDe, quoteEn } from './quote-messages';
 import {
   supplierConfirmationDe,
@@ -85,6 +86,7 @@ const en = {
   ...capacityEn,
   ...costForecastEn,
   ...quoteEn,
+  ...plannedQuoteEn,
   ...supplierConfirmationEn,
   ...supplierPricesEn,
   manualPurchaseTitle: 'Prepare a purchase draft',
@@ -941,6 +943,7 @@ const de: typeof en = {
   ...capacityDe,
   ...costForecastDe,
   ...quoteDe,
+  ...plannedQuoteDe,
   ...supplierConfirmationDe,
   ...supplierPricesDe,
   manualPurchaseTitle: 'Einkaufsentwurf vorbereiten',

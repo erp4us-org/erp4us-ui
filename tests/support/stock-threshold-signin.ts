@@ -24,6 +24,7 @@ export async function connectStockReader(
     supplierQuoteReviewedSave = false,
     supplierQuoteConfiguredUnits = false,
     supplierQuoteModelAssistance = false,
+    plannedQuoteSelection = false,
   } = {},
 ) {
   await page.unroute('**/demo-oidc.json');
@@ -49,6 +50,7 @@ export async function connectStockReader(
         ...(supplierQuoteModelAssistance
           ? { supplierQuoteModelAssistance }
           : {}),
+        ...(plannedQuoteSelection ? { plannedQuoteSelection } : {}),
       },
     }),
   );
