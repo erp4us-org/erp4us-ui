@@ -12,6 +12,7 @@ export interface PartnerReference {
 }
 
 const pageSize = 25;
+const searchLimit = 10;
 const partnerCode = /^[A-Z0-9-]{1,32}(?![\s\S])/;
 type ReadFailure = { kind: 'denied' } | { kind: 'failed' };
 
@@ -21,13 +22,15 @@ function record(value: unknown): value is Record<string, unknown> {
 
 function decodeReference(
   value: unknown,
-  headers: Record<string, string>,
+  scope?: Record<string, string>,
 ): PartnerReference | null {
   if (!record(value)) return null;
   const { id, code, name, roles } = value;
   if (
-    value['tenant_id'] !== headers['X-Erp4us-Tenant'] ||
-    value['organization_id'] !== headers['X-Erp4us-Organization'] ||
+    (scope
+      ? value['tenant_id'] !== scope['X-Erp4us-Tenant'] ||
+        value['organization_id'] !== scope['X-Erp4us-Organization']
+      : 'tenant_id' in value || 'organization_id' in value) ||
     typeof id !== 'string' ||
     !isArticleId(id) ||
     typeof code !== 'string' ||
@@ -48,6 +51,57 @@ function decodeReference(
     decodedRoles.push(role);
   }
   return { id: id.toLowerCase(), code, name, roles: decodedRoles };
+}
+
+export function partnerSearchQuery(value: string): string | null {
+  const query = value.trim();
+  return label(query) && !/\p{Cc}/u.test(value) ? query : null;
+}
+
+export type PartnerSearchResult =
+  | { kind: 'ready'; items: PartnerReference[]; truncated: boolean }
+  | ReadFailure;
+
+export async function searchPartners(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  role: PartnerRole,
+  text: string,
+): Promise<PartnerSearchResult> {
+  const query = partnerSearchQuery(text);
+  if (!query) return { kind: 'failed' };
+  try {
+    const response = await fetch('/v1/partners:search', {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, role, limit: searchLimit }),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+      cache: 'no-store',
+      redirect: 'error',
+    });
+    if (response.status !== 200) return readFailure(response);
+    const result = await readBoundedJson(response, 16 * 1024);
+    if (
+      !record(result) ||
+      typeof result['truncated'] !== 'boolean' ||
+      !Array.isArray(result['matches']) ||
+      result['matches'].length > searchLimit
+    )
+      return { kind: 'failed' };
+    const items: PartnerReference[] = [];
+    for (const raw of result['matches']) {
+      const partner = decodeReference(raw);
+      if (
+        !partner?.roles.includes(role) ||
+        items.some(({ id, code }) => id === partner.id || code === partner.code)
+      )
+        return { kind: 'failed' };
+      items.push(partner);
+    }
+    return { kind: 'ready', items, truncated: result['truncated'] };
+  } catch {
+    return { kind: 'failed' };
+  }
 }
 
 function readPartnerResponse(

@@ -31,7 +31,7 @@ services:
     volumes: !override
       - mongo-scripts:/fixture:ro
   master-data:
-    image: ghcr.io/erp4us-org/erp4us-runtime-master-data@sha256:d533165c40f88f1f3e23825c2f2ee4a535c73e0457174105c83d5f0b8e489fb0
+    image: ${HTTPS_MASTER_DATA_IMAGE:-ghcr.io/erp4us-org/erp4us-runtime-master-data@sha256:d533165c40f88f1f3e23825c2f2ee4a535c73e0457174105c83d5f0b8e489fb0}
     pull_policy: never
     ports: !reset []
     security_opt: !reset []
@@ -90,6 +90,7 @@ services:
       ERP4US_E2E_STATIC_RUNTIME: '1'
       ERP4US_HTTPS_WORKSPACE_ORIGIN: https://${HTTPS_WORKSPACE_HOST}:8443
       ERP4US_HTTPS_ISSUER: https://${HTTPS_IDENTITY_HOST}:8443/realms/erp4us-preview
+      ERP4US_HTTPS_PARTNER_SEARCH: ${ERP4US_HTTPS_PARTNER_SEARCH:-0}
     volumes:
       - probe:/probe
 

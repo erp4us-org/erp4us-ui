@@ -48,6 +48,8 @@ import { WorkspaceIntentPilot } from './workspace-intent-pilot';
 const examples = [
   ['article', 'workspaceGoalArticleExample'],
   ['partners', 'partnerGoal'],
+  ['partners', 'partnerCustomerGoal'],
+  ['partners', 'partnerSupplierGoal'],
   ['purchase', 'workspaceGoalPurchaseExample'],
   ['confirmation', 'workspaceGoalConfirmationExample'],
   ['supplier-prices', 'supplierPricesGoal'],
@@ -60,6 +62,7 @@ const examples = [
 const clarifications = {
   'article-sku': { kind: 'article', message: 'workspaceGoalMissingSku' },
   'article-name': { kind: 'article', message: 'workspaceGoalMissingName' },
+  'partner-query': { kind: 'partners', message: 'partnerSearchInvalid' },
   'stock-threshold': {
     kind: 'stock',
     message: 'workspaceGoalMissingThreshold',

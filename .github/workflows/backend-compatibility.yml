@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BACKEND_SHA: ca5dd67427c47979666f21918966fcad0c78661d
+  BACKEND_SHA: 3209652cbfbbbcc7ec560da83f0fae2a3aee682e
   DOCKER_BUILD_RECORD_UPLOAD: 'false'
   UI_RUNTIME_TAG: erp4us-ci-workspace-ui:latest
 
@@ -311,6 +311,7 @@ jobs:
         working-directory: backend/ui-candidate
         env:
           COMPOSE_PROJECT_NAME: erp4us-ui-https-compat
+          ERP4US_PARTNER_SEARCH_IMAGE: erp4us-ci-master-data:latest
         run: |
           set -euo pipefail
           sudo apt-get install -y --no-install-recommends libnss3-tools

@@ -531,7 +531,8 @@ const en = {
   salesInvalid:
     'Choose an eligible customer and product and enter 1–1,000 whole pieces.',
   partners: 'Business partners',
-  partnersIntro: 'Browse customers and suppliers in the selected organization.',
+  partnersIntro:
+    'Browse or find customers and suppliers in the selected organization.',
   partnerGrantRequired:
     'This organization does not grant access to business partners.',
   partnerSignInRequired:
@@ -546,15 +547,26 @@ const en = {
   nextPage: 'Next page',
   noPartners: 'No partners match this filter.',
   partnerCatalog: 'Partner catalog',
-  partnerFilter: 'Filter this page by code or name',
-  partnerFilterHint:
-    'Only the current page is filtered. Use Next page to continue through the catalog.',
-  partnerNoPageMatch: 'No matching code or name on this page.',
+  partnerSearch: 'Partner code or name',
+  partnerSearchHint:
+    'Choose Customer or Supplier to search the entire selected organization.',
+  partnerSearchAction: 'Search partners',
+  partnerBrowseAction: 'Back to browsing',
+  partnerSearchedFor: 'Results for:',
+  partnerSearchRole: 'Choose Customer or Supplier before searching.',
+  partnerSearchInvalid: 'Enter a partner code or name (1–120 characters).',
+  partnerSearchEmpty: 'No matching partners in this role and organization.',
+  partnerSearchFound: 'Matching partners are shown below.',
+  partnerSearchTruncated:
+    'Results are incomplete. Refine the code or name to narrow the search.',
+  partnerSearchRetry: 'Retry partner search',
   partnerPrevious: 'Previous page',
   partnerRetry: 'Retry partner list',
   partnerUnavailable:
     'Master Data could not provide business partners. Try again later.',
   partnerGoal: 'Browse business partners',
+  partnerCustomerGoal: 'Find customer NovaMotion',
+  partnerSupplierGoal: 'Find supplier NM-SUP',
   partnerDetail: 'Business partner',
   partnerProfile: 'Partner profile',
   partnerContactName: 'Contact',
@@ -562,7 +574,7 @@ const en = {
   partnerBilling: 'Billing address',
   partnerGuide: 'Business partner guide',
   partnerGuideBrowse:
-    'Choose a role to narrow the catalog in the selected organization. The code or name filter applies to the current page. Open a partner code to read its profile.',
+    'Browse the catalog page by page. Choose Customer or Supplier to search by code or name across the selected organization. If results are incomplete, refine the search. Open a partner code to read its profile.',
   partnerRoleMeaning:
     'You sell to a customer and buy from a supplier. A partner can have both roles.',
   partnerRoleExample:
@@ -1469,7 +1481,8 @@ const de: typeof en = {
   salesInvalid:
     'Wähle einen berechtigten Kunden und ein Produkt und gib 1–1.000 ganze Stück ein.',
   partners: 'Geschäftspartner',
-  partnersIntro: 'Zeige Kunden und Lieferanten der ausgewählten Organisation.',
+  partnersIntro:
+    'Durchsuche den Katalog oder finde Kunden und Lieferanten in der ausgewählten Organisation.',
   partnerGrantRequired:
     'Für diese Organisation fehlt die Leseberechtigung für Geschäftspartner.',
   partnerSignInRequired:
@@ -1484,16 +1497,28 @@ const de: typeof en = {
   nextPage: 'Nächste Seite',
   noPartners: 'Keine Geschäftspartner für diesen Filter.',
   partnerCatalog: 'Geschäftspartnerkatalog',
-  partnerFilter: 'Diese Seite nach Nummer oder Name filtern',
-  partnerFilterHint:
-    'Der Filter gilt nur für die aktuelle Seite. Mit „Nächste Seite“ blätterst du im Katalog weiter.',
-  partnerNoPageMatch:
-    'Auf dieser Seite passt keine Partnernummer und kein Name.',
+  partnerSearch: 'Partnernummer oder Name',
+  partnerSearchHint:
+    'Wähle Kunde oder Lieferant, um in der gesamten ausgewählten Organisation zu suchen.',
+  partnerSearchAction: 'Geschäftspartner suchen',
+  partnerBrowseAction: 'Zurück zum Blättern',
+  partnerSearchedFor: 'Ergebnisse für:',
+  partnerSearchRole: 'Wähle vor der Suche Kunde oder Lieferant.',
+  partnerSearchInvalid:
+    'Gib eine Partnernummer oder einen Namen ein (1–120 Zeichen).',
+  partnerSearchEmpty:
+    'Keine passenden Geschäftspartner in dieser Rolle und Organisation.',
+  partnerSearchFound: 'Passende Geschäftspartner stehen unten.',
+  partnerSearchTruncated:
+    'Die Ergebnisse sind unvollständig. Grenze die Suche mit einer genaueren Nummer oder einem genaueren Namen ein.',
+  partnerSearchRetry: 'Geschäftspartner erneut suchen',
   partnerPrevious: 'Vorherige Seite',
   partnerRetry: 'Geschäftspartnerliste erneut abrufen',
   partnerUnavailable:
     'Die Geschäftspartner konnten nicht aus den Stammdaten abgerufen werden. Versuche es später erneut.',
   partnerGoal: 'Geschäftspartner durchsuchen',
+  partnerCustomerGoal: 'Finde Kunde NovaMotion',
+  partnerSupplierGoal: 'Finde Lieferant NM-SUP',
   partnerDetail: 'Geschäftspartner',
   partnerProfile: 'Geschäftspartnerprofil',
   partnerContactName: 'Kontakt',
@@ -1501,7 +1526,7 @@ const de: typeof en = {
   partnerBilling: 'Rechnungsanschrift',
   partnerGuide: 'Geschäftspartnerhilfe',
   partnerGuideBrowse:
-    'Wähle eine Rolle, um den Katalog in der ausgewählten Organisation einzugrenzen. Der Filter nach Code oder Name gilt für die aktuelle Seite. Öffne das Profil über den Geschäftspartnercode.',
+    'Blättere durch den Katalog. Wähle Kunde oder Lieferant, um nach Nummer oder Name in der ausgewählten Organisation zu suchen. Grenze die Suche bei unvollständigen Ergebnissen ein. Öffne das Profil über die Partnernummer.',
   partnerRoleMeaning:
     'An Kunden verkaufst du, von Lieferanten kaufst du ein. Ein Geschäftspartner kann beide Rollen haben.',
   partnerRoleExample:
