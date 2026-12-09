@@ -587,6 +587,7 @@ const en = {
   shellHealthWarning: 'Application checks: warning',
   shellRelayWarning: 'Article Relay heartbeat: stale',
   shellActivityUnavailable: 'Background activity: unavailable',
+  shellStatusDetails: 'Status details',
   shellNotifications: 'Notifications',
   shellClose: 'Close',
   shellNotificationsUnavailable:
@@ -1479,6 +1480,7 @@ const de: typeof en = {
   shellHealthWarning: 'Anwendungsprüfungen: Warnung',
   shellRelayWarning: 'Article-Relay-Heartbeat: veraltet',
   shellActivityUnavailable: 'Hintergrundaktivität: nicht verfügbar',
+  shellStatusDetails: 'Statusdetails',
   shellNotifications: 'Benachrichtigungen',
   shellClose: 'Schließen',
   shellNotificationsUnavailable:

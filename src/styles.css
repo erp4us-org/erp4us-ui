@@ -527,7 +527,24 @@ dd {
 }
 @media (max-width: 760px) {
   .topbar {
-    gap: 0.55rem 1rem;
+    gap: var(--space-2) var(--space-3);
+    padding-block: var(--space-2);
+  }
+  .organization {
+    flex: 1 1 10rem;
+    overflow-wrap: anywhere;
+  }
+  .organization select {
+    flex: 1;
+  }
+  .global-controls {
+    max-inline-size: 100%;
+    flex-wrap: nowrap;
+    text-align: center;
+  }
+  .topbar :is(select, button, .button),
+  .page-controls button {
+    min-block-size: max(var(--control), 3rem);
   }
   .statusbar {
     justify-content: space-between;
