@@ -27,3 +27,41 @@ export class SupplierQuoteGuide {
 export class ManualPurchaseGuide {
   protected readonly t = inject(Preferences).t;
 }
+
+@Component({
+  template: `
+    <p>{{ t()('scopeMeaning') }}</p>
+    <h3>{{ t()('procurementDraft') }}</h3>
+    <p>{{ t()('plannedPurchaseGuideDraft') }}</p>
+    <h3>{{ t()('budgetApproval') }}</h3>
+    <p>{{ t()('plannedPurchaseGuideApproval') }}</p>
+    <h3>{{ t()('purchaseIssuance') }}</h3>
+    <p>{{ t()('plannedPurchaseGuideIssue') }}</p>
+    <h3>{{ t()('receiptTitle') }}</h3>
+    <p>{{ t()('plannedPurchaseGuideReceipt') }}</p>
+  `,
+})
+export class PlannedPurchaseGuide {
+  protected readonly t = inject(Preferences).t;
+}
+
+@Component({
+  template: `
+    <p>{{ t()('scopeMeaning') }}</p>
+    <p>{{ t()('purchaseSupplyGuideRead') }}</p>
+  `,
+})
+export class PurchaseSupplyGuide {
+  protected readonly t = inject(Preferences).t;
+}
+
+@Component({
+  template: `
+    <p>{{ t()('scopeMeaning') }}</p>
+    <p>{{ t()('supplierConfirmationGuideReview') }}</p>
+    <p>{{ t()('supplierConfirmationGuideSave') }}</p>
+  `,
+})
+export class SupplierConfirmationGuide {
+  protected readonly t = inject(Preferences).t;
+}

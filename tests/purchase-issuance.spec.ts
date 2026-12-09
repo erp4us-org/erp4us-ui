@@ -926,8 +926,17 @@ test('fixture: the German Workspace saved-offer question guides the buyer from o
   await expect(picker).toBeFocused();
   await expect(picker).toHaveValue('');
   await expect(picker).toHaveAccessibleDescription(
-    /Wählen Sie im Einkaufsentwurf eine genaue geplante Einkaufsposition/,
+    /passende Artikelnummer und Materialrevision.*Wählen Sie im Einkaufsentwurf/,
   );
+  const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
+  await help.press('Enter');
+  await expect(
+    page.getByRole('complementary', {
+      name: 'Hilfe zum geplanten Einkauf und Wareneingang',
+    }),
+  ).toContainText(/holen Sie alle erforderlichen Freigaben erneut ein/);
+  await page.keyboard.press('Escape');
+  await expect(help).toBeFocused();
   await expect(
     page.getByRole('button', { name: 'Gespeicherte Angebote suchen' }),
   ).toHaveCount(0);

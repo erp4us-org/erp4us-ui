@@ -142,6 +142,9 @@ const empty = { supplier_id: '', unit_price: '' };
           <legend id="edit-draft-purchase-terms">
             {{ t()('editPurchaseTerms') }}
           </legend>
+          <p id="planned-purchase-price-hint">
+            {{ t()('plannedPurchasePriceHint') }}
+          </p>
           @if (stored()) {
             <p id="requested-date-hint">{{ t()('purchaseTermsDateHint') }}</p>
           }
@@ -195,6 +198,7 @@ const empty = { supplier_id: '', unit_price: '' };
                         [attr.aria-label]="
                           t()('purchaseTermsUnitPrice') + ' ' + label(line)
                         "
+                        aria-describedby="planned-purchase-price-hint"
                         [value]="edit(line).unit_price"
                         (input)="change(line, { unit_price: price.value })"
                       />

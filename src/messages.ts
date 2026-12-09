@@ -103,6 +103,38 @@ const en = {
     'Preview checks the requested whole-piece quantity and, where available, looks up the Article. A description without an Article stays unverified. Preview creates no draft.',
   manualPurchaseGuideSave:
     'Save draft records an internal purchase request for review. It does not record a supplier quote, approve spending, place an order or receive stock. Reopen reads the saved draft in the same scope.',
+  plannedPurchaseGuide: 'Planned purchasing and receiving guide',
+  plannedPurchaseGuideDraft:
+    'Sending the material shortages to Procurement requests an internal draft. Where saved offers are available, finding or reviewing one only reads evidence for the selected SKU and material revision. Confirming a quote selection or saving draft purchase terms creates a new revision without issuing an order.',
+  plannedPurchaseGuideApproval:
+    'Approval applies to the exact saved revision. If terms change or a quote is reselected, review the new revision and obtain all required approvals again. A quote marked review-only cannot be approved or issued on that revision.',
+  plannedPurchaseGuideIssue:
+    'Review purchase issuance checks what you are about to issue. Only the separate confirmation records the approved purchase orders locally. It sends nothing to the supplier and does not receive stock.',
+  plannedPurchaseGuideReceipt:
+    'If receiving is available, choose the exact issued line and count the pieces physically received in this delivery. Preparing a lot records an intent without moving stock. Confirm and post receipt books that lot in Inventory. If the result is unknown, check the current intent before entering any further delivery.',
+  purchaseSupplyGuide: 'Material shortages and expected supply guide',
+  purchaseSupplyGuideRead:
+    'If purchase evidence is available, checking it reads the original issued quantity and any recorded supplier date for the selected shortage. Expected supply is not physically received stock. It does not reduce a shortage or establish a current open purchase balance. Without verified receipt evidence, the received quantity is unknown.',
+  supplierConfirmationGuide: 'Supplier confirmation guide',
+  supplierConfirmationGuideReview:
+    'Preview matches the supplier’s acknowledgment to an issued line and compares the buyer’s requested date with the supplier’s date. Preview does not save anything or verify who sent the acknowledgment.',
+  supplierConfirmationGuideSave:
+    'Where recording is allowed, confirming saves the reviewed supplier date for the matching issued line. It does not change the original ordered quantity or book a receipt.',
+  supplierConfirmationPiecesHint:
+    'Enter the quantity the supplier acknowledged for this line. It is not a count of pieces received.',
+  quoteQuantityUnitHint: 'Use the supplier’s quoted unit, for example CASE.',
+  quoteReferenceHint:
+    'Enter the reference from the supplier’s quote, not the saved draft ID.',
+  manualPurchasePiecesHint:
+    'Enter individual pieces (EA), as a whole number from 1 to 999,999.',
+  plannedPurchasePriceHint:
+    'Enter the price in EUR for 1 piece (EA), for example 12.50. This field does not take a pack price or a price per 100.',
+  plannedQuoteLineHint:
+    'Select the SKU and material revision that match the planned shortage.',
+  receiptLineHint:
+    'Match the delivery to the issued order line by SKU and material revision. The ordered quantity shown here is the original quantity.',
+  receiptPartialHint:
+    'Count this delivery only. For example, if 12 pieces were ordered and 6 arrived, enter 6.',
   ...plannedQuoteEn,
   ...supplierConfirmationEn,
   ...supplierPricesEn,
@@ -1064,6 +1096,39 @@ const de: typeof en = {
     'Die Vorschau prüft die gewünschte Menge in ganzen Stück und sucht, sofern verfügbar, den Artikel. Eine Beschreibung ohne Artikel bleibt ungeprüft. Die Vorschau erstellt keinen Entwurf.',
   manualPurchaseGuideSave:
     'Entwurf speichern erfasst einen internen Einkaufsbedarf zur Prüfung. Dabei wird kein Lieferantenangebot erfasst, keine Ausgabe freigegeben, keine Bestellung ausgelöst und kein Bestand gebucht. Beim erneuten Öffnen wird der Entwurf im selben Geltungsbereich gelesen.',
+  plannedPurchaseGuide: 'Hilfe zum geplanten Einkauf und Wareneingang',
+  plannedPurchaseGuideDraft:
+    'Die Übergabe der Materialfehlmengen an den Einkauf fordert einen internen Entwurf an. Sofern gespeicherte Angebote verfügbar sind, lesen Suche und Prüfung nur Belege zur gewählten Artikelnummer und Materialrevision. Die Bestätigung einer Angebotsauswahl oder das Speichern von Einkaufskonditionen erstellt eine neue Revision, ohne eine Bestellung auszulösen.',
+  plannedPurchaseGuideApproval:
+    'Die Freigabe gilt für die genaue gespeicherte Revision. Ändern sich die Konditionen oder wird ein Angebot neu ausgewählt, prüfen Sie die neue Revision und holen Sie alle erforderlichen Freigaben erneut ein. Ein Angebot, das nur zur Prüfung vorliegt, kann in dieser Revision weder freigegeben noch bestellt werden.',
+  plannedPurchaseGuideIssue:
+    'Bei der Prüfung der Bestellauslösung sehen Sie, welche Bestellungen Sie erfassen würden. Erst die separate Bestätigung erfasst die freigegebenen Bestellungen lokal. Sie sendet dem Lieferanten nichts und bucht keinen Wareneingang.',
+  plannedPurchaseGuideReceipt:
+    'Wenn der Wareneingang verfügbar ist, wählen Sie die genaue ausgestellte Bestellposition und zählen Sie die tatsächlich in dieser Lieferung eingegangenen Stücke. Die Vorbereitung erfasst den Vorgang ohne Bestandsbewegung. Erst „Wareneingang bestätigen und buchen“ bucht diese Lieferung im Lager. Wenn das Ergebnis unbekannt ist, prüfen Sie den aktuellen Empfangsvorgang, bevor Sie eine weitere Lieferung erfassen.',
+  purchaseSupplyGuide: 'Hilfe zu Materialfehlmengen und erwartetem Zulauf',
+  purchaseSupplyGuideRead:
+    'Wenn Einkaufsbelege verfügbar sind, zeigt die Abfrage die ursprünglich bestellte Menge und einen gegebenenfalls erfassten Liefertermin zur gewählten Fehlmenge. Erwarteter Zulauf ist kein tatsächlich eingegangener Bestand. Er verringert weder eine Fehlmenge noch belegt er die aktuell offene Bestellmenge. Ohne bestätigten Wareneingangsbeleg bleibt die eingegangene Menge unbekannt.',
+  supplierConfirmationGuide: 'Hilfe zur Lieferantenbestätigung',
+  supplierConfirmationGuideReview:
+    'Die Vorschau ordnet die Lieferantenbestätigung einer ausgestellten Bestellposition zu und vergleicht den Wunschtermin des Einkaufs mit dem Lieferantentermin. Sie speichert nichts und prüft nicht, von wem die Bestätigung stammt.',
+  supplierConfirmationGuideSave:
+    'Sofern die Erfassung erlaubt ist, speichert die Bestätigung den geprüften Lieferantentermin zur passenden Bestellposition. Die ursprünglich bestellte Menge bleibt unverändert und es wird kein Wareneingang gebucht.',
+  supplierConfirmationPiecesHint:
+    'Geben Sie die Menge ein, die der Lieferant für diese Position bestätigt hat. Sie gibt nicht die Zahl der eingegangenen Stücke an.',
+  quoteQuantityUnitHint:
+    'Verwenden Sie die Einheit aus dem Lieferantenangebot, zum Beispiel CASE für Karton.',
+  quoteReferenceHint:
+    'Geben Sie die Referenz aus dem Lieferantenangebot ein. Die gespeicherte Entwurfs-ID ist davon unabhängig.',
+  manualPurchasePiecesHint:
+    'Geben Sie einzelne Stücke (EA) als ganze Zahl von 1 bis 999.999 ein.',
+  plannedPurchasePriceHint:
+    'Geben Sie den Preis in EUR für 1 Stück (EA) ein, zum Beispiel 12.50 mit Dezimalpunkt. Dieses Feld nimmt keinen Packungspreis oder Preis je 100 Stück an.',
+  plannedQuoteLineHint:
+    'Wählen Sie die zur geplanten Fehlmenge passende Artikelnummer und Materialrevision.',
+  receiptLineHint:
+    'Ordnen Sie die Lieferung anhand von Artikelnummer und Materialrevision der ausgestellten Bestellposition zu. Die angezeigte Bestellmenge ist die ursprünglich bestellte Menge.',
+  receiptPartialHint:
+    'Zählen Sie nur diese Lieferung. Wenn zum Beispiel 12 Stück bestellt wurden und 6 eingegangen sind, geben Sie 6 ein.',
   ...plannedQuoteDe,
   ...supplierConfirmationDe,
   ...supplierPricesDe,

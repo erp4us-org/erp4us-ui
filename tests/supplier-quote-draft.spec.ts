@@ -675,6 +675,26 @@ for (const language of ['en', 'de'] as const) {
       ),
     ).toBeVisible();
     await fillSupplierQuote(page, evidence.terms, de);
+    const help = page.getByRole('button', {
+      name: de ? 'Hilfe zum Bereich' : 'View help',
+    });
+    const basis = page.getByLabel(de ? 'Preisbasis (je)' : 'Price basis (per)');
+    await expect(basis).toHaveAccessibleDescription(
+      de ? /45 EUR je 100 Stück/ : /EUR 45 per 100 pieces/,
+    );
+    await help.press('Enter');
+    const title = de ? 'Hilfe zum Lieferantenangebot' : 'Supplier quote guide';
+    const guide = page.getByRole('complementary', { name: title });
+    await expect(guide.getByRole('heading', { name: title })).toBeFocused();
+    await expect(guide).toContainText(/2 CASE.*24 EA/);
+    await expect(guide).toContainText(
+      de ? /unverbindlichen Entwurf/ : /non-binding draft/,
+    );
+    await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(help).toBeFocused();
+    await expect(basis).toHaveValue(evidence.terms.unit_price.per.value);
     expect(operations).toEqual([]);
     await page
       .getByRole('button', {

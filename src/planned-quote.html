@@ -37,15 +37,20 @@
           {{ t()('workspaceSavedOffersChooseLine') }}
         </p>
       }
+      <p [id]="'planned-quote-line-hint-' + draft().plan_id">
+        {{ t()('plannedQuoteLineHint') }}
+      </p>
       <label>
         {{ t()('plannedQuoteLine') }}
         <select
           #linePicker
           [formControl]="line"
           [attr.aria-describedby]="
-            goals.savedOffersGoal() && !chosenLine()
-              ? 'planned-quote-prompt-' + draft().plan_id
-              : null
+            'planned-quote-line-hint-' +
+            draft().plan_id +
+            (goals.savedOffersGoal() && !chosenLine()
+              ? ' planned-quote-prompt-' + draft().plan_id
+              : '')
           "
           [attr.disabled]="blocksEdits() ? '' : null"
           (change)="changeLine()"

@@ -81,7 +81,11 @@ async function prepare(
   acknowledged: string | null,
 ) {
   const region = panel(page);
-  await region.getByLabel('Physical pieces received (EA)').fill(String(pieces));
+  const quantity = region.getByLabel('Physical pieces received (EA)');
+  await expect(quantity).toHaveAccessibleDescription(
+    /Count this delivery only/,
+  );
+  await quantity.fill(String(pieces));
   const prepared = page.waitForResponse(
     (response) =>
       response.request().method() === 'POST' &&

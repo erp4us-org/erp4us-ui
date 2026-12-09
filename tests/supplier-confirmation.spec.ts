@@ -489,8 +489,22 @@ test('fixture: German direct fields fit a narrow viewport and clear on scope cha
   await supplierCode.fill('SUP-1042');
   await page.getByLabel('Bestell-ID').fill(order);
   await page.getByLabel('Positions-ID').fill(line);
-  await page.getByLabel('Eingegebene Menge').fill('20');
+  const quantity = page.getByLabel('Eingegebene Menge');
+  await expect(quantity).toHaveAccessibleDescription(
+    /nicht die Zahl der eingegangenen Stücke/,
+  );
+  await quantity.fill('20');
   await page.getByLabel('Vorgeschlagener bestätigter Liefertermin').fill(date);
+  const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
+  await help.press('Enter');
+  await expect(
+    page.getByRole('complementary', {
+      name: 'Hilfe zur Lieferantenbestätigung',
+    }),
+  ).toContainText('es wird kein Wareneingang gebucht');
+  await page.keyboard.press('Escape');
+  await expect(help).toBeFocused();
+  await expect(quantity).toHaveValue('20');
   await page
     .getByRole('button', { name: 'Belegvorschau anzeigen' })
     .press('Enter');
