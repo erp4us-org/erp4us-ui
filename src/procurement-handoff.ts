@@ -8,7 +8,9 @@ import {
 } from '@angular/core';
 import { LucideRefreshCw, LucideSend } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
+import { BrowserIdentity } from './browser-identity';
 import type { Message } from './messages';
+import { PlannedQuotePanel } from './planned-quote';
 import { Preferences } from './preferences';
 import type { PurchaseDraft } from './procurement-terms-api';
 import { ProcurementTermsPanel } from './procurement-terms';
@@ -41,6 +43,7 @@ interface Access {
     LucideSend,
     ProcurementTermsPanel,
     PurchaseIssuancePanel,
+    PlannedQuotePanel,
   ],
   template: `
     <section class="procurement">
@@ -120,6 +123,18 @@ interface Access {
           [approval]="terms()?.approved() ?? null"
         />
       }
+      @if (
+        identity.available()?.plannedQuoteSelection && issuance()?.batch();
+        as issued
+      ) {
+        @if (draft(); as proposal) {
+          <erp-planned-quote
+            [draft]="proposal"
+            [termsRevision]="issued.terms_revision"
+            [locked]="true"
+          />
+        }
+      }
     </section>
   `,
   styles: [
@@ -138,6 +153,7 @@ interface Access {
 })
 export class ProcurementHandoffPanel {
   readonly api = inject(ArticleApi);
+  readonly identity = inject(BrowserIdentity);
   readonly t = inject(Preferences).t;
   readonly orderId = input.required<string>();
   readonly lineId = input.required<string>();

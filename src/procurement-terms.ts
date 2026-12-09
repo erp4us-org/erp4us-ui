@@ -4,6 +4,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -12,7 +13,9 @@ import { FormControl, FormRecord, ReactiveFormsModule } from '@angular/forms';
 import { LucideArrowRight, LucideRefreshCw, LucideSave } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
 import { BudgetApprovalPanel } from './budget-approval';
+import { BrowserIdentity } from './browser-identity';
 import type { Message } from './messages';
+import { PlannedQuotePanel } from './planned-quote';
 import { Preferences } from './preferences';
 import {
   readVerifiedTerms,
@@ -54,6 +57,7 @@ const empty = { supplier_id: '', unit_price: '' };
     LucideRefreshCw,
     LucideSave,
     BudgetApprovalPanel,
+    PlannedQuotePanel,
     ReactiveFormsModule,
     TableScroll,
   ],
@@ -61,6 +65,9 @@ const empty = { supplier_id: '', unit_price: '' };
     <h4 id="draft-purchase-terms">{{ t()('purchaseTerms') }}</h4>
     <p>{{ t()('purchaseTermsIntro') }}</p>
     <erp-feedback [message]="message() ? t()(message()!) : ''" />
+    @if (selectedRevision(); as revision) {
+      <erp-feedback [message]="t()('plannedQuoteSaved') + ' ' + revision" />
+    }
     @if (stored(); as terms) {
       <p>
         {{ t()('purchaseTermsRevision') }}: {{ terms.revision }} ·
@@ -106,16 +113,27 @@ const empty = { supplier_id: '', unit_price: '' };
           </tbody>
         </table>
       </erp-table-scroll>
-      <erp-budget-approval
-        [planId]="terms.plan_id"
-        [proposalId]="terms.proposal_id"
-        [termsRevision]="terms.revision"
-        [locked]="locked() || busy() || !!pending() || dateChanged()"
-      />
+      @if (quoteFeature()) {
+        <erp-planned-quote
+          [draft]="draft()"
+          [termsRevision]="terms.revision"
+          [locked]="locked() || busy() || !!pending() || approvalBusy()"
+          [dirty]="dirty()"
+          (reloadTerms)="refreshAfterSelection($event)"
+        />
+      }
+      @if (!quoteBlocksApproval()) {
+        <erp-budget-approval
+          [planId]="terms.plan_id"
+          [proposalId]="terms.proposal_id"
+          [termsRevision]="terms.revision"
+          [locked]="locked() || busy() || !!pending() || dateChanged()"
+        />
+      }
     }
     @if (api.canEditProposalTerms() && loaded() && !locked()) {
       <form #termsForm (submit)="$event.preventDefault()">
-        <fieldset [disabled]="busy() || !!pending()">
+        <fieldset [disabled]="busy() || !!pending() || quoteBlocksEdits()">
           <legend id="edit-draft-purchase-terms">
             {{ t()('editPurchaseTerms') }}
           </legend>
@@ -238,7 +256,7 @@ const empty = { supplier_id: '', unit_price: '' };
       <button
         type="button"
         (click)="reload.update((n) => n + 1)"
-        [disabled]="busy()"
+        [disabled]="busy() || quoteBlocksEdits()"
       >
         <svg lucideRefreshCw aria-hidden="true"></svg
         >{{ t()('reloadPurchaseTerms') }}
@@ -269,6 +287,7 @@ export class ProcurementTermsPanel {
   readonly draft = input.required<PurchaseDraft>();
   readonly locked = input(false);
   readonly api = inject(ArticleApi);
+  private readonly identity = inject(BrowserIdentity);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
   private readonly dateFormat = computed(
@@ -293,6 +312,25 @@ export class ProcurementTermsPanel {
   readonly loadingSuppliers = signal(false);
   readonly reload = signal(0);
   private readonly budget = viewChild(BudgetApprovalPanel);
+  private readonly quotes = viewChild(PlannedQuotePanel);
+  readonly approvalBusy = computed(() => this.budget()?.busy() ?? false);
+  readonly quoteFeature = computed(
+    () => this.identity.available()?.plannedQuoteSelection ?? false,
+  );
+  readonly quoteBlocksApproval = computed(
+    () => this.quoteFeature() && (this.quotes()?.blocksApproval() ?? true),
+  );
+  readonly quoteBlocksEdits = computed(
+    () => this.quotes()?.blocksEdits() ?? false,
+  );
+  readonly selectedRevision = linkedSignal({
+    source: () => [
+      this.draft(),
+      this.api.scopedContext(),
+      this.api.freshCredential(),
+    ],
+    computation: (): number | null => null,
+  });
   readonly approved = computed(() => {
     const saved = this.stored(),
       approval = this.budget()?.approved();
@@ -301,6 +339,7 @@ export class ProcurementTermsPanel {
       this.isCurrent(this.access) &&
       !this.busy() &&
       !this.pending() &&
+      !this.quoteBlocksApproval() &&
       !this.dateChanged() &&
       approval.plan_id === saved.plan_id &&
       approval.proposal_id === saved.proposal_id &&
@@ -397,6 +436,10 @@ export class ProcurementTermsPanel {
   displayDate(date: string) {
     return this.dateFormat().format(Date.parse(date));
   }
+  refreshAfterSelection(revision: number | null) {
+    this.selectedRevision.set(revision);
+    this.reload.update((n) => n + 1);
+  }
   edit(line: Shortage) {
     return this.edits()[this.key(line)] ?? empty;
   }
@@ -427,6 +470,7 @@ export class ProcurementTermsPanel {
       !this.loaded() ||
       this.busy() ||
       this.pending() ||
+      this.quoteBlocksEdits() ||
       !this.complete() ||
       !this.dirty() ||
       !form.reportValidity()

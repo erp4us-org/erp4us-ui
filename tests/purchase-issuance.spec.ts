@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import configuredQuote from './fixtures/supplier-quote-configured-units.json';
 import { setWorkspaceLanguage } from './support/workspace-preferences';
 
 const uuid = (index: number) =>
@@ -25,6 +26,7 @@ const reservation = `/v1/inventory/reservations/${order}/${line}`;
 const proposalPath = `/v1/procurement/proposals/by-plan/${plan}`;
 const termsPath = `${proposalPath}/terms`;
 const reviewedTermsPath = termsPath.replace('/v1/', '/v2/');
+const selectionPath = `${termsPath}/configured-quote`;
 const purchasePath = `${proposalPath}/purchase-orders`;
 const pagePath = `/sales/orders/${order}/reservations/${line}`;
 const draftLines = [
@@ -114,7 +116,7 @@ const issueBatch = 'procurement.purchase-order.issue';
 const editor = ['master-data.partner.read', 'procurement.proposal.terms.write'];
 const withoutRead = [...basePermissions, readProposal, issueBatch];
 
-async function fixture(page: Page) {
+async function fixture(page: Page, plannedQuotes = false) {
   const calls: {
     method: string;
     path: string;
@@ -132,13 +134,23 @@ async function fixture(page: Page) {
         state.termsDown ? { status: 503 } : { json: reviewedTerms },
       ),
     postTerms: (route: Route) => route.fulfill({ status: 400 }),
+    quoteRoute: (route: Route) => route.fulfill({ status: 404 }),
+    postApproval: (route: Route) => route.fulfill({ status: 400 }),
     batch: null as typeof batch | null,
     getBatch: undefined as
       ((route: Route, org: string) => Promise<void>) | undefined,
     postBatch: (route: Route) => route.fulfill({ status: 201, json: batch }),
   };
   await page.route('**/demo-oidc.json', (route) =>
-    route.fulfill({ status: 404 }),
+    plannedQuotes
+      ? route.fulfill({
+          json: {
+            issuer: 'https://127.0.0.1:9443/realms/erp4us-preview',
+            clientId: 'erp4us-workspace',
+            plannedQuoteSelection: true,
+          },
+        })
+      : route.fulfill({ status: 404 }),
   );
   await page.route(/\/v[12]\//, async (route) => {
     const request = route.request();
@@ -151,8 +163,15 @@ async function fixture(page: Page) {
     const token = authorization?.replace(/^Bearer /, '') ?? '';
     if (path === '/v1/session') {
       const permissions =
-        token === 'reader'
-          ? [...basePermissions, readProposal, readBatch]
+        token === 'reader' || token === 'quote-reader'
+          ? [
+              ...basePermissions,
+              readProposal,
+              readBatch,
+              ...(token === 'quote-reader'
+                ? ['procurement.supplier-quote-draft.read']
+                : []),
+            ]
           : token === 'without-read'
             ? withoutRead
             : [
@@ -161,6 +180,14 @@ async function fixture(page: Page) {
                 readBatch,
                 issueBatch,
                 ...editor,
+                ...(plannedQuotes
+                  ? [
+                      'procurement.supplier-quote-draft.read',
+                      'master-data.article.read',
+                      'master-data.article-unit-roles.read',
+                      'procurement.approval.budget',
+                    ]
+                  : []),
               ];
       return route.fulfill({
         json: {
@@ -194,11 +221,17 @@ async function fixture(page: Page) {
       body: request.postDataJSON() ?? undefined,
       wireBody: request.postData(),
     });
+    if (
+      path === selectionPath ||
+      path.startsWith('/v1/procurement/supplier-quote-drafts/')
+    )
+      return state.quoteRoute(route);
     if (method === 'POST') {
       expect(org).toBe(organization);
       expect(token).not.toBe('reader');
       expect(token).not.toBe('without-read');
       if (path === termsPath) return state.postTerms(route);
+      if (path === `${proposalPath}/approval`) return state.postApproval(route);
       expect(path).toBe(purchasePath);
       return state.postBatch(route);
     }
@@ -754,4 +787,312 @@ test('scope switching prevents a delayed issued record from appearing in another
   await expect(issued(page)).toHaveCount(0);
   await expect(review(page)).toHaveCount(0);
   expect(api.posts()).toEqual([]);
+});
+
+const reviewOnlyQuote = {
+  ...configuredQuote,
+  calculation: {
+    ...configuredQuote.calculation,
+    terms: {
+      ...configuredQuote.calculation.terms,
+      supplier_id: supplierB,
+      unit_price: {
+        amount: '0.875',
+        currency: 'EUR',
+        per: { value: '100', unit: 'EA' },
+      },
+    },
+    supplier: suppliers[1],
+    unit_roles: {
+      ...configuredQuote.calculation.unit_roles,
+      tenant_id: tenant,
+      organization_id: organization,
+      purchase: { unit: 'CASE', increment: '1', stock_per_unit: '5' },
+    },
+    stock_quantity: { value: '10', unit: 'EA' },
+    unrounded_net: { numerator: '7', denominator: '80', decimal: '0.0875' },
+    rounded_net: { amount: '0.09', currency: 'EUR' },
+  },
+};
+const compatibleQuote = {
+  ...reviewOnlyQuote,
+  draft_id: uuid(44),
+  calculation: {
+    ...reviewOnlyQuote.calculation,
+    terms: {
+      ...reviewOnlyQuote.calculation.terms,
+      unit_price: {
+        amount: '8.03',
+        currency: 'EUR',
+        per: { value: '1', unit: 'EA' },
+      },
+    },
+    unrounded_net: { numerator: '803', denominator: '10', decimal: '80.3' },
+    rounded_net: { amount: '80.30', currency: 'EUR' },
+  },
+};
+const quotePanel = (page: Page) =>
+  page.getByRole('region', {
+    name: 'Configured quote on the planned purchase line',
+  });
+const confirmQuote = (page: Page) =>
+  quotePanel(page).getByRole('button', { name: 'Confirm quote selection' });
+
+async function lookupPlannedQuote(page: Page, id: string) {
+  await quotePanel(page)
+    .getByLabel('Exact planned purchase line')
+    .selectOption('NM-ENDPLATE/A');
+  await quotePanel(page).getByLabel('Saved draft ID').fill(id);
+  await quotePanel(page).getByLabel('Saved draft ID').press('Enter');
+}
+
+test('fixture: an explicit exact-line selection gates approval and issuance using frozen owner evidence', async ({
+  page,
+}) => {
+  const api = await fixture(page, true);
+  const snapshots = new Map<number, object>();
+  let latest = 4;
+  api.state.getTerms = (route) =>
+    route.fulfill({ json: { ...reviewedTerms, revision: latest } });
+  api.state.quoteRoute = (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.pathname.endsWith(`/${reviewOnlyQuote.draft_id}/configured-units`))
+      return route.fulfill({ json: reviewOnlyQuote });
+    if (url.pathname.endsWith(`/${compatibleQuote.draft_id}/configured-units`))
+      return route.fulfill({ json: compatibleQuote });
+    if (request.method() === 'GET') {
+      const selected = snapshots.get(
+        Number(url.searchParams.get('terms_revision')),
+      );
+      return route.fulfill({ json: selected ? [selected] : [] });
+    }
+    const compatible = latest === 5;
+    const quote = compatible ? compatibleQuote : reviewOnlyQuote;
+    expect(request.postDataJSON()).toEqual({
+      command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      expected_revision: latest,
+      sku: 'NM-ENDPLATE',
+      revision: 'A',
+      quote_draft_id: quote.draft_id,
+    });
+    const selected = {
+      plan_id: plan,
+      terms_revision: ++latest,
+      sku: 'NM-ENDPLATE',
+      revision: 'A',
+      quote_draft_id: quote.draft_id,
+      calculation: quote.calculation,
+      compatible_with_issuance: compatible,
+    };
+    snapshots.set(latest, selected);
+    api.state.approvals = {
+      ...approval,
+      terms_revision: latest,
+      state: 'pending',
+      stages: [approval.stages[0], { key: 'budget', state: 'pending' }],
+    };
+    return route.fulfill({ status: 201, json: selected });
+  };
+  await signInOnReservation(page, 'issuer');
+  await expect(review(page)).toBeVisible();
+  await lookupPlannedQuote(page, reviewOnlyQuote.draft_id);
+  const panel = quotePanel(page);
+  await expect(
+    panel.getByText('EUR 0.875 / 100 EA', { exact: true }),
+  ).toBeVisible();
+  await expect(panel.getByText('EUR 0.0875', { exact: true })).toBeVisible();
+  await expect(panel.getByText('2 CASE', { exact: true })).toBeVisible();
+  await expect(panel.getByText('10 EA', { exact: true })).toBeVisible();
+  await expect(
+    panel.getByText('SUP-MOTORS · Preview Motors', { exact: true }),
+  ).toBeVisible();
+  expect(api.posts()).toEqual([]);
+  await confirmQuote(page).press('Enter');
+  await expect(
+    panel.getByText(/Procurement marked this quote review-only/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/verified the frozen selection on terms revision 5/),
+  ).toBeVisible();
+  await expect(review(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Approve stage/ })).toHaveCount(
+    0,
+  );
+  expect(api.posts()).toHaveLength(1);
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  await setWorkspaceLanguage(page, 'de');
+  await expect(
+    page.getByText(/Der Einkauf hat das Angebot als nur zur Prüfung/),
+  ).toBeVisible();
+  await expect(page.getByText('EUR 0,0875', { exact: true })).toBeVisible();
+  expect(
+    (await new AxeBuilder({ page }).include('erp-planned-quote').analyze())
+      .violations,
+  ).toEqual([]);
+  await setWorkspaceLanguage(page, 'en');
+  await lookupPlannedQuote(page, compatibleQuote.draft_id);
+  await confirmQuote(page).click();
+  await expect(
+    panel.getByText(/Procurement confirmed compatibility with issuance/),
+  ).toBeVisible();
+  await expect(review(page)).toHaveCount(0);
+  api.state.postApproval = (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({
+      terms_revision: 6,
+      stage_key: 'budget',
+    });
+    return route.fulfill({ json: { ...approval, terms_revision: 6 } });
+  };
+  await page.getByRole('button', { name: /Approve.*Budget approval/ }).click();
+  api.state.postBatch = (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({ terms_revision: 6 });
+    return route.fulfill({
+      status: 201,
+      json: { ...batch, terms_revision: 6 },
+    });
+  };
+  await review(page).click();
+  expect(api.posts()).toHaveLength(3);
+  await confirm(page).click();
+  await expect(issued(page)).toBeVisible();
+  await expect(
+    panel.getByRole('heading', {
+      name: 'Frozen selections on terms revision 6',
+    }),
+  ).toBeVisible();
+  await expect(confirmQuote(page)).toHaveCount(0);
+
+  await panel.locator('summary').click();
+  await panel.getByLabel('Historical terms revision').fill('5');
+  await panel
+    .getByRole('button', { name: 'Read frozen quote history' })
+    .click();
+  await expect(
+    panel.getByRole('heading', {
+      name: 'Frozen selections on historical terms revision 5',
+    }),
+  ).toBeVisible();
+  await expect(
+    panel.getByText(/Procurement marked this quote review-only/),
+  ).toBeVisible();
+  expect(
+    api.calls.filter(({ path }) => path.includes('/supplier-quote-drafts/')),
+  ).toHaveLength(2);
+  expect(api.posts()).toHaveLength(4);
+});
+
+test('fixture: stale, missing-scope and uncertain selections have distinct recovery paths', async ({
+  page,
+}) => {
+  const api = await fixture(page, true);
+  let status = 409;
+  let latest = 4;
+  let frozenReady = false;
+  const selected = {
+    plan_id: plan,
+    terms_revision: 7,
+    sku: 'NM-ENDPLATE',
+    revision: 'A',
+    quote_draft_id: compatibleQuote.draft_id,
+    calculation: compatibleQuote.calculation,
+    compatible_with_issuance: true,
+  };
+  api.state.getTerms = (route) =>
+    route.fulfill({ json: { ...reviewedTerms, revision: latest } });
+  api.state.quoteRoute = (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.pathname !== selectionPath)
+      return route.fulfill({ json: compatibleQuote });
+    if (request.method() === 'GET') {
+      if (url.searchParams.get('terms_revision') !== '7')
+        return route.fulfill({ json: [] });
+      return route.fulfill(
+        frozenReady ? { json: [selected] } : { status: 503 },
+      );
+    }
+    if (status === 200) return route.fulfill({ json: selected });
+    return route.fulfill({ status });
+  };
+  await signInOnReservation(page, 'issuer');
+  const panel = quotePanel(page);
+  await lookupPlannedQuote(page, compatibleQuote.draft_id);
+  await confirmQuote(page).click();
+  await expect(
+    panel.getByText(/terms or Article evidence may be stale/),
+  ).toBeVisible();
+  await expect(confirmQuote(page)).toHaveCount(0);
+  await expect(review(page)).toHaveCount(0);
+
+  latest = 5;
+  status = 404;
+  const reload = panel.getByRole('button', {
+    name: 'Reload draft purchase terms',
+  });
+  await reload.click();
+  await lookupPlannedQuote(page, compatibleQuote.draft_id);
+  await confirmQuote(page).click();
+  await expect(
+    panel.getByText(/not found in the selected scope/),
+  ).toBeVisible();
+  await expect(confirmQuote(page)).toHaveCount(0);
+
+  latest = 6;
+  status = 503;
+  await reload.click();
+  await lookupPlannedQuote(page, compatibleQuote.draft_id);
+  await confirmQuote(page).click();
+  await expect(panel.getByText(/Selection outcome unknown/)).toBeVisible();
+  await expect(revisedDate(page)).toBeDisabled();
+  const retry = panel.getByRole('button', {
+    name: 'Retry the same quote selection',
+  });
+  status = 403;
+  await retry.click();
+  await expect(panel.getByText(/Procurement denied the retry/)).toBeVisible();
+  await expect(revisedDate(page)).toBeDisabled();
+  status = 200;
+  latest = 7;
+  await retry.click();
+  await expect(panel.getByText(/Selection acknowledged/)).toBeVisible();
+  frozenReady = true;
+  await panel
+    .getByRole('button', { name: 'Check the saved selection' })
+    .click();
+  await expect(
+    panel.getByText(/Procurement confirmed compatibility/),
+  ).toBeVisible();
+  const commands = api.calls.filter(
+    ({ method, path }) => method === 'POST' && path === selectionPath,
+  );
+  expect(commands).toHaveLength(5);
+  expect(commands[2].body).toMatchObject({ expected_revision: 6 });
+  expect(commands[3].wireBody).toBe(commands[2].wireBody);
+  expect(commands[4].wireBody).toBe(commands[2].wireBody);
+  expect(commands[1].wireBody).not.toBe(commands[0].wireBody);
+});
+
+test('fixture: quote inspection stays read-only for a scoped reader and clears on scope change', async ({
+  page,
+}) => {
+  const api = await fixture(page, true);
+  api.state.quoteRoute = (route) => route.fulfill({ json: [] });
+  await signInOnReservation(page, 'quote-reader');
+  const panel = quotePanel(page);
+  await expect(
+    panel.getByText('No configured quotes selected on this terms revision.'),
+  ).toBeVisible();
+  await expect(panel.getByLabel('Saved draft ID')).toHaveCount(0);
+  await page.getByLabel('Company and organization').selectOption({ index: 1 });
+  await expect(panel).toHaveCount(0);
+  await expect(
+    page.getByText(/All required stages are approved/),
+  ).toBeVisible();
+  const quotes = api.calls.filter(({ path }) => path === selectionPath);
+  expect(quotes).not.toHaveLength(0);
+  expect(
+    quotes.every((call) => call.org === organization && call.method === 'GET'),
+  ).toBe(true);
 });
