@@ -1,0 +1,66 @@
+import { Component, inject, input } from '@angular/core';
+import type { Message } from './messages';
+import { Preferences } from './preferences';
+
+const terms = {
+  sku: { label: 'sku', meaning: 'skuMeaning', example: 'skuExample' },
+  unit: { label: 'unit', meaning: 'unitMeaning', example: 'unitExample' },
+  revision: {
+    label: 'revision',
+    meaning: 'revisionMeaning',
+    example: 'revisionExample',
+  },
+  partnerRole: {
+    label: 'partnerRole',
+    meaning: 'partnerRoleMeaning',
+    example: 'partnerRoleExample',
+  },
+  paymentDays: {
+    label: 'paymentDays',
+    meaning: 'paymentDaysMeaning',
+    example: 'paymentDaysExample',
+  },
+} as const satisfies Record<
+  string,
+  { label: Message; meaning: Message; example: Message }
+>;
+
+@Component({
+  selector: 'erp-master-data-glossary',
+  template: `
+    <h3>{{ t()('glossary') }}</h3>
+    <dl>
+      @for (term of entries(); track term) {
+        <dt>{{ t()(terms[term].label) }}</dt>
+        <dd>
+          <p>{{ t()(terms[term].meaning) }}</p>
+          <p>{{ t()(terms[term].example) }}</p>
+        </dd>
+      }
+    </dl>
+  `,
+  styles: `
+    dt {
+      font-weight: 600;
+      margin-block-start: var(--space-3);
+    }
+  `,
+})
+export class MasterDataGlossary {
+  readonly entries = input.required<readonly (keyof typeof terms)[]>();
+  protected readonly terms = terms;
+  protected readonly t = inject(Preferences).t;
+}
+
+@Component({
+  imports: [MasterDataGlossary],
+  template: `
+    <p>{{ t()('partnerGuideBrowse') }}</p>
+    <erp-master-data-glossary
+      [entries]="['partnerRole', 'paymentDays', 'revision']"
+    />
+  `,
+})
+export class PartnerGuide {
+  protected readonly t = inject(Preferences).t;
+}
