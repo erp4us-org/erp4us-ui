@@ -133,10 +133,18 @@ print(json.dumps({
   const picker = panel.locator('erp-supplier-quote-reference');
   await picker.getByLabel('Supplier code').fill(supplier.code);
   await picker.getByRole('button', { name: 'Search', exact: true }).click();
-  await picker.getByRole('combobox').last().selectOption(supplier.id);
+  await picker.getByLabel('Matching suppliers').selectOption(supplier.id);
   await picker.getByRole('button', { name: 'Use selected record' }).click();
   await expect(offers).toHaveCount(0);
+  const filtered = page.waitForResponse(
+    (reply) => new URL(reply.url()).pathname === path,
+  );
   await lookup.click();
+  const filteredResponse = await filtered;
+  expect(filteredResponse.status()).toBe(200);
+  expect(new URL(filteredResponse.url()).searchParams.get('supplier_id')).toBe(
+    supplier.id,
+  );
   await expect(offers.getByRole('row')).toHaveCount(5);
   await expect(first).toContainText(`${supplier.code} · ${supplier.name}`);
   await expect(

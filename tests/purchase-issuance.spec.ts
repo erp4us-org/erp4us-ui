@@ -292,8 +292,18 @@ async function fixture(page: Page, plannedQuotes = false) {
         state.approvalsDown ? { status: 503 } : { json: state.approvals },
       );
     }
-    if (path === '/v1/partners')
-      return route.fulfill({ json: { items: suppliers, next_after: null } });
+    if (path === '/v1/partners') {
+      const lookup = new URL(request.url()).searchParams.has('limit');
+      const items = lookup
+        ? [suppliers[1], suppliers[0]].map((supplier) => ({
+            ...supplier,
+            tenant_id: tenant,
+            organization_id: organization,
+            roles: ['supplier'],
+          }))
+        : suppliers;
+      return route.fulfill({ json: { items, next_after: null } });
+    }
     return route.fulfill({ status: 404 });
   });
   return {
@@ -955,6 +965,9 @@ test('fixture: an explicit exact-line selection gates approval and issuance usin
     .press('Enter');
   await expect(confirmQuote(page)).toBeVisible();
   await expect(
+    panel.getByRole('heading', { name: /Review the quote for this line/ }),
+  ).toBeFocused();
+  await expect(
     panel.getByText('EUR 0.875 / 100 EA', { exact: true }),
   ).toBeVisible();
   await expect(panel.getByText('EUR 0.0875', { exact: true })).toBeVisible();
@@ -1070,7 +1083,7 @@ test('fixture: filters saved offers by an explicitly chosen supplier and disting
   const picker = panel.locator('erp-supplier-quote-reference');
   await picker.getByLabel('Supplier code').fill('sup-motors');
   await picker.getByRole('button', { name: 'Search', exact: true }).click();
-  await picker.getByRole('combobox').last().selectOption(supplierB);
+  await picker.getByLabel('Matching suppliers').selectOption(supplierB);
   await picker.getByRole('button', { name: 'Use selected record' }).click();
   await expect(picker.getByRole('status').last()).toContainText(
     'Preview Motors',
@@ -1087,7 +1100,7 @@ test('fixture: filters saved offers by an explicitly chosen supplier and disting
   await picker.getByRole('combobox').first().selectOption('name');
   await picker.getByRole('textbox').fill('Preview Plates');
   await picker.getByRole('button', { name: 'Search', exact: true }).click();
-  await picker.getByRole('combobox').last().selectOption(supplierA);
+  await picker.getByLabel('Matching suppliers').selectOption(supplierA);
   await picker.getByRole('button', { name: 'Use selected record' }).click();
   expectedSupplier = supplierA;
   items = [];
@@ -1279,6 +1292,14 @@ test('fixture: quote inspection stays read-only for a scoped reader and clears o
   await expect(
     panel.getByText('No configured quotes selected on this terms revision.'),
   ).toBeVisible();
+  await panel
+    .getByLabel('Exact planned purchase line')
+    .selectOption('NM-ENDPLATE/A');
+  await expect(
+    panel.getByText(/Access to saved offers was denied/),
+  ).toBeVisible();
+  await expect(findOffers(page)).toHaveCount(0);
+  expect(api.calls.some(({ path }) => path === discoveryPath)).toBe(false);
   await expect(panel.getByLabel('Saved draft ID')).toHaveCount(0);
   await page.getByLabel('Company and organization').selectOption({ index: 1 });
   await expect(panel).toHaveCount(0);

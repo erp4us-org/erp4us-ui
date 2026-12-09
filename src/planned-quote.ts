@@ -1,14 +1,17 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  afterNextRender,
   Component,
   computed,
   effect,
   inject,
+  Injector,
   input,
   linkedSignal,
   output,
   resource,
   viewChild,
+  type ElementRef,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -89,6 +92,14 @@ interface PendingSelection {
       min-inline-size: 0;
       max-inline-size: 100%;
     }
+    select {
+      min-inline-size: 0;
+      max-inline-size: 100%;
+    }
+    h5,
+    summary {
+      overflow-wrap: anywhere;
+    }
     dd {
       margin-inline-start: var(--space-3);
     }
@@ -115,6 +126,9 @@ export class PlannedQuotePanel {
   protected readonly api = inject(ArticleApi);
   private readonly identity = inject(BrowserIdentity);
   private readonly preferences = inject(Preferences);
+  private readonly injector = inject(Injector);
+  private readonly reviewHeading =
+    viewChild<ElementRef<HTMLElement>>('reviewHeading');
   readonly t = this.preferences.t;
   readonly key = shortageKey;
 
@@ -190,6 +204,8 @@ export class PlannedQuotePanel {
   protected readonly lookupContexts = computed(() => {
     const view = this.view();
     const line = this.chosenLine();
+    // Key the supplier picker to the line and verified view so its own
+    // pending lookups are destroyed whenever either changes.
     return view && line ? [{ view, line }] : [];
   });
   private readonly discoveryContext = computed(() => {
@@ -211,6 +227,14 @@ export class PlannedQuotePanel {
         params.line,
         params.supplier,
       ),
+  });
+  protected readonly discoveredOffers = computed(() => {
+    const result = this.discovery.value();
+    return !this.discovery.isLoading() &&
+      result?.kind === 'ready' &&
+      result.value.quotes.length
+      ? result.value.quotes
+      : null;
   });
   protected readonly discoveryMessage = computed((): Message | null => {
     if (!this.api.canSearchArticles()) return 'plannedQuoteDiscoveryDenied';
@@ -343,7 +367,11 @@ export class PlannedQuotePanel {
   }
 
   protected reviewCandidate(id: string) {
-    if (!this.canStart()) return;
+    if (
+      !this.canStart() ||
+      !this.discoveredOffers()?.some((quote) => quote.draft_id === id)
+    )
+      return;
     this.draftId.setValue(id);
     void this.readDraft();
   }
@@ -388,6 +416,13 @@ export class PlannedQuotePanel {
     } else if (result.kind === 'ready') {
       this.review.set({ id, line, calculation: result.calculation });
       this.message.set('plannedQuoteReadReady');
+      afterNextRender(
+        () => {
+          if (context === this.reviewContext())
+            this.reviewHeading()?.nativeElement.focus();
+        },
+        { injector: this.injector },
+      );
     } else {
       this.message.set(this.readMessage(result.kind));
     }

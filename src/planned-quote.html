@@ -55,7 +55,12 @@
           <p>{{ t()('plannedQuoteDiscoveryHint') }}</p>
           @if (api.canReadPartners()) {
             <details>
-              <summary>{{ t()('plannedQuoteDiscoveryFilter') }}</summary>
+              <summary>
+                {{ t()('plannedQuoteDiscoveryFilter') }}
+                @if (supplierLookup()?.selectedReference(); as supplier) {
+                  · {{ supplier.code }} · {{ supplier.name }}
+                }
+              </summary>
               <erp-supplier-quote-reference
                 kind="supplier"
                 [idControl]="supplierFilter"
@@ -72,15 +77,9 @@
             {{ t()('plannedQuoteDiscoverySearch') }}
           </button>
         }
-        <erp-feedback
-          [message]="discoveryMessage() ? t()(discoveryMessage()!) : ''"
-        />
-        @let result = discovery.value();
-        @if (
-          !discovery.isLoading() &&
-          result?.kind === 'ready' &&
-          result.value.quotes.length
-        ) {
+        @let status = discoveryMessage();
+        <erp-feedback [message]="status ? t()(status) : ''" />
+        @if (discoveredOffers(); as offers) {
           <erp-table-scroll
             [labelledBy]="'planned-quote-discovery-' + draft().plan_id"
           >
@@ -105,7 +104,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (quote of result.value.quotes; track quote.draft_id) {
+                @for (quote of offers; track quote.draft_id) {
                   <tr>
                     <th scope="row">{{ quote.quote_reference }}</th>
                     <td>
@@ -214,7 +213,9 @@
             </button>
           </form>
           @if (reviewed(); as quote) {
-            <h5>{{ t()('plannedQuoteReview') }}: {{ label(quote.line) }}</h5>
+            <h5 #reviewHeading tabindex="-1">
+              {{ t()('plannedQuoteReview') }}: {{ label(quote.line) }}
+            </h5>
             <p>{{ t()('plannedQuoteBasis') }}: {{ termsRevision() }}</p>
             <ng-container
               *ngTemplateOutlet="
