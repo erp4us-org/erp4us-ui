@@ -142,14 +142,15 @@ test('real OIDC: production planner calculates the NovaMotion bill of materials'
     novaMotion['x-erp4us-organization'],
   );
   expect(detail.status()).toBe(200);
+  const profile = page.getByRole('main');
   await expect(
-    page.getByRole('heading', { name: /VectorDrive/ }),
+    profile.getByRole('heading', { name: /VectorDrive/ }),
   ).toBeVisible();
   await expect(
-    page.getByText('Billing address', { exact: true }),
+    profile.getByText('Billing address', { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText('Payment term in days', { exact: true }),
+    profile.getByText('Payment term in days', { exact: true }),
   ).toBeVisible();
 });
 
