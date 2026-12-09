@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { capture, test } from './support/ui-audit';
 import { setWorkspaceLanguage } from './support/workspace-preferences';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
@@ -149,6 +150,7 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
       .getByRole('main')
       .locator('dd', { hasText: 'The payment period recorded' }),
   ).toHaveText(/^\s*0\s*The payment period recorded/);
+  await capture(page, 'partner-profile');
   const help = page.getByRole('button', { name: 'View help' });
   await help.press('Enter');
   const guide = page.getByRole('complementary', {
@@ -331,7 +333,10 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   ).toBeVisible();
   expect(queries).toEqual(['c-026']);
   await goal.fill('Find customer c-026');
+  // The previous search can still show the same success message.
+  const resubmitted = page.waitForResponse(searchRoute);
   await goal.press('Enter');
+  await resubmitted;
   await expect(goal).toHaveValue('');
   await expect(status).toHaveText('Matching partners are shown below.');
   expect(queries).toEqual(['c-026', 'c-026']);
