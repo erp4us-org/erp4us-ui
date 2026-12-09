@@ -94,6 +94,9 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   const articleGuide = page.getByRole('complementary', {
     name: 'Product guide',
   });
+  await expect(
+    articleGuide.getByRole('heading', { name: 'Product guide' }),
+  ).toBeFocused();
   await expect(articleGuide).toContainText('internal Article identifier');
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();
@@ -124,6 +127,9 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   const partnerGuide = page.getByRole('complementary', {
     name: 'Business partner guide',
   });
+  await expect(
+    partnerGuide.getByRole('heading', { name: 'Business partner guide' }),
+  ).toBeFocused();
   await expect(partnerGuide).toContainText('a 30-day payment period');
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();

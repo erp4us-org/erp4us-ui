@@ -155,6 +155,9 @@ test('fixture: page by role, filter by name or code, and open the scoped profile
   const guide = page.getByRole('complementary', {
     name: 'Business partner guide',
   });
+  await expect(
+    guide.getByRole('heading', { name: 'Business partner guide' }),
+  ).toBeFocused();
   await expect(guide).toContainText('A partner can have both roles.');
   await expect(guide).toContainText('a 30-day payment period');
   await expect(guide).toContainText('Revision 2');
