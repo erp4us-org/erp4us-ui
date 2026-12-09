@@ -1897,4 +1897,15 @@ test('fixture: the owner quote route defaults off and a read-only scope cannot p
   await expect(
     page.getByRole('button', { name: configuredPreview }),
   ).toHaveCount(0);
+  await openQuote(page, {
+    enabled: true,
+    grants: ['procurement.supplier-quote-draft.read'],
+    configuredUnits: true,
+  });
+  await expect(
+    page.getByRole('button', { name: configuredRead }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: configuredPreview }),
+  ).toHaveCount(0);
 });
