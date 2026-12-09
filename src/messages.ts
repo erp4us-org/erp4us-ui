@@ -86,6 +86,23 @@ const en = {
   ...capacityEn,
   ...costForecastEn,
   ...quoteEn,
+  supplierQuoteGuide: 'Supplier quote guide',
+  quoteGuideReview:
+    'A supplier quote describes what the supplier offers. A preview checks the entered terms and shows any supported conversion to the stock unit without saving a draft.',
+  quoteGuideSave:
+    'Where saving is available, a separate confirmation records the reviewed quote as a non-binding draft. Reading a saved quote shows its original evidence. Neither action approves spending, issues a purchase order or changes stock.',
+  priceBasisMeaning:
+    'The price basis is how many of the price unit the quoted amount pays for. It can differ from the quantity you want to buy.',
+  priceBasisExample:
+    'Example: For EUR 45 per 100 pieces, enter 45 as the price amount, EUR as the currency, 100 as the basis and EA as the price unit.',
+  quoteCurrencyMeaning:
+    'Use the currency of the supplier’s quote. The quote review does not exchange currencies.',
+  quoteCurrencyExample: 'Example: EUR means euros; USD means US dollars.',
+  manualPurchaseGuide: 'Manual purchase draft guide',
+  manualPurchaseGuidePreview:
+    'Preview checks the requested whole-piece quantity and, where available, looks up the Article. A description without an Article stays unverified. Preview creates no draft.',
+  manualPurchaseGuideSave:
+    'Save draft records an internal purchase request for review. It does not record a supplier quote, approve spending, place an order or receive stock. Reopen reads the saved draft in the same scope.',
   ...plannedQuoteEn,
   ...supplierConfirmationEn,
   ...supplierPricesEn,
@@ -1030,6 +1047,23 @@ const de: typeof en = {
   ...capacityDe,
   ...costForecastDe,
   ...quoteDe,
+  supplierQuoteGuide: 'Hilfe zum Lieferantenangebot',
+  quoteGuideReview:
+    'Ein Lieferantenangebot beschreibt, was der Lieferant anbietet. Die Vorschau prüft die eingegebenen Konditionen und zeigt eine unterstützte Umrechnung in die Lagereinheit. Sie speichert keinen Entwurf.',
+  quoteGuideSave:
+    'Wenn Speichern verfügbar ist, erfasst eine separate Bestätigung das geprüfte Angebot als unverbindlichen Entwurf. Beim Lesen eines gespeicherten Angebots sehen Sie die ursprünglichen Belege. Keine dieser Aktionen gibt Ausgaben frei, erstellt eine Bestellung oder ändert den Bestand.',
+  priceBasisMeaning:
+    'Die Preisbasis gibt an, für wie viele Einheiten der angegebene Preis gilt. Diese Anzahl kann von der Einkaufsmenge abweichen.',
+  priceBasisExample:
+    'Beispiel: Bei 45 EUR je 100 Stück geben Sie 45 als Preisbetrag, EUR als Währung, 100 als Preisbasis und EA als Preiseinheit ein.',
+  quoteCurrencyMeaning:
+    'Verwenden Sie die Währung des Lieferantenangebots. Bei der Angebotsprüfung werden keine Währungen umgerechnet.',
+  quoteCurrencyExample: 'Beispiel: EUR steht für Euro, USD für US-Dollar.',
+  manualPurchaseGuide: 'Hilfe zum manuellen Einkaufsentwurf',
+  manualPurchaseGuidePreview:
+    'Die Vorschau prüft die gewünschte Menge in ganzen Stück und sucht, sofern verfügbar, den Artikel. Eine Beschreibung ohne Artikel bleibt ungeprüft. Die Vorschau erstellt keinen Entwurf.',
+  manualPurchaseGuideSave:
+    'Entwurf speichern erfasst einen internen Einkaufsbedarf zur Prüfung. Dabei wird kein Lieferantenangebot erfasst, keine Ausgabe freigegeben, keine Bestellung ausgelöst und kein Bestand gebucht. Beim erneuten Öffnen wird der Entwurf im selben Geltungsbereich gelesen.',
   ...plannedQuoteDe,
   ...supplierConfirmationDe,
   ...supplierPricesDe,

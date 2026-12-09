@@ -32,6 +32,7 @@ import { Partners } from './partners';
 import { partnersRoute, partnerRead } from './partner-api';
 import { PartnerDetail } from './partner-detail';
 import { PartnerGuide } from './master-data-glossary';
+import { ManualPurchaseGuide, SupplierQuoteGuide } from './purchasing-guide';
 import { ApplicationDiagnostics } from './application-diagnostics';
 import { SalesOrders } from './sales-orders';
 import { OrderReservation } from './order-reservation';
@@ -104,6 +105,16 @@ const registration: ShellRegistration = {
   panels: [
     { id: 'product-guide', title: 'productGuide', component: ProductGuide },
     { id: 'partner-guide', title: 'partnerGuide', component: PartnerGuide },
+    {
+      id: 'manual-purchase-guide',
+      title: 'manualPurchaseGuide',
+      component: ManualPurchaseGuide,
+    },
+    {
+      id: 'supplier-quote-guide',
+      title: 'supplierQuoteGuide',
+      component: SupplierQuoteGuide,
+    },
   ],
   access: {
     installed: new Set([
@@ -142,12 +153,12 @@ const routes: Routes = [
   {
     path: 'purchase-drafts',
     component: ManualPurchase,
-    data: { module: 'workspace' },
+    data: { module: 'workspace', panel: 'manual-purchase-guide' },
   },
   {
     path: 'purchase-drafts/:id',
     component: ManualPurchase,
-    data: { module: 'workspace' },
+    data: { module: 'workspace', panel: 'manual-purchase-guide' },
   },
   {
     path: supplierConfirmationRoute.slice(1),
@@ -164,7 +175,7 @@ const routes: Routes = [
     path: supplierQuoteRoute.slice(1),
     loadComponent: () =>
       import('./supplier-quote-page').then((page) => page.SupplierQuotePage),
-    data: { module: 'workspace' },
+    data: { module: 'workspace', panel: 'supplier-quote-guide' },
   },
   {
     path: supplierPricesRoute.slice(1),

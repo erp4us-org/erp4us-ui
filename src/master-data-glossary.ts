@@ -19,6 +19,16 @@ const terms = {
     meaning: 'purchaseUnitMeaning',
     example: 'purchaseUnitExample',
   },
+  priceBasis: {
+    label: 'quoteBasis',
+    meaning: 'priceBasisMeaning',
+    example: 'priceBasisExample',
+  },
+  quoteCurrency: {
+    label: 'quoteCurrency',
+    meaning: 'quoteCurrencyMeaning',
+    example: 'quoteCurrencyExample',
+  },
   revision: {
     label: 'revision',
     meaning: 'revisionMeaning',
