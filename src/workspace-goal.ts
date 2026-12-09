@@ -18,6 +18,7 @@ export type WorkspaceGoal =
   | { kind: 'supplier-quote'; proposal: WorkspaceQuoteProposal }
   | { kind: 'stock'; threshold: string }
   | { kind: 'supplier-prices' }
+  | { kind: 'saved-offers'; text: string }
   | { kind: 'bom-revision' }
   | {
       kind: 'confirmation';
@@ -60,6 +61,12 @@ export function parseWorkspaceGoal(input: string): WorkspaceGoal | null {
       text,
     )?.[1];
   if (stockThresholdValue(threshold)) return { kind: 'stock', threshold };
+  if (
+    /^(?:Show saved supplier quotes for this planned purchase line|Zeige gespeicherte Lieferantenangebote für diese geplante Einkaufsposition)\??$/iu.test(
+      text,
+    )
+  )
+    return { kind: 'saved-offers', text };
   if (/^(?:preview supplier prices|lieferantenpreise prüfen)\.?$/iu.test(text))
     return { kind: 'supplier-prices' };
   if (/^(?:define a bom revision|stücklistenrevision anlegen)\.?$/iu.test(text))

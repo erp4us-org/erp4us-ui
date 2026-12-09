@@ -103,6 +103,11 @@ interface Access {
           <h2>{{ t()('materialPlan') }}</h2>
           <p>{{ t()('materialPlanIntro') }}</p>
           <erp-feedback [message]="planMessage() ? t()(planMessage()!) : ''" />
+          @if (
+            goals.savedOffersGoal() && !plan() && !planBusy() && !planMessage()
+          ) {
+            <erp-feedback [message]="t()('workspaceSavedOffersNoDraft')" />
+          }
           @if (plan(); as stored) {
             @if (shortageSelection(); as selection) {
               <a
@@ -218,7 +223,7 @@ interface Access {
 export class OrderReservation {
   readonly api = inject(ArticleApi);
   readonly preview = inject(ExecutionPreview);
-  private readonly goals = inject(WorkspaceGoalNavigation);
+  protected readonly goals = inject(WorkspaceGoalNavigation);
   readonly t = inject(Preferences).t;
   readonly shortagesRoute = materialShortagesRoute;
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
