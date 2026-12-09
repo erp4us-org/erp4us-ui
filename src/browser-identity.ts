@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ArticleApi, isLoopback } from './article-api';
 import { readBoundedJson } from './bounded-json';
+import { recordReturnTarget } from './record-links';
 import {
   decodeStockWarehouse,
   type StockWarehouse,
@@ -37,6 +38,7 @@ interface Pending {
   verifier: string;
   state: string;
   created: number;
+  returnTarget: string | null;
 }
 const PENDING = 'erp4us.preview-pkce';
 const CLIENT_ID = 'erp4us-workspace';
@@ -248,7 +250,7 @@ export class BrowserIdentity {
     }
   }
 
-  async start(): Promise<boolean> {
+  async start(returnTarget: string | null): Promise<boolean> {
     const config = this.configuration();
     if (!config) return false;
     try {
@@ -270,6 +272,7 @@ export class BrowserIdentity {
           created: Date.now(),
           issuer: config.issuer,
           workspaceOrigin: config.workspaceOrigin,
+          returnTarget: recordReturnTarget(returnTarget),
         } satisfies Pending),
       );
       const url = new URL(config.issuer + '/protocol/openid-connect/auth');
@@ -289,11 +292,11 @@ export class BrowserIdentity {
     }
   }
 
-  async complete(params: URLSearchParams): Promise<boolean> {
+  async complete(params: URLSearchParams): Promise<string | null> {
     try {
       const saved = sessionStorage.getItem(PENDING);
       sessionStorage.removeItem(PENDING);
-      if (!saved || params.has('error')) return false;
+      if (!saved || params.has('error')) return null;
       const pending: Pending = JSON.parse(saved);
       const code = params.get('code');
       const age = Date.now() - pending.created;
@@ -307,7 +310,7 @@ export class BrowserIdentity {
         age > 300000 ||
         params.get('state') !== pending.state
       )
-        return false;
+        return null;
       const config = await this.configure();
       if (
         !config ||
@@ -316,7 +319,7 @@ export class BrowserIdentity {
         ((config.workspaceOrigin.startsWith('https:') || params.has('iss')) &&
           params.get('iss') !== config.issuer)
       )
-        return false;
+        return null;
       const response = await fetch(
         `${config.issuer}/protocol/openid-connect/token`,
         {
@@ -334,7 +337,7 @@ export class BrowserIdentity {
           }),
         },
       );
-      if (!response.ok) return false;
+      if (!response.ok) return null;
       const result: { access_token?: string; token_type?: string } =
         await response.json();
       if (
@@ -343,10 +346,11 @@ export class BrowserIdentity {
         result.access_token.length > 8192 ||
         result.token_type?.toLowerCase() !== 'bearer'
       )
-        return false;
-      return await this.api.acceptAccessToken(result.access_token);
+        return null;
+      if (!(await this.api.acceptAccessToken(result.access_token))) return null;
+      return recordReturnTarget(pending.returnTarget) ?? '/';
     } catch {
-      return false;
+      return null;
     }
   }
 

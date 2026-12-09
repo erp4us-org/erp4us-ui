@@ -15,7 +15,7 @@ const reservationPath = `/v1/inventory/reservations/${order}/${line}`;
 const sourcePath = `${reservationPath}/material-plan`;
 const shortagePath = `${sourcePath}/${plan}/shortages`;
 const allocationPath = `${sourcePath}/${plan}/current-leaf-allocation`;
-const reservationPage = `/sales/orders/${order}/reservations/${line}`;
+const reservationPage = `/sales/orders/${order}/reservations/${line}?tenant=${tenant}&organization=${organization}`;
 const historicalHeading = 'Historical shortages at netting time';
 const allocationHeading = 'Observed current allocation';
 const expectedSupplyHeading = 'Expected supply · issued purchase lines';
@@ -651,7 +651,7 @@ test('fixture: classic navigation reads the exact saved plan and preserves parti
   await expect(paths).toHaveCount(0);
   await expect(history.getByText('12 EA', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Open source material plan' }).click();
-  await expect(page).toHaveURL(new RegExp(`${reservationPage}$`));
+  await expect(page).toHaveURL(reservationPage);
   await page
     .getByRole('main')
     .getByRole('link', { name: 'Explain material shortages' })

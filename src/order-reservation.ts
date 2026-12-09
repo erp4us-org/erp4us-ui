@@ -16,6 +16,7 @@ import { ProductionExecution } from './production-execution';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { PurchaseReceiptPanel } from './purchase-receipt';
 import { Feedback, PageHeading } from './ui';
+import { recordLinkScope, recordScopeStatus } from './record-links';
 
 interface Reservation {
   order_id: string;
@@ -69,8 +70,11 @@ interface Access {
       [description]="t()('reservationIntro')"
     />
     <a routerLink="/sales/orders">{{ t()('salesOrders') }}</a>
-    @if (!api.canReadReservation()) {
-      <p>{{ t()('reservationDenied') }}</p>
+    @if (accessError(); as error) {
+      <erp-feedback tone="error" [message]="t()(error)" />
+      @if (error === 'recordScopeSelect' && selectionLabel(); as label) {
+        <p>{{ label }}</p>
+      }
     } @else {
       <section class="card">
         <erp-feedback [message]="message() ? t()(message()!) : ''" />
@@ -227,6 +231,34 @@ export class OrderReservation {
   readonly t = inject(Preferences).t;
   readonly shortagesRoute = materialShortagesRoute;
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
+  private readonly reference = computed(() => {
+    const params = this.params();
+    const order = params?.get('orderId');
+    const line = params?.get('lineId');
+    return order && line && isArticleId(order) && isArticleId(line)
+      ? { order: order.toLowerCase(), line: line.toLowerCase() }
+      : null;
+  });
+  private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, {
+    requireSync: true,
+  });
+  private readonly scope = computed(() => recordLinkScope(this.query()));
+  protected readonly selectionLabel = computed(() => {
+    const scope = this.scope();
+    return scope && scope !== 'invalid' ? this.api.scopeLabel(scope) : null;
+  });
+  protected readonly accessError = computed((): Message | null => {
+    if (!this.api.freshCredential()) return 'reservationDenied';
+    const scope = this.scope();
+    if (scope)
+      return recordScopeStatus(
+        scope,
+        this.api.grant(),
+        this.api.grants(),
+        'inventory.reservation.read',
+      );
+    return this.api.canReadReservation() ? null : 'reservationDenied';
+  });
   readonly refresh = signal(0);
   readonly message = signal<Message | null>(null);
   readonly reservation = signal<Reservation | null>(null);
@@ -238,14 +270,14 @@ export class OrderReservation {
     const access = this.receiptBasis(),
       plan = this.plan(),
       row = this.reservation(),
-      params = this.params();
+      reference = this.reference();
     if (
       !access ||
       access.signal.aborted ||
       access.context !== this.api.scopedContext() ||
       !this.api.freshCredential() ||
-      params?.get('orderId') !== access.order ||
-      params?.get('lineId') !== access.line ||
+      reference?.order !== access.order ||
+      reference.line !== access.line ||
       plan?.order_id !== access.order ||
       plan.line_id !== access.line ||
       row?.order_id !== access.order ||
@@ -265,9 +297,9 @@ export class OrderReservation {
   constructor() {
     effect((onCleanup) => {
       this.refresh();
-      const params = this.params();
+      const reference = this.reference();
       const context = this.api.scopedContext();
-      const allowed = this.api.canReadReservation();
+      const error = this.accessError();
       const canReadPlan = this.api.canReadMaterialPlan();
       const headers = this.api.requestHeaders();
       this.access = undefined;
@@ -277,15 +309,14 @@ export class OrderReservation {
       this.receiptBasis.set(null);
       this.planMessage.set(null);
       this.planBusy.set(false);
-      if (!allowed) return;
-      const order = params?.get('orderId');
-      const line = params?.get('lineId');
-      if (!order || !line || !isArticleId(order) || !isArticleId(line)) {
+      if (error) return;
+      if (!reference) {
         this.message.set('reservationMissing');
         return;
       }
       const control = new AbortController();
       onCleanup(() => control.abort());
+      const { order, line } = reference;
       this.access = {
         order,
         line,
@@ -316,16 +347,18 @@ export class OrderReservation {
         const row: Reservation | null = response.ok
           ? await response.json()
           : null;
-        if (!signal.aborted) {
-          this.reservation.set(row);
+        if (!signal.aborted && this.isCurrent(access)) {
+          const matches =
+            row?.order_id === access.order && row.line_id === access.line;
+          this.reservation.set(matches ? row : null);
           this.message.set(
-            row
+            matches
               ? null
-              : response.status === 403
+              : response.status === 401 || response.status === 403
                 ? 'reservationDenied'
                 : 'unavailable',
           );
-          if (row && canReadPlan) void this.readPlan(access, 'GET');
+          if (matches && canReadPlan) void this.readPlan(access, 'GET');
         }
         return;
       }
@@ -333,6 +366,17 @@ export class OrderReservation {
     } catch {
       if (!signal.aborted) this.message.set('unavailable');
     }
+  }
+
+  private isCurrent(access: Access) {
+    const reference = this.reference();
+    return (
+      this.api.scopedContext() === access.context &&
+      this.api.credentialStillCurrent() &&
+      !this.accessError() &&
+      reference?.order === access.order &&
+      reference.line === access.line
+    );
   }
 
   planGroups(
@@ -368,7 +412,12 @@ export class OrderReservation {
   }
 
   planMaterials() {
-    if (this.access && this.api.canCreateMaterialPlan() && !this.planBusy()) {
+    if (
+      this.access &&
+      this.isCurrent(this.access) &&
+      this.api.canCreateMaterialPlan() &&
+      !this.planBusy()
+    ) {
       void this.readPlan(this.access, 'POST');
     }
   }
@@ -388,7 +437,7 @@ export class OrderReservation {
       const plan: MaterialPlan | null = response.ok
         ? await response.json()
         : null;
-      if (!signal.aborted) {
+      if (!signal.aborted && this.isCurrent(access)) {
         this.plan.set(plan);
         this.receiptBasis.set(plan ? access : null);
         this.planMessage.set(

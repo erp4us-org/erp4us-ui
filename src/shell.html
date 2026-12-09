@@ -33,7 +33,11 @@
       <svg lucideSettings aria-hidden="true"></svg>{{ t()('shellSettings') }}
     </button>
     @if (loopback || identity.available()) {
-      <a class="button" routerLink="/local-access">
+      <a
+        class="button"
+        routerLink="/local-access"
+        [queryParams]="accessQuery()"
+      >
         <svg lucideLogIn aria-hidden="true"></svg
         >{{ t()(loopback ? 'access' : 'workspaceAccess') }}
       </a>

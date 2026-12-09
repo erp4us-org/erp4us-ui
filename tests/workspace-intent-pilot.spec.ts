@@ -28,6 +28,7 @@ const articleAnswer = {
   evidence: articlePath,
   data: article,
 };
+const articleDetail = `/products/${article.id}?tenant=${tenant}&organization=${organization}`;
 const english = 'Could you pull up SKU NM-1000 for me?';
 const german = 'Bitte zeig den Lagerbestand unter 10 Stück.';
 const germanExact = 'Welche Artikel haben weniger als 10 Stück auf Lager?';
@@ -190,7 +191,7 @@ test('fixture: only the separate English send action transmits a complete questi
   await expect(pilot.getByText(articlePath, { exact: true })).toBeVisible();
   await expect(
     pilot.getByRole('link', { name: 'NM-1000 — Eingangsbuchsen' }),
-  ).toHaveAttribute('href', `/products/${article.id}`);
+  ).toHaveAttribute('href', articleDetail);
   await expect(pilot.getByText('NovaMotion', { exact: true })).toBeVisible();
   expect(apiRequests).toEqual([`HEAD ${goalPath}`, `POST ${goalPath}`]);
 });
@@ -321,7 +322,7 @@ test('gateway profile: exact English and paraphrased German SKU reads use distin
   await pilot
     .getByRole('link', { name: 'NM-1000 — Eingangsbuchsen' })
     .press('Enter');
-  await expect(page).toHaveURL(`/products/${article.id}`);
+  await expect(page).toHaveURL(articleDetail);
   expect(posts).toBe(2);
 });
 

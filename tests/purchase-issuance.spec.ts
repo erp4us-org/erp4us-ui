@@ -765,7 +765,9 @@ test('an expired credential removes an already-open confirmation', async ({
   await expect(confirm(page)).toHaveCount(0);
   await expect(review(page)).toHaveCount(0);
   await expect(
-    page.getByText('Purchase order access was denied or your session expired.'),
+    page.getByText(
+      'You do not have permission to read reservations in this organization.',
+    ),
   ).toBeVisible();
   expect(api.posts()).toEqual([]);
 });
@@ -917,7 +919,9 @@ test('fixture: the German Workspace saved-offer question guides the buyer from o
     page.getByText('Öffnen Sie für die Angebotssuche', { exact: false }),
   ).toBeVisible();
   await page.getByRole('link', { name: 'Reservierung prüfen' }).click();
-  await expect(page).toHaveURL(new RegExp(`${pagePath}$`));
+  await expect(page).toHaveURL(
+    `${pagePath}?tenant=${tenant}&organization=${organization}`,
+  );
   const picker = page.getByLabel('Genaue geplante Einkaufsposition');
   await expect(picker).toBeFocused();
   await expect(picker).toHaveValue('');

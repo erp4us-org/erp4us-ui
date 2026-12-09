@@ -31,6 +31,7 @@ import { Preferences } from './preferences';
 import { ProductionExecution } from './production-execution';
 import { SalesDispatch } from './sales-dispatch';
 import { TableScroll } from './table-scroll';
+import { recordScopeQuery } from './record-links';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { Feedback, PageHeading } from './ui';
 
@@ -296,6 +297,7 @@ async function fetchJson<T>(
                               'reservations',
                               order.line.id,
                             ]"
+                            [queryParams]="reservationScope()"
                             >{{ t()('reservationLink') }}</a
                           >
                         }
@@ -467,6 +469,9 @@ async function fetchJson<T>(
 })
 export class SalesOrders {
   readonly api = inject(ArticleApi);
+  protected readonly reservationScope = computed(() =>
+    recordScopeQuery(this.api.grant()),
+  );
   protected readonly goals = inject(WorkspaceGoalNavigation);
   readonly preview = inject(ExecutionPreview);
   readonly runPins = runPins;

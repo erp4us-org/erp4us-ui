@@ -91,7 +91,7 @@
       </section>
     </div>
     @if (sourceLink(); as link) {
-      <a class="button" [routerLink]="link">
+      <a class="button" [routerLink]="link" [queryParams]="reservationScope()">
         @if (canFindOffers() && evidence.shortages.length) {
           <svg lucideSearch aria-hidden="true"></svg>
           {{ t()('plannedQuoteOpenReservation') }}
@@ -172,7 +172,7 @@
   }
   @if (sourceLink(); as link) {
     @if (request.state.kind === 'stale') {
-      <a class="button" [routerLink]="link">
+      <a class="button" [routerLink]="link" [queryParams]="reservationScope()">
         <svg lucideArrowLeft aria-hidden="true"></svg
         >{{ t()('shortagesOpenSource') }}
       </a>

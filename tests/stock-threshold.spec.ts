@@ -398,6 +398,9 @@ test('fixture: Article links are produced by an exact authorized SKU lookup', as
     .click();
   await expect(
     page.getByRole('link', { name: 'NM-1000 — Fixture socket' }),
-  ).toHaveAttribute('href', '/products/242a290f-4bbc-438e-aefe-e3697a8bcd16');
+  ).toHaveAttribute(
+    'href',
+    `/products/242a290f-4bbc-438e-aefe-e3697a8bcd16?tenant=${tenant}&organization=${organization}`,
+  );
   expect(skuReads).toEqual(['NM-1000']);
 });

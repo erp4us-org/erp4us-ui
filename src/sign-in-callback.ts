@@ -28,8 +28,8 @@ export class SignInCallback {
     const params = new URLSearchParams(location.search);
     // Remove the authorization code from the visible URL before networking.
     history.replaceState(history.state, '', authCallbackPath);
-    void this.identity.complete(params).then((ok) => {
-      if (ok) void this.router.navigateByUrl('/', { replaceUrl: true });
+    void this.identity.complete(params).then((target) => {
+      if (target) void this.router.navigateByUrl(target, { replaceUrl: true });
       else this.failed.set(true);
     });
   }

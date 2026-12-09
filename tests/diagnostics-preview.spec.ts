@@ -587,7 +587,8 @@ test('service evidence stays separate and old reads cannot survive a scope chang
         (input === runtime || input.startsWith(logs))
       ) {
         const record = () => {
-          window.fixtureDiagnosticAborts.push(input);
+          if (signal.reason?.name === 'AbortError')
+            window.fixtureDiagnosticAborts.push(input);
         };
         signal.addEventListener('abort', record, { once: true });
         return fetch(input, init).finally(() =>
@@ -625,14 +626,18 @@ test('service evidence stays separate and old reads cannot survive a scope chang
   let runtimeReads = 0;
   let logReads = 0;
   const held = gate();
+  const heldReads = new Set<string>();
   const runtimeReleased = gate();
   const logsReleased = gate();
   await page.route(`**${paths.runtime}`, async (route) => {
     runtimeReads++;
     if (ownerStatus !== 200) return route.fulfill({ status: ownerStatus });
-    const now = await page.evaluate(() => Date.now());
     const delayed = delayRuntime;
-    if (delayed) await held.promise;
+    const now = await page.evaluate(() => Date.now());
+    if (delayed) {
+      heldReads.add(paths.runtime);
+      await held.promise;
+    }
     try {
       await route.fulfill({
         json: {
@@ -657,7 +662,13 @@ test('service evidence stays separate and old reads cannot survive a scope chang
     if (ownerStatus !== 200)
       return route.fulfill({ status: ownerStatus === 403 ? 401 : ownerStatus });
     const delayed = delayLogs;
-    if (delayed) await held.promise;
+    if (delayed) {
+      expect(new URL(route.request().url()).searchParams.get('cursor')).toBe(
+        'diagnostics_tail',
+      );
+      heldReads.add(paths.logs);
+      await held.promise;
+    }
     try {
       await route.fulfill({
         json: logWindow(
@@ -753,25 +764,24 @@ test('service evidence stays separate and old reads cannot survive a scope chang
   const refresh = logsPanel.getByRole('button', { name: 'Refresh logs' });
   try {
     delayRuntime = true;
-    const activeRuntime = page.waitForRequest((request) =>
-      request.url().endsWith(paths.runtime),
-    );
     await page.clock.fastForward(6100);
-    await activeRuntime;
+    // A previous poll may still be settling. Wait for the next held response.
+    await expect
+      .poll(() => heldReads.has(paths.runtime), { timeout: 8000 })
+      .toBe(true);
     await expect(refresh).toBeEnabled();
     delayLogs = true;
-    const activeLogs = page.waitForRequest((request) =>
-      request.url().endsWith('cursor=diagnostics_tail'),
-    );
     await refresh.click();
-    await activeLogs;
+    await expect.poll(() => heldReads.has(paths.logs)).toBe(true);
     ownerStatus = 403;
     await page.getByLabel('Company and organization').selectOption('1');
     await expect
-      .poll(() => page.evaluate(() => window.fixtureDiagnosticAborts))
+      .poll(() =>
+        page.evaluate(() => [...window.fixtureDiagnosticAborts].sort()),
+      )
       .toEqual([
-        paths.runtime,
         `${paths.logs}?limit=100&cursor=diagnostics_tail`,
+        paths.runtime,
       ]);
     await expect(services).toContainText('Runtime observation: access denied');
     await expect(services).not.toContainText(/Present,|Absent from/);

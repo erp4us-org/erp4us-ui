@@ -19,7 +19,11 @@ test.skip(
 );
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 
-async function login(page: Page, user: 'production' | 'auditor') {
+async function login(
+  page: Page,
+  user: 'production' | 'auditor',
+  target = `${workspace}/`,
+) {
   const accounts: Record<typeof user, string> = JSON.parse(
     readFileSync(accountsPath, 'utf8'),
   );
@@ -33,7 +37,7 @@ async function login(page: Page, user: 'production' | 'auditor') {
   const params = new URL((await authorizationRequest).url()).searchParams;
   expect(params.get('redirect_uri')).toBe(`${workspace}/auth/callback`);
   expect(params.get('code_challenge_method')).toBe('S256');
-  await expect(page).toHaveURL(`${workspace}/`);
+  await expect(page).toHaveURL(target);
   await expect(page.getByLabel('Company and organization')).toBeVisible();
   return (await (await sessionCall).allHeaders()).authorization;
 }
@@ -71,9 +75,20 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   await page
     .getByRole('link', { name: 'HTTPS-PROOF — Synthetic HTTPS Article' })
     .click();
-  await expect(
-    page.getByRole('heading', { name: 'Synthetic HTTPS Article' }),
-  ).toBeVisible();
+  const article = page.getByRole('heading', {
+    name: 'Synthetic HTTPS Article',
+  });
+  await expect(article).toBeVisible();
+  const detail = page.url();
+  await page.reload();
+  await expect(article).toHaveCount(0);
+  await page
+    .getByRole('banner')
+    .getByRole('link', { name: 'Workspace access' })
+    .click();
+  await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
+  await expect(page).toHaveURL(detail);
+  await expect(article).toBeVisible();
 
   await page.getByRole('link', { name: 'Workspace access' }).click();
   const logoutRequest = page.waitForRequest((request) =>
@@ -88,7 +103,16 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   await page.locator('#kc-logout').click();
   await expect(page).toHaveURL(`${workspace}/local-access`);
   await expect(page.getByLabel('Company and organization')).toHaveCount(0);
-  const authorization = await login(page, 'auditor');
+  await page.goto(detail);
+  await page
+    .getByRole('banner')
+    .getByRole('link', { name: 'Workspace access' })
+    .click();
+  const authorization = await login(page, 'auditor', detail);
+  await expect(page.getByRole('main')).toContainText(
+    'This link does not identify a company and organization where you have permission to open this record.',
+  );
+  await expect(article).toHaveCount(0);
   await expect(page.getByLabel('Company and organization')).not.toContainText(
     'NovaMotion',
   );

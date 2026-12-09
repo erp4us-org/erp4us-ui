@@ -483,18 +483,26 @@ test('real API: global and Products Article search and exact-ID continuation', a
   await goal.press('Enter');
   await expect(result).toBeVisible();
   await expect(other).toBeVisible();
-  const ownerPath = (await other.getAttribute('href'))?.replace(
-    '/products/',
-    '/v1/articles/',
+  const recordUrl = new URL(
+    (await other.getAttribute('href')) ?? '',
+    page.url(),
   );
-  expect(ownerPath).toMatch(/^\/v1\/articles\/[\da-f-]{36}$/i);
+  expect(recordUrl.pathname).toMatch(/^\/products\/[\da-f-]{36}$/i);
+  expect(recordUrl.searchParams.get('tenant')).toBe(tenant);
+  expect(recordUrl.searchParams.get('organization')).toBe(organization);
+  const ownerPath = recordUrl.pathname.replace('/products/', '/v1/articles/');
   const ownerRead = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname === ownerPath &&
       response.request().method() === 'GET',
   );
   await followUp(page, 'Only SKU ' + otherSku);
-  expect((await ownerRead).status()).toBe(200);
+  const response = await ownerRead;
+  expect(response.status()).toBe(200);
+  expect(response.request().headers()['x-erp4us-tenant']).toBe(tenant);
+  expect(response.request().headers()['x-erp4us-organization']).toBe(
+    organization,
+  );
   await expect(page.getByRole('status')).toHaveText(confirmation);
   await expect(other).toBeVisible();
   await expect(result).toHaveCount(0);
