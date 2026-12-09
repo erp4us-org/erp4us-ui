@@ -621,6 +621,60 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     await expect(
       page.getByRole('button', { name: 'Save draft purchase terms' }),
     ).toHaveCount(0);
+    await test.step('Reopen the issued batch through its scoped link and real sign-in return', async () => {
+      const link = page.getByRole('link', {
+        name: 'Open issued purchase review',
+      });
+      const target = `/issued-purchases/${batch.plan_id}/${batch.batch_id}?tenant=${novaMotion['x-erp4us-tenant']}&organization=${novaMotion['x-erp4us-organization']}`;
+      await expect(link).toHaveAttribute('href', target);
+      const batchRequests: string[] = [];
+      const recordBatch = (request: Request) => {
+        if (batchPath.test(request.url())) batchRequests.push(request.method());
+      };
+      page.on('request', recordBatch);
+      try {
+        const ownerRead = () =>
+          page.waitForResponse(
+            (response) =>
+              batchPath.test(response.url()) &&
+              response.request().method() === 'GET',
+          );
+        const [opened] = await Promise.all([ownerRead(), link.press('Enter')]);
+        expect(opened.status()).toBe(200);
+        expect(new URL(opened.url()).pathname).toBe(
+          `/v1/procurement/proposals/by-plan/${batch.plan_id}/purchase-orders`,
+        );
+        for (const [header, value] of Object.entries(novaMotion))
+          expect(opened.request().headers()[header]).toBe(value);
+        await expect(page).toHaveURL(target);
+        const main = page.getByRole('main');
+        await expect(main).toContainText(batch.batch_id);
+
+        await page.reload();
+        await expect(main).toContainText(
+          'Sign in to open this issued purchase review.',
+        );
+        await expect(main).not.toContainText(batch.batch_id);
+        await page
+          .getByRole('link', { name: 'Local demo access' })
+          .press('Enter');
+        const [reopened] = await Promise.all([
+          ownerRead(),
+          page
+            .getByRole('button', { name: 'Sign in with Keycloak' })
+            .press('Enter'),
+        ]);
+        expect(reopened.status()).toBe(200);
+        await expect(page).toHaveURL(target);
+        await expect(main).toContainText(batch.batch_id);
+        await expect(
+          issued.getByRole('row').filter({ hasText: 'NM-ENDPLATE' }),
+        ).toContainText('12 EA');
+        expect(batchRequests).toEqual(['GET', 'GET']);
+      } finally {
+        page.off('request', recordBatch);
+      }
+    });
     if (receiptProbe) {
       await test.step('Verify both receipt owners with real OIDC, a lost reply and a new session', () =>
         verifyReceiptOwners(browser, login, batch));

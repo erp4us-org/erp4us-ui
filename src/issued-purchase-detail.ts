@@ -26,15 +26,17 @@ type ReadResult = Awaited<ReturnType<typeof readPurchaseBatch>>;
       [title]="t()('purchaseIssued')"
       [description]="t()('purchaseLocalOnly')"
     />
-    <erp-feedback [message]="message() ? t()(message()!) : ''" />
-    @if (message() === 'recordScopeSelect' && scopeLabel(); as label) {
-      <p>{{ label }}</p>
-    }
-    @if (message() === 'purchaseLookupUnavailable') {
-      <button type="button" (click)="retryRead()">
-        <svg lucideRefreshCw aria-hidden="true"></svg>
-        {{ t()('purchaseCheckBatch') }}
-      </button>
+    @if (message(); as status) {
+      <erp-feedback [message]="t()(status)" />
+      @if (status === 'recordScopeSelect' && scopeLabel(); as label) {
+        <p>{{ label }}</p>
+      }
+      @if (status === 'purchaseReviewUnavailable') {
+        <button type="button" (click)="retryRead()">
+          <svg lucideRefreshCw aria-hidden="true"></svg>
+          {{ t()('purchaseCheckBatch') }}
+        </button>
+      }
     }
     @if (batch(); as issued) {
       <section class="card">
@@ -115,7 +117,7 @@ export class IssuedPurchaseDetail {
       case 'denied':
         return 'purchaseDenied';
       case 'unavailable':
-        return 'purchaseLookupUnavailable';
+        return 'purchaseReviewUnavailable';
       default:
         return 'busy';
     }
