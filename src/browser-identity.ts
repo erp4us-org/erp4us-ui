@@ -21,6 +21,7 @@ interface Settings {
   supplierQuoteDrafts: boolean;
   supplierQuoteReviewedSave: boolean;
   supplierQuoteConfiguredUnits: boolean;
+  plannedQuoteSelection: boolean;
   supplierQuoteModelAssistance: boolean;
   supplierPricePreview: boolean;
   bomRevisionAuthoring: boolean;
@@ -203,6 +204,11 @@ export class BrowserIdentity {
           config.supplierQuoteDrafts === true &&
           'supplierQuoteConfiguredUnits' in config &&
           config.supplierQuoteConfiguredUnits === true,
+        plannedQuoteSelection:
+          isLoopback() &&
+          !executionPreview &&
+          'plannedQuoteSelection' in config &&
+          config.plannedQuoteSelection === true,
         supplierQuoteModelAssistance:
           'supplierQuoteModelAssistance' in config &&
           config.supplierQuoteModelAssistance === true,

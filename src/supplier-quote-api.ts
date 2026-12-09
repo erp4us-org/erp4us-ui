@@ -121,6 +121,7 @@ interface Context {
   scope: Scope;
   signal: AbortSignal;
 }
+export type { Context as SupplierQuoteContext };
 type QuoteResult<T> =
   | ({ kind: 'ready' } & T)
   | { kind: 'denied' | 'unknown' | 'invalid' | 'conflict' | 'unavailable' };
@@ -354,7 +355,7 @@ function packReference(value: unknown) {
   return { rule_id: value['rule_id'], revision: value['revision'] };
 }
 
-function configuredCalculation(
+export function decodeConfiguredQuoteCalculation(
   data: unknown,
   scope: Scope,
   expected?: SupplierQuoteTerms,
@@ -634,7 +635,7 @@ export function reviewConfiguredSupplierQuote(
     id,
     terms,
     'configured-units',
-    configuredCalculation,
+    decodeConfiguredQuoteCalculation,
   );
 }
 
@@ -643,7 +644,7 @@ export function readConfiguredSupplierQuote(context: Context, id: string) {
     context,
     `${draftPath}/${encodeURIComponent(id)}/configured-units`,
     (data) => {
-      const evidence = configuredCalculation(
+      const evidence = decodeConfiguredQuoteCalculation(
         draftCalculation(data, id),
         context.scope,
       );
@@ -710,6 +711,6 @@ export function saveConfiguredSupplierQuote(
     context,
     review,
     'configured-units',
-    configuredCalculation,
+    decodeConfiguredQuoteCalculation,
   );
 }
