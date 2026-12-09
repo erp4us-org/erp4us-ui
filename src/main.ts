@@ -32,6 +32,13 @@ import { Partners } from './partners';
 import { partnersRoute, partnerRead } from './partner-api';
 import { PartnerDetail } from './partner-detail';
 import { PartnerGuide } from './master-data-glossary';
+import {
+  ManualPurchaseGuide,
+  PlannedPurchaseGuide,
+  PurchaseSupplyGuide,
+  SupplierConfirmationGuide,
+  SupplierQuoteGuide,
+} from './purchasing-guide';
 import { ApplicationDiagnostics } from './application-diagnostics';
 import { SalesOrders } from './sales-orders';
 import { OrderReservation } from './order-reservation';
@@ -104,6 +111,31 @@ const registration: ShellRegistration = {
   panels: [
     { id: 'product-guide', title: 'productGuide', component: ProductGuide },
     { id: 'partner-guide', title: 'partnerGuide', component: PartnerGuide },
+    {
+      id: 'manual-purchase-guide',
+      title: 'manualPurchaseGuide',
+      component: ManualPurchaseGuide,
+    },
+    {
+      id: 'supplier-quote-guide',
+      title: 'supplierQuoteGuide',
+      component: SupplierQuoteGuide,
+    },
+    {
+      id: 'planned-purchase-guide',
+      title: 'plannedPurchaseGuide',
+      component: PlannedPurchaseGuide,
+    },
+    {
+      id: 'purchase-supply-guide',
+      title: 'purchaseSupplyGuide',
+      component: PurchaseSupplyGuide,
+    },
+    {
+      id: 'supplier-confirmation-guide',
+      title: 'supplierConfirmationGuide',
+      component: SupplierConfirmationGuide,
+    },
   ],
   access: {
     installed: new Set([
@@ -142,17 +174,17 @@ const routes: Routes = [
   {
     path: 'purchase-drafts',
     component: ManualPurchase,
-    data: { module: 'workspace' },
+    data: { module: 'workspace', panel: 'manual-purchase-guide' },
   },
   {
     path: 'purchase-drafts/:id',
     component: ManualPurchase,
-    data: { module: 'workspace' },
+    data: { module: 'workspace', panel: 'manual-purchase-guide' },
   },
   {
     path: supplierConfirmationRoute.slice(1),
     component: SupplierConfirmation,
-    data: { module: 'workspace' },
+    data: { module: 'workspace', panel: 'supplier-confirmation-guide' },
   },
   {
     path: bomRevisionRoute.slice(1),
@@ -164,7 +196,7 @@ const routes: Routes = [
     path: supplierQuoteRoute.slice(1),
     loadComponent: () =>
       import('./supplier-quote-page').then((page) => page.SupplierQuotePage),
-    data: { module: 'workspace' },
+    data: { module: 'workspace', panel: 'supplier-quote-guide' },
   },
   {
     path: supplierPricesRoute.slice(1),
@@ -175,12 +207,12 @@ const routes: Routes = [
   {
     path: materialShortagesRoute.slice(1),
     component: MaterialShortages,
-    data: { module: 'workspace' },
+    data: { module: 'workspace', panel: 'purchase-supply-guide' },
   },
   {
     path: `${materialShortagesRoute.slice(1)}/:order/:line/:plan`,
     component: MaterialShortages,
-    data: { module: 'workspace' },
+    data: { module: 'workspace', panel: 'purchase-supply-guide' },
   },
   {
     path: 'products',
@@ -234,7 +266,7 @@ const routes: Routes = [
   {
     path: 'sales/orders/:orderId/reservations/:lineId',
     component: OrderReservation,
-    data: { module: 'sales' },
+    data: { module: 'sales', panel: 'planned-purchase-guide' },
   },
   {
     path: 'administration',

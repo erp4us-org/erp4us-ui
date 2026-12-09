@@ -95,7 +95,11 @@
                 formControlName="quoteReference"
                 required
                 autocomplete="off"
+                aria-describedby="quote-reference-hint"
               />
+              <small id="quote-reference-hint">{{
+                t()('quoteReferenceHint')
+              }}</small>
             </div>
           </div>
         }
@@ -134,7 +138,11 @@
                   maxlength="16"
                   required
                   autocomplete="off"
+                  aria-describedby="quote-quantity-unit-hint"
                 />
+                <small id="quote-quantity-unit-hint">{{
+                  t()('quoteQuantityUnitHint')
+                }}</small>
               } @else {
                 <select id="quote-quantity-unit" formControlName="quantityUnit">
                   <option value="">{{ unknown }}</option>
@@ -148,6 +156,7 @@
         </fieldset>
         <fieldset>
           <legend>{{ t()('quotePriceTerms') }}</legend>
+          <p id="quote-price-example">{{ t()('priceBasisExample') }}</p>
           <div class="quote-fields">
             <div>
               <label for="quote-amount">{{ t()('quoteAmount') }}</label>
@@ -160,8 +169,8 @@
                 [attr.aria-invalid]="amountInvalid || null"
                 [attr.aria-describedby]="
                   amountInvalid
-                    ? 'quote-decimal-hint quote-amount-error'
-                    : 'quote-decimal-hint'
+                    ? 'quote-price-example quote-decimal-hint quote-amount-error'
+                    : 'quote-price-example quote-decimal-hint'
                 "
               />
               @if (amountInvalid) {
@@ -172,7 +181,11 @@
             </div>
             <div>
               <label for="quote-currency">{{ t()('quoteCurrency') }}</label>
-              <select id="quote-currency" formControlName="currency">
+              <select
+                id="quote-currency"
+                formControlName="currency"
+                aria-describedby="quote-price-example"
+              >
                 <option value="">{{ unknown }}</option>
                 @for (currency of currencies(); track currency) {
                   <option [value]="currency">{{ currency }}</option>
@@ -190,8 +203,8 @@
                 [attr.aria-invalid]="basisInvalid || null"
                 [attr.aria-describedby]="
                   basisInvalid
-                    ? 'quote-decimal-hint quote-basis-error'
-                    : 'quote-decimal-hint'
+                    ? 'quote-price-example quote-decimal-hint quote-basis-error'
+                    : 'quote-price-example quote-decimal-hint'
                 "
               />
               @if (basisInvalid) {
@@ -209,9 +222,14 @@
                   maxlength="16"
                   required
                   autocomplete="off"
+                  aria-describedby="quote-price-example"
                 />
               } @else {
-                <select id="quote-price-unit" formControlName="priceUnit">
+                <select
+                  id="quote-price-unit"
+                  formControlName="priceUnit"
+                  aria-describedby="quote-price-example"
+                >
                   <option value="">{{ unknown }}</option>
                   @for (unit of units; track unit) {
                     <option [value]="unit">{{ unit }}</option>

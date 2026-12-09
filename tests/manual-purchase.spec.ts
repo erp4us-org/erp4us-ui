@@ -355,7 +355,17 @@ test('fixture: a buyer without Article access can explicitly preview an unverifi
     page.getByRole('button', { name: 'Find article NM-1000', exact: true }),
   ).toHaveCount(0);
   await page.getByLabel('Description', { exact: true }).fill(description);
-  await page.getByLabel('Number of pieces').fill('20');
+  const pieces = page.getByLabel('Number of pieces');
+  await expect(pieces).toHaveAccessibleDescription(/individual pieces \(EA\)/);
+  await pieces.fill('20');
+  const help = page.getByRole('button', { name: 'View help' });
+  await help.press('Enter');
+  await expect(
+    page.getByRole('complementary', { name: 'Manual purchase draft guide' }),
+  ).toContainText('Preview creates no draft.');
+  await page.keyboard.press('Escape');
+  await expect(help).toBeFocused();
+  await expect(pieces).toHaveValue('20');
   const preview = page.getByRole('button', { name: 'Preview request' });
   const save = page.getByRole('button', { name: 'Save draft', exact: true });
   await preview.click();

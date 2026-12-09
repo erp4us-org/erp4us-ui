@@ -267,6 +267,17 @@ test('fixture: the German workspace goal shows committed receipts by exact line 
   await goal.press('Enter');
   await page.getByRole('button', { name: purchaseButton }).press('Enter');
   await setWorkspaceLanguage(page, 'de');
+  const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
+  await help.press('Enter');
+  await expect(
+    page.getByRole('complementary', {
+      name: 'Hilfe zu Materialfehlmengen und erwartetem Zulauf',
+    }),
+  ).toContainText(
+    /Erwarteter Zulauf ist kein tatsächlich eingegangener Bestand/,
+  );
+  await page.keyboard.press('Escape');
+  await expect(help).toBeFocused();
   const purchase = page.locator('erp-purchase-supply');
   const read = purchase.getByRole('button', {
     name: 'Wareneingangs-Testdaten für Position prüfen · NM-ENDPLATE · 1',

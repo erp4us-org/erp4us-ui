@@ -419,6 +419,17 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   await expect(proposalRef).toBeVisible();
   const ref = await proposalRef.innerText();
   if (process.env.ERP4US_PURCHASE_TERMS_E2E === '1') {
+    const help = page.getByRole('button', { name: 'View help' });
+    await help.press('Enter');
+    const title = 'Planned purchasing and receiving guide';
+    const guide = page.getByRole('complementary', { name: title });
+    await expect(guide.getByRole('heading', { name: title })).toBeFocused();
+    await expect(guide).toContainText(/separate confirmation records/);
+    await page.keyboard.press('Escape');
+    await expect(help).toBeFocused();
+    await expect(
+      page.getByRole('textbox', { name: 'Unit price (EUR) NM-ENDPLATE' }),
+    ).toHaveAccessibleDescription(/EUR for 1 piece \(EA\)/);
     for (const [sku, price] of Object.entries({
       'NM-ENDPLATE': '30.10',
       'NM-MOTOR': '149.95',

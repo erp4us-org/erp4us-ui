@@ -24,8 +24,10 @@
       }
       @if (state.lines.length) {
         <label for="receipt-line">{{ t()('receiptChooseLine') }}</label>
+        <p id="receipt-line-hint">{{ t()('receiptLineHint') }}</p>
         <select
           id="receipt-line"
+          aria-describedby="receipt-line-hint"
           #lineOption
           (change)="select(lineOption.value)"
           [disabled]="!!state.busy || !!attempt"
@@ -152,11 +154,12 @@
             </p>
             <label for="receipt-pieces">{{ t()('receiptPiecesLabel') }}</label>
             <p id="receipt-pieces-limit">{{ t()('receiptPiecesLimit') }}</p>
+            <p id="receipt-partial-hint">{{ t()('receiptPartialHint') }}</p>
             <input
               id="receipt-pieces"
               type="text"
               inputmode="numeric"
-              aria-describedby="receipt-pieces-limit receipt-prepare-help"
+              aria-describedby="receipt-partial-hint receipt-pieces-limit receipt-prepare-help"
               #piecesInput
               [value]="state.draft"
               (input)="changePieces(piecesInput.value)"

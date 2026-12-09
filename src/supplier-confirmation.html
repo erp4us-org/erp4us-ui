@@ -313,6 +313,7 @@
           </p>
           @for (field of fields; track field.key) {
             @let invalid = invalidDirectField() === field.key;
+            @let isQuantity = field.key === 'proposed_pieces';
             <label [for]="field.key">{{
               t()(directLabels[field.key] ?? field.label)
             }}</label>
@@ -321,19 +322,22 @@
               [id]="field.key"
               [formControlName]="field.key"
               [type]="field.key === 'proposed_delivery_date' ? 'date' : 'text'"
-              [attr.inputmode]="
-                field.key === 'proposed_pieces' ? 'numeric' : null
-              "
+              [attr.inputmode]="isQuantity ? 'numeric' : null"
               [attr.aria-invalid]="invalid ? 'true' : null"
               [attr.aria-describedby]="
-                invalid
-                  ? 'confirmation-direct-invalid confirmation-direct-format'
-                  : 'confirmation-direct-format'
+                (invalid ? 'confirmation-direct-invalid ' : '') +
+                'confirmation-direct-format' +
+                (isQuantity ? ' confirmation-pieces-hint' : '')
               "
               required
               autocomplete="off"
               spellcheck="false"
             />
+            @if (isQuantity) {
+              <small id="confirmation-pieces-hint">{{
+                t()('supplierConfirmationPiecesHint')
+              }}</small>
+            }
             @if (invalid) {
               <small id="confirmation-direct-invalid" role="alert">
                 {{ t()('supplierConfirmationDirectInvalid') }}

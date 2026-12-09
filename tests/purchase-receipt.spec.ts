@@ -406,6 +406,23 @@ test('redacted discovery and two explicit partial receipts leave the original pl
     });
   await signIn(page, 'receiver');
   await choosePlate(page);
+  await expect(
+    panel(page).getByLabel('Issued purchase line'),
+  ).toHaveAccessibleDescription(/original quantity/);
+  await expect(quantity(page)).toHaveAccessibleDescription(
+    /12 pieces were ordered and 6 arrived, enter 6/,
+  );
+  const help = page.getByRole('button', { name: 'View help' });
+  await help.press('Enter');
+  const guide = page.getByRole('complementary', {
+    name: 'Planned purchasing and receiving guide',
+  });
+  await expect(guide).toContainText(/without moving stock/);
+  await expect(guide).toContainText(/books that lot in Inventory/);
+  await page.keyboard.press('Escape');
+  await expect(help).toBeFocused();
+  expect(api.prepares).toEqual([]);
+  expect(api.confirms).toEqual([]);
   await expect(panel(page)).toContainText('Ordered quantity: 12 EA');
   await expect(panel(page)).not.toContainText(
     /EUR|unit price|PRIVATE SUPPLIER|843\.26/i,
