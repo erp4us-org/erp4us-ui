@@ -210,34 +210,37 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
     }),
   );
   const operations: string[] = [];
-  await page.route('**/v1/procurement/manual-draft**', (route) => {
-    const request = route.request();
-    operations.push(request.method());
-    expect(request.method()).toBe('GET');
-    expect(new URL(request.url()).pathname).toBe(
-      `/v1/procurement/manual-drafts/${id}`,
-    );
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
-    if (ownerStatus !== 200) return route.fulfill({ status: ownerStatus });
-    return route.fulfill({
-      json: {
-        draft_id: id,
-        status: 'draft',
-        cost_attribution: 'unsupported',
-        revision: 1,
-        line: {
-          description: 'Synthetic input sockets',
-          quantity: '20',
-          unit: 'EA',
-          price: null,
-          supplier: null,
-          source: null,
+  await page.route(
+    (url) => url.pathname.startsWith('/v1/procurement/manual-draft'),
+    (route) => {
+      const request = route.request();
+      operations.push(request.method());
+      expect(request.method()).toBe('GET');
+      expect(new URL(request.url()).pathname).toBe(
+        `/v1/procurement/manual-drafts/${id}`,
+      );
+      expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+      expect(request.headers()['x-erp4us-organization']).toBe(organization);
+      if (ownerStatus !== 200) return route.fulfill({ status: ownerStatus });
+      return route.fulfill({
+        json: {
+          draft_id: id,
+          status: 'draft',
+          cost_attribution: 'unsupported',
+          revision: 1,
+          line: {
+            description: 'Synthetic input sockets',
+            quantity: '20',
+            unit: 'EA',
+            price: null,
+            supplier: null,
+            source: null,
+          },
+          missing_details: ['supplier', 'price'],
         },
-        missing_details: ['supplier', 'price'],
-      },
-    });
-  });
+      });
+    },
+  );
   await connectStockReader(page, 'synthetic-draft-reader');
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto(target);
@@ -263,6 +266,7 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
   const scope = page.getByLabel('Company and organization');
   await scope.selectOption('1');
   await expect(description).toBeVisible();
+  await expect(page.getByLabel('What do you want to do?')).toBeVisible();
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
   await main
     .getByRole('link', { name: 'Prepare another draft' })
