@@ -160,6 +160,8 @@ const en = {
   articleSearchEmpty: 'No matching Articles in this organization.',
   articleSearchDenied: 'Article search requires a verified read permission.',
   articleSearchUnavailable: 'Article search unavailable. Try again.',
+  articleSearchInvalid:
+    'Enter an Article SKU or name with up to 120 characters and eight terms.',
   articleSearchFilter: 'Interpreted filter',
   articleSearchValue: 'Value',
   articleSearchScope: 'Organization',
@@ -1020,6 +1022,8 @@ const de: typeof en = {
   articleSearchDenied:
     'Die Artikelsuche erfordert eine verifizierte Leseberechtigung.',
   articleSearchUnavailable: 'Artikelsuche nicht verfügbar. Versuche es erneut.',
+  articleSearchInvalid:
+    'Gib eine Artikel-SKU oder -bezeichnung mit bis zu 120 Zeichen und acht Suchbegriffen ein.',
   articleSearchFilter: 'Interpretierter Filter',
   articleSearchValue: 'Wert',
   articleSearchScope: 'Organisation',
