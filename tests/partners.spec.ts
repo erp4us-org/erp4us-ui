@@ -150,6 +150,7 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
       .getByRole('main')
       .locator('dd', { hasText: 'The payment period recorded' }),
   ).toHaveText(/^\s*0\s*The payment period recorded/);
+  await capture(page, 'partner-profile');
   const help = page.getByRole('button', { name: 'View help' });
   await help.press('Enter');
   const guide = page.getByRole('complementary', {
@@ -324,7 +325,6 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   );
   await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0);
   await expect(page).toHaveURL(/\/partners$/);
-  await capture(page, 'partner-catalog-search');
 
   await goal.fill('Find customer');
   await goal.press('Enter');
