@@ -173,7 +173,9 @@ test('fixture: review by keyboard, retry the same save after a lost response and
   await expect(page.getByRole('status')).toHaveText('Draft saved.');
   expect(writes).toBe(2);
   await page.getByRole('link', { name: 'Open saved draft' }).click();
-  await expect(page).toHaveURL(`/purchase-drafts/${proposal?.draft_id}`);
+  await expect(page).toHaveURL(
+    `/purchase-drafts/${proposal?.draft_id}?tenant=${tenant}&organization=${organization}`,
+  );
   await expect(page.getByRole('status')).toHaveText('Draft opened.');
   await expect(page.getByText('input sockets', { exact: true })).toBeVisible();
   await capture(page, 'procurement-saved-draft');

@@ -156,7 +156,9 @@ test('preview a purchase request, explicitly save the draft and reopen it', asyn
       );
 
       await page.getByRole('link', { name: 'Open saved draft' }).click();
-      await expect(page).toHaveURL(`/purchase-drafts/${draftId}`);
+      await expect(page).toHaveURL(
+        `/purchase-drafts/${draftId}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`,
+      );
       await expect(page.getByRole('status')).toHaveText('Draft opened.');
       await expect(page.getByText(article.name, { exact: true })).toBeVisible();
       await caption('Reopen the saved draft to verify its contents.', 3600);

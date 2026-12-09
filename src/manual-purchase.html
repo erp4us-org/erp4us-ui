@@ -2,7 +2,12 @@
   [title]="t()(draftId() ? 'manualPurchaseSavedTitle' : 'manualPurchaseTitle')"
   [description]="t()('manualPurchaseIntro')"
 />
-@if (draftId() ? canRead() : canWrite()) {
+@if (accessError(); as error) {
+  <erp-feedback [message]="t()(error)" />
+  @if (error === 'recordScopeSelect' && linkedScopeLabel(); as label) {
+    <p>{{ label }}</p>
+  }
+} @else {
   @let reviewStatus = preview()?.status;
   <p class="review-scope">{{ t()('articleSearchScope') }}: {{ scope() }}</p>
   <erp-feedback [message]="t()(notice() ?? 'manualPurchaseEmpty')" />
@@ -18,7 +23,7 @@
             <dd>
               <a
                 [routerLink]="['/products', result.article.id]"
-                [queryParams]="articleScope()"
+                [queryParams]="scopeQuery()"
                 >{{ result.article.sku }} — {{ result.article.name }}</a
               >
             </dd>
@@ -139,7 +144,11 @@
       <div class="actions review-actions">
         @if (!draftId()) {
           @if (canRead()) {
-            <a class="button primary" [routerLink]="[route, draft.id]">
+            <a
+              class="button primary"
+              [routerLink]="[route, draft.id]"
+              [queryParams]="scopeQuery()"
+            >
               <svg lucideArrowUpRight aria-hidden="true"></svg
               >{{ t()('manualPurchaseReopen') }}
             </a>
@@ -254,6 +263,4 @@
       >{{ t()('manualPurchaseNew') }}
     </a>
   }
-} @else {
-  <erp-feedback [message]="t()('manualPurchaseDenied')" />
 }
