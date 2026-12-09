@@ -21,6 +21,8 @@ test('sign-in return targets accept only supported routes and validated record s
     '/sales/orders',
     article,
     `/partners/${order}?${query}`,
+    `/partners/${order}?${query}&role=supplier`,
+    `/partners?${query}&role=customer`,
     reservation,
   ]) {
     expect(recordReturnTarget(target)).toBe(target);
@@ -32,6 +34,11 @@ test('sign-in return targets accept only supported routes and validated record s
     `${article}?token=example`,
     `${article}?${query}&q=private+search`,
     `/partners/${order}?${query}&q=private+search`,
+    `/partners?${query}&role=customer&q=private+search`,
+    `/partners?${query}&role=customer&role=supplier`,
+    `/partners?${query}&role=unknown`,
+    `/partners?role=customer`,
+    `${article}?${query}&role=customer`,
     `/partners/not-a-uuid?${query}`,
     `${article}?${query}&organization=${organization}`,
     `${article}?tenant=${tenant}`,

@@ -6,9 +6,14 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import {
+  ActivatedRoute,
+  NavigationStart,
+  Router,
+  RouterLink,
+} from '@angular/router';
 import {
   LucideArrowLeft,
   LucideArrowRight,
@@ -20,6 +25,7 @@ import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import {
   listPartners,
+  partnerRead,
   partnerSearchQuery,
   partnersRoute,
   searchPartners,
@@ -28,7 +34,12 @@ import {
   type PartnerSearchResult,
 } from './partner-api';
 import { Preferences } from './preferences';
-import { recordScopeQuery } from './record-links';
+import {
+  partnerCatalogQuery,
+  partnerRoleParam,
+  recordLinkScope,
+  recordScopeStatus,
+} from './record-links';
 import { TableScroll } from './table-scroll';
 import { Feedback, PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
@@ -60,16 +71,11 @@ type CatalogView =
       [title]="t()('partners')"
       [description]="t()('partnersIntro')"
     />
-    @if (!allowed()) {
-      <erp-feedback
-        [message]="
-          t()(
-            api.freshCredential()
-              ? 'partnerGrantRequired'
-              : 'partnerSignInRequired'
-          )
-        "
-      />
+    @if (accessError(); as error) {
+      <erp-feedback [message]="t()(error)" />
+      @if (error === 'recordScopeSelect' && linkedScopeLabel(); as label) {
+        <p>{{ label }}</p>
+      }
     } @else {
       <section class="card partner-list" aria-labelledby="partner-page">
         <h2 id="partner-page">
@@ -89,7 +95,7 @@ type CatalogView =
               [value]="view().role"
               [attr.aria-invalid]="validation() === 'partnerSearchRole' || null"
               aria-describedby="partner-role-hint"
-              (change)="chooseRole(roleSelect.value)"
+              (change)="chooseRole(roleSelect)"
             >
               <option value="">{{ t()('allPartners') }}</option>
               <option value="customer">{{ t()('customer') }}</option>
@@ -154,7 +160,7 @@ type CatalogView =
                     <th scope="row">
                       <a
                         [routerLink]="[route, partner.id]"
-                        [queryParams]="scopeQuery()"
+                        [queryParams]="detailQuery()"
                         >{{ partner.code }}</a
                       >
                     </th>
@@ -237,25 +243,46 @@ type CatalogView =
   `,
 })
 export class Partners {
-  protected readonly api = inject(ArticleApi);
+  private readonly api = inject(ArticleApi);
+  private readonly router = inject(Router);
+  private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, {
+    requireSync: true,
+  });
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly route = partnersRoute;
-  protected readonly scopeQuery = computed(() =>
-    recordScopeQuery(this.api.grant()),
+  private readonly linkedScope = computed(() => recordLinkScope(this.query()));
+  protected readonly linkedScopeLabel = computed(() => {
+    const scope = this.linkedScope();
+    return scope && scope !== 'invalid' ? this.api.scopeLabel(scope) : null;
+  });
+  protected readonly detailQuery = computed(() =>
+    partnerCatalogQuery(this.api.grant(), this.view().role || null),
   );
   protected readonly scopeLabel = computed(() => {
     const grant = this.api.grant();
     return grant ? this.api.scopeLabel(grant) : '';
   });
-  protected readonly allowed = computed(
-    () => this.api.freshCredential() && this.api.canReadPartners(),
-  );
+  protected readonly accessError = computed<Message | null>(() => {
+    if (!this.api.freshCredential()) return 'partnerSignInRequired';
+    return (
+      recordScopeStatus(
+        this.linkedScope(),
+        this.api.grant(),
+        this.api.grants(),
+        partnerRead,
+      ) ?? (this.api.canReadPartners() ? null : 'partnerGrantRequired')
+    );
+  });
+  private readonly listContext = computed(() => ({
+    scope: this.api.scopedContext(),
+    params: this.query(),
+  }));
   protected readonly view = linkedSignal({
-    source: this.api.scopedContext,
-    computation: (): CatalogView => ({
+    source: this.listContext,
+    computation: ({ params }): CatalogView => ({
       kind: 'browse',
-      role: '',
+      role: partnerRoleParam(params) ?? '',
       after: null,
       previous: [],
     }),
@@ -266,7 +293,7 @@ export class Partners {
   >(null);
   protected readonly retry = signal(0);
   private readonly request = computed(() =>
-    this.allowed()
+    !this.accessError()
       ? {
           context: this.api.scopedContext(),
           view: this.view(),
@@ -316,6 +343,13 @@ export class Partners {
         this.searchText.reset();
       }
     });
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      if (
+        event instanceof NavigationStart &&
+        event.navigationTrigger === 'popstate'
+      )
+        this.searchText.reset();
+    });
     effect((onCleanup) => {
       const request = this.request();
       this.loaded.set(null);
@@ -349,20 +383,30 @@ export class Partners {
               role: goal.role,
               query: goal.query,
             });
-          else this.chooseRole(goal.role);
+          else this.resetBrowse(goal.role);
         }
       });
   }
 
-  protected chooseRole(value: string) {
-    const role = value === 'customer' || value === 'supplier' ? value : '';
+  protected async chooseRole(select: HTMLSelectElement) {
+    const { value } = select;
+    const role = value === 'customer' || value === 'supplier' ? value : null;
+    const hadFocus = select.matches(':focus');
+    this.validation.set(null);
+    const opened = await this.router.navigate([partnersRoute], {
+      queryParams: partnerCatalogQuery(this.api.grant(), role),
+    });
+    if (opened && hadFocus && select.isConnected) select.focus();
+  }
+
+  private resetBrowse(role: PartnerRole | '') {
     this.validation.set(null);
     this.view.set({ kind: 'browse', role, after: null, previous: [] });
   }
 
   protected browse() {
     this.searchText.reset();
-    this.chooseRole(this.view().role);
+    this.resetBrowse(this.view().role);
   }
 
   protected submitSearch(

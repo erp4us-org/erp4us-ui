@@ -1,5 +1,6 @@
 import { isArticleId } from './article-api';
 import type { Message } from './messages';
+import { partnersRoute, type PartnerRole } from './partner-api';
 
 interface RecordScope {
   tenant_id: string;
@@ -16,6 +17,20 @@ export function recordScopeQuery(scope: RecordScope | undefined) {
 interface ScopeParameters {
   has(name: string): boolean;
   getAll(name: string): string[];
+}
+
+export function partnerRoleParam(params: ScopeParameters): PartnerRole | null {
+  const [role, ...duplicates] = params.getAll('role');
+  return !duplicates.length && (role === 'customer' || role === 'supplier')
+    ? role
+    : null;
+}
+
+export function partnerCatalogQuery(
+  scope: RecordScope | undefined,
+  role: PartnerRole | null,
+) {
+  return { ...recordScopeQuery(scope), ...(role ? { role } : {}) };
 }
 
 export function recordLinkScope(params: ScopeParameters) {
@@ -60,7 +75,7 @@ export function recordReturnTarget(value: unknown): string | null {
       '/products/search-by-name',
       '/search',
       '/sales/orders',
-      '/partners',
+      partnersRoute,
     ].includes(value)
   )
     return value;
@@ -80,10 +95,16 @@ export function recordReturnTarget(value: unknown): string | null {
     isArticleId(segments[3]) &&
     segments[4] === 'reservations' &&
     isArticleId(segments[5]);
-  if (!masterRecord && !reservation) return null;
+  const partnerCatalog = path === partnersRoute;
+  if (!masterRecord && !reservation && !partnerCatalog) return null;
   if (query === undefined) return path;
   const params = new URLSearchParams(query);
   const scope = recordLinkScope(params);
-  if (!scope || scope === 'invalid' || params.size !== 2) return null;
-  return `${path}?${new URLSearchParams(recordScopeQuery(scope))}`;
+  const role =
+    partnerCatalog || (masterRecord && segments[1] === 'partners')
+      ? partnerRoleParam(params)
+      : null;
+  if (!scope || scope === 'invalid' || params.size !== (role ? 3 : 2))
+    return null;
+  return `${path}?${new URLSearchParams(partnerCatalogQuery(scope, role))}`;
 }

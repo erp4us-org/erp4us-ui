@@ -1,11 +1,12 @@
 import { Component, inject, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RouterLink, type Params } from '@angular/router';
 import { Preferences } from './preferences';
 import type { Message } from './messages';
 
 export interface Crumb {
   readonly label: Message;
   readonly route: string;
+  readonly queryParams?: Params;
 }
 
 // The service owns filtering, ordering and page boundaries. Do not fetch a full collection to paginate it.
@@ -32,11 +33,9 @@ export interface ListPage<Row> {
         <ol>
           @for (item of crumbs(); track item.route) {
             <li>
-              <a [routerLink]="item.route">{{ t()(item.label) }}</a><span
-                aria-hidden="true"
-              >
-                /</span
-              >
+              <a [routerLink]="item.route" [queryParams]="item.queryParams">{{
+                t()(item.label)
+              }}</a><span aria-hidden="true"> /</span>
             </li>
           }
         </ol>

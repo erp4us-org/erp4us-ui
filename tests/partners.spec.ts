@@ -34,7 +34,11 @@ const match = {
   roles: last.roles,
 };
 const ownerDetail = `/v1/partners/${last.id}`;
-const scopedDetail = `/partners/${last.id}?tenant=${tenant}&organization=${organization}`;
+const scopeQuery = `tenant=${tenant}&organization=${organization}`;
+const customerCatalog = `/partners?${scopeQuery}&role=customer`;
+const supplierCatalog = `/partners?${scopeQuery}&role=supplier`;
+const scopedDetail = `/partners/${last.id}?${scopeQuery}`;
+const customerDetail = `${scopedDetail}&role=customer`;
 const address = {
   street: 'Example Road 10',
   postal_code: '10115',
@@ -79,8 +83,11 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
       ),
     ).toBe(true);
     expect(searchParams.get('limit')).toBe('25');
+    const role = searchParams.get('role');
     const after = searchParams.get('after');
-    requests.push(`${searchParams.get('role')}:${after}`);
+    requests.push(`${role}:${after}`);
+    if (role === 'supplier')
+      return route.fulfill({ json: { items: [], next_after: null } });
     return route.fulfill({
       json: after
         ? { items: [last], next_after: null }
@@ -120,7 +127,7 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
   const goal = page.getByLabel('What do you want to do?');
   await goal.fill('Browse customers');
   await goal.press('Enter');
-  await expect(page).toHaveURL(/\/partners$/);
+  await expect(page).toHaveURL(customerCatalog);
   await expect(page.getByLabel('Role', { exact: true })).toHaveValue(
     'customer',
   );
@@ -132,12 +139,12 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
   await expect(next).toBeFocused();
   await expect(next).toHaveAttribute('aria-disabled', 'true');
   const link = page.getByRole('link', { name: 'C-026' });
-  await expect(link).toHaveAttribute('href', scopedDetail);
+  await expect(link).toHaveAttribute('href', customerDetail);
   await page.getByRole('button', { name: 'Previous page' }).press('Enter');
   await expect(page.getByRole('link', { name: 'C-001' })).toBeVisible();
   await next.press('Enter');
   await link.press('Enter');
-  await expect(page).toHaveURL(scopedDetail);
+  await expect(page).toHaveURL(customerDetail);
   await expect(page.getByRole('heading', { name: last.name })).toBeVisible();
   await expect(
     page.getByText('Example Road 10, 10115 Berlin, DE'),
@@ -169,6 +176,50 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
     'customer:C-025',
     'customer:null',
     'customer:C-025',
+  ]);
+  const heading = page.getByRole('heading', { name: last.name });
+  const first = page.getByRole('link', { name: 'C-001' });
+  await page.goBack();
+  await expect(page).toHaveURL(customerCatalog);
+  await expect(first).toBeVisible();
+  await page.goForward();
+  await expect(page).toHaveURL(customerDetail);
+  await expect(heading).toBeVisible();
+  await page.reload();
+  await expect(heading).toHaveCount(0);
+  await page
+    .getByRole('banner')
+    .getByRole('link', { name: 'Local demo access' })
+    .click();
+  await page.locator('#credential').fill('synthetic-partner-reader');
+  await page.locator('#credential').press('Enter');
+  await page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .click();
+  await expect(page).toHaveURL(customerDetail);
+  await expect(heading).toBeVisible();
+  const catalogCrumb = page
+    .getByRole('navigation', { name: 'Breadcrumbs' })
+    .getByRole('link', { name: 'Business partners' });
+  await expect(catalogCrumb).toHaveAttribute('href', customerCatalog);
+  await catalogCrumb.press('Enter');
+  await expect(first).toBeVisible();
+  const role = page.getByLabel('Role', { exact: true });
+  await role.focus();
+  await role.selectOption('supplier');
+  await expect(page).toHaveURL(supplierCatalog);
+  await expect(role).toBeFocused();
+  await expect(page.getByText('No partners match this filter.')).toBeVisible();
+  await page.goBack();
+  await expect(role).toHaveValue('customer');
+  await expect(first).toBeVisible();
+  await page.goForward();
+  await expect(role).toHaveValue('supplier');
+  await expect(page.getByText('No partners match this filter.')).toBeVisible();
+  expect(requests.slice(-3)).toEqual([
+    'supplier:null',
+    'customer:null',
+    'supplier:null',
   ]);
   expect(modelRequests).toEqual([]);
 });
@@ -271,6 +322,14 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
       },
     });
   });
+  await page.route(`**${ownerDetail}`, (route) => {
+    expect(route.request().method()).toBe('GET');
+    expect(route.request().headers()['x-erp4us-tenant']).toBe(tenant);
+    expect(route.request().headers()['x-erp4us-organization']).toBe(
+      organization,
+    );
+    return route.fulfill({ json: last });
+  });
   const queries: string[] = [];
   await page.route(searchRoute, (route) => {
     const request = route.request();
@@ -321,10 +380,10 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   await expect(status).toHaveText('Matching partners are shown below.');
   await expect(page.getByRole('link', { name: last.code })).toHaveAttribute(
     'href',
-    scopedDetail,
+    customerDetail,
   );
   await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0);
-  await expect(page).toHaveURL(/\/partners$/);
+  await expect(page).toHaveURL(customerCatalog);
 
   await goal.fill('Find customer');
   await goal.press('Enter');
@@ -376,6 +435,16 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   ]);
   await page.getByRole('button', { name: 'Back to browsing' }).click();
   await expect(page.getByRole('link', { name: 'C-025' })).toBeVisible();
+  await field.fill('c-026');
+  await field.press('Enter');
+  await page.getByRole('link', { name: last.code }).press('Enter');
+  await expect(page).toHaveURL(customerDetail);
+  await expect(page.getByRole('heading', { name: last.name })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(customerCatalog);
+  await expect(field).toHaveValue('');
+  await expect(page.getByRole('link', { name: 'C-025' })).toBeVisible();
+  expect(queries).toHaveLength(7);
 });
 
 test('fixture: a scoped German supplier goal cancels its pending search on company change', async ({
@@ -387,9 +456,11 @@ test('fixture: a scoped German supplier goal cancels its pending search on compa
     if (path === searchPath || path === '/v1/workspace/goals')
       requests.push(path);
   });
-  await page.route(list, (route) =>
-    route.fulfill({ json: { items: [], next_after: null } }),
-  );
+  const browseScopes: (string | undefined)[] = [];
+  await page.route(list, (route) => {
+    browseScopes.push(route.request().headers()['x-erp4us-organization']);
+    return route.fulfill({ json: { items: [], next_after: null } });
+  });
   let release = () => {};
   const held = new Promise<void>((resolve) => {
     release = resolve;
@@ -425,7 +496,7 @@ test('fixture: a scoped German supplier goal cancels its pending search on compa
     await goal.fill('Finde Lieferant NM-SUP');
     await goal.press('Enter');
     await started;
-    await expect(page).toHaveURL(/\/partners$/);
+    await expect(page).toHaveURL(supplierCatalog);
     await expect(page.getByLabel('Rolle', { exact: true })).toHaveValue(
       'supplier',
     );
@@ -437,10 +508,18 @@ test('fixture: a scoped German supplier goal cancels its pending search on compa
       .getByLabel('Mandant und Organisation')
       .selectOption({ index: 1 });
     await aborted;
-    await expect(field).toHaveValue('');
-    await expect(page.getByLabel('Rolle', { exact: true })).toHaveValue('');
+    await expect(field).toHaveCount(0);
     await expect(page.getByRole('link', { name: last.code })).toHaveCount(0);
     expect(requests).toEqual([searchPath]);
+    await page
+      .getByLabel('Mandant und Organisation')
+      .selectOption({ index: 0 });
+    await expect(field).toHaveValue('');
+    await expect(page.getByLabel('Rolle', { exact: true })).toHaveValue(
+      'supplier',
+    );
+    await expect.poll(() => browseScopes.length).toBeGreaterThan(0);
+    expect(new Set(browseScopes)).toEqual(new Set([organization]));
   } finally {
     release();
   }
@@ -450,12 +529,14 @@ test('fixture: empty, unavailable and denied list states; scope change cancels a
   page,
 }) => {
   let listStatus = 503;
-  await page.route(list, (route) =>
-    route.fulfill({
+  let listReads = 0;
+  await page.route(list, (route) => {
+    listReads++;
+    return route.fulfill({
       status: listStatus,
       json: { items: [], next_after: null },
-    }),
-  );
+    });
+  });
   let release = () => {};
   const held = new Promise<void>((resolve) => {
     release = resolve;
@@ -516,6 +597,23 @@ test('fixture: empty, unavailable and denied list states; scope change cancels a
       /does not identify a company and organization where you have permission/,
     );
     expect(detailReads).toBe(1);
+    for (const target of [
+      customerCatalog.replace(organization, foreignOrganization),
+      customerCatalog.replace(tenant, foreignOrganization),
+      `${customerCatalog}&organization=${organization}`,
+    ]) {
+      await page.getByRole('main').evaluate((_main, url) => {
+        history.pushState({}, '', url);
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      }, target);
+      await expect(
+        page.getByRole('heading', { name: 'Business partners', exact: true }),
+      ).toBeVisible();
+      await expect(status).toHaveText(
+        /does not identify a company and organization where you have permission/,
+      );
+      expect(listReads).toBe(3);
+    }
   } finally {
     release();
   }

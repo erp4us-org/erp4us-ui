@@ -9,6 +9,7 @@ import { manualDraftRoute, manualDraftWrite } from './manual-purchase-api';
 import { materialShortagesRoute } from './material-shortages-api';
 import { SHELL_REGISTRATION } from './navigation';
 import { partnersRoute } from './partner-api';
+import { partnerCatalogQuery } from './record-links';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import {
   configuredSupplierQuoteWrite,
@@ -216,6 +217,12 @@ export class WorkspaceGoalNavigation {
     const marker = Symbol();
     this.pending = { marker, goal, scope: this.api.scopedContext() };
     try {
+      if (goal.kind === 'partners')
+        return await this.router.navigate([partnersRoute], {
+          queryParams: partnerCatalogQuery(this.api.grant(), goal.role || null),
+          info: marker,
+          onSameUrlNavigation: 'reload',
+        });
       const route =
         goal.kind === 'article' &&
         goal.filter.kind === 'name' &&

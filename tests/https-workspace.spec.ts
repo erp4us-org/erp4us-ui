@@ -306,13 +306,32 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
     role: 'customer',
     limit: 10,
   });
-  await expect(page).toHaveURL(`${workspace}/partners`);
+  const catalog = `${workspace}/partners?tenant=${novaMotion['x-erp4us-tenant']}&organization=${novaMotion['x-erp4us-organization']}&role=customer`;
+  await expect(page).toHaveURL(catalog);
   await expect(status).toHaveText('Matching partners are shown below.');
   const link = page.getByRole('link', { name: 'HTTPS-C-026' });
   await link.press('Enter');
   await expect(page).toHaveURL(
-    /\/partners\/[0-9a-f-]+\?tenant=[^&]+&organization=[^&]+$/,
+    /\/partners\/[0-9a-f-]+\?tenant=[^&]+&organization=[^&]+&role=customer$/,
   );
+  await expect(
+    page.getByRole('heading', { name: 'Synthetic HTTPS Partner 026' }),
+  ).toBeVisible();
+  const detail = page.url();
+  await page.goBack();
+  await expect(page).toHaveURL(catalog);
+  await expect(field).toHaveValue('');
+  await expect(page.getByRole('link', { name: 'HTTPS-C-025' })).toBeVisible();
+  await expect(link).toHaveCount(0);
+  await page.goForward();
+  await expect(page).toHaveURL(detail);
+  await page.reload();
+  await page
+    .getByRole('banner')
+    .getByRole('link', { name: 'Workspace access' })
+    .click();
+  await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
+  await expect(page).toHaveURL(detail);
   await expect(
     page.getByRole('heading', { name: 'Synthetic HTTPS Partner 026' }),
   ).toBeVisible();
