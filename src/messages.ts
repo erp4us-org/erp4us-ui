@@ -1509,7 +1509,7 @@ const de: typeof en = {
   paymentDaysMeaning:
     'Die im Geschäftspartnerprofil hinterlegte Zahlungsfrist in Tagen.',
   paymentDaysExample:
-    'Beispiel: Der Wert 30 steht für eine Zahlungsfrist von 30 Tagen. Das konkrete Fälligkeitsdatum steht auf der Rechnung.',
+    'Beispiel: Der Wert 30 steht für eine Zahlungsfrist von 30 Tagen. Prüfe das konkrete Fälligkeitsdatum auf der Rechnung.',
   partnerProfileMissing: 'Es sind keine weiteren Profilangaben hinterlegt.',
   partnerAddressesMissing:
     'Es ist keine Rechnungs- oder Lieferanschrift hinterlegt.',

@@ -1,6 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import AxeBuilder from '@axe-core/playwright';
+import { setWorkspaceLanguage } from './support/workspace-preferences';
 
 async function setDemoAccess(page: Page, token: string) {
   await page.getByRole('link', { name: 'Local demo access' }).click();
@@ -99,4 +101,55 @@ test('lookup displays pending and API error states without inventing a record', 
   release();
   await expect(page.getByRole('status')).toHaveText(/Request failed/);
   await expect(page.getByRole('definition')).toHaveCount(0);
+});
+
+test('fixture: Article help explains the SKU without submitting or clearing the form', async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  await page.route(/\/v1\/(?:articles|workspace\/goals)/, (route) => {
+    requests.push(route.request().method());
+    return route.fulfill({ status: 503 });
+  });
+  await page.goto('/products/new');
+  const sku = page.getByLabel('SKU', { exact: true });
+  await expect(sku).toHaveAccessibleDescription(
+    /Stock Keeping Unit.*internal Article identifier.*BOLT-08.*1–32/,
+  );
+  await sku.fill('PART-01');
+  await page.getByLabel('Name', { exact: true }).fill('Sample part');
+
+  const help = page.getByRole('button', { name: 'View help' });
+  await help.press('Enter');
+  const guide = page.getByRole('complementary', { name: 'Product guide' });
+  await expect(
+    guide.getByRole('heading', { name: 'Product guide' }),
+  ).toBeFocused();
+  await expect(guide).toContainText('5 EA (pieces)');
+  await expect(guide).toContainText('Revision 2');
+  await page.keyboard.press('Escape');
+  await expect(help).toBeFocused();
+  await expect(sku).toHaveValue('PART-01');
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue(
+    'Sample part',
+  );
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  await setWorkspaceLanguage(page, 'de');
+  await expect(sku).toHaveAccessibleDescription(
+    /Stock Keeping Unit.*interne Artikelkennung.*BOLT-08.*1–32/,
+  );
+  const germanHelp = page.getByRole('button', { name: 'Hilfe zum Bereich' });
+  await germanHelp.press('Enter');
+  const germanGuide = page.getByRole('complementary', { name: 'Produkthilfe' });
+  await expect(germanGuide).toContainText('5 EA (Stück)');
+  await expect(germanGuide).toContainText('Version 2 desselben Datensatzes');
+  expect(
+    (await new AxeBuilder({ page }).include('#context-panel').analyze())
+      .violations,
+  ).toEqual([]);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  expect(requests).toEqual([]);
 });

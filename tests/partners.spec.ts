@@ -150,6 +150,16 @@ test('fixture: page by role, filter by name or code, and open the scoped profile
   await expect(
     page.locator('dd').filter({ hasText: 'The payment period recorded' }),
   ).toHaveText(/^\s*0\s*The payment period recorded/);
+  const help = page.getByRole('button', { name: 'View help' });
+  await help.press('Enter');
+  const guide = page.getByRole('complementary', {
+    name: 'Business partner guide',
+  });
+  await expect(guide).toContainText('A partner can have both roles.');
+  await expect(guide).toContainText('a 30-day payment period');
+  await expect(guide).toContainText('Revision 2');
+  await page.keyboard.press('Escape');
+  await expect(help).toBeFocused();
   expect(requests).toEqual([
     'customer:null',
     'customer:C-025',
@@ -182,9 +192,33 @@ test('fixture: German mobile catalog and detail support keyboard and axe', async
   const goal = page.getByRole('textbox', { name: 'Was möchtest du tun?' });
   await goal.fill('Lieferanten durchsuchen');
   await goal.press('Enter');
-  await expect(page.getByLabel('Rolle', { exact: true })).toHaveValue(
-    'supplier',
+  const role = page.getByLabel('Rolle', { exact: true });
+  await expect(role).toHaveValue('supplier');
+  await expect(role).toHaveAccessibleDescription(
+    /Ein Geschäftspartner kann beide Rollen haben/,
   );
+  const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
+  await help.press('Enter');
+  const guide = page.getByRole('complementary', {
+    name: 'Geschäftspartnerhilfe',
+  });
+  await expect(
+    guide.getByRole('heading', { name: 'Geschäftspartnerhilfe' }),
+  ).toBeFocused();
+  await expect(guide).toContainText(
+    'Der Filter nach Code oder Name gilt für die aktuelle Seite.',
+  );
+  await expect(guide).toContainText('Zahlungsfrist von 30 Tagen');
+  expect(
+    (await new AxeBuilder({ page }).include('#context-panel').analyze())
+      .violations,
+  ).toEqual([]);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  await page.keyboard.press('Escape');
+  await expect(help).toBeFocused();
+  await expect(role).toHaveValue('supplier');
   const filter = page.getByRole('searchbox', {
     name: 'Diese Seite nach Nummer oder Name filtern',
   });

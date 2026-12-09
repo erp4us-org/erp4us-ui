@@ -145,6 +145,10 @@ With `master-data.partner.read` in the selected company and organization, browse
 
 The [Master Data partner contract](https://github.com/erp4us-org/erp4us/blob/ca5dd67427c47979666f21918966fcad0c78661d/contracts/openapi/master-data-v1.yaml) exposes the list (`role`, `after`, `limit`) and exact UUID read. Catalog-wide search by code or name needs a Master Data contract with scoped matching and bounded results ([UI #157](https://github.com/erp4us-org/erp4us-ui/issues/157), [capability review #40](https://github.com/erp4us-org/erp4us/issues/40)).
 
+### Master Data contextual help
+
+Open **View help** from Article lookup, search, registration or details, or the Business partners catalog or profile. The shared English/German glossary explains SKU, units, partner roles, payment terms and revisions with examples. Press Escape within the panel to close it and return focus to **View help**. Other pages and workflows remain tracked under [contextual help #127](https://github.com/erp4us-org/erp4us-ui/issues/127).
+
 ### Deterministic Article search — isolated opt-in
 
 The [owner contract candidate in Backend #395](https://github.com/erp4us-org/erp4us/blob/72716d3353800da38deba7d1c96fddc9d94e6bc4/docs/development/workspace-intent-pilot.md#literal-article-search-v1-388) adds `article_search_v1` to `POST /v1/workspace/goals`. Once a reviewed compatible Registry and Master Data are available, set `workspaceArticleSearch: true` in the existing public `demo-oidc.json` for the isolated `http://127.0.0.1:4200` profile. The profile needs the [trusted ingress route and marker below](#optional-intent-pilot--off-by-default), and both owners require the existing `master-data.article.read` grant in the selected scope. The search sends `allow_model: false` and does not require the separate assistance flag or a model provider. No shipped profile opts in.
