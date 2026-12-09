@@ -1,4 +1,10 @@
 export const plannedQuoteEn = {
+  workspaceSavedOffersExample:
+    'Show saved supplier quotes for this planned purchase line',
+  workspaceSavedOffersChooseReservation:
+    'To find saved supplier offers, open a confirmed order’s reservation with a Procurement draft.',
+  workspaceSavedOffersChooseLine:
+    'Choose an exact planned purchase line in the Procurement draft, then select Find saved offers.',
   plannedQuoteTitle: 'Configured quote on the planned purchase line',
   plannedQuoteLookupHint:
     'If you know the saved draft ID, you can read it directly in this company and organization.',
@@ -64,6 +70,12 @@ export const plannedQuoteEn = {
 };
 
 export const plannedQuoteDe: Record<keyof typeof plannedQuoteEn, string> = {
+  workspaceSavedOffersExample:
+    'Zeige gespeicherte Lieferantenangebote für diese geplante Einkaufsposition',
+  workspaceSavedOffersChooseReservation:
+    'Öffnen Sie für die Angebotssuche die Reservierung eines bestätigten Auftrags mit einem Einkaufsentwurf.',
+  workspaceSavedOffersChooseLine:
+    'Wählen Sie im Einkaufsentwurf eine genaue geplante Einkaufsposition und dann „Gespeicherte Angebote suchen“.',
   plannedQuoteTitle: 'Konfiguriertes Angebot für die geplante Einkaufsposition',
   plannedQuoteLookupHint:
     'Wenn Sie die gespeicherte Entwurfs-ID kennen, können Sie den Entwurf in diesem Unternehmen und dieser Organisation direkt lesen.',

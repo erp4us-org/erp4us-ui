@@ -31,6 +31,7 @@ import { Preferences } from './preferences';
 import { ProductionExecution } from './production-execution';
 import { SalesDispatch } from './sales-dispatch';
 import { TableScroll } from './table-scroll';
+import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { Feedback, PageHeading } from './ui';
 
 interface Customer {
@@ -118,6 +119,9 @@ async function fetchJson<T>(
       [title]="t()('salesOrders')"
       [description]="t()('salesIntro')"
     />
+    @if (goals.savedOffersGoal()) {
+      <erp-feedback [message]="t()('workspaceSavedOffersChooseReservation')" />
+    }
     @if (!api.canReadSales()) {
       <p>{{ t()('salesReadRequired') }}</p>
       <a routerLink="/local-access">{{ t()('access') }}</a>
@@ -463,6 +467,7 @@ async function fetchJson<T>(
 })
 export class SalesOrders {
   readonly api = inject(ArticleApi);
+  protected readonly goals = inject(WorkspaceGoalNavigation);
   readonly preview = inject(ExecutionPreview);
   readonly runPins = runPins;
   readonly t = inject(Preferences).t;

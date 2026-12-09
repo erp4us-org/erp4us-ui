@@ -1,4 +1,5 @@
-import { computed, effect, inject, Injectable } from '@angular/core';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { ArticleApi } from './article-api';
@@ -10,6 +11,7 @@ import { SHELL_REGISTRATION } from './navigation';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import {
   configuredSupplierQuoteWrite,
+  supplierQuoteRead,
   supplierQuoteRoute,
   supplierQuoteWrite,
 } from './supplier-quote-api';
@@ -33,7 +35,10 @@ const destinations = {
   shortages: { module: 'manufacturing', route: materialShortagesRoute },
   'bom-revision': { module: 'manufacturing', route: bomRevisionRoute },
   stock: { module: 'workspace', route: stockThresholdRoute },
+  'saved-offers': { module: 'sales', route: '/sales/orders' },
 } as const;
+
+type SavedOffersGoal = Extract<WorkspaceGoal, { kind: 'saved-offers' }>;
 
 @Injectable({ providedIn: 'root' })
 export class WorkspaceGoalNavigation {
@@ -41,6 +46,26 @@ export class WorkspaceGoalNavigation {
   private readonly api = inject(ArticleApi);
   private readonly identity = inject(BrowserIdentity);
   private readonly router = inject(Router);
+  private readonly routePath = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(
+        () =>
+          this.router.routerState.snapshot.root.firstChild?.routeConfig?.path,
+      ),
+    ),
+  );
+  private readonly offersHandoff = signal<{
+    goal: SavedOffersGoal;
+    scope: ReturnType<ArticleApi['scopedContext']>;
+  } | null>(null);
+  readonly savedOffersGoal = computed(() => {
+    const handoff = this.offersHandoff();
+    return handoff?.scope === this.api.scopedContext() &&
+      this.hasDestination('saved-offers')
+      ? handoff.goal
+      : null;
+  });
   private pending?: {
     marker: symbol;
     goal: WorkspaceGoal;
@@ -82,7 +107,18 @@ export class WorkspaceGoalNavigation {
       const fresh = this.api.freshCredential();
       if (!fresh || (this.pending && this.pending.scope !== scope))
         this.pending = undefined;
+      if (this.offersHandoff() && !this.savedOffersGoal())
+        this.offersHandoff.set(null);
     });
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        if (this.routePath() !== 'sales/orders' && !this.onReservation())
+          this.offersHandoff.set(null);
+      });
   }
 
   hasDestination(kind: WorkspaceGoal['kind']): boolean {
@@ -95,6 +131,16 @@ export class WorkspaceGoalNavigation {
     )
       return false;
     if (kind === 'confirmation') return this.api.canReadPurchaseOrders();
+    if (kind === 'saved-offers')
+      return (
+        this.identity.available()?.plannedQuoteSelection === true &&
+        (this.api.canReadSales() || this.onReservation()) &&
+        this.api.canReadReservation() &&
+        this.api.canReadMaterialPlan() &&
+        this.api.canReadProposal() &&
+        this.api.canSearchArticles() &&
+        (this.api.grant()?.permissions.includes(supplierQuoteRead) ?? false)
+      );
     if (kind === 'supplier-quote') {
       const config = this.identity.available();
       const permissions = this.api.grant()?.permissions ?? [];
@@ -141,6 +187,17 @@ export class WorkspaceGoalNavigation {
 
   async open(goal: WorkspaceGoal): Promise<boolean> {
     if (!this.allowsGoal(goal.kind)) return false;
+    if (goal.kind === 'saved-offers') {
+      const scope = this.api.scopedContext();
+      const opened =
+        this.onReservation() ||
+        (await this.router.navigateByUrl(destinations[goal.kind].route, {
+          onSameUrlNavigation: 'reload',
+        }));
+      if (opened && scope === this.api.scopedContext())
+        this.offersHandoff.set({ goal, scope });
+      return opened;
+    }
     // History and route URLs receive no payload. Only this navigation can
     // consume the in-memory handoff; classic links and reloads have no marker.
     const marker = Symbol();
@@ -153,5 +210,9 @@ export class WorkspaceGoalNavigation {
     } finally {
       if (this.pending?.marker === marker) this.pending = undefined;
     }
+  }
+
+  private onReservation(): boolean {
+    return this.routePath() === 'sales/orders/:orderId/reservations/:lineId';
   }
 }

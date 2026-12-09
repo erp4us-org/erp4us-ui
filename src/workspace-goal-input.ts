@@ -35,6 +35,7 @@ const examples = [
   ['confirmation', 'workspaceGoalConfirmationExample'],
   ['supplier-prices', 'supplierPricesGoal'],
   ['shortages', 'workspaceGoalShortagesExample'],
+  ['saved-offers', 'workspaceSavedOffersExample'],
   ['bom-revision', 'bomGoal'],
   ['stock', 'workspaceGoalStockExample'],
 ] as const satisfies readonly (readonly [WorkspaceGoal['kind'], Message])[];

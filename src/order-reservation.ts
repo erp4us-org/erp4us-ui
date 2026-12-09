@@ -69,6 +69,9 @@ interface Access {
       [description]="t()('reservationIntro')"
     />
     <a routerLink="/sales/orders">{{ t()('salesOrders') }}</a>
+    @if (goals.savedOffersGoal()) {
+      <erp-feedback [message]="t()('workspaceSavedOffersChooseLine')" />
+    }
     @if (!api.canReadReservation()) {
       <p>{{ t()('reservationDenied') }}</p>
     } @else {
@@ -218,7 +221,7 @@ interface Access {
 export class OrderReservation {
   readonly api = inject(ArticleApi);
   readonly preview = inject(ExecutionPreview);
-  private readonly goals = inject(WorkspaceGoalNavigation);
+  protected readonly goals = inject(WorkspaceGoalNavigation);
   readonly t = inject(Preferences).t;
   readonly shortagesRoute = materialShortagesRoute;
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
