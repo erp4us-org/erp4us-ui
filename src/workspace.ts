@@ -1,6 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideArrowUpRight,
   LucideBoxes,
@@ -15,6 +16,7 @@ import { ArticleApi, isLoopback } from './article-api';
 import { BrowserIdentity } from './browser-identity';
 import { Preferences } from './preferences';
 import { Feedback, PageHeading } from './ui';
+import { recordReturnTarget } from './record-links';
 
 @Component({
   imports: [
@@ -130,6 +132,11 @@ export class Workspace {
         />
       }
       <erp-feedback [message]="notice() ? t()(notice()!) : ''" />
+      @if (api.freshCredential() && returnLink(); as target) {
+        <p>
+          <a [routerLink]="target">{{ t()('returnToRequestedView') }}</a>
+        </p>
+      }
       <a routerLink="/products">{{ t()('openProducts') }}</a>
     </section>
   `,
@@ -140,6 +147,16 @@ export class DemoAccess {
   readonly t = inject(Preferences).t;
   readonly api = inject(ArticleApi);
   readonly identity = inject(BrowserIdentity);
+  private readonly router = inject(Router);
+  private readonly params = toSignal(inject(ActivatedRoute).queryParamMap);
+  readonly returnTarget = computed(() => {
+    const targets = this.params()?.getAll('returnTo');
+    return targets?.length === 1 ? recordReturnTarget(targets[0]) : null;
+  });
+  readonly returnLink = computed(() => {
+    const target = this.returnTarget();
+    return target ? this.router.parseUrl(target) : null;
+  });
   readonly credential = new FormControl('', { nonNullable: true });
   readonly notice = signal<
     | 'credentialReady'
@@ -154,7 +171,8 @@ export class DemoAccess {
   }
 
   async signIn() {
-    if (!(await this.identity.start())) this.notice.set('signInFailed');
+    if (!(await this.identity.start(this.returnTarget())))
+      this.notice.set('signInFailed');
   }
 
   connect() {

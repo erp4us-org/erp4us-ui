@@ -47,6 +47,7 @@ import { stockThresholdRoute } from './stock-threshold-api';
 import { WorkspaceGoalInput } from './workspace-goal-input';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { WorkspaceStatus } from './workspace-status';
+import { recordReturnTarget } from './record-links';
 
 const narrowScreen = '(max-width: 760px)';
 
@@ -133,6 +134,11 @@ export class Shell {
   );
   readonly groups = signal<ReadonlySet<string>>(new Set());
   private readonly router = inject(Router);
+  readonly accessQuery = computed(() => ({
+    returnTo: recordReturnTarget(
+      this.router.lastSuccessfulNavigation()?.finalUrl?.toString(),
+    ),
+  }));
   private readonly focus = inject(FocusMonitor);
 
   constructor() {
