@@ -548,6 +548,8 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
   ).toBeVisible();
   await capture(page, 'search-from-global-prompt');
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'View help' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(result).toBeFocused();
   await expect(result).toBeInViewport();
   await expect(page.getByRole('textbox')).toHaveCount(1);

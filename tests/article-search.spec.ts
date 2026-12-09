@@ -88,6 +88,8 @@ test('distinguishes matches, denial and empty results', async ({ page }) => {
   await expect(result).toBeVisible();
   await expect(page.getByRole('main')).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'View help' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(result).toBeFocused();
   status = 404;
   await search.click();

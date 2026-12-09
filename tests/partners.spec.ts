@@ -148,7 +148,9 @@ test('fixture: page by role, filter by name or code, and open the scoped profile
     page.getByText('Delivery Road 20, 10115 Berlin, DE'),
   ).toBeVisible();
   await expect(
-    page.locator('dd').filter({ hasText: 'The payment period recorded' }),
+    page
+      .getByRole('main')
+      .locator('dd', { hasText: 'The payment period recorded' }),
   ).toHaveText(/^\s*0\s*The payment period recorded/);
   const help = page.getByRole('button', { name: 'View help' });
   await help.press('Enter');
