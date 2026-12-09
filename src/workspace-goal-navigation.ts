@@ -8,7 +8,11 @@ import { manualDraftRoute, manualDraftWrite } from './manual-purchase-api';
 import { materialShortagesRoute } from './material-shortages-api';
 import { SHELL_REGISTRATION } from './navigation';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
-import { supplierQuoteRoute, supplierQuoteWrite } from './supplier-quote-api';
+import {
+  configuredSupplierQuoteWrite,
+  supplierQuoteRoute,
+  supplierQuoteWrite,
+} from './supplier-quote-api';
 import {
   supplierPricePermission,
   supplierPricesRoute,
@@ -98,7 +102,11 @@ export class WorkspaceGoalNavigation {
         config?.workspaceIntentGateway === true &&
         !config.workspaceIntentFixture &&
         config.supplierQuoteDrafts &&
-        config.supplierQuoteReviewedSave &&
+        (config.supplierQuoteReviewedSave ||
+          (config.supplierQuoteConfiguredUnits &&
+            configuredSupplierQuoteWrite.every((permission) =>
+              permissions.includes(permission),
+            ))) &&
         config.supplierQuoteModelAssistance &&
         supplierQuoteWrite.every((permission) =>
           permissions.includes(permission),

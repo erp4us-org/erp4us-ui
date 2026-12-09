@@ -1,11 +1,8 @@
-import type {
-  SupplierQuoteCalculation,
-  SupplierQuoteRounding,
-} from './supplier-quote-api';
+import type { SupplierQuoteEvidence } from './supplier-quote-api';
 import type { DecimalSeparator } from './quote-values';
 
 export function formatSupplierQuoteNet(
-  calculation: SupplierQuoteCalculation<SupplierQuoteRounding>,
+  calculation: SupplierQuoteEvidence,
   separator: DecimalSeparator,
   translate: (
     key: 'supplierQuoteRevision' | 'quoteHalfEven' | 'quoteHalfUp',

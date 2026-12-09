@@ -61,7 +61,7 @@ export interface ReviewedHalfUpSupplierQuote<
   calculation: Evidence;
   reviewToken: string;
 }
-export type ReviewedQuoteRoute = 'policy-versioned' | 'configured-units';
+type ReviewedQuoteRoute = 'policy-versioned' | 'configured-units';
 type LegacyRounding = {
   policy: 'supplier-quote-net-line';
   revision: 1;
@@ -103,7 +103,7 @@ export interface SupplierQuoteCalculation<
   };
 }
 
-interface ConfiguredQuoteCalculation extends QuoteAmounts<HalfUpRounding> {
+export interface ConfiguredQuoteCalculation extends QuoteAmounts<HalfUpRounding> {
   unit_roles: Scope & {
     article_id: string;
     revision: number;
@@ -344,6 +344,16 @@ function positiveDecimal(value: unknown): value is string {
   return matches(value, canonicalDecimal) && value !== '0';
 }
 
+function packReference(value: unknown) {
+  if (
+    !record(value) ||
+    !supplierQuoteId(value['rule_id']) ||
+    !integer(value['revision'], 1, 2_147_483_647)
+  )
+    return null;
+  return { rule_id: value['rule_id'], revision: value['revision'] };
+}
+
 function configuredCalculation(
   data: unknown,
   scope: Scope,
@@ -352,7 +362,7 @@ function configuredCalculation(
   if (
     !hasExactTerms(data) ||
     !record(data['unit_roles']) ||
-    'pack_rule' in data
+    Object.keys(data).length !== 7
   )
     return null;
   const amounts = quoteAmounts(
@@ -367,7 +377,8 @@ function configuredCalculation(
   const { terms, stock_quantity } = amounts;
   const { article_id, tenant_id, organization_id, revision, stock, purchase } =
     data['unit_roles'];
-  const pin = data['unit_roles']['purchase_pack_rule'];
+  const rawPin = data['unit_roles']['purchase_pack_rule'];
+  const pin = packReference(rawPin);
   if (
     article_id !== terms.article_id ||
     tenant_id !== scope.tenant_id ||
@@ -386,12 +397,10 @@ function configuredCalculation(
   const inherited = stock['unit'] === purchase['unit'];
   if (
     inherited
-      ? pin !== undefined ||
+      ? rawPin !== undefined ||
         purchase['stock_per_unit'] !== '1' ||
         stock['increment'] !== purchase['increment']
-      : !record(pin) ||
-        !supplierQuoteId(pin['rule_id']) ||
-        !integer(pin['revision'], 1, 2_147_483_647)
+      : !pin
   )
     return null;
   return {
@@ -407,16 +416,7 @@ function configuredCalculation(
         increment: purchase['increment'],
         stock_per_unit: purchase['stock_per_unit'],
       },
-      ...(record(pin) &&
-      supplierQuoteId(pin['rule_id']) &&
-      integer(pin['revision'], 1, 2_147_483_647)
-        ? {
-            purchase_pack_rule: {
-              rule_id: pin['rule_id'],
-              revision: pin['revision'],
-            },
-          }
-        : {}),
+      ...(pin ? { purchase_pack_rule: pin } : {}),
     },
   };
 }

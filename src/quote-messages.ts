@@ -143,6 +143,41 @@ export const quoteEn = {
     'The save could not be confirmed. Retry this same draft or check it by ID.',
   supplierQuoteStaleScope:
     'The access scope changed. Review again in the selected scope.',
+  supplierQuoteConfiguredHelpTitle: 'About configured Article units',
+  supplierQuoteConfiguredHelp:
+    'Enter the quoted quantity in the Article’s purchasing unit and the price basis in its stock or purchasing unit. Procurement checks the exact increments and shows the half-up result. Review and save are separate actions. Keep the draft ID and use the configured-units reader to reopen the frozen evidence in the original scope.',
+  supplierQuoteConfiguredDenied:
+    'Review and save with configured units are not permitted in this scope.',
+  supplierQuoteConfiguredPreview: 'Review with configured Article units',
+  supplierQuoteConfiguredReview:
+    'Procurement review with configured Article units',
+  supplierQuoteConfiguredReviewed:
+    'Procurement returned the configured-unit preview. Check the original terms, units and rounding before saving.',
+  supplierQuoteConfiguredSave: 'Save non-binding draft with configured units',
+  supplierQuoteConfiguredRead: 'Read draft with configured units',
+  supplierQuoteConfiguredSnapshot: 'Saved draft with configured Article units',
+  supplierQuoteMissingRoles:
+    'Unknown: Procurement found no configured Article unit roles in the selected scope.',
+  supplierQuoteConfiguredInvalid:
+    'Procurement rejected the terms. Check the supplier, unit codes, exact increments and numeric limits.',
+  supplierQuoteRoleRevision: 'Article unit role revision',
+  supplierQuoteStockIncrement: 'Stock increment',
+  supplierQuotePurchaseIncrement: 'Purchasing increment',
+  supplierQuoteConfiguredRatio: 'Configured purchase-to-stock ratio',
+  supplierQuotePinnedPack: 'Pinned Article pack rule',
+  supplierQuotePurchaseRole: 'Purchasing unit source',
+  supplierQuoteInheritedPurchase:
+    'Inherited from the stock unit (no pack rule)',
+  supplierQuoteConfiguredPackConflict:
+    'The suggested pack size or unit differs from the configured ratio. Check the original quote and the Article and unit selections. Correct the terms or enter the verified pack size and review again.',
+  supplierQuoteConfirmedPackSize:
+    'Pack size verified against the original quote',
+  supplierQuotePackSizeInvalid:
+    'Enter the verified pack size as a positive exact decimal.',
+  supplierQuoteConfiguredMissingPending:
+    'No draft was found for this ID in the selected scope. The save is still unconfirmed.',
+  supplierQuoteConfiguredReadMismatch:
+    'The saved draft differs from this review. This read does not confirm the attempted save.',
 };
 
 export const quoteDe: Record<keyof typeof quoteEn, string> = {
@@ -304,4 +339,42 @@ export const quoteDe: Record<keyof typeof quoteEn, string> = {
     'Das Speichern konnte nicht bestätigt werden. Denselben Entwurf erneut speichern oder per ID prüfen.',
   supplierQuoteStaleScope:
     'Der Geltungsbereich hat sich geändert. Im gewählten Geltungsbereich erneut prüfen.',
+  supplierQuoteConfiguredHelpTitle: 'Hilfe zu konfigurierten Artikeleinheiten',
+  supplierQuoteConfiguredHelp:
+    'Die Angebotsmenge in der Einkaufseinheit des Artikels und die Preisbasis in seiner Lager- oder Einkaufseinheit eingeben. Der Einkauf prüft die exakten Schrittweiten und zeigt das kaufmännisch gerundete Ergebnis. Prüfung und Speichern sind getrennte Aktionen. Die Entwurfs-ID aufbewahren und die gespeicherten Nachweise im ursprünglichen Geltungsbereich mit dem Abruf für konfigurierte Einheiten öffnen.',
+  supplierQuoteConfiguredDenied:
+    'Prüfen und Speichern mit konfigurierten Einheiten sind in diesem Geltungsbereich nicht erlaubt.',
+  supplierQuoteConfiguredPreview: 'Mit konfigurierten Artikeleinheiten prüfen',
+  supplierQuoteConfiguredReview:
+    'Prüfung des Einkaufs mit konfigurierten Artikeleinheiten',
+  supplierQuoteConfiguredReviewed:
+    'Die Vorschau mit konfigurierten Einheiten liegt vor. Vor dem Speichern die ursprünglichen Konditionen, Einheiten und Rundung prüfen.',
+  supplierQuoteConfiguredSave:
+    'Unverbindlichen Entwurf mit konfigurierten Einheiten speichern',
+  supplierQuoteConfiguredRead: 'Entwurf mit konfigurierten Einheiten abrufen',
+  supplierQuoteConfiguredSnapshot:
+    'Gespeicherter Entwurf mit konfigurierten Artikeleinheiten',
+  supplierQuoteMissingRoles:
+    'Unbekannt: Im gewählten Geltungsbereich wurden keine konfigurierten Einheitentypen für den Artikel gefunden.',
+  supplierQuoteConfiguredInvalid:
+    'Der Einkauf hat die Konditionen abgelehnt. Lieferant, Einheitencodes, exakte Schrittweiten und Zahlenbereiche prüfen.',
+  supplierQuoteRoleRevision: 'Revision der Artikeleinheiten',
+  supplierQuoteStockIncrement: 'Schrittweite der Lagereinheit',
+  supplierQuotePurchaseIncrement: 'Schrittweite der Einkaufseinheit',
+  supplierQuoteConfiguredRatio:
+    'Konfiguriertes Verhältnis von Einkaufs- zu Lagereinheit',
+  supplierQuotePinnedPack: 'Fest referenzierte Verpackungsregel des Artikels',
+  supplierQuotePurchaseRole: 'Herkunft der Einkaufseinheit',
+  supplierQuoteInheritedPurchase:
+    'Von der Lagereinheit übernommen (keine Verpackungsregel)',
+  supplierQuoteConfiguredPackConflict:
+    'Die vorgeschlagene Packungsgröße oder Einheit weicht vom konfigurierten Verhältnis ab. Das Originalangebot sowie Artikel und Einheiten prüfen. Die Konditionen korrigieren oder die geprüfte Packungsgröße eingeben und erneut prüfen.',
+  supplierQuoteConfirmedPackSize:
+    'Mit dem Originalangebot abgeglichene Packungsgröße',
+  supplierQuotePackSizeInvalid:
+    'Die geprüfte Packungsgröße als exakte positive Dezimalzahl eingeben.',
+  supplierQuoteConfiguredMissingPending:
+    'Im gewählten Geltungsbereich wurde kein Entwurf zu dieser ID gefunden. Das Speichern ist weiterhin unbestätigt.',
+  supplierQuoteConfiguredReadMismatch:
+    'Der gespeicherte Entwurf weicht von dieser Prüfung ab. Der Abruf bestätigt den Speicherversuch nicht.',
 };

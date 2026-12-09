@@ -7,7 +7,9 @@
         <p>{{ t()('supplierQuoteAssistPack') }}: {{ localize(size) }}</p>
       }
     }
-    @if (owner.canWrite() || owner.canRead()) {
+    @if (
+      owner.canWrite() || (owner.canRead() && !owner.configuredUnitsEnabled())
+    ) {
       <p>
         {{
           t()(
@@ -18,7 +20,16 @@
         }}
       </p>
     }
-    @if (!owner.canWrite() && !owner.canRead()) {
+    @if (owner.configuredUnitsEnabled()) {
+      <details>
+        <summary>{{ t()('supplierQuoteConfiguredHelpTitle') }}</summary>
+        <p>{{ t()('supplierQuoteConfiguredHelp') }}</p>
+        @if (!owner.canWriteConfigured()) {
+          <p>{{ t()('supplierQuoteConfiguredDenied') }}</p>
+        }
+      </details>
+    }
+    @if (!owner.canWrite() && !owner.canWriteConfigured() && !owner.canRead()) {
       <erp-feedback [message]="t()('supplierQuoteDenied')" tone="error" />
     }
   } @else {
@@ -41,7 +52,8 @@
   @let basisInvalid = previewResult?.basis?.status === 'invalid';
   @let inputInvalid = quantityInvalid || amountInvalid || basisInvalid;
   @let unknown = t()('quoteUnknown');
-  @if (authorized() && owner.canWrite()) {
+  @let primary = primaryReview();
+  @if (authorized() && primary) {
     <fieldset>
       <legend>{{ t()('supplierQuoteReferences') }}</legend>
       <erp-supplier-quote-reference
@@ -56,12 +68,12 @@
       />
     </fieldset>
   }
-  @if (!authorized() || owner.canWrite()) {
+  @if (!authorized() || primary) {
     <form
       [formGroup]="form"
       (ngSubmit)="
         authorized()
-          ? review(proposal() ? 'half-up-save' : 'legacy')
+          ? review(primary)
           : preview(quantityField, amountField, basisField)
       "
     >
@@ -218,8 +230,27 @@
             </label>
           </div>
         }
+        @if (packCorrection(); as ratio) {
+          @if (owner.notice() === 'supplierQuoteConfiguredPackConflict') {
+            <p>{{ t()('supplierQuoteConfiguredRatio') }}: {{ ratio }}</p>
+          }
+          <div class="quote-fields">
+            <div>
+              <label for="quote-confirmed-pack-size">{{
+                t()('supplierQuoteConfirmedPackSize')
+              }}</label>
+              <input
+                id="quote-confirmed-pack-size"
+                formControlName="confirmedPackSize"
+                inputmode="decimal"
+                autocomplete="off"
+                aria-describedby="quote-decimal-hint"
+              />
+            </div>
+          </div>
+        }
         <div class="actions">
-          @if (authorized() && !proposal()) {
+          @if (authorized() && !proposal() && owner.canWrite()) {
             @let reviewedSave = owner.reviewedSaveEnabled();
             <button
               type="button"
@@ -237,15 +268,27 @@
               }}
             </button>
           }
+          @if (
+            authorized() &&
+            owner.canWriteConfigured() &&
+            primary !== 'configured-units'
+          ) {
+            <button type="button" (click)="review('configured-units')">
+              <svg lucideCalculator aria-hidden="true"></svg>
+              {{ t()('supplierQuoteConfiguredPreview') }}
+            </button>
+          }
           <button type="submit" class="primary">
             <svg lucideCalculator aria-hidden="true"></svg>
             {{
               t()(
-                proposal()
-                  ? 'supplierQuoteHalfUpPreview'
-                  : authorized()
-                    ? 'supplierQuotePreview'
-                    : 'quoteCalculate'
+                primary === 'configured-units'
+                  ? 'supplierQuoteConfiguredPreview'
+                  : proposal()
+                    ? 'supplierQuoteHalfUpPreview'
+                    : authorized()
+                      ? 'supplierQuotePreview'
+                      : 'quoteCalculate'
               )
             }}
           </button>
@@ -262,6 +305,7 @@
     @let notice = owner.notice();
     @let reviewNotice =
       notice === 'supplierQuoteReviewed' ||
+      notice === 'supplierQuoteConfiguredReviewed' ||
       notice === 'supplierQuotePolicyReviewed';
     <erp-feedback
       [message]="
@@ -274,7 +318,7 @@
     />
     @if (pending) {
       <p>{{ t()('supplierQuotePendingId') }}: {{ pending.id }}</p>
-      @if (owner.canWrite()) {
+      @if (owner.canRetry()) {
         <button type="button" [disabled]="owner.busy()" (click)="owner.save()">
           <svg lucideSave aria-hidden="true"></svg>
           {{ t()('supplierQuoteRetry') }}
@@ -297,14 +341,18 @@
           {{
             t()(
               saved
-                ? saved.view === 'policy-versioned'
-                  ? 'supplierQuotePolicySnapshot'
-                  : 'supplierQuoteSnapshot'
-                : review?.view === 'half-up-save'
-                  ? 'supplierQuoteHalfUpReview'
-                  : review?.view === 'policy-versioned'
-                    ? 'supplierQuotePolicyReview'
-                    : 'supplierQuoteReview'
+                ? saved.view === 'configured-units'
+                  ? 'supplierQuoteConfiguredSnapshot'
+                  : saved.view === 'policy-versioned'
+                    ? 'supplierQuotePolicySnapshot'
+                    : 'supplierQuoteSnapshot'
+                : review?.view === 'configured-units'
+                  ? 'supplierQuoteConfiguredReview'
+                  : review?.view === 'half-up-save'
+                    ? 'supplierQuoteHalfUpReview'
+                    : review?.view === 'policy-versioned'
+                      ? 'supplierQuotePolicyReview'
+                      : 'supplierQuoteReview'
             )
           }}
         </h3>
@@ -312,7 +360,10 @@
           @if (saved) {
             <dt>{{ t()('supplierQuoteDraftId') }}</dt>
             <dd>{{ saved.id }}</dd>
-          } @else if (review?.view === 'half-up-save') {
+          } @else if (
+            review?.view === 'half-up-save' ||
+            review?.view === 'configured-units'
+          ) {
             <dt>{{ t()('supplierQuotePendingId') }}</dt>
             <dd>{{ review.id }}</dd>
           }
@@ -338,20 +389,52 @@
             {{ localize(calculation.terms.unit_price.per.value) }}
             {{ calculation.terms.unit_price.per.unit }}
           </dd>
-          <dt>{{ t()('supplierQuoteRule') }}</dt>
-          <dd>
-            1 {{ calculation.pack_rule.purchase_unit }} =
-            {{ localize(calculation.pack_rule.stock_per_purchase.value) }}
-            {{ calculation.pack_rule.stock_per_purchase.unit }} ·
-            {{ calculation.pack_rule.rule_id }} ·
-            {{ t()('supplierQuoteRevision') }}
-            {{ calculation.pack_rule.revision }}
-          </dd>
-          <dt>{{ t()('supplierQuoteScope') }}</dt>
-          <dd>
-            {{ calculation.pack_rule.tenant_id }} /
-            {{ calculation.pack_rule.organization_id }}
-          </dd>
+          @if ('unit_roles' in calculation) {
+            @let roles = calculation.unit_roles;
+            <dt>{{ t()('supplierQuoteRoleRevision') }}</dt>
+            <dd>{{ roles.revision }}</dd>
+            <dt>{{ t()('supplierQuoteStockIncrement') }}</dt>
+            <dd>
+              {{ localize(roles.stock.increment) }} {{ roles.stock.unit }}
+            </dd>
+            <dt>{{ t()('supplierQuotePurchaseIncrement') }}</dt>
+            <dd>
+              {{ localize(roles.purchase.increment) }} {{ roles.purchase.unit }}
+            </dd>
+            <dt>{{ t()('supplierQuoteConfiguredRatio') }}</dt>
+            <dd>
+              1 {{ roles.purchase.unit }} =
+              {{ localize(roles.purchase.stock_per_unit) }}
+              {{ roles.stock.unit }}
+            </dd>
+            @if (roles.purchase_pack_rule; as rule) {
+              <dt>{{ t()('supplierQuotePinnedPack') }}</dt>
+              <dd>
+                {{ rule.rule_id }} · {{ t()('supplierQuoteRevision') }}
+                {{ rule.revision }}
+              </dd>
+            } @else {
+              <dt>{{ t()('supplierQuotePurchaseRole') }}</dt>
+              <dd>{{ t()('supplierQuoteInheritedPurchase') }}</dd>
+            }
+            <dt>{{ t()('supplierQuoteScope') }}</dt>
+            <dd>{{ roles.tenant_id }} / {{ roles.organization_id }}</dd>
+          } @else {
+            <dt>{{ t()('supplierQuoteRule') }}</dt>
+            <dd>
+              1 {{ calculation.pack_rule.purchase_unit }} =
+              {{ localize(calculation.pack_rule.stock_per_purchase.value) }}
+              {{ calculation.pack_rule.stock_per_purchase.unit }} ·
+              {{ calculation.pack_rule.rule_id }} ·
+              {{ t()('supplierQuoteRevision') }}
+              {{ calculation.pack_rule.revision }}
+            </dd>
+            <dt>{{ t()('supplierQuoteScope') }}</dt>
+            <dd>
+              {{ calculation.pack_rule.tenant_id }} /
+              {{ calculation.pack_rule.organization_id }}
+            </dd>
+          }
           <dt>{{ t()('supplierQuoteStockQuantity') }}</dt>
           <dd>
             {{ localize(calculation.stock_quantity.value) }}
@@ -370,7 +453,7 @@
           review &&
           review.view !== 'policy-versioned' &&
           !pending &&
-          owner.canWrite()
+          owner.canReview(review.view)
         ) {
           <button
             type="button"
@@ -381,9 +464,11 @@
             <svg lucideSave aria-hidden="true"></svg>
             {{
               t()(
-                review.view === 'half-up-save'
-                  ? 'supplierQuoteHalfUpSave'
-                  : 'supplierQuoteSave'
+                review.view === 'configured-units'
+                  ? 'supplierQuoteConfiguredSave'
+                  : review.view === 'half-up-save'
+                    ? 'supplierQuoteHalfUpSave'
+                    : 'supplierQuoteSave'
               )
             }}
           </button>
@@ -422,6 +507,16 @@
             <svg lucideSearch aria-hidden="true"></svg>
             {{ t()('supplierQuotePolicyRead') }}
           </button>
+          @if (owner.configuredUnitsEnabled()) {
+            <button
+              type="button"
+              [disabled]="owner.busy()"
+              (click)="read(draftId.value.trim(), 'configured-units')"
+            >
+              <svg lucideSearch aria-hidden="true"></svg>
+              {{ t()('supplierQuoteConfiguredRead') }}
+            </button>
+          }
         </div>
       </form>
     }
