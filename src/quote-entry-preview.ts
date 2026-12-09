@@ -110,8 +110,7 @@ const emptyQuote: QuoteEntry = {
     }
 
     fieldset,
-    form > p,
-    dd + dt {
+    form > p {
       margin-block-start: var(--space-3);
     }
 
@@ -135,7 +134,9 @@ export class QuoteEntryPreview {
   readonly proposal = input<WorkspaceQuoteProposal | null>(null);
   protected readonly owner = inject(SupplierQuoteWorkflow);
   protected readonly quoteRoute = supplierQuoteRoute;
-  protected readonly scopeQuery = computed(() => recordScopeQuery(this.api.grant()));
+  protected readonly scopeQuery = computed(() =>
+    recordScopeQuery(this.api.grant()),
+  );
   protected readonly t = this.preferences.t;
   protected readonly units = quoteUnits;
   protected readonly rounding = defaultLineRounding;

@@ -1212,6 +1212,102 @@ for (const language of ['en', 'de'] as const) {
 const historical = policyFixture.historical_half_even_draft;
 const halfUp = policyFixture.half_up_reader_example;
 
+test('fixture: a saved quote bookmark reopens only in its verified scope', async ({
+  page,
+}) => {
+  const readGrant = permissions[1];
+  await openQuote(page, { enabled: true, grants: [readGrant] });
+  const target = `${quotePage}/${halfUp.draft_id}?tenant=${tenant_id}&organization=${organization_id}`;
+  const ownerPath = policyRead(halfUp.draft_id);
+  const calls: string[] = [];
+  let status = 200;
+  await page.route(/\/v1\/procurement\/supplier-quote-draft/, (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    calls.push(request.method());
+    expect(request.method()).toBe('GET');
+    expect(url.pathname + url.search).toBe(ownerPath);
+    expect(request.headers()['x-erp4us-tenant']).toBe(tenant_id);
+    expect(request.headers()['x-erp4us-organization']).toBe(organization_id);
+    return route.fulfill({ status, json: halfUp });
+  });
+  await page.getByLabel('Saved draft ID').fill(halfUp.draft_id);
+  await page.getByRole('button', { name: policyReadButton }).press('Enter');
+  const link = page.getByRole('link', { name: 'Open saved supplier quote' });
+  await expect(link).toHaveAttribute('href', target);
+  await link.press('Enter');
+  const main = page.getByRole('main');
+  const amount = main.getByText('EUR 1.01', { exact: true });
+  await expect(page).toHaveURL(target);
+  await expect(amount).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(quotePage);
+  await page.goForward();
+  await expect(page).toHaveURL(target);
+  await expect(amount).toBeVisible();
+
+  await page.reload();
+  await expect(main).toContainText('Sign in');
+  await page.getByRole('link', { name: 'Local demo access' }).press('Enter');
+  await page
+    .getByRole('button', { name: 'Sign in with Keycloak' })
+    .press('Enter');
+  await expect(page).toHaveURL(target);
+  await expect(amount).toBeVisible();
+  const scope = page.getByLabel('Company and organization');
+  await scope.selectOption('1');
+  await expect(amount).toHaveCount(0);
+  await expect(main).toContainText(
+    'Select the company and organization from the link',
+  );
+  expect(calls).toHaveLength(4);
+  for (const [result, message] of [
+    [403, /Access denied/],
+    [404, /draft was not found/],
+    [503, /unavailable/],
+  ] as const) {
+    status = result;
+    await scope.selectOption('0');
+    await expect(main).toContainText(message);
+    await expect(amount).toHaveCount(0);
+    await scope.selectOption('1');
+  }
+  let release = () => {};
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    `**${ownerPath}`,
+    async (route) => {
+      expect(route.request().method()).toBe('GET');
+      await delayed;
+      await route.fulfill({ json: halfUp });
+    },
+    { times: 1 },
+  );
+  const requested = page.waitForRequest(`**${ownerPath}`);
+  await scope.selectOption('0');
+  await requested;
+  const aborted = page.waitForEvent('requestfailed', {
+    predicate: (request) => new URL(request.url()).pathname === ownerPath,
+  });
+  await scope.selectOption('1');
+  try {
+    await aborted;
+    await expect(amount).toHaveCount(0);
+    await expect(main).toContainText(
+      'Select the company and organization from the link',
+    );
+  } finally {
+    release();
+  }
+  await page.goto(`${target}&tenant=${tenant_id}`);
+  await expect(main).toContainText(
+    'where you have permission to open this record',
+  );
+  expect(calls).toEqual(Array<string>(7).fill('GET'));
+});
+
 for (const language of ['en', 'de'] as const) {
   test(`fixture: ${language} keyboard actions review revision 2 and reopen both policies without a write`, async ({
     page,
@@ -1312,6 +1408,29 @@ for (const language of ['en', 'de'] as const) {
       `GET ${policyRead(historical.draft_id)}`,
       `GET ${policyRead(halfUp.draft_id)}`,
     ]);
+    await saved
+      .getByRole('link', {
+        name: de
+          ? 'Gespeichertes Lieferantenangebot öffnen'
+          : 'Open saved supplier quote',
+      })
+      .press('Enter');
+    await expect(page.getByRole('main')).toContainText(
+      de ? 'EUR 1,01' : 'EUR 1.01',
+    );
+    const help = page.getByRole('button', {
+      name: de ? 'Hilfe zum Bereich' : 'View help',
+    });
+    await help.press('Enter');
+    await expect(
+      page.getByRole('complementary').getByRole('heading', { level: 2 }),
+    ).toBeFocused();
+    await expect(
+      page.getByLabel(de ? 'Was möchtest du tun?' : 'What do you want to do?'),
+    ).toBeVisible();
+    await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(calls.at(-1)).toBe(`GET ${policyRead(halfUp.draft_id)}`);
   });
 }
 

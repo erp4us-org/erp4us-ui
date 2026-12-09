@@ -378,7 +378,8 @@
           [evidence]="calculation"
           [savedId]="saved?.id ?? null"
           [pendingId]="
-            review?.view === 'half-up-save' || review?.view === 'configured-units'
+            review?.view === 'half-up-save' ||
+            review?.view === 'configured-units'
               ? review.id
               : null
           "

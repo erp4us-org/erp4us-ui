@@ -34,13 +34,9 @@
     <dt>{{ t()('supplierQuoteRoleRevision') }}</dt>
     <dd>{{ roles.revision }}</dd>
     <dt>{{ t()('supplierQuoteStockIncrement') }}</dt>
-    <dd>
-      {{ localize(roles.stock.increment) }} {{ roles.stock.unit }}
-    </dd>
+    <dd>{{ localize(roles.stock.increment) }} {{ roles.stock.unit }}</dd>
     <dt>{{ t()('supplierQuotePurchaseIncrement') }}</dt>
-    <dd>
-      {{ localize(roles.purchase.increment) }} {{ roles.purchase.unit }}
-    </dd>
+    <dd>{{ localize(roles.purchase.increment) }} {{ roles.purchase.unit }}</dd>
     <dt>{{ t()('supplierQuoteConfiguredRatio') }}</dt>
     <dd>
       1 {{ roles.purchase.unit }} =

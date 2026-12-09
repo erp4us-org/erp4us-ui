@@ -201,7 +201,9 @@ const routes: Routes = [
   {
     path: `${supplierQuoteRoute.slice(1)}/:id`,
     loadComponent: () =>
-      import('./supplier-quote-detail').then((page) => page.SupplierQuoteDetail),
+      import('./supplier-quote-detail').then(
+        (page) => page.SupplierQuoteDetail,
+      ),
     data: { module: 'workspace', panel: 'supplier-quote-guide' },
   },
   {

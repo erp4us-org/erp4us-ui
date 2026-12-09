@@ -106,7 +106,13 @@ export function recordReturnTarget(value: unknown): string | null {
     segments.length === 3 &&
     path.startsWith(`${supplierQuoteRoute}/`) &&
     supplierQuoteId(segments[2]);
-  if (!masterRecord && !reservation && !partnerCatalog && !manualDraft && !supplierQuote)
+  if (
+    !masterRecord &&
+    !reservation &&
+    !partnerCatalog &&
+    !manualDraft &&
+    !supplierQuote
+  )
     return null;
   if (query === undefined) return supplierQuote ? null : path;
   const params = new URLSearchParams(query);

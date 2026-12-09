@@ -14,7 +14,9 @@ import {
 import { SupplierQuoteEvidenceDetails } from './supplier-quote-evidence';
 import { Feedback, PageHeading, Section } from './ui';
 
-type QuoteReadResult = Awaited<ReturnType<typeof readPolicyVersionedSupplierQuote>>;
+type QuoteReadResult = Awaited<
+  ReturnType<typeof readPolicyVersionedSupplierQuote>
+>;
 
 @Component({
   imports: [Feedback, PageHeading, Section, SupplierQuoteEvidenceDetails],
@@ -28,10 +30,7 @@ type QuoteReadResult = Awaited<ReturnType<typeof readPolicyVersionedSupplierQuot
     }
     @if (calculation(); as evidence) {
       <erp-section [title]="t()('supplierQuotePolicySnapshot')">
-        <erp-supplier-quote-evidence
-          [evidence]="evidence"
-          [savedId]="id()"
-        />
+        <erp-supplier-quote-evidence [evidence]="evidence" [savedId]="id()" />
       </erp-section>
     }
   `,
@@ -39,10 +38,15 @@ type QuoteReadResult = Awaited<ReturnType<typeof readPolicyVersionedSupplierQuot
 export class SupplierQuoteDetail {
   private readonly api = inject(ArticleApi);
   private readonly identity = inject(BrowserIdentity);
+  private readonly profileLoading = signal(!this.identity.available());
   private readonly route = inject(ActivatedRoute);
   protected readonly t = inject(Preferences).t;
-  private readonly params = toSignal(this.route.paramMap, { requireSync: true });
-  private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
+  private readonly params = toSignal(this.route.paramMap, {
+    requireSync: true,
+  });
+  private readonly query = toSignal(this.route.queryParamMap, {
+    requireSync: true,
+  });
   protected readonly id = computed(() => this.params().get('id'));
   private readonly scope = computed(() =>
     this.query().keys.length === 2 ? recordLinkScope(this.query()) : 'invalid',
@@ -55,12 +59,22 @@ export class SupplierQuoteDetail {
     const id = this.id();
     const grant = this.api.grant();
     const scope = this.scope();
-    if (!supplierQuoteId(id)) return { error: 'supplierQuoteMissingDraft' } as const;
-    if (!scope || scope === 'invalid') return { error: 'recordScopeDenied' } as const;
+    if (!supplierQuoteId(id))
+      return { error: 'supplierQuoteMissingDraft' } as const;
+    if (!scope || scope === 'invalid')
+      return { error: 'recordScopeDenied' } as const;
     if (this.identity.available()?.supplierQuoteDrafts !== true)
-      return { error: 'supplierQuoteDisabled' } as const;
-    if (!this.api.freshCredential()) return { error: 'supplierQuoteSignInRequired' } as const;
-    const error = recordScopeStatus(scope, grant, this.api.grants(), supplierQuoteRead);
+      return {
+        error: this.profileLoading() ? 'busy' : 'supplierQuoteDisabled',
+      } as const;
+    if (!this.api.freshCredential())
+      return { error: 'supplierQuoteSignInRequired' } as const;
+    const error = recordScopeStatus(
+      scope,
+      grant,
+      this.api.grants(),
+      supplierQuoteRead,
+    );
     if (error || !grant) return { error: error ?? 'supplierQuoteDenied' };
     return { id, grant, context: this.api.scopedContext() };
   });
@@ -94,6 +108,10 @@ export class SupplierQuoteDetail {
   });
 
   constructor() {
+    // A direct loopback entry has not passed through Workspace access yet.
+    if (this.profileLoading()) {
+      void this.identity.configure().then(() => this.profileLoading.set(false));
+    }
     effect((onCleanup) => {
       const access = this.access();
       this.loaded.set(null);
