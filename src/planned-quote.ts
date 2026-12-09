@@ -8,14 +8,21 @@ import {
   linkedSignal,
   output,
   resource,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { LucideCheck, LucideRefreshCw, LucideSearch } from '@lucide/angular';
+import {
+  LucideCheck,
+  LucideEye,
+  LucideRefreshCw,
+  LucideSearch,
+} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
 import type { Message } from './messages';
 import {
+  findPlannedQuotes,
   isTermsRevision,
   readPlannedQuotes,
   selectPlannedQuote,
@@ -27,6 +34,7 @@ import {
   shortageKey,
   type PurchaseDraft,
   type Shortage,
+  type Supplier,
 } from './procurement-terms-api';
 import {
   readConfiguredSupplierQuote,
@@ -35,6 +43,8 @@ import {
   type ConfiguredQuoteCalculation,
 } from './supplier-quote-api';
 import { formatSupplierQuoteNet } from './supplier-quote-format';
+import { SupplierQuoteReference } from './supplier-quote-reference';
+import { TableScroll } from './table-scroll';
 import { Feedback } from './ui';
 
 interface Review {
@@ -54,10 +64,13 @@ interface PendingSelection {
   imports: [
     Feedback,
     LucideCheck,
+    LucideEye,
     LucideRefreshCw,
     LucideSearch,
     NgTemplateOutlet,
     ReactiveFormsModule,
+    SupplierQuoteReference,
+    TableScroll,
   ],
   templateUrl: './planned-quote.html',
   styles: `
@@ -79,16 +92,27 @@ interface PendingSelection {
     dd {
       margin-inline-start: var(--space-3);
     }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th,
+    td {
+      text-align: start;
+      padding: var(--space-2);
+      overflow-wrap: anywhere;
+    }
   `,
 })
 export class PlannedQuotePanel {
   readonly draft = input.required<PurchaseDraft>();
-  readonly termsRevision = input.required<number>();
+  readonly termsRevision = input.required<number | null>();
+  readonly suppliers = input<readonly Supplier[]>([]);
   readonly locked = input(false);
   readonly dirty = input(false);
   readonly reloadTerms = output<number | null>();
 
-  private readonly api = inject(ArticleApi);
+  protected readonly api = inject(ArticleApi);
   private readonly identity = inject(BrowserIdentity);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
@@ -125,7 +149,7 @@ export class PlannedQuotePanel {
   readonly canSelect = computed(
     () =>
       !!this.view() &&
-      this.termsRevision() < 2_147_483_647 &&
+      (this.termsRevision() ?? 2_147_483_647) < 2_147_483_647 &&
       this.api.canEditProposalTerms() &&
       this.api.canSearchArticles() &&
       !!this.api
@@ -133,6 +157,10 @@ export class PlannedQuotePanel {
         ?.permissions.includes('master-data.article-unit-roles.read'),
   );
   readonly line = new FormControl('', { nonNullable: true });
+  protected readonly supplierFilter = new FormControl('', {
+    nonNullable: true,
+  });
+  protected readonly supplierLookup = viewChild(SupplierQuoteReference);
   readonly draftId = new FormControl('', { nonNullable: true });
   readonly historicalRevision = new FormControl('', { nonNullable: true });
   private readonly lineValue = toSignal(this.line.valueChanges, {
@@ -148,7 +176,63 @@ export class PlannedQuotePanel {
   readonly chosenLine = computed(() =>
     this.draft().lines.find((entry) => this.key(entry) === this.lineValue()),
   );
+  private readonly supplierId = toSignal(this.supplierFilter.valueChanges, {
+    initialValue: '',
+  });
+  protected readonly canReviewOffers = computed(
+    () =>
+      this.canSelect() &&
+      !this.locked() &&
+      !this.dirty() &&
+      !this.blocksEdits() &&
+      !!this.currentQuotes(),
+  );
+  protected readonly lookupContexts = computed(() => {
+    const view = this.view();
+    const line = this.chosenLine();
+    return view && line ? [{ view, line }] : [];
+  });
+  private readonly discoveryContext = computed(() => {
+    const context = this.lookupContexts()[0];
+    return context && this.api.canSearchArticles()
+      ? { ...context, supplier: this.supplierId() }
+      : undefined;
+  });
+  private readonly discoveryRequest = linkedSignal({
+    source: this.discoveryContext,
+    computation: (): ReturnType<typeof this.discoveryContext> => undefined,
+  });
+  protected readonly discovery = resource({
+    params: this.discoveryRequest,
+    loader: ({ params, abortSignal }) =>
+      findPlannedQuotes(
+        { ...params.view, signal: abortSignal },
+        params.view.draft,
+        params.line,
+        params.supplier,
+      ),
+  });
+  protected readonly discoveryMessage = computed((): Message | null => {
+    if (!this.api.canSearchArticles()) return 'plannedQuoteDiscoveryDenied';
+    if (this.discovery.isLoading()) return 'busy';
+    const result = this.discovery.value();
+    if (!result) return null;
+    if (result.kind === 'ready') {
+      if (result.value.truncated) return 'plannedQuoteDiscoveryTruncated';
+      return result.value.quotes.length
+        ? 'plannedQuoteDiscoveryReady'
+        : 'plannedQuoteDiscoveryEmpty';
+    }
+    if (result.kind === 'denied') return 'plannedQuoteDiscoveryDenied';
+    if (result.kind === 'missing') return 'plannedQuoteDiscoveryMissing';
+    return 'plannedQuoteDiscoveryUnavailable';
+  });
   readonly validId = computed(() => supplierQuoteId(this.idValue().trim()));
+  private readonly reviewContext = computed(() => ({
+    view: this.view(),
+    line: this.chosenLine(),
+    id: this.idValue().trim(),
+  }));
   readonly historyRevision = computed(() => {
     const value = this.historyValue();
     return /^[1-9]\d{0,9}$/.test(value) && isTermsRevision(Number(value))
@@ -157,7 +241,12 @@ export class PlannedQuotePanel {
   });
 
   readonly current = resource({
-    params: () => this.view() ?? undefined,
+    params: () => {
+      const view = this.view();
+      return view && view.revision !== null
+        ? { ...view, revision: view.revision }
+        : undefined;
+    },
     loader: ({ params, abortSignal }) =>
       readPlannedQuotes(
         { ...params, signal: abortSignal },
@@ -169,17 +258,11 @@ export class PlannedQuotePanel {
     const result = this.current.value();
     return result?.kind === 'ready' ? result.value : null;
   });
-  readonly review = linkedSignal<ReturnType<typeof this.view>, Review | null>({
-    source: this.view,
-    computation: () => null,
+  private readonly review = linkedSignal({
+    source: this.reviewContext,
+    computation: (): Review | null => null,
   });
-  readonly reviewed = computed(() => {
-    const review = this.review();
-    return review?.line === this.chosenLine() &&
-      review?.id === this.idValue().trim()
-      ? review
-      : null;
-  });
+  protected readonly reviewed = this.review.asReadonly();
   readonly pending = linkedSignal<
     ReturnType<typeof this.view>,
     PendingSelection | null
@@ -230,10 +313,39 @@ export class PlannedQuotePanel {
     effect((onCleanup) => {
       const view = this.view();
       this.line.reset();
+      this.supplierFilter.reset();
       this.draftId.reset();
       this.historicalRevision.reset();
       if (view) onCleanup(() => view.control.abort());
     });
+  }
+
+  protected changeLine() {
+    this.supplierFilter.reset();
+    this.draftId.reset();
+    this.message.set(null);
+  }
+
+  protected findSaved() {
+    const context = this.discoveryContext();
+    if (!context || !this.isCurrent(context.view) || this.discovery.isLoading())
+      return;
+    if (context === this.discoveryRequest()) this.discovery.reload();
+    else this.discoveryRequest.set(context);
+  }
+
+  protected supplierLabel(id: string, selected?: Supplier | null) {
+    const supplier =
+      selected?.id === id
+        ? selected
+        : this.suppliers().find((entry) => entry.id === id);
+    return supplier ? `${supplier.code} · ${supplier.name}` : id;
+  }
+
+  protected reviewCandidate(id: string) {
+    if (!this.canStart()) return;
+    this.draftId.setValue(id);
+    void this.readDraft();
   }
 
   label(line: Pick<Shortage, 'sku' | 'revision'>) {
@@ -262,9 +374,8 @@ export class PlannedQuotePanel {
   }
 
   async readDraft() {
-    const view = this.view(),
-      line = this.chosenLine(),
-      id = this.idValue().trim();
+    const context = this.reviewContext();
+    const { view, line, id } = context;
     if (!view || !line || !supplierQuoteId(id) || !this.canStart()) return;
     this.review.set(null);
     this.busy.set(true);
@@ -272,7 +383,7 @@ export class PlannedQuotePanel {
     const result = await readConfiguredSupplierQuote(view, id);
     if (!this.isCurrent(view)) return;
     this.busy.set(false);
-    if (line !== this.chosenLine() || id !== this.idValue().trim()) {
+    if (context !== this.reviewContext()) {
       this.message.set(null);
     } else if (result.kind === 'ready') {
       this.review.set({ id, line, calculation: result.calculation });
@@ -285,7 +396,7 @@ export class PlannedQuotePanel {
   confirm() {
     const view = this.view(),
       review = this.reviewed();
-    if (!view || !review || !this.canStart()) return;
+    if (!view || view.revision === null || !review || !this.canStart()) return;
     const { sku, revision } = review.line;
     const pending = {
       command: {
@@ -329,15 +440,11 @@ export class PlannedQuotePanel {
       this.history.set({ revision, quotes: result.value });
   }
 
-  private canStart() {
+  protected canStart() {
     return (
       this.api.credentialStillCurrent() &&
-      this.canSelect() &&
-      !this.locked() &&
-      !this.dirty() &&
-      !this.busy() &&
-      !this.blocksEdits() &&
-      !!this.currentQuotes()
+      this.canReviewOffers() &&
+      !this.busy()
     );
   }
 

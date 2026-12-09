@@ -90,7 +90,7 @@
       <svg lucideX aria-hidden="true"></svg>
       {{ t()('quoteLookupClear') }}
     </button>
-  } @else {
+  } @else if (allowManualId()) {
     <label [for]="'quote-' + kind()">{{
       t()(article() ? 'supplierQuoteArticle' : 'supplierQuoteSupplier')
     }}</label>
