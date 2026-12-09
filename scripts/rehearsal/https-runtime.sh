@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Two private, disposable profiles using the same UI image and published owners.
+# Two private, disposable profiles using the same UI image.
 set -euo pipefail
 
 : "${TMPDIR:?use a private scratch directory}"
@@ -7,7 +7,16 @@ set -euo pipefail
 : "${ERP4US_UI_RUNTIME_IMAGE:?load and select the tested UI image}"
 ui=$(cd -- "$(dirname -- "$0")/../.." && pwd)
 backend=$(cd -- "${1:?supply a clean checkout of the pinned Backend}" && pwd)
-test "$(git -C "$backend" rev-parse HEAD)" = ca5dd67427c47979666f21918966fcad0c78661d
+backend_sha=$(git -C "$backend" rev-parse HEAD)
+partner_search_image=${ERP4US_PARTNER_SEARCH_IMAGE:-}
+if [[ -n "$partner_search_image" ]]; then
+    test "$backend_sha" = 3209652cbfbbbcc7ec560da83f0fae2a3aee682e
+    test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$partner_search_image")" = linux/amd64
+    test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$partner_search_image")" = "$backend_sha"
+    partner_search_image_id=$(docker image inspect --format '{{.Id}}' "$partner_search_image")
+else
+    test "$backend_sha" = ca5dd67427c47979666f21918966fcad0c78661d
+fi
 test "$(node --version)" = "v$(cat "$ui/.nvmrc")"
 export HTTPS_FIXTURE_UID HTTPS_FIXTURE_GID
 node=$(realpath "$(command -v node)")
@@ -44,6 +53,11 @@ export PYTHONDONTWRITEBYTECODE=1
 
 for profile in north south; do
     printf 'Rehearsing the %s HTTPS profile\n' "$profile"
+    unset HTTPS_MASTER_DATA_IMAGE
+    export ERP4US_HTTPS_PARTNER_SEARCH=0
+    if [[ "$profile" == south && -n "$partner_search_image" ]]; then
+        export HTTPS_MASTER_DATA_IMAGE="$partner_search_image" ERP4US_HTTPS_PARTNER_SEARCH=1
+    fi
     fixture_dir="$scratch/$profile"
     export HTTPS_WORKSPACE_HOST="workspace.$profile.test" HTTPS_IDENTITY_HOST="login.$profile.test"
     workspace="https://$HTTPS_WORKSPACE_HOST:8443"
@@ -69,6 +83,7 @@ for profile in north south; do
 
     python3 - "$backend" "$fixture_dir" "$workspace" "$issuer" <<'PY'
 import importlib.util
+import os
 import sys
 from pathlib import Path
 
@@ -81,6 +96,13 @@ spec.loader.exec_module(fixture)
 fixture.ORIGIN = workspace
 fixture.ISSUER = issuer
 fixture.prepare(Path(directory) / "identity")
+if os.environ["ERP4US_HTTPS_PARTNER_SEARCH"] == "1":
+    # Seed disposable records through the owner using only this local test realm.
+    policy = fixture.identity_policy(issuer)
+    policy["principals"][fixture.USERS["production"]]["grants"][0]["permissions"].append(
+        "master-data.partner.register"
+    )
+    fixture.save(Path(directory) / "identity/identity-policy.json", policy, 0o644)
 fixture.save(Path(directory) / "public/demo-oidc.json", {
     "workspaceOrigin": workspace, "issuer": issuer, "clientId": fixture.CLIENT,
 }, 0o644)
@@ -131,6 +153,10 @@ EOF
     compose run --rm --no-deps -T stage sh -ec 'cat > /fixture/owner/issuer-jwks.json' \
         < "$fixture_dir/owner/issuer-jwks.json"
     compose up --no-build --pull never -d --wait --wait-timeout 90 master-data
+    if [[ "$ERP4US_HTTPS_PARTNER_SEARCH" == 1 ]]; then
+        test "$(docker inspect --format '{{.Image}}' "$(compose ps -q master-data)")" = "$partner_search_image_id"
+        printf 'Master Data partner search image: %s (%s)\n' "$partner_search_image_id" "$backend_sha"
+    fi
     compose exec -T workspace-ingress curl --fail --silent --show-error \
         --retry 20 --retry-all-errors --retry-delay 1 --max-time 5 \
         http://master-data:8080/health/ready -o /dev/null

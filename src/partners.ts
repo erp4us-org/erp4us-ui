@@ -6,7 +6,7 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -34,7 +34,12 @@ import { Feedback, PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
 type CatalogView =
-  | { kind: 'browse'; role: PartnerRole | ''; after: string | null; previous: (string | null)[] }
+  | {
+      kind: 'browse';
+      role: PartnerRole | '';
+      after: string | null;
+      previous: (string | null)[];
+    }
   | { kind: 'search'; role: PartnerRole; query: string };
 
 @Component({
@@ -70,13 +75,19 @@ type CatalogView =
         <h2 id="partner-page">
           {{ t()('partnerCatalog') }} · {{ scopeLabel() }}
         </h2>
-        <form class="partner-filters" (ngSubmit)="submitSearch()">
+        <form
+          class="partner-filters"
+          (submit)="
+            $event.preventDefault(); submitSearch(roleSelect, queryInput)
+          "
+        >
           <div>
             <label for="partner-role">{{ t()('partnerRole') }}</label>
             <select
               id="partner-role"
               #roleSelect
               [value]="view().role"
+              [attr.aria-invalid]="validation() === 'partnerSearchRole' || null"
               aria-describedby="partner-role-hint"
               (change)="chooseRole(roleSelect.value)"
             >
@@ -89,31 +100,40 @@ type CatalogView =
             }}</small>
           </div>
           <div>
-            <label for="partner-filter">{{ t()('partnerSearch') }}</label>
+            <label for="partner-query">{{ t()('partnerSearch') }}</label>
             <input
-              id="partner-filter"
+              id="partner-query"
+              #queryInput
               type="search"
+              autocomplete="off"
               [formControl]="searchText"
-              aria-describedby="partner-filter-hint"
+              [attr.aria-invalid]="
+                validation() === 'partnerSearchInvalid' || null
+              "
+              aria-describedby="partner-query-hint"
             />
-            <small id="partner-filter-hint">{{
+            <small id="partner-query-hint">{{
               t()('partnerSearchHint')
             }}</small>
           </div>
           <div class="actions">
             <button type="submit" class="primary">
-              <svg lucideSearch aria-hidden="true"></svg>{{ t()('partnerSearchAction') }}
+              <svg lucideSearch aria-hidden="true"></svg
+              >{{ t()('partnerSearchAction') }}
             </button>
             @if (view().kind === 'search') {
-              <button type="button" (click)="browse()">
-                <svg lucideList aria-hidden="true"></svg>{{ t()('partnerBrowseAction') }}
+              <button type="button" (click)="browse(); roleSelect.focus()">
+                <svg lucideList aria-hidden="true"></svg
+                >{{ t()('partnerBrowseAction') }}
               </button>
             }
           </div>
         </form>
         @if (view(); as selection) {
           @if (selection.kind === 'search') {
-            <p class="searched-query">{{ t()('partnerSearchedFor') }} <bdi>{{ selection.query }}</bdi></p>
+            <p class="searched-query">
+              {{ t()('partnerSearchedFor') }} <bdi>{{ selection.query }}</bdi>
+            </p>
           }
         }
         @let status = message();
@@ -148,28 +168,35 @@ type CatalogView =
         }
         <div class="actions">
           @if (view(); as selection) {
-          @if (selection.kind === 'browse') {
-          <button
-            type="button"
-            [attr.aria-disabled]="!selection.previous.length"
-            (click)="previousPage()"
-          >
-            <svg lucideArrowLeft aria-hidden="true"></svg
-            >{{ t()('partnerPrevious') }}
-          </button>
-          <button
-            type="button"
-            [attr.aria-disabled]="!next()"
-            (click)="nextPage()"
-          >
-            <svg lucideArrowRight aria-hidden="true"></svg>{{ t()('nextPage') }}
-          </button>
-          }
+            @if (selection.kind === 'browse') {
+              <button
+                type="button"
+                [attr.aria-disabled]="!selection.previous.length"
+                (click)="previousPage()"
+              >
+                <svg lucideArrowLeft aria-hidden="true"></svg
+                >{{ t()('partnerPrevious') }}
+              </button>
+              <button
+                type="button"
+                [attr.aria-disabled]="!next()"
+                (click)="nextPage()"
+              >
+                <svg lucideArrowRight aria-hidden="true"></svg
+                >{{ t()('nextPage') }}
+              </button>
+            }
           }
           @if (result()?.kind === 'failed') {
             <button type="button" (click)="retry.update((value) => value + 1)">
               <svg lucideRotateCw aria-hidden="true"></svg
-              >{{ t()(view().kind === 'search' ? 'partnerSearchRetry' : 'partnerRetry') }}
+              >{{
+                t()(
+                  view().kind === 'search'
+                    ? 'partnerSearchRetry'
+                    : 'partnerRetry'
+                )
+              }}
             </button>
           }
         </div>
@@ -226,13 +253,17 @@ export class Partners {
   );
   protected readonly view = linkedSignal({
     source: this.api.scopedContext,
-    computation: (): CatalogView => ({ kind: 'browse', role: '', after: null, previous: [] }),
+    computation: (): CatalogView => ({
+      kind: 'browse',
+      role: '',
+      after: null,
+      previous: [],
+    }),
   });
   protected readonly searchText = new FormControl('', { nonNullable: true });
-  private readonly searchValue = toSignal(this.searchText.valueChanges, {
-    initialValue: this.searchText.value,
-  });
-  private readonly validation = signal<{ text: string; message: Message } | null>(null);
+  protected readonly validation = signal<
+    'partnerSearchRole' | 'partnerSearchInvalid' | null
+  >(null);
   protected readonly retry = signal(0);
   private readonly request = computed(() =>
     this.allowed()
@@ -261,7 +292,7 @@ export class Partners {
   });
   protected readonly message = computed<Message | ''>(() => {
     const invalid = this.validation();
-    if (invalid?.text === this.searchValue()) return invalid.message;
+    if (invalid) return invalid;
     const page = this.result();
     if (!page) return 'busy';
     if (page.kind === 'denied') return 'partnerGrantRequired';
@@ -275,12 +306,14 @@ export class Partners {
 
   constructor() {
     let context = this.api.scopedContext();
+    this.searchText.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.validation.set(null));
     effect(() => {
       const current = this.api.scopedContext();
       if (context !== current) {
         context = current;
         this.searchText.reset();
-        this.validation.set(null);
       }
     });
     effect((onCleanup) => {
@@ -309,10 +342,13 @@ export class Partners {
       .subscribe((goal) => {
         if (goal?.kind === 'partners') {
           context = this.api.scopedContext();
-          this.validation.set(null);
           this.searchText.setValue(goal.query ?? '');
           if (goal.query !== undefined)
-            this.view.set({ kind: 'search', role: goal.role, query: goal.query });
+            this.view.set({
+              kind: 'search',
+              role: goal.role,
+              query: goal.query,
+            });
           else this.chooseRole(goal.role);
         }
       });
@@ -329,12 +365,15 @@ export class Partners {
     this.chooseRole(this.view().role);
   }
 
-  protected submitSearch() {
-    const text = this.searchText.value;
-    const query = partnerSearchQuery(text);
+  protected submitSearch(
+    roleSelect: HTMLSelectElement,
+    queryInput: HTMLInputElement,
+  ) {
+    const query = partnerSearchQuery(this.searchText.value);
     const { role } = this.view();
     if (!query || !role) {
-      this.validation.set({ text, message: role ? 'partnerSearchInvalid' : 'partnerSearchRole' });
+      this.validation.set(role ? 'partnerSearchInvalid' : 'partnerSearchRole');
+      (role ? queryInput : roleSelect).focus();
       return;
     }
     this.validation.set(null);

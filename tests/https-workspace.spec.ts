@@ -10,6 +10,7 @@ const config = {
   clientId: 'erp4us-workspace',
 };
 const accountsPath = '/probe/synthetic-accounts.json';
+const partnerSearchEnabled = process.env.ERP4US_HTTPS_PARTNER_SEARCH === '1';
 
 test.skip(
   !/^https:\/\/workspace\.(north|south)\.test:8443$/.test(workspace) ||
@@ -166,7 +167,7 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   ).toHaveCount(0);
 
   const statuses = await page.evaluate(
-    async ({ authorization, novaMotion }) => {
+    async ({ authorization, novaMotion, partnerSearchEnabled }) => {
       const auditorScope = {
         'x-erp4us-tenant': 'a260610d-ebcf-4bb7-b871-9d221ace30a8',
         'x-erp4us-organization': '2886c61e-85d8-4688-813a-b59c6641f9f8',
@@ -206,17 +207,124 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
         body: JSON.stringify({ sku: 'DENIED', name: 'Denied registration' }),
         redirect: 'error',
       });
-      return [
+      const results = [
         foreign.status,
         wrongOrganization.status,
         partnerListInWrongOrganization.status,
         wrongTenant.status,
         write.status,
       ];
+      if (partnerSearchEnabled) {
+        for (const scope of [
+          auditorScope,
+          novaMotion,
+          {
+            ...auditorScope,
+            'x-erp4us-organization': novaMotion['x-erp4us-organization'],
+          },
+        ]) {
+          const denied = await fetch('/v1/partners:search', {
+            method: 'POST',
+            headers: {
+              authorization,
+              ...scope,
+              'content-type': 'application/json',
+            },
+            body: JSON.stringify({
+              query: 'HTTPS',
+              role: 'customer',
+              limit: 10,
+            }),
+            redirect: 'error',
+          });
+          results.push(denied.status);
+        }
+      }
+      return results;
+    },
+    { authorization, novaMotion, partnerSearchEnabled },
+  );
+  expect(statuses).toEqual(
+    partnerSearchEnabled
+      ? [403, 403, 403, 403, 403, 403, 403, 403]
+      : [403, 403, 403, 403, 403],
+  );
+});
+
+test('real HTTPS: find a customer beyond the first page and open the scoped profile', async ({
+  page,
+}) => {
+  test.skip(!partnerSearchEnabled, 'Requires the pinned partner search owner');
+  test.setTimeout(60_000);
+  await page.goto(workspace);
+  await page.getByRole('link', { name: 'Workspace access' }).click();
+  const authorization = await login(page, 'production');
+  const seeded = await page.evaluate(
+    async ({ authorization, novaMotion }) => {
+      for (let index = 1; index <= 26; index++) {
+        const suffix = String(index).padStart(3, '0');
+        const response = await fetch('/v1/partners:register', {
+          method: 'POST',
+          headers: {
+            authorization,
+            ...novaMotion,
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({
+            code: `HTTPS-C-${suffix}`,
+            name: `Synthetic HTTPS Partner ${suffix}`,
+            roles: index === 26 ? ['customer', 'supplier'] : ['customer'],
+          }),
+          redirect: 'error',
+        });
+        if (response.status !== 201) return { index, status: response.status };
+      }
+      return { index: 26, status: 201 };
     },
     { authorization, novaMotion },
   );
-  expect(statuses).toEqual([403, 403, 403, 403, 403]);
+  expect(seeded).toEqual({ index: 26, status: 201 });
+
+  const goal = page.getByLabel('What do you want to do?');
+  await goal.fill('Browse customers');
+  await goal.press('Enter');
+  await expect(page.getByRole('link', { name: 'HTTPS-C-025' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'HTTPS-C-026' })).toHaveCount(0);
+  const field = page.getByRole('searchbox', { name: 'Partner code or name' });
+  const status = page.getByRole('main').getByRole('status');
+  await field.fill('HTTPS-C');
+  await field.press('Enter');
+  await expect(status).toHaveText(/Results are incomplete/);
+
+  const response = page.waitForResponse(`${workspace}/v1/partners:search`);
+  await goal.fill('Find customer https-c-026');
+  await goal.press('Enter');
+  const lookup = await response;
+  expect(lookup.status()).toBe(200);
+  expect(lookup.request().postDataJSON()).toEqual({
+    query: 'https-c-026',
+    role: 'customer',
+    limit: 10,
+  });
+  await expect(page).toHaveURL(`${workspace}/partners`);
+  await expect(status).toHaveText('Matching partners are shown below.');
+  const link = page.getByRole('link', { name: 'HTTPS-C-026' });
+  await link.press('Enter');
+  await expect(page).toHaveURL(
+    /\/partners\/[0-9a-f-]+\?tenant=[^&]+&organization=[^&]+$/,
+  );
+  await expect(
+    page.getByRole('heading', { name: 'Synthetic HTTPS Partner 026' }),
+  ).toBeVisible();
+
+  await goal.fill('Find supplier HTTPS-C-025');
+  await goal.press('Enter');
+  await expect(status).toHaveText(
+    'No matching partners in this role and organization.',
+  );
+  await field.fill('HTTPS-C-026');
+  await field.press('Enter');
+  await expect(link).toBeVisible();
 });
 
 test('real HTTPS: invalid, missing and redirected runtime config cannot enable sign-in', async ({

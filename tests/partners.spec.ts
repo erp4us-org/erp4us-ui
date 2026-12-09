@@ -7,6 +7,8 @@ const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
 const otherOrganization = '50c1473d-dfcc-4285-9f93-5d4637b06ca5';
 const foreignOrganization = '67d93148-98a5-4c6e-98ef-178aab0a6288';
 const list = /\/v1\/partners\?/;
+const searchPath = '/v1/partners:search';
+const searchRoute = `**${searchPath}`;
 
 function customer(index: number) {
   const suffix = String(index).padStart(3, '0');
@@ -24,6 +26,12 @@ function customer(index: number) {
 }
 
 const last = customer(26);
+const match = {
+  id: last.id,
+  code: last.code,
+  name: last.name,
+  roles: last.roles,
+};
 const ownerDetail = `/v1/partners/${last.id}`;
 const scopedDetail = `/partners/${last.id}?tenant=${tenant}&organization=${organization}`;
 const address = {
@@ -244,6 +252,180 @@ test('fixture: German mobile catalog and detail support keyboard and axe', async
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
+});
+
+test('fixture: search beyond the browsed page, keep ranked results, and distinguish incomplete, empty and denied reads', async ({
+  page,
+}) => {
+  const cursors: (string | null)[] = [];
+  await page.route(list, (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    expect(query.get('role')).toBe('customer');
+    cursors.push(query.get('after'));
+    return route.fulfill({
+      json: {
+        items: Array.from({ length: 25 }, (_, index) => customer(index + 1)),
+        next_after: customer(25).code,
+      },
+    });
+  });
+  const queries: string[] = [];
+  await page.route(searchRoute, (route) => {
+    const request = route.request();
+    expect(request.method()).toBe('POST');
+    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    const { query } = request.postDataJSON();
+    expect(request.postDataJSON()).toEqual({
+      query,
+      role: 'customer',
+      limit: 10,
+    });
+    queries.push(query);
+    switch (query) {
+      case 'c-026':
+        return route.fulfill({ json: { matches: [match], truncated: false } });
+      case 'Synthetic':
+        return route.fulfill({
+          json: {
+            matches: [match, { ...match, id: customer(1).id, code: 'C-001' }],
+            truncated: true,
+          },
+        });
+      case 'denied':
+        return route.fulfill({ status: 403 });
+      case 'wrong role':
+        return route.fulfill({
+          json: {
+            matches: [{ ...match, roles: ['supplier'] }],
+            truncated: false,
+          },
+        });
+      default:
+        return route.fulfill({ json: { matches: [], truncated: false } });
+    }
+  });
+  await connect(page);
+  const goal = page.getByLabel('What do you want to do?');
+  await goal.fill('Browse customers');
+  await goal.press('Enter');
+  await expect(page.getByRole('link', { name: 'C-025' })).toBeVisible();
+  await expect(page.getByRole('link', { name: last.code })).toHaveCount(0);
+
+  const field = page.getByRole('searchbox', { name: 'Partner code or name' });
+  const status = page.getByRole('main').getByRole('status');
+  await field.fill(' c-026 ');
+  await field.press('Enter');
+  await expect(status).toHaveText('Matching partners are shown below.');
+  await expect(page.getByRole('link', { name: last.code })).toHaveAttribute(
+    'href',
+    scopedDetail,
+  );
+  await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/partners$/);
+
+  await field.fill('Synthetic');
+  await field.press('Enter');
+  await expect(status).toHaveText(/Results are incomplete/);
+  await expect(page.getByRole('table').getByRole('link')).toHaveText([
+    'C-026',
+    'C-001',
+  ]);
+  await field.fill('missing');
+  await field.press('Enter');
+  await expect(status).toHaveText(
+    'No matching partners in this role and organization.',
+  );
+  await expect(page.getByRole('table')).toHaveCount(0);
+  await field.fill('denied');
+  await field.press('Enter');
+  await expect(status).toHaveText(
+    'This organization does not grant access to business partners.',
+  );
+  await field.fill('wrong role');
+  await field.press('Enter');
+  await expect(status).toHaveText(
+    /Master Data could not provide business partners/,
+  );
+  await expect(page.getByRole('link', { name: last.code })).toHaveCount(0);
+  expect(cursors).toEqual([null]);
+  expect(queries).toEqual([
+    'c-026',
+    'Synthetic',
+    'missing',
+    'denied',
+    'wrong role',
+  ]);
+  await page.getByRole('button', { name: 'Back to browsing' }).click();
+  await expect(page.getByRole('link', { name: 'C-025' })).toBeVisible();
+});
+
+test('fixture: a scoped German supplier goal cancels its pending search on company change', async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path === searchPath || path === '/v1/workspace/goals')
+      requests.push(path);
+  });
+  await page.route(list, (route) =>
+    route.fulfill({ json: { items: [], next_after: null } }),
+  );
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(searchRoute, async (route) => {
+    expect(route.request().headers()['x-erp4us-organization']).toBe(
+      organization,
+    );
+    expect(route.request().postDataJSON()).toEqual({
+      query: 'NM-SUP',
+      role: 'supplier',
+      limit: 10,
+    });
+    await held;
+    await route
+      .fulfill({
+        json: {
+          matches: [{ ...match, roles: ['customer', 'supplier'] }],
+          truncated: false,
+        },
+      })
+      .catch(() => {});
+  });
+  await connect(page);
+  await setWorkspaceLanguage(page, 'de');
+  const goal = page.getByRole('textbox', { name: 'Was möchtest du tun?' });
+  const started = page.waitForRequest(searchRoute);
+  const aborted = page.waitForEvent(
+    'requestfailed',
+    (request) => new URL(request.url()).pathname === searchPath,
+  );
+  try {
+    await goal.fill('Finde Lieferant NM-SUP');
+    await goal.press('Enter');
+    await started;
+    await expect(page).toHaveURL(/\/partners$/);
+    await expect(page.getByLabel('Rolle', { exact: true })).toHaveValue(
+      'supplier',
+    );
+    const field = page.getByRole('searchbox', {
+      name: 'Partnernummer oder Name',
+    });
+    await expect(field).toHaveValue('NM-SUP');
+    await page
+      .getByLabel('Mandant und Organisation')
+      .selectOption({ index: 1 });
+    await aborted;
+    await expect(field).toHaveValue('');
+    await expect(page.getByLabel('Rolle', { exact: true })).toHaveValue('');
+    await expect(page.getByRole('link', { name: last.code })).toHaveCount(0);
+    expect(requests).toEqual([searchPath]);
+  } finally {
+    release();
+  }
 });
 
 test('fixture: empty, unavailable and denied list states; scope change cancels a held detail read', async ({
