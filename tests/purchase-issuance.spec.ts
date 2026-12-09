@@ -967,21 +967,17 @@ test('fixture: an explicit exact-line selection gates approval and issuance usin
   await expect(
     panel.getByRole('heading', { name: /Review the quote for this line/ }),
   ).toBeFocused();
-  await expect(
-    panel.getByRole('definition').filter({ hasText: /^EUR 0\.875 \/ 100 EA$/ }),
-  ).toBeVisible();
-  await expect(panel.getByText('EUR 0.0875', { exact: true })).toBeVisible();
-  await expect(
-    panel.getByRole('definition').filter({ hasText: /^2 CASE$/ }),
-  ).toBeVisible();
-  await expect(
-    panel.getByRole('definition').filter({ hasText: /^10 EA$/ }),
-  ).toBeVisible();
-  await expect(
-    panel
-      .getByRole('definition')
-      .filter({ hasText: /^SUP-MOTORS · Preview Motors$/ }),
-  ).toBeVisible();
+  for (const value of [
+    'EUR 0.875 / 100 EA',
+    'EUR 0.0875',
+    '2 CASE',
+    '10 EA',
+    'SUP-MOTORS · Preview Motors',
+  ]) {
+    await expect(
+      panel.getByText(value, { exact: true }).and(panel.locator('dd')),
+    ).toBeVisible();
+  }
   expect(api.posts()).toEqual([]);
   await confirmQuote(page).press('Enter');
   await expect(
