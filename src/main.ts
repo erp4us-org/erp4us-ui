@@ -199,6 +199,14 @@ const routes: Routes = [
     data: { module: 'workspace', panel: 'supplier-quote-guide' },
   },
   {
+    path: `${supplierQuoteRoute.slice(1)}/:id`,
+    loadComponent: () =>
+      import('./supplier-quote-detail').then(
+        (page) => page.SupplierQuoteDetail,
+      ),
+    data: { module: 'workspace', panel: 'supplier-quote-guide' },
+  },
+  {
     path: supplierPricesRoute.slice(1),
     loadComponent: () =>
       import('./supplier-prices').then((page) => page.SupplierPrices),

@@ -240,10 +240,32 @@ master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
   expect(historyResponse.headers()['cache-control']).toBe('no-store');
   expect(await historyResponse.json()).toEqual(created);
   const policySaved = page.getByRole('region', { name: policySavedRegion });
+  const openBookmark = async (
+    id: string,
+    snapshot: unknown,
+    rounding: RegExp,
+  ) => {
+    const url = `/supplier-quote-drafts/${id}?tenant=${tenant}&organization=${organization}`;
+    const link = page.getByRole('link', { name: 'Open saved supplier quote' });
+    await expect(link).toHaveAttribute('href', url);
+    const read = page.waitForResponse(`**${policyRead(id)}`);
+    await link.press('Enter');
+    const response = await read;
+    expect(response.request().method()).toBe('GET');
+    expect(response.request().headers()['x-erp4us-tenant']).toBe(tenant);
+    expect(response.request().headers()['x-erp4us-organization']).toBe(
+      organization,
+    );
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toEqual(snapshot);
+    await expect(page).toHaveURL(url);
+    await expect(page.getByRole('main')).toContainText(rounding);
+  };
   await expect(policySaved).toContainText('EUR 1.005');
   await expect(policySaved).toContainText('EUR 1.00');
   await expect(policySaved).toContainText('1 CASE = 12 EA');
   await expect(policySaved).toContainText(/Revision 1.*even digit/);
+  await openBookmark(draftId, created, /Revision 1.*even digit/);
 
   const revisePack = (revision: number, stock: string) =>
     ownerSetup(
@@ -424,6 +446,8 @@ master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
   await id.fill(halfUpId);
   await policyReadAction.press('Enter');
   await expect(policySaved).toContainText('EUR 1.01');
+  await openBookmark(halfUpId, halfUpSnapshot, /Revision 2.*away from zero/);
+  await page.goBack();
   for (const [tenantId, organizationId] of [
     [tenant, otherOrganization],
     [otherTenant, externalOrganization],

@@ -2,6 +2,7 @@ import { isArticleId } from './article-api';
 import { isManualDraftId, manualDraftRoute } from './manual-purchase-api';
 import type { Message } from './messages';
 import { partnersRoute, type PartnerRole } from './partner-api';
+import { supplierQuoteId, supplierQuoteRoute } from './supplier-quote-api';
 
 interface RecordScope {
   tenant_id: string;
@@ -101,9 +102,19 @@ export function recordReturnTarget(value: unknown): string | null {
     segments.length === 3 &&
     path.startsWith(`${manualDraftRoute}/`) &&
     isManualDraftId(segments[2]);
-  if (!masterRecord && !reservation && !partnerCatalog && !manualDraft)
+  const supplierQuote =
+    segments.length === 3 &&
+    path.startsWith(`${supplierQuoteRoute}/`) &&
+    supplierQuoteId(segments[2]);
+  if (
+    !masterRecord &&
+    !reservation &&
+    !partnerCatalog &&
+    !manualDraft &&
+    !supplierQuote
+  )
     return null;
-  if (query === undefined) return path;
+  if (query === undefined) return supplierQuote ? null : path;
   const params = new URLSearchParams(query);
   const scope = recordLinkScope(params);
   const role =

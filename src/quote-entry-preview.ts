@@ -10,7 +10,9 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import {
+  LucideArrowUpRight,
   LucideCalculator,
   LucideCornerDownLeft,
   LucideSave,
@@ -45,8 +47,9 @@ import {
   supplierQuoteCurrencies,
   supplierQuoteCurrency,
   supplierQuoteId,
-  type SupplierQuoteEvidence,
+  supplierQuoteRoute,
 } from './supplier-quote-api';
+import { recordScopeQuery } from './record-links';
 import {
   SupplierQuoteWorkflow,
   type SupplierQuotePreview,
@@ -54,7 +57,7 @@ import {
   type SupplierQuoteView,
 } from './supplier-quote-workflow';
 import { SupplierQuoteReference } from './supplier-quote-reference';
-import { formatSupplierQuoteNet } from './supplier-quote-format';
+import { SupplierQuoteEvidenceDetails } from './supplier-quote-evidence';
 import type { WorkspaceQuoteProposal } from './workspace-quote-proposal';
 
 const emptyQuote: QuoteEntry = {
@@ -71,12 +74,15 @@ const emptyQuote: QuoteEntry = {
   selector: 'erp-quote-entry-preview',
   imports: [
     ReactiveFormsModule,
+    RouterLink,
+    LucideArrowUpRight,
     LucideCalculator,
     LucideCornerDownLeft,
     LucideSave,
     LucideSearch,
     Section,
     Feedback,
+    SupplierQuoteEvidenceDetails,
     SupplierQuoteReference,
   ],
   providers: [SupplierQuoteWorkflow],
@@ -104,8 +110,7 @@ const emptyQuote: QuoteEntry = {
     }
 
     fieldset,
-    form > p,
-    dd + dt {
+    form > p {
       margin-block-start: var(--space-3);
     }
 
@@ -128,6 +133,10 @@ export class QuoteEntryPreview {
   readonly authorized = input(false);
   readonly proposal = input<WorkspaceQuoteProposal | null>(null);
   protected readonly owner = inject(SupplierQuoteWorkflow);
+  protected readonly quoteRoute = supplierQuoteRoute;
+  protected readonly scopeQuery = computed(() =>
+    recordScopeQuery(this.api.grant()),
+  );
   protected readonly t = this.preferences.t;
   protected readonly units = quoteUnits;
   protected readonly rounding = defaultLineRounding;
@@ -257,10 +266,6 @@ export class QuoteEntryPreview {
 
   protected localize(value: string) {
     return value.replace('.', this.separator());
-  }
-
-  protected formatOwnerNet(calculation: SupplierQuoteEvidence) {
-    return formatSupplierQuoteNet(calculation, this.separator(), this.t());
   }
 
   protected async review(view: SupplierQuotePreview | null) {
