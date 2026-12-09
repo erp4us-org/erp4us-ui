@@ -25,6 +25,9 @@ import { Preferences } from './preferences';
                 {{ article.sku }} — {{ article.name }}
               </a>
             }
+            @if (literalQuery() !== null) {
+              <span> ({{ t()('revision') }} {{ article.revision }})</span>
+            }
           </li>
         }
       </ul>
@@ -41,12 +44,20 @@ import { Preferences } from './preferences';
         <dt>{{ t()('articleSearchScope') }}</dt>
         <dd>{{ scopeLabel() }}</dd>
       </dl>
+    } @else if (literalQuery() !== null) {
+      <dl class="entity-details">
+        <dt>{{ t()('articleSearchQuery') }}</dt>
+        <dd>{{ literalQuery() }}</dd>
+        <dt>{{ t()('articleSearchScope') }}</dt>
+        <dd>{{ scopeLabel() }}</dd>
+      </dl>
     }
   `,
   styles: `
     .result-links {
       padding-inline-start: var(--space-4);
       font-weight: 600;
+      overflow-wrap: anywhere;
     }
 
     .entity-details {
@@ -61,6 +72,7 @@ export class ArticleSearchEvidence {
   readonly hasMore = input.required<boolean>();
   readonly filter = input.required<ArticleQuery | null>();
   readonly scopeLabel = input.required<string>();
+  readonly literalQuery = input<string | null>(null);
   readonly evidenceCurrent = input<() => boolean>();
 
   protected openEvidence(event: MouseEvent, id: string) {

@@ -1,5 +1,5 @@
 import type { Article } from './article-api';
-import type { ArticleQuery } from './article-query';
+import { exactArticleName, type ArticleQuery } from './article-query';
 import {
   articleSearchEvidence,
   decodeArticle,
@@ -35,7 +35,10 @@ type SelectedIntent =
       source: Source;
     })
   | { kind: 'quote'; source: 'model' };
-type LiteralArticleRead = { kind: 'article_search_v1'; source: 'deterministic' };
+type LiteralArticleRead = {
+  kind: 'article_search_v1';
+  source: 'deterministic';
+};
 type SavedOffersRead = {
   kind: 'saved-offers';
   source: 'deterministic';
@@ -203,6 +206,8 @@ function decodeLiteralArticles(
     const article = decodeArticle(candidate);
     if (
       !article ||
+      !exactArticleName(article.name) ||
+      article.revision > 4_294_967_295 ||
       !matchesScope(candidate, scope) ||
       matches.some(
         ({ id, sku }) =>

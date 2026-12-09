@@ -26,6 +26,7 @@ interface Settings {
   supplierPricePreview: boolean;
   bomRevisionAuthoring: boolean;
   articleUnitRoles: boolean;
+  workspaceArticleSearch: boolean;
   stockThresholdWarehouse: StockWarehouse | null;
   workspaceIntentFixture: boolean;
   workspaceIntentGateway: boolean;
@@ -225,6 +226,11 @@ export class BrowserIdentity {
           !executionPreview &&
           'articleUnitRoles' in config &&
           config.articleUnitRoles === true,
+        workspaceArticleSearch:
+          isLoopback() &&
+          !executionPreview &&
+          'workspaceArticleSearch' in config &&
+          config.workspaceArticleSearch === true,
         workspaceIntentFixture:
           'workspaceIntentFixture' in config &&
           config.workspaceIntentFixture === true,

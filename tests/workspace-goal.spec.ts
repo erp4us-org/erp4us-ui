@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, type Route } from '@playwright/test';
 import { shortPurchaseInput } from '../src/manual-purchase-input';
 import {
   missingWorkspaceField,
@@ -110,7 +110,18 @@ const article = {
   revision: 1,
 };
 
-async function openWorkspace(page: Page) {
+async function openWorkspace(page: Page, workspaceArticleSearch = false) {
+  if (workspaceArticleSearch) {
+    await page.route('**/demo-oidc.json', (route) =>
+      route.fulfill({
+        json: {
+          issuer: 'https://127.0.0.1:9443/realms/erp4us-preview',
+          clientId: 'erp4us-workspace',
+          workspaceArticleSearch,
+        },
+      }),
+    );
+  }
   await page.route('**/v1/session', (route) =>
     route.fulfill({
       json: {
@@ -147,6 +158,283 @@ async function openWorkspace(page: Page) {
     .click();
   await page.getByRole('link', { name: 'erp4us', exact: true }).click();
 }
+
+const workspaceGoals = '/v1/workspace/goals';
+const articleEvidence = {
+  source: 'deterministic',
+  evidence: '/v1/articles:search',
+};
+const motor = { ...article, name: 'Motor 48V', sku: 'NM-1010' };
+const gearbox = {
+  ...article,
+  id: '08e19151-a21b-4d15-beaf-e60cb20b723b',
+  name: 'Getriebe',
+};
+
+function rankedArticles(matches = [motor], truncated = false) {
+  return { kind: 'answer', ...articleEvidence, data: { matches, truncated } };
+}
+
+async function interceptArticleSearch(
+  page: Page,
+  reply: (route: Route, query: string) => Promise<void>,
+) {
+  await page.route(`**${workspaceGoals}`, (route) => {
+    const request = route.request();
+    const headers = request.headers();
+    expect(new URL(request.url()).search).toBe('');
+    if (request.method() === 'HEAD') {
+      expect(request.postData()).toBeNull();
+      expect(headers['authorization']).toBeUndefined();
+      expect(headers['x-erp4us-tenant']).toBeUndefined();
+      expect(headers['x-erp4us-organization']).toBeUndefined();
+      return route.fulfill({
+        status: 204,
+        headers: { 'X-Erp4us-Workspace-Intent-Contract': 'read-v1' },
+      });
+    }
+
+    expect(request.method()).toBe('POST');
+    expect(headers['authorization']).toBe('Bearer synthetic-workspace-buyer');
+    expect(headers['x-erp4us-tenant']).toBe(tenant);
+    expect(headers['x-erp4us-organization']).toBe(organization);
+    const body = request.postDataJSON();
+    expect(body).toEqual({
+      text: expect.any(String),
+      mode: 'article_search_v1',
+      allow_model: false,
+    });
+    return reply(route, body.text);
+  });
+}
+
+test('fixture: the model-off Workspace shows owner-ranked typo and prefix results with keyboard links', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  const queries: string[] = [];
+  await interceptArticleSearch(page, (route, query) => {
+    queries.push(query);
+    const matches =
+      query === 'Motro 48V'
+        ? [motor]
+        : query === 'Getribe'
+          ? [gearbox]
+          : [motor, gearbox];
+    return route.fulfill({ json: rankedArticles(matches) });
+  });
+  await openWorkspace(page, true);
+  const en = page.getByRole('textbox', { name: 'What do you want to do?' });
+  const notice = page.locator('#workspace-goal-notice');
+  await expect(en).toHaveAccessibleDescription(/Try a partial SKU/);
+  await en.fill('  Motro 48V  ');
+  expect(queries).toEqual([]);
+  await en.press('Enter');
+  await expect(notice).toHaveText('Matching Articles');
+  await expect(
+    page.getByRole('link', { name: 'NM-1010 — Motor 48V' }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+
+  await setWorkspaceLanguage(page, 'de');
+  const de = page.getByRole('textbox', { name: 'Was möchtest du tun?' });
+  await de.fill('Getribe');
+  await de.press('Enter');
+  await expect(notice).toHaveText('Passende Artikel');
+  await expect(
+    page.getByRole('link', { name: 'NM-1000 — Getriebe' }),
+  ).toBeVisible();
+  await de.fill('nm-10');
+  await de.press('Enter');
+  const results = page.getByRole('region', { name: 'Suchergebnisse' });
+  const links = results.getByRole('link');
+  await expect(links).toHaveText(['NM-1010 — Motor 48V', 'NM-1000 — Getriebe']);
+  await expect(results.getByText('nm-10', { exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox')).toHaveCount(1);
+  expect(await page.locator('html').evaluate((root) => root.scrollWidth)).toBe(
+    320,
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await expect(de).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Weiter' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(links.first()).toBeFocused();
+  await expect(links.first()).toHaveAttribute('href', `/products/${motor.id}`);
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(new RegExp(`/products/${motor.id}$`));
+  await expect(results).toHaveCount(0);
+  expect(queries).toEqual(['Motro 48V', 'Getribe', 'nm-10']);
+});
+
+test('fixture: literal Article search distinguishes incomplete, empty, rejected and unavailable evidence without another read', async ({
+  page,
+}) => {
+  const businessRequests: string[] = [];
+  const cases: {
+    text: string;
+    status?: number;
+    json?: object;
+    message: string;
+    links: number;
+  }[] = [
+    {
+      text: 'Just missing',
+      json: { kind: 'no_match', ...articleEvidence },
+      message: 'No matching Articles in this organization.',
+      links: 0,
+    },
+    {
+      text: 'Broad empty',
+      json: rankedArticles([], true),
+      message: 'Search results may be incomplete.',
+      links: 0,
+    },
+    {
+      text: 'Broad ranked',
+      json: rankedArticles([motor], true),
+      message: 'Search results may be incomplete.',
+      links: 1,
+    },
+    {
+      text: 'Denied',
+      status: 403,
+      message: 'Article search requires a verified read permission.',
+      links: 0,
+    },
+    {
+      text: 'Unavailable',
+      status: 503,
+      message: 'Article search unavailable.',
+      links: 0,
+    },
+    {
+      text: 'Old owner',
+      status: 400,
+      message: 'Article search unavailable.',
+      links: 0,
+    },
+    {
+      text: 'One two three four five six seven eight nine',
+      status: 422,
+      message: 'Enter an Article SKU or name',
+      links: 0,
+    },
+    {
+      text: 'Wrong scope',
+      json: {
+        ...rankedArticles(),
+        data: {
+          matches: [{ ...motor, organization_id: otherOrganization }],
+          truncated: false,
+        },
+      },
+      message: 'invalid or mismatched evidence',
+      links: 0,
+    },
+    {
+      text: 'Wrong mode',
+      json: {
+        ...rankedArticles(),
+        evidence: '/v1/articles:find-by-sku?sku=NM-1010',
+      },
+      message: 'invalid or mismatched evidence',
+      links: 0,
+    },
+  ];
+  await interceptArticleSearch(page, (route, query) => {
+    const example = cases.find(({ text }) => text === query);
+    if (!example) throw new Error('Unexpected fixture query');
+    return route.fulfill({ status: example.status ?? 200, json: example.json });
+  });
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (/^\/v[12]\//.test(path) && path !== '/v1/session')
+      businessRequests.push(`${request.method()} ${path}`);
+  });
+  await openWorkspace(page, true);
+  const input = page.getByLabel('What do you want to do?');
+  const notice = page.locator('#workspace-goal-notice');
+  const results = page.getByRole('region', { name: 'Search results' });
+  for (const { text, message, links } of cases) {
+    await input.fill(text);
+    await input.press('Enter');
+    await expect(notice).toContainText(message);
+    await expect(results.getByRole('link')).toHaveCount(links);
+  }
+  await page
+    .getByLabel('Company and organization')
+    .selectOption({ value: '2' });
+  await input.fill('Motro 48V');
+  await input.press('Enter');
+  await expect(notice).toHaveText(
+    'Article search requires a verified read permission.',
+  );
+  expect(businessRequests).toEqual(
+    cases.flatMap(() => [`HEAD ${workspaceGoals}`, `POST ${workspaceGoals}`]),
+  );
+});
+
+test('fixture: a late Article answer cannot survive a scope change and a purchase goal still opens only its form', async ({
+  page,
+}) => {
+  let release = () => {};
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let finish = () => {};
+  const replied = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const requests: string[] = [];
+  await interceptArticleSearch(page, async (route, query) => {
+    expect(query).toBe('Motro 48V');
+    await delayed;
+    try {
+      await route.fulfill({ json: rankedArticles() });
+    } finally {
+      finish();
+    }
+  });
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (/^\/v[12]\//.test(path) && path !== '/v1/session')
+      requests.push(`${request.method()} ${path}`);
+  });
+  await openWorkspace(page, true);
+  const input = page.getByLabel('What do you want to do?');
+  const scope = page.getByLabel('Company and organization');
+  await input.fill('Motro 48V');
+  const received = page.waitForRequest(
+    (request) =>
+      new URL(request.url()).pathname === workspaceGoals &&
+      request.method() === 'POST',
+  );
+  await input.press('Enter');
+  await received;
+  try {
+    await scope.selectOption({ value: '1' });
+    await expect(input).toHaveValue('');
+    await expect(page.locator('#workspace-goal-notice')).toHaveText(
+      'Access changed. Search again in the current organization.',
+    );
+  } finally {
+    release();
+  }
+  await replied;
+  await expect(page.getByRole('link', { name: /Motor 48V/ })).toHaveCount(0);
+  await scope.selectOption({ value: '0' });
+  await input.fill('Order 20 input sockets');
+  await input.press('Enter');
+  await expect(page).toHaveURL(/\/purchase-drafts$/);
+  await expect(page.getByLabel('Describe what you need to buy')).toHaveValue(
+    'Order 20 input sockets',
+  );
+  expect(requests).toEqual([
+    `HEAD ${workspaceGoals}`,
+    `POST ${workspaceGoals}`,
+  ]);
+});
 
 test('fixture: the mobile global input opens the scoped Article read and clears it on scope change', async ({
   page,

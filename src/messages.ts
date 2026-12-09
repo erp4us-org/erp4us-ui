@@ -162,6 +162,13 @@ const en = {
   articleSearchUnavailable: 'Article search unavailable. Try again.',
   articleSearchInvalid:
     'Enter an Article SKU or name with up to 120 characters and eight terms.',
+  articleSearchLiteralHint:
+    'Try a partial SKU or Article name, such as NM-10 or Motro 48V.',
+  articleSearchQuery: 'Article search text',
+  articleSearchIncomplete:
+    'Search results may be incomplete. Narrow your search by SKU or name.',
+  articleSearchStale:
+    'Access changed. Search again in the current organization.',
   articleSearchFilter: 'Interpreted filter',
   articleSearchValue: 'Value',
   articleSearchScope: 'Organization',
@@ -1024,6 +1031,13 @@ const de: typeof en = {
   articleSearchUnavailable: 'Artikelsuche nicht verfügbar. Versuche es erneut.',
   articleSearchInvalid:
     'Gib eine Artikel-SKU oder -bezeichnung mit bis zu 120 Zeichen und acht Suchbegriffen ein.',
+  articleSearchLiteralHint:
+    'Versuche eine Teil-SKU oder einen Artikelnamen, etwa NM-10 oder Getribe.',
+  articleSearchQuery: 'Suchtext für Artikel',
+  articleSearchIncomplete:
+    'Die Suchergebnisse können unvollständig sein. Grenze die Suche nach SKU oder Bezeichnung ein.',
+  articleSearchStale:
+    'Der Zugriff hat sich geändert. Suche erneut in der aktuellen Organisation.',
   articleSearchFilter: 'Interpretierter Filter',
   articleSearchValue: 'Wert',
   articleSearchScope: 'Organisation',

@@ -1,15 +1,17 @@
 import {
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { NavigationStart, Router, RouterLink } from '@angular/router';
 import {
   LucideArrowRight,
   LucideChevronUp,
@@ -18,6 +20,7 @@ import {
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { exactArticleName } from './article-query';
+import { ArticleSearchEvidence } from './article-search-evidence';
 import { BrowserIdentity } from './browser-identity';
 import { CapacityProof } from './capacity-proof';
 import { CostForecastProof } from './cost-forecast-proof';
@@ -34,6 +37,12 @@ import {
 import { missingWorkspaceField, parseWorkspaceGoal } from './workspace-goal';
 import type { MissingWorkspaceField, WorkspaceGoal } from './workspace-goal';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
+import {
+  evaluateWorkspaceIntent,
+  pilotQuote,
+  pilotRead,
+  type PilotResult,
+} from './workspace-intent-api';
 import { WorkspaceIntentPilot } from './workspace-intent-pilot';
 
 const examples = [
@@ -62,6 +71,10 @@ const clarifications = {
   }
 >;
 type Clarification = (typeof clarifications)[MissingWorkspaceField];
+type LiteralResult = Extract<
+  PilotResult,
+  { kind: 'article_search_v1' | 'notice' }
+>;
 
 @Component({
   selector: 'erp-workspace-goal',
@@ -72,6 +85,7 @@ type Clarification = (typeof clarifications)[MissingWorkspaceField];
     LucideChevronUp,
     LucideCornerDownLeft,
     LucideSearch,
+    ArticleSearchEvidence,
     WorkspaceIntentPilot,
     CostForecastProof,
     CapacityProof,
@@ -131,6 +145,21 @@ type Clarification = (typeof clarifications)[MissingWorkspaceField];
             {{ t()(message) }}
           }
         </p>
+        @if (literalAnswer(); as answer) {
+          <section aria-labelledby="workspace-article-results">
+            <h2 id="workspace-article-results">
+              {{ t()('articleSearchResults') }}
+            </h2>
+            <erp-article-search-evidence
+              [matches]="answer.matches"
+              [hasMore]="false"
+              [filter]="null"
+              [literalQuery]="answer.query"
+              [scopeLabel]="answer.scopeLabel"
+              [evidenceCurrent]="literalEvidenceCurrent"
+            />
+          </section>
+        }
         @if (clarification()?.kind === 'stock') {
           <a class="button" [routerLink]="stockRoute">
             <svg lucideSearch aria-hidden="true"></svg>
@@ -142,7 +171,11 @@ type Clarification = (typeof clarifications)[MissingWorkspaceField];
             @if (articleSearchAvailable()) {
               <span>{{
                 t()(
-                  nameSearch() ? 'articleNameSearchHint' : 'articleSearchReady'
+                  literalSearchEnabled()
+                    ? 'articleSearchLiteralHint'
+                    : nameSearch()
+                      ? 'articleNameSearchHint'
+                      : 'articleSearchReady'
                 )
               }}</span>
             }
@@ -309,6 +342,37 @@ export class WorkspaceGoalInput {
   protected readonly articleSearchAvailable = computed(() =>
     this.navigation.allowsGoal('article'),
   );
+  protected readonly literalSearchEnabled = computed(
+    () => this.identity.available()?.workspaceArticleSearch === true,
+  );
+  private readonly literalContext = computed(() => ({
+    scope: this.api.scopedContext(),
+    allowed: this.articleSearchAvailable(),
+    enabled: this.literalSearchEnabled(),
+  }));
+  private readonly literalAttempt = signal<{
+    context: ReturnType<WorkspaceGoalInput['literalContext']>;
+    query: string;
+    scopeLabel: string;
+    result: LiteralResult | null;
+  } | null>(null);
+  private literalRequest?: AbortController;
+  private readonly currentLiteralAttempt = computed(() => {
+    const attempt = this.literalAttempt();
+    return attempt?.context === this.literalContext() ? attempt : null;
+  });
+  protected readonly literalAnswer = computed(() => {
+    const attempt = this.currentLiteralAttempt();
+    return attempt?.result?.kind === 'article_search_v1'
+      ? {
+          ...attempt.result,
+          query: attempt.query,
+          scopeLabel: attempt.scopeLabel,
+        }
+      : null;
+  });
+  protected readonly literalEvidenceCurrent = () =>
+    this.literalAnswer() !== null && this.api.credentialStillCurrent();
   protected readonly supplierQuotesEnabled = computed(() => {
     const permissions = this.api.grant()?.permissions ?? [];
     const config = this.identity.available();
@@ -340,6 +404,16 @@ export class WorkspaceGoalInput {
       : null;
   });
   readonly noticeMessage = computed(() => {
+    const attempt = this.currentLiteralAttempt();
+    if (attempt) {
+      const { result } = attempt;
+      if (!result) return 'articleSearchPending';
+      if (result.kind === 'notice') return result.message;
+      if (result.truncated) return 'articleSearchIncomplete';
+      return result.matches.length
+        ? 'articleSearchFound'
+        : 'articleSearchEmpty';
+    }
     const notice = this.notice();
     if (typeof notice !== 'object' || notice === null) return notice;
     return this.clarification()?.message ?? 'workspaceGoalDenied';
@@ -349,6 +423,7 @@ export class WorkspaceGoalInput {
     return (
       notice === 'workspaceGoalEmpty' ||
       notice === 'workspaceGoalClarify' ||
+      this.noticeMessage() === 'articleSearchInvalid' ||
       this.clarification() !== null
     );
   });
@@ -363,6 +438,22 @@ export class WorkspaceGoalInput {
       this.notice.set(null);
       this.quoteOpened.set(false);
     });
+    effect(() => {
+      const context = this.literalContext();
+      untracked(() => {
+        const attempt = this.literalAttempt();
+        if (attempt && attempt.context !== context) {
+          this.clearLiteralSearch();
+          this.notice.set('articleSearchStale');
+        }
+      });
+    });
+    inject(Router)
+      .events.pipe(takeUntilDestroyed())
+      .subscribe((event) => {
+        if (event instanceof NavigationStart) this.clearLiteralSearch();
+      });
+    inject(DestroyRef).onDestroy(() => this.literalRequest?.abort());
   }
 
   useExample(
@@ -377,6 +468,7 @@ export class WorkspaceGoalInput {
   }
 
   editQuery() {
+    this.clearLiteralSearch();
     this.notice.set(null);
     this.navigation.editArticleQuery();
   }
@@ -399,16 +491,28 @@ export class WorkspaceGoalInput {
   }
 
   async submit() {
-    if (this.busy()) return;
+    if (this.busy() || this.literalRequest) return;
     const text = this.input.value;
     if (!text.trim()) {
       this.notice.set('workspaceGoalEmpty');
       return;
     }
+    const literal = this.literalSearchEnabled();
     const nameSearch = this.nameSearch();
-    let goal = parseWorkspaceGoal(text, { allowBareSku: !nameSearch });
+    let goal = parseWorkspaceGoal(text, {
+      allowBareSku: !literal && !nameSearch,
+    });
     const missing = goal ? null : missingWorkspaceField(text);
-    if (!goal && !missing && nameSearch) {
+    if (
+      literal &&
+      !missing &&
+      (goal?.kind === 'article' ||
+        (!goal && !pilotQuote(text) && pilotRead(text)?.source !== 'model'))
+    ) {
+      await this.searchLiteral(goal?.filter.value ?? text.trim());
+      return;
+    }
+    if (!literal && !goal && !missing && nameSearch) {
       const filter = exactArticleName(text);
       if (filter) goal = { kind: 'article', filter };
     }
@@ -436,5 +540,61 @@ export class WorkspaceGoalInput {
     if (scope !== this.api.scopedContext()) return;
     if (!opened) this.notice.set('workspaceGoalNotOpened');
     else if (goal.kind !== 'article') this.input.reset();
+  }
+
+  private clearLiteralSearch() {
+    this.literalRequest?.abort();
+    this.literalRequest = undefined;
+    this.literalAttempt.set(null);
+  }
+
+  private async searchLiteral(query: string) {
+    this.clearLiteralSearch();
+    this.notice.set(null);
+    const context = this.literalContext();
+    const grant = this.api.grant();
+    if (!context.allowed || !grant) {
+      this.notice.set('articleSearchDenied');
+      return;
+    }
+    if (
+      Array.from(query).length > 120 ||
+      /\p{Cc}/u.test(query) ||
+      !/[\p{L}\p{N}]/u.test(query)
+    ) {
+      this.notice.set('articleSearchInvalid');
+      return;
+    }
+
+    const controller = new AbortController();
+    this.literalRequest = controller;
+    const attempt = { context, query, scopeLabel: this.api.scopeLabel(grant) };
+    const isCurrent = () =>
+      this.literalRequest === controller &&
+      context === this.literalContext() &&
+      this.api.credentialStillCurrent();
+    this.literalAttempt.set({ ...attempt, result: null });
+    try {
+      const result = await evaluateWorkspaceIntent(
+        'gateway',
+        query,
+        { kind: 'article_search_v1', source: 'deterministic' },
+        grant,
+        this.api.requestHeaders(),
+        controller.signal,
+        isCurrent,
+      );
+      if (isCurrent()) {
+        this.literalAttempt.set({
+          ...attempt,
+          result:
+            result.kind === 'article_search_v1' || result.kind === 'notice'
+              ? result
+              : { kind: 'notice', message: 'articleSearchUnavailable' },
+        });
+      }
+    } finally {
+      if (this.literalRequest === controller) this.literalRequest = undefined;
+    }
   }
 }
