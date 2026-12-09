@@ -425,14 +425,20 @@ test('unverified endpoint absence and denial have distinct non-editable states',
   ).toHaveCount(0);
 });
 
-for (const response of [409, 503]) {
-  test(`write ${response} requires a fresh read and never automatically repeats a write`, async ({
+for (const { response, matches } of [
+  { response: 409, matches: false },
+  { response: 503, matches: true },
+  { response: 503, matches: false },
+]) {
+  test(`write ${response} with ${matches ? 'matching' : 'different'} readback requires a fresh read and never repeats a write`, async ({
     page,
   }) => {
     let writes = 0;
     await page.route(rolesPath, (route) => {
       if (route.request().method() === 'GET') {
-        return route.fulfill({ json: { ...packed, revision: writes ? 2 : 1 } });
+        return route.fulfill({
+          json: { ...packed, revision: !writes ? 1 : matches ? 2 : 3 },
+        });
       }
       writes++;
       expect(route.request().postDataJSON()).toMatchObject({
@@ -461,7 +467,15 @@ for (const response of [409, 503]) {
         .getByRole('region', { name: 'Article units' })
         .getByRole('definition')
         .first(),
-    ).toHaveText('2');
+    ).toHaveText(matches ? '2' : '3');
+    if (response === 503)
+      await expect(
+        page.getByText(
+          matches
+            ? /current revision and settings match/
+            : /current revision or settings differ/,
+        ),
+      ).toBeVisible();
     expect(writes).toBe(1);
   });
 }

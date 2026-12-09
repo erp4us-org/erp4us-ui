@@ -21,6 +21,7 @@ import { ArticleApi, isArticleId } from './article-api';
 import {
   ArticleUnitRolesApi,
   isPositiveUnitDecimal,
+  matchesUnitRoleChange,
   type ArticlePackRule,
   type ArticleUnitRoles,
   type ReviseArticleUnitRoles,
@@ -85,6 +86,7 @@ export class ArticleUnitRolesSection implements OnInit {
   );
   private readonly lifetime = new AbortController();
   private draft?: AbortController;
+  private uncertainCommand?: ReviseArticleUnitRoles;
   private readonly statusArea =
     viewChild.required<ElementRef<HTMLElement>>('statusArea');
   private readonly editorHeading =
@@ -141,6 +143,7 @@ export class ArticleUnitRolesSection implements OnInit {
   readonly statusTone = computed(() => {
     switch (this.status()) {
       case 'unitRolesSaved':
+      case 'unitRolesReadbackMatches':
         return 'success';
       case 'unitRolesLoading':
       case 'unitRolesSaving':
@@ -173,8 +176,22 @@ export class ArticleUnitRolesSection implements OnInit {
     switch (result.kind) {
       case 'ready':
         this.state.set(result);
+        if (this.uncertainCommand) {
+          this.notice.set(
+            matchesUnitRoleChange(result.value, this.uncertainCommand)
+              ? 'unitRolesReadbackMatches'
+              : 'unitRolesReadbackDiffers',
+          );
+          this.uncertainCommand = undefined;
+        }
         break;
       case 'missing':
+        if (this.uncertainCommand) {
+          this.notice.set('unitRolesReadbackMissing');
+          this.uncertainCommand = undefined;
+        }
+        this.state.set({ kind: result.kind });
+        break;
       case 'denied':
         this.state.set({ kind: result.kind });
         break;
@@ -287,6 +304,7 @@ export class ArticleUnitRolesSection implements OnInit {
       this.notice.set('unitRolesSaved');
     } else {
       this.state.set({ kind: 'refresh' });
+      if (result.kind === 'unavailable') this.uncertainCommand = command;
       this.notice.set(
         result.kind === 'conflict'
           ? 'unitRolesConflict'
@@ -344,9 +362,7 @@ export class ArticleUnitRolesSection implements OnInit {
   }
 
   private parseDecimal(raw: string): string | null {
-    const value = raw.trim();
-    const decimal =
-      this.prefs.locale() === 'de' ? value.replace(',', '.') : value;
+    const decimal = raw.trim().replace(',', '.');
     const canonical = decimal
       .replace(/(\.[0-9]{0,5}[1-9])0+$/, '$1')
       .replace(/\.0+$/, '');

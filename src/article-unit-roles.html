@@ -13,7 +13,7 @@
       <dl class="entity-details">
         <dt>{{ t()('unitRoleRevision') }}</dt>
         <dd>{{ recorded.revision }}</dd>
-        <dt>{{ t()('stockUnit') }}</dt>
+        <dt>{{ t()('articleStockUnit') }}</dt>
         <dd>{{ recorded.stock.unit }}</dd>
         <dt>{{ t()('stockIncrement') }}</dt>
         <dd>
@@ -98,10 +98,10 @@
         <div [formGroup]="form" [attr.aria-busy]="saving()">
           <small id="unit-decimal-help">{{ t()('unitDecimalHelp') }}</small>
           <fieldset [disabled]="saving()">
-            <legend>{{ t()('stockUnit') }}</legend>
+            <legend>{{ t()('articleStockUnit') }}</legend>
             <erp-business-reference-select
               fieldId="article-stock-unit"
-              [label]="t()('stockUnit')"
+              [label]="t()('articleStockUnit')"
               [placeholder]="t()('unitChoose')"
               [control]="form.controls.stockUnit"
               [options]="unitOptions()"

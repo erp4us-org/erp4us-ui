@@ -126,6 +126,27 @@ function decodeRoles(
   return { revision, stock, purchase, sales, purchase_pack_rule };
 }
 
+export function matchesUnitRoleChange(
+  roles: ArticleUnitRoles,
+  command: ReviseArticleUnitRoles,
+): boolean {
+  const sales = command.sales;
+  return (
+    roles.revision === command.expected_revision + 1 &&
+    roles.stock.unit === command.stock.unit &&
+    roles.stock.increment === command.stock.increment &&
+    roles.purchase_pack_rule?.revision ===
+      command.purchase?.pack_rule_revision &&
+    (!command.purchase ||
+      roles.purchase.increment === command.purchase.increment) &&
+    (sales
+      ? roles.sales.unit === sales.unit &&
+        roles.sales.increment === sales.increment &&
+        roles.sales.stock_per_unit === sales.stock_per_unit
+      : inheritsStock(roles.sales, roles.stock))
+  );
+}
+
 @Injectable({ providedIn: 'root' })
 export class ArticleUnitRolesApi {
   private readonly session = inject(ArticleApi);
@@ -162,24 +183,7 @@ export class ArticleUnitRolesApi {
       signal,
       (value, articleId) => {
         const roles = decodeRoles(value, articleId);
-        if (
-          !roles ||
-          roles.revision !== command.expected_revision + 1 ||
-          roles.stock.unit !== command.stock.unit ||
-          roles.stock.increment !== command.stock.increment ||
-          roles.purchase_pack_rule?.revision !==
-            command.purchase?.pack_rule_revision ||
-          (command.purchase &&
-            roles.purchase.increment !== command.purchase.increment)
-        )
-          return null;
-        const sales = command.sales;
-        const salesMatch = sales
-          ? roles.sales.unit === sales.unit &&
-            roles.sales.increment === sales.increment &&
-            roles.sales.stock_per_unit === sales.stock_per_unit
-          : inheritsStock(roles.sales, roles.stock);
-        return salesMatch ? roles : null;
+        return roles && matchesUnitRoleChange(roles, command) ? roles : null;
       },
       undefined,
       command,

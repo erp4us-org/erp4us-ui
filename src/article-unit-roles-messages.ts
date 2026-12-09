@@ -19,19 +19,24 @@ export const articleUnitRolesEn = {
   unitRolesConflict:
     'The unit configuration revision changed. Read the current configuration before editing again.',
   unitRolesUncertain:
-    'The save could not be verified. Read the current revision and compare its units and increments with your intended change before editing again.',
+    'The save could not be verified. Read the current configuration to compare it with the submitted change.',
+  unitRolesReadbackMatches:
+    'The current revision and settings match the submitted change.',
+  unitRolesReadbackDiffers:
+    'The current revision or settings differ from the submitted change. Review the current configuration before making another change.',
+  unitRolesReadbackMissing:
+    'No unit configuration is currently recorded. The earlier save remains unconfirmed.',
   unitRolesWriteDenied:
     'Master Data denied this change. Read the current configuration to check access before editing again.',
   unitRolesRejected:
     'Master Data rejected these settings. Check the scoped units, the pack revision and whether each trade step converts to an exact multiple of the stock step.',
   unitRolesInvalid:
     'Choose verified units and enter positive decimal values for the active roles.',
-  stockUnit: 'Stock unit',
+  articleStockUnit: 'Stock unit',
   stockIncrement: 'Stock increment',
   purchaseUnit: 'Purchasing unit',
   salesUnit: 'Sales unit',
   purchaseMode: 'Purchasing default',
-  salesMode: 'Sales default',
   useStockUnit: 'Use stock unit and increment',
   useSalesOverride: 'Choose a different sales unit',
   usePinnedPack: 'Keep the recorded pack revision',
@@ -63,7 +68,7 @@ export const articleUnitRolesEn = {
   unitLookupUnavailable: 'Master Data could not verify that unit.',
   unitChoose: 'Choose a verified unit',
   unitDecimalHelp:
-    'Use a positive decimal with up to 18 digits before the decimal point and six after it.',
+    'Use a positive decimal with up to 18 whole digits and six fractional digits. Use a point or comma as the decimal separator, without digit grouping.',
 };
 
 export const articleUnitRolesDe: typeof articleUnitRolesEn = {
@@ -89,19 +94,24 @@ export const articleUnitRolesDe: typeof articleUnitRolesEn = {
   unitRolesConflict:
     'Die Revision der Einheitenkonfiguration hat sich geändert. Lies die aktuelle Konfiguration vor der nächsten Bearbeitung.',
   unitRolesUncertain:
-    'Das Speichern konnte nicht bestätigt werden. Lies die aktuelle Revision und vergleiche ihre Einheiten und Schrittweiten mit der beabsichtigten Änderung, bevor du sie erneut bearbeitest.',
+    'Das Speichern konnte nicht bestätigt werden. Lies die aktuelle Konfiguration, um sie mit der gesendeten Änderung zu vergleichen.',
+  unitRolesReadbackMatches:
+    'Die aktuelle Revision und die Einstellungen entsprechen der gesendeten Änderung.',
+  unitRolesReadbackDiffers:
+    'Die aktuelle Revision oder die Einstellungen weichen von der gesendeten Änderung ab. Prüfe die aktuelle Konfiguration vor einer weiteren Änderung.',
+  unitRolesReadbackMissing:
+    'Derzeit ist keine Einheitenkonfiguration hinterlegt. Das frühere Speichern bleibt unbestätigt.',
   unitRolesWriteDenied:
     'Die Stammdaten haben diese Änderung abgelehnt. Lies die aktuelle Konfiguration, um den Zugriff vor der nächsten Bearbeitung zu prüfen.',
   unitRolesRejected:
     'Die Stammdaten haben diese Einstellungen abgelehnt. Prüfe die Einheiten der Organisation, die Packregelrevision und ob jeder Einkauf- oder Verkaufsschritt einem exakten Vielfachen des Bestandsschritts entspricht.',
   unitRolesInvalid:
     'Wähle verifizierte Einheiten und gib für die aktiven Rollen positive Dezimalwerte ein.',
-  stockUnit: 'Bestandseinheit',
+  articleStockUnit: 'Bestandseinheit',
   stockIncrement: 'Bestandsschritt',
   purchaseUnit: 'Einkaufseinheit',
   salesUnit: 'Verkaufseinheit',
   purchaseMode: 'Standardeinheit für den Einkauf',
-  salesMode: 'Standardeinheit für den Verkauf',
   useStockUnit: 'Bestandseinheit und Bestandsschritt übernehmen',
   useSalesOverride: 'Abweichende Verkaufseinheit wählen',
   usePinnedPack: 'Hinterlegte Packregelrevision beibehalten',
@@ -135,5 +145,5 @@ export const articleUnitRolesDe: typeof articleUnitRolesEn = {
     'Die Stammdaten konnten diese Einheit nicht bestätigen.',
   unitChoose: 'Verifizierte Einheit wählen',
   unitDecimalHelp:
-    'Gib eine positive Dezimalzahl mit bis zu 18 Vorkomma- und sechs Nachkommastellen ein.',
+    'Gib eine positive Dezimalzahl mit bis zu 18 Vorkomma- und sechs Nachkommastellen ein. Verwende Punkt oder Komma als Dezimaltrennzeichen, ohne Tausendertrennzeichen.',
 };
