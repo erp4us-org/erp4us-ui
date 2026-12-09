@@ -324,6 +324,18 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0);
   await expect(page).toHaveURL(/\/partners$/);
 
+  await goal.fill('Find customer');
+  await goal.press('Enter');
+  await expect(
+    page.getByText('Enter a partner code or name (1–120 characters).'),
+  ).toBeVisible();
+  expect(queries).toEqual(['c-026']);
+  await goal.fill('Find customer c-026');
+  await goal.press('Enter');
+  await expect(goal).toHaveValue('');
+  await expect(status).toHaveText('Matching partners are shown below.');
+  expect(queries).toEqual(['c-026', 'c-026']);
+
   await field.fill('Synthetic');
   await field.press('Enter');
   await expect(status).toHaveText(/Results are incomplete/);
@@ -350,6 +362,7 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   await expect(page.getByRole('link', { name: last.code })).toHaveCount(0);
   expect(cursors).toEqual([null]);
   expect(queries).toEqual([
+    'c-026',
     'c-026',
     'Synthetic',
     'missing',
