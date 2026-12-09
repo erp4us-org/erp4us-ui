@@ -89,6 +89,15 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
   await expect(page).toHaveURL(detail);
   await expect(article).toBeVisible();
+  const help = page.getByRole('button', { name: 'View help' });
+  await help.press('Enter');
+  const articleGuide = page.getByRole('complementary', {
+    name: 'Product guide',
+  });
+  await expect(articleGuide).toContainText('internal Article identifier');
+  await page.keyboard.press('Escape');
+  await expect(help).toBeFocused();
+  await expect(article).toBeVisible();
 
   const [partnerPage] = await Promise.all([
     page.waitForResponse((response) => {
@@ -109,6 +118,16 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   await expect(
     page.getByRole('heading', { name: 'Business partners', exact: true }),
   ).toBeVisible();
+  const role = page.getByLabel('Role', { exact: true });
+  await expect(role).toHaveValue('supplier');
+  await help.press('Enter');
+  const partnerGuide = page.getByRole('complementary', {
+    name: 'Business partner guide',
+  });
+  await expect(partnerGuide).toContainText('a 30-day payment period');
+  await page.keyboard.press('Escape');
+  await expect(help).toBeFocused();
+  await expect(role).toHaveValue('supplier');
 
   await page.getByRole('link', { name: 'Workspace access' }).click();
   const logoutRequest = page.waitForRequest((request) =>
