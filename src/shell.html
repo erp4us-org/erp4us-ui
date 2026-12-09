@@ -285,7 +285,10 @@
               <svg lucideX aria-hidden="true"></svg>
             </button>
           </div>
-          <ng-container *ngComponentOutlet="panel.component" />
+          <!-- Keep the dynamic help outlet in the HTML namespace after the close icon. -->
+          <div>
+            <ng-container *ngComponentOutlet="panel.component" />
+          </div>
         </aside>
       }
     </div>

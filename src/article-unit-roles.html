@@ -1,0 +1,252 @@
+<erp-section
+  role="region"
+  [attr.aria-label]="t()('unitRoles')"
+  [title]="t()('unitRoles')"
+>
+  <div #statusArea tabindex="-1">
+    @if (status(); as message) {
+      <erp-feedback [message]="t()(message)" [tone]="statusTone()" />
+    }
+  </div>
+  @if (inContext() && api.allowed('read')) {
+    @if (roles(); as recorded) {
+      <dl class="entity-details">
+        <dt>{{ t()('unitRoleRevision') }}</dt>
+        <dd>{{ recorded.revision }}</dd>
+        <dt>{{ t()('articleStockUnit') }}</dt>
+        <dd>{{ recorded.stock.unit }}</dd>
+        <dt>{{ t()('stockIncrement') }}</dt>
+        <dd>
+          {{ decimal(recorded.stock.increment) }} {{ recorded.stock.unit }}
+        </dd>
+        <dt>{{ t()('purchaseUnit') }}</dt>
+        <dd>
+          {{ recorded.purchase.unit }} · {{ t()('tradeIncrement') }}
+          {{ decimal(recorded.purchase.increment) }}
+          @if (recorded.purchase_pack_rule) {
+            <br />1 {{ recorded.purchase.unit }} =
+            {{ decimal(recorded.purchase.stock_per_unit) }}
+            {{ recorded.stock.unit }}
+          } @else {
+            <br />{{ t()('inheritedUnit') }}
+          }
+        </dd>
+        @if (recorded.purchase_pack_rule; as pin) {
+          <dt>{{ t()('pinnedPack') }}</dt>
+          <dd>{{ pin.revision }}</dd>
+        }
+        <dt>{{ t()('salesUnit') }}</dt>
+        <dd>
+          {{ recorded.sales.unit }} · {{ t()('tradeIncrement') }}
+          {{ decimal(recorded.sales.increment) }}
+          @if (recorded.sales.unit !== recorded.stock.unit) {
+            <br />1 {{ recorded.sales.unit }} =
+            {{ decimal(recorded.sales.stock_per_unit) }}
+            {{ recorded.stock.unit }}
+          } @else {
+            <br />{{ t()('inheritedUnit') }}
+          }
+        </dd>
+      </dl>
+    }
+    @if (state().kind === 'unavailable' || state().kind === 'refresh') {
+      <button type="button" (click)="load(true)">
+        <svg lucideRefreshCw aria-hidden="true"></svg
+        >{{ t()('unitRolesReload') }}
+      </button>
+    }
+    @if (canEdit()) {
+      @if (editing()) {
+        <h3 #editorHeading tabindex="-1">{{ t()('unitRolesEdit') }}</h3>
+        <p>{{ t()('unitRolesHelp') }}</p>
+        <p>{{ t()('unitRolesExamples') }}</p>
+        <fieldset [disabled]="saving()">
+          <legend>{{ t()('unitLookupAction') }}</legend>
+          @if (api.allowed('unit')) {
+            <label for="article-unit-id">{{ t()('unitLookupLabel') }}</label>
+            <input
+              id="article-unit-id"
+              [formControl]="unitId"
+              maxlength="36"
+              spellcheck="false"
+              aria-describedby="unit-lookup-help"
+            />
+            <small id="unit-lookup-help">{{ t()('unitLookupHelp') }}</small>
+            <div class="actions">
+              <button
+                type="button"
+                (click)="findUnit()"
+                [disabled]="lookup() === 'unitLookupPending'"
+              >
+                <svg lucideSearch aria-hidden="true"></svg
+                >{{ t()('unitLookupAction') }}
+              </button>
+            </div>
+            @if (lookup(); as message) {
+              <erp-feedback
+                [message]="
+                  message === 'unitLookupVerified'
+                    ? t()(message) + ' ' + foundUnit()
+                    : t()(message)
+                "
+              />
+            }
+          } @else {
+            <p>{{ t()('unitLookupDenied') }}</p>
+          }
+        </fieldset>
+        <div [formGroup]="form" [attr.aria-busy]="saving()">
+          <small id="unit-decimal-help">{{ t()('unitDecimalHelp') }}</small>
+          <fieldset [disabled]="saving()">
+            <legend>{{ t()('articleStockUnit') }}</legend>
+            <erp-business-reference-select
+              fieldId="article-stock-unit"
+              [label]="t()('articleStockUnit')"
+              [placeholder]="t()('unitChoose')"
+              [control]="form.controls.stockUnit"
+              [options]="unitOptions()"
+              [required]="true"
+            />
+            <label for="article-stock-increment">{{
+              t()('stockIncrement')
+            }}</label>
+            <input
+              id="article-stock-increment"
+              formControlName="stockIncrement"
+              inputmode="decimal"
+              maxlength="25"
+              required
+              aria-describedby="unit-decimal-help"
+            />
+          </fieldset>
+          <fieldset [disabled]="saving()">
+            <legend>{{ t()('purchaseUnit') }}</legend>
+            <label for="article-purchase-mode">{{ t()('purchaseMode') }}</label>
+            <select
+              id="article-purchase-mode"
+              formControlName="purchaseMode"
+              aria-describedby="article-pack-help"
+            >
+              <option value="stock">{{ t()('useStockUnit') }}</option>
+              @if (roles()?.purchase_pack_rule; as pin) {
+                <option value="pinned">
+                  {{ t()('usePinnedPack') }} ({{ pin.revision }})
+                </option>
+              }
+              @if (pack(); as candidate) {
+                @if (candidate.kind === 'ready') {
+                  <option value="current">
+                    {{ t()('useCurrentPack') }} ({{ candidate.value.revision }})
+                  </option>
+                }
+              }
+            </select>
+            <p id="article-pack-help">{{ t()('packRuleHelp') }}</p>
+            @if (pack(); as candidate) {
+              @switch (candidate.kind) {
+                @case ('ready') {
+                  <p>
+                    {{ t()('useCurrentPack') }} ({{
+                      candidate.value.revision
+                    }}): 1 {{ candidate.value.purchase_unit }} =
+                    {{ decimal(candidate.value.stock_per_purchase.value) }}
+                    {{ candidate.value.stock_per_purchase.unit }}
+                  </p>
+                }
+                @case ('loading') {
+                  <erp-feedback [message]="t()('packLoading')" />
+                }
+                @case ('missing') {
+                  <erp-feedback [message]="t()('packRuleMissing')" />
+                }
+                @case ('denied') {
+                  <erp-feedback [message]="t()('packRuleDenied')" />
+                }
+                @default {
+                  <erp-feedback [message]="t()('packRuleUnavailable')" />
+                  <button type="button" (click)="readPack()">
+                    <svg lucideRefreshCw aria-hidden="true"></svg
+                    >{{ t()('packRuleRead') }}
+                  </button>
+                }
+              }
+            }
+            @if (form.controls.purchaseMode.value !== 'stock') {
+              <label for="article-purchase-increment">{{
+                t()('tradeIncrement')
+              }}</label>
+              <input
+                id="article-purchase-increment"
+                formControlName="purchaseIncrement"
+                inputmode="decimal"
+                maxlength="25"
+                required
+                aria-describedby="unit-decimal-help"
+              />
+            }
+          </fieldset>
+          <fieldset [disabled]="saving()">
+            <legend>{{ t()('salesUnit') }}</legend>
+            <label for="article-sales-override">
+              <input
+                id="article-sales-override"
+                type="checkbox"
+                formControlName="salesOverride"
+              />
+              {{ t()('useSalesOverride') }}
+            </label>
+            @if (form.controls.salesOverride.value) {
+              <erp-business-reference-select
+                fieldId="article-sales-unit"
+                [label]="t()('salesUnit')"
+                [placeholder]="t()('unitChoose')"
+                [control]="form.controls.salesUnit"
+                [options]="unitOptions()"
+                [required]="true"
+              />
+              <label for="article-sales-increment">{{
+                t()('tradeIncrement')
+              }}</label>
+              <input
+                id="article-sales-increment"
+                formControlName="salesIncrement"
+                inputmode="decimal"
+                maxlength="25"
+                required
+                aria-describedby="unit-decimal-help"
+              />
+              <label for="article-sales-factor">{{ t()('salesFactor') }}</label>
+              <input
+                id="article-sales-factor"
+                formControlName="salesFactor"
+                inputmode="decimal"
+                maxlength="25"
+                required
+                aria-describedby="unit-decimal-help"
+              />
+            } @else {
+              <p>{{ t()('inheritedUnit') }}</p>
+            }
+          </fieldset>
+        </div>
+        <div class="actions">
+          <button
+            type="button"
+            class="primary"
+            (click)="save()"
+            [disabled]="saving()"
+          >
+            <svg lucideSave aria-hidden="true"></svg>{{ t()('unitRolesSave') }}
+          </button>
+          <button type="button" (click)="cancel()" [disabled]="saving()">
+            <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+          </button>
+        </div>
+      } @else {
+        <button #editButton type="button" (click)="edit()">
+          <svg lucidePencil aria-hidden="true"></svg>{{ t()('unitRolesEdit') }}
+        </button>
+      }
+    }
+  }
+</erp-section>

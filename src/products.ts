@@ -35,6 +35,8 @@ import {
   type Result,
 } from './article-api';
 import { Preferences } from './preferences';
+import { BrowserIdentity } from './browser-identity';
+import { ArticleUnitRolesSection } from './article-unit-roles';
 import { Feedback, PageHeading, Section, type Crumb } from './ui';
 import type { Message } from './messages';
 
@@ -48,10 +50,16 @@ const productsCrumb = [
 
 @Component({
   template: `<p>{{ t()('guideLookup') }}</p>
-    <p>{{ t()('guideRegister') }}</p>`,
+    <p>{{ t()('guideRegister') }}</p>
+    @if (identity.available()?.articleUnitRoles) {
+      <h3>{{ t()('unitRoles') }}</h3>
+      <p>{{ t()('unitRolesHelp') }}</p>
+      <p>{{ t()('unitRolesExamples') }}</p>
+    }`,
 })
 export class ProductGuide {
   readonly t = inject(Preferences).t;
+  readonly identity = inject(BrowserIdentity);
 }
 
 @Component({
@@ -268,7 +276,14 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
   !page.busy() && (!page.form.dirty || window.confirm(page.t()('discard')));
 
 @Component({
-  imports: [Feedback, PageHeading, Section, RouterLink, LucideRefreshCw],
+  imports: [
+    Feedback,
+    PageHeading,
+    Section,
+    RouterLink,
+    LucideRefreshCw,
+    ArticleUnitRolesSection,
+  ],
   template: `
     <erp-page-heading
       [title]="resultArticle()?.name ?? t()('details')"
@@ -291,6 +306,11 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           <dd>{{ formatRevision(record.revision) }}</dd>
         </dl>
       </erp-section>
+      @if (identity.available()?.articleUnitRoles) {
+        @for (article of [record]; track article.id) {
+          <erp-article-unit-roles [articleId]="article.id" />
+        }
+      }
     } @else if (tone() === 'error') {
       <div class="actions">
         @if (
@@ -316,6 +336,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
 })
 export class ProductDetail {
   readonly loopback = isLoopback();
+  readonly identity = inject(BrowserIdentity);
   private readonly prefs = inject(Preferences);
   readonly t = this.prefs.t;
   readonly crumbs = productsCrumb;

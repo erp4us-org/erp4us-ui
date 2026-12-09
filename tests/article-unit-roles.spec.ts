@@ -1,0 +1,528 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page, type Route } from '@playwright/test';
+import { setWorkspaceLanguage } from './support/workspace-preferences';
+
+const tenant_id = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
+const organization_id = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
+const other = '50c1473d-dfcc-4285-9f93-5d4637b06ca5';
+const article_id = '30c9748a-99e0-4b79-a841-72168b19cc1f';
+const articlePath = `/v1/articles/${article_id}`;
+const rolesPath = `**${articlePath}/unit-roles`;
+const packPath = `**${articlePath}/purchase-pack-rule`;
+const ea = '00000000-0000-4000-8000-000000000001';
+const kg = '00000000-0000-4000-8000-000000000002';
+const hour = '00000000-0000-4000-8000-000000000003';
+const bag = '00000000-0000-4000-8000-000000000004';
+const foreign = '00000000-0000-4000-8000-000000000005';
+const read = 'master-data.article-unit-roles.read';
+const permissions = [
+  read,
+  'master-data.article-unit-roles.write',
+  'master-data.unit.read',
+  'master-data.article-pack-rule.read',
+];
+const rule_id = 'fcff343f-6507-48d0-a6c1-f5c90bfe05cc';
+const scope = { tenant_id, organization_id };
+const packed = {
+  ...scope,
+  article_id,
+  revision: 1,
+  stock: { unit: 'EA', increment: '1' },
+  purchase: { unit: 'CASE', increment: '1', stock_per_unit: '12' },
+  sales: { unit: 'EA', increment: '1', stock_per_unit: '1' },
+  purchase_pack_rule: { rule_id, revision: 1 },
+};
+const packRule = {
+  ...scope,
+  article_id,
+  rule_id,
+  revision: 1,
+  purchase_unit: 'CASE',
+  purchase_scale: 0,
+  stock_scale: 0,
+  stock_per_purchase: { unit: 'EA', value: '12' },
+};
+
+function assertScope(route: Route) {
+  const headers = route.request().headers();
+  expect(headers['x-erp4us-tenant']).toBe(tenant_id);
+  expect(headers['x-erp4us-organization']).toBe(organization_id);
+}
+
+function missing(route: Route, detail: string) {
+  return route.fulfill({
+    status: 404,
+    contentType: 'application/problem+json',
+    json: { status: 404, detail },
+  });
+}
+
+async function setup(
+  page: Page,
+  grants = permissions,
+  optIn = true,
+  name = 'Steel bracket',
+) {
+  const metadata = '**/demo-oidc.json';
+  await page.route(metadata, (route) => route.fulfill({ status: 404 }));
+  await page.route('**/v1/session', (route) =>
+    route.fulfill({
+      json: {
+        grants: [
+          { ...scope, permissions: ['master-data.article.read', ...grants] },
+          {
+            tenant_id,
+            organization_id: other,
+            permissions: ['master-data.article.read'],
+          },
+        ],
+      },
+    }),
+  );
+  await page.route(`**${articlePath}`, (route) =>
+    route.fulfill({
+      json: {
+        ...scope,
+        id: article_id,
+        sku: 'NM-BRACKET',
+        name,
+        revision: 8,
+      },
+    }),
+  );
+  await page.route('**/v1/units/*', (route) => {
+    assertScope(route);
+    const id = route.request().url().split('/').at(-1) ?? '';
+    const code = new Map([
+      [ea, 'EA'],
+      [kg, 'KG'],
+      [hour, 'H'],
+      [bag, 'BAG'],
+    ]).get(id);
+    if (!code && id !== foreign) return missing(route, 'Unit not found');
+    return route.fulfill({
+      json: {
+        ...scope,
+        id,
+        schema_version: 1,
+        code: code ?? 'FOREIGN',
+        organization_id: id === foreign ? other : organization_id,
+      },
+    });
+  });
+  await page.route(packPath, (route) => {
+    assertScope(route);
+    expect(route.request().method()).toBe('GET');
+    return route.fulfill({ json: packRule });
+  });
+  await page.goto('/local-access');
+  await page.getByLabel('Demo token').fill('article-units-browser-fixture');
+  await page.getByRole('button', { name: 'Use for this session' }).click();
+  await expect(page.getByLabel('Company and organization')).toBeVisible();
+  if (optIn) {
+    await page.unroute(metadata);
+    await page.route(metadata, (route) =>
+      route.fulfill({
+        json: {
+          issuer: 'https://127.0.0.1:9443/realms/erp4us-preview',
+          clientId: 'erp4us-workspace',
+          articleUnitRoles: true,
+        },
+      }),
+    );
+    await page.getByRole('link', { name: 'erp4us', exact: true }).click();
+    await page.getByRole('link', { name: 'Local demo access' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Sign in with Keycloak' }),
+    ).toBeVisible();
+  }
+  await page.getByRole('link', { name: 'erp4us', exact: true }).click();
+  await page.getByRole('link', { name: 'Open products' }).click();
+  await page.getByLabel('Article ID', { exact: true }).fill(article_id);
+  await page.getByRole('button', { name: 'Retrieve article' }).press('Enter');
+  await expect(page.getByRole('heading', { name })).toBeVisible();
+}
+
+async function lookupUnit(page: Page, id: string, code: string) {
+  await page.getByLabel('Unit record ID').fill(id);
+  await page
+    .getByRole('button', { name: 'Find registered unit' })
+    .press('Enter');
+  await expect(
+    page.getByText(`Unit verified and available to select: ${code}`),
+  ).toBeVisible();
+}
+
+test('the legacy Article page makes no unit-role requests without opt-in', async ({
+  page,
+}) => {
+  let reads = 0;
+  await page.route(rolesPath, (route) => {
+    expect(route.request().method()).toBe('GET');
+    reads++;
+    return missing(route, 'Article unit roles not found');
+  });
+  await setup(page, permissions, false);
+  await expect(page.getByRole('region', { name: 'Article units' })).toHaveCount(
+    0,
+  );
+  expect(reads).toBe(0);
+});
+
+test('a service-only Article stays unconfigured until a steward explicitly saves', async ({
+  page,
+}) => {
+  await page.route(rolesPath, (route) => {
+    expect(route.request().method()).toBe('GET');
+    return missing(route, 'Article unit roles not found');
+  });
+  const packRequests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/purchase-pack-rule'))
+      packRequests.push(request.url());
+  });
+  await setup(page, permissions, true, 'Field service');
+  await expect(
+    page.getByText('No unit configuration is recorded for this Article.'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Field service' }),
+  ).toBeVisible();
+  expect(packRequests).toEqual([]);
+});
+
+test('keyboard steward saves EA increment and pins the owner CASE rule; mobile German help is usable', async ({
+  page,
+}) => {
+  let writes = 0;
+  await page.route(rolesPath, (route) => {
+    assertScope(route);
+    if (route.request().method() === 'GET')
+      return missing(route, 'Article unit roles not found');
+    writes++;
+    expect(route.request().postDataJSON()).toEqual({
+      expected_revision: 0,
+      stock: { unit: 'EA', increment: '1' },
+      purchase: { pack_rule_revision: 1, increment: '1' },
+    });
+    return route.fulfill({ status: 201, json: packed });
+  });
+  await setup(page);
+  const articleUnits = page.getByRole('region', { name: 'Article units' });
+  await page.getByRole('button', { name: 'Edit Article units' }).press('Enter');
+  await expect(
+    page.getByRole('heading', { name: 'Edit Article units' }),
+  ).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Unit record ID')).toBeFocused();
+  await lookupUnit(page, ea, 'EA');
+  await expect(page.getByLabel('Stock unit', { exact: true })).toHaveValue('');
+  await page.getByLabel('Stock unit', { exact: true }).selectOption('EA');
+  await page.getByLabel('Stock increment').fill('1');
+  await expect(page.getByText(/1 CASE = 12 EA/)).toBeVisible();
+  await page.getByLabel('Purchasing default').selectOption('current');
+  await page.getByLabel('Quantity increment', { exact: true }).fill('1');
+  await expect(
+    articleUnits.getByText(/2 CASE correspond to 24 EA/),
+  ).toBeVisible();
+  expect(writes).toBe(0);
+  await page
+    .getByRole('button', { name: 'Save unit configuration' })
+    .press('Enter');
+  await expect(
+    page.getByText(/saved the new unit configuration revision/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('definition').filter({ hasText: /1 CASE = 12 EA/ }),
+  ).toBeVisible();
+  expect(writes).toBe(1);
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await setWorkspaceLanguage(page, 'de');
+  await expect(
+    page.getByText('Festgeschriebene Einkaufs-Packregelrevision'),
+  ).toBeVisible();
+  await page.route(packPath, (route) =>
+    route.fulfill({
+      json: {
+        ...packRule,
+        revision: 2,
+        stock_per_purchase: { unit: 'EA', value: '10' },
+      },
+    }),
+  );
+  await page
+    .getByRole('button', { name: 'Artikeleinheiten bearbeiten' })
+    .press('Enter');
+  await expect(
+    page
+      .getByRole('region', { name: 'Artikeleinheiten' })
+      .getByText(/2 CASE genau 24 EA/),
+  ).toBeVisible();
+  await expect(page.getByText(/1 CASE = 10 EA/)).toBeVisible();
+  await expect(page.getByLabel('Standardeinheit für den Einkauf')).toHaveValue(
+    'pinned',
+  );
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  const violations = await new AxeBuilder({ page })
+    .include('erp-article-unit-roles')
+    .analyze();
+  expect(violations.violations).toEqual([]);
+  await page.getByRole('button', { name: 'Hilfe zum Bereich' }).press('Enter');
+  await expect(
+    page
+      .getByRole('complementary', { name: 'Produkthilfe' })
+      .getByText(/2 CASE genau 24 EA/),
+  ).toBeVisible();
+});
+
+for (const [id, code, increment, sales] of [
+  [kg, 'KG', '0.001', { unit: 'BAG', increment: '1', stock_per_unit: '0.125' }],
+  [hour, 'H', '0.01', null],
+] as const) {
+  test(`submits exact ${code} increment ${increment} with ${sales ? 'a sales override' : 'inherited trade roles'}`, async ({
+    page,
+  }) => {
+    await page.route(rolesPath, (route) => {
+      if (route.request().method() === 'GET')
+        return missing(route, 'Article unit roles not found');
+      const stock = { unit: code, increment };
+      expect(route.request().postDataJSON()).toEqual({
+        expected_revision: 0,
+        stock,
+        ...(sales ? { sales } : {}),
+      });
+      const inherited = { ...stock, stock_per_unit: '1' };
+      return route.fulfill({
+        status: 201,
+        json: {
+          ...scope,
+          article_id,
+          revision: 1,
+          stock,
+          purchase: inherited,
+          sales: sales ?? inherited,
+        },
+      });
+    });
+    await setup(page);
+    await page.route(packPath, (route) =>
+      missing(route, 'Article pack rule not found'),
+    );
+    await page.getByRole('button', { name: 'Edit Article units' }).click();
+    await expect(
+      page.getByText(/must first record a purchase pack rule/),
+    ).toBeVisible();
+    await expect(
+      page.getByLabel('Purchasing default').locator('option'),
+    ).toHaveCount(1);
+    await lookupUnit(page, id, code);
+    await page.getByLabel('Stock unit', { exact: true }).selectOption(code);
+    await page.getByLabel('Stock increment').fill(increment);
+    if (sales) {
+      await lookupUnit(page, bag, 'BAG');
+      await page.getByLabel('Choose a different sales unit').check();
+      await page
+        .getByLabel('Sales unit', { exact: true })
+        .selectOption(sales.unit);
+      await page
+        .getByLabel('Quantity increment', { exact: true })
+        .fill(sales.increment);
+      await page
+        .getByLabel('Stock quantity per one sales unit')
+        .fill(sales.stock_per_unit);
+    }
+    await page.getByRole('button', { name: 'Save unit configuration' }).click();
+    await expect(
+      page.getByRole('definition').filter({ hasText: `${increment} ${code}` }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole('region', { name: 'Article units' })
+        .getByRole('definition')
+        .filter({ hasText: 'Uses stock unit and increment' }),
+    ).toHaveCount(sales ? 1 : 2);
+  });
+}
+
+test('foreign unit evidence is discarded, and the owner can reject an exact but nonrepresentable ratio', async ({
+  page,
+}) => {
+  await page.route(rolesPath, (route) => {
+    if (route.request().method() === 'GET')
+      return route.fulfill({ json: packed });
+    expect(route.request().postDataJSON()).toEqual({
+      expected_revision: 1,
+      stock: packed.stock,
+      purchase: { pack_rule_revision: 1, increment: '1' },
+      sales: { unit: 'BAG', increment: '1', stock_per_unit: '0.5' },
+    });
+    return route.fulfill({ status: 422 });
+  });
+  await setup(page);
+  await page.getByRole('button', { name: 'Edit Article units' }).click();
+  await page.getByLabel('Unit record ID').fill(foreign);
+  await page.getByRole('button', { name: 'Find registered unit' }).click();
+  await expect(
+    page.getByText('Master Data could not verify that unit.'),
+  ).toBeVisible();
+  await expect(
+    page.getByLabel('Stock unit', { exact: true }).locator('option'),
+  ).toHaveCount(2);
+  await lookupUnit(page, bag, 'BAG');
+  await page.getByLabel('Choose a different sales unit').check();
+  await page.getByLabel('Sales unit', { exact: true }).selectOption('BAG');
+  await page.getByLabel('Quantity increment', { exact: true }).last().fill('1');
+  await page.getByLabel('Stock quantity per one sales unit').fill('0.5');
+  await page.getByRole('button', { name: 'Save unit configuration' }).click();
+  await expect(
+    page.getByText(/Master Data rejected these settings/),
+  ).toBeVisible();
+  await expect(
+    page.getByLabel('Stock quantity per one sales unit'),
+  ).toHaveValue('0.5');
+});
+
+test('a reader can see the recorded pin without editor or ancillary reads', async ({
+  page,
+}) => {
+  await page.route(rolesPath, (route) => {
+    assertScope(route);
+    expect(route.request().method()).toBe('GET');
+    return route.fulfill({ json: packed });
+  });
+  const extraRequests: string[] = [];
+  page.on('request', (request) => {
+    if (/\/(units\/|purchase-pack-rule)/.test(request.url()))
+      extraRequests.push(request.url());
+  });
+  await setup(page, [read]);
+  await expect(page.getByText('Pinned purchase pack revision')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Edit Article units' }),
+  ).toHaveCount(0);
+  expect(extraRequests).toEqual([]);
+});
+
+test('unverified endpoint absence and denial have distinct non-editable states', async ({
+  page,
+}) => {
+  let reads = 0;
+  await page.route(rolesPath, (route) =>
+    route.fulfill({ status: ++reads === 1 ? 404 : 403 }),
+  );
+  await setup(page);
+  await expect(
+    page.getByText(
+      'Master Data could not verify the Article unit configuration.',
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Edit Article units' }),
+  ).toHaveCount(0);
+  await page
+    .getByRole('button', { name: 'Read current unit configuration' })
+    .click();
+  await expect(
+    page.getByText(
+      /You do not have access to this Article’s unit configuration/,
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Edit Article units' }),
+  ).toHaveCount(0);
+});
+
+for (const { response, matches } of [
+  { response: 409, matches: false },
+  { response: 503, matches: true },
+  { response: 503, matches: false },
+]) {
+  test(`write ${response} with ${matches ? 'matching' : 'different'} readback requires a fresh read and never repeats a write`, async ({
+    page,
+  }) => {
+    let writes = 0;
+    await page.route(rolesPath, (route) => {
+      if (route.request().method() === 'GET') {
+        return route.fulfill({
+          json: { ...packed, revision: !writes ? 1 : matches ? 2 : 3 },
+        });
+      }
+      writes++;
+      expect(route.request().postDataJSON()).toMatchObject({
+        expected_revision: 1,
+      });
+      return route.fulfill({ status: response });
+    });
+    await setup(page);
+    await page.getByRole('button', { name: 'Edit Article units' }).click();
+    await page.getByRole('button', { name: 'Save unit configuration' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Edit Article units' }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByText(
+        response === 409
+          ? /unit configuration revision changed/
+          : /save could not be verified/,
+      ),
+    ).toBeVisible();
+    await page
+      .getByRole('button', { name: 'Read current unit configuration' })
+      .click();
+    await expect(
+      page
+        .getByRole('region', { name: 'Article units' })
+        .getByRole('definition')
+        .first(),
+    ).toHaveText(matches ? '2' : '3');
+    if (response === 503)
+      await expect(
+        page.getByText(
+          matches
+            ? /current revision and settings match/
+            : /current revision or settings differ/,
+        ),
+      ).toBeVisible();
+    expect(writes).toBe(1);
+  });
+}
+
+test('a scope change discards an open editor and its late pack response', async ({
+  page,
+}) => {
+  let release = () => {};
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(rolesPath, (route) => {
+    assertScope(route);
+    expect(route.request().method()).toBe('GET');
+    return route.fulfill({ json: packed });
+  });
+  await setup(page);
+  await page.route(packPath, async (route) => {
+    await delayed;
+    await route.fulfill({ status: 503 }).catch(() => undefined);
+  });
+  await page.getByRole('button', { name: 'Edit Article units' }).click();
+  await expect(
+    page.getByText(/Looking up the current purchase pack rule/),
+  ).toBeVisible();
+  await page.getByLabel('Company and organization').selectOption({ index: 1 });
+  await expect(page.getByRole('region', { name: 'Article units' })).toHaveCount(
+    0,
+  );
+  release();
+  await page.getByRole('button', { name: 'Retry article retrieval' }).click();
+  await expect(
+    page.getByText(
+      /You do not have access to this Article’s unit configuration/,
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Save unit configuration' }),
+  ).toHaveCount(0);
+});

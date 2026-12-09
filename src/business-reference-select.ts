@@ -17,7 +17,7 @@ import { type FormControl, ReactiveFormsModule } from '@angular/forms';
       <option value="">{{ placeholder() }}</option>
       @for (option of options(); track option.id) {
         <option [value]="option.id">
-          {{ option.code }} · {{ option.name }}
+          {{ option.name ? option.code + ' · ' + option.name : option.code }}
         </option>
       }
     </select>
@@ -36,7 +36,7 @@ export class BusinessReferenceSelect {
   readonly control = input.required<FormControl<string>>();
   readonly placeholder = input.required<string>();
   readonly options = input<
-    readonly { id: string; code: string; name: string }[]
+    readonly { id: string; code: string; name?: string }[]
   >([]);
   readonly required = input(false);
   readonly errorId = input<string | null>(null);

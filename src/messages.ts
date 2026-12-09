@@ -1,4 +1,8 @@
 import { capacityDe, capacityEn } from './capacity-messages';
+import {
+  articleUnitRolesDe,
+  articleUnitRolesEn,
+} from './article-unit-roles-messages';
 import { costForecastDe, costForecastEn } from './cost-forecast-messages';
 import { quoteDe, quoteEn } from './quote-messages';
 import {
@@ -8,6 +12,7 @@ import {
 import { supplierPricesDe, supplierPricesEn } from './supplier-prices-messages';
 
 const en = {
+  ...articleUnitRolesEn,
   bomTitle: 'Define and preview a BOM revision',
   bomGoal: 'Define a BOM revision',
   bomIntro:
@@ -860,6 +865,7 @@ const en = {
     'The access context changed. Retrieve the article again in the selected context.',
 };
 const de: typeof en = {
+  ...articleUnitRolesDe,
   bomTitle: 'Stücklistenrevision anlegen und prüfen',
   bomGoal: 'Stücklistenrevision anlegen',
   bomIntro:
