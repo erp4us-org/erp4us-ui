@@ -20,6 +20,7 @@ interface Settings {
   quantityPriceFixture: boolean;
   supplierQuoteDrafts: boolean;
   supplierQuoteReviewedSave: boolean;
+  supplierQuoteModelAssistance: boolean;
   supplierPricePreview: boolean;
   bomRevisionAuthoring: boolean;
   stockThresholdWarehouse: StockWarehouse | null;
@@ -194,6 +195,9 @@ export class BrowserIdentity {
           config.supplierQuoteDrafts === true &&
           'supplierQuoteReviewedSave' in config &&
           config.supplierQuoteReviewedSave === true,
+        supplierQuoteModelAssistance:
+          'supplierQuoteModelAssistance' in config &&
+          config.supplierQuoteModelAssistance === true,
         supplierPricePreview:
           'supplierPricePreview' in config &&
           config.supplierPricePreview === true,

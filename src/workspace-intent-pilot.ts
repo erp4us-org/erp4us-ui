@@ -10,7 +10,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { NavigationStart, Router, RouterLink } from '@angular/router';
-import { LucideSearch, LucideSend } from '@lucide/angular';
+import { LucideArrowRight, LucideSearch, LucideSend } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { ArticleSearchEvidence } from './article-search-evidence';
 import { BrowserIdentity } from './browser-identity';
@@ -23,6 +23,7 @@ import {
 } from './workspace-goal-navigation';
 import {
   evaluateWorkspaceIntent,
+  pilotQuote,
   pilotRead,
   type PilotMode,
   type PilotResult,
@@ -32,6 +33,7 @@ import {
   selector: 'erp-workspace-intent-pilot',
   imports: [
     ArticleSearchEvidence,
+    LucideArrowRight,
     LucideSearch,
     LucideSend,
     ReactiveFormsModule,
@@ -45,6 +47,13 @@ import {
           {{ t()(mode() === 'fixture' ? 'pilotFixtureTitle' : 'pilotTitle') }}
         </h2>
         <p id="pilot-disclosure">{{ t()('pilotDisclosure') }}</p>
+        @if (quoteEnabled()) {
+          <p id="pilot-quote-disclosure">
+            {{ t()('supplierQuoteAssistDisclosure') }}
+            <br />
+            <code>{{ t()('supplierQuoteAssistExample') }}</code>
+          </p>
+        }
         @if (context().read?.kind === 'stock') {
           <label for="pilot-warehouse">{{ t()('stockWarehouse') }}</label>
           <select
@@ -63,11 +72,13 @@ import {
           <button
             type="button"
             [disabled]="!canSend() || current()?.kind === 'loading'"
-            aria-describedby="pilot-disclosure"
+            [attr.aria-describedby]="
+              context().quote ? 'pilot-quote-disclosure' : 'pilot-disclosure'
+            "
             (click)="send()"
           >
             <svg lucideSend aria-hidden="true"></svg>
-            {{ t()('pilotSend') }}
+            {{ t()(context().quote ? 'supplierQuoteAssistSend' : 'pilotSend') }}
           </button>
           @if (context().read; as read) {
             <a
@@ -131,6 +142,42 @@ import {
               />
             }
           }
+          @if (result.kind === 'quote') {
+            @let proposal = result.proposal;
+            @let unknown = t()('quoteUnknown');
+            <h3>{{ t()('supplierQuoteAssistTitle') }}</h3>
+            <dl>
+              <dt>{{ t()('quoteOriginalQuantity') }}</dt>
+              <dd>
+                @if (proposal.quantity; as quantity) {
+                  {{ localize(quantity.value) }} {{ quantity.unit }}
+                } @else {
+                  {{ unknown }}
+                }
+              </dd>
+              <dt>{{ t()('quoteOriginalPrice') }}</dt>
+              <dd>
+                {{ proposal.currency ?? unknown }}
+                {{ localize(proposal.amount) ?? unknown }}
+                {{ t()('quotePer') }} {{ localize(proposal.basis) ?? unknown }}
+                {{ proposal.priceUnit ?? unknown }}
+              </dd>
+              <dt>{{ t()('supplierQuoteAssistPack') }}</dt>
+              <dd>{{ localize(proposal.reportedPackSize) ?? unknown }}</dd>
+              <dt>{{ t()('supplierQuoteAssistMissing') }}</dt>
+              <dd>
+                <ul>
+                  @for (label of proposal.missing; track label) {
+                    <li>{{ t()(label) }}</li>
+                  }
+                </ul>
+              </dd>
+            </dl>
+            <button type="button" (click)="transfer()">
+              <svg lucideArrowRight aria-hidden="true"></svg>
+              {{ t()('supplierQuoteAssistTransfer') }}
+            </button>
+          }
         }
       </section>
     }
@@ -160,7 +207,8 @@ export class WorkspaceIntentPilot {
   private readonly api = inject(ArticleApi);
   private readonly navigation = inject(WorkspaceGoalNavigation);
   private readonly identity = inject(BrowserIdentity);
-  protected readonly t = inject(Preferences).t;
+  private readonly preferences = inject(Preferences);
+  protected readonly t = this.preferences.t;
   protected readonly articleSearchRoute = articleSearchRoute;
   protected readonly stockThresholdRoute = stockThresholdRoute;
   protected readonly warehouse = new FormControl('', { nonNullable: true });
@@ -178,7 +226,11 @@ export class WorkspaceIntentPilot {
     () =>
       this.mode() !== null &&
       (this.navigation.allowsGoal('article') ||
-        this.navigation.allowsGoal('stock')),
+        this.navigation.allowsGoal('stock') ||
+        this.quoteEnabled()),
+  );
+  protected readonly quoteEnabled = computed(() =>
+    this.navigation.allowsGoal('supplier-quote'),
   );
   protected readonly scopeLabel = computed(() => {
     const grant = this.api.grant();
@@ -186,11 +238,13 @@ export class WorkspaceIntentPilot {
   });
   protected readonly context = computed(() => {
     const text = this.question();
-    const read = this.enabled() ? pilotRead(text) : null;
+    const quote = this.quoteEnabled() && pilotQuote(text);
+    const read = this.enabled() && !quote ? pilotRead(text) : null;
     return {
       text,
       mode: this.mode(),
       scope: this.api.scopedContext(),
+      quote,
       read: read && this.navigation.allowsGoal(read.kind) ? read : null,
       warehouse: this.navigation.stockWarehouse(),
     };
@@ -211,11 +265,14 @@ export class WorkspaceIntentPilot {
     );
   };
   protected readonly canSend = computed(() => {
-    const { read, warehouse } = this.context();
-    return Boolean(
-      read &&
-      (read.kind === 'article' ||
-        (warehouse && this.warehouseSelection() === warehouse)),
+    const { quote, read, warehouse } = this.context();
+    return (
+      quote ||
+      Boolean(
+        read &&
+        (read.kind === 'article' ||
+          (warehouse && this.warehouseSelection() === warehouse)),
+      )
     );
   });
   protected readonly message = computed(() => {
@@ -232,6 +289,8 @@ export class WorkspaceIntentPilot {
       case 'stock':
         if (!result.answer) return 'stockMissing';
         return result.answer.rows.length ? 'stockMatches' : 'stockEmpty';
+      case 'quote':
+        return 'supplierQuoteAssistTitle';
       default:
         return null;
     }
@@ -263,22 +322,45 @@ export class WorkspaceIntentPilot {
     this.attempt.set(null);
   }
 
+  protected localize(value: string | null) {
+    return this.preferences.locale() === 'de'
+      ? value?.replace('.', ',')
+      : value;
+  }
+
+  protected async transfer() {
+    const result = this.current();
+    if (result?.kind !== 'quote' || !this.quoteEnabled()) return;
+    const scope = this.api.scopedContext();
+    try {
+      if (
+        await this.navigation.open({
+          kind: 'supplier-quote',
+          proposal: result.proposal,
+        })
+      )
+        return;
+    } catch {
+      // Route failures must not expose the proposal.
+    }
+    if (scope === this.api.scopedContext())
+      this.attempt.set({
+        context: this.context(),
+        result: { kind: 'notice', message: 'workspaceGoalNotOpened' },
+      });
+  }
+
   protected async send() {
     const context = this.context();
-    const { mode, read, text, warehouse } = context;
+    const { mode, quote, read, text, warehouse } = context;
     const grant = this.api.grant();
-    if (
-      !mode ||
-      !read ||
-      !grant ||
-      this.pending ||
-      !this.api.credentialStillCurrent()
-    )
+    if (!mode || !grant || this.pending || !this.api.credentialStillCurrent())
       return;
-    const selected =
-      read.kind === 'article'
+    const selected = quote
+      ? ({ kind: 'quote', source: 'model' } as const)
+      : read?.kind === 'article'
         ? read
-        : warehouse && this.warehouse.value === warehouse
+        : read && warehouse && this.warehouse.value === warehouse
           ? { ...read, warehouse }
           : null;
     if (!selected) return;

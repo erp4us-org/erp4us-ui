@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
+import { decodeWorkspaceQuoteProposal } from '../src/workspace-quote-proposal';
 import fixture from './fixtures/supplier-quote-draft-v1.json';
 import policyFixture from './fixtures/supplier-quote-policy-versioned.json';
 import reviewedFixture from './fixtures/supplier-quote-reviewed-save.json';
@@ -132,7 +133,13 @@ async function selectQuoteReferences(page: Page, de: boolean) {
 
 async function openQuote(
   page: Page,
-  options: { enabled: boolean; grants: string[]; reviewedSave?: boolean } = {
+  options: {
+    enabled: boolean;
+    grants: string[];
+    reviewedSave?: boolean;
+    workspace?: boolean;
+    assist?: boolean;
+  } = {
     enabled: true,
     grants: permissions,
   },
@@ -152,12 +159,315 @@ async function openQuote(
   await connectStockReader(page, token, undefined, {
     supplierQuoteDrafts: options.enabled,
     supplierQuoteReviewedSave: options.reviewedSave,
+    supplierQuoteModelAssistance: options.assist,
+    workspaceIntentGateway: options.workspace,
   });
-  if (options.enabled && options.grants.length) {
+  if (!options.workspace && options.enabled && options.grants.length) {
     await page.getByRole('link', { name: quoteTitle }).click();
     await expect(page).toHaveURL(new RegExp(`${quotePage}$`));
   }
 }
+
+const goalPath = '/v1/workspace/goals';
+const bareQuote = 'Review supplier quote: 2 cases of 12, EUR .45 per 100';
+const explicitQuote = `${bareQuote} pieces`;
+const assistSend = 'Suggest quote terms with model assistance';
+const useProposal = 'Use suggested terms in buyer review';
+const modelOptions = { ...reviewedSaveOptions, workspace: true, assist: true };
+const proposedTerms = {
+  ...fixtureTerms,
+  quote_reference: 'Q-MODEL-REVIEW',
+};
+
+function quoteProposal(explicitBasis: boolean) {
+  return {
+    kind: 'supplier_quote_review',
+    source: 'model',
+    terms: {
+      article_id: null,
+      supplier_id: null,
+      quote_reference: null,
+      quantity: proposedTerms.quantity,
+      unit_price: {
+        ...proposedTerms.unit_price,
+        per: { value: '100', unit: explicitBasis ? 'EA' : null },
+      },
+    },
+    reported_pack_size: '12',
+    missing: [
+      'article_id',
+      'supplier_id',
+      'quote_reference',
+      ...(explicitBasis ? [] : ['price_basis_unit']),
+    ],
+    preview: null,
+  };
+}
+
+test('bounded quote response preserves unknown terms and rejects a substituted selection or preview', () => {
+  const proposal = quoteProposal(false);
+  expect(decodeWorkspaceQuoteProposal(proposal)).toEqual({
+    quantity: { value: '2', unit: 'CASE' },
+    amount: '0.45',
+    currency: 'EUR',
+    basis: '100',
+    priceUnit: null,
+    reportedPackSize: '12',
+    missing: [
+      'supplierQuoteArticle',
+      'supplierQuoteSupplier',
+      'supplierQuoteReference',
+      'quotePriceUnit',
+    ],
+  });
+  expect(decodeWorkspaceQuoteProposal(quoteProposal(true))?.priceUnit).toBe(
+    'EA',
+  );
+  for (const invalid of [
+    { ...proposal, missing: proposal.missing.slice(0, -1) },
+    {
+      ...proposal,
+      terms: { ...proposal.terms, article_id: proposedTerms.article_id },
+    },
+    { ...proposal, reported_pack_size: '1e10' },
+    { ...proposal, preview: reviewedFixture.review_response.calculation },
+    { ...proposal, review_token: reviewedFixture.review_response.review_token },
+  ]) {
+    expect(decodeWorkspaceQuoteProposal(invalid)).toBeNull();
+  }
+});
+
+async function interceptQuoteGoal(
+  page: Page,
+  reply: (route: Route) => Promise<void>,
+) {
+  await page.route(`**${goalPath}`, (route) => {
+    const request = route.request();
+    const headers = request.headers();
+    expect(new URL(request.url()).search).toBe('');
+    if (request.method() === 'HEAD') {
+      expect(headers['authorization']).toBeUndefined();
+      expect(headers['x-erp4us-organization']).toBeUndefined();
+      expect(request.postData()).toBeNull();
+      return route.fulfill({
+        status: 204,
+        headers: { 'X-Erp4us-Workspace-Intent-Contract': 'read-v1' },
+      });
+    }
+    expect(request.method()).toBe('POST');
+    expect(headers['x-erp4us-tenant']).toBe(tenant_id);
+    expect(headers['x-erp4us-organization']).toBe(organization_id);
+    return reply(route);
+  });
+}
+
+for (const explicitBasis of [false, true]) {
+  test(`fixture: assisted quote ${explicitBasis ? 'with an explicit unit' : 'with a missing unit'} uses bound buyer review`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    const text = explicitBasis ? explicitQuote : bareQuote;
+    const writes: string[] = [];
+    let proposals = 0;
+    await interceptQuoteGoal(page, (route) => {
+      expect(route.request().postDataJSON()).toEqual({
+        text,
+        allow_model: true,
+      });
+      proposals++;
+      return route.fulfill({ json: quoteProposal(explicitBasis) });
+    });
+    const evidence = {
+      ...calculation,
+      terms: proposedTerms,
+      rounding: reviewedFixture.review_response.calculation.rounding,
+    };
+    const token = reviewedFixture.review_response.review_token;
+    let id = '';
+    let returnedEvidence = evidence;
+    await page.route(/\/v1\/procurement\/supplier-quote-draft/, (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      writes.push(path);
+      if (path.endsWith('/preview') && path.startsWith(quoteDrafts)) {
+        id = path.slice(quoteDrafts.length).split('/')[0];
+        expect(id).toMatch(/^[a-f0-9-]{36}$/);
+        expect(path).toBe(policyDraftPreview(id));
+        expect(request.postDataJSON()).toEqual(proposedTerms);
+        return route.fulfill({
+          json: { calculation: returnedEvidence, review_token: token },
+        });
+      }
+      expect(path).toBe(policyRead(id));
+      expect(request.postDataJSON()).toEqual({
+        terms: proposedTerms,
+        review_token: token,
+      });
+      return route.fulfill({
+        status: 201,
+        json: { draft_id: id, status: 'draft', calculation: evidence },
+      });
+    });
+    await openQuote(page, modelOptions);
+    const input = page.getByLabel('What do you want to do?');
+    await input.fill(text);
+    await input.press('Enter');
+    expect(proposals).toBe(0);
+    await page.getByRole('button', { name: assistSend }).press('Enter');
+    const transfer = page.getByRole('button', { name: useProposal });
+    await expect(transfer).toBeVisible();
+    await expect(
+      page.getByText('Reported units per pack', { exact: true }),
+    ).toBeVisible();
+    if (!explicitBasis)
+      await expect(
+        page.getByRole('listitem').filter({ hasText: /^Price unit$/ }),
+      ).toBeVisible();
+    expect(writes).toEqual([]);
+    await transfer.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`${quotePage}$`));
+    expect(
+      await page.evaluate(() => JSON.stringify(history.state)),
+    ).not.toContain('0.45');
+    const priceUnit = page.getByLabel('Price unit', { exact: true });
+    await expect(priceUnit).toHaveValue(explicitBasis ? 'EA' : '');
+    await expect(page.getByLabel('Price amount')).toHaveValue('0.45');
+    await expect(page.getByLabel('Quantity', { exact: true })).toHaveValue('2');
+    const review = page.getByRole('button', { name: halfUpPreviewButton });
+    const save = page.getByRole('button', {
+      name: halfUpSaveButton,
+      exact: true,
+    });
+    await expect(page.getByLabel('Article ID')).toHaveValue('');
+    await expect(page.getByLabel('Supplier ID')).toHaveValue('');
+    await expect(page.getByLabel('Supplier quote reference')).toHaveValue('');
+    await review.press('Enter');
+    await expect(page.getByText(/Check the scoped IDs/)).toBeVisible();
+    expect(writes).toEqual([]);
+    await page.getByLabel('Article ID').fill(proposedTerms.article_id);
+    await page.getByLabel('Supplier ID').fill(proposedTerms.supplier_id);
+    await page
+      .getByLabel('Supplier quote reference')
+      .fill(proposedTerms.quote_reference);
+    if (!explicitBasis) {
+      await review.press('Enter');
+      await expect(page.getByText(/Check the scoped IDs/)).toBeVisible();
+      expect(writes).toEqual([]);
+      await priceUnit.fill('EA');
+      returnedEvidence = {
+        ...evidence,
+        pack_rule: {
+          ...evidence.pack_rule,
+          organization_id: foreignOrganization,
+        },
+      };
+      await review.press('Enter');
+      await expect(
+        page.getByText('Procurement evidence is unavailable.'),
+      ).toBeVisible();
+      await expect(save).toHaveCount(0);
+      returnedEvidence = {
+        ...evidence,
+        pack_rule: {
+          ...evidence.pack_rule,
+          stock_per_purchase: { value: '10', unit: 'EA' },
+        },
+      };
+      await review.press('Enter');
+      await expect(
+        page.getByText(/reported pack size does not match/),
+      ).toBeVisible();
+      await expect(save).toHaveCount(0);
+      returnedEvidence = evidence;
+    }
+    await review.press('Enter');
+    const result = page.getByRole('region', { name: halfUpReviewRegion });
+    for (const value of ['24 EA', 'EUR 0.108', 'EUR 0.11']) {
+      await expect(result.getByText(value, { exact: true })).toBeVisible();
+    }
+    await expect(result.getByText(id, { exact: true })).toBeVisible();
+    await expect(page.getByText(token)).toHaveCount(0);
+    expect(writes.every((path) => path.endsWith('/preview'))).toBe(true);
+    expect(proposals).toBe(1);
+    if (explicitBasis) {
+      const axe = await new AxeBuilder({ page }).analyze();
+      expect(axe.violations).toEqual([]);
+    }
+    await save.press('Enter');
+    await expect(
+      page.getByRole('region', { name: policySavedRegion }),
+    ).toBeVisible();
+    expect(writes.at(-1)).toBe(policyRead(id));
+    expect(proposals).toBe(1);
+  });
+}
+
+test('fixture: assisted quote failures and stale scope cannot open buyer review', async ({
+  page,
+}) => {
+  const unexpected = [
+    {
+      json: { kind: 'clarification', reason: 'quote_terms' },
+      banner: /could not be interpreted unambiguously/,
+    },
+    {
+      json: { kind: 'clarification', reason: 'unsupported' },
+      banner: /question needs clarification/,
+    },
+    {
+      json: { kind: 'clarification', reason: 'model_unavailable' },
+      banner: /Model assistance is unavailable/,
+    },
+    {
+      json: {
+        ...quoteProposal(true),
+        preview: reviewedFixture.review_response.calculation,
+      },
+      banner: /invalid or mismatched evidence/,
+    },
+  ];
+  let response: unknown;
+  await interceptQuoteGoal(page, (route) => route.fulfill({ json: response }));
+  await openQuote(page, modelOptions);
+  const input = page.getByLabel('What do you want to do?');
+  const send = page.getByRole('button', { name: assistSend });
+  const transfer = page.getByRole('button', { name: useProposal });
+  await input.fill(explicitQuote);
+  for (const { json, banner } of unexpected) {
+    response = json;
+    await send.press('Enter');
+    await expect(page.getByText(banner)).toBeVisible();
+    await expect(transfer).toHaveCount(0);
+  }
+  response = quoteProposal(true);
+  await send.press('Enter');
+  await expect(transfer).toBeVisible();
+  await page.getByLabel('Company and organization').selectOption({ index: 1 });
+  await expect(transfer).toHaveCount(0);
+  await page.getByRole('link', { name: quoteTitle }).press('Enter');
+  await expect(page.getByLabel('Price amount')).toHaveValue('');
+  await expect(page.getByRole('button', { name: previewButton })).toBeVisible();
+});
+
+test('fixture: quote model opt-in is separate from direct buyer review', async ({
+  page,
+}) => {
+  const goalRequests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === goalPath)
+      goalRequests.push(request.method());
+  });
+  await openQuote(page, { ...modelOptions, assist: false });
+  const input = page.getByLabel('What do you want to do?');
+  await input.fill(explicitQuote);
+  await input.press('Enter');
+  await expect(page.getByRole('button', { name: assistSend })).toHaveCount(0);
+  await page.getByRole('link', { name: quoteTitle }).press('Enter');
+  await expect(
+    page.getByRole('button', { name: halfUpPreviewButton }),
+  ).toBeVisible();
+  expect(goalRequests).toEqual([]);
+});
 
 for (const language of ['en', 'de'] as const) {
   test(`fixture: ${language} explicitly saves the reviewed half-up draft and reopens it by keyboard`, async ({
