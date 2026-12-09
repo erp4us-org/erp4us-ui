@@ -47,7 +47,7 @@ export function decodeArticleMatches(
   return { matches, hasMore: value.hasMore };
 }
 
-function decodeArticle(value: unknown): Article | null {
+export function decodeArticle(value: unknown): Article | null {
   if (!value || typeof value !== 'object') return null;
   const article = value as Partial<Article>;
   if (

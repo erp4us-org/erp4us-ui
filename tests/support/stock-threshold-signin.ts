@@ -14,6 +14,7 @@ export async function connectStockReader(
     warehouse_id: string;
   },
   {
+    workspaceArticleSearch = false,
     workspaceIntentFixture = false,
     workspaceIntentGateway = false,
     supplierPricePreview = false,
@@ -36,6 +37,7 @@ export async function connectStockReader(
         issuer,
         clientId: 'erp4us-workspace',
         ...(warehouse ? { stockThresholdWarehouse: warehouse } : {}),
+        ...(workspaceArticleSearch ? { workspaceArticleSearch } : {}),
         ...(workspaceIntentFixture ? { workspaceIntentFixture } : {}),
         ...(workspaceIntentGateway ? { workspaceIntentGateway } : {}),
         ...(supplierPricePreview ? { supplierPricePreview } : {}),

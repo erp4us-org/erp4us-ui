@@ -1,6 +1,8 @@
-import type { ArticleQuery } from './article-query';
+import type { Article } from './article-api';
+import { exactArticleName, type ArticleQuery } from './article-query';
 import {
   articleSearchEvidence,
+  decodeArticle,
   decodeArticleMatches,
 } from './article-search-api';
 import { readBoundedJson } from './bounded-json';
@@ -33,6 +35,10 @@ type SelectedIntent =
       source: Source;
     })
   | { kind: 'quote'; source: 'model' };
+type LiteralArticleRead = {
+  kind: 'article_search_v1';
+  source: 'deterministic';
+};
 type SavedOffersRead = {
   kind: 'saved-offers';
   source: 'deterministic';
@@ -44,6 +50,7 @@ type ArticleMatches = NonNullable<ReturnType<typeof decodeArticleMatches>>;
 
 export type PilotResult =
   | (ArticleRead & Evidence & ArticleMatches)
+  | { kind: 'article_search_v1'; matches: Article[]; truncated: boolean }
   | (StockRead &
       Evidence & {
         warehouse: string;
@@ -166,13 +173,62 @@ function matchesScope(value: unknown, scope: Scope, required = false): boolean {
   );
 }
 
+function decodeLiteralArticles(
+  value: Record<string, unknown>,
+  scope: Scope,
+): PilotResult {
+  const invalid = notice('pilotInvalidEvidence');
+  const { kind, source, evidence, data } = value;
+  if (source !== 'deterministic' || evidence !== '/v1/articles:search')
+    return invalid;
+  const fieldCount = Object.keys(value).length;
+  if (kind === 'no_match' && fieldCount === 3)
+    return { kind: 'article_search_v1', matches: [], truncated: false };
+  if (
+    kind !== 'answer' ||
+    fieldCount !== 4 ||
+    !record(data) ||
+    !matchesScope(data, scope)
+  )
+    return invalid;
+
+  const { matches: candidates, truncated } = data;
+  if (
+    typeof truncated !== 'boolean' ||
+    !Array.isArray(candidates) ||
+    candidates.length > 10 ||
+    (!truncated && candidates.length === 0)
+  )
+    return invalid;
+
+  const matches: Article[] = [];
+  for (const candidate of candidates) {
+    const article = decodeArticle(candidate);
+    if (
+      !article ||
+      !exactArticleName(article.name) ||
+      article.revision > 4_294_967_295 ||
+      !matchesScope(candidate, scope) ||
+      matches.some(
+        ({ id, sku }) =>
+          id.toLowerCase() === article.id.toLowerCase() || sku === article.sku,
+      )
+    )
+      return invalid;
+    matches.push(article);
+  }
+  return { kind: 'article_search_v1', matches, truncated };
+}
+
 function decodeResult(
   value: unknown,
-  read: SelectedIntent | SavedOffersRead,
+  read: SelectedIntent | SavedOffersRead | LiteralArticleRead,
   scope: Scope,
 ): PilotResult {
   const invalid = notice('pilotInvalidEvidence');
   if (!record(value)) return invalid;
+  if (read.kind === 'article_search_v1')
+    return decodeLiteralArticles(value, scope);
   const { kind, source, evidence, data, reason } = value;
   const fieldCount = Object.keys(value).length;
   if (read.kind === 'saved-offers') {
@@ -244,7 +300,7 @@ function decodeResult(
 export async function evaluateWorkspaceIntent(
   mode: PilotMode,
   text: string,
-  read: SelectedIntent | SavedOffersRead,
+  read: SelectedIntent | SavedOffersRead | LiteralArticleRead,
   scope: Scope,
   headers: Record<string, string>,
   abort: AbortSignal,
@@ -294,12 +350,19 @@ export async function evaluateWorkspaceIntent(
       body: JSON.stringify({
         text,
         allow_model: read.source === 'model',
+        ...(read.kind === 'article_search_v1' ? { mode: read.kind } : {}),
         ...(read.kind === 'stock' ? { warehouse_id: read.warehouse } : {}),
         ...(read.kind === 'saved-offers'
           ? { planned_purchase_line: read.filters }
           : {}),
       }),
     });
+    if (read.kind === 'article_search_v1') {
+      if (response.status === 401 || response.status === 403)
+        return notice('articleSearchDenied');
+      if (response.status === 422) return notice('articleSearchInvalid');
+      if (response.status !== 200) return notice('articleSearchUnavailable');
+    }
     if (read.kind === 'saved-offers') {
       if (response.status === 404) return notice('workspaceSavedOffersMissing');
       if (response.status === 401 || response.status === 403)
