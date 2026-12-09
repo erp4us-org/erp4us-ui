@@ -812,7 +812,13 @@ test('fixture: configured quote failures stay distinct and uncertain save reuses
       },
     },
   };
+  // The preceding 503 shows the same message; wait for this review to settle.
+  const foreignPreview = page.waitForResponse(
+    `**${configuredPath('*')}/preview`,
+  );
   await review.press('Enter');
+  await foreignPreview;
+  await expect(review).toBeEnabled();
   await expect(page.getByText(/evidence is unavailable/)).toBeVisible();
   await expect(save).toHaveCount(0);
   preview = { json: reviewResponse };
