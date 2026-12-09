@@ -127,6 +127,8 @@ export const quoteEn = {
   supplierQuoteRounded: 'Rounded net line amount',
   supplierQuoteRounding: 'Procurement rounding policy',
   supplierQuoteSaved: 'Procurement confirmed the non-binding draft.',
+  supplierQuoteOpenSaved: 'Open saved supplier quote',
+  supplierQuoteSignInRequired: 'Sign in to open this saved supplier quote.',
   supplierQuoteReadBack: 'Procurement returned the original saved evidence.',
   supplierQuoteDenied:
     'Access denied for this supplier quote action in the selected scope.',
@@ -322,6 +324,9 @@ export const quoteDe: Record<keyof typeof quoteEn, string> = {
   supplierQuoteRounded: 'Gerundeter Nettopositionsbetrag',
   supplierQuoteRounding: 'Rundungsregel des Einkaufs',
   supplierQuoteSaved: 'Der Einkauf hat den unverbindlichen Entwurf bestätigt.',
+  supplierQuoteOpenSaved: 'Gespeichertes Lieferantenangebot öffnen',
+  supplierQuoteSignInRequired:
+    'Melden Sie sich an, um dieses gespeicherte Lieferantenangebot zu öffnen.',
   supplierQuoteReadBack:
     'Der Einkauf hat die ursprünglich gespeicherten Nachweise geliefert.',
   supplierQuoteDenied:

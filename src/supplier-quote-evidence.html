@@ -1,0 +1,90 @@
+@let calculation = evidence();
+<dl>
+  @if (savedId(); as id) {
+    <dt>{{ t()('supplierQuoteDraftId') }}</dt>
+    <dd>{{ id }}</dd>
+  } @else if (pendingId(); as id) {
+    <dt>{{ t()('supplierQuotePendingId') }}</dt>
+    <dd>{{ id }}</dd>
+  }
+  <dt>{{ t()('supplierQuoteReference') }}</dt>
+  <dd>{{ calculation.terms.quote_reference }}</dd>
+  <dt>{{ t()('supplierQuoteSupplier') }}</dt>
+  <dd>
+    {{ calculation.supplier.name }} · {{ calculation.supplier.code }} ·
+    {{ calculation.supplier.id }}
+  </dd>
+  <dt>{{ t()('supplierQuoteArticle') }}</dt>
+  <dd>{{ calculation.terms.article_id }}</dd>
+  <dt>{{ t()('quoteOriginalQuantity') }}</dt>
+  <dd>
+    {{ localize(calculation.terms.quantity.value) }}
+    {{ calculation.terms.quantity.unit }}
+  </dd>
+  <dt>{{ t()('quoteOriginalPrice') }}</dt>
+  <dd>
+    {{ calculation.terms.unit_price.currency }}
+    {{ localize(calculation.terms.unit_price.amount) }}
+    {{ t()('quotePer') }}
+    {{ localize(calculation.terms.unit_price.per.value) }}
+    {{ calculation.terms.unit_price.per.unit }}
+  </dd>
+  @if ('unit_roles' in calculation) {
+    @let roles = calculation.unit_roles;
+    <dt>{{ t()('supplierQuoteRoleRevision') }}</dt>
+    <dd>{{ roles.revision }}</dd>
+    <dt>{{ t()('supplierQuoteStockIncrement') }}</dt>
+    <dd>
+      {{ localize(roles.stock.increment) }} {{ roles.stock.unit }}
+    </dd>
+    <dt>{{ t()('supplierQuotePurchaseIncrement') }}</dt>
+    <dd>
+      {{ localize(roles.purchase.increment) }} {{ roles.purchase.unit }}
+    </dd>
+    <dt>{{ t()('supplierQuoteConfiguredRatio') }}</dt>
+    <dd>
+      1 {{ roles.purchase.unit }} =
+      {{ localize(roles.purchase.stock_per_unit) }}
+      {{ roles.stock.unit }}
+    </dd>
+    @if (roles.purchase_pack_rule; as rule) {
+      <dt>{{ t()('supplierQuotePinnedPack') }}</dt>
+      <dd>
+        {{ rule.rule_id }} · {{ t()('supplierQuoteRevision') }}
+        {{ rule.revision }}
+      </dd>
+    } @else {
+      <dt>{{ t()('supplierQuotePurchaseRole') }}</dt>
+      <dd>{{ t()('supplierQuoteInheritedPurchase') }}</dd>
+    }
+    <dt>{{ t()('supplierQuoteScope') }}</dt>
+    <dd>{{ roles.tenant_id }} / {{ roles.organization_id }}</dd>
+  } @else {
+    <dt>{{ t()('supplierQuoteRule') }}</dt>
+    <dd>
+      1 {{ calculation.pack_rule.purchase_unit }} =
+      {{ localize(calculation.pack_rule.stock_per_purchase.value) }}
+      {{ calculation.pack_rule.stock_per_purchase.unit }} ·
+      {{ calculation.pack_rule.rule_id }} ·
+      {{ t()('supplierQuoteRevision') }}
+      {{ calculation.pack_rule.revision }}
+    </dd>
+    <dt>{{ t()('supplierQuoteScope') }}</dt>
+    <dd>
+      {{ calculation.pack_rule.tenant_id }} /
+      {{ calculation.pack_rule.organization_id }}
+    </dd>
+  }
+  <dt>{{ t()('supplierQuoteStockQuantity') }}</dt>
+  <dd>
+    {{ localize(calculation.stock_quantity.value) }}
+    {{ calculation.stock_quantity.unit }}
+  </dd>
+  @let net = formatOwnerNet(calculation);
+  <dt>{{ t()('quoteLineAmount') }}</dt>
+  <dd>{{ net.exact }}</dd>
+  <dt>{{ t()('supplierQuoteRounded') }}</dt>
+  <dd>{{ net.rounded }}</dd>
+  <dt>{{ t()('supplierQuoteRounding') }}</dt>
+  <dd>{{ net.rounding }}</dd>
+</dl>
