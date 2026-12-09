@@ -446,6 +446,7 @@ test('fixture: direct issued review distinguishes failures and cancels obsolete 
   expect(batchReads()).toEqual([]);
 
   await signInOnReservation(page, 'reader');
+  await expect(check(page)).toBeEnabled();
   api.calls.length = 0;
   for (const target of [
     issuedLink.replace(`tenant=${tenant}`, `tenant=${uuid(91)}`),
