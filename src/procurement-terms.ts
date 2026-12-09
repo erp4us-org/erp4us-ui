@@ -115,15 +115,18 @@ const empty = { supplier_id: '', unit_price: '' };
           </tbody>
         </table>
       </erp-table-scroll>
-      @if (quoteFeature()) {
-        <erp-planned-quote
-          [draft]="draft()"
-          [termsRevision]="terms.revision"
-          [locked]="locked() || busy() || !!pending() || approvalBusy()"
-          [dirty]="dirty()"
-          (reloadTerms)="refreshAfterSelection($event)"
-        />
-      }
+    }
+    @if (quoteFeature()) {
+      <erp-planned-quote
+        [draft]="draft()"
+        [termsRevision]="stored()?.revision ?? null"
+        [suppliers]="suppliers()"
+        [locked]="locked() || busy() || !!pending() || approvalBusy()"
+        [dirty]="dirty()"
+        (reloadTerms)="refreshAfterSelection($event)"
+      />
+    }
+    @if (stored(); as terms) {
       @if (!blocksApproval) {
         <erp-budget-approval
           [planId]="terms.plan_id"

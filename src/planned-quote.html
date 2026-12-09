@@ -12,7 +12,7 @@
       @if (reviewOnly() && canSelect() && !locked()) {
         <p>{{ t()('plannedQuoteReplace') }}</p>
       }
-    } @else {
+    } @else if (termsRevision() !== null) {
       @let result = current.value();
       <erp-feedback
         [message]="
@@ -30,6 +30,134 @@
         </button>
       }
     }
+
+    <div>
+      <label>
+        {{ t()('plannedQuoteLine') }}
+        <select
+          [formControl]="line"
+          [attr.disabled]="blocksEdits() ? '' : null"
+          (change)="changeLine()"
+        >
+          <option value="">{{ t()('plannedQuoteChooseLine') }}</option>
+          @for (row of draft().lines; track key(row)) {
+            <option [value]="key(row)">
+              {{ label(row) }} · {{ row.pieces }} {{ row.unit }}
+            </option>
+          }
+        </select>
+      </label>
+      @for (context of lookupContexts(); track context) {
+        <h5 [id]="'planned-quote-discovery-' + draft().plan_id">
+          {{ t()('plannedQuoteDiscoveryTitle') }}: {{ label(context.line) }}
+        </h5>
+        @if (api.canSearchArticles()) {
+          <p>{{ t()('plannedQuoteDiscoveryHint') }}</p>
+          @if (api.canReadPartners()) {
+            <details>
+              <summary>
+                {{ t()('plannedQuoteDiscoveryFilter') }}
+                @if (supplierLookup()?.selectedReference(); as supplier) {
+                  · {{ supplier.code }} · {{ supplier.name }}
+                }
+              </summary>
+              <erp-supplier-quote-reference
+                kind="supplier"
+                [idControl]="supplierFilter"
+                [allowManualId]="false"
+              />
+            </details>
+          }
+          <button
+            type="button"
+            (click)="findSaved()"
+            [attr.aria-disabled]="discovery.isLoading() || null"
+          >
+            <svg lucideSearch aria-hidden="true"></svg>
+            {{ t()('plannedQuoteDiscoverySearch') }}
+          </button>
+        }
+        @let status = discoveryMessage();
+        <erp-feedback [message]="status ? t()(status) : ''" />
+        @if (discoveredOffers(); as offers) {
+          <erp-table-scroll
+            [labelledBy]="'planned-quote-discovery-' + draft().plan_id"
+          >
+            <table
+              [attr.aria-labelledby]="
+                'planned-quote-discovery-' + draft().plan_id
+              "
+            >
+              <thead>
+                <tr>
+                  <th scope="col">{{ t()('supplierQuoteReference') }}</th>
+                  <th scope="col">{{ t()('supplier') }}</th>
+                  <th scope="col">{{ t()('quoteQuantityTerms') }}</th>
+                  <th scope="col">{{ t()('supplierQuoteStockQuantity') }}</th>
+                  <th scope="col">{{ t()('quoteOriginalPrice') }}</th>
+                  <th scope="col">{{ t()('plannedQuoteDiscoveryNet') }}</th>
+                  @if (canReviewOffers()) {
+                    <th scope="col">
+                      {{ t()('plannedQuoteDiscoveryReview') }}
+                    </th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (quote of offers; track quote.draft_id) {
+                  <tr>
+                    <th scope="row">{{ quote.quote_reference }}</th>
+                    <td>
+                      {{
+                        supplierLabel(
+                          quote.supplier_id,
+                          supplierLookup()?.selectedReference()
+                        )
+                      }}
+                    </td>
+                    <td>
+                      {{ decimal(quote.quantity.value) }}
+                      {{ quote.quantity.unit }}
+                    </td>
+                    <td>
+                      {{ decimal(quote.stock_quantity.value) }}
+                      {{ quote.stock_quantity.unit }}
+                    </td>
+                    <td>
+                      {{ quote.unit_price.currency }}
+                      {{ decimal(quote.unit_price.amount) }} /
+                      {{ decimal(quote.unit_price.per.value) }}
+                      {{ quote.unit_price.per.unit }}
+                    </td>
+                    <td>
+                      {{ quote.rounded_net.currency }}
+                      {{ decimal(quote.rounded_net.amount) }}
+                    </td>
+                    @if (canReviewOffers()) {
+                      <td>
+                        <button
+                          type="button"
+                          [attr.aria-label]="
+                            t()('plannedQuoteDiscoveryReview') +
+                            ': ' +
+                            quote.quote_reference
+                          "
+                          [attr.aria-disabled]="!canStart() || null"
+                          (click)="reviewCandidate(quote.draft_id)"
+                        >
+                          <svg lucideEye aria-hidden="true"></svg>
+                          {{ t()('plannedQuoteDiscoveryReview') }}
+                        </button>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </erp-table-scroll>
+        }
+      }
+    </div>
 
     @if (canSelect() && !locked()) {
       @if (pending(); as selection) {
@@ -63,22 +191,10 @@
           </p>
           <form (submit)="$event.preventDefault(); readDraft()">
             <label>
-              {{ t()('plannedQuoteLine') }}
-              <select [formControl]="line" (change)="review.set(null)" required>
-                <option value="">{{ t()('plannedQuoteChooseLine') }}</option>
-                @for (row of draft().lines; track key(row)) {
-                  <option [value]="key(row)">
-                    {{ label(row) }} · {{ row.pieces }} {{ row.unit }}
-                  </option>
-                }
-              </select>
-            </label>
-            <label>
               {{ t()('supplierQuoteDraftId') }}
               <input
                 type="text"
                 [formControl]="draftId"
-                (input)="review.set(null)"
                 [attr.aria-describedby]="
                   'planned-quote-lookup-' + draft().plan_id
                 "
@@ -97,7 +213,9 @@
             </button>
           </form>
           @if (reviewed(); as quote) {
-            <h5>{{ t()('plannedQuoteReview') }}: {{ label(quote.line) }}</h5>
+            <h5 #reviewHeading tabindex="-1">
+              {{ t()('plannedQuoteReview') }}: {{ label(quote.line) }}
+            </h5>
             <p>{{ t()('plannedQuoteBasis') }}: {{ termsRevision() }}</p>
             <ng-container
               *ngTemplateOutlet="

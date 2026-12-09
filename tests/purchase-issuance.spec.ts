@@ -28,6 +28,7 @@ const proposalPath = `/v1/procurement/proposals/by-plan/${plan}`;
 const termsPath = `${proposalPath}/terms`;
 const reviewedTermsPath = termsPath.replace('/v1/', '/v2/');
 const selectionPath = `${termsPath}/configured-quote`;
+const discoveryPath = `${proposalPath}/configured-quote-drafts`;
 const purchasePath = `${proposalPath}/purchase-orders`;
 const pagePath = `/sales/orders/${order}/reservations/${line}`;
 const draftLines = [
@@ -216,6 +217,7 @@ async function fixture(page: Page, plannedQuotes = false) {
     });
     if (
       path === selectionPath ||
+      path === discoveryPath ||
       path.startsWith('/v1/procurement/supplier-quote-drafts/')
     )
       return state.quoteRoute(route);
@@ -290,8 +292,18 @@ async function fixture(page: Page, plannedQuotes = false) {
         state.approvalsDown ? { status: 503 } : { json: state.approvals },
       );
     }
-    if (path === '/v1/partners')
-      return route.fulfill({ json: { items: suppliers, next_after: null } });
+    if (path === '/v1/partners') {
+      const lookup = new URL(request.url()).searchParams.has('limit');
+      const items = lookup
+        ? [suppliers[1], suppliers[0]].map((supplier) => ({
+            ...supplier,
+            tenant_id: tenant,
+            organization_id: organization,
+            roles: ['supplier'],
+          }))
+        : suppliers;
+      return route.fulfill({ json: { items, next_after: null } });
+    }
     return route.fulfill({ status: 404 });
   });
   return {
@@ -830,6 +842,13 @@ const quotePanel = (page: Page) =>
   });
 const confirmQuote = (page: Page) =>
   quotePanel(page).getByRole('button', { name: 'Confirm quote selection' });
+const findOffers = (page: Page) =>
+  quotePanel(page).getByRole('button', { name: 'Find saved offers' });
+
+function offerSummary(quote: typeof compatibleQuote) {
+  const { terms, stock_quantity, rounded_net } = quote.calculation;
+  return { draft_id: quote.draft_id, ...terms, stock_quantity, rounded_net };
+}
 
 async function signInForQuoteSelection(page: Page, actor: string) {
   await connectStockReader(page, actor, undefined, {
@@ -865,6 +884,22 @@ test('fixture: an explicit exact-line selection gates approval and issuance usin
   api.state.quoteRoute = (route) => {
     const request = route.request();
     const url = new URL(request.url());
+    if (url.pathname === discoveryPath) {
+      expect(request.method()).toBe('GET');
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        sku: 'NM-ENDPLATE',
+        revision: 'A',
+      });
+      return route.fulfill({
+        json: {
+          items: [
+            { ...offerSummary(reviewOnlyQuote), quote_reference: 'PACK-OFFER' },
+            { ...offerSummary(compatibleQuote), quote_reference: 'EA-OFFER' },
+          ],
+          truncated: false,
+        },
+      });
+    }
     if (url.pathname.endsWith(`/${reviewOnlyQuote.draft_id}/configured-units`))
       return route.fulfill({ json: reviewOnlyQuote });
     if (url.pathname.endsWith(`/${compatibleQuote.draft_id}/configured-units`))
@@ -904,17 +939,45 @@ test('fixture: an explicit exact-line selection gates approval and issuance usin
   };
   await signInForQuoteSelection(page, 'issuer');
   await expect(review(page)).toBeVisible();
-  await lookupPlannedQuote(page, reviewOnlyQuote.draft_id);
   const panel = quotePanel(page);
+  await panel
+    .getByLabel('Exact planned purchase line')
+    .selectOption('NM-ENDPLATE/A');
+  await findOffers(page).press('Enter');
+  const offers = panel.getByRole('table', { name: /Saved supplier offers/ });
+  const packOffer = offers.getByRole('row', { name: /PACK-OFFER/ });
+  await expect(offers.getByRole('row')).toHaveCount(3);
+  await expect(packOffer).toContainText('SUP-MOTORS · Preview Motors');
+  await expect(packOffer).toContainText('2 CASE');
+  await expect(packOffer).toContainText('10 EA');
+  await expect(packOffer).toContainText('EUR 0.875 / 100 EA');
+  await expect(packOffer).toContainText('EUR 0.09');
+  await expect(confirmQuote(page)).toHaveCount(0);
+  expect(api.posts()).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await expect(offers).toBeVisible();
+  expect(
+    (await new AxeBuilder({ page }).include('erp-planned-quote').analyze())
+      .violations,
+  ).toEqual([]);
+  await packOffer
+    .getByRole('button', { name: 'Review offer: PACK-OFFER' })
+    .press('Enter');
+  await expect(confirmQuote(page)).toBeVisible();
   await expect(
-    panel.getByText('EUR 0.875 / 100 EA', { exact: true }),
-  ).toBeVisible();
-  await expect(panel.getByText('EUR 0.0875', { exact: true })).toBeVisible();
-  await expect(panel.getByText('2 CASE', { exact: true })).toBeVisible();
-  await expect(panel.getByText('10 EA', { exact: true })).toBeVisible();
-  await expect(
-    panel.getByText('SUP-MOTORS · Preview Motors', { exact: true }),
-  ).toBeVisible();
+    panel.getByRole('heading', { name: /Review the quote for this line/ }),
+  ).toBeFocused();
+  for (const value of [
+    'EUR 0.875 / 100 EA',
+    'EUR 0.0875',
+    '2 CASE',
+    '10 EA',
+    'SUP-MOTORS · Preview Motors',
+  ]) {
+    await expect(
+      panel.getByText(value, { exact: true }).and(panel.locator('dd')),
+    ).toBeVisible();
+  }
   expect(api.posts()).toEqual([]);
   await confirmQuote(page).press('Enter');
   await expect(
@@ -989,6 +1052,145 @@ test('fixture: an explicit exact-line selection gates approval and issuance usin
     api.calls.filter(({ path }) => path.includes('/supplier-quote-drafts/')),
   ).toHaveLength(2);
   expect(api.posts()).toHaveLength(4);
+});
+
+test('fixture: filters saved offers by an explicitly chosen supplier and distinguishes discovery outcomes', async ({
+  page,
+}) => {
+  const api = await fixture(page, true);
+  const offer = offerSummary(compatibleQuote);
+  let status = 200;
+  let items = [offer];
+  let truncated = false;
+  let expectedSupplier: string | null = null;
+  api.state.quoteRoute = (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname !== discoveryPath) return route.fulfill({ json: [] });
+    expect(route.request().method()).toBe('GET');
+    expect(url.searchParams.get('sku')).toBe('NM-ENDPLATE');
+    expect(url.searchParams.has('revision')).toBe(false);
+    expect(url.searchParams.get('supplier_id')).toBe(expectedSupplier);
+    return route.fulfill(
+      status === 200 ? { json: { items, truncated } } : { status },
+    );
+  };
+  await signInForQuoteSelection(page, 'issuer');
+  const panel = quotePanel(page);
+  await panel
+    .getByLabel('Exact planned purchase line')
+    .selectOption('NM-ENDPLATE/');
+  await panel
+    .getByText('Filter by supplier (optional)', { exact: true })
+    .click();
+  const picker = panel.locator('erp-supplier-quote-reference');
+  await picker.getByLabel('Supplier code').fill('sup-motors');
+  await picker.getByRole('button', { name: 'Search', exact: true }).click();
+  await picker.getByLabel('Matching suppliers').selectOption(supplierB);
+  await picker.getByRole('button', { name: 'Use selected record' }).click();
+  await expect(picker.getByRole('status').last()).toContainText(
+    'Preview Motors',
+  );
+  expect(api.calls.filter(({ path }) => path === discoveryPath)).toHaveLength(
+    0,
+  );
+  expectedSupplier = supplierB;
+  await findOffers(page).click();
+  const offers = panel.getByRole('table', { name: /Saved supplier offers/ });
+  await expect(offers).toContainText('SUP-MOTORS · Preview Motors');
+  await picker.getByRole('button', { name: 'Clear selection' }).click();
+  await expect(offers).toHaveCount(0);
+  await picker.getByRole('combobox').first().selectOption('name');
+  await picker.getByRole('textbox').fill('Preview Plates');
+  await picker.getByRole('button', { name: 'Search', exact: true }).click();
+  await picker.getByLabel('Matching suppliers').selectOption(supplierA);
+  await picker.getByRole('button', { name: 'Use selected record' }).click();
+  expectedSupplier = supplierA;
+  items = [];
+  await findOffers(page).click();
+  await expect(panel.getByText(/No saved offers match/)).toBeVisible();
+  await picker.getByRole('button', { name: 'Clear selection' }).click();
+  expectedSupplier = null;
+  items = Array.from({ length: 20 }, (_, i) => ({
+    ...offer,
+    draft_id: uuid(100 + i),
+  }));
+  truncated = true;
+  await findOffers(page).click();
+  await expect(panel.getByText(/Only the first 20 offers/)).toBeVisible();
+  await expect(offers.getByRole('row')).toHaveCount(21);
+  for (const [failure, message] of [
+    [403, /Access to saved offers was denied/],
+    [503, /Saved offers are unavailable/],
+    [404, /The planned line could not be found/],
+  ] as const) {
+    status = failure;
+    await findOffers(page).click();
+    await expect(panel.getByText(message)).toBeVisible();
+    await expect(offers).toHaveCount(0);
+  }
+  status = 200;
+  items = [{ ...offer, rounded_net: { amount: 'invalid', currency: 'EUR' } }];
+  truncated = false;
+  await findOffers(page).click();
+  await expect(panel.getByText(/Saved offers are unavailable/)).toBeVisible();
+  await expect(offers).toHaveCount(0);
+  await expect(panel.getByLabel('Saved draft ID')).toBeVisible();
+  expect(api.posts()).toEqual([]);
+});
+
+test('fixture: late offer responses cannot cross a line change or organization switch', async ({
+  page,
+}) => {
+  const api = await fixture(page, true);
+  const delayed: Route[] = [];
+  api.state.quoteRoute = async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname !== discoveryPath) return route.fulfill({ json: [] });
+    if (url.searchParams.get('revision') === 'A') {
+      delayed.push(route);
+      return;
+    }
+    return route.fulfill({ json: { items: [], truncated: false } });
+  };
+  await signInForQuoteSelection(page, 'issuer');
+  const panel = quotePanel(page);
+  const lineChoice = panel.getByLabel('Exact planned purchase line');
+  async function startDelayed(count: number) {
+    await lineChoice.selectOption('NM-ENDPLATE/A');
+    await findOffers(page).click();
+    await expect.poll(() => delayed.length).toBe(count);
+  }
+  async function finishDelayed(index: number) {
+    await delayed[index].fulfill({
+      json: {
+        items: [
+          { ...offerSummary(compatibleQuote), quote_reference: 'STALE-OFFER' },
+        ],
+        truncated: false,
+      },
+    });
+  }
+  await startDelayed(1);
+  await lineChoice.selectOption('NM-ENDPLATE/');
+  await findOffers(page).click();
+  await expect(panel.getByText(/No saved offers match/)).toBeVisible();
+  await finishDelayed(0);
+  await expect(panel.getByText(/No saved offers match/)).toBeVisible();
+  await expect(page.getByText('STALE-OFFER')).toHaveCount(0);
+
+  await startDelayed(2);
+  await page.getByLabel('Company and organization').selectOption({ index: 1 });
+  await expect(panel).toHaveCount(0);
+  await finishDelayed(1);
+  await page.getByLabel('Company and organization').selectOption({ index: 0 });
+  await expect(lineChoice).toHaveValue('');
+  await expect(page.getByText('STALE-OFFER')).toHaveCount(0);
+  expect(
+    api.calls
+      .filter(({ path }) => path === discoveryPath)
+      .map(({ org }) => org),
+  ).toEqual([organization, organization, organization]);
+  expect(api.posts()).toEqual([]);
 });
 
 test('fixture: stale, missing-scope and uncertain selections have distinct recovery paths', async ({
@@ -1092,6 +1294,14 @@ test('fixture: quote inspection stays read-only for a scoped reader and clears o
   await expect(
     panel.getByText('No configured quotes selected on this terms revision.'),
   ).toBeVisible();
+  await panel
+    .getByLabel('Exact planned purchase line')
+    .selectOption('NM-ENDPLATE/A');
+  await expect(
+    panel.getByText(/Access to saved offers was denied/),
+  ).toBeVisible();
+  await expect(findOffers(page)).toHaveCount(0);
+  expect(api.calls.some(({ path }) => path === discoveryPath)).toBe(false);
   await expect(panel.getByLabel('Saved draft ID')).toHaveCount(0);
   await page.getByLabel('Company and organization').selectOption({ index: 1 });
   await expect(panel).toHaveCount(0);

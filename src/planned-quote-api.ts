@@ -6,8 +6,10 @@ import {
 } from './procurement-terms-api';
 import {
   decodeConfiguredQuoteCalculation,
+  decodeConfiguredQuoteSummary,
   supplierQuoteId,
   type ConfiguredQuoteCalculation,
+  type ConfiguredQuoteSummary,
   type SupplierQuoteContext,
 } from './supplier-quote-api';
 
@@ -76,12 +78,12 @@ async function request<T>(
   context: SupplierQuoteContext,
   plan: string,
   read: (response: Response) => Promise<T>,
-  query: string,
+  suffix: string,
   command?: SelectPlannedQuote,
 ): Promise<Result<T>> {
   try {
     const response = await fetch(
-      `/v1/procurement/proposals/by-plan/${encodeURIComponent(plan)}/terms/configured-quote${query}`,
+      `/v1/procurement/proposals/by-plan/${encodeURIComponent(plan)}${suffix}`,
       {
         method: command ? 'POST' : 'GET',
         headers: {
@@ -109,6 +111,49 @@ async function request<T>(
   }
 }
 
+export function findPlannedQuotes(
+  context: SupplierQuoteContext,
+  draft: PurchaseDraft,
+  line: Shortage,
+  supplierId: string,
+) {
+  const query = new URLSearchParams({ sku: line.sku });
+  if (line.revision !== null) query.set('revision', line.revision);
+  if (supplierId) query.set('supplier_id', supplierId);
+  return request(
+    context,
+    draft.plan_id,
+    async (response) => {
+      const data = await readBoundedJson(response, 20 * 2048);
+      if (!data || typeof data !== 'object' || Array.isArray(data))
+        throw new Error('Invalid configured quote list');
+      const { items, truncated } = data as Record<string, unknown>;
+      if (
+        !Array.isArray(items) ||
+        items.length > 20 ||
+        typeof truncated !== 'boolean'
+      )
+        throw new Error('Invalid configured quote list');
+      const quotes: ConfiguredQuoteSummary[] = [];
+      for (const item of items as unknown[]) {
+        const quote = decodeConfiguredQuoteSummary(item);
+        const previous = quotes.at(-1);
+        if (
+          !quote ||
+          (supplierId && quote.supplier_id !== supplierId) ||
+          (previous &&
+            (previous.draft_id >= quote.draft_id ||
+              previous.article_id !== quote.article_id))
+        )
+          throw new Error('Invalid configured quote summary');
+        quotes.push(quote);
+      }
+      return { quotes, truncated };
+    },
+    `/configured-quote-drafts?${query}`,
+  );
+}
+
 export function readPlannedQuotes(
   context: SupplierQuoteContext,
   draft: PurchaseDraft,
@@ -128,7 +173,7 @@ export function readPlannedQuotes(
         throw new Error('Duplicate configured quote line');
       return selections;
     },
-    `?terms_revision=${termsRevision}`,
+    `/terms/configured-quote?terms_revision=${termsRevision}`,
   );
 }
 
@@ -157,7 +202,7 @@ export function selectPlannedQuote(
         throw new Error('Unexpected quote selection acknowledgement');
       return selection;
     },
-    '',
+    '/terms/configured-quote',
     command,
   );
 }

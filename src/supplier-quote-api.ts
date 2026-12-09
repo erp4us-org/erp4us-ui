@@ -53,6 +53,11 @@ export interface SupplierQuoteCommand {
   rule_id: string;
   rule_revision: number;
 }
+export interface ConfiguredQuoteSummary extends SupplierQuoteTerms {
+  draft_id: string;
+  stock_quantity: Quantity;
+  rounded_net: Money;
+}
 export interface ReviewedHalfUpSupplierQuote<
   Evidence extends SupplierQuoteEvidence =
     SupplierQuoteCalculation<HalfUpRounding>,
@@ -197,6 +202,37 @@ export function decodeSupplierQuoteTerms(
   };
 }
 
+function roundedNet(data: unknown, currency: Currency): Money | null {
+  if (!record(data)) return null;
+  const { amount } = data;
+  return matches(amount, /^(?:0|[1-9][0-9]{0,17})\.[0-9]{2}(?![\s\S])/) &&
+    data['currency'] === currency
+    ? { amount, currency }
+    : null;
+}
+
+export function decodeConfiguredQuoteSummary(
+  data: unknown,
+): ConfiguredQuoteSummary | null {
+  if (!record(data)) return null;
+  const terms = decodeSupplierQuoteTerms(data);
+  const { draft_id, stock_quantity, rounded_net } = data;
+  if (!terms || !supplierQuoteId(draft_id) || !quantity(stock_quantity))
+    return null;
+  const net = roundedNet(rounded_net, terms.unit_price.currency);
+  return net
+    ? {
+        ...terms,
+        draft_id,
+        stock_quantity: {
+          value: stock_quantity.value,
+          unit: stock_quantity.unit,
+        },
+        rounded_net: net,
+      }
+    : null;
+}
+
 function knownRounding(data: unknown): SupplierQuoteRounding | null {
   if (!record(data)) return null;
   const { policy, revision, mode, scale } = data;
@@ -257,19 +293,17 @@ function quoteAmounts<Rounding extends SupplierQuoteRounding>(
     typeof supplier['code'] !== 'string' ||
     typeof supplier['name'] !== 'string' ||
     !quantity(stock_quantity) ||
-    !record(unrounded_net) ||
-    !record(rounded_net)
+    !record(unrounded_net)
   )
     return null;
   const { numerator, denominator, decimal } = unrounded_net;
-  const { amount, currency } = rounded_net;
+  const net = roundedNet(rounded_net, original.unit_price.currency);
   const roundingEvidence = decodeRounding(rounding);
   if (
     !matches(numerator, /^(?:0|[1-9][0-9]*)(?![\s\S])/) ||
     !matches(denominator, /^[1-9][0-9]*(?![\s\S])/) ||
     (decimal !== null && !matches(decimal, exactDecimal)) ||
-    !matches(amount, /^(?:0|[1-9][0-9]{0,17})\.[0-9]{2}(?![\s\S])/) ||
-    currency !== original.unit_price.currency ||
+    !net ||
     !roundingEvidence
   )
     return null;
@@ -282,7 +316,7 @@ function quoteAmounts<Rounding extends SupplierQuoteRounding>(
     },
     stock_quantity: { value: stock_quantity.value, unit: stock_quantity.unit },
     unrounded_net: { numerator, denominator, decimal },
-    rounded_net: { amount, currency: original.unit_price.currency },
+    rounded_net: net,
     rounding: roundingEvidence,
   };
 }

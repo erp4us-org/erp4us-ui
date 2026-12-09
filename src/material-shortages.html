@@ -92,8 +92,13 @@
     </div>
     @if (sourceLink(); as link) {
       <a class="button" [routerLink]="link">
-        <svg lucideArrowLeft aria-hidden="true"></svg
-        >{{ t()('shortagesOpenSource') }}
+        @if (canFindOffers() && evidence.shortages.length) {
+          <svg lucideSearch aria-hidden="true"></svg>
+          {{ t()('plannedQuoteOpenReservation') }}
+        } @else {
+          <svg lucideArrowLeft aria-hidden="true"></svg>
+          {{ t()('shortagesOpenSource') }}
+        }
       </a>
     }
     @if (evidence.shortages.length) {

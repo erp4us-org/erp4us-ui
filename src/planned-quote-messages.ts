@@ -1,7 +1,27 @@
 export const plannedQuoteEn = {
   plannedQuoteTitle: 'Configured quote on the planned purchase line',
   plannedQuoteLookupHint:
-    'Procurement has no saved-quote list. Copy the draft ID from a saved configured quote in this company and organization.',
+    'If you know the saved draft ID, you can read it directly in this company and organization.',
+  plannedQuoteDiscoveryTitle: 'Saved supplier offers',
+  plannedQuoteDiscoveryHint:
+    'Compare the terms frozen when each draft was saved. These results do not establish current validity or eligibility.',
+  plannedQuoteDiscoveryFilter: 'Filter by supplier (optional)',
+  plannedQuoteDiscoverySearch: 'Find saved offers',
+  plannedQuoteDiscoveryReview: 'Review offer',
+  plannedQuoteDiscoveryNet: 'Frozen net',
+  plannedQuoteDiscoveryReady: 'Saved offers loaded.',
+  plannedQuoteDiscoveryEmpty:
+    'No saved offers match this planned line and filter.',
+  plannedQuoteDiscoveryTruncated:
+    'Only the first 20 offers are shown. Narrow the search by supplier.',
+  plannedQuoteDiscoveryDenied:
+    'Access to saved offers was denied in the selected scope.',
+  plannedQuoteDiscoveryMissing:
+    'The planned line could not be found in this scope, or this Procurement version does not support offer discovery.',
+  plannedQuoteDiscoveryUnavailable:
+    'Saved offers are unavailable. Try again or read a known draft ID.',
+  plannedQuoteOpenReservation:
+    'Open the reservation to find saved supplier offers',
   plannedQuoteLine: 'Exact planned purchase line',
   plannedQuoteChooseLine: 'Choose a planned line',
   plannedQuoteNoPin: 'No material revision',
@@ -46,7 +66,27 @@ export const plannedQuoteEn = {
 export const plannedQuoteDe: Record<keyof typeof plannedQuoteEn, string> = {
   plannedQuoteTitle: 'Konfiguriertes Angebot für die geplante Einkaufsposition',
   plannedQuoteLookupHint:
-    'Der Einkauf bietet keine Liste gespeicherter Angebote an. Kopieren Sie die Entwurfs-ID eines gespeicherten konfigurierten Angebots aus diesem Unternehmen und dieser Organisation.',
+    'Wenn Sie die gespeicherte Entwurfs-ID kennen, können Sie den Entwurf in diesem Unternehmen und dieser Organisation direkt lesen.',
+  plannedQuoteDiscoveryTitle: 'Gespeicherte Lieferantenangebote',
+  plannedQuoteDiscoveryHint:
+    'Vergleichen Sie die beim Speichern festgehaltenen Konditionen. Die Ergebnisse belegen keine aktuelle Gültigkeit oder Eignung.',
+  plannedQuoteDiscoveryFilter: 'Nach Lieferant filtern (optional)',
+  plannedQuoteDiscoverySearch: 'Gespeicherte Angebote suchen',
+  plannedQuoteDiscoveryReview: 'Angebot prüfen',
+  plannedQuoteDiscoveryNet: 'Festgehaltener Nettobetrag',
+  plannedQuoteDiscoveryReady: 'Gespeicherte Angebote wurden geladen.',
+  plannedQuoteDiscoveryEmpty:
+    'Keine gespeicherten Angebote passen zur geplanten Position und zum Filter.',
+  plannedQuoteDiscoveryTruncated:
+    'Nur die ersten 20 Angebote werden angezeigt. Grenzen Sie die Suche nach Lieferant ein.',
+  plannedQuoteDiscoveryDenied:
+    'Der Zugriff auf gespeicherte Angebote wurde im gewählten Geltungsbereich verweigert.',
+  plannedQuoteDiscoveryMissing:
+    'Die geplante Position wurde im gewählten Geltungsbereich nicht gefunden oder diese Einkaufsversion unterstützt die Angebotssuche nicht.',
+  plannedQuoteDiscoveryUnavailable:
+    'Gespeicherte Angebote sind nicht verfügbar. Versuchen Sie es erneut oder lesen Sie eine bekannte Entwurfs-ID.',
+  plannedQuoteOpenReservation:
+    'Reservierung öffnen, um gespeicherte Lieferantenangebote zu suchen',
   plannedQuoteLine: 'Genaue geplante Einkaufsposition',
   plannedQuoteChooseLine: 'Geplante Position auswählen',
   plannedQuoteNoPin: 'Keine Materialrevision',

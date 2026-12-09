@@ -72,6 +72,7 @@ export class SupplierQuoteReference {
   readonly kind = input.required<'article' | 'supplier'>();
   readonly idControl = input.required<FormControl<string>>();
   readonly disabled = input(false);
+  readonly allowManualId = input(true);
   protected readonly t = inject(Preferences).t;
   protected readonly article = computed(() => this.kind() === 'article');
   protected readonly allowed = computed(() =>
@@ -84,6 +85,7 @@ export class SupplierQuoteReference {
   protected readonly choice = new FormControl('', { nonNullable: true });
   protected readonly matches = signal<readonly Candidate[]>([]);
   protected readonly selected = signal<Candidate | null>(null);
+  readonly selectedReference = this.selected.asReadonly();
   protected readonly next = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly notice = signal<Message | null>(null);

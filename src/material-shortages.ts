@@ -13,7 +13,11 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideArrowLeft, LucideListChecks } from '@lucide/angular';
+import {
+  LucideArrowLeft,
+  LucideListChecks,
+  LucideSearch,
+} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
 import {
@@ -28,6 +32,7 @@ import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { PurchaseSupply } from './purchase-supply';
 import { ShortagePaths } from './shortage-paths';
+import { supplierQuoteRead } from './supplier-quote-api';
 import { Feedback, PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
@@ -67,6 +72,7 @@ const partialNotices: Record<
     Feedback,
     LucideArrowLeft,
     LucideListChecks,
+    LucideSearch,
     PageHeading,
     PurchaseSupply,
     ReactiveFormsModule,
@@ -151,6 +157,13 @@ export class MaterialShortages {
     this.navigation.hasDestination('shortages'),
   );
   readonly canOpenSource = this.api.canReadReservation;
+  protected readonly canFindOffers = computed(
+    () =>
+      this.identity.available()?.plannedQuoteSelection === true &&
+      this.api.canReadProposal() &&
+      this.api.canSearchArticles() &&
+      !!this.api.grant()?.permissions.includes(supplierQuoteRead),
+  );
   readonly receiptFixture = this.identity.purchaseReceiptCheckpointFixture;
   readonly purchaseSupplyNotice = computed<Message | null>(() => {
     if (!this.identity.purchaseSupplyEvidence())
