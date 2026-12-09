@@ -12,6 +12,7 @@ const query = `tenant=${tenant}&organization=${organization}`;
 const reservation = `/sales/orders/${order}/reservations/${line}?${query}`;
 const ownerReservation = `/v1/inventory/reservations/${order}/${line}`;
 const article = `/products/${order}`;
+const draft = `/purchase-drafts/${order}`;
 
 test('sign-in return targets accept only supported routes and validated record scope', () => {
   for (const target of [
@@ -20,6 +21,8 @@ test('sign-in return targets accept only supported routes and validated record s
     '/search',
     '/sales/orders',
     article,
+    draft,
+    `${draft}?${query}`,
     `/partners/${order}?${query}`,
     `/partners/${order}?${query}&role=supplier`,
     `/partners?${query}&role=customer`,
@@ -31,6 +34,14 @@ test('sign-in return targets accept only supported routes and validated record s
     `//example.test${article}`,
     `/products;id=${order}`,
     `/auth/callback`,
+    `${draft};preview=true?${query}`,
+    `${draft}?tenant=${tenant}`,
+    `${draft}?${query}&role=supplier`,
+    `${draft}?${query}&organization=${organization}`,
+    `${draft}?${query}&token=example`,
+    `/purchase-drafts/00000000-0000-0000-0000-000000000000?${query}`,
+    `/purchase-drafts/${order.toUpperCase()}?${query}`,
+    `/v1/procurement/manual-drafts/${order}?${query}`,
     `${article}?token=example`,
     `${article}?${query}&q=private+search`,
     `/partners/${order}?${query}&q=private+search`,

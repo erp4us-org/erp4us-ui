@@ -81,8 +81,8 @@ export class ManualPurchase {
   });
   readonly t = inject(Preferences).t;
   readonly draftId = computed(() => this.params().get('id'));
-  private readonly linkedScope = computed(() =>
-    this.draftId() ? recordLinkScope(this.query()) : null,
+  private readonly linkedScope = computed<ReturnType<typeof recordLinkScope>>(
+    () => (this.draftId() ? recordLinkScope(this.query()) : null),
   );
   protected readonly linkedScopeLabel = computed(() => {
     const scope = this.linkedScope();
@@ -95,12 +95,15 @@ export class ManualPurchase {
     description: new FormControl('', { nonNullable: true }),
     quantity: new FormControl<number | null>(null),
   });
-  private readonly context = computed(() => ({
-    scope: this.api.scopedContext(),
-    grant: this.api.freshCredential() ? this.api.grant() : undefined,
-    id: this.draftId(),
-    linkedScope: this.linkedScope(),
-  }));
+  private readonly context = computed(
+    () =>
+      ({
+        scope: this.api.scopedContext(),
+        grant: this.api.freshCredential() ? this.api.grant() : undefined,
+        id: this.draftId(),
+        linkedScope: this.linkedScope(),
+      }) as const,
+  );
   readonly canWrite = computed(
     () => this.context().grant?.permissions.includes(manualDraftWrite) ?? false,
   );
@@ -113,8 +116,12 @@ export class ManualPurchase {
     if (!isManualDraftId(id)) return 'manualPurchaseNotFound';
     if (!this.api.freshCredential()) return 'manualPurchaseSignInRequired';
     return (
-      recordScopeStatus(linkedScope, grant, this.api.grants(), manualDraftRead) ??
-      (this.canRead() ? null : 'manualPurchaseDenied')
+      recordScopeStatus(
+        linkedScope,
+        grant,
+        this.api.grants(),
+        manualDraftRead,
+      ) ?? (this.canRead() ? null : 'manualPurchaseDenied')
     );
   });
   readonly canResolveArticle = computed(
