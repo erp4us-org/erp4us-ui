@@ -333,7 +333,10 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   ).toBeVisible();
   expect(queries).toEqual(['c-026']);
   await goal.fill('Find customer c-026');
+  // The previous search can still show the same success message.
+  const resubmitted = page.waitForResponse(searchRoute);
   await goal.press('Enter');
+  await resubmitted;
   await expect(goal).toHaveValue('');
   await expect(status).toHaveText('Matching partners are shown below.');
   expect(queries).toEqual(['c-026', 'c-026']);
