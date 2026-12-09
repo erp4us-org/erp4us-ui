@@ -62,6 +62,8 @@ const empty = { supplier_id: '', unit_price: '' };
     TableScroll,
   ],
   template: ` <section class="terms">
+    @let blocksApproval = quoteBlocksApproval();
+    @let blocksEdits = quoteBlocksEdits();
     <h4 id="draft-purchase-terms">{{ t()('purchaseTerms') }}</h4>
     <p>{{ t()('purchaseTermsIntro') }}</p>
     <erp-feedback [message]="message() ? t()(message()!) : ''" />
@@ -122,7 +124,7 @@ const empty = { supplier_id: '', unit_price: '' };
           (reloadTerms)="refreshAfterSelection($event)"
         />
       }
-      @if (!quoteBlocksApproval()) {
+      @if (!blocksApproval) {
         <erp-budget-approval
           [planId]="terms.plan_id"
           [proposalId]="terms.proposal_id"
@@ -133,7 +135,7 @@ const empty = { supplier_id: '', unit_price: '' };
     }
     @if (api.canEditProposalTerms() && loaded() && !locked()) {
       <form #termsForm (submit)="$event.preventDefault()">
-        <fieldset [disabled]="busy() || !!pending() || quoteBlocksEdits()">
+        <fieldset [disabled]="busy() || !!pending() || blocksEdits">
           <legend id="edit-draft-purchase-terms">
             {{ t()('editPurchaseTerms') }}
           </legend>
@@ -256,7 +258,7 @@ const empty = { supplier_id: '', unit_price: '' };
       <button
         type="button"
         (click)="reload.update((n) => n + 1)"
-        [disabled]="busy() || quoteBlocksEdits()"
+        [disabled]="busy() || blocksEdits"
       >
         <svg lucideRefreshCw aria-hidden="true"></svg
         >{{ t()('reloadPurchaseTerms') }}

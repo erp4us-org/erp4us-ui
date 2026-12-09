@@ -47,7 +47,8 @@ interface Access {
   ],
   template: `
     <section class="procurement">
-      @if (!issuance()?.batch()) {
+      @let issued = issuance()?.batch();
+      @if (!issued) {
         <h3>{{ t()('procurementDraft') }}</h3>
         <p>{{ t()('procurementDraftIntro') }}</p>
         <erp-feedback [message]="message() ? t()(message()!) : ''" />
@@ -123,10 +124,7 @@ interface Access {
           [approval]="terms()?.approved() ?? null"
         />
       }
-      @if (
-        identity.available()?.plannedQuoteSelection && issuance()?.batch();
-        as issued
-      ) {
+      @if (issued && identity.available()?.plannedQuoteSelection) {
         @if (draft(); as proposal) {
           <erp-planned-quote
             [draft]="proposal"

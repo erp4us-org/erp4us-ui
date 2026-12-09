@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import configuredQuote from './fixtures/supplier-quote-configured-units.json';
+import { connectStockReader } from './support/stock-threshold-signin';
 import { setWorkspaceLanguage } from './support/workspace-preferences';
 
 const uuid = (index: number) =>
@@ -142,15 +143,7 @@ async function fixture(page: Page, plannedQuotes = false) {
     postBatch: (route: Route) => route.fulfill({ status: 201, json: batch }),
   };
   await page.route('**/demo-oidc.json', (route) =>
-    plannedQuotes
-      ? route.fulfill({
-          json: {
-            issuer: 'https://127.0.0.1:9443/realms/erp4us-preview',
-            clientId: 'erp4us-workspace',
-            plannedQuoteSelection: true,
-          },
-        })
-      : route.fulfill({ status: 404 }),
+    route.fulfill({ status: 404 }),
   );
   await page.route(/\/v[12]\//, async (route) => {
     const request = route.request();
@@ -838,6 +831,17 @@ const quotePanel = (page: Page) =>
 const confirmQuote = (page: Page) =>
   quotePanel(page).getByRole('button', { name: 'Confirm quote selection' });
 
+async function signInForQuoteSelection(page: Page, actor: string) {
+  await connectStockReader(page, actor, undefined, {
+    plannedQuoteSelection: true,
+  });
+  // Open the existing workspace route within the verified in-memory session.
+  await page.evaluate((path) => {
+    history.pushState(null, '', path);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, pagePath);
+}
+
 async function lookupPlannedQuote(page: Page, id: string) {
   await quotePanel(page)
     .getByLabel('Exact planned purchase line')
@@ -894,7 +898,7 @@ test('fixture: an explicit exact-line selection gates approval and issuance usin
     };
     return route.fulfill({ status: 201, json: selected });
   };
-  await signInOnReservation(page, 'issuer');
+  await signInForQuoteSelection(page, 'issuer');
   await expect(review(page)).toBeVisible();
   await lookupPlannedQuote(page, reviewOnlyQuote.draft_id);
   const panel = quotePanel(page);
@@ -1016,7 +1020,7 @@ test('fixture: stale, missing-scope and uncertain selections have distinct recov
     if (status === 200) return route.fulfill({ json: selected });
     return route.fulfill({ status });
   };
-  await signInOnReservation(page, 'issuer');
+  await signInForQuoteSelection(page, 'issuer');
   const panel = quotePanel(page);
   await lookupPlannedQuote(page, compatibleQuote.draft_id);
   await confirmQuote(page).click();
@@ -1079,7 +1083,7 @@ test('fixture: quote inspection stays read-only for a scoped reader and clears o
 }) => {
   const api = await fixture(page, true);
   api.state.quoteRoute = (route) => route.fulfill({ json: [] });
-  await signInOnReservation(page, 'quote-reader');
+  await signInForQuoteSelection(page, 'quote-reader');
   const panel = quotePanel(page);
   await expect(
     panel.getByText('No configured quotes selected on this terms revision.'),
