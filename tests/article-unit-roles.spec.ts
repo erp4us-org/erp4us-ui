@@ -208,6 +208,7 @@ test('keyboard steward saves EA increment and pins the owner CASE rule; mobile G
     return route.fulfill({ status: 201, json: packed });
   });
   await setup(page);
+  const articleUnits = page.getByRole('region', { name: 'Article units' });
   await page.getByRole('button', { name: 'Edit Article units' }).press('Enter');
   await expect(
     page.getByRole('heading', { name: 'Edit Article units' }),
@@ -221,7 +222,9 @@ test('keyboard steward saves EA increment and pins the owner CASE rule; mobile G
   await expect(page.getByText(/1 CASE = 12 EA/)).toBeVisible();
   await page.getByLabel('Purchasing default').selectOption('current');
   await page.getByLabel('Quantity increment', { exact: true }).fill('1');
-  await expect(page.getByText(/2 CASE correspond to 24 EA/)).toBeVisible();
+  await expect(
+    articleUnits.getByText(/2 CASE correspond to 24 EA/),
+  ).toBeVisible();
   expect(writes).toBe(0);
   await page
     .getByRole('button', { name: 'Save unit configuration' })
@@ -251,7 +254,11 @@ test('keyboard steward saves EA increment and pins the owner CASE rule; mobile G
   await page
     .getByRole('button', { name: 'Artikeleinheiten bearbeiten' })
     .press('Enter');
-  await expect(page.getByText(/2 CASE genau 24 EA/)).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: 'Artikeleinheiten' })
+      .getByText(/2 CASE genau 24 EA/),
+  ).toBeVisible();
   await expect(page.getByText(/1 CASE = 10 EA/)).toBeVisible();
   await expect(page.getByLabel('Standardeinheit für den Einkauf')).toHaveValue(
     'pinned',
@@ -332,7 +339,10 @@ for (const [id, code, increment, sales] of [
       page.getByRole('definition').filter({ hasText: `${increment} ${code}` }),
     ).toBeVisible();
     await expect(
-      page.getByText('Uses stock unit and increment', { exact: true }),
+      page
+        .getByRole('region', { name: 'Article units' })
+        .getByRole('definition')
+        .filter({ hasText: 'Uses stock unit and increment' }),
     ).toHaveCount(sales ? 1 : 2);
   });
 }
