@@ -89,6 +89,16 @@ On the Article detail page, retry an unavailable read without entering the ID ag
 
 See the [cutover evidence](docs/ui-cutover.md) for the upstream reconciliation, pinned run history and rollback procedure.
 
+### Article units — isolated opt-in
+
+Open an existing Article under **Products** to read its stock increment and effective purchasing and sales defaults. **View help** explains the fields and gives exact quantity examples in English and German. Unconfigured Articles, including service-only Articles, can stay unconfigured. An owner-confirmed absence, access denial and unavailable evidence appear separately.
+
+The [Master Data contract from Backend #376](https://github.com/erp4us-org/erp4us/blob/0748f19acaea2e0f930661012eb521088afca86f/docs/development/article-unit-roles.md) requires `master-data.article-unit-roles.read` in the selected scope. A steward also needs `master-data.article-unit-roles.write` to edit and explicitly save against the displayed configuration revision. To select an additional stock or sales unit, look up its registered ID under `master-data.unit.read`. The owner exposes a scoped exact ID read; there is no unit list or code search.
+
+Purchasing inherits stock unless the steward explicitly chooses a pack override. With `master-data.article-pack-rule.read`, the owner exposes the current rule for that Article for selection. A recorded pin can be kept even if a newer rule exists. Discovering any other historical revision would require an authorized historical lookup from Master Data. Pack revisions are evidence for the unit configuration; saving it does not revise the legacy pack rule, the Article's general fields, quotes or inventory. After a conflict or uncertain save, read the current configuration before editing again.
+
+In a disposable loopback profile with compatible Master Data, set `articleUnitRoles: true` in the existing public `demo-oidc.json` for `http://127.0.0.1:4200`. The flag defaults to off and changes no grants. Removing it disables the section and leaves recorded owner revisions intact. No shipped profile, Alpha.2 pin or model route opts in. `npm run test:e2e -- tests/article-unit-roles.spec.ts` uses browser fixtures; the [exact Backend main run](https://github.com/erp4us-org/erp4us/actions/runs/48196310860/attempts/1) exercises the real owner and store with synthetic identity. A joined opt-in browser run through real HTTPS/OIDC still requires a reviewed profile with the added scoped grants.
+
 ## Workspace shell
 
 The shared header groups verified company/organization selection, language, theme, density and the existing Local demo access entry where available. Open **Preferences** to change display settings. Collapse the module rail to icons without losing the translated link names or tooltips; **Module navigation** opens or closes the current module's links. Escape closes that navigation and returns focus to its toggle.
