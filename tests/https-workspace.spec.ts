@@ -98,7 +98,9 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   await expect(
     articleGuide.getByRole('heading', { name: 'Product guide' }),
   ).toBeFocused();
-  await expect(articleGuide).toContainText('internal Article identifier');
+  await expect(articleGuide).toContainText(
+    /Stock Keeping Unit.*internal article number/,
+  );
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();
   await expect(article).toBeVisible();

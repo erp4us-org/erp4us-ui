@@ -114,10 +114,12 @@ test('fixture: Article help explains the SKU without submitting or clearing the 
   await page.goto('/products/new');
   const sku = page.getByLabel('SKU', { exact: true });
   await expect(sku).toHaveAccessibleDescription(
-    /Stock Keeping Unit.*internal Article identifier.*BOLT-08.*1–32/,
+    /Stock Keeping Unit.*internal article number.*BOLT-08.*1–32/,
   );
+  const name = page.getByLabel('Name', { exact: true });
+  await expect(name).toHaveAccessibleDescription(/120 characters.*M8 bolt/);
   await sku.fill('PART-01');
-  await page.getByLabel('Name', { exact: true }).fill('Sample part');
+  await name.fill('Sample part');
 
   const help = page.getByRole('button', { name: 'View help' });
   await help.press('Enter');
@@ -125,24 +127,23 @@ test('fixture: Article help explains the SKU without submitting or clearing the 
   await expect(
     guide.getByRole('heading', { name: 'Product guide' }),
   ).toBeFocused();
-  await expect(guide).toContainText('5 EA (pieces)');
+  await expect(guide).toContainText('2 CASE correspond to 24 EA');
   await expect(guide).toContainText('Revision 2');
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();
   await expect(sku).toHaveValue('PART-01');
-  await expect(page.getByLabel('Name', { exact: true })).toHaveValue(
-    'Sample part',
-  );
+  await expect(name).toHaveValue('Sample part');
 
   await page.setViewportSize({ width: 320, height: 720 });
   await setWorkspaceLanguage(page, 'de');
   await expect(sku).toHaveAccessibleDescription(
-    /Stock Keeping Unit.*interne Artikelkennung.*BOLT-08.*1–32/,
+    /Stock Keeping Unit.*interne Artikelnummer.*BOLT-08.*1–32/,
   );
   const germanHelp = page.getByRole('button', { name: 'Hilfe zum Bereich' });
   await germanHelp.press('Enter');
   const germanGuide = page.getByRole('complementary', { name: 'Produkthilfe' });
-  await expect(germanGuide).toContainText('5 EA (Stück)');
+  await expect(germanGuide).toContainText('keine Bestände gebucht');
+  await expect(germanGuide).toContainText('2 CASE genau 24 EA');
   await expect(germanGuide).toContainText('Version 2 desselben Datensatzes');
   expect(
     (await new AxeBuilder({ page }).include('#context-panel').analyze())

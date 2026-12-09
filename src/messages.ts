@@ -172,7 +172,8 @@ const en = {
   articleSearchFilter: 'Interpreted filter',
   articleSearchValue: 'Value',
   articleSearchScope: 'Organization',
-  articleSearchMore: 'More matches exist. Search by SKU to narrow the results.',
+  articleSearchMore:
+    'More matches exist. There is no next page; search by exact SKU to narrow the results.',
   articleContinuationOrigin: 'Exact-name search',
   articleFollowUp: 'Follow-up',
   articleFollowUpHint: 'Use “Only SKU <SKU>” with a displayed SKU.',
@@ -549,7 +550,7 @@ const en = {
   partnerCatalog: 'Partner catalog',
   partnerSearch: 'Partner code or name',
   partnerSearchHint:
-    'Choose Customer or Supplier to search the entire selected organization.',
+    'Choose Customer or Supplier. Search shows up to 10 matches in the selected organization.',
   partnerSearchAction: 'Search partners',
   partnerBrowseAction: 'Back to browsing',
   partnerSearchedFor: 'Results for:',
@@ -574,7 +575,11 @@ const en = {
   partnerBilling: 'Billing address',
   partnerGuide: 'Business partner guide',
   partnerGuideBrowse:
-    'Browse the catalog page by page. Choose Customer or Supplier to search by code or name across the selected organization. If results are incomplete, refine the search. Open a partner code to read its profile.',
+    'Browse the catalog page by page. To search the entire selected organization, choose Customer or Supplier and enter a code or name, such as NM-SUP.',
+  partnerGuideSearchLimit:
+    'Search shows up to 10 matches and has no next page. If results are incomplete, try a more specific code or name. Back to browsing returns to the list for the selected role.',
+  partnerGuideReturn:
+    'Open a partner code to read its profile. If you opened it from a filtered catalog, the Business partners link above the profile returns to the same company, organization and role filter without repeating your search.',
   partnerRoleMeaning:
     'You sell to a customer and buy from a supplier. A partner can have both roles.',
   partnerRoleExample:
@@ -875,17 +880,31 @@ const en = {
   favorites: 'Favorites',
   favoritesUnavailable: 'Saved favorites are not available in this demo.',
   productGuide: 'Product guide',
+  scopeMeaning:
+    'The company and organization selected in the header set the scope for these records. If a saved link asks for a different scope, select the named company and organization if you have access.',
   guideLookup:
-    'Use the Article ID to retrieve a known record. In Workspace search, use its SKU or name to find the Article when search is available.',
+    'Retrieve a known record by Article ID. If you only know the SKU or name, use Workspace search when available.',
+  guideArticleSearchLimit:
+    'An exact name search shows up to 5 matches, with no next page. If more matches exist, search by exact SKU to identify the Article.',
+  guideArticleApproximateSearch:
+    'Partial SKU and approximate name searches show up to 10 matches, with no next page. If the results are incomplete, enter more of the SKU or name to narrow the search.',
   guideRegister:
-    'To register an Article, enter its SKU and name. Save product submits a new Article to Master Data.',
+    'Enter an internal article number (SKU) and a name people can recognize. Save product creates the Article in Master Data; it does not set units or post inventory.',
   glossary: 'Glossary',
   skuMeaning:
-    'SKU stands for Stock Keeping Unit: your internal Article identifier.',
+    'SKU stands for Stock Keeping Unit: your internal article number.',
   skuExample: 'Example: BOLT-08.',
-  unit: 'Unit of measure',
-  unitMeaning: 'A unit tells you how a quantity is counted or measured.',
-  unitExample: 'Examples: 5 EA (pieces), 2 KG (kilograms), or 3 H (hours).',
+  articleIdMeaning:
+    'Master Data assigns this technical ID (UUID). It is separate from the SKU you enter when registering an Article.',
+  articleIdExample:
+    'Copy the Article ID from the details page to retrieve the same record later.',
+  stockUnitMeaning:
+    'The stock unit is the base unit for expressing stock quantities. Article unit settings, where enabled, define the unit and increment; saving those settings does not post inventory.',
+  stockUnitExample: 'Example: EA for individual pieces.',
+  purchaseUnitMeaning:
+    'The purchasing unit is how a purchase quantity is expressed. In Article unit settings it defaults to the stock unit unless a purchasing pack is configured.',
+  purchaseUnitExample:
+    'Example: With a configured pack of 12 pieces (EA) per case (CASE), 2 CASE correspond to 24 EA.',
   revisionMeaning:
     'A revision identifies a version of a record or configuration.',
   revisionExample:
@@ -910,7 +929,9 @@ const en = {
   listUnavailable: 'Product browsing is not available yet',
   listHint:
     'The current service supports registration and lookup by article ID, but not listing.',
-  registerIntro: 'Create a new article in the fixed local demo scope.',
+  registerIntro: 'Create an Article with a SKU and name.',
+  articleNameHint:
+    'Use a recognizable name (up to 120 characters), such as M8 bolt.',
   general: 'General information',
   save: 'Save product',
   cancel: 'Cancel',
@@ -1102,7 +1123,7 @@ const de: typeof en = {
   articleSearchValue: 'Wert',
   articleSearchScope: 'Organisation',
   articleSearchMore:
-    'Weitere Treffer vorhanden. Grenze die Suche über die SKU ein.',
+    'Es gibt weitere Treffer, aber keine Folgeseite. Grenze die Suche mit der genauen SKU ein.',
   articleContinuationOrigin: 'Suche nach exakter Bezeichnung',
   articleFollowUp: 'Folgeabfrage',
   articleFollowUpHint: 'Verwende „Nur SKU <SKU>“ mit einer angezeigten SKU.',
@@ -1499,7 +1520,7 @@ const de: typeof en = {
   partnerCatalog: 'Geschäftspartnerkatalog',
   partnerSearch: 'Partnernummer oder Name',
   partnerSearchHint:
-    'Wähle Kunde oder Lieferant, um in der gesamten ausgewählten Organisation zu suchen.',
+    'Wähle Kunde oder Lieferant. Die Suche zeigt bis zu 10 Treffer in der ausgewählten Organisation.',
   partnerSearchAction: 'Geschäftspartner suchen',
   partnerBrowseAction: 'Zurück zum Blättern',
   partnerSearchedFor: 'Ergebnisse für:',
@@ -1526,7 +1547,11 @@ const de: typeof en = {
   partnerBilling: 'Rechnungsanschrift',
   partnerGuide: 'Geschäftspartnerhilfe',
   partnerGuideBrowse:
-    'Blättere durch den Katalog. Wähle Kunde oder Lieferant, um nach Nummer oder Name in der ausgewählten Organisation zu suchen. Grenze die Suche bei unvollständigen Ergebnissen ein. Öffne das Profil über die Partnernummer.',
+    'Blättere durch den Katalog. Für die Suche in der gesamten ausgewählten Organisation wähle Kunde oder Lieferant und gib eine Partnernummer oder einen Namen ein, zum Beispiel NM-SUP.',
+  partnerGuideSearchLimit:
+    'Die Suche zeigt bis zu 10 Treffer und hat keine Folgeseite. Grenze unvollständige Ergebnisse mit einer genaueren Nummer oder einem genaueren Namen ein. „Zurück zum Blättern“ öffnet wieder die Liste für die gewählte Rolle.',
+  partnerGuideReturn:
+    'Öffne das Profil über die Partnernummer. Wenn du es aus einem gefilterten Katalog geöffnet hast, führt der Link „Geschäftspartner“ über dem Profil zurück zum selben Unternehmen, zur selben Organisation und zum selben Rollenfilter, ohne die Suche zu wiederholen.',
   partnerRoleMeaning:
     'An Kunden verkaufst du, von Lieferanten kaufst du ein. Ein Geschäftspartner kann beide Rollen haben.',
   partnerRoleExample:
@@ -1850,17 +1875,30 @@ const de: typeof en = {
   favoritesUnavailable:
     'Gespeicherte Favoriten sind in dieser Demo nicht verfügbar.',
   productGuide: 'Produkthilfe',
+  scopeMeaning:
+    'Das in der Kopfzeile ausgewählte Unternehmen und die Organisation bestimmen den Bereich für diese Datensätze. Verlangt ein gespeicherter Link einen anderen Bereich, wähle das genannte Unternehmen und die Organisation aus, sofern du darauf Zugriff hast.',
   guideLookup:
-    'Rufe einen bekannten Datensatz über die Artikel-ID ab. Wenn die Workspace-Suche verfügbar ist, kannst du dort nach SKU oder Bezeichnung suchen.',
+    'Rufe einen bekannten Datensatz über die Artikel-ID ab. Wenn du nur die SKU oder die Bezeichnung kennst, nutze die Workspace-Suche, sofern sie verfügbar ist.',
+  guideArticleSearchLimit:
+    'Die Suche nach der genauen Bezeichnung zeigt bis zu 5 Treffer und hat keine Folgeseite. Gibt es weitere Treffer, suche mit der genauen SKU nach dem Artikel.',
+  guideArticleApproximateSearch:
+    'Die Suche nach einem Teil der SKU oder einer ähnlichen Bezeichnung zeigt bis zu 10 Treffer und hat keine Folgeseite. Grenze unvollständige Ergebnisse mit mehr Zeichen aus der SKU oder Bezeichnung ein.',
   guideRegister:
-    'Gib zum Anlegen eines Artikels die SKU und die Bezeichnung ein. Mit „Produkt speichern“ sendest du den neuen Artikel an die Stammdaten.',
+    'Gib eine interne Artikelnummer (SKU) und eine verständliche Bezeichnung ein. „Produkt speichern“ legt den Artikel in den Stammdaten an. Dabei werden keine Einheiten festgelegt und keine Bestände gebucht.',
   glossary: 'Glossar',
-  skuMeaning: 'SKU steht für Stock Keeping Unit: deine interne Artikelkennung.',
+  skuMeaning: 'SKU steht für Stock Keeping Unit: deine interne Artikelnummer.',
   skuExample: 'Beispiel: BOLT-08.',
-  unit: 'Mengeneinheit',
-  unitMeaning:
-    'Eine Einheit gibt an, wie eine Menge gezählt oder gemessen wird.',
-  unitExample: 'Beispiele: 5 EA (Stück), 2 KG (Kilogramm) oder 3 H (Stunden).',
+  articleIdMeaning:
+    'Die Stammdaten vergeben diese technische ID (UUID). Sie ist von der SKU getrennt, die du beim Anlegen eingibst.',
+  articleIdExample:
+    'Kopiere die Artikel-ID aus den Produktdetails, um denselben Datensatz später abzurufen.',
+  stockUnitMeaning:
+    'Die Bestandseinheit ist die Basiseinheit für Bestandsmengen. Wenn die Artikeleinheiten aktiviert sind, legst du dort die Einheit und Schrittweite fest. Das Speichern dieser Einstellungen bucht keinen Bestand.',
+  stockUnitExample: 'Beispiel: EA für einzelne Stücke.',
+  purchaseUnitMeaning:
+    'Die Einkaufseinheit gibt an, in welcher Einheit du eine Menge einkaufst. In den Artikeleinheiten gilt standardmäßig die Bestandseinheit, sofern keine Einkaufspackung konfiguriert ist.',
+  purchaseUnitExample:
+    'Beispiel: Bei einer konfigurierten Packgröße von 12 Stück (EA) pro Karton (CASE) entsprechen 2 CASE genau 24 EA.',
   revisionMeaning:
     'Eine Revision kennzeichnet eine Version eines Datensatzes oder einer Konfiguration.',
   revisionExample:
@@ -1885,7 +1923,9 @@ const de: typeof en = {
   listUnavailable: 'Die Produktliste ist noch nicht verfügbar',
   listHint:
     'Der Dienst unterstützt das Anlegen und Abrufen per Artikel-ID, aber keine Auflistung.',
-  registerIntro: 'Lege einen Artikel im festen lokalen Demo-Kontext an.',
+  registerIntro: 'Lege einen Artikel mit SKU und Bezeichnung an.',
+  articleNameHint:
+    'Gib eine verständliche Bezeichnung mit bis zu 120 Zeichen ein, zum Beispiel Schraube M8.',
   general: 'Allgemeine Informationen',
   save: 'Produkt speichern',
   cancel: 'Abbrechen',

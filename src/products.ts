@@ -64,9 +64,21 @@ const productsCrumb = [
 
 @Component({
   imports: [MasterDataGlossary],
-  template: `<p>{{ t()('guideLookup') }}</p>
+  template: `<p>{{ t()('scopeMeaning') }}</p>
+    <p>{{ t()('guideLookup') }}</p>
+    <p>
+      {{
+        t()(
+          identity.available()?.workspaceArticleSearch
+            ? 'guideArticleApproximateSearch'
+            : 'guideArticleSearchLimit'
+        )
+      }}
+    </p>
     <p>{{ t()('guideRegister') }}</p>
-    <erp-master-data-glossary [entries]="['sku', 'unit', 'revision']" />
+    <erp-master-data-glossary
+      [entries]="['sku', 'articleId', 'stockUnit', 'purchaseUnit', 'revision']"
+    />
     @if (identity.available()?.articleUnitRoles) {
       <h3>{{ t()('unitRoles') }}</h3>
       <p>{{ t()('unitRolesHelp') }}</p>
@@ -202,8 +214,13 @@ export class Products {
           maxlength="120"
           required
           [attr.aria-invalid]="nameInvalid()"
-          [attr.aria-describedby]="nameInvalid() ? 'product-feedback' : null"
+          [attr.aria-describedby]="
+            nameInvalid()
+              ? 'product-name-hint product-feedback'
+              : 'product-name-hint'
+          "
         />
+        <small id="product-name-hint">{{ t()('articleNameHint') }}</small>
         <div class="actions">
           <button type="submit" class="primary">
             <svg lucidePlus aria-hidden="true"></svg>{{ t()('save') }}
@@ -334,7 +351,10 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           <dt>{{ t()('name') }}</dt>
           <dd>{{ record.name }}</dd>
           <dt>{{ t()('id') }}</dt>
-          <dd class="technical">{{ record.id }}</dd>
+          <dd>
+            <span class="technical">{{ record.id }}</span>
+            <small>{{ t()('articleIdMeaning') }}</small>
+          </dd>
           <dt>{{ t()('revision') }}</dt>
           <dd>
             {{ formatRevision(record.revision) }}
