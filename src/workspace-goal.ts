@@ -48,10 +48,13 @@ export function missingWorkspaceField(
   return null;
 }
 
-export function parseWorkspaceGoal(input: string): WorkspaceGoal | null {
+export function parseWorkspaceGoal(
+  input: string,
+  { allowBareSku = false } = {},
+): WorkspaceGoal | null {
   if (!boundedManualPurchaseText(input)) return null;
   const text = input.trim();
-  const filter = parseArticleQuery(text, { allowBareSku: false });
+  const filter = parseArticleQuery(text, { allowBareSku });
   if (filter) return { kind: 'article', filter };
   const threshold =
     /^Which (?:items|articles) have fewer than ([0-9]{1,7}) pieces (?:available|in stock)\??$/iu.exec(

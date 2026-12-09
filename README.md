@@ -119,11 +119,11 @@ See the [demonstrator role walkthrough](docs/ui-evidence/87/README.md) for the s
 
 ## Global workspace input
 
-With a verified organization grant, use **What do you want to do?** in the separate workspace entry below the shared header to open one supported goal:
+With a verified organization grant, use **What do you want to do?** below the shared header to search or open a supported goal from any Workspace page. **Hide Workspace search** keeps a compact **Show Workspace search** control and remembers the preference in this browser. The classic module and workflow links remain available.
 
 | Goal | Example and next step |
 | --- | --- |
-| Article lookup | `Find article NM-1000`, `Finde Artikel NM-1000`, or `Find article named "Input socket"` runs the existing exact, read-only search. |
+| Article lookup | `NM-1000`, `Find article NM-1000`, `Finde Artikel NM-1000`, or `Find article named "Input socket"` runs the existing exact, read-only search. Results appear below the global input, with links to the Article records. The Products **Find Articles by name** route uses the same input and also accepts an exact name by itself. |
 | Manual purchase draft | `Order 20 input sockets` or `Bestelle 20 Eingangsbuchsen` prefills an exact Article name and whole-piece quantity for preview. The full machine phrases below are also supported. |
 | Supplier confirmation | `Record supplier confirmation` or `Lieferantenbestätigung erfassen` opens the issued-line evidence form. If the references are already known, append the plan, purchase order and line IDs in that order to prefill the direct form. Enter the remaining evidence and preview explicitly. |
 | Supplier prices | `Preview supplier prices` or `Lieferantenpreise prüfen` opens the scoped supplier and CSV form when the preview is enabled. |
@@ -132,7 +132,7 @@ With a verified organization grant, use **What do you want to do?** in the separ
 | BOM revision | `Define a BOM revision` or `Stücklistenrevision anlegen` opens the authoring and exact-read form. Current alpha runtimes report it unavailable. |
 | Stock below a threshold | `Which items have fewer than 10 pieces available?` or `Welche Artikel haben weniger als 10 Stück auf Lager?` prefills an exclusive threshold for an explicit warehouse selection. |
 
-Choose an example for the selected grant and installed, enabled modules to fill and focus the goal field. Submit it separately with **Continue**. For an incomplete read-only phrase such as `Find article with SKU`, `Find article named`, or `Which items have fewer than pieces available?`, the field keeps your text and asks for the missing value or links to the corresponding authorized form. Opening that form does not run a search or select a warehouse. Unsupported or ambiguous requests keep the text and point to examples and navigation. If there are no supported goals in the current scope, the guidance explains this in place of the examples. Routing keeps prefills in memory and clears them when the access scope changes. A purchase preview, draft save and confirmation apply are separate actions in their existing forms. The direct workflow links below the goal and their routes remain available with their existing grants.
+Choose an example for the selected grant and installed, enabled modules to fill and focus the goal field. Submit it separately with **Continue**. An incomplete Article request keeps your text and asks for the missing SKU or exact name below the field. An incomplete stock request can also link to the authorized warehouse form; opening it does not select a warehouse or run a search. When an exact name has multiple matches, select a displayed candidate and verify it explicitly. Typo-tolerant search depends on the owner contract tracked in [erp4us#388](https://github.com/erp4us-org/erp4us/issues/388). Routing keeps prefills in memory and clears them when the access scope changes. A purchase preview, draft save and confirmation apply are separate actions in their existing forms.
 
 ### Understand a supplier quote — synthetic, off by default
 

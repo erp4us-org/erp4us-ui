@@ -14,10 +14,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, NavigationStart, Router } from '@angular/router';
 import { LucideFilter, LucideX } from '@lucide/angular';
 import { ArticleApi, type Article } from './article-api';
-import {
-  parseArticleContinuation,
-  type ArticleQuery,
-} from './article-query';
+import { parseArticleContinuation, type ArticleQuery } from './article-query';
 import {
   articleSearchEvidence,
   articleSearchPath,
@@ -49,9 +46,7 @@ interface Continuation {
     LucideX,
   ],
   template: `
-    <erp-page-heading
-      [title]="t()(searchLabel)"
-    />
+    <erp-page-heading [title]="t()(searchLabel)" />
     @if (allowed()) {
       <section class="card form-width">
         <h2 #resultHeading tabindex="-1">{{ t()('articleSearchResults') }}</h2>
@@ -126,9 +121,10 @@ interface Continuation {
 })
 export class ArticleSearch {
   private readonly api = inject(ArticleApi);
-  readonly nameOnly =
-    inject(ActivatedRoute).snapshot.data['exactName'] === true;
-  readonly searchLabel = this.nameOnly ? 'articleNameSearch' : 'articleSearch';
+  readonly searchLabel =
+    inject(ActivatedRoute).snapshot.data['exactName'] === true
+      ? 'articleNameSearch'
+      : 'articleSearch';
   readonly t = inject(Preferences).t;
   readonly followUp = new FormControl('', { nonNullable: true });
   readonly selection = new FormControl('', { nonNullable: true });
@@ -172,12 +168,11 @@ export class ArticleSearch {
       .subscribe((event) => {
         if (event instanceof NavigationStart) this.resetAnswer();
       });
-    navigation.incoming.pipe(takeUntilDestroyed())
-      .subscribe((goal) => {
-        if (goal?.kind !== 'article') return;
-        this.syncAccess();
-        void this.searchFilter(goal.filter);
-      });
+    navigation.incoming.pipe(takeUntilDestroyed()).subscribe((goal) => {
+      if (goal?.kind !== 'article') return;
+      this.syncAccess();
+      void this.searchFilter(goal.filter);
+    });
     inject(DestroyRef).onDestroy(() => {
       this.pending?.abort();
       clearTimeout(this.expiryTimer);

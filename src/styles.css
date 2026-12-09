@@ -170,6 +170,19 @@ fieldset:disabled button {
 .workspace-entry {
   padding: var(--space-3) var(--space-4);
   background: var(--surface);
+}
+@media (min-width: 761px) and (min-height: 640px) {
+  .workspace-entry.goal-collapsed {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+  }
+  .shell-scroll:has(.workspace-entry.goal-collapsed) {
+    scroll-padding-block-start: calc(var(--control) + 2 * var(--space-3));
+  }
+}
+.workspace-entry:not(:has(+ .workflow-links > a)),
+.workflow-links {
   border-block-end: 1px solid var(--edge);
 }
 .workflow-links {
@@ -177,7 +190,8 @@ fieldset:disabled button {
   justify-content: center;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-block-start: var(--space-2);
+  padding: 0 var(--space-4) var(--space-3);
+  background: var(--surface);
   font-size: 0.85rem;
 }
 .workflow-links:empty {

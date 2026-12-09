@@ -139,8 +139,12 @@ async function openWorkspace(page: Page) {
     }),
   );
   await page.goto('/local-access');
-  await page.getByLabel('Demo token').fill('synthetic-workspace-buyer');
-  await page.getByRole('button', { name: 'Use for this session' }).click();
+  await page.getByLabel(/Demo[ -][Tt]oken/).fill('synthetic-workspace-buyer');
+  await page
+    .getByRole('button', {
+      name: /Use for this session|Für diese Sitzung verwenden/,
+    })
+    .click();
   await page.getByRole('link', { name: 'erp4us', exact: true }).click();
 }
 
@@ -176,6 +180,10 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
   await page.keyboard.press('Tab');
   await expect(
     page.getByRole('link', { name: 'Local demo access' }),
+  ).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(
+    page.getByRole('button', { name: 'Hide Workspace search' }),
   ).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(input).toBeFocused();
@@ -230,22 +238,22 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
   await page.keyboard.press('Tab');
   await expect(result).toBeFocused();
   await expect(result).toBeInViewport();
-  const search = page.getByLabel('Search ERP', { exact: true });
-  await page.keyboard.press('Tab');
-  await expect(search).toBeFocused();
+  await expect(page.getByRole('textbox')).toHaveCount(1);
+  await expect(
+    page.getByRole('link', { name: 'Search ERP', exact: true }),
+  ).toHaveCount(0);
   expect(methods).toEqual(['HEAD', 'GET']);
-  await expect(input).toHaveValue('');
+  await expect(input).toHaveValue('Find article NM-1000');
   await input.fill('Find article named "another name"');
   await scope.selectOption({ value: '1' });
   await expect(input).toHaveValue('');
   await expect(input).not.toHaveAccessibleDescription(/Order 20 input sockets/);
   await expect(result).toHaveCount(0);
-  await expect(search).toHaveValue('');
   expect(methods).toEqual(['HEAD', 'GET']);
   expect(intentRequests).toEqual([]);
 });
 
-test('fixture: incomplete Article goals keep the text and offer the authorized classic search', async ({
+test('fixture: incomplete Article goals ask for missing details in the same field', async ({
   page,
 }) => {
   const businessRequests: string[] = [];
@@ -257,39 +265,25 @@ test('fixture: incomplete Article goals keep the text and offer the authorized c
   await openWorkspace(page);
   const input = page.getByRole('textbox', { name: 'What do you want to do?' });
   const notice = page.locator('#workspace-goal-notice');
-  const articleForm = page.getByRole('link', {
-    name: 'Open Article search form',
-  });
   await input.fill('Find article with SKU');
   await input.press('Enter');
   await expect(input).toHaveValue('Find article with SKU');
   await expect(input).toHaveAccessibleDescription(/Add the exact Article SKU/);
-  await expect(articleForm).toBeVisible();
+  await expect(input).toBeFocused();
   await input.fill('Find article with SKU and update it');
-  await expect(articleForm).toHaveCount(0);
   await input.press('Enter');
   await expect(notice).toContainText('did not match a supported goal');
-  await expect(articleForm).toHaveCount(0);
 
   await setWorkspaceLanguage(page, 'de');
   const germanInput = page.getByRole('textbox', {
     name: 'Was möchtest du tun?',
   });
-  const germanForm = page.getByRole('link', {
-    name: 'Artikelsuchformular öffnen',
-  });
   await germanInput.fill('Zeige Artikel namens');
   await germanInput.press('Enter');
   await expect(notice).toContainText('Ergänze die genaue Artikelbezeichnung');
-  await germanInput.press('Tab');
-  await page.keyboard.press('Tab');
-  await expect(germanForm).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/search$/);
+  await expect(germanInput).toBeFocused();
+  await expect(page).toHaveURL(/\/$/);
   await expect(germanInput).toHaveValue('Zeige Artikel namens');
-  await expect(
-    page.getByRole('textbox', { name: 'ERP durchsuchen', exact: true }),
-  ).toHaveValue('');
 
   await setWorkspaceLanguage(page, 'en');
   await page
@@ -297,7 +291,6 @@ test('fixture: incomplete Article goals keep the text and offer the authorized c
     .selectOption({ value: '2' });
   await expect(input).toHaveValue('');
   await expect(notice).toBeEmpty();
-  await expect(articleForm).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Find article NM-1000' }),
   ).toHaveCount(0);
@@ -306,8 +299,44 @@ test('fixture: incomplete Article goals keep the text and offer the authorized c
   await expect(notice).toContainText(
     'not available in the selected access scope',
   );
-  await expect(articleForm).toHaveCount(0);
   expect(businessRequests).toEqual([]);
+});
+
+test('fixture: the compact Workspace search keeps keyboard access and remembers the preference', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 720 });
+  await openWorkspace(page);
+  await setWorkspaceLanguage(page, 'de');
+  const input = page.getByRole('textbox', { name: 'Was möchtest du tun?' });
+  const show = page.getByRole('button', {
+    name: 'Suche im Arbeitsbereich einblenden',
+  });
+  const hide = page.getByRole('button', {
+    name: 'Suche im Arbeitsbereich ausblenden',
+  });
+  await expect(hide).toHaveAttribute('aria-expanded', 'true');
+  await input.press('Escape');
+  await expect(show).toHaveAttribute('aria-expanded', 'false');
+  await expect(show).toBeFocused();
+  await expect(input).toHaveCount(0);
+  await expect(
+    page.getByRole('link', { name: 'Lieferbestätigung', exact: true }),
+  ).toBeVisible();
+  const scan = await new AxeBuilder({ page })
+    .include('.workspace-entry')
+    .analyze();
+  expect(scan.violations).toEqual([]);
+
+  await openWorkspace(page);
+  await expect(show).toBeVisible();
+  await page.getByRole('link', { name: 'Stammdaten', exact: true }).click();
+  await expect(page).toHaveURL(/\/products$/);
+  await expect(show).toBeVisible();
+  await show.press('Enter');
+  await expect(hide).toHaveAttribute('aria-expanded', 'true');
+  await expect(input).toBeFocused();
+  expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBe(360);
 });
 
 test('fixture: write goals only open existing review forms, and ambiguous or denied goals stay put', async ({
@@ -427,7 +456,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await scope.selectOption({ value: '1' });
   await expect(input).toHaveValue('');
   await expect(input).toHaveAccessibleDescription(
-    'Choose an example to fill the goal: Find article NM-1000',
+    /Try a SKU like NM-1000.*Choose an example to fill the goal: Find article NM-1000/,
   );
   await input.fill(prompt);
   await input.press('Enter');

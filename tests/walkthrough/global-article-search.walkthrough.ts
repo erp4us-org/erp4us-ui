@@ -35,11 +35,8 @@ test('find an Article from the workspace and open its details', async ({
       return undefined;
     },
   );
-  const searchLink = page.getByRole('link', {
-    name: 'Search ERP',
-    exact: true,
-  });
-  await expect(searchLink).toBeVisible();
+  const input = page.getByLabel('What do you want to do?', { exact: true });
+  await expect(input).toBeVisible();
 
   await recordWalkthrough(
     page,
@@ -48,10 +45,7 @@ test('find an Article from the workspace and open its details', async ({
     'global-article-search-v1',
     'Global Article search',
     async (caption) => {
-      await caption('Open Search ERP from the workspace header.');
-      await searchLink.click();
-      const input = page.getByLabel('Search ERP', { exact: true });
-      await expect(input).toBeVisible();
+      await caption('Use the global Workspace input at the top of the page.');
       await input.pressSequentially(query, { delay: 55 });
       await caption(`Search for the exact Article SKU ${article.sku}.`);
       await input.press('Enter');
