@@ -90,6 +90,26 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   await expect(page).toHaveURL(detail);
   await expect(article).toBeVisible();
 
+  const [partnerPage] = await Promise.all([
+    page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.origin === workspace &&
+        url.pathname === '/v1/partners' &&
+        url.searchParams.get('role') === 'supplier' &&
+        response.request().method() === 'GET'
+      );
+    }),
+    goal.fill('Browse suppliers').then(() => goal.press('Enter')),
+  ]);
+  expect(partnerPage.status()).toBe(200);
+  expect(partnerPage.request().headers()['x-erp4us-organization']).toBe(
+    novaMotion['x-erp4us-organization'],
+  );
+  await expect(
+    page.getByRole('heading', { name: 'Business partners', exact: true }),
+  ).toBeVisible();
+
   await page.getByRole('link', { name: 'Workspace access' }).click();
   const logoutRequest = page.waitForRequest((request) =>
     request.url().startsWith(`${issuer}/protocol/openid-connect/logout?`),
@@ -136,6 +156,17 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
         ...novaMotion,
         'x-erp4us-tenant': auditorScope['x-erp4us-tenant'],
       });
+      const partnerListInWrongOrganization = await fetch(
+        '/v1/partners?limit=1',
+        {
+          headers: {
+            authorization,
+            ...auditorScope,
+            'x-erp4us-organization': novaMotion['x-erp4us-organization'],
+          },
+          redirect: 'error',
+        },
+      );
       const wrongTenant = await read({
         ...auditorScope,
         'x-erp4us-tenant': novaMotion['x-erp4us-tenant'],
@@ -153,13 +184,14 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
       return [
         foreign.status,
         wrongOrganization.status,
+        partnerListInWrongOrganization.status,
         wrongTenant.status,
         write.status,
       ];
     },
     { authorization, novaMotion },
   );
-  expect(statuses).toEqual([403, 403, 403, 403]);
+  expect(statuses).toEqual([403, 403, 403, 403, 403]);
 });
 
 test('real HTTPS: invalid, missing and redirected runtime config cannot enable sign-in', async ({

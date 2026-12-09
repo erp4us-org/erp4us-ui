@@ -8,6 +8,7 @@ import { BrowserIdentity } from './browser-identity';
 import { manualDraftRoute, manualDraftWrite } from './manual-purchase-api';
 import { materialShortagesRoute } from './material-shortages-api';
 import { SHELL_REGISTRATION } from './navigation';
+import { partnersRoute } from './partner-api';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import {
   configuredSupplierQuoteWrite,
@@ -28,6 +29,7 @@ import type { WorkspaceGoal } from './workspace-goal';
 export const articleSearchRoute = '/search';
 const destinations = {
   article: { module: 'master-data', route: articleSearchRoute },
+  partners: { module: 'master-data', route: partnersRoute },
   purchase: { module: 'procurement', route: manualDraftRoute },
   'supplier-quote': { module: 'procurement', route: supplierQuoteRoute },
   confirmation: { module: 'procurement', route: supplierConfirmationRoute },
@@ -138,6 +140,7 @@ export class WorkspaceGoalNavigation {
     )
       return false;
     if (kind === 'confirmation') return this.api.canReadPurchaseOrders();
+    if (kind === 'partners') return this.api.canReadPartners();
     if (kind === 'saved-offers')
       return (
         this.identity.available()?.plannedQuoteSelection === true &&

@@ -781,7 +781,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await scope.selectOption({ value: '2' });
   await expect(input).toHaveValue('');
   await expect(input).toHaveAccessibleDescription(
-    /^No workspace goals are available in this access scope\./,
+    /^Choose an example to fill the goal: Browse business partners$/,
   );
   await input.fill('Find article NM-1000');
   await input.press('Enter');

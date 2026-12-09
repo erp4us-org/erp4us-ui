@@ -1,4 +1,5 @@
 import { readBoundedJson } from './bounded-json';
+import { listPartners } from './partner-api';
 import { type Supplier, unitPrice } from './procurement-terms-api';
 import { receiptId } from './purchase-receipt-api';
 import { calendarDate } from './supplier-confirmation-api';
@@ -10,7 +11,6 @@ export const supplierPriceHeader =
   'supplier_item_id,price,currency,unit,effective_date';
 export const supplierPriceMaxBytes = 4096;
 const maxRows = 20;
-const supplierPageSize = 25;
 
 const invalidReasons = [
   'columns',
@@ -83,57 +83,7 @@ export async function readPriceSuppliers(
   signal: AbortSignal,
   after: string | null,
 ): Promise<SuppliersResult> {
-  const query = new URLSearchParams({
-    role: 'supplier',
-    limit: String(supplierPageSize),
-  });
-  if (after) query.set('after', after);
-  try {
-    const response = await fetch(`/v1/partners?${query}`, {
-      headers,
-      signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
-      cache: 'no-store',
-      redirect: 'error',
-    });
-    if (response.status !== 200) return responseFailure(response);
-    const page = await readBoundedJson(response, 64 * 1024);
-    const partnerCode = /^[A-Z0-9-]{1,32}(?![\s\S])/;
-    if (
-      !record(page) ||
-      !Array.isArray(page['items']) ||
-      page['items'].length > supplierPageSize
-    )
-      return { kind: 'failed' };
-    const items: Supplier[] = [];
-    for (const raw of page['items']) {
-      if (!record(raw)) return { kind: 'failed' };
-      const { id, code, name, roles } = raw;
-      if (
-        raw['tenant_id'] !== headers['X-Erp4us-Tenant'] ||
-        raw['organization_id'] !== headers['X-Erp4us-Organization'] ||
-        !receiptId(id) ||
-        !matches(code, partnerCode) ||
-        code <= (items.at(-1)?.code ?? after ?? '') ||
-        typeof name !== 'string' ||
-        name.trim() === '' ||
-        Array.from(name).length > 120 ||
-        !Array.isArray(roles) ||
-        !roles.includes('supplier') ||
-        items.some((item) => item.id === id)
-      )
-        return { kind: 'failed' };
-      items.push({ id, code, name });
-    }
-    const next = page['next_after'];
-    if (
-      next !== null &&
-      (!matches(next, partnerCode) || next !== items.at(-1)?.code)
-    )
-      return { kind: 'failed' };
-    return { kind: 'ready', items, next };
-  } catch {
-    return { kind: 'failed' };
-  }
+  return listPartners(headers, signal, 'supplier', after);
 }
 
 export function supplierPriceRequest(supplierId: string, csv: string) {
