@@ -537,9 +537,14 @@ dd {
   .organization select {
     flex: 1;
   }
+  .global-controls {
+    max-inline-size: 100%;
+    flex-wrap: nowrap;
+    text-align: center;
+  }
   .topbar :is(select, button, .button),
   .page-controls button {
-    min-block-size: max(var(--control), 2.75rem);
+    min-block-size: max(var(--control), 3rem);
   }
   .statusbar {
     justify-content: space-between;

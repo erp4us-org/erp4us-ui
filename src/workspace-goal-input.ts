@@ -321,7 +321,7 @@ type LiteralResult = Extract<
 
       .goal-toggle button,
       .goal-controls > * {
-        min-block-size: max(var(--control), 2.75rem);
+        min-block-size: max(var(--control), 3rem);
       }
     }
   `,

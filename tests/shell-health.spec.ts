@@ -71,10 +71,17 @@ test('footer shares authorized diagnostics and keeps failed or stale evidence di
   ).toHaveCount(0);
 
   await signIn('shell-monitor');
-  await expect(footer).toContainText('Article Relay heartbeat: stale');
-  await footer
-    .getByRole('link', { name: 'Application checks: warning' })
-    .click();
+  await page.setViewportSize({ width: 320, height: 720 });
+  const details = footer.getByRole('button', { name: 'Status details' });
+  await expect(details).toHaveAttribute('aria-expanded', 'false');
+  await expect(
+    footer.getByText('Article Relay heartbeat: stale'),
+  ).toBeInViewport();
+  const healthLink = footer.getByRole('link', {
+    name: 'Application checks: warning',
+  });
+  await expect(healthLink).toBeInViewport();
+  await healthLink.press('Enter');
   await expect(page.getByRole('cell', { name: 'Unready' })).toBeVisible();
   expect(requests).toBe(1);
 

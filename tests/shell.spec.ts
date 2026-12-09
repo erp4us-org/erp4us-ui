@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 test('keyboard navigation, focus, fixed demo context and persistent preferences', async ({
@@ -138,8 +138,14 @@ for (const design of designs) {
       expect(await scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
       const footer = page.getByRole('contentinfo');
       await expect(footer).toBeInViewport({ ratio: 1 });
-      await expect(footer).toContainText('Environment: unknown');
-      await expect(footer).toContainText('Background activity: unavailable');
+      const details = footer.getByRole('button', { name: 'Status details' });
+      const status = footer.locator('#workspace-status-details');
+      await expect(status).toBeHidden();
+      await details.press('Enter');
+      await expect(details).toHaveAttribute('aria-expanded', 'true');
+      await expect(status).toBeVisible();
+      await expect(status).toContainText('Environment: unknown');
+      await expect(status).toContainText('Background activity: unavailable');
       const notifications = footer.getByRole('button', {
         name: 'Notifications',
       });
@@ -159,15 +165,15 @@ for (const design of designs) {
       await page.keyboard.press('Escape');
       await expect(drawer).toBeHidden();
       await expect(notifications).toBeFocused();
+      await notifications.press('Escape');
+      await expect(status).toBeHidden();
+      await expect(details).toHaveAttribute('aria-expanded', 'false');
+      await expect(details).toBeFocused();
     }
   });
 }
 
-test('the verified workspace goal is separate from header preferences', async ({
-  page,
-}) => {
-  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 1280, height: 800 });
+async function openScopedWorkspace(page: Page) {
   await page.route('**/demo-oidc.json', (route) =>
     route.fulfill({ status: 404 }),
   );
@@ -188,9 +194,17 @@ test('the verified workspace goal is separate from header preferences', async ({
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill('shell-fixture');
   await page.getByRole('button', { name: 'Use for this session' }).click();
+  await expect(page.getByLabel('Company and organization')).toBeVisible();
+  await page.getByRole('link', { name: 'erp4us' }).click();
+}
+
+test('the verified workspace goal is separate from header preferences', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openScopedWorkspace(page);
   const header = page.getByRole('banner');
-  await expect(header.getByLabel('Company and organization')).toBeVisible();
-  await header.getByRole('link', { name: 'erp4us' }).click();
   const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
   await expect(goal).toBeInViewport();
   await expect(header.getByRole('textbox')).toHaveCount(0);
@@ -202,4 +216,83 @@ test('the verified workspace goal is separate from header preferences', async ({
   await expect(page).toHaveScreenshot('workspace-scoped-settings-light.png', {
     maxDiffPixelRatio: 0.002,
   });
+});
+
+test('mobile Workspace keeps verified scope, search and content usable in EN and DE', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await openScopedWorkspace(page);
+  const scroller = page.locator('.shell-scroll');
+  const footer = page.getByRole('contentinfo');
+  const details = footer.getByRole('button', {
+    name: /^(Status details|Statusdetails)$/,
+  });
+  const preferences = page.getByRole('button', {
+    name: /^(Preferences|Einstellungen)$/,
+  });
+  const goal = page.getByRole('textbox', {
+    name: /^(What do you want to do\?|Was möchtest du tun\?)$/,
+  });
+  const scope = page.getByRole('combobox', {
+    name: /^(Company and organization|Mandant und Organisation)$/,
+  });
+  const searchToggle = page.getByRole('button', {
+    name: /^(Hide Workspace search|Show Workspace search|Suche im Arbeitsbereich (aus|ein)blenden)$/,
+  });
+  for (const locale of ['en', 'de']) {
+    await preferences.press('Enter');
+    await page.getByLabel(/^(Language|Sprache)$/).selectOption(locale);
+    await page.getByLabel(/^(Density|Anzeigedichte)$/).selectOption('compact');
+    await page.keyboard.press('Escape');
+    await expect(preferences).toBeFocused();
+    await expect(page.locator('html')).toHaveAttribute('lang', locale);
+    await scroller.evaluate((el) => (el.scrollTop = 0));
+
+    for (const width of [320, 375, 390]) {
+      await page.setViewportSize({ width, height: 720 });
+      await expect(scope).toBeInViewport({ ratio: 1 });
+      await expect(scope).toHaveValue('0');
+      await expect(goal).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('html')).toHaveJSProperty('scrollWidth', width);
+      expect(
+        await scroller.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBe(0);
+      await expect(footer).toBeInViewport({ ratio: 1 });
+      expect(
+        await footer.evaluate((el) => el.getBoundingClientRect().height),
+      ).toBeLessThanOrEqual(64);
+      for (const control of [scope, goal, details]) {
+        expect(
+          await control.evaluate((el) => el.getBoundingClientRect().height),
+        ).toBeGreaterThanOrEqual(44);
+      }
+
+      await details.press('Enter');
+      await expect(details).toHaveAttribute('aria-expanded', 'true');
+      const footerTop = await footer.evaluate(
+        (el) => el.getBoundingClientRect().top,
+      );
+      expect(
+        await scroller.evaluate((el) => el.getBoundingClientRect().bottom),
+      ).toBeLessThanOrEqual(footerTop);
+      await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
+      const main = page.getByRole('main');
+      // The integer scroll offset can leave a fraction of a CSS pixel.
+      expect(
+        await main.evaluate((el) => el.getBoundingClientRect().bottom),
+      ).toBeLessThanOrEqual(footerTop + 1);
+      await details.press('Escape');
+      await scroller.evaluate((el) => (el.scrollTop = 0));
+    }
+
+    await goal.fill('NM-1000');
+    await expect(goal).toHaveValue('NM-1000');
+    await goal.press('Escape');
+    await expect(searchToggle).toBeFocused();
+    await expect(searchToggle).toHaveAttribute('aria-expanded', 'false');
+    await searchToggle.press('Enter');
+    await expect(goal).toBeFocused();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  }
 });

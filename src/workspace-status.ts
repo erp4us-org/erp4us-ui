@@ -177,7 +177,7 @@ import { Preferences } from './preferences';
 
       button,
       .health-link {
-        min-block-size: max(var(--control), 2.75rem);
+        min-block-size: max(var(--control), 3rem);
       }
 
       .status-observations {
