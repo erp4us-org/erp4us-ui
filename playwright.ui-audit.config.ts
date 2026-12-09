@@ -39,6 +39,7 @@ export default defineConfig({
   testMatch: [
     'ui-inventory.audit.ts',
     'workspace-goal.spec.ts',
+    'partners.spec.ts',
     'article-search.spec.ts',
     'article-retry.spec.ts',
     'manual-purchase.spec.ts',
@@ -46,7 +47,7 @@ export default defineConfig({
     'material-shortages.spec.ts',
     'diagnostics-preview.spec.ts',
   ].map((file) => `**/${file}`),
-  grep: /UI inventory:|the mobile global input opens|distinguishes matches, denial and empty results|retry a temporary failure by keyboard|review by keyboard, retry the same save|keyboard preview is read-only|a workspace read preserves the frozen quantities|capture material shortage comparison with issued supply|proposed platform diagnostics are independent|service evidence stays separate/,
+  grep: /UI inventory:|the mobile global input opens|search beyond the browsed page|distinguishes matches, denial and empty results|retry a temporary failure by keyboard|review by keyboard, retry the same save|keyboard preview is read-only|a workspace read preserves the frozen quantities|capture material shortage comparison with issued supply|proposed platform diagnostics are independent|service evidence stays separate/,
   outputDir: './dist/ui-audit',
   preserveOutput: 'always',
   workers: 1,

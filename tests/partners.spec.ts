@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { capture, test } from './support/ui-audit';
 import { setWorkspaceLanguage } from './support/workspace-preferences';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
@@ -323,6 +324,7 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   );
   await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0);
   await expect(page).toHaveURL(/\/partners$/);
+  await capture(page, 'partner-catalog-search');
 
   await goal.fill('Find customer');
   await goal.press('Enter');
