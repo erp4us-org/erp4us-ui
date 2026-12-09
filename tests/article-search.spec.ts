@@ -401,6 +401,16 @@ test('Products search uses the exact name in the selected scope', async ({
   page,
 }) => {
   const name = '  Gear  Box? ';
+  let detailReads = 0;
+  await page.route(`**/v1/articles/${first.id}`, (route) => {
+    expect(route.request().method()).toBe('GET');
+    expect(route.request().headers()).toMatchObject({
+      'x-erp4us-tenant': tenant,
+      'x-erp4us-organization': organization,
+    });
+    detailReads++;
+    return route.fulfill({ json: { ...first, name } });
+  });
   await page.route('**/v1/session', (route) =>
     route.fulfill({
       json: {
@@ -438,9 +448,30 @@ test('Products search uses the exact name in the selected scope', async ({
   await expect(page.getByRole('textbox')).toHaveCount(1);
   await input.fill(name);
   await input.press('Enter');
-  await expect(
-    page.getByRole('link', { name: /NM-1 — Gear Box/ }),
-  ).toBeVisible();
+  const link = page.getByRole('link', { name: /NM-1 — Gear Box/ });
+  const detailUrl = `/products/${first.id}?tenant=${tenant}&organization=${organization}`;
+  await expect(link).toHaveAttribute('href', detailUrl);
+  const help = page.getByRole('button', { name: 'View help' });
+  await help.press('Enter');
+  const guide = page.getByRole('complementary', { name: 'Product guide' });
+  await expect(guide).toContainText('up to 5 matches, with no next page');
+  await expect(guide).toContainText('company and organization selected');
+  await expect(link).toHaveAttribute('href', detailUrl);
+  await page.keyboard.press('Escape');
+  await expect(help).toBeFocused();
+  expect(detailReads).toBe(0);
+
+  await link.press('Enter');
+  await expect(page).toHaveURL(detailUrl);
+  await expect(page.getByRole('main')).toContainText(
+    'Master Data assigns this technical ID (UUID)',
+  );
+  await help.press('Enter');
+  await expect(guide).toContainText(
+    'Copy the Article ID from the details page',
+  );
+  await expect(guide).toContainText('The purchasing unit');
+  expect(detailReads).toBe(1);
 });
 
 test('real API: global and Products Article search and exact-ID continuation', async ({

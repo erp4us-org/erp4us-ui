@@ -167,6 +167,9 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
     guide.getByRole('heading', { name: 'Business partner guide' }),
   ).toBeFocused();
   await expect(guide).toContainText('A partner can have both roles.');
+  await expect(guide).toContainText(
+    'same company, organization and role filter',
+  );
   await expect(guide).toContainText('a 30-day payment period');
   await expect(guide).toContainText('Revision 2');
   await page.keyboard.press('Escape');
@@ -261,7 +264,7 @@ test('fixture: German mobile catalog and detail support keyboard and axe', async
     guide.getByRole('heading', { name: 'Geschäftspartnerhilfe' }),
   ).toBeFocused();
   await expect(guide).toContainText(
-    'Wähle Kunde oder Lieferant, um nach Nummer oder Name in der ausgewählten Organisation zu suchen.',
+    'bis zu 10 Treffer und hat keine Folgeseite',
   );
   await expect(guide).toContainText('Zahlungsfrist von 30 Tagen');
   expect(
@@ -277,8 +280,11 @@ test('fixture: German mobile catalog and detail support keyboard and axe', async
   const search = page.getByRole('searchbox', {
     name: 'Partnernummer oder Name',
   });
+  await expect(search).toHaveAccessibleDescription(
+    /Wähle Kunde oder Lieferant.*bis zu 10 Treffer/,
+  );
   const link = page.getByRole('link', { name: last.code });
-  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute('href', `${scopedDetail}&role=supplier`);
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
   ).toEqual([]);

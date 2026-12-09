@@ -149,7 +149,7 @@ The [Master Data partner contract at Backend #404](https://github.com/erp4us-org
 
 ### Master Data contextual help
 
-Open **View help** from Article lookup, search, registration or details, or the Business partners catalog or profile. The shared English/German glossary explains SKU, units, partner roles, payment terms and revisions with examples. Press Escape within the panel to close it and return focus to **View help**. Other pages and workflows remain tracked under [contextual help #127](https://github.com/erp4us-org/erp4us-ui/issues/127).
+Open **View help** from Article lookup, search, registration or details, or the Business partners catalog or profile. The shared English/German help explains how the selected company and organization affect records, which searches have limited results, and how to narrow them. The glossary distinguishes SKU from the technical Article ID and explains stock and purchasing units, partner roles, payment terms and revisions. Press Escape within the panel to close it and return focus to **View help**. Other pages and workflows remain tracked under [contextual help #127](https://github.com/erp4us-org/erp4us-ui/issues/127).
 
 ### Deterministic Article search — isolated opt-in
 

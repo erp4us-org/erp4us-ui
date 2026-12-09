@@ -172,7 +172,8 @@ const en = {
   articleSearchFilter: 'Interpreted filter',
   articleSearchValue: 'Value',
   articleSearchScope: 'Organization',
-  articleSearchMore: 'More matches exist. Search by SKU to narrow the results.',
+  articleSearchMore:
+    'More matches exist. There is no next page; search by exact SKU to narrow the results.',
   articleContinuationOrigin: 'Exact-name search',
   articleFollowUp: 'Follow-up',
   articleFollowUpHint: 'Use “Only SKU <SKU>” with a displayed SKU.',
@@ -549,7 +550,7 @@ const en = {
   partnerCatalog: 'Partner catalog',
   partnerSearch: 'Partner code or name',
   partnerSearchHint:
-    'Choose Customer or Supplier to search the entire selected organization.',
+    'Choose Customer or Supplier. Search shows up to 10 matches in the selected organization.',
   partnerSearchAction: 'Search partners',
   partnerBrowseAction: 'Back to browsing',
   partnerSearchedFor: 'Results for:',
@@ -578,7 +579,7 @@ const en = {
   partnerGuideSearchLimit:
     'Search shows up to 10 matches and has no next page. If results are incomplete, try a more specific code or name. Back to browsing returns to the list for the selected role.',
   partnerGuideReturn:
-    'Open a partner code to read its profile. The Business partners link above the profile returns to the same company, organization and role filter without repeating your search.',
+    'Open a partner code to read its profile. If you opened it from a filtered catalog, the Business partners link above the profile returns to the same company, organization and role filter without repeating your search.',
   partnerRoleMeaning:
     'You sell to a customer and buy from a supplier. A partner can have both roles.',
   partnerRoleExample:
@@ -886,7 +887,7 @@ const en = {
   guideArticleSearchLimit:
     'An exact name search shows up to 5 matches, with no next page. If more matches exist, search by exact SKU to identify the Article.',
   guideArticleApproximateSearch:
-    'When partial SKU or approximate name search reports incomplete results, try a more specific phrase or the exact SKU. An incomplete list can omit the Article you want.',
+    'Partial SKU and approximate name searches show up to 10 matches, with no next page. If the results are incomplete, enter more of the SKU or name to narrow the search.',
   guideRegister:
     'Enter an internal article number (SKU) and a name people can recognize. Save product creates the Article in Master Data; it does not set units or post inventory.',
   glossary: 'Glossary',
@@ -928,7 +929,9 @@ const en = {
   listUnavailable: 'Product browsing is not available yet',
   listHint:
     'The current service supports registration and lookup by article ID, but not listing.',
-  registerIntro: 'Create a new article in the fixed local demo scope.',
+  registerIntro: 'Create an Article with a SKU and name.',
+  articleNameHint:
+    'Use a recognizable name (up to 120 characters), such as M8 bolt.',
   general: 'General information',
   save: 'Save product',
   cancel: 'Cancel',
@@ -1120,7 +1123,7 @@ const de: typeof en = {
   articleSearchValue: 'Wert',
   articleSearchScope: 'Organisation',
   articleSearchMore:
-    'Weitere Treffer vorhanden. Grenze die Suche über die SKU ein.',
+    'Es gibt weitere Treffer, aber keine Folgeseite. Grenze die Suche mit der genauen SKU ein.',
   articleContinuationOrigin: 'Suche nach exakter Bezeichnung',
   articleFollowUp: 'Folgeabfrage',
   articleFollowUpHint: 'Verwende „Nur SKU <SKU>“ mit einer angezeigten SKU.',
@@ -1517,7 +1520,7 @@ const de: typeof en = {
   partnerCatalog: 'Geschäftspartnerkatalog',
   partnerSearch: 'Partnernummer oder Name',
   partnerSearchHint:
-    'Wähle Kunde oder Lieferant, um in der gesamten ausgewählten Organisation zu suchen.',
+    'Wähle Kunde oder Lieferant. Die Suche zeigt bis zu 10 Treffer in der ausgewählten Organisation.',
   partnerSearchAction: 'Geschäftspartner suchen',
   partnerBrowseAction: 'Zurück zum Blättern',
   partnerSearchedFor: 'Ergebnisse für:',
@@ -1548,7 +1551,7 @@ const de: typeof en = {
   partnerGuideSearchLimit:
     'Die Suche zeigt bis zu 10 Treffer und hat keine Folgeseite. Grenze unvollständige Ergebnisse mit einer genaueren Nummer oder einem genaueren Namen ein. „Zurück zum Blättern“ öffnet wieder die Liste für die gewählte Rolle.',
   partnerGuideReturn:
-    'Öffne das Profil über die Partnernummer. Der Link „Geschäftspartner“ über dem Profil führt zurück zum selben Unternehmen, zur selben Organisation und zum selben Rollenfilter, ohne die Suche zu wiederholen.',
+    'Öffne das Profil über die Partnernummer. Wenn du es aus einem gefilterten Katalog geöffnet hast, führt der Link „Geschäftspartner“ über dem Profil zurück zum selben Unternehmen, zur selben Organisation und zum selben Rollenfilter, ohne die Suche zu wiederholen.',
   partnerRoleMeaning:
     'An Kunden verkaufst du, von Lieferanten kaufst du ein. Ein Geschäftspartner kann beide Rollen haben.',
   partnerRoleExample:
@@ -1879,7 +1882,7 @@ const de: typeof en = {
   guideArticleSearchLimit:
     'Die Suche nach der genauen Bezeichnung zeigt bis zu 5 Treffer und hat keine Folgeseite. Gibt es weitere Treffer, suche mit der genauen SKU nach dem Artikel.',
   guideArticleApproximateSearch:
-    'Wenn die Suche nach einem Teil der SKU oder einer ähnlichen Bezeichnung unvollständige Ergebnisse meldet, suche mit einer genaueren Eingabe oder der genauen SKU. Der gesuchte Artikel kann in einer unvollständigen Liste fehlen.',
+    'Die Suche nach einem Teil der SKU oder einer ähnlichen Bezeichnung zeigt bis zu 10 Treffer und hat keine Folgeseite. Grenze unvollständige Ergebnisse mit mehr Zeichen aus der SKU oder Bezeichnung ein.',
   guideRegister:
     'Gib eine interne Artikelnummer (SKU) und eine verständliche Bezeichnung ein. „Produkt speichern“ legt den Artikel in den Stammdaten an. Dabei werden keine Einheiten festgelegt und keine Bestände gebucht.',
   glossary: 'Glossar',
@@ -1920,7 +1923,9 @@ const de: typeof en = {
   listUnavailable: 'Die Produktliste ist noch nicht verfügbar',
   listHint:
     'Der Dienst unterstützt das Anlegen und Abrufen per Artikel-ID, aber keine Auflistung.',
-  registerIntro: 'Lege einen Artikel im festen lokalen Demo-Kontext an.',
+  registerIntro: 'Lege einen Artikel mit SKU und Bezeichnung an.',
+  articleNameHint:
+    'Gib eine verständliche Bezeichnung mit bis zu 120 Zeichen ein, zum Beispiel Schraube M8.',
   general: 'Allgemeine Informationen',
   save: 'Produkt speichern',
   cancel: 'Abbrechen',
