@@ -5,6 +5,7 @@ import {
   missingWorkspaceField,
   parseWorkspaceGoal,
 } from '../src/workspace-goal';
+import { connectStockReader } from './support/stock-threshold-signin';
 import { line, order, plan } from './support/supplier-confirmation-fixture';
 import { capture, test } from './support/ui-audit';
 import { setWorkspaceLanguage } from './support/workspace-preferences';
@@ -111,17 +112,6 @@ const article = {
 };
 
 async function openWorkspace(page: Page, workspaceArticleSearch = false) {
-  if (workspaceArticleSearch) {
-    await page.route('**/demo-oidc.json', (route) =>
-      route.fulfill({
-        json: {
-          issuer: 'https://127.0.0.1:9443/realms/erp4us-preview',
-          clientId: 'erp4us-workspace',
-          workspaceArticleSearch,
-        },
-      }),
-    );
-  }
   await page.route('**/v1/session', (route) =>
     route.fulfill({
       json: {
@@ -149,13 +139,19 @@ async function openWorkspace(page: Page, workspaceArticleSearch = false) {
       },
     }),
   );
-  await page.goto('/local-access');
-  await page.getByLabel(/Demo[ -][Tt]oken/).fill('synthetic-workspace-buyer');
-  await page
-    .getByRole('button', {
-      name: /Use for this session|Für diese Sitzung verwenden/,
-    })
-    .click();
+  if (workspaceArticleSearch) {
+    await connectStockReader(page, 'synthetic-workspace-buyer', undefined, {
+      workspaceArticleSearch,
+    });
+  } else {
+    await page.goto('/local-access');
+    await page.getByLabel(/Demo[ -][Tt]oken/).fill('synthetic-workspace-buyer');
+    await page
+      .getByRole('button', {
+        name: /Use for this session|Für diese Sitzung verwenden/,
+      })
+      .click();
+  }
   await page.getByRole('link', { name: 'erp4us', exact: true }).click();
 }
 
