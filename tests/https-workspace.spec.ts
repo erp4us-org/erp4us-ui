@@ -306,12 +306,13 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
     role: 'customer',
     limit: 10,
   });
-  await expect(page).toHaveURL(`${workspace}/partners`);
+  const catalog = `${workspace}/partners?tenant=${novaMotion['x-erp4us-tenant']}&organization=${novaMotion['x-erp4us-organization']}&role=customer`;
+  await expect(page).toHaveURL(catalog);
   await expect(status).toHaveText('Matching partners are shown below.');
   const link = page.getByRole('link', { name: 'HTTPS-C-026' });
   await link.press('Enter');
   await expect(page).toHaveURL(
-    /\/partners\/[0-9a-f-]+\?tenant=[^&]+&organization=[^&]+$/,
+    /\/partners\/[0-9a-f-]+\?tenant=[^&]+&organization=[^&]+&role=customer$/,
   );
   await expect(
     page.getByRole('heading', { name: 'Synthetic HTTPS Partner 026' }),

@@ -11,15 +11,20 @@ import {
   type PartnerRole,
 } from './partner-api';
 import { Preferences } from './preferences';
-import { recordLinkScope, recordScopeStatus } from './record-links';
-import { Feedback, PageHeading, Section } from './ui';
+import {
+  partnerCatalogQuery,
+  partnerRoleParam,
+  recordLinkScope,
+  recordScopeStatus,
+} from './record-links';
+import { Feedback, PageHeading, Section, type Crumb } from './ui';
 
 @Component({
   imports: [Feedback, PageHeading, Section],
   template: `
     <erp-page-heading
       [title]="partner()?.name ?? t()('partnerDetail')"
-      [crumbs]="crumbs"
+      [crumbs]="crumbs()"
     />
     @if (message(); as status) {
       <erp-feedback [message]="t()(status)" />
@@ -85,9 +90,6 @@ export class PartnerDetail {
   private readonly api = inject(ArticleApi);
   private readonly route = inject(ActivatedRoute);
   protected readonly t = inject(Preferences).t;
-  protected readonly crumbs = [
-    { label: 'partners', route: partnersRoute },
-  ] as const;
   private readonly params = toSignal(this.route.paramMap, {
     requireSync: true,
   });
@@ -96,6 +98,19 @@ export class PartnerDetail {
   });
   private readonly id = computed(() => this.params().get('id') ?? '');
   private readonly scope = computed(() => recordLinkScope(this.query()));
+  protected readonly crumbs = computed<readonly Crumb[]>(() => {
+    const scope = this.scope();
+    return [
+      {
+        label: 'partners',
+        route: partnersRoute,
+        queryParams:
+          scope && scope !== 'invalid'
+            ? partnerCatalogQuery(scope, partnerRoleParam(this.query()))
+            : undefined,
+      },
+    ];
+  });
   protected readonly scopeLabel = computed(() => {
     const scope = this.scope();
     return scope && scope !== 'invalid' ? this.api.scopeLabel(scope) : null;
