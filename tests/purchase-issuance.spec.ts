@@ -1053,7 +1053,14 @@ test('fixture: the English Workspace question sends only the selected scoped fil
     { ...offer, organization_id: otherOrg },
   ]) {
     data = { items: [badOffer], truncated: false };
-    await findOffers(page).click();
+    await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === gateway &&
+          response.request().method() === 'POST',
+      ),
+      findOffers(page).click(),
+    ]);
     await expect(
       panel.getByText(/invalid or mismatched evidence/),
     ).toBeVisible();
