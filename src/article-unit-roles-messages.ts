@@ -4,7 +4,7 @@ export const articleUnitRolesEn = {
   unitRolesHelp:
     'Set the unit used to track stock and the smallest allowed stock step. Purchasing and sales use that unit and step unless you set an override. A service-only Article can stay unconfigured; this setting does not create a warehouse or change existing Article fields, pack rules or quotes.',
   unitRolesExamples:
-    'Examples, if allowed for this Article: 1 EA (piece), 0.001 KG (kilogram) or 0.01 H (hour). With a fixed pack of 12 EA per CASE, 2 CASE correspond to 24 EA. Master Data checks exact multiples and does not round.',
+    'Examples, if allowed for this Article: 1 EA (piece), 0.001 KG (kilogram) or 0.01 H (hour). Master Data checks exact multiples and does not round.',
   unitRolesLoading: 'Reading the Article unit configuration…',
   unitRolesMissing: 'No unit configuration is recorded for this Article.',
   unitRolesDenied:
@@ -77,7 +77,7 @@ export const articleUnitRolesDe: typeof articleUnitRolesEn = {
   unitRolesHelp:
     'Lege die Einheit für die Bestandsführung und den kleinsten zulässigen Bestandsschritt fest. Einkauf und Verkauf verwenden diese Einheit und Schrittweite, sofern du keine abweichende Einheit festlegst. Ein reiner Dienstleistungsartikel kann ohne Konfiguration bleiben. Die Einstellung legt kein Lager an und ändert weder bestehende Artikelfelder noch Packregeln oder Angebote.',
   unitRolesExamples:
-    'Beispiele, sofern für den Artikel zulässig: 1 EA (Stück), 0,001 KG (Kilogramm) oder 0,01 H (Stunde). Bei einer festen Packgröße von 12 EA pro CASE entsprechen 2 CASE genau 24 EA. Die Stammdaten prüfen exakte Vielfache und runden nicht.',
+    'Beispiele, sofern für den Artikel zulässig: 1 EA (Stück), 0,001 KG (Kilogramm) oder 0,01 H (Stunde). Die Stammdaten prüfen exakte Vielfache und runden nicht.',
   unitRolesLoading: 'Einheitenkonfiguration des Artikels wird gelesen …',
   unitRolesMissing:
     'Für diesen Artikel ist keine Einheitenkonfiguration hinterlegt.',

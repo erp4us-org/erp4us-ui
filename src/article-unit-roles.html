@@ -59,7 +59,7 @@
       @if (editing()) {
         <h3 #editorHeading tabindex="-1">{{ t()('unitRolesEdit') }}</h3>
         <p>{{ t()('unitRolesHelp') }}</p>
-        <p>{{ t()('unitRolesExamples') }}</p>
+        <p>{{ t()('unitRolesExamples') }} {{ t()('purchaseUnitExample') }}</p>
         <fieldset [disabled]="saving()">
           <legend>{{ t()('unitLookupAction') }}</legend>
           @if (api.allowed('unit')) {
