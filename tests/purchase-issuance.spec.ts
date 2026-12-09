@@ -765,7 +765,9 @@ test('an expired credential removes an already-open confirmation', async ({
   await expect(confirm(page)).toHaveCount(0);
   await expect(review(page)).toHaveCount(0);
   await expect(
-    page.getByText('Purchase order access was denied or your session expired.'),
+    page.getByText(
+      'You do not have permission to read reservations in this organization.',
+    ),
   ).toBeVisible();
   expect(api.posts()).toEqual([]);
 });
