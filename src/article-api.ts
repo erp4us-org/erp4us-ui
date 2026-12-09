@@ -14,6 +14,7 @@ export const isArticleId = (id: string) =>
   /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id);
 export const isLoopback = () =>
   ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+export const purchaseOrderRead = 'procurement.purchase-order.read';
 export const platformDiagnosticsPermissions = [
   'platform.health.read',
   'platform.runtime.read',
@@ -90,9 +91,7 @@ export class ArticleApi {
       this.grant()?.permissions.includes('procurement.proposal.read') ?? false,
   );
   readonly canReadPurchaseOrders = computed(
-    () =>
-      this.grant()?.permissions.includes('procurement.purchase-order.read') ??
-      false,
+    () => this.grant()?.permissions.includes(purchaseOrderRead) ?? false,
   );
   readonly freshCredential = computed(
     () => !this.credentialExpired() && this.hasCredential(),
