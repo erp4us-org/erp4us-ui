@@ -12,12 +12,10 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, NavigationStart, Router } from '@angular/router';
-import { LucideFilter, LucideSearch, LucideX } from '@lucide/angular';
+import { LucideFilter, LucideX } from '@lucide/angular';
 import { ArticleApi, type Article } from './article-api';
 import {
-  exactArticleName,
   parseArticleContinuation,
-  parseArticleQuery,
   type ArticleQuery,
 } from './article-query';
 import {
@@ -47,20 +45,16 @@ interface Continuation {
     PageHeading,
     ReactiveFormsModule,
     ArticleSearchEvidence,
-    LucideSearch,
     LucideFilter,
     LucideX,
   ],
   template: `
     <erp-page-heading
       [title]="t()(searchLabel)"
-      [description]="t()('articleSearchIntro')"
     />
     @if (allowed()) {
       <section class="card form-width">
-        @if (interpreted()) {
-          <h2>{{ t()('articleSearchResults') }}</h2>
-        }
+        <h2 #resultHeading tabindex="-1">{{ t()('articleSearchResults') }}</h2>
         <erp-feedback [message]="t()(notice())" />
         <erp-article-search-evidence
           [matches]="matches()"
@@ -124,41 +118,9 @@ interface Continuation {
             }
           </section>
         }
-        <form
-          [class.after-results]="interpreted()"
-          (submit)="$event.preventDefault(); search()"
-        >
-          <label for="article-query">{{
-            t()(nameOnly ? 'name' : searchLabel)
-          }}</label>
-          <input
-            #searchInput
-            id="article-query"
-            [formControl]="query"
-            maxlength="320"
-            autocomplete="off"
-            aria-describedby="article-query-hint"
-          />
-          <small id="article-query-hint">
-            {{ t()(nameOnly ? 'articleNameSearchHint' : 'articleSearchHint') }}
-          </small>
-          <div class="actions">
-            <button type="submit" class="primary">
-              <svg lucideSearch aria-hidden="true"></svg>
-              {{ t()('articleSearchSubmit') }}
-            </button>
-          </div>
-        </form>
       </section>
     } @else {
       <p role="status">{{ t()('articleSearchDenied') }}</p>
-    }
-  `,
-  styles: `
-    .after-results {
-      border-block-start: var(--border-width) solid var(--edge);
-      margin-block-start: var(--space-4);
-      padding-block-start: var(--space-4);
     }
   `,
 })
@@ -168,7 +130,6 @@ export class ArticleSearch {
     inject(ActivatedRoute).snapshot.data['exactName'] === true;
   readonly searchLabel = this.nameOnly ? 'articleNameSearch' : 'articleSearch';
   readonly t = inject(Preferences).t;
-  readonly query = new FormControl('', { nonNullable: true });
   readonly followUp = new FormControl('', { nonNullable: true });
   readonly selection = new FormControl('', { nonNullable: true });
   readonly allowed = this.api.canSearchArticles;
@@ -179,16 +140,14 @@ export class ArticleSearch {
   readonly interpreted = signal<ArticleQuery | null>(null);
   readonly matches = signal<Article[]>([]);
   readonly hasMore = signal(false);
-  private readonly readyNotice = this.nameOnly
-    ? 'articleNameSearchHint'
-    : 'articleSearchReady';
+  private readonly readyNotice = 'articleSearchUseWorkspace';
   readonly notice = signal<Message>(this.readyNotice);
   readonly continuation = signal<Continuation | null>(null);
   readonly confirmed = computed(() =>
     this.notice() === 'articleContinuationConfirmed' ? this.matches()[0] : null,
   );
-  private readonly searchInput =
-    viewChild<ElementRef<HTMLInputElement>>('searchInput');
+  private readonly resultHeading =
+    viewChild<ElementRef<HTMLHeadingElement>>('resultHeading');
   private readonly continuationPanel =
     viewChild<ElementRef<HTMLElement>>('continuationPanel');
   private scope = this.api.scopedContext();
@@ -197,8 +156,9 @@ export class ArticleSearch {
   private pending?: AbortController;
 
   constructor() {
+    const navigation = inject(WorkspaceGoalNavigation);
     effect(() => this.syncAccess());
-    this.query.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+    navigation.articleQueryEdited.pipe(takeUntilDestroyed()).subscribe(() => {
       this.resetAnswer();
     });
     this.followUp.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
@@ -212,31 +172,16 @@ export class ArticleSearch {
       .subscribe((event) => {
         if (event instanceof NavigationStart) this.resetAnswer();
       });
-    inject(WorkspaceGoalNavigation)
-      .incoming.pipe(takeUntilDestroyed())
+    navigation.incoming.pipe(takeUntilDestroyed())
       .subscribe((goal) => {
-        if (this.nameOnly || goal?.kind !== 'article') return;
+        if (goal?.kind !== 'article') return;
         this.syncAccess();
-        const { filter } = goal;
-        this.query.setValue(
-          filter.kind === 'sku'
-            ? filter.value
-            : `Find article named "${filter.value}"`,
-        );
-        void this.searchFilter(filter);
+        void this.searchFilter(goal.filter);
       });
     inject(DestroyRef).onDestroy(() => {
       this.pending?.abort();
       clearTimeout(this.expiryTimer);
     });
-  }
-
-  search() {
-    this.syncAccess();
-    const value = this.query.value;
-    return this.searchFilter(
-      this.nameOnly ? exactArticleName(value) : parseArticleQuery(value),
-    );
   }
 
   private syncAccess() {
@@ -246,7 +191,6 @@ export class ArticleSearch {
     this.scope = scope;
     this.access = access;
     untracked(() => this.resetAnswer());
-    this.query.reset('', { emitEvent: false });
   }
 
   private resetAnswer(notice: Message = this.readyNotice) {
@@ -271,7 +215,7 @@ export class ArticleSearch {
       document.activeElement,
     );
     this.resetAnswer(notice);
-    if (restoreFocus) this.searchInput()?.nativeElement.focus();
+    if (restoreFocus) this.resultHeading()?.nativeElement.focus();
   }
 
   private cancelNarrowing() {
@@ -354,15 +298,9 @@ export class ArticleSearch {
     );
   }
 
-  private async searchFilter(filter: ArticleQuery | null) {
+  private async searchFilter(filter: ArticleQuery) {
     this.resetAnswer();
     if (!this.allowed() || !this.api.credentialStillCurrent()) return;
-    if (!filter) {
-      this.notice.set(
-        this.nameOnly ? 'articleNameSearchInvalid' : 'articleSearchUnsupported',
-      );
-      return;
-    }
     const controller = new AbortController();
     this.pending = controller;
     const context = this.api.scopedContext();

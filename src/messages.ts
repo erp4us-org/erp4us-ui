@@ -151,14 +151,10 @@ const en = {
   articleSearch: 'Search ERP',
   articleNameSearch: 'Find Articles by name',
   articleNameSearchHint: 'Enter the stored Article name exactly as written.',
-  articleNameSearchInvalid: 'Enter a valid exact Article name.',
-  articleSearchIntro: 'Read-only Article search in the selected organization.',
-  articleSearchHint:
-    'Try NM-1000 or Find article named Gearbox. Other requests are not supported yet.',
   articleSearchSubmit: 'Search',
   articleSearchResults: 'Search results',
-  articleSearchReady: 'Enter an Article SKU or exact name.',
-  articleSearchUnsupported: 'Use a single SKU or an exact Article name query.',
+  articleSearchReady: 'Try a SKU like NM-1000 or “Find article named Gearbox”.',
+  articleSearchUseWorkspace: 'Enter your search in the Workspace input above.',
   articleSearchPending: 'Searching …',
   articleSearchFound: 'Matching Articles',
   articleSearchEmpty: 'No matching Articles in this organization.',
@@ -620,7 +616,6 @@ const en = {
     'Add the exact Article name or open the Article search form.',
   workspaceGoalMissingThreshold:
     'Specify the threshold in whole pieces or open the stock form to set the threshold and choose a warehouse.',
-  workspaceGoalArticleForm: 'Open Article search form',
   workspaceGoalStockForm: 'Open stock threshold form',
   pilotTitle: 'Optional model assistance — isolated pilot',
   pilotFixtureTitle: 'Optional model assistance — browser fixture only',
@@ -1012,16 +1007,12 @@ const de: typeof en = {
   articleNameSearch: 'Artikel nach Bezeichnung suchen',
   articleNameSearchHint:
     'Gib die Artikelbezeichnung exakt wie gespeichert ein.',
-  articleNameSearchInvalid: 'Gib eine gültige exakte Artikelbezeichnung ein.',
-  articleSearchIntro:
-    'Artikelsuche ohne Änderungen in der gewählten Organisation.',
-  articleSearchHint:
-    'Versuche NM-1000 oder Finde Artikel mit Bezeichnung Getriebe. Andere Anfragen werden noch nicht unterstützt.',
   articleSearchSubmit: 'Suchen',
   articleSearchResults: 'Suchergebnisse',
-  articleSearchReady: 'Gib eine SKU oder eine exakte Artikelbezeichnung ein.',
-  articleSearchUnsupported:
-    'Verwende eine einzelne SKU oder eine exakte Bezeichnung.',
+  articleSearchReady:
+    'Versuche eine SKU wie NM-1000 oder „Finde Artikel mit Bezeichnung Getriebe“.',
+  articleSearchUseWorkspace:
+    'Gib deine Suche oben im Arbeitsbereich ein.',
   articleSearchPending: 'Suche läuft …',
   articleSearchFound: 'Passende Artikel',
   articleSearchEmpty: 'Keine passenden Artikel in dieser Organisation.',
@@ -1508,7 +1499,6 @@ const de: typeof en = {
     'Ergänze die genaue Artikelbezeichnung oder öffne das Suchformular.',
   workspaceGoalMissingThreshold:
     'Gib die Grenze in ganzen Stückzahlen an oder öffne das Bestandsformular, um die Grenze festzulegen und ein Lager auszuwählen.',
-  workspaceGoalArticleForm: 'Artikelsuchformular öffnen',
   workspaceGoalStockForm: 'Formular zur Bestandsprüfung öffnen',
   pilotTitle: 'Optionale Modellassistenz — isolierter Pilot',
   pilotFixtureTitle: 'Optionale Modellassistenz — nur Browser-Testdaten',

@@ -136,12 +136,6 @@
             >{{ t()('manualPurchaseTitle') }}
           </a>
         }
-        @if (goalNavigation.hasDestination('article')) {
-          <a class="button" [routerLink]="articleSearchRoute">
-            <svg lucideSearch aria-hidden="true"></svg
-            >{{ t()('articleSearch') }}
-          </a>
-        }
       </div>
     </section>
   }

@@ -17,10 +17,7 @@ import { BrowserIdentity } from './browser-identity';
 import { Preferences } from './preferences';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { StockThresholdEvidence } from './stock-threshold-evidence';
-import {
-  articleSearchRoute,
-  WorkspaceGoalNavigation,
-} from './workspace-goal-navigation';
+import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import {
   evaluateWorkspaceIntent,
   pilotQuote,
@@ -80,21 +77,10 @@ import {
             <svg lucideSend aria-hidden="true"></svg>
             {{ t()(context().quote ? 'supplierQuoteAssistSend' : 'pilotSend') }}
           </button>
-          @if (context().read; as read) {
-            <a
-              class="button"
-              [routerLink]="
-                read.kind === 'stock' ? stockThresholdRoute : articleSearchRoute
-              "
-            >
+          @if (context().read?.kind === 'stock') {
+            <a class="button" [routerLink]="stockThresholdRoute">
               <svg lucideSearch aria-hidden="true"></svg>
-              {{
-                t()(
-                  read.kind === 'stock'
-                    ? 'workspaceGoalStockForm'
-                    : 'workspaceGoalArticleForm'
-                )
-              }}
+              {{ t()('workspaceGoalStockForm') }}
             </a>
           }
         </div>
@@ -209,7 +195,6 @@ export class WorkspaceIntentPilot {
   private readonly identity = inject(BrowserIdentity);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
-  protected readonly articleSearchRoute = articleSearchRoute;
   protected readonly stockThresholdRoute = stockThresholdRoute;
   protected readonly warehouse = new FormControl('', { nonNullable: true });
   private readonly warehouseSelection = toSignal(this.warehouse.valueChanges, {
