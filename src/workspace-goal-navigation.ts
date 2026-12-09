@@ -1,7 +1,7 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { filter, map, Subject } from 'rxjs';
 import { ArticleApi } from './article-api';
 import { bomRevisionRoute } from './bom-revision-api';
 import { BrowserIdentity } from './browser-identity';
@@ -46,6 +46,8 @@ export class WorkspaceGoalNavigation {
   private readonly api = inject(ArticleApi);
   private readonly identity = inject(BrowserIdentity);
   private readonly router = inject(Router);
+  private readonly articleQueryEdits = new Subject<void>();
+  readonly articleQueryEdited = this.articleQueryEdits.asObservable();
   private readonly routePath = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
@@ -82,6 +84,19 @@ export class WorkspaceGoalNavigation {
       ? configured.warehouse_id
       : null;
   });
+
+  readonly onArticleNameSearch = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(
+        () =>
+          this.router.routerState.snapshot.root.firstChild?.firstChild?.data[
+            'exactName'
+          ] === true,
+      ),
+    ),
+    { initialValue: false },
+  );
 
   readonly incoming = this.router.events.pipe(
     filter((event) => event instanceof NavigationEnd),
@@ -177,6 +192,10 @@ export class WorkspaceGoalNavigation {
     );
   }
 
+  editArticleQuery() {
+    this.articleQueryEdits.next();
+  }
+
   async open(goal: WorkspaceGoal): Promise<boolean> {
     if (!this.allowsGoal(goal.kind)) return false;
     if (goal.kind === 'saved-offers') {
@@ -194,7 +213,13 @@ export class WorkspaceGoalNavigation {
     const marker = Symbol();
     this.pending = { marker, goal, scope: this.api.scopedContext() };
     try {
-      return await this.router.navigateByUrl(destinations[goal.kind].route, {
+      const route =
+        goal.kind === 'article' &&
+        goal.filter.kind === 'name' &&
+        this.onArticleNameSearch()
+          ? this.router.url
+          : destinations[goal.kind].route;
+      return await this.router.navigateByUrl(route, {
         info: marker,
         onSameUrlNavigation: 'reload',
       });

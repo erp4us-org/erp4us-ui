@@ -161,11 +161,10 @@ test('restricted published-pair acceptance', async () => {
       }
 
       const search = async () => {
-        await page
-          .getByRole('link', { name: 'Search ERP', exact: true })
-          .click();
-        const input = page.getByLabel('Search ERP', { exact: true });
-        await input.fill(sku);
+        const input = page.getByLabel('What do you want to do?', {
+          exact: true,
+        });
+        await input.fill(`Find article ${sku}`);
         const [response] = await Promise.all([
           ownerResponse(page, articleSearch),
           input.press('Enter'),

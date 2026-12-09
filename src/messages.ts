@@ -148,17 +148,13 @@ const en = {
   manualPurchaseScopeChanged:
     'Access changed. Open the draft again to check it in the current organization.',
   manualPurchaseNew: 'Prepare another draft',
-  articleSearch: 'Search ERP',
+  articleSearch: 'Article search',
   articleNameSearch: 'Find Articles by name',
   articleNameSearchHint: 'Enter the stored Article name exactly as written.',
-  articleNameSearchInvalid: 'Enter a valid exact Article name.',
-  articleSearchIntro: 'Read-only Article search in the selected organization.',
-  articleSearchHint:
-    'Try NM-1000 or Find article named Gearbox. Other requests are not supported yet.',
   articleSearchSubmit: 'Search',
   articleSearchResults: 'Search results',
-  articleSearchReady: 'Enter an Article SKU or exact name.',
-  articleSearchUnsupported: 'Use a single SKU or an exact Article name query.',
+  articleSearchReady: 'Try a SKU like NM-1000 or “Find article named Gearbox”.',
+  articleSearchUseWorkspace: 'Enter your search in the Workspace input above.',
   articleSearchPending: 'Searching …',
   articleSearchFound: 'Matching Articles',
   articleSearchEmpty: 'No matching Articles in this organization.',
@@ -605,6 +601,9 @@ const en = {
   workspaceIntro: 'Start a task in an available module.',
   workspaceGoalLabel: 'What do you want to do?',
   workspaceGoalOpen: 'Continue',
+  workspaceGoalShow: 'Show Workspace search',
+  workspaceGoalHide: 'Hide Workspace search',
+  workspaceWorkflowLinks: 'Workspace workflows',
   workspaceGoalExamples: 'Choose an example to fill the goal:',
   workspaceGoalUnavailable:
     'No workspace goals are available in this access scope. Use the navigation to open available areas.',
@@ -614,13 +613,10 @@ const en = {
   workspaceGoalConfirmationExample: 'Record supplier confirmation',
   workspaceGoalShortagesExample: 'Explain material shortages',
   workspaceGoalStockExample: 'Which items have fewer than 10 pieces available?',
-  workspaceGoalMissingSku:
-    'Add the exact Article SKU or open the Article search form.',
-  workspaceGoalMissingName:
-    'Add the exact Article name or open the Article search form.',
+  workspaceGoalMissingSku: 'Add the exact Article SKU.',
+  workspaceGoalMissingName: 'Add the exact Article name.',
   workspaceGoalMissingThreshold:
     'Specify the threshold in whole pieces or open the stock form to set the threshold and choose a warehouse.',
-  workspaceGoalArticleForm: 'Open Article search form',
   workspaceGoalStockForm: 'Open stock threshold form',
   pilotTitle: 'Optional model assistance — isolated pilot',
   pilotFixtureTitle: 'Optional model assistance — browser fixture only',
@@ -628,15 +624,16 @@ const en = {
     'Use synthetic text only. Sending this question lets the gateway use model assistance for an exact Article or stock read. Continue uses the classic path.',
   pilotSend: 'Send this question for assistance',
   pilotLoading: 'Waiting for the workspace pilot…',
-  pilotUnsupported: 'This question needs clarification. Try the classic form.',
+  pilotUnsupported: 'This question needs clarification. Edit it and try again.',
   pilotReorder: 'A stock observation cannot tell you what to reorder.',
-  pilotArticleFilter: 'Specify an exact Article SKU or use the Article form.',
+  pilotArticleFilter: 'Specify an exact Article SKU in the Workspace input.',
   pilotDenied: 'The workspace pilot denied access in the selected scope.',
   pilotFixtureRouteUnavailable: 'The workspace fixture route is unavailable.',
   pilotRouteUnavailable: 'The workspace gateway route is unavailable.',
   pilotUnavailable: 'The workspace pilot or its owner evidence is unavailable.',
   pilotTimeout: 'The workspace pilot request timed out.',
-  pilotBusy: 'The workspace pilot is at capacity. Try the classic form.',
+  pilotBusy:
+    'The workspace pilot is at capacity. Try the classic path with Continue.',
   pilotModelDisabled: 'Model assistance is disabled in this scope.',
   pilotModelUnavailable: 'Model assistance is unavailable.',
   pilotModelTimeout: 'Model assistance timed out.',
@@ -1008,20 +1005,15 @@ const de: typeof en = {
   manualPurchaseScopeChanged:
     'Der Zugriff hat sich geändert. Öffne den Entwurf erneut, um ihn in der aktuellen Organisation zu prüfen.',
   manualPurchaseNew: 'Weiteren Entwurf vorbereiten',
-  articleSearch: 'ERP durchsuchen',
+  articleSearch: 'Artikelsuche',
   articleNameSearch: 'Artikel nach Bezeichnung suchen',
   articleNameSearchHint:
     'Gib die Artikelbezeichnung exakt wie gespeichert ein.',
-  articleNameSearchInvalid: 'Gib eine gültige exakte Artikelbezeichnung ein.',
-  articleSearchIntro:
-    'Artikelsuche ohne Änderungen in der gewählten Organisation.',
-  articleSearchHint:
-    'Versuche NM-1000 oder Finde Artikel mit Bezeichnung Getriebe. Andere Anfragen werden noch nicht unterstützt.',
   articleSearchSubmit: 'Suchen',
   articleSearchResults: 'Suchergebnisse',
-  articleSearchReady: 'Gib eine SKU oder eine exakte Artikelbezeichnung ein.',
-  articleSearchUnsupported:
-    'Verwende eine einzelne SKU oder eine exakte Bezeichnung.',
+  articleSearchReady:
+    'Versuche eine SKU wie NM-1000 oder „Finde Artikel mit Bezeichnung Getriebe“.',
+  articleSearchUseWorkspace: 'Gib deine Suche oben im Arbeitsbereich ein.',
   articleSearchPending: 'Suche läuft …',
   articleSearchFound: 'Passende Artikel',
   articleSearchEmpty: 'Keine passenden Artikel in dieser Organisation.',
@@ -1492,6 +1484,9 @@ const de: typeof en = {
   workspaceIntro: 'Starte eine Aufgabe in einem verfügbaren Modul.',
   workspaceGoalLabel: 'Was möchtest du tun?',
   workspaceGoalOpen: 'Weiter',
+  workspaceGoalShow: 'Suche im Arbeitsbereich einblenden',
+  workspaceGoalHide: 'Suche im Arbeitsbereich ausblenden',
+  workspaceWorkflowLinks: 'Abläufe im Arbeitsbereich',
   workspaceGoalExamples: 'Wähle ein Beispiel für das Zielfeld:',
   workspaceGoalUnavailable:
     'In diesem Zugriffsbereich sind keine Ziele verfügbar. Öffne verfügbare Bereiche über die Navigation.',
@@ -1502,13 +1497,10 @@ const de: typeof en = {
   workspaceGoalShortagesExample: 'Materialengpässe erklären',
   workspaceGoalStockExample:
     'Welche Artikel haben weniger als 10 Stück auf Lager?',
-  workspaceGoalMissingSku:
-    'Ergänze die genaue Artikel-SKU oder öffne das Suchformular.',
-  workspaceGoalMissingName:
-    'Ergänze die genaue Artikelbezeichnung oder öffne das Suchformular.',
+  workspaceGoalMissingSku: 'Ergänze die genaue Artikel-SKU.',
+  workspaceGoalMissingName: 'Ergänze die genaue Artikelbezeichnung.',
   workspaceGoalMissingThreshold:
     'Gib die Grenze in ganzen Stückzahlen an oder öffne das Bestandsformular, um die Grenze festzulegen und ein Lager auszuwählen.',
-  workspaceGoalArticleForm: 'Artikelsuchformular öffnen',
   workspaceGoalStockForm: 'Formular zur Bestandsprüfung öffnen',
   pilotTitle: 'Optionale Modellassistenz — isolierter Pilot',
   pilotFixtureTitle: 'Optionale Modellassistenz — nur Browser-Testdaten',
@@ -1517,11 +1509,10 @@ const de: typeof en = {
   pilotSend: 'Diese Frage für Modellassistenz senden',
   pilotLoading: 'Warte auf den Workspace-Piloten…',
   pilotUnsupported:
-    'Diese Frage muss präzisiert werden. Nutze das klassische Formular.',
+    'Diese Frage muss präzisiert werden. Passe sie an und versuche es erneut.',
   pilotReorder:
     'Eine Bestandsabfrage sagt nicht, was nachbestellt werden sollte.',
-  pilotArticleFilter:
-    'Gib eine genaue Artikel-SKU an oder nutze das Artikelformular.',
+  pilotArticleFilter: 'Gib eine genaue Artikel-SKU im Arbeitsbereich ein.',
   pilotDenied:
     'Der Workspace-Pilot hat den Zugriff im gewählten Bereich verweigert.',
   pilotFixtureRouteUnavailable: 'Die Workspace-Testroute ist nicht verfügbar.',
@@ -1530,7 +1521,7 @@ const de: typeof en = {
     'Der Workspace-Pilot oder seine Quelldaten sind nicht verfügbar.',
   pilotTimeout: 'Die Anfrage an den Workspace-Piloten hat zu lange gedauert.',
   pilotBusy:
-    'Der Workspace-Pilot ist ausgelastet. Nutze das klassische Formular.',
+    'Der Workspace-Pilot ist ausgelastet. Nutze den klassischen Weg über „Weiter“.',
   pilotModelDisabled: 'Die Modellassistenz ist in diesem Bereich deaktiviert.',
   pilotModelUnavailable: 'Die Modellassistenz ist nicht verfügbar.',
   pilotModelTimeout: 'Die Modellassistenz hat zu lange gedauert.',

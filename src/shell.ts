@@ -45,10 +45,7 @@ import { materialShortagesRoute } from './material-shortages-api';
 import { bomRevisionRoute } from './bom-revision-api';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { WorkspaceGoalInput } from './workspace-goal-input';
-import {
-  articleSearchRoute,
-  WorkspaceGoalNavigation,
-} from './workspace-goal-navigation';
+import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { WorkspaceStatus } from './workspace-status';
 
 const narrowScreen = '(max-width: 760px)';
@@ -87,7 +84,6 @@ export class Shell {
   readonly api = inject(ArticleApi);
   readonly identity = inject(BrowserIdentity);
   readonly goalNavigation = inject(WorkspaceGoalNavigation);
-  readonly articleSearchRoute = articleSearchRoute;
   readonly manualDraftRoute = manualDraftRoute;
   readonly supplierConfirmationRoute = supplierConfirmationRoute;
   readonly supplierPricesRoute = supplierPricesRoute;

@@ -48,7 +48,7 @@ window.dispatchEvent(new PopStateEvent('popstate'));
   in the workspace goal and choose **Continue**. Search shows the exact SKU
   filter and selected organization. Open **DEMO-95-01 — Demo acceptance Article**,
   confirm the same SKU and name in Article detail, and note the `/products/<id>`
-  path. Open **Search ERP** (`/search`) and submit the bare SKU; require the
+  path. Submit `Find article <SKU>` in **What do you want to do?**; require the
   same detail path.
   With the browser Network panel open from sign-in, confirm the scoped Master
   Data GET succeeds, **Send this question for assistance** is absent, and no

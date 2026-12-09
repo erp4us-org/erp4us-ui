@@ -96,54 +96,52 @@
   @if (api.freshCredential() && api.grant()) {
     <section
       class="workspace-entry"
+      [class.goal-collapsed]="prefs.workspaceInput() === 'closed'"
       [attr.aria-label]="t()('shellWorkspaceGoal')"
     >
       <erp-workspace-goal />
-      <div class="workflow-links">
-        @if (goalNavigation.hasDestination('stock')) {
-          <a class="button" [routerLink]="stockThresholdRoute">
-            <svg lucideSearch aria-hidden="true"></svg
-            >{{ t()('stockThresholdTitle') }}
-          </a>
-        }
-        @if (goalNavigation.hasDestination('shortages')) {
-          <a class="button" [routerLink]="materialShortagesRoute">
-            <svg lucideListChecks aria-hidden="true"></svg
-            >{{ t()('materialShortages') }}
-          </a>
-        }
-        @if (goalNavigation.hasDestination('bom-revision')) {
-          <a class="button" [routerLink]="bomRevisionRoute">
-            <svg lucideListChecks aria-hidden="true"></svg>
-            {{ t()('bomTitle') }}
-          </a>
-        }
-        @if (goalNavigation.hasDestination('confirmation')) {
-          <a class="button" [routerLink]="supplierConfirmationRoute">
-            <svg lucideCalendarCheck aria-hidden="true"></svg
-            >{{ t()('supplierConfirmationEntry') }}
-          </a>
-        }
-        @if (goalNavigation.hasDestination('supplier-prices')) {
-          <a class="button" [routerLink]="supplierPricesRoute">
-            <svg lucideTag aria-hidden="true"></svg
-            >{{ t()('supplierPricesEntry') }}
-          </a>
-        }
-        @if (goalNavigation.hasDestination('purchase')) {
-          <a class="button" [routerLink]="manualDraftRoute">
-            <svg lucideShoppingCart aria-hidden="true"></svg
-            >{{ t()('manualPurchaseTitle') }}
-          </a>
-        }
-        @if (goalNavigation.hasDestination('article')) {
-          <a class="button" [routerLink]="articleSearchRoute">
-            <svg lucideSearch aria-hidden="true"></svg
-            >{{ t()('articleSearch') }}
-          </a>
-        }
-      </div>
     </section>
+    <nav
+      class="workflow-links"
+      [attr.aria-label]="t()('workspaceWorkflowLinks')"
+    >
+      @if (goalNavigation.hasDestination('stock')) {
+        <a class="button" [routerLink]="stockThresholdRoute">
+          <svg lucideSearch aria-hidden="true"></svg
+          >{{ t()('stockThresholdTitle') }}
+        </a>
+      }
+      @if (goalNavigation.hasDestination('shortages')) {
+        <a class="button" [routerLink]="materialShortagesRoute">
+          <svg lucideListChecks aria-hidden="true"></svg
+          >{{ t()('materialShortages') }}
+        </a>
+      }
+      @if (goalNavigation.hasDestination('bom-revision')) {
+        <a class="button" [routerLink]="bomRevisionRoute">
+          <svg lucideListChecks aria-hidden="true"></svg>
+          {{ t()('bomTitle') }}
+        </a>
+      }
+      @if (goalNavigation.hasDestination('confirmation')) {
+        <a class="button" [routerLink]="supplierConfirmationRoute">
+          <svg lucideCalendarCheck aria-hidden="true"></svg
+          >{{ t()('supplierConfirmationEntry') }}
+        </a>
+      }
+      @if (goalNavigation.hasDestination('supplier-prices')) {
+        <a class="button" [routerLink]="supplierPricesRoute">
+          <svg lucideTag aria-hidden="true"></svg
+          >{{ t()('supplierPricesEntry') }}
+        </a>
+      }
+      @if (goalNavigation.hasDestination('purchase')) {
+        <a class="button" [routerLink]="manualDraftRoute">
+          <svg lucideShoppingCart aria-hidden="true"></svg
+          >{{ t()('manualPurchaseTitle') }}
+        </a>
+      }
+    </nav>
   }
   <div class="shell-body" [class.rail-collapsed]="prefs.rail() === 'closed'">
     <nav class="rail" [attr.aria-label]="t()('modules')">

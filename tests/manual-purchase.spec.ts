@@ -351,7 +351,9 @@ test('fixture: a buyer without Article access can explicitly preview an unverifi
   });
   await signIn(page, [write]);
   await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
-  await expect(page.getByRole('link', { name: 'Search ERP' })).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Find article NM-1000', exact: true }),
+  ).toHaveCount(0);
   await page.getByLabel('Description', { exact: true }).fill(description);
   await page.getByLabel('Number of pieces').fill('20');
   const preview = page.getByRole('button', { name: 'Preview request' });

@@ -1,13 +1,23 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
   LucideArrowRight,
+  LucideChevronUp,
   LucideCornerDownLeft,
   LucideSearch,
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
+import { exactArticleName } from './article-query';
 import { BrowserIdentity } from './browser-identity';
 import { CapacityProof } from './capacity-proof';
 import { CostForecastProof } from './cost-forecast-proof';
@@ -23,10 +33,7 @@ import {
 } from './supplier-quote-api';
 import { missingWorkspaceField, parseWorkspaceGoal } from './workspace-goal';
 import type { MissingWorkspaceField, WorkspaceGoal } from './workspace-goal';
-import {
-  articleSearchRoute,
-  WorkspaceGoalNavigation,
-} from './workspace-goal-navigation';
+import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { WorkspaceIntentPilot } from './workspace-intent-pilot';
 
 const examples = [
@@ -40,26 +47,17 @@ const examples = [
   ['stock', 'workspaceGoalStockExample'],
 ] as const satisfies readonly (readonly [WorkspaceGoal['kind'], Message])[];
 
-const articleForm = {
-  kind: 'article',
-  route: articleSearchRoute,
-  action: 'workspaceGoalArticleForm',
-} as const;
 const clarifications = {
-  'article-sku': { ...articleForm, message: 'workspaceGoalMissingSku' },
-  'article-name': { ...articleForm, message: 'workspaceGoalMissingName' },
+  'article-sku': { kind: 'article', message: 'workspaceGoalMissingSku' },
+  'article-name': { kind: 'article', message: 'workspaceGoalMissingName' },
   'stock-threshold': {
     kind: 'stock',
-    route: stockThresholdRoute,
-    action: 'workspaceGoalStockForm',
     message: 'workspaceGoalMissingThreshold',
   },
 } as const satisfies Record<
   MissingWorkspaceField,
   {
     kind: WorkspaceGoal['kind'];
-    route: string;
-    action: Message;
     message: Message;
   }
 >;
@@ -71,6 +69,7 @@ type Clarification = (typeof clarifications)[MissingWorkspaceField];
     ReactiveFormsModule,
     RouterLink,
     LucideArrowRight,
+    LucideChevronUp,
     LucideCornerDownLeft,
     LucideSearch,
     WorkspaceIntentPilot,
@@ -79,101 +78,139 @@ type Clarification = (typeof clarifications)[MissingWorkspaceField];
     QuoteEntryPreview,
   ],
   template: `
-    <form (submit)="$event.preventDefault(); submit()">
-      <label for="workspace-goal">{{ t()('workspaceGoalLabel') }}</label>
-      <div class="goal-controls">
-        <input
-          #goalInput
-          id="workspace-goal"
-          [formControl]="input"
-          maxlength="560"
-          autocomplete="off"
-          enterkeyhint="go"
-          [attr.aria-describedby]="
-            noticeMessage()
-              ? 'workspace-goal-hint workspace-goal-notice'
-              : 'workspace-goal-hint'
-          "
-          [attr.aria-invalid]="invalidInput() || null"
-          (input)="notice.set(null)"
-        />
-        <button type="submit" class="primary" [disabled]="busy()">
-          <svg lucideArrowRight aria-hidden="true"></svg>
-          {{ t()('workspaceGoalOpen') }}
-        </button>
-      </div>
-      <p
-        id="workspace-goal-notice"
-        class="feedback"
-        [class.error]="invalidInput()"
-        aria-live="polite"
-        aria-atomic="true"
+    <div class="goal-toggle">
+      <button
+        #toggle
+        type="button"
+        aria-controls="workspace-goal-entry"
+        [attr.aria-expanded]="expanded()"
+        (click)="toggleEntry()"
       >
-        @if (noticeMessage(); as message) {
-          {{ t()(message) }}
-        }
-      </p>
-      @if (clarification(); as next) {
-        <a class="button" [routerLink]="next.route">
-          <svg lucideSearch aria-hidden="true"></svg>
-          {{ t()(next.action) }}
-        </a>
-      }
-      <div class="goal-hint" id="workspace-goal-hint">
-        @if (availableExamples().length) {
-          <span>{{ t()('workspaceGoalExamples') }}</span>
-          <ul role="list">
-            @for (example of availableExamples(); track example) {
-              <li>
-                <button
-                  type="button"
-                  [disabled]="busy()"
-                  (click)="useExample(example, goalInput)"
-                >
-                  <svg lucideCornerDownLeft aria-hidden="true"></svg>
-                  {{ t()(example[1]) }}
-                </button>
-              </li>
-            }
-          </ul>
+        @if (expanded()) {
+          <svg lucideChevronUp aria-hidden="true"></svg>
         } @else {
-          {{ t()('workspaceGoalUnavailable') }}
-        }
-      </div>
-    </form>
-    <erp-workspace-intent-pilot [question]="question()" />
-    <erp-cost-forecast-proof />
-    <erp-capacity-proof />
-    @if (supplierQuotesEnabled()) {
-      <a class="button" [routerLink]="supplierQuotePath">
-        <svg lucideArrowRight aria-hidden="true"></svg>
-        {{ t()('supplierQuoteTitle') }}
-      </a>
-    }
-    @if (quoteEnabled()) {
-      <div class="quote-goal">
-        <button
-          type="button"
-          aria-controls="workspace-quote"
-          [attr.aria-expanded]="quoteOpened()"
-          (click)="quoteOpened.set(!quoteOpened())"
-        >
           <svg lucideSearch aria-hidden="true"></svg>
-          {{ t()('quoteGoal') }}
-        </button>
-        <div id="workspace-quote" [hidden]="!quoteOpened()">
-          @if (quoteOpened()) {
-            <erp-quote-entry-preview />
+        }
+        {{ t()(expanded() ? 'workspaceGoalHide' : 'workspaceGoalShow') }}
+      </button>
+    </div>
+    <div id="workspace-goal-entry" [hidden]="!expanded()">
+      <form (submit)="$event.preventDefault(); submit()">
+        <label for="workspace-goal">{{ t()('workspaceGoalLabel') }}</label>
+        <div class="goal-controls">
+          <input
+            #goalInput
+            id="workspace-goal"
+            [formControl]="input"
+            maxlength="560"
+            autocomplete="off"
+            enterkeyhint="go"
+            [readOnly]="busy()"
+            [attr.aria-describedby]="
+              noticeMessage()
+                ? 'workspace-goal-hint workspace-goal-notice'
+                : 'workspace-goal-hint'
+            "
+            [attr.aria-invalid]="invalidInput() || null"
+            (input)="editQuery()"
+            (keydown.escape)="collapse($event, toggle)"
+          />
+          <button type="submit" class="primary" [disabled]="busy()">
+            <svg lucideArrowRight aria-hidden="true"></svg>
+            {{ t()('workspaceGoalOpen') }}
+          </button>
+        </div>
+        <p
+          id="workspace-goal-notice"
+          class="feedback"
+          [class.error]="invalidInput()"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          @if (noticeMessage(); as message) {
+            {{ t()(message) }}
+          }
+        </p>
+        @if (clarification()?.kind === 'stock') {
+          <a class="button" [routerLink]="stockRoute">
+            <svg lucideSearch aria-hidden="true"></svg>
+            {{ t()('workspaceGoalStockForm') }}
+          </a>
+        }
+        <div class="goal-hint" id="workspace-goal-hint">
+          @if (availableExamples().length) {
+            @if (articleSearchAvailable()) {
+              <span>{{
+                t()(
+                  nameSearch() ? 'articleNameSearchHint' : 'articleSearchReady'
+                )
+              }}</span>
+            }
+            <span>{{ t()('workspaceGoalExamples') }}</span>
+            <ul role="list">
+              @for (example of availableExamples(); track example) {
+                <li>
+                  <button
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="useExample(example, goalInput)"
+                  >
+                    <svg lucideCornerDownLeft aria-hidden="true"></svg>
+                    {{ t()(example[1]) }}
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            {{ t()('workspaceGoalUnavailable') }}
           }
         </div>
-      </div>
-    }
+      </form>
+      <erp-workspace-intent-pilot [question]="question()" />
+      <erp-cost-forecast-proof />
+      <erp-capacity-proof />
+      @if (supplierQuotesEnabled()) {
+        <a class="button" [routerLink]="supplierQuotePath">
+          <svg lucideArrowRight aria-hidden="true"></svg>
+          {{ t()('supplierQuoteTitle') }}
+        </a>
+      }
+      @if (quoteEnabled()) {
+        <div class="quote-goal">
+          <button
+            type="button"
+            aria-controls="workspace-quote"
+            [attr.aria-expanded]="quoteOpened()"
+            (click)="quoteOpened.set(!quoteOpened())"
+          >
+            <svg lucideSearch aria-hidden="true"></svg>
+            {{ t()('quoteGoal') }}
+          </button>
+          <div id="workspace-quote" [hidden]="!quoteOpened()">
+            @if (quoteOpened()) {
+              <erp-quote-entry-preview />
+            }
+          </div>
+        </div>
+      }
+    </div>
   `,
   styles: `
     :host {
       display: block;
       flex: 1 1 100%;
       min-inline-size: 0;
+    }
+
+    .goal-toggle {
+      display: flex;
+      justify-content: flex-end;
+      max-inline-size: 52rem;
+      margin-inline: auto;
+    }
+
+    #workspace-goal-entry {
+      margin-block-start: var(--space-2);
       padding: var(--content-gap);
       border: var(--border-width) solid var(--edge);
       border-radius: var(--radius);
@@ -241,7 +278,7 @@ type Clarification = (typeof clarifications)[MissingWorkspaceField];
     }
 
     @media (max-width: 760px) {
-      :host {
+      #workspace-goal-entry {
         padding: var(--space-3);
       }
 
@@ -254,13 +291,24 @@ type Clarification = (typeof clarifications)[MissingWorkspaceField];
 export class WorkspaceGoalInput {
   private readonly api = inject(ArticleApi);
   private readonly navigation = inject(WorkspaceGoalNavigation);
-  readonly t = inject(Preferences).t;
+  private readonly preferences = inject(Preferences);
+  readonly t = this.preferences.t;
+  protected readonly expanded = computed(
+    () => this.preferences.workspaceInput() === 'open',
+  );
+  private readonly goalInput =
+    viewChild<ElementRef<HTMLInputElement>>('goalInput');
   private readonly identity = inject(BrowserIdentity);
   protected readonly quoteEnabled = computed(
     () => this.identity.available()?.quantityPriceFixture === true,
   );
   protected readonly quoteOpened = signal(false);
   protected readonly supplierQuotePath = supplierQuoteRoute;
+  protected readonly stockRoute = stockThresholdRoute;
+  protected readonly nameSearch = this.navigation.onArticleNameSearch;
+  protected readonly articleSearchAvailable = computed(() =>
+    this.navigation.allowsGoal('article'),
+  );
   protected readonly supplierQuotesEnabled = computed(() => {
     const permissions = this.api.grant()?.permissions ?? [];
     const config = this.identity.available();
@@ -323,20 +371,48 @@ export class WorkspaceGoalInput {
   ) {
     if (this.busy() || !this.navigation.allowsGoal(kind)) return;
     this.input.setValue(this.t()(message));
-    this.notice.set(null);
+    this.editQuery();
     field.focus();
     field.setSelectionRange(field.value.length, field.value.length);
   }
 
+  editQuery() {
+    this.notice.set(null);
+    this.navigation.editArticleQuery();
+  }
+
+  protected toggleEntry() {
+    const opening = !this.expanded();
+    this.preferences.workspaceInput.set(opening ? 'open' : 'closed');
+    if (opening) {
+      requestAnimationFrame(() => {
+        if (this.expanded()) this.goalInput()?.nativeElement.focus();
+      });
+    }
+  }
+
+  protected collapse(event: Event, toggle: HTMLButtonElement) {
+    if (event instanceof KeyboardEvent && event.isComposing) return;
+    event.preventDefault();
+    this.preferences.workspaceInput.set('closed');
+    toggle.focus();
+  }
+
   async submit() {
     if (this.busy()) return;
-    if (!this.input.value.trim()) {
+    const text = this.input.value;
+    if (!text.trim()) {
       this.notice.set('workspaceGoalEmpty');
       return;
     }
-    const goal = parseWorkspaceGoal(this.input.value);
+    const nameSearch = this.nameSearch();
+    let goal = parseWorkspaceGoal(text, { allowBareSku: !nameSearch });
+    const missing = goal ? null : missingWorkspaceField(text);
+    if (!goal && !missing && nameSearch) {
+      const filter = exactArticleName(text);
+      if (filter) goal = { kind: 'article', filter };
+    }
     if (!goal) {
-      const missing = missingWorkspaceField(this.input.value);
       this.notice.set(
         missing ? clarifications[missing] : 'workspaceGoalClarify',
       );
@@ -358,7 +434,7 @@ export class WorkspaceGoalInput {
       this.busy.set(false);
     }
     if (scope !== this.api.scopedContext()) return;
-    if (opened) this.input.reset();
-    else this.notice.set('workspaceGoalNotOpened');
+    if (!opened) this.notice.set('workspaceGoalNotOpened');
+    else if (goal.kind !== 'article') this.input.reset();
   }
 }

@@ -227,8 +227,7 @@ test('a scoped business reader cannot read model status and can still search cla
   await expect(
     page.getByRole('region', { name: 'Optional model capabilities' }),
   ).toHaveCount(0);
-  await page.getByRole('link', { name: 'Search ERP' }).click();
-  const input = page.getByLabel('Search ERP', { exact: true });
+  const input = page.getByLabel('What do you want to do?', { exact: true });
   await input.fill('NM-1');
   await input.press('Enter');
   await expect(

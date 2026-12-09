@@ -64,9 +64,10 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
     `${workspace}/v1/articles:find-by-sku?sku=HTTPS-PROOF`,
   );
   const goal = page.getByLabel('What do you want to do?');
-  await goal.fill('Find article HTTPS-PROOF');
+  await goal.fill('HTTPS-PROOF');
   await goal.press('Enter');
   expect((await ownerRead).status()).toBe(200);
+  await expect(page.getByRole('main').getByRole('textbox')).toHaveCount(0);
   await page
     .getByRole('link', { name: 'HTTPS-PROOF — Synthetic HTTPS Article' })
     .click();
