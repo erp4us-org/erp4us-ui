@@ -58,6 +58,12 @@ def quote_call(body=None, *, target, **kwargs):
     return request(target, json.dumps(body).encode() if body is not None else None,
                    origin=PROCUREMENT, **kwargs)
 
+# The owner's supplier-quote rehearsal registers these units before prepare().
+for unit in ("EA", "CASE"):
+    status, _, _ = request("/v1/units:register", json.dumps({"code": unit}).encode(),
+                           origin=MASTER_DATA)
+    assert status in (201, 409), f"Could not register fixture unit {unit}: HTTP {status}"
+
 offers = prepare(proposal, quote_call, {sku: row["unit_price"] for sku, row in LINES.items()})
 print(json.dumps({
     "order": plan["order_id"], "line": plan["line_id"], "plan": plan["id"],
