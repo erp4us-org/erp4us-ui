@@ -39,6 +39,7 @@ import {
 import { Preferences } from './preferences';
 import { BrowserIdentity } from './browser-identity';
 import { ArticleUnitRolesSection } from './article-unit-roles';
+import { MasterDataGlossary } from './master-data-glossary';
 import { Feedback, PageHeading, Section, type Crumb } from './ui';
 import type { Message } from './messages';
 import {
@@ -62,8 +63,10 @@ const productsCrumb = [
 ] as const satisfies readonly Crumb[];
 
 @Component({
+  imports: [MasterDataGlossary],
   template: `<p>{{ t()('guideLookup') }}</p>
     <p>{{ t()('guideRegister') }}</p>
+    <erp-master-data-glossary [entries]="['sku', 'unit', 'revision']" />
     @if (identity.available()?.articleUnitRoles) {
       <h3>{{ t()('unitRoles') }}</h3>
       <p>{{ t()('unitRolesHelp') }}</p>
@@ -188,7 +191,9 @@ export class Products {
             skuInvalid() ? 'sku-hint product-feedback' : 'sku-hint'
           "
         />
-        <small id="sku-hint">{{ t()('skuHint') }}</small>
+        <small id="sku-hint">
+          {{ t()('skuMeaning') }} {{ t()('skuExample') }} {{ t()('skuHint') }}
+        </small>
         <label for="name">{{ t()('name') }}</label>
         <input
           #name
@@ -331,7 +336,10 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           <dt>{{ t()('id') }}</dt>
           <dd class="technical">{{ record.id }}</dd>
           <dt>{{ t()('revision') }}</dt>
-          <dd>{{ formatRevision(record.revision) }}</dd>
+          <dd>
+            {{ formatRevision(record.revision) }}
+            <small>{{ t()('revisionMeaning') }}</small>
+          </dd>
         </dl>
       </erp-section>
       @if (identity.available()?.articleUnitRoles) {

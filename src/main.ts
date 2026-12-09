@@ -31,6 +31,7 @@ import { SignInCallback } from './sign-in-callback';
 import { Partners } from './partners';
 import { partnersRoute, partnerRead } from './partner-api';
 import { PartnerDetail } from './partner-detail';
+import { PartnerGuide } from './master-data-glossary';
 import { ApplicationDiagnostics } from './application-diagnostics';
 import { SalesOrders } from './sales-orders';
 import { OrderReservation } from './order-reservation';
@@ -102,6 +103,7 @@ const registration: ShellRegistration = {
   ],
   panels: [
     { id: 'product-guide', title: 'productGuide', component: ProductGuide },
+    { id: 'partner-guide', title: 'partnerGuide', component: PartnerGuide },
   ],
   access: {
     installed: new Set([
@@ -135,7 +137,7 @@ const routes: Routes = [
   {
     path: articleSearchRoute.slice(1),
     component: ArticleSearch,
-    data: { module: 'workspace' },
+    data: { module: 'workspace', panel: 'product-guide' },
   },
   {
     path: 'purchase-drafts',
@@ -188,7 +190,7 @@ const routes: Routes = [
       {
         path: 'search-by-name',
         component: ArticleSearch,
-        data: { exactName: true },
+        data: { exactName: true, panel: 'product-guide' },
       },
       {
         path: 'new',
@@ -216,12 +218,12 @@ const routes: Routes = [
   {
     path: partnersRoute.slice(1),
     component: Partners,
-    data: { module: 'master-data' },
+    data: { module: 'master-data', panel: 'partner-guide' },
   },
   {
     path: `${partnersRoute.slice(1)}/:id`,
     component: PartnerDetail,
-    data: { module: 'master-data' },
+    data: { module: 'master-data', panel: 'partner-guide' },
   },
   {
     path: 'manufacturing',

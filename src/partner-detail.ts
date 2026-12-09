@@ -33,9 +33,15 @@ import { Feedback, PageHeading, Section } from './ui';
           <dt>{{ t()('partnerCode') }}</dt>
           <dd>{{ row.code }}</dd>
           <dt>{{ t()('partnerRole') }}</dt>
-          <dd>{{ roleLabels(row.roles) }}</dd>
+          <dd>
+            {{ roleLabels(row.roles) }}
+            <small>{{ t()('partnerRoleMeaning') }}</small>
+          </dd>
           <dt>{{ t()('revision') }}</dt>
-          <dd>{{ row.revision }}</dd>
+          <dd>
+            {{ row.revision }}
+            <small>{{ t()('revisionMeaning') }}</small>
+          </dd>
           @if (row.profile; as profile) {
             <dt>{{ t()('partnerContactName') }}</dt>
             <dd>{{ profile.contact }}</dd>
@@ -45,8 +51,8 @@ import { Feedback, PageHeading, Section } from './ui';
             <dd>{{ profile.language }}</dd>
             <dt>{{ t()('paymentDays') }}</dt>
             <dd>
-              {{ profile.paymentDays
-              }}<small>{{ t()('partnerPaymentHint') }}</small>
+              {{ profile.paymentDays }}
+              <small>{{ t()('paymentDaysMeaning') }}</small>
             </dd>
           }
           @if (row.addresses; as addresses) {

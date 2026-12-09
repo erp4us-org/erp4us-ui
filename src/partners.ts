@@ -66,12 +66,16 @@ import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
               id="partner-role"
               #roleSelect
               [value]="pageRequest().role"
+              aria-describedby="partner-role-hint"
               (change)="chooseRole(roleSelect.value)"
             >
               <option value="">{{ t()('allPartners') }}</option>
               <option value="customer">{{ t()('customer') }}</option>
               <option value="supplier">{{ t()('supplier') }}</option>
             </select>
+            <small id="partner-role-hint">{{
+              t()('partnerRoleMeaning')
+            }}</small>
           </div>
           <div>
             <label for="partner-filter">{{ t()('partnerFilter') }}</label>
@@ -151,6 +155,7 @@ import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
     }
     .partner-filters > div {
       min-inline-size: 0;
+      flex: 1 1 15rem;
     }
     table {
       inline-size: 100%;

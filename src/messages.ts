@@ -560,7 +560,17 @@ const en = {
   partnerContactName: 'Contact',
   partnerCurrency: 'Currency',
   partnerBilling: 'Billing address',
-  partnerPaymentHint: 'The payment period recorded on this partner profile.',
+  partnerGuide: 'Business partner guide',
+  partnerGuideBrowse:
+    'Choose a role to narrow the catalog in the selected organization. The code or name filter applies to the current page. Open a partner code to read its profile.',
+  partnerRoleMeaning:
+    'You sell to a customer and buy from a supplier. A partner can have both roles.',
+  partnerRoleExample:
+    'Example: A company can buy spare parts from you and supply packaging to you.',
+  paymentDaysMeaning:
+    'The payment period recorded on the partner profile, in days.',
+  paymentDaysExample:
+    'Example: A value of 30 means a 30-day payment period. Check the invoice for its actual due date.',
   partnerProfileMissing: 'No additional profile information is recorded.',
   partnerAddressesMissing: 'No billing or delivery address is recorded.',
   partnerNotFound:
@@ -853,9 +863,21 @@ const en = {
   favorites: 'Favorites',
   favoritesUnavailable: 'Saved favorites are not available in this demo.',
   productGuide: 'Product guide',
-  guideLookup: 'Find an existing article using the ID from its detail view.',
+  guideLookup:
+    'Use the Article ID to retrieve a known record. In Workspace search, use its SKU or name to find the Article when search is available.',
   guideRegister:
-    'Each SKU is unique within the scope used by the local service.',
+    'To register an Article, enter its SKU and name. Save product submits a new Article to Master Data.',
+  glossary: 'Glossary',
+  skuMeaning:
+    'SKU stands for Stock Keeping Unit: your internal Article identifier.',
+  skuExample: 'Example: BOLT-08.',
+  unit: 'Unit of measure',
+  unitMeaning: 'A unit tells you how a quantity is counted or measured.',
+  unitExample: 'Examples: 5 EA (pieces), 2 KG (kilograms), or 3 H (hours).',
+  revisionMeaning:
+    'A revision identifies a version of a record or configuration.',
+  revisionExample:
+    'Example: Revision 2 identifies version 2 of the same record.',
   access: 'Local demo access',
   accessIntro:
     'Configure the loopback development connection before making requests.',
@@ -1477,8 +1499,17 @@ const de: typeof en = {
   partnerContactName: 'Kontakt',
   partnerCurrency: 'Währung',
   partnerBilling: 'Rechnungsanschrift',
-  partnerPaymentHint:
-    'Die im Geschäftspartnerprofil hinterlegte Zahlungsfrist.',
+  partnerGuide: 'Geschäftspartnerhilfe',
+  partnerGuideBrowse:
+    'Wähle eine Rolle, um den Katalog in der ausgewählten Organisation einzugrenzen. Der Filter nach Code oder Name gilt für die aktuelle Seite. Öffne das Profil über den Geschäftspartnercode.',
+  partnerRoleMeaning:
+    'An Kunden verkaufst du, von Lieferanten kaufst du ein. Ein Geschäftspartner kann beide Rollen haben.',
+  partnerRoleExample:
+    'Beispiel: Ein Unternehmen kann Ersatzteile bei dir kaufen und dir Verpackungen liefern.',
+  paymentDaysMeaning:
+    'Die im Geschäftspartnerprofil hinterlegte Zahlungsfrist in Tagen.',
+  paymentDaysExample:
+    'Beispiel: Der Wert 30 steht für eine Zahlungsfrist von 30 Tagen. Das konkrete Fälligkeitsdatum steht auf der Rechnung.',
   partnerProfileMissing: 'Es sind keine weiteren Profilangaben hinterlegt.',
   partnerAddressesMissing:
     'Es ist keine Rechnungs- oder Lieferanschrift hinterlegt.',
@@ -1795,8 +1826,20 @@ const de: typeof en = {
     'Gespeicherte Favoriten sind in dieser Demo nicht verfügbar.',
   productGuide: 'Produkthilfe',
   guideLookup:
-    'Nutze die ID aus der Detailansicht, um einen vorhandenen Artikel zu finden.',
-  guideRegister: 'Jede SKU ist im Kontext des lokalen Dienstes eindeutig.',
+    'Rufe einen bekannten Datensatz über die Artikel-ID ab. Wenn die Workspace-Suche verfügbar ist, kannst du dort nach SKU oder Bezeichnung suchen.',
+  guideRegister:
+    'Gib zum Anlegen eines Artikels die SKU und die Bezeichnung ein. Mit „Produkt speichern“ sendest du den neuen Artikel an die Stammdaten.',
+  glossary: 'Glossar',
+  skuMeaning: 'SKU steht für Stock Keeping Unit: deine interne Artikelkennung.',
+  skuExample: 'Beispiel: BOLT-08.',
+  unit: 'Mengeneinheit',
+  unitMeaning:
+    'Eine Einheit gibt an, wie eine Menge gezählt oder gemessen wird.',
+  unitExample: 'Beispiele: 5 EA (Stück), 2 KG (Kilogramm) oder 3 H (Stunden).',
+  revisionMeaning:
+    'Eine Revision kennzeichnet eine Version eines Datensatzes oder einer Konfiguration.',
+  revisionExample:
+    'Beispiel: Revision 2 kennzeichnet Version 2 desselben Datensatzes.',
   access: 'Lokaler Demo-Zugang',
   accessIntro:
     'Richte den lokalen Entwicklungszugang vor der ersten Anfrage ein.',
