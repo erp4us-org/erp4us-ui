@@ -147,15 +147,18 @@ export class PlannedQuotePanel {
       headers: this.api.requestHeaders(),
     };
   });
-  protected readonly view = computed(() => {
+  private readonly planView = computed(() => {
     const access = this.access();
+    return access ? { ...access, draft: this.draft() } : null;
+  });
+  protected readonly view = computed(() => {
+    const plan = this.planView();
     const control = new AbortController();
-    return access
+    return plan
       ? {
-          ...access,
+          ...plan,
           control,
           signal: control.signal,
-          draft: this.draft(),
           revision: this.termsRevision(),
         }
       : null;
@@ -202,7 +205,7 @@ export class PlannedQuotePanel {
       !!this.currentQuotes(),
   );
   protected readonly lookupContexts = computed(() => {
-    const view = this.view();
+    const view = this.planView();
     const line = this.chosenLine();
     // Key the supplier picker to the line and verified view so its own
     // pending lookups are destroyed whenever either changes.
@@ -334,10 +337,13 @@ export class PlannedQuotePanel {
   );
 
   constructor() {
-    effect((onCleanup) => {
-      const view = this.view();
+    effect(() => {
+      this.planView();
       this.line.reset();
       this.supplierFilter.reset();
+    });
+    effect((onCleanup) => {
+      const view = this.view();
       this.draftId.reset();
       this.historicalRevision.reset();
       if (view) onCleanup(() => view.control.abort());
@@ -352,7 +358,11 @@ export class PlannedQuotePanel {
 
   protected findSaved() {
     const context = this.discoveryContext();
-    if (!context || !this.isCurrent(context.view) || this.discovery.isLoading())
+    if (
+      !context ||
+      !this.api.credentialStillCurrent() ||
+      this.discovery.isLoading()
+    )
       return;
     if (context === this.discoveryRequest()) this.discovery.reload();
     else this.discoveryRequest.set(context);

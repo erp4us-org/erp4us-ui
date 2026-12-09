@@ -33,7 +33,6 @@ test('pinned owners: classic workspace goal leads to scoped saved offers before 
         `
 import json
 import sys
-from functools import partial
 sys.path.insert(0, "tests/integration")
 from identity_fixture import TENANT, ORGANIZATION, token
 from novamotion_scenario import (
