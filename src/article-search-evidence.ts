@@ -1,8 +1,9 @@
-import { Component, inject, input } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import type { Article } from './article-api';
+import { Component, computed, inject, input } from '@angular/core';
+import { Router, RouterLink, type UrlTree } from '@angular/router';
+import { ArticleApi, type Article } from './article-api';
 import type { ArticleQuery } from './article-query';
 import { Preferences } from './preferences';
+import { recordScopeQuery } from './record-links';
 
 @Component({
   selector: 'erp-article-search-evidence',
@@ -10,23 +11,25 @@ import { Preferences } from './preferences';
   template: `
     @if (matches().length) {
       <ul class="result-links">
-        @for (article of matches(); track article.id) {
+        @for (result of links(); track result.article.id) {
           <li>
             @if (evidenceCurrent()) {
               <a
-                [attr.href]="'/products/' + article.id"
-                (click)="openEvidence($event, article.id)"
-                (auxclick)="openEvidence($event, article.id)"
+                [attr.href]="result.href"
+                (click)="openEvidence($event, result.target)"
+                (auxclick)="openEvidence($event, result.target)"
               >
-                {{ article.sku }} — {{ article.name }}
+                {{ result.article.sku }} — {{ result.article.name }}
               </a>
             } @else {
-              <a [routerLink]="['/products', article.id]">
-                {{ article.sku }} — {{ article.name }}
+              <a [routerLink]="result.target">
+                {{ result.article.sku }} — {{ result.article.name }}
               </a>
             }
             @if (literalQuery() !== null) {
-              <span> ({{ t()('revision') }} {{ article.revision }})</span>
+              <span>
+                ({{ t()('revision') }} {{ result.article.revision }})</span
+              >
             }
           </li>
         }
@@ -67,6 +70,7 @@ import { Preferences } from './preferences';
 })
 export class ArticleSearchEvidence {
   private readonly router = inject(Router);
+  private readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
   readonly matches = input.required<readonly Article[]>();
   readonly hasMore = input.required<boolean>();
@@ -74,8 +78,17 @@ export class ArticleSearchEvidence {
   readonly scopeLabel = input.required<string>();
   readonly literalQuery = input<string | null>(null);
   readonly evidenceCurrent = input<() => boolean>();
+  protected readonly links = computed(() => {
+    const queryParams = recordScopeQuery(this.api.grant());
+    return this.matches().map((article) => {
+      const target = this.router.createUrlTree(['/products', article.id], {
+        queryParams,
+      });
+      return { article, target, href: this.router.serializeUrl(target) };
+    });
+  });
 
-  protected openEvidence(event: MouseEvent, id: string) {
+  protected openEvidence(event: MouseEvent, target: UrlTree) {
     if (!this.evidenceCurrent()?.()) {
       event.preventDefault();
       return;
@@ -89,6 +102,6 @@ export class ArticleSearchEvidence {
     )
       return;
     event.preventDefault();
-    void this.router.navigate(['/products', id]);
+    void this.router.navigateByUrl(target);
   }
 }

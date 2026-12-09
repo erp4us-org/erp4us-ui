@@ -39,6 +39,8 @@ export class ArticleApi {
   private readonly selected = signal(0);
   private readonly sessionVersion = signal(0);
   private readonly credentialExpired = signal(false);
+  private readonly manualCredential = signal(false);
+  readonly usingManualCredential = this.manualCredential.asReadonly();
   private expiresAt = Infinity;
   private expiryTimer?: ReturnType<typeof setTimeout>;
   private pending?: AbortController;
@@ -178,6 +180,7 @@ export class ArticleApi {
   setCredential(value: string) {
     if (!isLoopback() || !value.trim()) return false;
     this.clearCredential();
+    this.manualCredential.set(true);
     this.setSessionToken(value.trim());
     void this.readGrants(value.trim());
     return true;
@@ -198,6 +201,7 @@ export class ArticleApi {
     clearTimeout(this.expiryTimer);
     this.expiresAt = Infinity;
     this.credentialExpired.set(false);
+    this.manualCredential.set(false);
     this.sessionVersion.update((version) => version + 1);
     this.credential.set('');
     this.verifiedGrants.set([]);
@@ -247,7 +251,7 @@ export class ArticleApi {
       this.selected.set(index);
     }
   }
-  scopeLabel(grant: Grant) {
+  scopeLabel(grant: Pick<Grant, 'tenant_id' | 'organization_id'>) {
     return grant.tenant_id === fixtureScope.tenant_id &&
       grant.organization_id === fixtureScope.organization_id
       ? 'NovaMotion'

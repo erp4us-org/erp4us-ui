@@ -85,7 +85,9 @@ For **Pinned backend compatibility**, choose **Re-run all jobs** when retrying a
 
 ## Article retrieval recovery
 
-On the Article detail page, retry an unavailable read without entering the ID again. Denial and a missing record remain distinct. If the access context changes, the previous result is cleared and retrieval requires an explicit retry in the new context. This ports the contribution in [erp4us#138](https://github.com/erp4us-org/erp4us/pull/138); the original PR remains preserved until this standalone port is verified.
+On the Article detail page, retry an unavailable read without entering the ID again. Denial and a missing record remain distinct. If the access context changes, the previous result is cleared. Older Article URLs without scope use the current context and require an explicit retry after a context change. This ports the contribution in [erp4us#138](https://github.com/erp4us-org/erp4us/pull/138); the original PR remains preserved until this standalone port is verified.
+
+Article result links and **Check reservation** links include the record ID and the verified company and organization IDs. Reopen the link or refresh and sign in from **Workspace access** to return to the same record. If the link's scope is available to you but a different one is selected, choose the named scope in the header. Each view reads again from its owner; opening the link does not register an Article or plan materials. Search phrases and search results are not restored from the URL.
 
 See the [cutover evidence](docs/ui-cutover.md) for the upstream reconciliation, pinned run history and rollback procedure.
 

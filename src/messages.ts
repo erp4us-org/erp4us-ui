@@ -572,6 +572,10 @@ const en = {
   skip: 'Skip to content',
   scope: 'Fixed demo scope',
   returnToRequestedView: 'Return to the requested view',
+  recordScopeSelect:
+    'Select the company and organization from the link in the Workspace header to open this record.',
+  recordScopeDenied:
+    'This link does not identify a company and organization where you have permission to open this record.',
   shellSettings: 'Preferences',
   shellWorkspaceGoal: 'Workspace goal',
   shellCollapseRail: 'Collapse module labels',
@@ -1466,6 +1470,10 @@ const de: typeof en = {
   skip: 'Zum Inhalt',
   scope: 'Fester Demo-Kontext',
   returnToRequestedView: 'Zur angeforderten Ansicht zurückkehren',
+  recordScopeSelect:
+    'Wählen Sie das Unternehmen und die Organisation aus dem Link in der Kopfzeile aus, um den Datensatz zu öffnen.',
+  recordScopeDenied:
+    'Der Link verweist nicht auf ein Unternehmen und eine Organisation, in denen Sie diesen Datensatz öffnen dürfen.',
   shellSettings: 'Einstellungen',
   shellWorkspaceGoal: 'Arbeitsbereichsziel',
   shellCollapseRail: 'Modulbeschriftungen einklappen',

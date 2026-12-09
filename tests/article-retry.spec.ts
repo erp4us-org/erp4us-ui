@@ -263,7 +263,7 @@ test('real API: a failed read can be retried for the registered article', async 
   await expect(
     page.getByRole('definition').filter({ hasText: sku }),
   ).toBeVisible();
-  await expect(page).toHaveURL(new RegExp(`/products/${id}$`));
+  await expect(page).toHaveURL((url) => url.pathname === `/products/${id}`);
   expect(attempts).toBe(2);
 });
 
@@ -325,7 +325,7 @@ test('German retry stays available after another failure and is accessible on a 
   }
 });
 
-test('changing organization clears the previous result before an explicit retry', async ({
+test('a scoped link clears the previous result until its organization is selected again', async ({
   page,
 }) => {
   const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
@@ -357,12 +357,10 @@ test('changing organization clears the previous result before an explicit retry'
   await page.locator('#organization-scope').selectOption('1');
   await expect(page.getByRole('definition')).toHaveCount(0);
   await expect(page.getByRole('status')).toContainText(
-    'access context changed',
+    'Select the company and organization from the link',
   );
   expect(scopes).toEqual([first]);
-  await page.getByRole('button', { name: 'Retry article retrieval' }).click();
-  await expect(page.getByRole('status')).toHaveText(
-    'No article found with this ID.',
-  );
-  expect(scopes).toEqual([first, second]);
+  await page.locator('#organization-scope').selectOption('0');
+  await expect(page.getByRole('status')).toHaveText('Article retrieved.');
+  expect(scopes).toEqual([first, first]);
 });

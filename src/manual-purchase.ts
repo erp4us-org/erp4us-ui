@@ -40,6 +40,7 @@ import {
 } from './manual-purchase-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { recordScopeQuery } from './record-links';
 import { Feedback, PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
@@ -61,6 +62,9 @@ type Review = Extract<Preview, { proposal: unknown }>;
 })
 export class ManualPurchase {
   private readonly api = inject(ArticleApi);
+  protected readonly articleScope = computed(() =>
+    recordScopeQuery(this.api.grant()),
+  );
   private readonly injector = inject(Injector);
   private readonly outcomeHeading =
     viewChild<ElementRef<HTMLElement>>('outcomeHeading');

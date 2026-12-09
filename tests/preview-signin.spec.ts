@@ -329,9 +329,14 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     match.getByRole('cell', { name: 'Confirmed', exact: true }),
   ).toBeVisible();
   await match.getByRole('link', { name: 'Check reservation' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'NM-1000 · A' }),
-  ).toBeVisible();
+  const reservationHeading = page.getByRole('heading', { name: 'NM-1000 · A' });
+  await expect(reservationHeading).toBeVisible();
+  const reservationUrl = page.url();
+  await page.goBack();
+  await expect(page).toHaveURL(`${origin}/sales/orders`);
+  await page.goForward();
+  await expect(page).toHaveURL(reservationUrl);
+  await expect(reservationHeading).toBeVisible();
   await expect(page.getByText('0 EA', { exact: true })).toBeVisible();
   await expect(page.getByText('10 EA', { exact: true })).toHaveCount(2);
   await page

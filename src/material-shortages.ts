@@ -30,6 +30,7 @@ import {
 } from './material-shortages-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { recordScopeQuery } from './record-links';
 import { PurchaseSupply } from './purchase-supply';
 import { ShortagePaths } from './shortage-paths';
 import { supplierQuoteRead } from './supplier-quote-api';
@@ -142,6 +143,9 @@ const partialNotices: Record<
 })
 export class MaterialShortages {
   private readonly api = inject(ArticleApi);
+  protected readonly reservationScope = computed(() =>
+    recordScopeQuery(this.api.grant()),
+  );
   private readonly identity = inject(BrowserIdentity);
   private readonly navigation = inject(WorkspaceGoalNavigation);
   private readonly injector = inject(Injector);

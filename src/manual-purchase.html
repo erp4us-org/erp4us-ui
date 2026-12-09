@@ -16,7 +16,9 @@
           <div>
             <dt>{{ t()('manualPurchaseArticle') }}</dt>
             <dd>
-              <a [routerLink]="['/products', result.article.id]"
+              <a
+                [routerLink]="['/products', result.article.id]"
+                [queryParams]="articleScope()"
                 >{{ result.article.sku }} — {{ result.article.name }}</a
               >
             </dd>

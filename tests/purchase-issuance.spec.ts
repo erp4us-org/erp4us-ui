@@ -917,7 +917,9 @@ test('fixture: the German Workspace saved-offer question guides the buyer from o
     page.getByText('Öffnen Sie für die Angebotssuche', { exact: false }),
   ).toBeVisible();
   await page.getByRole('link', { name: 'Reservierung prüfen' }).click();
-  await expect(page).toHaveURL(new RegExp(`${pagePath}$`));
+  await expect(page).toHaveURL(
+    `${pagePath}?tenant=${tenant}&organization=${organization}`,
+  );
   const picker = page.getByLabel('Genaue geplante Einkaufsposition');
   await expect(picker).toBeFocused();
   await expect(picker).toHaveValue('');

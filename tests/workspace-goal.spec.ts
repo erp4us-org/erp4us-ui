@@ -209,6 +209,15 @@ test('fixture: the model-off Workspace shows owner-ranked typo and prefix result
 }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   const queries: string[] = [];
+  let detailReads = 0;
+  await page.route(`**/v1/articles/${motor.id}`, (route) => {
+    const request = route.request();
+    expect(request.method()).toBe('GET');
+    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    detailReads++;
+    return route.fulfill({ json: motor });
+  });
   await interceptArticleSearch(page, (route, query) => {
     queries.push(query);
     const matches =
@@ -256,10 +265,29 @@ test('fixture: the model-off Workspace shows owner-ranked typo and prefix result
   await expect(page.getByRole('button', { name: 'Weiter' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(links.first()).toBeFocused();
-  await expect(links.first()).toHaveAttribute('href', `/products/${motor.id}`);
+  const detail = `/products/${motor.id}?tenant=${tenant}&organization=${organization}`;
+  await expect(links.first()).toHaveAttribute('href', detail);
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(new RegExp(`/products/${motor.id}$`));
+  await expect(page).toHaveURL(detail);
   await expect(results).toHaveCount(0);
+  const heading = page.getByRole('heading', { name: motor.name });
+  await expect(heading).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  await page.goForward();
+  await expect(page).toHaveURL(detail);
+  await expect(heading).toBeVisible();
+  await page.reload();
+  await expect(heading).toHaveCount(0);
+  expect(detailReads).toBe(2);
+  await page
+    .getByRole('banner')
+    .getByRole('link', { name: 'Lokaler Demo-Zugang' })
+    .click();
+  await page.getByRole('button', { name: /Keycloak/ }).click();
+  await expect(page).toHaveURL(detail);
+  await expect(heading).toBeVisible();
+  expect(detailReads).toBe(3);
   expect(queries).toEqual(['Motro 48V', 'Getribe', 'nm-10']);
 });
 

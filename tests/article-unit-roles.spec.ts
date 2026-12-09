@@ -516,7 +516,12 @@ test('a scope change discards an open editor and its late pack response', async 
     0,
   );
   release();
-  await page.getByRole('button', { name: 'Retry article retrieval' }).click();
+  await expect(page.getByRole('status')).toContainText(
+    'Select the company and organization from the link',
+  );
+  await page.getByRole('link', { name: 'Back to products' }).click();
+  await page.getByLabel('Article ID').fill(article_id);
+  await page.getByRole('button', { name: 'Retrieve article' }).click();
   await expect(
     page.getByText(
       /You do not have access to this Article’s unit configuration/,

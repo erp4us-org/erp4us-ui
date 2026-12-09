@@ -1,14 +1,16 @@
 import {
   Component,
+  computed,
   DestroyRef,
   effect,
   ElementRef,
   inject,
   signal,
+  untracked,
   viewChild,
   HostListener,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
   ActivatedRoute,
   type CanDeactivateFn,
@@ -39,6 +41,17 @@ import { BrowserIdentity } from './browser-identity';
 import { ArticleUnitRolesSection } from './article-unit-roles';
 import { Feedback, PageHeading, Section, type Crumb } from './ui';
 import type { Message } from './messages';
+import {
+  recordLinkScope,
+  recordReturnTarget,
+  recordScopeQuery,
+  recordScopeStatus,
+} from './record-links';
+
+interface RegistrationNotice {
+  registered: Article;
+  context: ReturnType<ArticleApi['scopedContext']>;
+}
 
 const workspaceCrumb = [
   { label: 'workspace', route: '/' },
@@ -138,7 +151,10 @@ export class Products {
     const id = this.id.value.trim();
     this.invalid.set(!isArticleId(id));
     if (this.invalid()) this.idInput().nativeElement.focus();
-    else void this.router.navigate(['/products', id]);
+    else
+      void this.router.navigate(['/products', id], {
+        queryParams: recordScopeQuery(this.api.grant()),
+      });
   }
 }
 
@@ -250,6 +266,7 @@ export class ProductRegistration {
     }
     this.status.set('busy');
     this.busy.set(true);
+    const context = this.api.scopedContext();
     const result = await this.api.register(this.form.getRawValue());
     this.busy.set(false);
     if ('error' in result) {
@@ -261,8 +278,16 @@ export class ProductRegistration {
       return;
     }
     this.form.markAsPristine();
+    if (context !== this.api.scopedContext()) {
+      this.status.set('articleContextChanged');
+      return;
+    }
     await this.router.navigate(['/products', result.article.id], {
-      info: { registered: result.article },
+      queryParams: recordScopeQuery(this.api.grant()),
+      info: {
+        registered: result.article,
+        context,
+      } satisfies RegistrationNotice,
     });
   }
 
@@ -292,6 +317,9 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
     />
     <div #statusArea id="article-status" tabindex="-1">
       <erp-feedback [tone]="tone()" [message]="t()(status())" />
+      @if (status() === 'recordScopeSelect' && selectionLabel(); as label) {
+        <p>{{ label }}</p>
+      }
     </div>
     @if (resultArticle(); as record) {
       <erp-section [title]="t()('general')">
@@ -322,9 +350,15 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           </button>
         }
         @if (
-          loopback && (status() === 'tokenMissing' || status() === 'denied')
+          (loopback || identity.available()) &&
+          (status() === 'tokenMissing' || (loopback && status() === 'denied'))
         ) {
-          <a class="button" routerLink="/local-access">{{ t()('access') }}</a>
+          <a
+            class="button"
+            routerLink="/local-access"
+            [queryParams]="accessQuery()"
+            >{{ t()(loopback ? 'access' : 'workspaceAccess') }}</a
+          >
         } @else {
           <a class="button" routerLink="/products">{{
             t()('backToProducts')
@@ -348,31 +382,69 @@ export class ProductDetail {
   private readonly api = inject(ArticleApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly params = toSignal(this.route.paramMap, {
+    requireSync: true,
+  });
+  private readonly query = toSignal(this.route.queryParamMap, {
+    requireSync: true,
+  });
+  private readonly id = computed(() => this.params().get('id') ?? '');
+  private readonly scope = computed(() => recordLinkScope(this.query()));
+  protected readonly selectionLabel = computed(() => {
+    const scope = this.scope();
+    return scope && scope !== 'invalid' ? this.api.scopeLabel(scope) : null;
+  });
+  readonly accessQuery = computed(() => ({
+    returnTo: recordReturnTarget(
+      this.router.lastSuccessfulNavigation()?.finalUrl?.toString(),
+    ),
+  }));
+  private readonly accessError = computed((): Message | null => {
+    if (!isArticleId(this.id())) return 'invalidId';
+    if (!this.api.freshCredential()) return 'tokenMissing';
+    const scope = this.scope();
+    const selected = this.api.grant();
+    if (scope)
+      return recordScopeStatus(
+        scope,
+        selected,
+        this.api.grants(),
+        'master-data.article.read',
+      );
+    return this.api.canSearchArticles() ||
+      (!selected && this.api.usingManualCredential())
+      ? null
+      : 'denied';
+  });
   private active?: AbortController;
 
   constructor() {
-    const destroy = inject(DestroyRef);
-    destroy.onDestroy(() => this.active?.abort());
-    this.route.paramMap
-      .pipe(takeUntilDestroyed(destroy))
-      .subscribe((params) => {
-        const id = params.get('id') ?? '';
-        const info = this.router.currentNavigation()?.extras.info as
-          { registered?: Article } | undefined;
-        this.active?.abort();
-        if (info?.registered?.id === id)
-          this.show({ article: info.registered }, 'saved');
-        else void this.fetch(id);
-      });
-    let context = this.contextKey();
+    inject(DestroyRef).onDestroy(() => this.active?.abort());
+    let registration = this.router.currentNavigation()?.extras.info as
+      RegistrationNotice | undefined;
+    let previous:
+      | { id: string; context: ReturnType<ArticleApi['scopedContext']> }
+      | undefined;
     effect(() => {
-      const current = this.contextKey();
-      if (current === context) return;
-      context = current;
+      const id = this.id();
+      const scope = this.scope();
+      const context = this.api.scopedContext();
+      const error = this.accessError();
+      const changed = previous?.id === id && previous.context !== context;
+      previous = { id, context };
       this.active?.abort();
       this.resultArticle.set(null);
-      this.tone.set('error');
-      this.status.set('articleContextChanged');
+      const saved = registration;
+      registration = undefined;
+      if (
+        saved?.registered?.id === id &&
+        saved.context === context &&
+        this.api.freshCredential()
+      )
+        this.show({ article: saved.registered }, 'saved');
+      else if (error || (!scope && changed))
+        this.show({ error: error ?? 'articleContextChanged' }, 'loaded');
+      else untracked(() => void this.fetch(id));
     });
   }
 
@@ -387,27 +459,29 @@ export class ProductDetail {
     )
       return;
     this.statusArea().nativeElement.focus();
-    void this.fetch(this.route.snapshot.paramMap.get('id') ?? '');
-  }
-
-  private contextKey() {
-    const headers = this.api.requestHeaders();
-    return [
-      this.api.credentialGeneration(),
-      headers['X-Erp4us-Tenant'],
-      headers['X-Erp4us-Organization'],
-    ].join(':');
+    void this.fetch(this.id());
   }
 
   private async fetch(id: string) {
-    const context = this.contextKey();
+    const error = this.accessError();
+    if (error) {
+      this.show({ error }, 'loaded');
+      return;
+    }
+    const context = this.api.scopedContext();
     const controller = new AbortController();
     this.active = controller;
     this.resultArticle.set(null);
     this.tone.set('neutral');
     this.status.set('busy');
     const result = await this.api.get(id, controller.signal);
-    if (!controller.signal.aborted && this.contextKey() === context)
+    if (
+      !controller.signal.aborted &&
+      this.api.scopedContext() === context &&
+      this.api.credentialStillCurrent() &&
+      this.id() === id &&
+      !this.accessError()
+    )
       this.show(result, 'loaded');
   }
 

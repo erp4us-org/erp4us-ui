@@ -1,9 +1,11 @@
 import { isArticleId } from './article-api';
+import type { Message } from './messages';
 
 interface RecordScope {
   tenant_id: string;
   organization_id: string;
 }
+type RecordGrant = RecordScope & { permissions: readonly string[] };
 
 export function recordScopeQuery(scope: RecordScope | undefined) {
   return scope
@@ -26,8 +28,24 @@ export function recordLinkScope(params: ScopeParameters) {
     !otherOrganizations.length &&
     isArticleId(tenant) &&
     isArticleId(organization)
-    ? { tenant, organization }
+    ? { tenant_id: tenant, organization_id: organization }
     : 'invalid';
+}
+
+export function recordScopeStatus(
+  scope: ReturnType<typeof recordLinkScope>,
+  selected: RecordGrant | undefined,
+  grants: readonly RecordGrant[],
+  permission: string,
+): Message | null {
+  if (!scope) return null;
+  if (scope === 'invalid') return 'recordScopeDenied';
+  const allowsRecord = (grant: RecordGrant) =>
+    grant.tenant_id === scope.tenant_id &&
+    grant.organization_id === scope.organization_id &&
+    grant.permissions.includes(permission);
+  if (selected && allowsRecord(selected)) return null;
+  return grants.some(allowsRecord) ? 'recordScopeSelect' : 'recordScopeDenied';
 }
 
 export function recordReturnTarget(value: unknown): string | null {
@@ -35,6 +53,7 @@ export function recordReturnTarget(value: unknown): string | null {
   if (
     [
       '/products',
+      '/products/new',
       '/products/search-by-name',
       '/search',
       '/sales/orders',
@@ -62,5 +81,5 @@ export function recordReturnTarget(value: unknown): string | null {
   const params = new URLSearchParams(query);
   const scope = recordLinkScope(params);
   if (!scope || scope === 'invalid' || params.size !== 2) return null;
-  return `${path}?${new URLSearchParams(scope)}`;
+  return `${path}?${new URLSearchParams(recordScopeQuery(scope))}`;
 }
