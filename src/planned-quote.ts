@@ -198,19 +198,18 @@ export class PlannedQuotePanel {
       computation: () => null,
     },
   );
-  readonly history = linkedSignal<
-    { view: ReturnType<typeof this.view>; revision: number | null },
-    { revision: number; quotes: PlannedQuote[] } | null
-  >({
-    source: () => ({ view: this.view(), revision: this.historyRevision() }),
-    computation: () => null,
+  private readonly historyContext = computed(() => ({
+    view: this.view(),
+    revision: this.historyRevision(),
+  }));
+  readonly history = linkedSignal({
+    source: this.historyContext,
+    computation: (): { revision: number; quotes: PlannedQuote[] } | null =>
+      null,
   });
-  readonly historyMessage = linkedSignal<
-    { view: ReturnType<typeof this.view>; revision: number | null },
-    Message | null
-  >({
-    source: () => ({ view: this.view(), revision: this.historyRevision() }),
-    computation: () => null,
+  readonly historyMessage = linkedSignal({
+    source: this.historyContext,
+    computation: (): Message | null => null,
   });
 
   readonly reviewOnly = computed(
