@@ -64,9 +64,16 @@ const productsCrumb = [
 
 @Component({
   imports: [MasterDataGlossary],
-  template: `<p>{{ t()('guideLookup') }}</p>
+  template: `<p>{{ t()('scopeMeaning') }}</p>
+    <p>{{ t()('guideLookup') }}</p>
+    <p>{{ t()('guideArticleSearchLimit') }}</p>
+    @if (identity.available()?.workspaceArticleSearch) {
+      <p>{{ t()('guideArticleApproximateSearch') }}</p>
+    }
     <p>{{ t()('guideRegister') }}</p>
-    <erp-master-data-glossary [entries]="['sku', 'unit', 'revision']" />
+    <erp-master-data-glossary
+      [entries]="['sku', 'articleId', 'stockUnit', 'purchaseUnit', 'revision']"
+    />
     @if (identity.available()?.articleUnitRoles) {
       <h3>{{ t()('unitRoles') }}</h3>
       <p>{{ t()('unitRolesHelp') }}</p>
