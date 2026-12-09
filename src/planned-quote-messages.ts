@@ -30,7 +30,7 @@ export const plannedQuoteEn = {
   plannedQuoteMissing:
     'The quote or terms revision was not found in the selected scope.',
   plannedQuoteConflict:
-    'Procurement rejected the selection. The terms or Article evidence may be stale, the line may not match the quote, or the plan may already be issued. Reload the terms before reviewing again.',
+    'Procurement rejected the selection. The terms or Article evidence may be stale, the supplier or stock quantity may not match the line, or the plan may already be issued. Reload the terms before reviewing again.',
   plannedQuoteInvalid: 'Procurement rejected the selection request.',
   plannedQuoteEvidenceRetry: 'Check current quote evidence again',
   plannedQuoteUncertain:
@@ -78,7 +78,7 @@ export const plannedQuoteDe: Record<keyof typeof plannedQuoteEn, string> = {
   plannedQuoteMissing:
     'Das Angebot oder die Konditionsrevision wurde im gewählten Geltungsbereich nicht gefunden.',
   plannedQuoteConflict:
-    'Der Einkauf hat die Auswahl abgelehnt. Konditionen oder Artikelnachweise können veraltet sein, die Position kann vom Angebot abweichen oder der Plan wurde bereits bestellt. Laden Sie vor der nächsten Prüfung die Konditionen neu.',
+    'Der Einkauf hat die Auswahl abgelehnt. Konditionen oder Artikelnachweise können veraltet sein, der Lieferant oder die Lagermenge kann von der Position abweichen oder der Plan wurde bereits bestellt. Laden Sie vor der nächsten Prüfung die Konditionen neu.',
   plannedQuoteInvalid: 'Der Einkauf hat die Auswahlanfrage abgelehnt.',
   plannedQuoteEvidenceRetry: 'Aktuelle Angebotsnachweise erneut prüfen',
   plannedQuoteUncertain:
