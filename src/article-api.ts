@@ -15,6 +15,7 @@ export const isArticleId = (id: string) =>
 export const isLoopback = () =>
   ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 export const purchaseOrderRead = 'procurement.purchase-order.read';
+export const salesOrderRead = 'sales.order.read';
 export const platformDiagnosticsPermissions = [
   'platform.health.read',
   'platform.runtime.read',
@@ -58,7 +59,7 @@ export class ArticleApi {
       this.grant()?.permissions.includes('master-data.partner.read') ?? false,
   );
   readonly canReadSales = computed(
-    () => this.grant()?.permissions.includes('sales.order.read') ?? false,
+    () => this.grant()?.permissions.includes(salesOrderRead) ?? false,
   );
   readonly canConfirmSales = computed(
     () => this.grant()?.permissions.includes('sales.order.confirm') ?? false,

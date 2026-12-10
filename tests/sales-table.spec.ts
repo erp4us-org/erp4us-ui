@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 import { setWorkspaceLanguage } from './support/workspace-preferences';
-import { openFixtureWorkspace } from './walkthrough/fixture';
+import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 
 const product = {
   sku: 'NM-1000',
@@ -209,11 +209,23 @@ for (const scenario of [
 
       await page.keyboard.press('Tab');
       await expect(
+        table.getByRole('link', { name: orders[0].id }),
+      ).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(
         table.getByRole('button', { name: scenario.review }).first(),
       ).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(
+        confirmedRow.getByRole('link', { name: orders[1].id }),
+      ).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(
         confirmedRow.getByRole('link', { name: scenario.reservation }),
+      ).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(
+        draftRow.getByRole('link', { name: orders[2].id }),
       ).toBeFocused();
       await page.keyboard.press('Tab');
       const reviewAction = draftRow.getByRole('button', {
@@ -253,7 +265,7 @@ test('only adds a scroll stop when the read-only Sales table needs it', async ({
   const region = page.getByRole('region', { name: 'Saved orders' });
   await expect(table.getByRole('columnheader')).toHaveCount(5);
   await expect(table.getByRole('button')).toHaveCount(0);
-  await expect(table.getByRole('link')).toHaveCount(0);
+  await expect(table.getByRole('link')).toHaveCount(orders.length);
   await expect(region).toHaveCount(0);
   await expect(
     table.getByRole('cell', { name: 'EUR 24900.00' }),
@@ -269,5 +281,235 @@ test('only adds a scroll stop when the read-only Sales table needs it', async ({
   await expect(page.getByText('Scroll sideways', { exact: false })).toHaveCount(
     0,
   );
+  expect(unexpected).toEqual([]);
+});
+
+const ordersPath = '/sales/orders';
+const salesApiPath = `/v1${ordersPath}`;
+const bookmark = (id: string) =>
+  `${ordersPath}/${id}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
+
+test('fixture: a saved result opens the exact live status through history and sign-in return', async ({
+  page,
+  baseURL,
+}) => {
+  let saved: (typeof orders)[number] | undefined;
+  const writes: string[] = [];
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    [
+      'sales.order.read',
+      'sales.order.draft.create',
+      'master-data.partner.read',
+      'manufacturing.plan.read',
+    ],
+    (route, url) => {
+      if (
+        url.pathname === salesApiPath &&
+        route.request().method() === 'POST'
+      ) {
+        const { id } = route.request().postDataJSON();
+        writes.push(id);
+        saved = { ...orders[0], id };
+        return route.fulfill({ status: 201, json: saved });
+      }
+      if (route.request().method() !== 'GET') return undefined;
+      if (url.pathname === salesApiPath)
+        return route.fulfill({
+          json: { items: saved ? [saved] : [], next_after: null },
+        });
+      if (url.pathname === '/v1/partners')
+        return route.fulfill({
+          json: { items: [orders[0].customer], next_after: null },
+        });
+      if (url.pathname === '/v1/manufacturing/products')
+        return route.fulfill({ json: [product] });
+      if (saved && url.pathname === `${salesApiPath}/${saved.id}`)
+        return route.fulfill({ json: saved });
+      return undefined;
+    },
+  );
+  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  await expect(page.getByRole('option', { name: /CUS-0/ })).toHaveCount(1);
+  await page.getByLabel('Pieces', { exact: true }).fill('1');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  const link = page.getByRole('link', { name: 'Open saved order' });
+  await expect(link).toBeVisible();
+  const target = bookmark(writes[0]);
+  await expect(link).toHaveAttribute('href', target);
+  await link.press('Enter');
+  const main = page.getByRole('main');
+  await expect(page).toHaveURL(target);
+  await expect(
+    main.getByRole('heading', { name: 'Status: Draft' }),
+  ).toBeVisible();
+  await expect(main).toContainText(writes[0]);
+  await expect(main).toContainText('EUR 2,490.00');
+  await expect(
+    main.getByRole('button', { name: /Confirm order|Save draft/ }),
+  ).toHaveCount(0);
+
+  await page.setViewportSize({ width: 320, height: 900 });
+  await setWorkspaceLanguage(page, 'de');
+  await expect(
+    main.getByRole('heading', { name: 'Status: Entwurf' }),
+  ).toBeVisible();
+  await expect(main).toContainText('EUR 2.490,00');
+  const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
+  await help.press('Enter');
+  await expect(
+    page.getByRole('heading', {
+      name: 'Hilfe zu gespeicherten Kundenaufträgen',
+    }),
+  ).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(help).toBeFocused();
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await setWorkspaceLanguage(page, 'en');
+
+  await page.goBack();
+  await expect(page).toHaveURL(ordersPath);
+  // Only the owner response changes; the same bookmark now reads confirmed.
+  saved = { ...orders[0], id: writes[0], status: 'confirmed', revision: 2 };
+  await page.goForward();
+  await expect(page).toHaveURL(target);
+  await expect(
+    main.getByRole('heading', { name: 'Status: Confirmed' }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(main).toContainText('Sign in through Workspace access');
+  await expect(main).not.toContainText(writes[0]);
+  await page.getByRole('link', { name: 'Local demo access' }).press('Enter');
+  expect(new URL(page.url()).searchParams.get('returnTo')).toBe(target);
+  await page.getByLabel('Demo token').fill('synthetic-walkthrough');
+  await page
+    .getByRole('button', { name: 'Use for this session' })
+    .press('Enter');
+  await page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .press('Enter');
+  await expect(page).toHaveURL(target);
+  await expect(
+    main.getByRole('heading', { name: 'Status: Confirmed' }),
+  ).toBeVisible();
+  expect(writes).toHaveLength(1);
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: scoped order reads reject invalid identity, distinguish failures and cancel obsolete work', async ({
+  page,
+  baseURL,
+}) => {
+  const id = orders[0].id;
+  const target = bookmark(id);
+  const endpoint = `${salesApiPath}/${id}`;
+  const otherOrg = orders[1].id;
+  const withoutRead = orders[2].id;
+  const reads: string[] = [];
+  let respond = (route: Route) => route.fulfill({ json: orders[0] });
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['sales.order.read'],
+    (route, url) => {
+      if (url.pathname !== endpoint || route.request().method() !== 'GET')
+        return undefined;
+      reads.push(url.pathname);
+      return respond(route);
+    },
+    [
+      {
+        ...scope,
+        organization_id: otherOrg,
+        permissions: ['sales.order.read'],
+      },
+      { ...scope, organization_id: withoutRead, permissions: [] },
+    ],
+  );
+  const main = page.getByRole('main');
+  async function navigate(path: string) {
+    await page.evaluate((target) => {
+      history.pushState(null, '', target);
+      dispatchEvent(new PopStateEvent('popstate'));
+    }, path);
+    await expect(
+      main.getByRole('heading', { name: 'Saved customer order' }),
+    ).toBeVisible();
+  }
+  for (const invalid of [
+    target.replace(scope.tenant_id, otherOrg),
+    target.replace(scope.organization_id, withoutRead),
+    target.replace(id, 'not-an-order'),
+    `${target}&tenant=${scope.tenant_id}`,
+    `${target}&extra=1`,
+    `${ordersPath}/${id}`,
+  ]) {
+    await navigate(invalid);
+    await expect(main).toContainText(
+      'where you have permission to open this record',
+    );
+  }
+  expect(reads).toEqual([]);
+
+  const scopePicker = page.getByLabel('Company and organization');
+  await scopePicker.selectOption('1');
+  await navigate(target);
+  await expect(main).toContainText(
+    'Select the company and organization from the link',
+  );
+  expect(reads).toEqual([]);
+  for (const [status, message] of [
+    [403, 'This organization does not grant access to sales orders.'],
+    [404, 'No matching order was found'],
+    [503, 'Sales could not verify this order'],
+  ] as const) {
+    respond = (route) => route.fulfill({ status });
+    await scopePicker.selectOption('0');
+    await expect(main).toContainText(message);
+    await expect(main).not.toContainText(orders[0].customer.name);
+    if (status !== 503) await scopePicker.selectOption('1');
+  }
+  const retry = main.getByRole('button', { name: 'Read order again' });
+  for (const json of [orders[1], { ...orders[0], status: 'unknown' }]) {
+    respond = (route) => route.fulfill({ json });
+    const response = page.waitForResponse(`**${endpoint}`);
+    await retry.press('Enter');
+    expect((await response).status()).toBe(200);
+    await expect(retry).toBeVisible();
+    await expect(main.getByRole('heading', { name: /Status:/ })).toHaveCount(0);
+  }
+  respond = (route) => route.fulfill({ json: orders[0] });
+  await retry.press('Enter');
+  await expect(main).toContainText(orders[0].customer.name);
+  await scopePicker.selectOption('1');
+  await expect(main).not.toContainText(orders[0].customer.name);
+
+  let release = () => {};
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  respond = async (route) => {
+    await delayed;
+    await route.fulfill({ json: orders[0] });
+  };
+  const requested = page.waitForRequest(`**${endpoint}`);
+  const aborted = page.waitForEvent('requestfailed', {
+    predicate: (request) => new URL(request.url()).pathname === endpoint,
+  });
+  try {
+    await scopePicker.selectOption('0');
+    await requested;
+    await scopePicker.selectOption('1');
+    await aborted;
+    await expect(main).toContainText(
+      'Select the company and organization from the link',
+    );
+    await expect(main).not.toContainText(orders[0].customer.name);
+  } finally {
+    release();
+  }
+  expect(reads).toHaveLength(7);
   expect(unexpected).toEqual([]);
 });

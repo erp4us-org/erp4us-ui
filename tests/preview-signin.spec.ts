@@ -319,6 +319,28 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     });
   }
   await expect(page.getByText('Draft saved: EUR 24900.00')).toBeVisible();
+  const orderPath = `/v1/sales/orders/${id}`;
+  const orderBookmark = `/sales/orders/${id}?tenant=${novaMotion['x-erp4us-tenant']}&organization=${novaMotion['x-erp4us-organization']}`;
+  const orderRead = () =>
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === orderPath &&
+        response.request().method() === 'GET',
+    );
+  const main = page.getByRole('main');
+  await test.step('Read the exact draft through the link returned by the saved result', async () => {
+    const link = page.getByRole('link', { name: 'Open saved order' });
+    await expect(link).toHaveAttribute('href', orderBookmark);
+    const [opened] = await Promise.all([orderRead(), link.press('Enter')]);
+    expect(opened.status()).toBe(200);
+    for (const [header, value] of Object.entries(novaMotion))
+      expect(opened.request().headers()[header]).toBe(value);
+    await expect(
+      main.getByRole('heading', { name: 'Status: Draft' }),
+    ).toBeVisible();
+    await expect(main).toContainText(id);
+    await page.goBack();
+  });
   await page.getByRole('link', { name: 'Manufacturing' }).click();
   await page.getByRole('link', { name: 'Sales orders' }).click();
   const match = page
@@ -348,6 +370,45 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   await expect(
     match.getByRole('cell', { name: 'Confirmed', exact: true }),
   ).toBeVisible();
+  await test.step('Reopen the same order as confirmed, including an OIDC return without writes', async () => {
+    const requests: string[] = [];
+    const record = (request: Request) => {
+      if (new URL(request.url()).pathname.startsWith('/v1/sales/'))
+        requests.push(request.method());
+    };
+    page.on('request', record);
+    try {
+      const link = page.getByRole('link', { name: 'Open confirmed order' });
+      await expect(link).toHaveAttribute('href', orderBookmark);
+      const [opened] = await Promise.all([orderRead(), link.press('Enter')]);
+      expect(opened.status()).toBe(200);
+      await expect(
+        main.getByRole('heading', { name: 'Status: Confirmed' }),
+      ).toBeVisible();
+
+      await page.reload();
+      await expect(main).toContainText('Sign in through Workspace access');
+      await expect(main).not.toContainText(id);
+      await page
+        .getByRole('link', { name: 'Local demo access' })
+        .press('Enter');
+      const [reopened] = await Promise.all([
+        orderRead(),
+        page
+          .getByRole('button', { name: 'Sign in with Keycloak' })
+          .press('Enter'),
+      ]);
+      expect(reopened.status()).toBe(200);
+      await expect(page).toHaveURL(orderBookmark);
+      await expect(
+        main.getByRole('heading', { name: 'Status: Confirmed' }),
+      ).toBeVisible();
+      await expect(main).toContainText(id);
+      expect(requests).toEqual(['GET', 'GET']);
+    } finally {
+      page.off('request', record);
+    }
+  });
   await page.getByRole('link', { name: 'Manufacturing' }).click();
   await page.getByRole('link', { name: 'Sales orders' }).click();
   await expect(

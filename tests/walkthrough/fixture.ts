@@ -11,6 +11,7 @@ export async function openFixtureWorkspace(
   origin: string | undefined,
   permissions: string[],
   respond: (route: Route, url: URL) => Promise<void> | undefined,
+  otherGrants: ({ permissions: string[] } & typeof scope)[] = [],
 ) {
   if (!origin) throw new Error('The walkthrough requires its loopback server.');
   const unexpected: string[] = [];
@@ -30,7 +31,7 @@ export async function openFixtureWorkspace(
       if (headers.authorization === `Bearer ${fixtureMarker}`) {
         if (method === 'GET' && url.pathname === '/v1/session') {
           return route.fulfill({
-            json: { grants: [{ ...scope, permissions }] },
+            json: { grants: [{ ...scope, permissions }, ...otherGrants] },
           });
         }
         if (

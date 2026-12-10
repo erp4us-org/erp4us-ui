@@ -89,6 +89,8 @@ On the Article detail page, retry an unavailable read without entering the ID ag
 
 Article result links and **Check reservation** links include the record ID and the verified company and organization IDs. Reopen the link or refresh and sign in from **Workspace access** to return to the same record. If the link's scope is available to you but a different one is selected, choose the named scope in the header. Each view reads again from its owner; opening the link does not register an Article or plan materials. Search phrases and search results are not restored from the URL.
 
+On **Sales orders**, use **Open saved order** after saving, **Open confirmed order** after confirmation, or the order ID in the list. The bookmark reads the current saved draft or confirmed snapshot through the [pinned Sales GET](https://github.com/erp4us-org/erp4us/blob/3209652cbfbbbcc7ec560da83f0fae2a3aee682e/contracts/openapi/sales-v1.yaml) with `sales.order.read` in the linked scope. **View help** explains the saved fields and what the status means. Confirmation and reservation remain separate actions in the Sales workflow.
+
 See the [cutover evidence](docs/ui-cutover.md) for the upstream reconciliation, pinned run history and rollback procedure.
 
 ### Article units — isolated opt-in
