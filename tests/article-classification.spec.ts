@@ -1,0 +1,398 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page, type Route } from '@playwright/test';
+import {
+  openWorkspaceAccess,
+  personalSettings,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
+
+const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
+const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
+const otherOrganization = '50c1473d-dfcc-4285-9f93-5d4637b06ca5';
+const otherTenant = '67d93148-98a5-4c6e-98ef-178aab0a6288';
+const catalog = '/products/classifications';
+const owner = '/v1/classification';
+const uuid = (number: number) =>
+  `bf8e6e2b-62eb-41b8-8dc6-${String(number).padStart(12, '0')}`;
+const screw = uuid(26);
+const material = uuid(101);
+const mass = uuid(102);
+const poles = uuid(103);
+const thread = uuid(104);
+const exact = `/classes/${screw}/revisions/2`;
+const bookmark = `${catalog}/${screw}/revisions/2?tenant=${tenant}&organization=${organization}`;
+const slot = (attribute_id: string, required: boolean) => ({
+  attribute_id,
+  required,
+});
+const screwRevision = {
+  name: 'Screw',
+  attributes: [slot(material, true), slot(mass, false), slot(thread, true)],
+};
+const definitions = {
+  [material]: {
+    name: 'Material',
+    constraint: { type: 'enum', allowed_values: ['Stainless steel', 'Brass'] },
+  },
+  [mass]: { name: 'Nominal mass', constraint: { type: 'decimal', unit: 'KG' } },
+  [poles]: { name: 'Pole pairs', constraint: { type: 'integer' } },
+  [thread]: { name: 'Thread designation', constraint: { type: 'text' } },
+};
+
+async function openSession(page: Page, allowed = true) {
+  await page.route('**/demo-oidc.json', (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.route('**/v1/session', (route) =>
+    route.fulfill({
+      json: {
+        actor_id: uuid(1000),
+        grants: [organization, otherOrganization].map((id) => ({
+          tenant_id: tenant,
+          organization_id: id,
+          permissions:
+            allowed || id === otherOrganization
+              ? ['master-data.classification.read']
+              : [],
+        })),
+      },
+    }),
+  );
+}
+
+async function connect(page: Page) {
+  await page.locator('#credential').fill('synthetic-classification-reader');
+  await page.locator('#credential').press('Enter');
+  await expect(page.getByLabel('Company and organization')).toBeVisible();
+}
+
+function ownerRead(route: Route) {
+  const request = route.request();
+  expect(request.method()).toBe('GET');
+  expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+  expect(request.headers()['x-erp4us-organization']).toBe(organization);
+  const url = new URL(request.url());
+  return { path: url.pathname.slice(owner.length), query: url.searchParams };
+}
+
+function openReturnLink(page: Page) {
+  return page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .click();
+}
+
+function missing(route: Route) {
+  return route.fulfill({
+    status: 404,
+    contentType: 'application/problem+json',
+    body: JSON.stringify({
+      status: 404,
+      detail: 'Classification resource not found',
+    }),
+  });
+}
+
+test('fixture: page through published classes and open an exact revision from Products by keyboard', async ({
+  page,
+}) => {
+  const reads: string[] = [];
+  await openSession(page);
+  await page.route(`**${owner}/**`, async (route) => {
+    const { path, query } = ownerRead(route);
+    reads.push(`${path}?${query}`);
+    if (path === exact) return route.fulfill({ json: screwRevision });
+    if (path.startsWith('/attributes/'))
+      return route.fulfill({
+        json: definitions[path.slice('/attributes/'.length)],
+      });
+    expect(path).toBe('/classes');
+    expect(query.get('limit')).toBe('25');
+    const current = { id: screw, revision: 2, class: screwRevision };
+    if (query.has('name'))
+      return route.fulfill({
+        json: { items: query.get('name') === 'Screw' ? [current] : [] },
+      });
+    if (query.has('after')) {
+      expect(query.get('after')).toBe(uuid(25));
+      return route.fulfill({ json: { items: [current] } });
+    }
+    return route.fulfill({
+      json: {
+        items: Array.from({ length: 25 }, (_, index) => ({
+          id: uuid(index + 1),
+          revision: 1,
+          class: {
+            name: `Motor ${index + 1}`,
+            attributes: [slot(poles, true)],
+          },
+        })),
+        next_after: uuid(25),
+      },
+    });
+  });
+  await page.goto('/local-access');
+  await connect(page);
+  const main = page.getByRole('main');
+  await main.getByRole('link', { name: 'Open products' }).click();
+  await main
+    .getByRole('link', { name: 'Browse Article classes' })
+    .press('Enter');
+  await expect(page.getByRole('link', { name: /Motor 25/ })).toBeVisible();
+  expect(reads).toEqual(['/classes?limit=25']);
+
+  const next = page.getByRole('button', { name: 'Next page' });
+  await next.press('Enter');
+  await expect(page.getByRole('link', { name: /Screw/ })).toBeVisible();
+  await expect(next).toBeFocused();
+  await expect(next).toHaveAttribute('aria-disabled', 'true');
+  await page.getByRole('button', { name: 'Previous page' }).press('Enter');
+  await expect(page.getByRole('link', { name: /Motor 25/ })).toBeVisible();
+
+  const filter = page.getByLabel('Exact name');
+  await filter.fill(' screw ');
+  await filter.press('Enter');
+  await expect(
+    page.getByText('No entries match this page and filter.'),
+  ).toBeVisible();
+  expect(reads.at(-1)).toBe('/classes?limit=25&name=+screw+');
+  await expect(page).toHaveURL(catalog);
+  await filter.fill('Screw');
+  await filter.press('Enter');
+  const selection = page.getByRole('link', { name: /Screw/ });
+  await expect(selection).toHaveAttribute('href', bookmark);
+  await selection.press('Enter');
+  await expect(page).toHaveURL(bookmark);
+  await expect(
+    page.getByRole('heading', { name: /Screw · Revision 2/ }),
+  ).toBeVisible();
+  await expect(page.getByRole('row', { name: /Material/ })).toContainText(
+    /Required.*Enumeration.*Stainless steel/,
+  );
+  await expect(page.getByRole('row', { name: /Nominal mass/ })).toContainText(
+    /Optional.*Exact decimal.*KG/,
+  );
+  await expect(
+    page.getByRole('row', { name: /Thread designation/ }),
+  ).toContainText('Text');
+  expect(reads.slice(-4).sort()).toEqual(
+    [
+      `${exact}?`,
+      ...[material, mass, thread].map((id) => `/attributes/${id}?`),
+    ].sort(),
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('fixture: Workspace link and goal converge; the German definition catalog fits a narrow dark view', async ({
+  page,
+}) => {
+  await openSession(page);
+  const gateway: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/v1/workspace/goals')
+      gateway.push(request.method());
+  });
+  await page.route(`**${owner}/**`, (route) => {
+    const { path, query } = ownerRead(route);
+    expect(query.get('limit')).toBe('25');
+    if (path === '/classes') return route.fulfill({ json: { items: [] } });
+    expect(path).toBe('/attributes');
+    const items = Object.entries(definitions)
+      .filter(
+        ([, definition]) =>
+          !query.has('name') || query.get('name') === definition.name,
+      )
+      .map(([id, definition]) => ({ id, definition }));
+    return route.fulfill({ json: { items } });
+  });
+  await page.goto('/local-access');
+  await connect(page);
+  await page
+    .getByRole('navigation', { name: 'Workspace workflows' })
+    .getByRole('link', { name: 'Browse Article classes' })
+    .press('Enter');
+  await expect(page).toHaveURL(catalog);
+  const filter = page.getByLabel('Exact name');
+  await filter.fill('Screw');
+  await filter.press('Enter');
+  await expect(page.getByText('Filtered by exact name:')).toBeVisible();
+  const goal = page.getByLabel('What do you want to do?');
+  await goal.fill('Browse Article classes');
+  await goal.press('Enter');
+  await expect(filter).toHaveValue('');
+  await expect(page).toHaveURL(catalog);
+  expect(gateway).toEqual([]);
+  await page
+    .getByRole('link', { name: 'Reusable attribute definitions' })
+    .click();
+  await expect(page.getByRole('row', { name: /Pole pairs/ })).toContainText(
+    'Integer',
+  );
+  await setWorkspaceLanguage(page, 'de');
+  const settings = personalSettings(page);
+  await settings.click();
+  await page.getByLabel('Farbschema').selectOption('dark');
+  await settings.click();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect(
+    page.getByRole('heading', {
+      name: 'Wiederverwendbare Attributdefinitionen',
+    }),
+  ).toBeVisible();
+  const localizedFilter = page.getByLabel('Exakter Name');
+  await localizedFilter.fill('Nominal mass');
+  await localizedFilter.press('Enter');
+  await expect(page.getByRole('row', { name: /Nominal mass/ })).toContainText(
+    /Exakte Dezimalzahl.*Einheit: KG/,
+  );
+  await expect(page.getByRole('row', { name: /Pole pairs/ })).toHaveCount(0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('fixture: a bookmark waits for the linked scope and cancels pending definitions on a scope change', async ({
+  page,
+}) => {
+  await openSession(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const reads: string[] = [];
+  const slotPath = `${owner}/attributes/${mass}`;
+  await page.route(`**${owner}/**`, async (route) => {
+    const { path } = ownerRead(route);
+    reads.push(path);
+    if (path === exact)
+      return route.fulfill({
+        json: { ...screwRevision, attributes: [slot(mass, false)] },
+      });
+    expect(path).toBe(`/attributes/${mass}`);
+    await held;
+    await route.fulfill({ json: definitions[mass] }).catch(() => {});
+  });
+  await page.goto(bookmark);
+  await expect(
+    page.getByText(/Sign in through Workspace access/),
+  ).toBeVisible();
+  await openWorkspaceAccess(page);
+  await connect(page);
+  const selected = page.getByLabel('Company and organization');
+  await selected.selectOption('1');
+  await openReturnLink(page);
+  await expect(
+    page.getByText(/Select the company and organization/),
+  ).toBeVisible();
+  expect(reads).toEqual([]);
+  const requested = page.waitForRequest(
+    (request) => new URL(request.url()).pathname === slotPath,
+  );
+  const aborted = page.waitForEvent(
+    'requestfailed',
+    (request) => new URL(request.url()).pathname === slotPath,
+  );
+  try {
+    await selected.selectOption('0');
+    await requested;
+    await selected.selectOption('1');
+    await aborted;
+    await expect(
+      page.getByText(/Select the company and organization/),
+    ).toBeVisible();
+  } finally {
+    release();
+  }
+  await expect(page.getByText('Nominal mass')).toHaveCount(0);
+  expect(reads).toEqual([exact, `/attributes/${mass}`]);
+
+  await page.goto(bookmark.replace(tenant, otherTenant));
+  await openWorkspaceAccess(page);
+  await connect(page);
+  await openReturnLink(page);
+  await expect(
+    page.getByText(
+      /does not identify a company and organization where you have permission/,
+    ),
+  ).toBeVisible();
+  expect(reads).toEqual([exact, `/attributes/${mass}`]);
+});
+
+test('fixture: unverified permission, old routes, owner denial and missing definitions are distinct', async ({
+  page,
+}) => {
+  await openSession(page, false);
+  const requests: string[] = [];
+  let state: 'old' | 'denied' | 'unknown' | 'partial' = 'old';
+  await page.route(`**${owner}/**`, (route) => {
+    const { path } = ownerRead(route);
+    requests.push(path);
+    if (state === 'old') return route.fulfill({ status: 404, body: '' });
+    if (state === 'denied') return route.fulfill({ status: 403 });
+    if (path === '/classes') return route.fulfill({ json: { items: [] } });
+    if (state === 'unknown' || path.endsWith(material)) return missing(route);
+    if (path === exact) return route.fulfill({ json: screwRevision });
+    if (path.endsWith(mass))
+      return route.fulfill({
+        json: { ...definitions[mass], organization_id: otherOrganization },
+      });
+    return route.fulfill({ json: definitions[thread] });
+  });
+  await page.goto(catalog);
+  await openWorkspaceAccess(page);
+  await connect(page);
+  await openReturnLink(page);
+  await expect(
+    page.getByText(
+      'The selected scope does not grant classification read access.',
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Browse Article classes' }),
+  ).toHaveCount(0);
+  expect(requests).toEqual([]);
+
+  await openSession(page);
+  await page.goto(bookmark);
+  await openWorkspaceAccess(page);
+  await connect(page);
+  await openReturnLink(page);
+  const unavailable = page.getByText(
+    'Classification data is unavailable from Master Data.',
+  );
+  await expect(unavailable).toBeVisible();
+  state = 'denied';
+  await page
+    .getByRole('button', { name: 'Retry classification read' })
+    .press('Enter');
+  await expect(
+    page.getByText('Classification access was denied.'),
+  ).toBeVisible();
+  await expect(page.getByRole('table')).toHaveCount(0);
+
+  state = 'old';
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: 'Article classes', exact: true })
+    .click();
+  await expect(
+    page.getByRole('heading', { name: 'Article classes' }),
+  ).toBeVisible();
+  await expect(unavailable).toBeVisible();
+  state = 'unknown';
+  await page.goBack();
+  await expect(
+    page.getByText('This class revision was not found in the linked scope.'),
+  ).toBeVisible();
+
+  state = 'partial';
+  await page.goForward();
+  await page.goBack();
+  await expect(
+    page.getByText('Definition not found in this scope.'),
+  ).toBeVisible();
+  await expect(page.getByText('Definition unavailable.')).toBeVisible();
+  await expect(page.getByText('Thread designation')).toBeVisible();
+  await expect(page.getByText('Nominal mass')).toHaveCount(0);
+});
