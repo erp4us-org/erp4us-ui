@@ -376,6 +376,7 @@ test('fixture: the issued result links to the read-only batch after history, ref
     name: 'SUP-PLATES · Preview Plates',
   });
   await expect(table).toContainText('12 EA');
+  await expect(main.locator('erp-purchase-receipt-status')).toHaveCount(0);
   await expect(main.getByRole('heading', { level: 1 })).toHaveText(
     'Ausgelöste Bestellungen',
   );

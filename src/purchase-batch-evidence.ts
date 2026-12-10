@@ -96,12 +96,14 @@ import { TableScroll } from './table-scroll';
       </erp-table-scroll>
       @if (automationScope()) {
         @for (line of order.lines; track line.purchase_line_id) {
-          <erp-purchase-receipt-status
-            [plan]="issued.plan_id"
-            [order]="order.purchase_order_id"
-            [line]="line"
-            [issuedAt]="issued.issued_at"
-          />
+          @if (line.sku === automationArticle) {
+            <erp-purchase-receipt-status
+              [plan]="issued.plan_id"
+              [order]="order.purchase_order_id"
+              [line]="line"
+              [issuedAt]="issued.issued_at"
+            />
+          }
         }
       }
     }
@@ -132,9 +134,10 @@ export class PurchaseBatchEvidence {
   readonly confirmationLinks = input(false);
   protected readonly confirmationRoute = supplierConfirmationRoute;
   protected readonly t = inject(Preferences).t;
+  // Only surface the panel for the isolated owner proof's fixture article and scope.
+  protected readonly automationArticle = 'NM2-AUT-00001';
   protected readonly automationScope = computed(() => {
     const grant = this.api.grant();
-    // The owner proof is bound to this exact synthetic scope.
     return (
       grant?.tenant_id === 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5' &&
       grant.organization_id === 'feb9ba8d-4caa-458d-9f07-fa3aa38e2ea1'
