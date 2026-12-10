@@ -252,30 +252,47 @@ test('fixture: receipt read failures clear quantities and a scope change cancels
   await expect(panel.locator('dd')).toHaveText(['4 EA', '4 EA', '0 EA']);
 
   await page.evaluate((path) => {
-    // Chromium can defer requestfailed until the intercepted route releases.
-    // Observe the actual fetch signal while the response is still held.
+    // Keep this deliberately held read independent of the native deadline.
+    // Restore both browser APIs as soon as the exact read has started.
+    const timeout = AbortSignal.timeout;
+    AbortSignal.timeout = (milliseconds) =>
+      milliseconds === 6000
+        ? new AbortController().signal
+        : timeout(milliseconds);
+    const originalFetch = window.fetch;
     const fetch = window.fetch.bind(window);
     window.fetch = (input, init) => {
       if (input === path && init?.signal) {
         window.fixtureReceiptReadSignal = init.signal;
+        AbortSignal.timeout = timeout;
+        window.fetch = originalFetch;
       }
       return fetch(input, init);
     };
   }, receiptPath);
 
+  let markStarted = () => {};
+  const started = new Promise<void>((resolve) => {
+    markStarted = resolve;
+  });
   let release = () => {};
   const delayed = new Promise<void>((resolve) => {
     release = resolve;
   });
-  api.state.receipt = async (route) => {
-    await delayed;
-    await route.fulfill({ json: complete });
+  let response: Promise<void> | undefined;
+  api.state.receipt = (route) => {
+    response = delayed.then(() => route.fulfill({ json: complete }));
+    markStarted();
+    return response;
   };
-  const requested = page.waitForRequest(`**${receiptPath}`);
+  const receiptReads = () => api.calls.filter((path) => path === receiptPath);
+  const readsBefore = receiptReads().length;
   const scope = page.getByLabel('Company and organization');
   try {
     await check.click();
-    await requested;
+    await started;
+    await expect(check).toHaveAttribute('aria-disabled', 'true');
+    // Chromium can defer requestfailed until the intercepted route releases.
     expect(
       await page.evaluate(() => window.fixtureReceiptReadSignal?.aborted),
     ).toBe(false);
@@ -289,14 +306,14 @@ test('fixture: receipt read failures clear quantities and a scope change cancels
       )
       .toBe('AbortError');
     await expect(panel).toHaveCount(0);
+    await scope.selectOption('0');
+    await expect(check).toBeVisible();
   } finally {
     release();
   }
-  const reads = api.calls.filter((path) => path === receiptPath).length;
-  await scope.selectOption('0');
-  await expect(check).toBeVisible();
+  await response;
   await expect(panel.locator('dd')).toHaveCount(0);
-  expect(api.calls.filter((path) => path === receiptPath)).toHaveLength(reads);
+  expect(receiptReads()).toHaveLength(readsBefore + 1);
 });
 
 test('fixture: receipt status is disabled without the runtime opt-in', async ({
