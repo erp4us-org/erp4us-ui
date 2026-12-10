@@ -552,8 +552,7 @@ const en = {
   purchaseReceiptStatusOpen: 'Open quantity',
   purchaseReceiptStatusSequence: 'Through receipt sequence',
   purchaseReceiptStatusProjectedAt: 'Recorded by Procurement (UTC):',
-  purchaseReceiptStatusObserved:
-    'Procurement returned a receipt observation.',
+  purchaseReceiptStatusObserved: 'Procurement returned a receipt observation.',
   purchaseReceiptStatusQuantities:
     'Ordered quantity comes from the issued line. Received quantity counts posted receipts that Procurement has processed. Open quantity is what remained on the line at that point.',
   purchaseReceiptStatusProjection:
