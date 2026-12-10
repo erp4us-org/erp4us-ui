@@ -5,11 +5,17 @@ import { filter, map, Subject } from 'rxjs';
 import { ArticleApi } from './article-api';
 import { bomRevisionRoute } from './bom-revision-api';
 import { BrowserIdentity } from './browser-identity';
+import { ExecutionPreview } from './execution-preview-api';
 import { manualDraftRoute, manualDraftWrite } from './manual-purchase-api';
 import { materialShortagesRoute } from './material-shortages-api';
 import { SHELL_REGISTRATION } from './navigation';
 import { partnersRoute } from './partner-api';
-import { partnerCatalogQuery } from './record-links';
+import { productionRunLookupRoute } from './production-run-ref';
+import {
+  partnerCatalogQuery,
+  recordScopeQuery,
+  shipmentLookupRoute,
+} from './record-links';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import {
   configuredSupplierQuoteWrite,
@@ -39,6 +45,8 @@ const destinations = {
   'bom-revision': { module: 'manufacturing', route: bomRevisionRoute },
   stock: { module: 'workspace', route: stockThresholdRoute },
   'saved-offers': { module: 'sales', route: '/sales/orders' },
+  'saved-shipment': { module: 'sales', route: shipmentLookupRoute },
+  'saved-run': { module: 'manufacturing', route: productionRunLookupRoute },
 } as const;
 
 type SavedOffersGoal = Extract<WorkspaceGoal, { kind: 'saved-offers' }>;
@@ -48,6 +56,7 @@ export class WorkspaceGoalNavigation {
   private readonly access = inject(SHELL_REGISTRATION).access;
   private readonly api = inject(ArticleApi);
   private readonly identity = inject(BrowserIdentity);
+  private readonly execution = inject(ExecutionPreview);
   private readonly router = inject(Router);
   private readonly articleQueryEdits = new Subject<void>();
   readonly articleQueryEdited = this.articleQueryEdits.asObservable();
@@ -142,6 +151,9 @@ export class WorkspaceGoalNavigation {
       return false;
     if (kind === 'confirmation') return this.api.canReadPurchaseOrders();
     if (kind === 'partners') return this.api.canReadPartners();
+    if (kind === 'saved-shipment')
+      return this.execution.access()?.salesRead === true;
+    if (kind === 'saved-run') return this.execution.access()?.runRead === true;
     if (kind === 'saved-offers')
       return (
         this.identity.available()?.plannedQuoteSelection === true &&
@@ -202,6 +214,18 @@ export class WorkspaceGoalNavigation {
 
   async open(goal: WorkspaceGoal): Promise<boolean> {
     if (!this.allowsGoal(goal.kind)) return false;
+    if (goal.kind === 'saved-shipment' || goal.kind === 'saved-run') {
+      const { ref } = goal;
+      const path = [destinations[goal.kind].route, ref.order, ref.line];
+      if (goal.kind === 'saved-run') path.push(goal.ref.sku, 'A');
+      const target = this.router.createUrlTree(path, {
+        queryParams: recordScopeQuery(this.api.grant()),
+      });
+      return (
+        this.router.serializeUrl(target) === this.router.url ||
+        this.router.navigateByUrl(target)
+      );
+    }
     if (goal.kind === 'saved-offers') {
       const scope = this.api.scopedContext();
       const opened =

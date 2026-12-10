@@ -4,7 +4,13 @@ import { materialPlansRoute } from './material-plan-api';
 import { exactPlan } from './material-shortages-api';
 import type { Message } from './messages';
 import { partnersRoute, type PartnerRole } from './partner-api';
-import { productionRunRoute, savedRunRef } from './production-run-ref';
+import {
+  productionRunLookupRoute,
+  productionRunRoute,
+  runLookupRef,
+  savedRunRef,
+  type RunRef,
+} from './production-run-ref';
 import { isPurchaseRecordId, issuedPurchaseRoute } from './purchase-batch-api';
 import { receiptId } from './purchase-receipt-api';
 import { salesOrdersRoute } from './sales-api';
@@ -18,15 +24,51 @@ type RecordGrant = RecordScope & { permissions: readonly string[] };
 
 export const receiptCheckpointRoute = '/receipt-checkpoints';
 export const shipmentReviewRoute = '/shipment-reviews';
+export const shipmentLookupRoute = `${shipmentReviewRoute}/lookup`;
+
+export function dispatchLookupRef(ids: readonly string[]) {
+  const [order, line] = ids;
+  return ids.length === 2 && receiptId(order) && receiptId(line)
+    ? { order, line }
+    : null;
+}
 
 export function savedDispatchRef(ids: readonly string[]) {
-  const [order, line, dispatchId] = ids;
-  return ids.length === 3 &&
-    receiptId(order) &&
-    receiptId(line) &&
-    receiptId(dispatchId)
-    ? { order, line, dispatchId }
+  const dispatchId = ids[2];
+  const line = dispatchLookupRef(ids.slice(0, 2));
+  return ids.length === 3 && line && receiptId(dispatchId)
+    ? { ...line, dispatchId }
     : null;
+}
+
+export function shipmentReviewLink(
+  ref: { order: string; line: string },
+  dispatchId: string,
+  scope: RecordScope,
+) {
+  return {
+    path: [shipmentReviewRoute, ref.order, ref.line, dispatchId],
+    query: recordScopeQuery(scope),
+  };
+}
+
+export function productionRunReviewLink(
+  ref: RunRef,
+  run: { id: string; plan: string },
+  scope: RecordScope,
+) {
+  return {
+    path: [
+      productionRunRoute,
+      ref.order,
+      ref.line,
+      run.plan,
+      ref.sku,
+      'A',
+      run.id,
+    ],
+    query: recordScopeQuery(scope),
+  };
 }
 
 export function receiptCheckpointSelection(ids: readonly string[]) {
@@ -159,11 +201,14 @@ export function recordReturnTarget(value: unknown): string | null {
   const receiptCheckpoint =
     path.startsWith(`${receiptCheckpointRoute}/`) &&
     receiptCheckpointSelection(segments.slice(2));
-  const productionRun =
-    path.startsWith(`${productionRunRoute}/`) && savedRunRef(segments.slice(2));
-  const shipmentReview =
-    path.startsWith(`${shipmentReviewRoute}/`) &&
-    savedDispatchRef(segments.slice(2));
+  const productionRun = path.startsWith(`${productionRunLookupRoute}/`)
+    ? runLookupRef(segments.slice(3))
+    : path.startsWith(`${productionRunRoute}/`) &&
+      savedRunRef(segments.slice(2));
+  const shipmentReview = path.startsWith(`${shipmentLookupRoute}/`)
+    ? dispatchLookupRef(segments.slice(3))
+    : path.startsWith(`${shipmentReviewRoute}/`) &&
+      savedDispatchRef(segments.slice(2));
   if (value.length > 240 && !receiptCheckpoint && !productionRun) return null;
   if (
     !masterRecord &&

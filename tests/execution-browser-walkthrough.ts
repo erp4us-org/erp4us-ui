@@ -175,6 +175,7 @@ export function executionWalkthrough(
       name: `Open saved run review: ${sku}/A`,
     });
     const bookmark = await link.getAttribute('href');
+    if (!bookmark) throw new Error('Saved run review is missing its bookmark');
     expect(bookmark).toMatch(/^\/production-runs\//);
 
     async function verifyReopen(navigate: () => Promise<unknown>) {
@@ -207,6 +208,24 @@ export function executionWalkthrough(
     await verifyReopen(() =>
       page.getByRole('button', { name: 'Sign in with Keycloak' }).click(),
     );
+    const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+    await goal.fill(`Show saved production run ${order} ${line} ${sku}/A`);
+    const release = ownerResponse(page, 'GET', releasePath);
+    const completion = ownerResponse(page, 'GET', completionPath);
+    await goal.press('Enter');
+    expect((await release).status()).toBe(200);
+    const completed = await completion;
+    expect(completed.status()).toBe(200);
+    expect(await completed.json()).toEqual(actuals);
+    await expect(
+      page.getByRole('heading', { name: 'Accepted actuals' }),
+    ).toBeVisible();
+    const lookupResult = page.getByRole('link', {
+      name: 'Open saved run review',
+    });
+    await expect(lookupResult).toHaveAttribute('href', bookmark);
+    await verifyReopen(() => lookupResult.press('Enter'));
+
     for (const [selector, foreign] of foreignSelectors) {
       const denied = await page.request.get(
         `${ownerOrigin('MANUFACTURING')}${releasePath}`,
@@ -275,6 +294,19 @@ export function executionWalkthrough(
     await verifyReopen(() =>
       page.getByRole('button', { name: 'Sign in with Keycloak' }).click(),
     );
+    const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+    await goal.fill(`Show saved shipment ${order} ${line}`);
+    const reading = ownerResponse(page, 'GET', dispatchPath);
+    await goal.press('Enter');
+    const dispatched = await reading;
+    expect(dispatched.status()).toBe(200);
+    expect(await dispatched.json()).toEqual(snapshot);
+    const lookupResult = page.getByRole('link', {
+      name: 'Open saved shipment review',
+    });
+    await expect(lookupResult).toHaveAttribute('href', bookmark);
+    await verifyReopen(() => lookupResult.press('Enter'));
+
     for (const [selector, foreign] of foreignSelectors) {
       const denied = await page.request.get(salesDispatch, {
         headers: { ...headers, [selector]: foreign },

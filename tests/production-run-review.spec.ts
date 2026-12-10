@@ -11,6 +11,7 @@ const [order, line, plan, run, completion, otherOrg, otherRun, otherTenant] = [
 ].map(id);
 const sku = 'NM-1200';
 const bookmark = `${origin}/production-runs/${order}/${line}/${plan}/${sku}/A/${run}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
+const lookup = `${origin}/production-runs/lookup/${order}/${line}/${sku}/A?tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
 const owner = `/v1/manufacturing/orders/${order}/lines/${line}/production-runs/${sku}/A`;
 const permissions = ['manufacturing.production-run.read', 'sales.order.read'];
 const fields = {
@@ -167,6 +168,66 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
   await page.goto(`${origin}/local-access`);
   await signIn();
   await expect(scopeSelect).toBeVisible();
+  await setWorkspaceLanguage(page, 'de');
+  const goal = page.locator('#workspace-goal');
+  const example = page.getByRole('button', {
+    name: 'Zeige gespeicherten Fertigungslauf',
+  });
+  await example.press('Enter');
+  await expect(goal).toBeFocused();
+  const beforeLookup = reads.length;
+  await goal.fill(
+    `Zeige gespeicherten Fertigungslauf ${order} ${line} ${sku}/B`,
+  );
+  await goal.press('Enter');
+  await expect(
+    page.getByText(/Eine Fertigungslauf-ID allein reicht/),
+  ).toBeVisible();
+  expect(reads).toHaveLength(beforeLookup);
+
+  releaseStatus = completionStatus = 200;
+  await goal.fill(
+    `Zeige gespeicherten Fertigungslauf ${order} ${line} ${sku}/A`,
+  );
+  await goal.press('Enter');
+  await expect(page).toHaveURL(lookup);
+  await setWorkspaceLanguage(page, 'en');
+  await expect(actuals).toBeVisible();
+  const lookupResult = page.getByRole('link', {
+    name: 'Open saved run review',
+  });
+  await expect(lookupResult).toHaveAttribute(
+    'href',
+    bookmark.slice(origin.length),
+  );
+  expect(reads.slice(beforeLookup)).toEqual([
+    `${owner}/release`,
+    `${owner}/completion`,
+  ]);
+
+  for (const navigate of [() => page.reload(), () => page.goto(lookup)]) {
+    const before = reads.length;
+    await navigate();
+    await expect(
+      page.getByText(
+        /Sign in through Local demo access to review this saved run/,
+      ),
+    ).toBeVisible();
+    expect(reads).toHaveLength(before);
+    await access.click();
+    await signIn();
+    await expect(page).toHaveURL(lookup);
+    await expect(actuals).toBeVisible();
+    expect(reads.slice(before)).toEqual([
+      `${owner}/release`,
+      `${owner}/completion`,
+    ]);
+  }
+  await lookupResult.press('Enter');
+  await expect(page).toHaveURL(bookmark);
+  await expect(actuals).toBeVisible();
+
+  releaseStatus = completionStatus = 404;
   await page.getByRole('link', { name: 'Sales orders' }).click();
   await page.getByTestId('execution-details-open').click();
   const panel = page.getByTestId(`execution-${sku}-A`);

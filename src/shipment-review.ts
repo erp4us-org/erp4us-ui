@@ -7,8 +7,8 @@ import {
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
-import { LucideRefreshCw } from '@lucide/angular';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { LucideArrowRight, LucideRefreshCw } from '@lucide/angular';
 import { ArticleApi, salesOrderRead } from './article-api';
 import { BrowserIdentity } from './browser-identity';
 import {
@@ -18,9 +18,11 @@ import {
 } from './execution-preview-api';
 import { Preferences } from './preferences';
 import {
+  dispatchLookupRef,
   recordLinkScope,
   recordScopeStatus,
   savedDispatchRef,
+  shipmentReviewLink,
 } from './record-links';
 import { decodeDispatch, salesDispatchPath } from './sales-dispatch-api';
 import { Feedback, PageHeading } from './ui';
@@ -30,7 +32,13 @@ type Review =
   | { dispatch?: never; failure: ReturnType<typeof ownerIssue> };
 
 @Component({
-  imports: [Feedback, LucideRefreshCw, PageHeading],
+  imports: [
+    Feedback,
+    LucideArrowRight,
+    LucideRefreshCw,
+    PageHeading,
+    RouterLink,
+  ],
   templateUrl: './shipment-review.html',
   styles: `
     section {
@@ -66,7 +74,9 @@ export class ShipmentReview {
   });
   protected readonly access = computed(() => {
     const path = this.path();
-    const ref = savedDispatchRef(path.slice(1).map((segment) => segment.path));
+    const [, first, ...selectors] = path.map((segment) => segment.path);
+    const saved = savedDispatchRef([first, ...selectors]);
+    const ref = first === 'lookup' ? dispatchLookupRef(selectors) : saved;
     const scope = this.scope();
     if (
       !ref ||
@@ -88,8 +98,15 @@ export class ShipmentReview {
     if (security) return { security };
     const access = this.preview.access();
     return access?.salesRead
-      ? { ref, headers: access.headers }
+      ? { ref, dispatchId: saved?.dispatchId, scope, headers: access.headers }
       : ({ security: 'recordScopeDenied' } as const);
+  });
+  protected readonly savedLink = computed(() => {
+    const { ref, dispatchId, scope } = this.access();
+    const dispatch = this.review()?.dispatch;
+    return ref && !dispatchId && dispatch && this.api.credentialStillCurrent()
+      ? shipmentReviewLink(ref, dispatch.id, scope)
+      : null;
   });
   private readonly retry = signal(0);
   protected readonly review = linkedSignal<
@@ -111,7 +128,7 @@ export class ShipmentReview {
       this.review.set(null);
       const controller = new AbortController();
       onCleanup(() => controller.abort());
-      const { ref, headers } = access;
+      const { ref, dispatchId, headers } = access;
       const { signal } = controller;
       const publish = (result: Review) => {
         if (
@@ -123,7 +140,7 @@ export class ShipmentReview {
       };
       void ownerRequest(salesDispatchPath(ref), headers, signal, (raw) => {
         const dispatch = decodeDispatch(raw, ref);
-        if (dispatch.id !== ref.dispatchId)
+        if (dispatchId && dispatch.id !== dispatchId)
           throw new Error('Unverified dispatch identity');
         return dispatch;
       }).then(

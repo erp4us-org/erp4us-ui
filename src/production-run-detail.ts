@@ -7,8 +7,8 @@ import {
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
-import { LucideRefreshCw } from '@lucide/angular';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { LucideArrowRight, LucideRefreshCw } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
 import {
@@ -25,9 +25,14 @@ import { Preferences } from './preferences';
 import {
   productionRunPath,
   productionRunRead,
+  runLookupRef,
   savedRunRef,
 } from './production-run-ref';
-import { recordLinkScope, recordScopeStatus } from './record-links';
+import {
+  productionRunReviewLink,
+  recordLinkScope,
+  recordScopeStatus,
+} from './record-links';
 import { Feedback, PageHeading } from './ui';
 
 type ReadFailure = ReturnType<typeof ownerIssue>;
@@ -49,7 +54,13 @@ async function readEvidence<T>(
 }
 
 @Component({
-  imports: [Feedback, LucideRefreshCw, PageHeading],
+  imports: [
+    Feedback,
+    LucideArrowRight,
+    LucideRefreshCw,
+    PageHeading,
+    RouterLink,
+  ],
   templateUrl: './production-run-detail.html',
   styles: `
     section {
@@ -85,16 +96,15 @@ export class ProductionRunDetail {
     return scope ? this.api.scopeLabel(scope) : null;
   });
   protected readonly access = computed(() => {
-    const ref = savedRunRef(
-      this.path()
-        .slice(1)
-        .map(({ path }) => path),
-    );
+    const path = this.path();
+    const [, first, ...selectors] = path.map((segment) => segment.path);
+    const saved = savedRunRef([first, ...selectors]);
+    const ref = first === 'lookup' ? runLookupRef(selectors) : saved;
     const scope = this.scope();
     if (
       !ref ||
       !scope ||
-      this.path().some(({ parameters }) => Object.keys(parameters).length)
+      path.some(({ parameters }) => Object.keys(parameters).length)
     )
       return { security: 'recordScopeDenied' } as const;
     if (!this.configured()) return { message: 'busy' } as const;
@@ -110,8 +120,15 @@ export class ProductionRunDetail {
     if (security) return { security };
     const access = this.preview.access();
     return access?.runRead
-      ? { ref, headers: access.headers }
+      ? { ref, runId: saved?.runId, scope, headers: access.headers }
       : ({ security: 'recordScopeDenied' } as const);
+  });
+  protected readonly savedLink = computed(() => {
+    const { ref, runId, scope } = this.access();
+    const run = this.review()?.release.value;
+    return ref && !runId && run && this.api.credentialStillCurrent()
+      ? productionRunReviewLink(ref, run, scope)
+      : null;
   });
   private readonly retry = signal(0);
   protected readonly review = linkedSignal<
@@ -133,7 +150,7 @@ export class ProductionRunDetail {
       this.review.set(null);
       const controller = new AbortController();
       onCleanup(() => controller.abort());
-      const { ref, headers } = access;
+      const { ref, runId, headers } = access;
       const { signal } = controller;
       const path = productionRunPath(ref);
       const active = () =>
@@ -144,7 +161,7 @@ export class ProductionRunDetail {
         const release = await readEvidence(() =>
           ownerRequest(`${path}/release`, headers, signal, (raw) => {
             const run = decodeRelease(raw, ref);
-            if (run.id !== ref.runId)
+            if (runId && run.id !== runId)
               throw new Error('Unverified run identity');
             return run;
           }),

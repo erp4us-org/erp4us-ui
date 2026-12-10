@@ -13,6 +13,7 @@
 } @else if (selection.message; as message) {
   <erp-feedback [message]="labels[message]" />
 } @else if (selection.ref; as ref) {
+  <p>{{ scopeLabel() }}</p>
   @if (!evidence || (evidence.release.value && !evidence.completion)) {
     <erp-feedback [message]="labels.busy" />
   }
@@ -40,6 +41,12 @@
           <li>{{ pin(row) }}: {{ row.pieces }} EA</li>
         }
       </ul>
+      @if (savedLink(); as link) {
+        <a class="button" [routerLink]="link.path" [queryParams]="link.query">
+          <svg lucideArrowRight aria-hidden="true"></svg>
+          {{ labels.openSavedRun }}
+        </a>
+      }
     </section>
     @if (evidence?.completion?.value; as recorded) {
       <section class="card" aria-labelledby="completed-run">

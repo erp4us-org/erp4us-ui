@@ -2,6 +2,7 @@ import { exactPlan } from './material-shortages-api';
 import { receiptId } from './purchase-receipt-api';
 
 export const productionRunRoute = '/production-runs';
+export const productionRunLookupRoute = `${productionRunRoute}/lookup`;
 export const productionRunRead = 'manufacturing.production-run.read';
 export const runPins = ['NM-1100', 'NM-1200', 'NM-1000'] as const;
 
@@ -10,6 +11,18 @@ export interface RunRef {
   line: string;
   sku: (typeof runPins)[number];
   plan: string | null;
+}
+
+export function runLookupRef(segments: readonly string[]) {
+  const [order, line, sku, revision] = segments;
+  const pin = runPins.find((candidate) => candidate === sku);
+  return segments.length === 4 &&
+    receiptId(order) &&
+    receiptId(line) &&
+    pin &&
+    revision === 'A'
+    ? { order, line, sku: pin, plan: null }
+    : null;
 }
 
 export function savedRunRef(segments: readonly string[]) {
