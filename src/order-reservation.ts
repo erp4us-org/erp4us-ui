@@ -9,6 +9,8 @@ import {
   runPins,
 } from './execution-preview-api';
 import type { Message } from './messages';
+import { materialPlansRoute, type MaterialPlan } from './material-plan-api';
+import { MaterialPlanQuantities } from './material-plan-quantities';
 import { materialShortagesRoute, exactPlan } from './material-shortages-api';
 import { Preferences } from './preferences';
 import { ProcurementHandoffPanel } from './procurement-handoff';
@@ -16,7 +18,11 @@ import { ProductionExecution } from './production-execution';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { PurchaseReceiptPanel } from './purchase-receipt';
 import { Feedback, PageHeading } from './ui';
-import { recordLinkScope, recordScopeStatus } from './record-links';
+import {
+  recordLinkScope,
+  recordScopeQuery,
+  recordScopeStatus,
+} from './record-links';
 
 interface Reservation {
   order_id: string;
@@ -29,20 +35,6 @@ interface Reservation {
   reserved: string;
   outstanding: string;
   source_event_id: string;
-}
-interface PlanRow {
-  sku: string;
-  revision: string | null;
-  requested: string;
-  reserved: string;
-  uncovered: string;
-}
-interface MaterialPlan {
-  id: string;
-  order_id: string;
-  line_id: string;
-  production: PlanRow[];
-  materials: PlanRow[];
 }
 interface Access {
   order: string;
@@ -63,6 +55,7 @@ interface Access {
     ProcurementHandoffPanel,
     PurchaseReceiptPanel,
     ProductionExecution,
+    MaterialPlanQuantities,
   ],
   template: `
     <erp-page-heading
@@ -113,6 +106,16 @@ interface Access {
             <erp-feedback [message]="t()('workspaceSavedOffersNoDraft')" />
           }
           @if (plan(); as stored) {
+            @if (savedPlanLink(); as link) {
+              <a
+                class="button"
+                [routerLink]="link.path"
+                [queryParams]="link.scope"
+              >
+                <svg lucideListChecks aria-hidden="true"></svg>
+                {{ t()('materialPlanOpen') }}
+              </a>
+            }
             @if (shortageSelection(); as selection) {
               <a
                 class="button"
@@ -127,41 +130,7 @@ interface Access {
                 >{{ t()('materialShortages') }}
               </a>
             }
-            @for (group of planGroups(stored); track group.label) {
-              <table [attr.aria-label]="t()(group.label)">
-                <caption>
-                  {{
-                    t()(group.label)
-                  }}
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{{ t()('sku') }}</th>
-                    <th scope="col">{{ t()('reservationRequested') }}</th>
-                    <th scope="col">{{ t()('reservationReserved') }}</th>
-                    <th scope="col">{{ t()(group.uncovered) }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (
-                    row of group.rows;
-                    track row.sku + '/' + (row.revision ?? '')
-                  ) {
-                    <tr>
-                      <th scope="row">
-                        {{ row.sku }}
-                        @if (row.revision) {
-                          · {{ row.revision }}
-                        }
-                      </th>
-                      <td>{{ row.requested }} EA</td>
-                      <td>{{ row.reserved }} EA</td>
-                      <td>{{ row.uncovered }} EA</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            }
+            <erp-material-plan-quantities [plan]="stored" />
             @if (reservation(); as row) {
               <erp-procurement-handoff
                 [orderId]="row.order_id"
@@ -209,17 +178,6 @@ interface Access {
     `
       .material-plan {
         overflow: auto;
-      }
-      .material-plan table {
-        width: 100%;
-        border-collapse: collapse;
-        margin-bottom: 1rem;
-      }
-      .material-plan th,
-      .material-plan td,
-      .material-plan caption {
-        text-align: left;
-        padding: 0.4rem;
       }
     `,
   ],
@@ -291,6 +249,22 @@ export class OrderReservation {
     return this.goals.hasDestination('shortages') && selection
       ? exactPlan(selection.order, selection.line, selection.plan)
       : null;
+  });
+  protected readonly savedPlanLink = computed(() => {
+    const stored = this.receivingPlan();
+    const scope = recordScopeQuery(this.api.grant());
+    const exact = stored && exactPlan(stored.order, stored.line, stored.plan);
+    if (
+      !exact ||
+      !scope ||
+      this.accessError() ||
+      !this.api.canReadMaterialPlan()
+    )
+      return null;
+    return {
+      path: [materialPlansRoute, exact.order, exact.line, exact.plan],
+      scope,
+    };
   });
   private access?: Access;
 
@@ -377,23 +351,6 @@ export class OrderReservation {
       reference?.order === access.order &&
       reference.line === access.line
     );
-  }
-
-  planGroups(
-    plan: MaterialPlan,
-  ): { label: Message; uncovered: Message; rows: PlanRow[] }[] {
-    return [
-      {
-        label: 'materialProduction',
-        uncovered: 'materialToMake',
-        rows: plan.production,
-      },
-      {
-        label: 'materialPurchasing',
-        uncovered: 'materialToBuy',
-        rows: plan.materials,
-      },
-    ];
   }
 
   hasShortages(plan: MaterialPlan) {

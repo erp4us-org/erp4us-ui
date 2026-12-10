@@ -425,9 +425,16 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   await expect(reservationHeading).toBeVisible();
   await expect(page.getByText('0 EA', { exact: true })).toBeVisible();
   await expect(page.getByText('10 EA', { exact: true })).toHaveCount(2);
+  const planPath = `/v1/inventory/reservations/${id}/${line.id}/material-plan`;
+  const planSaved = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === planPath &&
+      response.request().method() === 'POST',
+  );
   await page
     .getByRole('button', { name: 'Plan and reserve materials' })
     .click();
+  const { id: planId } = await (await planSaved).json();
   const materials = page.getByRole('table', { name: 'Material requirements' });
   for (const [sku, pieces] of Object.entries({
     'NM-ENDPLATE': 12,
@@ -456,6 +463,67 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
         .last(),
     ).toHaveText('10 EA');
   }
+  await test.step('Reopen the exact saved Inventory plan through the read-only bookmark and OIDC return', async () => {
+    const bookmark = `/material-plans/${id}/${line.id}/${planId}?tenant=${novaMotion['x-erp4us-tenant']}&organization=${novaMotion['x-erp4us-organization']}`;
+    const requests: string[] = [];
+    const record = (request: Request) => {
+      if (
+        /^\/v[12]\/(?:inventory|sales|procurement|manufacturing)\//.test(
+          new URL(request.url()).pathname,
+        )
+      )
+        requests.push(`${request.method()} ${new URL(request.url()).pathname}`);
+    };
+    const planRead = () =>
+      page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === planPath &&
+          response.request().method() === 'GET',
+      );
+    const verifyPlan = async (response: Response) => {
+      expect(response.status()).toBe(200);
+      for (const [header, value] of Object.entries(novaMotion))
+        expect(response.request().headers()[header]).toBe(value);
+      expect(await response.json()).toMatchObject({
+        id: planId,
+        order_id: id,
+        line_id: line.id,
+      });
+      await expect(page).toHaveURL(`${origin}${bookmark}`);
+      await expect(
+        main.getByRole('heading', { name: 'Saved material plan' }),
+      ).toBeVisible();
+      await expect(main).toContainText(planId);
+      await expect(
+        materials.getByRole('row', { name: /^NM-ENDPLATE/ }).getByRole('cell'),
+      ).toHaveText(['20 EA', '8 EA', '12 EA']);
+    };
+    const link = page.getByRole('link', { name: 'Open saved material plan' });
+    await expect(link).toHaveAttribute('href', bookmark);
+    page.on('request', record);
+    try {
+      const [opened] = await Promise.all([planRead(), link.press('Enter')]);
+      await verifyPlan(opened);
+      await page.reload();
+      await expect(main).toContainText('Sign in through Workspace access');
+      await expect(main).not.toContainText(planId);
+      await page
+        .getByRole('link', { name: 'Local demo access' })
+        .press('Enter');
+      const [reopened] = await Promise.all([
+        planRead(),
+        page
+          .getByRole('button', { name: 'Sign in with Keycloak' })
+          .press('Enter'),
+      ]);
+      await verifyPlan(reopened);
+      expect(requests).toEqual([`GET ${planPath}`, `GET ${planPath}`]);
+    } finally {
+      page.off('request', record);
+    }
+    await main.getByRole('link', { name: 'Check reservation' }).press('Enter');
+    await expect(reservationHeading).toBeVisible();
+  });
   await page
     .getByRole('button', { name: 'Send shortages to Procurement' })
     .click();

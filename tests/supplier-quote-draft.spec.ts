@@ -1403,21 +1403,23 @@ for (const language of ['en', 'de'] as const) {
       await expect(review).toHaveCount(0);
       await expect(save).toHaveCount(0);
     }
-    expect(calls).toEqual([
+    const formCalls = [
       `POST ${policyPreview}`,
       `GET ${policyRead(historical.draft_id)}`,
       `GET ${policyRead(halfUp.draft_id)}`,
-    ]);
-    await saved
-      .getByRole('link', {
-        name: de
-          ? 'Gespeichertes Lieferantenangebot öffnen'
-          : 'Open saved supplier quote',
-      })
-      .press('Enter');
-    await expect(page.getByRole('main')).toContainText(
-      de ? 'EUR 1,01' : 'EUR 1.01',
-    );
+    ];
+    expect(calls).toEqual(formCalls);
+    const detailTitle = de
+      ? 'Gespeichertes Lieferantenangebot öffnen'
+      : 'Open saved supplier quote';
+    await saved.getByRole('link', { name: detailTitle }).press('Enter');
+    const main = page.getByRole('main');
+    await expect(
+      main.getByRole('heading', { level: 1, name: detailTitle }),
+    ).toBeVisible();
+    await expect(
+      main.getByText(de ? 'EUR 1,01' : 'EUR 1.01', { exact: true }),
+    ).toBeVisible();
     const help = page.getByRole('button', {
       name: de ? 'Hilfe zum Bereich' : 'View help',
     });
@@ -1430,7 +1432,7 @@ for (const language of ['en', 'de'] as const) {
     ).toBeVisible();
     await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    expect(calls.at(-1)).toBe(`GET ${policyRead(halfUp.draft_id)}`);
+    expect(calls).toEqual([...formCalls, `GET ${policyRead(halfUp.draft_id)}`]);
   });
 }
 
