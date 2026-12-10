@@ -473,7 +473,19 @@ npx playwright install --with-deps chromium
 npx playwright test --config playwright.walkthrough.config.ts
 ```
 
-The recorder starts the actual Angular app on `127.0.0.1:14219` and refuses to reuse an existing server. It uses a fresh English, light-mode Chromium context at 1280×800 and fixed synthetic browser fixtures. Session setup runs off-camera; no backend, identity provider, account or customer data is needed. Use the same Node, Playwright and OS for comparable rendering; timing, generated draft IDs and encoding can still vary.
+The recorder starts the actual Angular app on `127.0.0.1:4200` and refuses to reuse an existing server. It uses a fresh English, light-mode Chromium context at 1280×800 and fixed synthetic browser fixtures. Session setup runs off-camera; no backend, identity provider, account or customer data is needed. Use the same Node, Playwright and OS for comparable rendering; timing, generated draft IDs and encoding can still vary.
+
+To select the [#204](https://github.com/erp4us-org/erp4us-ui/issues/204) recordings, run:
+
+```sh
+npx playwright test --config playwright.walkthrough.config.ts \
+  'workspace-search|novamotion-purchasing' --output dist/walkthrough/workspace
+ERP4US_WALKTHROUGH_EXECUTION=1 npx playwright test \
+  --config playwright.walkthrough.config.ts novamotion-execution \
+  --output dist/walkthrough/execution
+```
+
+The execution selection uses the existing execution proof origin `127.0.0.1:14200`. The two NovaMotion scenes use the same synthetic order and plan selectors. Purchasing reads an existing shortage, follows the issued purchase link and checks two fixture receipt snapshots. Execution opens a saved production run and dispatch. Approval, issuance, receipt posting, production writes and dispatch submission are outside these recording paths. The fixtures are modeled on [Platform #164](https://github.com/erp4us-org/erp4us-platform/pull/164) and [#166](https://github.com/erp4us-org/erp4us-platform/pull/166); the [successful hosted rehearsal](https://github.com/erp4us-org/erp4us-platform/actions/runs/48592217937/job/149314965061) is separate live owner evidence and supplies no media.
 
 Each successful capture under `dist/walkthrough/` contains:
 
