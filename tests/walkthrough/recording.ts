@@ -41,7 +41,7 @@ export async function recordWalkthrough(
   const caption: Caption = async (text, hold = 2800, screenshot) => {
     captions.push(text);
     const overlay = await page.screencast.showOverlay(
-      `<div style="position:absolute;inset:auto 0 52px;text-align:center">
+      `<div style="position:absolute;inset:auto 0 6px;text-align:center">
         <span style="display:inline-block;background:#14213a;color:white;padding:10px 18px;border-radius:6px;font:600 19px/1.4 var(--font-ui, sans-serif)">
           ${evidenceLabel} · ${text}
         </span></div>`,
