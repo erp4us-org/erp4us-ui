@@ -218,9 +218,13 @@ export class WorkspaceGoalNavigation {
       const { ref } = goal;
       const path = [destinations[goal.kind].route, ref.order, ref.line];
       if (goal.kind === 'saved-run') path.push(goal.ref.sku, 'A');
-      return this.router.navigate(path, {
+      const target = this.router.createUrlTree(path, {
         queryParams: recordScopeQuery(this.api.grant()),
       });
+      return (
+        this.router.serializeUrl(target) === this.router.url ||
+        this.router.navigateByUrl(target)
+      );
     }
     if (goal.kind === 'saved-offers') {
       const scope = this.api.scopedContext();

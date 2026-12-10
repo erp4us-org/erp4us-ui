@@ -14,6 +14,7 @@ const ownerOrder = `/v1/sales/orders/${order}`;
 const ownerDispatch = `${ownerOrder}/lines/${line}/dispatch`;
 const bookmarkPath = `/shipment-reviews/${order}/${line}/${dispatch}`;
 const bookmark = `${bookmarkPath}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
+const lookup = `/shipment-reviews/lookup/${order}/${line}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
 const salesRead = 'sales.order.read';
 const confirmed = {
   id: order,
@@ -54,6 +55,7 @@ const shipped = {
 
 test('shipment sign-in return targets require exact selectors and identifiers', () => {
   expect(recordReturnTarget(bookmark)).toBe(bookmark);
+  expect(recordReturnTarget(lookup)).toBe(lookup);
   for (const invalid of [
     bookmarkPath,
     `${bookmark}&tenant=${scope.tenant_id}`,
@@ -61,6 +63,8 @@ test('shipment sign-in return targets require exact selectors and identifiers', 
     bookmark.replace(dispatch, '00000000-0000-0000-0000-000000000000'),
     bookmark.replace(dispatch, `${dispatch};state=shipped`),
     `https://example.test${bookmark}`,
+    lookup.split('?')[0],
+    lookup.replace(line, `${line};dispatch=${dispatch}`),
   ]) {
     expect(recordReturnTarget(invalid)).toBeNull();
   }
@@ -153,6 +157,81 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
   await page.goto(`${origin}/local-access`);
   await signIn();
   await expect(scopeSelect).toBeVisible();
+  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+  const example = page.getByRole('button', { name: 'Show saved shipment' });
+  const beforeLookup = reads.length;
+  await example.press('Enter');
+  await expect(goal).toBeFocused();
+  for (const invalid of [
+    `Show saved shipment ${dispatch}`,
+    `Show saved shipment ${order} ${line} or ${foreign}`,
+  ]) {
+    await goal.fill(invalid);
+    await goal.press('Enter');
+    await expect(
+      page.getByText(/A dispatch ID alone cannot be looked up/),
+    ).toBeVisible();
+    await expect(goal).toHaveAttribute('aria-invalid', 'true');
+  }
+  expect(reads).toHaveLength(beforeLookup);
+  await goal.fill(`Show saved shipment ${order} ${line}`);
+  await goal.press('Enter');
+  await expect(page).toHaveURL(`${origin}${lookup}`);
+  await expect(
+    page.getByText(/exact saved dispatch was not found/),
+  ).toBeVisible();
+  const lookupResult = page.getByRole('link', {
+    name: 'Open saved shipment review',
+  });
+  await expect(lookupResult).toHaveCount(0);
+  expect(reads.slice(beforeLookup)).toEqual([ownerDispatch]);
+
+  dispatchStatus = 403;
+  await refresh.press('Enter');
+  await expect(page.getByText(/owner denied access/)).toBeVisible();
+  await expect(lookupResult).toHaveCount(0);
+  dispatchStatus = 200;
+  dispatchBody = { ...shipped, line_id: foreign };
+  await refresh.press('Enter');
+  await expect(
+    page.getByText(/saved dispatch could not be verified/),
+  ).toBeVisible();
+  await expect(lookupResult).toHaveCount(0);
+
+  dispatchBody = shipped;
+  await refresh.press('Enter');
+  await expect(posted).toBeVisible();
+  await expect(lookupResult).toHaveAttribute('href', bookmark);
+  await lookupResult.press('Enter');
+  await expect(page).toHaveURL(`${origin}${bookmark}`);
+  await expect(posted).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(`${origin}${lookup}`);
+  await expect(posted).toBeVisible();
+  const beforeLookupScopeChange = reads.length;
+  await scopeSelect.selectOption('1');
+  await expect(
+    page.getByText(/Select the company and organization from the link/),
+  ).toBeVisible();
+  await expect(posted).toHaveCount(0);
+  await expect(lookupResult).toHaveCount(0);
+  expect(reads).toHaveLength(beforeLookupScopeChange);
+  await scopeSelect.selectOption('0');
+  await expect(lookupResult).toHaveAttribute('href', bookmark);
+  const beforeLookupReload = reads.length;
+  await page.reload();
+  await expect(
+    page.getByText(/Sign in through Local demo access/),
+  ).toBeVisible();
+  expect(reads).toHaveLength(beforeLookupReload);
+  await access.click();
+  await signIn();
+  await expect(page).toHaveURL(`${origin}${lookup}`);
+  await expect(lookupResult).toHaveAttribute('href', bookmark);
+  expect(reads.slice(beforeLookupReload)).toEqual([ownerDispatch]);
+
+  dispatchStatus = 404;
+  dispatchBody = pending;
   await page.getByRole('link', { name: 'Sales orders' }).click();
   await page.getByTestId('execution-details-open').click();
   const panel = page.getByTestId('dispatch-panel');
