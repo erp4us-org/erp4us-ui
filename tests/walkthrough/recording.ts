@@ -21,6 +21,7 @@ export async function recordWalkthrough(
   scenario: string,
   title: string,
   run: (caption: Caption) => Promise<void>,
+  evidenceLabel = 'Synthetic UI walkthrough',
 ) {
   function git(...args: string[]) {
     return execFileSync('git', args, { encoding: 'utf8' }).trim();
@@ -42,7 +43,7 @@ export async function recordWalkthrough(
     const overlay = await page.screencast.showOverlay(
       `<div style="position:absolute;inset:auto 0 52px;text-align:center">
         <span style="display:inline-block;background:#14213a;color:white;padding:10px 18px;border-radius:6px;font:600 19px/1.4 var(--font-ui, sans-serif)">
-          Synthetic UI walkthrough · ${text}
+          ${evidenceLabel} · ${text}
         </span></div>`,
     );
     try {
