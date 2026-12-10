@@ -53,6 +53,12 @@
         }
       </dl>
       <p>{{ labels.shipmentPartialHelp }}</p>
+      @if (savedLink(); as link) {
+        <a class="button" [routerLink]="link.path" [queryParams]="link.query">
+          <svg lucideArrowRight aria-hidden="true"></svg>
+          {{ labels.openShipmentReview }}
+        </a>
+      }
     </section>
   } @else {
     <erp-feedback

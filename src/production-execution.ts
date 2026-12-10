@@ -36,9 +36,9 @@ import type {
   ReleasedRun,
 } from './execution-preview-api';
 import type { ExecutionMessage } from './execution-preview-messages';
-import { productionRunPath, productionRunRoute } from './production-run-ref';
+import { productionRunPath } from './production-run-ref';
 import type { RunRef } from './production-run-ref';
-import { recordScopeQuery } from './record-links';
+import { productionRunReviewLink } from './record-links';
 import { Feedback } from './ui';
 
 type Read<T> =
@@ -137,18 +137,7 @@ export class ProductionExecution {
     const current = this.current;
     if (!run || !this.active(current)) return null;
     const { ref, access } = current.basis;
-    return {
-      path: [
-        productionRunRoute,
-        ref.order,
-        ref.line,
-        run.plan,
-        ref.sku,
-        'A',
-        run.id,
-      ],
-      query: recordScopeQuery(access.scope),
-    };
+    return productionRunReviewLink(ref, run, access.scope);
   });
 
   constructor() {

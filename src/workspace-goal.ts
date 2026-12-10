@@ -10,6 +10,8 @@ import {
 } from './manual-purchase-input';
 import { receiptId } from './purchase-receipt-api';
 import { partnerSearchQuery, type PartnerRole } from './partner-api';
+import { runLookupRef } from './production-run-ref';
+import { dispatchLookupRef } from './record-links';
 import { stockThresholdValue } from './stock-threshold-api';
 import type { WorkspaceQuoteProposal } from './workspace-quote-proposal';
 
@@ -22,6 +24,11 @@ export type WorkspaceGoal =
   | { kind: 'stock'; threshold: string }
   | { kind: 'supplier-prices' }
   | { kind: 'saved-offers'; text: string }
+  | {
+      kind: 'saved-shipment';
+      ref: NonNullable<ReturnType<typeof dispatchLookupRef>>;
+    }
+  | { kind: 'saved-run'; ref: NonNullable<ReturnType<typeof runLookupRef>> }
   | { kind: 'bom-revision' }
   | {
       kind: 'confirmation';
@@ -30,20 +37,32 @@ export type WorkspaceGoal =
   | { kind: 'shortages'; selection: PlanSelection | null };
 
 export type MissingWorkspaceField =
-  'article-sku' | 'article-name' | 'partner-query' | 'stock-threshold';
+  | 'article-sku'
+  | 'article-name'
+  | 'partner-query'
+  | 'stock-threshold'
+  | 'shipment-selectors'
+  | 'run-selectors';
 
 const customerLookup = /^(?:Find customer|Finde Kunde)(?: +(.+))?$/iu;
 const supplierLookup = /^(?:Find supplier|Finde Lieferant)(?: +(.+))?$/iu;
+const shipmentLookup =
+  /^(?:Show saved shipment|Zeige gespeicherten Versand)(?=\s|[?.!:,]|$)/iu;
+const runLookup =
+  /^(?:Show saved production run|Zeige gespeicherten Fertigungslauf)(?=\s|[?.!:,]|$)/iu;
 
 // Guidance only: recognize whole incomplete phrases after the exact parser
 // declines them. Never extract a read goal from part of a longer request.
 export function missingWorkspaceField(
   input: string,
 ): MissingWorkspaceField | null {
+  const text = input.trim();
+  // Keep incomplete execution requests out of Article and model routing.
+  if (shipmentLookup.test(text)) return 'shipment-selectors';
+  if (runLookup.test(text)) return 'run-selectors';
   if (!boundedManualPurchaseText(input)) return null;
   const articleField = missingArticleQueryField(input);
   if (articleField) return `article-${articleField}`;
-  const text = input.trim();
   if (customerLookup.test(text) || supplierLookup.test(text))
     return 'partner-query';
   if (
@@ -62,6 +81,23 @@ export function parseWorkspaceGoal(
 ): WorkspaceGoal | null {
   if (!boundedManualPurchaseText(input)) return null;
   const text = input.trim();
+  const shipment = shipmentLookup.exec(text);
+  if (shipment) {
+    const ref = dispatchLookupRef(
+      text.slice(shipment[0].length).trim().split(/ +/u),
+    );
+    return ref ? { kind: 'saved-shipment', ref } : null;
+  }
+  const run = runLookup.exec(text);
+  if (run) {
+    const [order, line, pin, ...extra] = text
+      .slice(run[0].length)
+      .trim()
+      .split(/ +/u);
+    const ref =
+      !extra.length && runLookupRef([order, line, ...(pin?.split('/') ?? [])]);
+    return ref ? { kind: 'saved-run', ref } : null;
+  }
   const filter = parseArticleQuery(text, { allowBareSku });
   if (filter) return { kind: 'article', filter };
   if (

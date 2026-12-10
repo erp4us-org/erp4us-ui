@@ -27,7 +27,7 @@ import {
 } from './execution-preview-api';
 import type { LineRef } from './execution-preview-api';
 import type { ExecutionMessage } from './execution-preview-messages';
-import { recordScopeQuery, shipmentReviewRoute } from './record-links';
+import { shipmentReviewLink } from './record-links';
 import { decodeDispatch, salesDispatchPath } from './sales-dispatch-api';
 import { Feedback } from './ui';
 
@@ -224,15 +224,7 @@ export class SalesDispatch {
     const saved = this.dispatch();
     const basis = this.basis();
     return saved && basis
-      ? {
-          path: [
-            shipmentReviewRoute,
-            basis.ref.order,
-            basis.ref.line,
-            saved.id,
-          ],
-          query: recordScopeQuery(basis.access.scope),
-        }
+      ? shipmentReviewLink(basis.ref, saved.id, basis.access.scope)
       : null;
   });
   private current?: {

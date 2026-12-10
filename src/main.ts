@@ -55,12 +55,19 @@ import {
   ReceiptCheckpointDetail,
   ReceiptCheckpointGuide,
 } from './receipt-checkpoint-detail';
-import { receiptCheckpointRoute, shipmentReviewRoute } from './record-links';
+import {
+  receiptCheckpointRoute,
+  shipmentLookupRoute,
+  shipmentReviewRoute,
+} from './record-links';
 import {
   ProductionRunDetail,
   ProductionRunGuide,
 } from './production-run-detail';
-import { productionRunRoute } from './production-run-ref';
+import {
+  productionRunLookupRoute,
+  productionRunRoute,
+} from './production-run-ref';
 import { ShipmentReview, ShipmentReviewGuide } from './shipment-review';
 import { articleSearchRoute } from './workspace-goal-navigation';
 import { MaterialShortages } from './material-shortages';
@@ -240,9 +247,19 @@ const routes: Routes = [
     data: { module: 'workspace', panel: 'receipt-checkpoint-guide' },
   },
   {
+    path: `${productionRunLookupRoute.slice(1)}/:orderId/:lineId/:sku/A`,
+    component: ProductionRunDetail,
+    data: { module: 'workspace', panel: 'production-run-guide' },
+  },
+  {
     path: `${productionRunRoute.slice(1)}/:orderId/:lineId/:planId/:sku/A/:runId`,
     component: ProductionRunDetail,
     data: { module: 'workspace', panel: 'production-run-guide' },
+  },
+  {
+    path: `${shipmentLookupRoute.slice(1)}/:orderId/:lineId`,
+    component: ShipmentReview,
+    data: { module: 'workspace', panel: 'shipment-review-guide' },
   },
   {
     path: `${shipmentReviewRoute.slice(1)}/:orderId/:lineId/:dispatchId`,
