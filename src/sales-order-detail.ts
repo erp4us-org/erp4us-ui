@@ -61,11 +61,13 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrder>>;
           <dt>{{ t()('sku') }} / {{ t()('revision') }}</dt>
           <dd>{{ saved.sku }} / {{ saved.productRevision }}</dd>
           <dt>{{ t()('planningPieces') }}</dt>
-          <dd>{{ saved.pieces }} {{ saved.unit }}</dd>
+          <dd>{{ piecesFormat().format(+saved.pieces) }} {{ saved.unit }}</dd>
           <dt>{{ t()('salesUnitPrice') }}</dt>
-          <dd>{{ saved.currency }} {{ saved.unitPrice }}</dd>
+          <dd>
+            {{ saved.currency }} {{ priceFormat().format(+saved.unitPrice) }}
+          </dd>
           <dt>{{ t()('salesOrderTotal') }}</dt>
-          <dd>{{ saved.currency }} {{ saved.total }}</dd>
+          <dd>{{ saved.currency }} {{ priceFormat().format(+saved.total) }}</dd>
         </dl>
       </section>
     }
@@ -85,7 +87,20 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrder>>;
 export class SalesOrderDetail {
   private readonly api = inject(ArticleApi);
   private readonly route = inject(ActivatedRoute);
-  protected readonly t = inject(Preferences).t;
+  private readonly preferences = inject(Preferences);
+  protected readonly t = this.preferences.t;
+  protected readonly piecesFormat = computed(
+    () => new Intl.NumberFormat(this.preferences.locale()),
+  );
+  // The Sales wire format bounds values to ten euro digits plus two cents
+  // digits. Formatting back to cents preserves every supported amount.
+  protected readonly priceFormat = computed(
+    () =>
+      new Intl.NumberFormat(this.preferences.locale(), {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+  );
   protected readonly salesOrdersRoute = salesOrdersRoute;
   private readonly path = toSignal(this.route.url, { requireSync: true });
   private readonly query = toSignal(this.route.queryParamMap, {
