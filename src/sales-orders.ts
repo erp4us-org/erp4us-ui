@@ -20,7 +20,7 @@ import {
   LucideSave,
   LucideX,
 } from '@lucide/angular';
-import { ArticleApi } from './article-api';
+import { ArticleApi, isArticleId } from './article-api';
 import {
   ExecutionPreview,
   isPreviewProduct,
@@ -29,6 +29,7 @@ import {
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { ProductionExecution } from './production-execution';
+import { fetchSalesJson, SalesHttpError, salesOrdersRoute } from './sales-api';
 import { SalesDispatch } from './sales-dispatch';
 import { TableScroll } from './table-scroll';
 import { recordScopeQuery } from './record-links';
@@ -69,33 +70,6 @@ interface Order {
 interface Page<T> {
   items: T[];
   next_after: string | null;
-}
-
-class SalesHttpError extends Error {
-  constructor(readonly status: number) {
-    super('Sales request failed');
-  }
-}
-
-async function fetchJson<T>(
-  path: string,
-  headers: Record<string, string>,
-  signal: AbortSignal,
-  body?: unknown,
-): Promise<T> {
-  const response = await fetch(path, {
-    headers:
-      body === undefined
-        ? headers
-        : { ...headers, 'Content-Type': 'application/json' },
-    method: body === undefined ? 'GET' : 'POST',
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
-    cache: 'no-store',
-    redirect: 'error',
-  });
-  if (!response.ok) throw new SalesHttpError(response.status);
-  return response.json();
 }
 
 @Component({
@@ -197,6 +171,14 @@ async function fetchJson<T>(
               <p>
                 {{ t()('salesSaved') }}: {{ order.currency }} {{ order.total }}
               </p>
+              @if (isArticleId(order.id) && orderScope(); as scope) {
+                <a
+                  [routerLink]="[salesOrdersRoute, order.id]"
+                  [queryParams]="scope"
+                >
+                  {{ t()('salesOpenOrder') }}
+                </a>
+              }
               <button type="button" (click)="newDraft()">
                 <svg lucidePlus aria-hidden="true"></svg
                 >{{ t()('salesNewDraft') }}
@@ -252,7 +234,18 @@ async function fetchJson<T>(
                 @for (order of orders().items; track order.id) {
                   <tr>
                     <th scope="row">
-                      {{ order.customer.name }} <small>{{ order.id }}</small>
+                      {{ order.customer.name }}
+                      <small>
+                        @if (isArticleId(order.id) && orderScope(); as scope) {
+                          <a
+                            [routerLink]="[salesOrdersRoute, order.id]"
+                            [queryParams]="scope"
+                            >{{ order.id }}</a
+                          >
+                        } @else {
+                          {{ order.id }}
+                        }
+                      </small>
                     </th>
                     <td>
                       {{ order.line.sku }} ({{ order.line.product_revision }})
@@ -297,7 +290,7 @@ async function fetchJson<T>(
                               'reservations',
                               order.line.id,
                             ]"
-                            [queryParams]="reservationScope()"
+                            [queryParams]="orderScope()"
                             >{{ t()('reservationLink') }}</a
                           >
                         }
@@ -413,9 +406,14 @@ async function fetchJson<T>(
           </div>
         </section>
       }
-      <erp-feedback
-        [message]="confirmationNotice() ? t()(confirmationNotice()!) : ''"
-      />
+      @if (confirmedOrderId(); as id) {
+        <erp-feedback [message]="t()('salesConfirmationSaved')" />
+        @if (isArticleId(id) && orderScope(); as scope) {
+          <a [routerLink]="[salesOrdersRoute, id]" [queryParams]="scope">
+            {{ t()('salesOpenConfirmedOrder') }}
+          </a>
+        }
+      }
     }
   `,
   styles: [
@@ -469,7 +467,9 @@ async function fetchJson<T>(
 })
 export class SalesOrders {
   readonly api = inject(ArticleApi);
-  protected readonly reservationScope = computed(() =>
+  protected readonly salesOrdersRoute = salesOrdersRoute;
+  protected readonly isArticleId = isArticleId;
+  protected readonly orderScope = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
   protected readonly goals = inject(WorkspaceGoalNavigation);
@@ -488,7 +488,7 @@ export class SalesOrders {
   readonly reviewOrder = signal<Order | null>(null);
   readonly confirmationPending = signal(false);
   readonly confirmationMessage = signal<Message | null>(null);
-  readonly confirmationNotice = signal<Message | null>(null);
+  protected readonly confirmedOrderId = signal<string | null>(null);
   private readonly executionSelection = signal<{
     order: Order;
     context: ReturnType<ArticleApi['scopedContext']>;
@@ -532,7 +532,7 @@ export class SalesOrders {
       this.newDraft();
       this.cancelReview();
       this.confirmationPending.set(false);
-      this.confirmationNotice.set(null);
+      this.confirmedOrderId.set(null);
       this.productIndex = 0;
       this.customerIndex = 0;
       this.saving.set(false);
@@ -559,7 +559,11 @@ export class SalesOrders {
       const path =
         '/v1/sales/orders' +
         (cursor ? `?after=${encodeURIComponent(cursor)}` : '');
-      const page = await fetchJson<Page<Order>>(path, access.headers, signal);
+      const page = await fetchSalesJson<Page<Order>>(
+        path,
+        access.headers,
+        signal,
+      );
       if (!signal.aborted) {
         this.orders.set(page);
         this.executionSelection.set(null);
@@ -579,7 +583,7 @@ export class SalesOrders {
     try {
       const query = new URLSearchParams({ role: 'customer', limit: '50' });
       if (cursor) query.set('after', cursor);
-      const page = await fetchJson<Page<Customer>>(
+      const page = await fetchSalesJson<Page<Customer>>(
         `/v1/partners?${query}`,
         access.headers,
         signal,
@@ -601,7 +605,7 @@ export class SalesOrders {
     signal,
   }: NonNullable<SalesOrders['access']>) {
     try {
-      const products = await fetchJson<Product[]>(
+      const products = await fetchSalesJson<Product[]>(
         '/v1/manufacturing/products',
         headers,
         signal,
@@ -711,7 +715,7 @@ export class SalesOrders {
     this.saving.set(true);
     this.formMessage.set('busy');
     try {
-      const draft = await fetchJson<Order>(
+      const draft = await fetchSalesJson<Order>(
         '/v1/sales/orders',
         access.headers,
         access.signal,
@@ -743,7 +747,7 @@ export class SalesOrders {
       return;
     if (this.reviewOrder()?.id !== order.id)
       this.confirmationId = crypto.randomUUID();
-    this.confirmationNotice.set(null);
+    this.confirmedOrderId.set(null);
     this.confirmationMessage.set(null);
     this.reviewOrder.set(order);
   }
@@ -769,7 +773,7 @@ export class SalesOrders {
     this.confirmationPending.set(true);
     this.confirmationMessage.set('busy');
     try {
-      const confirmed = await fetchJson<Order>(
+      const confirmed = await fetchSalesJson<Order>(
         `/v1/sales/orders/${encodeURIComponent(order.id)}/confirmation`,
         access.headers,
         access.signal,
@@ -786,7 +790,7 @@ export class SalesOrders {
         }));
         this.listMessage.set(null);
         this.cancelReview();
-        this.confirmationNotice.set('salesConfirmationSaved');
+        this.confirmedOrderId.set(confirmed.id);
       }
     } catch (error) {
       if (!access.signal.aborted) {

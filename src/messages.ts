@@ -388,6 +388,22 @@ const en = {
   salesNextCustomers: 'More customers',
   salesSaved: 'Draft saved',
   salesSavedOrders: 'Saved orders',
+  salesOpenOrder: 'Open saved order',
+  salesOpenConfirmedOrder: 'Open confirmed order',
+  salesOrderDetail: 'Saved customer order',
+  salesOrderDetailIntro:
+    'Read the saved customer, line and price from Sales. Opening this link does not change the order.',
+  salesOrderId: 'Order ID',
+  salesUnitPrice: 'Price per unit',
+  salesOrderSignIn: 'Sign in through Workspace access to open this order.',
+  salesOrderMissing:
+    'No matching order was found in the selected organization.',
+  salesOrderUnavailable:
+    'Sales could not verify this order. Try reading it again.',
+  salesRetryOrder: 'Read order again',
+  salesOrderGuide: 'Help with saved customer orders',
+  salesOrderGuideStatus:
+    'A draft records the proposed terms. Confirmation commits those terms; it does not prove stock is reserved or shipped. Review and confirm a draft separately in Sales orders if you have permission.',
   tableScrollHint:
     'Scroll sideways for more columns. Use the arrow keys when the table region is focused.',
   salesOrderTotal: 'Order total',
@@ -1405,6 +1421,23 @@ const de: typeof en = {
   salesNextCustomers: 'Weitere Kunden',
   salesSaved: 'Entwurf gespeichert',
   salesSavedOrders: 'Gespeicherte Aufträge',
+  salesOpenOrder: 'Gespeicherten Auftrag öffnen',
+  salesOpenConfirmedOrder: 'Bestätigten Auftrag öffnen',
+  salesOrderDetail: 'Gespeicherter Kundenauftrag',
+  salesOrderDetailIntro:
+    'Lies Kundendaten, Position und Preis wie vom Vertrieb gespeichert. Das Öffnen dieses Links ändert den Auftrag nicht.',
+  salesOrderId: 'Auftrags-ID',
+  salesUnitPrice: 'Preis pro Einheit',
+  salesOrderSignIn:
+    'Melde dich über den Arbeitsbereichszugang an, um diesen Auftrag zu öffnen.',
+  salesOrderMissing:
+    'In der ausgewählten Organisation wurde kein passender Auftrag gefunden.',
+  salesOrderUnavailable:
+    'Der Vertrieb konnte diesen Auftrag nicht verifizieren. Versuche erneut, ihn abzurufen.',
+  salesRetryOrder: 'Auftrag erneut abrufen',
+  salesOrderGuide: 'Hilfe zu gespeicherten Kundenaufträgen',
+  salesOrderGuideStatus:
+    'Ein Entwurf hält die vorgeschlagenen Konditionen fest. Die Bestätigung macht sie verbindlich, belegt aber weder eine Reservierung noch einen Versand. Mit der nötigen Berechtigung kannst du einen Entwurf unter Kundenaufträge separat prüfen und bestätigen.',
   tableScrollHint:
     'Seitlich scrollen für weitere Spalten. Im fokussierten Tabellenbereich die Pfeiltasten verwenden.',
   salesOrderTotal: 'Auftragssumme',

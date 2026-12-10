@@ -17,7 +17,11 @@ import { supplierPricesRoute } from './supplier-prices-api';
 import { bomRevisionRoute } from './bom-revision-api';
 import { supplierQuoteRoute } from './supplier-quote-api';
 import { issuedPurchaseRoute } from './purchase-batch-api';
-import { isLoopback, platformDiagnosticsPermissions } from './article-api';
+import {
+  isLoopback,
+  platformDiagnosticsPermissions,
+  salesOrderRead,
+} from './article-api';
 import { authCallbackPath, supportsBrowserSignIn } from './browser-identity';
 import {
   Products,
@@ -42,6 +46,8 @@ import {
 } from './purchasing-guide';
 import { ApplicationDiagnostics } from './application-diagnostics';
 import { SalesOrders } from './sales-orders';
+import { salesOrdersRoute } from './sales-api';
+import { SalesOrderDetail, SalesOrderGuide } from './sales-order-detail';
 import { OrderReservation } from './order-reservation';
 import { articleSearchRoute } from './workspace-goal-navigation';
 import { MaterialShortages } from './material-shortages';
@@ -95,9 +101,9 @@ const registration: ShellRegistration = {
       id: 'sales',
       label: 'salesOrders',
       icon: LucideShoppingCart,
-      route: '/sales/orders',
+      route: salesOrdersRoute,
       groups: [],
-      permissions: ['sales.order.read'],
+      permissions: [salesOrderRead],
     },
     {
       schemaVersion: 1,
@@ -110,6 +116,11 @@ const registration: ShellRegistration = {
     },
   ],
   panels: [
+    {
+      id: 'sales-order-guide',
+      title: 'salesOrderGuide',
+      component: SalesOrderGuide,
+    },
     { id: 'product-guide', title: 'productGuide', component: ProductGuide },
     { id: 'partner-guide', title: 'partnerGuide', component: PartnerGuide },
     {
@@ -279,11 +290,20 @@ const routes: Routes = [
     component: Manufacturing,
     data: { module: 'manufacturing' },
   },
-  { path: 'sales/orders', component: SalesOrders, data: { module: 'sales' } },
+  {
+    path: salesOrdersRoute.slice(1),
+    component: SalesOrders,
+    data: { module: 'sales' },
+  },
   {
     path: 'sales/orders/:orderId/reservations/:lineId',
     component: OrderReservation,
     data: { module: 'sales', panel: 'planned-purchase-guide' },
+  },
+  {
+    path: `${salesOrdersRoute.slice(1)}/:orderId`,
+    component: SalesOrderDetail,
+    data: { module: 'sales', panel: 'sales-order-guide' },
   },
   {
     path: 'administration',
