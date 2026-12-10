@@ -341,7 +341,9 @@ test('personal settings show only a current owner-verified session', async ({
   for (const index of invalidNames.keys()) {
     await submit(`invalid-name-${index}`);
     await expect(settings).toHaveAccessibleName(signedIn);
-    await page.getByRole('button', { name: 'Clear session credential' }).click();
+    await page
+      .getByRole('button', { name: 'Clear session credential' })
+      .click();
     await expect(settings).toHaveAccessibleName(signedOut);
   }
 });
