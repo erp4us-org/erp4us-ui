@@ -733,7 +733,8 @@ const en = {
     'Select the company and organization from the link in the Workspace header to open this record.',
   recordScopeDenied:
     'This link does not identify a company and organization where you have permission to open this record.',
-  shellSettings: 'Preferences',
+  shellSettings: 'Personal settings',
+  shellSignedIn: 'Signed in',
   shellWorkspaceGoal: 'Workspace goal',
   shellCollapseRail: 'Collapse module labels',
   shellExpandRail: 'Expand module labels',
@@ -1830,7 +1831,8 @@ const de: typeof en = {
     'Wählen Sie das Unternehmen und die Organisation aus dem Link in der Kopfzeile aus, um den Datensatz zu öffnen.',
   recordScopeDenied:
     'Der Link verweist nicht auf ein Unternehmen und eine Organisation, in denen Sie diesen Datensatz öffnen dürfen.',
-  shellSettings: 'Einstellungen',
+  shellSettings: 'Persönliche Einstellungen',
+  shellSignedIn: 'Angemeldet',
   shellWorkspaceGoal: 'Arbeitsbereichsziel',
   shellCollapseRail: 'Modulbeschriftungen einklappen',
   shellExpandRail: 'Modulbeschriftungen ausklappen',

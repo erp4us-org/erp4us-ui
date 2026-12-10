@@ -42,6 +42,7 @@ export class ArticleApi {
   private readonly selected = signal(0);
   private readonly sessionVersion = signal(0);
   private readonly credentialExpired = signal(false);
+  private readonly verifiedSession = signal(false);
   private readonly manualCredential = signal(false);
   readonly usingManualCredential = this.manualCredential.asReadonly();
   private expiresAt = Infinity;
@@ -97,6 +98,9 @@ export class ArticleApi {
   );
   readonly freshCredential = computed(
     () => !this.credentialExpired() && this.hasCredential(),
+  );
+  readonly signedIn = computed(
+    () => this.freshCredential() && this.verifiedSession(),
   );
   readonly canSearchArticles = computed(
     () =>
@@ -187,8 +191,9 @@ export class ArticleApi {
     if (!token.trim()) return false;
     this.clearCredential();
     this.setSessionToken(token);
+    const generation = this.credentialGeneration();
     if (await this.readGrants(token)) return true;
-    if (this.credential() === token) this.clearCredential();
+    if (this.credentialGeneration() === generation) this.clearCredential();
     return false;
   }
 
@@ -201,6 +206,7 @@ export class ArticleApi {
     this.manualCredential.set(false);
     this.sessionVersion.update((version) => version + 1);
     this.credential.set('');
+    this.verifiedSession.set(false);
     this.verifiedGrants.set([]);
     this.verifiedPlatform.set([]);
     this.selected.set(0);
@@ -235,6 +241,7 @@ export class ArticleApi {
     const delay = this.expiresAt - Date.now();
     if (delay <= 0) {
       this.credentialExpired.set(true);
+      this.verifiedSession.set(false);
       this.invalidateDiagnostics();
     } else
       this.expiryTimer = setTimeout(
@@ -268,21 +275,30 @@ export class ArticleApi {
   private async readGrants(token: string): Promise<boolean> {
     const pending = new AbortController();
     this.pending = pending;
+    const signal = AbortSignal.any([pending.signal, AbortSignal.timeout(5000)]);
     try {
       const response = await fetch('/v1/session', {
         headers: { Authorization: `Bearer ${token}` },
         cache: 'no-store',
         redirect: 'error',
-        signal: AbortSignal.any([pending.signal, AbortSignal.timeout(5000)]),
+        signal,
       });
       if (!response.ok) return false;
-      const principal: { grants?: Grant[]; platform_permissions?: string[] } =
-        await response.json();
+      const principal: {
+        actor_id?: unknown;
+        grants?: Grant[];
+        platform_permissions?: string[];
+      } = await response.json();
       if (
-        !pending.signal.aborted &&
+        !signal.aborted &&
         principal &&
         Array.isArray(principal.grants)
       ) {
+        this.verifiedSession.set(
+          this.credentialStillCurrent() &&
+            typeof principal.actor_id === 'string' &&
+            isArticleId(principal.actor_id),
+        );
         this.verifiedGrants.set(
           principal.grants.filter(
             (grant) =>

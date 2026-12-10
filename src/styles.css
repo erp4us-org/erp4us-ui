@@ -142,6 +142,8 @@ fieldset:disabled button {
   inset: 3.75rem var(--space-3) auto auto;
   margin: 0;
   inline-size: min(18rem, calc(100% - 2 * var(--space-3)));
+  max-block-size: calc(100dvb - 5rem);
+  overflow: auto;
   padding: var(--space-4);
   border: var(--border-width) solid var(--edge-strong);
   border-radius: var(--radius);
@@ -161,6 +163,11 @@ fieldset:disabled button {
 .workspace-settings select {
   display: block;
   inline-size: 100%;
+}
+.workspace-account-actions {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
 }
 .shell-scroll {
   overflow: auto;
