@@ -174,9 +174,11 @@ test('fixture: a saved material plan link restores scoped evidence with history 
   expect(requests).toEqual([
     `GET ${ownerReservation}`,
     `GET ${ownerPlan}`,
+    `GET ${ownerPlan}/procurement-handoff`,
     `GET ${ownerPlan}`,
     `GET ${ownerReservation}`,
     `GET ${ownerPlan}`,
+    `GET ${ownerPlan}/procurement-handoff`,
     `GET ${ownerPlan}`,
     `GET ${ownerPlan}`,
   ]);
