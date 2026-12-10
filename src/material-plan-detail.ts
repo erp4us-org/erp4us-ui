@@ -16,7 +16,11 @@ import { MaterialPlanQuantities } from './material-plan-quantities';
 import { exactPlan } from './material-shortages-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { recordLinkScope, recordScopeQuery, recordScopeStatus } from './record-links';
+import {
+  recordLinkScope,
+  recordScopeQuery,
+  recordScopeStatus,
+} from './record-links';
 import { Feedback, PageHeading } from './ui';
 
 type ReadResult = Awaited<ReturnType<typeof readSavedMaterialPlan>>;
@@ -49,7 +53,9 @@ type ReadResult = Awaited<ReturnType<typeof readSavedMaterialPlan>>;
     }
     @if (plan(); as saved) {
       <section class="card" aria-labelledby="saved-plan-product">
-        <h2 id="saved-plan-product">{{ saved.sku }} · {{ saved.product_revision }}</h2>
+        <h2 id="saved-plan-product">
+          {{ saved.sku }} · {{ saved.product_revision }}
+        </h2>
         <erp-material-plan-quantities [plan]="saved" />
         <dl>
           <dt>{{ t()('shortagesPlanId') }}</dt>
@@ -68,7 +74,12 @@ type ReadResult = Awaited<ReturnType<typeof readSavedMaterialPlan>>;
         @if (api.canReadReservation()) {
           <a
             class="button"
-            [routerLink]="['/sales/orders', saved.order_id, 'reservations', saved.line_id]"
+            [routerLink]="[
+              '/sales/orders',
+              saved.order_id,
+              'reservations',
+              saved.line_id,
+            ]"
             [queryParams]="scopeQuery()"
           >
             <svg lucideListChecks aria-hidden="true"></svg>

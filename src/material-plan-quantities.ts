@@ -10,7 +10,11 @@ import { TableScroll } from './table-scroll';
     @for (group of groups(); track group.label) {
       <erp-table-scroll [labelledBy]="group.label">
         <table>
-          <caption [id]="group.label">{{ t()(group.label) }}</caption>
+          <caption [id]="group.label">
+            {{
+              t()(group.label)
+            }}
+          </caption>
           <thead>
             <tr>
               <th scope="col">{{ t()('sku') }}</th>
@@ -58,16 +62,19 @@ import { TableScroll } from './table-scroll';
 export class MaterialPlanQuantities {
   readonly plan = input.required<MaterialPlan>();
   protected readonly t = inject(Preferences).t;
-  protected readonly groups = computed(() => [
-    {
-      label: 'materialProduction',
-      uncovered: 'materialToMake',
-      rows: this.plan().production,
-    },
-    {
-      label: 'materialPurchasing',
-      uncovered: 'materialToBuy',
-      rows: this.plan().materials,
-    },
-  ] as const);
+  protected readonly groups = computed(
+    () =>
+      [
+        {
+          label: 'materialProduction',
+          uncovered: 'materialToMake',
+          rows: this.plan().production,
+        },
+        {
+          label: 'materialPurchasing',
+          uncovered: 'materialToBuy',
+          rows: this.plan().materials,
+        },
+      ] as const,
+  );
 }

@@ -18,7 +18,11 @@ import { ProductionExecution } from './production-execution';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { PurchaseReceiptPanel } from './purchase-receipt';
 import { Feedback, PageHeading } from './ui';
-import { recordLinkScope, recordScopeQuery, recordScopeStatus } from './record-links';
+import {
+  recordLinkScope,
+  recordScopeQuery,
+  recordScopeStatus,
+} from './record-links';
 
 interface Reservation {
   order_id: string;
@@ -103,7 +107,11 @@ interface Access {
           }
           @if (plan(); as stored) {
             @if (savedPlanLink(); as link) {
-              <a class="button" [routerLink]="link.path" [queryParams]="link.scope">
+              <a
+                class="button"
+                [routerLink]="link.path"
+                [queryParams]="link.scope"
+              >
                 <svg lucideListChecks aria-hidden="true"></svg>
                 {{ t()('materialPlanOpen') }}
               </a>
@@ -246,7 +254,12 @@ export class OrderReservation {
     const stored = this.receivingPlan();
     const scope = recordScopeQuery(this.api.grant());
     const exact = stored && exactPlan(stored.order, stored.line, stored.plan);
-    if (!exact || !scope || this.accessError() || !this.api.canReadMaterialPlan())
+    if (
+      !exact ||
+      !scope ||
+      this.accessError() ||
+      !this.api.canReadMaterialPlan()
+    )
       return null;
     return {
       path: [materialPlansRoute, exact.order, exact.line, exact.plan],

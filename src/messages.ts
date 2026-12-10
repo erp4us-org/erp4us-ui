@@ -438,13 +438,16 @@ const en = {
   materialPlanDetail: 'Saved material plan',
   materialPlanDetailIntro:
     'These quantities show what Inventory needed, reserved and still lacked when this plan was saved. Current availability and build readiness are unknown from this plan.',
-  materialPlanSignIn: 'Sign in through Workspace access to reopen the saved plan.',
+  materialPlanSignIn:
+    'Sign in through Workspace access to reopen the saved plan.',
   materialPlanDenied:
     'Inventory denied access to the material plan in this organization.',
-  materialPlanMissing: 'Inventory has no saved material plan for this line in the linked scope.',
+  materialPlanMissing:
+    'Inventory has no saved material plan for this line in the linked scope.',
   materialPlanStale:
     'Inventory returned a different plan for this line. Open the saved plan from the reservation again.',
-  materialPlanUnavailable: 'Inventory could not supply verified material plan data.',
+  materialPlanUnavailable:
+    'Inventory could not supply verified material plan data.',
   materialPlanRetry: 'Retry reading the plan',
   materialPlanGuide: 'Help with saved material plans',
   materialPlanGuideQuantities:
@@ -1490,13 +1493,16 @@ const de: typeof en = {
   materialPlanDetail: 'Gespeicherter Materialplan',
   materialPlanDetailIntro:
     'Die Mengen zeigen, was die Lagerverwaltung beim Speichern des Plans benötigte, reservierte und noch nicht decken konnte. Aktuelle Verfügbarkeit und Fertigungsbereitschaft lassen sich daraus nicht ableiten.',
-  materialPlanSignIn: 'Melde dich über den Arbeitsbereich-Zugang an, um den gespeicherten Plan erneut zu öffnen.',
+  materialPlanSignIn:
+    'Melde dich über den Arbeitsbereich-Zugang an, um den gespeicherten Plan erneut zu öffnen.',
   materialPlanDenied:
     'Die Lagerverwaltung hat den Zugriff auf den Materialplan in dieser Organisation verweigert.',
-  materialPlanMissing: 'Für diese Position gibt es im verlinkten Bereich keinen gespeicherten Materialplan.',
+  materialPlanMissing:
+    'Für diese Position gibt es im verlinkten Bereich keinen gespeicherten Materialplan.',
   materialPlanStale:
     'Die Lagerverwaltung hat einen anderen Plan für diese Position geliefert. Öffne den gespeicherten Plan erneut aus der Reservierung.',
-  materialPlanUnavailable: 'Die Lagerverwaltung konnte keine verifizierten Materialplandaten liefern.',
+  materialPlanUnavailable:
+    'Die Lagerverwaltung konnte keine verifizierten Materialplandaten liefern.',
   materialPlanRetry: 'Plan erneut lesen',
   materialPlanGuide: 'Hilfe zu gespeicherten Materialplänen',
   materialPlanGuideQuantities:

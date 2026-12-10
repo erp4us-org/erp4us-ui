@@ -72,6 +72,7 @@ export async function readSavedMaterialPlan(
     const response = await fetch(
       `/v1/inventory/reservations/${order}/${line}/material-plan`,
       {
+        method: 'GET',
         headers,
         signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
         cache: 'no-store',
