@@ -74,6 +74,7 @@ export async function openFixtureWorkspace(
         if (method === 'GET' && url.pathname === '/v1/session') {
           return route.fulfill({
             json: {
+              actor_id: 'b068aac8-d2e9-4eba-bd35-d0fbadc70d34',
               grants: [{ ...selectedScope, permissions }, ...otherGrants],
             },
           });
