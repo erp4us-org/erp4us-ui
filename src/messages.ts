@@ -712,6 +712,7 @@ const en = {
   selectScope: 'Company and organization',
   manufacturing: 'Manufacturing',
   productionRunReview: 'Saved production run',
+  shipmentReview: 'Saved shipment review',
   manufacturingIntro:
     'Expand a released bill of materials and inspect gross requirements. Stock and purchase orders are not changed.',
   noPlanningGrant:
@@ -1801,6 +1802,7 @@ const de: typeof en = {
   selectScope: 'Mandant und Organisation',
   manufacturing: 'Fertigung',
   productionRunReview: 'Gespeicherter Fertigungslauf',
+  shipmentReview: 'Gespeicherter Versand',
   manufacturingIntro:
     'Löse eine freigegebene Stückliste auf und prüfe den Bruttobedarf. Bestände und Bestellungen bleiben unverändert.',
   noPlanningGrant:

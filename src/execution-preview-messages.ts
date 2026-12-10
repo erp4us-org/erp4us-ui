@@ -77,6 +77,26 @@ const en = {
   dispatchHelp:
     'Dispatch requests all outstanding pieces together. Inventory must still verify the hold and post stock.',
   dispatchPosting: 'Inventory posting',
+  openShipmentReview: 'Open saved shipment review',
+  shipmentReviewIntro:
+    'Review the exact saved Sales dispatch and its recorded stock posting.',
+  shipmentReviewUnavailable:
+    'Saved shipment review is unavailable in this runtime. It requires the opt-in execution profile.',
+  shipmentSignIn:
+    'Sign in through Local demo access to review this saved dispatch.',
+  shipmentUnknown:
+    'The exact saved dispatch was not found in this scope. Shipment is unknown.',
+  shipmentReadFailed:
+    'The saved dispatch could not be verified. Shipment is unknown.',
+  shipmentRefresh: 'Refresh shipment evidence',
+  shipmentDispatchId: 'Dispatch ID',
+  shipmentRequested: 'Planned dispatch quantity and request time (UTC)',
+  shipmentPosted: 'Shipped quantity recorded by Inventory',
+  shipmentQuantityUnknown: 'Unknown — there is no verified stock posting yet.',
+  shipmentEvidenceHelp:
+    'EA means individual pieces. For example, a saved request for 10 EA is only a plan to ship those pieces. Sales reports them shipped when it records the matching Inventory posting. Its posting ID and UTC time identify the stock movement.',
+  shipmentPartialHelp:
+    'This ship-complete preview covers one whole order line. Partial shipments and backorders are outside this review. A stock posting does not establish carrier handoff or customer delivery.',
 };
 
 export type ExecutionMessage = keyof typeof en;
@@ -168,6 +188,28 @@ const de: Record<ExecutionMessage, string> = {
   dispatchHelp:
     'Der Versand umfasst alle ausstehenden Stücke. Die Bestandsverwaltung prüft noch die Reservierung und bucht den Bestand.',
   dispatchPosting: 'Bestandsbuchung',
+  openShipmentReview: 'Gespeicherten Versand prüfen',
+  shipmentReviewIntro:
+    'Prüfen Sie den gespeicherten Versandauftrag des Vertriebs und die dazu erfasste Bestandsbuchung.',
+  shipmentReviewUnavailable:
+    'Die Prüfung gespeicherter Versandaufträge ist hier nicht verfügbar. Sie erfordert das separat aktivierte Ausführungsprofil.',
+  shipmentSignIn:
+    'Melden Sie sich über den lokalen Demo-Zugang an, um diesen Versandauftrag zu prüfen.',
+  shipmentUnknown:
+    'Der genaue Versandauftrag wurde in diesem Bereich nicht gefunden. Der Versandstatus ist unbekannt.',
+  shipmentReadFailed:
+    'Der gespeicherte Versandauftrag konnte nicht bestätigt werden. Der Versandstatus ist unbekannt.',
+  shipmentRefresh: 'Versandnachweise aktualisieren',
+  shipmentDispatchId: 'Versandauftrags-ID',
+  shipmentRequested:
+    'Geplante Versandmenge und Zeitpunkt der Anforderung (UTC)',
+  shipmentPosted: 'Von der Bestandsverwaltung gebuchte Versandmenge',
+  shipmentQuantityUnknown:
+    'Unbekannt — es liegt noch keine bestätigte Bestandsbuchung vor.',
+  shipmentEvidenceHelp:
+    'EA steht für einzelne Stück. Eine gespeicherte Anforderung über 10 EA plant beispielsweise nur den Versand dieser Stücke. Der Vertrieb meldet sie als versandt, sobald er die passende Bestandsbuchung erfasst hat. Buchungs-ID und UTC-Zeitpunkt bezeichnen die Bestandsbewegung.',
+  shipmentPartialHelp:
+    'Diese Vorschau zur Komplettlieferung umfasst eine ganze Auftragsposition. Teillieferungen und Lieferrückstände sind nicht abgedeckt. Eine Bestandsbuchung belegt weder die Übergabe an den Frachtführer noch die Zustellung beim Kunden.',
 };
 
 export const executionMessages = { en, de };

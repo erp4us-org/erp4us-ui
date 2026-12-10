@@ -1,0 +1,73 @@
+@let labels = text();
+@let selection = access();
+@let evidence = review();
+<erp-page-heading
+  [title]="t()('shipmentReview')"
+  [description]="labels.shipmentReviewIntro"
+/>
+@if (selection.security; as security) {
+  <erp-feedback [message]="t()(security)" />
+  @if (security === 'recordScopeSelect' && scopeLabel(); as label) {
+    <p>{{ label }}</p>
+  }
+} @else if (selection.message; as message) {
+  <erp-feedback [message]="labels[message]" />
+} @else if (selection.ref; as ref) {
+  <p>{{ scopeLabel() }}</p>
+  @if (evidence?.dispatch; as saved) {
+    <section class="card" aria-labelledby="shipment-state">
+      <h2 id="shipment-state">
+        {{
+          saved.state === 'shipped'
+            ? labels.dispatchShipped
+            : labels.dispatchPending
+        }}
+      </h2>
+      <dl>
+        <dt>{{ labels.shipmentDispatchId }}</dt>
+        <dd>{{ saved.id }}</dd>
+        <dt>{{ t()('salesOrderId') }} / {{ t()('revision') }}</dt>
+        <dd>{{ ref.order }} / {{ saved.revision }}</dd>
+        <dt>{{ t()('shortagesLineId') }}</dt>
+        <dd>{{ ref.line }}</dd>
+        <dt>{{ t()('sku') }} / {{ t()('revision') }}</dt>
+        <dd>{{ saved.pin }}</dd>
+        <dt>{{ labels.shipmentRequested }}</dt>
+        <dd>
+          {{ saved.pieces }} EA ·
+          <time [attr.datetime]="saved.requestedAt">{{
+            saved.requestedAt
+          }}</time>
+        </dd>
+        @if (saved.state === 'shipped') {
+          <dt>{{ labels.shipmentPosted }}</dt>
+          <dd>{{ saved.pieces }} EA</dd>
+          <dt>{{ labels.dispatchPosting }}</dt>
+          <dd>
+            {{ saved.postingId }} ·
+            <time [attr.datetime]="saved.postedAt">{{ saved.postedAt }}</time>
+          </dd>
+        } @else {
+          <dt>{{ labels.shipmentPosted }}</dt>
+          <dd>{{ labels.shipmentQuantityUnknown }}</dd>
+        }
+      </dl>
+      <p>{{ labels.shipmentPartialHelp }}</p>
+    </section>
+  } @else {
+    <erp-feedback
+      [message]="
+        !evidence
+          ? labels.busy
+          : evidence.failure === 'absent'
+            ? labels.shipmentUnknown
+            : evidence.failure === 'denied'
+              ? labels.denied
+              : labels.shipmentReadFailed
+      "
+    />
+  }
+  <button type="button" (click)="refresh()" [disabled]="!evidence">
+    <svg lucideRefreshCw aria-hidden="true"></svg>{{ labels.shipmentRefresh }}
+  </button>
+}

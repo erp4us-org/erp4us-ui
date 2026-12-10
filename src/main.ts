@@ -55,12 +55,13 @@ import {
   ReceiptCheckpointDetail,
   ReceiptCheckpointGuide,
 } from './receipt-checkpoint-detail';
-import { receiptCheckpointRoute } from './record-links';
+import { receiptCheckpointRoute, shipmentReviewRoute } from './record-links';
 import {
   ProductionRunDetail,
   ProductionRunGuide,
 } from './production-run-detail';
 import { productionRunRoute } from './production-run-ref';
+import { ShipmentReview, ShipmentReviewGuide } from './shipment-review';
 import { articleSearchRoute } from './workspace-goal-navigation';
 import { MaterialShortages } from './material-shortages';
 import { materialShortagesRoute } from './material-shortages-api';
@@ -166,6 +167,11 @@ const registration: ShellRegistration = {
       component: ProductionRunGuide,
     },
     {
+      id: 'shipment-review-guide',
+      title: 'shipmentReview',
+      component: ShipmentReviewGuide,
+    },
+    {
       id: 'purchase-supply-guide',
       title: 'purchaseSupplyGuide',
       component: PurchaseSupplyGuide,
@@ -237,6 +243,11 @@ const routes: Routes = [
     path: `${productionRunRoute.slice(1)}/:orderId/:lineId/:planId/:sku/A/:runId`,
     component: ProductionRunDetail,
     data: { module: 'workspace', panel: 'production-run-guide' },
+  },
+  {
+    path: `${shipmentReviewRoute.slice(1)}/:orderId/:lineId/:dispatchId`,
+    component: ShipmentReview,
+    data: { module: 'workspace', panel: 'shipment-review-guide' },
   },
   {
     path: supplierConfirmationRoute.slice(1),

@@ -4,11 +4,17 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { LucideRefreshCw, LucideTruck } from '@lucide/angular';
+import { RouterLink } from '@angular/router';
+import {
+  LucideExternalLink,
+  LucideRefreshCw,
+  LucideTruck,
+} from '@lucide/angular';
 import {
   dispatchPieces,
   ExecutionCommand,
@@ -17,11 +23,12 @@ import {
   ownerId,
   ownerIssue,
   ownerRequest,
-  ownerTime,
   record,
 } from './execution-preview-api';
 import type { LineRef } from './execution-preview-api';
 import type { ExecutionMessage } from './execution-preview-messages';
+import { recordScopeQuery, shipmentReviewRoute } from './record-links';
+import { decodeDispatch, salesDispatchPath } from './sales-dispatch-api';
 import { Feedback } from './ui';
 
 type DispatchOrder = {
@@ -29,10 +36,7 @@ type DispatchOrder = {
   pieces: string;
   shipComplete: boolean;
 };
-type Dispatch = { id: string; pieces: string } & (
-  | { state: 'pending' }
-  | { state: 'shipped'; postingId: string; postedAt: string }
-);
+type Dispatch = ReturnType<typeof decodeDispatch>;
 type RequestDispatch = { expected_revision: number; pieces: string };
 
 function decodeOrder(raw: unknown, ref: LineRef): DispatchOrder {
@@ -62,39 +66,15 @@ function decodeOrder(raw: unknown, ref: LineRef): DispatchOrder {
   };
 }
 
-function decodeDispatch(
+function decodeDispatchForOrder(
   raw: unknown,
   ref: LineRef,
   order: DispatchOrder,
 ): Dispatch {
-  const value = record(raw);
-  const id = value?.['dispatch_id'];
-  const pieces = value?.['pieces'];
-  if (
-    !value ||
-    !ownerId(id) ||
-    pieces !== order.pieces ||
-    value['order_id'] !== ref.order ||
-    value['line_id'] !== ref.line ||
-    value['order_revision'] !== order.revision ||
-    value['terms'] !== 'ship-complete' ||
-    value['sku'] !== 'NM-1000' ||
-    value['product_revision'] !== 'A' ||
-    value['unit'] !== 'EA' ||
-    !ownerTime(value['requested_at'])
-  )
+  const dispatch = decodeDispatch(raw, ref);
+  if (dispatch.pieces !== order.pieces || dispatch.revision !== order.revision)
     throw new Error('Unverified dispatch');
-  if (value['state'] === 'pending') return { state: 'pending', id, pieces };
-  const postingId = value['posting_id'];
-  const postedAt = value['posted_at'];
-  if (
-    value['state'] === 'shipped' &&
-    ownerId(postingId) &&
-    ownerTime(postedAt)
-  ) {
-    return { state: 'shipped', id, pieces, postingId, postedAt };
-  }
-  throw new Error('Unverified dispatch state');
+  return dispatch;
 }
 
 function completeHold(raw: unknown, ref: LineRef, order: DispatchOrder) {
@@ -114,7 +94,14 @@ function completeHold(raw: unknown, ref: LineRef, order: DispatchOrder) {
 
 @Component({
   selector: 'erp-sales-dispatch',
-  imports: [Feedback, ReactiveFormsModule, LucideRefreshCw, LucideTruck],
+  imports: [
+    Feedback,
+    ReactiveFormsModule,
+    RouterLink,
+    LucideExternalLink,
+    LucideRefreshCw,
+    LucideTruck,
+  ],
   template: `
     @let labels = text();
     <section
@@ -146,6 +133,12 @@ function completeHold(raw: unknown, ref: LineRef, order: DispatchOrder) {
         }
       </div>
       <div class="actions">
+        @if (reviewLink(); as link) {
+          <a class="button" [routerLink]="link.path" [queryParams]="link.query">
+            <svg lucideExternalLink aria-hidden="true"></svg>
+            {{ labels.openShipmentReview }}
+          </a>
+        }
         <button
           type="button"
           data-testid="dispatch-refresh"
@@ -200,7 +193,6 @@ export class SalesDispatch {
   readonly pieces = new FormControl('', { nonNullable: true });
   readonly busy = signal(false);
   readonly order = signal<DispatchOrder | null>(null);
-  readonly dispatch = signal<Dispatch | null>(null);
   readonly pending = signal<ExecutionCommand<RequestDispatch> | null>(null);
   readonly canSubmit = signal(false);
   private readonly issue = signal<ExecutionMessage | null>(null);
@@ -218,8 +210,30 @@ export class SalesDispatch {
       ref,
       access,
       orderPath,
-      path: `${orderPath}/lines/${ref.line}/dispatch`,
+      path: salesDispatchPath(ref),
     };
+  });
+  readonly dispatch = linkedSignal<
+    NonNullable<ReturnType<SalesDispatch['basis']>> | null,
+    Dispatch | null
+  >({
+    source: this.basis,
+    computation: () => null,
+  });
+  protected readonly reviewLink = computed(() => {
+    const saved = this.dispatch();
+    const basis = this.basis();
+    return saved && basis
+      ? {
+          path: [
+            shipmentReviewRoute,
+            basis.ref.order,
+            basis.ref.line,
+            saved.id,
+          ],
+          query: recordScopeQuery(basis.access.scope),
+        }
+      : null;
   });
   private current?: {
     basis: NonNullable<ReturnType<SalesDispatch['basis']>>;
@@ -230,7 +244,6 @@ export class SalesDispatch {
     effect((onCleanup) => {
       const basis = this.basis();
       this.order.set(null);
-      this.dispatch.set(null);
       this.pending.set(null);
       this.issue.set(null);
       this.busy.set(false);
@@ -282,7 +295,7 @@ export class SalesDispatch {
       }
       this.order.set(order);
       const dispatch = await ownerRequest(path, access.headers, signal, (raw) =>
-        decodeDispatch(raw, ref, order),
+        decodeDispatchForOrder(raw, ref, order),
       );
       if (!this.active(current)) return;
       this.dispatch.set(dispatch);
@@ -373,7 +386,7 @@ export class SalesDispatch {
         path,
         access.headers,
         signal,
-        (raw) => decodeDispatch(raw, ref, order),
+        (raw) => decodeDispatchForOrder(raw, ref, order),
         command.body(),
       );
       if (!this.active(current)) return;

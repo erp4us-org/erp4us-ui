@@ -167,6 +167,25 @@ From **Execution details** on a confirmed Sales order or the existing reservatio
 
 `npm run test:e2e -- tests/production-run-review.spec.ts` uses browser fixtures. The existing opt-in execution OIDC walkthrough (`ERP4US_EXECUTION_E2E=1` with the disposable execution proof stack) also checks the saved drive review against the owner. The standard pinned compatibility workflow does not enable that opt-in; its ordinary real OIDC lanes do not prove this Manufacturing path.
 
+### Saved shipment review — existing execution proof
+
+From **Execution details** on a confirmed Sales order, choose **Open saved shipment review** once Sales returns a saved ship-complete dispatch. The bookmark pins the verified company and organization, Sales order and line, and dispatch ID. Reopen or refresh it, use browser history, or sign in through **Local demo access** to return. The linked scope needs `sales.order.read`; if a different allowed scope is active, select the linked scope in the header.
+
+The [pinned Sales GET](https://github.com/erp4us-org/erp4us/blob/3209652cbfbbbcc7ec560da83f0fae2a3aee682e/contracts/openapi/sales-v1.yaml#L109-L131) reads by order and line and returns the dispatch ID, which the UI matches to the bookmark. A pending request gives the planned quantity and UTC request time; shipped means that Sales accepted the matching committed Inventory posting. Missing, denied or unverified records provide no shipped quantity. **View help** explains the terms in English and German. The review only reads Sales; it never submits a dispatch or changes stock.
+
+The [owner proof](https://github.com/erp4us-org/erp4us/blob/3209652cbfbbbcc7ec560da83f0fae2a3aee682e/contracts/dispatch-preview-v1.md) exposes one saved ship-complete dispatch per eligible synthetic line. It has no shipment-by-ID, partial-fulfillment, backorder, carrier/customer acceptance or return read. Those remain outside this review ([erp4us#51](https://github.com/erp4us-org/erp4us/issues/51), [erp4us#16](https://github.com/erp4us-org/erp4us/issues/16)).
+
+`npm run test:e2e -- tests/shipment-review.spec.ts` exercises browser fixtures. To exercise the bookmark against Sales, use the disposable stack, port selectors and synthetic identity environment from the [pinned execution harness](https://github.com/erp4us-org/erp4us/blob/3209652cbfbbbcc7ec560da83f0fae2a3aee682e/tests/integration/execution_browser.py) with this standalone UI. Run the existing walkthrough with its execution, purchasing and receiving browser flags:
+
+```sh
+ERP4US_REAL_OIDC_E2E=1 ERP4US_EXECUTION_E2E=1 \
+  ERP4US_PURCHASE_TERMS_E2E=1 ERP4US_BUDGET_APPROVAL_E2E=1 \
+  ERP4US_PURCHASE_ISSUANCE_E2E=1 ERP4US_RECEIVING_BROWSER_E2E=1 \
+  npm run test:e2e -- tests/preview-signin.spec.ts --grep 'production user saves'
+```
+
+The standard compatibility workflow does not enable this opt-in. Joined Platform execution remains separate.
+
 ### Deterministic Article search — isolated opt-in
 
 The [owner contract candidate in Backend #395](https://github.com/erp4us-org/erp4us/blob/72716d3353800da38deba7d1c96fddc9d94e6bc4/docs/development/workspace-intent-pilot.md#literal-article-search-v1-388) adds `article_search_v1` to `POST /v1/workspace/goals`. Once a reviewed compatible Registry and Master Data are available, set `workspaceArticleSearch: true` in the existing public `demo-oidc.json` for the isolated `http://127.0.0.1:4200` profile. The profile needs the [trusted ingress route and marker below](#optional-intent-pilot--off-by-default), and both owners require the existing `master-data.article.read` grant in the selected scope. The search sends `allow_model: false` and does not require the separate assistance flag or a model provider. No shipped profile opts in.
