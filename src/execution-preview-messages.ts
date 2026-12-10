@@ -32,7 +32,7 @@ const en = {
   runRecordedAt: 'Recorded (UTC)',
   runReviewUnavailable:
     'Saved run review is unavailable in this runtime. It requires the opt-in Manufacturing execution profile.',
-  runSignIn: 'Sign in through Workspace access to review this saved run.',
+  runSignIn: 'Sign in through Local demo access to review this saved run.',
   runUnknown:
     'The exact saved release was not found in this scope. Run evidence is unknown.',
   runActualsUnknown:
@@ -120,7 +120,7 @@ const de: Record<ExecutionMessage, string> = {
   runReviewUnavailable:
     'Die Prüfung gespeicherter Fertigungsläufe ist hier nicht verfügbar. Sie erfordert das separat aktivierte Fertigungsausführungsprofil.',
   runSignIn:
-    'Melden Sie sich über den Arbeitsbereichszugang an, um diesen gespeicherten Fertigungslauf zu prüfen.',
+    'Melden Sie sich über den lokalen Demo-Zugang an, um diesen gespeicherten Fertigungslauf zu prüfen.',
   runUnknown:
     'Die genaue gespeicherte Freigabe wurde in diesem Bereich nicht gefunden. Der Nachweis zum Lauf ist unbekannt.',
   runActualsUnknown:

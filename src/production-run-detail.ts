@@ -66,7 +66,8 @@ async function readEvidence<T>(
 export class ProductionRunDetail {
   private readonly api = inject(ArticleApi);
   private readonly route = inject(ActivatedRoute);
-  protected readonly text = inject(ExecutionPreview).texts;
+  private readonly preview = inject(ExecutionPreview);
+  protected readonly text = this.preview.texts;
   protected readonly t = inject(Preferences).t;
   protected readonly pin = inputPin;
   private readonly configured = signal(false);
@@ -83,7 +84,6 @@ export class ProductionRunDetail {
     const scope = this.scope();
     return scope ? this.api.scopeLabel(scope) : null;
   });
-  private readonly preview = inject(ExecutionPreview);
   protected readonly access = computed(() => {
     const ref = savedRunRef(
       this.path()
