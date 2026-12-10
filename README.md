@@ -41,7 +41,7 @@ Two required CI checks cover different scopes:
 | `quality-gate` | Standalone lint, formatter ratchet, typecheck, audit, build and fixture browser tests; real Article, opt-in receipt-timing, BOM revision and supplier quote lanes against their exact backend pins. |
 | `backend-compatibility-gate` | Builds the seven standard service images from the same pin once per complete attempt. Runs the Manufacturing/Sales/Procurement and real OIDC browser lanes with both the source server and the same-attempt static UI image. The real OIDC lanes separately verify and pull the pinned identity artifact. The exact static UI image also runs the two HTTPS profiles, routing smoke, browser fixtures and advisory scan. |
 
-The Article and standard compatibility lanes pin Backend `3209652cbfbbbcc7ec560da83f0fae2a3aee682e` ([canonical main CI, attempt 1](https://github.com/erp4us-org/erp4us/actions/runs/48325138821/attempts/1)) for partner search. The receipt-timing lane qualifies a separate opt-in proof build. The catalog still contains seven standard images and lists Registry separately as optional. The published selections below remain bound to their original evidence for `ca5dd67427c47979666f21918966fcad0c78661d` ([canonical main CI, attempt 1](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/attempts/1)):
+The Article and standard compatibility lanes pin Backend `4112be9042d7c22f4c669965d150d5b07f636cfd` for Alpha.3 ([canonical main CI, attempt 1](https://github.com/erp4us-org/erp4us/actions/runs/48636991501/attempts/1), [GHCR publication receipt `16457760726`](https://github.com/erp4us-org/erp4us/actions/runs/48648688387/artifacts/16457760726)). The lanes build from that source. The receipt-timing lane qualifies a separate opt-in proof build. The catalog still contains seven standard images and lists Registry separately as optional. For Alpha.3 intake, see [Backend #471](https://github.com/erp4us-org/erp4us/issues/471) and [Platform #167](https://github.com/erp4us-org/erp4us-platform/issues/167). The earlier published selections below remain bound to their original evidence for `ca5dd67427c47979666f21918966fcad0c78661d` ([canonical main CI, attempt 1](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/attempts/1)):
 
 | Runtime evidence | Reviewed source and artifact |
 | --- | --- |
@@ -64,7 +64,7 @@ The [Dockerfile](Dockerfile) builds Angular with the Node pin and `npm ci`; only
 | `/v1/inventory/**` | `inventory:8093` |
 | `/v1/procurement/**`, `/v2/procurement/**` | `procurement:8094` |
 | `/v1/manufacturing/**` | `manufacturing:8090` |
-| Other `/v1/**`, including `/v1/session` | `master-data:8080` |
+| Other `/v1/**`, including `/v1/session` and `/v1/classification/**` | `master-data:8080` |
 
 Methods, paths, query strings and bearer headers go to the owners. Other versioned API paths return 404. Deep links and `/auth/callback` load the Angular shell; missing assets and owner errors retain their HTTP status.
 

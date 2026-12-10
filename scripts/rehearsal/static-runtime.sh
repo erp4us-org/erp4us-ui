@@ -60,6 +60,17 @@ done <<'ROUTES'
 ROUTES
 test "$(fetch -o /dev/null -w '%{http_code}' "$origin/v2/procurement/proposals?deny=yes")" = 403
 
+while read -r path; do
+    test "$(fetch --fail -H 'Authorization: Bearer synthetic-fixture' \
+        -H 'X-Tenant-Id: synthetic-scope' "$origin$path")" = \
+        "8080 GET $path Bearer synthetic-fixture synthetic-scope"
+done <<'ROUTES'
+/v1/classification/classes?limit=25
+/v1/classification/attributes?limit=25
+/v1/classification/classes/084230ae-1bf0-4ff7-9a9d-cd80269b1a1d/revisions/1
+/v1/classification/attributes/074230ae-1bf0-4ff7-9a9d-cd80269b1a1d
+ROUTES
+
 quote_preview=/v1/procurement/supplier-quote-draft-preview
 quote_draft=/v1/procurement/supplier-quote-drafts/084230ae-1bf0-4ff7-9a9d-cd80269b1a1d
 while read -r method path; do

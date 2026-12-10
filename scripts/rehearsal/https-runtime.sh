@@ -99,8 +99,8 @@ fixture.prepare(Path(directory) / "identity")
 if os.environ["ERP4US_HTTPS_PARTNER_SEARCH"] == "1":
     # Seed disposable records through the owner using only this local test realm.
     policy = fixture.identity_policy(issuer)
-    policy["principals"][fixture.USERS["production"]]["grants"][0]["permissions"].append(
-        "master-data.partner.register"
+    policy["principals"][fixture.USERS["production"]]["grants"][0]["permissions"].extend(
+        ["master-data.partner.register", "master-data.classification.read"]
     )
     fixture.save(Path(directory) / "identity/identity-policy.json", policy, 0o644)
 fixture.save(Path(directory) / "public/demo-oidc.json", {

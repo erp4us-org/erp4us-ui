@@ -376,6 +376,58 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
   await expect(link).toBeVisible();
 });
 
+test('real HTTPS: browse classification catalogs and deny a foreign organization', async ({
+  page,
+}) => {
+  test.skip(
+    !partnerSearchEnabled,
+    'Requires the pinned south Master Data owner',
+  );
+  await page.goto(workspace);
+  await openWorkspaceAccess(page, { hosted: true });
+  const authorization = await login(page, 'production');
+
+  const classResponse = page.waitForResponse(
+    `${workspace}/v1/classification/classes?limit=25`,
+  );
+  const goal = page.getByLabel('What do you want to do?');
+  await goal.fill('Browse Article classes');
+  await goal.press('Enter');
+  const classes = await classResponse;
+  expect(classes.status()).toBe(200);
+  expect(await classes.json()).toEqual({ items: [] });
+  const main = page.getByRole('main');
+  const empty = main.getByText('No entries match this page and filter.');
+  await expect(empty).toBeVisible();
+
+  const attributeResponse = page.waitForResponse(
+    `${workspace}/v1/classification/attributes?limit=25`,
+  );
+  await main
+    .getByRole('link', { name: 'Reusable attribute definitions' })
+    .click();
+  const attributes = await attributeResponse;
+  expect(attributes.status()).toBe(200);
+  expect(await attributes.json()).toEqual({ items: [] });
+  await expect(empty).toBeVisible();
+
+  const denied = await page.evaluate(
+    async ({ authorization, novaMotion }) => {
+      const response = await fetch('/v1/classification/classes?limit=25', {
+        headers: {
+          authorization,
+          ...novaMotion,
+          'x-erp4us-organization': '2886c61e-85d8-4688-813a-b59c6641f9f8',
+        },
+        redirect: 'error',
+      });
+      return response.status;
+    },
+    { authorization, novaMotion },
+  );
+  expect(denied).toBe(403);
+});
+
 test('real HTTPS: invalid, missing and redirected runtime config cannot enable sign-in', async ({
   page,
 }) => {
