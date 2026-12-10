@@ -73,6 +73,12 @@ const complete = {
   projected_at: '2026-12-10T09:10:00Z',
 };
 
+declare global {
+  interface Window {
+    fixtureReceiptReadSignal?: AbortSignal;
+  }
+}
+
 async function fixture(page: Page, enabled: boolean) {
   const calls: string[] = [];
   const state = {
@@ -245,6 +251,18 @@ test('fixture: receipt read failures clear quantities and a scope change cancels
   await check.click();
   await expect(panel.locator('dd')).toHaveText(['4 EA', '4 EA', '0 EA']);
 
+  await page.evaluate((path) => {
+    // Chromium can defer requestfailed until the intercepted route releases.
+    // Observe the actual fetch signal while the response is still held.
+    const fetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      if (input === path && init?.signal) {
+        window.fixtureReceiptReadSignal = init.signal;
+      }
+      return fetch(input, init);
+    };
+  }, receiptPath);
+
   let release = () => {};
   const delayed = new Promise<void>((resolve) => {
     release = resolve;
@@ -258,11 +276,18 @@ test('fixture: receipt read failures clear quantities and a scope change cancels
   try {
     await check.click();
     await requested;
-    const aborted = page.waitForEvent('requestfailed', {
-      predicate: (request) => new URL(request.url()).pathname === receiptPath,
-    });
+    expect(
+      await page.evaluate(() => window.fixtureReceiptReadSignal?.aborted),
+    ).toBe(false);
     await scope.selectOption('1');
-    await aborted;
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const reason: unknown = window.fixtureReceiptReadSignal?.reason;
+          return reason instanceof DOMException ? reason.name : null;
+        }),
+      )
+      .toBe('AbortError');
     await expect(panel).toHaveCount(0);
   } finally {
     release();
