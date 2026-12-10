@@ -9,6 +9,7 @@ import { connectStockReader } from './support/stock-threshold-signin';
 import { line, order, plan } from './support/supplier-confirmation-fixture';
 import { capture, test } from './support/ui-audit';
 import {
+  openWorkspaceAccess,
   personalSettings,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -317,10 +318,7 @@ test('fixture: the model-off Workspace shows owner-ranked typo and prefix result
   await page.reload();
   await expect(heading).toHaveCount(0);
   expect(detailReads).toBe(2);
-  await page
-    .getByRole('banner')
-    .getByRole('link', { name: 'Lokaler Demo-Zugang' })
-    .click();
+  await openWorkspaceAccess(page);
   await page.getByRole('button', { name: /Keycloak/ }).click();
   await expect(page).toHaveURL(detail);
   await expect(heading).toBeVisible();
