@@ -68,6 +68,7 @@ const messages: Record<ReadState['kind'], Message> = {
             <dd>{{ formatPieces(status.open) }} EA</dd>
           </div>
         </dl>
+        <p>{{ t()('purchaseReceiptStatusQuantities') }}</p>
         <p>
           {{ t()('purchaseReceiptStatusSequence') }}
           {{ quantity().format(status.sequence) }} ·
@@ -76,6 +77,7 @@ const messages: Record<ReadState['kind'], Message> = {
             formatProjectionTime(status.projectedAt)
           }}</time>
         </p>
+        <p>{{ t()('purchaseReceiptStatusProjection') }}</p>
       }
     }
   `,

@@ -451,7 +451,9 @@ const en = {
   materialPlanRetry: 'Retry reading the plan',
   materialPlanGuide: 'Help with saved material plans',
   materialPlanGuideQuantities:
-    'Requested is the quantity needed when the plan was made. Reserved is the stock Inventory held for it at that time. The uncovered balance is shown as a recommendation to make an assembly or buy a material.',
+    'Requested is what the plan needed. Reserved is what Inventory held for this plan at the time. The shortage is the uncovered quantity: To make and To buy are recommendations.',
+  materialPlanGuideStock:
+    'Physical stock includes reserved pieces. Free stock is the part of physical stock that is not reserved. The saved plan shows neither balance and cannot tell you what is free now.',
   materialPlanGuideActions:
     'Keep this link to review the same plan later. Opening it does not reserve anything, send a purchase request or start production. Use the reservation workflow for permitted actions.',
   materialPlanIntro:
@@ -550,10 +552,13 @@ const en = {
   purchaseReceiptStatusOpen: 'Open quantity',
   purchaseReceiptStatusSequence: 'Through receipt sequence',
   purchaseReceiptStatusProjectedAt: 'Recorded by Procurement (UTC):',
-  purchaseReceiptStatusObserved:
-    'Procurement observation. More receipts may still be awaiting processing.',
+  purchaseReceiptStatusObserved: 'Procurement returned a receipt observation.',
+  purchaseReceiptStatusQuantities:
+    'Ordered quantity comes from the issued line. Received quantity counts posted receipts that Procurement has processed. Open quantity is what remained on the line at that point.',
+  purchaseReceiptStatusProjection:
+    'The time shows when Procurement recorded this view of the receipts. Newer receipts may not be included.',
   purchaseReceiptStatusUnknown:
-    'Procurement reports the received and open quantities as unknown.',
+    'Procurement reports the received and open quantities as unknown. Unknown does not mean zero.',
   purchaseReceiptStatusMissing:
     'Procurement did not return a receipt status for this issued line. The line may be missing or the read may be disabled at Procurement.',
   purchaseReceiptStatusUnavailable:
@@ -1550,7 +1555,9 @@ const de: typeof en = {
   materialPlanRetry: 'Plan erneut lesen',
   materialPlanGuide: 'Hilfe zu gespeicherten Materialplänen',
   materialPlanGuideQuantities:
-    'Angefordert ist die Menge, die bei der Planung benötigt wurde. Reserviert ist der Bestand, den die Lagerverwaltung dafür zurückgehalten hat. Die ungedeckte Menge ist eine Empfehlung zur Fertigung einer Baugruppe oder zur Beschaffung eines Materials.',
+    'Angefordert ist die im Plan benötigte Menge. Reserviert ist die Menge, die die Lagerverwaltung damals für diesen Plan zurückgehalten hat. Die ungedeckte Menge ist die Fehlmenge: Zu fertigen und Zu beschaffen sind Empfehlungen.',
+  materialPlanGuideStock:
+    'Zum physischen Bestand zählen auch reservierte Stücke. Der freie Bestand ist der nicht reservierte Teil. Der gespeicherte Plan weist keinen dieser Bestände aus. Wie viel aktuell frei ist, bleibt unbekannt.',
   materialPlanGuideActions:
     'Speichere diesen Link, um denselben Plan später zu prüfen. Das Öffnen reserviert keinen Bestand, sendet keine Einkaufsanfrage und startet keine Fertigung. Berechtigte Aktionen findest du im Reservierungsablauf.',
   materialPlanIntro:
@@ -1655,9 +1662,13 @@ const de: typeof en = {
   purchaseReceiptStatusSequence: 'Bis Wareneingangssequenz',
   purchaseReceiptStatusProjectedAt: 'Vom Einkauf erfasst (UTC):',
   purchaseReceiptStatusObserved:
-    'Beobachtung des Einkaufs. Weitere Wareneingänge können noch in Verarbeitung sein.',
+    'Der Einkauf hat einen Wareneingangsstand gemeldet.',
+  purchaseReceiptStatusQuantities:
+    'Die bestellte Menge stammt aus der ausgelösten Bestellposition. Die erhaltene Menge umfasst gebuchte Wareneingänge, die der Einkauf verarbeitet hat. Die offene Menge zeigt, was zu diesem Stand auf der Position noch ausstand.',
+  purchaseReceiptStatusProjection:
+    'Der Zeitpunkt zeigt, wann der Einkauf diesen Wareneingangsstand erfasst hat. Neuere Wareneingänge sind darin möglicherweise noch nicht enthalten.',
   purchaseReceiptStatusUnknown:
-    'Laut Einkauf sind die erhaltene und die offene Menge unbekannt.',
+    'Laut Einkauf sind die erhaltene und die offene Menge unbekannt. Unbekannt bedeutet nicht null.',
   purchaseReceiptStatusMissing:
     'Der Einkauf hat für diese ausgelöste Position keinen Wareneingangsstatus geliefert. Die Position fehlt möglicherweise oder die Abfrage ist im Einkauf deaktiviert.',
   purchaseReceiptStatusUnavailable:

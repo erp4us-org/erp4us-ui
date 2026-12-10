@@ -163,13 +163,25 @@ test('fixture: an Automation buyer reads partial and complete owner quantities o
   await check.press('Enter');
   const quantities = panel.locator('dd');
   await expect(panel.getByRole('status')).toContainText(
-    'received and open quantities as unknown',
+    'received and open quantities as unknown. Unknown does not mean zero.',
   );
   await expect(quantities).toHaveCount(0);
+  await expect(panel.locator('time')).toHaveCount(0);
 
   api.state.receipt = (route) => route.fulfill({ json: partial });
   await check.press('Enter');
   await expect(quantities).toHaveText(['4 EA', '1 EA', '3 EA']);
+  await expect(
+    panel.getByText(/Ordered quantity comes from the issued line/),
+  ).toBeVisible();
+  await expect(
+    panel.getByText(
+      /Received quantity counts posted receipts that Procurement has processed/,
+    ),
+  ).toBeVisible();
+  await expect(
+    panel.getByText(/Newer receipts may not be included/),
+  ).toBeVisible();
   await expect(panel).toContainText('Through receipt sequence 1');
   await expect(panel.locator('time')).toHaveAttribute(
     'datetime',
@@ -200,6 +212,26 @@ test('fixture: an Automation buyer reads partial and complete owner quantities o
     'Erhaltene Menge',
     'Offene Menge',
   ]);
+  await expect(
+    panel.getByText(
+      /Die offene Menge zeigt, was zu diesem Stand auf der Position noch ausstand/,
+    ),
+  ).toBeVisible();
+  await expect(
+    panel.getByText(
+      /Neuere Wareneingänge sind darin möglicherweise noch nicht enthalten/,
+    ),
+  ).toBeVisible();
+
+  api.state.receipt = (route) => route.fulfill({ json: unknown });
+  await panel
+    .getByRole('button', { name: /Wareneingangsstatus prüfen/ })
+    .press('Enter');
+  await expect(panel.getByRole('status')).toContainText(
+    'Unbekannt bedeutet nicht null.',
+  );
+  await expect(quantities).toHaveCount(0);
+  await expect(panel.locator('time')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );

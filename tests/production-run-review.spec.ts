@@ -250,6 +250,7 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
     ),
   ).toBeVisible();
   await expect(page.getByText('10 EA', { exact: true })).toBeVisible();
+  await expect(actuals).toHaveCount(0);
 
   completionStatus = 200;
   await page.goBack();
@@ -266,6 +267,11 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
     page.getByText(`Completion recorded: ${completion}`),
   ).toBeVisible();
   await expect(page.getByText('Measured good output (EA): 10')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Accepted actuals' }),
+  ).toContainText(
+    'does not confirm that Inventory posted the material consumption or the finished goods, or that it reserved those goods for the order',
+  );
   await expect(page.getByText('2026-12-10T02:00:00Z')).toHaveAttribute(
     'datetime',
     '2026-12-10T02:00:00Z',
@@ -303,13 +309,28 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
   await expect(guide).toContainText(
     'release and completion IDs and timestamps',
   );
+  await expect(guide).toContainText(
+    'direct inputs to consume and the planned good output',
+  );
+  await expect(guide).toContainText(
+    'or that it reserved those goods for the order',
+  );
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();
   await setWorkspaceLanguage(page, 'de');
   await page.getByRole('button', { name: 'Hilfe zum Bereich' }).press('Enter');
-  await expect(
-    page.getByRole('complementary', { name: 'Gespeicherter Fertigungslauf' }),
-  ).toContainText('Planmengen stammen aus den freigegebenen Anweisungen');
+  const guideDe = page.getByRole('complementary', {
+    name: 'Gespeicherter Fertigungslauf',
+  });
+  await expect(guideDe).toContainText(
+    'zu verbrauchenden Einsatzteile und die geplante Gutmenge',
+  );
+  await expect(guideDe).toContainText(
+    'weder die Buchung des Materialverbrauchs',
+  );
+  await expect(guideDe).toContainText(
+    'Reservierung der Fertigware für den Auftrag',
+  );
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations).toEqual([]);
   await page.keyboard.press('Escape');

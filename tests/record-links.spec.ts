@@ -196,6 +196,23 @@ test('fixture: a saved material plan link restores scoped evidence with history 
     `GET ${ownerPlan}`,
   ]);
   await page.setViewportSize({ width: 360, height: 800 });
+  const helpEn = page.getByRole('button', { name: 'View help' });
+  await helpEn.press('Enter');
+  const guideEn = page.getByRole('complementary', {
+    name: 'Help with saved material plans',
+  });
+  await expect(guideEn).toContainText(
+    'Physical stock includes reserved pieces.',
+  );
+  await expect(guideEn).toContainText('The shortage is the uncovered quantity');
+  await expect(guideEn).toContainText(
+    'To make and To buy are recommendations.',
+  );
+  await expect(main).toContainText(
+    'Current availability and build readiness are unknown',
+  );
+  await page.keyboard.press('Escape');
+  await expect(helpEn).toBeFocused();
   await setWorkspaceLanguage(page, 'de');
   await expect(
     main.getByRole('heading', { name: 'Gespeicherter Materialplan' }),
@@ -213,7 +230,13 @@ test('fixture: a saved material plan link restores scoped evidence with history 
       name: 'Hilfe zu gespeicherten Materialplänen',
     }),
   ).toBeFocused();
-  await expect(guide).toContainText('Die ungedeckte Menge');
+  await expect(guide).toContainText('Die ungedeckte Menge ist die Fehlmenge');
+  await expect(guide).toContainText(
+    'Der freie Bestand ist der nicht reservierte Teil.',
+  );
+  await expect(guide).toContainText(
+    'Wie viel aktuell frei ist, bleibt unbekannt.',
+  );
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
