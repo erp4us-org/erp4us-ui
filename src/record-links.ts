@@ -17,6 +17,17 @@ interface RecordScope {
 type RecordGrant = RecordScope & { permissions: readonly string[] };
 
 export const receiptCheckpointRoute = '/receipt-checkpoints';
+export const shipmentReviewRoute = '/shipment-reviews';
+
+export function savedDispatchRef(ids: readonly string[]) {
+  const [order, line, dispatchId] = ids;
+  return ids.length === 3 &&
+    receiptId(order) &&
+    receiptId(line) &&
+    receiptId(dispatchId)
+    ? { order, line, dispatchId }
+    : null;
+}
 
 export function receiptCheckpointSelection(ids: readonly string[]) {
   const [order, line, plan, purchaseOrder, purchaseLine] = ids;
@@ -150,6 +161,9 @@ export function recordReturnTarget(value: unknown): string | null {
     receiptCheckpointSelection(segments.slice(2));
   const productionRun =
     path.startsWith(`${productionRunRoute}/`) && savedRunRef(segments.slice(2));
+  const shipmentReview =
+    path.startsWith(`${shipmentReviewRoute}/`) &&
+    savedDispatchRef(segments.slice(2));
   if (value.length > 240 && !receiptCheckpoint && !productionRun) return null;
   if (
     !masterRecord &&
@@ -161,7 +175,8 @@ export function recordReturnTarget(value: unknown): string | null {
     !supplierQuote &&
     !issuedPurchase &&
     !receiptCheckpoint &&
-    !productionRun
+    !productionRun &&
+    !shipmentReview
   )
     return null;
   if (query === undefined)
@@ -170,7 +185,8 @@ export function recordReturnTarget(value: unknown): string | null {
       salesOrder ||
       materialPlan ||
       receiptCheckpoint ||
-      productionRun
+      productionRun ||
+      shipmentReview
       ? null
       : path;
   const params = new URLSearchParams(query);

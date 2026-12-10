@@ -1,0 +1,151 @@
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { LucideRefreshCw } from '@lucide/angular';
+import { ArticleApi, salesOrderRead } from './article-api';
+import { BrowserIdentity } from './browser-identity';
+import {
+  ExecutionPreview,
+  ownerIssue,
+  ownerRequest,
+} from './execution-preview-api';
+import { Preferences } from './preferences';
+import {
+  recordLinkScope,
+  recordScopeStatus,
+  savedDispatchRef,
+} from './record-links';
+import { decodeDispatch, salesDispatchPath } from './sales-dispatch-api';
+import { Feedback, PageHeading } from './ui';
+
+type Review =
+  | { dispatch: ReturnType<typeof decodeDispatch>; failure?: never }
+  | { dispatch?: never; failure: ReturnType<typeof ownerIssue> };
+
+@Component({
+  imports: [Feedback, LucideRefreshCw, PageHeading],
+  templateUrl: './shipment-review.html',
+  styles: `
+    section {
+      overflow-wrap: anywhere;
+    }
+    dt {
+      font-weight: 600;
+    }
+    dd {
+      margin: 0 0 var(--space-2);
+    }
+  `,
+})
+export class ShipmentReview {
+  private readonly api = inject(ArticleApi);
+  private readonly route = inject(ActivatedRoute);
+  private readonly preview = inject(ExecutionPreview);
+  protected readonly text = this.preview.texts;
+  protected readonly t = inject(Preferences).t;
+  private readonly configured = signal(false);
+  private readonly path = toSignal(this.route.url, { requireSync: true });
+  private readonly query = toSignal(this.route.queryParamMap, {
+    requireSync: true,
+  });
+  private readonly scope = computed(() => {
+    const query = this.query();
+    const scope = query.keys.length === 2 ? recordLinkScope(query) : null;
+    return scope === 'invalid' ? null : scope;
+  });
+  protected readonly scopeLabel = computed(() => {
+    const scope = this.scope();
+    return scope ? this.api.scopeLabel(scope) : null;
+  });
+  protected readonly access = computed(() => {
+    const path = this.path();
+    const ref = savedDispatchRef(path.slice(1).map((segment) => segment.path));
+    const scope = this.scope();
+    if (
+      !ref ||
+      !scope ||
+      path.some((segment) => Object.keys(segment.parameters).length)
+    )
+      return { security: 'recordScopeDenied' } as const;
+    if (!this.configured()) return { message: 'busy' } as const;
+    if (!this.preview.enabled())
+      return { message: 'shipmentReviewUnavailable' } as const;
+    if (!this.api.freshCredential())
+      return { message: 'shipmentSignIn' } as const;
+    const security = recordScopeStatus(
+      scope,
+      this.api.grant(),
+      this.api.grants(),
+      salesOrderRead,
+    );
+    if (security) return { security };
+    const access = this.preview.access();
+    return access?.salesRead
+      ? { ref, headers: access.headers }
+      : ({ security: 'recordScopeDenied' } as const);
+  });
+  private readonly retry = signal(0);
+  protected readonly review = linkedSignal<
+    ReturnType<ShipmentReview['access']>,
+    Review | null
+  >({
+    source: this.access,
+    computation: () => null,
+  });
+
+  constructor() {
+    void inject(BrowserIdentity)
+      .configure()
+      .then(() => this.configured.set(true));
+    effect((onCleanup) => {
+      const access = this.access();
+      this.retry();
+      if (!access.ref || !this.api.credentialStillCurrent()) return;
+      this.review.set(null);
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      const { ref, headers } = access;
+      const { signal } = controller;
+      const publish = (result: Review) => {
+        if (
+          !signal.aborted &&
+          this.access() === access &&
+          this.api.credentialStillCurrent()
+        )
+          this.review.set(result);
+      };
+      void ownerRequest(salesDispatchPath(ref), headers, signal, (raw) => {
+        const dispatch = decodeDispatch(raw, ref);
+        if (dispatch.id !== ref.dispatchId)
+          throw new Error('Unverified dispatch identity');
+        return dispatch;
+      }).then(
+        (dispatch) => publish({ dispatch }),
+        (error: unknown) => publish({ failure: ownerIssue(error) }),
+      );
+    });
+  }
+
+  protected refresh() {
+    this.retry.update((attempt) => attempt + 1);
+  }
+}
+
+@Component({
+  template: `
+    <p>{{ t()('scopeMeaning') }}</p>
+    <p>{{ text().shipmentEvidenceHelp }}</p>
+    <p>{{ text().shipmentPartialHelp }}</p>
+  `,
+})
+export class ShipmentReviewGuide {
+  protected readonly text = inject(ExecutionPreview).texts;
+  protected readonly t = inject(Preferences).t;
+}
