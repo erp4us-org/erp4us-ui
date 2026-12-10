@@ -47,7 +47,9 @@ function sessionDisplayName(value: unknown): string | undefined {
     isArticleId(name) ||
     /^[\da-f]{32}$/i.test(name) ||
     (name.startsWith('urn:uuid:') && isArticleId(name.slice(9))) ||
-    (name.startsWith('{') && name.endsWith('}') && isArticleId(name.slice(1, -1)))
+    (name.startsWith('{') &&
+      name.endsWith('}') &&
+      isArticleId(name.slice(1, -1)))
   )
     return undefined;
   return name;
@@ -61,9 +63,9 @@ export class ArticleApi {
   private readonly selected = signal(0);
   private readonly sessionVersion = signal(0);
   private readonly credentialExpired = signal(false);
-  private readonly verifiedSession = signal<{ displayName?: string } | undefined>(
-    undefined,
-  );
+  private readonly verifiedSession = signal<
+    { displayName?: string } | undefined
+  >(undefined);
   private readonly manualCredential = signal(false);
   readonly usingManualCredential = this.manualCredential.asReadonly();
   private expiresAt = Infinity;
