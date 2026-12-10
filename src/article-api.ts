@@ -35,6 +35,27 @@ const fixtureScope = {
   organization_id: '3e793fb5-75a7-45f6-8f66-45a58fcec674',
 };
 
+function sessionDisplayName(value: unknown): string | undefined {
+  if (
+    typeof value !== 'string' ||
+    /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(value)
+  )
+    return undefined;
+  const name = value.trim();
+  if (
+    !name ||
+    [...name].length > 120 ||
+    isArticleId(name) ||
+    /^[\da-f]{32}$/i.test(name) ||
+    (name.startsWith('urn:uuid:') && isArticleId(name.slice(9))) ||
+    (name.startsWith('{') &&
+      name.endsWith('}') &&
+      isArticleId(name.slice(1, -1)))
+  )
+    return undefined;
+  return name;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ArticleApi {
   private readonly credential = signal('');
@@ -43,7 +64,9 @@ export class ArticleApi {
   private readonly selected = signal(0);
   private readonly sessionVersion = signal(0);
   private readonly credentialExpired = signal(false);
-  private readonly verifiedSession = signal(false);
+  private readonly verifiedSession = signal<
+    { displayName?: string } | undefined
+  >(undefined);
   private readonly manualCredential = signal(false);
   readonly usingManualCredential = this.manualCredential.asReadonly();
   private expiresAt = Infinity;
@@ -101,7 +124,10 @@ export class ArticleApi {
     () => !this.credentialExpired() && this.hasCredential(),
   );
   readonly signedIn = computed(
-    () => this.freshCredential() && this.verifiedSession(),
+    () => this.freshCredential() && Boolean(this.verifiedSession()),
+  );
+  readonly displayName = computed(() =>
+    this.freshCredential() ? this.verifiedSession()?.displayName : undefined,
   );
   readonly canReadClassification = computed(
     () =>
@@ -212,7 +238,7 @@ export class ArticleApi {
     this.manualCredential.set(false);
     this.sessionVersion.update((version) => version + 1);
     this.credential.set('');
-    this.verifiedSession.set(false);
+    this.verifiedSession.set(undefined);
     this.verifiedGrants.set([]);
     this.verifiedPlatform.set([]);
     this.selected.set(0);
@@ -247,7 +273,7 @@ export class ArticleApi {
     const delay = this.expiresAt - Date.now();
     if (delay <= 0) {
       this.credentialExpired.set(true);
-      this.verifiedSession.set(false);
+      this.verifiedSession.set(undefined);
       this.invalidateDiagnostics();
     } else
       this.expiryTimer = setTimeout(
@@ -292,6 +318,7 @@ export class ArticleApi {
       if (!response.ok) return false;
       const principal: {
         actor_id?: unknown;
+        display_name?: unknown;
         grants?: Grant[];
         platform_permissions?: string[];
       } = await response.json();
@@ -318,7 +345,9 @@ export class ArticleApi {
         this.verifiedSession.set(
           this.credentialStillCurrent() &&
             typeof principal.actor_id === 'string' &&
-            isArticleId(principal.actor_id),
+            isArticleId(principal.actor_id)
+            ? { displayName: sessionDisplayName(principal.display_name) }
+            : undefined,
         );
         return (
           this.verifiedGrants().length > 0 || this.verifiedPlatform().length > 0

@@ -137,6 +137,11 @@ fieldset:disabled button {
   align-items: center;
   gap: 0.45rem;
   font-size: 0.85rem;
+  max-inline-size: 100%;
+}
+.global-controls button {
+  max-inline-size: min(26rem, 100%);
+  overflow-wrap: anywhere;
 }
 .workspace-settings {
   inset: 3.75rem var(--space-3) auto auto;
@@ -545,7 +550,6 @@ dd {
     flex: 1;
   }
   .global-controls {
-    max-inline-size: 100%;
     flex-wrap: nowrap;
     text-align: center;
   }
