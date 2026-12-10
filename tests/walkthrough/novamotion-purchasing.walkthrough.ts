@@ -251,9 +251,7 @@ test('review a shortage, the issued purchase and recorded partial receipt', asyn
       await expect(
         page.getByRole('heading', { name: 'Issued purchase orders' }),
       ).toBeVisible();
-      await page
-        .getByRole('button', { name: 'Hide Workspace search' })
-        .click();
+      await page.getByRole('button', { name: 'Hide Workspace search' }).click();
       await expect(checkReceipt).toBeVisible();
       await checkReceipt.scrollIntoViewIfNeeded();
       await caption(

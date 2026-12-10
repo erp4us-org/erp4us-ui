@@ -1,0 +1,47 @@
+{
+  "scenario": "novamotion-purchasing-v1",
+  "commit": "c3a7dbe1c9c0ac3af3a2363f2d40feca40c54bde",
+  "recordedAt": "2026-12-10T23:05:52.447Z",
+  "evidence": "synthetic-browser-fixture",
+  "browser": "Chromium 159.0.8154.6",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "locale": "en-US",
+  "fixtureSource": "tests/walkthrough/novamotion-purchasing.walkthrough.ts",
+  "runtime": "Local Angular development build",
+  "fixtureServices": [
+    "OIDC",
+    "Master Data",
+    "Inventory",
+    "Procurement"
+  ],
+  "liveServices": [],
+  "separatePlatformEvidence": {
+    "platformCommit": "613e55bcc21ffec51aa3e95ce32878eb9af785af",
+    "backendCommit": "15d8f1a6f2807fc3da84693fff93729c76da95ec",
+    "uiCommit": "4402f4703e3ef4d61cddd5aa49635e28ed3b5878",
+    "run": "https://github.com/erp4us-org/erp4us-platform/actions/runs/48592217937/job/149314965061"
+  },
+  "media": {
+    "walkthrough.webm": {
+      "codec": "VP9",
+      "width": 1280,
+      "height": 800,
+      "durationSeconds": 48.8,
+      "bytes": 1444838,
+      "gitBlobSha": "b1a0c436a9aad526f1e4ba27a70306ace824d74e",
+      "sha256": "8870a544957a2dcd3d673a8e7b3303b788704622c53ab8f1f090f70bcbe1f955"
+    },
+    "poster.png": {
+      "codec": "PNG",
+      "width": 1280,
+      "height": 800,
+      "durationSeconds": null,
+      "bytes": 90030,
+      "gitBlobSha": "4650cf361ecdb4eb191e37aed31fa11be51b3323",
+      "sha256": "3127901efc2948b965078e222cedf98bdc2a6749a4f05f9d1eb1f66acae338ad"
+    }
+  }
+}

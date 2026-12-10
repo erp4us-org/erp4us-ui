@@ -1,0 +1,41 @@
+{
+  "scenario": "workspace-search-v2",
+  "commit": "828a2c1766a55199000155b6c97b49073a21fbec",
+  "recordedAt": "2026-12-10T22:37:45.061Z",
+  "evidence": "synthetic-browser-fixture",
+  "browser": "Chromium 159.0.8154.6",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "locale": "en-US",
+  "fixtureSource": "tests/walkthrough/workspace-search.walkthrough.ts",
+  "runtime": "Local Angular development build",
+  "fixtureServices": [
+    "OIDC",
+    "Master Data",
+    "Registry"
+  ],
+  "liveServices": [],
+  "referenceContractCommit": "72716d3353800da38deba7d1c96fddc9d94e6bc4",
+  "media": {
+    "walkthrough.webm": {
+      "codec": "VP9",
+      "width": 1280,
+      "height": 800,
+      "durationSeconds": 34.6,
+      "bytes": 595125,
+      "gitBlobSha": "91185bf1e1c95d2572bfbd32d190f7734ef48f34",
+      "sha256": "42aab58933e8ca832dc0b226fdbbbe0d1cb3b19f2b85acd4b9179f918e6d8897"
+    },
+    "poster.png": {
+      "codec": "PNG",
+      "width": 1280,
+      "height": 800,
+      "durationSeconds": null,
+      "bytes": 74643,
+      "gitBlobSha": "a1045ba7aa2c841444a8addee7745e4a44e1a673",
+      "sha256": "19b57cfe51edfbcbbfd2cd0dc5493a74072555b2c9daccc7a9362853b9c13466"
+    }
+  }
+}
