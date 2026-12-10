@@ -84,8 +84,25 @@ test('shipment sign-in return targets require exact selectors and identifiers', 
   }
 });
 
-test('Automation evidence needs both proof scope selectors and stays out of the action decoder', () => {
+test('only the saved review decodes pending and shipped Automation evidence in its proof scope', () => {
   const ref = { order, line };
+  const requested = {
+    id: dispatch,
+    pieces: '3',
+    revision: 2,
+    requestedAt: automationPending.requested_at,
+    pin: 'NM2-AUT-00002/A',
+  };
+  expect(decodeSavedDispatch(automationPending, ref, automationScope)).toEqual({
+    ...requested,
+    state: 'pending',
+  });
+  expect(decodeSavedDispatch(automationShipped, ref, automationScope)).toEqual({
+    ...requested,
+    state: 'shipped',
+    postingId: posting,
+    postedAt: automationShipped.posted_at,
+  });
   for (const otherScope of [
     { ...automationScope, tenant_id: foreign },
     scope,
