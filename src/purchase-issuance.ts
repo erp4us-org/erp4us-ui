@@ -13,51 +13,33 @@ import {
   LucideCalendarCheck,
   LucideCheck,
   LucideClipboardList,
+  LucideExternalLink,
   LucideRefreshCw,
   LucideX,
 } from '@lucide/angular';
-import { ArticleApi, isArticleId } from './article-api';
+import { ArticleApi } from './article-api';
 import type { BudgetApproval } from './budget-approval';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import {
+  decodePurchaseBatch,
+  isPurchaseAmount,
+  isPurchaseRecordId,
+  isPurchaseRevision,
+  issuedPurchaseRoute,
+  readPurchaseBatch,
+  requestPurchaseBatch,
+  type PurchaseBatch,
+} from './purchase-batch-api';
+import { PurchaseBatchEvidence } from './purchase-batch-evidence';
+import { recordScopeQuery } from './record-links';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import { Feedback } from './ui';
 
-interface PurchaseLine {
-  purchase_line_id: string;
-  sku: string;
-  revision: string | null;
-  unit: 'EA';
-  pieces: string;
-  unit_price: string;
-  line_total: string;
-}
-interface PurchaseOrder {
-  purchase_order_id: string;
-  supplier: { id: string; code: string; name: string };
-  total: string;
-  lines: PurchaseLine[];
-}
-interface Batch {
-  batch_id: string;
-  plan_id: string;
-  proposal_id: string;
-  order_id: string;
-  line_id: string;
-  terms_revision: number;
-  policy_id: string;
-  policy_revision: number;
-  state: 'issued';
-  currency: 'EUR';
-  total: string;
-  issued_at: string;
-  purchase_orders: PurchaseOrder[];
-}
 interface Access {
   plan: string;
   order: string;
   line: string;
-  path: string;
   key: string;
   headers: Record<string, string>;
   control: AbortController;
@@ -73,21 +55,7 @@ type State =
         | 'conflict'
         | 'denied';
     }
-  | { kind: 'issued'; batch: Batch };
-
-const exactAmount = /^(?:0|[1-9][0-9]{0,14})\.[0-9]{2}(?![\s\S])/;
-const wholePieces = /^(?:[1-9][0-9]{0,5}|1000000)(?![\s\S])/;
-const id = (value: unknown) =>
-  typeof value === 'string' &&
-  isArticleId(value) &&
-  value !== '00000000-0000-0000-0000-000000000000';
-const amount = (value: unknown) =>
-  typeof value === 'string' && exactAmount.test(value);
-const revision = (value: unknown) =>
-  typeof value === 'number' &&
-  Number.isInteger(value) &&
-  value >= 1 &&
-  value <= 2147483647;
+  | { kind: 'issued'; batch: PurchaseBatch };
 
 // Keep the command on route reloads in the same verified session. No credentials
 // or command state survive sign-out or a full browser reload; GET reopens a
@@ -109,8 +77,10 @@ class IssuanceCommands {
     LucideCalendarCheck,
     LucideCheck,
     LucideClipboardList,
+    LucideExternalLink,
     LucideRefreshCw,
     LucideX,
+    PurchaseBatchEvidence,
   ],
   template: ` <section
     class="purchase-issuance"
@@ -126,6 +96,14 @@ class IssuanceCommands {
       <div class="actions">
         <a
           class="button"
+          [routerLink]="[issuedRoute, issued.plan_id, issued.batch_id]"
+          [queryParams]="issuedScope()"
+        >
+          <svg lucideExternalLink aria-hidden="true"></svg>
+          {{ t()('purchaseOpenIssued') }}
+        </a>
+        <a
+          class="button"
           [routerLink]="confirmationRoute"
           [queryParams]="{ plan: issued.plan_id }"
         >
@@ -133,74 +111,10 @@ class IssuanceCommands {
           >{{ t()('supplierConfirmationEntry') }}
         </a>
       </div>
-      <p>
-        {{ t()('purchaseBatchId') }}: {{ issued.batch_id }} ·
-        {{ t()('purchaseIssuedAt') }}:
-        <time [attr.datetime]="issued.issued_at">{{ issued.issued_at }}</time>
-      </p>
-      <p>
-        {{ t()('purchaseIssuedTotal') }}: {{ issued.currency }}
-        {{ issued.total }} · {{ t()('purchaseTermsVersion') }}:
-        {{ issued.terms_revision }} · {{ t()('purchasePolicyVersion') }}:
-        {{ issued.policy_id }} / {{ issued.policy_revision }}
-      </p>
-      @for (order of issued.purchase_orders; track order.purchase_order_id) {
-        <h4>{{ order.supplier.code }} · {{ order.supplier.name }}</h4>
-        <p>
-          {{ t()('purchaseOrderId') }}: {{ order.purchase_order_id }} ·
-          {{ t()('purchaseOrderTotal') }}: {{ issued.currency }}
-          {{ order.total }}
-        </p>
-        <table
-          [attr.aria-label]="order.supplier.code + ' · ' + order.supplier.name"
-        >
-          <thead>
-            <tr>
-              <th scope="col">{{ t()('sku') }}</th>
-              <th scope="col">{{ t()('purchaseOrderedQuantity') }}</th>
-              <th scope="col">{{ t()('purchaseTermsUnitPrice') }}</th>
-              <th scope="col">{{ t()('purchaseTermsLineTotal') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (line of order.lines; track line.purchase_line_id) {
-              <tr>
-                <th scope="row">
-                  {{ line.sku }}
-                  @if (line.revision) {
-                    · {{ line.revision }}
-                  }
-                  <small
-                    >{{ t()('purchaseLineId') }}:
-                    {{ line.purchase_line_id }}</small
-                  >
-                  <a
-                    class="button"
-                    [routerLink]="confirmationRoute"
-                    [queryParams]="{
-                      plan: issued.plan_id,
-                      order: order.purchase_order_id,
-                      line: line.purchase_line_id,
-                    }"
-                    [attr.aria-label]="
-                      t()('supplierConfirmationLineEntry') +
-                      ': ' +
-                      line.sku +
-                      (line.revision ? ' · ' + line.revision : '')
-                    "
-                  >
-                    <svg lucideCalendarCheck aria-hidden="true"></svg>
-                    {{ t()('supplierConfirmationLineEntry') }}
-                  </a>
-                </th>
-                <td>{{ line.pieces }} {{ line.unit }}</td>
-                <td>{{ issued.currency }} {{ line.unit_price }}</td>
-                <td>{{ issued.currency }} {{ line.line_total }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      }
+      <erp-purchase-batch-evidence
+        [batch]="issued"
+        [confirmationLinks]="true"
+      />
     } @else {
       @if (candidate(); as approval) {
         @if (reviewing()) {
@@ -244,24 +158,6 @@ class IssuanceCommands {
       </button>
     }
   </section>`,
-  styles: [
-    `
-      .purchase-issuance table {
-        width: 100%;
-        border-collapse: collapse;
-      }
-      .purchase-issuance th,
-      .purchase-issuance td {
-        text-align: left;
-        padding: 0.4rem;
-      }
-      .purchase-issuance small {
-        display: block;
-        font-weight: normal;
-        overflow-wrap: anywhere;
-      }
-    `,
-  ],
 })
 export class PurchaseIssuancePanel {
   // The host can inspect batch state through its view query before Angular
@@ -271,8 +167,12 @@ export class PurchaseIssuancePanel {
   readonly lineId = input('');
   readonly approval = input<BudgetApproval | null>(null);
   readonly confirmationRoute = supplierConfirmationRoute;
+  protected readonly issuedRoute = issuedPurchaseRoute;
   readonly api = inject(ArticleApi);
   readonly t = inject(Preferences).t;
+  protected readonly issuedScope = computed(() =>
+    recordScopeQuery(this.api.grant()),
+  );
   private readonly commands = inject(IssuanceCommands).byPlan;
 
   private readonly access = computed<Access | null>(() => {
@@ -285,14 +185,13 @@ export class PurchaseIssuancePanel {
       !grant ||
       !this.api.canReadPurchaseOrders() ||
       !this.api.freshCredential() ||
-      ![plan, order, line].every(id)
+      ![plan, order, line].every(isPurchaseRecordId)
     )
       return null;
     return {
       plan,
       order,
       line,
-      path: `/v1/procurement/proposals/by-plan/${plan}/purchase-orders`,
       key: `${grant.tenant_id}/${grant.organization_id}/${plan}`,
       headers: this.api.requestHeaders(),
       control: new AbortController(),
@@ -324,11 +223,11 @@ export class PurchaseIssuancePanel {
     return access &&
       approval?.plan_id === access.plan &&
       approval.state === 'approved' &&
-      id(approval.proposal_id) &&
-      id(approval.policy_id) &&
-      revision(approval.terms_revision) &&
-      revision(approval.policy_revision) &&
-      amount(approval.total) &&
+      isPurchaseRecordId(approval.proposal_id) &&
+      isPurchaseRecordId(approval.policy_id) &&
+      isPurchaseRevision(approval.terms_revision) &&
+      isPurchaseRevision(approval.policy_revision) &&
+      isPurchaseAmount(approval.total) &&
       this.api.canIssuePurchaseOrders() &&
       !this.issueDenied() &&
       this.state().kind === 'missing' &&
@@ -418,38 +317,22 @@ export class PurchaseIssuancePanel {
     );
   }
 
-  private request(access: Access, body?: string) {
-    return fetch(access.path, {
-      method: body === undefined ? 'GET' : 'POST',
-      body,
-      headers: {
-        ...access.headers,
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-      },
-      signal: AbortSignal.any([
-        access.control.signal,
-        AbortSignal.timeout(body === undefined ? 6000 : 10000),
-      ]),
-      cache: 'no-store',
-      redirect: 'error',
-    });
-  }
-
   private async check(access: Access) {
     if (!this.isCurrent(access)) return;
     this.reviewing.set(false);
     this.state.set({ kind: 'checking' });
-    try {
-      const response = await this.request(access);
-      if (!this.isCurrent(access)) return;
-      if (response.status === 404) this.state.set({ kind: 'missing' });
-      else if (response.status === 401 || response.status === 403) {
-        this.issueDenied.set(true);
-        this.state.set({ kind: 'denied' });
-      } else if (response.status === 200) await this.open(access, response);
-      else this.state.set({ kind: 'unavailable' });
-    } catch {
-      if (this.isCurrent(access)) this.state.set({ kind: 'unavailable' });
+    const result = await readPurchaseBatch({
+      plan: access.plan,
+      headers: access.headers,
+      signal: access.control.signal,
+    });
+    if (!this.isCurrent(access)) return;
+    if (result.kind === 'denied') this.issueDenied.set(true);
+    if (result.kind === 'issued') {
+      if (!this.open(access, result.batch))
+        this.state.set({ kind: 'unavailable' });
+    } else {
+      this.state.set(result);
     }
   }
 
@@ -462,8 +345,12 @@ export class PurchaseIssuancePanel {
     this.state.set({ kind: 'issuing' });
     const { terms_revision, policy_id, policy_revision } = approval;
     try {
-      const response = await this.request(
-        access,
+      const response = await requestPurchaseBatch(
+        {
+          plan: access.plan,
+          headers: access.headers,
+          signal: access.control.signal,
+        },
         JSON.stringify({
           command_id,
           terms_revision,
@@ -472,9 +359,11 @@ export class PurchaseIssuancePanel {
         }),
       );
       if (!this.isCurrent(access)) return;
-      if (response.status === 200 || response.status === 201)
-        await this.open(access, response, approval);
-      else if (response.status === 401 || response.status === 403) {
+      if (response.status === 200 || response.status === 201) {
+        const batch = await decodePurchaseBatch(response, access.plan);
+        if (this.isCurrent(access) && !this.open(access, batch, approval))
+          this.state.set({ kind: 'unknown' });
+      } else if (response.status === 401 || response.status === 403) {
         this.issueDenied.set(true);
         this.state.set({ kind: 'denied' });
       } else if ([400, 404, 409].includes(response.status)) {
@@ -486,63 +375,24 @@ export class PurchaseIssuancePanel {
     }
   }
 
-  private async open(
+  private open(
     access: Access,
-    response: Response,
+    batch: PurchaseBatch,
     approval?: BudgetApproval,
   ) {
-    const batch: Batch = await response.json();
-    if (!this.isCurrent(access)) return;
     if (
-      !batch ||
-      batch.plan_id !== access.plan ||
       batch.order_id !== access.order ||
       batch.line_id !== access.line ||
-      batch.state !== 'issued' ||
-      batch.currency !== 'EUR' ||
-      !id(batch.batch_id) ||
-      !id(batch.proposal_id) ||
-      !id(batch.policy_id) ||
-      !revision(batch.policy_revision) ||
-      !revision(batch.terms_revision) ||
-      !amount(batch.total) ||
-      typeof batch.issued_at !== 'string' ||
-      !Number.isFinite(Date.parse(batch.issued_at)) ||
-      !Array.isArray(batch.purchase_orders) ||
-      !batch.purchase_orders.length ||
-      batch.purchase_orders.some(
-        (order) =>
-          !order ||
-          !id(order.purchase_order_id) ||
-          !id(order.supplier?.id) ||
-          typeof order.supplier.code !== 'string' ||
-          typeof order.supplier.name !== 'string' ||
-          !amount(order.total) ||
-          !Array.isArray(order.lines) ||
-          !order.lines.length ||
-          order.lines.some(
-            (line) =>
-              !line ||
-              !id(line.purchase_line_id) ||
-              typeof line.sku !== 'string' ||
-              (line.revision !== null && typeof line.revision !== 'string') ||
-              line.unit !== 'EA' ||
-              typeof line.pieces !== 'string' ||
-              !wholePieces.test(line.pieces) ||
-              !amount(line.unit_price) ||
-              !amount(line.line_total),
-          ),
-      ) ||
       (approval &&
         (batch.proposal_id !== approval.proposal_id ||
           batch.terms_revision !== approval.terms_revision ||
           batch.policy_id !== approval.policy_id ||
           batch.policy_revision !== approval.policy_revision ||
           batch.total !== approval.total))
-    ) {
-      throw new Error('Invalid issued purchase batch');
-    }
+    )
+      return false;
     this.commands().delete(access.key);
     this.state.set({ kind: 'issued', batch });
+    return true;
   }
 }

@@ -344,6 +344,181 @@ const check = (page: Page) =>
 const issued = (page: Page) =>
   page.getByRole('region', { name: 'Issued purchase orders', exact: true });
 
+const issuedLink = `/issued-purchases/${plan}/${batchId}?tenant=${tenant}&organization=${organization}`;
+const batchEvidence = (page: Page) =>
+  page
+    .getByRole('main')
+    .getByText(`Purchase order ID: ${poA}`, { exact: false });
+
+async function openInSession(page: Page, target: string) {
+  await page.evaluate((path) => {
+    history.pushState(null, '', path);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, target);
+}
+
+test('fixture: the issued result links to the read-only batch after history, refresh and sign-in', async ({
+  page,
+}) => {
+  const api = await fixture(page);
+  api.state.batch = batch;
+  await signInOnReservation(page, 'reader');
+  await page.setViewportSize({ width: 320, height: 900 });
+  await setWorkspaceLanguage(page, 'de');
+  const link = page.getByRole('link', {
+    name: 'Ausgelöste Bestellungen ansehen',
+  });
+  await expect(link).toHaveAttribute('href', issuedLink);
+  await link.press('Enter');
+  await expect(page).toHaveURL(issuedLink);
+  const main = page.getByRole('main');
+  const table = main.getByRole('table', {
+    name: 'SUP-PLATES · Preview Plates',
+  });
+  await expect(table).toContainText('12 EA');
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText(
+    'Ausgelöste Bestellungen',
+  );
+  const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
+  await help.press('Enter');
+  await expect(
+    page.getByText('Hilfe zum geplanten Einkauf und Wareneingang', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(help).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await setWorkspaceLanguage(page, 'en');
+  await expect(page.getByLabel('What do you want to do?')).toBeVisible();
+  await expect(batchEvidence(page)).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL(pagePath);
+  await page.goForward();
+  await expect(page).toHaveURL(issuedLink);
+  await expect(batchEvidence(page)).toBeVisible();
+  await page.reload();
+  await expect(main).toContainText(
+    'Sign in to open this issued purchase review.',
+  );
+  await expect(batchEvidence(page)).toHaveCount(0);
+  await page.getByRole('link', { name: 'Local demo access' }).press('Enter');
+  expect(new URL(page.url()).searchParams.get('returnTo')).toBe(issuedLink);
+  await page.getByLabel('Demo token').fill('reader');
+  await page
+    .getByRole('button', { name: 'Use for this session' })
+    .press('Enter');
+  await page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .press('Enter');
+  await expect(page).toHaveURL(issuedLink);
+  await expect(batchEvidence(page)).toBeVisible();
+  expect(api.posts()).toEqual([]);
+});
+
+test('fixture: direct issued review distinguishes failures and cancels obsolete scoped reads', async ({
+  page,
+}) => {
+  const api = await fixture(page);
+  const main = page.getByRole('main');
+  const batchReads = () =>
+    api.calls.filter((call) => call.path === purchasePath);
+  await page.goto(issuedLink);
+  await expect(main).toContainText(
+    'Sign in to open this issued purchase review.',
+  );
+  expect(batchReads()).toEqual([]);
+  await signInOnReservation(page, 'without-read');
+  await openInSession(page, issuedLink);
+  await expect(main).toContainText(
+    'where you have permission to open this record',
+  );
+  await openInSession(page, `${issuedLink}&prompt=unsaved-text`);
+  await expect(main).toContainText(
+    'where you have permission to open this record',
+  );
+  await page.getByRole('link', { name: 'Local demo access' }).press('Enter');
+  expect(new URL(page.url()).searchParams.has('returnTo')).toBe(false);
+  expect(batchReads()).toEqual([]);
+
+  await signInOnReservation(page, 'reader');
+  await expect(check(page)).toBeEnabled();
+  api.calls.length = 0;
+  for (const target of [
+    issuedLink.replace(`tenant=${tenant}`, `tenant=${uuid(91)}`),
+    issuedLink.replace(
+      `organization=${organization}`,
+      `organization=${otherOrg}`,
+    ),
+    `${issuedLink}&tenant=${tenant}`,
+  ]) {
+    await openInSession(page, target);
+    await expect(main).toContainText(
+      'where you have permission to open this record',
+    );
+  }
+  expect(batchReads()).toEqual([]);
+
+  const scope = page.getByLabel('Company and organization');
+  await scope.selectOption('1');
+  await openInSession(page, issuedLink);
+  await expect(main).toContainText(
+    'Select the company and organization from the link',
+  );
+  for (const [status, message] of [
+    [403, 'Purchase order access was denied'],
+    [404, 'The linked issued purchase batch was not found.'],
+    [503, 'The issued purchase review is unavailable.'],
+  ] as const) {
+    api.state.getBatch = (route) => route.fulfill({ status });
+    await scope.selectOption('0');
+    await expect(main).toContainText(message);
+    await expect(batchEvidence(page)).toHaveCount(0);
+    if (status !== 503) await scope.selectOption('1');
+  }
+  api.state.getBatch = (route) => route.fulfill({ json: batch });
+  await check(page).press('Enter');
+  await expect(batchEvidence(page)).toBeVisible();
+  await openInSession(page, issuedLink.replace(batchId, uuid(92)));
+  await expect(main).toContainText(
+    'The linked issued purchase batch was not found.',
+  );
+  await expect(batchEvidence(page)).toHaveCount(0);
+
+  let release = () => {};
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  api.state.getBatch = async (route) => {
+    await delayed;
+    await route.fulfill({ json: batch });
+  };
+  const requested = page.waitForRequest(`**${purchasePath}`);
+  await openInSession(page, issuedLink);
+  await requested;
+  const aborted = page.waitForEvent('requestfailed', {
+    predicate: (request) => new URL(request.url()).pathname === purchasePath,
+  });
+  try {
+    await scope.selectOption('1');
+    await aborted;
+    await expect(main).toContainText(
+      'Select the company and organization from the link',
+    );
+    await expect(batchEvidence(page)).toHaveCount(0);
+  } finally {
+    release();
+  }
+  expect(batchReads().map(({ method, org }) => [method, org])).toEqual(
+    Array.from({ length: 6 }, () => ['GET', organization]),
+  );
+  expect(api.posts()).toEqual([]);
+});
+
 test('issuance requires all stages, matching terms and both purchase grants', async ({
   page,
 }) => {
@@ -862,10 +1037,7 @@ async function signInForQuoteSelection(
     workspaceIntentGateway,
   });
   // Open the existing workspace route within the verified in-memory session.
-  await page.evaluate((path) => {
-    history.pushState(null, '', path);
-    dispatchEvent(new PopStateEvent('popstate'));
-  }, pagePath);
+  await openInSession(page, pagePath);
 }
 
 test('fixture: the German Workspace saved-offer question guides the buyer from orders to classic discovery', async ({

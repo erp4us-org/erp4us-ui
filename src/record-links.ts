@@ -2,6 +2,7 @@ import { isArticleId } from './article-api';
 import { isManualDraftId, manualDraftRoute } from './manual-purchase-api';
 import type { Message } from './messages';
 import { partnersRoute, type PartnerRole } from './partner-api';
+import { isPurchaseRecordId, issuedPurchaseRoute } from './purchase-batch-api';
 import { supplierQuoteId, supplierQuoteRoute } from './supplier-quote-api';
 
 interface RecordScope {
@@ -106,15 +107,22 @@ export function recordReturnTarget(value: unknown): string | null {
     segments.length === 3 &&
     path.startsWith(`${supplierQuoteRoute}/`) &&
     supplierQuoteId(segments[2]);
+  const issuedPurchase =
+    segments.length === 4 &&
+    segments[1] === issuedPurchaseRoute.slice(1) &&
+    segments[0] === '' &&
+    isPurchaseRecordId(segments[2]) &&
+    isPurchaseRecordId(segments[3]);
   if (
     !masterRecord &&
     !reservation &&
     !partnerCatalog &&
     !manualDraft &&
-    !supplierQuote
+    !supplierQuote &&
+    !issuedPurchase
   )
     return null;
-  if (query === undefined) return supplierQuote ? null : path;
+  if (query === undefined) return supplierQuote || issuedPurchase ? null : path;
   const params = new URLSearchParams(query);
   const scope = recordLinkScope(params);
   const role =

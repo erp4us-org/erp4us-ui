@@ -495,6 +495,10 @@ const en = {
     'Budget approval is unavailable. The draft is not approved by default.',
   purchaseIssuance: 'Purchase issuance',
   purchaseIssued: 'Issued purchase orders',
+  purchaseOpenIssued: 'Open issued purchase review',
+  purchaseIssuedSignIn: 'Sign in to open this issued purchase review.',
+  purchaseBatchMissing: 'The linked issued purchase batch was not found.',
+  purchaseReviewUnavailable: 'The issued purchase review is unavailable.',
   purchaseLocalOnly:
     'Purchase orders are recorded locally only. Nothing is sent to suppliers.',
   purchaseBatchId: 'Issuance batch ID',
@@ -1512,6 +1516,12 @@ const de: typeof en = {
     'Budgetfreigabe nicht verfügbar. Der Entwurf gilt nicht automatisch als freigegeben.',
   purchaseIssuance: 'Bestellauslösung',
   purchaseIssued: 'Ausgelöste Bestellungen',
+  purchaseOpenIssued: 'Ausgelöste Bestellungen ansehen',
+  purchaseIssuedSignIn:
+    'Melde dich an, um die ausgelösten Bestellungen anzusehen.',
+  purchaseBatchMissing: 'Der verlinkte Bestellvorgang wurde nicht gefunden.',
+  purchaseReviewUnavailable:
+    'Die Ansicht der ausgelösten Bestellungen ist nicht verfügbar.',
   purchaseLocalOnly:
     'Bestellungen werden nur lokal erfasst. Es wird nichts an Lieferanten gesendet.',
   purchaseBatchId: 'ID des Bestellvorgangs',

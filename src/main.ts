@@ -16,6 +16,7 @@ import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import { supplierPricesRoute } from './supplier-prices-api';
 import { bomRevisionRoute } from './bom-revision-api';
 import { supplierQuoteRoute } from './supplier-quote-api';
+import { issuedPurchaseRoute } from './purchase-batch-api';
 import { isLoopback, platformDiagnosticsPermissions } from './article-api';
 import { authCallbackPath, supportsBrowserSignIn } from './browser-identity';
 import {
@@ -180,6 +181,14 @@ const routes: Routes = [
     path: 'purchase-drafts/:id',
     component: ManualPurchase,
     data: { module: 'workspace', panel: 'manual-purchase-guide' },
+  },
+  {
+    path: `${issuedPurchaseRoute.slice(1)}/:planId/:batchId`,
+    loadComponent: () =>
+      import('./issued-purchase-detail').then(
+        (page) => page.IssuedPurchaseDetail,
+      ),
+    data: { module: 'workspace', panel: 'planned-purchase-guide' },
   },
   {
     path: supplierConfirmationRoute.slice(1),
