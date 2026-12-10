@@ -66,18 +66,66 @@ official release, Git tag, signed release provenance or deployment.
 
 ## Alpha.3 Workspace intake — UI #208
 
-Alpha.3 pairs Workspace from [UI #207](https://github.com/erp4us-org/erp4us-ui/pull/207)
-with Backend `4112be9042d7c22f4c669965d150d5b07f636cfd`. The UI compatibility
-lanes build from that Backend source. Platform uses the immutable owner
+Alpha.3 pairs Workspace `f4d96a54b381d2876a61596b48c191b614f020cd`
+([UI #207](https://github.com/erp4us-org/erp4us-ui/pull/207)) with Backend
+`4112be9042d7c22f4c669965d150d5b07f636cfd`. The UI compatibility lanes build
+from that Backend source. Platform uses the immutable owner
 images in [Backend publication receipt `16457760726`](https://github.com/erp4us-org/erp4us/actions/runs/48648688387/artifacts/16457760726)
 from [publication `48648688387/1`](https://github.com/erp4us-org/erp4us/actions/runs/48648688387/attempts/1).
 The receipt ZIP SHA-256 is
-`c518aa9f390874ebe0baefe3bd7da12407abcd8fc819a4d3d61703d067cd556b`.
+`c518aa9f390874ebe0baefe3bd7da12407abcd8fc819a4d3d61703d067cd556b`
+(expires 2027-01-09 21:14:35 UTC).
+
+Both canonical `main` push attempts passed for that Workspace revision:
+[UI CI `48654562055/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48654562055/attempts/1)
+and [Pinned backend compatibility `48654562009/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48654562009/attempts/1).
+The compatibility attempt passed the
+[two HTTPS/OIDC profiles on the exact static runtime](https://github.com/erp4us-org/erp4us-ui/actions/runs/48654562009/job/149544011816),
+including the south profile's classification reads and foreign-organization
+denial. Its [compatibility gate](https://github.com/erp4us-org/erp4us-ui/actions/runs/48654562009/job/149549017978)
+qualified that attempt before [`main-runtime-candidate`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48654562009/job/149549121779)
+packaged the original runtime and scan.
+
+| Artifact from compatibility attempt 1 | ZIP SHA-256 | Expires (UTC) |
+| --- | --- | --- |
+| [Candidate `16460326980`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48654562009/artifacts/16460326980) | `f358bf29b64e3e1daabb9037a1a24f0b5dc0ca904b54978cbac2b6a37e386a3e` | 2026-12-17 21:59:44 |
+| [Original runtime `16458669089`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48654562009/artifacts/16458669089) | `8c88b6b3caeb8744ef8880fb209542910c91a817e928503184912e503ea5bb78` | 2026-12-12 21:44:23 |
+| [Original scan `16460750826`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48654562009/artifacts/16460750826) | `53a927e5ea22bdb8afa05bdf2ea476a9f1de23f0d09567491986d78f4ee41ba1` | 2026-12-17 21:48:48 |
+
+Expected immutable Linux amd64 reference after publication and digest readback:
+`ghcr.io/erp4us-org/workspace-ui@sha256:8e68c9dc6962d3c4f8323eab2ad831d4233400f66e299f1a11ffd1a90a1e6d9b`.
+The config is
+`sha256:5550bde8ff4397277633e5cc0cab58efbd28183f28b2303ab462ba43985bf778`
+and the expected development tag is
+`dev-f4d96a54b381d2876a61596b48c191b614f020cd-48654562009-1`.
+The original runtime ZIP expires first, on **2026-12-12 at 21:44:23 UTC**.
+If any required ZIP has expired or been replaced, review a complete canonical
+attempt with fresh evidence before dispatch.
+
+The pinned verifier checks the candidate ZIP against both original ZIPs and
+binds the SPDX SBOM, unsigned BuildKit statement and Trivy report to this
+image. The report contains no HIGH or CRITICAL findings at scan time;
+the gate blocks findings at those severities with a known fix.
 
 After review, required PR checks and merge, the maintainer runs the existing
-promotion workflow on `main` with `publish=false`. A separate publication
-dispatch requires successful read-only preflight, fresh inputs, the protected
-environment and package/pull access described above. For
+promotion workflow on `main` with `publish=false`. Confirm that `main` still
+contains the reviewed selection before each dispatch.
+
+```sh
+gh workflow run promote-workspace-runtime.yml -R erp4us-org/erp4us-ui --ref main -f publish=false
+```
+
+In the resulting `workspace-promotion-dry-run-<attempt>` artifact, check that
+`preflight.json` records `preflight-only` and that `review_sha256` matches the
+merged JSON. Compare the candidate and original ZIP IDs, SHA-256s and expiry
+times, the two runs and attempts, the source pins, and the expected digest
+reference and development tag. Check that `dry-run.json` records
+`local-transfer-verified`, hashes that `preflight.json` and reports the same
+manifest/config pair. A separate publication dispatch requires this
+successful read-only preflight, fresh inputs, and the package/pull access
+described above. On 2026-12-10 GitHub reported a `main`-only branch policy
+and a required reviewer for `workspace-runtime-promotion`; confirm both
+before publication. For
 [Platform #169](https://github.com/erp4us-org/erp4us-platform/issues/169) and
 [#167](https://github.com/erp4us-org/erp4us-platform/issues/167), hand off the
 successful UI publication run/attempt, evidence ZIP ID and SHA-256, immutable
