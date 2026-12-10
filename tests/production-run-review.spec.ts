@@ -1,5 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { decodeCompletion, decodeRelease } from '../src/execution-preview-api';
+import { recordReturnTarget } from '../src/record-links';
+import { runLookupRef, runPins } from '../src/production-run-ref';
 import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
@@ -17,6 +20,11 @@ const bookmark = `${origin}/production-runs/${order}/${line}/${plan}/${sku}/A/${
 const lookup = `${origin}/production-runs/lookup/${order}/${line}/${sku}/A?tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
 const owner = `/v1/manufacturing/orders/${order}/lines/${line}/production-runs/${sku}/A`;
 const permissions = ['manufacturing.production-run.read', 'sales.order.read'];
+const automationSku = 'NM2-AUT-00002';
+const automationScope = {
+  tenant_id: 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
+  organization_id: 'feb9ba8d-4caa-458d-9f07-fa3aa38e2ea1',
+};
 const fields = {
   order_id: order,
   line_id: line,
@@ -28,20 +36,99 @@ const fields = {
   output_pieces: '10',
   inputs: [{ sku: 'NM-MOTOR', revision: 'A', pieces: '10' }],
 };
+// Backend #459/#461 quantities and pins; IDs and times are browser fixtures.
+const automationFields = {
+  ...fields,
+  sku: automationSku,
+  output_pieces: '3',
+  inputs: [{ sku: 'NM2-AUT-00001', revision: null, pieces: '6' }],
+};
+const released = { state: 'released', released_at: '2026-12-10T01:00:00Z' };
+const recorded = {
+  state: 'completion_recorded',
+  completion_id: completion,
+  recorded_at: '2026-12-10T02:00:00Z',
+};
+const automationQuery = `tenant=${automationScope.tenant_id}&organization=${automationScope.organization_id}`;
+const automationLookup = `/production-runs/lookup/${order}/${line}/${automationSku}/A?${automationQuery}`;
+const automationBookmark = `/production-runs/${order}/${line}/${plan}/${automationSku}/A/${run}?${automationQuery}`;
 
-test('saved Manufacturing run links reopen only verified owner evidence', async ({
-  page,
-  baseURL,
-}) => {
+test('Automation return targets and owner evidence bind the exact run selectors', () => {
+  expect(recordReturnTarget(automationLookup)).toBe(automationLookup);
+  expect(recordReturnTarget(automationBookmark)).toBe(automationBookmark);
+  for (const target of [automationLookup, automationBookmark]) {
+    expect(recordReturnTarget(target.replace('/A', '/B'))).toBeNull();
+    expect(
+      recordReturnTarget(target.replace(automationSku, 'NM2-AUT-00001')),
+    ).toBeNull();
+  }
+  expect(runPins).toEqual(['NM-1100', 'NM-1200', 'NM-1000']);
+  const ref = runLookupRef([order, line, automationSku, 'A']);
+  if (!ref) throw new Error('Missing Automation run lookup');
+  const savedRef = { ...ref, plan };
+  const release = decodeRelease({ ...automationFields, ...released }, savedRef);
+  expect(release).toEqual({
+    id: run,
+    plan,
+    releasedAt: released.released_at,
+    output: '3',
+    inputs: automationFields.inputs,
+  });
+  const actuals = { ...automationFields, ...recorded };
+  expect(decodeCompletion(actuals, savedRef, release)).toMatchObject({
+    id: run,
+    plan,
+    completion,
+    recordedAt: recorded.recorded_at,
+    output: '3',
+    inputs: automationFields.inputs,
+  });
+  for (const mismatch of [
+    { order_id: otherRun },
+    { line_id: otherRun },
+    { plan_id: otherRun },
+    { sku: 'NM-1200' },
+    { revision: 'B' },
+  ]) {
+    expect(() =>
+      decodeRelease(
+        { ...automationFields, ...released, ...mismatch },
+        savedRef,
+      ),
+    ).toThrow('Unverified run evidence');
+    expect(() =>
+      decodeCompletion({ ...actuals, ...mismatch }, savedRef, release),
+    ).toThrow('Unverified run evidence');
+  }
+  for (const mismatch of [
+    { run_id: otherRun },
+    { output_pieces: '2' },
+    { inputs: [{ sku: 'NM2-AUT-00001', revision: 'A', pieces: '6' }] },
+    { inputs: [{ sku: 'NM2-AUT-00001', revision: null, pieces: '5' }] },
+  ]) {
+    expect(() =>
+      decodeCompletion({ ...actuals, ...mismatch }, ref, release),
+    ).toThrow('Unverified completion');
+  }
+});
+
+async function runFixture(
+  page: Page,
+  baseURL: string | undefined,
+  selected = scope,
+  runFields: typeof fields | typeof automationFields = fields,
+) {
   if (!baseURL) throw new Error('The browser fixture needs a workspace server');
   const reads: string[] = [];
   const unexpected: string[] = [];
-  let releaseStatus = 404;
-  let releaseId = run;
-  let releasePlan = plan;
-  let completionStatus = 404;
-  let completionRun = run;
-  let readerPermissions = permissions;
+  const runOwner = owner.replace(`/${sku}/`, `/${runFields.sku}/`);
+  const fixture = {
+    releaseStatus: 404,
+    release: { ...runFields, ...released },
+    completionStatus: 404,
+    completion: { ...runFields, ...recorded },
+    permissions,
+  };
   await page.route(`${origin}/**`, async (route) => {
     const request = route.request();
     const { pathname, search } = new URL(request.url());
@@ -57,8 +144,8 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
       return route.fulfill({
         json: {
           grants: [
-            { ...scope, permissions: readerPermissions },
-            { ...scope, organization_id: otherOrg, permissions },
+            { ...selected, permissions: fixture.permissions },
+            { ...selected, organization_id: otherOrg, permissions },
           ],
         },
       });
@@ -93,36 +180,21 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
     if (pathname.startsWith('/v1/manufacturing/')) {
       reads.push(pathname);
       const headers = request.headers();
-      expect(headers['x-erp4us-tenant']).toBe(scope.tenant_id);
-      expect(headers['x-erp4us-organization']).toBe(scope.organization_id);
-      if (pathname === `${owner}/release` && releaseStatus === 200)
-        return route.fulfill({
-          json: {
-            ...fields,
-            state: 'released',
-            run_id: releaseId,
-            plan_id: releasePlan,
-            released_at: '2026-12-10T01:00:00Z',
-          },
-        });
-      if (pathname === `${owner}/completion` && completionStatus === 200)
-        return route.fulfill({
-          json: {
-            ...fields,
-            state: 'completion_recorded',
-            run_id: completionRun,
-            completion_id: completion,
-            recorded_at: '2026-12-10T02:00:00Z',
-          },
-        });
-      return route.fulfill({
-        status:
-          pathname === `${owner}/release`
-            ? releaseStatus
-            : pathname === `${owner}/completion`
-              ? completionStatus
-              : 404,
-      });
+      expect(headers['x-erp4us-tenant']).toBe(selected.tenant_id);
+      expect(headers['x-erp4us-organization']).toBe(selected.organization_id);
+      if (pathname === `${runOwner}/release`)
+        return route.fulfill(
+          fixture.releaseStatus === 200
+            ? { json: fixture.release }
+            : { status: fixture.releaseStatus },
+        );
+      if (pathname === `${runOwner}/completion`)
+        return route.fulfill(
+          fixture.completionStatus === 200
+            ? { json: fixture.completion }
+            : { status: fixture.completionStatus },
+        );
+      return route.fulfill({ status: 404 });
     }
     if (/^\/v\d+\//.test(pathname)) {
       unexpected.push(`${request.method()} ${pathname}`);
@@ -157,6 +229,17 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
   );
   const signIn = () =>
     page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
+  return { fixture, reads, unexpected, signIn, runOwner };
+}
+
+test('saved Manufacturing run links reopen only verified owner evidence', async ({
+  page,
+  baseURL,
+}) => {
+  const { fixture, reads, unexpected, signIn } = await runFixture(
+    page,
+    baseURL,
+  );
   const scopeSelect = page.getByLabel('Company and organization');
   const verified = page.getByRole('heading', {
     name: `Released instructions · ${sku}/A`,
@@ -187,7 +270,7 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
   ).toBeVisible();
   expect(reads).toHaveLength(beforeLookup);
 
-  releaseStatus = completionStatus = 200;
+  fixture.releaseStatus = fixture.completionStatus = 200;
   await goal.fill(
     `Zeige gespeicherten Fertigungslauf ${order} ${line} ${sku}/A`,
   );
@@ -229,7 +312,7 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
   await expect(page).toHaveURL(bookmark);
   await expect(actuals).toBeVisible();
 
-  releaseStatus = completionStatus = 404;
+  fixture.releaseStatus = fixture.completionStatus = 404;
   await page.getByRole('link', { name: 'Sales orders' }).click();
   await page.getByTestId('execution-details-open').click();
   const panel = page.getByTestId(`execution-${sku}-A`);
@@ -238,7 +321,7 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
   });
   await expect(panel.getByText('No saved release was found.')).toBeVisible();
   await expect(link).toHaveCount(0);
-  releaseStatus = 200;
+  fixture.releaseStatus = 200;
   await panel.getByTestId('execution-refresh').click();
   await expect(link).toHaveAttribute('href', bookmark.slice(origin.length));
   await link.click();
@@ -252,7 +335,7 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
   await expect(page.getByText('10 EA', { exact: true })).toBeVisible();
   await expect(actuals).toHaveCount(0);
 
-  completionStatus = 200;
+  fixture.completionStatus = 200;
   await page.goBack();
   await expect(page).toHaveURL(`${origin}/sales/orders`);
   const readCount = reads.length;
@@ -347,16 +430,16 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
   await expect(actuals).toBeVisible();
 
   const unavailable = page.getByText(/Owner evidence could not be verified/);
-  completionRun = otherRun;
+  fixture.completion.run_id = otherRun;
   await refresh.click();
   await expect(unavailable).toBeVisible();
   await expect(verified).toBeVisible();
   await expect(actuals).toHaveCount(0);
-  completionRun = run;
+  fixture.completion.run_id = run;
 
   for (const mismatch of ['run', 'plan']) {
-    releaseId = mismatch === 'run' ? otherRun : run;
-    releasePlan = mismatch === 'plan' ? otherRun : plan;
+    fixture.release.run_id = mismatch === 'run' ? otherRun : run;
+    fixture.release.plan_id = mismatch === 'plan' ? otherRun : plan;
     const beforeMismatch = reads.length;
     await refresh.click();
     // The previous review can already show the same unavailable message.
@@ -371,7 +454,7 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
     [403, /owner denied access/],
     [503, /Owner evidence could not be verified/],
   ] as const) {
-    releaseStatus = status;
+    fixture.releaseStatus = status;
     await refresh.click();
     await expect(page.getByText(message)).toBeVisible();
     await expect(actuals).toHaveCount(0);
@@ -382,7 +465,7 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
     bookmark.replace(scope.organization_id, otherTenant),
     bookmark,
   ]) {
-    if (denied === bookmark) readerPermissions = ['sales.order.read'];
+    if (denied === bookmark) fixture.permissions = ['sales.order.read'];
     const beforeDenial = reads.length;
     await page.goto(denied);
     await openWorkspaceAccess(page);
@@ -394,5 +477,141 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
     await expect(actuals).toHaveCount(0);
     expect(reads).toHaveLength(beforeDenial);
   }
+  expect(unexpected).toEqual([]);
+});
+
+test('Workspace reopens the Automation run with only scoped Manufacturing read access', async ({
+  page,
+  baseURL,
+}) => {
+  const { fixture, reads, unexpected, signIn, runOwner } = await runFixture(
+    page,
+    baseURL,
+    automationScope,
+    automationFields,
+  );
+  fixture.permissions = ['manufacturing.production-run.read'];
+  fixture.releaseStatus = 200;
+  const releasePath = `${runOwner}/release`;
+  const completionPath = `${runOwner}/completion`;
+  const goal = page.locator('#workspace-goal');
+  const scopeSelect = page.getByLabel('Company and organization');
+  const instructions = page.getByRole('region', {
+    name: `Released instructions · ${automationSku}/A`,
+  });
+  const actuals = page.getByRole('region', { name: 'Accepted actuals' });
+  const unavailable = page.getByText(/Owner evidence could not be verified/);
+  const refresh = page.getByRole('button', { name: 'Refresh run evidence' });
+
+  await page.goto(`${origin}/local-access`);
+  await signIn();
+  await expect(scopeSelect).toBeVisible();
+  await goal.fill(
+    `Show saved production run ${order} ${line} ${automationSku}/A`,
+  );
+  await goal.press('Enter');
+  await expect(page).toHaveURL(`${origin}${automationLookup}`);
+  await expect(instructions.locator('dd')).toHaveText([
+    run,
+    order,
+    line,
+    plan,
+    released.released_at,
+    '3 EA',
+  ]);
+  await expect(instructions.getByText('NM2-AUT-00001: 6 EA')).toBeVisible();
+  await expect(
+    page.getByText(/Completed quantities are unknown/),
+  ).toBeVisible();
+  await expect(actuals).toHaveCount(0);
+  expect(reads).toEqual([releasePath, completionPath]);
+
+  const link = instructions.getByRole('link', {
+    name: 'Open saved run review',
+  });
+  await expect(link).toHaveAttribute('href', automationBookmark);
+  fixture.completionStatus = 200;
+  await link.press('Enter');
+  await expect(page).toHaveURL(`${origin}${automationBookmark}`);
+  await expect(actuals).toContainText(`Completion recorded: ${completion}`);
+  await expect(actuals).toContainText('Measured good output (EA): 3');
+  await expect(actuals).toContainText('NM2-AUT-00001: 6 EA');
+  await expect(actuals.locator('time')).toHaveAttribute(
+    'datetime',
+    recorded.recorded_at,
+  );
+
+  const beforeReload = reads.length;
+  await page.reload();
+  await expect(
+    page.getByText(/Sign in through Local demo access/),
+  ).toBeVisible();
+  expect(reads).toHaveLength(beforeReload);
+  await openWorkspaceAccess(page);
+  await signIn();
+  await expect(page).toHaveURL(`${origin}${automationBookmark}`);
+  await expect(actuals).toBeVisible();
+  expect(reads.slice(beforeReload)).toEqual([releasePath, completionPath]);
+
+  fixture.completion.run_id = otherRun;
+  await refresh.press('Enter');
+  await expect(unavailable).toBeVisible();
+  await expect(instructions).toBeVisible();
+  await expect(actuals).toHaveCount(0);
+  fixture.completion.run_id = run;
+  fixture.release.plan_id = otherRun;
+  const beforeMismatch = reads.length;
+  await refresh.press('Enter');
+  await expect.poll(() => reads.length).toBe(beforeMismatch + 1);
+  await expect(refresh).toBeEnabled();
+  await expect(unavailable).toBeVisible();
+  await expect(instructions).toHaveCount(0);
+  expect(reads.slice(beforeMismatch)).toEqual([releasePath]);
+  fixture.release.plan_id = plan;
+
+  // The other organization has a read grant; it is outside this owner proof.
+  const beforeScopeSwitch = reads.length;
+  await scopeSelect.selectOption('1');
+  await expect(
+    page.getByText(/Select the company and organization from the link/),
+  ).toBeVisible();
+  await goal.fill(
+    `Show saved production run ${order} ${line} ${automationSku}/A`,
+  );
+  await goal.press('Enter');
+  await expect(page).toHaveURL(
+    `${origin}${automationLookup.replace(automationScope.organization_id, otherOrg)}`,
+  );
+  await expect(
+    page.getByText(/where you have permission to open this record/),
+  ).toBeVisible();
+  await expect(actuals).toHaveCount(0);
+  expect(reads).toHaveLength(beforeScopeSwitch);
+
+  await scopeSelect.selectOption('0');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setWorkspaceLanguage(page, 'de');
+  await goal.fill(
+    `Zeige gespeicherten Fertigungslauf ${order} ${line} ${automationSku}/A`,
+  );
+  await goal.press('Enter');
+  await expect(page).toHaveURL(`${origin}${automationLookup}`);
+  await expect(
+    page.getByRole('region', { name: 'Akzeptierte Istmengen' }),
+  ).toContainText('Gemessene Gutmenge (EA): 3');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await setWorkspaceLanguage(page, 'en');
+  fixture.permissions = ['sales.order.read'];
+  const beforeRoleDenial = reads.length;
+  await page.goto(`${origin}${automationBookmark}`);
+  await openWorkspaceAccess(page);
+  await signIn();
+  await expect(page).toHaveURL(`${origin}${automationBookmark}`);
+  await expect(
+    page.getByText(/where you have permission to open this record/),
+  ).toBeVisible();
+  await expect(actuals).toHaveCount(0);
+  expect(reads).toHaveLength(beforeRoleDenial);
   expect(unexpected).toEqual([]);
 });

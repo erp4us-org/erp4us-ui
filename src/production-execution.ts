@@ -37,7 +37,7 @@ import type {
 } from './execution-preview-api';
 import type { ExecutionMessage } from './execution-preview-messages';
 import { productionRunPath } from './production-run-ref';
-import type { RunRef } from './production-run-ref';
+import type { RunRef, runPins } from './production-run-ref';
 import { productionRunReviewLink } from './record-links';
 import { Feedback } from './ui';
 
@@ -85,7 +85,7 @@ const wholePieces = () => new FormControl('', { nonNullable: true });
 export class ProductionExecution {
   readonly orderId = input.required<string>();
   readonly lineId = input.required<string>();
-  readonly sku = input.required<RunRef['sku']>();
+  readonly sku = input.required<(typeof runPins)[number]>();
   readonly planId = input<string | null>(null);
   readonly preview = inject(ExecutionPreview);
   readonly text = this.preview.texts;
