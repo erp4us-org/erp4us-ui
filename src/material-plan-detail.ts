@@ -215,6 +215,7 @@ export class MaterialPlanDetail {
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
     <p>{{ t()('materialPlanGuideQuantities') }}</p>
+    <p>{{ t()('materialPlanGuideStock') }}</p>
     <p>{{ t()('materialPlanGuideActions') }}</p>
     <erp-master-data-glossary [entries]="['sku', 'revision', 'stockUnit']" />
   `,

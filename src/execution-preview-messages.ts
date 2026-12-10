@@ -50,7 +50,7 @@ const en = {
   record: 'Record completion',
   recorded: 'Completion recorded',
   recordedHelp:
-    'Manufacturing saved the actuals. This record does not confirm that Inventory posted stock.',
+    'Manufacturing saved the measured input and good output. This record does not confirm that Inventory posted the material consumption or the finished goods, or that it reserved those goods for the order.',
   actuals: 'Accepted actuals',
   invalid: 'Enter each measured whole-piece quantity explicitly.',
   variance:
@@ -96,7 +96,7 @@ const en = {
   shipmentEvidenceHelp:
     'EA means individual pieces. For example, a saved request for 10 EA is only a plan to ship those pieces. Sales reports them shipped when it records the matching Inventory posting. Its posting ID and UTC time identify the stock movement.',
   shipmentPartialHelp:
-    'This ship-complete preview covers one whole order line. Partial shipments and backorders are outside this review. A stock posting does not establish carrier handoff or customer delivery.',
+    'This ship-complete preview covers one whole order line. Partial shipments and backorders are outside this review. The Inventory posting covers the stock movement only. Carrier handoff, delivery to the customer and proof of delivery are outside this review.',
 };
 
 export type ExecutionMessage = keyof typeof en;
@@ -158,7 +158,7 @@ const de: Record<ExecutionMessage, string> = {
   record: 'Fertigmeldung erfassen',
   recorded: 'Fertigmeldung erfasst',
   recordedHelp:
-    'Die Fertigung hat die Istmengen gespeichert. Dieser Eintrag bestätigt keine Bestandsbuchung.',
+    'Die Fertigung hat die gemessene Einsatzmenge und Gutmenge gespeichert. Dieser Eintrag bestätigt weder die Buchung des Materialverbrauchs oder der Fertigware noch die Reservierung der Fertigware für den Auftrag.',
   actuals: 'Akzeptierte Istmengen',
   invalid:
     'Geben Sie jede gemessene Stückzahl ausdrücklich als ganze Zahl ein.',
@@ -209,7 +209,7 @@ const de: Record<ExecutionMessage, string> = {
   shipmentEvidenceHelp:
     'EA steht für einzelne Stück. Eine gespeicherte Anforderung über 10 EA plant beispielsweise nur den Versand dieser Stücke. Der Vertrieb meldet sie als versandt, sobald er die passende Bestandsbuchung erfasst hat. Buchungs-ID und UTC-Zeitpunkt bezeichnen die Bestandsbewegung.',
   shipmentPartialHelp:
-    'Diese Vorschau zur Komplettlieferung umfasst eine ganze Auftragsposition. Teillieferungen und Lieferrückstände sind nicht abgedeckt. Eine Bestandsbuchung belegt weder die Übergabe an den Frachtführer noch die Zustellung beim Kunden.',
+    'Diese Vorschau zur Komplettlieferung umfasst eine ganze Auftragsposition. Teillieferungen und Lieferrückstände sind nicht abgedeckt. Die Bestandsbuchung betrifft nur die Bestandsbewegung. Übergabe an den Frachtführer, Zustellung beim Kunden und Zustellnachweis sind nicht Teil dieser Prüfung.',
 };
 
 export const executionMessages = { en, de };
