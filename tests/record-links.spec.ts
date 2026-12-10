@@ -20,6 +20,8 @@ const planId = 'bab4121a-fff3-4f06-ba4a-0f38e73bbd51';
 const planPath = `/material-plans/${order}/${line}/${planId}`;
 const planBookmark = `${planPath}?${query}`;
 const ownerPlan = `${ownerReservation}/material-plan`;
+const checkpointPath = `/receipt-checkpoints/${order}/${line}/${planId}/${otherTenant}/${otherOrganization}`;
+const checkpointBookmark = `${checkpointPath}?${query}`;
 
 test('sign-in return targets accept only supported routes and validated record scope', () => {
   for (const target of [
@@ -36,6 +38,7 @@ test('sign-in return targets accept only supported routes and validated record s
     `/partners?${query}&role=customer`,
     reservation,
     planBookmark,
+    checkpointBookmark,
   ]) {
     expect(recordReturnTarget(target)).toBe(target);
   }
@@ -75,6 +78,13 @@ test('sign-in return targets accept only supported routes and validated record s
     `${planBookmark}#section`,
     planBookmark.replace(planId, 'invalid'),
     planBookmark.replace(planId, `${planId};edit=true`),
+    checkpointPath,
+    `${checkpointBookmark}&receipt=${order}`,
+    `${checkpointBookmark}#lot`,
+    `${checkpointPath}?tenant=${tenant}`,
+    `${checkpointBookmark}&tenant=${otherTenant}`,
+    checkpointBookmark.replace(planId, `${planId};post=true`),
+    checkpointBookmark.replace(otherOrganization, 'not-a-line-id'),
   ]) {
     expect(recordReturnTarget(target)).toBeNull();
   }
