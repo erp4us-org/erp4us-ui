@@ -7,6 +7,8 @@ import {
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = 'feb9ba8d-4caa-458d-9f07-fa3aa38e2ea1';
+const origin = 'http://127.0.0.1:4200';
+const issuer = 'https://127.0.0.1:9443/realms/erp4us-preview';
 const id = (suffix: number) =>
   `a0000000-0000-4000-8000-${String(suffix).padStart(12, '0')}`;
 const batch = {
@@ -79,7 +81,7 @@ async function fixture(page: Page, enabled: boolean) {
   await page.route('**/demo-oidc.json', (route) =>
     route.fulfill({
       json: {
-        issuer: 'https://127.0.0.1:9443/realms/erp4us-preview',
+        issuer,
         clientId: 'erp4us-workspace',
         automationPurchaseReceiptStatus: enabled,
       },
@@ -121,17 +123,26 @@ async function fixture(page: Page, enabled: boolean) {
 }
 
 async function openBookmark(page: Page, actor: string) {
+  await page.route(`${issuer}/protocol/openid-connect/auth?**`, (route) => {
+    const request = new URL(route.request().url());
+    const callback = new URL('/auth/callback', origin);
+    callback.searchParams.set('state', request.searchParams.get('state') ?? '');
+    callback.searchParams.set('code', 'automation-receipt-fixture');
+    return route.fulfill({ status: 302, headers: { location: callback.href } });
+  });
+  await page.route(`${issuer}/protocol/openid-connect/token`, (route) =>
+    route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': origin },
+      json: { access_token: actor, token_type: 'Bearer' },
+    }),
+  );
   await page.goto(bookmark);
   await expect(
     page.getByText('Sign in to open this issued purchase review.'),
   ).toBeVisible();
   await openWorkspaceAccess(page, { keyboard: true });
-  await page.getByLabel('Demo token').fill(actor);
   await page
-    .getByRole('button', { name: 'Use for this session' })
-    .press('Enter');
-  await page
-    .getByRole('link', { name: 'Return to the requested view' })
+    .getByRole('button', { name: 'Sign in with Keycloak' })
     .press('Enter');
   await expect(page).toHaveURL(bookmark);
 }

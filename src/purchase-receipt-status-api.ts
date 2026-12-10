@@ -29,7 +29,7 @@ function decodeStatus(
     typeof value !== 'object' ||
     value === null ||
     Array.isArray(value) ||
-    Object.keys(value).length !== 8 ||
+    Object.keys(value).length !== 9 ||
     !('purchase_order_id' in value) ||
     value.purchase_order_id !== target.order ||
     !('purchase_line_id' in value) ||
