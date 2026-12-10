@@ -555,7 +555,7 @@ const en = {
   purchaseReceiptStatusUnknown:
     'Procurement reports the received and open quantities as unknown.',
   purchaseReceiptStatusMissing:
-    'Procurement receipt status was not found for this issued line.',
+    'Procurement did not return a receipt status for this issued line. The line may be missing or the read may be disabled at Procurement.',
   purchaseReceiptStatusUnavailable:
     'Procurement receipt status is unavailable.',
   purchaseReceiptStatusStale: 'The receipt observation predates issuance.',
@@ -1659,7 +1659,7 @@ const de: typeof en = {
   purchaseReceiptStatusUnknown:
     'Laut Einkauf sind die erhaltene und die offene Menge unbekannt.',
   purchaseReceiptStatusMissing:
-    'Der Einkauf hat für diese ausgelöste Position keinen Wareneingangsstatus gefunden.',
+    'Der Einkauf hat für diese ausgelöste Position keinen Wareneingangsstatus geliefert. Die Position fehlt möglicherweise oder die Abfrage ist im Einkauf deaktiviert.',
   purchaseReceiptStatusUnavailable:
     'Der Wareneingangsstatus des Einkaufs ist nicht verfügbar.',
   purchaseReceiptStatusStale:

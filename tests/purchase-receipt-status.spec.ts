@@ -211,7 +211,7 @@ test('fixture: receipt read failures clear quantities and a scope change cancels
     [{ json: unknown }, 'received and open quantities as unknown'],
     [{ status: 503 }, 'receipt status is unavailable'],
     [{ status: 403 }, 'Purchase order access was denied'],
-    [{ status: 404 }, 'not found for this issued line'],
+    [{ status: 404 }, 'the read may be disabled at Procurement'],
     [
       { json: { ...complete, purchase_line_id: id(99) } },
       'receipt status is unavailable',
