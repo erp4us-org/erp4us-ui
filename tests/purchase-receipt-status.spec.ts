@@ -73,12 +73,6 @@ const complete = {
   projected_at: '2026-12-10T09:10:00Z',
 };
 
-declare global {
-  interface Window {
-    fixtureReceiptReadSignal?: AbortSignal;
-  }
-}
-
 async function fixture(page: Page, enabled: boolean) {
   const calls: string[] = [];
   const state = {
@@ -212,7 +206,7 @@ test('fixture: an Automation buyer reads partial and complete owner quantities o
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
-test('fixture: receipt read failures clear quantities and a scope change cancels a pending read', async ({
+test('fixture: receipt read failures clear quantities and a later read recovers', async ({
   page,
 }) => {
   const api = await fixture(page, true);
@@ -250,70 +244,80 @@ test('fixture: receipt read failures clear quantities and a scope change cancels
   api.state.receipt = (route) => route.fulfill({ json: complete });
   await check.click();
   await expect(panel.locator('dd')).toHaveText(['4 EA', '4 EA', '0 EA']);
+});
 
-  await page.evaluate((path) => {
-    // Keep this deliberately held read independent of the native deadline.
-    // Restore both browser APIs as soon as the exact read has started.
-    const timeout = AbortSignal.timeout;
-    AbortSignal.timeout = (milliseconds) =>
-      milliseconds === 6000
-        ? new AbortController().signal
-        : timeout(milliseconds);
-    const originalFetch = window.fetch;
-    const fetch = window.fetch.bind(window);
-    window.fetch = (input, init) => {
-      if (input === path && init?.signal) {
-        window.fixtureReceiptReadSignal = init.signal;
-        AbortSignal.timeout = timeout;
-        window.fetch = originalFetch;
-      }
-      return fetch(input, init);
-    };
-  }, receiptPath);
-
-  let markStarted = () => {};
-  const started = new Promise<void>((resolve) => {
-    markStarted = resolve;
-  });
-  let release = () => {};
-  const delayed = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  let response: Promise<void> | undefined;
-  api.state.receipt = (route) => {
-    response = delayed.then(() => route.fulfill({ json: complete }));
-    markStarted();
-    return response;
-  };
-  const receiptReads = () => api.calls.filter((path) => path === receiptPath);
-  const readsBefore = receiptReads().length;
+test('fixture: a scope change cancels a pending receipt read and ignores its late response', async ({
+  page,
+}) => {
+  const api = await fixture(page, true);
+  await openBookmark(page, 'reader');
+  const panel = page.locator('erp-purchase-receipt-status');
+  const check = panel.getByRole('button', { name: /Check receipt status/ });
   const scope = page.getByLabel('Company and organization');
-  try {
-    await check.click();
-    await started;
-    await expect(check).toHaveAttribute('aria-disabled', 'true');
-    // Chromium can defer requestfailed until the intercepted route releases.
-    expect(
-      await page.evaluate(() => window.fixtureReceiptReadSignal?.aborted),
-    ).toBe(false);
-    await scope.selectOption('1');
-    await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const reason: unknown = window.fixtureReceiptReadSignal?.reason;
-          return reason instanceof DOMException ? reason.name : null;
-        }),
-      )
-      .toBe('AbortError');
-    await expect(panel).toHaveCount(0);
-    await scope.selectOption('0');
-    await expect(check).toBeVisible();
-  } finally {
+  await expect(check).toBeVisible();
+  expect(api.calls).toEqual(['/v1/session', batchPath]);
+
+  const heldRead = await page.evaluateHandle(
+    ({ path, observation }) => {
+      const response = Response.json(observation);
+      let release = () => {};
+      const delayed = new Promise<Response>((resolve) => {
+        release = () => resolve(response);
+      });
+      const read = { calls: 0, signal: undefined as AbortSignal | undefined };
+      const timeout = AbortSignal.timeout;
+      // Only the held read needs a deadline that cannot win the scope race.
+      AbortSignal.timeout = (milliseconds) =>
+        milliseconds === 6000
+          ? new AbortController().signal
+          : timeout(milliseconds);
+      const fetch = window.fetch.bind(window);
+      window.fetch = (input, init) => {
+        if (input !== path) return fetch(input, init);
+        read.calls += 1;
+        if (read.calls === 1) {
+          read.signal = init?.signal ?? undefined;
+          AbortSignal.timeout = timeout;
+        }
+        // Model a response that has already escaped transport cancellation.
+        return delayed;
+      };
+      return { read, response, release };
+    },
+    { path: receiptPath, observation: complete },
+  );
+  await check.click();
+  await expect
+    .poll(() => heldRead.evaluate(({ read }) => read.signal?.aborted), {
+      message: 'the held receipt fetch must start with a pending signal',
+    })
+    .toBe(false);
+  await expect(check).toHaveAttribute('aria-disabled', 'true');
+
+  await scope.selectOption('1');
+  await expect
+    .poll(() =>
+      heldRead.evaluate(({ read }) => {
+        const reason: unknown = read.signal?.reason;
+        return reason instanceof DOMException ? reason.name : null;
+      }),
+    )
+    .toBe('AbortError');
+  await expect(panel).toHaveCount(0);
+  await scope.selectOption('0');
+  await expect(check).toBeVisible();
+
+  const consumed = await heldRead.evaluate(async ({ response, release }) => {
     release();
-  }
-  await response;
+    // Let the in-memory response and its UI continuation run before sampling.
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => resolve()),
+    );
+    return response.bodyUsed;
+  });
+  expect(consumed).toBe(true);
   await expect(panel.locator('dd')).toHaveCount(0);
-  expect(receiptReads()).toHaveLength(readsBefore + 1);
+  expect(await heldRead.evaluate(({ read }) => read.calls)).toBe(1);
 });
 
 test('fixture: receipt status is disabled without the runtime opt-in', async ({
