@@ -16,7 +16,10 @@ test('find an Article with a typo and reopen its scoped detail', async ({
   browser,
   baseURL,
 }, testInfo) => {
-  test.skip(baseURL?.endsWith(':14200'), 'Uses the Workspace search profile.');
+  test.skip(
+    baseURL !== 'http://127.0.0.1:4200',
+    'Uses the Workspace search profile.',
+  );
   let detailReads = 0;
   const unexpected = await openFixtureWorkspace(
     page,
