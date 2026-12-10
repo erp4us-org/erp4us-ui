@@ -76,6 +76,16 @@
             <erp-receipt-allocation [allocation]="receipt.allocation_after" />
           </section>
         }
+        @if (checkpointLink(); as link) {
+          <a
+            class="button"
+            [routerLink]="link"
+            [queryParams]="checkpointScope()"
+          >
+            <svg lucideClipboardList aria-hidden="true"></svg>
+            {{ t()('receiptOpenCheckpoint') }}
+          </a>
+        }
         @if (canPost()) {
           @if (attempt) {
             @if (state.busy !== 'write') {

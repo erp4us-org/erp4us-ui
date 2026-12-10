@@ -1,11 +1,18 @@
-export interface ReceiptSourceLine {
-  purchase_order_id: string;
-  purchase_line_id: string;
+interface ReceiptItem {
   sku: string;
   revision: string | null;
   unit: 'EA';
+}
+
+export interface ReceiptSourceLine extends ReceiptItem {
+  purchase_order_id: string;
+  purchase_line_id: string;
   ordered_pieces: string;
 }
+
+export const receiptRead = 'inventory.purchase-receipt.read';
+export const receiptSourceRead =
+  'procurement.purchase-order.receipt-source.read';
 
 export interface ReceiptAllocation {
   through_receipt_sequence: number;
@@ -47,34 +54,36 @@ const planPieces = (v: unknown): v is string => v === '0' || receiptPieces(v);
 export const receiptLineKey = (line: ReceiptSourceLine) =>
   `${line.purchase_order_id}/${line.purchase_line_id}`;
 
+export function decodeReceiptItem(row: unknown): ReceiptItem | null {
+  if (!object(row)) return null;
+  const { sku, revision, unit } = row;
+  if (
+    !matches(sku, /^[A-Z0-9-]{1,64}(?![\s\S])/) ||
+    (revision !== null &&
+      !matches(revision, /^[A-Za-z0-9._-]{1,32}(?![\s\S])/)) ||
+    unit !== 'EA'
+  )
+    return null;
+  return { sku, revision, unit };
+}
+
 export function decodeReceiptSourceLine(
   row: unknown,
 ): ReceiptSourceLine | null {
   if (!object(row)) return null;
-  const {
-    purchase_order_id,
-    purchase_line_id,
-    sku,
-    revision,
-    unit,
-    ordered_pieces,
-  } = row;
+  const item = decodeReceiptItem(row);
+  const { purchase_order_id, purchase_line_id, ordered_pieces } = row;
   if (
+    !item ||
     !receiptId(purchase_order_id) ||
     !receiptId(purchase_line_id) ||
-    !matches(sku, /^[A-Z0-9-]{1,64}(?![\s\S])/) ||
-    (revision !== null &&
-      !matches(revision, /^[A-Za-z0-9._-]{1,32}(?![\s\S])/)) ||
-    unit !== 'EA' ||
     !receiptPieces(ordered_pieces)
   )
     return null;
   return {
     purchase_order_id,
     purchase_line_id,
-    sku,
-    revision,
-    unit,
+    ...item,
     ordered_pieces,
   };
 }
