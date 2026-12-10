@@ -23,6 +23,7 @@ import type { RecordedRun, ReleasedRun } from './execution-preview-api';
 import { MasterDataGlossary } from './master-data-glossary';
 import { Preferences } from './preferences';
 import {
+  automationRunSku,
   productionRunPath,
   productionRunRead,
   runLookupRef,
@@ -118,6 +119,13 @@ export class ProductionRunDetail {
       productionRunRead,
     );
     if (security) return { security };
+    // The Manufacturing Automation proof is bound to this owner scope.
+    if (
+      ref.sku === automationRunSku &&
+      (scope.tenant_id !== 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5' ||
+        scope.organization_id !== 'feb9ba8d-4caa-458d-9f07-fa3aa38e2ea1')
+    )
+      return { security: 'recordScopeDenied' } as const;
     const access = this.preview.access();
     return access?.runRead
       ? { ref, runId: saved?.runId, scope, headers: access.headers }
