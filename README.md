@@ -139,7 +139,7 @@ With a verified organization grant, use **What do you want to do?** below the sh
 | Frozen material shortages | `Explain material shortages` or `Materialengpässe erklären` opens the exact-plan form. Append the order, line and plan IDs in that order to read the plan directly. |
 | Saved supplier offers | `Show saved supplier quotes for this planned purchase line` or `Zeige gespeicherte Lieferantenangebote für diese geplante Einkaufsposition` opens the existing reservation workflow when planned quote selection is enabled. |
 | Saved shipment | Enter `Show saved shipment ORDER-ID LINE-ID` or `Zeige gespeicherten Versand AUFTRAGS-ID POSITIONS-ID` with the exact IDs in the selected company and organization. |
-| Saved production run | Enter `Show saved production run ORDER-ID LINE-ID NM-1200/A` or `Zeige gespeicherten Fertigungslauf AUFTRAGS-ID POSITIONS-ID NM-1200/A` with the exact IDs and assembly pin; the execution proof also supports `NM-1100/A` and `NM-1000/A`. |
+| Saved production run | Enter `Show saved production run ORDER-ID LINE-ID NM-1200/A` or `Zeige gespeicherten Fertigungslauf AUFTRAGS-ID POSITIONS-ID NM-1200/A` with the exact IDs and assembly pin. The execution proof also supports `NM-1100/A`, `NM-1000/A` and, in the Automation proof scope, `NM2-AUT-00002/A`. |
 | BOM revision | `Define a BOM revision` or `Stücklistenrevision anlegen` opens the authoring and exact-read form. Current alpha runtimes report it unavailable. |
 | Stock below a threshold | `Which items have fewer than 10 pieces available?` or `Welche Artikel haben weniger als 10 Stück auf Lager?` prefills an exclusive threshold for an explicit warehouse selection. |
 
@@ -177,6 +177,12 @@ From **Execution details** on a confirmed Sales order or the existing reservatio
 
 `npm run test:e2e -- tests/production-run-review.spec.ts` uses browser fixtures. The existing opt-in execution OIDC walkthrough (`ERP4US_EXECUTION_E2E=1` with the disposable execution proof stack) also checks the saved drive review against the owner. The standard pinned compatibility workflow does not enable that opt-in; its ordinary real OIDC lanes do not prove this Manufacturing path.
 
+#### Saved Automation production run
+
+Select the verified NovaMotion Automation scope and use the exact Sales order and line IDs with `NM2-AUT-00002/A` in the same Workspace lookup. The saved link pins the returned plan and run IDs. [Backend #459](https://github.com/erp4us-org/erp4us/pull/459) and [#461](https://github.com/erp4us-org/erp4us/blob/15d8f1a6f2807fc3da84693fff93729c76da95ec/contracts/openapi/manufacturing-v1.yaml#L119-L194) use the same release and completion GETs. In the owner proof for the original order line and frozen plan, the instructions and accepted actuals match: 6 EA of unrevisioned `NM2-AUT-00001` input and 3 EA of `NM2-AUT-00002/A` output. The review displays quantities, IDs and times returned by Manufacturing. Until matching completion is available, the released quantities do not establish actuals. The Sales execution panel retains its legacy product admission.
+
+[Platform #164](https://github.com/erp4us-org/erp4us-platform/actions/runs/48568951899/job/149231569537) proves owner execution with real OIDC and retains the receipt browser checkpoints. Reopening this Automation run in Workspace through real OIDC remains follow-up evidence in the [Platform #163](https://github.com/erp4us-org/erp4us-platform/issues/163) rehearsal line; the UI browser fixtures use synthetic record IDs and times.
+
 ### Saved shipment review — existing execution proof
 
 From **Execution details** on a confirmed Sales order, choose **Open saved shipment review** once Sales returns a saved ship-complete dispatch. The bookmark pins the verified company and organization, Sales order and line, and dispatch ID. Reopen or refresh it, use browser history, or sign in through **Local demo access** to return. The linked scope needs `sales.order.read`; if a different allowed scope is active, select the linked scope in the header.
@@ -199,8 +205,6 @@ The standard compatibility workflow does not enable this opt-in. Joined Platform
 #### Saved Automation dispatch
 
 In the isolated NovaMotion Automation proof from [Backend #461](https://github.com/erp4us-org/erp4us/blob/15d8f1a6f2807fc3da84693fff93729c76da95ec/contracts/dispatch-preview-v1.md), select the verified Automation company and organization and enter **Show saved shipment ORDER-ID LINE-ID** (German: **Zeige gespeicherten Versand AUFTRAGS-ID POSITIONS-ID**). Choose **Open saved shipment review** in the result to bookmark the exact dispatch. The lookup and bookmark use the existing `executionPreview` loopback profile, the compatible Sales owner with `ERP4US_AUTOMATION_DISPATCH_PROOF=1`, and the scoped `sales.order.read` grant. The review accepts the confirmed revision 2 `NM2-AUT-00002/A` dispatch for 3 EA in that proof scope. Pending shows the requested 3 EA; shipped shows the posted 3 EA and the Inventory posting ID and UTC time returned by Sales. Browser fixtures cover the lookup and bookmark. [Platform #163](https://github.com/erp4us-org/erp4us-platform/issues/163) tracks the separate joined Automation proof with real OIDC.
-
-The saved production-run routes still admit only `NM-1100/A`, `NM-1200/A` and `NM-1000/A` (`src/production-run-ref.ts`); the run decoder in `src/execution-preview-api.ts` requires the response SKU to match the selected pin. The Automation assembly cannot be opened through those routes. The Sales execution panel and its actions retain their legacy product admission.
 
 ### Deterministic Article search — isolated opt-in
 

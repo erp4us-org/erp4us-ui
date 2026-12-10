@@ -1006,7 +1006,7 @@ const en = {
   workspaceShipmentSelectors:
     'Add the exact Sales order ID and line ID, in that order. A dispatch ID alone cannot be looked up.',
   workspaceRunSelectors:
-    'Add the exact Sales order ID, line ID and assembly pin (NM-1100/A, NM-1200/A or NM-1000/A), in that order. A run ID alone cannot be looked up.',
+    'Add the exact Sales order ID, line ID and assembly pin (NM-1100/A, NM-1200/A, NM-1000/A or NM2-AUT-00002/A in the Automation scope), in that order. A run ID alone cannot be looked up.',
   workspaceGoalDenied:
     'This goal is not available in the selected access scope.',
   workspaceGoalNotOpened: 'The workspace could not open this goal. Try again.',
@@ -2145,7 +2145,7 @@ const de: typeof en = {
   workspaceShipmentSelectors:
     'Ergänze die genaue ID des Kundenauftrags und danach die Positions-ID. Eine Versand-ID allein reicht für die Suche nicht aus.',
   workspaceRunSelectors:
-    'Ergänze in dieser Reihenfolge die genaue ID des Kundenauftrags, die Positions-ID und die Baugruppe mit Revision (NM-1100/A, NM-1200/A oder NM-1000/A). Eine Fertigungslauf-ID allein reicht für die Suche nicht aus.',
+    'Ergänze in dieser Reihenfolge die genaue ID des Kundenauftrags, die Positions-ID und die Baugruppe mit Revision (NM-1100/A, NM-1200/A, NM-1000/A oder NM2-AUT-00002/A im Automation-Bereich). Eine Fertigungslauf-ID allein reicht für die Suche nicht aus.',
   workspaceGoalDenied:
     'Dieses Ziel ist im gewählten Zugriffsbereich nicht verfügbar.',
   workspaceGoalNotOpened:

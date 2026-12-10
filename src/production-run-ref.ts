@@ -5,17 +5,19 @@ export const productionRunRoute = '/production-runs';
 export const productionRunLookupRoute = `${productionRunRoute}/lookup`;
 export const productionRunRead = 'manufacturing.production-run.read';
 export const runPins = ['NM-1100', 'NM-1200', 'NM-1000'] as const;
+export const automationRunSku = 'NM2-AUT-00002';
+const savedRunPins = [...runPins, automationRunSku] as const;
 
 export interface RunRef {
   order: string;
   line: string;
-  sku: (typeof runPins)[number];
+  sku: (typeof savedRunPins)[number];
   plan: string | null;
 }
 
 export function runLookupRef(segments: readonly string[]) {
   const [order, line, sku, revision] = segments;
-  const pin = runPins.find((candidate) => candidate === sku);
+  const pin = savedRunPins.find((candidate) => candidate === sku);
   return segments.length === 4 &&
     receiptId(order) &&
     receiptId(line) &&
@@ -28,7 +30,7 @@ export function runLookupRef(segments: readonly string[]) {
 export function savedRunRef(segments: readonly string[]) {
   const [order, line, plan, sku, revision, runId] = segments;
   const selection = exactPlan(order, line, plan);
-  const pin = runPins.find((candidate) => candidate === sku);
+  const pin = savedRunPins.find((candidate) => candidate === sku);
   return segments.length === 6 &&
     selection &&
     pin &&
