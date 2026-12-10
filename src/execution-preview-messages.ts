@@ -24,6 +24,23 @@ const en = {
   missing: 'Missing',
   release: 'Release run',
   released: 'Run released',
+  openSavedRun: 'Open saved run review',
+  runReviewIntro:
+    'Review the saved Manufacturing release and any accepted actuals for the exact run.',
+  savedRunId: 'Run ID',
+  runReleasedAt: 'Released (UTC)',
+  runRecordedAt: 'Recorded (UTC)',
+  runReviewUnavailable:
+    'Saved run review is unavailable in this runtime. It requires the opt-in Manufacturing execution profile.',
+  runSignIn: 'Sign in through Local demo access to review this saved run.',
+  runUnknown:
+    'The exact saved release was not found in this scope. Run evidence is unknown.',
+  runActualsUnknown:
+    'No accepted completion was found. Completed quantities are unknown.',
+  runQuantityHelp:
+    'Planned quantities come from the released instructions. Completed quantities are measured whole pieces (EA) accepted by Manufacturing. For example, 10 planned pieces do not establish that 10 were made. This preview rejects a measured quantity that differs from the release.',
+  runProvenanceHelp:
+    'Manufacturing provides the release and completion IDs and timestamps. The release identifies the Sales order, line, assembly revision and frozen material plan used for the instructions; it does not report current stock or holds.',
   releaseMissing: 'No saved release was found.',
   completionMissing: 'No accepted actuals were found.',
   retry: 'Retry the same command',
@@ -94,6 +111,24 @@ const de: Record<ExecutionMessage, string> = {
   missing: 'Fehlend',
   release: 'Fertigungslauf freigeben',
   released: 'Fertigungslauf freigegeben',
+  openSavedRun: 'Gespeicherten Fertigungslauf prüfen',
+  runReviewIntro:
+    'Prüfen Sie die gespeicherte Freigabe und etwaige akzeptierte Istmengen für genau diesen Fertigungslauf.',
+  savedRunId: 'Fertigungslauf-ID',
+  runReleasedAt: 'Freigegeben (UTC)',
+  runRecordedAt: 'Erfasst (UTC)',
+  runReviewUnavailable:
+    'Die Prüfung gespeicherter Fertigungsläufe ist hier nicht verfügbar. Sie erfordert das separat aktivierte Fertigungsausführungsprofil.',
+  runSignIn:
+    'Melden Sie sich über den lokalen Demo-Zugang an, um diesen gespeicherten Fertigungslauf zu prüfen.',
+  runUnknown:
+    'Die genaue gespeicherte Freigabe wurde in diesem Bereich nicht gefunden. Der Nachweis zum Lauf ist unbekannt.',
+  runActualsUnknown:
+    'Keine akzeptierte Fertigmeldung gefunden. Die gefertigten Mengen sind unbekannt.',
+  runQuantityHelp:
+    'Planmengen stammen aus den freigegebenen Anweisungen. Istmengen sind gemessene ganze Stück (EA), die die Fertigung akzeptiert hat. Zum Beispiel belegen 10 geplante Stück nicht, dass 10 gefertigt wurden. Diese Vorschau lehnt gemessene Mengen ab, die von der Freigabe abweichen.',
+  runProvenanceHelp:
+    'Die Fertigung liefert IDs und Zeitpunkte der Freigabe und Fertigmeldung. Die Freigabe nennt Kundenauftrag, Position, Baugruppenrevision und den fixierten Materialplan der Anweisungen. Sie gibt keine Auskunft über aktuelle Bestände oder Reservierungen.',
   releaseMissing: 'Keine gespeicherte Freigabe gefunden.',
   completionMissing: 'Keine akzeptierten Istmengen gefunden.',
   retry: 'Denselben Auftrag wiederholen',

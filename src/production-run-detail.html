@@ -1,0 +1,91 @@
+@let labels = text();
+@let selection = access();
+@let evidence = review();
+<erp-page-heading
+  [title]="t()('productionRunReview')"
+  [description]="labels.runReviewIntro"
+/>
+@if (selection.security; as security) {
+  <erp-feedback [message]="t()(security)" />
+  @if (security === 'recordScopeSelect' && scopeLabel(); as label) {
+    <p>{{ label }}</p>
+  }
+} @else if (selection.message; as message) {
+  <erp-feedback [message]="labels[message]" />
+} @else if (selection.ref; as ref) {
+  @if (!evidence || (evidence.release.value && !evidence.completion)) {
+    <erp-feedback [message]="labels.busy" />
+  }
+  @if (evidence?.release?.value; as run) {
+    <section class="card" aria-labelledby="released-run">
+      <h2 id="released-run">{{ labels.instructions }} · {{ ref.sku }}/A</h2>
+      <dl>
+        <dt>{{ labels.savedRunId }}</dt>
+        <dd>{{ run.id }}</dd>
+        <dt>{{ t()('shortagesOrderId') }}</dt>
+        <dd>{{ ref.order }}</dd>
+        <dt>{{ t()('shortagesLineId') }}</dt>
+        <dd>{{ ref.line }}</dd>
+        <dt>{{ labels.frozenPlan }}</dt>
+        <dd>{{ run.plan }}</dd>
+        <dt>{{ labels.runReleasedAt }}</dt>
+        <dd>
+          <time [attr.datetime]="run.releasedAt">{{ run.releasedAt }}</time>
+        </dd>
+        <dt>{{ labels.output }}</dt>
+        <dd>{{ run.output }} EA</dd>
+      </dl>
+      <ul>
+        @for (row of run.inputs; track pin(row)) {
+          <li>{{ pin(row) }}: {{ row.pieces }} EA</li>
+        }
+      </ul>
+    </section>
+    @if (evidence?.completion?.value; as recorded) {
+      <section class="card" aria-labelledby="completed-run">
+        <h2 id="completed-run">{{ labels.actuals }}</h2>
+        <p>{{ labels.recorded }}: {{ recorded.completion }}</p>
+        <p>
+          {{ labels.runRecordedAt }}:
+          <time [attr.datetime]="recorded.recordedAt">{{
+            recorded.recordedAt
+          }}</time>
+        </p>
+        <p>{{ labels.actualOutput }}: {{ recorded.output }}</p>
+        <ul>
+          @for (row of recorded.inputs; track pin(row)) {
+            <li>{{ pin(row) }}: {{ row.pieces }} EA</li>
+          }
+        </ul>
+        <p>{{ labels.recordedHelp }}</p>
+      </section>
+    } @else if (evidence?.completion?.failure; as failure) {
+      <erp-feedback
+        [message]="
+          failure === 'absent'
+            ? labels.runActualsUnknown
+            : failure === 'denied'
+              ? labels.denied
+              : labels.unavailable
+        "
+      />
+    }
+  } @else if (evidence?.release?.failure; as failure) {
+    <erp-feedback
+      [message]="
+        failure === 'absent'
+          ? labels.runUnknown
+          : failure === 'denied'
+            ? labels.denied
+            : labels.unavailable
+      "
+    />
+  }
+  <button
+    type="button"
+    (click)="refresh()"
+    [disabled]="!evidence || (evidence.release.value && !evidence.completion)"
+  >
+    <svg lucideRefreshCw aria-hidden="true"></svg>{{ labels.refresh }}
+  </button>
+}

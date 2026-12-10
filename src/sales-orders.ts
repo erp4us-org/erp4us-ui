@@ -21,14 +21,11 @@ import {
   LucideX,
 } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
-import {
-  ExecutionPreview,
-  isPreviewProduct,
-  runPins,
-} from './execution-preview-api';
+import { ExecutionPreview, isPreviewProduct } from './execution-preview-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { ProductionExecution } from './production-execution';
+import { runPins } from './production-run-ref';
 import { fetchSalesJson, SalesHttpError, salesOrdersRoute } from './sales-api';
 import { SalesDispatch } from './sales-dispatch';
 import { TableScroll } from './table-scroll';

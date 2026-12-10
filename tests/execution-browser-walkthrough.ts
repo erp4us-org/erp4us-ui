@@ -154,6 +154,67 @@ export function executionWalkthrough(
     const response = await reopened;
     expect(response.status()).toBe(200);
     expect(await response.json()).toEqual(actuals);
+    return actuals;
+  }
+
+  async function reviewSavedDrive(
+    page: Page,
+    headers: Record<string, string>,
+    actuals: unknown,
+  ) {
+    const sku = 'NM-1200';
+    const releasePath = `${runPath(sku)}/release`;
+    const completionPath = `${runPath(sku)}/completion`;
+    const mutations: string[] = [];
+    page.on('request', (request) => {
+      const { pathname } = new URL(request.url());
+      if (pathname.startsWith('/v1/') && request.method() !== 'GET')
+        mutations.push(`${request.method()} ${pathname}`);
+    });
+    const link = runPanel(page, sku).getByRole('link', {
+      name: `Open saved run review: ${sku}/A`,
+    });
+    const bookmark = await link.getAttribute('href');
+    expect(bookmark).toMatch(/^\/production-runs\//);
+
+    async function verifyReopen(navigate: () => Promise<unknown>) {
+      const release = ownerResponse(page, 'GET', releasePath);
+      const completion = ownerResponse(page, 'GET', completionPath);
+      await navigate();
+      await expect(page).toHaveURL(`${origin}${bookmark}`);
+      expect((await release).status()).toBe(200);
+      const response = await completion;
+      expect(response.status()).toBe(200);
+      expect(await response.json()).toEqual(actuals);
+      await expect(
+        page.getByRole('heading', { name: 'Accepted actuals' }),
+      ).toBeVisible();
+      await expect(page.getByTestId('execution-complete')).toHaveCount(0);
+    }
+
+    await verifyReopen(() => link.click());
+    await page.goBack();
+    await expect(page).toHaveURL(`${origin}/sales/orders`);
+    await verifyReopen(() => page.goForward());
+    await page.reload();
+    await expect(
+      page.getByText(
+        'Sign in through Local demo access to review this saved run.',
+      ),
+    ).toBeVisible();
+    await page.getByRole('link', { name: 'Local demo access' }).click();
+    // Keycloak still has the same browser session; use the normal callback.
+    await verifyReopen(() =>
+      page.getByRole('button', { name: 'Sign in with Keycloak' }).click(),
+    );
+    for (const [selector, foreign] of foreignSelectors) {
+      const denied = await page.request.get(
+        `${ownerOrigin('MANUFACTURING')}${releasePath}`,
+        { headers: { ...headers, [selector]: foreign } },
+      );
+      expect(denied.status()).toBe(403);
+    }
+    expect(mutations).toEqual([]);
   }
 
   async function verifyReservation(held: number) {
@@ -239,9 +300,10 @@ export function executionWalkthrough(
         await observeHeld(page, 'NM-1200', 0);
         await release(page, 'NM-1200');
       });
-      await asActor('manufacturing-completer', (page) =>
-        complete(page, 'NM-1200'),
-      );
+      await asActor('manufacturing-completer', async (page, headers) => {
+        const actuals = await complete(page, 'NM-1200');
+        await reviewSavedDrive(page, headers, actuals);
+      });
       await asActor('manufacturing-releaser', async (page) => {
         await observeHeld(page, 'NM-1100', 0);
         await observeHeld(page, 'NM-1200', 10);

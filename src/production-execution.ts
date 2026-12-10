@@ -8,8 +8,10 @@ import {
   untracked,
 } from '@angular/core';
 import { FormControl, FormRecord, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import {
   LucideClipboardCheck,
+  LucideFileCheck,
   LucidePlay,
   LucideRefreshCw,
 } from '@lucide/angular';
@@ -32,9 +34,11 @@ import type {
   Readiness,
   RecordedRun,
   ReleasedRun,
-  RunRef,
 } from './execution-preview-api';
 import type { ExecutionMessage } from './execution-preview-messages';
+import { productionRunPath, productionRunRoute } from './production-run-ref';
+import type { RunRef } from './production-run-ref';
+import { recordScopeQuery } from './record-links';
 import { Feedback } from './ui';
 
 type Read<T> =
@@ -47,7 +51,9 @@ const wholePieces = () => new FormControl('', { nonNullable: true });
   imports: [
     Feedback,
     ReactiveFormsModule,
+    RouterLink,
     LucideClipboardCheck,
+    LucideFileCheck,
     LucidePlay,
     LucideRefreshCw,
   ],
@@ -119,13 +125,31 @@ export class ProductionExecution {
       ref,
       access,
       readinessPath: `/v1/inventory/reservations/${ref.order}/${ref.line}/material-plan/execution-readiness/${ref.sku}/A`,
-      runPath: `/v1/manufacturing/orders/${ref.order}/lines/${ref.line}/production-runs/${ref.sku}/A`,
+      runPath: productionRunPath(ref),
     };
   });
   private current?: {
     basis: NonNullable<ReturnType<ProductionExecution['basis']>>;
     signal: AbortSignal;
   };
+  protected readonly savedLink = computed(() => {
+    const run = this.release()?.value;
+    const current = this.current;
+    if (!run || !this.active(current)) return null;
+    const { ref, access } = current.basis;
+    return {
+      path: [
+        productionRunRoute,
+        ref.order,
+        ref.line,
+        run.plan,
+        ref.sku,
+        'A',
+        run.id,
+      ],
+      query: recordScopeQuery(access.scope),
+    };
+  });
 
   constructor() {
     effect((onCleanup) => {

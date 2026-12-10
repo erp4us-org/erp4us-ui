@@ -4,6 +4,7 @@ import { materialPlansRoute } from './material-plan-api';
 import { exactPlan } from './material-shortages-api';
 import type { Message } from './messages';
 import { partnersRoute, type PartnerRole } from './partner-api';
+import { productionRunRoute, savedRunRef } from './production-run-ref';
 import { isPurchaseRecordId, issuedPurchaseRoute } from './purchase-batch-api';
 import { receiptId } from './purchase-receipt-api';
 import { salesOrdersRoute } from './sales-api';
@@ -147,7 +148,9 @@ export function recordReturnTarget(value: unknown): string | null {
   const receiptCheckpoint =
     path.startsWith(`${receiptCheckpointRoute}/`) &&
     receiptCheckpointSelection(segments.slice(2));
-  if (value.length > 240 && !receiptCheckpoint) return null;
+  const productionRun =
+    path.startsWith(`${productionRunRoute}/`) && savedRunRef(segments.slice(2));
+  if (value.length > 240 && !receiptCheckpoint && !productionRun) return null;
   if (
     !masterRecord &&
     !reservation &&
@@ -157,7 +160,8 @@ export function recordReturnTarget(value: unknown): string | null {
     !manualDraft &&
     !supplierQuote &&
     !issuedPurchase &&
-    !receiptCheckpoint
+    !receiptCheckpoint &&
+    !productionRun
   )
     return null;
   if (query === undefined)
@@ -165,7 +169,8 @@ export function recordReturnTarget(value: unknown): string | null {
       issuedPurchase ||
       salesOrder ||
       materialPlan ||
-      receiptCheckpoint
+      receiptCheckpoint ||
+      productionRun
       ? null
       : path;
   const params = new URLSearchParams(query);

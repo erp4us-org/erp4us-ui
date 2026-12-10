@@ -92,6 +92,12 @@
     }
   </div>
   <div class="actions">
+    @if (savedLink(); as link) {
+      <a class="button" [routerLink]="link.path" [queryParams]="link.query">
+        <svg lucideFileCheck aria-hidden="true"></svg>
+        {{ labels.openSavedRun }}: {{ sku() }}/A
+      </a>
+    }
     <button
       type="button"
       data-testid="execution-refresh"

@@ -505,6 +505,12 @@ test('fixture: a direct receipt checkpoint distinguishes denial, absence, and in
   await scope.selectOption('0');
   await expect(main).toContainText('Receiving access was denied');
   const retry = main.getByRole('button', { name: 'Read checkpoint again' });
+  const retryCheckpoint = async () => {
+    const before = reads().length;
+    await retry.click();
+    // Consecutive replies can display the same message.
+    await expect.poll(() => reads().length).toBe(before + 1);
+  };
   for (const { reply, message } of [
     { reply: { status: 404 }, message: 'No checkpoint is available' },
     {
@@ -521,7 +527,8 @@ test('fixture: a direct receipt checkpoint distinguishes denial, absence, and in
     },
   ]) {
     api.state.getCheckpoint = (route) => route.fulfill(reply);
-    await retry.press('Enter');
+    await retryCheckpoint();
+    await expect(retry).toBeVisible();
     await expect(main).toContainText(message);
     await expect(
       main.getByRole('heading', { name: 'NM-ENDPLATE' }),
@@ -530,7 +537,7 @@ test('fixture: a direct receipt checkpoint distinguishes denial, absence, and in
   }
   api.state.getCheckpoint = (route) =>
     route.fulfill({ json: checkpoint('0', 0) });
-  await retry.press('Enter');
+  await retryCheckpoint();
   await expect(main.getByText('0 EA', { exact: true })).toBeVisible();
   let release = () => {};
   const delayed = new Promise<void>((resolve) => {
@@ -540,15 +547,15 @@ test('fixture: a direct receipt checkpoint distinguishes denial, absence, and in
     await delayed;
     await route.fulfill({ json: checkpoint('6', 1) }).catch(() => {});
   };
-  const aborted = page.waitForEvent('requestfailed', {
-    predicate: (request) => new URL(request.url()).pathname === checkpointPath,
-  });
   try {
-    await retry.press('Enter');
-    // Let the fixture receive the request before the scope change aborts it.
-    await expect.poll(() => reads().length).toBe(7);
-    await scope.selectOption('1');
-    await aborted;
+    await retryCheckpoint();
+    await Promise.all([
+      page.waitForEvent('requestfailed', {
+        predicate: (request) =>
+          new URL(request.url()).pathname === checkpointPath,
+      }),
+      scope.selectOption('1'),
+    ]);
     await expect(main).toContainText(
       'Select the company and organization from the link',
     );
