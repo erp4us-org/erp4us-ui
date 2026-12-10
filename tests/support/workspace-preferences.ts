@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 export function personalSettings(page: Page) {
   return page.getByRole('banner').getByRole('button', {
-    name: /^(Personal settings|Persönliche Einstellungen)( · (Signed in|Angemeldet))?$/,
+    name: /^(Personal settings|Persönliche Einstellungen)( · |$)/,
   });
 }
 

@@ -245,6 +245,15 @@ test('personal settings show only a current owner-verified session', async ({
   const previous = new Promise<void>((resolve) => {
     releasePrevious = resolve;
   });
+  const invalidNames = [
+    { name: 'Invalid object' },
+    null,
+    '   ',
+    'Invalid\u0000name',
+    'Invalid\u202ename',
+    '😀'.repeat(121),
+    actorId,
+  ];
   await page.route('**/v1/session', async (route) => {
     const bearer = route.request().headers()['authorization'];
     if (bearer === 'Bearer denied-fixture') {
@@ -252,11 +261,26 @@ test('personal settings show only a current owner-verified session', async ({
       return;
     }
     if (bearer === 'Bearer pending-fixture') await previous;
+    const invalid = /^Bearer invalid-name-(\d+)$/.exec(bearer);
+    const displayName = invalid
+      ? invalidNames[Number(invalid[1])]
+      : {
+          'Bearer verified-fixture': 'Robin Example',
+          [`Bearer named.${claims}.unsigned`]: 'Robin Example',
+          'Bearer pending-fixture': 'Previous Account',
+          'Bearer replacement-fixture': 'Alex Example',
+          'Bearer malformed-fixture': 'Unverified owner label',
+        }[bearer];
     await route.fulfill({
       json: {
-        actor_id: bearer === 'Bearer malformed-fixture' ? 'unknown' : actorId,
+        actor_id:
+          bearer === 'Bearer malformed-fixture'
+            ? 'unknown'
+            : bearer === 'Bearer replacement-fixture'
+              ? '6d8b012e-4956-4bdb-b7ce-fe46f1b1b8c0'
+              : actorId,
         grants: workspaceGrants,
-        display_name: 'Unsupported name',
+        display_name: displayName,
       },
     });
   });
@@ -264,6 +288,7 @@ test('personal settings show only a current owner-verified session', async ({
   const header = page.getByRole('banner');
   const settings = personalSettings(page);
   const signedIn = 'Personal settings · Signed in';
+  const named = 'Personal settings · Robin Example';
   const signedOut = 'Personal settings';
   const submit = async (value: string) => {
     const request = page.waitForRequest('**/v1/session');
@@ -274,23 +299,20 @@ test('personal settings show only a current owner-verified session', async ({
   await expect(settings).toHaveAccessibleName(signedOut);
   await submit(`fixture.${claims}.unsigned`);
   await expect(settings).toHaveAccessibleName(signedIn);
-  await expect(header).not.toContainText(/Unverified name|Unsupported name/);
+  await expect(header).not.toContainText(/Unverified name/);
+  await submit(`named.${claims}.unsigned`);
+  await expect(settings).toHaveAccessibleName(named);
   await page.clock.fastForward(60_000);
   await expect(settings).toHaveAccessibleName(signedOut);
 
   await submit('verified-fixture');
-  await expect(settings).toHaveAccessibleName(signedIn);
+  await expect(settings).toHaveAccessibleName(named);
   await page.getByRole('button', { name: 'Clear session credential' }).click();
   await expect(header.getByLabel('Company and organization')).toBeHidden();
   await expect(settings).toHaveAccessibleName(signedOut);
 
   await submit('verified-fixture');
-  await expect(settings).toHaveAccessibleName(signedIn);
-  const denial = page.waitForResponse('**/v1/session');
-  await submit('denied-fixture');
-  expect((await denial).status()).toBe(403);
-  await expect(settings).toHaveAccessibleName(signedOut);
-
+  await expect(settings).toHaveAccessibleName(named);
   try {
     await submit('pending-fixture');
     await expect(settings).toHaveAccessibleName(signedOut);
@@ -299,13 +321,81 @@ test('personal settings show only a current owner-verified session', async ({
       (request) =>
         request.headers()['authorization'] === 'Bearer pending-fixture',
     );
-    await submit('malformed-fixture');
+    await submit('replacement-fixture');
     await cancelled;
     await expect(header.getByLabel('Company and organization')).toBeVisible();
-    await expect(settings).toHaveAccessibleName(signedOut);
   } finally {
     releasePrevious();
   }
+  await expect(settings).toHaveAccessibleName(
+    'Personal settings · Alex Example',
+  );
+
+  const denial = page.waitForResponse('**/v1/session');
+  await submit('denied-fixture');
+  expect((await denial).status()).toBe(403);
+  await expect(settings).toHaveAccessibleName(signedOut);
+  await submit('malformed-fixture');
+  await expect(header.getByLabel('Company and organization')).toBeVisible();
+  await expect(settings).toHaveAccessibleName(signedOut);
+  for (const index of invalidNames.keys()) {
+    await submit(`invalid-name-${index}`);
+    await expect(settings).toHaveAccessibleName(signedIn);
+    await page
+      .getByRole('button', { name: 'Clear session credential' })
+      .click();
+    await expect(settings).toHaveAccessibleName(signedOut);
+  }
+});
+
+test('a long verified display name stays plain text and usable in the mobile settings', async ({
+  page,
+}) => {
+  const width = 320;
+  await page.setViewportSize({ width, height: 720 });
+  const name = `<i>${'Ä'.repeat(111)}</i> 😀`;
+  const ownerRequests: string[] = [];
+  await page.route('**/demo-oidc.json', (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.route('**/v1/**', (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    ownerRequests.push(`${request.method()} ${path}`);
+    return route.fulfill({
+      json: { actor_id: actorId, grants: workspaceGrants, display_name: name },
+    });
+  });
+  await page.goto('/local-access');
+  await page.getByLabel('Demo token').fill('long-name-fixture');
+  await page.getByRole('button', { name: 'Use for this session' }).click();
+  const header = page.getByRole('banner');
+  const preferences = personalSettings(page);
+  const scope = header.getByLabel('Company and organization');
+  await expect(preferences).toHaveAccessibleName(`Personal settings · ${name}`);
+  await expect(preferences.getByText(name, { exact: true })).toBeVisible();
+  await scope.selectOption('1');
+  await expect(preferences).toHaveAccessibleName(`Personal settings · ${name}`);
+  await expect(preferences).toBeInViewport({ ratio: 1 });
+  await expect(scope).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', width);
+
+  await preferences.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Language', { exact: true })).toBeFocused();
+  await page.getByLabel('Language', { exact: true }).selectOption('de');
+  const settings = header.getByRole('region', {
+    name: 'Persönliche Einstellungen',
+  });
+  await expect(settings).toBeVisible();
+  await expect(preferences).toHaveAccessibleName(
+    `Persönliche Einstellungen · ${name}`,
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeHidden();
+  await expect(preferences).toBeFocused();
+  expect(ownerRequests).toEqual(['GET /v1/session']);
 });
 
 test('the verified workspace goal is separate from header preferences', async ({
