@@ -256,7 +256,7 @@ test('personal settings show only a current owner-verified session', async ({
       json: {
         actor_id: bearer === 'Bearer malformed-fixture' ? 'unknown' : actorId,
         grants: workspaceGrants,
-        display_name: 'Unsupported name',
+        display_name: bearer === 'Bearer verified-fixture' ? 'Robin Example' : undefined,
       },
     });
   });
@@ -264,6 +264,7 @@ test('personal settings show only a current owner-verified session', async ({
   const header = page.getByRole('banner');
   const settings = personalSettings(page);
   const signedIn = 'Personal settings · Signed in';
+  const named = 'Personal settings · Robin Example';
   const signedOut = 'Personal settings';
   const submit = async (value: string) => {
     const request = page.waitForRequest('**/v1/session');
@@ -274,18 +275,18 @@ test('personal settings show only a current owner-verified session', async ({
   await expect(settings).toHaveAccessibleName(signedOut);
   await submit(`fixture.${claims}.unsigned`);
   await expect(settings).toHaveAccessibleName(signedIn);
-  await expect(header).not.toContainText(/Unverified name|Unsupported name/);
+  await expect(header).not.toContainText(/Unverified name/);
   await page.clock.fastForward(60_000);
   await expect(settings).toHaveAccessibleName(signedOut);
 
   await submit('verified-fixture');
-  await expect(settings).toHaveAccessibleName(signedIn);
+  await expect(settings).toHaveAccessibleName(named);
   await page.getByRole('button', { name: 'Clear session credential' }).click();
   await expect(header.getByLabel('Company and organization')).toBeHidden();
   await expect(settings).toHaveAccessibleName(signedOut);
 
   await submit('verified-fixture');
-  await expect(settings).toHaveAccessibleName(signedIn);
+  await expect(settings).toHaveAccessibleName(named);
   const denial = page.waitForResponse('**/v1/session');
   await submit('denied-fixture');
   expect((await denial).status()).toBe(403);

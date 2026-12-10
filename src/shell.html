@@ -34,7 +34,12 @@
       <span>
         {{ t()('shellSettings') }}
         @if (api.signedIn()) {
-          · {{ t()('shellSignedIn') }}
+          ·
+          @if (api.displayName(); as name) {
+            <bdi>{{ name }}</bdi>
+          } @else {
+            {{ t()('shellSignedIn') }}
+          }
         }
       </span>
     </button>
