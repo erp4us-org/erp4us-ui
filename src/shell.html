@@ -129,6 +129,12 @@
       class="workflow-links"
       [attr.aria-label]="t()('workspaceWorkflowLinks')"
     >
+      @if (goalNavigation.hasDestination('article-classes')) {
+        <a class="button" [routerLink]="classificationRoute">
+          <svg lucideListTree aria-hidden="true"></svg
+          >{{ t()('browseArticleClasses') }}
+        </a>
+      }
       @if (goalNavigation.hasDestination('stock')) {
         <a class="button" [routerLink]="stockThresholdRoute">
           <svg lucideSearch aria-hidden="true"></svg

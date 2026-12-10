@@ -1,4 +1,9 @@
 import { isArticleId } from './article-api';
+import {
+  classificationAttributesRoute,
+  classificationReference,
+  classificationRoute,
+} from './article-classification-api';
 import { isManualDraftId, manualDraftRoute } from './manual-purchase-api';
 import { materialPlansRoute } from './material-plan-api';
 import { exactPlan } from './material-shortages-api';
@@ -156,6 +161,8 @@ export function recordReturnTarget(value: unknown): string | null {
       '/search',
       salesOrdersRoute,
       partnersRoute,
+      classificationRoute,
+      classificationAttributesRoute,
     ].includes(value)
   )
     return value;
@@ -184,6 +191,13 @@ export function recordReturnTarget(value: unknown): string | null {
     path.startsWith(`${materialPlansRoute}/`) &&
     exactPlan(segments[2], segments[3], segments[4]);
   const partnerCatalog = path === partnersRoute;
+  const classificationCatalog =
+    path === classificationRoute || path === classificationAttributesRoute;
+  const classRevision =
+    segments.length === 6 &&
+    path.startsWith(`${classificationRoute}/`) &&
+    segments[4] === 'revisions' &&
+    classificationReference(segments[3], segments[5]);
   const manualDraft =
     segments.length === 3 &&
     path.startsWith(`${manualDraftRoute}/`) &&
@@ -216,6 +230,8 @@ export function recordReturnTarget(value: unknown): string | null {
     !salesOrder &&
     !materialPlan &&
     !partnerCatalog &&
+    !classificationCatalog &&
+    !classRevision &&
     !manualDraft &&
     !supplierQuote &&
     !issuedPurchase &&
@@ -229,6 +245,7 @@ export function recordReturnTarget(value: unknown): string | null {
       issuedPurchase ||
       salesOrder ||
       materialPlan ||
+      classRevision ||
       receiptCheckpoint ||
       productionRun ||
       shipmentReview

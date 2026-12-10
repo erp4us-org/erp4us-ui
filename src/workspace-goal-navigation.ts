@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map, Subject } from 'rxjs';
 import { ArticleApi } from './article-api';
+import { classificationRoute } from './article-classification-api';
 import { bomRevisionRoute } from './bom-revision-api';
 import { BrowserIdentity } from './browser-identity';
 import { ExecutionPreview } from './execution-preview-api';
@@ -36,6 +37,7 @@ import type { WorkspaceGoal } from './workspace-goal';
 export const articleSearchRoute = '/search';
 const destinations = {
   article: { module: 'master-data', route: articleSearchRoute },
+  'article-classes': { module: 'master-data', route: classificationRoute },
   partners: { module: 'master-data', route: partnersRoute },
   purchase: { module: 'procurement', route: manualDraftRoute },
   'supplier-quote': { module: 'procurement', route: supplierQuoteRoute },
@@ -151,6 +153,7 @@ export class WorkspaceGoalNavigation {
       return false;
     if (kind === 'confirmation') return this.api.canReadPurchaseOrders();
     if (kind === 'partners') return this.api.canReadPartners();
+    if (kind === 'article-classes') return this.api.canReadClassification();
     if (kind === 'saved-shipment')
       return this.execution.access()?.salesRead === true;
     if (kind === 'saved-run') return this.execution.access()?.runRead === true;

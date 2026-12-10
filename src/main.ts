@@ -18,10 +18,16 @@ import { bomRevisionRoute } from './bom-revision-api';
 import { supplierQuoteRoute } from './supplier-quote-api';
 import { issuedPurchaseRoute } from './purchase-batch-api';
 import {
+  classificationRead,
   isLoopback,
   platformDiagnosticsPermissions,
   salesOrderRead,
 } from './article-api';
+import {
+  classificationAttributesRoute,
+  classificationRevisionPath,
+  classificationRoute,
+} from './article-classification-api';
 import { authCallbackPath, supportsBrowserSignIn } from './browser-identity';
 import {
   Products,
@@ -97,6 +103,12 @@ const registration: ShellRegistration = {
           label: 'catalog',
           entries: [
             { id: 'products', label: 'products', route: '/products' },
+            {
+              id: 'article-classifications',
+              label: 'articleClasses',
+              route: classificationRoute,
+              permissions: [classificationRead],
+            },
             {
               id: 'partners',
               label: 'partners',
@@ -211,6 +223,9 @@ const registration: ShellRegistration = {
   localSetup: isLoopback(),
 };
 
+const loadClassification = () =>
+  import('./article-classification').then((page) => page.ArticleClassification);
+
 const routes: Routes = [
   { path: '', component: Workspace, data: { module: 'workspace' } },
   {
@@ -312,6 +327,20 @@ const routes: Routes = [
     data: { module: 'master-data' },
     children: [
       { path: '', component: Products, data: { panel: 'product-guide' } },
+      {
+        path: classificationRoute.slice('/products/'.length),
+        loadComponent: loadClassification,
+      },
+      {
+        path: classificationAttributesRoute.slice('/products/'.length),
+        loadComponent: loadClassification,
+        data: { attributes: true },
+      },
+      {
+        path: classificationRevisionPath,
+        loadComponent: loadClassification,
+        data: { classRevision: true },
+      },
       {
         path: 'search-by-name',
         component: ArticleSearch,

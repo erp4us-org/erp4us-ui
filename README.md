@@ -93,6 +93,12 @@ On **Sales orders**, use **Open saved order** after saving, **Open confirmed ord
 
 See the [cutover evidence](docs/ui-cutover.md) for the upstream reconciliation, pinned run history and rollback procedure.
 
+### Published Article classifications
+
+Open **Browse Article classes** from Products or Workspace, or enter that goal in the existing Workspace input (**Artikelklassen durchsuchen** in German). With `master-data.classification.read` in the selected company and organization, browse the latest published classes or open **Reusable attribute definitions**. Both lists read 25 records at a time; the optional exact-name filter preserves case and spaces. Pages are independent reads. Opening a class bookmarks its company, organization, ID and exact revision. Master Data resolves the required and optional slots to immutable definitions, including enum choices and decimal units.
+
+The [owner OpenAPI](https://github.com/erp4us-org/erp4us/blob/c44aeec01f86e0657695c3eef0bc6f535b07c8fc/contracts/openapi/master-data-v1.yaml) and [classification guide](https://github.com/erp4us-org/erp4us/blob/c44aeec01f86e0657695c3eef0bc6f535b07c8fc/docs/development/article-classification.md) describe Backend #466. Older owners without discovery report it unavailable. No runtime flag or default grant is added, and these views perform no writes.
+
 ### Article units — isolated opt-in
 
 Open an existing Article under **Products** to read its stock increment and effective purchasing and sales defaults. **View help** explains the fields and gives exact quantity examples in English and German. Unconfigured Articles, including service-only Articles, can stay unconfigured. An owner-confirmed absence, access denial and unavailable evidence appear separately.

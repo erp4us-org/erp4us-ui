@@ -1,0 +1,225 @@
+<erp-page-heading
+  [title]="
+    t()(
+      exact
+        ? 'classificationRevision'
+        : catalog === 'classes'
+          ? 'articleClasses'
+          : 'attributeDefinitions'
+    )
+  "
+  [description]="
+    t()(
+      exact
+        ? 'classificationRevisionIntro'
+        : catalog === 'classes'
+          ? 'classificationIntro'
+          : 'attributeDefinitionsIntro'
+    )
+  "
+>
+  @if (exact || catalog === 'attributes') {
+    <a class="button" [routerLink]="classesRoute">
+      <svg lucideArrowLeft aria-hidden="true"></svg>{{ t()('articleClasses') }}
+    </a>
+  } @else if (!accessError()) {
+    <a class="button" [routerLink]="attributesRoute">
+      <svg lucideList aria-hidden="true"></svg>{{ t()('attributeDefinitions') }}
+    </a>
+  }
+</erp-page-heading>
+
+@if (accessError(); as error) {
+  <erp-feedback [message]="t()(error)" />
+  @if (error === 'recordScopeSelect' && linkedScopeLabel(); as label) {
+    <p>{{ label }}</p>
+  }
+} @else {
+  <section class="card" aria-labelledby="classification-scope">
+    <h2 id="classification-scope">
+      @if (published(); as item) {
+        <bdi>{{ item.name }}</bdi> · {{ t()('revision') }}
+        {{ reference()?.revision }} ·
+      }
+      {{ scopeLabel() }}
+    </h2>
+    @if (published()) {
+      <p>
+        {{ t()('classificationClassId') }}: <code>{{ reference()?.id }}</code>
+      </p>
+    }
+    @if (!exact) {
+      <form novalidate (submit)="$event.preventDefault(); filter(nameInput)">
+        <div>
+          <label for="classification-name">{{
+            t()('classificationName')
+          }}</label>
+          <input
+            #nameInput
+            id="classification-name"
+            [formControl]="name"
+            autocomplete="off"
+            spellcheck="false"
+            [attr.aria-invalid]="invalidName() || null"
+            aria-describedby="classification-name-hint classification-name-error"
+          />
+          <small id="classification-name-hint">{{
+            t()('classificationFilterHint')
+          }}</small>
+        </div>
+        <button type="submit">
+          <svg lucideFilter aria-hidden="true"></svg
+          >{{ t()('classificationFilter') }}
+        </button>
+      </form>
+      <erp-feedback
+        id="classification-name-error"
+        tone="error"
+        [message]="invalidName() ? t()('classificationInvalidName') : ''"
+      />
+      @if (selection().name; as filterName) {
+        <p>
+          {{ t()('classificationFilterApplied') }} <bdi>{{ filterName }}</bdi>
+        </p>
+      }
+    }
+    <erp-feedback [message]="t()(feedback())" />
+
+    @if (catalog === 'classes' && page()?.items?.length) {
+      <erp-table-scroll labelledBy="classification-scope">
+        <table aria-labelledby="classification-scope">
+          <thead>
+            <tr>
+              <th scope="col">{{ t()('name') }}</th>
+              <th scope="col">{{ t()('revision') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of page()?.items; track item.id) {
+              @if (item.kind === 'class') {
+                <tr>
+                  <th scope="row">
+                    <a
+                      [routerLink]="[
+                        classesRoute,
+                        item.id,
+                        'revisions',
+                        item.revision,
+                      ]"
+                      [queryParams]="scopeQuery()"
+                    >
+                      <bdi>{{ item.name }}</bdi>
+                      <small
+                        >{{ t()('classificationClassId') }}:
+                        <code>{{ item.id }}</code></small
+                      >
+                    </a>
+                  </th>
+                  <td>{{ item.revision }}</td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </erp-table-scroll>
+    }
+
+    @if (attributes().length) {
+      <erp-table-scroll labelledBy="classification-scope">
+        <table aria-labelledby="classification-scope">
+          <thead>
+            <tr>
+              <th scope="col">{{ t()('name') }}</th>
+              @if (exact) {
+                <th scope="col">{{ t()('classificationRequirement') }}</th>
+              }
+              <th scope="col">{{ t()('classificationType') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (slot of attributes(); track slot.id) {
+              @let definition = slot.definition;
+              <tr>
+                <th scope="row">
+                  @if (definition.kind === 'ready') {
+                    <bdi>{{ definition.value.name }}</bdi>
+                  }
+                  <small
+                    >{{ t()('classificationAttributeId') }}:
+                    <code>{{ slot.id }}</code></small
+                  >
+                </th>
+                @if (exact) {
+                  <td>
+                    {{
+                      t()(
+                        slot.required
+                          ? 'classificationRequired'
+                          : 'classificationOptional'
+                      )
+                    }}
+                  </td>
+                }
+                <td>
+                  @if (definition.kind === 'ready') {
+                    @let constraint = definition.value.constraint;
+                    {{ t()(typeLabel[constraint.type]) }}
+                    @if (constraint.type === 'decimal') {
+                      <small>
+                        · {{ t()('classificationUnit') }}:
+                        <code>{{ constraint.unit }}</code></small
+                      >
+                    } @else if (constraint.type === 'enum') {
+                      <div>{{ t()('classificationChoices') }}</div>
+                      <ul>
+                        @for (choice of constraint.choices; track choice) {
+                          <li>
+                            <bdi>{{ choice }}</bdi>
+                          </li>
+                        }
+                      </ul>
+                    }
+                  } @else {
+                    {{
+                      t()(
+                        definition.kind === 'unknown'
+                          ? 'classificationUnknownAttribute'
+                          : 'classificationUnavailableAttribute'
+                      )
+                    }}
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </erp-table-scroll>
+    }
+
+    <div class="actions">
+      @if (!exact) {
+        <button
+          type="button"
+          [attr.aria-disabled]="!page() || !selection().previous.length"
+          (click)="previousPage()"
+        >
+          <svg lucideArrowLeft aria-hidden="true"></svg
+          >{{ t()('partnerPrevious') }}
+        </button>
+        <button
+          type="button"
+          [attr.aria-disabled]="!page()?.next"
+          (click)="nextPage()"
+        >
+          <svg lucideArrowRight aria-hidden="true"></svg>{{ t()('nextPage') }}
+        </button>
+      }
+      @if (canRetry()) {
+        <button type="button" (click)="retry()">
+          <svg lucideRotateCw aria-hidden="true"></svg
+          >{{ t()('classificationRetry') }}
+        </button>
+      }
+    </div>
+  </section>
+}
