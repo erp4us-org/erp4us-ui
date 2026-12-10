@@ -217,6 +217,76 @@ export function executionWalkthrough(
     expect(mutations).toEqual([]);
   }
 
+  async function reviewSavedShipment(
+    page: Page,
+    headers: Record<string, string>,
+    dispatchId: string,
+  ) {
+    const mutations: string[] = [];
+    page.on('request', (request) => {
+      const { pathname } = new URL(request.url());
+      if (/^\/v\d+\//.test(pathname) && request.method() !== 'GET')
+        mutations.push(`${request.method()} ${pathname}`);
+    });
+    const link = page.getByTestId('dispatch-panel').getByRole('link', {
+      name: 'Open saved shipment review',
+    });
+    const bookmark =
+      `/shipment-reviews/${order}/${line}/${dispatchId}` +
+      `?tenant=${headers['X-Erp4us-Tenant']}&organization=${headers['X-Erp4us-Organization']}`;
+    await expect(link).toHaveAttribute('href', bookmark);
+    const before = await page.request.get(salesDispatch, { headers });
+    expect(before.status()).toBe(200);
+    const snapshot: unknown = await before.json();
+    expect(snapshot).toMatchObject({
+      dispatch_id: dispatchId,
+      order_id: order,
+      line_id: line,
+      state: 'shipped',
+      pieces: '10',
+    });
+
+    async function verifyReopen(navigate: () => Promise<unknown>) {
+      const reading = ownerResponse(page, 'GET', dispatchPath);
+      await navigate();
+      await expect(page).toHaveURL(`${origin}${bookmark}`);
+      const response = await reading;
+      expect(response.status()).toBe(200);
+      expect(await response.json()).toEqual(snapshot);
+      await expect(
+        page.getByRole('heading', {
+          name: 'Dispatched — Inventory stock posted',
+        }),
+      ).toBeVisible();
+      await expect(page.getByTestId('dispatch-submit')).toHaveCount(0);
+    }
+
+    await verifyReopen(() => link.click());
+    await page.goBack();
+    await expect(page).toHaveURL(`${origin}/sales/orders`);
+    await verifyReopen(() => page.goForward());
+    await page.goto(`${origin}${bookmark}`);
+    await expect(
+      page.getByText(
+        /Sign in through Local demo access to review this saved dispatch/,
+      ),
+    ).toBeVisible();
+    await page.getByRole('link', { name: 'Local demo access' }).click();
+    await verifyReopen(() =>
+      page.getByRole('button', { name: 'Sign in with Keycloak' }).click(),
+    );
+    for (const [selector, foreign] of foreignSelectors) {
+      const denied = await page.request.get(salesDispatch, {
+        headers: { ...headers, [selector]: foreign },
+      });
+      expect(denied.status()).toBe(403);
+    }
+    const after = await page.request.get(salesDispatch, { headers });
+    expect(after.status()).toBe(200);
+    expect(await after.json()).toEqual(snapshot);
+    expect(mutations).toEqual([]);
+  }
+
   async function verifyReservation(held: number) {
     await asActor(
       'sales-dispatcher',
@@ -393,7 +463,7 @@ export function executionWalkthrough(
           return intent.dispatch_id as string;
         },
       );
-      await asActor('sales-dispatcher', async (page) => {
+      await asActor('sales-dispatcher', async (page, headers) => {
         const panel = page.getByTestId('dispatch-panel');
         await expect(async () => {
           const reopened = ownerResponse(page, 'GET', dispatchPath);
@@ -411,6 +481,7 @@ export function executionWalkthrough(
           panel.getByText('Dispatched — Inventory stock posted'),
         ).toBeVisible();
         await expect(panel.getByTestId('dispatch-submit')).toHaveCount(0);
+        await reviewSavedShipment(page, headers, pending);
       });
       await verifyReservation(0);
     },
