@@ -24,11 +24,11 @@ import {
   savedDispatchRef,
   shipmentReviewLink,
 } from './record-links';
-import { decodeDispatch, salesDispatchPath } from './sales-dispatch-api';
+import { decodeSavedDispatch, salesDispatchPath } from './sales-dispatch-api';
 import { Feedback, PageHeading } from './ui';
 
 type Review =
-  | { dispatch: ReturnType<typeof decodeDispatch>; failure?: never }
+  | { dispatch: ReturnType<typeof decodeSavedDispatch>; failure?: never }
   | { dispatch?: never; failure: ReturnType<typeof ownerIssue> };
 
 @Component({
@@ -128,7 +128,7 @@ export class ShipmentReview {
       this.review.set(null);
       const controller = new AbortController();
       onCleanup(() => controller.abort());
-      const { ref, dispatchId, headers } = access;
+      const { ref, dispatchId, scope, headers } = access;
       const { signal } = controller;
       const publish = (result: Review) => {
         if (
@@ -139,7 +139,7 @@ export class ShipmentReview {
           this.review.set(result);
       };
       void ownerRequest(salesDispatchPath(ref), headers, signal, (raw) => {
-        const dispatch = decodeDispatch(raw, ref);
+        const dispatch = decodeSavedDispatch(raw, ref, scope);
         if (dispatchId && dispatch.id !== dispatchId)
           throw new Error('Unverified dispatch identity');
         return dispatch;
