@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fillKeycloakLogin, novaMotion } from './support/preview-browser';
+import {
+  openWorkspaceAccess,
+  personalSettings,
+} from './support/workspace-preferences';
 
 const workspace = process.env.ERP4US_HTTPS_WORKSPACE_ORIGIN ?? '';
 const issuer = process.env.ERP4US_HTTPS_ISSUER ?? '';
@@ -50,9 +54,12 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   const configResponse = page.waitForResponse(`${workspace}/demo-oidc.json`);
   await page.goto(workspace);
   expect((await configResponse).headers()['cache-control']).toBe('no-store');
-  await page.getByRole('link', { name: 'Workspace access' }).click();
+  const settings = personalSettings(page);
+  await expect(settings).toHaveAccessibleName('Personal settings');
+  await openWorkspaceAccess(page, { hosted: true });
   await expect(page.locator('#credential')).toHaveCount(0);
   await login(page, 'production');
+  await expect(settings).toHaveAccessibleName('Personal settings · Signed in');
   await expect(page.getByLabel('Company and organization')).toContainText(
     'NovaMotion',
   );
@@ -83,10 +90,8 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   const detail = page.url();
   await page.reload();
   await expect(article).toHaveCount(0);
-  await page
-    .getByRole('banner')
-    .getByRole('link', { name: 'Workspace access' })
-    .click();
+  await expect(settings).toHaveAccessibleName('Personal settings');
+  await openWorkspaceAccess(page, { hosted: true });
   await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
   await expect(page).toHaveURL(detail);
   await expect(article).toBeVisible();
@@ -138,11 +143,14 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   await expect(help).toBeFocused();
   await expect(role).toHaveValue('supplier');
 
-  await page.getByRole('link', { name: 'Workspace access' }).click();
+  await settings.press('Enter');
   const logoutRequest = page.waitForRequest((request) =>
     request.url().startsWith(`${issuer}/protocol/openid-connect/logout?`),
   );
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Sign out', exact: true })
+    .press('Enter');
   expect(
     new URL((await logoutRequest).url()).searchParams.get(
       'post_logout_redirect_uri',
@@ -151,12 +159,11 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   await page.locator('#kc-logout').click();
   await expect(page).toHaveURL(`${workspace}/local-access`);
   await expect(page.getByLabel('Company and organization')).toHaveCount(0);
+  await expect(settings).toHaveAccessibleName('Personal settings');
   await page.goto(detail);
-  await page
-    .getByRole('banner')
-    .getByRole('link', { name: 'Workspace access' })
-    .click();
+  await openWorkspaceAccess(page, { hosted: true });
   const authorization = await login(page, 'auditor', detail);
+  await expect(settings).toHaveAccessibleName('Personal settings · Signed in');
   await expect(page.getByRole('main')).toContainText(
     'This link does not identify a company and organization where you have permission to open this record.',
   );
@@ -269,7 +276,7 @@ test('real HTTPS: sign-in returns to a purchase draft link and denies the foreig
   await page.goto(target);
   const main = page.getByRole('main');
   await expect(main).toContainText('Sign in to open this purchase draft.');
-  await page.getByRole('link', { name: 'Workspace access' }).click();
+  await openWorkspaceAccess(page, { hosted: true });
   await login(page, 'auditor', target);
   await expect(main).toContainText(
     'where you have permission to open this record',
@@ -283,7 +290,7 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
   test.skip(!partnerSearchEnabled, 'Requires the pinned partner search owner');
   test.setTimeout(60_000);
   await page.goto(workspace);
-  await page.getByRole('link', { name: 'Workspace access' }).click();
+  await openWorkspaceAccess(page, { hosted: true });
   const authorization = await login(page, 'production');
   const seeded = await page.evaluate(
     async ({ authorization, novaMotion }) => {
@@ -352,10 +359,7 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
   await page.goForward();
   await expect(page).toHaveURL(detail);
   await page.reload();
-  await page
-    .getByRole('banner')
-    .getByRole('link', { name: 'Workspace access' })
-    .click();
+  await openWorkspaceAccess(page, { hosted: true });
   await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
   await expect(page).toHaveURL(detail);
   await expect(

@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { openWorkspaceAccess } from './support/workspace-preferences';
 import { expect, test } from '@playwright/test';
 
 const backend = process.env.ERP4US_RECEIPT_TIMING_BACKEND;
@@ -84,7 +85,7 @@ print(json.dumps({
   // Reload public settings via client navigation, preserving the in-memory
   // bearer and verified session. The sign-in provider itself is not needed.
   await page.getByRole('link', { name: 'erp4us', exact: true }).click();
-  await page.getByRole('link', { name: 'Local demo access' }).click();
+  await openWorkspaceAccess(page);
   await expect(
     page.getByRole('button', { name: 'Sign in with Keycloak' }),
   ).toBeVisible();

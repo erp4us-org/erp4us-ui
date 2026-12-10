@@ -2,10 +2,13 @@ import { test, expect, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceAccess,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
 
 async function setDemoAccess(page: Page, token: string) {
-  await page.getByRole('link', { name: 'Local demo access' }).click();
+  await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill(token);
   await page
     .getByRole('button', { name: 'Use for this session' })
@@ -60,10 +63,7 @@ test('real API: keyboard registration, duplicate recovery and retrieval after re
   await expect(page.getByRole('status')).toHaveText(
     'Set a local demo credential first.',
   );
-  await page
-    .getByRole('banner')
-    .getByRole('link', { name: 'Local demo access' })
-    .click();
+  await openWorkspaceAccess(page);
   await expect(page.getByLabel('Demo token')).toBeEmpty();
   await page.getByLabel('Demo token').fill(token);
   await page

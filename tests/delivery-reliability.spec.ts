@@ -17,7 +17,10 @@ import {
   state,
   tenant,
 } from './support/supplier-confirmation-fixture';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceAccess,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
 
 const routePath = `/v2/procurement/proposals/by-plan/${plan}/purchase-orders/${order}/lines/${line}/delivery-reliability`;
 const marker = { 'X-Erp4us-Delivery-Reliability-Fixture': '1' };
@@ -101,7 +104,7 @@ async function openReview(
       },
     }),
   );
-  await page.getByRole('link', { name: 'Local demo access' }).click();
+  await openWorkspaceAccess(page);
   await expect(
     page.getByRole('button', { name: 'Sign in with Keycloak' }),
   ).toBeVisible();

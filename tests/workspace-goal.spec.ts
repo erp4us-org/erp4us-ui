@@ -8,7 +8,11 @@ import {
 import { connectStockReader } from './support/stock-threshold-signin';
 import { line, order, plan } from './support/supplier-confirmation-fixture';
 import { capture, test } from './support/ui-audit';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceAccess,
+  personalSettings,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
 
 test('recognizes explicit English and German workspace goals', () => {
   expect(parseWorkspaceGoal('Find article NM-1000')).toEqual({
@@ -314,10 +318,7 @@ test('fixture: the model-off Workspace shows owner-ranked typo and prefix result
   await page.reload();
   await expect(heading).toHaveCount(0);
   expect(detailReads).toBe(2);
-  await page
-    .getByRole('banner')
-    .getByRole('link', { name: 'Lokaler Demo-Zugang' })
-    .click();
+  await openWorkspaceAccess(page);
   await page.getByRole('button', { name: /Keycloak/ }).click();
   await expect(page).toHaveURL(detail);
   await expect(heading).toBeVisible();
@@ -522,11 +523,7 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
   const scope = page.getByLabel('Company and organization');
   await scope.focus();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Preferences' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(
-    page.getByRole('link', { name: 'Local demo access' }),
-  ).toBeFocused();
+  await expect(personalSettings(page)).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(
     page.getByRole('button', { name: 'Hide Workspace search' }),

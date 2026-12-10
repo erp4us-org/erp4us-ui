@@ -1,3 +1,4 @@
+import { openWorkspaceAccess } from './support/workspace-preferences';
 import {
   chromium,
   expect,
@@ -55,10 +56,7 @@ function assertScope(response: Response, expected: typeof novaMotion) {
 }
 
 async function signOut(page: Page) {
-  await page
-    .getByRole('banner')
-    .getByRole('link', { name: 'Local demo access' })
-    .click();
+  await openWorkspaceAccess(page);
   const logout = page.waitForRequest((request) =>
     request.url().startsWith(`${issuer}/protocol/openid-connect/logout?`),
   );

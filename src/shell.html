@@ -30,20 +30,17 @@
   </span>
   <div class="global-controls">
     <button type="button" popovertarget="workspace-settings">
-      <svg lucideSettings aria-hidden="true"></svg>{{ t()('shellSettings') }}
+      <svg lucideSettings aria-hidden="true"></svg>
+      <span>
+        {{ t()('shellSettings') }}
+        @if (api.signedIn()) {
+          · {{ t()('shellSignedIn') }}
+        }
+      </span>
     </button>
-    @if (loopback || identity.available()) {
-      <a
-        class="button"
-        routerLink="/local-access"
-        [queryParams]="accessQuery()"
-      >
-        <svg lucideLogIn aria-hidden="true"></svg
-        >{{ t()(loopback ? 'access' : 'workspaceAccess') }}
-      </a>
-    }
   </div>
   <div
+    #settings
     id="workspace-settings"
     class="workspace-settings"
     popover="auto"
@@ -93,6 +90,24 @@
       <option value="comfortable">{{ t()('comfortable') }}</option>
       <option value="compact">{{ t()('compact') }}</option>
     </select>
+    @if (loopback || identity.available()) {
+      <div class="workspace-account-actions">
+        <a
+          class="button"
+          routerLink="/local-access"
+          [queryParams]="accessQuery()"
+          (click)="settings.hidePopover()"
+        >
+          <svg lucideLogIn aria-hidden="true"></svg
+          >{{ t()(loopback ? 'access' : 'workspaceAccess') }}
+        </a>
+        @if (identity.available() && api.hasCredential()) {
+          <button type="button" (click)="identity.signOut()">
+            <svg lucideLogOut aria-hidden="true"></svg>{{ t()('signOut') }}
+          </button>
+        }
+      </div>
+    }
   </div>
 </header>
 

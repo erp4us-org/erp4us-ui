@@ -1,3 +1,4 @@
+import { openWorkspaceAccess } from './support/workspace-preferences';
 import {
   test,
   expect,
@@ -389,9 +390,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
       await page.reload();
       await expect(main).toContainText('Sign in through Workspace access');
       await expect(main).not.toContainText(id);
-      await page
-        .getByRole('link', { name: 'Local demo access' })
-        .press('Enter');
+      await openWorkspaceAccess(page, { keyboard: true });
       const [reopened] = await Promise.all([
         orderRead(),
         page
@@ -507,9 +506,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
       await page.reload();
       await expect(main).toContainText('Sign in through Workspace access');
       await expect(main).not.toContainText(planId);
-      await page
-        .getByRole('link', { name: 'Local demo access' })
-        .press('Enter');
+      await openWorkspaceAccess(page, { keyboard: true });
       const [reopened] = await Promise.all([
         planRead(),
         page
@@ -784,9 +781,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
           'Sign in to open this issued purchase review.',
         );
         await expect(main).not.toContainText(batch.batch_id);
-        await page
-          .getByRole('link', { name: 'Local demo access' })
-          .press('Enter');
+        await openWorkspaceAccess(page, { keyboard: true });
         const [reopened] = await Promise.all([
           ownerRead(),
           page

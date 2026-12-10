@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openWorkspaceAccess } from './support/workspace-preferences';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 
@@ -113,7 +114,7 @@ test('real API: workspace previews English and German requests, then saves and r
     'Sign in to open this purchase draft.',
   );
   expect(reads).toEqual(['GET', 'GET']);
-  await page.getByRole('link', { name: 'Local demo access' }).click();
+  await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill(token);
   await page.getByRole('button', { name: 'Use for this session' }).click();
   const reopened = page.waitForResponse(

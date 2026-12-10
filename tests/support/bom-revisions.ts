@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { openWorkspaceAccess } from './workspace-preferences';
 
 export const bomApi = '/v1/manufacturing/bom-revisions';
 export const grossApi = '/v1/manufacturing/requirements:preview';
@@ -32,7 +33,7 @@ export async function connectBomPlanner(
     }),
   );
   await page.getByRole('link', { name: 'erp4us', exact: true }).click();
-  await page.getByRole('link', { name: 'Local demo access' }).click();
+  await openWorkspaceAccess(page);
   await expect(
     page.getByRole('button', { name: 'Sign in with Keycloak' }),
   ).toBeVisible();

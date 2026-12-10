@@ -1,6 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceAccess,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -45,7 +48,7 @@ async function openAdministration(page: Page, platformPermissions: string[]) {
     route.fulfill({ status: 503 }),
   );
   await page.goto('/administration');
-  await page.getByRole('link', { name: 'Local demo access' }).click();
+  await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill('synthetic-model-status');
   await page.getByRole('button', { name: 'Use for this session' }).click();
   await expect(page.getByLabel('Company and organization')).toBeVisible();

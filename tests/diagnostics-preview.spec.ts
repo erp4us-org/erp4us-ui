@@ -1,7 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type Route } from '@playwright/test';
 import { capture, test } from './support/ui-audit';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceAccess,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
 
 const runtime = 'platform.runtime.read';
 const logs = 'platform.logs.read';
@@ -85,10 +88,7 @@ declare global {
 }
 
 async function useCredential(page: Page, principal: string) {
-  await page
-    .getByRole('banner')
-    .getByRole('link', { name: 'Local demo access' })
-    .click();
+  await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill(principal);
   const verified = page.waitForResponse((response) =>
     response.url().endsWith('/v1/session'),
@@ -471,10 +471,7 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
       requests.filter((r) => r.path === '/v1/admin/diagnostic-logs'),
     ).toHaveLength(logCount);
 
-    await page
-      .getByRole('banner')
-      .getByRole('link', { name: 'Local demo access' })
-      .click();
+    await openWorkspaceAccess(page);
     await page
       .getByRole('button', { name: 'Clear session credential' })
       .click();

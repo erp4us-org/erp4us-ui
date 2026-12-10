@@ -1,6 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceAccess,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 
 const product = {
@@ -381,7 +384,7 @@ test('fixture: a saved result opens the exact live status through history and si
   await page.reload();
   await expect(main).toContainText('Sign in through Workspace access');
   await expect(main).not.toContainText(writes[0]);
-  await page.getByRole('link', { name: 'Local demo access' }).press('Enter');
+  await openWorkspaceAccess(page, { keyboard: true });
   expect(new URL(page.url()).searchParams.get('returnTo')).toBe(target);
   await page.getByLabel('Demo token').fill('synthetic-walkthrough');
   await page

@@ -1,4 +1,5 @@
 import { expect, type Browser, type Page } from '@playwright/test';
+import { openWorkspaceAccess } from './support/workspace-preferences';
 import { randomUUID } from 'node:crypto';
 
 type Actor =
@@ -203,7 +204,7 @@ export function executionWalkthrough(
         'Sign in through Local demo access to review this saved run.',
       ),
     ).toBeVisible();
-    await page.getByRole('link', { name: 'Local demo access' }).click();
+    await openWorkspaceAccess(page);
     // Keycloak still has the same browser session; use the normal callback.
     await verifyReopen(() =>
       page.getByRole('button', { name: 'Sign in with Keycloak' }).click(),
@@ -290,7 +291,7 @@ export function executionWalkthrough(
         /Sign in through Local demo access to review this saved dispatch/,
       ),
     ).toBeVisible();
-    await page.getByRole('link', { name: 'Local demo access' }).click();
+    await openWorkspaceAccess(page);
     await verifyReopen(() =>
       page.getByRole('button', { name: 'Sign in with Keycloak' }).click(),
     );

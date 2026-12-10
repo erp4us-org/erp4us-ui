@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { capture, test } from './support/ui-audit';
+import { personalSettings } from './support/workspace-preferences';
 import { openFixtureWorkspace } from './walkthrough/fixture';
 
 test('UI inventory: local access, classic navigation and preferences', async ({
@@ -26,9 +27,7 @@ test('UI inventory: local access, classic navigation and preferences', async ({
   if (test.info().project.name === 'mobile-dark') {
     await catalog.press('Escape');
     await expect(toggle).toBeFocused();
-    const preferences = page.getByRole('button', {
-      name: /^(Preferences|Einstellungen)$/,
-    });
+    const preferences = personalSettings(page);
     await preferences.click();
     await page.getByLabel('Language', { exact: true }).selectOption('de');
     await page.getByLabel('Farbschema').selectOption('dark');

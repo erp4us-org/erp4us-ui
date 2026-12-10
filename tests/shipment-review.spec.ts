@@ -1,7 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { recordReturnTarget } from '../src/record-links';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceAccess,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
 import { scope } from './walkthrough/fixture';
 
 const origin = 'http://127.0.0.1:14200';
@@ -145,7 +148,6 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
   );
   const signIn = () =>
     page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
-  const access = page.getByRole('link', { name: 'Local demo access' });
   const scopeSelect = page.getByLabel('Company and organization');
   const posted = page.getByRole('heading', {
     name: 'Dispatched — Inventory stock posted',
@@ -224,7 +226,7 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
     page.getByText(/Sign in through Local demo access/),
   ).toBeVisible();
   expect(reads).toHaveLength(beforeLookupReload);
-  await access.click();
+  await openWorkspaceAccess(page);
   await signIn();
   await expect(page).toHaveURL(`${origin}${lookup}`);
   await expect(lookupResult).toHaveAttribute('href', bookmark);
@@ -287,7 +289,7 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
     ).toBeVisible();
     await expect(posted).toHaveCount(0);
     expect(reads).toHaveLength(before);
-    await access.click();
+    await openWorkspaceAccess(page);
     await signIn();
     await expect(page).toHaveURL(`${origin}${bookmark}`);
     await expect(posted).toBeVisible();
@@ -370,7 +372,7 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
     if (denied === bookmark) permissions = [];
     const before = reads.length;
     await page.goto(`${origin}${denied}`);
-    await access.click();
+    await openWorkspaceAccess(page);
     await signIn();
     await expect(page).toHaveURL(`${origin}${denied}`);
     await expect(

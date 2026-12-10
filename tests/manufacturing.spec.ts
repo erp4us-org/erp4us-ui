@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openWorkspaceAccess } from './support/workspace-preferences';
 import { execFileSync } from 'node:child_process';
 
 test('authorized NovaMotion planner explores two persisted manufacturing structures', async ({
@@ -20,10 +21,7 @@ test('authorized NovaMotion planner explores two persisted manufacturing structu
   await expect(page.getByRole('link', { name: 'Manufacturing' })).toHaveCount(
     0,
   );
-  await page
-    .getByRole('banner')
-    .getByRole('link', { name: 'Local demo access' })
-    .click();
+  await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill(accessToken);
   await page.getByRole('button', { name: 'Use for this session' }).click();
   await page.getByRole('link', { name: 'Manufacturing' }).click();
