@@ -275,6 +275,9 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
     releasePlan = mismatch === 'plan' ? otherRun : plan;
     const beforeMismatch = reads.length;
     await refresh.click();
+    // The previous review can already show the same unavailable message.
+    await expect.poll(() => reads.length).toBeGreaterThan(beforeMismatch);
+    await expect(refresh).toBeEnabled();
     await expect(unavailable).toBeVisible();
     await expect(verified).toHaveCount(0);
     expect(reads.slice(beforeMismatch)).toEqual([`${owner}/release`]);
