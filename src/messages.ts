@@ -711,6 +711,7 @@ const en = {
   signInUnavailable: 'Sign-in is unavailable. Contact your administrator.',
   selectScope: 'Company and organization',
   manufacturing: 'Manufacturing',
+  productionRunReview: 'Saved production run',
   manufacturingIntro:
     'Expand a released bill of materials and inspect gross requirements. Stock and purchase orders are not changed.',
   noPlanningGrant:
@@ -1799,6 +1800,7 @@ const de: typeof en = {
     'Die Anmeldung ist nicht verfügbar. Wende dich an deine Administration.',
   selectScope: 'Mandant und Organisation',
   manufacturing: 'Fertigung',
+  productionRunReview: 'Gespeicherter Fertigungslauf',
   manufacturingIntro:
     'Löse eine freigegebene Stückliste auf und prüfe den Bruttobedarf. Bestände und Bestellungen bleiben unverändert.',
   noPlanningGrant:

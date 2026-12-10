@@ -3,11 +3,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LucideListChecks, LucideRefreshCw } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
-import {
-  ExecutionPreview,
-  isPreviewProduct,
-  runPins,
-} from './execution-preview-api';
+import { ExecutionPreview, isPreviewProduct } from './execution-preview-api';
+import { runPins } from './production-run-ref';
 import type { Message } from './messages';
 import { materialPlansRoute, type MaterialPlan } from './material-plan-api';
 import { MaterialPlanQuantities } from './material-plan-quantities';

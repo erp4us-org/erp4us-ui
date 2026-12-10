@@ -4,8 +4,9 @@ import { readBoundedJson } from './bounded-json';
 import { BrowserIdentity } from './browser-identity';
 import { executionMessages } from './execution-preview-messages';
 import { Preferences } from './preferences';
+import { productionRunRead } from './production-run-ref';
+import type { RunRef } from './production-run-ref';
 
-export const runPins = ['NM-1100', 'NM-1200', 'NM-1000'] as const;
 export const isPreviewProduct = (sku: string, revision: string) =>
   sku === 'NM-1000' && revision === 'A';
 
@@ -24,10 +25,11 @@ export class ExecutionPreview {
     const readiness =
       has('inventory.material-plan.read') &&
       has('inventory.production-readiness.read');
-    const runRead = has('manufacturing.production-run.read');
+    const runRead = has(productionRunRead);
     const salesRead = has('sales.order.read');
     return {
       context,
+      scope: grant,
       headers: this.api.requestHeaders(),
       readiness,
       runRead,
@@ -133,11 +135,6 @@ export interface LineRef {
   line: string;
 }
 
-export interface RunRef extends LineRef {
-  sku: (typeof runPins)[number];
-  plan: string | null;
-}
-
 interface RunInput {
   sku: string;
   revision: string | null;
@@ -169,10 +166,13 @@ interface QuantifiedInput extends RunInput {
 
 export interface ReleasedRun extends RunEvidence<QuantifiedInput> {
   id: string;
+  releasedAt: string;
 }
 
-export interface RecordedRun extends ReleasedRun {
+export interface RecordedRun extends RunEvidence<QuantifiedInput> {
+  id: string;
   completion: string;
+  recordedAt: string;
 }
 
 export interface MeasuredRun {
@@ -271,7 +271,13 @@ export function decodeRelease(raw: unknown, ref: RunRef): ReleasedRun {
     !ownerTime(value['released_at'])
   )
     throw new Error('Unverified release');
-  return { id: value['run_id'], plan, output, inputs };
+  return {
+    id: value['run_id'],
+    releasedAt: value['released_at'],
+    plan,
+    output,
+    inputs,
+  };
 }
 
 export function decodeCompletion(
@@ -295,6 +301,7 @@ export function decodeCompletion(
   return {
     id: release.id,
     completion: value['completion_id'],
+    recordedAt: value['recorded_at'],
     plan,
     output,
     inputs,
