@@ -490,7 +490,7 @@ The execution selection uses the existing execution proof origin `127.0.0.1:1420
 Each successful capture under `dist/walkthrough/` contains:
 
 - `walkthrough.webm`: silent WebM with on-screen English captions; no conversion needed.
-- `poster.png`: the scoped search result or reviewed purchase preview.
+- `poster.png`: a representative frame of the result or review.
 - `transcript.md`: the caption text in viewing order.
 - `provenance.json`: scenario version, Git commit, UTC recording date, browser, viewport and locale.
 
