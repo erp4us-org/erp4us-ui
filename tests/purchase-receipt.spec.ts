@@ -540,13 +540,13 @@ test('fixture: a direct receipt checkpoint distinguishes denial, absence, and in
     await delayed;
     await route.fulfill({ json: checkpoint('6', 1) }).catch(() => {});
   };
-  const requested = page.waitForRequest(`**${checkpointPath}`);
   const aborted = page.waitForEvent('requestfailed', {
     predicate: (request) => new URL(request.url()).pathname === checkpointPath,
   });
   try {
     await retry.press('Enter');
-    await requested;
+    // Let the fixture receive the request before the scope change aborts it.
+    await expect.poll(() => reads().length).toBe(7);
     await scope.selectOption('1');
     await aborted;
     await expect(main).toContainText(
