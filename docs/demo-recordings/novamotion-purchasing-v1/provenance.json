@@ -11,12 +11,7 @@
   "locale": "en-US",
   "fixtureSource": "tests/walkthrough/novamotion-purchasing.walkthrough.ts",
   "runtime": "Local Angular development build",
-  "fixtureServices": [
-    "OIDC",
-    "Master Data",
-    "Inventory",
-    "Procurement"
-  ],
+  "fixtureServices": ["OIDC", "Master Data", "Inventory", "Procurement"],
   "liveServices": [],
   "separatePlatformEvidence": {
     "platformCommit": "613e55bcc21ffec51aa3e95ce32878eb9af785af",

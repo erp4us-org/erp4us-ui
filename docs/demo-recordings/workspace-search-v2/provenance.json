@@ -11,11 +11,7 @@
   "locale": "en-US",
   "fixtureSource": "tests/walkthrough/workspace-search.walkthrough.ts",
   "runtime": "Local Angular development build",
-  "fixtureServices": [
-    "OIDC",
-    "Master Data",
-    "Registry"
-  ],
+  "fixtureServices": ["OIDC", "Master Data", "Registry"],
   "liveServices": [],
   "referenceContractCommit": "72716d3353800da38deba7d1c96fddc9d94e6bc4",
   "media": {
