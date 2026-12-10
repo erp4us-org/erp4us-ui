@@ -38,7 +38,7 @@ const en = {
   runActualsUnknown:
     'No accepted completion was found. Completed quantities are unknown.',
   runQuantityHelp:
-    'Planned quantities come from the released instructions. Completed quantities are measured whole pieces (EA) accepted by Manufacturing. For example, 10 planned pieces do not establish that 10 were made. This preview rejects a measured quantity that differs from the release.',
+    'The released instructions specify the direct inputs to consume and the planned good output. Accepted actuals are the measured whole pieces (EA) Manufacturing saved. For example, 10 planned pieces do not establish that 10 were made. This preview rejects a measured quantity that differs from the release.',
   runProvenanceHelp:
     'Manufacturing provides the release and completion IDs and timestamps. The release identifies the Sales order, line, assembly revision and frozen material plan used for the instructions; it does not report current stock or holds.',
   releaseMissing: 'No saved release was found.',
@@ -146,7 +146,7 @@ const de: Record<ExecutionMessage, string> = {
   runActualsUnknown:
     'Keine akzeptierte Fertigmeldung gefunden. Die gefertigten Mengen sind unbekannt.',
   runQuantityHelp:
-    'Planmengen stammen aus den freigegebenen Anweisungen. Istmengen sind gemessene ganze Stück (EA), die die Fertigung akzeptiert hat. Zum Beispiel belegen 10 geplante Stück nicht, dass 10 gefertigt wurden. Diese Vorschau lehnt gemessene Mengen ab, die von der Freigabe abweichen.',
+    'Die freigegebenen Anweisungen geben die zu verbrauchenden Einsatzteile und die geplante Gutmenge vor. Akzeptierte Istmengen sind gemessene ganze Stück (EA), die die Fertigung gespeichert hat. Zum Beispiel belegen 10 geplante Stück nicht, dass 10 gefertigt wurden. Diese Vorschau lehnt gemessene Mengen ab, die von der Freigabe abweichen.',
   runProvenanceHelp:
     'Die Fertigung liefert IDs und Zeitpunkte der Freigabe und Fertigmeldung. Die Freigabe nennt Kundenauftrag, Position, Baugruppenrevision und den fixierten Materialplan der Anweisungen. Sie gibt keine Auskunft über aktuelle Bestände oder Reservierungen.',
   releaseMissing: 'Keine gespeicherte Freigabe gefunden.',

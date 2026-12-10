@@ -256,6 +256,7 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
   await expect(
     page.getByText('Unknown — there is no verified stock posting yet.'),
   ).toBeVisible();
+  await expect(posted).toHaveCount(0);
   await expect(page.locator('dd').filter({ hasText: '10 EA' })).toHaveCount(1);
   await expect(
     page.getByRole('region', {
@@ -274,6 +275,11 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
     shipped.posted_at,
   );
   await expect(page.locator('dd').filter({ hasText: '10 EA' })).toHaveCount(2);
+  await expect(
+    page.getByRole('region', { name: 'Dispatched — Inventory stock posted' }),
+  ).toContainText(
+    'Carrier handoff, delivery to the customer and proof of delivery are outside this review.',
+  );
   await expect(page.getByTestId('dispatch-submit')).toHaveCount(0);
 
   for (const navigate of [
@@ -306,9 +312,15 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
   await expect(help).toBeFocused();
   await setWorkspaceLanguage(page, 'de');
   await page.getByRole('button', { name: 'Hilfe zum Bereich' }).press('Enter');
-  await expect(
-    page.getByRole('complementary', { name: 'Gespeicherter Versand' }),
-  ).toContainText('Teillieferungen und Lieferrückstände sind nicht abgedeckt');
+  const guideDe = page.getByRole('complementary', {
+    name: 'Gespeicherter Versand',
+  });
+  await expect(guideDe).toContainText(
+    'Teillieferungen und Lieferrückstände sind nicht abgedeckt',
+  );
+  await expect(guideDe).toContainText(
+    'Zustellung beim Kunden und Zustellnachweis sind nicht Teil dieser Prüfung.',
+  );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.keyboard.press('Escape');
   await setWorkspaceLanguage(page, 'en');

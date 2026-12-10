@@ -1558,7 +1558,7 @@ const de: typeof en = {
   materialPlanGuideQuantities:
     'Angefordert ist die im Plan benötigte Menge. Reserviert ist die Menge, die die Lagerverwaltung damals für diesen Plan zurückgehalten hat. Die ungedeckte Menge ist die Fehlmenge: Zu fertigen und Zu beschaffen sind Empfehlungen.',
   materialPlanGuideStock:
-    'Der physische Bestand enthält auch reservierte Stücke. Der freie Bestand ist der Teil des physischen Bestands, der nicht reserviert ist. Aus dem gespeicherten Plan geht keiner dieser Bestände hervor, auch nicht, was heute frei ist.',
+    'Zum physischen Bestand zählen auch reservierte Stücke. Der freie Bestand ist der nicht reservierte Teil. Der gespeicherte Plan weist keinen dieser Bestände aus. Wie viel aktuell frei ist, bleibt unbekannt.',
   materialPlanGuideActions:
     'Speichere diesen Link, um denselben Plan später zu prüfen. Das Öffnen reserviert keinen Bestand, sendet keine Einkaufsanfrage und startet keine Fertigung. Berechtigte Aktionen findest du im Reservierungsablauf.',
   materialPlanIntro:
