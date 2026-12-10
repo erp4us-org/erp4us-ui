@@ -1,4 +1,10 @@
-import { expect, type Browser, type Page } from '@playwright/test';
+import {
+  expect,
+  type Browser,
+  type Page,
+  type Request,
+} from '@playwright/test';
+import { novaMotion } from './support/preview-browser';
 
 type Login = (page: Page, user: 'purchase-receiver') => Promise<void>;
 
@@ -151,6 +157,68 @@ async function confirm(
   ).toContainText(intent.receipt_id);
 }
 
+async function verifyCheckpointBookmark(page: Page, receiptPath: string) {
+  const checkpointPath = `${receiptPath}/checkpoint`;
+  const link = panel(page).getByRole('link', {
+    name: 'Open receipt checkpoint',
+  });
+  const bookmark = await link.getAttribute('href');
+  expect(bookmark).toMatch(/^\/receipt-checkpoints\//);
+  const calls: string[] = [];
+  const record = (request: Request) => {
+    const path = new URL(request.url()).pathname;
+    if (/^\/v[12]\/(?:inventory|procurement|sales)\//.test(path))
+      calls.push(`${request.method()} ${path}`);
+  };
+  const ownerRead = () =>
+    page.waitForResponse(
+      (response) => new URL(response.url()).pathname === checkpointPath,
+    );
+  const main = page.getByRole('main');
+  const accepted = main.getByText('12 EA', { exact: true });
+  page.on('request', record);
+  try {
+    const [opened] = await Promise.all([ownerRead(), link.press('Enter')]);
+    expect(opened.status()).toBe(200);
+    for (const [header, value] of Object.entries(novaMotion))
+      expect(opened.request().headers()[header]).toBe(value);
+    expect(await opened.json()).toMatchObject({
+      sku: 'NM-ENDPLATE',
+      unit: 'EA',
+      accepted_pieces: '12',
+      through_receipt_sequence: 2,
+      completeness: 'complete',
+    });
+    await expect(
+      main.getByRole('heading', { name: 'NM-ENDPLATE' }),
+    ).toBeVisible();
+    await expect(accepted).toBeVisible();
+    await expect(main).toContainText('Inventory snapshot read (UTC)');
+    await expect(main).not.toContainText('Open on purchase line:');
+
+    await page.reload();
+    await expect(main).toContainText(
+      'Sign in to open this receipt checkpoint.',
+    );
+    await expect(accepted).toHaveCount(0);
+    await page.getByRole('link', { name: 'Local demo access' }).press('Enter');
+    const [reopened] = await Promise.all([
+      ownerRead(),
+      page
+        .getByRole('button', { name: 'Sign in with Keycloak' })
+        .press('Enter'),
+    ]);
+    expect(reopened.status()).toBe(200);
+    expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(
+      bookmark,
+    );
+    await expect(accepted).toBeVisible();
+    expect(calls).toEqual([`GET ${checkpointPath}`, `GET ${checkpointPath}`]);
+  } finally {
+    page.off('request', record);
+  }
+}
+
 /** All writes come from the receiving controls; the route only simulates losing a committed reply. */
 export async function verifyReceiptBrowser(
   browser: Browser,
@@ -272,5 +340,7 @@ export async function verifyReceiptBrowser(
         plan.getByRole('row').filter({ hasText: sku }).getByRole('cell').last(),
       ).toHaveText(`${buy} EA`);
     }
+    await selectLine(page, 'NM-ENDPLATE', 200);
+    await verifyCheckpointBookmark(page, second.path);
   });
 }

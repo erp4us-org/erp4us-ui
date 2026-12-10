@@ -5,6 +5,7 @@ import { exactPlan } from './material-shortages-api';
 import type { Message } from './messages';
 import { partnersRoute, type PartnerRole } from './partner-api';
 import { isPurchaseRecordId, issuedPurchaseRoute } from './purchase-batch-api';
+import { receiptId } from './purchase-receipt-api';
 import { salesOrdersRoute } from './sales-api';
 import { supplierQuoteId, supplierQuoteRoute } from './supplier-quote-api';
 
@@ -13,6 +14,25 @@ interface RecordScope {
   organization_id: string;
 }
 type RecordGrant = RecordScope & { permissions: readonly string[] };
+
+export const receiptCheckpointRoute = '/receipt-checkpoints';
+
+export function receiptCheckpointSelection(ids: readonly string[]) {
+  const [order, line, plan, purchaseOrder, purchaseLine] = ids;
+  const selection = exactPlan(order, line, plan);
+  return ids.length === 5 &&
+    selection &&
+    receiptId(purchaseOrder) &&
+    receiptId(purchaseLine)
+    ? {
+        plan: selection,
+        line: {
+          purchase_order_id: purchaseOrder,
+          purchase_line_id: purchaseLine,
+        },
+      }
+    : null;
+}
 
 export function recordScopeQuery(scope: RecordScope | undefined) {
   return scope
@@ -73,7 +93,7 @@ export function recordScopeStatus(
 }
 
 export function recordReturnTarget(value: unknown): string | null {
-  if (typeof value !== 'string' || value.length > 240) return null;
+  if (typeof value !== 'string' || value.length > 320) return null;
   if (
     [
       '/products',
@@ -124,6 +144,10 @@ export function recordReturnTarget(value: unknown): string | null {
     segments[0] === '' &&
     isPurchaseRecordId(segments[2]) &&
     isPurchaseRecordId(segments[3]);
+  const receiptCheckpoint =
+    path.startsWith(`${receiptCheckpointRoute}/`) &&
+    receiptCheckpointSelection(segments.slice(2));
+  if (value.length > 240 && !receiptCheckpoint) return null;
   if (
     !masterRecord &&
     !reservation &&
@@ -132,11 +156,16 @@ export function recordReturnTarget(value: unknown): string | null {
     !partnerCatalog &&
     !manualDraft &&
     !supplierQuote &&
-    !issuedPurchase
+    !issuedPurchase &&
+    !receiptCheckpoint
   )
     return null;
   if (query === undefined)
-    return supplierQuote || issuedPurchase || salesOrder || materialPlan
+    return supplierQuote ||
+      issuedPurchase ||
+      salesOrder ||
+      materialPlan ||
+      receiptCheckpoint
       ? null
       : path;
   const params = new URLSearchParams(query);

@@ -588,6 +588,24 @@ const en = {
   receiptPlanShortage: 'Remaining plan shortage',
   receiptAllocated: 'Allocated from receipts',
   receiptSequence: 'Through receipt sequence',
+  receiptOpenCheckpoint: 'Open receipt checkpoint',
+  receiptCheckpointTitle: 'Committed receipt checkpoint',
+  receiptCheckpointIntro:
+    'Inventory’s recorded receipts for one issued purchase line. This link opens the line checkpoint, not an individual receipt.',
+  receiptCheckpointAccepted: 'Committed accepted quantity',
+  receiptCheckpointObserved: 'Inventory snapshot read (UTC)',
+  receiptCheckpointBoundary:
+    'The snapshot can change after the observation time. It does not establish the current remaining purchase quantity, stock on hand, or planned supply.',
+  receiptCheckpointHelp:
+    'The quantity includes committed receipts through the displayed sequence. For example, 6 EA through sequence 1 means Inventory recorded six pieces in the first receipt. Zero appears only when Inventory confirms an empty history. Opening or refreshing this page does not prepare or post a receipt.',
+  receiptCheckpointSignIn: 'Sign in to open this receipt checkpoint.',
+  receiptCheckpointMissing:
+    'No checkpoint is available for this line in the selected scope, or the receiving preview is disabled. The received quantity is unknown.',
+  receiptCheckpointMismatch:
+    'Inventory returned evidence for a different scope, plan, or line. The received quantity is unknown.',
+  receiptCheckpointUnavailable:
+    'Inventory could not provide a complete checkpoint. The received quantity is unknown.',
+  receiptCheckpointRefresh: 'Read checkpoint again',
   receiptPiecesLabel: 'Physical pieces received (EA)',
   receiptPiecesLimit:
     'Enter 1 to 1,000,000 whole pieces, without spaces, separators or leading zeroes. Inventory checks what can still be received.',
@@ -1652,6 +1670,25 @@ const de: typeof en = {
   receiptPlanShortage: 'Verbleibende Fehlmenge im Plan',
   receiptAllocated: 'Aus Wareneingängen zugeordnet',
   receiptSequence: 'Bis Wareneingangsfolge',
+  receiptOpenCheckpoint: 'Wareneingangsstand öffnen',
+  receiptCheckpointTitle: 'Gebuchter Wareneingangsstand',
+  receiptCheckpointIntro:
+    'Im Lager erfasste Wareneingänge zu einer ausgegebenen Einkaufsposition. Der Link öffnet den Stand der Position, keinen einzelnen Wareneingang.',
+  receiptCheckpointAccepted: 'Gebuchte angenommene Menge',
+  receiptCheckpointObserved: 'Lagerstand der Buchungen gelesen (UTC)',
+  receiptCheckpointBoundary:
+    'Nach dem Lesezeitpunkt können weitere Buchungen hinzukommen. Dieser Stand belegt weder die aktuell offene Bestellmenge noch den Lagerbestand oder geplante Zugänge.',
+  receiptCheckpointHelp:
+    'Die Menge umfasst alle gebuchten Wareneingänge bis zur angezeigten Folge. Beispiel: 6 EA bis Folge 1 bedeutet, dass im ersten Wareneingang sechs Stück gebucht wurden. Null wird nur angezeigt, wenn das Lager eine leere Historie bestätigt. Das Öffnen oder Aktualisieren dieser Seite bereitet keinen Wareneingang vor und bucht keinen.',
+  receiptCheckpointSignIn:
+    'Melden Sie sich an, um diesen Wareneingangsstand zu öffnen.',
+  receiptCheckpointMissing:
+    'Für diese Position ist im ausgewählten Bereich kein Stand verfügbar, oder die Wareneingangsvorschau ist deaktiviert. Die Eingangsmenge ist unbekannt.',
+  receiptCheckpointMismatch:
+    'Das Lager hat Belege für einen anderen Bereich, Plan oder eine andere Position geliefert. Die Eingangsmenge ist unbekannt.',
+  receiptCheckpointUnavailable:
+    'Das Lager konnte keinen vollständigen Wareneingangsstand liefern. Die Eingangsmenge ist unbekannt.',
+  receiptCheckpointRefresh: 'Wareneingangsstand erneut lesen',
   receiptPiecesLabel: 'Tatsächlich erhaltene Stückzahl (EA)',
   receiptPiecesLimit:
     'Geben Sie 1 bis 1.000.000 ganze Stück ein, ohne Leerzeichen, Trennzeichen oder führende Nullen. Das Lager prüft die noch zulässige Menge.',

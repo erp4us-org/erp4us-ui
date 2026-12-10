@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import {
   expect,
   test,
@@ -5,6 +6,8 @@ import {
   type Page,
   type Route,
 } from '@playwright/test';
+import { connectStockReader } from './support/stock-threshold-signin';
+import { setWorkspaceLanguage } from './support/workspace-preferences';
 
 const id = (n: number) =>
   `b0000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
@@ -26,6 +29,9 @@ const path = `/sales/orders/${order}/reservations/${line}`;
 const sourcePath = `/v1/procurement/proposals/by-plan/${plan}/purchase-orders/receipt-source`;
 const receiptPath = `${reservation(line)}/material-plan/purchase-orders/${purchase}/lines/${plate}/receipts`;
 const intentPath = `${receiptPath}/intent`;
+const checkpointPath = `${receiptPath}/checkpoint`;
+const checkpointRoute = `/receipt-checkpoints/${order}/${line}/${plan}/${purchase}/${plate}`;
+const checkpointBookmark = `${checkpointRoute}?tenant=${tenant}&organization=${org}`;
 const source = 'procurement.purchase-order.receipt-source.read';
 const read = 'inventory.purchase-receipt.read';
 const post = 'inventory.purchase-receipt.post';
@@ -71,6 +77,22 @@ function allocation(sequence: 1 | 2) {
   };
 }
 
+function checkpoint(accepted: string, sequence: number) {
+  const { ordered_pieces: _, ...identity } = issuedPlate;
+  return {
+    ...identity,
+    tenant_id: tenant,
+    organization_id: org,
+    order_id: order,
+    line_id: line,
+    plan_id: plan,
+    accepted_pieces: accepted,
+    through_receipt_sequence: sequence,
+    observed_at: '2026-11-20T12:05:00Z',
+    completeness: 'complete',
+  };
+}
+
 const noStore = { 'Cache-Control': 'no-store' };
 const posted = (intent: Confirm, sequence: 1 | 2) => ({
   ...intent,
@@ -88,6 +110,14 @@ async function fixture(page: Page) {
     route.fulfill({ status: 409, headers: noStore, json: { code } });
   const state = {
     current: null as ReturnType<typeof allocation> | null,
+    getCheckpoint: (route: Route) =>
+      route.fulfill({
+        headers: noStore,
+        json: checkpoint(
+          state.current?.receipt_allocated_pieces ?? '0',
+          state.current?.through_receipt_sequence ?? 0,
+        ),
+      }),
     getSource: (route: Route) =>
       route.fulfill({
         headers: noStore,
@@ -206,11 +236,21 @@ async function fixture(page: Page) {
     if (
       endpoint === sourcePath ||
       endpoint === receiptPath ||
-      endpoint === intentPath
+      endpoint === intentPath ||
+      endpoint === checkpointPath
     ) {
       expect(headers['x-erp4us-tenant']).toBe(tenant);
       expect(scope).toBe(org);
       expect(actor).not.toBe('buyer');
+      if (endpoint === checkpointPath) {
+        expect(permissions[actor]).toEqual(
+          expect.arrayContaining([source, read]),
+        );
+        expect(method).toBe('GET');
+        expect(request.postData()).toBeNull();
+        expect(new URL(request.url()).search).toBe('');
+        return state.getCheckpoint(route);
+      }
       if (endpoint === sourcePath) {
         expect(permissions[actor]).toContain(source);
         expect(method).toBe('GET');
@@ -341,6 +381,194 @@ async function prepareFirstSix(page: Page) {
   await first(page).click();
   await expect(prepared(page)).toContainText('6 EA');
 }
+
+test('fixture: a committed receipt opens a scoped read-only checkpoint through history and sign-in', async ({
+  page,
+}) => {
+  const api = await fixture(page);
+  await connectStockReader(page, 'receiver');
+  await page.evaluate((target) => {
+    history.pushState(null, '', target);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, path);
+  await choosePlate(page);
+  const link = panel(page).getByRole('link', {
+    name: 'Open receipt checkpoint',
+  });
+  await expect(link).toHaveCount(0);
+  await prepareFirstSix(page);
+  await expect(link).toHaveCount(0);
+  await confirm(page).click();
+  await expect(link).toHaveAttribute('href', checkpointBookmark);
+  const started = api.calls.length;
+  await link.press('Enter');
+  const main = page.getByRole('main');
+  const accepted = main
+    .getByText('Committed accepted quantity', { exact: true })
+    .locator('+ dd');
+  await expect(page).toHaveURL(checkpointBookmark);
+  await expect(accepted).toHaveText('6 EA');
+  await expect(main.locator('time')).toHaveAttribute(
+    'datetime',
+    '2026-11-20T12:05:00Z',
+  );
+  await expect(main).not.toContainText('Open on purchase line:');
+  await expect(main).not.toContainText(id(80));
+  await page.goBack();
+  await expect(panel(page)).toBeVisible();
+  await page.goForward();
+  await expect(accepted).toHaveText('6 EA');
+  await page.reload();
+  await expect(main).toContainText('Sign in to open this receipt checkpoint.');
+  await expect(accepted).toHaveCount(0);
+  await page.getByRole('link', { name: 'Local demo access' }).press('Enter');
+  await page
+    .getByRole('button', { name: 'Sign in with Keycloak' })
+    .press('Enter');
+  await expect(page).toHaveURL(checkpointBookmark);
+  await expect(accepted).toHaveText('6 EA');
+  const restored = api.calls.slice(started);
+  expect(restored.every(({ method }) => method === 'GET')).toBe(true);
+  expect(
+    restored.filter(({ endpoint }) => endpoint.includes('/receipts')),
+  ).toEqual(
+    Array.from({ length: 3 }, () => ({
+      method: 'GET',
+      endpoint: checkpointPath,
+      scope: org,
+    })),
+  );
+  expect(api.prepares).toHaveLength(1);
+  expect(api.confirms).toHaveLength(1);
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await setWorkspaceLanguage(page, 'de');
+  const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
+  await help.press('Enter');
+  const guide = page.getByRole('complementary', {
+    name: 'Gebuchter Wareneingangsstand',
+  });
+  await expect(guide).toContainText('sechs Stück');
+  await expect(
+    guide.getByRole('heading', { name: 'Gebuchter Wareneingangsstand' }),
+  ).toBeFocused();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(help).toBeFocused();
+});
+
+test('fixture: a direct receipt checkpoint distinguishes denial, absence, and incompatible evidence', async ({
+  page,
+}) => {
+  const api = await fixture(page);
+  const main = page.getByRole('main');
+  await page.goto(checkpointBookmark);
+  await expect(main).toContainText('Sign in to open this receipt checkpoint.');
+  await connectStockReader(page, 'buyer');
+  const navigate = (target: string) =>
+    page.evaluate((url) => {
+      history.pushState(null, '', url);
+      dispatchEvent(new PopStateEvent('popstate'));
+    }, target);
+  await navigate(checkpointBookmark);
+  await expect(main).toContainText(
+    'where you have permission to open this record',
+  );
+  await connectStockReader(page, 'reader');
+  for (const target of [
+    checkpointBookmark.replace(tenant, id(999)),
+    checkpointBookmark.replace(
+      `organization=${org}`,
+      `organization=${otherOrg}`,
+    ),
+    `${checkpointBookmark}&organization=${org}`,
+  ]) {
+    await navigate(target);
+    await expect(main).toContainText(
+      'where you have permission to open this record',
+    );
+  }
+  const scope = page.getByLabel('Company and organization');
+  await scope.selectOption('1');
+  await navigate(checkpointBookmark);
+  await expect(main).toContainText(
+    'Select the company and organization from the link',
+  );
+  const reads = () =>
+    api.calls.filter(({ endpoint }) => endpoint === checkpointPath);
+  expect(reads()).toHaveLength(0);
+
+  api.state.getCheckpoint = (route) => route.fulfill({ status: 403 });
+  await scope.selectOption('0');
+  await expect(main).toContainText('Receiving access was denied');
+  const retry = main.getByRole('button', { name: 'Read checkpoint again' });
+  for (const { reply, message } of [
+    { reply: { status: 404 }, message: 'No checkpoint is available' },
+    {
+      reply: { status: 503 },
+      message: 'could not provide a complete checkpoint',
+    },
+    {
+      reply: { json: checkpoint('0', 2) },
+      message: 'could not provide a complete checkpoint',
+    },
+    {
+      reply: { json: { ...checkpoint('6', 1), plan_id: id(999) } },
+      message: 'returned evidence for a different scope, plan, or line',
+    },
+  ]) {
+    api.state.getCheckpoint = (route) => route.fulfill(reply);
+    await retry.press('Enter');
+    await expect(main).toContainText(message);
+    await expect(
+      main.getByRole('heading', { name: 'NM-ENDPLATE' }),
+    ).toHaveCount(0);
+    await expect(main.getByText('0 EA', { exact: true })).toHaveCount(0);
+  }
+  api.state.getCheckpoint = (route) =>
+    route.fulfill({ json: checkpoint('0', 0) });
+  await retry.press('Enter');
+  await expect(main.getByText('0 EA', { exact: true })).toBeVisible();
+  let release = () => {};
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  api.state.getCheckpoint = async (route) => {
+    await delayed;
+    await route.fulfill({ json: checkpoint('6', 1) }).catch(() => {});
+  };
+  const aborted = page.waitForEvent('requestfailed', {
+    predicate: (request) => new URL(request.url()).pathname === checkpointPath,
+  });
+  try {
+    await retry.press('Enter');
+    // Let the fixture receive the request before the scope change aborts it.
+    await expect.poll(() => reads().length).toBe(7);
+    await scope.selectOption('1');
+    await aborted;
+    await expect(main).toContainText(
+      'Select the company and organization from the link',
+    );
+    await expect(
+      main.getByRole('heading', { name: 'NM-ENDPLATE' }),
+    ).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await expect(main.getByText('0 EA', { exact: true })).toHaveCount(0);
+  expect(reads()).toEqual(
+    Array.from({ length: 7 }, () => ({
+      method: 'GET',
+      endpoint: checkpointPath,
+      scope: org,
+    })),
+  );
+  expect(api.prepares).toEqual([]);
+  expect(api.confirms).toEqual([]);
+});
 
 test('only the exact scoped source grant discovers lines; Inventory read and post are independent', async ({
   page,

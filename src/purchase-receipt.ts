@@ -16,6 +16,7 @@ import {
   LucideRefreshCw,
   LucideSearch,
 } from '@lucide/angular';
+import { RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
 import { readBoundedJson } from './bounded-json';
 import type { Message } from './messages';
@@ -42,6 +43,7 @@ import {
   receiptMessages,
   type ReceiptMessage,
 } from './purchase-receipt-messages';
+import { receiptCheckpointRoute, recordScopeQuery } from './record-links';
 import { Feedback } from './ui';
 
 const MAX_RECEIPT_RESPONSE_BYTES = 16 * 1024;
@@ -121,6 +123,7 @@ class ReceiptAllocationDetails {
     LucideClipboardList,
     LucideRefreshCw,
     LucideSearch,
+    RouterLink,
   ],
   templateUrl: './purchase-receipt.html',
   styles: [
@@ -197,6 +200,28 @@ export class PurchaseReceiptPanel {
   );
   readonly canRead = this.api.canReadReceiptAllocation;
   readonly canPost = this.api.canPostPurchaseReceipt;
+  protected readonly checkpointLink = computed(() => {
+    const { selected, intent, current, denied } = this.view();
+    if (
+      denied ||
+      !selected ||
+      (!current && intent.state !== 'confirmed') ||
+      !this.canRead() ||
+      !this.api.canDiscoverReceiptSource()
+    )
+      return null;
+    return [
+      receiptCheckpointRoute,
+      this.orderId(),
+      this.lineId(),
+      this.planId(),
+      selected.purchase_order_id,
+      selected.purchase_line_id,
+    ];
+  });
+  protected readonly checkpointScope = computed(() =>
+    recordScopeQuery(this.api.grant()),
+  );
 
   constructor() {
     effect((onCleanup) => {

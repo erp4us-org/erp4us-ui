@@ -1,5 +1,6 @@
 import { computed, Injectable, signal } from '@angular/core';
 import type { Message } from './messages';
+import { receiptRead, receiptSourceRead } from './purchase-receipt-api';
 
 export interface Registration {
   sku: string;
@@ -105,16 +106,12 @@ export class ArticleApi {
   readonly canDiscoverReceiptSource = computed(
     () =>
       this.freshCredential() &&
-      (this.grant()?.permissions.includes(
-        'procurement.purchase-order.receipt-source.read',
-      ) ??
-        false),
+      (this.grant()?.permissions.includes(receiptSourceRead) ?? false),
   );
   readonly canReadReceiptAllocation = computed(
     () =>
       this.freshCredential() &&
-      (this.grant()?.permissions.includes('inventory.purchase-receipt.read') ??
-        false),
+      (this.grant()?.permissions.includes(receiptRead) ?? false),
   );
   readonly canPostPurchaseReceipt = computed(
     () =>
