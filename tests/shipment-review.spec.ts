@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { recordReturnTarget } from '../src/record-links';
+import { decodeDispatch, decodeSavedDispatch } from '../src/sales-dispatch-api';
 import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
@@ -55,6 +56,16 @@ const shipped = {
   posting_id: posting,
   posted_at: '2026-12-10T02:00:00Z',
 };
+const automationScope = {
+  tenant_id: scope.tenant_id,
+  organization_id: 'feb9ba8d-4caa-458d-9f07-fa3aa38e2ea1',
+};
+const automationPending = { ...pending, sku: 'NM2-AUT-00002', pieces: '3' };
+const automationShipped = {
+  ...shipped,
+  sku: automationPending.sku,
+  pieces: automationPending.pieces,
+};
 
 test('shipment sign-in return targets require exact selectors and identifiers', () => {
   expect(recordReturnTarget(bookmark)).toBe(bookmark);
@@ -73,15 +84,55 @@ test('shipment sign-in return targets require exact selectors and identifiers', 
   }
 });
 
-test('a saved shipment link reopens scoped Sales evidence without writes', async ({
-  page,
-  baseURL,
-}) => {
+test('only the saved review decodes pending and shipped Automation evidence in its proof scope', () => {
+  const ref = { order, line };
+  const requested = {
+    id: dispatch,
+    pieces: '3',
+    revision: 2,
+    requestedAt: automationPending.requested_at,
+    pin: 'NM2-AUT-00002/A',
+  };
+  expect(decodeSavedDispatch(automationPending, ref, automationScope)).toEqual({
+    ...requested,
+    state: 'pending',
+  });
+  expect(decodeSavedDispatch(automationShipped, ref, automationScope)).toEqual({
+    ...requested,
+    state: 'shipped',
+    postingId: posting,
+    postedAt: automationShipped.posted_at,
+  });
+  for (const otherScope of [
+    { ...automationScope, tenant_id: foreign },
+    scope,
+  ]) {
+    expect(() =>
+      decodeSavedDispatch(automationShipped, ref, otherScope),
+    ).toThrow('Unverified dispatch');
+  }
+  expect(() => decodeDispatch(automationShipped, ref)).toThrow(
+    'Unverified dispatch',
+  );
+});
+
+async function shipmentFixture(
+  page: Page,
+  baseURL: string | undefined,
+  selectedScope = scope,
+) {
   if (!baseURL) throw new Error('The fixture needs a workspace server');
-  let dispatchStatus = 404;
-  let dispatchBody: object = pending;
-  let permissions = [salesRead];
-  let executionPreview = true;
+  const fixture: {
+    status: number;
+    body: object;
+    permissions: string[];
+    executionPreview: boolean;
+  } = {
+    status: 404,
+    body: pending,
+    permissions: [salesRead],
+    executionPreview: true,
+  };
   const reads: string[] = [];
   const unexpected: string[] = [];
 
@@ -90,7 +141,11 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
     const { pathname, search } = new URL(request.url());
     if (pathname === '/demo-oidc.json')
       return route.fulfill({
-        json: { issuer, clientId: 'erp4us-workspace', executionPreview },
+        json: {
+          issuer,
+          clientId: 'erp4us-workspace',
+          executionPreview: fixture.executionPreview,
+        },
       });
     if (request.method() !== 'GET') {
       unexpected.push(`${request.method()} ${pathname}`);
@@ -100,7 +155,7 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
       return route.fulfill({
         json: {
           grants: [
-            { ...scope, permissions },
+            { ...selectedScope, permissions: fixture.permissions },
             { ...scope, organization_id: otherOrg, permissions: [salesRead] },
           ],
         },
@@ -111,11 +166,13 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
       reads.push(pathname);
       const headers = request.headers();
       expect(headers.authorization).toBe('Bearer synthetic-dispatch-reader');
-      expect(headers['x-erp4us-tenant']).toBe(scope.tenant_id);
-      expect(headers['x-erp4us-organization']).toBe(scope.organization_id);
+      expect(headers['x-erp4us-tenant']).toBe(selectedScope.tenant_id);
+      expect(headers['x-erp4us-organization']).toBe(
+        selectedScope.organization_id,
+      );
       expect(search).toBe('');
       if (pathname === ownerOrder) return route.fulfill({ json: confirmed });
-      return route.fulfill({ status: dispatchStatus, json: dispatchBody });
+      return route.fulfill({ status: fixture.status, json: fixture.body });
     }
     if (/^\/v\d+\//.test(pathname)) {
       unexpected.push(`${request.method()} ${pathname}`);
@@ -148,6 +205,17 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
   );
   const signIn = () =>
     page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
+  return { fixture, reads, unexpected, signIn };
+}
+
+test('a saved shipment link reopens scoped Sales evidence without writes', async ({
+  page,
+  baseURL,
+}) => {
+  const { fixture, reads, unexpected, signIn } = await shipmentFixture(
+    page,
+    baseURL,
+  );
   const scopeSelect = page.getByLabel('Company and organization');
   const posted = page.getByRole('heading', {
     name: 'Dispatched — Inventory stock posted',
@@ -188,19 +256,19 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
   await expect(lookupResult).toHaveCount(0);
   expect(reads.slice(beforeLookup)).toEqual([ownerDispatch]);
 
-  dispatchStatus = 403;
+  fixture.status = 403;
   await refresh.press('Enter');
   await expect(page.getByText(/owner denied access/)).toBeVisible();
   await expect(lookupResult).toHaveCount(0);
-  dispatchStatus = 200;
-  dispatchBody = { ...shipped, line_id: foreign };
+  fixture.status = 200;
+  fixture.body = { ...shipped, line_id: foreign };
   await refresh.press('Enter');
   await expect(
     page.getByText(/saved dispatch could not be verified/),
   ).toBeVisible();
   await expect(lookupResult).toHaveCount(0);
 
-  dispatchBody = shipped;
+  fixture.body = shipped;
   await refresh.press('Enter');
   await expect(posted).toBeVisible();
   await expect(lookupResult).toHaveAttribute('href', bookmark);
@@ -232,8 +300,8 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
   await expect(lookupResult).toHaveAttribute('href', bookmark);
   expect(reads.slice(beforeLookupReload)).toEqual([ownerDispatch]);
 
-  dispatchStatus = 404;
-  dispatchBody = pending;
+  fixture.status = 404;
+  fixture.body = pending;
   await page.getByRole('link', { name: 'Sales orders' }).click();
   await page.getByTestId('execution-details-open').click();
   const panel = page.getByTestId('dispatch-panel');
@@ -242,7 +310,7 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
     panel.getByText('No saved dispatch was found for this line.'),
   ).toBeVisible();
   await expect(link).toHaveCount(0);
-  dispatchStatus = 200;
+  fixture.status = 200;
   await panel.getByTestId('dispatch-refresh').click();
   await expect(link).toHaveAttribute('href', bookmark);
   const beforeReview = reads.length;
@@ -265,7 +333,7 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
   ).toContainText('Partial shipments and backorders are outside this review');
   expect(reads.slice(beforeReview)).toEqual([ownerDispatch]);
 
-  dispatchBody = shipped;
+  fixture.body = shipped;
   await page.goBack();
   await expect(page).toHaveURL(`${origin}/sales/orders`);
   await page.goForward();
@@ -365,8 +433,8 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
       /saved dispatch could not be verified/,
     ],
   ] as const) {
-    dispatchStatus = status;
-    dispatchBody = body;
+    fixture.status = status;
+    fixture.body = body;
     const before = reads.length;
     await refresh.click();
     await expect.poll(() => reads.length).toBe(before + 1);
@@ -381,7 +449,7 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
     bookmark.replace(scope.organization_id, foreign),
     bookmark,
   ]) {
-    if (denied === bookmark) permissions = [];
+    if (denied === bookmark) fixture.permissions = [];
     const before = reads.length;
     await page.goto(`${origin}${denied}`);
     await openWorkspaceAccess(page);
@@ -394,12 +462,146 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
     expect(reads).toHaveLength(before);
   }
 
-  executionPreview = false;
+  fixture.executionPreview = false;
   const beforeDisabled = reads.length;
   await page.goto(`${origin}${bookmark}`);
   await expect(
     page.getByText(/requires the opt-in execution profile/),
   ).toBeVisible();
   expect(reads).toHaveLength(beforeDisabled);
+  expect(unexpected).toEqual([]);
+});
+
+test('Workspace opens the exact Automation posting with read-only Sales access', async ({
+  page,
+  baseURL,
+}) => {
+  const { fixture, reads, unexpected, signIn } = await shipmentFixture(
+    page,
+    baseURL,
+    automationScope,
+  );
+  const automationLookup = lookup.replace(
+    scope.organization_id,
+    automationScope.organization_id,
+  );
+  const automationBookmark = bookmark.replace(
+    scope.organization_id,
+    automationScope.organization_id,
+  );
+  fixture.status = 200;
+  fixture.body = automationPending;
+  await page.goto(`${origin}/local-access`);
+  await signIn();
+  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+  await goal.fill(`Show saved shipment ${order} ${line}`);
+  await goal.press('Enter');
+  await expect(page).toHaveURL(`${origin}${automationLookup}`);
+  const pendingReview = page.getByRole('region', {
+    name: 'Dispatch requested — stock posting pending',
+  });
+  await expect(pendingReview).toContainText('NM2-AUT-00002/A');
+  await expect(
+    pendingReview.locator('dd').filter({ hasText: '3 EA' }),
+  ).toHaveCount(1);
+  await expect(pendingReview).toContainText(pending.requested_at);
+  await expect(pendingReview).toContainText(
+    'Unknown — there is no verified stock posting yet.',
+  );
+  await expect(pendingReview.getByText(posting)).toHaveCount(0);
+  const exact = pendingReview.getByRole('link', {
+    name: 'Open saved shipment review',
+  });
+  await expect(exact).toHaveAttribute('href', automationBookmark);
+  expect(reads).toEqual([ownerDispatch]);
+
+  fixture.body = automationShipped;
+  await exact.press('Enter');
+  await expect(page).toHaveURL(`${origin}${automationBookmark}`);
+  const postedReview = page.getByRole('region', {
+    name: 'Dispatched — Inventory stock posted',
+  });
+  await expect(postedReview).toContainText('NM2-AUT-00002/A');
+  await expect(
+    postedReview.locator('dd').filter({ hasText: '3 EA' }),
+  ).toHaveCount(2);
+  await expect(
+    postedReview.locator('dd').filter({ hasText: posting }),
+  ).toContainText(automationShipped.posted_at);
+  await expect(page.getByTestId('dispatch-submit')).toHaveCount(0);
+
+  const beforeReload = reads.length;
+  await page.reload();
+  await expect(
+    page.getByText(/Sign in through Local demo access/),
+  ).toBeVisible();
+  expect(reads).toHaveLength(beforeReload);
+  await openWorkspaceAccess(page);
+  await signIn();
+  await expect(page).toHaveURL(`${origin}${automationBookmark}`);
+  await expect(postedReview).toBeVisible();
+  expect(reads.slice(beforeReload)).toEqual([ownerDispatch]);
+
+  const selector = page.getByLabel('Company and organization');
+  const beforeScopeSwitch = reads.length;
+  await selector.selectOption('1');
+  await expect(
+    page.getByText(/Select the company and organization from the link/),
+  ).toBeVisible();
+  await expect(postedReview).toHaveCount(0);
+  expect(reads).toHaveLength(beforeScopeSwitch);
+  await selector.selectOption('0');
+  await expect(postedReview).toBeVisible();
+
+  const refresh = page.getByRole('button', {
+    name: 'Refresh shipment evidence',
+  });
+  for (const badRecord of [
+    { ...automationShipped, dispatch_id: foreign },
+    { ...automationShipped, order_id: foreign },
+    { ...automationShipped, line_id: foreign },
+    { ...automationShipped, sku: 'NM2-AUT-00001' },
+    { ...automationShipped, sku: 'NM-1000' },
+    { ...automationShipped, product_revision: 'B' },
+    { ...automationShipped, order_revision: 1 },
+    { ...automationShipped, pieces: '4' },
+    { ...automationShipped, terms: 'partial' },
+    { ...automationShipped, unit: 'CASE' },
+    { ...automationShipped, state: 'partial' },
+    { ...automationShipped, posting_id: null },
+    { ...automationShipped, posted_at: 'yesterday' },
+    { ...automationShipped, state: 'pending' },
+  ]) {
+    fixture.body = badRecord;
+    const before = reads.length;
+    await refresh.press('Enter');
+    await expect.poll(() => reads.length).toBe(before + 1);
+    await expect(refresh).toBeEnabled();
+    await expect(
+      page.getByText(/saved dispatch could not be verified/),
+    ).toBeVisible();
+    await expect(postedReview).toHaveCount(0);
+    await expect(page.getByText(posting)).toHaveCount(0);
+  }
+
+  fixture.body = automationShipped;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setWorkspaceLanguage(page, 'de');
+  const germanGoal = page.getByRole('textbox', {
+    name: 'Was möchtest du tun?',
+  });
+  await germanGoal.fill(`Zeige gespeicherten Versand ${order} ${line}`);
+  await germanGoal.press('Enter');
+  await expect(page).toHaveURL(`${origin}${automationLookup}`);
+  const germanReview = page.getByRole('region', {
+    name: 'Versandt — Bestand wurde gebucht',
+  });
+  await expect(germanReview).toContainText('NM2-AUT-00002/A');
+  await expect(germanReview).toContainText('3 EA');
+  await expect(germanReview.getByText(posting)).toContainText(
+    shipped.posted_at,
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(reads.every((path) => path === ownerDispatch)).toBe(true);
   expect(unexpected).toEqual([]);
 });

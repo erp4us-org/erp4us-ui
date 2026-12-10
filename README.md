@@ -196,6 +196,12 @@ ERP4US_REAL_OIDC_E2E=1 ERP4US_EXECUTION_E2E=1 \
 
 The standard compatibility workflow does not enable this opt-in. Joined Platform execution remains separate.
 
+#### Saved Automation dispatch
+
+In the isolated NovaMotion Automation proof from [Backend #461](https://github.com/erp4us-org/erp4us/blob/15d8f1a6f2807fc3da84693fff93729c76da95ec/contracts/dispatch-preview-v1.md), select the verified Automation company and organization and enter **Show saved shipment ORDER-ID LINE-ID** (German: **Zeige gespeicherten Versand AUFTRAGS-ID POSITIONS-ID**). Choose **Open saved shipment review** in the result to bookmark the exact dispatch. The lookup and bookmark use the existing `executionPreview` loopback profile, the compatible Sales owner with `ERP4US_AUTOMATION_DISPATCH_PROOF=1`, and the scoped `sales.order.read` grant. The review accepts the confirmed revision 2 `NM2-AUT-00002/A` dispatch for 3 EA in that proof scope. Pending shows the requested 3 EA; shipped shows the posted 3 EA and the Inventory posting ID and UTC time returned by Sales. Browser fixtures cover the lookup and bookmark. [Platform #163](https://github.com/erp4us-org/erp4us-platform/issues/163) tracks the separate joined Automation proof with real OIDC.
+
+The saved production-run routes still admit only `NM-1100/A`, `NM-1200/A` and `NM-1000/A` (`src/production-run-ref.ts`); the run decoder in `src/execution-preview-api.ts` requires the response SKU to match the selected pin. The Automation assembly cannot be opened through those routes. The Sales execution panel and its actions retain their legacy product admission.
+
 ### Deterministic Article search — isolated opt-in
 
 The [owner contract candidate in Backend #395](https://github.com/erp4us-org/erp4us/blob/72716d3353800da38deba7d1c96fddc9d94e6bc4/docs/development/workspace-intent-pilot.md#literal-article-search-v1-388) adds `article_search_v1` to `POST /v1/workspace/goals`. Once a reviewed compatible Registry and Master Data are available, set `workspaceArticleSearch: true` in the existing public `demo-oidc.json` for the isolated `http://127.0.0.1:4200` profile. The profile needs the [trusted ingress route and marker below](#optional-intent-pilot--off-by-default), and both owners require the existing `master-data.article.read` grant in the selected scope. The search sends `allow_model: false` and does not require the separate assistance flag or a model provider. No shipped profile opts in.
