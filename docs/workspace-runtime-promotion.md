@@ -64,9 +64,31 @@ set while a new attempt is qualified. Platform owns pull-only clean-host
 qualification of the compatible product set. This workflow does not create an
 official release, Git tag, signed release provenance or deployment.
 
+## Alpha.3 Workspace intake — UI #208
+
+Alpha.3 pairs Workspace from [UI #207](https://github.com/erp4us-org/erp4us-ui/pull/207)
+with Backend `4112be9042d7c22f4c669965d150d5b07f636cfd`. The UI compatibility
+lanes build from that Backend source. Platform uses the immutable owner
+images in [Backend publication receipt `16457760726`](https://github.com/erp4us-org/erp4us/actions/runs/48648688387/artifacts/16457760726)
+from [publication `48648688387/1`](https://github.com/erp4us-org/erp4us/actions/runs/48648688387/attempts/1).
+The receipt ZIP SHA-256 is
+`c518aa9f390874ebe0baefe3bd7da12407abcd8fc819a4d3d61703d067cd556b`.
+
+After review, required PR checks and merge, the maintainer runs the existing
+promotion workflow on `main` with `publish=false`. A separate publication
+dispatch requires successful read-only preflight, fresh inputs, the protected
+environment and package/pull access described above. For
+[Platform #169](https://github.com/erp4us-org/erp4us-platform/issues/169) and
+[#167](https://github.com/erp4us-org/erp4us-platform/issues/167), hand off the
+successful UI publication run/attempt, evidence ZIP ID and SHA-256, immutable
+Linux amd64 manifest reference, config digest, and both source pins with the
+matching Backend receipt. Platform then verifies its approved pull path and
+the installed product set. The Alpha.2 selection below is historical and does
+not qualify for this pairing.
+
 ## Selected HTTPS Workspace candidate for alpha.2 — UI #117
 
-The [review input](../runtime/promotion-review.json) selects UI
+The [historical review input](https://github.com/erp4us-org/erp4us-ui/blob/f4d96a54b381d2876a61596b48c191b614f020cd/runtime/promotion-review.json) selected UI
 `d5d37e950403055b2d63431635e326dffb65e537` ([#116](https://github.com/erp4us-org/erp4us-ui/pull/116))
 with unchanged Backend `ca5dd67427c47979666f21918966fcad0c78661d`. Both canonical
 `main` push attempts passed: [UI CI `48035950402/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48035950402/attempts/1)
@@ -184,9 +206,7 @@ references in that receipt for pull-only intake.
 
 ### Maintainer dispatch and Platform intake
 
-This procedure records the #91 handoff at the time of selection; use the
-[#117 handoff](#selected-https-workspace-candidate-for-alpha2--ui-117) for the
-current input.
+This procedure records the #91 handoff at the time of selection.
 
 After the reviewed input and verifier land on `main` with green PR gates,
 confirm `main` still has this selection. On 2026-12-07 GitHub reported no
