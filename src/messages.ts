@@ -434,6 +434,23 @@ const en = {
   reservationMissing: 'No reservation has been recorded for this line yet.',
   reservationRefresh: 'Refresh reservation',
   materialPlan: 'Material plan',
+  materialPlanOpen: 'Open saved material plan',
+  materialPlanDetail: 'Saved material plan',
+  materialPlanDetailIntro:
+    'These quantities show what Inventory needed, reserved and still lacked when this plan was saved. Current availability and build readiness are unknown from this plan.',
+  materialPlanSignIn: 'Sign in through Workspace access to reopen the saved plan.',
+  materialPlanDenied:
+    'Inventory denied access to the material plan in this organization.',
+  materialPlanMissing: 'Inventory has no saved material plan for this line in the linked scope.',
+  materialPlanStale:
+    'Inventory returned a different plan for this line. Open the saved plan from the reservation again.',
+  materialPlanUnavailable: 'Inventory could not supply verified material plan data.',
+  materialPlanRetry: 'Retry reading the plan',
+  materialPlanGuide: 'Help with saved material plans',
+  materialPlanGuideQuantities:
+    'Requested is the quantity needed when the plan was made. Reserved is the stock Inventory held for it at that time. The uncovered balance is shown as a recommendation to make an assembly or buy a material.',
+  materialPlanGuideActions:
+    'Keep this link to review the same plan later. Opening it does not reserve anything, send a purchase request or start production. Use the reservation workflow for permitted actions.',
   materialPlanIntro:
     'Planning reserves available components for this line. The remaining quantities are recommendations, not purchase or production orders.',
   materialPlanCreate: 'Plan and reserve materials',
@@ -1469,6 +1486,23 @@ const de: typeof en = {
     'Für diese Position wurde noch keine Reservierung erfasst.',
   reservationRefresh: 'Reservierung aktualisieren',
   materialPlan: 'Materialplan',
+  materialPlanOpen: 'Gespeicherten Materialplan öffnen',
+  materialPlanDetail: 'Gespeicherter Materialplan',
+  materialPlanDetailIntro:
+    'Die Mengen zeigen, was die Lagerverwaltung beim Speichern des Plans benötigte, reservierte und noch nicht decken konnte. Aktuelle Verfügbarkeit und Fertigungsbereitschaft lassen sich daraus nicht ableiten.',
+  materialPlanSignIn: 'Melde dich über den Arbeitsbereich-Zugang an, um den gespeicherten Plan erneut zu öffnen.',
+  materialPlanDenied:
+    'Die Lagerverwaltung hat den Zugriff auf den Materialplan in dieser Organisation verweigert.',
+  materialPlanMissing: 'Für diese Position gibt es im verlinkten Bereich keinen gespeicherten Materialplan.',
+  materialPlanStale:
+    'Die Lagerverwaltung hat einen anderen Plan für diese Position geliefert. Öffne den gespeicherten Plan erneut aus der Reservierung.',
+  materialPlanUnavailable: 'Die Lagerverwaltung konnte keine verifizierten Materialplandaten liefern.',
+  materialPlanRetry: 'Plan erneut lesen',
+  materialPlanGuide: 'Hilfe zu gespeicherten Materialplänen',
+  materialPlanGuideQuantities:
+    'Angefordert ist die Menge, die bei der Planung benötigt wurde. Reserviert ist der Bestand, den die Lagerverwaltung dafür zurückgehalten hat. Die ungedeckte Menge ist eine Empfehlung zur Fertigung einer Baugruppe oder zur Beschaffung eines Materials.',
+  materialPlanGuideActions:
+    'Speichere diesen Link, um denselben Plan später zu prüfen. Das Öffnen reserviert keinen Bestand, sendet keine Einkaufsanfrage und startet keine Fertigung. Berechtigte Aktionen findest du im Reservierungsablauf.',
   materialPlanIntro:
     'Die Planung reserviert verfügbare Komponenten für diese Position. Offene Mengen sind Vorschläge, keine Einkaufs- oder Fertigungsaufträge.',
   materialPlanCreate: 'Material planen und reservieren',

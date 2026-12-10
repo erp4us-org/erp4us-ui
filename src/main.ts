@@ -49,6 +49,8 @@ import { SalesOrders } from './sales-orders';
 import { salesOrdersRoute } from './sales-api';
 import { SalesOrderDetail, SalesOrderGuide } from './sales-order-detail';
 import { OrderReservation } from './order-reservation';
+import { materialPlansRoute } from './material-plan-api';
+import { MaterialPlanDetail, MaterialPlanGuide } from './material-plan-detail';
 import { articleSearchRoute } from './workspace-goal-navigation';
 import { MaterialShortages } from './material-shortages';
 import { materialShortagesRoute } from './material-shortages-api';
@@ -120,6 +122,11 @@ const registration: ShellRegistration = {
       id: 'sales-order-guide',
       title: 'salesOrderGuide',
       component: SalesOrderGuide,
+    },
+    {
+      id: 'material-plan-guide',
+      title: 'materialPlanGuide',
+      component: MaterialPlanGuide,
     },
     { id: 'product-guide', title: 'productGuide', component: ProductGuide },
     { id: 'partner-guide', title: 'partnerGuide', component: PartnerGuide },
@@ -294,6 +301,11 @@ const routes: Routes = [
     path: salesOrdersRoute.slice(1),
     component: SalesOrders,
     data: { module: 'sales' },
+  },
+  {
+    path: `${materialPlansRoute.slice(1)}/:orderId/:lineId/:planId`,
+    component: MaterialPlanDetail,
+    data: { module: 'sales', panel: 'material-plan-guide' },
   },
   {
     path: 'sales/orders/:orderId/reservations/:lineId',
