@@ -38,6 +38,7 @@ import { map } from 'rxjs';
 import { SHELL_REGISTRATION, permits, visibleModules } from './navigation';
 import { Preferences } from './preferences';
 import { ArticleApi } from './article-api';
+import { classificationRoute } from './article-classification-api';
 import { authCallbackPath, BrowserIdentity } from './browser-identity';
 import { manualDraftRoute } from './manual-purchase-api';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
@@ -87,6 +88,7 @@ export class Shell {
   readonly api = inject(ArticleApi);
   readonly identity = inject(BrowserIdentity);
   readonly goalNavigation = inject(WorkspaceGoalNavigation);
+  readonly classificationRoute = classificationRoute;
   readonly manualDraftRoute = manualDraftRoute;
   readonly supplierConfirmationRoute = supplierConfirmationRoute;
   readonly supplierPricesRoute = supplierPricesRoute;

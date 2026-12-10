@@ -24,6 +24,7 @@ import {
   Validators,
 } from '@angular/forms';
 import {
+  LucideListTree,
   LucidePackageSearch,
   LucidePlus,
   LucideRefreshCw,
@@ -36,6 +37,7 @@ import {
   isLoopback,
   type Result,
 } from './article-api';
+import { classificationRoute } from './article-classification-api';
 import { Preferences } from './preferences';
 import { BrowserIdentity } from './browser-identity';
 import { ArticleUnitRolesSection } from './article-unit-roles';
@@ -97,6 +99,7 @@ export class ProductGuide {
     Section,
     ReactiveFormsModule,
     RouterLink,
+    LucideListTree,
     LucidePackageSearch,
     LucidePlus,
     LucideSearch,
@@ -110,6 +113,12 @@ export class ProductGuide {
       <a class="button primary" routerLink="/products/new"
         ><svg lucidePlus aria-hidden="true"></svg>{{ t()('register') }}</a
       >
+      @if (api.canReadClassification()) {
+        <a class="button" [routerLink]="classifications">
+          <svg lucideListTree aria-hidden="true"></svg
+          >{{ t()('browseArticleClasses') }}
+        </a>
+      }
     </erp-page-heading>
     <erp-section [title]="t()('lookup')">
       @if (api.canSearchArticles()) {
@@ -154,6 +163,7 @@ export class ProductGuide {
 })
 export class Products {
   readonly api = inject(ArticleApi);
+  protected readonly classifications = classificationRoute;
   readonly t = inject(Preferences).t;
   readonly crumbs = workspaceCrumb;
   readonly id = new FormControl('', { nonNullable: true });
