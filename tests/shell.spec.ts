@@ -72,7 +72,11 @@ test('keyboard navigation, focus, fixed demo context and persistent preferences'
     page.getByRole('banner').getByRole('link', { name: 'Lokaler Demo-Zugang' }),
   ).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/local-access$/);
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === '/local-access' &&
+      url.searchParams.get('returnTo') === '/products',
+  );
   await expect(page.getByRole('main')).toBeFocused();
   await expect(
     page.getByRole('region', { name: 'Persönliche Einstellungen' }),
