@@ -1,3 +1,4 @@
+import { openWorkspaceAccess } from './support/workspace-preferences';
 import {
   expect,
   type Browser,
@@ -201,7 +202,7 @@ async function verifyCheckpointBookmark(page: Page, receiptPath: string) {
       'Sign in to open this receipt checkpoint.',
     );
     await expect(accepted).toHaveCount(0);
-    await page.getByRole('link', { name: 'Local demo access' }).press('Enter');
+    await openWorkspaceAccess(page, { keyboard: true });
     const [reopened] = await Promise.all([
       ownerRead(),
       page

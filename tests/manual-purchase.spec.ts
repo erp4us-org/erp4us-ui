@@ -2,7 +2,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { connectStockReader } from './support/stock-threshold-signin';
 import { capture, test } from './support/ui-audit';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceAccess,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -248,11 +251,8 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
   const description = main.getByText('Synthetic input sockets', {
     exact: true,
   });
-  const access = page.getByRole('banner').getByRole('link', {
-    name: 'Local demo access',
-  });
   const signInFromDraft = async () => {
-    await access.press('Enter');
+    await openWorkspaceAccess(page, { keyboard: true });
     await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
     await expect(page).toHaveURL(target);
   };

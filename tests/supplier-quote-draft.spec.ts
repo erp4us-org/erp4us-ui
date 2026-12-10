@@ -34,7 +34,10 @@ import {
   saveButton,
   savedRegion,
 } from './support/supplier-quote';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceAccess,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
 
 const calculation = fixture.saved_draft.calculation;
 const { tenant_id, organization_id } = calculation.pack_rule;
@@ -1248,7 +1251,7 @@ test('fixture: a saved quote bookmark reopens only in its verified scope', async
 
   await page.reload();
   await expect(main).toContainText('Sign in');
-  await page.getByRole('link', { name: 'Local demo access' }).press('Enter');
+  await openWorkspaceAccess(page, { keyboard: true });
   await page
     .getByRole('button', { name: 'Sign in with Keycloak' })
     .press('Enter');

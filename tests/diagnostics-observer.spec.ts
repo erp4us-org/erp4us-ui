@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { openWorkspaceAccess } from './support/workspace-preferences';
 import { expect, test, type Page } from '@playwright/test';
 
 const administration = 'Administration';
@@ -20,10 +21,7 @@ function fixtureToken(subject: string): string {
 }
 
 async function signIn(page: Page, subject: string) {
-  await page
-    .getByRole('banner')
-    .getByRole('link', { name: 'Local demo access' })
-    .click();
+  await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill(fixtureToken(subject));
   const verified = page.waitForResponse(
     (response) =>

@@ -2,7 +2,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import configuredQuote from './fixtures/supplier-quote-configured-units.json';
 import { connectStockReader } from './support/stock-threshold-signin';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceAccess,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
 
 const uuid = (index: number) =>
   `a0000000-0000-4000-8000-${index.toString(16).padStart(12, '0')}`;
@@ -316,10 +319,7 @@ async function fixture(page: Page, plannedQuotes = false) {
 
 async function signInOnReservation(page: Page, token: string) {
   await page.goto(pagePath);
-  await page
-    .getByRole('banner')
-    .getByRole('link', { name: 'Local demo access' })
-    .click();
+  await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill(token);
   const verified = page.waitForResponse((response) =>
     response.url().endsWith('/v1/session'),
@@ -406,7 +406,7 @@ test('fixture: the issued result links to the read-only batch after history, ref
     'Sign in to open this issued purchase review.',
   );
   await expect(batchEvidence(page)).toHaveCount(0);
-  await page.getByRole('link', { name: 'Local demo access' }).press('Enter');
+  await openWorkspaceAccess(page, { keyboard: true });
   expect(new URL(page.url()).searchParams.get('returnTo')).toBe(issuedLink);
   await page.getByLabel('Demo token').fill('reader');
   await page
@@ -441,7 +441,7 @@ test('fixture: direct issued review distinguishes failures and cancels obsolete 
   await expect(main).toContainText(
     'where you have permission to open this record',
   );
-  await page.getByRole('link', { name: 'Local demo access' }).press('Enter');
+  await openWorkspaceAccess(page, { keyboard: true });
   expect(new URL(page.url()).searchParams.has('returnTo')).toBe(false);
   expect(batchReads()).toEqual([]);
 

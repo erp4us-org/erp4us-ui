@@ -1,6 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceAccess,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
 import { scope } from './walkthrough/fixture';
 
 const origin = 'http://127.0.0.1:14200';
@@ -154,7 +157,6 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
   );
   const signIn = () =>
     page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
-  const access = page.getByRole('link', { name: 'Local demo access' });
   const scopeSelect = page.getByLabel('Company and organization');
   const verified = page.getByRole('heading', {
     name: `Released instructions · ${sku}/A`,
@@ -214,7 +216,7 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
       ),
     ).toBeVisible();
     expect(reads).toHaveLength(before);
-    await access.click();
+    await openWorkspaceAccess(page);
     await signIn();
     await expect(page).toHaveURL(lookup);
     await expect(actuals).toBeVisible();
@@ -279,7 +281,7 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
     ).toBeVisible();
     await expect(verified).toHaveCount(0);
     expect(reads).toHaveLength(before);
-    await access.click();
+    await openWorkspaceAccess(page);
     await signIn();
     await expect(page).toHaveURL(bookmark);
     await expect(actuals).toBeVisible();
@@ -362,7 +364,7 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
     if (denied === bookmark) readerPermissions = ['sales.order.read'];
     const beforeDenial = reads.length;
     await page.goto(denied);
-    await access.click();
+    await openWorkspaceAccess(page);
     await signIn();
     await expect(page).toHaveURL(denied);
     await expect(

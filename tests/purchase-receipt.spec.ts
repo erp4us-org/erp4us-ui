@@ -7,7 +7,10 @@ import {
   type Route,
 } from '@playwright/test';
 import { connectStockReader } from './support/stock-threshold-signin';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceAccess,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
 
 const id = (n: number) =>
   `b0000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
@@ -331,10 +334,7 @@ async function fixture(page: Page) {
 
 async function signIn(page: Page, token: string) {
   await page.goto(path);
-  await page
-    .getByRole('banner')
-    .getByRole('link', { name: 'Local demo access' })
-    .click();
+  await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill(token);
   const verified = page.waitForResponse((response) =>
     response.url().endsWith('/v1/session'),
@@ -421,7 +421,7 @@ test('fixture: a committed receipt opens a scoped read-only checkpoint through h
   await page.reload();
   await expect(main).toContainText('Sign in to open this receipt checkpoint.');
   await expect(accepted).toHaveCount(0);
-  await page.getByRole('link', { name: 'Local demo access' }).press('Enter');
+  await openWorkspaceAccess(page, { keyboard: true });
   await page
     .getByRole('button', { name: 'Sign in with Keycloak' })
     .press('Enter');

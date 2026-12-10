@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { personalSettings } from './support/workspace-preferences';
 
 test('keyboard navigation, focus, fixed demo context and persistent preferences', async ({
   page,
@@ -33,10 +34,11 @@ test('keyboard navigation, focus, fixed demo context and persistent preferences'
     .press('Enter');
   await expect(masterData).toHaveAttribute('title', 'Master data');
   await expect(masterData).toBeVisible();
-  const preferences = page.getByRole('button', {
-    name: /^(Preferences|Einstellungen)$/,
-  });
+  const preferences = personalSettings(page);
   await preferences.press('Enter');
+  await expect(
+    page.getByRole('region', { name: 'Personal settings' }),
+  ).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(page.getByLabel('Language', { exact: true })).toBeFocused();
   await page.getByLabel('Language', { exact: true }).selectOption('de');
@@ -44,6 +46,9 @@ test('keyboard navigation, focus, fixed demo context and persistent preferences'
   await page.getByLabel('Anzeigedichte').selectOption('compact');
   await page.keyboard.press('Escape');
   await expect(preferences).toBeFocused();
+  await expect(
+    page.getByRole('region', { name: 'Persönliche Einstellungen' }),
+  ).toBeHidden();
   await page.reload();
   await expect(
     page.getByRole('heading', { name: 'Produkte', exact: true }),
@@ -57,6 +62,21 @@ test('keyboard navigation, focus, fixed demo context and persistent preferences'
   await expect(
     page.getByRole('button', { name: 'Modulbeschriftungen ausklappen' }),
   ).toBeVisible();
+  await preferences.press('Enter');
+  for (const label of ['Sprache', 'Farbschema', 'Anzeigedichte']) {
+    await page.keyboard.press('Tab');
+    await expect(page.getByLabel(label, { exact: true })).toBeFocused();
+  }
+  await page.keyboard.press('Tab');
+  await expect(
+    page.getByRole('banner').getByRole('link', { name: 'Lokaler Demo-Zugang' }),
+  ).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/local-access$/);
+  await expect(page.getByRole('main')).toBeFocused();
+  await expect(
+    page.getByRole('region', { name: 'Persönliche Einstellungen' }),
+  ).toBeHidden();
 });
 
 test('cancelled navigation preserves unsubmitted edits', async ({ page }) => {
@@ -173,22 +193,27 @@ for (const design of designs) {
   });
 }
 
+const actorId = 'c91e4897-7e64-4795-9d29-b2640f49c7a1';
+const workspaceGrants = [
+  {
+    tenant_id: 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
+    organization_id: '3e793fb5-75a7-45f6-8f66-45a58fcec674',
+    permissions: ['master-data.article.read'],
+  },
+  {
+    tenant_id: 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
+    organization_id: 'a260610d-ebcf-4bb7-b871-9d221ace30a8',
+    permissions: ['master-data.article.read'],
+  },
+];
+
 async function openScopedWorkspace(page: Page) {
   await page.route('**/demo-oidc.json', (route) =>
     route.fulfill({ status: 404 }),
   );
   await page.route('**/v1/session', (route) =>
     route.fulfill({
-      json: {
-        grants: [
-          {
-            tenant_id: 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
-            organization_id: '3e793fb5-75a7-45f6-8f66-45a58fcec674',
-            permissions: ['master-data.article.read'],
-          },
-        ],
-        platform_permissions: [],
-      },
+      json: { actor_id: actorId, grants: workspaceGrants },
     }),
   );
   await page.goto('/local-access');
@@ -197,6 +222,87 @@ async function openScopedWorkspace(page: Page) {
   await expect(page.getByLabel('Company and organization')).toBeVisible();
   await page.getByRole('link', { name: 'erp4us' }).click();
 }
+
+test('personal settings show only a current owner-verified session', async ({
+  page,
+}) => {
+  const now = new Date('2026-01-01T12:00:00Z');
+  await page.clock.install({ time: now });
+  const claims = Buffer.from(
+    JSON.stringify({
+      exp: now.valueOf() / 1000 + 60,
+      preferred_username: 'Unverified name',
+    }),
+  ).toString('base64url');
+  await page.route('**/demo-oidc.json', (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  let releasePrevious = () => {};
+  const previous = new Promise<void>((resolve) => {
+    releasePrevious = resolve;
+  });
+  await page.route('**/v1/session', async (route) => {
+    const bearer = route.request().headers()['authorization'];
+    if (bearer === 'Bearer denied-fixture') {
+      await route.fulfill({ status: 403 });
+      return;
+    }
+    if (bearer === 'Bearer pending-fixture') await previous;
+    await route.fulfill({
+      json: {
+        actor_id: bearer === 'Bearer malformed-fixture' ? 'unknown' : actorId,
+        grants: workspaceGrants,
+        display_name: 'Unsupported name',
+      },
+    });
+  });
+  await page.goto('/local-access');
+  const header = page.getByRole('banner');
+  const settings = personalSettings(page);
+  const signedIn = 'Personal settings · Signed in';
+  const signedOut = 'Personal settings';
+  const submit = async (value: string) => {
+    const request = page.waitForRequest('**/v1/session');
+    await page.getByLabel('Demo token').fill(value);
+    await page.getByRole('button', { name: 'Use for this session' }).click();
+    await request;
+  };
+  await expect(settings).toHaveAccessibleName(signedOut);
+  await submit(`fixture.${claims}.unsigned`);
+  await expect(settings).toHaveAccessibleName(signedIn);
+  await expect(header).not.toContainText(/Unverified name|Unsupported name/);
+  await page.clock.fastForward(60_000);
+  await expect(settings).toHaveAccessibleName(signedOut);
+
+  await submit('verified-fixture');
+  await expect(settings).toHaveAccessibleName(signedIn);
+  await page.getByRole('button', { name: 'Clear session credential' }).click();
+  await expect(header.getByLabel('Company and organization')).toBeHidden();
+  await expect(settings).toHaveAccessibleName(signedOut);
+
+  await submit('verified-fixture');
+  await expect(settings).toHaveAccessibleName(signedIn);
+  const denial = page.waitForResponse('**/v1/session');
+  await submit('denied-fixture');
+  expect((await denial).status()).toBe(403);
+  await expect(settings).toHaveAccessibleName(signedOut);
+
+  try {
+    await submit('pending-fixture');
+    await expect(settings).toHaveAccessibleName(signedOut);
+    const cancelled = page.waitForEvent(
+      'requestfailed',
+      (request) =>
+        request.headers()['authorization'] === 'Bearer pending-fixture',
+    );
+    await submit('malformed-fixture');
+    await cancelled;
+    await expect(header.getByLabel('Company and organization')).toBeVisible();
+    await expect(settings).toHaveAccessibleName(signedOut);
+  } finally {
+    releasePrevious();
+  }
+});
 
 test('the verified workspace goal is separate from header preferences', async ({
   page,
@@ -208,9 +314,24 @@ test('the verified workspace goal is separate from header preferences', async ({
   const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
   await expect(goal).toBeInViewport();
   await expect(header.getByRole('textbox')).toHaveCount(0);
-  const preferences = header.getByRole('button', { name: 'Preferences' });
+  const preferences = personalSettings(page);
+  await expect(preferences).toHaveAccessibleName(
+    'Personal settings · Signed in',
+  );
+  await expect(header).not.toContainText(actorId);
+  const scope = header.getByLabel('Company and organization');
+  await scope.selectOption('1');
+  await expect(preferences).toHaveAccessibleName(
+    'Personal settings · Signed in',
+  );
+  await scope.selectOption('0');
   await preferences.click();
   await expect(header.getByLabel('Language')).toBeVisible();
+  await expect(
+    header
+      .getByRole('region', { name: 'Personal settings' })
+      .getByRole('link', { name: 'Local demo access' }),
+  ).toBeVisible();
   await expect(goal).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await expect(page).toHaveScreenshot('workspace-scoped-settings-light.png', {
@@ -228,9 +349,7 @@ test('mobile Workspace keeps verified scope, search and content usable in EN and
   const details = footer.getByRole('button', {
     name: /^(Status details|Statusdetails)$/,
   });
-  const preferences = page.getByRole('button', {
-    name: /^(Preferences|Einstellungen)$/,
-  });
+  const preferences = personalSettings(page);
   const goal = page.getByRole('textbox', {
     name: /^(What do you want to do\?|Was möchtest du tun\?)$/,
   });
@@ -241,16 +360,32 @@ test('mobile Workspace keeps verified scope, search and content usable in EN and
     name: /^(Hide Workspace search|Show Workspace search|Suche im Arbeitsbereich (aus|ein)blenden)$/,
   });
   for (const locale of ['en', 'de']) {
+    await page.setViewportSize({ width: 320, height: 720 });
     await preferences.press('Enter');
     await page.getByLabel(/^(Language|Sprache)$/).selectOption(locale);
     await page.getByLabel(/^(Density|Anzeigedichte)$/).selectOption('compact');
+    const settings = page.getByRole('region', {
+      name: locale === 'en' ? 'Personal settings' : 'Persönliche Einstellungen',
+    });
+    await expect(settings).toBeInViewport({ ratio: 1 });
+    await expect(
+      settings.getByRole('link', {
+        name: locale === 'en' ? 'Local demo access' : 'Lokaler Demo-Zugang',
+      }),
+    ).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('Escape');
     await expect(preferences).toBeFocused();
+    await expect(preferences).toHaveAccessibleName(
+      locale === 'en'
+        ? 'Personal settings · Signed in'
+        : 'Persönliche Einstellungen · Angemeldet',
+    );
     await expect(page.locator('html')).toHaveAttribute('lang', locale);
     await scroller.evaluate((el) => (el.scrollTop = 0));
 
     for (const width of [320, 375, 390]) {
       await page.setViewportSize({ width, height: 720 });
+      await expect(preferences).toBeInViewport({ ratio: 1 });
       await expect(scope).toBeInViewport({ ratio: 1 });
       await expect(scope).toHaveValue('0');
       await expect(goal).toBeInViewport({ ratio: 1 });
@@ -262,7 +397,7 @@ test('mobile Workspace keeps verified scope, search and content usable in EN and
       expect(
         await footer.evaluate((el) => el.getBoundingClientRect().height),
       ).toBeLessThanOrEqual(64);
-      for (const control of [scope, goal, details]) {
+      for (const control of [scope, preferences, goal, details]) {
         expect(
           await control.evaluate((el) => el.getBoundingClientRect().height),
         ).toBeGreaterThanOrEqual(44);

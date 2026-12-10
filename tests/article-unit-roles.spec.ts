@@ -1,6 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceAccess,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
 
 const tenant_id = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization_id = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -131,7 +134,7 @@ async function setup(
       }),
     );
     await page.getByRole('link', { name: 'erp4us', exact: true }).click();
-    await page.getByRole('link', { name: 'Local demo access' }).click();
+    await openWorkspaceAccess(page);
     await expect(
       page.getByRole('button', { name: 'Sign in with Keycloak' }),
     ).toBeVisible();

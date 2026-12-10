@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openWorkspaceAccess } from './support/workspace-preferences';
 
 test('footer shares authorized diagnostics and keeps failed or stale evidence distinct', async ({
   page,
@@ -112,7 +113,7 @@ test('footer shares authorized diagnostics and keeps failed or stale evidence di
   await tick();
   expect(requests).toBe(afterDenial);
 
-  await page.getByRole('link', { name: 'Local demo access' }).click();
+  await openWorkspaceAccess(page);
   await page.getByRole('button', { name: 'Clear session credential' }).click();
   await expect(footer).toContainText('Health: platform access required');
   await expect(footer.getByRole('link')).toHaveCount(0);

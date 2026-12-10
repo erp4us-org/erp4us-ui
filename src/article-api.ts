@@ -289,16 +289,7 @@ export class ArticleApi {
         grants?: Grant[];
         platform_permissions?: string[];
       } = await response.json();
-      if (
-        !signal.aborted &&
-        principal &&
-        Array.isArray(principal.grants)
-      ) {
-        this.verifiedSession.set(
-          this.credentialStillCurrent() &&
-            typeof principal.actor_id === 'string' &&
-            isArticleId(principal.actor_id),
-        );
+      if (!signal.aborted && principal && Array.isArray(principal.grants)) {
         this.verifiedGrants.set(
           principal.grants.filter(
             (grant) =>
@@ -318,6 +309,11 @@ export class ArticleApi {
             ),
           );
         }
+        this.verifiedSession.set(
+          this.credentialStillCurrent() &&
+            typeof principal.actor_id === 'string' &&
+            isArticleId(principal.actor_id),
+        );
         return (
           this.verifiedGrants().length > 0 || this.verifiedPlatform().length > 0
         );

@@ -8,7 +8,10 @@ import {
 import { connectStockReader } from './support/stock-threshold-signin';
 import { line, order, plan } from './support/supplier-confirmation-fixture';
 import { capture, test } from './support/ui-audit';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  personalSettings,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
 
 test('recognizes explicit English and German workspace goals', () => {
   expect(parseWorkspaceGoal('Find article NM-1000')).toEqual({
@@ -522,11 +525,7 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
   const scope = page.getByLabel('Company and organization');
   await scope.focus();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Preferences' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(
-    page.getByRole('link', { name: 'Local demo access' }),
-  ).toBeFocused();
+  await expect(personalSettings(page)).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(
     page.getByRole('button', { name: 'Hide Workspace search' }),
