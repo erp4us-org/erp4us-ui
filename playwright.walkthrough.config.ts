@@ -9,7 +9,7 @@ export default defineConfig({
   outputDir: './dist/walkthrough',
   preserveOutput: 'always',
   workers: 1,
-  timeout: 45_000,
+  timeout: 65_000,
   use: {
     baseURL,
     browserName: 'chromium',

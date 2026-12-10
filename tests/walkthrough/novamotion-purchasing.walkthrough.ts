@@ -13,7 +13,8 @@ import {
 import { recordWalkthrough } from './recording';
 
 const root = { sku, revision };
-const materialPlan = `/v1/inventory/reservations/${order}/${line}/material-plan`;
+const reservationPath = `/v1/inventory/reservations/${order}/${line}`;
+const materialPlan = `${reservationPath}/material-plan`;
 const issuedAt = '2026-12-10T09:00:00Z';
 const purchaseLine = {
   purchase_line_id: fixtureId(9),
@@ -79,6 +80,34 @@ const shortage = {
     },
   ],
 };
+const reservation = {
+  order_id: order,
+  line_id: line,
+  sku,
+  product_revision: revision,
+  unit: 'EA',
+  requested: '3',
+  reserved: '0',
+  outstanding: '3',
+  warehouse_id: fixtureId(10),
+  source_event_id: fixtureId(11),
+};
+const savedPlan = {
+  ...reservation,
+  id: plan,
+  source_event_id: shortage.source_event_id,
+  created_at: shortage.created_at,
+  production: [{ ...root, requested: '3', reserved: '0', uncovered: '3' }],
+  materials: [
+    {
+      sku: component,
+      revision: null,
+      requested: '6',
+      reserved: '2',
+      uncovered: '4',
+    },
+  ],
+};
 const expectedSupply = {
   plan_id: plan,
   sku: component,
@@ -128,9 +157,21 @@ test('review a shortage, the issued purchase and recorded partial receipt', asyn
   const unexpected = await openFixtureWorkspace(
     page,
     baseURL,
-    ['inventory.material-plan.read', 'procurement.purchase-order.read'],
+    [
+      'inventory.material-plan.read',
+      'inventory.reservation.read',
+      'procurement.purchase-order.read',
+    ],
     (route, url) => {
       if (route.request().method() !== 'GET') return undefined;
+      if (url.pathname === reservationPath && !url.search)
+        return route.fulfill({ json: reservation });
+      if (url.pathname === materialPlan && !url.search)
+        return route.fulfill({ json: savedPlan });
+      if (url.pathname === `${materialPlan}/procurement-handoff` && !url.search)
+        return route.fulfill({
+          json: { plan_id: plan, event_id: fixtureId(17), state: 'published' },
+        });
       if (url.pathname === `${materialPlan}/${plan}/shortages` && !url.search)
         return route.fulfill({ json: shortage });
       if (
@@ -192,15 +233,28 @@ test('review a shortage, the issued purchase and recorded partial receipt', asyn
         'The issued line covers 4 pieces. Expected supply is not a receipt.',
         6000,
       );
-      await page.goto(purchaseBookmark);
+      await page
+        .getByRole('link', { name: 'Open source material plan' })
+        .click();
+      const review = page.getByRole('link', {
+        name: 'Open issued purchase review',
+      });
+      await expect(review).toHaveAttribute('href', purchaseBookmark);
+      await review.scrollIntoViewIfNeeded();
+      await caption(
+        'Follow the source plan to its already-issued purchase review.',
+        5500,
+      );
+      await review.click();
+      await expect(page).toHaveURL(purchaseBookmark);
       await expect(
         page.getByRole('heading', { name: 'Issued purchase orders' }),
       ).toBeVisible();
       await expect(checkReceipt).toBeVisible();
       await checkReceipt.scrollIntoViewIfNeeded();
       await caption(
-        'Open the issued purchase bookmark. Approval and issue are off-camera.',
-        6000,
+        'The issued purchase is fixture data. This clip starts after approval and issue.',
+        5400,
       );
       await checkReceipt.click();
       await expect(receiptPanel.locator('dd')).toHaveText([
