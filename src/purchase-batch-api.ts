@@ -2,7 +2,7 @@ import { isArticleId } from './article-api';
 
 export const issuedPurchaseRoute = '/issued-purchases';
 
-interface PurchaseLine {
+export interface PurchaseLine {
   purchase_line_id: string;
   sku: string;
   revision: string | null;

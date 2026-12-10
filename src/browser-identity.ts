@@ -16,6 +16,7 @@ interface Settings {
   purchaseReceiptCheckpointFixture: boolean;
   deliveryReliabilityFixture: boolean;
   purchaseReceiptTiming: boolean;
+  automationPurchaseReceiptStatus: boolean;
   costForecastFixture: boolean;
   capacityFixture: boolean;
   quantityPriceFixture: boolean;
@@ -98,6 +99,9 @@ export class BrowserIdentity {
   );
   readonly purchaseReceiptTiming = computed(
     () => this.configuration()?.purchaseReceiptTiming === true,
+  );
+  readonly automationPurchaseReceiptStatus = computed(
+    () => this.configuration()?.automationPurchaseReceiptStatus === true,
   );
 
   configure(): Promise<Settings | null> {
@@ -182,6 +186,10 @@ export class BrowserIdentity {
           !executionPreview &&
           'purchaseReceiptTiming' in config &&
           config.purchaseReceiptTiming === true,
+        automationPurchaseReceiptStatus:
+          !executionPreview &&
+          'automationPurchaseReceiptStatus' in config &&
+          config.automationPurchaseReceiptStatus === true,
         costForecastFixture:
           'costForecastFixture' in config &&
           config.costForecastFixture === true,
