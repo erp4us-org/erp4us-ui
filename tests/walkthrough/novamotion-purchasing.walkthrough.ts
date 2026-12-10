@@ -160,6 +160,7 @@ test('review a shortage, the issued purchase and recorded partial receipt', asyn
     [
       'inventory.material-plan.read',
       'inventory.reservation.read',
+      'manufacturing.plan.read',
       'procurement.purchase-order.read',
     ],
     (route, url) => {
