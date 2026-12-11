@@ -500,7 +500,7 @@ export class ArticleApi {
         path.startsWith('/v1/articles/') &&
         path.split('/')[3]?.toLowerCase() !== article.id.toLowerCase()
       )
-        return { error: 'articleIdentityMismatch' };
+        return { error: body ? 'unavailable' : 'articleIdentityMismatch' };
       return { article };
     } catch {
       return { error: 'unavailable' };
