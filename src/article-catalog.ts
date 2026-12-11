@@ -1,0 +1,224 @@
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import {
+  LucideArrowLeft,
+  LucideArrowRight,
+  LucideRotateCcw,
+  LucideSearch,
+} from '@lucide/angular';
+import { ArticleApi } from './article-api';
+import { type CatalogFilter, readArticleCatalog } from './article-catalog-api';
+import { Preferences } from './preferences';
+import { recordScopeQuery } from './record-links';
+import { TableScroll } from './table-scroll';
+import { Feedback } from './ui';
+
+const blank = { query: '', skuPrefix: '', name: '' };
+const browse: CatalogFilter = { kind: 'browse', skuPrefix: '', name: '' };
+type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
+type Sort = 'owner' | 'sku' | 'name';
+
+@Component({
+  selector: 'erp-article-catalog',
+  imports: [
+    Feedback,
+    ReactiveFormsModule,
+    RouterLink,
+    TableScroll,
+    LucideArrowLeft,
+    LucideArrowRight,
+    LucideRotateCcw,
+    LucideSearch,
+  ],
+  templateUrl: './article-catalog.html',
+  styles: `
+    form,
+    .catalog-actions {
+      display: flex;
+      align-items: end;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+    }
+
+    .filters {
+      margin-block: var(--space-3);
+    }
+
+    .filters input {
+      max-inline-size: 15rem;
+    }
+
+    table {
+      inline-size: 100%;
+    }
+
+    th,
+    td {
+      overflow-wrap: anywhere;
+    }
+  `,
+})
+export class ArticleCatalog {
+  private readonly api = inject(ArticleApi);
+  private readonly prefs = inject(Preferences);
+  protected readonly t = this.prefs.t;
+  protected readonly scope = computed(() => recordScopeQuery(this.api.grant()));
+  protected readonly scopeLabel = computed(() => {
+    const grant = this.api.grant();
+    return grant ? this.api.scopeLabel(grant) : '';
+  });
+  protected readonly form = new FormGroup({
+    query: new FormControl('', { nonNullable: true }),
+    skuPrefix: new FormControl('', { nonNullable: true }),
+    name: new FormControl('', { nonNullable: true }),
+  });
+  protected readonly sort = signal<Sort>('owner');
+  private readonly request = signal<{
+    context: ReturnType<ArticleApi['scopedContext']>;
+    filter: CatalogFilter;
+    cursors: readonly (string | null)[];
+  } | null>(null);
+  private readonly response = signal<{
+    request: NonNullable<ReturnType<ArticleCatalog['request']>>;
+    result: CatalogResult;
+  } | null>(null);
+  protected readonly applied = computed(() => this.request()?.filter ?? browse);
+  protected readonly pageNumber = computed(
+    () => this.request()?.cursors.length ?? 1,
+  );
+  protected readonly validation = signal(false);
+  protected readonly status = computed(() => {
+    if (!this.api.freshCredential()) return 'tokenMissing';
+    if (!this.api.canSearchArticles()) return 'denied';
+    const result = this.currentResult();
+    if (!result) return 'busy';
+    if ('error' in result) return result.error;
+    if (result.page.truncated) return 'catalogTruncated';
+    if (!result.page.items.length) return 'catalogEmpty';
+    return null;
+  });
+  private readonly currentResult = computed(() => {
+    const response = this.response();
+    return this.api.canSearchArticles() &&
+      response?.request === this.request() &&
+      response?.request.context === this.api.scopedContext()
+      ? response.result
+      : null;
+  });
+  protected readonly page = computed(() => {
+    const result = this.currentResult();
+    return result && 'page' in result ? result.page : null;
+  });
+  protected readonly rows = computed(() => {
+    const items = this.page()?.items ?? [];
+    const order = this.sort();
+    if (order === 'owner') return items;
+    const collator = new Intl.Collator(this.prefs.locale());
+    return items.toSorted((a, b) => {
+      const bySku = a.sku < b.sku ? -1 : Number(a.sku > b.sku);
+      return order === 'sku'
+        ? bySku
+        : collator.compare(a.name, b.name) || bySku;
+    });
+  });
+
+  constructor() {
+    effect(() => {
+      const context = this.api.scopedContext();
+      const allowed = this.api.canSearchArticles();
+      this.reset();
+      this.request.set(
+        allowed ? { context, filter: browse, cursors: [null] } : null,
+      );
+    });
+    effect((onCleanup) => {
+      const request = this.request();
+      if (
+        !request ||
+        !this.api.canSearchArticles() ||
+        request.context !== this.api.scopedContext()
+      )
+        return;
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      const cursor = request.cursors.at(-1) ?? null;
+      void readArticleCatalog(
+        request.filter,
+        cursor,
+        this.api.requestHeaders(),
+        controller.signal,
+      ).then((result) => {
+        if (
+          !controller.signal.aborted &&
+          this.request() === request &&
+          this.api.scopedContext() === request.context &&
+          this.api.canSearchArticles() &&
+          this.api.credentialStillCurrent()
+        )
+          this.response.set({ request, result });
+      });
+    });
+  }
+
+  protected apply() {
+    const { query, skuPrefix, name } = this.form.getRawValue();
+    const term = query.trim();
+    const prefix = skuPrefix.trim().toUpperCase();
+    const invalid = term
+      ? !!(prefix || name) || [...term].length > 120 || /\p{Cc}/u.test(term)
+      : !/^[A-Z0-9-]{0,32}$/.test(prefix) || [...name].length > 120;
+    this.validation.set(invalid);
+    if (!invalid)
+      this.load(
+        term
+          ? { kind: 'search', query: term }
+          : { kind: 'browse', skuPrefix: prefix, name },
+      );
+  }
+
+  protected clear() {
+    this.reset();
+    this.load(browse);
+  }
+
+  protected retry() {
+    const request = this.request();
+    if (request?.context === this.api.scopedContext())
+      this.request.set({ ...request });
+  }
+
+  protected paginate(direction: 'next' | 'previous') {
+    const request = this.request();
+    const page = this.page();
+    if (!request || !page) return;
+    const cursors =
+      direction === 'next'
+        ? page.next && [...request.cursors, page.next]
+        : request.cursors.length > 1 && request.cursors.slice(0, -1);
+    if (cursors) this.request.set({ ...request, cursors });
+  }
+
+  private reset() {
+    this.form.reset(blank);
+    this.sort.set('owner');
+    this.validation.set(false);
+    this.response.set(null);
+  }
+
+  private load(filter: CatalogFilter) {
+    if (!this.api.canSearchArticles() || !this.api.credentialStillCurrent())
+      return;
+    this.request.set({
+      context: this.api.scopedContext(),
+      filter,
+      cursors: [null],
+    });
+  }
+}

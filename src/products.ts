@@ -26,7 +26,6 @@ import {
 } from '@angular/forms';
 import {
   LucideListTree,
-  LucidePackageSearch,
   LucidePlus,
   LucideRefreshCw,
   LucideSearch,
@@ -39,6 +38,7 @@ import {
   type Result,
 } from './article-api';
 import { classificationRoute } from './article-classification-api';
+import { ArticleCatalog } from './article-catalog';
 import { Preferences } from './preferences';
 import { BrowserIdentity } from './browser-identity';
 import { ArticleUnitRolesSection } from './article-unit-roles';
@@ -130,7 +130,7 @@ export class ClassifiedProductGuide {}
     ReactiveFormsModule,
     RouterLink,
     LucideListTree,
-    LucidePackageSearch,
+    ArticleCatalog,
     LucidePlus,
     LucideSearch,
   ],
@@ -150,6 +150,7 @@ export class ClassifiedProductGuide {}
         </a>
       }
     </erp-page-heading>
+    <erp-article-catalog />
     <erp-section [title]="t()('lookup')">
       @if (api.canSearchArticles()) {
         <a class="button" routerLink="/products/search-by-name">
@@ -183,11 +184,6 @@ export class ClassifiedProductGuide {}
         tone="error"
         [message]="invalid() ? t()('invalidId') : ''"
       />
-      <div class="empty">
-        <svg lucidePackageSearch aria-hidden="true"></svg>
-        <h2>{{ t()('listUnavailable') }}</h2>
-        <p>{{ t()('listHint') }}</p>
-      </div>
     </erp-section>
   `,
 })
