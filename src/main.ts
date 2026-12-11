@@ -24,6 +24,7 @@ import {
   salesOrderRead,
 } from './article-api';
 import {
+  classificationAttributePath,
   classificationAttributesRoute,
   classificationRevisionPath,
   classificationRoute,
@@ -342,7 +343,12 @@ const routes: Routes = [
       {
         path: classificationRevisionPath,
         loadComponent: loadClassification,
-        data: { classRevision: true },
+        data: { exact: true },
+      },
+      {
+        path: classificationAttributePath,
+        loadComponent: loadClassification,
+        data: { exact: true, attributes: true },
       },
       {
         path: 'search-by-name',

@@ -15,6 +15,7 @@ import {
   LucideFilter,
   LucideList,
   LucideRotateCw,
+  LucideSearch,
 } from '@lucide/angular';
 import { ArticleApi, classificationRead } from './article-api';
 import {
@@ -22,12 +23,16 @@ import {
   classificationReference,
   classificationRoute,
   listClassification,
+  readClassificationAttribute,
   readClassificationRevision,
+  resolveClassification,
   validClassificationName,
   type AttributeDefinition,
   type ClassificationCatalog,
+  type ClassificationLocale,
   type ClassificationPage,
   type ClassificationRead,
+  type ClassificationResolution,
   type ResolvedClass,
 } from './article-classification-api';
 import { ClassifiedArticleCatalog } from './classified-article-catalog';
@@ -54,7 +59,12 @@ interface AttributeRow {
   definition: ClassificationRead<AttributeDefinition>;
 }
 
-type ViewRead = ClassificationRead<ClassificationPage | ResolvedClass>;
+type ViewRead = ClassificationRead<
+  | ClassificationPage
+  | ResolvedClass
+  | ClassificationResolution
+  | AttributeDefinition
+>;
 
 @Component({
   imports: [
@@ -65,6 +75,7 @@ type ViewRead = ClassificationRead<ClassificationPage | ResolvedClass>;
     LucideFilter,
     LucideList,
     LucideRotateCw,
+    LucideSearch,
     ClassifiedArticleCatalog,
     TableScroll,
     Feedback,
@@ -123,21 +134,34 @@ export class ArticleClassification {
   });
   private readonly linkedScope = computed(() => recordLinkScope(this.query()));
 
-  protected readonly t = inject(Preferences).t;
+  private readonly preferences = inject(Preferences);
+  protected readonly t = this.preferences.t;
   protected readonly canSearchArticles = this.api.canSearchArticles;
   protected readonly classesRoute = classificationRoute;
   protected readonly attributesRoute = classificationAttributesRoute;
   protected readonly catalog: ClassificationCatalog =
     this.route.snapshot.data['attributes'] === true ? 'attributes' : 'classes';
-  protected readonly exact = this.route.snapshot.data['classRevision'] === true;
-  protected readonly reference = computed(() =>
-    classificationReference(
+  protected readonly exact = this.route.snapshot.data['exact'] === true;
+  protected readonly reference = computed(() => {
+    const reference = classificationReference(
       this.params().get('id'),
       this.params().get('revision'),
-    ),
-  );
+    );
+    return this.catalog === 'attributes' && reference?.revision !== 1
+      ? null
+      : reference;
+  });
+  protected readonly detailRoute =
+    this.catalog === 'attributes' ? this.attributesRoute : this.classesRoute;
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
+  );
+  protected readonly canonicalQuery = computed(() => ({
+    ...this.scopeQuery(),
+    view: 'canonical',
+  }));
+  protected readonly canonicalDetail = computed(
+    () => this.exact && this.query().get('view') === 'canonical',
   );
   protected readonly scopeLabel = computed(() => {
     const grant = this.api.grant();
@@ -171,6 +195,19 @@ export class ArticleClassification {
     source: this.context,
     computation: (): PageSelection => ({ name: '', after: null, previous: [] }),
   });
+  protected readonly legacy = linkedSignal({
+    source: this.context,
+    computation: () => false,
+  });
+  private readonly term = linkedSignal({
+    source: () => ({
+      context: this.context(),
+      locale: this.preferences.locale(),
+    }),
+    computation: (): { text: string; locale: ClassificationLocale } | null =>
+      null,
+  });
+  protected readonly appliedTerm = computed(() => this.term()?.text);
   protected readonly name = new FormControl('', { nonNullable: true });
   protected readonly invalidName = signal(false);
   private readonly attempt = signal(0);
@@ -181,8 +218,18 @@ export class ArticleClassification {
     if (this.exact) {
       const reference = this.reference();
       return reference
-        ? { kind: 'revision' as const, context, attempt, reference }
+        ? {
+            kind: 'revision' as const,
+            context,
+            attempt,
+            reference,
+            locale: this.canonicalDetail() ? null : this.preferences.locale(),
+          }
         : null;
+    }
+    if (!this.legacy()) {
+      const term = this.term();
+      return term ? { kind: 'resolve' as const, context, attempt, term } : null;
     }
     return {
       kind: 'catalog' as const,
@@ -207,9 +254,37 @@ export class ArticleClassification {
     const read = this.result();
     return read?.kind === 'ready' && 'slots' in read.value ? read.value : null;
   });
+  protected readonly resolution = computed(() => {
+    const read = this.result();
+    return read?.kind === 'ready' && 'outcome' in read.value
+      ? read.value
+      : null;
+  });
+  protected readonly candidates = computed(
+    () =>
+      this.resolution()?.matches ??
+      this.page()?.items.flatMap((item) =>
+        item.kind === 'class'
+          ? [{ id: item.id, revision: item.revision, label: item.name }]
+          : [],
+      ) ??
+      [],
+  );
+  protected readonly attribute = computed(() => {
+    const read = this.result();
+    return read?.kind === 'ready' && 'constraint' in read.value
+      ? read.value
+      : null;
+  });
   protected readonly attributes = computed<AttributeRow[]>(() => {
     const published = this.published();
     if (published) return published.slots;
+    const definition = this.attribute();
+    const reference = this.reference();
+    if (definition && reference)
+      return [
+        { id: reference.id, definition: { kind: 'ready', value: definition } },
+      ];
     return (
       this.page()?.items.flatMap((item) =>
         item.kind === 'attribute'
@@ -230,28 +305,49 @@ export class ArticleClassification {
         ({ definition }) => definition.kind === 'unavailable',
       ),
   );
+  protected readonly canReadCanonical = computed(
+    () =>
+      this.result()?.kind === 'route-unavailable' ||
+      this.attributes().some(
+        ({ definition }) => definition.kind === 'route-unavailable',
+      ),
+  );
   protected readonly feedback = computed<Message>(() => {
+    const resolution = this.resolution();
+    if (resolution) {
+      if (resolution.outcome === 'ambiguous') return 'classificationAmbiguous';
+      return resolution.outcome === 'none'
+        ? 'classificationNoTerm'
+        : 'classificationUnique';
+    }
+    if (this.canReadCanonical()) return 'classificationLocalizedUnavailable';
     switch (this.result()?.kind) {
       case 'denied':
         return 'classificationDenied';
       case 'unknown':
-        return 'classificationUnknown';
+        return this.catalog === 'classes'
+          ? 'classificationUnknown'
+          : 'classificationUnknownAttribute';
       case 'unavailable':
-        return 'classificationUnavailable';
+        return this.appliedTerm()
+          ? 'classificationDiscoveryUnavailable'
+          : 'classificationUnavailable';
       case 'unsupported':
         return 'classificationUnsupported';
       case 'ready':
         if (this.exact)
-          return this.attributes().some(
-            ({ definition }) => definition.kind !== 'ready',
-          )
-            ? 'classificationPartial'
-            : 'classificationRevisionLoaded';
+          return this.attribute()
+            ? 'classificationAttributeLoaded'
+            : this.attributes().some(
+                  ({ definition }) => definition.kind !== 'ready',
+                )
+              ? 'classificationPartial'
+              : 'classificationRevisionLoaded';
         return this.page()?.items.length
           ? 'classificationPageLoaded'
           : 'classificationEmpty';
       default:
-        return 'busy';
+        return this.request() ? 'busy' : 'classificationSearchPrompt';
     }
   });
   protected readonly typeLabel = {
@@ -279,6 +375,7 @@ export class ArticleClassification {
           )
             return;
           this.name.reset();
+          this.term.set(null);
           const { name, after } = this.selection();
           if (name || after)
             this.selection.set({ name: '', after: null, previous: [] });
@@ -294,20 +391,44 @@ export class ArticleClassification {
       const controller = new AbortController();
       onCleanup(() => controller.abort());
       const headers = this.api.requestHeaders();
-      const read =
-        request.kind === 'revision'
-          ? readClassificationRevision(
-              headers,
-              controller.signal,
-              request.reference,
-            )
-          : listClassification(
-              headers,
-              controller.signal,
-              this.catalog,
-              request.selection.name,
-              request.selection.after,
-            );
+      const signal = controller.signal;
+      let read: Promise<ViewRead>;
+      switch (request.kind) {
+        case 'revision':
+          read =
+            this.catalog === 'classes'
+              ? readClassificationRevision(
+                  headers,
+                  signal,
+                  request.reference,
+                  request.locale,
+                )
+              : readClassificationAttribute(
+                  headers,
+                  signal,
+                  request.reference.id,
+                  request.locale,
+                );
+          break;
+        case 'resolve':
+          read = resolveClassification(
+            headers,
+            signal,
+            this.catalog,
+            request.term.locale,
+            request.term.text,
+          );
+          break;
+        case 'catalog':
+          read = listClassification(
+            headers,
+            signal,
+            this.catalog,
+            request.selection.name,
+            request.selection.after,
+          );
+          break;
+      }
       void read.then((result) => {
         if (
           !controller.signal.aborted &&
@@ -321,12 +442,20 @@ export class ArticleClassification {
 
   protected filter(input: HTMLInputElement) {
     const name = this.name.value;
-    if (name !== '' && !validClassificationName(name)) {
+    if ((!this.legacy() || name !== '') && !validClassificationName(name)) {
       this.invalidName.set(true);
       input.focus();
       return;
     }
-    this.selection.set({ name, after: null, previous: [] });
+    if (this.legacy()) this.selection.set({ name, after: null, previous: [] });
+    else this.term.set({ text: name, locale: this.preferences.locale() });
+  }
+
+  protected toggleLegacy() {
+    this.legacy.update((legacy) => !legacy);
+    this.term.set(null);
+    this.selection.set({ name: '', after: null, previous: [] });
+    this.name.reset();
   }
 
   protected previousPage() {

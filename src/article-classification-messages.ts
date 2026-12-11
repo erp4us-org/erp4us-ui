@@ -21,13 +21,40 @@ export const classificationEn = {
     'Choose a published class revision to find Articles currently assigned to it.',
   attributeDefinitions: 'Reusable attribute definitions',
   attributeDefinitionsIntro:
-    'Browse the immutable definitions that published classes can reuse.',
+    'Find immutable definitions that published classes can reuse.',
+  classificationDefinition: 'Immutable attribute definition',
+  classificationDefinitionIntro:
+    'Review the value type and allowed values for this definition.',
+  classificationAttributeLoaded: 'Attribute definition loaded.',
   classificationRevision: 'Published class revision',
   classificationRevisionIntro:
     'Required and optional slots describe this revision’s nominal specification.',
   classificationClassId: 'Class ID',
   classificationAttributeId: 'Attribute ID',
   classificationName: 'Exact name',
+  classificationTerm: 'Exact term',
+  classificationTermHint:
+    'Enter a label, synonym or canonical name in the current Workspace language. Case and spaces must match exactly.',
+  classificationClassTermExample: 'Example term: Drive motor.',
+  classificationAttributeTermExample: 'Example term: Thread size.',
+  classificationSearch: 'Find exact matches',
+  classificationTermApplied: 'Searched for:',
+  classificationSearchPrompt:
+    'Enter an exact term to find candidates in this scope.',
+  classificationNoTerm: 'No candidates match this exact term in this scope.',
+  classificationUnique:
+    'One exact match. Open it to review the saved revision.',
+  classificationAmbiguous:
+    'The term is ambiguous. Two candidates are shown; more may match. Check their IDs and revisions before opening one.',
+  classificationDiscoveryUnavailable:
+    'Exact term search is unavailable from Master Data. You can browse canonical names separately.',
+  classificationLocalizedUnavailable:
+    'The localized read is unavailable for this record.',
+  classificationBrowseCanonical: 'Browse canonical names',
+  classificationBackToSearch: 'Return to exact term search',
+  classificationCanonicalView: 'Canonical names from Master Data.',
+  classificationReadCanonical: 'Read this record with canonical names',
+  classificationReadLocalized: 'Read this record with localized labels',
   classificationFilter: 'Apply name filter',
   classificationFilterHint:
     'Use the full name, including case and spaces. Leave blank to browse all entries.',
@@ -51,7 +78,7 @@ export const classificationEn = {
   classificationSignIn:
     'Sign in through Workspace access to browse classifications.',
   classificationInvalidLink:
-    'This link does not identify a scoped class revision.',
+    'This link does not identify an exact classification record in a verified scope.',
   classificationUnknownAttribute: 'Definition not found in this scope.',
   classificationUnavailableAttribute: 'Definition unavailable.',
   classificationRequired: 'Required',
@@ -153,13 +180,42 @@ export const classificationDe: typeof classificationEn = {
     'Wählen Sie eine veröffentlichte Klassenrevision, um ihr aktuell zugeordnete Artikel zu finden.',
   attributeDefinitions: 'Wiederverwendbare Attributdefinitionen',
   attributeDefinitionsIntro:
-    'Hier finden Sie unveränderliche Definitionen, die veröffentlichte Klassen wiederverwenden können.',
+    'Suchen Sie unveränderliche Definitionen, die veröffentlichte Klassen wiederverwenden können.',
+  classificationDefinition: 'Unveränderliche Attributdefinition',
+  classificationDefinitionIntro:
+    'Prüfen Sie den Werttyp und die zulässigen Werte dieser Definition.',
+  classificationAttributeLoaded: 'Attributdefinition geladen.',
   classificationRevision: 'Veröffentlichte Klassenrevision',
   classificationRevisionIntro:
     'Pflichtattribute und optionale Attribute beschreiben die Nennspezifikation dieser Revision.',
   classificationClassId: 'Klassen-ID',
   classificationAttributeId: 'Attribut-ID',
   classificationName: 'Exakter Name',
+  classificationTerm: 'Exakter Begriff',
+  classificationTermHint:
+    'Geben Sie eine Bezeichnung, ein Synonym oder den kanonischen Namen ein. Die Sprache des Arbeitsbereichs bestimmt die Suche. Groß- und Kleinschreibung und Leerzeichen müssen exakt übereinstimmen.',
+  classificationClassTermExample: 'Beispielbegriff: Elektromotor.',
+  classificationAttributeTermExample: 'Beispielbegriff: Gewinde.',
+  classificationSearch: 'Exakte Treffer finden',
+  classificationTermApplied: 'Gesucht nach:',
+  classificationSearchPrompt:
+    'Geben Sie einen exakten Begriff ein, um Treffer in diesem Bereich zu finden.',
+  classificationNoTerm:
+    'Für diesen exakten Begriff gibt es in diesem Bereich keine Treffer.',
+  classificationUnique:
+    'Ein exakter Treffer. Öffnen Sie ihn, um die gespeicherte Revision zu prüfen.',
+  classificationAmbiguous:
+    'Der Begriff ist mehrdeutig. Zwei Treffer werden angezeigt; weitere sind möglich. Prüfen Sie IDs und Revisionen, bevor Sie einen Treffer öffnen.',
+  classificationDiscoveryUnavailable:
+    'Die exakte Begriffssuche ist bei den Stammdaten nicht verfügbar. Kanonische Namen können Sie separat durchsuchen.',
+  classificationLocalizedUnavailable:
+    'Für diesen Datensatz ist der lokalisierte Abruf nicht verfügbar.',
+  classificationBrowseCanonical: 'Kanonische Namen durchsuchen',
+  classificationBackToSearch: 'Zurück zur exakten Begriffssuche',
+  classificationCanonicalView: 'Kanonische Namen aus den Stammdaten.',
+  classificationReadCanonical: 'Diesen Datensatz mit kanonischen Namen abrufen',
+  classificationReadLocalized:
+    'Diesen Datensatz mit lokalisierten Bezeichnungen abrufen',
   classificationFilter: 'Namensfilter anwenden',
   classificationFilterHint:
     'Geben Sie den vollständigen Namen mit passender Groß- und Kleinschreibung und allen Leerzeichen ein. Ohne Eingabe werden alle Einträge angezeigt.',
@@ -185,7 +241,7 @@ export const classificationDe: typeof classificationEn = {
   classificationSignIn:
     'Melden Sie sich über den Arbeitsbereichszugang an, um Klassifikationen anzuzeigen.',
   classificationInvalidLink:
-    'Dieser Link bezeichnet keine Klassenrevision mit zugehörigem Bereich.',
+    'Dieser Link bezeichnet keinen exakten Klassifikationsdatensatz mit verifiziertem Bereich.',
   classificationUnknownAttribute:
     'Die Definition wurde in diesem Bereich nicht gefunden.',
   classificationUnavailableAttribute: 'Die Definition ist nicht verfügbar.',

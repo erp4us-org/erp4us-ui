@@ -5,7 +5,8 @@ export const classificationRoute = '/products/classifications';
 export const classificationAttributesRoute = `${classificationRoute}/attributes`;
 export const classificationRevisionPath =
   'classifications/:id/revisions/:revision';
-export const classificationAttributePath = 'classifications/attributes/:id';
+export const classificationAttributePath =
+  'classifications/attributes/:id/revisions/:revision';
 
 const ownerPath = '/v1/classification';
 const pageSize = 25;
