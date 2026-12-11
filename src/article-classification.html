@@ -39,13 +39,21 @@
     </a>
   }
   @if (!exact && !accessError() && canDefine()) {
-    <a class="button" [routerLink]="createAttributeRoute">
+    <a
+      class="button"
+      [routerLink]="createAttributeRoute"
+      [queryParams]="scopeQuery()"
+    >
       <svg lucidePlus aria-hidden="true"></svg>{{ t()('attributeCreate') }}
     </a>
   }
   @if (catalog === 'classes' && !accessError() && canDefine()) {
     @if (!exact) {
-      <a class="button" [routerLink]="createClassRoute">
+      <a
+        class="button"
+        [routerLink]="createClassRoute"
+        [queryParams]="scopeQuery()"
+      >
         <svg lucidePlus aria-hidden="true"></svg>{{ t()('classCompose') }}
       </a>
     } @else if (published() && reference(); as source) {

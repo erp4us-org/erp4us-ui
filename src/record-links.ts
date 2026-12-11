@@ -4,6 +4,7 @@ import {
   classificationAttributesRoute,
   classificationReference,
   classificationRoute,
+  classificationSuccessorSource,
   createAttributeRoute,
   createClassRoute,
 } from './article-classification-api';
@@ -167,8 +168,6 @@ export function recordReturnTarget(value: unknown): string | null {
       partnersRoute,
       classificationRoute,
       classificationAttributesRoute,
-      createAttributeRoute,
-      createClassRoute,
     ].includes(value)
   )
     return value;
@@ -199,6 +198,8 @@ export function recordReturnTarget(value: unknown): string | null {
   const partnerCatalog = path === partnersRoute;
   const classificationCatalog =
     path === classificationRoute || path === classificationAttributesRoute;
+  const classificationCreate =
+    path === createAttributeRoute || path === createClassRoute;
   const classificationRecord =
     (segments.length === 6 &&
       path.startsWith(`${classificationRoute}/`) &&
@@ -214,7 +215,7 @@ export function recordReturnTarget(value: unknown): string | null {
     path.startsWith(`${classificationRoute}/`) &&
     segments[4] === 'revisions' &&
     segments[6] === 'new' &&
-    classificationReference(segments[3], segments[5]);
+    classificationSuccessorSource(segments[3], segments[5]);
   const manualDraft =
     segments.length === 3 &&
     path.startsWith(`${manualDraftRoute}/`) &&
@@ -248,6 +249,7 @@ export function recordReturnTarget(value: unknown): string | null {
     !materialPlan &&
     !partnerCatalog &&
     !classificationCatalog &&
+    !classificationCreate &&
     !classificationRecord &&
     !classSuccessor &&
     !manualDraft &&

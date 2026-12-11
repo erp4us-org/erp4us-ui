@@ -10,6 +10,9 @@
 
 @if (accessError(); as denied) {
   <erp-feedback [message]="t()(denied)" />
+  @if (denied === 'recordScopeSelect' && linkedScopeLabel(); as label) {
+    <p>{{ label }}</p>
+  }
 } @else if (grant(); as selected) {
   <section class="card" aria-labelledby="attribute-scope">
     <h2 id="attribute-scope">{{ t()('classifiedScope') }}</h2>
@@ -88,7 +91,13 @@
       </div>
     } @else {
       @let issue = error();
-      <form #editor [formGroup]="form" novalidate (ngSubmit)="prepare(editor)">
+      <form
+        #editor
+        [formGroup]="form"
+        autocomplete="off"
+        novalidate
+        (ngSubmit)="prepare(editor)"
+      >
         <div>
           <label for="attribute-name">{{
             t()('attributeCanonicalName')

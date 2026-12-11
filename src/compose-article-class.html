@@ -55,7 +55,11 @@
         <h2 #editorHeading id="class-find" tabindex="-1">
           {{ t()('classFindDefinitions') }}
         </h2>
-        <form [formGroup]="definitionSearch" (ngSubmit)="search()">
+        <form
+          [formGroup]="definitionSearch"
+          autocomplete="off"
+          (ngSubmit)="search()"
+        >
           <label for="class-term">{{ t()('classificationTerm') }}</label>
           <input
             id="class-term"
@@ -243,6 +247,7 @@
         <form
           #formElement
           [formGroup]="form"
+          autocomplete="off"
           (ngSubmit)="prepare(formElement, slotsHeading)"
         >
           <label for="class-name">{{ t()('attributeCanonicalName') }}</label>

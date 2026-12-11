@@ -18,6 +18,8 @@ concurrency:
 
 env:
   BACKEND_SHA: 4112be9042d7c22f4c669965d150d5b07f636cfd
+  # Qualify the identity artifact without advancing the Alpha.3 service pin.
+  IDENTITY_OWNER_SHA: 0094eef223e9636c2d87c5c8911b74f569828d2d
   DOCKER_BUILD_RECORD_UPLOAD: 'false'
   UI_RUNTIME_TAG: erp4us-ci-workspace-ui:latest
 
@@ -245,6 +247,14 @@ jobs:
             mv "$download" "$RUNNER_TEMP/compose-images/$image"
           done <<< "$services"
           GITHUB_SHA="$BACKEND_SHA" bash scripts/quality/compose-image-artifact.sh load "$RUNNER_TEMP/compose-images"
+      - name: Checkout the qualified identity selection from its owner
+        if: matrix.lane == 'real-oidc'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: erp4us-org/erp4us
+          ref: ${{ env.IDENTITY_OWNER_SHA }}
+          path: identity-owner
+          persist-credentials: false
       - name: Authenticate read access to published identity
         if: matrix.lane == 'real-oidc'
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
@@ -254,11 +264,12 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Verify and pull the qualified identity artifact
         if: matrix.lane == 'real-oidc'
-        working-directory: backend
+        working-directory: identity-owner
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$IDENTITY_OWNER_SHA"
           selection=$(python3 scripts/quality/identity-image-pin.py)
           grep -Fxq 'qualified=true' <<< "$selection"
           identity_image=$(jq -er .image infrastructure/preview-identity-image.json)
@@ -271,6 +282,7 @@ jobs:
           docker pull --platform linux/amd64 "$identity_image"
           test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$identity_image")" = linux/amd64
           docker tag "$identity_image" erp4us-preview-keycloak:26.8.2-guava33.8.0
+          printf 'ERP4US_IDENTITY_IMAGE=%s\n' "$identity_image" >> "$GITHUB_ENV"
       - name: Checkout candidate UI next to the integration fixtures
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
