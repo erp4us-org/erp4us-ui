@@ -146,7 +146,9 @@ export class ClassifiedArticleCatalog {
       if (definition?.kind !== 'ready')
         return 'classificationUnavailableAttribute';
       const { type } = definition.value.constraint;
-      return type === 'text' || type === 'enum' ? null : 'classifiedUnsupported';
+      return type === 'text' || type === 'enum'
+        ? null
+        : 'classifiedUnsupported';
     }),
   );
   protected readonly hasUnsupported = computed(() =>
@@ -287,7 +289,9 @@ export class ClassifiedArticleCatalog {
 
   private focusAttribute(form: HTMLFormElement, index: number) {
     requestAnimationFrame(() =>
-      form.querySelector<HTMLElement>(`#classified-attribute-${index}`)?.focus(),
+      form
+        .querySelector<HTMLElement>(`#classified-attribute-${index}`)
+        ?.focus(),
     );
   }
 
@@ -296,7 +300,10 @@ export class ClassifiedArticleCatalog {
     const filters: ExactClassificationFilter[] = [];
     for (const [index, { attribute, value }] of rows.entries()) {
       if (!attribute && rows.length === 1) break;
-      if (!attribute || filters.some(({ attributeId }) => attributeId === attribute)) {
+      if (
+        !attribute ||
+        filters.some(({ attributeId }) => attributeId === attribute)
+      ) {
         this.reject(
           form,
           index,

@@ -37,7 +37,9 @@
             @for (slot of slots(); track slot.id) {
               <option
                 [value]="slot.id"
-                [disabled]="slot.id !== attribute && attributes().includes(slot.id)"
+                [disabled]="
+                  slot.id !== attribute && attributes().includes(slot.id)
+                "
               >
                 {{ slotName(slot.id) }}
               </option>
@@ -78,8 +80,8 @@
         }
         @if (attribute || filters.length > 1) {
           <button type="button" (click)="removeFilter(searchForm, index)">
-            <svg lucideX aria-hidden="true"></svg
-            >{{ t()('classifiedRemove') }} {{ index + 1 }}
+            <svg lucideX aria-hidden="true"></svg>{{ t()('classifiedRemove') }}
+            {{ index + 1 }}
           </button>
         }
       </fieldset>
@@ -89,11 +91,16 @@
       <button type="submit" [disabled]="hasUnsupported()">
         <svg lucideFilter aria-hidden="true"></svg>{{ t()('classifiedSearch') }}
       </button>
-      <button type="button" [disabled]="!canAdd()" (click)="addFilter(searchForm)">
+      <button
+        type="button"
+        [disabled]="!canAdd()"
+        (click)="addFilter(searchForm)"
+      >
         <svg lucidePlus aria-hidden="true"></svg>{{ t()('classifiedAdd') }}
       </button>
       <button type="button" (click)="resetFilters(searchForm)">
-        <svg lucideRotateCw aria-hidden="true"></svg>{{ t()('classifiedReset') }}
+        <svg lucideRotateCw aria-hidden="true"></svg
+        >{{ t()('classifiedReset') }}
       </button>
     </div>
   </form>

@@ -19,6 +19,9 @@ const material = uuid(101);
 const mass = uuid(102);
 const poles = uuid(103);
 const thread = uuid(104);
+const finish = uuid(105);
+const drive = uuid(106);
+const grade = uuid(107);
 const exact = `/classes/${screw}/revisions/2`;
 const bookmark = `${catalog}/${screw}/revisions/2?tenant=${tenant}&organization=${organization}`;
 const slot = (attribute_id: string, required: boolean) => ({
@@ -37,6 +40,16 @@ const definitions = {
   [mass]: { name: 'Nominal mass', constraint: { type: 'decimal', unit: 'KG' } },
   [poles]: { name: 'Pole pairs', constraint: { type: 'integer' } },
   [thread]: { name: 'Thread designation', constraint: { type: 'text' } },
+  [finish]: { name: 'Finish', constraint: { type: 'text' } },
+  [drive]: { name: 'Drive', constraint: { type: 'text' } },
+  [grade]: { name: 'Grade', constraint: { type: 'text' } },
+};
+const combinedRevision = {
+  ...screwRevision,
+  attributes: [
+    ...screwRevision.attributes,
+    ...[finish, drive, grade].map((id) => slot(id, false)),
+  ],
 };
 
 async function openSession(page: Page, allowed = true, articleRead = false) {
@@ -412,17 +425,18 @@ const matchingArticle = {
 async function catalogFixture(
   page: Page,
   read: (route: Route, query: URLSearchParams) => Promise<void>,
+  revision = screwRevision,
 ) {
   await page.route(`**${owner}/**`, (route) => {
     const { path, query } = ownerRead(route);
-    if (path === exact) return route.fulfill({ json: screwRevision });
+    if (path === exact) return route.fulfill({ json: revision });
     if (path.startsWith('/attributes/'))
       return route.fulfill({
         json: definitions[path.slice('/attributes/'.length)],
       });
     if (path === '/classes')
       return route.fulfill({
-        json: { items: [{ id: screw, revision: 2, class: screwRevision }] },
+        json: { items: [{ id: screw, revision: 2, class: revision }] },
       });
     expect(path).toBe(articleCatalogPath);
     return read(route, query);
@@ -516,7 +530,7 @@ test('fixture: Workspace finds M8 with an exact predicate, pages by Article ID, 
   ]);
 });
 
-test('fixture: German Workspace reaches the enum filter on mobile and distinguishes unsupported and unknown values', async ({
+test('fixture: German Workspace combines text and enumeration on mobile and distinguishes unsupported and unknown values', async ({
   page,
 }) => {
   await openSession(page, true, true);
@@ -525,15 +539,16 @@ test('fixture: German Workspace reaches the enum filter on mobile and distinguis
     queries.push(query.toString());
     return route.fulfill({
       json: {
-        items: query.has('attribute_id')
-          ? [matchingArticle]
-          : [
-              {
-                ...matchingArticle,
-                sku: 'THREAD-UNCONFIRMED',
-                name: 'Unconfirmed thread',
-              },
-            ],
+        items:
+          query.has('attribute_id') || query.has('criteria')
+            ? [matchingArticle]
+            : [
+                {
+                  ...matchingArticle,
+                  sku: 'THREAD-UNCONFIRMED',
+                  name: 'Unconfirmed thread',
+                },
+              ],
       },
     });
   });
@@ -574,9 +589,35 @@ test('fixture: German Workspace reaches the enum filter on mobile and distinguis
   await expect(
     catalogRegion.getByRole('link', { name: /NM-SCREW/ }),
   ).toBeVisible();
+  await catalogRegion
+    .getByRole('button', { name: 'Filter hinzufügen' })
+    .press('Enter');
+  const second = catalogRegion.getByRole('group', { name: 'Filter 2' });
+  const secondAttribute = second.getByLabel('Attributfilter');
+  await expect(secondAttribute).toBeFocused();
+  await expect(
+    secondAttribute.getByRole('option', { name: 'Material' }),
+  ).toBeDisabled();
+  await secondAttribute.selectOption(thread);
+  const exactThread = second.getByLabel('Exakter Wert');
+  await exactThread.fill(' M8 ');
+  await exactThread.press('Enter');
+  await expect(
+    catalogRegion.getByText('Angewendeter Bereich:', { exact: false }),
+  ).toContainText('Screw');
+  await expect(
+    catalogRegion.getByRole('link', { name: /NM-SCREW/ }),
+  ).toBeVisible();
   expect(queries).toEqual([
     'limit=25',
     `limit=25&attribute_id=${material}&type=enum&value=Stainless+steel`,
+    new URLSearchParams({
+      limit: '25',
+      criteria: JSON.stringify([
+        { attribute_id: material, type: 'enum', value: 'Stainless steel' },
+        { attribute_id: thread, type: 'text', value: ' M8 ' },
+      ]),
+    }).toString(),
   ]);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
@@ -584,7 +625,162 @@ test('fixture: German Workspace reaches the enum filter on mobile and distinguis
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
-test('fixture: catalog bookmark requires both grants and cancels an in-flight catalog read on scope change', async ({
+test('fixture: exact conjunctions keep their cursor, reject incomplete and duplicate filters, and clear stale pages on edit or reset', async ({
+  page,
+}) => {
+  await openSession(page, true, true);
+  const queries: URLSearchParams[] = [];
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const continuation = { ...matchingArticle, sku: 'NM-NEXT', id: uuid(227) };
+  await catalogFixture(
+    page,
+    async (route, query) => {
+      queries.push(query);
+      if (query.has('after')) {
+        await held;
+        return route
+          .fulfill({ json: { items: [continuation] } })
+          .catch(() => {});
+      }
+      if (!query.has('criteria')) return route.fulfill({ json: { items: [] } });
+      return route.fulfill({
+        json: {
+          items: Array.from({ length: 25 }, (_, index) => ({
+            ...matchingArticle,
+            id: uuid(202 + index),
+            sku: index === 24 ? matchingArticle.sku : `FIXTURE-${index}`,
+          })),
+          next_after: matchingArticle.id,
+        },
+      });
+    },
+    combinedRevision,
+  );
+  await connectToBookmark(page);
+  const results = page.getByRole('region', {
+    name: 'Find Articles by classification',
+  });
+  const row = (index: number) =>
+    results.getByRole('group', { name: `Filter ${index}` });
+  const attribute = (index: number) =>
+    row(index).getByLabel('Attribute filter');
+  const value = (index: number) => row(index).getByLabel('Exact value');
+  const add = results.getByRole('button', { name: 'Add filter' });
+  const find = results.getByRole('button', {
+    name: 'Find Articles',
+    exact: true,
+  });
+
+  await attribute(1).selectOption(thread);
+  await value(1).fill('M8 & +');
+  await add.press('Enter');
+  await find.press('Enter');
+  await expect(attribute(2)).toBeFocused();
+  await expect(attribute(2)).toHaveAttribute('aria-invalid', 'true');
+  await expect(
+    attribute(2).getByRole('option', { name: 'Thread designation' }),
+  ).toBeDisabled();
+  // Exercise the guard separately from the native disabled option.
+  await attribute(2).evaluate((element, id) => {
+    if (!(element instanceof HTMLSelectElement))
+      throw new Error('Expected select');
+    element.value = id;
+    element.dispatchEvent(new Event('change', { bubbles: true }));
+  }, thread);
+  await find.press('Enter');
+  await expect(
+    results.getByText('Choose a different attribute for each filter.'),
+  ).toBeVisible();
+  await attribute(2).selectOption(material);
+  await value(2).selectOption('Stainless steel');
+  await add.press('Enter');
+  await attribute(3).selectOption(finish);
+  await value(3).fill('   ');
+  await find.press('Enter');
+  await expect(value(3)).toBeFocused();
+  await expect(value(3)).toHaveAttribute('aria-invalid', 'true');
+  expect(queries).toHaveLength(0);
+  await value(3).fill('  Matte  ');
+  await find.press('Enter');
+  await expect(results.getByRole('link', { name: /NM-SCREW/ })).toBeVisible();
+  expect(JSON.parse(queries[0].get('criteria') ?? '')).toEqual([
+    { attribute_id: thread, type: 'text', value: 'M8 & +' },
+    { attribute_id: material, type: 'enum', value: 'Stainless steel' },
+    { attribute_id: finish, type: 'text', value: '  Matte  ' },
+  ]);
+  await add.press('Enter');
+  await attribute(4).selectOption(drive);
+  await value(4).fill('TX');
+  await expect(add).toBeDisabled();
+  await find.press('Enter');
+  const article = results.getByRole('link', { name: /NM-SCREW/ });
+  await expect(article).toHaveAttribute(
+    'href',
+    `/products/${matchingArticle.id}?tenant=${tenant}&organization=${organization}`,
+  );
+  const four = JSON.stringify([
+    { attribute_id: thread, type: 'text', value: 'M8 & +' },
+    { attribute_id: material, type: 'enum', value: 'Stainless steel' },
+    { attribute_id: finish, type: 'text', value: '  Matte  ' },
+    { attribute_id: drive, type: 'text', value: 'TX' },
+  ]);
+  expect([...queries[1]]).toEqual([
+    ['limit', '25'],
+    ['criteria', four],
+  ]);
+  const endpoint = (url: string) => new URL(url).searchParams.has('after');
+  const aborted = page.waitForEvent('requestfailed', (request) =>
+    endpoint(request.url()),
+  );
+  try {
+    await results.getByRole('button', { name: 'Next page' }).press('Enter');
+    await expect.poll(() => queries.length).toBe(3);
+    expect([...queries[2]]).toEqual([
+      ['limit', '25'],
+      ['criteria', four],
+      ['after', matchingArticle.id],
+    ]);
+    await value(4).fill(' tx ');
+    await aborted;
+    await expect(
+      results.getByText('Applied scope:', { exact: false }),
+    ).toHaveCount(0);
+    await expect(results.getByRole('link', { name: /NM-NEXT/ })).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await row(2).getByRole('button', { name: 'Remove filter 2' }).press('Enter');
+  await expect(attribute(2)).toBeFocused();
+  await expect(value(2)).toHaveValue('  Matte  ');
+  await find.press('Enter');
+  await expect(article).toBeVisible();
+  expect([...queries[3]]).toEqual([
+    ['limit', '25'],
+    [
+      'criteria',
+      JSON.stringify([
+        { attribute_id: thread, type: 'text', value: 'M8 & +' },
+        { attribute_id: finish, type: 'text', value: '  Matte  ' },
+        { attribute_id: drive, type: 'text', value: ' tx ' },
+      ]),
+    ],
+  ]);
+  await results.getByRole('button', { name: 'Reset filters' }).press('Enter');
+  await expect(attribute(1)).toBeFocused();
+  await expect(attribute(1)).toHaveValue('');
+  await expect(article).toHaveCount(0);
+  expect(queries).toHaveLength(4);
+  await find.press('Enter');
+  await expect(
+    results.getByText('No Articles match this page and filter.'),
+  ).toBeVisible();
+  expect(queries[4].toString()).toBe('limit=25');
+});
+
+test('fixture: catalog bookmark requires both grants and cancels an in-flight conjunction on scope change', async ({
   page,
 }) => {
   await openSession(page);
@@ -593,8 +789,9 @@ test('fixture: catalog bookmark requires both grants and cancels an in-flight ca
     release = resolve;
   });
   let calls = 0;
-  await catalogFixture(page, async (route) => {
+  await catalogFixture(page, async (route, query) => {
     calls++;
+    expect(query.has('criteria')).toBe(true);
     await held;
     await route.fulfill({ json: { items: [matchingArticle] } }).catch(() => {});
   });
@@ -613,6 +810,13 @@ test('fixture: catalog bookmark requires both grants and cancels an in-flight ca
     endpoint(request.url()),
   );
   try {
+    const first = page.getByRole('group', { name: 'Filter 1' });
+    await first.getByLabel('Attribute filter').selectOption(thread);
+    await first.getByLabel('Exact value').fill('M8');
+    await page.getByRole('button', { name: 'Add filter' }).press('Enter');
+    const second = page.getByRole('group', { name: 'Filter 2' });
+    await second.getByLabel('Attribute filter').selectOption(material);
+    await second.getByLabel('Exact value').selectOption('Stainless steel');
     await page
       .getByRole('button', { name: 'Find Articles', exact: true })
       .press('Enter');
@@ -624,9 +828,10 @@ test('fixture: catalog bookmark requires both grants and cancels an in-flight ca
       page.getByText(/Select the company and organization/),
     ).toBeVisible();
     await scope.selectOption('0');
-    await expect(
-      page.getByRole('region', { name: 'Find Articles by classification' }),
-    ).toBeVisible();
+    const catalog = page.getByRole('region', {
+      name: 'Find Articles by classification',
+    });
+    await expect(catalog.getByLabel('Attribute filter')).toHaveValue('');
     await expect(page.getByRole('link', { name: /NM-SCREW/ })).toHaveCount(0);
     expect(calls).toBe(1);
   } finally {
@@ -638,12 +843,19 @@ test('fixture: catalog separates unavailable, denied, missing, incompatible and 
   page,
 }) => {
   await openSession(page, true, true);
-  let state: 'old' | 'denied' | 'missing' | 'incompatible' | 'malformed' =
-    'old';
+  let state:
+    | 'old'
+    | 'denied'
+    | 'missing'
+    | 'incompatible'
+    | 'malformed'
+    | 'legacy-query' = 'old';
   await catalogFixture(page, (route) => {
     switch (state) {
       case 'old':
         return route.fulfill({ status: 404, body: '' });
+      case 'legacy-query':
+        return route.fulfill({ status: 400 });
       case 'denied':
         return route.fulfill({ status: 403 });
       case 'missing':
@@ -685,5 +897,15 @@ test('fixture: catalog separates unavailable, denied, missing, incompatible and 
   state = 'malformed';
   await find.press('Enter');
   await expect(unavailable).toBeVisible();
+  await page.getByRole('button', { name: 'Add filter' }).press('Enter');
+  const second = page.getByRole('group', { name: 'Filter 2' });
+  await second.getByLabel('Attribute filter').selectOption(thread);
+  await second.getByLabel('Exact value').fill('M8');
+  state = 'legacy-query';
+  await find.press('Enter');
+  await expect(unavailable).toBeVisible();
+  await expect(
+    page.getByText('Matching all of these exact filters:'),
+  ).toBeVisible();
   await expect(page.getByRole('link', { name: /NM-SCREW/ })).toHaveCount(0);
 });
