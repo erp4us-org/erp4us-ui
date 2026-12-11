@@ -38,6 +38,18 @@ export const classificationEn = {
   attributeEnglish: 'English (EN)',
   attributeUnitHint:
     'Enter an exact unit code already registered in this scope, for example KG. Master Data checks registration when you apply.',
+  attributeRangeOptional: 'Inclusive bounds (optional)',
+  attributeRangeMin: 'Lower bound',
+  attributeRangeMax: 'Upper bound',
+  attributeBothBounds: 'Enter both bounds or leave both blank for no range.',
+  attributeIntegerBoundsHint:
+    'Use whole numbers from −2147483648 to 2147483647.',
+  attributeDecimalBoundsHint:
+    'Use nonnegative values in the definition’s unit, with up to 18 whole digits and 6 decimal places, without grouping.',
+  attributeInvertedRange:
+    'Master Data rejected the definition: the lower bound must not exceed the upper bound.',
+  attributeUnregisteredUnit:
+    'Master Data rejected the definition: the unit is not registered in this scope.',
   attributeChoicesHint: 'Enter 1–16 distinct values, one per line.',
   attributeSynonymsHint:
     'Optional: up to four distinct synonyms, one per line. A label is required if you enter synonyms.',
@@ -115,7 +127,7 @@ export const classificationEn = {
   classificationUnavailable:
     'Classification data is unavailable from Master Data.',
   classificationUnsupported:
-    'Master Data does not support the requested classification types.',
+    'Master Data does not support the requested classification types or constraints.',
   classificationUnknown:
     'This class revision was not found in the linked scope.',
   classificationDenied: 'Classification access was denied.',
@@ -139,6 +151,7 @@ export const classificationEn = {
   classificationTrue: 'Yes',
   classificationFalse: 'No',
   classificationUnit: 'Unit',
+  classificationRange: 'Inclusive bounds',
   classificationChoices: 'Allowed values',
   findArticlesByClassification: 'Find Articles by classification',
   classifiedIntro:
@@ -214,6 +227,8 @@ export const classificationEn = {
   assignmentReload: 'Read current assignment',
   assignmentRejected:
     'Master Data rejected this assignment. Review the class and values before applying again.',
+  assignmentOutsideBounds:
+    'Master Data rejected this assignment: a nominal value is outside the definition bounds.',
   assignmentLimit: 'The current assignment is already at the maximum revision.',
 };
 
@@ -243,6 +258,19 @@ export const classificationDe: typeof classificationEn = {
   attributeEnglish: 'Englisch (EN)',
   attributeUnitHint:
     'Geben Sie den exakten Code einer bereits in diesem Bereich registrierten Einheit ein, zum Beispiel KG. Die Stammdaten prüfen die Registrierung beim Übernehmen.',
+  attributeRangeOptional: 'Inklusive Grenzen (optional)',
+  attributeRangeMin: 'Untergrenze',
+  attributeRangeMax: 'Obergrenze',
+  attributeBothBounds:
+    'Geben Sie beide Grenzen ein oder lassen Sie beide Felder leer, wenn keine Grenzen gelten sollen.',
+  attributeIntegerBoundsHint:
+    'Verwenden Sie ganze Zahlen von −2147483648 bis 2147483647.',
+  attributeDecimalBoundsHint:
+    'Verwenden Sie nichtnegative Werte in der Einheit der Definition, mit bis zu 18 Vorkommastellen und 6 Nachkommastellen, ohne Tausendertrennzeichen.',
+  attributeInvertedRange:
+    'Die Stammdaten haben die Definition abgelehnt: Die Untergrenze darf nicht größer als die Obergrenze sein.',
+  attributeUnregisteredUnit:
+    'Die Stammdaten haben die Definition abgelehnt: Die Einheit ist in diesem Bereich nicht registriert.',
   attributeChoicesHint:
     'Geben Sie 1–16 unterschiedliche Werte ein, einen pro Zeile.',
   attributeSynonymsHint:
@@ -324,7 +352,7 @@ export const classificationDe: typeof classificationEn = {
   classificationUnavailable:
     'Die Klassifikationsdaten sind bei den Stammdaten nicht verfügbar.',
   classificationUnsupported:
-    'Die Stammdaten unterstützen die angeforderten Klassifikationstypen nicht.',
+    'Die Stammdaten unterstützen die angeforderten Klassifikationstypen oder Einschränkungen nicht.',
   classificationUnknown:
     'Diese Klassenrevision wurde im verlinkten Bereich nicht gefunden.',
   classificationDenied:
@@ -350,6 +378,7 @@ export const classificationDe: typeof classificationEn = {
   classificationTrue: 'Ja',
   classificationFalse: 'Nein',
   classificationUnit: 'Einheit',
+  classificationRange: 'Inklusive Grenzen',
   classificationChoices: 'Zulässige Werte',
   findArticlesByClassification: 'Artikel nach Klassifikation finden',
   classifiedIntro:
@@ -429,6 +458,8 @@ export const classificationDe: typeof classificationEn = {
   assignmentReload: 'Aktuelle Zuordnung abrufen',
   assignmentRejected:
     'Die Stammdaten haben die Zuordnung abgelehnt. Prüfen Sie Klasse und Werte vor dem erneuten Übernehmen.',
+  assignmentOutsideBounds:
+    'Die Stammdaten haben die Zuordnung abgelehnt: Ein Nennwert liegt außerhalb der Grenzen der Definition.',
   assignmentLimit:
     'Die aktuelle Zuordnung hat bereits die höchste Revisionsnummer.',
 };

@@ -207,16 +207,24 @@ for (const status of [409, 503]) {
     page,
   }) => {
     const requests: string[] = [];
-    const resource = { name: 'Galvanized', constraint: { type: 'boolean' } };
+    const resource = {
+      name: 'Nominal mass',
+      constraint: {
+        type: 'decimal',
+        unit: 'G',
+        range: { min: '0', max: '9007199254740993.000001' },
+      },
+    };
     let path = '';
     let readback = false;
     await page.route(`**${owner}/**`, (route) => {
       const request = route.request();
       const url = new URL(request.url());
-      expect(request.headers()['x-erp4us-classification-types']).toBe(
-        'boolean',
+      expect(request.headers()['x-erp4us-classification-constraints']).toBe(
+        'numeric-range',
       );
       if (request.method() === 'PUT') {
+        expect(request.postDataJSON()).toEqual(resource);
         requests.push('PUT');
         path = url.pathname;
         return route.fulfill({ status });
@@ -227,23 +235,38 @@ for (const status of [409, 503]) {
       if (locale === 'de' && !readback) return route.fulfill({ status: 503 });
       return route.fulfill({
         json: {
-          resource,
+          resource:
+            status === 409
+              ? { ...resource, constraint: { type: 'decimal', unit: 'G' } }
+              : resource,
           locale,
-          label: locale === 'de' ? 'Verzinkt' : 'Galvanized',
-          synonyms: locale === 'de' && status === 409 ? ['Other'] : [],
+          label: resource.name,
+          synonyms: [],
         },
       });
     });
     await signIn(page, `${attributes}/new`);
     await page.getByLabel('Canonical name').fill(resource.name);
-    await page.getByLabel('Value type').selectOption('boolean');
-    await page
-      .getByRole('group', { name: 'German (DE)' })
-      .getByLabel('Label (optional)')
-      .fill('Verzinkt');
-    await page
-      .getByRole('button', { name: 'Review definition' })
-      .press('Enter');
+    await page.getByLabel('Value type').selectOption('decimal');
+    await page.getByLabel('Unit', { exact: true }).fill('G');
+    const lower = page.getByLabel('Lower bound');
+    const upper = page.getByLabel('Upper bound');
+    const review = page.getByRole('button', { name: 'Review definition' });
+    await lower.fill('0');
+    await review.press('Enter');
+    await expect(upper).toBeFocused();
+    await expect(upper).toHaveAttribute('aria-invalid', 'true');
+    expect(requests).toEqual([]);
+    await upper.fill('9007199254740993,000001');
+    if (status === 503) {
+      await page.setViewportSize({ width: 390, height: 900 });
+      expect(
+        (await new AxeBuilder({ page }).include('main').analyze()).violations,
+      ).toEqual([]);
+    }
+    await review.press('Enter');
+    await expect(page.locator('pre')).toHaveText(JSON.stringify(resource));
+    expect(requests).toEqual([]);
     await page.getByRole('button', { name: 'Apply definition' }).press('Enter');
     await expect(page.getByText(/The outcome is unknown/)).toBeVisible();
     expect(requests[0]).toBe('PUT');
@@ -263,6 +286,16 @@ for (const status of [409, 503]) {
       ),
     ).toBeVisible();
     expect(requests.slice(3).sort()).toEqual(['GET de', 'GET en']);
+    await page
+      .getByRole('link', { name: 'Open exact attribute definition' })
+      .press('Enter');
+    await expect(
+      page.getByRole('heading', { name: /Nominal mass · Revision 1/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByText('Inclusive bounds: 0 – 9007199254740993.000001'),
+    ).toHaveCount(status === 409 ? 0 : 1);
+    expect(requests.filter((method) => method === 'PUT')).toHaveLength(1);
   });
 }
 

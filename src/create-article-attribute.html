@@ -38,7 +38,9 @@
               >{{ t()('assignmentBack') }}
             </button>
           }
-          @case ('invalid') {
+          @case ('invalid')
+          @case ('invertedRange')
+          @case ('unregisteredUnit') {
             <button type="button" (click)="edit(false)">
               <svg lucideArrowLeft aria-hidden="true"></svg
               >{{ t()('assignmentBack') }}
@@ -110,7 +112,8 @@
             }
           </select>
         </div>
-        @if (form.controls.type.value === 'decimal') {
+        @let type = form.controls.type.value;
+        @if (type === 'decimal') {
           <div>
             <label for="attribute-unit">{{ t()('classificationUnit') }}</label>
             <input
@@ -129,7 +132,38 @@
             }}</small>
           </div>
         }
-        @if (form.controls.type.value === 'enum') {
+        @if (type === 'integer' || type === 'decimal') {
+          <fieldset>
+            <legend>{{ t()('attributeRangeOptional') }}</legend>
+            <small id="attribute-range-hint">
+              {{ t()('attributeBothBounds') }}
+              {{
+                t()(
+                  type === 'integer'
+                    ? 'attributeIntegerBoundsHint'
+                    : 'attributeDecimalBoundsHint'
+                )
+              }}
+            </small>
+            @for (endpoint of endpoints; track endpoint.field) {
+              @let id = 'attribute-' + endpoint.field;
+              @let invalid = issue?.field === id;
+              <div>
+                <label [for]="id">{{ t()(endpoint.label) }}</label>
+                <input
+                  [id]="id"
+                  [formControlName]="endpoint.field"
+                  [attr.inputmode]="type === 'decimal' ? 'decimal' : null"
+                  [attr.aria-invalid]="invalid || null"
+                  [attr.aria-describedby]="
+                    'attribute-range-hint' + (invalid ? ' attribute-error' : '')
+                  "
+                />
+              </div>
+            }
+          </fieldset>
+        }
+        @if (type === 'enum') {
           <div>
             <label for="attribute-choices">{{
               t()('classificationChoices')

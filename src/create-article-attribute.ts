@@ -25,6 +25,7 @@ import {
   createClassificationAttribute,
   decodeAttributeConstraint,
   maxClassificationWriteBytes,
+  nominalFromInput,
   validClassificationName,
   validClassificationTranslation,
   verifyAttributeProposal,
@@ -45,6 +46,8 @@ type ReviewState =
   | 'unknown'
   | 'readDenied'
   | 'writeDenied'
+  | 'invertedRange'
+  | 'unregisteredUnit'
   | 'invalid';
 
 interface Review {
@@ -138,6 +141,8 @@ export class CreateArticleAttribute {
     name: field(),
     type: new FormControl('text', { nonNullable: true }),
     unit: field(),
+    min: field(),
+    max: field(),
     choices: field(),
     de: translationFields(),
     en: translationFields(),
@@ -150,6 +155,10 @@ export class CreateArticleAttribute {
     boolean: 'classificationBoolean',
   } as const;
   protected readonly types = Object.entries(this.typeLabel);
+  protected readonly endpoints = [
+    { field: 'min', label: 'attributeRangeMin' },
+    { field: 'max', label: 'attributeRangeMax' },
+  ] as const;
   protected readonly feedback: Record<ReviewState, Message> = {
     review: 'attributeReviewHint',
     applying: 'busy',
@@ -159,6 +168,8 @@ export class CreateArticleAttribute {
     unknown: 'attributeUnknown',
     readDenied: 'attributeReadDenied',
     writeDenied: 'classificationDenied',
+    invertedRange: 'attributeInvertedRange',
+    unregisteredUnit: 'attributeUnregisteredUnit',
     invalid: 'attributeRejected',
   };
   private readonly reviewHeading =
@@ -201,7 +212,8 @@ export class CreateArticleAttribute {
       !this.api.credentialStillCurrent()
     )
       return;
-    const { name, type, unit, choices, de, en } = this.form.getRawValue();
+    const { name, type, unit, choices, min, max, de, en } =
+      this.form.getRawValue();
     const reject = (field: string, message: Message) => {
       this.error.set({ field, message });
       formElement.querySelector<HTMLElement>(`#${field}`)?.focus();
@@ -215,11 +227,46 @@ export class CreateArticleAttribute {
         : type === 'enum'
           ? { type, allowed_values: choices.split('\n') }
           : { type };
-    const constraint = decodeAttributeConstraint(wireConstraint);
+    let constraint = decodeAttributeConstraint(wireConstraint);
     if (!constraint)
       return type === 'decimal'
         ? reject('attribute-unit', 'attributeInvalidUnit')
         : reject('attribute-choices', 'attributeInvalidChoices');
+
+    if (
+      (constraint.type === 'integer' || constraint.type === 'decimal') &&
+      (min !== '' || max !== '')
+    ) {
+      // Check input syntax here; Master Data checks ordering on Apply.
+      const lower = nominalFromInput(constraint, min);
+      const upper = nominalFromInput(constraint, max);
+      const hint =
+        constraint.type === 'integer'
+          ? 'attributeIntegerBoundsHint'
+          : 'attributeDecimalBoundsHint';
+      if (!lower)
+        return reject('attribute-min', min ? hint : 'attributeBothBounds');
+      if (!upper)
+        return reject('attribute-max', max ? hint : 'attributeBothBounds');
+      if (
+        constraint.type === 'integer' &&
+        lower.type === 'integer' &&
+        upper.type === 'integer'
+      )
+        constraint = {
+          ...constraint,
+          range: { min: lower.value, max: upper.value },
+        };
+      if (
+        constraint.type === 'decimal' &&
+        lower.type === 'decimal' &&
+        upper.type === 'decimal'
+      )
+        constraint = {
+          ...constraint,
+          range: { min: lower.value, max: upper.value },
+        };
+    }
 
     const inputs = { de, en };
     const localizations: AttributeProposal['localizations'] = {};
@@ -241,7 +288,7 @@ export class CreateArticleAttribute {
     }
     const body = JSON.stringify({
       name,
-      constraint: wireConstraint,
+      constraint: constraint.type === 'enum' ? wireConstraint : constraint,
       ...(Object.keys(localizations).length ? { localizations } : {}),
     });
     if (new TextEncoder().encode(body).length > maxClassificationWriteBytes)
@@ -297,8 +344,12 @@ export class CreateArticleAttribute {
         review.proposal,
       );
       if (!current()) return;
-      if (result === 'denied' || result === 'invalid') {
-        update(result === 'denied' ? 'writeDenied' : 'invalid');
+      if (
+        result !== 'accepted' &&
+        result !== 'conflict' &&
+        result !== 'uncertain'
+      ) {
+        update(result === 'denied' ? 'writeDenied' : result);
         return;
       }
       acknowledged = result === 'accepted';

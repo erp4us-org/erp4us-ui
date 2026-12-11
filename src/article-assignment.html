@@ -208,6 +208,16 @@
                           · {{ t()('classificationText') }}
                         }
                       }
+                      @if (
+                        constraint.type === 'integer' ||
+                        constraint.type === 'decimal'
+                      ) {
+                        @if (constraint.range; as range) {
+                          · {{ t()('classificationRange') }}:
+                          <code>{{ range.min }}</code> –
+                          <code>{{ range.max }}</code>
+                        }
+                      }
                     </small>
                     @if (
                       constraint.type === 'enum' ||

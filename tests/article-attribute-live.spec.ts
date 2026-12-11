@@ -18,7 +18,7 @@ async function signIn(page: Page, destination: string, bearer: string) {
     .click();
 }
 
-test('real API: a scoped steward creates an immutable localized Article attribute; a reader can only reopen it', async ({
+test('real API: a scoped steward reviews bounded motor pole pairs; a reader can only reopen the immutable definition', async ({
   page,
   context,
 }) => {
@@ -67,41 +67,64 @@ print(json.dumps({
     .getByRole('link', { name: 'Create a reusable attribute' })
     .press('Enter');
   const name = page.getByLabel('Canonical name');
-  const canonical = `Galvanized ${randomUUID()}`;
+  const canonical = `Motor pole pairs ${randomUUID()}`;
   await name.fill(canonical);
   const type = page.getByLabel('Value type');
+  const lower = page.getByLabel('Lower bound');
+  const upper = page.getByLabel('Upper bound');
   await type.selectOption('decimal');
+  await lower.fill('0');
+  await upper.fill('100');
   await page
     .getByLabel('Unit', { exact: true })
     .fill(`Z${randomUUID().slice(0, 8).toUpperCase()}`);
   const review = page.getByRole('button', { name: 'Review definition' });
   const apply = page.getByRole('button', { name: 'Apply definition' });
+  const back = page.getByRole('button', { name: 'Back to editing' });
+  const writes: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'PUT')
+      writes.push(new URL(request.url()).pathname);
+  });
+  const nextWrite = () =>
+    page.waitForResponse(
+      (response) =>
+        response.request().method() === 'PUT' &&
+        response.url().includes('/v1/classification/attributes/'),
+    );
   await review.press('Enter');
-  const rejected = page.waitForResponse(
-    (response) =>
-      response.request().method() === 'PUT' &&
-      response.url().includes('/v1/classification/attributes/'),
-  );
+  expect(writes).toEqual([]);
+  const rejected = nextWrite();
   await apply.press('Enter');
   expect((await rejected).status()).toBe(422);
   await expect(
-    page.getByText(/Master Data rejected the definition/),
+    page.getByText(/the unit is not registered in this scope/),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Back to editing' }).press('Enter');
+  await back.press('Enter');
 
-  await type.selectOption('boolean');
+  await type.selectOption('integer');
+  await lower.fill('12');
+  await upper.fill('1');
+  await review.press('Enter');
+  expect(writes).toHaveLength(1);
+  const inverted = nextWrite();
+  await apply.press('Enter');
+  expect((await inverted).status()).toBe(422);
+  await expect(page.getByText(/the lower bound must not exceed/)).toBeVisible();
+  await back.press('Enter');
+
+  await lower.fill('1');
+  await upper.fill('12');
   const de = page.getByRole('group', { name: 'German (DE)' });
   const en = page.getByRole('group', { name: 'English (EN)' });
-  await de.getByLabel('Label (optional)').fill('Verzinkt');
-  await de.getByLabel('Synonyms').fill('Zinkbeschichtet');
-  await en.getByLabel('Label (optional)').fill('Galvanized');
-  await en.getByLabel('Synonyms').fill('Zinc coated');
+  await de.getByLabel('Label (optional)').fill('Motorpolpaare');
+  await de.getByLabel('Synonyms').fill('Polpaarzahl');
+  await en.getByLabel('Label (optional)').fill('Motor pole pairs');
+  const synonym = `Pole-pair count ${canonical.split(' ').at(-1)}`;
+  await en.getByLabel('Synonyms').fill(synonym);
   await review.press('Enter');
-  const created = page.waitForResponse(
-    (response) =>
-      response.request().method() === 'PUT' &&
-      response.url().includes('/v1/classification/attributes/'),
-  );
+  expect(writes).toHaveLength(2);
+  const created = nextWrite();
   await apply.press('Enter');
   const response = await created;
   expect(response.status()).toBe(201);
@@ -110,15 +133,17 @@ print(json.dumps({
   const id = ownerUrl.pathname.split('/').at(-1);
   const body = {
     name: canonical,
-    constraint: { type: 'boolean' },
+    constraint: { type: 'integer', range: { min: 1, max: 12 } },
     localizations: {
-      de: { label: 'Verzinkt', synonyms: ['Zinkbeschichtet'] },
-      en: { label: 'Galvanized', synonyms: ['Zinc coated'] },
+      de: { label: 'Motorpolpaare', synonyms: ['Polpaarzahl'] },
+      en: { label: 'Motor pole pairs', synonyms: [synonym] },
     },
   };
   expect(request.postDataJSON()).toEqual(body);
-  expect(request.headers()['x-erp4us-classification-types']).toBe('boolean');
-  expect(new URL((await rejected).url()).pathname).not.toBe(ownerUrl.pathname);
+  expect(request.headers()['x-erp4us-classification-constraints']).toBe(
+    'numeric-range',
+  );
+  expect(new Set(writes).size).toBe(3);
   await expect(
     page.getByText(/Master Data confirms the reviewed definition/),
   ).toBeVisible();
@@ -129,9 +154,10 @@ print(json.dumps({
   await expect(open).toHaveAttribute('href', bookmark);
   await open.press('Enter');
   await expect(
-    page.getByRole('heading', { name: /Galvanized · Revision 1/ }),
+    page.getByRole('heading', { name: /Motor pole pairs · Revision 1/ }),
   ).toBeVisible();
-  await expect(page.getByText('Zinc coated', { exact: true })).toBeVisible();
+  await expect(page.getByText(synonym, { exact: true })).toBeVisible();
+  await expect(page.getByText('Inclusive bounds: 1 – 12')).toBeVisible();
 
   for (const [
     bearer,
@@ -150,12 +176,21 @@ print(json.dumps({
         Authorization: `Bearer ${bearer}`,
         'X-Erp4us-Tenant': requestedTenant,
         'X-Erp4us-Organization': requestedOrganization,
-        'X-Erp4us-Classification-Types': 'boolean',
+        'X-Erp4us-Classification-Constraints': 'numeric-range',
       },
       data: { ...body, name: 'Must not overwrite' },
     });
     expect(result.status()).toBe(status);
   }
+  await page
+    .getByRole('link', { name: 'Reusable attribute definitions' })
+    .press('Enter');
+  await page.getByLabel('Exact term').fill(synonym);
+  await page.getByRole('button', { name: 'Find exact matches' }).press('Enter');
+  await expect(
+    page.getByRole('link', { name: /Motor pole pairs/ }),
+  ).toHaveAttribute('href', bookmark);
+
   await signIn(
     page,
     `${attributes}/${id}/revisions/1?tenant=${tenant}&organization=${foreignOrganization}`,
@@ -164,7 +199,7 @@ print(json.dumps({
   await expect(
     page.getByText(/where you have permission to open this record/),
   ).toBeVisible();
-  await expect(page.getByText('Zinc coated', { exact: true })).toHaveCount(0);
+  await expect(page.getByText(synonym, { exact: true })).toHaveCount(0);
 
   const readerPage = await context.newPage();
   try {
@@ -179,12 +214,15 @@ print(json.dumps({
     await expect(
       readerPage.getByText(canonical, { exact: true }),
     ).toBeVisible();
+    await expect(
+      readerPage.getByText('Inclusive bounds: 1 – 12'),
+    ).toBeVisible();
     await setWorkspaceLanguage(readerPage, 'de');
     await expect(
-      readerPage.getByRole('heading', { name: /Verzinkt · Revision 1/ }),
+      readerPage.getByRole('heading', { name: /Motorpolpaare · Revision 1/ }),
     ).toBeVisible();
     await expect(
-      readerPage.getByText('Zinkbeschichtet', { exact: true }),
+      readerPage.getByText('Polpaarzahl', { exact: true }),
     ).toBeVisible();
   } finally {
     await readerPage.close();

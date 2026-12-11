@@ -760,11 +760,34 @@ export function readLocalizedAttribute(
   );
 }
 
+async function validationDetail(response: Response): Promise<string | null> {
+  if (
+    response.status !== 422 ||
+    response.headers.get('Content-Type')?.split(';')[0] !==
+      'application/problem+json'
+  )
+    return null;
+  const problem = await readBoundedJson(response, 1024).catch(() => null);
+  return hasFields(problem, 'status', 'detail') &&
+    problem.status === 422 &&
+    typeof problem.detail === 'string'
+    ? problem.detail
+    : null;
+}
+
 export async function createClassificationAttribute(
   headers: Record<string, string>,
   signal: AbortSignal,
   proposal: AttributeProposal,
-): Promise<'accepted' | 'denied' | 'invalid' | 'conflict' | 'uncertain'> {
+): Promise<
+  | 'accepted'
+  | 'denied'
+  | 'invalid'
+  | 'invertedRange'
+  | 'unregisteredUnit'
+  | 'conflict'
+  | 'uncertain'
+> {
   const constraint = proposal.definition.constraint;
   try {
     const response = await fetch(`${ownerPath}/attributes/${proposal.id}`, {
@@ -781,7 +804,16 @@ export async function createClassificationAttribute(
     });
     if (response.status === 401 || response.status === 403) return 'denied';
     if (response.status === 409) return 'conflict';
-    if ([400, 413, 415, 422].includes(response.status)) return 'invalid';
+    if ([400, 413, 415, 422].includes(response.status)) {
+      switch (await validationDetail(response)) {
+        case 'Range minimum must not exceed maximum':
+          return 'invertedRange';
+        case 'Unit not registered in scope':
+          return 'unregisteredUnit';
+        default:
+          return 'invalid';
+      }
+    }
     if (response.status !== 201) return 'uncertain';
     const definition = decodeDefinition(
       await readBoundedJson(response, 16 * 1024),
@@ -929,7 +961,13 @@ export async function saveAssignment(
   { revision, assignment }: SavedAssignment,
   hasBooleanSlot: boolean,
 ): Promise<
-  'saved' | 'denied' | 'invalid' | 'conflict' | 'uncertain' | 'unsupported'
+  | 'saved'
+  | 'denied'
+  | 'invalid'
+  | 'outsideBounds'
+  | 'conflict'
+  | 'uncertain'
+  | 'unsupported'
 > {
   const id = articleId.toLowerCase();
   try {
@@ -947,7 +985,11 @@ export async function saveAssignment(
     if (response.status === 401 || response.status === 403) return 'denied';
     if (response.status === 406) return 'unsupported';
     if (response.status === 409) return 'conflict';
-    if ([400, 404, 413, 415, 422].includes(response.status)) return 'invalid';
+    if ([400, 404, 413, 415, 422].includes(response.status))
+      return (await validationDetail(response)) ===
+        'Nominal value is outside the definition bounds'
+        ? 'outsideBounds'
+        : 'invalid';
     if (response.status !== 201) return 'uncertain';
     const saved = decodeSavedAssignment(
       await readBoundedJson(response, 16 * 1024),

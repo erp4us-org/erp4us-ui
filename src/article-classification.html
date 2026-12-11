@@ -267,6 +267,18 @@
                         }
                       </ul>
                     }
+                    @if (
+                      constraint.type === 'integer' ||
+                      constraint.type === 'decimal'
+                    ) {
+                      @if (constraint.range; as range) {
+                        <small>
+                          {{ t()('classificationRange') }}:
+                          <code>{{ range.min }}</code> –
+                          <code>{{ range.max }}</code>
+                        </small>
+                      }
+                    }
                   } @else {
                     {{
                       t()(

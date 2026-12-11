@@ -29,6 +29,7 @@ owner = token(subject="synthetic-classification-steward")
 steward = token(subject="synthetic-ui-classification-steward")
 class_id, thread, mass, count, galvanized, coated = [str(uuid4()) for _ in range(6)]
 opt_in = {"X-Erp4us-Classification-Types": "boolean"}
+range_opt_in = {"X-Erp4us-Classification-Constraints": "numeric-range"}
 exact_mass = "9007199254740993.000001"
 
 def send(path, body, method, bearer, accepted=(201,), headers=None):
@@ -45,13 +46,14 @@ article = register("Nominal proof screw")
 send("/v1/units:register", {"code": "G"}, "POST", owner, (201, 409))
 for key, name, constraint in [
     (thread, "Proof thread", {"type": "text"}),
-    (mass, "Proof mass", {"type": "decimal", "unit": "G"}),
-    (count, "Proof count", {"type": "integer"}),
+    (mass, "Proof mass", {"type": "decimal", "unit": "G",
+                          "range": {"min": exact_mass, "max": "9007199254740993.000002"}}),
+    (count, "Proof count", {"type": "integer", "range": {"min": 0, "max": 12}}),
     (galvanized, "Proof galvanized", {"type": "boolean"}),
     (coated, "Proof coated", {"type": "boolean"}),
 ]:
     send(f"/v1/classification/attributes/{key}", {"name": name, "constraint": constraint},
-         "PUT", owner, headers=opt_in if constraint["type"] == "boolean" else None)
+          "PUT", owner, headers={**opt_in, **range_opt_in})
 send(f"/v1/classification/classes/{class_id}/revisions/1", {
     "name": "Nominal proof class",
     "attributes": [
@@ -141,7 +143,11 @@ print(json.dumps({
     .selectOption(classId);
   await page.getByRole('button', { name: 'Use class revision' }).press('Enter');
   await page.getByLabel('Proof thread').fill('M8');
-  await page.getByLabel('Proof mass').fill('9007199254740993.000001');
+  const mass = page.getByLabel('Proof mass');
+  await expect(mass).toHaveAccessibleDescription(
+    /Inclusive bounds: 9007199254740993\.000001 – 9007199254740993\.000002/,
+  );
+  await mass.fill('9007199254740993.000003');
   await page.getByLabel('Proof count').fill('0');
   await page.getByLabel('Proof galvanized').selectOption({ label: 'No' });
   const writes: string[] = [];
@@ -149,19 +155,28 @@ print(json.dumps({
     if (request.method() === 'PUT')
       writes.push(new URL(request.url()).pathname);
   });
-  await page.getByRole('button', { name: 'Review assignment' }).press('Enter');
+  const review = page.getByRole('button', { name: 'Review assignment' });
+  const apply = page.getByRole('button', { name: 'Apply assignment' });
+  const target = `/v1/articles/${article.id}/classification/revisions/1`;
+  await review.press('Enter');
+  expect(writes).toEqual([]);
+  await apply.press('Enter');
+  await expect(
+    page.getByText(/a nominal value is outside the definition bounds/),
+  ).toBeVisible();
+  expect(writes).toEqual([target]);
+
+  await mass.fill('9007199254740993.000001');
+  await review.press('Enter');
   await expect(
     page.getByRole('definition').filter({ hasText: /^No$/ }),
   ).toBeVisible();
-  expect(writes).toEqual([]);
-  const apply = page.getByRole('button', { name: 'Apply assignment' });
+  expect(writes).toEqual([target]);
   await apply.press('Enter');
   await expect(
     page.getByText('Master Data saved the assignment.'),
   ).toBeVisible();
-  expect(writes).toEqual([
-    `/v1/articles/${article.id}/classification/revisions/1`,
-  ]);
+  expect(writes).toEqual([target, target]);
   const exact = page.getByRole('link', {
     name: 'Open exact assignment revision',
   });
@@ -246,4 +261,11 @@ print(json.dumps({
   await find.press('Enter');
   await expect(result(article.sku)).toHaveAttribute('href', detail);
   await expect(catalog.getByRole('link')).toHaveCount(1);
+
+  await row(2).getByLabel('Exact value').fill('9007199254740993.000003');
+  await find.press('Enter');
+  await expect(
+    catalog.getByText('No Articles match this page and filter.'),
+  ).toBeVisible();
+  expect(writes).toEqual([target, target]);
 });

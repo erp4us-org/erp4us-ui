@@ -613,7 +613,7 @@ test('fixture: an unsupported exact revision stays distinct from a missing assig
     .press('Enter');
   await expect(
     page.getByText(
-      'Master Data does not support the requested classification types.',
+      'Master Data does not support the requested classification types or constraints.',
     ),
   ).toBeVisible();
   await expect(
