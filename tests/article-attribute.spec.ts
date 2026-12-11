@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { decodeAttributeConstraint } from '../src/article-classification-api';
 import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
@@ -12,6 +13,23 @@ const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
 const otherOrganization = '50c1473d-dfcc-4285-9f93-5d4637b06ca5';
 const read = 'master-data.classification.read';
 const define = 'master-data.classification.define';
+
+test('bounded definition decoding preserves zero and rejects inverted exact decimal endpoints', () => {
+  const decimal = { type: 'decimal', unit: 'G' };
+  const min = '999999999999999999.999997';
+  const max = '999999999999999999.999998';
+  const bounded = { ...decimal, range: { min, max } };
+  const zero = { type: 'integer', range: { min: 0, max: 0 } };
+  expect(decodeAttributeConstraint(bounded)).toEqual(bounded);
+  expect(
+    decodeAttributeConstraint({ ...decimal, range: { min: max, max: min } }),
+  ).toBeNull();
+  expect(decodeAttributeConstraint({ ...decimal, range: { min } })).toBeNull();
+  expect(decodeAttributeConstraint(zero)).toEqual(zero);
+  expect(decodeAttributeConstraint({ type: 'integer' })).toEqual({
+    type: 'integer',
+  });
+});
 
 async function signIn(
   page: Page,
