@@ -7,7 +7,7 @@ test('real API: Workspace finds only the stainless M8 screw in the pinned Master
 }) => {
   test.skip(
     process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
-    'Requires the isolated Backend #480 Article lane.',
+    'Requires the isolated pinned Article lane with the legacy NovaMotion seed.',
   );
   const { bearer, tenant, organization, classId, articleId } = JSON.parse(
     execFileSync(
