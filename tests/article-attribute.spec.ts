@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { decodeAttributeConstraint } from '../src/article-classification-api';
 import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
@@ -12,6 +13,23 @@ const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
 const otherOrganization = '50c1473d-dfcc-4285-9f93-5d4637b06ca5';
 const read = 'master-data.classification.read';
 const define = 'master-data.classification.define';
+
+test('bounded definition decoding preserves zero and rejects inverted exact decimal endpoints', () => {
+  const decimal = { type: 'decimal', unit: 'G' };
+  const min = '999999999999999999.999997';
+  const max = '999999999999999999.999998';
+  const bounded = { ...decimal, range: { min, max } };
+  const zero = { type: 'integer', range: { min: 0, max: 0 } };
+  expect(decodeAttributeConstraint(bounded)).toEqual(bounded);
+  expect(
+    decodeAttributeConstraint({ ...decimal, range: { min: max, max: min } }),
+  ).toBeNull();
+  expect(decodeAttributeConstraint({ ...decimal, range: { min } })).toBeNull();
+  expect(decodeAttributeConstraint(zero)).toEqual(zero);
+  expect(decodeAttributeConstraint({ type: 'integer' })).toEqual({
+    type: 'integer',
+  });
+});
 
 async function signIn(
   page: Page,
@@ -207,16 +225,24 @@ for (const status of [409, 503]) {
     page,
   }) => {
     const requests: string[] = [];
-    const resource = { name: 'Galvanized', constraint: { type: 'boolean' } };
+    const resource = {
+      name: 'Nominal mass',
+      constraint: {
+        type: 'decimal',
+        unit: 'G',
+        range: { min: '0', max: '9007199254740993.000001' },
+      },
+    };
     let path = '';
     let readback = false;
     await page.route(`**${owner}/**`, (route) => {
       const request = route.request();
       const url = new URL(request.url());
-      expect(request.headers()['x-erp4us-classification-types']).toBe(
-        'boolean',
+      expect(request.headers()['x-erp4us-classification-constraints']).toBe(
+        'numeric-range',
       );
       if (request.method() === 'PUT') {
+        expect(request.postDataJSON()).toEqual(resource);
         requests.push('PUT');
         path = url.pathname;
         return route.fulfill({ status });
@@ -227,23 +253,38 @@ for (const status of [409, 503]) {
       if (locale === 'de' && !readback) return route.fulfill({ status: 503 });
       return route.fulfill({
         json: {
-          resource,
+          resource:
+            status === 409
+              ? { ...resource, constraint: { type: 'decimal', unit: 'G' } }
+              : resource,
           locale,
-          label: locale === 'de' ? 'Verzinkt' : 'Galvanized',
-          synonyms: locale === 'de' && status === 409 ? ['Other'] : [],
+          label: resource.name,
+          synonyms: [],
         },
       });
     });
     await signIn(page, `${attributes}/new`);
     await page.getByLabel('Canonical name').fill(resource.name);
-    await page.getByLabel('Value type').selectOption('boolean');
-    await page
-      .getByRole('group', { name: 'German (DE)' })
-      .getByLabel('Label (optional)')
-      .fill('Verzinkt');
-    await page
-      .getByRole('button', { name: 'Review definition' })
-      .press('Enter');
+    await page.getByLabel('Value type').selectOption('decimal');
+    await page.getByLabel('Unit', { exact: true }).fill('G');
+    const lower = page.getByLabel('Lower bound');
+    const upper = page.getByLabel('Upper bound');
+    const review = page.getByRole('button', { name: 'Review definition' });
+    await lower.fill('0');
+    await review.press('Enter');
+    await expect(upper).toBeFocused();
+    await expect(upper).toHaveAttribute('aria-invalid', 'true');
+    expect(requests).toEqual([]);
+    await upper.fill('9007199254740993,000001');
+    if (status === 503) {
+      await page.setViewportSize({ width: 390, height: 900 });
+      expect(
+        (await new AxeBuilder({ page }).include('main').analyze()).violations,
+      ).toEqual([]);
+    }
+    await review.press('Enter');
+    await expect(page.locator('pre')).toHaveText(JSON.stringify(resource));
+    expect(requests).toEqual([]);
     await page.getByRole('button', { name: 'Apply definition' }).press('Enter');
     await expect(page.getByText(/The outcome is unknown/)).toBeVisible();
     expect(requests[0]).toBe('PUT');
@@ -263,6 +304,16 @@ for (const status of [409, 503]) {
       ),
     ).toBeVisible();
     expect(requests.slice(3).sort()).toEqual(['GET de', 'GET en']);
+    await page
+      .getByRole('link', { name: 'Open exact attribute definition' })
+      .press('Enter');
+    await expect(
+      page.getByRole('heading', { name: /Nominal mass · Revision 1/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByText('Inclusive bounds: 0 – 9007199254740993.000001'),
+    ).toHaveCount(status === 409 ? 0 : 1);
+    expect(requests.filter((method) => method === 'PUT')).toHaveLength(1);
   });
 }
 

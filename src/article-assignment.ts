@@ -499,7 +499,12 @@ export class ArticleAssignmentSection {
         this.write.set({ kind: result });
         return;
       case 'invalid':
-        this.formNotice.set('assignmentRejected');
+      case 'outsideBounds':
+        this.formNotice.set(
+          result === 'outsideBounds'
+            ? 'assignmentOutsideBounds'
+            : 'assignmentRejected',
+        );
         this.write.set({ kind: 'editing' });
         return;
       case 'conflict':

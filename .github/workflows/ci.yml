@@ -52,8 +52,8 @@ jobs:
     timeout-minutes: 45
     env:
       COMPOSE_PROJECT_NAME: erp4us-ui-ci
-      # Development Article lane: Backend #489 adds localized classification reads.
-      BACKEND_SHA: e4df180847574f05348bf5f802f89974fc12e2d0
+      # Development Article lane: Backend #492 adds bounded numeric definitions.
+      BACKEND_SHA: 7269a058bfb1c5b594832034c6e101782b6b02d4
     steps:
       - name: Checkout pinned public backend source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
