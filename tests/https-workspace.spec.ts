@@ -70,7 +70,14 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
     .getByLabel('Name', { exact: true })
     .fill('Synthetic HTTPS Article');
   await page.getByRole('button', { name: 'Save product' }).click();
-  await expect(page.getByRole('status')).toHaveText('Article registered.');
+  await expect(
+    page
+      .getByRole('main')
+      .getByRole('status')
+      .filter({
+        hasText: /^Article registered\.$/,
+      }),
+  ).toBeVisible();
 
   const ownerRead = page.waitForResponse(
     `${workspace}/v1/articles:find-by-sku?sku=HTTPS-PROOF`,

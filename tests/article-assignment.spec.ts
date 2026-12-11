@@ -389,7 +389,19 @@ test('fixture: readers see historical schema and values; foreign tenant and orga
   const exact = page.getByRole('link', {
     name: 'Open exact assignment revision',
   });
+  const exactPath = `${current}/revisions/1`;
+  const exactRead = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === exactPath,
+  );
   await exact.press('Enter');
+  await expect(page).toHaveURL(`${detail}&assignment=1`);
+  expect((await exactRead).status()).toBe(200);
+  await expect(
+    page.getByRole('link', { name: 'Back to current assignment' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Historical screw' }),
+  ).toBeVisible();
   await expect(
     page.getByRole('definition').filter({ hasText: /^0 KG$/ }),
   ).toBeVisible();
@@ -402,7 +414,7 @@ test('fixture: readers see historical schema and values; foreign tenant and orga
     await expect(
       page.getByRole('heading', { name: 'Historical screw' }),
     ).toHaveCount(0);
-    expect(reads).toEqual([current, `${current}/revisions/1`]);
+    expect(reads).toEqual([current, exactPath]);
   }
   expect(writes).toEqual([]);
 });
