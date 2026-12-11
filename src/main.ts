@@ -29,6 +29,7 @@ import {
   classificationRevisionPath,
   classificationRoute,
   createAttributeRoute,
+  createClassRoute,
 } from './article-classification-api';
 import { authCallbackPath, supportsBrowserSignIn } from './browser-identity';
 import {
@@ -230,6 +231,8 @@ const registration: ShellRegistration = {
 
 const loadClassification = () =>
   import('./article-classification').then((page) => page.ArticleClassification);
+const loadClassComposer = () =>
+  import('./compose-article-class').then((page) => page.ComposeArticleClass);
 
 const routes: Routes = [
   { path: '', component: Workspace, data: { module: 'workspace' } },
@@ -340,6 +343,15 @@ const routes: Routes = [
         path: classificationAttributesRoute.slice('/products/'.length),
         loadComponent: loadClassification,
         data: { attributes: true },
+      },
+      {
+        path: createClassRoute.slice('/products/'.length),
+        loadComponent: loadClassComposer,
+      },
+      {
+        path: `${classificationRevisionPath}/new`,
+        loadComponent: loadClassComposer,
+        data: { successor: true },
       },
       {
         path: classificationRevisionPath,

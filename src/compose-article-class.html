@@ -1,0 +1,288 @@
+<erp-page-heading
+  [title]="t()(successor ? 'classComposeNext' : 'classCompose')"
+  [description]="t()('classComposeIntro')"
+>
+  <a class="button" [routerLink]="classesRoute">
+    <svg lucideArrowLeft aria-hidden="true"></svg>{{ t()('articleClasses') }}
+  </a>
+</erp-page-heading>
+
+@if (draftCleared()) {
+  <erp-feedback [message]="t()('classDraftCleared')" />
+}
+@if (accessError(); as error) {
+  <erp-feedback [message]="t()(error)" />
+  @if (error === 'recordScopeSelect' && linkedScopeLabel(); as label) {
+    <p>{{ label }}</p>
+  }
+} @else {
+  @if (grant(); as selected) {
+    <section class="card" aria-labelledby="class-scope">
+      <h2 id="class-scope">{{ scopeLabel() }}</h2>
+      <p>
+        {{ t()('classifiedScope') }} <code>{{ selected.tenant_id }}</code> /
+        <code>{{ selected.organization_id }}</code>
+      </p>
+      @if (predecessor(); as source) {
+        <p>
+          <a
+            [routerLink]="[
+              classesRoute,
+              source.id,
+              'revisions',
+              source.revision,
+            ]"
+            [queryParams]="scopeQuery()"
+          >
+            {{ t()('classSourceRevision') }} {{ source.revision }}
+          </a>
+        </p>
+        <p>{{ t()('classNoLabelInheritance') }}</p>
+      }
+    </section>
+  }
+  @if (sourceError(); as error) {
+    <erp-feedback [message]="t()(error)" />
+    @if (error !== 'busy') {
+      <button type="button" (click)="loadSource()">
+        <svg lucideRotateCw aria-hidden="true"></svg
+        >{{ t()('classReadSourceAgain') }}
+      </button>
+    }
+  } @else {
+    @if (!review()) {
+      <section class="card" aria-labelledby="class-find">
+        <h2 #editorHeading id="class-find" tabindex="-1">
+          {{ t()('classFindDefinitions') }}
+        </h2>
+        <form [formGroup]="definitionSearch" (ngSubmit)="search()">
+          <label for="class-term">{{ t()('classificationTerm') }}</label>
+          <input
+            id="class-term"
+            formControlName="term"
+            (input)="clearSearch()"
+            [readOnly]="discovering()"
+            aria-describedby="class-find-hint"
+          />
+          <small id="class-find-hint">{{
+            t()('classificationTermHint')
+          }}</small>
+          <div>
+            <button type="submit" [attr.aria-disabled]="discovering() || null">
+              <svg lucideSearch aria-hidden="true"></svg
+              >{{ t()('classSearchDefinitions') }}
+            </button>
+          </div>
+        </form>
+        @if (discovery(); as message) {
+          <erp-feedback [message]="t()(message)" />
+        }
+        @if (found().length) {
+          <ul>
+            @for (candidate of found(); track candidate.id) {
+              <li>
+                <bdi>{{ candidate.label }}</bdi>
+                <code>{{ candidate.id }}</code>
+                <button
+                  type="button"
+                  (click)="add(candidate)"
+                  [attr.aria-disabled]="discovering() || null"
+                  [attr.aria-label]="
+                    t()('classAddSlot') +
+                    ': ' +
+                    candidate.label +
+                    ' (' +
+                    candidate.id +
+                    ')'
+                  "
+                >
+                  <svg lucidePlus aria-hidden="true"></svg
+                  >{{ t()('classAddSlot') }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+
+    <section class="card" aria-labelledby="class-slots">
+      <h2 #slotsHeading id="class-slots" tabindex="-1">
+        {{ t()('classSlots') }}
+      </h2>
+      @if (!slots().length) {
+        <p>{{ t()('classSlotsRequired') }}</p>
+      }
+      <ul>
+        @for (slot of slots(); track slot.id) {
+          <li>
+            <strong
+              ><bdi>{{ slot.label }}</bdi></strong
+            >
+            <code>{{ slot.id }}</code>
+            @let constraint = slot.definition.constraint;
+            <span>
+              {{ t()(typeLabel[constraint.type]) }}
+              @if (constraint.type === 'decimal') {
+                · <bdi>{{ constraint.unit }}</bdi>
+              }
+              @if (
+                (constraint.type === 'integer' ||
+                  constraint.type === 'decimal') &&
+                  constraint.range;
+                as range
+              ) {
+                · {{ t()('attributeRangeMin') }}: <bdi>{{ range.min }}</bdi>,
+                {{ t()('attributeRangeMax') }}: <bdi>{{ range.max }}</bdi>
+              }
+              @if (constraint.type === 'enum') {
+                ·
+                @for (
+                  choice of constraint.choices;
+                  track choice;
+                  let last = $last
+                ) {
+                  <bdi>{{ choice }}</bdi>
+                  @if (!last) {
+                    ,
+                  }
+                }
+              }
+            </span>
+            @if (review()) {
+              <span>{{
+                t()(
+                  slot.required
+                    ? 'classificationRequired'
+                    : 'classificationOptional'
+                )
+              }}</span>
+            } @else {
+              <label>
+                <input
+                  type="checkbox"
+                  #required
+                  [checked]="slot.required"
+                  (change)="setRequired(slot.id, required.checked)"
+                />
+                {{ t()('classificationRequired') }}: <bdi>{{ slot.label }}</bdi>
+              </label>
+              <button
+                type="button"
+                (click)="remove(slot.id, slotsHeading)"
+                [attr.aria-label]="t()('classRemoveSlot') + ': ' + slot.label"
+              >
+                <svg lucideTrash2 aria-hidden="true"></svg
+                >{{ t()('classRemoveSlot') }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+
+    @if (review(); as reviewed) {
+      @let ref = reviewed.proposal.reference;
+      <section class="card" aria-labelledby="class-review">
+        <h2 #reviewHeading id="class-review" tabindex="-1">
+          {{ t()('classReview') }}
+        </h2>
+        <p>{{ t()('classifiedScope') }} {{ scopeLabel() }}</p>
+        <p>
+          {{ t()('classificationClassId') }}: <code>{{ ref.id }}</code>
+        </p>
+        <p>
+          {{ t()('revision') }}: <code>{{ ref.revision }}</code>
+        </p>
+        <pre>{{ reviewed.proposal.body }}</pre>
+        @if (reviewed.write === 'conflict') {
+          <p>{{ t()('classConflict') }}</p>
+        }
+        <erp-feedback [message]="t()(feedback[reviewed.state])" />
+        <div class="actions">
+          @if (reviewed.state === 'review') {
+            <button type="button" (click)="applyOrCheck()">
+              <svg lucideCheck aria-hidden="true"></svg>{{ t()('classApply') }}
+            </button>
+          }
+          @if (
+            reviewed.state === 'review' ||
+            reviewed.state === 'invalid' ||
+            reviewed.state === 'writeDenied'
+          ) {
+            <button type="button" (click)="edit()">
+              <svg lucideArrowLeft aria-hidden="true"></svg
+              >{{ t()('assignmentBack') }}
+            </button>
+          }
+          @if (
+            reviewed.state === 'unknown' || reviewed.state === 'readDenied'
+          ) {
+            <button type="button" (click)="applyOrCheck()">
+              <svg lucideRotateCw aria-hidden="true"></svg
+              >{{ t()('classCheckAgain') }}
+            </button>
+          }
+          @if (
+            reviewed.state === 'matching' || reviewed.state === 'different'
+          ) {
+            <a
+              class="button"
+              [routerLink]="[classesRoute, ref.id, 'revisions', ref.revision]"
+              [queryParams]="scopeQuery()"
+            >
+              <svg lucideFileCheck aria-hidden="true"></svg
+              >{{ t()('classOpenExact') }}
+            </a>
+          }
+        </div>
+      </section>
+    } @else {
+      <section class="card" aria-labelledby="class-details">
+        <h2 id="class-details">{{ t()('classDetails') }}</h2>
+        <form
+          #formElement
+          [formGroup]="form"
+          (ngSubmit)="prepare(formElement, slotsHeading)"
+        >
+          <label for="class-name">{{ t()('attributeCanonicalName') }}</label>
+          <input id="class-name" formControlName="name" />
+          @for (locale of locales; track locale) {
+            <fieldset [formGroupName]="locale">
+              <legend>
+                {{
+                  t()(locale === 'de' ? 'attributeGerman' : 'attributeEnglish')
+                }}
+              </legend>
+              <label [for]="'class-label-' + locale">{{
+                t()('attributeLabel')
+              }}</label>
+              <input [id]="'class-label-' + locale" formControlName="label" />
+              <label [for]="'class-synonyms-' + locale">{{
+                t()('attributeSynonyms')
+              }}</label>
+              <textarea
+                [id]="'class-synonyms-' + locale"
+                formControlName="synonyms"
+                rows="3"
+                [attr.aria-describedby]="'class-synonyms-hint-' + locale"
+              ></textarea>
+              <small [id]="'class-synonyms-hint-' + locale">{{
+                t()('attributeSynonymsHint')
+              }}</small>
+            </fieldset>
+          }
+          @if (formError(); as error) {
+            <erp-feedback [message]="t()(error)" />
+          }
+          <div>
+            <button type="submit" [attr.aria-disabled]="discovering() || null">
+              <svg lucideFileCheck aria-hidden="true"></svg
+              >{{ t()('classReview') }}
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+  }
+}

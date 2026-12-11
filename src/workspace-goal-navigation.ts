@@ -3,7 +3,10 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map, Subject } from 'rxjs';
 import { ArticleApi } from './article-api';
-import { classificationRoute } from './article-classification-api';
+import {
+  classificationRoute,
+  createClassRoute,
+} from './article-classification-api';
 import { bomRevisionRoute } from './bom-revision-api';
 import { BrowserIdentity } from './browser-identity';
 import { ExecutionPreview } from './execution-preview-api';
@@ -39,6 +42,7 @@ export const assignmentSearchRoute = '/products/assign-classification';
 const destinations = {
   article: { module: 'master-data', route: articleSearchRoute },
   'article-classes': { module: 'master-data', route: classificationRoute },
+  'compose-class': { module: 'master-data', route: createClassRoute },
   'classified-articles': { module: 'master-data', route: classificationRoute },
   'assign-classification': {
     module: 'master-data',
@@ -160,6 +164,7 @@ export class WorkspaceGoalNavigation {
     if (kind === 'confirmation') return this.api.canReadPurchaseOrders();
     if (kind === 'partners') return this.api.canReadPartners();
     if (kind === 'article-classes') return this.api.canReadClassification();
+    if (kind === 'compose-class') return this.api.canDefineClassification();
     if (kind === 'classified-articles')
       return this.api.canReadClassification() && this.api.canSearchArticles();
     if (kind === 'assign-classification')

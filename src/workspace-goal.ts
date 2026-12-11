@@ -20,6 +20,7 @@ export type WorkspaceGoal =
   | { kind: 'article-classes' }
   | { kind: 'classified-articles' }
   | { kind: 'assign-classification' }
+  | { kind: 'compose-class' }
   | { kind: 'partners'; role: PartnerRole | ''; query?: never }
   | { kind: 'partners'; role: PartnerRole; query: string }
   | { kind: 'purchase'; text: string }
@@ -113,6 +114,12 @@ export function parseWorkspaceGoal(
     )
   )
     return { kind: 'assign-classification' };
+  if (
+    /^(?:compose an article class|artikelklasse zusammenstellen)\.?$/iu.test(
+      text,
+    )
+  )
+    return { kind: 'compose-class' };
   const filter = parseArticleQuery(text, { allowBareSku });
   if (filter) return { kind: 'article', filter };
   if (/^(?:browse article classes|artikelklassen durchsuchen)\.?$/iu.test(text))

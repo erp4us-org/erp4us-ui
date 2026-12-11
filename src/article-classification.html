@@ -43,6 +43,29 @@
       <svg lucidePlus aria-hidden="true"></svg>{{ t()('attributeCreate') }}
     </a>
   }
+  @if (catalog === 'classes' && !accessError() && canDefine()) {
+    @if (!exact) {
+      <a class="button" [routerLink]="createClassRoute">
+        <svg lucidePlus aria-hidden="true"></svg>{{ t()('classCompose') }}
+      </a>
+    } @else if (published() && reference(); as source) {
+      @if (source.revision < 2147483647) {
+        <a
+          class="button"
+          [routerLink]="[
+            classesRoute,
+            source.id,
+            'revisions',
+            source.revision,
+            'new',
+          ]"
+          [queryParams]="scopeQuery()"
+        >
+          <svg lucidePlus aria-hidden="true"></svg>{{ t()('classComposeNext') }}
+        </a>
+      }
+    }
+  }
 </erp-page-heading>
 
 @if (accessError(); as error) {

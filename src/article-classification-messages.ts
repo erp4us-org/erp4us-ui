@@ -13,6 +13,45 @@ export function nominalLabel(
 }
 
 export const classificationEn = {
+  classCompose: 'Compose an Article class',
+  classComposeNext: 'Compose the next class revision',
+  classComposeIntro:
+    'Reuse published definitions. Publishing adds an immutable class revision; existing Article assignments keep their original revision.',
+  classSourceRevision: 'Open source revision',
+  classNoLabelInheritance:
+    'Enter the labels and synonyms for this revision. Earlier translations do not carry over.',
+  classReadSourceAgain: 'Read source revision again',
+  classFindDefinitions: 'Find reusable definitions',
+  classSearchDefinitions: 'Find definitions',
+  classNoDefinitions: 'No matching definition in this scope.',
+  classSelectDefinition: 'Choose a definition by its label and ID.',
+  classDuplicateSlot: 'This definition is already in the class.',
+  classSlotLimit: 'A class revision can contain at most 16 slots.',
+  classAddSlot: 'Add definition',
+  classSlotAdded: 'Definition added as optional.',
+  classRemoveSlot: 'Remove slot',
+  classSlots: 'Class slots',
+  classSlotsRequired: 'Add at least one definition to review the class.',
+  classDetails: 'Class name and translations',
+  classReview: 'Review class revision',
+  classReviewHint:
+    'Check the scope, UUID, revision and complete slot set before publishing.',
+  classApply: 'Publish class revision',
+  classConflict:
+    'Master Data reported a revision conflict. The proposed revision was checked by exact read.',
+  classMatching: 'Master Data confirms the reviewed class revision.',
+  classDifferent:
+    'The exact revision contains different details. Open it to review what was published.',
+  classUnknown:
+    'The reviewed revision could not be confirmed. Checking again only reads this exact revision.',
+  classReadDenied:
+    'Master Data denied readback. Publication could not be confirmed.',
+  classRejected:
+    'Master Data rejected the proposal. Check the name, definitions, constraints and translations.',
+  classCheckAgain: 'Check exact class revision again',
+  classOpenExact: 'Open exact class revision',
+  classDraftCleared:
+    'The access context changed. The previous draft was cleared.',
   articleClasses: 'Article classes',
   browseArticleClasses: 'Browse Article classes',
   classificationIntro:
@@ -233,6 +272,50 @@ export const classificationEn = {
 };
 
 export const classificationDe: typeof classificationEn = {
+  classCompose: 'Artikelklasse zusammenstellen',
+  classComposeNext: 'Nächste Klassenrevision zusammenstellen',
+  classComposeIntro:
+    'Verwenden Sie veröffentlichte Definitionen. Die Veröffentlichung legt eine unveränderliche Klassenrevision an. Bestehende Artikelzuordnungen behalten ihre ursprüngliche Revision.',
+  classSourceRevision: 'Ausgangsrevision öffnen',
+  classNoLabelInheritance:
+    'Erfassen Sie Bezeichnungen und Synonyme für diese Revision. Frühere Übersetzungen werden nicht übernommen.',
+  classReadSourceAgain: 'Ausgangsrevision erneut lesen',
+  classFindDefinitions: 'Wiederverwendbare Definitionen finden',
+  classSearchDefinitions: 'Definitionen finden',
+  classNoDefinitions:
+    'In diesem Bereich wurde keine passende Definition gefunden.',
+  classSelectDefinition:
+    'Wählen Sie eine Definition anhand von Bezeichnung und ID aus.',
+  classDuplicateSlot: 'Diese Definition gehört bereits zur Klasse.',
+  classSlotLimit:
+    'Eine Klassenrevision kann höchstens 16 Attributplätze enthalten.',
+  classAddSlot: 'Definition hinzufügen',
+  classSlotAdded: 'Definition als optional hinzugefügt.',
+  classRemoveSlot: 'Attributplatz entfernen',
+  classSlots: 'Attributplätze der Klasse',
+  classSlotsRequired:
+    'Fügen Sie mindestens eine Definition hinzu, um die Klasse zu prüfen.',
+  classDetails: 'Klassenname und Übersetzungen',
+  classReview: 'Klassenrevision prüfen',
+  classReviewHint:
+    'Prüfen Sie vor der Veröffentlichung den Bereich, die UUID, die Revision und alle Attributplätze.',
+  classApply: 'Klassenrevision veröffentlichen',
+  classConflict:
+    'Die Stammdatenverwaltung meldet einen Revisionskonflikt. Die vorgeschlagene Revision wurde gezielt gelesen.',
+  classMatching:
+    'Die Stammdatenverwaltung bestätigt die geprüfte Klassenrevision.',
+  classDifferent:
+    'Die genaue Revision enthält andere Angaben. Öffnen Sie sie, um die veröffentlichten Angaben zu prüfen.',
+  classUnknown:
+    'Die geprüfte Revision konnte nicht bestätigt werden. Eine erneute Prüfung liest nur diese genaue Revision.',
+  classReadDenied:
+    'Die Stammdatenverwaltung hat den Lesezugriff verweigert. Die Veröffentlichung konnte nicht bestätigt werden.',
+  classRejected:
+    'Die Stammdatenverwaltung hat den Entwurf abgelehnt. Prüfen Sie Name, Definitionen, Einschränkungen und Übersetzungen.',
+  classCheckAgain: 'Genaue Klassenrevision erneut prüfen',
+  classOpenExact: 'Genaue Klassenrevision öffnen',
+  classDraftCleared:
+    'Der Zugriffskontext hat sich geändert. Der vorherige Entwurf wurde verworfen.',
   articleClasses: 'Artikelklassen',
   browseArticleClasses: 'Artikelklassen durchsuchen',
   classificationIntro:

@@ -2,6 +2,7 @@ import { isArticleId, type Article } from './article-api';
 import { readBoundedJson } from './bounded-json';
 
 export const classificationRoute = '/products/classifications';
+export const createClassRoute = `${classificationRoute}/new`;
 export const classificationAttributesRoute = `${classificationRoute}/attributes`;
 export const createAttributeRoute = `${classificationAttributesRoute}/new`;
 export const classificationRevisionPath =
@@ -11,7 +12,7 @@ export const classificationAttributePath =
 
 const ownerPath = '/v1/classification';
 const pageSize = 25;
-const maxSlots = 16;
+export const maxClassSlots = 16;
 const nil = '00000000-0000-0000-0000-000000000000';
 const booleanOptIn = { 'X-Erp4us-Classification-Types': 'boolean' };
 const rangeOptIn = { 'X-Erp4us-Classification-Constraints': 'numeric-range' };
@@ -39,7 +40,7 @@ interface ClassSlot {
   required: boolean;
 }
 
-interface PublishedClass {
+export interface PublishedClass {
   name: string;
   slots: ClassSlot[];
 }
@@ -67,6 +68,13 @@ export interface AttributeProposal {
   localizations: Partial<
     Record<ClassificationLocale, ClassificationTranslation>
   >;
+}
+
+export interface ClassProposal {
+  reference: ClassificationReference;
+  body: string;
+  published: PublishedClass;
+  localizations: AttributeProposal['localizations'];
 }
 
 export const maxClassificationWriteBytes = 4096;
@@ -281,7 +289,7 @@ function decodeAssignment(value: unknown): Assignment | null {
     !isId(value.class_id) ||
     !isRevision(value.class_revision) ||
     !Array.isArray(value.values) ||
-    value.values.length > maxSlots
+    value.values.length > maxClassSlots
   )
     return null;
   const values: Assignment['values'] = [];
@@ -398,7 +406,7 @@ function decodeClass(value: unknown): PublishedClass | null {
     !validClassificationName(value.name) ||
     !Array.isArray(value.attributes) ||
     value.attributes.length < 1 ||
-    value.attributes.length > maxSlots
+    value.attributes.length > maxClassSlots
   )
     return null;
   const slots: ClassSlot[] = [];
@@ -882,14 +890,103 @@ export async function verifyAttributeProposal(
   return 'matching';
 }
 
+function classRevisionPath({ id, revision }: ClassificationReference) {
+  return `${ownerPath}/classes/${id}/revisions/${revision}`;
+}
+
+function samePublishedClass(left: PublishedClass, right: PublishedClass) {
+  return (
+    left.name === right.name &&
+    left.slots.length === right.slots.length &&
+    left.slots.every(
+      (slot, index) =>
+        slot.id === right.slots[index].id &&
+        slot.required === right.slots[index].required,
+    )
+  );
+}
+
+export async function publishClassRevision(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  proposal: ClassProposal,
+): Promise<'accepted' | 'denied' | 'invalid' | 'conflict' | 'uncertain'> {
+  try {
+    const response = await fetch(classRevisionPath(proposal.reference), {
+      method: 'PUT',
+      headers: {
+        ...headers,
+        ...booleanOptIn,
+        'Content-Type': 'application/json',
+      },
+      signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
+      redirect: 'error',
+      body: proposal.body,
+    });
+    if (response.status === 401 || response.status === 403) return 'denied';
+    if (response.status === 409) return 'conflict';
+    if ([400, 413, 415, 422].includes(response.status)) return 'invalid';
+    if (response.status !== 201) return 'uncertain';
+    const published = decodeClass(await readBoundedJson(response, 16 * 1024));
+    return published && samePublishedClass(published, proposal.published)
+      ? 'accepted'
+      : 'uncertain';
+  } catch {
+    return 'uncertain';
+  }
+}
+
+export async function verifyClassProposal(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  proposal: ClassProposal,
+  acknowledged: boolean,
+): Promise<'matching' | 'different' | 'denied' | 'unknown'> {
+  const reads = await Promise.all(
+    attributeLocales.map(async (locale) => ({
+      locale,
+      result: await readLocalizedRecord(
+        classRevisionPath(proposal.reference),
+        headers,
+        signal,
+        locale,
+        decodeClass,
+      ),
+    })),
+  );
+  if (reads.some(({ result }) => result.kind === 'denied')) return 'denied';
+  for (const { locale, result } of reads) {
+    if (result.kind !== 'ready') continue;
+    const { resource, label, synonyms } = result.value;
+    const expected = proposal.localizations[locale];
+    if (
+      !samePublishedClass(resource, proposal.published) ||
+      label !== (expected?.label ?? proposal.published.name) ||
+      JSON.stringify(synonyms) !== JSON.stringify(expected?.synonyms ?? [])
+    )
+      return 'different';
+  }
+  if (reads.some(({ result }) => result.kind !== 'ready')) return 'unknown';
+  // An explicit canonical label with no synonyms reads like locale fallback.
+  if (
+    !acknowledged &&
+    Object.values(proposal.localizations).some(
+      ({ label, synonyms }) =>
+        label === proposal.published.name && synonyms.length === 0,
+    )
+  )
+    return 'unknown';
+  return 'matching';
+}
+
 export async function readClassificationRevision(
   headers: Record<string, string>,
   signal: AbortSignal,
-  { id, revision }: ClassificationReference,
+  reference: ClassificationReference,
   locale: ClassificationLocale | null = null,
 ): Promise<ClassificationRead<ResolvedClass>> {
   const result = await readClassificationRecord(
-    `${ownerPath}/classes/${id}/revisions/${revision}`,
+    classRevisionPath(reference),
     headers,
     signal,
     decodeClass,
