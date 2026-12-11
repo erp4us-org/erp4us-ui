@@ -10,10 +10,12 @@ export const classificationHelpEn = {
     'To find Articles, open a published class revision and use Find Articles by classification. Leave the filter empty to find current assignments to that revision, or enter up to four exact values. An Article must match every filter. Searching does not change any records.',
   classificationAssignmentHelp:
     'Open the Article by SKU or name to see its saved classification. To edit, choose a published class revision and enter the Article’s specification. Review shows the full set of values. Apply saves it as a new assignment revision. When correcting an assignment, keep the same class and use the same or a newer published revision.',
+  classificationAttributeTerm: 'Reusable attribute definition',
   classificationAttributeMeaning:
     'A reusable attribute definition names one property and describes what values it accepts. It contains no values for individual Articles.',
   classificationAttributeExample:
     'Example: define Nominal mass as an exact decimal in KG and reuse it in more than one class.',
+  classificationClassTerm: 'Article class',
   classificationClassMeaning:
     'An Article class is a template for describing similar Articles. It combines reusable attribute definitions and says which values must be supplied.',
   classificationClassExample:
@@ -52,10 +54,12 @@ export const classificationHelpDe: typeof classificationHelpEn = {
     'Öffnen Sie eine veröffentlichte Klassenrevision und wählen Sie Artikel nach Klassifikation finden. Lassen Sie den Filter leer, um aktuelle Zuordnungen zu dieser Revision zu finden. Alternativ geben Sie bis zu vier exakte Werte ein. Ein Artikel muss alle Filter erfüllen. Die Suche ändert keine Datensätze.',
   classificationAssignmentHelp:
     'Öffnen Sie den Artikel über die SKU oder den Namen, um seine gespeicherte Klassifikation zu sehen. Wählen Sie zum Bearbeiten eine veröffentlichte Klassenrevision und geben Sie die Sollwerte des Artikels ein. Die Prüfung zeigt alle Werte. Beim Übernehmen werden sie als neue Zuordnungsrevision gespeichert. Verwenden Sie bei einer Korrektur dieselbe Klasse in derselben oder einer neueren veröffentlichten Revision.',
+  classificationAttributeTerm: 'Wiederverwendbare Attributdefinition',
   classificationAttributeMeaning:
     'Eine wiederverwendbare Attributdefinition benennt ein Merkmal und legt seine erlaubten Werte fest. Sie enthält keine Werte für einzelne Artikel.',
   classificationAttributeExample:
     'Beispiel: Nennmasse als exakte Dezimalzahl in KG definieren und in mehreren Klassen wiederverwenden.',
+  classificationClassTerm: 'Artikelklasse',
   classificationClassMeaning:
     'Eine Artikelklasse ist eine Vorlage zur Beschreibung ähnlicher Artikel. Sie kombiniert wiederverwendbare Attributdefinitionen und legt fest, welche Werte Pflicht sind.',
   classificationClassExample:

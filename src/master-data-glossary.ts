@@ -35,12 +35,12 @@ const terms = {
     example: 'revisionExample',
   },
   attributeDefinition: {
-    label: 'classificationDefinition',
+    label: 'classificationAttributeTerm',
     meaning: 'classificationAttributeMeaning',
     example: 'classificationAttributeExample',
   },
   articleClass: {
-    label: 'articleClasses',
+    label: 'classificationClassTerm',
     meaning: 'classificationClassMeaning',
     example: 'classificationClassExample',
   },
