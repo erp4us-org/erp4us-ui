@@ -157,6 +157,20 @@ for (const editor of editors) {
     const expectedReads = Array.from({ length: 4 }, () => editor.reads).flat();
     expect(calls).toEqual(expectedReads);
 
+    if (editor === editors[0]) {
+      await name.fill('Nicht zur Wiederherstellung');
+      await page.evaluate(() => {
+        window.dispatchEvent(
+          new PageTransitionEvent('pageshow', { persisted: true }),
+        );
+      });
+      await expect(name).toHaveCount(0);
+      await signInFromEditor(page);
+      await expect(page).toHaveURL(target);
+      await picker.selectOption('1');
+      await expect(name).toHaveValue('');
+    }
+
     allowed = false;
     await page.reload();
     await signInFromEditor(page);

@@ -1,4 +1,4 @@
-import { computed, inject } from '@angular/core';
+import { computed, DestroyRef, inject, Renderer2 } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   ArticleApi,
@@ -15,6 +15,16 @@ import {
 export function classificationAuthoringAccess(signIn: Message) {
   const api = inject(ArticleApi);
   const navigation = inject(Router).lastSuccessfulNavigation;
+  // A full-document history restore can revive the in-memory session and
+  // draft together. Require fresh verified grants as on a regular reload.
+  const stopListening = inject(Renderer2).listen(
+    'window',
+    'pageshow',
+    (event: PageTransitionEvent) => {
+      if (event.persisted) api.clearCredential();
+    },
+  );
+  inject(DestroyRef).onDestroy(stopListening);
   // Validate the full editor URL, including query, fragment and matrix
   // parameters, with the same allowlist as the sign-in callback.
   const linkedScope = computed(() => {
