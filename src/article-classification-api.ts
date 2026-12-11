@@ -13,7 +13,8 @@ const nil = '00000000-0000-0000-0000-000000000000';
 const booleanOptIn = { 'X-Erp4us-Classification-Types': 'boolean' };
 
 export type Constraint =
-  | { type: 'text' | 'integer' | 'boolean' }
+  | { type: 'text' | 'integer' }
+  | { type: 'boolean' }
   | { type: 'decimal'; unit: string }
   | { type: 'enum'; choices: string[] };
 
@@ -265,11 +266,11 @@ export function sameAssignment(left: Assignment, right: Assignment): boolean {
 }
 
 function decodeConstraint(value: unknown): Constraint | null {
+  if (hasFields(value, 'type') && value.type === 'boolean')
+    return { type: 'boolean' };
   if (
     hasFields(value, 'type') &&
-    (value.type === 'text' ||
-      value.type === 'integer' ||
-      value.type === 'boolean')
+    (value.type === 'text' || value.type === 'integer')
   )
     return { type: value.type };
   if (
