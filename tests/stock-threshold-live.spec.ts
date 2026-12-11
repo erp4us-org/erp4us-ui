@@ -49,6 +49,7 @@ test.describe('live stock threshold: disposable Inventory owner', () => {
     await expect(page.getByText('NM-FOREIGN')).toHaveCount(0);
 
     await page.getByRole('link', { name: 'erp4us', exact: true }).click();
+    await openWorkspaceConversation(page);
     await page
       .getByRole('link', { name: 'Check stock below a threshold' })
       .click();
@@ -89,7 +90,9 @@ async function configure(
     organization_id: organization,
     warehouse_id: warehouse,
   });
+  await openWorkspaceConversation(page);
   await expect(
     page.getByRole('link', { name: 'Check stock below a threshold' }),
   ).toBeVisible();
 }
+import { openWorkspaceConversation } from './support/workspace-preferences';

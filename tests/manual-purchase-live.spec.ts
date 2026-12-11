@@ -33,6 +33,7 @@ test('real API: workspace previews English and German requests, then saves and r
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill(token);
   await page.getByRole('button', { name: 'Use for this session' }).click();
+  await openWorkspaceConversation(page);
   await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
 
   const input = page.getByRole('textbox', {
@@ -135,3 +136,4 @@ test('real API: workspace previews English and German requests, then saves and r
   await expect(page.getByText(name, { exact: true })).toBeVisible();
   expect(reads).toEqual(['GET', 'GET', 'GET']);
 });
+import { openWorkspaceConversation } from './support/workspace-preferences';

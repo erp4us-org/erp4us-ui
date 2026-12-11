@@ -90,6 +90,7 @@ print(json.dumps({
     page.getByRole('button', { name: 'Sign in with Keycloak' }),
   ).toBeVisible();
   await page.getByRole('link', { name: 'erp4us', exact: true }).click();
+  await openWorkspaceConversation(page);
   await page.getByRole('link', { name: 'Supplier confirmation date' }).click();
 
   const section = page.getByRole('region', {
@@ -172,3 +173,4 @@ print(json.dumps({
   });
   expect(denied.status()).toBe(403);
 });
+import { openWorkspaceConversation } from './support/workspace-preferences';

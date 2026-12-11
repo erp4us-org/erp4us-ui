@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -43,6 +44,9 @@ import {
         <h2 id="pilot-title">
           {{ t()(mode() === 'fixture' ? 'pilotFixtureTitle' : 'pilotTitle') }}
         </h2>
+        @if (mode() === 'gateway') {
+          <p>{{ t()('workspaceAiUnverified') }}</p>
+        }
         <p id="pilot-disclosure">{{ t()('pilotDisclosure') }}</p>
         @if (quoteEnabled()) {
           <p id="pilot-quote-disclosure">
@@ -166,6 +170,8 @@ import {
           }
         }
       </section>
+    } @else {
+      <p>{{ t()('workspaceAiUnavailable') }}</p>
     }
   `,
   styles: `
@@ -201,6 +207,10 @@ export class WorkspaceIntentPilot {
     initialValue: this.warehouse.value,
   });
   readonly question = input.required<string>();
+  readonly completed = output<{
+    text: string;
+    message: NonNullable<ReturnType<WorkspaceIntentPilot['message']>>;
+  }>();
   protected readonly mode = computed<PilotMode | null>(() => {
     const config = this.identity.available();
     if (config?.workspaceIntentFixture === config?.workspaceIntentGateway)
@@ -369,6 +379,8 @@ export class WorkspaceIntentPilot {
     if (!isCurrent()) return;
     this.pending = undefined;
     this.attempt.set({ context, result });
+    const message = this.message();
+    if (message) this.completed.emit({ text, message });
     if (result.kind === 'stock' && result.answer)
       this.expiry = setTimeout(
         () =>

@@ -74,6 +74,7 @@ test('fixture: keyboard preview is read-only and an uncertain apply replays the 
     });
   });
   await signIn(page);
+  await openWorkspaceConversation(page);
   await page
     .getByRole('link', { name: 'Supplier confirmation date' })
     .press('Enter');
@@ -549,6 +550,7 @@ test('fixture: a denied write clears the approval even when the session advertis
     return route.fulfill({ status: 403 });
   });
   await signIn(page);
+  await openWorkspaceConversation(page);
   await page.getByRole('link', { name: 'Supplier confirmation date' }).click();
   await enterEvidence(page);
   await page.getByRole('button', { name: applyName }).click();
@@ -769,3 +771,4 @@ test('fixture: a pending issued-line read cannot publish a review after scope ch
   await expect(apply).toHaveCount(0);
   await expect(page.getByRole('region', { name: reviewName })).toHaveCount(0);
 });
+import { openWorkspaceConversation } from './support/workspace-preferences';

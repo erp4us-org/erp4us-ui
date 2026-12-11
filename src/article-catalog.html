@@ -5,7 +5,7 @@
       <bdi>{{ scopeLabel() }}</bdi>
     </p>
   }
-  @if (scope()) {
+  @if (canRead()) {
     <form
       [formGroup]="form"
       (ngSubmit)="apply()"

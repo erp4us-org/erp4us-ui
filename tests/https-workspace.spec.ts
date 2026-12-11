@@ -102,10 +102,36 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
     'Article registered.',
   );
 
+  const goal = page.getByLabel('What do you want to do?');
+  if (partnerSearchEnabled) {
+    const browseRead = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === '/v1/articles',
+    );
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: 'Products', exact: true })
+      .click();
+    expect((await browseRead).status()).toBe(200);
+    await expect(
+      page.getByRole('table', { name: 'Article catalog' }),
+    ).toBeVisible();
+    const searchRead = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/v1/articles:search' &&
+        response.request().method() === 'POST',
+    );
+    await goal.fill('Synthetic HTTPS Article');
+    await goal.press('Enter');
+    expect((await searchRead).status()).toBe(200);
+    await expect(
+      page
+        .getByRole('table', { name: 'Article catalog' })
+        .getByRole('link', { name: 'HTTPS-PROOF', exact: true }),
+    ).toBeVisible();
+  }
   const ownerRead = page.waitForResponse(
     `${workspace}/v1/articles:find-by-sku?sku=HTTPS-PROOF`,
   );
-  const goal = page.getByLabel('What do you want to do?');
   await goal.fill('HTTPS-PROOF');
   await goal.press('Enter');
   expect((await ownerRead).status()).toBe(200);

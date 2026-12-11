@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -14,6 +15,7 @@ import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { TableScroll } from './table-scroll';
 import { Feedback } from './ui';
+import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
 const blank = { query: '', skuPrefix: '', name: '' };
 const browse: CatalogFilter = { kind: 'browse', skuPrefix: '', name: '' };
@@ -64,6 +66,7 @@ export class ArticleCatalog {
   private readonly api = inject(ArticleApi);
   private readonly prefs = inject(Preferences);
   protected readonly t = this.prefs.t;
+  protected readonly canRead = this.api.canSearchArticles;
   protected readonly scope = computed(() => recordScopeQuery(this.api.grant()));
   protected readonly scopeLabel = computed(() => {
     const grant = this.api.grant();
@@ -125,6 +128,14 @@ export class ArticleCatalog {
   });
 
   constructor() {
+    inject(WorkspaceGoalNavigation)
+      .incoming.pipe(takeUntilDestroyed())
+      .subscribe((goal) => {
+        if (goal?.kind !== 'article-catalog') return;
+        this.reset();
+        this.form.controls.query.setValue(goal.query);
+        this.load({ kind: 'search', query: goal.query });
+      });
     effect(() => {
       const context = this.api.scopedContext();
       const allowed = this.api.canSearchArticles();

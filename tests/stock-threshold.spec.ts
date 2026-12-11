@@ -238,6 +238,7 @@ test('fixture: direct form distinguishes empty, missing, denied, oversize, stale
   let respond = { status: 200, json: { ...answer(), rows: [] as typeof rows } };
   await page.route(stockPattern, (route) => route.fulfill(respond));
   await connect(page);
+  await openWorkspaceConversation(page);
   await page
     .getByRole('link', { name: 'Check stock below a threshold' })
     .click();
@@ -277,6 +278,7 @@ test('fixture: an authorized snapshot expires while displayed', async ({
   await page.clock.install({ time: new Date() });
   await page.route(stockPattern, (route) => route.fulfill({ json: answer() }));
   await connect(page);
+  await openWorkspaceConversation(page);
   await page
     .getByRole('link', { name: 'Check stock below a threshold' })
     .click();
@@ -302,6 +304,7 @@ test('fixture: a pending read cannot repopulate the answer after a scope round t
     await route.fulfill({ json: answer() });
   });
   await connect(page);
+  await openWorkspaceConversation(page);
   await page
     .getByRole('link', { name: 'Check stock below a threshold' })
     .click();
@@ -344,6 +347,7 @@ test('fixture: no read without opt-in, permission or matching tenant and organiz
   await connect(page, { canRead: false });
   await expect(link).toHaveCount(0);
   await connect(page);
+  await openWorkspaceConversation(page);
   await link.click();
   const select = page.getByLabel('Warehouse', { exact: true });
   await select.selectOption(warehouse);
@@ -388,6 +392,7 @@ test('fixture: Article links are produced by an exact authorized SKU lookup', as
     });
   });
   await connect(page, { articles: true });
+  await openWorkspaceConversation(page);
   await page
     .getByRole('link', { name: 'Check stock below a threshold' })
     .click();
@@ -404,3 +409,4 @@ test('fixture: Article links are produced by an exact authorized SKU lookup', as
   );
   expect(skuReads).toEqual(['NM-1000']);
 });
+import { openWorkspaceConversation } from './support/workspace-preferences';

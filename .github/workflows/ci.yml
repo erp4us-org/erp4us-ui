@@ -46,6 +46,16 @@ jobs:
       - uses: ./.github/actions/install-ci-chromium
       - name: Browser fixtures only (not real backend integration)
         run: npm run test:e2e -- --grep-invert 'real API:'
+      - name: Upload Article catalog fixtures and visual comparisons
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: article-catalog-fixtures-${{ github.run_attempt }}
+          path: |
+            test-results/**/workspace-catalog.png
+            test-results/shell-*/**/*-actual.png
+          if-no-files-found: warn
+          retention-days: 7
 
   pinned-article:
     runs-on: ubuntu-24.04
@@ -133,6 +143,14 @@ jobs:
         env:
           ERP4US_CLASSIFIED_CATALOG_E2E: '1'
         run: npm run test:e2e -- --grep 'real API:'
+      - name: Upload Article catalog browser screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: article-catalog-browser-${{ github.run_attempt }}
+          path: backend/ui-candidate/test-results/**/catalog-*.png
+          if-no-files-found: warn
+          retention-days: 7
       - name: Tear down disposable stack
         if: always()
         working-directory: backend

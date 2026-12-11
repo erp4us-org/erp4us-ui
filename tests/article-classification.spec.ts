@@ -495,6 +495,7 @@ test('fixture: Workspace link and goal converge; the German definition catalog f
   });
   await page.goto('/local-access');
   await connect(page);
+  await page.getByRole('button', { name: 'Workspace conversation' }).click();
   await page
     .getByRole('navigation', { name: 'Workspace workflows' })
     .getByRole('link', { name: 'Browse Article classes' })

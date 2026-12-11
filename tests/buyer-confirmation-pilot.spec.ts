@@ -313,6 +313,7 @@ for (const scenario of scenarios) {
         await page.evaluate(() => JSON.stringify(history.state)),
       ).not.toContain(plan);
     } else if (!issuedLink) {
+      await openWorkspaceConversation(page);
       await page
         .getByRole('link', { name: 'Supplier confirmation date' })
         .press('Enter');
@@ -468,3 +469,4 @@ for (const scenario of scenarios) {
     }
   });
 }
+import { openWorkspaceConversation } from './support/workspace-preferences';

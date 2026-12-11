@@ -17,6 +17,7 @@ import type { WorkspaceQuoteProposal } from './workspace-quote-proposal';
 
 export type WorkspaceGoal =
   | { kind: 'article'; filter: ArticleQuery }
+  | { kind: 'article-catalog'; query: string }
   | { kind: 'article-classes' }
   | { kind: 'classified-articles' }
   | { kind: 'assign-classification' }

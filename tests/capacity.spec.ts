@@ -2,7 +2,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import fixture from './fixtures/capacity-v1.json';
 import { connectStockReader } from './support/stock-threshold-signin';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  setWorkspaceLanguage,
+  workspaceConversation,
+} from './support/workspace-preferences';
 
 const tenant = 'ca9a0001-0000-4000-8000-000000000107';
 const organization = 'ca9a0002-0000-4000-8000-000000000107';
@@ -36,6 +39,7 @@ async function openWorkspace(
     capacityFixture,
   });
   await page.waitForURL(/\/$/);
+  await workspaceConversation(page).click();
 }
 
 async function offerFixture(page: Page) {

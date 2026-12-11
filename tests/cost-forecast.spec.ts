@@ -4,7 +4,10 @@ import ownerFixture from './fixtures/cost-forecast-owner-v1.json';
 import buildFixture from './fixtures/job-forecast-v1.json';
 import serviceFixture from './fixtures/service-forecast-v1.json';
 import { connectStockReader } from './support/stock-threshold-signin';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  setWorkspaceLanguage,
+  workspaceConversation,
+} from './support/workspace-preferences';
 
 const tenant = 'c0570001-0000-4000-8000-000000000105';
 const organization = 'c0570002-0000-4000-8000-000000000105';
@@ -47,6 +50,7 @@ async function openWorkspace(page: Page, costForecastFixture = true) {
     costForecastFixture,
   });
   await page.waitForURL(/\/$/);
+  await workspaceConversation(page).click();
 }
 
 async function offerFixtures(page: Page) {

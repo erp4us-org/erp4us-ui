@@ -103,6 +103,7 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
     .getByLabel('Demo token')
     .fill(buyer.Authorization.slice('Bearer '.length));
   await page.getByRole('button', { name: 'Use for this session' }).click();
+  await openWorkspaceConversation(page);
   await page.getByRole('link', { name: 'Supplier confirmation date' }).click();
   await page.getByLabel('Plan ID').fill(plan);
   await page.getByRole('textbox', { name: 'Source excerpt' }).fill(excerpt);
@@ -227,3 +228,4 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
   expect(unchanged.status()).toBe(200);
   expect(await unchanged.json()).toEqual(batch);
 }
+import { openWorkspaceConversation } from './workspace-preferences';

@@ -212,7 +212,7 @@ async function signIn(
   }
   await expect(
     page.getByRole('link', { name: 'Explain material shortages' }),
-  ).toBeVisible();
+  ).toHaveCount(0);
 }
 
 async function mockCheckpointIssuance(
@@ -228,6 +228,7 @@ async function mockCheckpointIssuance(
 }
 
 async function usePlanForm(page: Page) {
+  await openWorkspaceConversation(page);
   await page.getByRole('link', { name: 'Explain material shortages' }).click();
   await page.getByLabel('Sales order ID').fill(order);
   await page.getByLabel('Sales line ID').fill(line);
@@ -1406,3 +1407,4 @@ test('fixture: capture material shortage comparison with issued supply', async (
   );
   await capture(page, 'shortages-with-issued-supply');
 });
+import { openWorkspaceConversation } from './support/workspace-preferences';

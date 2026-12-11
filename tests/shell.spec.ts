@@ -451,7 +451,7 @@ test('mobile Workspace keeps verified scope, search and content usable in EN and
     name: /^(Company and organization|Mandant und Organisation)$/,
   });
   const searchToggle = page.getByRole('button', {
-    name: /^(Hide Workspace search|Show Workspace search|Suche im Arbeitsbereich (aus|ein)blenden)$/,
+    name: /^(Workspace conversation|Arbeitsbereich-Konversation)$/,
   });
   for (const locale of ['en', 'de']) {
     await page.setViewportSize({ width: 320, height: 720 });
@@ -517,11 +517,13 @@ test('mobile Workspace keeps verified scope, search and content usable in EN and
 
     await goal.fill('NM-1000');
     await expect(goal).toHaveValue('NM-1000');
+    await searchToggle.press('Enter');
     await goal.press('Escape');
     await expect(searchToggle).toBeFocused();
     await expect(searchToggle).toHaveAttribute('aria-expanded', 'false');
     await searchToggle.press('Enter');
-    await expect(goal).toBeFocused();
+    await expect(searchToggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(goal).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   }
 });

@@ -131,6 +131,7 @@ test('fixture: review by keyboard, retry the same save after a lost response and
   });
 
   await signIn(page);
+  await openWorkspaceConversation(page);
   await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
   const input = page.getByRole('textbox', {
     name: 'Describe what you need to buy',
@@ -390,6 +391,7 @@ test('fixture: changing organization aborts a pending preview and clears a previ
     });
   });
   await signIn(page, [articleRead, write, read], [articleRead, write, read]);
+  await openWorkspaceConversation(page);
   await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
   const input = page.getByRole('textbox', {
     name: 'Describe what you need to buy',
@@ -449,6 +451,7 @@ test('fixture: separates unavailable, denied and ambiguous previews', async ({
     }
   });
   await signIn(page);
+  await openWorkspaceConversation(page);
   await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
   await page
     .getByRole('textbox', { name: 'Describe what you need to buy' })
@@ -513,6 +516,7 @@ test('fixture: a buyer without Article access can explicitly preview an unverifi
     });
   });
   await signIn(page, [write]);
+  await openWorkspaceConversation(page);
   await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
   await expect(
     page.getByRole('button', { name: 'Find article NM-1000', exact: true }),
@@ -553,3 +557,4 @@ test('fixture: a buyer without Article access can explicitly preview an unverifi
     page.getByRole('region', { name: 'Saved purchase draft' }),
   ).toHaveCount(0);
 });
+import { openWorkspaceConversation } from './support/workspace-preferences';

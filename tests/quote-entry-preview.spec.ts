@@ -1,7 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { connectStockReader } from './support/stock-threshold-signin';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  setWorkspaceLanguage,
+  workspaceConversation,
+} from './support/workspace-preferences';
 
 const englishAction = 'Understand a supplier quote (synthetic)';
 const tenant = '12100001-0000-4000-8000-000000000001';
@@ -34,6 +37,7 @@ async function openWorkspace(page: Page, quantityPriceFixture: boolean) {
   });
   await page.waitForURL(/\/$/);
   await expect(page.getByLabel('What do you want to do?')).toBeVisible();
+  await workspaceConversation(page).click();
   return unexpected;
 }
 

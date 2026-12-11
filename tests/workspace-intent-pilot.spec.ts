@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { connectStockReader } from './support/stock-threshold-signin';
+import { workspaceConversation } from './support/workspace-preferences';
 import { setWorkspaceLanguage } from './support/workspace-preferences';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
@@ -72,6 +73,7 @@ async function openWorkspace(
       workspaceIntentGateway: mode === 'gateway' || mode === 'both',
     },
   );
+  await workspaceConversation(page).click();
 }
 
 async function interceptPilot(

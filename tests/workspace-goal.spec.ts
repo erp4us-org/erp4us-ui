@@ -12,6 +12,7 @@ import {
   openWorkspaceAccess,
   personalSettings,
   setWorkspaceLanguage,
+  workspaceConversation,
 } from './support/workspace-preferences';
 
 test('recognizes explicit English and German workspace goals', () => {
@@ -192,11 +193,7 @@ async function openWorkspace(page: Page, workspaceArticleSearch = false) {
   await page.getByRole('link', { name: 'erp4us', exact: true }).click();
 }
 
-const workspaceGoals = '/v1/workspace/goals';
-const articleEvidence = {
-  source: 'deterministic',
-  evidence: '/v1/articles:search',
-};
+const articleSearch = '/v1/articles:search';
 const motor = { ...article, name: 'Motor 48V', sku: 'NM-1010' };
 const gearbox = {
   ...article,
@@ -205,39 +202,27 @@ const gearbox = {
 };
 
 function rankedArticles(matches = [motor], truncated = false) {
-  return { kind: 'answer', ...articleEvidence, data: { matches, truncated } };
+  return { matches, truncated };
 }
 
 async function interceptArticleSearch(
   page: Page,
   reply: (route: Route, query: string) => Promise<void>,
 ) {
-  await page.route(`**${workspaceGoals}`, (route) => {
+  await page.route(`**${articleSearch}`, (route) => {
     const request = route.request();
     const headers = request.headers();
     expect(new URL(request.url()).search).toBe('');
-    if (request.method() === 'HEAD') {
-      expect(request.postData()).toBeNull();
-      expect(headers['authorization']).toBeUndefined();
-      expect(headers['x-erp4us-tenant']).toBeUndefined();
-      expect(headers['x-erp4us-organization']).toBeUndefined();
-      return route.fulfill({
-        status: 204,
-        headers: { 'X-Erp4us-Workspace-Intent-Contract': 'read-v1' },
-      });
-    }
-
     expect(request.method()).toBe('POST');
     expect(headers['authorization']).toBe('Bearer synthetic-workspace-buyer');
     expect(headers['x-erp4us-tenant']).toBe(tenant);
     expect(headers['x-erp4us-organization']).toBe(organization);
     const body = request.postDataJSON();
     expect(body).toEqual({
-      text: expect.any(String),
-      mode: 'article_search_v1',
-      allow_model: false,
+      query: expect.any(String),
+      limit: 20,
     });
-    return reply(route, body.text);
+    return reply(route, body.query);
   });
 }
 
@@ -301,6 +286,8 @@ test('fixture: the model-off Workspace shows owner-ranked typo and prefix result
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Weiter' })).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(workspaceConversation(page)).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(links.first()).toBeFocused();
   const detail = `/products/${motor.id}?tenant=${tenant}&organization=${organization}`;
   await expect(links.first()).toHaveAttribute('href', detail);
@@ -339,7 +326,7 @@ test('fixture: literal Article search distinguishes incomplete, empty, rejected 
   }[] = [
     {
       text: 'Just missing',
-      json: { kind: 'no_match', ...articleEvidence },
+      json: rankedArticles([]),
       message: 'No matching Articles in this organization.',
       links: 0,
     },
@@ -369,7 +356,7 @@ test('fixture: literal Article search distinguishes incomplete, empty, rejected 
     },
     {
       text: 'Old owner',
-      status: 400,
+      status: 404,
       message: 'Article search unavailable.',
       links: 0,
     },
@@ -382,22 +369,16 @@ test('fixture: literal Article search distinguishes incomplete, empty, rejected 
     {
       text: 'Wrong scope',
       json: {
-        ...rankedArticles(),
-        data: {
-          matches: [{ ...motor, organization_id: otherOrganization }],
-          truncated: false,
-        },
+        matches: [{ ...motor, organization_id: otherOrganization }],
+        truncated: false,
       },
-      message: 'invalid or mismatched evidence',
+      message: 'Article search unavailable.',
       links: 0,
     },
     {
-      text: 'Wrong mode',
-      json: {
-        ...rankedArticles(),
-        evidence: '/v1/articles:find-by-sku?sku=NM-1010',
-      },
-      message: 'invalid or mismatched evidence',
+      text: 'Malformed result',
+      json: { matches: [motor], truncated: 'unknown' },
+      message: 'Article search unavailable.',
       links: 0,
     },
   ];
@@ -429,9 +410,7 @@ test('fixture: literal Article search distinguishes incomplete, empty, rejected 
   await expect(notice).toHaveText(
     'Article search requires a verified read permission.',
   );
-  expect(businessRequests).toEqual(
-    cases.flatMap(() => [`HEAD ${workspaceGoals}`, `POST ${workspaceGoals}`]),
-  );
+  expect(businessRequests).toEqual(cases.map(() => `POST ${articleSearch}`));
 });
 
 test('fixture: a late Article answer cannot survive a scope change and a purchase goal still opens only its form', async ({
@@ -466,7 +445,7 @@ test('fixture: a late Article answer cannot survive a scope change and a purchas
   await input.fill('Motro 48V');
   const received = page.waitForRequest(
     (request) =>
-      new URL(request.url()).pathname === workspaceGoals &&
+      new URL(request.url()).pathname === articleSearch &&
       request.method() === 'POST',
   );
   await input.press('Enter');
@@ -489,10 +468,7 @@ test('fixture: a late Article answer cannot survive a scope change and a purchas
   await expect(page.getByLabel('Describe what you need to buy')).toHaveValue(
     'Order 20 input sockets',
   );
-  expect(requests).toEqual([
-    `HEAD ${workspaceGoals}`,
-    `POST ${workspaceGoals}`,
-  ]);
+  expect(requests).toEqual([`POST ${articleSearch}`]);
 });
 
 test('fixture: the mobile global input opens the scoped Article read and clears it on scope change', async ({
@@ -525,20 +501,14 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
   await page.keyboard.press('Tab');
   await expect(personalSettings(page)).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(
-    page.getByRole('button', { name: 'Hide Workspace search' }),
-  ).toBeFocused();
-  await page.keyboard.press('Tab');
   await expect(input).toBeFocused();
   expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBe(
     page.viewportSize()?.width,
   );
-  await expect(input).toHaveAccessibleDescription(
-    /Find article NM-1000.*Order 20 input sockets.*Record supplier confirmation/,
-  );
-  await expect(input).not.toHaveAccessibleDescription(
-    /Explain material shortages/,
-  );
+  await expect(input).toHaveAccessibleDescription(/Search by SKU or name/);
+  await expect(
+    page.getByRole('button', { name: 'Explain material shortages' }),
+  ).toHaveCount(0);
   const scan = await new AxeBuilder({ page })
     .include('header')
     .include('.workspace-entry')
@@ -548,6 +518,8 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
   await page.keyboard.press('Tab');
   const submit = page.getByRole('button', { name: 'Continue' });
   await expect(submit).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(workspaceConversation(page)).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(
     page.getByRole('button', { name: 'Find article NM-1000', exact: true }),
@@ -647,38 +619,34 @@ test('fixture: incomplete Article goals ask for missing details in the same fiel
   expect(businessRequests).toEqual([]);
 });
 
-test('fixture: the compact Workspace search keeps keyboard access and remembers the preference', async ({
+test('fixture: the compact Workspace search keeps keyboard access while the conversation is collapsed', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 720 });
   await openWorkspace(page);
   await setWorkspaceLanguage(page, 'de');
   const input = page.getByRole('textbox', { name: 'Was möchtest du tun?' });
-  const show = page.getByRole('button', {
-    name: 'Suche im Arbeitsbereich einblenden',
-  });
-  const hide = page.getByRole('button', {
-    name: 'Suche im Arbeitsbereich ausblenden',
-  });
-  await expect(hide).toHaveAttribute('aria-expanded', 'true');
-  await input.press('Escape');
-  await expect(show).toHaveAttribute('aria-expanded', 'false');
-  await expect(show).toBeFocused();
-  await expect(input).toHaveCount(0);
+  const toggle = workspaceConversation(page);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(
     page.getByRole('link', { name: 'Lieferbestätigung', exact: true }),
   ).toBeVisible();
+  await input.press('Escape');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toBeFocused();
+  await expect(input).toBeVisible();
   const scan = await new AxeBuilder({ page }).analyze();
   expect(scan.violations).toEqual([]);
 
   await openWorkspace(page);
-  await expect(show).toBeVisible();
+  await expect(toggle).toBeVisible();
   await page.getByRole('link', { name: 'Stammdaten', exact: true }).click();
   await expect(page).toHaveURL(/\/products$/);
-  await expect(show).toBeVisible();
-  await show.press('Enter');
-  await expect(hide).toHaveAttribute('aria-expanded', 'true');
-  await expect(input).toBeFocused();
+  await expect(toggle).toBeVisible();
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBe(360);
 });
 

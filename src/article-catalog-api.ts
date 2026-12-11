@@ -1,4 +1,5 @@
 import { decodeArticle, type Article } from './article-api';
+import { readBoundedJson } from './bounded-json';
 
 export type CatalogFilter =
   | { kind: 'browse'; skuPrefix: string; name: string }
@@ -51,8 +52,8 @@ export async function readArticleCatalog(
     if (response.status === 404 || response.status === 405)
       return { error: 'listUnavailable' };
     if (response.status !== 200) return { error: 'unavailable' };
-    const value: unknown = await response.json();
-    const page = decodePage(value, filter, after);
+    const value = await readBoundedJson(response, 64 * 1024);
+    const page = decodePage(value, filter, after, headers);
     return page ? { page } : { error: 'unavailable' };
   } catch {
     return { error: 'unavailable' };
@@ -63,6 +64,7 @@ function decodePage(
   value: unknown,
   filter: CatalogFilter,
   after: string | null,
+  headers: Record<string, string>,
 ): CatalogPage | null {
   if (!value || typeof value !== 'object') return null;
   let candidates: unknown;
@@ -81,10 +83,19 @@ function decodePage(
   if (!Array.isArray(candidates) || candidates.length > pageSize) return null;
   const items: Article[] = [];
   const seen = new Set<string>();
+  const skus = new Set<string>();
   let lastSku = after ?? '';
   for (const candidate of candidates) {
     const article = decodeArticle(candidate);
-    if (!article || seen.has(article.id.toLowerCase())) return null;
+    if (!article || seen.has(article.id.toLowerCase()) || skus.has(article.sku))
+      return null;
+    if (
+      ('tenant_id' in candidate &&
+        candidate.tenant_id !== headers['X-Erp4us-Tenant']) ||
+      ('organization_id' in candidate &&
+        candidate.organization_id !== headers['X-Erp4us-Organization'])
+    )
+      return null;
     if (
       filter.kind === 'browse' &&
       (article.sku <= lastSku ||
@@ -94,6 +105,7 @@ function decodePage(
       return null;
     lastSku = article.sku;
     seen.add(article.id.toLowerCase());
+    skus.add(article.sku);
     items.push(article);
   }
   if (next === null) return { items, next, truncated };

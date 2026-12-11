@@ -6,6 +6,19 @@ export function personalSettings(page: Page) {
   });
 }
 
+export function workspaceConversation(page: Page) {
+  return page.getByRole('button', {
+    name: /^(Workspace conversation|Arbeitsbereich-Konversation)$/,
+  });
+}
+
+export async function openWorkspaceConversation(page: Page) {
+  const toggle = workspaceConversation(page);
+  await toggle.waitFor();
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true')
+    await toggle.click();
+}
+
 export async function openWorkspaceAccess(
   page: Page,
   { keyboard = false, hosted = false } = {},
