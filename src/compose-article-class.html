@@ -55,7 +55,7 @@
         <h2 #editorHeading id="class-find" tabindex="-1">
           {{ t()('classFindDefinitions') }}
         </h2>
-        <form (ngSubmit)="search()">
+        <form (submit)="$event.preventDefault(); search()">
           <label for="class-term">{{ t()('classificationTerm') }}</label>
           <input
             id="class-term"
