@@ -178,6 +178,14 @@ export function classificationReference(
   return isId(id) && revision !== null ? { id, revision } : null;
 }
 
+export function classificationSuccessorSource(
+  id: string | null,
+  revisionText: string | null,
+): ClassificationReference | null {
+  const source = classificationReference(id, revisionText);
+  return source && isRevision(source.revision + 1) ? source : null;
+}
+
 export function validClassificationName(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   const characters = Array.from(value);

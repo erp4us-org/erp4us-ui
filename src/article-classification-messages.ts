@@ -176,6 +176,8 @@ export const classificationEn = {
     'Sign in through Workspace access to browse classifications.',
   classificationInvalidLink:
     'This link does not identify an exact classification record in a verified scope.',
+  classificationAuthoringInvalidLink:
+    'This classification authoring link is invalid.',
   classificationUnknownAttribute: 'Definition not found in this scope.',
   classificationUnavailableAttribute: 'Definition unavailable.',
   classificationRequired: 'Required',
@@ -446,6 +448,8 @@ export const classificationDe: typeof classificationEn = {
     'Melden Sie sich über den Arbeitsbereichszugang an, um Klassifikationen anzuzeigen.',
   classificationInvalidLink:
     'Dieser Link bezeichnet keinen exakten Klassifikationsdatensatz mit verifiziertem Bereich.',
+  classificationAuthoringInvalidLink:
+    'Dieser Link zur Klassifikationsbearbeitung ist ungültig.',
   classificationUnknownAttribute:
     'Die Definition wurde in diesem Bereich nicht gefunden.',
   classificationUnavailableAttribute: 'Die Definition ist nicht verfügbar.',
