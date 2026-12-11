@@ -562,6 +562,7 @@ test('fixture: owner denial is shown without retrying; German editor is accessib
 }) => {
   const { reads, writes } = await fixture(page, {
     writer: true,
+    boolean: true,
     put: (route) => route.fulfill({ status: 403 }),
   });
   await openDetail(page);
