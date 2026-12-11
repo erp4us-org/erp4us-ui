@@ -541,7 +541,7 @@ test('fixture: German Workspace reaches the enum filter on mobile and distinguis
   await connect(page);
   await setWorkspaceLanguage(page, 'de');
   await page.setViewportSize({ width: 360, height: 800 });
-  const goal = page.getByLabel('Was möchten Sie tun?');
+  const goal = page.getByRole('textbox', { name: 'Was möchtest du tun?' });
   await goal.fill('Artikel nach Klassifikation finden');
   await goal.press('Enter');
   await page.getByRole('link', { name: /Screw.*Klassen-ID/ }).press('Enter');
