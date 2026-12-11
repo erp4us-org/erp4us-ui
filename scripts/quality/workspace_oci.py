@@ -15,7 +15,21 @@ from tempfile import TemporaryDirectory
 
 MANIFEST_TYPE = "application/vnd.oci.image.manifest.v1+json"
 DESTINATION = "ghcr.io/erp4us-org/workspace-ui"
-ARTIFACT_API = "repos/erp4us-org/erp4us-ui/actions/artifacts"
+API = "repos/erp4us-org/erp4us-ui/actions"
+
+
+def promotion_tag(source):
+    tag = f"dev-{source['commit']}-{source['run_id']}-{source['run_attempt']}"
+    if not re.fullmatch(r"dev-[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*", tag):
+        raise ValueError("Invalid Workspace source for promotion tag")
+    return f"{DESTINATION}:{tag}"
+
+
+def require_current_attempt(run, attempt):
+    observed = json.loads(subprocess.check_output(["gh", "api", f"{API}/runs/{run}"]))
+    expected = {"id": run, "run_attempt": attempt, "status": "completed", "conclusion": "success"}
+    if any(observed.get(key) != value for key, value in expected.items()):
+        raise ValueError(f"Run {run}/{attempt} is not the current successful attempt")
 
 
 def blob_path(digest):
@@ -91,7 +105,7 @@ def require_fresh(preflight):
         id_ = artifact["id"]
         if type(id_) is not int or id_ < 1:
             raise ValueError("Invalid evidence artifact ID")
-        observed = json.loads(subprocess.check_output(["gh", "api", f"{ARTIFACT_API}/{id_}"]))
+        observed = json.loads(subprocess.check_output(["gh", "api", f"{API}/artifacts/{id_}"]))
         if (observed["expired"] is not False
                 or any(observed[key] != artifact[key] for key in ("id", "name", "digest", "expires_at"))
                 or now >= datetime.fromisoformat(artifact["expires_at"])):
@@ -111,16 +125,20 @@ def require_unused_tag(tag):
         raise ValueError(f"Could not establish that promotion tag is unused: {tag}")
 
 
-def transfer(bundle, publish):
+def transfer(bundle, publish, approved_handoff=""):
     evidence = bundle / "evidence"
-    preflight = json.loads((evidence / "preflight.json").read_bytes())
+    preflight_bytes = (evidence / "preflight.json").read_bytes()
+    preflight_digest = hashlib.sha256(preflight_bytes).hexdigest()
+    if publish and approved_handoff != f"sha256:{preflight_digest}":
+        raise ValueError("Staging does not match the reviewed dry-run preflight digest")
+    preflight = json.loads(preflight_bytes)
     image = preflight["image"]
     layout = bundle / "oci"
     verify_layout(layout, image)
     source = f"ocidir://{layout}:candidate"
     tag = preflight["tag_reference"]
     immutable = preflight["expected_reference"]
-    if (not re.fullmatch(re.escape(DESTINATION) + r":dev-[a-f0-9]{40}-[1-9][0-9]*-[1-9][0-9]*", tag)
+    if (tag != promotion_tag(preflight["candidate"]["source"])
             or immutable != f"{DESTINATION}@{image['manifest_digest']}"):
         raise ValueError("Unexpected Workspace promotion destination")
     filename = "publication.json" if publish else "dry-run.json"
@@ -130,6 +148,10 @@ def transfer(bundle, publish):
         scratch = Path(directory)
         copied = scratch / "copy"
         if publish:
+            candidate = preflight["candidate"]["source"]
+            require_current_attempt(int(candidate["run_id"]), int(candidate["run_attempt"]))
+            quality = preflight["quality"]
+            require_current_attempt(quality["run_id"], quality["run_attempt"])
             require_fresh(preflight)
             require_unused_tag(tag)
             subprocess.run(["regctl", "image", "copy", source, tag], check=True)
@@ -145,7 +167,7 @@ def transfer(bundle, publish):
     record = {
         "schema_version": 1,
         "disposition": "registry-readback-verified" if publish else "local-transfer-verified",
-        "preflight_sha256": hashlib.sha256((evidence / "preflight.json").read_bytes()).hexdigest(),
+        "preflight_sha256": preflight_digest,
         "manifest_digest": image["manifest_digest"],
         "config_digest": image["config_digest"],
     }
@@ -167,5 +189,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bundle", type=Path)
     parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--approved-handoff", default="")
     args = parser.parse_args()
-    transfer(args.bundle, args.publish)
+    transfer(args.bundle, args.publish, args.approved_handoff)

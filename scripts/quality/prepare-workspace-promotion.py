@@ -8,9 +8,10 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
-from workspace_oci import DESTINATION, stage_image
+from workspace_oci import DESTINATION, promotion_tag, require_current_attempt, stage_image
 
 
 REPOSITORY = "erp4us-org/erp4us-ui"
@@ -45,11 +46,12 @@ def jobs(run, attempt):
 
 def verify_quality_gate(review, compatibility_run, verifier):
     run, attempt = (positive_id(review[key]) for key in ("run_id", "run_attempt"))
+    require_current_attempt(run, attempt)
     observed = json.loads(api(f"runs/{run}/attempts/{attempt}"))
     successful = {"status": "completed", "conclusion": "success"}
     verifier.require_fields(observed, successful | {
         "id": run, "run_attempt": attempt, "head_branch": "main",
-        "event": compatibility_run["event"], "head_sha": compatibility_run["head_sha"],
+        "event": "push", "head_sha": compatibility_run["head_sha"],
         "path": ".github/workflows/ci.yml",
     }, "UI CI run")
     for key in ("repository", "head_repository"):
@@ -87,8 +89,10 @@ def verify_pin(commit, backend_pin, backend_root):
         raise ValueError("UI source revision is not in the promotion checkout's main history")
     if producer_pin(commit, "backend-compatibility.yml") != backend_pin:
         raise ValueError("Selected backend does not match the producing compatibility workflow")
-    head = subprocess.check_output(["git", "-C", backend_root, "rev-parse", "HEAD"], text=True)
-    if head.strip() != backend_pin:
+    head = subprocess.check_output(
+        ["git", "-C", backend_root, "rev-parse", "--show-toplevel", "HEAD"], text=True,
+    )
+    if head.splitlines() != [str(backend_root.resolve()), backend_pin]:
         raise ValueError("Offline verifier checkout does not match the reviewed backend pin")
     return producer_pin(commit, "ci.yml")
 
@@ -126,7 +130,10 @@ def prepare(review_path, backend_root, output, work):
     # Authorize the verifier revision using trusted UI history before importing backend code.
     review_bytes = review_path.read_bytes()
     selection = json.loads(review_bytes)
+    if selection["ui"]["event"] != "push":
+        raise ValueError("Workspace selection requires a canonical main push")
     article_backend = verify_pin(selection["ui"]["commit"], selection["backend_sha"], backend_root)
+    sys.path.append(str(backend_root.resolve() / "scripts/quality"))
     try:
         verifier = import_module("runtime_promotion")
     except ModuleNotFoundError as error:
@@ -139,6 +146,7 @@ def prepare(review_path, backend_root, output, work):
     verifier.require_fields(review, {"schema_version": 1}, "Workspace review")
     ui = review["ui"]
     run, attempt, candidate_id = (positive_id(ui[key]) for key in ("run_id", "run_attempt", "artifact_id"))
+    require_current_attempt(run, attempt)
     observed = snapshot(f"runs/{run}/attempts/{attempt}", work / "ui-run.json")
     observed_jobs = jobs(run, attempt)
     verifier.backend.write_json(work / "ui-jobs.json", observed_jobs)
@@ -163,7 +171,6 @@ def prepare(review_path, backend_root, output, work):
         kind: verify_original(kind, review[kind], verifier, work, candidate, observed, producer_jobs[job], now)
         for kind, job in (("runtime", "runtime-image"), ("scan", "runtime-verification"))
     }
-    tag = f"dev-{source['commit']}-{run}-{attempt}"
     output.mkdir()
     stage_image(candidate / image["archive"], output / "oci", image)
     evidence = output / "evidence"
@@ -171,17 +178,17 @@ def prepare(review_path, backend_root, output, work):
         target = evidence / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(candidate / name, target)
-    shutil.copyfile(review_path, evidence / "review.json")
+    (evidence / "review.json").write_bytes(review_bytes)
     verifier.backend.write_json(evidence / "preflight.json", {
         "schema_version": 1,
         "disposition": "preflight-only",
-        "review_sha256": verifier.backend.checksum(review_path),
+        "review_sha256": verifier.backend.checksum(evidence / "review.json"),
         "candidate": artifact,
         "original_artifacts": originals,
         "quality": quality,
         "compatibility_backend": {"repository": BACKEND_REPOSITORY, "commit": review["backend_sha"]},
         "image": image,
-        "tag_reference": f"{DESTINATION}:{tag}",
+        "tag_reference": promotion_tag(source),
         "expected_reference": f"{DESTINATION}@{image['manifest_digest']}",
     })
 
