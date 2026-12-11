@@ -53,7 +53,7 @@ export const classificationHelpDe: typeof classificationHelpEn = {
   classificationFilterHelp:
     'Öffnen Sie eine veröffentlichte Klassenrevision und wählen Sie Artikel nach Klassifikation finden. Lassen Sie den Filter leer, um aktuelle Zuordnungen zu dieser Revision zu finden. Alternativ geben Sie bis zu vier exakte Werte ein. Ein Artikel muss alle Filter erfüllen. Die Suche ändert keine Datensätze.',
   classificationAssignmentHelp:
-    'Öffnen Sie den Artikel über die SKU oder den Namen, um seine gespeicherte Klassifikation zu sehen. Wählen Sie zum Bearbeiten eine veröffentlichte Klassenrevision und geben Sie die Sollwerte des Artikels ein. Die Prüfung zeigt alle Werte. Beim Übernehmen werden sie als neue Zuordnungsrevision gespeichert. Verwenden Sie bei einer Korrektur dieselbe Klasse in derselben oder einer neueren veröffentlichten Revision.',
+    'Öffnen Sie den Artikel über die SKU oder den Namen, um seine gespeicherte Klassifikation zu sehen. Wählen Sie zum Bearbeiten eine veröffentlichte Klassenrevision und geben Sie die Nennwerte des Artikels ein. Die Prüfung zeigt alle Werte. Beim Übernehmen werden sie als neue Zuordnungsrevision gespeichert. Verwenden Sie bei einer Korrektur dieselbe Klasse in derselben oder einer neueren veröffentlichten Revision.',
   classificationAttributeTerm: 'Wiederverwendbare Attributdefinition',
   classificationAttributeMeaning:
     'Eine wiederverwendbare Attributdefinition benennt ein Merkmal und legt seine erlaubten Werte fest. Sie enthält keine Werte für einzelne Artikel.',
@@ -66,7 +66,7 @@ export const classificationHelpDe: typeof classificationHelpEn = {
     'Beispiel: In der Klasse Antriebsmotor kann die Polpaarzahl Pflicht und die Nennmasse optional sein.',
   classificationAssignmentTerm: 'Artikelzuordnung',
   classificationAssignmentMeaning:
-    'Eine Zuordnung verbindet einen Artikel mit einer bestimmten Klassenrevision und hält die Sollwerte dieses Artikels fest.',
+    'Eine Zuordnung verbindet einen Artikel mit einer bestimmten Klassenrevision und hält die Nennwerte dieses Artikels fest.',
   classificationAssignmentExample:
     'Beispiel: MOTOR-42 der Klasse Antriebsmotor, Revision 1, zuordnen und 2 Polpaare angeben. Die Veröffentlichung von Revision 2 ändert die Zuordnung dieses Artikels nicht.',
   classificationRequiredOptional: 'Pflichtangaben und optionale Werte',
@@ -76,7 +76,7 @@ export const classificationHelpDe: typeof classificationHelpEn = {
     'Beispiel: Nein bei Verzinkt hält fest, dass der Artikel nicht verzinkt ist. Unbekannt bedeutet, dass hierzu keine Angabe vorliegt.',
   classificationHistoryTerm: 'Klassen- und Zuordnungsrevisionen',
   classificationHistoryMeaning:
-    'Eine Klassenrevision bewahrt eine veröffentlichte Vorlage. Eine Zuordnungsrevision bewahrt alle gespeicherten Sollwerte und die verwendete Klassenrevision. Spätere Revisionen lassen diese früheren Datensätze unverändert.',
+    'Eine Klassenrevision bewahrt eine veröffentlichte Vorlage. Eine Zuordnungsrevision bewahrt alle gespeicherten Nennwerte und die verwendete Klassenrevision. Spätere Revisionen lassen diese früheren Datensätze unverändert.',
   classificationHistoryExample:
     'Beispiel: Öffnen Sie eine bestimmte Zuordnungsrevision, um deren Werte und die beim Speichern verwendete Klasse zu sehen.',
   classificationBoundsTerm: 'Exakte Zahlen, Einheiten und Grenzen',
