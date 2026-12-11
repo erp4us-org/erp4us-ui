@@ -3,6 +3,8 @@ export const classificationEn = {
   browseArticleClasses: 'Browse Article classes',
   classificationIntro:
     'Choose a published class to review its exact revision and typed attribute slots.',
+  classifiedChooseClass:
+    'Choose a published class revision to find Articles currently assigned to it.',
   attributeDefinitions: 'Reusable attribute definitions',
   attributeDefinitionsIntro:
     'Browse the immutable definitions that published classes can reuse.',
@@ -46,6 +48,31 @@ export const classificationEn = {
   classificationEnum: 'Enumeration',
   classificationUnit: 'Unit',
   classificationChoices: 'Allowed values',
+  findArticlesByClassification: 'Find Articles by classification',
+  classifiedIntro:
+    'Browse Articles currently assigned to this exact class revision, or filter by one exact text or enumeration value. Unknown values never match an exact filter. Pages show independent reads.',
+  classifiedAttribute: 'Attribute filter',
+  classifiedNoFilter: 'All Articles in this revision',
+  classifiedValue: 'Exact value',
+  classifiedChooseValue: 'Choose a value',
+  classifiedHint:
+    'Use the exact case and spaces, for example M8 for a thread designation.',
+  classifiedSearch: 'Find Articles',
+  classifiedFilterApplied: 'Matching exactly:',
+  classifiedUnsupported:
+    'This attribute type does not support exact filtering in the catalog.',
+  classifiedInvalidValue:
+    'Choose an allowed value or enter 1–120 characters without control characters.',
+  classifiedGrantRequired:
+    'Finding Articles by classification also requires Article read access in this scope.',
+  classifiedPageLoaded: 'Article catalog page loaded.',
+  classifiedEmpty: 'No Articles match this page and filter.',
+  classifiedDenied: 'Article catalog access was denied.',
+  classifiedUnavailable: 'The Article catalog is unavailable from Master Data.',
+  classifiedIncompatible:
+    'Master Data rejected this attribute or value for the class revision. Choose another filter.',
+  classifiedRetry: 'Retry Article catalog read',
+  classifiedAssignmentRevision: 'Assignment revision',
 };
 
 export const classificationDe: typeof classificationEn = {
@@ -53,6 +80,8 @@ export const classificationDe: typeof classificationEn = {
   browseArticleClasses: 'Artikelklassen durchsuchen',
   classificationIntro:
     'Wählen Sie eine veröffentlichte Klasse aus, um ihre genaue Revision und ihre typisierten Attribute anzuzeigen.',
+  classifiedChooseClass:
+    'Wählen Sie eine veröffentlichte Klassenrevision, um ihr aktuell zugeordnete Artikel zu finden.',
   attributeDefinitions: 'Wiederverwendbare Attributdefinitionen',
   attributeDefinitionsIntro:
     'Hier finden Sie unveränderliche Definitionen, die veröffentlichte Klassen wiederverwenden können.',
@@ -99,4 +128,31 @@ export const classificationDe: typeof classificationEn = {
   classificationEnum: 'Auswahlliste',
   classificationUnit: 'Einheit',
   classificationChoices: 'Zulässige Werte',
+  findArticlesByClassification: 'Artikel nach Klassifikation finden',
+  classifiedIntro:
+    'Zeigen Sie Artikel an, die aktuell genau dieser Klassenrevision zugeordnet sind, oder filtern Sie nach einem exakten Text- oder Listenwert. Unbekannte Werte erfüllen keinen exakten Filter. Jede Seite wird unabhängig abgerufen.',
+  classifiedAttribute: 'Attributfilter',
+  classifiedNoFilter: 'Alle Artikel dieser Revision',
+  classifiedValue: 'Exakter Wert',
+  classifiedChooseValue: 'Wert auswählen',
+  classifiedHint:
+    'Beachten Sie Groß- und Kleinschreibung und Leerzeichen, zum Beispiel M8 für eine Gewindebezeichnung.',
+  classifiedSearch: 'Artikel finden',
+  classifiedFilterApplied: 'Exakte Übereinstimmung:',
+  classifiedUnsupported:
+    'Für diesen Attributtyp ist im Katalog kein exakter Filter verfügbar.',
+  classifiedInvalidValue:
+    'Wählen Sie einen zulässigen Wert oder geben Sie 1–120 Zeichen ohne Steuerzeichen ein.',
+  classifiedGrantRequired:
+    'Für die Artikelsuche nach Klassifikation ist in diesem Bereich auch die Leseberechtigung für Artikel erforderlich.',
+  classifiedPageLoaded: 'Artikelkatalogseite geladen.',
+  classifiedEmpty:
+    'Auf dieser Seite gibt es keine Artikel, die dem Filter entsprechen.',
+  classifiedDenied: 'Der Zugriff auf den Artikelkatalog wurde verweigert.',
+  classifiedUnavailable:
+    'Der Artikelkatalog ist bei den Stammdaten nicht verfügbar.',
+  classifiedIncompatible:
+    'Die Stammdaten haben das Attribut oder den Wert für diese Klassenrevision abgelehnt. Wählen Sie einen anderen Filter.',
+  classifiedRetry: 'Artikelkatalog erneut abrufen',
+  classifiedAssignmentRevision: 'Zuordnungsrevision',
 };

@@ -18,6 +18,7 @@ import type { WorkspaceQuoteProposal } from './workspace-quote-proposal';
 export type WorkspaceGoal =
   | { kind: 'article'; filter: ArticleQuery }
   | { kind: 'article-classes' }
+  | { kind: 'classified-articles' }
   | { kind: 'partners'; role: PartnerRole | ''; query?: never }
   | { kind: 'partners'; role: PartnerRole; query: string }
   | { kind: 'purchase'; text: string }
@@ -99,6 +100,12 @@ export function parseWorkspaceGoal(
       !extra.length && runLookupRef([order, line, ...(pin?.split('/') ?? [])]);
     return ref ? { kind: 'saved-run', ref } : null;
   }
+  if (
+    /^(?:find articles by classification|artikel nach klassifikation finden)\.?$/iu.test(
+      text,
+    )
+  )
+    return { kind: 'classified-articles' };
   const filter = parseArticleQuery(text, { allowBareSku });
   if (filter) return { kind: 'article', filter };
   if (/^(?:browse article classes|artikelklassen durchsuchen)\.?$/iu.test(text))

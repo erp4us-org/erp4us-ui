@@ -1,0 +1,125 @@
+<section aria-labelledby="classified-heading">
+  <h3 id="classified-heading">{{ t()('findArticlesByClassification') }}</h3>
+  <p>{{ t()('classifiedIntro') }}</p>
+  <form
+    #searchForm
+    [formGroup]="form"
+    novalidate
+    (ngSubmit)="search(searchForm)"
+  >
+    <div>
+      <label for="classified-attribute">{{ t()('classifiedAttribute') }}</label>
+      <select id="classified-attribute" formControlName="attribute">
+        <option value="">{{ t()('classifiedNoFilter') }}</option>
+        @for (slot of slots(); track slot.id) {
+          @let detail = slot.definition;
+          <option [value]="slot.id">
+            @if (detail.kind === 'ready') {
+              {{ detail.value.name }}
+              @if (ambiguousNames().has(detail.value.name)) {
+                ({{ slot.id }})
+              }
+            } @else {
+              {{ slot.id }}
+            }
+          </option>
+        }
+      </select>
+    </div>
+    @let selected = constraint();
+    @if (selected?.type === 'text' || selected?.type === 'enum') {
+      <div>
+        <label for="classified-value">{{ t()('classifiedValue') }}</label>
+        @if (selected?.type === 'enum') {
+          <select
+            id="classified-value"
+            formControlName="value"
+            [attr.aria-invalid]="invalidValue() || null"
+            aria-describedby="classified-validation"
+          >
+            <option value="">{{ t()('classifiedChooseValue') }}</option>
+            @for (choice of selected.choices; track choice) {
+              <option [value]="choice">{{ choice }}</option>
+            }
+          </select>
+        } @else {
+          <input
+            id="classified-value"
+            formControlName="value"
+            autocomplete="off"
+            spellcheck="false"
+            [attr.aria-invalid]="invalidValue() || null"
+            aria-describedby="classified-hint classified-validation"
+          />
+          <small id="classified-hint">{{ t()('classifiedHint') }}</small>
+        }
+      </div>
+    }
+    <button type="submit" [disabled]="!!unsupported()">
+      <svg lucideFilter aria-hidden="true"></svg>{{ t()('classifiedSearch') }}
+    </button>
+  </form>
+
+  <erp-feedback
+    id="classified-validation"
+    tone="error"
+    [message]="invalidValue() ? t()('classifiedInvalidValue') : ''"
+  />
+  @if (selection(); as lookup) {
+    @if (lookup.filter; as filter) {
+      @let detail = definition();
+      <p>
+        {{ t()('classifiedFilterApplied') }}
+        @if (detail?.kind === 'ready') {
+          <bdi>{{ detail.value.name }}</bdi> =
+        }
+        <bdi class="exact-value">{{ filter.value }}</bdi>
+      </p>
+    }
+  }
+  @let message = unsupported() ?? feedback();
+  <erp-feedback [message]="message ? t()(message) : ''" />
+  @if (selection(); as lookup) {
+    @if (page()?.items?.length) {
+      <ul>
+        @for (article of page()?.items; track article.id) {
+          <li>
+            <a
+              [routerLink]="['/products', article.id]"
+              [queryParams]="scopeQuery()"
+            >
+              <bdi>{{ article.sku }}</bdi> · <bdi>{{ article.name }}</bdi>
+            </a>
+            <small
+              >{{ t()('classifiedAssignmentRevision') }}:
+              {{ article.assignmentRevision }}</small
+            >
+          </li>
+        }
+      </ul>
+    }
+    <div class="catalog-actions">
+      <button
+        type="button"
+        [attr.aria-disabled]="!page() || !lookup.previous.length"
+        (click)="previousPage()"
+      >
+        <svg lucideArrowLeft aria-hidden="true"></svg
+        >{{ t()('partnerPrevious') }}
+      </button>
+      <button
+        type="button"
+        [attr.aria-disabled]="!page()?.next"
+        (click)="nextPage()"
+      >
+        <svg lucideArrowRight aria-hidden="true"></svg>{{ t()('nextPage') }}
+      </button>
+      @if (canRetry()) {
+        <button type="button" (click)="retry()">
+          <svg lucideRotateCw aria-hidden="true"></svg
+          >{{ t()('classifiedRetry') }}
+        </button>
+      }
+    </div>
+  }
+</section>

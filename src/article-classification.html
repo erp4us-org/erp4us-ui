@@ -13,7 +13,9 @@
       exact
         ? 'classificationRevisionIntro'
         : catalog === 'classes'
-          ? 'classificationIntro'
+          ? canSearchArticles() && !accessError()
+            ? 'classifiedChooseClass'
+            : 'classificationIntro'
           : 'attributeDefinitionsIntro'
     )
   "
@@ -84,6 +86,19 @@
       }
     }
     <erp-feedback [message]="t()(feedback())" />
+
+    @if (published(); as item) {
+      @if (canSearchArticles()) {
+        @if (reference(); as exactRevision) {
+          <erp-classified-article-catalog
+            [reference]="exactRevision"
+            [slots]="item.slots"
+          />
+        }
+      } @else {
+        <p>{{ t()('classifiedGrantRequired') }}</p>
+      }
+    }
 
     @if (catalog === 'classes' && page()?.items?.length) {
       <erp-table-scroll labelledBy="classification-scope">

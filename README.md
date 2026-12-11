@@ -99,6 +99,10 @@ Open **Browse Article classes** from Products or Workspace, or enter that goal i
 
 The [owner OpenAPI](https://github.com/erp4us-org/erp4us/blob/c44aeec01f86e0657695c3eef0bc6f535b07c8fc/contracts/openapi/master-data-v1.yaml) and [classification guide](https://github.com/erp4us-org/erp4us/blob/c44aeec01f86e0657695c3eef0bc6f535b07c8fc/docs/development/article-classification.md) describe Backend #466. Older owners without discovery report it unavailable. No runtime flag or default grant is added, and these views perform no writes.
 
+Enter **Find Articles by classification** (**Artikel nach Klassifikation finden**) in Workspace, or open a published class revision from Products. With both `master-data.classification.read` and `master-data.article.read`, find Articles whose current assignment uses that exact revision. Browse all assignments on that revision, or filter by a single text or enumeration value, for example `M8` for the thread designation. Case and spaces are preserved; unknown optional values never match an exact filter. Each page is a new Master Data read. Article results link to the existing detail in the verified company and organization. The bookmarked class revision reopens the form; filters and cursors stay in memory.
+
+The [pinned Backend #468 contract](https://github.com/erp4us-org/erp4us/blob/4112be9042d7c22f4c669965d150d5b07f636cfd/contracts/openapi/master-data-v1.yaml#L142-L195) supplies Article summaries and their observed assignment revisions. See `tests/article-classification.spec.ts` for browser fixtures.
+
 ### Article units — isolated opt-in
 
 Open an existing Article under **Products** to read its stock increment and effective purchasing and sales defaults. **View help** explains the fields and gives exact quantity examples in English and German. Unconfigured Articles, including service-only Articles, can stay unconfigured. An owner-confirmed absence, access denial and unavailable evidence appear separately.

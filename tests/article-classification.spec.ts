@@ -39,7 +39,7 @@ const definitions = {
   [thread]: { name: 'Thread designation', constraint: { type: 'text' } },
 };
 
-async function openSession(page: Page, allowed = true) {
+async function openSession(page: Page, allowed = true, articleRead = false) {
   await page.route('**/demo-oidc.json', (route) =>
     route.fulfill({ status: 404 }),
   );
@@ -52,7 +52,10 @@ async function openSession(page: Page, allowed = true) {
           organization_id: id,
           permissions:
             allowed || id === otherOrganization
-              ? ['master-data.classification.read']
+              ? [
+                  'master-data.classification.read',
+                  ...(articleRead ? ['master-data.article.read'] : []),
+                ]
               : [],
         })),
       },
@@ -395,4 +398,292 @@ test('fixture: unverified permission, old routes, owner denial and missing defin
   await expect(page.getByText('Definition unavailable.')).toBeVisible();
   await expect(page.getByText('Thread designation')).toBeVisible();
   await expect(page.getByText('Nominal mass')).toHaveCount(0);
+});
+
+const articleCatalogPath = `${exact}/articles`;
+const matchingArticle = {
+  id: uuid(226),
+  sku: 'NM-SCREW',
+  name: 'Stainless screw',
+  revision: 1,
+  assignment_revision: 3,
+};
+
+async function catalogFixture(
+  page: Page,
+  read: (route: Route, query: URLSearchParams) => Promise<void>,
+) {
+  await page.route(`**${owner}/**`, (route) => {
+    const { path, query } = ownerRead(route);
+    if (path === exact) return route.fulfill({ json: screwRevision });
+    if (path.startsWith('/attributes/'))
+      return route.fulfill({
+        json: definitions[path.slice('/attributes/'.length)],
+      });
+    if (path === '/classes')
+      return route.fulfill({
+        json: { items: [{ id: screw, revision: 2, class: screwRevision }] },
+      });
+    expect(path).toBe(articleCatalogPath);
+    return read(route, query);
+  });
+}
+
+async function connectToBookmark(page: Page) {
+  await page.goto(bookmark);
+  await openWorkspaceAccess(page);
+  await connect(page);
+  await openReturnLink(page);
+  await expect(page).toHaveURL(bookmark);
+}
+
+test('fixture: Workspace finds M8 with an exact predicate, pages by Article ID, and opens the scoped Article by keyboard', async ({
+  page,
+}) => {
+  await openSession(page, true, true);
+  const queries: string[] = [];
+  const firstPage = Array.from({ length: 25 }, (_, index) => ({
+    ...matchingArticle,
+    id: uuid(201 + index),
+    sku: `M8-SCREW-${index + 1}`,
+  }));
+  await catalogFixture(page, (route, query) => {
+    queries.push(query.toString());
+    if (query.get('value') !== 'M8')
+      return route.fulfill({ json: { items: [] } });
+    if (query.has('after'))
+      return route.fulfill({ json: { items: [matchingArticle] } });
+    return route.fulfill({
+      json: { items: firstPage, next_after: uuid(225) },
+    });
+  });
+  await page.route(`**/v1/articles/${matchingArticle.id}`, (route) => {
+    expect(route.request().method()).toBe('GET');
+    expect(route.request().headers()['x-erp4us-tenant']).toBe(tenant);
+    expect(route.request().headers()['x-erp4us-organization']).toBe(
+      organization,
+    );
+    const { id, sku, name, revision } = matchingArticle;
+    return route.fulfill({ json: { id, sku, name, revision } });
+  });
+  await page.goto('/local-access');
+  await connect(page);
+  const goal = page.getByLabel('What do you want to do?');
+  await goal.fill('Find Articles by classification');
+  await goal.press('Enter');
+  await page.getByRole('link', { name: /Screw.*Class ID/ }).press('Enter');
+  await expect(page).toHaveURL(bookmark);
+  const results = page.getByRole('region', {
+    name: 'Find Articles by classification',
+  });
+  expect(queries).toEqual([]);
+  await results
+    .getByLabel('Attribute filter')
+    .selectOption({ label: 'Thread designation' });
+  const value = results.getByLabel('Exact value');
+  await value.fill(' m8 ');
+  await value.press('Enter');
+  await expect(
+    results.getByText('No Articles match this page and filter.'),
+  ).toBeVisible();
+  await value.fill('M8');
+  await value.press('Enter');
+  const first = results.getByRole('link', { name: /M8-SCREW-25/ });
+  await expect(first).toBeVisible();
+  const next = results.getByRole('button', { name: 'Next page' });
+  await next.press('Enter');
+  const article = results.getByRole('link', { name: /NM-SCREW/ });
+  const target = `/products/${matchingArticle.id}?tenant=${tenant}&organization=${organization}`;
+  await expect(article).toHaveAttribute('href', target);
+  await expect(results.getByText('Assignment revision: 3')).toBeVisible();
+  await expect(next).toBeFocused();
+  await expect(next).toHaveAttribute('aria-disabled', 'true');
+  await results.getByRole('button', { name: 'Previous page' }).press('Enter');
+  await expect(first).toBeVisible();
+  await next.press('Enter');
+  await article.press('Enter');
+  await expect(page).toHaveURL(target);
+  await expect(
+    page.getByRole('heading', { name: 'Stainless screw', exact: true }),
+  ).toBeVisible();
+  const prefix = `limit=25&attribute_id=${thread}&type=text&value=`;
+  expect(queries).toEqual([
+    `${prefix}+m8+`,
+    `${prefix}M8`,
+    `${prefix}M8&after=${uuid(225)}`,
+    `${prefix}M8`,
+    `${prefix}M8&after=${uuid(225)}`,
+  ]);
+});
+
+test('fixture: German Workspace reaches the enum filter on mobile and distinguishes unsupported and unknown values', async ({
+  page,
+}) => {
+  await openSession(page, true, true);
+  const queries: string[] = [];
+  await catalogFixture(page, (route, query) => {
+    queries.push(query.toString());
+    return route.fulfill({
+      json: {
+        items: query.has('attribute_id')
+          ? [matchingArticle]
+          : [
+              {
+                ...matchingArticle,
+                sku: 'THREAD-UNCONFIRMED',
+                name: 'Unconfirmed thread',
+              },
+            ],
+      },
+    });
+  });
+  await page.goto('/local-access');
+  await connect(page);
+  await setWorkspaceLanguage(page, 'de');
+  await page.setViewportSize({ width: 360, height: 800 });
+  const goal = page.getByLabel('Was möchten Sie tun?');
+  await goal.fill('Artikel nach Klassifikation finden');
+  await goal.press('Enter');
+  await page.getByRole('link', { name: /Screw.*Klassen-ID/ }).press('Enter');
+  const catalogRegion = page.getByRole('region', {
+    name: 'Artikel nach Klassifikation finden',
+  });
+  const attribute = catalogRegion.getByLabel('Attributfilter');
+  const find = catalogRegion.getByRole('button', { name: 'Artikel finden' });
+  await find.press('Enter');
+  await expect(
+    catalogRegion.getByRole('link', { name: /THREAD-UNCONFIRMED/ }),
+  ).toBeVisible();
+  await expect(
+    catalogRegion.getByText(/Unbekannte Werte erfüllen keinen exakten Filter/),
+  ).toBeVisible();
+  await attribute.selectOption({ label: 'Nominal mass' });
+  await expect(
+    catalogRegion.getByText(
+      /Für diesen Attributtyp ist im Katalog kein exakter Filter verfügbar/,
+    ),
+  ).toBeVisible();
+  await expect(find).toBeDisabled();
+  await attribute.selectOption({ label: 'Material' });
+  const value = catalogRegion.getByLabel('Exakter Wert');
+  await find.press('Enter');
+  await expect(value).toBeFocused();
+  await expect(value).toHaveAttribute('aria-invalid', 'true');
+  await value.selectOption('Stainless steel');
+  await find.press('Enter');
+  await expect(
+    catalogRegion.getByRole('link', { name: /NM-SCREW/ }),
+  ).toBeVisible();
+  expect(queries).toEqual([
+    'limit=25',
+    `limit=25&attribute_id=${material}&type=enum&value=Stainless+steel`,
+  ]);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('fixture: catalog bookmark requires both grants and cancels an in-flight catalog read on scope change', async ({
+  page,
+}) => {
+  await openSession(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let calls = 0;
+  await catalogFixture(page, async (route) => {
+    calls++;
+    await held;
+    await route.fulfill({ json: { items: [matchingArticle] } }).catch(() => {});
+  });
+  await connectToBookmark(page);
+  await expect(
+    page.getByText(/also requires Article read access/),
+  ).toBeVisible();
+  expect(calls).toBe(0);
+
+  await openSession(page, true, true);
+  await connectToBookmark(page);
+  const endpoint = (url: string) =>
+    new URL(url).pathname === `${owner}${articleCatalogPath}`;
+  const requested = page.waitForRequest((request) => endpoint(request.url()));
+  const aborted = page.waitForEvent('requestfailed', (request) =>
+    endpoint(request.url()),
+  );
+  try {
+    await page
+      .getByRole('button', { name: 'Find Articles', exact: true })
+      .press('Enter');
+    await requested;
+    const scope = page.getByLabel('Company and organization');
+    await scope.selectOption('1');
+    await aborted;
+    await expect(
+      page.getByText(/Select the company and organization/),
+    ).toBeVisible();
+    await scope.selectOption('0');
+    await expect(
+      page.getByRole('region', { name: 'Find Articles by classification' }),
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: /NM-SCREW/ })).toHaveCount(0);
+    expect(calls).toBe(1);
+  } finally {
+    release();
+  }
+});
+
+test('fixture: catalog separates unavailable, denied, missing, incompatible and malformed owner evidence', async ({
+  page,
+}) => {
+  await openSession(page, true, true);
+  let state: 'old' | 'denied' | 'missing' | 'incompatible' | 'malformed' =
+    'old';
+  await catalogFixture(page, (route) => {
+    switch (state) {
+      case 'old':
+        return route.fulfill({ status: 404, body: '' });
+      case 'denied':
+        return route.fulfill({ status: 403 });
+      case 'missing':
+        return missing(route);
+      case 'incompatible':
+        return route.fulfill({ status: 422 });
+      case 'malformed':
+        return route.fulfill({
+          json: { items: [matchingArticle], next_after: matchingArticle.id },
+        });
+    }
+  });
+  await connectToBookmark(page);
+  const find = page.getByRole('button', { name: 'Find Articles', exact: true });
+  const unavailable = page.getByText(
+    'The Article catalog is unavailable from Master Data.',
+  );
+  await find.press('Enter');
+  await expect(unavailable).toBeVisible();
+  state = 'denied';
+  await page
+    .getByRole('button', { name: 'Retry Article catalog read' })
+    .press('Enter');
+  await expect(
+    page.getByText('Article catalog access was denied.'),
+  ).toBeVisible();
+  state = 'missing';
+  await find.press('Enter');
+  await expect(
+    page.getByText('This class revision was not found in the linked scope.'),
+  ).toBeVisible();
+  state = 'incompatible';
+  await page.getByLabel('Attribute filter').selectOption({ label: 'Material' });
+  await page.getByLabel('Exact value').selectOption('Stainless steel');
+  await find.press('Enter');
+  await expect(
+    page.getByText(/Master Data rejected this attribute or value/),
+  ).toBeVisible();
+  state = 'malformed';
+  await find.press('Enter');
+  await expect(unavailable).toBeVisible();
+  await expect(page.getByRole('link', { name: /NM-SCREW/ })).toHaveCount(0);
 });

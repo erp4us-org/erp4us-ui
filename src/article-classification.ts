@@ -30,6 +30,7 @@ import {
   type ClassificationRead,
   type ResolvedClass,
 } from './article-classification-api';
+import { ClassifiedArticleCatalog } from './classified-article-catalog';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import {
@@ -64,6 +65,7 @@ type ViewRead = ClassificationRead<ClassificationPage | ResolvedClass>;
     LucideFilter,
     LucideList,
     LucideRotateCw,
+    ClassifiedArticleCatalog,
     TableScroll,
     Feedback,
     PageHeading,
@@ -122,6 +124,7 @@ export class ArticleClassification {
   private readonly linkedScope = computed(() => recordLinkScope(this.query()));
 
   protected readonly t = inject(Preferences).t;
+  protected readonly canSearchArticles = this.api.canSearchArticles;
   protected readonly classesRoute = classificationRoute;
   protected readonly attributesRoute = classificationAttributesRoute;
   protected readonly catalog: ClassificationCatalog =
@@ -267,7 +270,11 @@ export class ArticleClassification {
       inject(WorkspaceGoalNavigation)
         .incoming.pipe(takeUntilDestroyed())
         .subscribe((goal) => {
-          if (goal?.kind !== 'article-classes') return;
+          if (
+            goal?.kind !== 'article-classes' &&
+            goal?.kind !== 'classified-articles'
+          )
+            return;
           this.name.reset();
           const { name, after } = this.selection();
           if (name || after)
