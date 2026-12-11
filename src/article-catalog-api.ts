@@ -1,5 +1,4 @@
-import { decodeArticle } from './article-search-api';
-import type { Article } from './article-api';
+import { decodeArticle, type Article } from './article-api';
 
 export type CatalogFilter =
   | { kind: 'browse'; skuPrefix: string; name: string }

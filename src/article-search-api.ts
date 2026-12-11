@@ -1,4 +1,4 @@
-import { isArticleId, type Article } from './article-api';
+import { decodeArticle, type Article } from './article-api';
 import type { ArticleQuery } from './article-query';
 
 export function articleSearchPath(kind: ArticleQuery['kind']): string {
@@ -45,26 +45,4 @@ export function decodeArticleMatches(
     matches.push(article);
   }
   return { matches, hasMore: value.hasMore };
-}
-
-export function decodeArticle(value: unknown): Article | null {
-  if (!value || typeof value !== 'object') return null;
-  const article = value as Partial<Article>;
-  if (
-    typeof article.id !== 'string' ||
-    !isArticleId(article.id) ||
-    typeof article.sku !== 'string' ||
-    !/^[A-Z0-9-]{1,32}$/.test(article.sku) ||
-    typeof article.name !== 'string' ||
-    typeof article.revision !== 'number' ||
-    !Number.isSafeInteger(article.revision) ||
-    article.revision < 1
-  )
-    return null;
-  return {
-    id: article.id,
-    sku: article.sku,
-    name: article.name,
-    revision: article.revision,
-  };
 }

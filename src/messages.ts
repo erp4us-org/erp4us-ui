@@ -806,6 +806,14 @@ const en = {
   workspaceIntro: 'Start a task in an available module.',
   workspaceGoalLabel: 'What do you want to do?',
   articleCatalog: 'Article catalog',
+  articleEdit: 'Edit name',
+  articleRenamed: 'Article name saved and read back.',
+  articleRenameInvalid:
+    'Enter a name of 1–120 characters without control characters.',
+  articleRenameConflict:
+    'The Article has changed. Retrieve the current revision before editing again.',
+  articleRenameUnverified:
+    'The change could not be verified. Retrieve the current Article before editing again.',
   catalogQuery: 'Search by SKU or name',
   catalogApply: 'Search',
   catalogClear: 'Clear filters',
@@ -1949,6 +1957,14 @@ const de: typeof en = {
   workspaceIntro: 'Starte eine Aufgabe in einem verfügbaren Modul.',
   workspaceGoalLabel: 'Was möchtest du tun?',
   articleCatalog: 'Artikelkatalog',
+  articleEdit: 'Bezeichnung bearbeiten',
+  articleRenamed: 'Artikelbezeichnung gespeichert und erneut abgerufen.',
+  articleRenameInvalid:
+    'Eine Bezeichnung mit 1–120 Zeichen ohne Steuerzeichen eingeben.',
+  articleRenameConflict:
+    'Der Artikel wurde geändert. Vor dem Bearbeiten die aktuelle Revision abrufen.',
+  articleRenameUnverified:
+    'Die Änderung konnte nicht bestätigt werden. Vor dem Bearbeiten den aktuellen Artikel abrufen.',
   catalogQuery: 'Nach SKU oder Name suchen',
   catalogApply: 'Suchen',
   catalogClear: 'Filter löschen',

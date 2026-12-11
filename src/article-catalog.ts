@@ -1,10 +1,4 @@
-import {
-  Component,
-  computed,
-  effect,
-  inject,
-  signal,
-} from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -15,6 +9,7 @@ import {
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { type CatalogFilter, readArticleCatalog } from './article-catalog-api';
+import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { TableScroll } from './table-scroll';
@@ -94,7 +89,7 @@ export class ArticleCatalog {
     () => this.request()?.cursors.length ?? 1,
   );
   protected readonly validation = signal(false);
-  protected readonly status = computed(() => {
+  protected readonly status = computed<Message | null>(() => {
     if (!this.api.freshCredential()) return 'tokenMissing';
     if (!this.api.canSearchArticles()) return 'denied';
     const result = this.currentResult();
@@ -121,7 +116,7 @@ export class ArticleCatalog {
     const order = this.sort();
     if (order === 'owner') return items;
     const collator = new Intl.Collator(this.prefs.locale());
-    return items.toSorted((a, b) => {
+    return [...items].sort((a, b) => {
       const bySku = a.sku < b.sku ? -1 : Number(a.sku > b.sku);
       return order === 'sku'
         ? bySku

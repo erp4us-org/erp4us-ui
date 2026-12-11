@@ -15,6 +15,30 @@ export const isArticleId = (id: string) =>
   /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id);
 export const isLoopback = () =>
   ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+export const validSku = (sku: string) => /^[A-Z0-9-]{1,32}$/.test(sku);
+
+export function decodeArticle(value: unknown): Article | null {
+  if (!value || typeof value !== 'object') return null;
+  const { id, sku, name, revision } = value as Partial<Article>;
+  if (
+    typeof id !== 'string' ||
+    !isArticleId(id) ||
+    typeof sku !== 'string' ||
+    !validSku(sku) ||
+    typeof name !== 'string' ||
+    typeof revision !== 'number' ||
+    !Number.isSafeInteger(revision) ||
+    revision < 1
+  )
+    return null;
+  return { id, sku, name, revision };
+}
+
+interface RenameArticle {
+  name: string;
+  expected_revision: number;
+}
+
 export const purchaseOrderRead = 'procurement.purchase-order.read';
 export const classificationRead = 'master-data.classification.read';
 export const classificationDefine = 'master-data.classification.define';
@@ -31,6 +55,8 @@ interface Grant {
   tenant_id: string;
   organization_id: string;
   permissions: string[];
+  tenant_name?: unknown;
+  organization_name?: unknown;
 }
 const fixtureScope = {
   tenant_id: 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
@@ -151,6 +177,18 @@ export class ArticleApi {
     () =>
       this.freshCredential() &&
       (this.grant()?.permissions.includes('master-data.article.read') ?? false),
+  );
+  readonly canRegisterArticles = computed(
+    () =>
+      this.freshCredential() &&
+      (this.grant()?.permissions.includes('master-data.article.register') ||
+        (!this.grant() && this.usingManualCredential())),
+  );
+  readonly canRenameArticles = computed(
+    () =>
+      this.canSearchArticles() &&
+      (this.grant()?.permissions.includes('master-data.article.rename') ??
+        false),
   );
   readonly canDiscoverReceiptSource = computed(
     () =>
@@ -301,6 +339,22 @@ export class ArticleApi {
     }
   }
   scopeLabel(grant: Pick<Grant, 'tenant_id' | 'organization_id'>) {
+    const verified =
+      this.freshCredential() &&
+      this.grants().find(
+        (candidate) =>
+          candidate.tenant_id === grant.tenant_id &&
+          candidate.organization_id === grant.organization_id,
+      );
+    if (verified) {
+      const company = sessionDisplayName(verified.tenant_name);
+      const organization = sessionDisplayName(verified.organization_name);
+      if (company || organization)
+        return [
+          company ?? grant.tenant_id.slice(0, 8),
+          organization ?? grant.organization_id.slice(0, 8),
+        ].join(' / ');
+    }
     return grant.tenant_id === fixtureScope.tenant_id &&
       grant.organization_id === fixtureScope.organization_id
       ? 'NovaMotion'
@@ -373,7 +427,22 @@ export class ArticleApi {
     return false;
   }
   register(article: Registration) {
+    if (!this.canRegisterArticles())
+      return Promise.resolve<Result>({
+        error: this.freshCredential() ? 'denied' : 'tokenMissing',
+      });
     return this.request('/v1/articles:register', article);
+  }
+
+  rename(article: Article, name: string): Promise<Result> {
+    if (!this.canRenameArticles() || !this.credentialStillCurrent())
+      return Promise.resolve({ error: 'denied' });
+    if (!isArticleId(article.id))
+      return Promise.resolve({ error: 'invalidId' });
+    return this.request(`/v1/articles/${article.id}/rename`, {
+      name,
+      expected_revision: article.revision,
+    });
   }
   get(id: string, signal?: AbortSignal): Promise<Result> {
     return isArticleId(id)
@@ -383,16 +452,17 @@ export class ArticleApi {
 
   private async request(
     path: string,
-    body?: Registration,
+    body?: Registration | RenameArticle,
     signal?: AbortSignal,
   ): Promise<Result> {
     if (!this.credential()) return { error: 'tokenMissing' };
+    const headers = this.requestHeaders();
     const timeLimit = AbortSignal.timeout(15000);
     try {
       const response = await fetch(path, {
         method: body ? 'POST' : 'GET',
         headers: {
-          ...this.requestHeaders(),
+          ...headers,
           ...(body ? { 'Content-Type': 'application/json' } : {}),
         },
         body: body ? JSON.stringify(body) : undefined,
@@ -406,36 +476,29 @@ export class ArticleApi {
           401: 'denied',
           403: 'denied',
           404: 'missing',
-          409: 'duplicate',
+          409:
+            body && 'expected_revision' in body
+              ? 'articleRenameConflict'
+              : 'duplicate',
           422: 'invalid',
         };
         return { error: errors[response.status] ?? 'unavailable' };
       }
-      const article: unknown = await response.json();
+      const value: unknown = await response.json();
+      const article = decodeArticle(value);
       if (
         !article ||
-        typeof article !== 'object' ||
-        !('id' in article) ||
-        !('sku' in article) ||
-        !('name' in article) ||
-        !('revision' in article) ||
-        typeof article.id !== 'string' ||
-        !isArticleId(article.id) ||
-        typeof article.sku !== 'string' ||
-        typeof article.name !== 'string' ||
-        typeof article.revision !== 'number' ||
-        !Number.isSafeInteger(article.revision) ||
-        article.revision < 1
+        !value ||
+        typeof value !== 'object' ||
+        ('tenant_id' in value &&
+          value.tenant_id !== headers['X-Erp4us-Tenant']) ||
+        ('organization_id' in value &&
+          value.organization_id !== headers['X-Erp4us-Organization']) ||
+        (path.startsWith('/v1/articles/') &&
+          path.split('/')[3]?.toLowerCase() !== article.id.toLowerCase())
       )
         return { error: 'unavailable' };
-      return {
-        article: {
-          id: article.id,
-          sku: article.sku,
-          name: article.name,
-          revision: article.revision,
-        },
-      };
+      return { article };
     } catch {
       return { error: 'unavailable' };
     }

@@ -1,8 +1,7 @@
-import type { Article } from './article-api';
+import { decodeArticle, type Article } from './article-api';
 import { exactArticleName, type ArticleQuery } from './article-query';
 import {
   articleSearchEvidence,
-  decodeArticle,
   decodeArticleMatches,
 } from './article-search-api';
 import { readBoundedJson } from './bounded-json';

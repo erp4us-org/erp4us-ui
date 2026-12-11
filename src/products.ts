@@ -25,10 +25,13 @@ import {
   Validators,
 } from '@angular/forms';
 import {
+  LucideCheck,
   LucideListTree,
+  LucidePencil,
   LucidePlus,
   LucideRefreshCw,
   LucideSearch,
+  LucideX,
 } from '@lucide/angular';
 import {
   ArticleApi,
@@ -140,9 +143,11 @@ export class ClassifiedProductGuide {}
       [description]="t()('productIntro')"
       [crumbs]="crumbs"
     >
-      <a class="button primary" routerLink="/products/new"
-        ><svg lucidePlus aria-hidden="true"></svg>{{ t()('register') }}</a
-      >
+      @if (api.canRegisterArticles()) {
+        <a class="button primary" routerLink="/products/new"
+          ><svg lucidePlus aria-hidden="true"></svg>{{ t()('register') }}</a
+        >
+      }
       @if (api.canReadClassification()) {
         <a class="button" [routerLink]="classifications">
           <svg lucideListTree aria-hidden="true"></svg
@@ -299,6 +304,16 @@ export class ProductRegistration {
     }),
   });
 
+  constructor() {
+    effect(() => {
+      this.api.scopedContext();
+      if (this.form.dirty) {
+        this.form.reset();
+        this.status.set('articleContextChanged');
+      }
+    });
+  }
+
   skuInvalid() {
     return (
       this.status() === 'duplicate' ||
@@ -327,6 +342,7 @@ export class ProductRegistration {
     const context = this.api.scopedContext();
     const result = await this.api.register(this.form.getRawValue());
     this.busy.set(false);
+    if (context !== this.api.scopedContext()) return;
     if ('error' in result) {
       this.status.set(result.error);
       if (result.error === 'duplicate') {
@@ -336,10 +352,6 @@ export class ProductRegistration {
       return;
     }
     this.form.markAsPristine();
-    if (context !== this.api.scopedContext()) {
-      this.status.set('articleContextChanged');
-      return;
-    }
     await this.router.navigate(['/products', result.article.id], {
       queryParams: recordScopeQuery(this.api.grant()),
       info: {
@@ -364,7 +376,11 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
     PageHeading,
     Section,
     RouterLink,
+    ReactiveFormsModule,
+    LucideCheck,
+    LucidePencil,
     LucideRefreshCw,
+    LucideX,
     ArticleUnitRolesSection,
     ArticleAssignmentSection,
   ],
@@ -398,6 +414,45 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
             <small>{{ t()('revisionMeaning') }}</small>
           </dd>
         </dl>
+        @if (canRename() && !editing()) {
+          <button type="button" (click)="startRename(record)">
+            <svg lucidePencil aria-hidden="true"></svg>{{ t()('articleEdit') }}
+          </button>
+        }
+        @if (canRename() && editing()) {
+          <form class="form-width" (ngSubmit)="saveName(record)">
+            <label for="article-rename">{{ t()('name') }}</label>
+            <input
+              id="article-rename"
+              #renameInput
+              [formControl]="name"
+              [readOnly]="renameBusy() || renameRequiresRead()"
+              required
+            />
+            <div class="actions">
+              @if (renameRequiresRead()) {
+                <button type="button" (click)="reloadRecord()">
+                  <svg lucideRefreshCw aria-hidden="true"></svg
+                  >{{ t()('retryArticle') }}
+                </button>
+              } @else {
+                <button type="submit" class="primary" [disabled]="renameBusy()">
+                  <svg lucideCheck aria-hidden="true"></svg>{{ t()('save') }}
+                </button>
+                <button
+                  type="button"
+                  [disabled]="renameBusy()"
+                  (click)="editing.set(false)"
+                >
+                  <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+                </button>
+              }
+            </div>
+            @if (renameStatus(); as message) {
+              <erp-feedback [message]="t()(message)" />
+            }
+          </form>
+        }
       </erp-section>
       @if (
         canReadClassification() &&
@@ -453,6 +508,15 @@ export class ProductDetail {
   readonly statusArea =
     viewChild.required<ElementRef<HTMLDivElement>>('statusArea');
   private readonly api = inject(ArticleApi);
+  protected readonly canRename = this.api.canRenameArticles;
+  protected readonly editing = signal(false);
+  protected readonly name = new FormControl('', { nonNullable: true });
+  protected readonly renameBusy = signal(false);
+  protected readonly renameRequiresRead = signal(false);
+  protected readonly renameStatus = signal<Message | null>(null);
+  private readonly renameInput =
+    viewChild<ElementRef<HTMLInputElement>>('renameInput');
+  private destroyed = false;
   protected readonly canReadClassification = this.api.canReadClassification;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -493,7 +557,10 @@ export class ProductDetail {
   private active?: AbortController;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.active?.abort());
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      this.active?.abort();
+    });
     let registration = this.router.currentNavigation()?.extras.info as
       RegistrationNotice | undefined;
     let previous:
@@ -507,6 +574,10 @@ export class ProductDetail {
       const changed = previous?.id === id && previous.context !== context;
       previous = { id, context };
       this.active?.abort();
+      this.editing.set(false);
+      this.renameRequiresRead.set(false);
+      this.renameStatus.set(null);
+      this.name.reset();
       this.resultArticle.set(null);
       const saved = registration;
       registration = undefined;
@@ -524,6 +595,78 @@ export class ProductDetail {
 
   formatRevision(value: number) {
     return new Intl.NumberFormat(this.prefs.locale()).format(value);
+  }
+
+  protected startRename(record: Article) {
+    if (!this.canRename() || this.accessError() || this.renameBusy()) return;
+    this.name.setValue(record.name);
+    this.renameStatus.set(null);
+    this.editing.set(true);
+    requestAnimationFrame(() => this.renameInput()?.nativeElement.focus());
+  }
+
+  protected reloadRecord() {
+    this.editing.set(false);
+    this.renameRequiresRead.set(false);
+    this.statusArea().nativeElement.focus();
+    void this.fetch(this.id());
+  }
+
+  protected async saveName(record: Article) {
+    if (
+      !this.editing() ||
+      this.renameBusy() ||
+      this.renameRequiresRead() ||
+      !this.canRename() ||
+      this.accessError() ||
+      this.resultArticle() !== record
+    )
+      return;
+    const name = this.name.value;
+    if (name === record.name) {
+      this.editing.set(false);
+      return;
+    }
+    if (!name.trim() || Array.from(name).length > 120 || /\p{Cc}/u.test(name)) {
+      this.renameStatus.set('articleRenameInvalid');
+      this.renameInput()?.nativeElement.focus();
+      return;
+    }
+    const context = this.api.scopedContext();
+    const current = () =>
+      !this.destroyed &&
+      context === this.api.scopedContext() &&
+      this.api.credentialStillCurrent() &&
+      !this.accessError() &&
+      this.resultArticle() === record;
+    this.renameBusy.set(true);
+    this.renameStatus.set('busy');
+    try {
+      const saved = await this.api.rename(record, name);
+      if (!current()) return;
+      if ('error' in saved && saved.error !== 'unavailable') {
+        this.renameStatus.set(saved.error);
+        this.renameRequiresRead.set(saved.error !== 'invalid');
+        return;
+      }
+      const readback = await this.api.get(record.id);
+      if (!current()) return;
+      if (
+        'article' in readback &&
+        readback.article.sku === record.sku &&
+        readback.article.revision === record.revision + 1 &&
+        readback.article.name === name
+      ) {
+        this.editing.set(false);
+        this.statusArea().nativeElement.focus();
+        this.show(readback, 'articleRenamed');
+      } else {
+        this.renameStatus.set('articleRenameUnverified');
+        this.renameRequiresRead.set(true);
+      }
+    } finally {
+      this.renameBusy.set(false);
+    }
   }
 
   retry() {
@@ -559,7 +702,7 @@ export class ProductDetail {
       this.show(result, 'loaded');
   }
 
-  private show(result: Result, success: 'saved' | 'loaded') {
+  private show(result: Result, success: 'saved' | 'loaded' | 'articleRenamed') {
     if ('error' in result) {
       this.tone.set('error');
       this.status.set(result.error);
