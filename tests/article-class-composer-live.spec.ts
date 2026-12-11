@@ -94,12 +94,39 @@ print(json.dumps({
       .getByRole('link', { name: 'Return to the requested view' })
       .click();
   };
-  const addDefinition = async (term: string) => {
-    await page.getByLabel('Exact term').fill(term);
-    await page.getByRole('button', { name: 'Find definitions' }).press('Enter');
-    await page
-      .getByRole('button', { name: `Add definition: ${term}`, exact: false })
-      .press('Enter');
+  const addDefinition = async ({ id, term }: { id: string; term: string }) => {
+    const input = page.getByLabel('Exact term');
+    await input.fill(term);
+    const [lookup] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.request().method() === 'GET' &&
+          new URL(response.url()).pathname ===
+            '/v1/classification/attributes/resolve',
+        { timeout: 10_000 },
+      ),
+      input.press('Enter'),
+    ]);
+    expect(lookup.status(), 'Master Data definition lookup status').toBe(200);
+    const query = new URL(lookup.url()).searchParams;
+    expect(query.get('locale')).toBe('en');
+    expect(query.get('term')).toBe(term);
+    const requestHeaders = lookup.request().headers();
+    expect(requestHeaders['x-erp4us-tenant']).toBe(tenant);
+    expect(requestHeaders['x-erp4us-organization']).toBe(organization);
+    expect(requestHeaders['x-erp4us-classification-constraints']).toBe(
+      'numeric-range',
+    );
+    expect(await lookup.json()).toEqual({
+      outcome: 'unique',
+      matches: [{ id, revision: 1, label: term }],
+    });
+    const add = page.getByRole('button', {
+      name: `Add definition: ${term} (${id})`,
+      exact: true,
+    });
+    await expect(add).toBeVisible();
+    await add.press('Enter');
     await expect(
       page.getByRole('checkbox', { name: `Required: ${term}` }),
     ).toBeVisible();
@@ -130,11 +157,11 @@ print(json.dumps({
   await page
     .getByRole('link', { name: 'Compose an Article class' })
     .press('Enter');
-  await addDefinition(definitions.pole.term);
+  await addDefinition(definitions.pole);
   await page
     .getByRole('checkbox', { name: `Required: ${definitions.pole.term}` })
     .press('Space');
-  await addDefinition(definitions.power.term);
+  await addDefinition(definitions.power);
   const canonical = `Motor ${suffix}`;
   await page.getByLabel('Canonical name').fill(canonical);
   await page
@@ -185,7 +212,7 @@ print(json.dumps({
   await page
     .getByRole('button', { name: `Remove slot: ${definitions.power.term}` })
     .press('Enter');
-  await addDefinition(definitions.replacement.term);
+  await addDefinition(definitions.replacement);
   await review.press('Enter');
   expect(writes).toEqual([firstPath]);
   const secondPath = await apply(201);

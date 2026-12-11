@@ -184,7 +184,7 @@ export class ComposeArticleClass {
     context: ReturnType<ComposeArticleClass['context']>;
     signal: AbortSignal;
   } | null = null;
-  protected readonly term = field();
+  protected readonly definitionSearch = new FormGroup({ term: field() });
   protected readonly form = new FormGroup({
     name: field(),
     de: translationFields(),
@@ -225,7 +225,7 @@ export class ComposeArticleClass {
         ),
       );
       this.form.reset();
-      this.term.reset();
+      this.definitionSearch.reset();
       this.slots.set([]);
       this.found.set([]);
       this.discovery.set(null);
@@ -307,7 +307,7 @@ export class ComposeArticleClass {
     const operation = this.operation();
     if (!operation || this.discovering() || this.review()) return;
     this.found.set([]);
-    const term = this.term.value;
+    const term = this.definitionSearch.controls.term.value;
     if (!validClassificationName(term)) {
       this.discovery.set('classificationInvalidName');
       return;
