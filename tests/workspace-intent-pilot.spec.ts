@@ -1,8 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { connectStockReader } from './support/stock-threshold-signin';
-import { workspaceConversation } from './support/workspace-preferences';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceConversation,
+  setWorkspaceLanguage,
+  workspaceConversation,
+} from './support/workspace-preferences';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -128,6 +131,12 @@ for (const mode of ['off', 'both'] as const) {
     await expect(
       page.getByRole('heading', { name: /optional model assistance/i }),
     ).toHaveCount(0);
+    await expect(
+      page.getByText('AI assistance is unavailable in this scope.', {
+        exact: false,
+      }),
+    ).toBeVisible();
+    await workspaceConversation(page).press('Escape');
     await question.fill(english);
     await question.press('Enter');
     await expect(page.locator('#workspace-goal-notice')).toContainText(
@@ -164,9 +173,12 @@ test('fixture: only the separate English send action transmits a complete questi
   const send = page.getByRole('button', {
     name: 'Send this question for assistance',
   });
+  await workspaceConversation(page).press('Escape');
+  await question.focus();
   await page.getByRole('button', { name: 'Find article NM-1000' }).click();
   await expect(question).toBeFocused();
   await expect(question).toHaveValue('Find article NM-1000');
+  await openWorkspaceConversation(page);
   await expect(send).toBeEnabled();
   for (const text of [
     'Find article with SKU',
@@ -213,6 +225,16 @@ test('fixture: a missing route marker prevents any POST even after opt-in', asyn
     .click();
   await expect(
     page.getByText('The workspace fixture route is unavailable.'),
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole('status').filter({
+      hasText: 'The workspace fixture route is unavailable.',
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Assistance did not return a result.', {
+      exact: false,
+    }),
   ).toBeVisible();
   expect(methods).toEqual(['HEAD']);
 });
@@ -510,14 +532,14 @@ test('fixture: malformed, foreign, denied and unavailable responses never render
   expect(replies).toEqual([]);
 });
 
-test('fixture: changing organization clears a result and cancels an outstanding request', async ({
+test('fixture: changing organization or closing the conversation clears assistance and cancels pending requests', async ({
   page,
 }) => {
   let posts = 0;
   await interceptPilot(page, async (route) => {
     posts += 1;
     if (posts === 1) await route.fulfill({ json: articleAnswer });
-    // Keep the second request pending until the client changes scope.
+    // Keep later requests pending until the client changes scope or closes assistance.
   });
   await openWorkspace(page);
   const question = page.getByLabel('What do you want to do?');
@@ -543,6 +565,11 @@ test('fixture: changing organization clears a result and cancels an outstanding 
   await expect(page).not.toHaveURL(/\/products\//);
   await expect(question).toHaveValue('');
   await scope.selectOption('0');
+  await expect(workspaceConversation(page)).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  await openWorkspaceConversation(page);
   await question.fill(english);
   await send.click();
   await expect.poll(() => posts).toBe(2);
@@ -554,9 +581,30 @@ test('fixture: changing organization clears a result and cancels an outstanding 
   expect((await aborted).failure()?.errorText).toBe('net::ERR_ABORTED');
   await expect(question).toHaveValue('');
   await scope.selectOption('0');
+  await openWorkspaceConversation(page);
   await expect(link).toHaveCount(0);
   await expect(send).toBeDisabled();
   expect(posts).toBe(2);
+
+  await question.fill(english);
+  await send.click();
+  await expect.poll(() => posts).toBe(3);
+  const canceledOnClose = page.waitForEvent('requestfailed', {
+    predicate: (request) =>
+      request.url().endsWith(goalPath) && request.method() === 'POST',
+  });
+  await question.press('Escape');
+  expect((await canceledOnClose).failure()?.errorText).toBe('net::ERR_ABORTED');
+  await expect(workspaceConversation(page)).toBeFocused();
+  await expect(workspaceConversation(page)).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  await openWorkspaceConversation(page);
+  await expect(link).toHaveCount(0);
+  await expect(
+    page.getByText('No completed requests in this scope yet.'),
+  ).toBeVisible();
 });
 
 test('gateway profile: credential expiry prevents drill-down before the expiry timer redraws evidence', async ({

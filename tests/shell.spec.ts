@@ -524,5 +524,8 @@ test('mobile Workspace keeps verified scope, search and content usable in EN and
     await expect(searchToggle).toHaveAttribute('aria-expanded', 'true');
     await expect(goal).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await searchToggle.press('Escape');
+    await expect(searchToggle).toBeFocused();
+    await expect(searchToggle).toHaveAttribute('aria-expanded', 'false');
   }
 });

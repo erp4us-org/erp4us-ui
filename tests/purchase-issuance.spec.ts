@@ -1083,6 +1083,7 @@ test('fixture: the German Workspace saved-offer question guides the buyer from o
   const question =
     'Zeige gespeicherte Lieferantenangebote für diese geplante Einkaufsposition';
   const goal = page.getByRole('textbox', { name: 'Was möchtest du tun?' });
+  await goal.focus();
   await page.getByRole('button', { name: question, exact: true }).click();
   await expect(goal).toBeFocused();
   await expect(goal).toHaveValue(question);

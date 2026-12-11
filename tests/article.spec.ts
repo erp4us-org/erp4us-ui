@@ -98,9 +98,10 @@ test('lookup displays pending and API error states without inventing a record', 
   await expect(lookupStatus).toHaveText(/valid article ID/);
   await page.getByLabel('Article ID').fill(randomUUID());
   await page.getByRole('button', { name: 'Retrieve article' }).click();
-  await expect(lookupStatus).toHaveText('Request in progress …');
+  const detailStatus = page.locator('#article-status').getByRole('status');
+  await expect(detailStatus).toHaveText('Request in progress …');
   release();
-  await expect(lookupStatus).toHaveText(/Request failed/);
+  await expect(detailStatus).toHaveText(/Request failed/);
   await expect(page.getByRole('definition')).toHaveCount(0);
 });
 

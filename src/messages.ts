@@ -810,6 +810,9 @@ const en = {
   workspaceHistory: 'Session history',
   workspaceHistoryEmpty: 'No completed requests in this scope yet.',
   workspaceHistoryOpened: 'Opened in Workspace.',
+  workspaceHistoryAssistAnswered: 'Assistance returned a result.',
+  workspaceHistoryAssistIncomplete: 'Assistance did not return a result.',
+  articleIdentityMismatch: 'The service returned a different Article.',
   workspaceAiUnavailable:
     'AI assistance is unavailable in this scope. Search and direct navigation are still available.',
   workspaceAiUnverified:
@@ -1972,6 +1975,10 @@ const de: typeof en = {
   workspaceHistoryEmpty:
     'In diesem Bereich wurden noch keine Anfragen abgeschlossen.',
   workspaceHistoryOpened: 'Im Arbeitsbereich geöffnet.',
+  workspaceHistoryAssistAnswered: 'Die Assistenz hat ein Ergebnis geliefert.',
+  workspaceHistoryAssistIncomplete:
+    'Die Assistenz hat kein Ergebnis geliefert.',
+  articleIdentityMismatch: 'Der Dienst hat einen anderen Artikel geliefert.',
   workspaceAiUnavailable:
     'In diesem Bereich ist keine KI-Assistenz verfügbar. Suche und direkte Navigation bleiben verfügbar.',
   workspaceAiUnverified:

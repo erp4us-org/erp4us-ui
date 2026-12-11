@@ -5,6 +5,7 @@ import buildFixture from './fixtures/job-forecast-v1.json';
 import serviceFixture from './fixtures/service-forecast-v1.json';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
+  openWorkspaceConversation,
   setWorkspaceLanguage,
   workspaceConversation,
 } from './support/workspace-preferences';
@@ -101,6 +102,8 @@ for (const locale of ['en', 'de'] as const) {
         exact: true,
       })
       .focus();
+    await page.keyboard.press('Tab');
+    await expect(workspaceConversation(page)).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(action).toBeFocused();
     await page.keyboard.press('Enter');
@@ -429,6 +432,11 @@ test('fixture: switching verified tenant or organization discards the proof and 
   for (const index of ['1', '2']) {
     await scope.selectOption(index);
     await expect(proof).toBeHidden();
+    await expect(workspaceConversation(page)).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    await openWorkspaceConversation(page);
     await action.press('Enter');
     await expect(proof.getByRole('status')).toContainText('Access denied');
     await expect(proof.locator('.forecast-amounts')).toHaveCount(0);

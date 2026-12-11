@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import fixture from './fixtures/capacity-v1.json';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
+  openWorkspaceConversation,
   setWorkspaceLanguage,
   workspaceConversation,
 } from './support/workspace-preferences';
@@ -83,6 +84,8 @@ for (const locale of ['en', 'de'] as const) {
         exact: true,
       })
       .focus();
+    await page.keyboard.press('Tab');
+    await expect(workspaceConversation(page)).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(action).toBeFocused();
     expect(reads).toEqual([]);
@@ -290,6 +293,11 @@ test('fixture: changing verified scope clears results, denies foreign reads and 
   for (const index of ['1', '2']) {
     await scope.selectOption(index);
     await expect(proof).toBeHidden();
+    await expect(workspaceConversation(page)).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    await openWorkspaceConversation(page);
     await action.press('Enter');
     await expect(proof.getByRole('status')).toContainText('Access denied');
     await expect(proof.getByRole('region')).toHaveCount(0);
@@ -303,6 +311,7 @@ test('fixture: changing verified scope clears results, denies foreign reads and 
     // Keep this request pending until the client changes scope.
   });
   const pending = page.waitForRequest(fixturePath);
+  await openWorkspaceConversation(page);
   await action.press('Enter');
   await pending;
   const aborted = page.waitForEvent('requestfailed', {

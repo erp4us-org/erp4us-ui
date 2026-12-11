@@ -493,11 +493,14 @@ export class ArticleApi {
         ('tenant_id' in value &&
           value.tenant_id !== headers['X-Erp4us-Tenant']) ||
         ('organization_id' in value &&
-          value.organization_id !== headers['X-Erp4us-Organization']) ||
-        (path.startsWith('/v1/articles/') &&
-          path.split('/')[3]?.toLowerCase() !== article.id.toLowerCase())
+          value.organization_id !== headers['X-Erp4us-Organization'])
       )
         return { error: 'unavailable' };
+      if (
+        path.startsWith('/v1/articles/') &&
+        path.split('/')[3]?.toLowerCase() !== article.id.toLowerCase()
+      )
+        return { error: 'articleIdentityMismatch' };
       return { article };
     } catch {
       return { error: 'unavailable' };

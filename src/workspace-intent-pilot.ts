@@ -15,6 +15,7 @@ import { LucideArrowRight, LucideSearch, LucideSend } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { ArticleSearchEvidence } from './article-search-evidence';
 import { BrowserIdentity } from './browser-identity';
+import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { StockThresholdEvidence } from './stock-threshold-evidence';
@@ -209,7 +210,7 @@ export class WorkspaceIntentPilot {
   readonly question = input.required<string>();
   readonly completed = output<{
     text: string;
-    message: NonNullable<ReturnType<WorkspaceIntentPilot['message']>>;
+    message: Message;
   }>();
   protected readonly mode = computed<PilotMode | null>(() => {
     const config = this.identity.available();
@@ -379,8 +380,13 @@ export class WorkspaceIntentPilot {
     if (!isCurrent()) return;
     this.pending = undefined;
     this.attempt.set({ context, result });
-    const message = this.message();
-    if (message) this.completed.emit({ text, message });
+    this.completed.emit({
+      text,
+      message:
+        result.kind === 'notice'
+          ? 'workspaceHistoryAssistIncomplete'
+          : 'workspaceHistoryAssistAnswered',
+    });
     if (result.kind === 'stock' && result.answer)
       this.expiry = setTimeout(
         () =>

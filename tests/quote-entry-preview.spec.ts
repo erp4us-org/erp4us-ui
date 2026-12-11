@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
+  openWorkspaceConversation,
   setWorkspaceLanguage,
   workspaceConversation,
 } from './support/workspace-preferences';
@@ -72,6 +73,8 @@ for (const locale of ['en', 'de'] as const) {
         exact: true,
       })
       .focus();
+    await page.keyboard.press('Tab');
+    await expect(workspaceConversation(page)).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(goal).toBeFocused();
     await page.keyboard.press('Enter');
@@ -180,6 +183,11 @@ test('fixture: manual entry, unknown evidence, invalid input and scope reset', a
   await expect(quantity).toHaveAttribute('aria-invalid', 'true');
 
   await page.getByLabel('Company and organization').selectOption('1');
+  await expect(workspaceConversation(page)).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  await openWorkspaceConversation(page);
   await expect(goal).toHaveAttribute('aria-expanded', 'false');
   await goal.click();
   await expect(quantity).toHaveValue('');

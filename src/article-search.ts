@@ -272,7 +272,10 @@ export class ArticleSearch {
     if ('error' in result) {
       if (result.error === 'denied')
         this.closeContinuation('articleSearchDenied');
-      else if (result.error === 'missing')
+      else if (
+        result.error === 'missing' ||
+        result.error === 'articleIdentityMismatch'
+      )
         this.closeContinuation('articleContinuationStale');
       else this.notice.set('articleSearchUnavailable');
       return;

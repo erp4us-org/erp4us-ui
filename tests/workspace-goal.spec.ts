@@ -718,6 +718,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   const germanInput = page.getByRole('textbox', {
     name: 'Was möchtest du tun?',
   });
+  await germanInput.focus();
   await page.getByRole('button', { name: prompt, exact: true }).click();
   await expect(germanInput).toHaveValue(prompt);
   await expect(germanInput).toBeFocused();
