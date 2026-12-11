@@ -276,7 +276,9 @@ async function fixture(
 async function openDetail(page: Page) {
   await page.goto(detail);
   await connect(page);
-  await page.getByRole('link', { name: 'Return to the requested view' }).click();
+  await page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .click();
   await expect(page).toHaveURL(detail);
 }
 
