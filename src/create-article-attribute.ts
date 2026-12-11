@@ -143,6 +143,7 @@ export class CreateArticleAttribute {
     min: field(),
     max: field(),
     choices: field(),
+    maxSelections: field(),
     de: translationFields(),
     en: translationFields(),
   });
@@ -152,6 +153,7 @@ export class CreateArticleAttribute {
     decimal: 'classificationDecimal',
     enum: 'classificationEnum',
     boolean: 'classificationBoolean',
+    multi_select: 'classificationMultiSelect',
   } as const;
   protected readonly types = Object.entries(this.typeLabel);
   protected readonly endpoints = [
@@ -211,7 +213,7 @@ export class CreateArticleAttribute {
       !this.api.credentialStillCurrent()
     )
       return;
-    const { name, type, unit, choices, min, max, de, en } =
+    const { name, type, unit, choices, maxSelections, min, max, de, en } =
       this.form.getRawValue();
     const reject = (field: string, message: Message) => {
       this.error.set({ field, message });
@@ -220,13 +222,35 @@ export class CreateArticleAttribute {
     if (!validClassificationName(name))
       return reject('attribute-name', 'classificationInvalidName');
 
+    const allowedIds =
+      type === 'multi_select' ? choices.split('\n').sort() : [];
+    if (
+      type === 'multi_select' &&
+      !decodeAttributeConstraint({
+        type,
+        allowed_ids: allowedIds,
+        max_selections: 1,
+      })
+    )
+      return reject('attribute-choices', 'attributeChoiceIdsHint');
+
     const wireConstraint =
       type === 'decimal'
         ? { type, unit }
         : type === 'enum'
           ? { type, allowed_values: choices.split('\n') }
-          : { type };
+          : type === 'multi_select'
+            ? {
+                type,
+                allowed_ids: allowedIds,
+                max_selections: /^[1-8]$/u.test(maxSelections)
+                  ? Number(maxSelections)
+                  : 0,
+              }
+            : { type };
     let constraint = decodeAttributeConstraint(wireConstraint);
+    if (!constraint && type === 'multi_select')
+      return reject('attribute-max-selections', 'attributeMaxSelectionsHint');
     if (!constraint)
       return type === 'decimal'
         ? reject('attribute-unit', 'attributeInvalidUnit')

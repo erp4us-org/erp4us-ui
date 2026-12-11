@@ -189,6 +189,13 @@ export const classificationEn = {
   classificationDecimal: 'Exact decimal',
   classificationEnum: 'Enumeration',
   classificationBoolean: 'Boolean',
+  classificationMultiSelect: 'Multi-select',
+  classificationChoiceIds: 'Allowed choice IDs',
+  classificationMaxSelections: 'Maximum selections',
+  attributeChoiceIdsHint:
+    'Enter 1–16 distinct IDs, one per line. Start with a lowercase ASCII letter, then use lowercase ASCII letters, digits, hyphens or underscores (up to 32 characters total). IDs stay the same in every language.',
+  attributeMaxSelectionsHint:
+    'Enter a whole number from 1 to 8, no greater than the number of allowed IDs.',
   classificationTrue: 'Yes',
   classificationFalse: 'No',
   classificationUnit: 'Unit',
@@ -462,6 +469,13 @@ export const classificationDe: typeof classificationEn = {
   classificationDecimal: 'Exakte Dezimalzahl',
   classificationEnum: 'Auswahlliste',
   classificationBoolean: 'Ja/Nein',
+  classificationMultiSelect: 'Mehrfachauswahl',
+  classificationChoiceIds: 'Zulässige Auswahl-IDs',
+  classificationMaxSelections: 'Maximale Anzahl ausgewählter Werte',
+  attributeChoiceIdsHint:
+    'Geben Sie 1–16 unterschiedliche IDs ein, eine pro Zeile. Beginnen Sie mit einem ASCII-Kleinbuchstaben und verwenden Sie danach nur ASCII-Kleinbuchstaben, Ziffern, Bindestriche oder Unterstriche (insgesamt bis zu 32 Zeichen). IDs bleiben in allen Sprachen gleich.',
+  attributeMaxSelectionsHint:
+    'Geben Sie eine ganze Zahl von 1 bis 8 ein, höchstens so viele wie zulässige IDs.',
   classificationTrue: 'Ja',
   classificationFalse: 'Nein',
   classificationUnit: 'Einheit',

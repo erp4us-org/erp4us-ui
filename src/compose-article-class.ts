@@ -181,6 +181,7 @@ export class ComposeArticleClass {
     decimal: 'classificationDecimal',
     enum: 'classificationEnum',
     boolean: 'classificationBoolean',
+    multi_select: 'classificationMultiSelect',
   } as const;
   private readonly reviewHeading =
     viewChild<ElementRef<HTMLElement>>('reviewHeading');
@@ -424,6 +425,9 @@ export class ComposeArticleClass {
           : { id: crypto.randomUUID(), revision: 1 },
         body,
         published: { name, slots },
+        hasMultiSelectSlot: this.slots().some(
+          ({ definition }) => definition.constraint.type === 'multi_select',
+        ),
         localizations,
       },
     });

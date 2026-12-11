@@ -16,7 +16,12 @@ export const maxClassSlots = 16;
 const nil = '00000000-0000-0000-0000-000000000000';
 const booleanOptIn = { 'X-Erp4us-Classification-Types': 'boolean' };
 const rangeOptIn = { 'X-Erp4us-Classification-Constraints': 'numeric-range' };
-const attributeReadOptIns = { ...booleanOptIn, ...rangeOptIn };
+const multiSelectOptIn = { 'X-Erp4us-Classification-Multi-Select': 'true' };
+const attributeReadOptIns = {
+  ...booleanOptIn,
+  ...rangeOptIn,
+  ...multiSelectOptIn,
+};
 
 interface Bounds<T> {
   min: T;
@@ -28,7 +33,8 @@ export type Constraint =
   | { type: 'integer'; range?: Bounds<number> }
   | { type: 'boolean' }
   | { type: 'decimal'; unit: string; range?: Bounds<string> }
-  | { type: 'enum'; choices: string[] };
+  | { type: 'enum'; choices: string[] }
+  | { type: 'multi_select'; allowed_ids: string[]; max_selections: number };
 
 export interface AttributeDefinition {
   name: string;
@@ -74,6 +80,7 @@ export interface ClassProposal {
   reference: ClassificationReference;
   body: string;
   published: PublishedClass;
+  hasMultiSelectSlot: boolean;
   localizations: AttributeProposal['localizations'];
 }
 
@@ -248,6 +255,8 @@ export function nominalFromInput(
       return constraint.choices.includes(input)
         ? { type: 'enum', value: input }
         : null;
+    case 'multi_select':
+      return null;
     case 'integer': {
       if (!/^-?\d{1,10}(?![\s\S])/.test(input)) return null;
       const value = Number(input);
@@ -334,7 +343,34 @@ export function sameAssignment(left: Assignment, right: Assignment): boolean {
   );
 }
 
+function canonicalChoiceIds(value: unknown, limit: number): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length <= limit &&
+    value.every(
+      (id: unknown, index) =>
+        typeof id === 'string' &&
+        /^[a-z][a-z0-9_-]{0,31}(?![\s\S])/u.test(id) &&
+        (index === 0 || value[index - 1] < id),
+    )
+  );
+}
+
 export function decodeAttributeConstraint(value: unknown): Constraint | null {
+  if (
+    hasFields(value, 'type', 'allowed_ids', 'max_selections') &&
+    value.type === 'multi_select' &&
+    canonicalChoiceIds(value.allowed_ids, 16) &&
+    typeof value.max_selections === 'number' &&
+    Number.isInteger(value.max_selections) &&
+    value.max_selections >= 1 &&
+    value.max_selections <= Math.min(8, value.allowed_ids.length)
+  )
+    return {
+      type: 'multi_select',
+      allowed_ids: value.allowed_ids,
+      max_selections: value.max_selections,
+    };
   if (hasFields(value, 'type') && value.type === 'boolean')
     return { type: 'boolean' };
   if (
@@ -811,6 +847,7 @@ export async function createClassificationAttribute(
       headers: {
         ...headers,
         ...(constraint.type === 'boolean' ? booleanOptIn : {}),
+        ...(constraint.type === 'multi_select' ? multiSelectOptIn : {}),
         ...('range' in constraint ? rangeOptIn : {}),
         'Content-Type': 'application/json',
       },
@@ -925,6 +962,7 @@ export async function publishClassRevision(
       headers: {
         ...headers,
         ...booleanOptIn,
+        ...(proposal.hasMultiSelectSlot ? multiSelectOptIn : {}),
         'Content-Type': 'application/json',
       },
       signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),

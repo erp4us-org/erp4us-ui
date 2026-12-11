@@ -373,6 +373,7 @@ export class ArticleClassification {
     decimal: 'classificationDecimal',
     enum: 'classificationEnum',
     boolean: 'classificationBoolean',
+    multi_select: 'classificationMultiSelect',
   } as const satisfies Record<
     AttributeDefinition['constraint']['type'],
     Message
