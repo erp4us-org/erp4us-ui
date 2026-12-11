@@ -1,4 +1,4 @@
-import { isArticleId } from './article-api';
+import { isArticleId, type Article } from './article-api';
 import { readBoundedJson } from './bounded-json';
 
 export const classificationRoute = '/products/classifications';
@@ -36,9 +36,22 @@ type CatalogItem =
   | { kind: 'attribute'; id: string; definition: AttributeDefinition };
 
 export type ClassificationCatalog = 'classes' | 'attributes';
-export interface ClassificationPage {
-  items: CatalogItem[];
+interface CursorPage<T> {
+  items: T[];
   next: string | null;
+}
+export type ClassificationPage = CursorPage<CatalogItem>;
+
+export interface ClassifiedArticle extends Article {
+  assignmentRevision: number;
+}
+
+export type ClassifiedArticlePage = CursorPage<ClassifiedArticle>;
+
+export interface ExactClassificationFilter {
+  attributeId: string;
+  type: 'text' | 'enum';
+  value: string;
 }
 
 export interface ClassificationReference {
@@ -46,7 +59,9 @@ export interface ClassificationReference {
   revision: number;
 }
 
-type ReadFailure = { kind: 'denied' | 'unavailable' | 'unknown' };
+type ReadFailure = {
+  kind: 'denied' | 'unavailable' | 'unknown' | 'incompatible';
+};
 export type ClassificationRead<T> = { kind: 'ready'; value: T } | ReadFailure;
 
 export interface ResolvedClass {
@@ -195,12 +210,11 @@ function decodeItem(
     : null;
 }
 
-function decodePage(
+function decodePage<T extends { id: string }>(
   value: unknown,
-  catalog: ClassificationCatalog,
-  name: string,
   after: string | null,
-): ClassificationPage | null {
+  decode: (raw: unknown) => T | null,
+): CursorPage<T> | null {
   const next = hasFields(value, 'items', 'next_after')
     ? value.next_after
     : undefined;
@@ -210,16 +224,10 @@ function decodePage(
     value.items.length > pageSize
   )
     return null;
-  const items: CatalogItem[] = [];
+  const items: T[] = [];
   for (const raw of value.items) {
-    const item = decodeItem(catalog, raw);
-    if (
-      !item ||
-      item.id <= (items.at(-1)?.id ?? after ?? '') ||
-      (name &&
-        (item.kind === 'class' ? item.name : item.definition.name) !== name)
-    )
-      return null;
+    const item = decode(raw);
+    if (!item || item.id <= (items.at(-1)?.id ?? after ?? '')) return null;
     items.push(item);
   }
   if (
@@ -230,12 +238,34 @@ function decodePage(
   return { items, next: next ?? null };
 }
 
+function decodeClassifiedArticle(value: unknown): ClassifiedArticle | null {
+  if (
+    !hasFields(value, 'id', 'sku', 'name', 'revision', 'assignment_revision') ||
+    !isId(value.id) ||
+    typeof value.sku !== 'string' ||
+    !/^[A-Z0-9-]{1,32}(?![\s\S])/u.test(value.sku) ||
+    !validClassificationName(value.name) ||
+    typeof value.revision !== 'number' ||
+    !Number.isSafeInteger(value.revision) ||
+    value.revision < 1 ||
+    !isRevision(value.assignment_revision)
+  )
+    return null;
+  return {
+    id: value.id,
+    sku: value.sku,
+    name: value.name,
+    revision: value.revision,
+    assignmentRevision: value.assignment_revision,
+  };
+}
+
 async function read<T>(
   path: string,
   headers: Record<string, string>,
   signal: AbortSignal,
   decode: (value: unknown) => T | null,
-  page = false,
+  kind: 'record' | 'discovery' | 'article-page' = 'record',
 ): Promise<ClassificationRead<T>> {
   try {
     const response = await fetch(`${ownerPath}/${path}`, {
@@ -246,8 +276,10 @@ async function read<T>(
     });
     if (response.status === 401 || response.status === 403)
       return { kind: 'denied' };
+    if (kind === 'article-page' && response.status === 422)
+      return { kind: 'incompatible' };
     if (
-      !page &&
+      kind !== 'discovery' &&
       response.status === 404 &&
       response.headers.get('Content-Type')?.split(';')[0] ===
         'application/problem+json'
@@ -262,7 +294,7 @@ async function read<T>(
     }
     if (response.status !== 200) return { kind: 'unavailable' };
     const value = decode(
-      await readBoundedJson(response, (page ? 256 : 16) * 1024),
+      await readBoundedJson(response, (kind === 'record' ? 16 : 256) * 1024),
     );
     return value ? { kind: 'ready', value } : { kind: 'unavailable' };
   } catch {
@@ -284,8 +316,41 @@ export function listClassification(
     `${catalog}?${query}`,
     headers,
     signal,
-    (value) => decodePage(value, catalog, name, after),
-    true,
+    (value) =>
+      decodePage(value, after, (raw) => {
+        const item = decodeItem(catalog, raw);
+        if (
+          item &&
+          (!name ||
+            (item.kind === 'class' ? item.name : item.definition.name) === name)
+        )
+          return item;
+        return null;
+      }),
+    'discovery',
+  );
+}
+
+export function listClassifiedArticles(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  { id, revision }: ClassificationReference,
+  filter: ExactClassificationFilter | null,
+  after: string | null,
+): Promise<ClassificationRead<ClassifiedArticlePage>> {
+  const query = new URLSearchParams({ limit: String(pageSize) });
+  if (filter) {
+    query.set('attribute_id', filter.attributeId);
+    query.set('type', filter.type);
+    query.set('value', filter.value);
+  }
+  if (after) query.set('after', after);
+  return read(
+    `classes/${id}/revisions/${revision}/articles?${query}`,
+    headers,
+    signal,
+    (value) => decodePage(value, after, decodeClassifiedArticle),
+    'article-page',
   );
 }
 
