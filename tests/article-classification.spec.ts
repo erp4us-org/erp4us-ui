@@ -1226,7 +1226,9 @@ test('fixture: exact membership is a single scoped filter, distinguishes denial 
   const catalog = page.getByRole('region', {
     name: 'Find Articles by classification',
   });
-  const attribute = catalog.getByLabel('Attribute filter');
+  const firstFilter = catalog.getByRole('group', { name: 'Filter 1' });
+  const secondFilter = catalog.getByRole('group', { name: 'Filter 2' });
+  const attribute = firstFilter.getByLabel('Attribute filter');
   const add = catalog.getByRole('button', { name: 'Add filter' });
   const find = catalog.getByRole('button', {
     name: 'Find Articles',
@@ -1234,10 +1236,15 @@ test('fixture: exact membership is a single scoped filter, distinguishes denial 
   });
   const result = catalog.getByRole('link', { name: /NM-SCREW/ });
   await add.press('Enter');
+  await expect(secondFilter.getByLabel('Attribute filter')).toBeFocused();
   await expect(
-    catalog.getByRole('option', { name: 'Surface treatments' }).first(),
+    firstFilter.getByRole('option', { name: 'Surface treatments' }),
   ).toBeDisabled();
-  await catalog.getByRole('button', { name: 'Remove filter 2' }).press('Enter');
+  await secondFilter
+    .getByRole('button', { name: 'Remove filter 2' })
+    .press('Enter');
+  await expect(secondFilter).toHaveCount(0);
+  await expect(attribute).toBeFocused();
   await attribute.selectOption(treatments);
   await expect(add).toBeDisabled();
   await catalog.getByLabel('Exact choice ID').selectOption('oiled');

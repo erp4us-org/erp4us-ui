@@ -225,7 +225,10 @@ print(json.dumps({
     .getByRole('button', { name: 'Edit nominal assignment' })
     .press('Enter');
   await writer
-    .getByLabel('Select a published class revision')
+    .getByRole('combobox', {
+      name: 'Select a published class revision',
+      exact: true,
+    })
     .selectOption(classId ?? '');
   await writer
     .getByRole('button', { name: 'Use class revision' })
