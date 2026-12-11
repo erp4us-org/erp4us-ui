@@ -4,6 +4,7 @@ import {
   classificationAttributesRoute,
   classificationReference,
   classificationRoute,
+  createAttributeRoute,
 } from './article-classification-api';
 import { isManualDraftId, manualDraftRoute } from './manual-purchase-api';
 import { materialPlansRoute } from './material-plan-api';
@@ -165,6 +166,7 @@ export function recordReturnTarget(value: unknown): string | null {
       partnersRoute,
       classificationRoute,
       classificationAttributesRoute,
+      createAttributeRoute,
     ].includes(value)
   )
     return value;

@@ -3,6 +3,7 @@ import { readBoundedJson } from './bounded-json';
 
 export const classificationRoute = '/products/classifications';
 export const classificationAttributesRoute = `${classificationRoute}/attributes`;
+export const createAttributeRoute = `${classificationAttributesRoute}/new`;
 export const classificationRevisionPath =
   'classifications/:id/revisions/:revision';
 export const classificationAttributePath =
@@ -41,6 +42,26 @@ type CatalogItem =
 
 export type ClassificationCatalog = 'classes' | 'attributes';
 export type ClassificationLocale = 'de' | 'en';
+export const attributeLocales = ['de', 'en'] as const;
+export interface ClassificationTranslation {
+  label: string;
+  synonyms: string[];
+}
+
+export interface LocalizedClassification<T> extends ClassificationTranslation {
+  resource: T;
+}
+
+export interface AttributeProposal {
+  id: string;
+  body: string;
+  definition: AttributeDefinition;
+  localizations: Partial<
+    Record<ClassificationLocale, ClassificationTranslation>
+  >;
+}
+
+export const maxClassificationWriteBytes = 4096;
 export interface ClassificationCandidate extends ClassificationReference {
   label: string;
 }
@@ -89,7 +110,7 @@ export interface SavedAssignment {
   assignment: Assignment;
 }
 
-export const maxAssignmentBytes = 4096;
+export const maxAssignmentBytes = maxClassificationWriteBytes;
 
 type ReadFailure = {
   kind:
@@ -147,7 +168,7 @@ export function validClassificationName(value: unknown): value is string {
   return (
     characters.length <= 120 &&
     /[^\p{White_Space}]/u.test(value) &&
-    characters.every((char) => char >= ' ' && char !== '\u007f')
+    !/[\u0000-\u001f\u007f\p{Surrogate}]/u.test(value)
   );
 }
 
@@ -284,7 +305,7 @@ export function sameAssignment(left: Assignment, right: Assignment): boolean {
   );
 }
 
-function decodeConstraint(value: unknown): Constraint | null {
+export function decodeAttributeConstraint(value: unknown): Constraint | null {
   if (hasFields(value, 'type') && value.type === 'boolean')
     return { type: 'boolean' };
   if (
@@ -317,8 +338,22 @@ function decodeDefinition(value: unknown): AttributeDefinition | null {
     !validClassificationName(value.name)
   )
     return null;
-  const constraint = decodeConstraint(value.constraint);
+  const constraint = decodeAttributeConstraint(value.constraint);
   return constraint ? { name: value.name, constraint } : null;
+}
+
+export function validClassificationTranslation(
+  label: unknown,
+  synonyms: unknown,
+): ClassificationTranslation | null {
+  return validClassificationName(label) &&
+    Array.isArray(synonyms) &&
+    synonyms.length <= 4 &&
+    synonyms.every(validClassificationName) &&
+    !synonyms.includes(label) &&
+    new Set(synonyms).size === synonyms.length
+    ? { label, synonyms }
+    : null;
 }
 
 function decodeClass(value: unknown): PublishedClass | null {
@@ -386,20 +421,18 @@ function decodeLocalized<T extends { name: string }>(
   value: unknown,
   locale: ClassificationLocale,
   decode: (resource: unknown) => T | null,
-): T | null {
+): LocalizedClassification<T> | null {
   if (
     !hasFields(value, 'locale', 'label', 'synonyms', 'resource') ||
-    value.locale !== locale ||
-    !validClassificationName(value.label) ||
-    !Array.isArray(value.synonyms) ||
-    value.synonyms.length > 4 ||
-    !value.synonyms.every(validClassificationName) ||
-    value.synonyms.includes(value.label) ||
-    new Set(value.synonyms).size !== value.synonyms.length
+    value.locale !== locale
   )
     return null;
+  const translation = validClassificationTranslation(
+    value.label,
+    value.synonyms,
+  );
   const resource = decode(value.resource);
-  return resource ? { ...resource, name: value.label } : null;
+  return resource && translation ? { resource, ...translation } : null;
 }
 
 function decodeItem(
@@ -632,14 +665,33 @@ function readClassificationRecord<T extends { name: string }>(
   locale: ClassificationLocale | null,
 ): Promise<ClassificationRead<T>> {
   return locale
-    ? read(
-        `${path}/localized?${new URLSearchParams({ locale })}`,
-        headers,
-        signal,
-        (value) => decodeLocalized(value, locale, decode),
-        'localized',
+    ? readLocalizedRecord(path, headers, signal, locale, decode).then(
+        (result) =>
+          result.kind === 'ready'
+            ? {
+                kind: 'ready',
+                value: { ...result.value.resource, name: result.value.label },
+              }
+            : result,
       )
     : read(path, headers, signal, decode);
+}
+
+function readLocalizedRecord<T extends { name: string }>(
+  path: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  locale: ClassificationLocale,
+  decode: (value: unknown) => T | null,
+): Promise<ClassificationRead<LocalizedClassification<T>>> {
+  const query = new URLSearchParams({ locale });
+  return read(
+    `${path}/localized?${query}`,
+    headers,
+    signal,
+    (value) => decodeLocalized(value, locale, decode),
+    'localized',
+  );
 }
 
 export function readClassificationAttribute(
@@ -655,6 +707,111 @@ export function readClassificationAttribute(
     decodeDefinition,
     locale,
   );
+}
+
+export function readLocalizedAttribute(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  id: string,
+  locale: ClassificationLocale,
+): Promise<ClassificationRead<LocalizedClassification<AttributeDefinition>>> {
+  return readLocalizedRecord(
+    `${ownerPath}/attributes/${id}`,
+    { ...headers, ...booleanOptIn },
+    signal,
+    locale,
+    decodeDefinition,
+  );
+}
+
+export async function createClassificationAttribute(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  proposal: AttributeProposal,
+): Promise<'accepted' | 'denied' | 'invalid' | 'conflict' | 'uncertain'> {
+  try {
+    const response = await fetch(`${ownerPath}/attributes/${proposal.id}`, {
+      method: 'PUT',
+      headers: {
+        ...headers,
+        ...(proposal.definition.constraint.type === 'boolean'
+          ? booleanOptIn
+          : {}),
+        'Content-Type': 'application/json',
+      },
+      signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
+      redirect: 'error',
+      body: proposal.body,
+    });
+    if (response.status === 401 || response.status === 403) return 'denied';
+    if (response.status === 409) return 'conflict';
+    if ([400, 413, 415, 422].includes(response.status)) return 'invalid';
+    if (response.status !== 201) return 'uncertain';
+    const definition = decodeDefinition(
+      await readBoundedJson(response, 16 * 1024),
+    );
+    return definition && sameDefinition(definition, proposal.definition)
+      ? 'accepted'
+      : 'uncertain';
+  } catch {
+    return 'uncertain';
+  }
+}
+
+function sameDefinition(left: AttributeDefinition, right: AttributeDefinition) {
+  return (
+    left.name === right.name &&
+    JSON.stringify(left.constraint) === JSON.stringify(right.constraint)
+  );
+}
+
+export async function verifyAttributeProposal(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  proposal: AttributeProposal,
+  acknowledged: boolean,
+): Promise<'matching' | 'different' | 'denied' | 'unknown'> {
+  const reads = await Promise.all(
+    attributeLocales.map(async (locale) => ({
+      locale,
+      result: await readLocalizedAttribute(
+        headers,
+        signal,
+        proposal.id,
+        locale,
+      ),
+    })),
+  );
+  if (reads.some(({ result }) => result.kind === 'denied')) return 'denied';
+  const [de, en] = reads.map(({ result }) => result);
+  if (
+    de.kind !== 'ready' ||
+    en.kind !== 'ready' ||
+    !sameDefinition(de.value.resource, en.value.resource)
+  )
+    return 'unknown';
+  const matches = reads.every(({ locale, result }) => {
+    if (result.kind !== 'ready') return false;
+    const { resource, label, synonyms } = result.value;
+    const expected = proposal.localizations[locale];
+    return (
+      sameDefinition(resource, proposal.definition) &&
+      label === (expected?.label ?? proposal.definition.name) &&
+      JSON.stringify(synonyms) === JSON.stringify(expected?.synonyms ?? [])
+    );
+  });
+  if (!matches) return 'different';
+  // The localized GET cannot distinguish an explicitly stored translation
+  // from canonical fallback when their label and synonyms are identical.
+  if (
+    !acknowledged &&
+    Object.values(proposal.localizations).some(
+      ({ label, synonyms }) =>
+        label === proposal.definition.name && synonyms.length === 0,
+    )
+  )
+    return 'unknown';
+  return 'matching';
 }
 
 export async function readClassificationRevision(

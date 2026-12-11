@@ -22,6 +22,52 @@ export const classificationEn = {
   attributeDefinitions: 'Reusable attribute definitions',
   attributeDefinitionsIntro:
     'Find immutable definitions that published classes can reuse.',
+  attributeCreate: 'Create a reusable attribute',
+  attributeCreateIntro:
+    'Define a nominal Article attribute for classes to reuse. Review the exact definition before applying it in the selected company and organization.',
+  attributeCreateSignIn:
+    'Sign in through Workspace access to create an attribute definition.',
+  attributeDefineRequired:
+    'The selected scope does not grant permission to define classification attributes.',
+  attributeCanonicalName: 'Canonical name',
+  attributeLocaleView:
+    'The label and synonyms are shown in the current Workspace language. Change the Workspace language to see the other locale.',
+  attributeLabel: 'Label (optional)',
+  attributeSynonyms: 'Synonyms',
+  attributeGerman: 'German (DE)',
+  attributeEnglish: 'English (EN)',
+  attributeUnitHint:
+    'Enter an exact unit code already registered in this scope, for example KG. Master Data checks registration when you apply.',
+  attributeChoicesHint: 'Enter 1–16 distinct values, one per line.',
+  attributeSynonymsHint:
+    'Optional: up to four distinct synonyms, one per line. A label is required if you enter synonyms.',
+  attributeInvalidUnit:
+    'Use 1–16 characters: start with A–Z, then use A–Z, digits or hyphens.',
+  attributeInvalidChoices:
+    'Enter 1–16 distinct, nonblank values, with 1–120 characters per line and no control characters.',
+  attributeInvalidLabel:
+    'Enter a nonblank label with 1–120 characters and no control characters.',
+  attributeInvalidSynonyms:
+    'Enter up to four distinct, nonblank synonyms different from the label, with 1–120 characters per line and no control characters.',
+  attributeReview: 'Review definition',
+  attributeReviewTitle: 'Reviewed attribute definition',
+  attributeReviewHint:
+    'Applying creates an immutable definition at this ID. To change it later, create a new definition.',
+  attributePayload: 'Exact JSON request body',
+  attributeApply: 'Apply definition',
+  attributeCheck: 'Check exact definition again',
+  attributeMatching:
+    'Master Data confirms the reviewed definition and its localized values.',
+  attributeDifferent:
+    'This ID contains a different immutable definition or localized values. Open the recorded definition to inspect it.',
+  attributeUnknown:
+    'The outcome is unknown. The exact definition and its localized values could not be verified. Checking again only reads.',
+  attributeReadDenied:
+    'Master Data denied readback. The outcome is unknown. No repeat write was sent.',
+  attributeRejected:
+    'Master Data rejected the definition. Review the values. For exact decimals, check that the unit is registered in this scope.',
+  attributeOpenExact: 'Open exact attribute definition',
+  attributeAnother: 'Create another attribute',
   classificationDefinition: 'Immutable attribute definition',
   classificationDefinitionIntro:
     'Review the value type and allowed values for this definition.',
@@ -181,6 +227,53 @@ export const classificationDe: typeof classificationEn = {
   attributeDefinitions: 'Wiederverwendbare Attributdefinitionen',
   attributeDefinitionsIntro:
     'Suchen Sie unveränderliche Definitionen, die veröffentlichte Klassen wiederverwenden können.',
+  attributeCreate: 'Wiederverwendbares Attribut anlegen',
+  attributeCreateIntro:
+    'Legen Sie ein Artikelnennattribut an, das Klassen wiederverwenden können. Prüfen Sie die genaue Definition, bevor Sie sie im gewählten Mandanten und in der gewählten Organisation übernehmen.',
+  attributeCreateSignIn:
+    'Melden Sie sich über den Arbeitsbereichszugang an, um eine Attributdefinition anzulegen.',
+  attributeDefineRequired:
+    'Im gewählten Bereich fehlt die Berechtigung, Klassifikationsattribute zu definieren.',
+  attributeCanonicalName: 'Kanonischer Name',
+  attributeLocaleView:
+    'Bezeichnung und Synonyme werden in der aktuellen Arbeitsbereichssprache angezeigt. Wechseln Sie die Sprache, um die andere Sprachfassung zu sehen.',
+  attributeLabel: 'Bezeichnung (optional)',
+  attributeSynonyms: 'Synonyme',
+  attributeGerman: 'Deutsch (DE)',
+  attributeEnglish: 'Englisch (EN)',
+  attributeUnitHint:
+    'Geben Sie den exakten Code einer bereits in diesem Bereich registrierten Einheit ein, zum Beispiel KG. Die Stammdaten prüfen die Registrierung beim Übernehmen.',
+  attributeChoicesHint:
+    'Geben Sie 1–16 unterschiedliche Werte ein, einen pro Zeile.',
+  attributeSynonymsHint:
+    'Optional: bis zu vier unterschiedliche Synonyme, eines pro Zeile. Wenn Sie Synonyme eingeben, ist eine Bezeichnung erforderlich.',
+  attributeInvalidUnit:
+    'Verwenden Sie 1–16 Zeichen: zuerst A–Z, danach A–Z, Ziffern oder Bindestriche.',
+  attributeInvalidChoices:
+    'Geben Sie 1–16 unterschiedliche, nicht leere Werte mit 1–120 Zeichen pro Zeile ohne Steuerzeichen ein.',
+  attributeInvalidLabel:
+    'Geben Sie eine nicht leere Bezeichnung mit 1–120 Zeichen ohne Steuerzeichen ein.',
+  attributeInvalidSynonyms:
+    'Geben Sie bis zu vier unterschiedliche, nicht leere Synonyme an, die von der Bezeichnung abweichen: 1–120 Zeichen pro Zeile ohne Steuerzeichen.',
+  attributeReview: 'Definition prüfen',
+  attributeReviewTitle: 'Geprüfte Attributdefinition',
+  attributeReviewHint:
+    'Beim Übernehmen wird unter dieser ID eine unveränderliche Definition angelegt. Für eine spätere Änderung legen Sie eine neue Definition an.',
+  attributePayload: 'Exakter JSON-Anfrageinhalt',
+  attributeApply: 'Definition übernehmen',
+  attributeCheck: 'Genaue Definition erneut prüfen',
+  attributeMatching:
+    'Die Stammdaten bestätigen die geprüfte Definition und ihre lokalisierten Werte.',
+  attributeDifferent:
+    'Unter dieser ID sind eine andere unveränderliche Definition oder andere lokalisierte Werte gespeichert. Öffnen Sie die gespeicherte Definition zur Prüfung.',
+  attributeUnknown:
+    'Das Ergebnis ist unbekannt. Die genaue Definition und ihre lokalisierten Werte konnten nicht bestätigt werden. Erneutes Prüfen liest nur.',
+  attributeReadDenied:
+    'Die Stammdaten haben den Kontrollabruf verweigert. Das Ergebnis ist unbekannt. Es wurde kein weiterer Schreibvorgang gesendet.',
+  attributeRejected:
+    'Die Stammdaten haben die Definition abgelehnt. Prüfen Sie die Werte. Bei exakten Dezimalzahlen muss die Einheit in diesem Bereich registriert sein.',
+  attributeOpenExact: 'Genaue Attributdefinition öffnen',
+  attributeAnother: 'Weiteres Attribut anlegen',
   classificationDefinition: 'Unveränderliche Attributdefinition',
   classificationDefinitionIntro:
     'Prüfen Sie den Werttyp und die zulässigen Werte dieser Definition.',
