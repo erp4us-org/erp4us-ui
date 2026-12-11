@@ -99,12 +99,11 @@ print(json.dumps({
     await expect(page).toHaveURL(target);
   };
   const addDefinition = async ({ id, term }: { id: string; term: string }) => {
-    const input = page.getByLabel('Exact term');
-    const add = page.getByRole('button', {
-      name: `Add definition: ${term} (${id})`,
-      exact: true,
+    // The catalog has its own "Exact term" field while the editor loads.
+    const search = page.getByRole('region', {
+      name: 'Find reusable definitions',
     });
-    await expect(input).toBeEditable();
+    const input = search.getByLabel('Exact term');
     await input.fill(term);
     await expect(input).toHaveValue(term);
     const [lookup] = await Promise.all([
@@ -115,12 +114,7 @@ print(json.dumps({
             '/v1/classification/attributes/resolve',
         { timeout: 10_000 },
       ),
-      (async () => {
-        await input.press('Enter');
-        await expect(add, `Definition result for ${term}`).toBeVisible({
-          timeout: 8_000,
-        });
-      })(),
+      input.press('Enter'),
     ]);
     expect(lookup.status(), 'Master Data definition lookup status').toBe(200);
     const query = new URL(lookup.url()).searchParams;
@@ -135,6 +129,10 @@ print(json.dumps({
     expect(await lookup.json()).toEqual({
       outcome: 'unique',
       matches: [{ id, revision: 1, label: term }],
+    });
+    const add = search.getByRole('button', {
+      name: `Add definition: ${term} (${id})`,
+      exact: true,
     });
     await add.press('Enter');
     await expect(
