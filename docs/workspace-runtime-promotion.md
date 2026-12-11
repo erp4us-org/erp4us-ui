@@ -12,15 +12,23 @@ require separate qualification.
 
 ## Review and dispatch
 
-1. Review [`runtime/promotion-review.json`](../runtime/promotion-review.json)
-   and the producer workflows at the selected UI commit. The input pins a
-   canonical UI `main` run/attempt, the final candidate and the original
-   runtime and scan artifact IDs/ZIP digests, the exact UI/backend source and
-   the Linux amd64 manifest/config digests. UI CI must also succeed for the same
-   source. The offline verifier comes from the same pinned public backend
-   revision as the compatibility lanes. Expired or replaced artifacts require
-   a new reviewed selection; use **Re-run all jobs** to obtain a complete new
-   attempt.
+1. Prepare and review a JSON file for the `review` dispatch input. Use the
+   shape of the [frozen Alpha.3 selection](../runtime/promotion-review.json)
+   with the selected values; the workflow no longer reads that file.
+   `ui` identifies a successful canonical `main` **push** of
+   `backend-compatibility.yml` and its candidate ZIP; `quality` identifies
+   the successful `ci.yml` main push of the exact same UI commit. Use current
+   completed attempts and the producing jobs' artifact IDs and GitHub ZIP
+   digests (`sha256:…`). `runtime` and `scan` identify the original ZIPs from
+   the compatibility attempt; `image` pins the Linux amd64 manifest and config
+   digests. Read the producer workflows at the selected UI commit:
+   `backend_sha` must agree with the standard compatibility pin and selects
+   the offline verifier. The separate Article development pin is recorded
+   under `quality.article_backend_commit`. No source PR is needed to select
+   these inputs. Expired, superseded or replaced evidence is rejected. If an
+   original ZIP has expired, use another complete qualified attempt with fresh
+   evidence; do not combine attempts. A rerun intended to qualify new
+   evidence must use **Re-run all jobs**.
 2. Before dispatch, confirm required PR gates passed and the reviewed workflow
    is on `main`. Before enabling publication, configure the
    `workspace-runtime-promotion` environment to allow only `main` and require
@@ -32,18 +40,33 @@ require separate qualification.
    concurrency serializes this writer. Consumers use the immutable
    `repo@sha256:…` reference.
 3. Run **Promote qualified Workspace runtime** on `main` with `publish` left
-   off. The read-only job verifies the exact attempt and compares the candidate
-   contents to the original producer ZIPs. Its local OCI-to-OCI transfer
-   validates the same manifest, config and every layer using the pinned
-   `regctl` binary (Apache-2.0, checksum-verified). The `dry-run.json` receipt
-   describes a local transfer.
-4. Once the dry run has passed, dispatch on `main` with `publish` enabled.
-   The workflow repeats preflight. Only the publish job has `packages: write`.
-   It checks evidence freshness again, refuses an existing tag (including one
-   already on the expected digest), checks tag resolution after transfer, and
-   copies back from GHCR by the expected digest to a clean OCI layout. The
-   manifest, config and layers must pass byte-level digest verification. A
-   promotion retry must stage the evidence again in the same attempt.
+   off. The read-only job compares the candidate to the original producer
+   ZIPs and verifies source, SBOM, unsigned provenance, scan and platform.
+   Its local OCI transfer verifies the manifest, config and layers with pinned,
+   checksum-verified `regctl`. On success, compare `review.json`,
+   `preflight.json` and `dry-run.json` with the selected evidence, then take
+   **Verified preflight handoff** (`sha256:…`) from the workflow summary.
+4. For authorized publication, dispatch on `main` again with **the same
+   review JSON bytes**, `publish=true` and the digest as `approved_handoff`.
+   Preflight must reproduce the reviewed digest. The environment still
+   requires maintainer approval; only its publish job has `packages: write`.
+   After approval the job checks the staged handoff digest, current producer
+   attempts and artifact freshness again. It refuses an existing tag (even
+   when it already resolves to the same digest), checks tag resolution after
+   transfer, and copies back by immutable digest to verify the manifest,
+   config and every layer. A promotion retry must stage fresh evidence in
+   the same promotion attempt.
+
+Maintainer dispatch examples, using the reviewed local `selection.json`:
+
+```sh
+review=$(cat selection.json)
+gh workflow run promote-workspace-runtime.yml -R erp4us-org/erp4us-ui --ref main \
+  -f review="$review" -f publish=false
+# After a successful, reviewed dry run, set handoff to its sha256:… summary value.
+gh workflow run promote-workspace-runtime.yml -R erp4us-org/erp4us-ui --ref main \
+  -f review="$review" -f publish=true -f approved_handoff="$handoff"
+```
 
 ## Evidence and operator handoff
 
@@ -63,6 +86,44 @@ overwrite an existing tag. Continue to consume the previous reviewed digest
 set while a new attempt is qualified. Platform owns pull-only clean-host
 qualification of the compatible product set. This workflow does not create an
 official release, Git tag, signed release provenance or deployment.
+
+For the [Backend #478](https://github.com/erp4us-org/erp4us/pull/478) and
+[Platform #68](https://github.com/erp4us-org/erp4us-platform/issues/68) /
+[#81](https://github.com/erp4us-org/erp4us-platform/issues/81) handoff,
+pair the existing Workspace `publication.json` and its `preflight.json` with
+the independent Backend publication receipt for `compatibility_backend.commit`.
+The Workspace receipt qualifies its own exact image; UI CI builds Backend
+from source, so matching the commit alone does not qualify the published
+Backend digests or establish joint compatibility. Platform verifies the
+selected immutable set through the intended pull and runtime paths.
+
+### Observed delivery baseline — UI #223
+
+| GitHub Actions sample (UTC timestamps) | First build start after run creation | Workspace OCI export step / build job | Runtime verification job | Run creation to packaged candidate |
+| --- | ---: | ---: | ---: | ---: |
+| [Alpha.3 compatibility `48654562009/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48654562009/attempts/1) | 2 s | 39 s / 58 s | 4:22 | 16:16 |
+| [Development compatibility `48736328394/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48736328394/attempts/1) | 3 s | 29 s / 51 s | 4:09 | 16:54 |
+
+These are elapsed job times, including setup and upload where applicable.
+For the development sample, [UI CI](https://github.com/erp4us-org/erp4us-ui/actions/runs/48736328359/attempts/1)
+finished its gate in 15:45 from run creation; the compatibility candidate was
+available 16:57 after [merge](https://github.com/erp4us-org/erp4us-ui/pull/220).
+The Alpha.3 [selection PR #209](https://github.com/erp4us-org/erp4us-ui/pull/209)
+added a second pair of source checks (16:48 compatibility and 20:45 UI CI
+from run creation to completion). The eventual
+[publication receipt](https://github.com/erp4us-org/erp4us-ui/actions/runs/48715345116/artifacts/16490012296)
+was created 7:26:09 after candidate packaging finished. The successful
+[promotion retry](https://github.com/erp4us-org/erp4us-ui/actions/runs/48715345116/attempts/2)
+lasted 53 s from attempt start to completion (13 s preflight, 13 s between
+jobs, 22 s publish). The GitHub timestamps do not split the time outside
+that attempt into operator, approval and queue time. The selection PR and
+its repeated CI are removed from the future selection procedure. Normal
+source qualification, protected approval and joint Platform verification
+remain. These samples do not establish post-change merge-to-installable
+latency; 5–10 minutes for a UI update remains a target.
+
+The historical handoffs below retain their original dispatch instructions
+for reference. Use **Review and dispatch** above for new selections.
 
 ## Alpha.3 Workspace intake — UI #208
 
