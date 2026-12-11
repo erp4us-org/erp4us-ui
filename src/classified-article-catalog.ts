@@ -27,13 +27,14 @@ import { ArticleApi } from './article-api';
 import {
   listClassifiedArticles,
   maxClassificationFilters,
-  validClassificationName,
+  nominalFromInput,
   type ClassificationRead,
   type ClassificationReference,
   type ClassifiedArticlePage,
   type ExactClassificationFilter,
   type ResolvedClass,
 } from './article-classification-api';
+import { nominalLabel } from './article-classification-messages';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
@@ -129,9 +130,7 @@ export class ClassifiedArticleCatalog {
   );
   protected readonly canAdd = computed(() => {
     const supported = this.slots().filter(
-      ({ id }) =>
-        this.constraint(id)?.type === 'text' ||
-        this.constraint(id)?.type === 'enum',
+      ({ definition }) => definition.kind === 'ready',
     ).length;
     return (
       this.attributes().length < Math.min(maxClassificationFilters, supported)
@@ -143,12 +142,9 @@ export class ClassifiedArticleCatalog {
       const definition = this.slotsById().get(attribute);
       if (definition?.kind === 'unknown')
         return 'classificationUnknownAttribute';
-      if (definition?.kind !== 'ready')
-        return 'classificationUnavailableAttribute';
-      const { type } = definition.value.constraint;
-      return type === 'text' || type === 'enum'
+      return definition?.kind === 'ready'
         ? null
-        : 'classifiedUnsupported';
+        : 'classificationUnavailableAttribute';
     }),
   );
   protected readonly hasUnsupported = computed(() =>
@@ -214,6 +210,8 @@ export class ClassifiedArticleCatalog {
         return 'classificationUnknown';
       case 'unavailable':
         return 'classifiedUnavailable';
+      case 'unsupported':
+        return 'classifiedUnsupported';
       case 'incompatible':
         return 'classifiedIncompatible';
       case 'ready':
@@ -266,6 +264,10 @@ export class ClassifiedArticleCatalog {
     return this.ambiguousNames().has(name) ? `${name} (${attribute})` : name;
   }
 
+  protected filterLabel(filter: ExactClassificationFilter): string {
+    return nominalLabel(filter, this.t());
+  }
+
   protected addFilter(form: HTMLFormElement) {
     if (!this.canAdd()) return;
     this.filters.push(filterRow());
@@ -313,15 +315,13 @@ export class ClassifiedArticleCatalog {
         return;
       }
       const constraint = this.constraint(attribute);
-      if (constraint?.type !== 'text' && constraint?.type !== 'enum') return;
-      if (
-        !validClassificationName(value) ||
-        (constraint.type === 'enum' && !constraint.choices.includes(value))
-      ) {
+      if (!constraint) return;
+      const nominal = nominalFromInput(constraint, value);
+      if (!nominal) {
         this.reject(form, index, 'value', 'classifiedInvalidValue');
         return;
       }
-      filters.push({ attributeId: attribute, type: constraint.type, value });
+      filters.push({ attributeId: attribute, ...nominal });
     }
     this.selection.set({ filters, after: null, previous: [] });
   }

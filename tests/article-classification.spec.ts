@@ -22,6 +22,7 @@ const thread = uuid(104);
 const finish = uuid(105);
 const drive = uuid(106);
 const grade = uuid(107);
+const galvanized = uuid(108);
 const exact = `/classes/${screw}/revisions/2`;
 const bookmark = `${catalog}/${screw}/revisions/2?tenant=${tenant}&organization=${organization}`;
 const slot = (attribute_id: string, required: boolean) => ({
@@ -43,6 +44,7 @@ const definitions = {
   [finish]: { name: 'Finish', constraint: { type: 'text' } },
   [drive]: { name: 'Drive', constraint: { type: 'text' } },
   [grade]: { name: 'Grade', constraint: { type: 'text' } },
+  [galvanized]: { name: 'Galvanized', constraint: { type: 'boolean' } },
 };
 const combinedRevision = {
   ...screwRevision,
@@ -88,7 +90,12 @@ function ownerRead(route: Route) {
   expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
   expect(request.headers()['x-erp4us-organization']).toBe(organization);
   const url = new URL(request.url());
-  return { path: url.pathname.slice(owner.length), query: url.searchParams };
+  const path = url.pathname.slice(owner.length);
+  if (!path.endsWith('/articles'))
+    expect(request.headers()['x-erp4us-classification-types']).toBe(
+      path.startsWith('/attributes') ? 'boolean' : undefined,
+    );
+  return { path, query: url.searchParams };
 }
 
 function openReturnLink(page: Page) {
@@ -244,6 +251,9 @@ test('fixture: Workspace link and goal converge; the German definition catalog f
   await expect(page.getByRole('row', { name: /Pole pairs/ })).toContainText(
     'Integer',
   );
+  await expect(page.getByRole('row', { name: /Galvanized/ })).toContainText(
+    'Boolean',
+  );
   await setWorkspaceLanguage(page, 'de');
   const settings = personalSettings(page);
   await settings.click();
@@ -255,6 +265,9 @@ test('fixture: Workspace link and goal converge; the German definition catalog f
       name: 'Wiederverwendbare Attributdefinitionen',
     }),
   ).toBeVisible();
+  await expect(page.getByRole('row', { name: /Galvanized/ })).toContainText(
+    'Ja/Nein',
+  );
   const localizedFilter = page.getByLabel('Exakter Name');
   await localizedFilter.fill('Nominal mass');
   await localizedFilter.press('Enter');
@@ -530,28 +543,42 @@ test('fixture: Workspace finds M8 with an exact predicate, pages by Article ID, 
   ]);
 });
 
-test('fixture: German Workspace combines text and enumeration on mobile and distinguishes unsupported and unknown values', async ({
+test('fixture: German Workspace combines exact decimal, integer, boolean and text on mobile', async ({
   page,
 }) => {
   await openSession(page, true, true);
   const queries: string[] = [];
-  await catalogFixture(page, (route, query) => {
-    queries.push(query.toString());
-    return route.fulfill({
-      json: {
-        items:
-          query.has('attribute_id') || query.has('criteria')
-            ? [matchingArticle]
-            : [
-                {
-                  ...matchingArticle,
-                  sku: 'THREAD-UNCONFIRMED',
-                  name: 'Unconfirmed thread',
-                },
-              ],
-      },
-    });
-  });
+  await catalogFixture(
+    page,
+    (route, query) => {
+      queries.push(query.toString());
+      expect(route.request().headers()['x-erp4us-classification-types']).toBe(
+        queries.length === 3 ? 'boolean' : undefined,
+      );
+      return route.fulfill({
+        json: {
+          items:
+            query.has('attribute_id') || query.has('criteria')
+              ? [matchingArticle]
+              : [
+                  {
+                    ...matchingArticle,
+                    sku: 'THREAD-UNCONFIRMED',
+                    name: 'Unconfirmed thread',
+                  },
+                ],
+        },
+      });
+    },
+    {
+      ...screwRevision,
+      attributes: [
+        ...screwRevision.attributes,
+        slot(poles, false),
+        slot(galvanized, false),
+      ],
+    },
+  );
   await page.goto('/local-access');
   await connect(page);
   await setWorkspaceLanguage(page, 'de');
@@ -573,33 +600,38 @@ test('fixture: German Workspace combines text and enumeration on mobile and dist
     catalogRegion.getByText(/Unbekannte Werte erfüllen keinen exakten Filter/),
   ).toBeVisible();
   await attribute.selectOption({ label: 'Nominal mass' });
-  await expect(
-    catalogRegion.getByText(
-      /Für diesen Attributtyp ist im Katalog kein exakter Filter verfügbar/,
-    ),
-  ).toBeVisible();
-  await expect(find).toBeDisabled();
-  await attribute.selectOption({ label: 'Material' });
   const value = catalogRegion.getByLabel('Exakter Wert');
+  await expect(value).toHaveAccessibleDescription(/Exakte Dezimalzahl \(KG\)/);
+  await value.fill('1e3');
   await find.press('Enter');
   await expect(value).toBeFocused();
   await expect(value).toHaveAttribute('aria-invalid', 'true');
-  await value.selectOption('Stainless steel');
+  await value.fill('9007199254740993,000001');
   await find.press('Enter');
   await expect(
     catalogRegion.getByRole('link', { name: /NM-SCREW/ }),
   ).toBeVisible();
-  await catalogRegion
-    .getByRole('button', { name: 'Filter hinzufügen' })
-    .press('Enter');
-  const second = catalogRegion.getByRole('group', { name: 'Filter 2' });
-  const secondAttribute = second.getByLabel('Attributfilter');
-  await expect(secondAttribute).toBeFocused();
+  const add = catalogRegion.getByRole('button', { name: 'Filter hinzufügen' });
+  const row = (index: number) =>
+    catalogRegion.getByRole('group', { name: `Filter ${index}` });
+  await add.press('Enter');
+  const second = row(2).getByLabel('Attributfilter');
+  await expect(second).toBeFocused();
   await expect(
-    secondAttribute.getByRole('option', { name: 'Material' }),
+    second.getByRole('option', { name: 'Nominal mass' }),
   ).toBeDisabled();
-  await secondAttribute.selectOption(thread);
-  const exactThread = second.getByLabel('Exakter Wert');
+  await second.selectOption(poles);
+  await row(2).getByLabel('Exakter Wert').fill('0');
+  await add.press('Enter');
+  await row(3).getByLabel('Attributfilter').selectOption(galvanized);
+  const boolean = row(3).getByLabel('Exakter Wert');
+  await find.press('Enter');
+  await expect(boolean).toBeFocused();
+  await boolean.selectOption({ label: 'Nein' });
+  await add.press('Enter');
+  await expect(add).toBeDisabled();
+  await row(4).getByLabel('Attributfilter').selectOption(thread);
+  const exactThread = row(4).getByLabel('Exakter Wert');
   await exactThread.fill(' M8 ');
   await exactThread.press('Enter');
   await expect(
@@ -608,13 +640,30 @@ test('fixture: German Workspace combines text and enumeration on mobile and dist
   await expect(
     catalogRegion.getByRole('link', { name: /NM-SCREW/ }),
   ).toBeVisible();
+  await expect(
+    catalogRegion.getByText('9007199254740993.000001 KG', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    catalogRegion.locator('bdi').filter({ hasText: /^Nein$/ }),
+  ).toBeVisible();
+  const decimal = {
+    attribute_id: mass,
+    type: 'decimal',
+    value: '9007199254740993.000001',
+    unit: 'KG',
+  };
   expect(queries).toEqual([
     'limit=25',
-    `limit=25&attribute_id=${material}&type=enum&value=Stainless+steel`,
+    new URLSearchParams({
+      limit: '25',
+      criteria: JSON.stringify([decimal]),
+    }).toString(),
     new URLSearchParams({
       limit: '25',
       criteria: JSON.stringify([
-        { attribute_id: material, type: 'enum', value: 'Stainless steel' },
+        decimal,
+        { attribute_id: poles, type: 'integer', value: 0 },
+        { attribute_id: galvanized, type: 'boolean', value: false },
         { attribute_id: thread, type: 'text', value: ' M8 ' },
       ]),
     }).toString(),
@@ -849,14 +898,19 @@ test('fixture: catalog separates unavailable, denied, missing, incompatible and 
     | 'denied'
     | 'missing'
     | 'incompatible'
+    | 'unsupported'
     | 'malformed'
     | 'legacy-query' = 'old';
-  await catalogFixture(page, (route) => {
+  const queries: URLSearchParams[] = [];
+  await catalogFixture(page, (route, query) => {
+    queries.push(query);
     switch (state) {
       case 'old':
         return route.fulfill({ status: 404, body: '' });
       case 'legacy-query':
         return route.fulfill({ status: 400 });
+      case 'unsupported':
+        return route.fulfill({ status: 406 });
       case 'denied':
         return route.fulfill({ status: 403 });
       case 'missing':
@@ -898,15 +952,28 @@ test('fixture: catalog separates unavailable, denied, missing, incompatible and 
   state = 'malformed';
   await find.press('Enter');
   await expect(unavailable).toBeVisible();
+  state = 'unsupported';
+  await find.press('Enter');
+  const unsupported = page.getByText(
+    'Master Data does not support the requested Article catalog filters.',
+  );
+  await expect(unsupported).toBeVisible();
   await page.getByRole('button', { name: 'Add filter' }).press('Enter');
   const second = page.getByRole('group', { name: 'Filter 2' });
   await second.getByLabel('Attribute filter').selectOption(thread);
   await second.getByLabel('Exact value').fill('M8');
   state = 'legacy-query';
+  const beforeUnsupported = queries.length;
   await find.press('Enter');
-  await expect(unavailable).toBeVisible();
+  await expect(unsupported).toBeVisible();
   await expect(
     page.getByText('Matching all of these exact filters:'),
   ).toBeVisible();
   await expect(page.getByRole('link', { name: /NM-SCREW/ })).toHaveCount(0);
+  await expect(
+    page.getByText('No Articles match this page and filter.'),
+  ).toHaveCount(0);
+  expect(
+    queries.slice(beforeUnsupported).map((query) => query.has('criteria')),
+  ).toEqual([true]);
 });

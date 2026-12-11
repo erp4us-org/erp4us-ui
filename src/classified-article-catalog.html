@@ -46,12 +46,12 @@
             }
           </select>
         </div>
-        @if (selected?.type === 'text' || selected?.type === 'enum') {
+        @if (selected) {
           <div>
             <label [for]="'classified-value-' + index">{{
               t()('classifiedValue')
             }}</label>
-            @if (selected?.type === 'enum') {
+            @if (selected.type === 'enum' || selected.type === 'boolean') {
               <select
                 [id]="'classified-value-' + index"
                 formControlName="value"
@@ -59,8 +59,15 @@
                 aria-describedby="classified-validation"
               >
                 <option value="">{{ t()('classifiedChooseValue') }}</option>
-                @for (choice of selected.choices; track choice) {
-                  <option [value]="choice">{{ choice }}</option>
+                @if (selected.type === 'boolean') {
+                  <option value="true">{{ t()('classificationTrue') }}</option>
+                  <option value="false">
+                    {{ t()('classificationFalse') }}
+                  </option>
+                } @else {
+                  @for (choice of selected.choices; track choice) {
+                    <option [value]="choice">{{ choice }}</option>
+                  }
                 }
               </select>
             } @else {
@@ -70,8 +77,27 @@
                 autocomplete="off"
                 spellcheck="false"
                 [attr.aria-invalid]="rowError?.field === 'value' || null"
-                aria-describedby="classified-hint classified-validation"
+                [attr.inputmode]="
+                  selected.type === 'decimal' ? 'decimal' : null
+                "
+                [attr.aria-describedby]="
+                  'classified-hint-' + index + ' classified-validation'
+                "
               />
+              <small [id]="'classified-hint-' + index">
+                @switch (selected.type) {
+                  @case ('decimal') {
+                    {{ t()('classificationDecimal') }} ({{ selected.unit }}) ·
+                    {{ t()('assignmentDecimalHint') }}
+                  }
+                  @case ('integer') {
+                    {{ t()('classificationInteger') }}
+                  }
+                  @case ('text') {
+                    {{ t()('classifiedHint') }}
+                  }
+                }
+              </small>
             }
           </div>
         }
@@ -86,7 +112,6 @@
         }
       </fieldset>
     }
-    <small id="classified-hint">{{ t()('classifiedHint') }}</small>
     <div class="catalog-actions">
       <button type="submit" [disabled]="hasUnsupported()">
         <svg lucideFilter aria-hidden="true"></svg>{{ t()('classifiedSearch') }}
@@ -124,7 +149,7 @@
           @for (filter of lookup.filters; track filter.attributeId) {
             <li>
               <bdi>{{ slotName(filter.attributeId) }}</bdi> =
-              <bdi class="exact-value">{{ filter.value }}</bdi>
+              <bdi class="exact-value">{{ filterLabel(filter) }}</bdi>
             </li>
           }
         </ul>

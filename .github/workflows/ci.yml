@@ -52,8 +52,8 @@ jobs:
     timeout-minutes: 45
     env:
       COMPOSE_PROJECT_NAME: erp4us-ui-ci
-      # Development source pin for the Article browser lane, including Backend #480.
-      BACKEND_SHA: 055232bd5b61233cbdbd6fb28663cc501fa0fc9f
+      # Development Article lane: Backend #487 includes exact numeric filters from #483.
+      BACKEND_SHA: 1b8d92d977f31997f973711c8fbf87d939632349
     steps:
       - name: Checkout pinned public backend source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -2,67 +2,114 @@ import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { openWorkspaceAccess } from './support/workspace-preferences';
 
-test('real API: a scoped Workspace steward appends a nominal assignment and reopens its immutable revision', async ({
+test('real API: a scoped Workspace steward saves typed nominal values and finds them by exact mixed criteria', async ({
   page,
 }) => {
   test.skip(
     process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
     'Requires the isolated pinned Article lane with its synthetic Workspace steward.',
   );
-  const { bearer, tenant, organization, article, classId } = JSON.parse(
-    execFileSync(
-      'python3',
-      [
-        '-c',
-        `
+  const { bearer, tenant, organization, article, classId, comparisons } =
+    JSON.parse(
+      execFileSync(
+        'python3',
+        [
+          '-c',
+          `
 import json
 import sys
+from urllib.parse import urlencode
 from uuid import uuid4
 
 sys.path.insert(0, "tests/integration")
-from identity_fixture import ORGANIZATION, TENANT, token
+from identity_fixture import ORGANIZATION, OTHER_ORGANIZATION, OTHER_TENANT, TENANT, token
 from smoke import request
 
 owner = token(subject="synthetic-classification-steward")
-class_id, thread, mass, count = [str(uuid4()) for _ in range(4)]
-sku = f"UI-NOMINAL-{uuid4().hex[:12].upper()}"
+steward = token(subject="synthetic-ui-classification-steward")
+class_id, thread, mass, count, galvanized, coated = [str(uuid4()) for _ in range(6)]
+opt_in = {"X-Erp4us-Classification-Types": "boolean"}
+exact_mass = "9007199254740993.000001"
 
-def send(path, body, method, bearer, accepted=(201,)):
-    status, _, value = request(path, json.dumps(body).encode(), method=method, bearer=bearer)
+def send(path, body, method, bearer, accepted=(201,), headers=None):
+    status, _, value = request(path, json.dumps(body).encode(), method=method,
+                               bearer=bearer, extra_headers=headers)
     assert status in accepted, f"Unexpected owner status {status} for {path}"
     return value
 
-article = send("/v1/articles:register", {"sku": sku, "name": "Nominal proof screw"}, "POST", token())
+def register(name):
+    sku = f"UI-NOMINAL-{uuid4().hex[:12].upper()}"
+    return send("/v1/articles:register", {"sku": sku, "name": name}, "POST", token())
+
+article = register("Nominal proof screw")
 send("/v1/units:register", {"code": "G"}, "POST", owner, (201, 409))
 for key, name, constraint in [
     (thread, "Proof thread", {"type": "text"}),
     (mass, "Proof mass", {"type": "decimal", "unit": "G"}),
     (count, "Proof count", {"type": "integer"}),
+    (galvanized, "Proof galvanized", {"type": "boolean"}),
+    (coated, "Proof coated", {"type": "boolean"}),
 ]:
-    send(f"/v1/classification/attributes/{key}", {"name": name, "constraint": constraint}, "PUT", owner)
+    send(f"/v1/classification/attributes/{key}", {"name": name, "constraint": constraint},
+         "PUT", owner, headers=opt_in if constraint["type"] == "boolean" else None)
 send(f"/v1/classification/classes/{class_id}/revisions/1", {
     "name": "Nominal proof class",
     "attributes": [
         {"attribute_id": thread, "required": True},
         {"attribute_id": mass, "required": False},
         {"attribute_id": count, "required": False},
+        {"attribute_id": galvanized, "required": False},
+        {"attribute_id": coated, "required": False},
     ],
-}, "PUT", owner)
+}, "PUT", owner, headers=opt_in)
+
+def value(attribute, kind, value, **fields):
+    return {"attribute_id": attribute, "nominal": {"type": kind, "value": value, **fields}}
+
+def comparison(name, flag, weight):
+    row = register(name)
+    values = [
+        value(thread, "text", "M8"),
+        value(count, "integer", 0),
+        value(mass, "decimal", weight, unit="G"),
+        value(coated, "boolean", False),
+    ]
+    if flag is not None:
+        values.append(value(galvanized, "boolean", flag))
+    send(f"/v1/articles/{row['id']}/classification/revisions/1",
+         {"class_id": class_id, "class_revision": 1, "values": values},
+         "PUT", steward, headers=opt_in)
+    return row
+
+comparisons = {
+    "yes": comparison("Explicitly galvanized", True, exact_mass),
+    "unknown": comparison("Galvanization unknown; coated is No", None, exact_mass),
+    "adjacent": comparison("Ungalvanized with adjacent mass", False, "9007199254740993.000002"),
+}
+query = urlencode({"criteria": json.dumps([{"attribute_id": galvanized, "type": "boolean", "value": False}])})
+catalog = f"/v1/classification/classes/{class_id}/revisions/1/articles?{query}"
+assert request(catalog, bearer=steward)[0] == 422
+assert request(catalog, bearer=token(subject="synthetic-classification-reader"), extra_headers=opt_in)[0] == 403
+for foreign_scope in ((TENANT, OTHER_ORGANIZATION), (OTHER_TENANT, ORGANIZATION)):
+    assert request(catalog, bearer=steward, scope=foreign_scope, extra_headers=opt_in)[0] == 403
+
 print(json.dumps({
-    "bearer": token(subject="synthetic-ui-classification-steward"),
+    "bearer": steward,
     "tenant": TENANT, "organization": ORGANIZATION, "article": article, "classId": class_id,
+    "comparisons": {key: row["sku"] for key, row in comparisons.items()},
 }))
 `,
-      ],
-      { cwd: '..', encoding: 'utf8', timeout: 20_000 },
-    ),
-  ) as {
-    bearer: string;
-    tenant: string;
-    organization: string;
-    article: { id: string; sku: string; name: string };
-    classId: string;
-  };
+        ],
+        { cwd: '..', encoding: 'utf8', timeout: 20_000 },
+      ),
+    ) as {
+      bearer: string;
+      tenant: string;
+      organization: string;
+      article: { id: string; sku: string; name: string };
+      classId: string;
+      comparisons: { yes: string; unknown: string; adjacent: string };
+    };
   await page.goto('/');
   await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill(bearer);
@@ -95,16 +142,41 @@ print(json.dumps({
   await page.getByRole('button', { name: 'Use class revision' }).press('Enter');
   await page.getByLabel('Proof thread').fill('M8');
   await page.getByLabel('Proof mass').fill('9007199254740993.000001');
+  await page.getByLabel('Proof count').fill('0');
+  await page.getByLabel('Proof galvanized').selectOption({ label: 'No' });
+  const writes: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'PUT')
+      writes.push(new URL(request.url()).pathname);
+  });
   await page.getByRole('button', { name: 'Review assignment' }).press('Enter');
+  await expect(
+    page.getByRole('definition').filter({ hasText: /^No$/ }),
+  ).toBeVisible();
+  expect(writes).toEqual([]);
   const apply = page.getByRole('button', { name: 'Apply assignment' });
   await apply.press('Enter');
   await expect(
     page.getByText('Master Data saved the assignment.'),
   ).toBeVisible();
+  expect(writes).toEqual([
+    `/v1/articles/${article.id}/classification/revisions/1`,
+  ]);
   const exact = page.getByRole('link', {
     name: 'Open exact assignment revision',
   });
   await expect(exact).toHaveAttribute('href', `${detail}&assignment=1`);
+  const legacyRead = await page.request.get(
+    `/v1/articles/${article.id}/classification/revisions/1`,
+    {
+      headers: {
+        Authorization: `Bearer ${bearer}`,
+        'X-Erp4us-Tenant': tenant,
+        'X-Erp4us-Organization': organization,
+      },
+    },
+  );
+  expect(legacyRead.status()).toBe(406);
   await exact.press('Enter');
   await expect(
     page
@@ -115,6 +187,63 @@ print(json.dumps({
     page.getByRole('definition').filter({ hasText: /^Unknown$/ }),
   ).toBeVisible();
   await expect(
+    page.getByRole('definition').filter({ hasText: /^No$/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('definition').filter({ hasText: /^0$/ }),
+  ).toBeVisible();
+  await expect(
     page.getByRole('button', { name: 'Edit nominal assignment' }),
   ).toHaveCount(0);
+
+  await page
+    .getByRole('link', { name: 'Published class revision: 1' })
+    .press('Enter');
+  const catalog = page.getByRole('region', {
+    name: 'Find Articles by classification',
+  });
+  const find = catalog.getByRole('button', {
+    name: 'Find Articles',
+    exact: true,
+  });
+  const add = catalog.getByRole('button', { name: 'Add filter' });
+  const row = (index: number) =>
+    catalog.getByRole('group', { name: `Filter ${index}` });
+  const result = (sku: string) =>
+    catalog.getByRole('link', { name: new RegExp(`^${sku} ·`) });
+  await find.press('Enter');
+  await expect(result(comparisons.unknown)).toBeVisible();
+
+  await row(1)
+    .getByLabel('Attribute filter')
+    .selectOption({ label: 'Proof count' });
+  await row(1).getByLabel('Exact value').fill('0');
+  await find.press('Enter');
+  await expect(result(article.sku)).toBeVisible();
+  await expect(catalog.getByRole('link')).toHaveCount(4);
+
+  await row(1)
+    .getByLabel('Attribute filter')
+    .selectOption({ label: 'Proof galvanized' });
+  await row(1).getByLabel('Exact value').selectOption({ label: 'Yes' });
+  await find.press('Enter');
+  await expect(result(comparisons.yes)).toBeVisible();
+  await expect(catalog.getByRole('link')).toHaveCount(1);
+  await row(1).getByLabel('Exact value').selectOption({ label: 'No' });
+  await find.press('Enter');
+  await expect(result(comparisons.adjacent)).toBeVisible();
+  await expect(catalog.getByRole('link')).toHaveCount(2);
+
+  for (const [index, label, value] of [
+    [2, 'Proof mass', '9007199254740993.000001'],
+    [3, 'Proof count', '0'],
+    [4, 'Proof thread', 'M8'],
+  ] as const) {
+    await add.press('Enter');
+    await row(index).getByLabel('Attribute filter').selectOption({ label });
+    await row(index).getByLabel('Exact value').fill(value);
+  }
+  await find.press('Enter');
+  await expect(result(article.sku)).toHaveAttribute('href', detail);
+  await expect(catalog.getByRole('link')).toHaveCount(1);
 });

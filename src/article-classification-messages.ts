@@ -1,3 +1,17 @@
+import type { Nominal } from './article-classification-api';
+
+export function nominalLabel(
+  nominal: Nominal,
+  translate: (key: 'classificationTrue' | 'classificationFalse') => string,
+): string {
+  if (nominal.type === 'boolean')
+    return translate(
+      nominal.value ? 'classificationTrue' : 'classificationFalse',
+    );
+  if (nominal.type === 'decimal') return `${nominal.value} ${nominal.unit}`;
+  return String(nominal.value);
+}
+
 export const classificationEn = {
   articleClasses: 'Article classes',
   browseArticleClasses: 'Browse Article classes',
@@ -27,6 +41,8 @@ export const classificationEn = {
   classificationRetry: 'Retry classification read',
   classificationUnavailable:
     'Classification data is unavailable from Master Data.',
+  classificationUnsupported:
+    'Master Data does not support the requested classification types.',
   classificationUnknown:
     'This class revision was not found in the linked scope.',
   classificationDenied: 'Classification access was denied.',
@@ -46,11 +62,14 @@ export const classificationEn = {
   classificationInteger: 'Integer',
   classificationDecimal: 'Exact decimal',
   classificationEnum: 'Enumeration',
+  classificationBoolean: 'Boolean',
+  classificationTrue: 'Yes',
+  classificationFalse: 'No',
   classificationUnit: 'Unit',
   classificationChoices: 'Allowed values',
   findArticlesByClassification: 'Find Articles by classification',
   classifiedIntro:
-    'Browse Articles currently assigned to this exact class revision, or require up to four exact text or enumeration values on different attributes. Unknown values never match an exact filter. Pages show independent reads.',
+    'Browse Articles currently assigned to this exact class revision, or require up to four exact values on different attributes. Unknown values never match an exact filter. Pages show independent reads.',
   classifiedFilter: 'Filter',
   classifiedAttribute: 'Attribute filter',
   classifiedNoFilter: 'All Articles in this revision',
@@ -66,16 +85,16 @@ export const classificationEn = {
   classifiedScope: 'Applied scope:',
   classifiedFilterApplied: 'Matching all of these exact filters:',
   classifiedDuplicate: 'Choose a different attribute for each filter.',
-  classifiedUnsupported:
-    'This attribute type does not support exact filtering in the catalog.',
   classifiedInvalidValue:
-    'Choose an allowed value or enter 1–120 characters without control characters.',
+    'Enter or choose a valid exact value for this attribute.',
   classifiedGrantRequired:
     'Finding Articles by classification also requires Article read access in this scope.',
   classifiedPageLoaded: 'Article catalog page loaded.',
   classifiedEmpty: 'No Articles match this page and filter.',
   classifiedDenied: 'Article catalog access was denied.',
   classifiedUnavailable: 'The Article catalog is unavailable from Master Data.',
+  classifiedUnsupported:
+    'Master Data does not support the requested Article catalog filters.',
   classifiedIncompatible:
     'Master Data rejected this attribute or value for the class revision. Choose another filter.',
   classifiedRetry: 'Retry Article catalog read',
@@ -98,7 +117,7 @@ export const classificationEn = {
     'A correction keeps the same class and can use the current or a newer published class revision.',
   assignmentNoClasses: 'No eligible class revisions on this page.',
   assignmentInputHint:
-    'Leave optional fields blank for unknown. Zero is a known value.',
+    'Leave optional fields unset for unknown. Zero and No are known values.',
   assignmentDecimalHint:
     'Use up to 18 whole digits and 6 decimal places, without grouping.',
   assignmentInvalid: 'Enter a valid value for this attribute.',
@@ -155,6 +174,8 @@ export const classificationDe: typeof classificationEn = {
   classificationRetry: 'Klassifikationsdaten erneut abrufen',
   classificationUnavailable:
     'Die Klassifikationsdaten sind bei den Stammdaten nicht verfügbar.',
+  classificationUnsupported:
+    'Die Stammdaten unterstützen die angeforderten Klassifikationstypen nicht.',
   classificationUnknown:
     'Diese Klassenrevision wurde im verlinkten Bereich nicht gefunden.',
   classificationDenied:
@@ -176,11 +197,14 @@ export const classificationDe: typeof classificationEn = {
   classificationInteger: 'Ganzzahl',
   classificationDecimal: 'Exakte Dezimalzahl',
   classificationEnum: 'Auswahlliste',
+  classificationBoolean: 'Ja/Nein',
+  classificationTrue: 'Ja',
+  classificationFalse: 'Nein',
   classificationUnit: 'Einheit',
   classificationChoices: 'Zulässige Werte',
   findArticlesByClassification: 'Artikel nach Klassifikation finden',
   classifiedIntro:
-    'Zeigen Sie Artikel an, die aktuell genau dieser Klassenrevision zugeordnet sind, oder verlangen Sie bis zu vier exakte Text- oder Listenwerte für verschiedene Attribute. Unbekannte Werte erfüllen keinen exakten Filter. Jede Seite wird unabhängig abgerufen.',
+    'Zeigen Sie Artikel an, die aktuell genau dieser Klassenrevision zugeordnet sind, oder filtern Sie nach bis zu vier exakten Werten für verschiedene Attribute. Unbekannte Werte erfüllen keinen exakten Filter. Jede Seite wird unabhängig abgerufen.',
   classifiedFilter: 'Filter',
   classifiedAttribute: 'Attributfilter',
   classifiedNoFilter: 'Alle Artikel dieser Revision',
@@ -196,10 +220,8 @@ export const classificationDe: typeof classificationEn = {
   classifiedScope: 'Angewendeter Bereich:',
   classifiedFilterApplied: 'Alle folgenden Filter müssen exakt übereinstimmen:',
   classifiedDuplicate: 'Wählen Sie für jeden Filter ein anderes Attribut.',
-  classifiedUnsupported:
-    'Für diesen Attributtyp ist im Katalog kein exakter Filter verfügbar.',
   classifiedInvalidValue:
-    'Wählen Sie einen zulässigen Wert oder geben Sie 1–120 Zeichen ohne Steuerzeichen ein.',
+    'Geben Sie einen gültigen exakten Wert für dieses Attribut ein oder wählen Sie ihn aus.',
   classifiedGrantRequired:
     'Für die Artikelsuche nach Klassifikation ist in diesem Bereich auch die Leseberechtigung für Artikel erforderlich.',
   classifiedPageLoaded: 'Artikelkatalogseite geladen.',
@@ -208,6 +230,8 @@ export const classificationDe: typeof classificationEn = {
   classifiedDenied: 'Der Zugriff auf den Artikelkatalog wurde verweigert.',
   classifiedUnavailable:
     'Der Artikelkatalog ist bei den Stammdaten nicht verfügbar.',
+  classifiedUnsupported:
+    'Die Stammdaten unterstützen die angeforderten Filter für den Artikelkatalog nicht.',
   classifiedIncompatible:
     'Die Stammdaten haben das Attribut oder den Wert für diese Klassenrevision abgelehnt. Wählen Sie einen anderen Filter.',
   classifiedRetry: 'Artikelkatalog erneut abrufen',
@@ -231,7 +255,7 @@ export const classificationDe: typeof classificationEn = {
   assignmentNoClasses:
     'Auf dieser Seite gibt es keine passenden Klassenrevisionen.',
   assignmentInputHint:
-    'Lassen Sie optionale Felder bei unbekannten Werten leer. Null ist ein bekannter Wert.',
+    'Lassen Sie optionale Felder bei unbekannten Werten unbelegt. Null und Nein sind bekannte Werte.',
   assignmentDecimalHint:
     'Verwenden Sie bis zu 18 Vorkomma- und 6 Nachkommastellen ohne Gruppierung.',
   assignmentInvalid: 'Geben Sie einen gültigen Wert für dieses Attribut ein.',
