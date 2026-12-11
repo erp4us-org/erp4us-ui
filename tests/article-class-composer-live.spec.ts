@@ -95,8 +95,13 @@ print(json.dumps({
       .click();
   };
   const addDefinition = async ({ id, term }: { id: string; term: string }) => {
-    const input = page.getByLabel('Exact term');
+    // The catalog has its own "Exact term" field while the editor loads.
+    const search = page.getByRole('region', {
+      name: 'Find reusable definitions',
+    });
+    const input = search.getByLabel('Exact term');
     await input.fill(term);
+    await expect(input).toHaveValue(term);
     const [lookup] = await Promise.all([
       page.waitForResponse(
         (response) =>
@@ -121,7 +126,7 @@ print(json.dumps({
       outcome: 'unique',
       matches: [{ id, revision: 1, label: term }],
     });
-    const add = page.getByRole('button', {
+    const add = search.getByRole('button', {
       name: `Add definition: ${term} (${id})`,
       exact: true,
     });
