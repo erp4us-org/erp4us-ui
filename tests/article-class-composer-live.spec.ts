@@ -87,16 +87,25 @@ print(json.dumps({
     await page.goto(target);
     await openWorkspaceAccess(page);
     await page.getByLabel('Demo token').fill(bearer);
-    await page
-      .getByRole('button', { name: 'Use for this session' })
-      .press('Enter');
+    const [session] = await Promise.all([
+      page.waitForResponse('**/v1/session'),
+      page.getByRole('button', { name: 'Use for this session' }).press('Enter'),
+    ]);
+    expect(session.status(), 'Master Data session status').toBe(200);
+    await expect(page.getByLabel('Company and organization')).toBeVisible();
     await page
       .getByRole('link', { name: 'Return to the requested view' })
       .click();
+    await expect(page).toHaveURL(target);
   };
   const addDefinition = async ({ id, term }: { id: string; term: string }) => {
-    const input = page.getByLabel('Exact term');
+    // The catalog has its own "Exact term" field while the editor loads.
+    const search = page.getByRole('region', {
+      name: 'Find reusable definitions',
+    });
+    const input = search.getByLabel('Exact term');
     await input.fill(term);
+    await expect(input).toHaveValue(term);
     const [lookup] = await Promise.all([
       page.waitForResponse(
         (response) =>
@@ -121,11 +130,10 @@ print(json.dumps({
       outcome: 'unique',
       matches: [{ id, revision: 1, label: term }],
     });
-    const add = page.getByRole('button', {
+    const add = search.getByRole('button', {
       name: `Add definition: ${term} (${id})`,
       exact: true,
     });
-    await expect(add).toBeVisible();
     await add.press('Enter');
     await expect(
       page.getByRole('checkbox', { name: `Required: ${term}` }),
@@ -154,9 +162,16 @@ print(json.dumps({
   };
 
   await signIn(classes, fixture.definer);
-  await page
-    .getByRole('link', { name: 'Compose an Article class' })
-    .press('Enter');
+  const compose = page.getByRole('link', { name: 'Compose an Article class' });
+  await expect(compose).toHaveAttribute('href', `${classes}/new?${scope}`);
+  await compose.press('Enter');
+  await expect(page).toHaveURL(`${classes}/new?${scope}`);
+  await expect(
+    page.getByRole('heading', {
+      name: 'Compose an Article class',
+      exact: true,
+    }),
+  ).toBeVisible();
   await addDefinition(definitions.pole);
   await page
     .getByRole('checkbox', { name: `Required: ${definitions.pole.term}` })
@@ -205,9 +220,12 @@ print(json.dumps({
   });
   expect(saved.status()).toBe(201);
 
-  await page
-    .getByRole('link', { name: 'Compose the next class revision' })
-    .press('Enter');
+  const successorBookmark = `${classes}/${classId}/revisions/1/new?${scope}`;
+  const successor = page.getByRole('link', {
+    name: 'Compose the next class revision',
+  });
+  await expect(successor).toHaveAttribute('href', successorBookmark);
+  await successor.press('Enter');
   await expect(page.getByLabel('Canonical name')).toHaveValue(canonical);
   await page
     .getByRole('button', { name: `Remove slot: ${definitions.power.term}` })
@@ -231,11 +249,9 @@ print(json.dumps({
 
   // An older bookmark still proposes exactly its successor; a concurrent or
   // already published revision must be read back rather than overwritten.
-  await signIn(originalBookmark, fixture.definer);
-  await page
-    .getByRole('link', { name: 'Compose the next class revision' })
-    .press('Enter');
+  await signIn(successorBookmark, fixture.definer);
   await expect(page.getByLabel('Canonical name')).toHaveValue(canonical);
+  expect(writes).toEqual([firstPath, secondPath]);
   await review.press('Enter');
   expect(await apply(409)).toBe(secondPath);
   await expect(

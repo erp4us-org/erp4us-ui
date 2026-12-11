@@ -47,6 +47,34 @@ async function login(
   return (await (await sessionCall).allHeaders()).authorization;
 }
 
+test('real HTTPS: sign-in returns to a scoped attribute authoring link and still denies a foreign scope', async ({
+  page,
+}) => {
+  const query = new URLSearchParams({
+    tenant: novaMotion['x-erp4us-tenant'],
+    organization: novaMotion['x-erp4us-organization'],
+  });
+  const target = `${workspace}/products/classifications/attributes/new?${query}`;
+  const ownerRequests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/v1/classification/'))
+      ownerRequests.push(request.method());
+  });
+  await page.goto(target);
+  const main = page.getByRole('main');
+  await expect(main).toContainText('Sign in through Workspace access');
+  await openWorkspaceAccess(page, { hosted: true });
+  await login(page, 'auditor', target);
+  await expect(
+    main.getByRole('heading', { name: 'Create a reusable attribute' }),
+  ).toBeVisible();
+  await expect(main).toContainText(
+    'where you have permission to open this record',
+  );
+  await expect(main.getByLabel('Canonical name')).toHaveCount(0);
+  expect(ownerRequests).toEqual([]);
+});
+
 test('real HTTPS: sign in, register and find an Article, sign out, switch account and enforce scope', async ({
   page,
 }) => {

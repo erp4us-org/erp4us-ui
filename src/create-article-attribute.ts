@@ -32,6 +32,7 @@ import {
   type AttributeProposal,
   type ClassificationLocale,
 } from './article-classification-api';
+import { classificationAuthoringAccess } from './classification-authoring-access';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
@@ -117,16 +118,14 @@ export class CreateArticleAttribute {
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.grant()),
   );
-  protected readonly accessError = computed<Message | null>(() => {
-    if (!this.api.signedIn()) return 'attributeCreateSignIn';
-    if (!this.api.canReadClassification()) return 'classificationGrantRequired';
-    return this.api.canDefineClassification()
-      ? null
-      : 'attributeDefineRequired';
-  });
+  private readonly access = classificationAuthoringAccess(
+    'attributeCreateSignIn',
+  );
+  protected readonly accessError = this.access.accessError;
+  protected readonly linkedScopeLabel = this.access.linkedScopeLabel;
   private readonly context = computed(() => ({
     scope: this.api.scopedContext(),
-    grant: this.grant(),
+    linkedScope: this.access.linkedScope(),
     error: this.accessError(),
   }));
   private lifetime: AbortController | null = null;

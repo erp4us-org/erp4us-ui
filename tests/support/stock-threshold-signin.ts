@@ -5,7 +5,7 @@ const issuer = 'https://127.0.0.1:9443/realms/erp4us-preview';
 const authorize = `${issuer}/protocol/openid-connect/auth?**`;
 const exchange = `${issuer}/protocol/openid-connect/token`;
 
-export async function connectStockReader(
+export async function stubWorkspaceSignIn(
   page: Page,
   token: string,
   warehouse?: {
@@ -70,6 +70,13 @@ export async function connectStockReader(
       json: { access_token: token, token_type: 'Bearer' },
     }),
   );
+}
+
+export async function connectStockReader(
+  ...args: Parameters<typeof stubWorkspaceSignIn>
+) {
+  const [page] = args;
+  await stubWorkspaceSignIn(...args);
   await page.goto('/local-access');
   await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
   await expect(page.getByLabel('Company and organization')).toBeVisible();

@@ -58,7 +58,7 @@ services:
     healthcheck:
       disable: true
   keycloak:
-    image: ghcr.io/erp4us-org/preview-keycloak@sha256:6516ee25d7eb95cc6eaf222eace815333314d8f52ddae74fcbcaf7d6d1cd9520
+    image: ${ERP4US_IDENTITY_IMAGE:?verify and pull the qualified identity artifact}
     pull_policy: never
     environment:
       JAVA_OPTS_APPEND: '-XX:ActiveProcessorCount=2 -Xms64m -Xmx256m'

@@ -170,7 +170,7 @@ test('mobile keyboard composition reviews exact scope and posts once before open
   const goal = page.getByLabel('What do you want to do?');
   await goal.fill('Compose an Article class');
   await goal.press('Enter');
-  await expect(page).toHaveURL(new RegExp(`${classes}/new$`));
+  await expect(page).toHaveURL(`${classes}/new?${scope}`);
   await find(page, 'Pole-pair count');
   await expect(
     page.getByRole('button', { name: /Add definition: Pole-pair count/ }),
@@ -351,7 +351,7 @@ test('a reader cannot compose through a direct URL or an exact successor in anot
     false,
   );
   await expect(
-    page.getByText(/from the link in the Workspace header/),
+    page.getByText(/where you have permission to open this record/),
   ).toBeVisible();
   expect(ownerRequests).toEqual([]);
 });

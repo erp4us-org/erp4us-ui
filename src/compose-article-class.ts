@@ -20,11 +20,11 @@ import {
   LucideSearch,
   LucideTrash2,
 } from '@lucide/angular';
-import { ArticleApi, classificationRead } from './article-api';
+import { ArticleApi } from './article-api';
 import {
   attributeLocales,
-  classificationReference,
   classificationRoute,
+  classificationSuccessorSource,
   maxClassificationWriteBytes,
   maxClassSlots,
   publishClassRevision,
@@ -39,13 +39,10 @@ import {
   type ClassificationRead,
   type ClassProposal,
 } from './article-classification-api';
+import { classificationAuthoringAccess } from './classification-authoring-access';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import {
-  recordLinkScope,
-  recordScopeQuery,
-  recordScopeStatus,
-} from './record-links';
+import { recordScopeQuery } from './record-links';
 import { Feedback, PageHeading } from './ui';
 
 type Slot = {
@@ -128,56 +125,34 @@ export class ComposeArticleClass {
   private readonly params = toSignal(this.route.paramMap, {
     requireSync: true,
   });
-  private readonly query = toSignal(this.route.queryParamMap, {
-    requireSync: true,
-  });
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly classesRoute = classificationRoute;
   protected readonly locales = attributeLocales;
   protected readonly successor = this.route.snapshot.data['successor'] === true;
-  protected readonly predecessor = computed(() => {
-    const ref = classificationReference(
+  protected readonly predecessor = computed(() =>
+    classificationSuccessorSource(
       this.params().get('id'),
       this.params().get('revision'),
-    );
-    return ref && ref.revision < 2147483647 ? ref : null;
-  });
-  private readonly linkedScope = computed(() => recordLinkScope(this.query()));
+    ),
+  );
+  private readonly access = classificationAuthoringAccess(
+    'classificationSignIn',
+  );
   protected readonly grant = this.api.grant;
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.grant()),
   );
-  protected readonly linkedScopeLabel = computed(() => {
-    const scope = this.linkedScope();
-    return scope && scope !== 'invalid' ? this.api.scopeLabel(scope) : null;
-  });
+  protected readonly linkedScopeLabel = this.access.linkedScopeLabel;
   protected readonly scopeLabel = computed(() => {
     const grant = this.grant();
     return grant ? this.api.scopeLabel(grant) : '';
   });
-  protected readonly accessError = computed<Message | null>(() => {
-    if (this.successor && (!this.predecessor() || !this.linkedScope()))
-      return 'classificationInvalidLink';
-    if (!this.api.signedIn()) return 'classificationSignIn';
-    return (
-      recordScopeStatus(
-        this.linkedScope(),
-        this.grant(),
-        this.api.grants(),
-        classificationRead,
-      ) ??
-      (!this.api.canReadClassification()
-        ? 'classificationGrantRequired'
-        : !this.api.canDefineClassification()
-          ? 'attributeDefineRequired'
-          : null)
-    );
-  });
+  protected readonly accessError = this.access.accessError;
   private readonly context = computed(() => ({
     scope: this.api.scopedContext(),
     predecessor: this.predecessor(),
-    linkedScope: this.linkedScope(),
+    linkedScope: this.access.linkedScope(),
     error: this.accessError(),
   }));
   private lifetime: {

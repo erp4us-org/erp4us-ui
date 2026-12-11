@@ -232,6 +232,10 @@ export class WorkspaceGoalNavigation {
 
   async open(goal: WorkspaceGoal): Promise<boolean> {
     if (!this.allowsGoal(goal.kind)) return false;
+    if (goal.kind === 'compose-class')
+      return this.router.navigate([createClassRoute], {
+        queryParams: recordScopeQuery(this.api.grant()),
+      });
     if (goal.kind === 'saved-shipment' || goal.kind === 'saved-run') {
       const { ref } = goal;
       const path = [destinations[goal.kind].route, ref.order, ref.line];
