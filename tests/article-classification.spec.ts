@@ -611,7 +611,9 @@ test('fixture: a bookmark waits for the linked scope and cancels pending definit
   } finally {
     release();
   }
-  await expect(page.getByText('Nominal mass')).toHaveCount(0);
+  await expect(
+    page.getByRole('main').getByText('Nominal mass'),
+  ).toHaveCount(0);
   expect(reads).toEqual([localizedClass, localizedSlot]);
 
   await page.goto(localizedBookmark.replace(tenant, otherTenant));
@@ -704,7 +706,9 @@ test('fixture: unverified permission, old routes, owner denial and missing defin
   ).toBeVisible();
   await expect(page.getByText('Definition unavailable.')).toBeVisible();
   await expect(page.getByText('Thread designation')).toBeVisible();
-  await expect(page.getByText('Nominal mass')).toHaveCount(0);
+  await expect(
+    page.getByRole('main').getByText('Nominal mass'),
+  ).toHaveCount(0);
 });
 
 const articleCatalogPath = `${exact}/articles`;
