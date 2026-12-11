@@ -50,15 +50,7 @@
           }
         </dl>
       } @else {
-        <erp-feedback
-          [message]="
-            t()(
-              schema.kind === 'denied'
-                ? 'classificationDenied'
-                : 'classificationUnavailable'
-            )
-          "
-        />
+        <erp-feedback [message]="t()(schemaFailure(schema.kind))" />
       }
     } @else {
       <erp-feedback [message]="t()('busy')" />
@@ -159,16 +151,8 @@
                   </div>
                 }
               } @else {
-                <erp-feedback
-                  [message]="
-                    t()(
-                      catalog.kind === 'denied'
-                        ? 'classificationDenied'
-                        : 'classificationUnavailable'
-                    )
-                  "
-                />
-                @if (catalog.kind !== 'denied') {
+                <erp-feedback [message]="t()(schemaFailure(catalog.kind))" />
+                @if (catalog.kind === 'unavailable') {
                   <button type="button" (click)="loadPage()">
                     <svg lucideRotateCw aria-hidden="true"></svg
                     >{{ t()('classificationRetry') }}
@@ -217,12 +201,18 @@
                         @case ('integer') {
                           · {{ t()('classificationInteger') }}
                         }
+                        @case ('boolean') {
+                          · {{ t()('classificationBoolean') }}
+                        }
                         @case ('text') {
                           · {{ t()('classificationText') }}
                         }
                       }
                     </small>
-                    @if (constraint.type === 'enum') {
+                    @if (
+                      constraint.type === 'enum' ||
+                      constraint.type === 'boolean'
+                    ) {
                       <select
                         [id]="id"
                         [formControl]="field.control"
@@ -241,8 +231,17 @@
                             )
                           }}
                         </option>
-                        @for (choice of constraint.choices; track choice) {
-                          <option [value]="choice">{{ choice }}</option>
+                        @if (constraint.type === 'boolean') {
+                          <option value="true">
+                            {{ t()('classificationTrue') }}
+                          </option>
+                          <option value="false">
+                            {{ t()('classificationFalse') }}
+                          </option>
+                        } @else {
+                          @for (choice of constraint.choices; track choice) {
+                            <option [value]="choice">{{ choice }}</option>
+                          }
                         }
                       </select>
                     } @else {
@@ -348,6 +347,9 @@
             @if (state.read?.kind === 'denied') {
               <erp-feedback [message]="t()('classificationDenied')" />
             }
+            @if (state.read?.kind === 'unsupported') {
+              <erp-feedback [message]="t()('classificationUnsupported')" />
+            }
             <button type="button" (click)="checkExact()">
               <svg lucideRotateCw aria-hidden="true"></svg
               >{{ t()('assignmentCheck') }}
@@ -369,6 +371,12 @@
         }
         @case ('denied') {
           <erp-feedback tone="error" [message]="t()('classificationDenied')" />
+        }
+        @case ('unsupported') {
+          <erp-feedback
+            tone="error"
+            [message]="t()('classificationUnsupported')"
+          />
         }
       }
     }

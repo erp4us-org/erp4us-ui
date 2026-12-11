@@ -10,9 +10,10 @@ const ownerPath = '/v1/classification';
 const pageSize = 25;
 const maxSlots = 16;
 const nil = '00000000-0000-0000-0000-000000000000';
+const booleanOptIn = { 'X-Erp4us-Classification-Types': 'boolean' };
 
 export type Constraint =
-  | { type: 'text' | 'integer' }
+  | { type: 'text' | 'integer' | 'boolean' }
   | { type: 'decimal'; unit: string }
   | { type: 'enum'; choices: string[] };
 
@@ -48,11 +49,7 @@ export interface ClassifiedArticle extends Article {
 
 export type ClassifiedArticlePage = CursorPage<ClassifiedArticle>;
 
-export interface ExactClassificationFilter {
-  attributeId: string;
-  type: 'text' | 'enum';
-  value: string;
-}
+export type ExactClassificationFilter = { attributeId: string } & Nominal;
 
 export const maxClassificationFilters = 4;
 
@@ -64,6 +61,7 @@ export interface ClassificationReference {
 export type Nominal =
   | { type: 'text' | 'enum'; value: string }
   | { type: 'integer'; value: number }
+  | { type: 'boolean'; value: boolean }
   | { type: 'decimal'; value: string; unit: string };
 
 export interface Assignment {
@@ -80,7 +78,7 @@ export interface SavedAssignment {
 export const maxAssignmentBytes = 4096;
 
 type ReadFailure = {
-  kind: 'denied' | 'unavailable' | 'unknown' | 'incompatible';
+  kind: 'denied' | 'unavailable' | 'unknown' | 'incompatible' | 'unsupported';
 };
 export type ClassificationRead<T> = { kind: 'ready'; value: T } | ReadFailure;
 
@@ -185,6 +183,10 @@ export function nominalFromInput(
       const value = Number(input);
       return isInteger(value) ? { type: 'integer', value } : null;
     }
+    case 'boolean':
+      return input === 'true' || input === 'false'
+        ? { type: 'boolean', value: input === 'true' }
+        : null;
     case 'decimal': {
       const value = input
         .replace(',', '.')
@@ -206,6 +208,8 @@ function decodeNominal(value: unknown): Nominal | null {
       return { type: value.type, value: value.value };
     if (value.type === 'integer' && isInteger(value.value))
       return { type: 'integer', value: value.value };
+    if (value.type === 'boolean' && typeof value.value === 'boolean')
+      return { type: 'boolean', value: value.value };
   }
   if (
     hasFields(value, 'type', 'value', 'unit') &&
@@ -263,7 +267,9 @@ export function sameAssignment(left: Assignment, right: Assignment): boolean {
 function decodeConstraint(value: unknown): Constraint | null {
   if (
     hasFields(value, 'type') &&
-    (value.type === 'text' || value.type === 'integer')
+    (value.type === 'text' ||
+      value.type === 'integer' ||
+      value.type === 'boolean')
   )
     return { type: value.type };
   if (
@@ -399,7 +405,7 @@ async function read<T>(
   headers: Record<string, string>,
   signal: AbortSignal,
   decode: (value: unknown, response: Response) => T | null,
-  kind: 'record' | 'discovery' | 'article-page' = 'record',
+  kind: 'record' | 'discovery' | 'article-page' | 'criteria-page' = 'record',
 ): Promise<ClassificationRead<T>> {
   try {
     const response = await fetch(path, {
@@ -410,7 +416,15 @@ async function read<T>(
     });
     if (response.status === 401 || response.status === 403)
       return { kind: 'denied' };
-    if (kind === 'article-page' && response.status === 422)
+    if (
+      response.status === 406 ||
+      (kind === 'criteria-page' && response.status === 400)
+    )
+      return { kind: 'unsupported' };
+    if (
+      (kind === 'article-page' || kind === 'criteria-page') &&
+      response.status === 422
+    )
       return { kind: 'incompatible' };
     if (
       kind !== 'discovery' &&
@@ -449,7 +463,7 @@ export function listClassification(
   if (after) query.set('after', after);
   return read(
     `${ownerPath}/${catalog}?${query}`,
-    headers,
+    catalog === 'attributes' ? { ...headers, ...booleanOptIn } : headers,
     signal,
     (value) =>
       decodePage(value, after, (raw) => {
@@ -475,18 +489,20 @@ export function listClassifiedArticles(
 ): Promise<ClassificationRead<ClassifiedArticlePage>> {
   const query = new URLSearchParams({ limit: String(pageSize) });
   const [filter] = filters;
-  if (filters.length > 1) {
+  if (
+    filter &&
+    (filters.length > 1 || (filter.type !== 'text' && filter.type !== 'enum'))
+  ) {
     query.set(
       'criteria',
       JSON.stringify(
-        filters.map(({ attributeId, type, value }) => ({
+        filters.map(({ attributeId, ...nominal }) => ({
           attribute_id: attributeId,
-          type,
-          value,
+          ...nominal,
         })),
       ),
     );
-  } else if (filter) {
+  } else if (filter?.type === 'text' || filter?.type === 'enum') {
     query.set('attribute_id', filter.attributeId);
     query.set('type', filter.type);
     query.set('value', filter.value);
@@ -494,10 +510,12 @@ export function listClassifiedArticles(
   if (after) query.set('after', after);
   return read(
     `${ownerPath}/classes/${id}/revisions/${revision}/articles?${query}`,
-    headers,
+    filters.some(({ type }) => type === 'boolean')
+      ? { ...headers, ...booleanOptIn }
+      : headers,
     signal,
     (value) => decodePage(value, after, decodeClassifiedArticle),
-    'article-page',
+    query.has('criteria') ? 'criteria-page' : 'article-page',
   );
 }
 
@@ -520,7 +538,7 @@ export async function readClassificationRevision(
       ...slot,
       definition: await read(
         `${ownerPath}/attributes/${slot.id}`,
-        headers,
+        { ...headers, ...booleanOptIn },
         signal,
         decodeDefinition,
       ),
@@ -528,6 +546,8 @@ export async function readClassificationRevision(
   );
   if (slots.some(({ definition }) => definition.kind === 'denied'))
     return { kind: 'denied' };
+  if (slots.some(({ definition }) => definition.kind === 'unsupported'))
+    return { kind: 'unsupported' };
   return { kind: 'ready', value: { name: result.value.name, slots } };
 }
 
@@ -563,7 +583,7 @@ export function readAssignment(
   const id = articleId.toLowerCase();
   return read(
     assignmentPath(id, revision),
-    headers,
+    { ...headers, ...booleanOptIn },
     signal,
     (value, response) => decodeSavedAssignment(value, response, id, revision),
   );
@@ -574,17 +594,25 @@ export async function saveAssignment(
   signal: AbortSignal,
   articleId: string,
   { revision, assignment }: SavedAssignment,
-): Promise<'saved' | 'denied' | 'invalid' | 'conflict' | 'uncertain'> {
+  hasBooleanSlot: boolean,
+): Promise<
+  'saved' | 'denied' | 'invalid' | 'conflict' | 'uncertain' | 'unsupported'
+> {
   const id = articleId.toLowerCase();
   try {
     const response = await fetch(assignmentPath(id, revision), {
       method: 'PUT',
-      headers: { ...headers, 'Content-Type': 'application/json' },
+      headers: {
+        ...headers,
+        ...(hasBooleanSlot ? booleanOptIn : {}),
+        'Content-Type': 'application/json',
+      },
       signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
       redirect: 'error',
       body: JSON.stringify(assignment),
     });
     if (response.status === 401 || response.status === 403) return 'denied';
+    if (response.status === 406) return 'unsupported';
     if (response.status === 409) return 'conflict';
     if ([400, 404, 413, 415, 422].includes(response.status)) return 'invalid';
     if (response.status !== 201) return 'uncertain';

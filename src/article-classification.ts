@@ -238,6 +238,8 @@ export class ArticleClassification {
         return 'classificationUnknown';
       case 'unavailable':
         return 'classificationUnavailable';
+      case 'unsupported':
+        return 'classificationUnsupported';
       case 'ready':
         if (this.exact)
           return this.attributes().some(
@@ -257,6 +259,7 @@ export class ArticleClassification {
     integer: 'classificationInteger',
     decimal: 'classificationDecimal',
     enum: 'classificationEnum',
+    boolean: 'classificationBoolean',
   } as const satisfies Record<
     AttributeDefinition['constraint']['type'],
     Message

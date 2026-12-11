@@ -29,6 +29,7 @@ const thread = key(4);
 const mass = key(5);
 const count = key(6);
 const finish = key(7);
+const galvanized = key(8);
 const detail = `/products/${article.id}?tenant=${tenant}&organization=${organization}`;
 const current = `/v1/articles/${article.id}/classification`;
 const classPath = `/v1/classification/classes/${classId}/revisions`;
@@ -51,6 +52,7 @@ const definitions = {
   [mass]: { name: 'Nominal mass', constraint: { type: 'decimal', unit: 'KG' } },
   [count]: { name: 'Test count', constraint: { type: 'integer' } },
   [finish]: { name: 'Finish', constraint: { type: 'text' } },
+  [galvanized]: { name: 'Galvanized', constraint: { type: 'boolean' } },
 };
 
 const zeros: Assignment = {
@@ -129,10 +131,16 @@ test('fixture: assignment transport preserves nominal precision and requires an 
       headers: { 'Content-Location': `${current}/revisions/2` },
     });
     expect(
-      await saveAssignment({}, signal, article.id, {
-        revision: 1,
-        assignment: zeros,
-      }),
+      await saveAssignment(
+        {},
+        signal,
+        article.id,
+        {
+          revision: 1,
+          assignment: zeros,
+        },
+        false,
+      ),
     ).toBe('uncertain');
     expect(requests.at(-1)).toEqual({
       input: `${current}/revisions/1`,
@@ -168,6 +176,7 @@ async function fixture(
   page: Page,
   options: {
     writer?: boolean;
+    boolean?: boolean;
     baseline?: Assignment;
     put?: (
       route: Route,
@@ -225,10 +234,14 @@ async function fixture(
   await page.route(`**${current}**`, async (route) => {
     const request = route.request();
     const { pathname } = new URL(request.url());
+    const optIn = request.headers()['x-erp4us-classification-types'];
     expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
     expect(request.headers()['x-erp4us-organization']).toBe(organization);
     if (request.method() === 'PUT') {
       const command: Assignment = request.postDataJSON();
+      expect(optIn).toBe(
+        options.boolean && command.class_revision === 2 ? 'boolean' : undefined,
+      );
       writes.push({ path: pathname, command });
       if (options.put) return options.put(route, command, history);
       history.set(Number(pathname.split('/').at(-1)), command);
@@ -239,6 +252,7 @@ async function fixture(
       });
     }
     expect(request.method()).toBe('GET');
+    expect(optIn).toBe('boolean');
     reads.push(pathname);
     if (pathname !== current && options.exact) return options.exact(route);
     const revision =
@@ -264,6 +278,13 @@ async function fixture(
         json: {
           ...schema,
           name: pathname.endsWith('/1') ? 'Historical screw' : schema.name,
+          attributes:
+            options.boolean && pathname.endsWith('/2')
+              ? [
+                  ...schema.attributes,
+                  { attribute_id: galvanized, required: false },
+                ]
+              : schema.attributes,
         },
       });
     return route.fulfill({
@@ -303,7 +324,10 @@ async function fillZeros(page: Page) {
 test('fixture: Workspace leads to explicit review of typed values and scoped immutable readback', async ({
   page,
 }) => {
-  const { reads, writes } = await fixture(page, { writer: true });
+  const { reads, writes } = await fixture(page, {
+    writer: true,
+    boolean: true,
+  });
   await page.goto('/');
   await connect(page);
   const goal = page.getByLabel('What do you want to do?');
@@ -341,6 +365,7 @@ test('fixture: Workspace leads to explicit review of typed values and scoped imm
   ).toBeVisible();
   await page.getByRole('button', { name: 'Back to editing' }).press('Enter');
   await decimal.fill('0,000');
+  await page.getByLabel('Galvanized').selectOption({ label: 'No' });
   await review.press('Enter');
   await expect(
     page.getByRole('definition').filter({ hasText: /^0 KG$/ }),
@@ -351,12 +376,29 @@ test('fixture: Workspace leads to explicit review of typed values and scoped imm
   await expect(
     page.getByRole('definition').filter({ hasText: /^Unknown$/ }),
   ).toBeVisible();
+  await expect(
+    page.getByRole('definition').filter({ hasText: /^No$/ }),
+  ).toBeVisible();
   expect(writes).toEqual([]);
   await page.getByRole('button', { name: 'Apply assignment' }).press('Enter');
   await expect(
     page.getByText('Master Data saved the assignment.'),
   ).toBeVisible();
-  expect(writes).toEqual([{ path: `${current}/revisions/1`, command: zeros }]);
+  expect(writes).toEqual([
+    {
+      path: `${current}/revisions/1`,
+      command: {
+        ...zeros,
+        values: [
+          ...zeros.values,
+          {
+            attribute_id: galvanized,
+            nominal: { type: 'boolean', value: false },
+          },
+        ],
+      },
+    },
+  ]);
   const exact = page.getByRole('link', {
     name: 'Open exact assignment revision',
   });
@@ -370,6 +412,9 @@ test('fixture: Workspace leads to explicit review of typed values and scoped imm
   ).toBeVisible();
   await expect(
     page.getByRole('definition').filter({ hasText: /^Unknown$/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('definition').filter({ hasText: /^No$/ }),
   ).toBeVisible();
   expect(reads).toEqual([current, `${current}/revisions/1`]);
 });
@@ -425,6 +470,7 @@ test('fixture: a 409 compares the exact attempted revision and requires a fresh 
   const existing = { ...zeros, class_revision: 1 };
   const { reads, writes } = await fixture(page, {
     writer: true,
+    boolean: true,
     baseline: existing,
     put: (route, _command, history) => {
       history.set(2, existing);
@@ -526,6 +572,16 @@ test('fixture: owner denial is shown without retrying; German editor is accessib
   await expect(
     page.getByRole('heading', { name: 'Nennwerte der Klassifikation' }),
   ).toBeVisible();
+  const boolean = page.getByLabel('Galvanized');
+  await expect(boolean.getByRole('option', { name: 'Unbekannt' })).toHaveCount(
+    1,
+  );
+  await expect(
+    boolean.getByRole('option', { name: 'Ja', exact: true }),
+  ).toHaveCount(1);
+  await expect(
+    boolean.getByRole('option', { name: 'Nein', exact: true }),
+  ).toHaveCount(1);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
@@ -539,4 +595,32 @@ test('fixture: owner denial is shown without retrying; German editor is accessib
   ).toBeVisible();
   expect(reads).toEqual([current]);
   expect(writes).toHaveLength(1);
+  expect(writes[0].command).toEqual(zeros);
+});
+
+test('fixture: an unsupported exact revision stays distinct from a missing assignment', async ({
+  page,
+}) => {
+  const { reads, writes } = await fixture(page, {
+    writer: true,
+    baseline: zeros,
+    exact: (route) => route.fulfill({ status: 406 }),
+  });
+  await openDetail(page);
+  await page
+    .getByRole('link', { name: 'Open exact assignment revision' })
+    .press('Enter');
+  await expect(
+    page.getByText(
+      'Master Data does not support the requested classification types.',
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByText('This assignment revision was not found.'),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Edit nominal assignment' }),
+  ).toHaveCount(0);
+  expect(reads).toEqual([current, `${current}/revisions/1`]);
+  expect(writes).toEqual([]);
 });

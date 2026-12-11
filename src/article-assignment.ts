@@ -41,6 +41,7 @@ import {
   type ResolvedClass,
   type SavedAssignment,
 } from './article-classification-api';
+import { nominalLabel } from './article-classification-messages';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordLinkScope, recordScopeQuery } from './record-links';
@@ -69,7 +70,7 @@ type WriteState =
       read?: ClassificationRead<SavedAssignment>;
     }
   | { kind: 'complete'; revision: number; message: Message }
-  | { kind: 'denied' };
+  | { kind: 'denied' | 'unsupported' };
 
 function reference({
   class_id,
@@ -178,6 +179,8 @@ export class ArticleAssignmentSection {
         return this.exact() ? 'assignmentRevisionMissing' : 'assignmentNone';
       case 'denied':
         return 'classificationDenied';
+      case 'unsupported':
+        return 'classificationUnsupported';
       case 'unavailable':
       case 'incompatible':
         return 'classificationUnavailable';
@@ -292,10 +295,17 @@ export class ArticleAssignmentSection {
     const nominal = assignment.values.find(
       ({ attribute_id }) => attribute_id === slotId,
     )?.nominal;
-    if (!nominal) return this.t()('assignmentUnknownValue');
-    return nominal.type === 'decimal'
-      ? `${nominal.value} ${nominal.unit}`
-      : inputValue(nominal);
+    return nominal
+      ? nominalLabel(nominal, this.t())
+      : this.t()('assignmentUnknownValue');
+  }
+
+  protected schemaFailure(
+    kind: Exclude<ClassificationRead<unknown>['kind'], 'ready'>,
+  ): Message {
+    if (kind === 'denied') return 'classificationDenied';
+    if (kind === 'unsupported') return 'classificationUnsupported';
+    return 'classificationUnavailable';
   }
 
   protected exactQuery(revision: number) {
@@ -377,12 +387,7 @@ export class ArticleAssignmentSection {
     );
     if (!this.isCurrent(context, controller)) return;
     if (schema.kind === 'ready') this.setDraft({ id, revision }, schema.value);
-    else
-      this.schemaNotice.set(
-        schema.kind === 'denied'
-          ? 'classificationDenied'
-          : 'classificationUnavailable',
-      );
+    else this.schemaNotice.set(this.schemaFailure(schema.kind));
   }
 
   private setDraft(pin: ClassificationReference, schema: ResolvedClass) {
@@ -464,7 +469,9 @@ export class ArticleAssignmentSection {
   protected async apply() {
     const state = this.write();
     const active = this.activeSession();
-    if (!active || state.kind !== 'review' || !this.canWrite()) return;
+    const draft = this.draft();
+    if (!active || !draft || state.kind !== 'review' || !this.canWrite())
+      return;
     const { controller, context } = active;
     const { reviewed } = state;
     this.write.set({ kind: 'saving', reviewed });
@@ -474,6 +481,9 @@ export class ArticleAssignmentSection {
       controller.signal,
       context.articleId,
       reviewed,
+      draft.fields.some(
+        ({ definition }) => definition.constraint.type === 'boolean',
+      ),
     );
     if (!this.isCurrent(context, controller)) return;
     switch (result) {
@@ -485,7 +495,8 @@ export class ArticleAssignmentSection {
         });
         return;
       case 'denied':
-        this.write.set({ kind: 'denied' });
+      case 'unsupported':
+        this.write.set({ kind: result });
         return;
       case 'invalid':
         this.formNotice.set('assignmentRejected');
