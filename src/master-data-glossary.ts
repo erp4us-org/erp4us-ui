@@ -64,6 +64,11 @@ const terms = {
     meaning: 'classificationBoundsMeaning',
     example: 'classificationBoundsExample',
   },
+  classificationMultiSelect: {
+    label: 'classificationMultiSelect',
+    meaning: 'classificationMultiSelectMeaning',
+    example: 'classificationMultiSelectExample',
+  },
   partnerRole: {
     label: 'partnerRole',
     meaning: 'partnerRoleMeaning',
@@ -86,6 +91,7 @@ export const classificationGlossary = [
   'requiredOptional',
   'classificationHistory',
   'classificationBounds',
+  'classificationMultiSelect',
 ] as const satisfies readonly (keyof typeof terms)[];
 
 @Component({

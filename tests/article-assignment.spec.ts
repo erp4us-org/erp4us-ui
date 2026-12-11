@@ -30,6 +30,8 @@ const mass = key(5);
 const count = key(6);
 const finish = key(7);
 const galvanized = key(8);
+const treatments = key(9);
+const samples = key(10);
 const detail = `/products/${article.id}?tenant=${tenant}&organization=${organization}`;
 const current = `/v1/articles/${article.id}/classification`;
 const classPath = `/v1/classification/classes/${classId}/revisions`;
@@ -53,6 +55,22 @@ const definitions = {
   [count]: { name: 'Test count', constraint: { type: 'integer' } },
   [finish]: { name: 'Finish', constraint: { type: 'text' } },
   [galvanized]: { name: 'Galvanized', constraint: { type: 'boolean' } },
+  [treatments]: {
+    name: 'Surface treatments',
+    constraint: {
+      type: 'multi_select',
+      allowed_ids: ['oiled', 'sanded', 'sealed'],
+      max_selections: 2,
+    },
+  },
+  [samples]: {
+    name: 'Sample treatments',
+    constraint: {
+      type: 'multi_select',
+      allowed_ids: ['oiled', 'sanded', 'sealed'],
+      max_selections: 2,
+    },
+  },
 };
 
 const zeros: Assignment = {
@@ -139,7 +157,7 @@ test('fixture: assignment transport preserves nominal precision and requires an 
           revision: 1,
           assignment: zeros,
         },
-        false,
+        new Set(),
       ),
     ).toBe('uncertain');
     expect(requests.at(-1)).toEqual({
@@ -177,6 +195,7 @@ async function fixture(
   options: {
     writer?: boolean;
     boolean?: boolean;
+    multiSelect?: boolean;
     baseline?: Assignment;
     put?: (
       route: Route,
@@ -235,6 +254,8 @@ async function fixture(
     const request = route.request();
     const { pathname } = new URL(request.url());
     const optIn = request.headers()['x-erp4us-classification-types'];
+    const multiSelect =
+      request.headers()['x-erp4us-classification-multi-select'];
     expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
     expect(request.headers()['x-erp4us-organization']).toBe(organization);
     if (request.method() === 'PUT') {
@@ -242,6 +263,7 @@ async function fixture(
       expect(optIn).toBe(
         options.boolean && command.class_revision === 2 ? 'boolean' : undefined,
       );
+      expect(multiSelect).toBe(options.multiSelect ? 'true' : undefined);
       writes.push({ path: pathname, command });
       if (options.put) return options.put(route, command, history);
       history.set(Number(pathname.split('/').at(-1)), command);
@@ -253,6 +275,7 @@ async function fixture(
     }
     expect(request.method()).toBe('GET');
     expect(optIn).toBe('boolean');
+    expect(multiSelect).toBe('true');
     reads.push(pathname);
     if (pathname !== current && options.exact) return options.exact(route);
     const revision =
@@ -278,13 +301,18 @@ async function fixture(
         json: {
           ...schema,
           name: pathname.endsWith('/1') ? 'Historical screw' : schema.name,
-          attributes:
-            options.boolean && pathname.endsWith('/2')
+          attributes: [
+            ...schema.attributes,
+            ...(options.boolean && pathname.endsWith('/2')
+              ? [{ attribute_id: galvanized, required: false }]
+              : []),
+            ...(options.multiSelect
               ? [
-                  ...schema.attributes,
-                  { attribute_id: galvanized, required: false },
+                  { attribute_id: treatments, required: true },
+                  { attribute_id: samples, required: false },
                 ]
-              : schema.attributes,
+              : []),
+          ],
         },
       });
     return route.fulfill({
@@ -320,6 +348,71 @@ async function fillZeros(page: Page) {
   await page.getByLabel('Nominal mass', { exact: true }).fill('0,000');
   await page.getByLabel('Test count', { exact: true }).fill('0');
 }
+
+test('fixture: a required multi-select records known none while an optional slot stays unknown', async ({
+  page,
+}) => {
+  const { writes } = await fixture(page, {
+    writer: true,
+    multiSelect: true,
+    boolean: true,
+  });
+  await openDetail(page);
+  await draft(page);
+  await fillZeros(page);
+  const review = page.getByRole('button', { name: 'Review assignment' });
+  const treatmentsGroup = page.getByRole('group', {
+    name: 'Surface treatments',
+  });
+  const known = treatmentsGroup.getByRole('checkbox', {
+    name: 'Record a known selection',
+  });
+  await review.press('Enter');
+  await expect(known).toBeFocused();
+  await expect(known).toHaveAttribute('aria-invalid', 'true');
+  await expect(
+    treatmentsGroup.getByText(/Known none is allowed/),
+  ).toBeVisible();
+  await known.press('Space');
+  for (const id of ['sealed', 'sanded', 'oiled'])
+    await treatmentsGroup.getByRole('checkbox', { name: id }).press('Space');
+  await review.press('Enter');
+  await expect(
+    treatmentsGroup.getByText('Select no more IDs than this slot allows.'),
+  ).toBeVisible();
+  await known.press('Space');
+  await known.press('Space');
+  await setWorkspaceLanguage(page, 'de');
+  await expect(known).toHaveCount(0);
+  await expect(
+    treatmentsGroup.getByRole('checkbox', {
+      name: 'Bekannte Auswahl erfassen',
+    }),
+  ).toBeChecked();
+  await page.setViewportSize({ width: 390, height: 900 });
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
+  await setWorkspaceLanguage(page, 'en');
+  await review.press('Enter');
+  expect(writes).toHaveLength(0);
+  await page.getByRole('button', { name: 'Apply assignment' }).press('Enter');
+  await page
+    .getByRole('link', { name: 'Open exact assignment revision' })
+    .press('Enter');
+  const main = page.getByRole('main');
+  await expect(
+    main.getByRole('definition').filter({ hasText: /^Known none$/ }),
+  ).toBeVisible();
+  expect(writes).toHaveLength(1);
+  expect(
+    writes[0].command.values.filter(
+      ({ nominal }) => nominal.type === 'multi_select',
+    ),
+  ).toEqual([
+    { attribute_id: treatments, nominal: { type: 'multi_select', values: [] } },
+  ]);
+});
 
 test('fixture: Workspace leads to explicit review of typed values and scoped immutable readback', async ({
   page,

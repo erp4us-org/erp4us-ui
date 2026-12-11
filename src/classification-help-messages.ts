@@ -30,6 +30,10 @@ export const classificationHelpEn = {
     'Supply a value for every required attribute. Leave an optional value blank or select Unknown if you do not know it. Zero and No (false) are actual values; an unknown value matches neither in an exact search.',
   classificationRequirementExample:
     'Example: No for Galvanized records that the Article is not galvanized. Unknown means it has not been specified.',
+  classificationMultiSelectMeaning:
+    'A multi-select definition lists stable choice IDs and limits how many can be recorded. Its translated label names the attribute; the IDs stay the same. A recorded empty selection means Known none and satisfies a required slot. An optional slot can be left Unknown.',
+  classificationMultiSelectExample:
+    'Example: search for oiled to find Articles whose surface treatments include that exact ID, even if they also record sanded. Use this as the only filter. Unknown and Known none do not match.',
   classificationHistoryTerm: 'Class and assignment revisions',
   classificationHistoryMeaning:
     'A class revision preserves a published template. An assignment revision preserves the full saved specification and the class revision it used. Later revisions leave those earlier records intact.',
@@ -74,6 +78,10 @@ export const classificationHelpDe: typeof classificationHelpEn = {
     'Geben Sie für jedes Pflichtmerkmal einen Wert ein. Lassen Sie einen optionalen Wert leer oder wählen Sie Unbekannt, wenn er nicht bekannt ist. Null und Nein (falsch) sind konkrete Werte; ein unbekannter Wert passt zu keinem der beiden exakten Filter.',
   classificationRequirementExample:
     'Beispiel: Nein bei Verzinkt hält fest, dass der Artikel nicht verzinkt ist. Unbekannt bedeutet, dass hierzu keine Angabe vorliegt.',
+  classificationMultiSelectMeaning:
+    'Eine Mehrfachauswahl definiert feste Auswahl-IDs und begrenzt, wie viele davon erfasst werden können. Die übersetzte Bezeichnung benennt das Attribut; die IDs bleiben gleich. Eine ausdrücklich leere Auswahl erfüllt ein Pflichtattribut. Bei optionalen Attributen darf der Wert unbekannt bleiben.',
+  classificationMultiSelectExample:
+    'Beispiel: Suchen Sie nach oiled, um Artikel zu finden, deren Oberflächenbehandlung genau diese ID enthält, auch wenn sanded ebenfalls erfasst wurde. Verwenden Sie dies als einzigen Filter. Unbekannt und nachweislich keine Auswahl ergeben keinen Treffer.',
   classificationHistoryTerm: 'Klassen- und Zuordnungsrevisionen',
   classificationHistoryMeaning:
     'Eine Klassenrevision bewahrt eine veröffentlichte Vorlage. Eine Zuordnungsrevision bewahrt alle gespeicherten Nennwerte und die verwendete Klassenrevision. Spätere Revisionen lassen diese früheren Datensätze unverändert.',

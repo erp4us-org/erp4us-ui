@@ -33,10 +33,10 @@ import {
   sameAssignment,
   saveAssignment,
   type Assignment,
-  type AttributeDefinition,
   type ClassificationPage,
   type ClassificationRead,
   type ClassificationReference,
+  type Constraint,
   type Nominal,
   type ResolvedClass,
   type SavedAssignment,
@@ -48,11 +48,19 @@ import { recordLinkScope, recordScopeQuery } from './record-links';
 import { Feedback, Section } from './ui';
 
 type Slot = ResolvedClass['slots'][number];
-interface Field {
-  slot: Slot;
-  definition: AttributeDefinition;
-  control: FormControl<string>;
-}
+type MultiSelectConstraint = Extract<Constraint, { type: 'multi_select' }>;
+type Field = { slot: Slot; name: string } & (
+  | {
+      kind: 'scalar';
+      constraint: Exclude<Constraint, MultiSelectConstraint>;
+      control: FormControl<string>;
+    }
+  | {
+      kind: 'multi_select';
+      constraint: MultiSelectConstraint;
+      control: FormControl<string[] | null>;
+    }
+);
 interface Draft {
   reference: ClassificationReference;
   name: string;
@@ -77,10 +85,6 @@ function reference({
   class_revision,
 }: Assignment): ClassificationReference {
   return { id: class_id, revision: class_revision };
-}
-
-function inputValue(nominal: Nominal | undefined): string {
-  return nominal ? String(nominal.value) : '';
 }
 
 @Component({
@@ -109,6 +113,12 @@ function inputValue(nominal: Nominal | undefined): string {
       gap: var(--space-3);
     }
     .fields small {
+      display: block;
+    }
+    .fields fieldset {
+      min-inline-size: 0;
+    }
+    .choice {
       display: block;
     }
     select {
@@ -231,8 +241,8 @@ export class ArticleAssignmentSection {
     const draft = this.draft();
     const write = this.write();
     return draft && write.kind === 'review'
-      ? draft.fields.map(({ slot, definition }) => ({
-          label: definition.name,
+      ? draft.fields.map(({ slot, name }) => ({
+          label: name,
           value: this.valueLabel(write.reviewed.assignment, slot.id),
         }))
       : [];
@@ -398,26 +408,76 @@ export class ArticleAssignmentSection {
         this.schemaNotice.set('classificationPartial');
         return;
       }
-      const definition = slot.definition.value;
+      const { name, constraint } = slot.definition.value;
       const nominal = saved?.values.find(
         ({ attribute_id }) => attribute_id === slot.id,
       )?.nominal;
-      const control = new FormControl(inputValue(nominal), {
-        nonNullable: true,
-        validators: [
-          ...(slot.required ? [Validators.required] : []),
-          ({ value }) =>
-            typeof value === 'string' &&
-            (value === '' || nominalFromInput(definition.constraint, value))
-              ? null
-              : { nominal: true },
-        ],
-      });
-      fields.push({ slot, definition, control });
+      if (constraint.type === 'multi_select') {
+        const control = new FormControl<string[] | null>(
+          nominal?.type === 'multi_select' ? nominal.values : null,
+          {
+            validators: [
+              ({ value }) => {
+                if (value === null)
+                  return slot.required ? { required: true } : null;
+                return Array.isArray(value) &&
+                  value.length <= constraint.max_selections &&
+                  value.every(
+                    (id: unknown) =>
+                      typeof id === 'string' &&
+                      constraint.allowed_ids.includes(id),
+                  )
+                  ? null
+                  : { nominal: true };
+              },
+            ],
+          },
+        );
+        fields.push({ kind: 'multi_select', slot, name, constraint, control });
+        continue;
+      }
+      const control = new FormControl(
+        nominal && nominal.type !== 'multi_select' ? String(nominal.value) : '',
+        {
+          nonNullable: true,
+          validators: [
+            ...(slot.required ? [Validators.required] : []),
+            ({ value }) =>
+              typeof value === 'string' &&
+              (value === '' || nominalFromInput(constraint, value))
+                ? null
+                : { nominal: true },
+          ],
+        },
+      );
+      fields.push({ kind: 'scalar', slot, name, constraint, control });
     }
     this.schemaNotice.set(null);
     this.formNotice.set(null);
     this.draft.set({ reference: pin, name: schema.name, fields });
+  }
+
+  protected recordSelection(
+    control: FormControl<string[] | null>,
+    known: boolean,
+  ) {
+    control.setValue(known ? [] : null);
+    control.markAsTouched();
+  }
+
+  protected selectChoice(
+    control: FormControl<string[] | null>,
+    choice: string,
+    checked: boolean,
+  ) {
+    const values = control.value;
+    if (values === null) return;
+    control.setValue(
+      checked
+        ? [...values, choice].sort()
+        : values.filter((id) => id !== choice),
+    );
+    control.markAsTouched();
   }
 
   protected review(form: HTMLFormElement) {
@@ -440,9 +500,14 @@ export class ArticleAssignmentSection {
       return;
     }
     const values: Assignment['values'] = [];
-    for (const { slot, definition, control } of draft.fields) {
-      const nominal = nominalFromInput(definition.constraint, control.value);
-      if (nominal) values.push({ attribute_id: slot.id, nominal });
+    for (const field of draft.fields) {
+      const nominal: Nominal | null =
+        field.kind === 'scalar'
+          ? nominalFromInput(field.constraint, field.control.value)
+          : field.control.value === null
+            ? null
+            : { type: 'multi_select', values: field.control.value };
+      if (nominal) values.push({ attribute_id: field.slot.id, nominal });
     }
     const assignment: Assignment = {
       class_id: draft.reference.id,
@@ -481,9 +546,7 @@ export class ArticleAssignmentSection {
       controller.signal,
       context.articleId,
       reviewed,
-      draft.fields.some(
-        ({ definition }) => definition.constraint.type === 'boolean',
-      ),
+      new Set(draft.fields.map(({ constraint }) => constraint.type)),
     );
     if (!this.isCurrent(context, controller)) return;
     switch (result) {

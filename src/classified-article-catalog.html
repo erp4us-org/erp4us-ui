@@ -1,6 +1,9 @@
 <section aria-labelledby="classified-heading">
   <h3 id="classified-heading">{{ t()('findArticlesByClassification') }}</h3>
   <p>{{ t()('classifiedIntro') }}</p>
+  @if (hasMembership()) {
+    <p>{{ t()('classifiedMembershipHint') }}</p>
+  }
   <form
     #searchForm
     [formGroup]="form"
@@ -38,7 +41,9 @@
               <option
                 [value]="slot.id"
                 [disabled]="
-                  slot.id !== attribute && attributes().includes(slot.id)
+                  slot.id !== attribute &&
+                  (attributes().includes(slot.id) ||
+                    (filters.length > 1 && isMembership(slot.id)))
                 "
               >
                 {{ slotName(slot.id) }}
@@ -49,9 +54,17 @@
         @if (selected) {
           <div>
             <label [for]="'classified-value-' + index">{{
-              t()('classifiedValue')
+              t()(
+                selected.type === 'multi_select'
+                  ? 'classifiedMembershipValue'
+                  : 'classifiedValue'
+              )
             }}</label>
-            @if (selected.type === 'enum' || selected.type === 'boolean') {
+            @if (
+              selected.type === 'enum' ||
+              selected.type === 'boolean' ||
+              selected.type === 'multi_select'
+            ) {
               <select
                 [id]="'classified-value-' + index"
                 formControlName="value"
@@ -65,7 +78,12 @@
                     {{ t()('classificationFalse') }}
                   </option>
                 } @else {
-                  @for (choice of selected.choices; track choice) {
+                  @for (
+                    choice of selected.type === 'enum'
+                      ? selected.choices
+                      : selected.allowed_ids;
+                    track choice
+                  ) {
                     <option [value]="choice">{{ choice }}</option>
                   }
                 }
@@ -148,7 +166,12 @@
         <ul>
           @for (filter of lookup.filters; track filter.attributeId) {
             <li>
-              <bdi>{{ slotName(filter.attributeId) }}</bdi> =
+              <bdi>{{ slotName(filter.attributeId) }}</bdi>
+              @if (filter.type === 'multi_select') {
+                {{ t()('classifiedContains') }}
+              } @else {
+                =
+              }
               <bdi class="exact-value">{{ filterLabel(filter) }}</bdi>
             </li>
           }

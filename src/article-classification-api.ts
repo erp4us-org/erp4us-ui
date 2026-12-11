@@ -107,7 +107,9 @@ export interface ClassifiedArticle extends Article {
 
 export type ClassifiedArticlePage = CursorPage<ClassifiedArticle>;
 
-export type ExactClassificationFilter = { attributeId: string } & Nominal;
+export type ExactClassificationFilter = { attributeId: string } & (
+  ScalarNominal | { type: 'multi_select'; value: string }
+);
 
 export const maxClassificationFilters = 4;
 
@@ -116,11 +118,14 @@ export interface ClassificationReference {
   revision: number;
 }
 
-export type Nominal =
+type ScalarNominal =
   | { type: 'text' | 'enum'; value: string }
   | { type: 'integer'; value: number }
   | { type: 'boolean'; value: boolean }
   | { type: 'decimal'; value: string; unit: string };
+
+export type Nominal =
+  ScalarNominal | { type: 'multi_select'; values: string[] };
 
 export interface Assignment {
   class_id: string;
@@ -243,9 +248,9 @@ function decimalAtMaxScale(value: string): bigint {
 }
 
 export function nominalFromInput(
-  constraint: Constraint,
+  constraint: Exclude<Constraint, { type: 'multi_select' }>,
   input: string,
-): Nominal | null {
+): ScalarNominal | null {
   switch (constraint.type) {
     case 'text':
       return validClassificationName(input)
@@ -255,8 +260,6 @@ export function nominalFromInput(
       return constraint.choices.includes(input)
         ? { type: 'enum', value: input }
         : null;
-    case 'multi_select':
-      return null;
     case 'integer': {
       if (!/^-?\d{1,10}(?![\s\S])/.test(input)) return null;
       const value = Number(input);
@@ -279,6 +282,12 @@ export function nominalFromInput(
 }
 
 function decodeNominal(value: unknown): Nominal | null {
+  if (
+    hasFields(value, 'type', 'values') &&
+    value.type === 'multi_select' &&
+    canonicalChoiceIds(value.values, 8)
+  )
+    return { type: 'multi_select', values: value.values };
   if (hasFields(value, 'type', 'value')) {
     if (
       (value.type === 'text' || value.type === 'enum') &&
@@ -715,9 +724,15 @@ export function listClassifiedArticles(
 ): Promise<ClassificationRead<ClassifiedArticlePage>> {
   const query = new URLSearchParams({ limit: String(pageSize) });
   const [filter] = filters;
+  const membership = filters.some(({ type }) => type === 'multi_select');
+  if (membership && filters.length !== 1)
+    return Promise.resolve({ kind: 'incompatible' });
   if (
     filter &&
-    (filters.length > 1 || (filter.type !== 'text' && filter.type !== 'enum'))
+    (filters.length > 1 ||
+      (filter.type !== 'text' &&
+        filter.type !== 'enum' &&
+        filter.type !== 'multi_select'))
   ) {
     query.set(
       'criteria',
@@ -728,7 +743,7 @@ export function listClassifiedArticles(
         })),
       ),
     );
-  } else if (filter?.type === 'text' || filter?.type === 'enum') {
+  } else if (filter) {
     query.set('attribute_id', filter.attributeId);
     query.set('type', filter.type);
     query.set('value', filter.value);
@@ -736,9 +751,11 @@ export function listClassifiedArticles(
   if (after) query.set('after', after);
   return read(
     `${ownerPath}/classes/${id}/revisions/${revision}/articles?${query}`,
-    filters.some(({ type }) => type === 'boolean')
-      ? { ...headers, ...booleanOptIn }
-      : headers,
+    {
+      ...headers,
+      ...(filters.some(({ type }) => type === 'boolean') ? booleanOptIn : {}),
+      ...(membership ? multiSelectOptIn : {}),
+    },
     signal,
     (value) => decodePage(value, after, decodeClassifiedArticle),
     query.has('criteria') ? 'criteria-page' : 'article-page',
@@ -1091,7 +1108,7 @@ export function readAssignment(
   const id = articleId.toLowerCase();
   return read(
     assignmentPath(id, revision),
-    { ...headers, ...booleanOptIn },
+    { ...headers, ...booleanOptIn, ...multiSelectOptIn },
     signal,
     (value, response) => decodeSavedAssignment(value, response, id, revision),
   );
@@ -1102,7 +1119,7 @@ export async function saveAssignment(
   signal: AbortSignal,
   articleId: string,
   { revision, assignment }: SavedAssignment,
-  hasBooleanSlot: boolean,
+  slotTypes: ReadonlySet<Constraint['type']>,
 ): Promise<
   | 'saved'
   | 'denied'
@@ -1118,7 +1135,8 @@ export async function saveAssignment(
       method: 'PUT',
       headers: {
         ...headers,
-        ...(hasBooleanSlot ? booleanOptIn : {}),
+        ...(slotTypes.has('boolean') ? booleanOptIn : {}),
+        ...(slotTypes.has('multi_select') ? multiSelectOptIn : {}),
         'Content-Type': 'application/json',
       },
       signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),

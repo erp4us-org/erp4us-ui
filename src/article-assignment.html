@@ -180,101 +180,167 @@
               <div class="fields">
                 @for (field of proposed.fields; track field.slot.id) {
                   @let id = 'nominal-' + field.slot.id;
-                  @let constraint = field.definition.constraint;
                   @let invalid = field.control.invalid && field.control.touched;
-                  <div>
-                    <label [for]="id">{{ field.definition.name }}</label>
-                    <small [id]="id + '-hint'">
-                      {{
-                        t()(
-                          field.slot.required
-                            ? 'classificationRequired'
-                            : 'classificationOptional'
-                        )
-                      }}
-                      @switch (constraint.type) {
-                        @case ('decimal') {
-                          · {{ t()('classificationDecimal') }} ({{
-                            constraint.unit
-                          }}) · {{ t()('assignmentDecimalHint') }}
-                        }
-                        @case ('integer') {
-                          · {{ t()('classificationInteger') }}
-                        }
-                        @case ('boolean') {
-                          · {{ t()('classificationBoolean') }}
-                        }
-                        @case ('text') {
-                          · {{ t()('classificationText') }}
+                  @if (field.kind === 'multi_select') {
+                    <fieldset [attr.aria-describedby]="id + '-hint'">
+                      <legend>{{ field.name }}</legend>
+                      <small [id]="id + '-hint'">
+                        {{
+                          t()(
+                            field.slot.required
+                              ? 'classificationRequired'
+                              : 'classificationOptional'
+                          )
+                        }}
+                        · {{ t()('classificationMaxSelections') }}:
+                        {{ field.constraint.max_selections }} ·
+                        {{ t()('assignmentMultiSelectHint') }}
+                      </small>
+                      <label>
+                        <input
+                          type="checkbox"
+                          [id]="id"
+                          #known
+                          [checked]="field.control.value !== null"
+                          [required]="field.slot.required"
+                          [attr.aria-invalid]="invalid || null"
+                          [attr.aria-describedby]="
+                            id + '-hint' + (invalid ? ' ' + id + '-error' : '')
+                          "
+                          (change)="
+                            recordSelection(field.control, known.checked)
+                          "
+                        />
+                        {{ t()('assignmentRecordSelection') }}
+                      </label>
+                      @if (field.control.value; as choices) {
+                        @for (
+                          choice of field.constraint.allowed_ids;
+                          track choice
+                        ) {
+                          <label class="choice">
+                            <input
+                              type="checkbox"
+                              #choiceInput
+                              [checked]="choices.includes(choice)"
+                              (change)="
+                                selectChoice(
+                                  field.control,
+                                  choice,
+                                  choiceInput.checked
+                                )
+                              "
+                            />
+                            <bdi>{{ choice }}</bdi>
+                          </label>
                         }
                       }
-                      @if (
-                        constraint.type === 'integer' ||
-                        constraint.type === 'decimal'
-                      ) {
-                        @if (constraint.range; as range) {
-                          · {{ t()('classificationRange') }}:
-                          <code>{{ range.min }}</code> –
-                          <code>{{ range.max }}</code>
-                        }
+                      @if (invalid) {
+                        <small [id]="id + '-error'">{{
+                          t()(
+                            field.control.value === null
+                              ? 'assignmentSelectionRequired'
+                              : 'assignmentSelectionLimit'
+                          )
+                        }}</small>
                       }
-                    </small>
-                    @if (
-                      constraint.type === 'enum' ||
-                      constraint.type === 'boolean'
-                    ) {
-                      <select
-                        [id]="id"
-                        [formControl]="field.control"
-                        [required]="field.slot.required"
-                        [attr.aria-invalid]="invalid || null"
-                        [attr.aria-describedby]="
-                          id + '-hint' + (invalid ? ' ' + id + '-error' : '')
-                        "
-                      >
-                        <option value="">
-                          {{
-                            t()(
-                              field.slot.required
-                                ? 'classifiedChooseValue'
-                                : 'assignmentUnknownValue'
-                            )
-                          }}
-                        </option>
-                        @if (constraint.type === 'boolean') {
-                          <option value="true">
-                            {{ t()('classificationTrue') }}
-                          </option>
-                          <option value="false">
-                            {{ t()('classificationFalse') }}
-                          </option>
-                        } @else {
-                          @for (choice of constraint.choices; track choice) {
-                            <option [value]="choice">{{ choice }}</option>
+                    </fieldset>
+                  } @else {
+                    @let constraint = field.constraint;
+                    <div>
+                      <label [for]="id">{{ field.name }}</label>
+                      <small [id]="id + '-hint'">
+                        {{
+                          t()(
+                            field.slot.required
+                              ? 'classificationRequired'
+                              : 'classificationOptional'
+                          )
+                        }}
+                        @switch (constraint.type) {
+                          @case ('decimal') {
+                            · {{ t()('classificationDecimal') }} ({{
+                              constraint.unit
+                            }}) · {{ t()('assignmentDecimalHint') }}
+                          }
+                          @case ('integer') {
+                            · {{ t()('classificationInteger') }}
+                          }
+                          @case ('boolean') {
+                            · {{ t()('classificationBoolean') }}
+                          }
+                          @case ('text') {
+                            · {{ t()('classificationText') }}
                           }
                         }
-                      </select>
-                    } @else {
-                      <input
-                        type="text"
-                        [id]="id"
-                        [formControl]="field.control"
-                        [attr.inputmode]="
-                          constraint.type === 'decimal' ? 'decimal' : null
-                        "
-                        [required]="field.slot.required"
-                        [attr.aria-invalid]="invalid || null"
-                        [attr.aria-describedby]="
-                          id + '-hint' + (invalid ? ' ' + id + '-error' : '')
-                        "
-                      />
-                    }
-                    @if (invalid) {
-                      <small [id]="id + '-error'">{{
-                        t()('assignmentInvalid')
-                      }}</small>
-                    }
-                  </div>
+                        @if (
+                          constraint.type === 'integer' ||
+                          constraint.type === 'decimal'
+                        ) {
+                          @if (constraint.range; as range) {
+                            · {{ t()('classificationRange') }}:
+                            <code>{{ range.min }}</code> –
+                            <code>{{ range.max }}</code>
+                          }
+                        }
+                      </small>
+                      @if (
+                        constraint.type === 'enum' ||
+                        constraint.type === 'boolean'
+                      ) {
+                        <select
+                          [id]="id"
+                          [formControl]="field.control"
+                          [required]="field.slot.required"
+                          [attr.aria-invalid]="invalid || null"
+                          [attr.aria-describedby]="
+                            id + '-hint' + (invalid ? ' ' + id + '-error' : '')
+                          "
+                        >
+                          <option value="">
+                            {{
+                              t()(
+                                field.slot.required
+                                  ? 'classifiedChooseValue'
+                                  : 'assignmentUnknownValue'
+                              )
+                            }}
+                          </option>
+                          @if (constraint.type === 'boolean') {
+                            <option value="true">
+                              {{ t()('classificationTrue') }}
+                            </option>
+                            <option value="false">
+                              {{ t()('classificationFalse') }}
+                            </option>
+                          } @else {
+                            @for (choice of constraint.choices; track choice) {
+                              <option [value]="choice">{{ choice }}</option>
+                            }
+                          }
+                        </select>
+                      } @else {
+                        <input
+                          type="text"
+                          [id]="id"
+                          [formControl]="field.control"
+                          [attr.inputmode]="
+                            constraint.type === 'decimal' ? 'decimal' : null
+                          "
+                          [required]="field.slot.required"
+                          [attr.aria-invalid]="invalid || null"
+                          [attr.aria-describedby]="
+                            id + '-hint' + (invalid ? ' ' + id + '-error' : '')
+                          "
+                        />
+                      }
+                      @if (invalid) {
+                        <small [id]="id + '-error'">{{
+                          t()('assignmentInvalid')
+                        }}</small>
+                      }
+                    </div>
+                  }
                 }
               </div>
               @if (formNotice(); as notice) {
