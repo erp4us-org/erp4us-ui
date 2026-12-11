@@ -36,6 +36,7 @@ import {
   Products,
   ProductRegistration,
   ProductDetail,
+  ClassifiedProductGuide,
   ProductGuide,
   confirmLeave,
 } from './products';
@@ -46,6 +47,7 @@ import { Partners } from './partners';
 import { partnersRoute, partnerRead } from './partner-api';
 import { PartnerDetail } from './partner-detail';
 import { PartnerGuide } from './master-data-glossary';
+import { ClassificationGuide } from './classification-guide';
 import {
   ManualPurchaseGuide,
   PlannedPurchaseGuide,
@@ -165,6 +167,16 @@ const registration: ShellRegistration = {
       component: MaterialPlanGuide,
     },
     { id: 'product-guide', title: 'productGuide', component: ProductGuide },
+    {
+      id: 'classified-product-guide',
+      title: 'productGuide',
+      component: ClassifiedProductGuide,
+    },
+    {
+      id: 'classification-guide',
+      title: 'classificationGuide',
+      component: ClassificationGuide,
+    },
     { id: 'partner-guide', title: 'partnerGuide', component: PartnerGuide },
     {
       id: 'manual-purchase-guide',
@@ -338,30 +350,32 @@ const routes: Routes = [
       {
         path: classificationRoute.slice('/products/'.length),
         loadComponent: loadClassification,
+        data: { panel: 'classification-guide' },
       },
       {
         path: classificationAttributesRoute.slice('/products/'.length),
         loadComponent: loadClassification,
-        data: { attributes: true },
+        data: { attributes: true, panel: 'classification-guide' },
       },
       {
         path: createClassRoute.slice('/products/'.length),
         loadComponent: loadClassComposer,
+        data: { panel: 'classification-guide' },
       },
       {
         path: `${classificationRevisionPath}/new`,
         loadComponent: loadClassComposer,
-        data: { successor: true },
+        data: { successor: true, panel: 'classification-guide' },
       },
       {
         path: classificationRevisionPath,
         loadComponent: loadClassification,
-        data: { exact: true },
+        data: { exact: true, panel: 'classification-guide' },
       },
       {
         path: classificationAttributePath,
         loadComponent: loadClassification,
-        data: { exact: true, attributes: true },
+        data: { exact: true, attributes: true, panel: 'classification-guide' },
       },
       {
         path: createAttributeRoute.slice('/products/'.length),
@@ -369,6 +383,7 @@ const routes: Routes = [
           import('./create-article-attribute').then(
             ({ CreateArticleAttribute }) => CreateArticleAttribute,
           ),
+        data: { panel: 'classification-guide' },
       },
       {
         path: 'search-by-name',
@@ -378,7 +393,10 @@ const routes: Routes = [
       {
         path: assignmentSearchRoute.slice('/products/'.length),
         component: ArticleSearch,
-        data: { assignClassification: true, panel: 'product-guide' },
+        data: {
+          assignClassification: true,
+          panel: 'classified-product-guide',
+        },
       },
       {
         path: 'new',
@@ -389,7 +407,7 @@ const routes: Routes = [
       {
         path: ':id',
         component: ProductDetail,
-        data: { panel: 'product-guide' },
+        data: { panel: 'classified-product-guide' },
       },
     ],
   },

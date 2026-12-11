@@ -5,6 +5,7 @@ import {
   effect,
   ElementRef,
   inject,
+  input,
   signal,
   untracked,
   viewChild,
@@ -42,7 +43,10 @@ import { Preferences } from './preferences';
 import { BrowserIdentity } from './browser-identity';
 import { ArticleUnitRolesSection } from './article-unit-roles';
 import { ArticleAssignmentSection } from './article-assignment';
-import { MasterDataGlossary } from './master-data-glossary';
+import {
+  classificationGlossary,
+  MasterDataGlossary,
+} from './master-data-glossary';
 import { Feedback, PageHeading, Section, type Crumb } from './ui';
 import type { Message } from './messages';
 import {
@@ -65,9 +69,26 @@ const productsCrumb = [
   { label: 'products', route: '/products' },
 ] as const satisfies readonly Crumb[];
 
+const productGlossary = [
+  'sku',
+  'articleId',
+  'stockUnit',
+  'purchaseUnit',
+  'revision',
+] as const;
+const classifiedProductGlossary = [
+  ...productGlossary,
+  ...classificationGlossary,
+];
+
 @Component({
+  selector: 'erp-product-guide',
   imports: [MasterDataGlossary],
   template: `<p>{{ t()('scopeMeaning') }}</p>
+    @if (assignment()) {
+      <h3>{{ t()('assignmentTitle') }}</h3>
+      <p>{{ t()('classificationAssignmentHelp') }}</p>
+    }
     <p>{{ t()('guideLookup') }}</p>
     <p>
       {{
@@ -79,9 +100,7 @@ const productsCrumb = [
       }}
     </p>
     <p>{{ t()('guideRegister') }}</p>
-    <erp-master-data-glossary
-      [entries]="['sku', 'articleId', 'stockUnit', 'purchaseUnit', 'revision']"
-    />
+    <erp-master-data-glossary [entries]="entries()" />
     @if (identity.available()?.articleUnitRoles) {
       <h3>{{ t()('unitRoles') }}</h3>
       <p>{{ t()('unitRolesHelp') }}</p>
@@ -89,9 +108,19 @@ const productsCrumb = [
     }`,
 })
 export class ProductGuide {
+  readonly assignment = input(false);
+  protected readonly entries = computed(() =>
+    this.assignment() ? classifiedProductGlossary : productGlossary,
+  );
   readonly t = inject(Preferences).t;
   readonly identity = inject(BrowserIdentity);
 }
+
+@Component({
+  imports: [ProductGuide],
+  template: `<erp-product-guide [assignment]="true" />`,
+})
+export class ClassifiedProductGuide {}
 
 @Component({
   imports: [

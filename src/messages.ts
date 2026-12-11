@@ -7,6 +7,10 @@ import {
   articleUnitRolesDe,
   articleUnitRolesEn,
 } from './article-unit-roles-messages';
+import {
+  classificationHelpDe,
+  classificationHelpEn,
+} from './classification-help-messages';
 import { costForecastDe, costForecastEn } from './cost-forecast-messages';
 import { plannedQuoteDe, plannedQuoteEn } from './planned-quote-messages';
 import { quoteDe, quoteEn } from './quote-messages';
@@ -18,6 +22,7 @@ import { supplierPricesDe, supplierPricesEn } from './supplier-prices-messages';
 
 const en = {
   ...classificationEn,
+  ...classificationHelpEn,
   ...articleUnitRolesEn,
   bomTitle: 'Define and preview a BOM revision',
   bomGoal: 'Define a BOM revision',
@@ -1099,6 +1104,7 @@ const en = {
 };
 const de: typeof en = {
   ...classificationDe,
+  ...classificationHelpDe,
   ...articleUnitRolesDe,
   bomTitle: 'Stücklistenrevision anlegen und prüfen',
   bomGoal: 'Stücklistenrevision anlegen',
