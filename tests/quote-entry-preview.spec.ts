@@ -38,7 +38,6 @@ async function openWorkspace(page: Page, quantityPriceFixture: boolean) {
   });
   await page.waitForURL(/\/$/);
   await expect(page.getByLabel('What do you want to do?')).toBeVisible();
-  await workspaceConversation(page).click();
   return unexpected;
 }
 
@@ -46,6 +45,7 @@ test('fixture: the quote goal is off by default in a verified Workspace', async 
   page,
 }) => {
   const unexpected = await openWorkspace(page, false);
+  await openWorkspaceConversation(page);
   await expect(page.getByRole('button', { name: englishAction })).toHaveCount(
     0,
   );
@@ -62,7 +62,10 @@ for (const locale of ['en', 'de'] as const) {
     const unexpected = await openWorkspace(page, true);
     if (de) await setWorkspaceLanguage(page, 'de');
 
-    const goal = page.getByRole('button', {
+    const conversation = page.getByRole('region', {
+      name: de ? 'Arbeitsbereich-Konversation' : 'Workspace conversation',
+    });
+    const goal = conversation.getByRole('button', {
       name: de
         ? 'Ein Lieferantenangebot verstehen (synthetisch)'
         : englishAction,
@@ -74,7 +77,12 @@ for (const locale of ['en', 'de'] as const) {
       })
       .focus();
     await page.keyboard.press('Tab');
-    await expect(workspaceConversation(page)).toBeFocused();
+    const toggle = workspaceConversation(page);
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(goal).toBeVisible();
     await page.keyboard.press('Tab');
     await expect(goal).toBeFocused();
     await page.keyboard.press('Enter');
@@ -126,6 +134,7 @@ test('fixture: manual entry, unknown evidence, invalid input and scope reset', a
   page,
 }) => {
   const unexpected = await openWorkspace(page, true);
+  await openWorkspaceConversation(page);
   const goal = page.getByRole('button', { name: englishAction });
   await goal.click();
   const entry = page.locator('#workspace-quote');
@@ -200,6 +209,7 @@ test('fixture: a manual fractional basis and operational currency produce an exa
 }) => {
   const unexpected = await openWorkspace(page, true);
   await setWorkspaceLanguage(page, 'de');
+  await openWorkspaceConversation(page);
   await page
     .getByRole('button', {
       name: 'Ein Lieferantenangebot verstehen (synthetisch)',

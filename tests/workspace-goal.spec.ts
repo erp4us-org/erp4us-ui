@@ -765,6 +765,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await setWorkspaceLanguage(page, 'en');
   const scope = page.getByLabel('Company and organization');
   await input.fill('Find article NM-1000');
+  await scope.focus();
   await scope.selectOption({ value: '1' });
   await expect(input).toHaveValue('');
   await input.focus();
@@ -781,6 +782,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await expect(
     page.getByRole('link', { name: 'Prepare a purchase draft' }),
   ).toHaveCount(0);
+  await scope.focus();
   await scope.selectOption({ value: '2' });
   await expect(input).toHaveValue('');
   await input.focus();
