@@ -33,7 +33,9 @@ Omitting `workspaceOrigin` retains the two explicit loopback development pairs: 
 
 ## Qualification and promotion
 
-Use the required hosted HTTPS profiles when they cover the selected inputs and scope. To reproduce a failure or fill a gap those profiles leave open, run the local HTTPS proof on a disposable Linux amd64 daemon with pinned Node, dependencies from `npm ci`, Python 3, OpenSSL, NSS `certutil`, Docker Compose, a private `TMPDIR` and a disposable project. Supply an exact checkout of Backend `ca5dd67427c47979666f21918966fcad0c78661d`. Load the selected Workspace image and anonymously pull the immutable Master Data, Keycloak and Playwright references in [`compose.https-smoke.yaml`](../runtime/compose.https-smoke.yaml) and MongoDB reference in the pinned Backend `compose.yaml`.
+Use the required hosted HTTPS profiles when they cover the selected inputs and scope. To reproduce a failure or fill a gap those profiles leave open, run the local HTTPS proof on a disposable Linux amd64 daemon with pinned Node, dependencies from `npm ci`, Python 3, OpenSSL, NSS `certutil`, Docker Compose, a private `TMPDIR` and a disposable project. Supply an exact checkout of Backend `ca5dd67427c47979666f21918966fcad0c78661d`. Load the selected Workspace image and anonymously pull the immutable Master Data and Playwright references in [`compose.https-smoke.yaml`](../runtime/compose.https-smoke.yaml) and the MongoDB reference in the pinned Backend `compose.yaml`.
+
+Both hosted OIDC lanes and the HTTPS profiles use the identity selection from [Backend #508](https://github.com/erp4us-org/erp4us/pull/508), independently of the business-service pin. For local reproduction, use the [workflow's identity verification](../.github/workflows/backend-compatibility.yml) at its exact `IDENTITY_OWNER_SHA`: confirm the owner selector reports `qualified=true`, verify provenance, and pull the Linux amd64 digest. Export that digest reference as `ERP4US_IDENTITY_IMAGE`. The HTTPS script checks that each profile runs those same local image bytes.
 
 ```sh
 ERP4US_UI_RUNTIME_IMAGE=erp4us-ui-runtime:local \

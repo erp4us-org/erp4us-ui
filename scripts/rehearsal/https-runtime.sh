@@ -5,6 +5,10 @@ set -euo pipefail
 : "${TMPDIR:?use a private scratch directory}"
 : "${COMPOSE_PROJECT_NAME:?select the disposable Compose project}"
 : "${ERP4US_UI_RUNTIME_IMAGE:?load and select the tested UI image}"
+: "${ERP4US_IDENTITY_IMAGE:?verify and pull the qualified identity artifact}"
+[[ "$ERP4US_IDENTITY_IMAGE" =~ ^ghcr\.io/erp4us-org/preview-keycloak@sha256:[0-9a-f]{64}$ ]]
+test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$ERP4US_IDENTITY_IMAGE")" = linux/amd64
+identity_image_id=$(docker image inspect --format '{{.Id}}' "$ERP4US_IDENTITY_IMAGE")
 ui=$(cd -- "$(dirname -- "$0")/../.." && pwd)
 backend=$(cd -- "${1:?supply a clean checkout of the pinned Backend}" && pwd)
 backend_sha=$(git -C "$backend" rev-parse HEAD)
@@ -143,6 +147,7 @@ EOF
     compose up --no-build --pull never -d keycloak workspace-ui workspace-ingress
     test "$(docker inspect --format '{{.Image}}' "$(compose ps -q workspace-ui)")" = \
         "$(docker image inspect --format '{{.Id}}' "$ERP4US_UI_RUNTIME_IMAGE")"
+    test "$(docker inspect --format '{{.Image}}' "$(compose ps -q keycloak)")" = "$identity_image_id"
     # The fixture CA and network alias validate the actual Keycloak endpoint.
     if ! compose exec -T workspace-ingress curl --fail --silent \
         --retry 90 --retry-connrefused --retry-delay 2 --max-time 5 --cacert /etc/nginx/conf.d/ca.crt \

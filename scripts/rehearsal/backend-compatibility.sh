@@ -123,9 +123,8 @@ fi
 if [[ "$lane" == real-oidc ]]; then
     # The caller must verify provenance and pull the qualified artifact before the rehearsal.
     # No source-build fallback: a missing or mismatched artifact is a failed lane.
-    selection=$(python3 scripts/quality/identity-image-pin.py)
-    grep -Fxq 'qualified=true' <<< "$selection"
-    identity_pin=$(jq -er .image infrastructure/preview-identity-image.json)
+    identity_pin=${ERP4US_IDENTITY_IMAGE:?verify and pull the qualified identity artifact}
+    [[ "$identity_pin" =~ ^ghcr\.io/erp4us-org/preview-keycloak@sha256:[0-9a-f]{64}$ ]]
     identity_expected=$(docker image inspect --format '{{.Id}}' "$identity_pin")
     test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$identity_pin")" = linux/amd64
     test "$(docker image inspect --format '{{.Id}}' erp4us-preview-keycloak:26.8.2-guava33.8.0)" = "$identity_expected"
