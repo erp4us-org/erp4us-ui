@@ -50,6 +50,7 @@ type ReviewState =
 interface Review {
   proposal: AttributeProposal;
   state: ReviewState;
+  acknowledged: boolean;
 }
 
 const field = () => new FormControl('', { nonNullable: true });
@@ -249,6 +250,7 @@ export class CreateArticleAttribute {
     this.error.set(null);
     this.review.set({
       state: 'review',
+      acknowledged: false,
       proposal: {
         id: crypto.randomUUID(),
         body,
@@ -281,8 +283,9 @@ export class CreateArticleAttribute {
       !signal.aborted &&
       context === this.context() &&
       this.api.credentialStillCurrent();
+    let acknowledged = review.acknowledged;
     const update = (state: ReviewState) => {
-      this.review.set({ ...review, state });
+      this.review.set({ ...review, state, acknowledged });
       this.focusTarget.set('review');
     };
 
@@ -298,12 +301,14 @@ export class CreateArticleAttribute {
         update(result === 'denied' ? 'writeDenied' : 'invalid');
         return;
       }
+      acknowledged = result === 'accepted';
     }
     update('checking');
     const result = await verifyAttributeProposal(
       headers,
       signal,
       review.proposal,
+      acknowledged,
     );
     if (current()) update(result === 'denied' ? 'readDenied' : result);
   }

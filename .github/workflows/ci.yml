@@ -80,7 +80,9 @@ jobs:
           from pathlib import Path
 
           sys.path.insert(0, "tests/integration")
-          from identity_fixture import CLASSIFICATION_ASSIGN, CLASSIFICATION_READ, ORGANIZATION, TENANT
+          from identity_fixture import (
+              CLASSIFICATION_ASSIGN, CLASSIFICATION_DEFINE, CLASSIFICATION_READ, ORGANIZATION, TENANT,
+          )
 
           path = Path(".dev-auth/identity-policy.json")
           policy = json.loads(path.read_text(encoding="utf-8"))
@@ -90,6 +92,14 @@ jobs:
                   "tenant_id": TENANT,
                   "organization_id": ORGANIZATION,
                   "permissions": ["master-data.article.read", CLASSIFICATION_READ, CLASSIFICATION_ASSIGN],
+              }],
+          }
+          policy["principals"]["synthetic-ui-attribute-definer"] = {
+              "actor_id": "b2620b1c-b908-40e9-ae5e-e7d080b04eb7",
+              "grants": [{
+                  "tenant_id": TENANT,
+                  "organization_id": ORGANIZATION,
+                  "permissions": [CLASSIFICATION_READ, CLASSIFICATION_DEFINE],
               }],
           }
           path.write_text(json.dumps(policy) + "\n", encoding="utf-8")
