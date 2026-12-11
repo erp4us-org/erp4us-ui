@@ -473,18 +473,32 @@ npx playwright install --with-deps chromium
 npx playwright test --config playwright.walkthrough.config.ts
 ```
 
-The recorder starts the actual Angular app on `127.0.0.1:14219` and refuses to reuse an existing server. It uses a fresh English, light-mode Chromium context at 1280×800 and fixed synthetic browser fixtures. Session setup runs off-camera; no backend, identity provider, account or customer data is needed. Use the same Node, Playwright and OS for comparable rendering; timing, generated draft IDs and encoding can still vary.
+The recorder starts the actual Angular app on `127.0.0.1:4200` and refuses to reuse an existing server. It uses a fresh English, light-mode Chromium context at 1280×800 and fixed synthetic browser fixtures. Session setup runs off-camera; no backend, identity provider, account or customer data is needed. Use the same Node, Playwright and OS for comparable rendering; timing, generated draft IDs and encoding can still vary.
+
+To select the [#204](https://github.com/erp4us-org/erp4us-ui/issues/204) recordings, run:
+
+```sh
+npx playwright test --config playwright.walkthrough.config.ts \
+  'workspace-search|novamotion-purchasing' --output dist/walkthrough/workspace
+ERP4US_WALKTHROUGH_EXECUTION=1 npx playwright test \
+  --config playwright.walkthrough.config.ts novamotion-execution \
+  --output dist/walkthrough/execution
+```
+
+The execution selection uses the existing execution proof origin `127.0.0.1:14200`. The two NovaMotion scenes use the same synthetic order and plan selectors. Purchasing reads a frozen shortage, follows the issued purchase link and checks two fixture receipt snapshots. Execution opens a saved production run and dispatch. The order and frozen plan already exist when recording starts. Approval, issuance, receipt posting, production writes and dispatch submission are outside these recording paths. The fixtures are modeled on [Platform #164](https://github.com/erp4us-org/erp4us-platform/pull/164) and [#166](https://github.com/erp4us-org/erp4us-platform/pull/166); the [successful hosted rehearsal](https://github.com/erp4us-org/erp4us-platform/actions/runs/48592217937/job/149314965061) is separate live owner evidence and supplies no media. It prepares the Automation transitions through owner APIs before the relevant browser checkpoints. The Workspace Automation execution paths used here review saved outcomes; there is no verified joined browser recording of the full order-to-shipment chain.
 
 Each successful capture under `dist/walkthrough/` contains:
 
 - `walkthrough.webm`: silent WebM with on-screen English captions; no conversion needed.
-- `poster.png`: the scoped search result or reviewed purchase preview.
+- `poster.png`: a representative frame of the result or review.
 - `transcript.md`: the caption text in viewing order.
 - `provenance.json`: scenario version, Git commit, UTC recording date, browser, viewport and locale.
 
 Each recording run replaces the previous output under `dist/walkthrough/`. The committed captures and media metadata are in [`docs/demo-recordings/`](docs/demo-recordings/):
 
-- [`global-article-search-v1`](docs/demo-recordings/global-article-search-v1) shows an exact-SKU search and opens the synthetic NovaMotion Article.
+- [`workspace-search-v2`](docs/demo-recordings/workspace-search-v2) shows typo-tolerant Article search and reopens its scoped direct link. It replaces [`global-article-search-v1`](docs/demo-recordings/global-article-search-v1) for the website; the older exact-SKU capture is retained as historical evidence.
+- [`novamotion-purchasing-v1`](docs/demo-recordings/novamotion-purchasing-v1) shows the frozen shortage, issued purchase review, and partial and complete receipt observations.
+- [`novamotion-execution-v1`](docs/demo-recordings/novamotion-execution-v1) uses Workspace to open the saved Manufacturing run and Sales shipment reviews.
 - [`manual-purchase-draft-v1`](docs/demo-recordings/manual-purchase-draft-v1) shows the natural-language workflow from [UI #16](https://github.com/erp4us-org/erp4us-ui/issues/16): preview, explicitly save a non-binding draft, and reopen it. The fixture accepts only the expected preview, save and reopen requests; no purchase is issued.
 
 The [Platform scenario inventory (#19, delivered by #20)](https://github.com/erp4us-org/erp4us-platform/pull/20) tracks separate live owner evidence. These captures demonstrate Angular behavior against browser fixtures. Recording does not publish artifacts; website integration is tracked in [Pages #20](https://github.com/erp4us-org/erp4us-org.github.io/issues/20) and [draft PR #21](https://github.com/erp4us-org/erp4us-org.github.io/pull/21).

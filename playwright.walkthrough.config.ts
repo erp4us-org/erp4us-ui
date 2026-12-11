@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const port = 14219;
+const port = process.env.ERP4US_WALKTHROUGH_EXECUTION === '1' ? 14200 : 4200;
 const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
@@ -9,7 +9,7 @@ export default defineConfig({
   outputDir: './dist/walkthrough',
   preserveOutput: 'always',
   workers: 1,
-  timeout: 45_000,
+  timeout: 65_000,
   use: {
     baseURL,
     browserName: 'chromium',
