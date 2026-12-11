@@ -113,9 +113,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
-      - run: |
-          npm ci
-          npx playwright install --with-deps chromium
+      - run: npm ci
+      - uses: ./.github/actions/install-ci-chromium
       - name: Verify routes and browser fixtures on the loaded image
         env:
           ERP4US_UI_RUNTIME_IMAGE: ${{ env.UI_RUNTIME_TAG }}
@@ -295,11 +294,9 @@ jobs:
         with:
           node-version-file: backend/ui-candidate/.nvmrc
           package-manager-cache: false
-      - name: Install candidate browser tooling
+      - run: npm ci
         working-directory: backend/ui-candidate
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
+      - uses: ./backend/ui-candidate/.github/actions/install-ci-chromium
       - name: Run live browser compatibility
         working-directory: backend/ui-candidate
         env:

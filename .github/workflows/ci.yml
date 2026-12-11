@@ -43,7 +43,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck:tests
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - uses: ./.github/actions/install-ci-chromium
       - name: Browser fixtures only (not real backend integration)
         run: npm run test:e2e -- --grep-invert 'real API:'
 
@@ -125,14 +125,14 @@ jobs:
         with:
           node-version-file: backend/ui-candidate/.nvmrc
           package-manager-cache: false
+      - run: npm ci
+        working-directory: backend/ui-candidate
+      - uses: ./backend/ui-candidate/.github/actions/install-ci-chromium
       - name: Run real Article browser tests against pinned backend
         working-directory: backend/ui-candidate
         env:
           ERP4US_CLASSIFIED_CATALOG_E2E: '1'
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
-          npm run test:e2e -- --grep 'real API:'
+        run: npm run test:e2e -- --grep 'real API:'
       - name: Tear down disposable stack
         if: always()
         working-directory: backend
@@ -191,7 +191,7 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - uses: ./.github/actions/install-ci-chromium
       - run: bash scripts/rehearsal/planned-quote-discovery.sh backend
 
   pinned-supplier-quotes:
@@ -214,7 +214,7 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - uses: ./.github/actions/install-ci-chromium
       - run: bash scripts/rehearsal/supplier-quotes.sh backend
 
   pinned-bom-revisions:
@@ -237,7 +237,7 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - uses: ./.github/actions/install-ci-chromium
       - run: bash scripts/rehearsal/bom-revisions.sh backend
 
   pinned-receipt-timing:
@@ -260,5 +260,5 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - uses: ./.github/actions/install-ci-chromium
       - run: bash scripts/rehearsal/receipt-timing.sh backend
