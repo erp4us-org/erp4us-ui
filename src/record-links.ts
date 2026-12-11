@@ -195,11 +195,16 @@ export function recordReturnTarget(value: unknown): string | null {
   const partnerCatalog = path === partnersRoute;
   const classificationCatalog =
     path === classificationRoute || path === classificationAttributesRoute;
-  const classRevision =
-    segments.length === 6 &&
-    path.startsWith(`${classificationRoute}/`) &&
-    segments[4] === 'revisions' &&
-    classificationReference(segments[3], segments[5]);
+  const classificationRecord =
+    (segments.length === 6 &&
+      path.startsWith(`${classificationRoute}/`) &&
+      segments[4] === 'revisions' &&
+      classificationReference(segments[3], segments[5])) ||
+    (segments.length === 7 &&
+      path.startsWith(`${classificationAttributesRoute}/`) &&
+      segments[5] === 'revisions' &&
+      segments[6] === '1' &&
+      classificationReference(segments[4], segments[6]));
   const manualDraft =
     segments.length === 3 &&
     path.startsWith(`${manualDraftRoute}/`) &&
@@ -233,7 +238,7 @@ export function recordReturnTarget(value: unknown): string | null {
     !materialPlan &&
     !partnerCatalog &&
     !classificationCatalog &&
-    !classRevision &&
+    !classificationRecord &&
     !manualDraft &&
     !supplierQuote &&
     !issuedPurchase &&
@@ -247,7 +252,7 @@ export function recordReturnTarget(value: unknown): string | null {
       issuedPurchase ||
       salesOrder ||
       materialPlan ||
-      classRevision ||
+      classificationRecord ||
       receiptCheckpoint ||
       productionRun ||
       shipmentReview
@@ -264,13 +269,17 @@ export function recordReturnTarget(value: unknown): string | null {
     masterRecord && segments[1] === 'products' && !otherAssignments.length
       ? assignmentRevision(assignment ?? null)
       : null;
+  const [view, ...otherViews] = params.getAll('view');
+  const canonical =
+    classificationRecord && view === 'canonical' && !otherViews.length;
   if (
     !scope ||
     scope === 'invalid' ||
-    params.size !== (role || exactAssignment ? 3 : 2)
+    params.size !== (role || exactAssignment || canonical ? 3 : 2)
   )
     return null;
   const verified = new URLSearchParams(partnerCatalogQuery(scope, role));
   if (exactAssignment) verified.set('assignment', String(exactAssignment));
+  if (canonical) verified.set('view', 'canonical');
   return `${path}?${verified}`;
 }

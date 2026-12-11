@@ -2,7 +2,9 @@
   [title]="
     t()(
       exact
-        ? 'classificationRevision'
+        ? catalog === 'classes'
+          ? 'classificationRevision'
+          : 'classificationDefinition'
         : catalog === 'classes'
           ? 'articleClasses'
           : 'attributeDefinitions'
@@ -11,7 +13,9 @@
   [description]="
     t()(
       exact
-        ? 'classificationRevisionIntro'
+        ? catalog === 'classes'
+          ? 'classificationRevisionIntro'
+          : 'classificationDefinitionIntro'
         : catalog === 'classes'
           ? canSearchArticles() && !accessError()
             ? 'classifiedChooseClass'
@@ -20,7 +24,12 @@
     )
   "
 >
-  @if (exact || catalog === 'attributes') {
+  @if (exact && catalog === 'attributes') {
+    <a class="button" [routerLink]="attributesRoute">
+      <svg lucideArrowLeft aria-hidden="true"></svg
+      >{{ t()('attributeDefinitions') }}
+    </a>
+  } @else if (exact || catalog === 'attributes') {
     <a class="button" [routerLink]="classesRoute">
       <svg lucideArrowLeft aria-hidden="true"></svg>{{ t()('articleClasses') }}
     </a>
@@ -39,7 +48,7 @@
 } @else {
   <section class="card" aria-labelledby="classification-scope">
     <h2 id="classification-scope">
-      @if (published(); as item) {
+      @if (published() || attribute(); as item) {
         <bdi>{{ item.name }}</bdi> · {{ t()('revision') }}
         {{ reference()?.revision }} ·
       }
@@ -50,11 +59,13 @@
         {{ t()('classificationClassId') }}: <code>{{ reference()?.id }}</code>
       </p>
     }
-    @if (!exact) {
+    @if (exact && canonicalDetail()) {
+      <p>{{ t()('classificationCanonicalView') }}</p>
+    } @else if (!exact) {
       <form novalidate (submit)="$event.preventDefault(); filter(nameInput)">
         <div>
           <label for="classification-name">{{
-            t()('classificationName')
+            t()(legacy() ? 'classificationName' : 'classificationTerm')
           }}</label>
           <input
             #nameInput
@@ -66,12 +77,28 @@
             aria-describedby="classification-name-hint classification-name-error"
           />
           <small id="classification-name-hint">{{
-            t()('classificationFilterHint')
+            t()(
+              legacy() ? 'classificationFilterHint' : 'classificationTermHint'
+            )
           }}</small>
+          @if (!legacy()) {
+            <small>{{
+              t()(
+                catalog === 'classes'
+                  ? 'classificationClassTermExample'
+                  : 'classificationAttributeTermExample'
+              )
+            }}</small>
+          }
         </div>
         <button type="submit">
-          <svg lucideFilter aria-hidden="true"></svg
-          >{{ t()('classificationFilter') }}
+          @if (legacy()) {
+            <svg lucideFilter aria-hidden="true"></svg
+            >{{ t()('classificationFilter') }}
+          } @else {
+            <svg lucideSearch aria-hidden="true"></svg
+            >{{ t()('classificationSearch') }}
+          }
         </button>
       </form>
       <erp-feedback
@@ -84,6 +111,25 @@
           {{ t()('classificationFilterApplied') }} <bdi>{{ filterName }}</bdi>
         </p>
       }
+      @if (appliedTerm(); as term) {
+        <p>
+          {{ t()('classificationTermApplied') }} <bdi>{{ term }}</bdi>
+        </p>
+      }
+      @if (legacy()) {
+        <p>{{ t()('classificationCanonicalView') }}</p>
+      }
+      <div class="actions">
+        <button type="button" (click)="toggleLegacy()">
+          @if (legacy()) {
+            <svg lucideSearch aria-hidden="true"></svg
+            >{{ t()('classificationBackToSearch') }}
+          } @else {
+            <svg lucideList aria-hidden="true"></svg
+            >{{ t()('classificationBrowseCanonical') }}
+          }
+        </button>
+      </div>
     }
     <erp-feedback [message]="t()(feedback())" />
 
@@ -102,7 +148,7 @@
       }
     }
 
-    @if (catalog === 'classes' && page()?.items?.length) {
+    @if (candidates().length) {
       <erp-table-scroll labelledBy="classification-scope">
         <table aria-labelledby="classification-scope">
           <thead>
@@ -112,29 +158,32 @@
             </tr>
           </thead>
           <tbody>
-            @for (item of page()?.items; track item.id) {
-              @if (item.kind === 'class') {
-                <tr>
-                  <th scope="row">
-                    <a
-                      [routerLink]="[
-                        classesRoute,
-                        item.id,
-                        'revisions',
-                        item.revision,
-                      ]"
-                      [queryParams]="scopeQuery()"
+            @for (item of candidates(); track item.id) {
+              <tr>
+                <th scope="row">
+                  <a
+                    [routerLink]="[
+                      detailRoute,
+                      item.id,
+                      'revisions',
+                      item.revision,
+                    ]"
+                    [queryParams]="legacy() ? canonicalQuery() : scopeQuery()"
+                  >
+                    <bdi>{{ item.label }}</bdi>
+                    <small
+                      >{{
+                        t()(
+                          catalog === 'classes'
+                            ? 'classificationClassId'
+                            : 'classificationAttributeId'
+                        )
+                      }}: <code>{{ item.id }}</code></small
                     >
-                      <bdi>{{ item.name }}</bdi>
-                      <small
-                        >{{ t()('classificationClassId') }}:
-                        <code>{{ item.id }}</code></small
-                      >
-                    </a>
-                  </th>
-                  <td>{{ item.revision }}</td>
-                </tr>
-              }
+                  </a>
+                </th>
+                <td>{{ item.revision }}</td>
+              </tr>
             }
           </tbody>
         </table>
@@ -147,7 +196,7 @@
           <thead>
             <tr>
               <th scope="col">{{ t()('name') }}</th>
-              @if (exact) {
+              @if (exact && catalog === 'classes') {
                 <th scope="col">{{ t()('classificationRequirement') }}</th>
               }
               <th scope="col">{{ t()('classificationType') }}</th>
@@ -166,7 +215,7 @@
                     <code>{{ slot.id }}</code></small
                   >
                 </th>
-                @if (exact) {
+                @if (exact && catalog === 'classes') {
                   <td>
                     {{
                       t()(
@@ -214,7 +263,7 @@
     }
 
     <div class="actions">
-      @if (!exact) {
+      @if (!exact && legacy()) {
         <button
           type="button"
           [attr.aria-disabled]="!page() || !selection().previous.length"
@@ -236,6 +285,17 @@
           <svg lucideRotateCw aria-hidden="true"></svg
           >{{ t()('classificationRetry') }}
         </button>
+      }
+      @if (canReadCanonical()) {
+        <a class="button" [routerLink]="[]" [queryParams]="canonicalQuery()">
+          <svg lucideList aria-hidden="true"></svg
+          >{{ t()('classificationReadCanonical') }}
+        </a>
+      } @else if (canonicalDetail()) {
+        <a class="button" [routerLink]="[]" [queryParams]="scopeQuery()">
+          <svg lucideList aria-hidden="true"></svg
+          >{{ t()('classificationReadLocalized') }}
+        </a>
       }
     </div>
   </section>

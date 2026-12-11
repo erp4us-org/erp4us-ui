@@ -389,26 +389,30 @@ test('real HTTPS: browse classification catalogs and deny a foreign organization
   await openWorkspaceAccess(page, { hosted: true });
   const authorization = await login(page, 'production');
 
-  const classResponse = page.waitForResponse(
-    `${workspace}/v1/classification/classes?limit=25`,
-  );
   const goal = page.getByLabel('What do you want to do?');
   await goal.fill('Browse Article classes');
   await goal.press('Enter');
-  const classes = await classResponse;
+  const main = page.getByRole('main');
+  const browse = main.getByRole('button', { name: 'Browse canonical names' });
+  const [classes] = await Promise.all([
+    page.waitForResponse(`${workspace}/v1/classification/classes?limit=25`),
+    browse.press('Enter'),
+  ]);
   expect(classes.status()).toBe(200);
   expect(await classes.json()).toEqual({ items: [] });
-  const main = page.getByRole('main');
   const empty = main.getByText('No entries match this page and filter.');
   await expect(empty).toBeVisible();
 
-  const attributeResponse = page.waitForResponse(
-    `${workspace}/v1/classification/attributes?limit=25`,
-  );
   await main
     .getByRole('link', { name: 'Reusable attribute definitions' })
     .click();
-  const attributes = await attributeResponse;
+  await expect(
+    main.getByRole('heading', { name: 'Reusable attribute definitions' }),
+  ).toBeVisible();
+  const [attributes] = await Promise.all([
+    page.waitForResponse(`${workspace}/v1/classification/attributes?limit=25`),
+    browse.press('Enter'),
+  ]);
   expect(attributes.status()).toBe(200);
   expect(await attributes.json()).toEqual({ items: [] });
   await expect(empty).toBeVisible();

@@ -24,7 +24,9 @@ const drive = uuid(106);
 const grade = uuid(107);
 const galvanized = uuid(108);
 const exact = `/classes/${screw}/revisions/2`;
-const bookmark = `${catalog}/${screw}/revisions/2?tenant=${tenant}&organization=${organization}`;
+const scope = `tenant=${tenant}&organization=${organization}`;
+const localizedBookmark = `${catalog}/${screw}/revisions/2?${scope}`;
+const bookmark = `${localizedBookmark}&view=canonical`;
 const slot = (attribute_id: string, required: boolean) => ({
   attribute_id,
   required,
@@ -81,7 +83,9 @@ async function openSession(page: Page, allowed = true, articleRead = false) {
 async function connect(page: Page) {
   await page.locator('#credential').fill('synthetic-classification-reader');
   await page.locator('#credential').press('Enter');
-  await expect(page.getByLabel('Company and organization')).toBeVisible();
+  await expect(
+    page.getByLabel(/Company and organization|Mandant und Organisation/),
+  ).toBeVisible();
 }
 
 function ownerRead(route: Route) {
@@ -114,6 +118,255 @@ function missing(route: Route) {
     }),
   });
 }
+
+test('fixture: localized discovery shows exact scoped candidates and reopens their immutable records', async ({
+  page,
+}) => {
+  const reads: string[] = [];
+  const attributePath = `/attributes/${thread}/localized`;
+  const attributeBookmark = `${catalog}/attributes/${thread}/revisions/1?${scope}`;
+  const motor = uuid(28);
+  const motorPath = `/classes/${motor}/revisions/3/localized`;
+  const motorBookmark = `${catalog}/${motor}/revisions/3?${scope}`;
+  await openSession(page);
+  await page.route(`**${owner}/**`, async (route) => {
+    const { path, query } = ownerRead(route);
+    reads.push(`${path}?${query}`);
+    const locale = query.get('locale');
+    const term = query.get('term');
+    if (path === '/classes/resolve') {
+      if (locale === 'en' && term === 'Drive motor')
+        return route.fulfill({
+          json: {
+            outcome: 'ambiguous',
+            matches: [
+              { id: screw, revision: 2, label: 'Drive motor' },
+              { id: motor, revision: 3, label: 'Electric motor' },
+            ],
+          },
+        });
+      if (locale === 'de' && term === 'Elektromotor')
+        return route.fulfill({
+          json: {
+            outcome: 'unique',
+            matches: [{ id: motor, revision: 3, label: 'Elektromotor' }],
+          },
+        });
+      return route.fulfill({ json: { outcome: 'none', matches: [] } });
+    }
+    if (path === '/attributes/resolve') {
+      expect([locale, term]).toEqual(['de', 'Gewinde']);
+      return route.fulfill({
+        json: {
+          outcome: 'unique',
+          matches: [{ id: thread, revision: 1, label: 'Gewinde' }],
+        },
+      });
+    }
+    if (path === motorPath) {
+      expect(locale).toBe('en');
+      return route.fulfill({
+        json: {
+          locale,
+          label: 'Electric motor',
+          synonyms: ['Drive motor'],
+          resource: {
+            name: 'Motor',
+            attributes: [slot(thread, true), slot(mass, false)],
+          },
+        },
+      });
+    }
+    if (path === attributePath)
+      return route.fulfill({
+        json: {
+          locale,
+          label: locale === 'de' ? 'Gewinde' : 'Thread label',
+          synonyms: locale === 'de' ? [] : ['Thread size'],
+          resource: definitions[thread],
+        },
+      });
+    expect(path).toBe(`/attributes/${mass}/localized`);
+    return route.fulfill({
+      json: {
+        locale,
+        label: 'Nominal mass',
+        synonyms: [],
+        resource: definitions[mass],
+      },
+    });
+  });
+  await page.goto('/local-access');
+  await connect(page);
+  const goal = page.getByLabel('What do you want to do?');
+  await goal.fill('Browse Article classes');
+  await goal.press('Enter');
+  const term = page.getByLabel('Exact term');
+  await term.fill(' Drive motor ');
+  await term.press('Enter');
+  await expect(
+    page.getByText('No candidates match this exact term in this scope.'),
+  ).toBeVisible();
+  expect(reads).toEqual(['/classes/resolve?locale=en&term=+Drive+motor+']);
+
+  await term.fill('Drive motor');
+  await term.press('Enter');
+  await expect(page.getByText(/The term is ambiguous/)).toBeVisible();
+  await expect(page).toHaveURL(catalog);
+  const first = page.getByRole('link', { name: /^Drive motor/ });
+  const second = page.getByRole('link', { name: /^Electric motor/ });
+  await expect(first).toHaveAttribute('href', localizedBookmark);
+  await expect(second).toHaveAttribute('href', motorBookmark);
+  expect(reads).toHaveLength(2);
+  await second.press('Enter');
+  await expect(
+    page.getByRole('heading', { name: /Electric motor · Revision 3/ }),
+  ).toBeVisible();
+  await expect(page.getByRole('row', { name: /Thread label/ })).toContainText(
+    'Required',
+  );
+  await expect(page.getByRole('row', { name: /Nominal mass/ })).toContainText(
+    'KG',
+  );
+  expect(reads.slice(2).sort()).toEqual(
+    [
+      `${motorPath}?locale=en`,
+      `${attributePath}?locale=en`,
+      `/attributes/${mass}/localized?locale=en`,
+    ].sort(),
+  );
+
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: 'Article classes', exact: true })
+    .click();
+  await setWorkspaceLanguage(page, 'de');
+  await page.setViewportSize({ width: 360, height: 800 });
+  const germanTerm = page.getByLabel('Exakter Begriff');
+  await germanTerm.fill('Elektromotor');
+  await germanTerm.press('Enter');
+  await expect(
+    page.getByRole('link', { name: /^Elektromotor/ }),
+  ).toHaveAttribute('href', motorBookmark);
+  await page
+    .getByRole('link', { name: 'Wiederverwendbare Attributdefinitionen' })
+    .click();
+  await expect(page).toHaveURL(`${catalog}/attributes`);
+  await expect(
+    page.getByRole('heading', {
+      name: 'Wiederverwendbare Attributdefinitionen',
+    }),
+  ).toBeVisible();
+  await expect(germanTerm).toHaveValue('');
+  await germanTerm.fill('Gewinde');
+  await germanTerm.press('Enter');
+  const definition = page.getByRole('link', { name: /^Gewinde/ });
+  await expect(definition).toHaveAttribute('href', attributeBookmark);
+  expect(reads.at(-1)).toBe('/attributes/resolve?locale=de&term=Gewinde');
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await definition.press('Enter');
+  await expect(
+    page.getByRole('heading', { name: /Gewinde · Revision 1/ }),
+  ).toBeVisible();
+  await expect(page.getByRole('row', { name: /Gewinde/ })).toContainText(
+    'Text',
+  );
+  await page.reload();
+  await openWorkspaceAccess(page);
+  await connect(page);
+  await page.getByRole('link', { name: /angeforderten Ansicht/ }).click();
+  await expect(page).toHaveURL(attributeBookmark);
+  await expect(
+    page.getByRole('heading', { name: /Gewinde · Revision 1/ }),
+  ).toBeVisible();
+});
+
+test('fixture: a missing localized route never widens the search or automatically reads canonical data', async ({
+  page,
+}) => {
+  let resolution = 'old';
+  const paths: string[] = [];
+  await openSession(page);
+  await page.route(`**${owner}/**`, (route) => {
+    const { path } = ownerRead(route);
+    paths.push(path);
+    if (path === '/classes/resolve') {
+      if (resolution === 'denied') return route.fulfill({ status: 403 });
+      if (resolution === 'invalid')
+        return route.fulfill({ json: { outcome: 'ambiguous', matches: [] } });
+      return route.fulfill({ status: 404, body: '' });
+    }
+    if (path === '/classes')
+      return route.fulfill({
+        json: { items: [{ id: screw, revision: 2, class: screwRevision }] },
+      });
+    if (path.endsWith('/localized'))
+      return route.fulfill({ status: 404, body: '' });
+    if (path === exact) return route.fulfill({ json: screwRevision });
+    return route.fulfill({
+      json: definitions[path.slice('/attributes/'.length)],
+    });
+  });
+  await page.goto(catalog);
+  await openWorkspaceAccess(page);
+  await connect(page);
+  await openReturnLink(page);
+  const term = page.getByLabel('Exact term');
+  await term.fill('Drive motor');
+  await term.press('Enter');
+  const unavailable = page.getByText(/Exact term search is unavailable/);
+  await expect(unavailable).toBeVisible();
+  expect(paths).toEqual(['/classes/resolve']);
+  await expect(page.getByText(/No candidates match/)).toHaveCount(0);
+  resolution = 'denied';
+  await term.press('Enter');
+  await expect(
+    page.getByText('Classification access was denied.'),
+  ).toBeVisible();
+  resolution = 'invalid';
+  await term.press('Enter');
+  await expect(unavailable).toBeVisible();
+  await expect(page.getByRole('table')).toHaveCount(0);
+  expect(paths).toEqual(Array<string>(3).fill('/classes/resolve'));
+  await page
+    .getByRole('button', { name: 'Browse canonical names' })
+    .press('Enter');
+  await expect(page.getByRole('link', { name: /^Screw/ })).toHaveAttribute(
+    'href',
+    bookmark,
+  );
+  expect(paths.at(-1)).toBe('/classes');
+
+  await page.goto(localizedBookmark);
+  await openWorkspaceAccess(page);
+  await connect(page);
+  await openReturnLink(page);
+  await expect(
+    page.getByText('The localized read is unavailable for this record.'),
+  ).toBeVisible();
+  expect(paths.slice(4)).toEqual([`${exact}/localized`]);
+  await page
+    .getByRole('link', { name: 'Read this record with canonical names' })
+    .press('Enter');
+  await expect(page).toHaveURL(bookmark);
+  await expect(
+    page.getByRole('heading', { name: /Screw · Revision 2/ }),
+  ).toBeVisible();
+  await page.route(`**${owner}${exact}/localized?*`, missing);
+  await page
+    .getByRole('link', { name: 'Read this record with localized labels' })
+    .press('Enter');
+  await expect(page).toHaveURL(localizedBookmark);
+  await expect(
+    page.getByText('This class revision was not found in the linked scope.'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Read this record with canonical names' }),
+  ).toHaveCount(0);
+});
 
 test('fixture: page through published classes and open an exact revision from Products by keyboard', async ({
   page,
@@ -159,6 +412,9 @@ test('fixture: page through published classes and open an exact revision from Pr
   await main.getByRole('link', { name: 'Open products' }).click();
   await main
     .getByRole('link', { name: 'Browse Article classes' })
+    .press('Enter');
+  await page
+    .getByRole('button', { name: 'Browse canonical names' })
     .press('Enter');
   await expect(page.getByRole('link', { name: /Motor 25/ })).toBeVisible();
   expect(reads).toEqual(['/classes?limit=25']);
@@ -235,6 +491,9 @@ test('fixture: Workspace link and goal converge; the German definition catalog f
     .getByRole('link', { name: 'Browse Article classes' })
     .press('Enter');
   await expect(page).toHaveURL(catalog);
+  await page
+    .getByRole('button', { name: 'Browse canonical names' })
+    .press('Enter');
   const filter = page.getByLabel('Exact name');
   await filter.fill('Screw');
   await filter.press('Enter');
@@ -248,6 +507,9 @@ test('fixture: Workspace link and goal converge; the German definition catalog f
   await page
     .getByRole('link', { name: 'Reusable attribute definitions' })
     .click();
+  await page
+    .getByRole('button', { name: 'Browse canonical names' })
+    .press('Enter');
   await expect(page.getByRole('row', { name: /Pole pairs/ })).toContainText(
     'Integer',
   );
@@ -290,19 +552,35 @@ test('fixture: a bookmark waits for the linked scope and cancels pending definit
     release = resolve;
   });
   const reads: string[] = [];
-  const slotPath = `${owner}/attributes/${mass}`;
+  const localizedClass = `${exact}/localized`;
+  const localizedSlot = `/attributes/${mass}/localized`;
+  const slotPath = `${owner}${localizedSlot}`;
   await page.route(`**${owner}/**`, async (route) => {
     const { path } = ownerRead(route);
     reads.push(path);
-    if (path === exact)
+    if (path === localizedClass)
       return route.fulfill({
-        json: { ...screwRevision, attributes: [slot(mass, false)] },
+        json: {
+          locale: 'en',
+          label: 'Screw',
+          synonyms: [],
+          resource: { ...screwRevision, attributes: [slot(mass, false)] },
+        },
       });
-    expect(path).toBe(`/attributes/${mass}`);
+    expect(path).toBe(localizedSlot);
     await held;
-    await route.fulfill({ json: definitions[mass] }).catch(() => {});
+    await route
+      .fulfill({
+        json: {
+          locale: 'en',
+          label: 'Nominal mass',
+          synonyms: [],
+          resource: definitions[mass],
+        },
+      })
+      .catch(() => {});
   });
-  await page.goto(bookmark);
+  await page.goto(localizedBookmark);
   await expect(
     page.getByText(/Sign in through Workspace access/),
   ).toBeVisible();
@@ -334,9 +612,9 @@ test('fixture: a bookmark waits for the linked scope and cancels pending definit
     release();
   }
   await expect(page.getByText('Nominal mass')).toHaveCount(0);
-  expect(reads).toEqual([exact, `/attributes/${mass}`]);
+  expect(reads).toEqual([localizedClass, localizedSlot]);
 
-  await page.goto(bookmark.replace(tenant, otherTenant));
+  await page.goto(localizedBookmark.replace(tenant, otherTenant));
   await openWorkspaceAccess(page);
   await connect(page);
   await openReturnLink(page);
@@ -345,7 +623,7 @@ test('fixture: a bookmark waits for the linked scope and cancels pending definit
       /does not identify a company and organization where you have permission/,
     ),
   ).toBeVisible();
-  expect(reads).toEqual([exact, `/attributes/${mass}`]);
+  expect(reads).toEqual([localizedClass, localizedSlot]);
 });
 
 test('fixture: unverified permission, old routes, owner denial and missing definitions are distinct', async ({
@@ -408,6 +686,9 @@ test('fixture: unverified permission, old routes, owner denial and missing defin
   await expect(
     page.getByRole('heading', { name: 'Article classes' }),
   ).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Browse canonical names' })
+    .press('Enter');
   await expect(unavailable).toBeVisible();
   state = 'unknown';
   await page.goBack();
@@ -498,6 +779,9 @@ test('fixture: Workspace finds M8 with an exact predicate, pages by Article ID, 
   const goal = page.getByLabel('What do you want to do?');
   await goal.fill('Find Articles by classification');
   await goal.press('Enter');
+  await page
+    .getByRole('button', { name: 'Browse canonical names' })
+    .press('Enter');
   await page.getByRole('link', { name: /Screw.*Class ID/ }).press('Enter');
   await expect(page).toHaveURL(bookmark);
   const results = page.getByRole('region', {
@@ -586,6 +870,9 @@ test('fixture: German Workspace combines exact decimal, integer, boolean and tex
   const goal = page.getByRole('textbox', { name: 'Was möchtest du tun?' });
   await goal.fill('Artikel nach Klassifikation finden');
   await goal.press('Enter');
+  await page
+    .getByRole('button', { name: 'Kanonische Namen durchsuchen' })
+    .press('Enter');
   await page.getByRole('link', { name: /Screw.*Klassen-ID/ }).press('Enter');
   const catalogRegion = page.getByRole('region', {
     name: 'Artikel nach Klassifikation finden',

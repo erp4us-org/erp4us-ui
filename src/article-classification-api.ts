@@ -5,6 +5,8 @@ export const classificationRoute = '/products/classifications';
 export const classificationAttributesRoute = `${classificationRoute}/attributes`;
 export const classificationRevisionPath =
   'classifications/:id/revisions/:revision';
+export const classificationAttributePath =
+  'classifications/attributes/:id/revisions/:revision';
 
 const ownerPath = '/v1/classification';
 const pageSize = 25;
@@ -38,6 +40,17 @@ type CatalogItem =
   | { kind: 'attribute'; id: string; definition: AttributeDefinition };
 
 export type ClassificationCatalog = 'classes' | 'attributes';
+export type ClassificationLocale = 'de' | 'en';
+export interface ClassificationCandidate extends ClassificationReference {
+  label: string;
+}
+export type ClassificationResolution =
+  | { outcome: 'none'; matches: [] }
+  | { outcome: 'unique'; matches: [ClassificationCandidate] }
+  | {
+      outcome: 'ambiguous';
+      matches: [ClassificationCandidate, ClassificationCandidate];
+    };
 interface CursorPage<T> {
   items: T[];
   next: string | null;
@@ -79,7 +92,13 @@ export interface SavedAssignment {
 export const maxAssignmentBytes = 4096;
 
 type ReadFailure = {
-  kind: 'denied' | 'unavailable' | 'unknown' | 'incompatible' | 'unsupported';
+  kind:
+    | 'denied'
+    | 'unavailable'
+    | 'route-unavailable'
+    | 'unknown'
+    | 'incompatible'
+    | 'unsupported';
 };
 export type ClassificationRead<T> = { kind: 'ready'; value: T } | ReadFailure;
 
@@ -325,6 +344,64 @@ function decodeClass(value: unknown): PublishedClass | null {
   return { name: value.name, slots };
 }
 
+function decodeCandidate(
+  value: unknown,
+  catalog: ClassificationCatalog,
+): ClassificationCandidate | null {
+  if (
+    !hasFields(value, 'id', 'revision', 'label') ||
+    !isId(value.id) ||
+    !isRevision(value.revision) ||
+    (catalog === 'attributes' && value.revision !== 1) ||
+    !validClassificationName(value.label)
+  )
+    return null;
+  return { id: value.id, revision: value.revision, label: value.label };
+}
+
+function decodeResolution(
+  value: unknown,
+  catalog: ClassificationCatalog,
+): ClassificationResolution | null {
+  if (
+    !hasFields(value, 'outcome', 'matches') ||
+    !Array.isArray(value.matches) ||
+    value.matches.length > 2
+  )
+    return null;
+  const { outcome, matches } = value;
+  if (outcome === 'none' && matches.length === 0)
+    return { outcome, matches: [] };
+  const first = decodeCandidate(matches[0], catalog);
+  if (!first) return null;
+  if (outcome === 'unique' && matches.length === 1)
+    return { outcome, matches: [first] };
+  const second = decodeCandidate(matches[1], catalog);
+  return outcome === 'ambiguous' && second && first.id < second.id
+    ? { outcome, matches: [first, second] }
+    : null;
+}
+
+function decodeLocalized<T extends { name: string }>(
+  value: unknown,
+  locale: ClassificationLocale,
+  decode: (resource: unknown) => T | null,
+): T | null {
+  if (
+    !hasFields(value, 'locale', 'label', 'synonyms', 'resource') ||
+    value.locale !== locale ||
+    !validClassificationName(value.label) ||
+    !Array.isArray(value.synonyms) ||
+    value.synonyms.length > 4 ||
+    !value.synonyms.every(validClassificationName) ||
+    value.synonyms.includes(value.label) ||
+    new Set(value.synonyms).size !== value.synonyms.length
+  )
+    return null;
+  const resource = decode(value.resource);
+  return resource ? { ...resource, name: value.label } : null;
+}
+
 function decodeItem(
   catalog: ClassificationCatalog,
   value: unknown,
@@ -406,7 +483,12 @@ async function read<T>(
   headers: Record<string, string>,
   signal: AbortSignal,
   decode: (value: unknown, response: Response) => T | null,
-  kind: 'record' | 'discovery' | 'article-page' | 'criteria-page' = 'record',
+  kind:
+    | 'record'
+    | 'localized'
+    | 'discovery'
+    | 'article-page'
+    | 'criteria-page' = 'record',
 ): Promise<ClassificationRead<T>> {
   try {
     const response = await fetch(path, {
@@ -441,15 +523,37 @@ async function read<T>(
       )
         return { kind: 'unknown' };
     }
+    if (kind === 'localized' && response.status === 404)
+      return { kind: 'route-unavailable' };
     if (response.status !== 200) return { kind: 'unavailable' };
     const value = decode(
-      await readBoundedJson(response, (kind === 'record' ? 16 : 256) * 1024),
+      await readBoundedJson(
+        response,
+        (kind === 'record' || kind === 'localized' ? 16 : 256) * 1024,
+      ),
       response,
     );
     return value ? { kind: 'ready', value } : { kind: 'unavailable' };
   } catch {
     return { kind: 'unavailable' };
   }
+}
+
+export function resolveClassification(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  catalog: ClassificationCatalog,
+  locale: ClassificationLocale,
+  term: string,
+): Promise<ClassificationRead<ClassificationResolution>> {
+  const query = new URLSearchParams({ locale, term });
+  return read(
+    `${ownerPath}/${catalog}/resolve?${query}`,
+    catalog === 'attributes' ? { ...headers, ...booleanOptIn } : headers,
+    signal,
+    (value) => decodeResolution(value, catalog),
+    'discovery',
+  );
 }
 
 export function listClassification(
@@ -520,16 +624,51 @@ export function listClassifiedArticles(
   );
 }
 
+function readClassificationRecord<T extends { name: string }>(
+  path: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  decode: (value: unknown) => T | null,
+  locale: ClassificationLocale | null,
+): Promise<ClassificationRead<T>> {
+  return locale
+    ? read(
+        `${path}/localized?${new URLSearchParams({ locale })}`,
+        headers,
+        signal,
+        (value) => decodeLocalized(value, locale, decode),
+        'localized',
+      )
+    : read(path, headers, signal, decode);
+}
+
+export function readClassificationAttribute(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  id: string,
+  locale: ClassificationLocale | null,
+): Promise<ClassificationRead<AttributeDefinition>> {
+  return readClassificationRecord(
+    `${ownerPath}/attributes/${id}`,
+    { ...headers, ...booleanOptIn },
+    signal,
+    decodeDefinition,
+    locale,
+  );
+}
+
 export async function readClassificationRevision(
   headers: Record<string, string>,
   signal: AbortSignal,
   { id, revision }: ClassificationReference,
+  locale: ClassificationLocale | null = null,
 ): Promise<ClassificationRead<ResolvedClass>> {
-  const result = await read(
+  const result = await readClassificationRecord(
     `${ownerPath}/classes/${id}/revisions/${revision}`,
     headers,
     signal,
     decodeClass,
+    locale,
   );
   if (result.kind !== 'ready') return result;
   if (signal.aborted) return { kind: 'unavailable' };
@@ -537,11 +676,11 @@ export async function readClassificationRevision(
   const slots = await Promise.all(
     result.value.slots.map(async (slot) => ({
       ...slot,
-      definition: await read(
-        `${ownerPath}/attributes/${slot.id}`,
-        { ...headers, ...booleanOptIn },
+      definition: await readClassificationAttribute(
+        headers,
         signal,
-        decodeDefinition,
+        slot.id,
+        locale,
       ),
     })),
   );
