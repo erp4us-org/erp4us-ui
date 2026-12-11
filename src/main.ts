@@ -75,7 +75,10 @@ import {
   productionRunRoute,
 } from './production-run-ref';
 import { ShipmentReview, ShipmentReviewGuide } from './shipment-review';
-import { articleSearchRoute } from './workspace-goal-navigation';
+import {
+  articleSearchRoute,
+  assignmentSearchRoute,
+} from './workspace-goal-navigation';
 import { MaterialShortages } from './material-shortages';
 import { materialShortagesRoute } from './material-shortages-api';
 import { StockThreshold } from './stock-threshold';
@@ -345,6 +348,11 @@ const routes: Routes = [
         path: 'search-by-name',
         component: ArticleSearch,
         data: { exactName: true, panel: 'product-guide' },
+      },
+      {
+        path: assignmentSearchRoute.slice('/products/'.length),
+        component: ArticleSearch,
+        data: { assignClassification: true, panel: 'product-guide' },
       },
       {
         path: 'new',

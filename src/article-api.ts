@@ -17,6 +17,7 @@ export const isLoopback = () =>
   ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 export const purchaseOrderRead = 'procurement.purchase-order.read';
 export const classificationRead = 'master-data.classification.read';
+const classificationAssign = 'master-data.classification.assign';
 export const salesOrderRead = 'sales.order.read';
 export const platformDiagnosticsPermissions = [
   'platform.health.read',
@@ -133,6 +134,12 @@ export class ArticleApi {
     () =>
       this.signedIn() &&
       (this.grant()?.permissions.includes(classificationRead) ?? false),
+  );
+  readonly canAssignClassification = computed(
+    () =>
+      this.canReadClassification() &&
+      this.canSearchArticles() &&
+      (this.grant()?.permissions.includes(classificationAssign) ?? false),
   );
   readonly canSearchArticles = computed(
     () =>

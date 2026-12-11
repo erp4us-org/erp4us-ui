@@ -35,10 +35,15 @@ import {
 import type { WorkspaceGoal } from './workspace-goal';
 
 export const articleSearchRoute = '/search';
+export const assignmentSearchRoute = '/products/assign-classification';
 const destinations = {
   article: { module: 'master-data', route: articleSearchRoute },
   'article-classes': { module: 'master-data', route: classificationRoute },
   'classified-articles': { module: 'master-data', route: classificationRoute },
+  'assign-classification': {
+    module: 'master-data',
+    route: assignmentSearchRoute,
+  },
   partners: { module: 'master-data', route: partnersRoute },
   purchase: { module: 'procurement', route: manualDraftRoute },
   'supplier-quote': { module: 'procurement', route: supplierQuoteRoute },
@@ -157,6 +162,8 @@ export class WorkspaceGoalNavigation {
     if (kind === 'article-classes') return this.api.canReadClassification();
     if (kind === 'classified-articles')
       return this.api.canReadClassification() && this.api.canSearchArticles();
+    if (kind === 'assign-classification')
+      return this.api.canAssignClassification();
     if (kind === 'saved-shipment')
       return this.execution.access()?.salesRead === true;
     if (kind === 'saved-run') return this.execution.access()?.runRead === true;
@@ -255,8 +262,13 @@ export class WorkspaceGoalNavigation {
         });
       const route =
         goal.kind === 'article' &&
-        goal.filter.kind === 'name' &&
-        this.onArticleNameSearch()
+        (this.router.isActive(assignmentSearchRoute, {
+          paths: 'exact',
+          queryParams: 'ignored',
+          fragment: 'ignored',
+          matrixParams: 'ignored',
+        }) ||
+          (goal.filter.kind === 'name' && this.onArticleNameSearch()))
           ? this.router.url
           : destinations[goal.kind].route;
       return await this.router.navigateByUrl(route, {
