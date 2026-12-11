@@ -11,7 +11,7 @@ const pageSize = 25;
 const maxSlots = 16;
 const nil = '00000000-0000-0000-0000-000000000000';
 
-type Constraint =
+export type Constraint =
   | { type: 'text' | 'integer' }
   | { type: 'decimal'; unit: string }
   | { type: 'enum'; choices: string[] };
@@ -61,6 +61,24 @@ export interface ClassificationReference {
   revision: number;
 }
 
+export type Nominal =
+  | { type: 'text' | 'enum'; value: string }
+  | { type: 'integer'; value: number }
+  | { type: 'decimal'; value: string; unit: string };
+
+export interface Assignment {
+  class_id: string;
+  class_revision: number;
+  values: { attribute_id: string; nominal: Nominal }[];
+}
+
+export interface SavedAssignment {
+  revision: number;
+  assignment: Assignment;
+}
+
+export const maxAssignmentBytes = 4096;
+
 type ReadFailure = {
   kind: 'denied' | 'unavailable' | 'unknown' | 'incompatible';
 };
@@ -92,14 +110,17 @@ function isRevision(value: unknown): value is number {
   );
 }
 
+export function assignmentRevision(text: string | null): number | null {
+  const revision = Number(text);
+  return isRevision(revision) && String(revision) === text ? revision : null;
+}
+
 export function classificationReference(
   id: string | null,
   revisionText: string | null,
 ): ClassificationReference | null {
-  const revision = Number(revisionText);
-  return isId(id) && isRevision(revision) && String(revision) === revisionText
-    ? { id, revision }
-    : null;
+  const revision = assignmentRevision(revisionText);
+  return isId(id) && revision !== null ? { id, revision } : null;
 }
 
 export function validClassificationName(value: unknown): value is string {
@@ -127,6 +148,118 @@ function hasFields<Key extends string>(
   );
 }
 
+const isUnit = (value: unknown): value is string =>
+  typeof value === 'string' && /^[A-Z][A-Z0-9-]{0,15}(?![\s\S])/.test(value);
+
+function isInteger(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= -2147483648 &&
+    value <= 2147483647
+  );
+}
+
+function isDecimal(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^(0|[1-9][0-9]{0,17})(\.[0-9]{0,5}[1-9])?(?![\s\S])/.test(value)
+  );
+}
+
+export function nominalFromInput(
+  constraint: Constraint,
+  input: string,
+): Nominal | null {
+  switch (constraint.type) {
+    case 'text':
+      return validClassificationName(input)
+        ? { type: 'text', value: input }
+        : null;
+    case 'enum':
+      return constraint.choices.includes(input)
+        ? { type: 'enum', value: input }
+        : null;
+    case 'integer': {
+      if (!/^-?\d{1,10}(?![\s\S])/.test(input)) return null;
+      const value = Number(input);
+      return isInteger(value) ? { type: 'integer', value } : null;
+    }
+    case 'decimal': {
+      const value = input
+        .replace(',', '.')
+        .replace(/(\.\d*?)0+(?![\s\S])/u, '$1')
+        .replace(/\.$/u, '');
+      return /^\d+(?:[.,]\d{1,6})?(?![\s\S])/.test(input) && isDecimal(value)
+        ? { type: 'decimal', value, unit: constraint.unit }
+        : null;
+    }
+  }
+}
+
+function decodeNominal(value: unknown): Nominal | null {
+  if (hasFields(value, 'type', 'value')) {
+    if (
+      (value.type === 'text' || value.type === 'enum') &&
+      validClassificationName(value.value)
+    )
+      return { type: value.type, value: value.value };
+    if (value.type === 'integer' && isInteger(value.value))
+      return { type: 'integer', value: value.value };
+  }
+  if (
+    hasFields(value, 'type', 'value', 'unit') &&
+    value.type === 'decimal' &&
+    isDecimal(value.value) &&
+    isUnit(value.unit)
+  )
+    return { type: 'decimal', value: value.value, unit: value.unit };
+  return null;
+}
+
+function decodeAssignment(value: unknown): Assignment | null {
+  if (
+    !hasFields(value, 'class_id', 'class_revision', 'values') ||
+    !isId(value.class_id) ||
+    !isRevision(value.class_revision) ||
+    !Array.isArray(value.values) ||
+    value.values.length > maxSlots
+  )
+    return null;
+  const values: Assignment['values'] = [];
+  for (const raw of value.values) {
+    if (
+      !hasFields(raw, 'attribute_id', 'nominal') ||
+      !isId(raw.attribute_id) ||
+      values.some(({ attribute_id }) => attribute_id === raw.attribute_id)
+    )
+      return null;
+    const nominal = decodeNominal(raw.nominal);
+    if (!nominal) return null;
+    values.push({ attribute_id: raw.attribute_id, nominal });
+  }
+  return {
+    class_id: value.class_id,
+    class_revision: value.class_revision,
+    values,
+  };
+}
+
+export function sameAssignment(left: Assignment, right: Assignment): boolean {
+  return (
+    left.class_id === right.class_id &&
+    left.class_revision === right.class_revision &&
+    left.values.length === right.values.length &&
+    left.values.every(({ attribute_id, nominal }) =>
+      right.values.some(
+        ({ attribute_id: id, nominal: other }) =>
+          id === attribute_id &&
+          JSON.stringify(nominal) === JSON.stringify(other),
+      ),
+    )
+  );
+}
+
 function decodeConstraint(value: unknown): Constraint | null {
   if (
     hasFields(value, 'type') &&
@@ -136,8 +269,7 @@ function decodeConstraint(value: unknown): Constraint | null {
   if (
     hasFields(value, 'type', 'unit') &&
     value.type === 'decimal' &&
-    typeof value.unit === 'string' &&
-    /^[A-Z][A-Z0-9-]{0,15}(?![\s\S])/.test(value.unit)
+    isUnit(value.unit)
   )
     return { type: 'decimal', unit: value.unit };
   if (
@@ -266,11 +398,11 @@ async function read<T>(
   path: string,
   headers: Record<string, string>,
   signal: AbortSignal,
-  decode: (value: unknown) => T | null,
+  decode: (value: unknown, response: Response) => T | null,
   kind: 'record' | 'discovery' | 'article-page' = 'record',
 ): Promise<ClassificationRead<T>> {
   try {
-    const response = await fetch(`${ownerPath}/${path}`, {
+    const response = await fetch(path, {
       headers,
       signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
       cache: 'no-store',
@@ -297,6 +429,7 @@ async function read<T>(
     if (response.status !== 200) return { kind: 'unavailable' };
     const value = decode(
       await readBoundedJson(response, (kind === 'record' ? 16 : 256) * 1024),
+      response,
     );
     return value ? { kind: 'ready', value } : { kind: 'unavailable' };
   } catch {
@@ -315,7 +448,7 @@ export function listClassification(
   if (name) query.set('name', name);
   if (after) query.set('after', after);
   return read(
-    `${catalog}?${query}`,
+    `${ownerPath}/${catalog}?${query}`,
     headers,
     signal,
     (value) =>
@@ -360,7 +493,7 @@ export function listClassifiedArticles(
   }
   if (after) query.set('after', after);
   return read(
-    `classes/${id}/revisions/${revision}/articles?${query}`,
+    `${ownerPath}/classes/${id}/revisions/${revision}/articles?${query}`,
     headers,
     signal,
     (value) => decodePage(value, after, decodeClassifiedArticle),
@@ -374,7 +507,7 @@ export async function readClassificationRevision(
   { id, revision }: ClassificationReference,
 ): Promise<ClassificationRead<ResolvedClass>> {
   const result = await read(
-    `classes/${id}/revisions/${revision}`,
+    `${ownerPath}/classes/${id}/revisions/${revision}`,
     headers,
     signal,
     decodeClass,
@@ -386,7 +519,7 @@ export async function readClassificationRevision(
     result.value.slots.map(async (slot) => ({
       ...slot,
       definition: await read(
-        `attributes/${slot.id}`,
+        `${ownerPath}/attributes/${slot.id}`,
         headers,
         signal,
         decodeDefinition,
@@ -396,4 +529,75 @@ export async function readClassificationRevision(
   if (slots.some(({ definition }) => definition.kind === 'denied'))
     return { kind: 'denied' };
   return { kind: 'ready', value: { name: result.value.name, slots } };
+}
+
+function assignmentPath(articleId: string, revision: number | null): string {
+  const current = `/v1/articles/${articleId}/classification`;
+  return revision === null ? current : `${current}/revisions/${revision}`;
+}
+
+function decodeSavedAssignment(
+  value: unknown,
+  response: Response,
+  articleId: string,
+  expectedRevision: number | null,
+): SavedAssignment | null {
+  const location = response.headers.get('Content-Location');
+  const revision = assignmentRevision(location?.split('/').at(-1) ?? null);
+  if (
+    revision === null ||
+    (expectedRevision !== null && expectedRevision !== revision) ||
+    location !== assignmentPath(articleId, revision)
+  )
+    return null;
+  const assignment = decodeAssignment(value);
+  return assignment ? { revision, assignment } : null;
+}
+
+export function readAssignment(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  articleId: string,
+  revision: number | null,
+): Promise<ClassificationRead<SavedAssignment>> {
+  const id = articleId.toLowerCase();
+  return read(
+    assignmentPath(id, revision),
+    headers,
+    signal,
+    (value, response) => decodeSavedAssignment(value, response, id, revision),
+  );
+}
+
+export async function saveAssignment(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  articleId: string,
+  { revision, assignment }: SavedAssignment,
+): Promise<'saved' | 'denied' | 'invalid' | 'conflict' | 'uncertain'> {
+  const id = articleId.toLowerCase();
+  try {
+    const response = await fetch(assignmentPath(id, revision), {
+      method: 'PUT',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
+      redirect: 'error',
+      body: JSON.stringify(assignment),
+    });
+    if (response.status === 401 || response.status === 403) return 'denied';
+    if (response.status === 409) return 'conflict';
+    if ([400, 404, 413, 415, 422].includes(response.status)) return 'invalid';
+    if (response.status !== 201) return 'uncertain';
+    const saved = decodeSavedAssignment(
+      await readBoundedJson(response, 16 * 1024),
+      response,
+      id,
+      revision,
+    );
+    return saved && sameAssignment(saved.assignment, assignment)
+      ? 'saved'
+      : 'uncertain';
+  } catch {
+    return 'uncertain';
+  }
 }
