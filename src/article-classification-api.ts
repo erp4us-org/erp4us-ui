@@ -14,11 +14,19 @@ const pageSize = 25;
 const maxSlots = 16;
 const nil = '00000000-0000-0000-0000-000000000000';
 const booleanOptIn = { 'X-Erp4us-Classification-Types': 'boolean' };
+const rangeOptIn = { 'X-Erp4us-Classification-Constraints': 'numeric-range' };
+const attributeReadOptIns = { ...booleanOptIn, ...rangeOptIn };
+
+interface Bounds<T> {
+  min: T;
+  max: T;
+}
 
 export type Constraint =
-  | { type: 'text' | 'integer' }
+  | { type: 'text' }
+  | { type: 'integer'; range?: Bounds<number> }
   | { type: 'boolean' }
-  | { type: 'decimal'; unit: string }
+  | { type: 'decimal'; unit: string; range?: Bounds<string> }
   | { type: 'enum'; choices: string[] };
 
 export interface AttributeDefinition {
@@ -206,6 +214,11 @@ function isDecimal(value: unknown): value is string {
   );
 }
 
+function decimalAtMaxScale(value: string): bigint {
+  const [whole, fraction = ''] = value.split('.');
+  return BigInt(whole + fraction.padEnd(6, '0'));
+}
+
 export function nominalFromInput(
   constraint: Constraint,
   input: string,
@@ -319,6 +332,29 @@ export function decodeAttributeConstraint(value: unknown): Constraint | null {
     isUnit(value.unit)
   )
     return { type: 'decimal', unit: value.unit };
+  if (
+    hasFields(value, 'type', 'range') &&
+    value.type === 'integer' &&
+    hasFields(value.range, 'min', 'max')
+  ) {
+    const { min, max } = value.range;
+    if (isInteger(min) && isInteger(max) && min <= max)
+      return { type: 'integer', range: { min, max } };
+  }
+  if (
+    hasFields(value, 'type', 'unit', 'range') &&
+    value.type === 'decimal' &&
+    isUnit(value.unit) &&
+    hasFields(value.range, 'min', 'max')
+  ) {
+    const { min, max } = value.range;
+    if (
+      isDecimal(min) &&
+      isDecimal(max) &&
+      decimalAtMaxScale(min) <= decimalAtMaxScale(max)
+    )
+      return { type: 'decimal', unit: value.unit, range: { min, max } };
+  }
   if (
     hasFields(value, 'type', 'allowed_values') &&
     value.type === 'enum' &&
@@ -582,7 +618,7 @@ export function resolveClassification(
   const query = new URLSearchParams({ locale, term });
   return read(
     `${ownerPath}/${catalog}/resolve?${query}`,
-    catalog === 'attributes' ? { ...headers, ...booleanOptIn } : headers,
+    catalog === 'attributes' ? { ...headers, ...attributeReadOptIns } : headers,
     signal,
     (value) => decodeResolution(value, catalog),
     'discovery',
@@ -601,7 +637,7 @@ export function listClassification(
   if (after) query.set('after', after);
   return read(
     `${ownerPath}/${catalog}?${query}`,
-    catalog === 'attributes' ? { ...headers, ...booleanOptIn } : headers,
+    catalog === 'attributes' ? { ...headers, ...attributeReadOptIns } : headers,
     signal,
     (value) =>
       decodePage(value, after, (raw) => {
@@ -702,7 +738,7 @@ export function readClassificationAttribute(
 ): Promise<ClassificationRead<AttributeDefinition>> {
   return readClassificationRecord(
     `${ownerPath}/attributes/${id}`,
-    { ...headers, ...booleanOptIn },
+    { ...headers, ...attributeReadOptIns },
     signal,
     decodeDefinition,
     locale,
@@ -717,7 +753,7 @@ export function readLocalizedAttribute(
 ): Promise<ClassificationRead<LocalizedClassification<AttributeDefinition>>> {
   return readLocalizedRecord(
     `${ownerPath}/attributes/${id}`,
-    { ...headers, ...booleanOptIn },
+    { ...headers, ...attributeReadOptIns },
     signal,
     locale,
     decodeDefinition,
@@ -729,14 +765,14 @@ export async function createClassificationAttribute(
   signal: AbortSignal,
   proposal: AttributeProposal,
 ): Promise<'accepted' | 'denied' | 'invalid' | 'conflict' | 'uncertain'> {
+  const constraint = proposal.definition.constraint;
   try {
     const response = await fetch(`${ownerPath}/attributes/${proposal.id}`, {
       method: 'PUT',
       headers: {
         ...headers,
-        ...(proposal.definition.constraint.type === 'boolean'
-          ? booleanOptIn
-          : {}),
+        ...(constraint.type === 'boolean' ? booleanOptIn : {}),
+        ...('range' in constraint ? rangeOptIn : {}),
         'Content-Type': 'application/json',
       },
       signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
