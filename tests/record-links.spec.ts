@@ -25,6 +25,10 @@ const planBookmark = `${planPath}?${query}`;
 const ownerPlan = `${ownerReservation}/material-plan`;
 const checkpointPath = `/receipt-checkpoints/${order}/${line}/${planId}/${otherTenant}/${otherOrganization}`;
 const checkpointBookmark = `${checkpointPath}?${query}`;
+const classification = '/products/classifications';
+const newAttribute = `${classification}/attributes/new`;
+const newClass = `${classification}/new`;
+const successor = `${classification}/${order}/revisions/1/new`;
 
 test('sign-in return targets accept only supported routes and validated record scope', () => {
   for (const target of [
@@ -42,6 +46,9 @@ test('sign-in return targets accept only supported routes and validated record s
     reservation,
     planBookmark,
     checkpointBookmark,
+    newAttribute,
+    newClass,
+    ...[newAttribute, newClass, successor].map((path) => `${path}?${query}`),
   ]) {
     expect(recordReturnTarget(target)).toBe(target);
   }
@@ -88,6 +95,20 @@ test('sign-in return targets accept only supported routes and validated record s
     `${checkpointBookmark}&tenant=${otherTenant}`,
     checkpointBookmark.replace(planId, `${planId};post=true`),
     checkpointBookmark.replace(otherOrganization, 'not-a-line-id'),
+    successor,
+    successor.replace('/1/new', '/2147483647/new') + `?${query}`,
+    successor.replace('/1/new', '/01/new') + `?${query}`,
+    successor.replace(order, 'not-a-class-id') + `?${query}`,
+    `${classification}/attributes/new/extra?${query}`,
+    ...[newAttribute, newClass, successor].flatMap((path) => [
+      `https://example.test${path}?${query}`,
+      `${path};draft=example?${query}`,
+      `${path}?tenant=${tenant}`,
+      `${path}?${query}&tenant=${otherTenant}`,
+      `${path}?${query}&draft=example`,
+      `${path}?${query}&view=canonical`,
+      `${path}?${query}#section`,
+    ]),
   ]) {
     expect(recordReturnTarget(target)).toBeNull();
   }

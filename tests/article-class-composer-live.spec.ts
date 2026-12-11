@@ -154,9 +154,9 @@ print(json.dumps({
   };
 
   await signIn(classes, fixture.definer);
-  await page
-    .getByRole('link', { name: 'Compose an Article class' })
-    .press('Enter');
+  const compose = page.getByRole('link', { name: 'Compose an Article class' });
+  await expect(compose).toHaveAttribute('href', `${classes}/new?${scope}`);
+  await compose.press('Enter');
   await addDefinition(definitions.pole);
   await page
     .getByRole('checkbox', { name: `Required: ${definitions.pole.term}` })
@@ -205,9 +205,12 @@ print(json.dumps({
   });
   expect(saved.status()).toBe(201);
 
-  await page
-    .getByRole('link', { name: 'Compose the next class revision' })
-    .press('Enter');
+  const successorBookmark = `${classes}/${classId}/revisions/1/new?${scope}`;
+  const successor = page.getByRole('link', {
+    name: 'Compose the next class revision',
+  });
+  await expect(successor).toHaveAttribute('href', successorBookmark);
+  await successor.press('Enter');
   await expect(page.getByLabel('Canonical name')).toHaveValue(canonical);
   await page
     .getByRole('button', { name: `Remove slot: ${definitions.power.term}` })
@@ -231,11 +234,9 @@ print(json.dumps({
 
   // An older bookmark still proposes exactly its successor; a concurrent or
   // already published revision must be read back rather than overwritten.
-  await signIn(originalBookmark, fixture.definer);
-  await page
-    .getByRole('link', { name: 'Compose the next class revision' })
-    .press('Enter');
+  await signIn(successorBookmark, fixture.definer);
   await expect(page.getByLabel('Canonical name')).toHaveValue(canonical);
+  expect(writes).toEqual([firstPath, secondPath]);
   await review.press('Enter');
   expect(await apply(409)).toBe(secondPath);
   await expect(
