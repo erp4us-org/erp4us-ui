@@ -90,7 +90,7 @@ print(json.dumps({
     .getByRole('button', { name: 'Edit nominal assignment' })
     .press('Enter');
   await page
-    .getByLabel('Select a published class revision')
+    .getByRole('combobox', { name: 'Select a published class revision' })
     .selectOption(classId);
   await page.getByRole('button', { name: 'Use class revision' }).press('Enter');
   await page.getByLabel('Proof thread').fill('M8');

@@ -213,9 +213,13 @@ async function fixture(
   await page.route(`**/v1/articles/${article.id}`, (route) =>
     route.fulfill({ json: article }),
   );
-  await page.route('**/v1/articles:find-by-sku?*', (route) =>
-    route.fulfill({ json: article }),
-  );
+  await page.route('**/v1/articles:find-by-sku**', (route) => {
+    const request = route.request();
+    if (request.method() === 'HEAD') return route.fulfill({ status: 204 });
+    expect(request.method()).toBe('GET');
+    expect(new URL(request.url()).searchParams.get('sku')).toBe(article.sku);
+    return route.fulfill({ json: article });
+  });
   const history = new Map<number, Assignment>();
   if (options.baseline) history.set(1, options.baseline);
   await page.route(`**${current}**`, async (route) => {
@@ -266,16 +270,13 @@ async function fixture(
       json: definitions[pathname.split('/').at(-1) ?? ''],
     });
   });
-  await page.goto('/local-access');
-  await connect(page);
   return { reads, writes };
 }
 
 async function openDetail(page: Page) {
-  await page.getByRole('link', { name: 'Open products' }).click();
-  const id = page.locator('#id');
-  await id.fill(article.id);
-  await page.getByRole('button', { name: 'Retrieve article' }).press('Enter');
+  await page.goto(detail);
+  await connect(page);
+  await page.getByRole('link', { name: 'Return to the requested view' }).click();
   await expect(page).toHaveURL(detail);
 }
 
@@ -284,7 +285,7 @@ async function draft(page: Page) {
     .getByRole('button', { name: 'Edit nominal assignment' })
     .press('Enter');
   await page
-    .getByLabel('Select a published class revision')
+    .getByRole('combobox', { name: 'Select a published class revision' })
     .selectOption(classId);
   await page.getByRole('button', { name: 'Use class revision' }).press('Enter');
   await expect(page.getByLabel('Thread', { exact: true })).toBeVisible();
@@ -301,6 +302,8 @@ test('fixture: Workspace leads to explicit review of typed values and scoped imm
   page,
 }) => {
   const { reads, writes } = await fixture(page, { writer: true });
+  await page.goto('/');
+  await connect(page);
   const goal = page.getByLabel('What do you want to do?');
   await goal.fill('Assign Article classification');
   await goal.press('Enter');
@@ -420,7 +423,7 @@ test('fixture: a 409 compares the exact attempted revision and requires a fresh 
     .press('Enter');
   await expect(page.getByLabel('Thread', { exact: true })).toHaveValue(' M8 ');
   await page
-    .getByLabel('Select a published class revision')
+    .getByRole('combobox', { name: 'Select a published class revision' })
     .selectOption(classId);
   await page.getByRole('button', { name: 'Use class revision' }).press('Enter');
   await expect(
