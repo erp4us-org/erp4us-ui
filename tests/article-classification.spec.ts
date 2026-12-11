@@ -251,10 +251,18 @@ test('fixture: localized discovery shows exact scoped candidates and reopens the
   await page
     .getByRole('link', { name: 'Wiederverwendbare Attributdefinitionen' })
     .click();
+  await expect(page).toHaveURL(`${catalog}/attributes`);
+  await expect(
+    page.getByRole('heading', {
+      name: 'Wiederverwendbare Attributdefinitionen',
+    }),
+  ).toBeVisible();
+  await expect(germanTerm).toHaveValue('');
   await germanTerm.fill('Gewinde');
   await germanTerm.press('Enter');
   const definition = page.getByRole('link', { name: /^Gewinde/ });
   await expect(definition).toHaveAttribute('href', attributeBookmark);
+  expect(reads.at(-1)).toBe('/attributes/resolve?locale=de&term=Gewinde');
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
@@ -771,6 +779,9 @@ test('fixture: Workspace finds M8 with an exact predicate, pages by Article ID, 
   const goal = page.getByLabel('What do you want to do?');
   await goal.fill('Find Articles by classification');
   await goal.press('Enter');
+  await page
+    .getByRole('button', { name: 'Browse canonical names' })
+    .press('Enter');
   await page.getByRole('link', { name: /Screw.*Class ID/ }).press('Enter');
   await expect(page).toHaveURL(bookmark);
   const results = page.getByRole('region', {
@@ -859,6 +870,9 @@ test('fixture: German Workspace combines exact decimal, integer, boolean and tex
   const goal = page.getByRole('textbox', { name: 'Was möchtest du tun?' });
   await goal.fill('Artikel nach Klassifikation finden');
   await goal.press('Enter');
+  await page
+    .getByRole('button', { name: 'Kanonische Namen durchsuchen' })
+    .press('Enter');
   await page.getByRole('link', { name: /Screw.*Klassen-ID/ }).press('Enter');
   const catalogRegion = page.getByRole('region', {
     name: 'Artikel nach Klassifikation finden',
