@@ -48,6 +48,7 @@ import { WorkspaceIntentPilot } from './workspace-intent-pilot';
 const examples = [
   ['article', 'workspaceGoalArticleExample'],
   ['article-classes', 'browseArticleClasses'],
+  ['classified-articles', 'findArticlesByClassification'],
   ['partners', 'partnerGoal'],
   ['partners', 'partnerCustomerGoal'],
   ['partners', 'partnerSupplierGoal'],
@@ -448,7 +449,12 @@ export class WorkspaceGoalInput {
     );
   });
   readonly availableExamples = computed(() =>
-    examples.filter(([kind]) => this.navigation.allowsGoal(kind)),
+    examples.filter(
+      ([kind]) =>
+        this.navigation.allowsGoal(kind) &&
+        (kind !== 'article-classes' ||
+          !this.navigation.allowsGoal('classified-articles')),
+    ),
   );
 
   constructor() {

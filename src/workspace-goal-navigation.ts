@@ -38,6 +38,7 @@ export const articleSearchRoute = '/search';
 const destinations = {
   article: { module: 'master-data', route: articleSearchRoute },
   'article-classes': { module: 'master-data', route: classificationRoute },
+  'classified-articles': { module: 'master-data', route: classificationRoute },
   partners: { module: 'master-data', route: partnersRoute },
   purchase: { module: 'procurement', route: manualDraftRoute },
   'supplier-quote': { module: 'procurement', route: supplierQuoteRoute },
@@ -154,6 +155,8 @@ export class WorkspaceGoalNavigation {
     if (kind === 'confirmation') return this.api.canReadPurchaseOrders();
     if (kind === 'partners') return this.api.canReadPartners();
     if (kind === 'article-classes') return this.api.canReadClassification();
+    if (kind === 'classified-articles')
+      return this.api.canReadClassification() && this.api.canSearchArticles();
     if (kind === 'saved-shipment')
       return this.execution.access()?.salesRead === true;
     if (kind === 'saved-run') return this.execution.access()?.runRead === true;
