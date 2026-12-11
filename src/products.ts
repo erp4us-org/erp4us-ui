@@ -41,6 +41,7 @@ import { classificationRoute } from './article-classification-api';
 import { Preferences } from './preferences';
 import { BrowserIdentity } from './browser-identity';
 import { ArticleUnitRolesSection } from './article-unit-roles';
+import { ArticleAssignmentSection } from './article-assignment';
 import { MasterDataGlossary } from './master-data-glossary';
 import { Feedback, PageHeading, Section, type Crumb } from './ui';
 import type { Message } from './messages';
@@ -340,6 +341,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
     RouterLink,
     LucideRefreshCw,
     ArticleUnitRolesSection,
+    ArticleAssignmentSection,
   ],
   template: `
     <erp-page-heading
@@ -372,6 +374,14 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           </dd>
         </dl>
       </erp-section>
+      @if (
+        canReadClassification() &&
+        record.id.toLowerCase() === id().toLowerCase()
+      ) {
+        @for (article of [record]; track article.id) {
+          <erp-article-assignment [articleId]="article.id" />
+        }
+      }
       @if (identity.available()?.articleUnitRoles) {
         @for (article of [record]; track article.id) {
           <erp-article-unit-roles [articleId]="article.id" />
@@ -418,6 +428,7 @@ export class ProductDetail {
   readonly statusArea =
     viewChild.required<ElementRef<HTMLDivElement>>('statusArea');
   private readonly api = inject(ArticleApi);
+  protected readonly canReadClassification = this.api.canReadClassification;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly params = toSignal(this.route.paramMap, {
@@ -426,7 +437,7 @@ export class ProductDetail {
   private readonly query = toSignal(this.route.queryParamMap, {
     requireSync: true,
   });
-  private readonly id = computed(() => this.params().get('id') ?? '');
+  protected readonly id = computed(() => this.params().get('id') ?? '');
   private readonly scope = computed(() => recordLinkScope(this.query()));
   protected readonly selectionLabel = computed(() => {
     const scope = this.scope();

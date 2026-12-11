@@ -49,6 +49,7 @@ const examples = [
   ['article', 'workspaceGoalArticleExample'],
   ['article-classes', 'browseArticleClasses'],
   ['classified-articles', 'findArticlesByClassification'],
+  ['assign-classification', 'assignmentGoal'],
   ['partners', 'partnerGoal'],
   ['partners', 'partnerCustomerGoal'],
   ['partners', 'partnerSupplierGoal'],

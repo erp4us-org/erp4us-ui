@@ -1,0 +1,376 @@
+<erp-section [title]="t()('assignmentTitle')">
+  <div #actionHeading tabindex="-1">
+    @if (exact() && !invalidLink()) {
+      <a routerLink="." [queryParams]="scopeQuery()">{{
+        t()('assignmentLatest')
+      }}</a>
+    }
+    @if (editorOpen()) {
+      <p>{{ t()('classifiedScope') }} {{ scopeLabel() }}</p>
+    } @else if (!saved()) {
+      <erp-feedback [message]="t()(readMessage())" />
+    }
+  </div>
+  @if (!editorOpen() && saved(); as record) {
+    <p>
+      {{ t()('classifiedAssignmentRevision') }}: {{ record.revision }}
+      @if (!exact()) {
+        ·
+        <a routerLink="." [queryParams]="exactQuery(record.revision)">{{
+          t()('assignmentLink')
+        }}</a>
+      }
+    </p>
+    @if (savedReference(); as pin) {
+      <p>
+        <a
+          [routerLink]="[classRoute, pin.id, 'revisions', pin.revision]"
+          [queryParams]="scopeQuery()"
+        >
+          {{ t()('classificationRevision') }}: {{ pin.revision }}
+        </a>
+      </p>
+    }
+    @if (savedClass(); as schema) {
+      @if (schema.kind === 'ready') {
+        <h3>{{ schema.value.name }}</h3>
+        @if (!savedSlotsResolved()) {
+          <erp-feedback [message]="t()('classificationPartial')" />
+        }
+        <dl class="entity-details">
+          @for (slot of schema.value.slots; track slot.id) {
+            <dt>
+              {{
+                slot.definition.kind === 'ready'
+                  ? slot.definition.value.name
+                  : slot.id
+              }}
+            </dt>
+            <dd>{{ valueLabel(record.assignment, slot.id) }}</dd>
+          }
+        </dl>
+      } @else {
+        <erp-feedback
+          [message]="
+            t()(
+              schema.kind === 'denied'
+                ? 'classificationDenied'
+                : 'classificationUnavailable'
+            )
+          "
+        />
+      }
+    } @else {
+      <erp-feedback [message]="t()('busy')" />
+    }
+  }
+  @if (!editorOpen()) {
+    @if (canStart()) {
+      @if (nextRevision()) {
+        <button type="button" (click)="start()">
+          <svg lucidePencil aria-hidden="true"></svg
+          >{{ t()('assignmentStart') }}
+        </button>
+      } @else {
+        <erp-feedback [message]="t()('assignmentLimit')" />
+      }
+    }
+    @if (
+      readMessage() === 'classificationUnavailable' ||
+      (savedClass() && !savedSlotsResolved())
+    ) {
+      <button type="button" (click)="reload()">
+        <svg lucideRotateCw aria-hidden="true"></svg
+        >{{ t()('classificationRetry') }}
+      </button>
+    }
+  } @else {
+    @if (writeState(); as state) {
+      @switch (state.kind) {
+        @case ('editing') {
+          <section aria-labelledby="assignment-class-picker">
+            <h3 id="assignment-class-picker" #classHeading tabindex="-1">
+              {{ t()('assignmentChooseClass') }}
+            </h3>
+            @if (savedReference(); as pin) {
+              <p>{{ t()('assignmentClassHint') }}</p>
+              @if (draft()?.reference?.revision !== pin.revision) {
+                <button
+                  type="button"
+                  [disabled]="schemaNotice() === 'busy'"
+                  (click)="editSavedClass()"
+                >
+                  <svg lucideArrowLeft aria-hidden="true"></svg>
+                  {{ t()('classificationRevision') }}: {{ pin.revision }}
+                </button>
+              }
+            }
+            @if (page(); as catalog) {
+              @if (catalog.kind === 'ready') {
+                @if (classOptions().length) {
+                  <form (submit)="$event.preventDefault(); selectClass()">
+                    <label for="assignment-class">{{
+                      t()('assignmentChooseClass')
+                    }}</label>
+                    <select id="assignment-class" [formControl]="classChoice">
+                      <option value="">
+                        {{ t()('assignmentChooseClass') }}
+                      </option>
+                      @for (option of classOptions(); track option.id) {
+                        <option [value]="option.id">
+                          {{ option.name }} — {{ t()('revision') }}
+                          {{ option.revision }} · {{ option.id }}
+                        </option>
+                      }
+                    </select>
+                    <div class="actions">
+                      <button
+                        type="submit"
+                        [disabled]="
+                          !classChoice.value || schemaNotice() === 'busy'
+                        "
+                      >
+                        <svg lucideArrowRight aria-hidden="true"></svg
+                        >{{ t()('assignmentUseClass') }}
+                      </button>
+                    </div>
+                  </form>
+                } @else {
+                  <erp-feedback [message]="t()('assignmentNoClasses')" />
+                }
+                @if (hasPrevious() || catalog.value.next) {
+                  <div class="actions">
+                    <button
+                      type="button"
+                      [disabled]="!hasPrevious()"
+                      (click)="loadPage('previous')"
+                    >
+                      <svg lucideArrowLeft aria-hidden="true"></svg
+                      >{{ t()('partnerPrevious') }}
+                    </button>
+                    <button
+                      type="button"
+                      [disabled]="!catalog.value.next"
+                      (click)="loadPage('next')"
+                    >
+                      <svg lucideArrowRight aria-hidden="true"></svg
+                      >{{ t()('nextPage') }}
+                    </button>
+                  </div>
+                }
+              } @else {
+                <erp-feedback
+                  [message]="
+                    t()(
+                      catalog.kind === 'denied'
+                        ? 'classificationDenied'
+                        : 'classificationUnavailable'
+                    )
+                  "
+                />
+                @if (catalog.kind !== 'denied') {
+                  <button type="button" (click)="loadPage()">
+                    <svg lucideRotateCw aria-hidden="true"></svg
+                    >{{ t()('classificationRetry') }}
+                  </button>
+                }
+              }
+            } @else {
+              <erp-feedback [message]="t()('busy')" />
+            }
+            @if (schemaNotice(); as notice) {
+              <erp-feedback [message]="t()(notice)" />
+            }
+          </section>
+          @if (draft(); as proposed) {
+            <form
+              #valuesForm
+              novalidate
+              (submit)="$event.preventDefault(); review(valuesForm)"
+            >
+              <h3>
+                {{ proposed.name }} — {{ t()('revision') }}
+                {{ proposed.reference.revision }}
+              </h3>
+              <p>{{ t()('assignmentInputHint') }}</p>
+              <div class="fields">
+                @for (field of proposed.fields; track field.slot.id) {
+                  @let id = 'nominal-' + field.slot.id;
+                  @let constraint = field.definition.constraint;
+                  @let invalid = field.control.invalid && field.control.touched;
+                  <div>
+                    <label [for]="id">{{ field.definition.name }}</label>
+                    <small [id]="id + '-hint'">
+                      {{
+                        t()(
+                          field.slot.required
+                            ? 'classificationRequired'
+                            : 'classificationOptional'
+                        )
+                      }}
+                      @switch (constraint.type) {
+                        @case ('decimal') {
+                          · {{ t()('classificationDecimal') }} ({{
+                            constraint.unit
+                          }}) · {{ t()('assignmentDecimalHint') }}
+                        }
+                        @case ('integer') {
+                          · {{ t()('classificationInteger') }}
+                        }
+                        @case ('text') {
+                          · {{ t()('classificationText') }}
+                        }
+                      }
+                    </small>
+                    @if (constraint.type === 'enum') {
+                      <select
+                        [id]="id"
+                        [formControl]="field.control"
+                        [required]="field.slot.required"
+                        [attr.aria-invalid]="invalid || null"
+                        [attr.aria-describedby]="
+                          id + '-hint' + (invalid ? ' ' + id + '-error' : '')
+                        "
+                      >
+                        <option value="">
+                          {{
+                            t()(
+                              field.slot.required
+                                ? 'classifiedChooseValue'
+                                : 'assignmentUnknownValue'
+                            )
+                          }}
+                        </option>
+                        @for (choice of constraint.choices; track choice) {
+                          <option [value]="choice">{{ choice }}</option>
+                        }
+                      </select>
+                    } @else {
+                      <input
+                        type="text"
+                        [id]="id"
+                        [formControl]="field.control"
+                        [attr.inputmode]="
+                          constraint.type === 'decimal' ? 'decimal' : null
+                        "
+                        [required]="field.slot.required"
+                        [attr.aria-invalid]="invalid || null"
+                        [attr.aria-describedby]="
+                          id + '-hint' + (invalid ? ' ' + id + '-error' : '')
+                        "
+                      />
+                    }
+                    @if (invalid) {
+                      <small [id]="id + '-error'">{{
+                        t()('assignmentInvalid')
+                      }}</small>
+                    }
+                  </div>
+                }
+              </div>
+              @if (formNotice(); as notice) {
+                <erp-feedback tone="error" [message]="t()(notice)" />
+              }
+              <div class="actions">
+                <button type="submit">
+                  <svg lucideClipboardCheck aria-hidden="true"></svg
+                  >{{ t()('assignmentReview') }}
+                </button>
+              </div>
+            </form>
+          }
+          <button type="button" (click)="reload()">
+            <svg lucideX aria-hidden="true"></svg>{{ t()('assignmentDiscard') }}
+          </button>
+        }
+        @case ('review') {
+          <h3>{{ t()('assignmentReview') }}</h3>
+          <p>{{ t()('assignmentReviewHint') }}</p>
+          <p>
+            {{ draft()?.name }} — {{ t()('classificationRevision') }}:
+            {{ state.reviewed.assignment.class_revision }}
+          </p>
+          <p>
+            {{ t()('classifiedAssignmentRevision') }}:
+            {{ state.reviewed.revision }}
+          </p>
+          <dl class="entity-details">
+            @for (row of reviewRows(); track $index) {
+              <dt>{{ row.label }}</dt>
+              <dd>{{ row.value }}</dd>
+            }
+          </dl>
+          <div class="actions">
+            <button type="button" (click)="back()">
+              <svg lucideArrowLeft aria-hidden="true"></svg
+              >{{ t()('assignmentBack') }}
+            </button>
+            <button type="button" (click)="apply()">
+              <svg lucideCheck aria-hidden="true"></svg
+              >{{ t()('assignmentApply') }}
+            </button>
+          </div>
+        }
+        @case ('saving') {
+          <erp-feedback [message]="t()('busy')" />
+        }
+        @case ('recovery') {
+          <p>
+            {{ t()('classifiedAssignmentRevision') }}:
+            {{ state.reviewed.revision }}
+          </p>
+          @if (state.checking) {
+            <erp-feedback [message]="t()('busy')" />
+          } @else if (state.read?.kind === 'ready') {
+            <erp-feedback tone="error" [message]="t()('assignmentDifferent')" />
+            <a
+              routerLink="."
+              [queryParams]="exactQuery(state.reviewed.revision)"
+              >{{ t()('assignmentLink') }}</a
+            >
+            <div class="actions">
+              <button type="button" (click)="reload()">
+                <svg lucideRotateCw aria-hidden="true"></svg
+                >{{ t()('assignmentReload') }}
+              </button>
+            </div>
+          } @else {
+            <erp-feedback
+              tone="error"
+              [message]="
+                t()(
+                  state.conflict
+                    ? 'assignmentConflictUnconfirmed'
+                    : 'assignmentUnconfirmed'
+                )
+              "
+            />
+            @if (state.read?.kind === 'denied') {
+              <erp-feedback [message]="t()('classificationDenied')" />
+            }
+            <button type="button" (click)="checkExact()">
+              <svg lucideRotateCw aria-hidden="true"></svg
+              >{{ t()('assignmentCheck') }}
+            </button>
+          }
+        }
+        @case ('complete') {
+          <erp-feedback tone="success" [message]="t()(state.message)" />
+          <p>{{ t()('classifiedAssignmentRevision') }}: {{ state.revision }}</p>
+          <a routerLink="." [queryParams]="exactQuery(state.revision)">{{
+            t()('assignmentLink')
+          }}</a>
+          <div class="actions">
+            <button type="button" (click)="reload()">
+              <svg lucideRotateCw aria-hidden="true"></svg
+              >{{ t()('assignmentReload') }}
+            </button>
+          </div>
+        }
+        @case ('denied') {
+          <erp-feedback tone="error" [message]="t()('classificationDenied')" />
+        }
+      }
+    }
+  }
+</erp-section>

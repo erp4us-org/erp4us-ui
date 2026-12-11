@@ -677,6 +677,7 @@ test('fixture: exact conjunctions keep their cursor, reject incomplete and dupli
   await attribute(1).selectOption(thread);
   await value(1).fill('M8 & +');
   await add.press('Enter');
+  await expect(attribute(2)).toBeFocused();
   await find.press('Enter');
   await expect(attribute(2)).toBeFocused();
   await expect(attribute(2)).toHaveAttribute('aria-invalid', 'true');

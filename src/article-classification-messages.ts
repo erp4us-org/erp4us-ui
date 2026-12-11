@@ -80,6 +80,49 @@ export const classificationEn = {
     'Master Data rejected this attribute or value for the class revision. Choose another filter.',
   classifiedRetry: 'Retry Article catalog read',
   classifiedAssignmentRevision: 'Assignment revision',
+  assignmentTitle: 'Nominal classification',
+  assignmentGoal: 'Assign Article classification',
+  assignmentFindArticle:
+    'Find the existing Article by SKU or exact name in the Workspace search, then open its details to assign nominal values.',
+  assignmentNone: 'No classification has been assigned to this Article.',
+  assignmentRevisionMissing: 'This assignment revision was not found.',
+  assignmentInvalidLink:
+    'This link does not identify a scoped assignment revision.',
+  assignmentLink: 'Open exact assignment revision',
+  assignmentLatest: 'Back to current assignment',
+  assignmentUnknownValue: 'Unknown',
+  assignmentStart: 'Edit nominal assignment',
+  assignmentChooseClass: 'Select a published class revision',
+  assignmentUseClass: 'Use class revision',
+  assignmentClassHint:
+    'A correction keeps the same class and can use the current or a newer published class revision.',
+  assignmentNoClasses: 'No eligible class revisions on this page.',
+  assignmentInputHint:
+    'Leave optional fields blank for unknown. Zero is a known value.',
+  assignmentDecimalHint:
+    'Use up to 18 whole digits and 6 decimal places, without grouping.',
+  assignmentInvalid: 'Enter a valid value for this attribute.',
+  assignmentTooLarge: 'These values exceed the Master Data request size limit.',
+  assignmentReview: 'Review assignment',
+  assignmentReviewHint:
+    'Applying saves the full set of nominal values as a new assignment revision.',
+  assignmentApply: 'Apply assignment',
+  assignmentBack: 'Back to editing',
+  assignmentDiscard: 'Discard edit',
+  assignmentSaved: 'Master Data saved the assignment.',
+  assignmentMatching:
+    'Master Data has the reviewed values at the exact revision.',
+  assignmentDifferent:
+    'The exact revision contains different values. Read the current assignment before making another change.',
+  assignmentUnconfirmed:
+    'The exact revision could not be verified. No repeat write was sent.',
+  assignmentConflictUnconfirmed:
+    'Master Data reported a conflict, but the exact revision could not be verified. No repeat write was sent.',
+  assignmentCheck: 'Check exact revision again',
+  assignmentReload: 'Read current assignment',
+  assignmentRejected:
+    'Master Data rejected this assignment. Review the class and values before applying again.',
+  assignmentLimit: 'The current assignment is already at the maximum revision.',
 };
 
 export const classificationDe: typeof classificationEn = {
@@ -169,4 +212,50 @@ export const classificationDe: typeof classificationEn = {
     'Die Stammdaten haben das Attribut oder den Wert für diese Klassenrevision abgelehnt. Wählen Sie einen anderen Filter.',
   classifiedRetry: 'Artikelkatalog erneut abrufen',
   classifiedAssignmentRevision: 'Zuordnungsrevision',
+  assignmentTitle: 'Nennwerte der Klassifikation',
+  assignmentGoal: 'Artikelklassifikation zuordnen',
+  assignmentFindArticle:
+    'Suchen Sie in der Arbeitsbereichssuche nach Artikelnummer oder genauem Namen. Öffnen Sie dann die Artikeldetails, um Nennwerte zuzuordnen.',
+  assignmentNone: 'Diesem Artikel wurde keine Klassifikation zugeordnet.',
+  assignmentRevisionMissing: 'Diese Zuordnungsrevision wurde nicht gefunden.',
+  assignmentInvalidLink:
+    'Dieser Link bezeichnet keine Zuordnungsrevision mit zugehörigem Bereich.',
+  assignmentLink: 'Genaue Zuordnungsrevision öffnen',
+  assignmentLatest: 'Zurück zur aktuellen Zuordnung',
+  assignmentUnknownValue: 'Unbekannt',
+  assignmentStart: 'Nennwerte bearbeiten',
+  assignmentChooseClass: 'Veröffentlichte Klassenrevision auswählen',
+  assignmentUseClass: 'Klassenrevision verwenden',
+  assignmentClassHint:
+    'Eine Korrektur behält dieselbe Klasse bei und kann die aktuelle oder eine neuere veröffentlichte Klassenrevision verwenden.',
+  assignmentNoClasses:
+    'Auf dieser Seite gibt es keine passenden Klassenrevisionen.',
+  assignmentInputHint:
+    'Lassen Sie optionale Felder bei unbekannten Werten leer. Null ist ein bekannter Wert.',
+  assignmentDecimalHint:
+    'Verwenden Sie bis zu 18 Vorkomma- und 6 Nachkommastellen ohne Gruppierung.',
+  assignmentInvalid: 'Geben Sie einen gültigen Wert für dieses Attribut ein.',
+  assignmentTooLarge:
+    'Diese Werte überschreiten die zulässige Anfragegröße der Stammdaten.',
+  assignmentReview: 'Zuordnung prüfen',
+  assignmentReviewHint:
+    'Beim Übernehmen werden alle Nennwerte als neue Zuordnungsrevision gespeichert.',
+  assignmentApply: 'Zuordnung übernehmen',
+  assignmentBack: 'Zurück zur Bearbeitung',
+  assignmentDiscard: 'Bearbeitung verwerfen',
+  assignmentSaved: 'Die Stammdaten haben die Zuordnung gespeichert.',
+  assignmentMatching:
+    'Die Stammdaten enthalten die geprüften Werte in der genauen Revision.',
+  assignmentDifferent:
+    'Die genaue Revision enthält andere Werte. Rufen Sie die aktuelle Zuordnung vor einer weiteren Änderung ab.',
+  assignmentUnconfirmed:
+    'Die genaue Revision konnte nicht bestätigt werden. Es wurde kein weiterer Schreibvorgang gesendet.',
+  assignmentConflictUnconfirmed:
+    'Die Stammdaten haben einen Konflikt gemeldet, aber die genaue Revision konnte nicht bestätigt werden. Es wurde kein weiterer Schreibvorgang gesendet.',
+  assignmentCheck: 'Genaue Revision erneut prüfen',
+  assignmentReload: 'Aktuelle Zuordnung abrufen',
+  assignmentRejected:
+    'Die Stammdaten haben die Zuordnung abgelehnt. Prüfen Sie Klasse und Werte vor dem erneuten Übernehmen.',
+  assignmentLimit:
+    'Die aktuelle Zuordnung hat bereits die höchste Revisionsnummer.',
 };

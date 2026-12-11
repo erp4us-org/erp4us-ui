@@ -1,5 +1,6 @@
 import { isArticleId } from './article-api';
 import {
+  assignmentRevision,
   classificationAttributesRoute,
   classificationReference,
   classificationRoute,
@@ -158,6 +159,7 @@ export function recordReturnTarget(value: unknown): string | null {
       '/products',
       '/products/new',
       '/products/search-by-name',
+      '/products/assign-classification',
       '/search',
       salesOrdersRoute,
       partnersRoute,
@@ -257,7 +259,18 @@ export function recordReturnTarget(value: unknown): string | null {
     partnerCatalog || (masterRecord && segments[1] === 'partners')
       ? partnerRoleParam(params)
       : null;
-  if (!scope || scope === 'invalid' || params.size !== (role ? 3 : 2))
+  const [assignment, ...otherAssignments] = params.getAll('assignment');
+  const exactAssignment =
+    masterRecord && segments[1] === 'products' && !otherAssignments.length
+      ? assignmentRevision(assignment ?? null)
+      : null;
+  if (
+    !scope ||
+    scope === 'invalid' ||
+    params.size !== (role || exactAssignment ? 3 : 2)
+  )
     return null;
-  return `${path}?${new URLSearchParams(partnerCatalogQuery(scope, role))}`;
+  const verified = new URLSearchParams(partnerCatalogQuery(scope, role));
+  if (exactAssignment) verified.set('assignment', String(exactAssignment));
+  return `${path}?${verified}`;
 }
