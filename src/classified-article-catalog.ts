@@ -8,17 +8,25 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import {
+  FormArray,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+} from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
   LucideArrowLeft,
   LucideArrowRight,
   LucideFilter,
+  LucidePlus,
   LucideRotateCw,
+  LucideX,
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
   listClassifiedArticles,
+  maxClassificationFilters,
   validClassificationName,
   type ClassificationRead,
   type ClassificationReference,
@@ -32,9 +40,16 @@ import { recordScopeQuery } from './record-links';
 import { Feedback } from './ui';
 
 interface PageSelection {
-  filter: ExactClassificationFilter | null;
+  filters: readonly ExactClassificationFilter[];
   after: string | null;
   previous: (string | null)[];
+}
+
+function filterRow() {
+  return new FormGroup({
+    attribute: new FormControl('', { nonNullable: true }),
+    value: new FormControl('', { nonNullable: true }),
+  });
 }
 
 @Component({
@@ -46,7 +61,9 @@ interface PageSelection {
     LucideFilter,
     LucideArrowLeft,
     LucideArrowRight,
+    LucidePlus,
     LucideRotateCw,
+    LucideX,
   ],
   templateUrl: './classified-article-catalog.html',
   styles: `
@@ -54,14 +71,18 @@ interface PageSelection {
       margin-block: var(--space-3);
       overflow-wrap: anywhere;
     }
-    form,
+    fieldset,
     .catalog-actions {
       display: flex;
       align-items: end;
       flex-wrap: wrap;
       gap: var(--space-3);
     }
-    form > div {
+    fieldset {
+      min-inline-size: 0;
+      margin: 0 0 var(--space-3);
+    }
+    fieldset > div {
       flex: 1 1 14rem;
       min-inline-size: 0;
     }
@@ -75,6 +96,9 @@ interface PageSelection {
     .exact-value {
       white-space: pre-wrap;
     }
+    .applied-filters {
+      margin-block: var(--space-3);
+    }
     button[aria-disabled='true'] {
       color: var(--muted);
       cursor: default;
@@ -85,47 +109,51 @@ export class ClassifiedArticleCatalog {
   private readonly api = inject(ArticleApi);
   readonly reference = input.required<ClassificationReference>();
   readonly slots = input.required<ResolvedClass['slots']>();
+  readonly className = input.required<string>();
+  readonly scopeLabel = input.required<string>();
   protected readonly t = inject(Preferences).t;
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
   protected readonly form = new FormGroup({
-    attribute: new FormControl('', { nonNullable: true }),
-    value: new FormControl('', { nonNullable: true }),
+    filters: new FormArray([filterRow()]),
   });
-  private readonly attribute = toSignal(
-    this.form.controls.attribute.valueChanges,
-    { initialValue: '' },
-  );
-  protected readonly selectedSlot = computed(() =>
-    this.slots().find(({ id }) => id === this.attribute()),
-  );
-  protected readonly definition = computed(
-    () => this.selectedSlot()?.definition,
-  );
-  protected readonly constraint = computed(() => {
-    const definition = this.definition();
-    return definition?.kind === 'ready' ? definition.value.constraint : null;
+  protected readonly filters = this.form.controls.filters;
+  private readonly edits = toSignal(this.form.valueChanges);
+  protected readonly attributes = computed(() => {
+    this.edits();
+    return this.filters.getRawValue().map(({ attribute }) => attribute);
   });
-  protected readonly unsupported = computed(() => {
-    switch (this.constraint()?.type) {
-      case 'decimal':
-      case 'integer':
-        return 'classifiedUnsupported';
-      case 'text':
-      case 'enum':
-        return null;
-      default:
-        switch (this.definition()?.kind) {
-          case 'unknown':
-            return 'classificationUnknownAttribute';
-          case 'unavailable':
-            return 'classificationUnavailableAttribute';
-          default:
-            return null;
-        }
-    }
+  private readonly slotsById = computed(
+    () => new Map(this.slots().map((slot) => [slot.id, slot.definition])),
+  );
+  protected readonly canAdd = computed(() => {
+    const supported = this.slots().filter(
+      ({ id }) =>
+        this.constraint(id)?.type === 'text' ||
+        this.constraint(id)?.type === 'enum',
+    ).length;
+    return (
+      this.attributes().length < Math.min(maxClassificationFilters, supported)
+    );
   });
+  protected readonly unsupported = computed(() =>
+    this.attributes().map((attribute): Message | null => {
+      if (!attribute) return null;
+      const definition = this.slotsById().get(attribute);
+      if (definition?.kind === 'unknown')
+        return 'classificationUnknownAttribute';
+      if (definition?.kind !== 'ready')
+        return 'classificationUnavailableAttribute';
+      const { type } = definition.value.constraint;
+      return type === 'text' || type === 'enum'
+        ? null
+        : 'classifiedUnsupported';
+    }),
+  );
+  protected readonly hasUnsupported = computed(() =>
+    this.unsupported().some((message) => message !== null),
+  );
   protected readonly ambiguousNames = computed(() => {
     const seen = new Set<string>();
     const duplicates = new Set<string>();
@@ -137,7 +165,11 @@ export class ClassifiedArticleCatalog {
     }
     return duplicates;
   });
-  protected readonly invalidValue = signal(false);
+  protected readonly invalid = signal<{
+    index: number;
+    field: 'attribute' | 'value';
+    message: Message;
+  } | null>(null);
   private readonly context = computed(() => ({
     scope: this.api.scopedContext(),
     reference: this.reference(),
@@ -194,11 +226,8 @@ export class ClassifiedArticleCatalog {
   });
 
   constructor() {
-    this.form.controls.attribute.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => this.form.controls.value.reset());
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
-      this.invalidValue.set(false);
+      this.invalid.set(null);
       this.selection.set(null);
     });
     effect((onCleanup) => {
@@ -207,12 +236,12 @@ export class ClassifiedArticleCatalog {
       if (!request || !this.api.credentialStillCurrent()) return;
       const controller = new AbortController();
       onCleanup(() => controller.abort());
-      const { filter, after } = request.selection;
+      const { filters, after } = request.selection;
       void listClassifiedArticles(
         this.api.requestHeaders(),
         controller.signal,
         request.context.reference,
-        filter,
+        filters,
         after,
       ).then((read) => {
         if (
@@ -225,23 +254,86 @@ export class ClassifiedArticleCatalog {
     });
   }
 
+  protected constraint(attribute: string) {
+    const definition = this.slotsById().get(attribute);
+    return definition?.kind === 'ready' ? definition.value.constraint : null;
+  }
+
+  protected slotName(attribute: string) {
+    const definition = this.slotsById().get(attribute);
+    if (definition?.kind !== 'ready') return attribute;
+    const { name } = definition.value;
+    return this.ambiguousNames().has(name) ? `${name} (${attribute})` : name;
+  }
+
+  protected addFilter(form: HTMLFormElement) {
+    if (!this.canAdd()) return;
+    this.filters.push(filterRow());
+    this.focusAttribute(form, this.filters.length - 1);
+  }
+
+  protected removeFilter(form: HTMLFormElement, index: number) {
+    if (this.filters.length === 1) {
+      this.resetFilters(form);
+      return;
+    }
+    this.filters.removeAt(index);
+    this.focusAttribute(form, Math.min(index, this.filters.length - 1));
+  }
+
+  protected resetFilters(form: HTMLFormElement) {
+    while (this.filters.length > 1) this.filters.removeAt(1);
+    this.filters.at(0).reset();
+    this.focusAttribute(form, 0);
+  }
+
+  private focusAttribute(form: HTMLFormElement, index: number) {
+    requestAnimationFrame(() =>
+      form
+        .querySelector<HTMLElement>(`#classified-attribute-${index}`)
+        ?.focus(),
+    );
+  }
+
   protected search(form: HTMLFormElement) {
-    const { attribute, value } = this.form.getRawValue();
-    const constraint = this.constraint();
-    let filter: ExactClassificationFilter | null = null;
-    if (attribute) {
+    const rows = this.filters.getRawValue();
+    const filters: ExactClassificationFilter[] = [];
+    for (const [index, { attribute, value }] of rows.entries()) {
+      if (!attribute && rows.length === 1) break;
+      if (
+        !attribute ||
+        filters.some(({ attributeId }) => attributeId === attribute)
+      ) {
+        this.reject(
+          form,
+          index,
+          'attribute',
+          attribute ? 'classifiedDuplicate' : 'classifiedChooseAttribute',
+        );
+        return;
+      }
+      const constraint = this.constraint(attribute);
       if (constraint?.type !== 'text' && constraint?.type !== 'enum') return;
       if (
         !validClassificationName(value) ||
         (constraint.type === 'enum' && !constraint.choices.includes(value))
       ) {
-        this.invalidValue.set(true);
-        form.querySelector<HTMLElement>('#classified-value')?.focus();
+        this.reject(form, index, 'value', 'classifiedInvalidValue');
         return;
       }
-      filter = { attributeId: attribute, type: constraint.type, value };
+      filters.push({ attributeId: attribute, type: constraint.type, value });
     }
-    this.selection.set({ filter, after: null, previous: [] });
+    this.selection.set({ filters, after: null, previous: [] });
+  }
+
+  private reject(
+    form: HTMLFormElement,
+    index: number,
+    field: 'attribute' | 'value',
+    message: Message,
+  ) {
+    this.invalid.set({ index, field, message });
+    form.querySelector<HTMLElement>(`#classified-${field}-${index}`)?.focus();
   }
 
   protected previousPage() {

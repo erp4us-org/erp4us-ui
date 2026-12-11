@@ -54,6 +54,8 @@ export interface ExactClassificationFilter {
   value: string;
 }
 
+export const maxClassificationFilters = 4;
+
 export interface ClassificationReference {
   id: string;
   revision: number;
@@ -335,11 +337,23 @@ export function listClassifiedArticles(
   headers: Record<string, string>,
   signal: AbortSignal,
   { id, revision }: ClassificationReference,
-  filter: ExactClassificationFilter | null,
+  filters: readonly ExactClassificationFilter[],
   after: string | null,
 ): Promise<ClassificationRead<ClassifiedArticlePage>> {
   const query = new URLSearchParams({ limit: String(pageSize) });
-  if (filter) {
+  const [filter] = filters;
+  if (filters.length > 1) {
+    query.set(
+      'criteria',
+      JSON.stringify(
+        filters.map(({ attributeId, type, value }) => ({
+          attribute_id: attributeId,
+          type,
+          value,
+        })),
+      ),
+    );
+  } else if (filter) {
     query.set('attribute_id', filter.attributeId);
     query.set('type', filter.type);
     query.set('value', filter.value);

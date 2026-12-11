@@ -52,7 +52,8 @@ jobs:
     timeout-minutes: 45
     env:
       COMPOSE_PROJECT_NAME: erp4us-ui-ci
-      BACKEND_SHA: 4112be9042d7c22f4c669965d150d5b07f636cfd
+      # Development source pin for the Article browser lane, including Backend #480.
+      BACKEND_SHA: 055232bd5b61233cbdbd6fb28663cc501fa0fc9f
     steps:
       - name: Checkout pinned public backend source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -93,8 +94,10 @@ jobs:
         with:
           node-version-file: backend/ui-candidate/.nvmrc
           package-manager-cache: false
-      - name: Run real Article browser test against pinned backend
+      - name: Run real Article browser tests against pinned backend
         working-directory: backend/ui-candidate
+        env:
+          ERP4US_CLASSIFIED_CATALOG_E2E: '1'
         run: |
           npm ci
           npx playwright install --with-deps chromium
