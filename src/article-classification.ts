@@ -24,6 +24,7 @@ import {
   classificationReference,
   classificationRoute,
   createAttributeRoute,
+  createClassRoute,
   listClassification,
   readClassificationAttribute,
   readClassificationRevision,
@@ -145,6 +146,7 @@ export class ArticleClassification {
   protected readonly canSearchArticles = this.api.canSearchArticles;
   protected readonly canDefine = this.api.canDefineClassification;
   protected readonly createAttributeRoute = createAttributeRoute;
+  protected readonly createClassRoute = createClassRoute;
   protected readonly classesRoute = classificationRoute;
   protected readonly attributesRoute = classificationAttributesRoute;
   protected readonly catalog: ClassificationCatalog =

@@ -5,6 +5,7 @@ import {
   classificationReference,
   classificationRoute,
   createAttributeRoute,
+  createClassRoute,
 } from './article-classification-api';
 import { isManualDraftId, manualDraftRoute } from './manual-purchase-api';
 import { materialPlansRoute } from './material-plan-api';
@@ -167,6 +168,7 @@ export function recordReturnTarget(value: unknown): string | null {
       classificationRoute,
       classificationAttributesRoute,
       createAttributeRoute,
+      createClassRoute,
     ].includes(value)
   )
     return value;
@@ -207,6 +209,12 @@ export function recordReturnTarget(value: unknown): string | null {
       segments[5] === 'revisions' &&
       segments[6] === '1' &&
       classificationReference(segments[4], segments[6]));
+  const classSuccessor =
+    segments.length === 7 &&
+    path.startsWith(`${classificationRoute}/`) &&
+    segments[4] === 'revisions' &&
+    segments[6] === 'new' &&
+    classificationReference(segments[3], segments[5]);
   const manualDraft =
     segments.length === 3 &&
     path.startsWith(`${manualDraftRoute}/`) &&
@@ -241,6 +249,7 @@ export function recordReturnTarget(value: unknown): string | null {
     !partnerCatalog &&
     !classificationCatalog &&
     !classificationRecord &&
+    !classSuccessor &&
     !manualDraft &&
     !supplierQuote &&
     !issuedPurchase &&
@@ -255,6 +264,7 @@ export function recordReturnTarget(value: unknown): string | null {
       salesOrder ||
       materialPlan ||
       classificationRecord ||
+      classSuccessor ||
       receiptCheckpoint ||
       productionRun ||
       shipmentReview
