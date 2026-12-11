@@ -34,6 +34,36 @@ const terms = {
     meaning: 'revisionMeaning',
     example: 'revisionExample',
   },
+  attributeDefinition: {
+    label: 'classificationAttributeTerm',
+    meaning: 'classificationAttributeMeaning',
+    example: 'classificationAttributeExample',
+  },
+  articleClass: {
+    label: 'classificationClassTerm',
+    meaning: 'classificationClassMeaning',
+    example: 'classificationClassExample',
+  },
+  articleAssignment: {
+    label: 'classificationAssignmentTerm',
+    meaning: 'classificationAssignmentMeaning',
+    example: 'classificationAssignmentExample',
+  },
+  requiredOptional: {
+    label: 'classificationRequiredOptional',
+    meaning: 'classificationRequirementMeaning',
+    example: 'classificationRequirementExample',
+  },
+  classificationHistory: {
+    label: 'classificationHistoryTerm',
+    meaning: 'classificationHistoryMeaning',
+    example: 'classificationHistoryExample',
+  },
+  classificationBounds: {
+    label: 'classificationBoundsTerm',
+    meaning: 'classificationBoundsMeaning',
+    example: 'classificationBoundsExample',
+  },
   partnerRole: {
     label: 'partnerRole',
     meaning: 'partnerRoleMeaning',
@@ -48,6 +78,15 @@ const terms = {
   string,
   { label: Message; meaning: Message; example: Message }
 >;
+
+export const classificationGlossary = [
+  'attributeDefinition',
+  'articleClass',
+  'articleAssignment',
+  'requiredOptional',
+  'classificationHistory',
+  'classificationBounds',
+] as const satisfies readonly (keyof typeof terms)[];
 
 @Component({
   selector: 'erp-master-data-glossary',
