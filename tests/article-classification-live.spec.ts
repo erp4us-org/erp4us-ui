@@ -121,14 +121,35 @@ print(json.dumps({
   await page
     .getByRole('link', { name: 'Reusable attribute definitions' })
     .click();
+  await expect(page).toHaveURL(`${catalog}/attributes`);
+  await expect(
+    page.getByRole('heading', { name: 'Reusable attribute definitions' }),
+  ).toBeVisible();
+  await expect(term).toHaveValue('');
   await term.fill('Thread size');
-  await term.press('Enter');
+  const [resolution] = await Promise.all([
+    page.waitForResponse(
+      new URL(
+        '/v1/classification/attributes/resolve?locale=en&term=Thread+size',
+        page.url(),
+      ).href,
+    ),
+    term.press('Enter'),
+  ]);
+  expect(resolution.status()).toBe(200);
+  expect(await resolution.json()).toEqual({
+    outcome: 'unique',
+    matches: [{ id: attribute, revision: 1, label: 'Thread designation' }],
+  });
   const attributeLink = page.getByRole('link', { name: /^Thread designation/ });
   await expect(attributeLink).toHaveAttribute(
     'href',
     `${catalog}/attributes/${attribute}/revisions/1?${scope}`,
   );
   await attributeLink.press('Enter');
+  await expect(
+    page.getByRole('heading', { name: /Thread designation · Revision 1/ }),
+  ).toBeVisible();
   await setWorkspaceLanguage(page, 'de');
   await expect(
     page.getByRole('heading', { name: /Gewinde · Revision 1/ }),
@@ -141,7 +162,12 @@ print(json.dumps({
     .getByRole('main')
     .getByRole('link', { name: 'Artikelklassen', exact: true })
     .click();
+  await expect(page).toHaveURL(catalog);
+  await expect(
+    page.getByRole('heading', { name: 'Artikelklassen', exact: true }),
+  ).toBeVisible();
   const exactTerm = page.getByLabel('Exakter Begriff');
+  await expect(exactTerm).toHaveValue('');
   await exactTerm.fill('Alter Elektromotor');
   await exactTerm.press('Enter');
   await expect(page.getByText(/keine Treffer/)).toBeVisible();
