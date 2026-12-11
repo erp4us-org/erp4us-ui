@@ -25,6 +25,7 @@ const editors = [
     en: 'Create a reusable attribute',
     de: 'Wiederverwendbares Attribut anlegen',
     back: 'Reusable attribute definitions',
+    catalog: `${classes}/attributes`,
     initialName: '',
     reads: [],
   },
@@ -33,6 +34,7 @@ const editors = [
     en: 'Compose an Article class',
     de: 'Artikelklasse zusammenstellen',
     back: 'Article classes',
+    catalog: classes,
     initialName: '',
     reads: [],
   },
@@ -41,14 +43,25 @@ const editors = [
     en: 'Compose the next class revision',
     de: 'Nächste Klassenrevision zusammenstellen',
     back: 'Article classes',
+    catalog: classes,
     initialName: 'Published Motor',
     reads: [predecessor, definition],
   },
 ];
 
-async function signInFromEditor(page: Page) {
+async function signInFromEditor(page: Page, target: string) {
   await openWorkspaceAccess(page, { keyboard: true });
-  await page.getByRole('button', { name: /Keycloak/ }).press('Enter');
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === '/local-access' &&
+      url.searchParams.get('returnTo') === target,
+  );
+  const [session] = await Promise.all([
+    page.waitForResponse('**/v1/session'),
+    page.getByRole('button', { name: /Keycloak/ }).press('Enter'),
+  ]);
+  expect(session.status()).toBe(200);
+  await expect(page).toHaveURL(target);
 }
 
 async function stubSession(page: Page, allowed: () => boolean) {
@@ -109,8 +122,7 @@ for (const editor of editors) {
     await page.goto(target);
     await expect(main.getByRole('heading', { name: editor.en })).toBeVisible();
     await expect(main).toContainText('Sign in through Workspace access');
-    await signInFromEditor(page);
-    await expect(page).toHaveURL(target);
+    await signInFromEditor(page, target);
     await expect(main).toContainText(
       'Select the company and organization from the link',
     );
@@ -133,10 +145,13 @@ for (const editor of editors) {
     await main
       .getByRole('link', { name: editor.back, exact: true })
       .press('Enter');
+    await expect(page).toHaveURL(editor.catalog);
+    await expect(name).toHaveCount(0);
     await page.goBack();
     await expect(page).toHaveURL(target);
     await expect(name).toHaveValue(editor.initialName);
     await page.goForward();
+    await expect(page).toHaveURL(editor.catalog);
     await expect(name).toHaveCount(0);
     await page.goBack();
     await expect(name).toHaveValue(editor.initialName);
@@ -150,8 +165,7 @@ for (const editor of editors) {
     await name.fill('Nicht gespeicherter Name');
     await page.reload();
     await expect(name).toHaveCount(0);
-    await signInFromEditor(page);
-    await expect(page).toHaveURL(target);
+    await signInFromEditor(page, target);
     await expect(main.getByRole('heading', { name: editor.de })).toBeVisible();
     await picker.selectOption('1');
     await expect(name).toHaveValue(editor.initialName);
@@ -166,16 +180,14 @@ for (const editor of editors) {
         );
       });
       await expect(name).toHaveCount(0);
-      await signInFromEditor(page);
-      await expect(page).toHaveURL(target);
+      await signInFromEditor(page, target);
       await picker.selectOption('1');
       await expect(name).toHaveValue('');
     }
 
     allowed = false;
     await page.reload();
-    await signInFromEditor(page);
-    await expect(page).toHaveURL(target);
+    await signInFromEditor(page, target);
     await expect(main).toContainText(
       'denen Sie diesen Datensatz öffnen dürfen',
     );
@@ -197,8 +209,9 @@ test('fixture: authoring links reject malformed or foreign selections even with 
     requests.push(route.request().url());
     return route.fulfill({ status: 404 });
   });
-  await page.goto(`${editors[0].path}?${scope}`);
-  await signInFromEditor(page);
+  const target = `${editors[0].path}?${scope}`;
+  await page.goto(target);
+  await signInFromEditor(page, target);
   await page.getByLabel('Company and organization').selectOption('1');
   const main = page.getByRole('main');
   const name = main.getByLabel('Canonical name');

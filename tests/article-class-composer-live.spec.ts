@@ -87,16 +87,26 @@ print(json.dumps({
     await page.goto(target);
     await openWorkspaceAccess(page);
     await page.getByLabel('Demo token').fill(bearer);
-    await page
-      .getByRole('button', { name: 'Use for this session' })
-      .press('Enter');
+    const [session] = await Promise.all([
+      page.waitForResponse('**/v1/session'),
+      page.getByRole('button', { name: 'Use for this session' }).press('Enter'),
+    ]);
+    expect(session.status(), 'Master Data session status').toBe(200);
+    await expect(page.getByLabel('Company and organization')).toBeVisible();
     await page
       .getByRole('link', { name: 'Return to the requested view' })
       .click();
+    await expect(page).toHaveURL(target);
   };
   const addDefinition = async ({ id, term }: { id: string; term: string }) => {
     const input = page.getByLabel('Exact term');
+    const add = page.getByRole('button', {
+      name: `Add definition: ${term} (${id})`,
+      exact: true,
+    });
+    await expect(input).toBeEditable();
     await input.fill(term);
+    await expect(input).toHaveValue(term);
     const [lookup] = await Promise.all([
       page.waitForResponse(
         (response) =>
@@ -105,7 +115,12 @@ print(json.dumps({
             '/v1/classification/attributes/resolve',
         { timeout: 10_000 },
       ),
-      page.getByRole('button', { name: 'Find definitions' }).press('Enter'),
+      (async () => {
+        await input.press('Enter');
+        await expect(add, `Definition result for ${term}`).toBeVisible({
+          timeout: 8_000,
+        });
+      })(),
     ]);
     expect(lookup.status(), 'Master Data definition lookup status').toBe(200);
     const query = new URL(lookup.url()).searchParams;
@@ -121,11 +136,6 @@ print(json.dumps({
       outcome: 'unique',
       matches: [{ id, revision: 1, label: term }],
     });
-    const add = page.getByRole('button', {
-      name: `Add definition: ${term} (${id})`,
-      exact: true,
-    });
-    await expect(add).toBeVisible();
     await add.press('Enter');
     await expect(
       page.getByRole('checkbox', { name: `Required: ${term}` }),
@@ -157,6 +167,13 @@ print(json.dumps({
   const compose = page.getByRole('link', { name: 'Compose an Article class' });
   await expect(compose).toHaveAttribute('href', `${classes}/new?${scope}`);
   await compose.press('Enter');
+  await expect(page).toHaveURL(`${classes}/new?${scope}`);
+  await expect(
+    page.getByRole('heading', {
+      name: 'Compose an Article class',
+      exact: true,
+    }),
+  ).toBeVisible();
   await addDefinition(definitions.pole);
   await page
     .getByRole('checkbox', { name: `Required: ${definitions.pole.term}` })
