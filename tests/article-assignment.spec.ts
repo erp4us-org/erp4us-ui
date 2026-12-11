@@ -1,6 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
-import type { Assignment } from '../src/article-classification-api';
+import {
+  nominalFromInput,
+  readAssignment,
+  saveAssignment,
+  type Assignment,
+} from '../src/article-classification-api';
 import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
@@ -62,6 +67,83 @@ const zeros: Assignment = {
   ],
 };
 
+test('fixture: assignment transport preserves nominal precision and requires an exact owner acknowledgement', async () => {
+  const decimal = { type: 'decimal', unit: 'KG' } as const;
+  expect(nominalFromInput(decimal, '999999999999999999,123456')).toEqual({
+    type: 'decimal',
+    value: '999999999999999999.123456',
+    unit: 'KG',
+  });
+  expect(nominalFromInput(decimal, '0,00')).toEqual({
+    type: 'decimal',
+    value: '0',
+    unit: 'KG',
+  });
+  for (const invalid of [
+    '',
+    '-1',
+    '+0',
+    '1e3',
+    '1,1234567',
+    '1000000000000000000',
+  ])
+    expect(nominalFromInput(decimal, invalid), invalid).toBeNull();
+  expect(nominalFromInput({ type: 'integer' }, '-2147483648')).toEqual({
+    type: 'integer',
+    value: -2147483648,
+  });
+  expect(nominalFromInput({ type: 'integer' }, '2147483648')).toBeNull();
+
+  const originalFetch = globalThis.fetch;
+  const requests: {
+    input: string;
+    method: string | undefined;
+    body: BodyInit | null | undefined;
+  }[] = [];
+  let response = new Response(null, { status: 404 });
+  const signal = new AbortController().signal;
+  try {
+    globalThis.fetch = async (input, init) => {
+      requests.push({
+        input: String(input),
+        method: init?.method,
+        body: init?.body,
+      });
+      return response;
+    };
+    expect(await readAssignment({}, signal, article.id, null)).toEqual({
+      kind: 'unavailable',
+    });
+    response = Response.json(
+      { status: 404, detail: 'Classification resource not found' },
+      {
+        status: 404,
+        headers: { 'Content-Type': 'application/problem+json' },
+      },
+    );
+    expect(await readAssignment({}, signal, article.id, null)).toEqual({
+      kind: 'unknown',
+    });
+    response = Response.json(zeros, {
+      status: 201,
+      headers: { 'Content-Location': `${current}/revisions/2` },
+    });
+    expect(
+      await saveAssignment({}, signal, article.id, {
+        revision: 1,
+        assignment: zeros,
+      }),
+    ).toBe('uncertain');
+    expect(requests.at(-1)).toEqual({
+      input: `${current}/revisions/1`,
+      method: 'PUT',
+      body: JSON.stringify(zeros),
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 function missing(route: Route) {
   return route.fulfill({
     status: 404,
@@ -87,7 +169,11 @@ async function fixture(
   options: {
     writer?: boolean;
     baseline?: Assignment;
-    put?: (route: Route, command: Assignment) => Promise<void>;
+    put?: (
+      route: Route,
+      command: Assignment,
+      history: Map<number, Assignment>,
+    ) => Promise<void>;
     exact?: (route: Route) => Promise<void>;
   } = {},
 ) {
@@ -140,7 +226,7 @@ async function fixture(
     if (request.method() === 'PUT') {
       const command: Assignment = request.postDataJSON();
       writes.push({ path: pathname, command });
-      if (options.put) return options.put(route, command);
+      if (options.put) return options.put(route, command, history);
       history.set(Number(pathname.split('/').at(-1)), command);
       return route.fulfill({
         status: 201,
@@ -323,17 +409,23 @@ test('fixture: a 409 compares the exact attempted revision and requires a fresh 
   const { reads, writes } = await fixture(page, {
     writer: true,
     baseline: existing,
-    put: (route) => route.fulfill({ status: 409 }),
-    exact: (route) =>
-      route.fulfill({
-        headers: { 'Content-Location': `${current}/revisions/2` },
-        json: existing,
-      }),
+    put: (route, _command, history) => {
+      history.set(2, existing);
+      return route.fulfill({ status: 409 });
+    },
   });
   await openDetail(page);
   await page
     .getByRole('button', { name: 'Edit nominal assignment' })
     .press('Enter');
+  await expect(page.getByLabel('Thread', { exact: true })).toHaveValue(' M8 ');
+  await page
+    .getByLabel('Select a published class revision')
+    .selectOption(classId);
+  await page.getByRole('button', { name: 'Use class revision' }).press('Enter');
+  await expect(
+    page.getByRole('heading', { name: 'Machine screw — Revision 2' }),
+  ).toBeVisible();
   await expect(page.getByLabel('Thread', { exact: true })).toHaveValue(' M8 ');
   await page.getByLabel('Thread', { exact: true }).fill('M10');
   await page.getByRole('button', { name: 'Review assignment' }).press('Enter');
@@ -343,6 +435,7 @@ test('fixture: a 409 compares the exact attempted revision and requires a fresh 
   ).toBeVisible();
   expect(reads).toEqual([current, `${current}/revisions/2`]);
   expect(writes.map(({ path }) => path)).toEqual([`${current}/revisions/2`]);
+  expect(writes[0].command.class_revision).toBe(2);
   await expect(
     page.getByRole('button', { name: 'Apply assignment' }),
   ).toHaveCount(0);
@@ -353,6 +446,11 @@ test('fixture: a 409 compares the exact attempted revision and requires a fresh 
     page.getByRole('button', { name: 'Edit nominal assignment' }),
   ).toBeVisible();
   expect(reads.at(-1)).toBe(current);
+  await page
+    .getByRole('button', { name: 'Edit nominal assignment' })
+    .press('Enter');
+  await page.getByRole('button', { name: 'Review assignment' }).press('Enter');
+  await expect(page.getByText('Assignment revision: 3')).toBeVisible();
   expect(writes).toHaveLength(1);
 });
 

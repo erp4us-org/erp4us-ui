@@ -89,7 +89,7 @@
       @switch (state.kind) {
         @case ('editing') {
           <section aria-labelledby="assignment-class-picker">
-            <h3 id="assignment-class-picker">
+            <h3 id="assignment-class-picker" #classHeading tabindex="-1">
               {{ t()('assignmentChooseClass') }}
             </h3>
             @if (savedReference(); as pin) {
@@ -279,6 +279,9 @@
               </div>
             </form>
           }
+          <button type="button" (click)="reload()">
+            <svg lucideX aria-hidden="true"></svg>{{ t()('assignmentDiscard') }}
+          </button>
         }
         @case ('review') {
           <h3>{{ t()('assignmentReview') }}</h3>

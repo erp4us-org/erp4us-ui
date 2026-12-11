@@ -86,6 +86,8 @@ export const classificationEn = {
     'Find the existing Article by SKU or exact name in the Workspace search, then open its details to assign nominal values.',
   assignmentNone: 'No classification has been assigned to this Article.',
   assignmentRevisionMissing: 'This assignment revision was not found.',
+  assignmentInvalidLink:
+    'This link does not identify a scoped assignment revision.',
   assignmentLink: 'Open exact assignment revision',
   assignmentLatest: 'Back to current assignment',
   assignmentUnknownValue: 'Unknown',
@@ -106,6 +108,7 @@ export const classificationEn = {
     'Applying saves the full set of nominal values as a new assignment revision.',
   assignmentApply: 'Apply assignment',
   assignmentBack: 'Back to editing',
+  assignmentDiscard: 'Discard edit',
   assignmentSaved: 'Master Data saved the assignment.',
   assignmentMatching:
     'Master Data has the reviewed values at the exact revision.',
@@ -215,6 +218,8 @@ export const classificationDe: typeof classificationEn = {
     'Suchen Sie in der Arbeitsbereichssuche nach Artikelnummer oder genauem Namen. Öffnen Sie dann die Artikeldetails, um Nennwerte zuzuordnen.',
   assignmentNone: 'Diesem Artikel wurde keine Klassifikation zugeordnet.',
   assignmentRevisionMissing: 'Diese Zuordnungsrevision wurde nicht gefunden.',
+  assignmentInvalidLink:
+    'Dieser Link bezeichnet keine Zuordnungsrevision mit zugehörigem Bereich.',
   assignmentLink: 'Genaue Zuordnungsrevision öffnen',
   assignmentLatest: 'Zurück zur aktuellen Zuordnung',
   assignmentUnknownValue: 'Unbekannt',
@@ -237,6 +242,7 @@ export const classificationDe: typeof classificationEn = {
     'Beim Übernehmen werden alle Nennwerte als neue Zuordnungsrevision gespeichert.',
   assignmentApply: 'Zuordnung übernehmen',
   assignmentBack: 'Zurück zur Bearbeitung',
+  assignmentDiscard: 'Bearbeitung verwerfen',
   assignmentSaved: 'Die Stammdaten haben die Zuordnung gespeichert.',
   assignmentMatching:
     'Die Stammdaten enthalten die geprüften Werte in der genauen Revision.',

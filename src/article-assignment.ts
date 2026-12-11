@@ -19,6 +19,7 @@ import {
   LucideClipboardCheck,
   LucidePencil,
   LucideRotateCw,
+  LucideX,
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
@@ -94,6 +95,7 @@ function inputValue(nominal: Nominal | undefined): string {
     LucideClipboardCheck,
     LucidePencil,
     LucideRotateCw,
+    LucideX,
   ],
   templateUrl: './article-assignment.html',
   styles: `
@@ -107,6 +109,9 @@ function inputValue(nominal: Nominal | undefined): string {
     }
     .fields small {
       display: block;
+    }
+    select {
+      max-inline-size: 100%;
     }
     dd {
       white-space: pre-wrap;
@@ -165,7 +170,7 @@ export class ArticleAssignmentSection {
     assignmentRevision(String((this.saved()?.revision ?? 0) + 1)),
   );
   protected readonly readMessage = computed<Message>(() => {
-    if (this.invalidLink()) return 'classificationInvalidLink';
+    if (this.invalidLink()) return 'assignmentInvalidLink';
     switch (this.current()?.kind) {
       case 'ready':
         return 'loaded';
@@ -231,6 +236,8 @@ export class ArticleAssignmentSection {
   });
   private readonly focusTarget =
     viewChild<ElementRef<HTMLElement>>('actionHeading');
+  private readonly classHeading =
+    viewChild<ElementRef<HTMLHeadingElement>>('classHeading');
   private readonly readVersion = signal(0);
   private active?: {
     controller: AbortController;
@@ -332,6 +339,7 @@ export class ArticleAssignmentSection {
       this.after = this.previous.pop() ?? null;
     }
     this.hasPrevious.set(this.previous.length > 0);
+    this.classHeading()?.nativeElement.focus();
     this.classChoice.reset();
     this.page.set(null);
     const page = await listClassification(
