@@ -2,13 +2,19 @@ import type { Nominal } from './article-classification-api';
 
 export function nominalLabel(
   nominal: Nominal,
-  translate: (key: 'classificationTrue' | 'classificationFalse') => string,
+  translate: (
+    key: 'classificationTrue' | 'classificationFalse' | 'assignmentKnownNone',
+  ) => string,
 ): string {
   if (nominal.type === 'boolean')
     return translate(
       nominal.value ? 'classificationTrue' : 'classificationFalse',
     );
   if (nominal.type === 'decimal') return `${nominal.value} ${nominal.unit}`;
+  if (nominal.type === 'multi_select')
+    return nominal.values.length
+      ? nominal.values.join(', ')
+      : translate('assignmentKnownNone');
   return String(nominal.value);
 }
 
@@ -189,6 +195,13 @@ export const classificationEn = {
   classificationDecimal: 'Exact decimal',
   classificationEnum: 'Enumeration',
   classificationBoolean: 'Boolean',
+  classificationMultiSelect: 'Multi-select',
+  classificationChoiceIds: 'Allowed choice IDs',
+  classificationMaxSelections: 'Maximum selections',
+  attributeChoiceIdsHint:
+    'Enter 1–16 distinct IDs, one per line. Start with a lowercase ASCII letter, then use lowercase ASCII letters, digits, hyphens or underscores (up to 32 characters total). IDs stay the same in every language.',
+  attributeMaxSelectionsHint:
+    'Enter a whole number from 1 to 8, no greater than the number of allowed IDs.',
   classificationTrue: 'Yes',
   classificationFalse: 'No',
   classificationUnit: 'Unit',
@@ -202,6 +215,10 @@ export const classificationEn = {
   classifiedNoFilter: 'All Articles in this revision',
   classifiedChooseAttribute: 'Choose an attribute',
   classifiedValue: 'Exact value',
+  classifiedMembershipValue: 'Exact choice ID',
+  classifiedMembershipHint:
+    'To check a multi-select slot, use one choice ID as the only filter.',
+  classifiedContains: 'contains',
   classifiedChooseValue: 'Choose a value',
   classifiedHint:
     'Use the exact case and spaces, for example M8 for a thread designation.',
@@ -237,6 +254,13 @@ export const classificationEn = {
   assignmentLink: 'Open exact assignment revision',
   assignmentLatest: 'Back to current assignment',
   assignmentUnknownValue: 'Unknown',
+  assignmentKnownNone: 'Known none',
+  assignmentRecordSelection: 'Record a known selection',
+  assignmentMultiSelectHint:
+    'Leave unchecked for Unknown. Check and select no IDs to record Known none.',
+  assignmentSelectionRequired:
+    'Record a known selection for this required slot. Known none is allowed.',
+  assignmentSelectionLimit: 'Select no more IDs than this slot allows.',
   assignmentStart: 'Edit nominal assignment',
   assignmentChooseClass: 'Select a published class revision',
   assignmentUseClass: 'Use class revision',
@@ -462,6 +486,13 @@ export const classificationDe: typeof classificationEn = {
   classificationDecimal: 'Exakte Dezimalzahl',
   classificationEnum: 'Auswahlliste',
   classificationBoolean: 'Ja/Nein',
+  classificationMultiSelect: 'Mehrfachauswahl',
+  classificationChoiceIds: 'Zulässige Auswahl-IDs',
+  classificationMaxSelections: 'Maximale Anzahl ausgewählter Werte',
+  attributeChoiceIdsHint:
+    'Geben Sie 1–16 unterschiedliche IDs ein, eine pro Zeile. Beginnen Sie mit einem ASCII-Kleinbuchstaben und verwenden Sie danach nur ASCII-Kleinbuchstaben, Ziffern, Bindestriche oder Unterstriche (insgesamt bis zu 32 Zeichen). IDs bleiben in allen Sprachen gleich.',
+  attributeMaxSelectionsHint:
+    'Geben Sie eine ganze Zahl von 1 bis 8 ein, höchstens so viele wie zulässige IDs.',
   classificationTrue: 'Ja',
   classificationFalse: 'Nein',
   classificationUnit: 'Einheit',
@@ -475,6 +506,10 @@ export const classificationDe: typeof classificationEn = {
   classifiedNoFilter: 'Alle Artikel dieser Revision',
   classifiedChooseAttribute: 'Attribut auswählen',
   classifiedValue: 'Exakter Wert',
+  classifiedMembershipValue: 'Exakte Auswahl-ID',
+  classifiedMembershipHint:
+    'Für eine Mehrfachauswahl ist nur eine Auswahl-ID als einziger Filter zulässig.',
+  classifiedContains: 'enthält',
   classifiedChooseValue: 'Wert auswählen',
   classifiedHint:
     'Beachten Sie Groß- und Kleinschreibung und Leerzeichen, zum Beispiel M8 für eine Gewindebezeichnung.',
@@ -512,6 +547,14 @@ export const classificationDe: typeof classificationEn = {
   assignmentLink: 'Genaue Zuordnungsrevision öffnen',
   assignmentLatest: 'Zurück zur aktuellen Zuordnung',
   assignmentUnknownValue: 'Unbekannt',
+  assignmentKnownNone: 'Nachweislich keine Auswahl',
+  assignmentRecordSelection: 'Bekannte Auswahl erfassen',
+  assignmentMultiSelectHint:
+    'Ohne Häkchen bleibt der Wert unbekannt. Setzen Sie das Häkchen ohne eine ID auszuwählen, um nachweislich keine Auswahl zu erfassen.',
+  assignmentSelectionRequired:
+    'Erfassen Sie eine bekannte Auswahl für dieses Pflichtattribut. Eine ausdrücklich leere Auswahl ist zulässig.',
+  assignmentSelectionLimit:
+    'Wählen Sie höchstens so viele IDs aus, wie für dieses Attribut zulässig sind.',
   assignmentStart: 'Nennwerte bearbeiten',
   assignmentChooseClass: 'Veröffentlichte Klassenrevision auswählen',
   assignmentUseClass: 'Klassenrevision verwenden',

@@ -288,15 +288,37 @@
                         · {{ t()('classificationUnit') }}:
                         <code>{{ constraint.unit }}</code></small
                       >
-                    } @else if (constraint.type === 'enum') {
-                      <div>{{ t()('classificationChoices') }}</div>
+                    } @else if (
+                      constraint.type === 'enum' ||
+                      constraint.type === 'multi_select'
+                    ) {
+                      <div>
+                        {{
+                          t()(
+                            constraint.type === 'enum'
+                              ? 'classificationChoices'
+                              : 'classificationChoiceIds'
+                          )
+                        }}
+                      </div>
                       <ul>
-                        @for (choice of constraint.choices; track choice) {
+                        @for (
+                          choice of constraint.type === 'enum'
+                            ? constraint.choices
+                            : constraint.allowed_ids;
+                          track choice
+                        ) {
                           <li>
                             <bdi>{{ choice }}</bdi>
                           </li>
                         }
                       </ul>
+                      @if (constraint.type === 'multi_select') {
+                        <small
+                          >{{ t()('classificationMaxSelections') }}:
+                          {{ constraint.max_selections }}</small
+                        >
+                      }
                     }
                     @if (
                       constraint.type === 'integer' ||

@@ -128,11 +128,17 @@ export class ClassifiedArticleCatalog {
   private readonly slotsById = computed(
     () => new Map(this.slots().map((slot) => [slot.id, slot.definition])),
   );
+  protected readonly hasMembership = computed(() =>
+    this.slots().some(({ id }) => this.isMembership(id)),
+  );
   protected readonly canAdd = computed(() => {
     const supported = this.slots().filter(
-      ({ definition }) => definition.kind === 'ready',
+      ({ definition }) =>
+        definition.kind === 'ready' &&
+        definition.value.constraint.type !== 'multi_select',
     ).length;
     return (
+      !this.attributes().some((id) => this.isMembership(id)) &&
       this.attributes().length < Math.min(maxClassificationFilters, supported)
     );
   });
@@ -257,6 +263,10 @@ export class ClassifiedArticleCatalog {
     return definition?.kind === 'ready' ? definition.value.constraint : null;
   }
 
+  protected isMembership(attribute: string) {
+    return this.constraint(attribute)?.type === 'multi_select';
+  }
+
   protected slotName(attribute: string) {
     const definition = this.slotsById().get(attribute);
     if (definition?.kind !== 'ready') return attribute;
@@ -265,7 +275,9 @@ export class ClassifiedArticleCatalog {
   }
 
   protected filterLabel(filter: ExactClassificationFilter): string {
-    return nominalLabel(filter, this.t());
+    return filter.type === 'multi_select'
+      ? filter.value
+      : nominalLabel(filter, this.t());
   }
 
   protected addFilter(form: HTMLFormElement) {
@@ -316,7 +328,16 @@ export class ClassifiedArticleCatalog {
       }
       const constraint = this.constraint(attribute);
       if (!constraint) return;
-      const nominal = nominalFromInput(constraint, value);
+      if (constraint.type === 'multi_select' && rows.length !== 1) {
+        this.reject(form, index, 'attribute', 'classifiedMembershipHint');
+        return;
+      }
+      const nominal =
+        constraint.type === 'multi_select'
+          ? constraint.allowed_ids.includes(value)
+            ? { type: constraint.type, value }
+            : null
+          : nominalFromInput(constraint, value);
       if (!nominal) {
         this.reject(form, index, 'value', 'classifiedInvalidValue');
         return;

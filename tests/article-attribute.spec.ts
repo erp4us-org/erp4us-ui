@@ -65,100 +65,143 @@ async function signIn(
     .click();
 }
 
-test('a keyboard review sends the exact immutable proposal only on Apply, then reopens both locale views', async ({
-  page,
-}) => {
-  const definition = {
-    name: 'Nominal finish',
-    constraint: { type: 'enum', allowed_values: ['  Steel ', 'Brass'] },
-  };
-  const localizations = {
-    de: { label: 'Oberfläche', synonyms: ['Beschichtung'] },
-    en: { label: 'Surface finish', synonyms: ['Coating'] },
-  };
-  let writtenPath = '';
-  let writes = 0;
-  const reads: string[] = [];
-  await page.route(`**${owner}/**`, async (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
-    if (request.method() === 'PUT') {
-      writes++;
-      writtenPath = url.pathname;
-      expect(writtenPath).toMatch(
-        /\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+for (const type of ['enum', 'multi_select'] as const) {
+  test(`${type}: a keyboard review sends the exact immutable proposal only on Apply, then reopens both locale views`, async ({
+    page,
+  }) => {
+    const definition = {
+      name: 'Nominal finish',
+      constraint:
+        type === 'enum'
+          ? { type, allowed_values: ['  Steel ', 'Brass'] }
+          : {
+              type,
+              allowed_ids: ['oiled', 'sanded', 'sealed'],
+              max_selections: 2,
+            },
+    };
+    const localizations = {
+      de: { label: 'Oberfläche', synonyms: ['Beschichtung'] },
+      en: { label: 'Surface finish', synonyms: ['Coating'] },
+    };
+    let writtenPath = '';
+    let writes = 0;
+    const reads: string[] = [];
+    await page.route(`**${owner}/**`, async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+      expect(request.headers()['x-erp4us-organization']).toBe(organization);
+      if (request.method() === 'PUT') {
+        writes++;
+        writtenPath = url.pathname;
+        expect(writtenPath).toMatch(
+          /\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+        );
+        expect(
+          request.headers()['x-erp4us-classification-types'],
+        ).toBeUndefined();
+        expect(request.headers()['x-erp4us-classification-multi-select']).toBe(
+          type === 'multi_select' ? 'true' : undefined,
+        );
+        expect(request.postData()).toBe(
+          JSON.stringify({ ...definition, localizations }),
+        );
+        return route.fulfill({ status: 201, json: definition });
+      }
+      expect(request.method()).toBe('GET');
+      expect(request.headers()['x-erp4us-classification-multi-select']).toBe(
+        'true',
       );
-      expect(
-        request.headers()['x-erp4us-classification-types'],
-      ).toBeUndefined();
-      expect(request.postData()).toBe(
-        JSON.stringify({ ...definition, localizations }),
-      );
-      return route.fulfill({ status: 201, json: definition });
-    }
-    expect(request.method()).toBe('GET');
-    expect(url.pathname).toBe(`${writtenPath}/localized`);
-    const locale = url.searchParams.get('locale');
-    if (locale !== 'de' && locale !== 'en')
-      throw new Error('Expected an exact locale');
-    reads.push(locale);
-    await route.fulfill({
-      json: { resource: definition, locale, ...localizations[locale] },
+      expect(url.pathname).toBe(`${writtenPath}/localized`);
+      const locale = url.searchParams.get('locale');
+      if (locale !== 'de' && locale !== 'en')
+        throw new Error('Expected an exact locale');
+      reads.push(locale);
+      await route.fulfill({
+        json: { resource: definition, locale, ...localizations[locale] },
+      });
     });
+    await signIn(page, attributes);
+    await page
+      .getByRole('link', { name: 'Create a reusable attribute' })
+      .press('Enter');
+    await page.getByLabel('Canonical name').fill(definition.name);
+    await page.getByLabel('Value type').selectOption(type);
+    const review = page.getByRole('button', { name: 'Review definition' });
+    if (type === 'enum') {
+      await page.getByLabel('Allowed values').fill('  Steel \nBrass');
+    } else {
+      const ids = page.getByLabel('Allowed choice IDs');
+      const limit = page.getByLabel('Maximum selections');
+      for (const invalid of [
+        'Oiled',
+        'oiled\n oiled',
+        'oiled\noiled',
+        'oiled\n',
+      ]) {
+        await ids.fill(invalid);
+        await review.press('Enter');
+        await expect(ids).toBeFocused();
+      }
+      await ids.fill('sealed\noiled\nsanded');
+      await limit.fill('4');
+      await review.press('Enter');
+      await expect(limit).toBeFocused();
+      await limit.fill('2');
+    }
+    for (const [language, translation] of [
+      ['German (DE)', localizations.de],
+      ['English (EN)', localizations.en],
+    ] as const) {
+      const group = page.getByRole('group', { name: language });
+      await group.getByLabel('Label (optional)').fill(translation.label);
+      await group.getByLabel('Synonyms').fill(translation.synonyms.join('\n'));
+    }
+    await page.setViewportSize({ width: 390, height: 900 });
+    expect(
+      (await new AxeBuilder({ page }).include('main').analyze()).violations,
+    ).toEqual([]);
+    await review.press('Enter');
+    const heading = page.getByRole('heading', {
+      name: 'Reviewed attribute definition',
+    });
+    await expect(heading).toBeFocused();
+    await expect(page.locator('pre')).toHaveText(
+      JSON.stringify({ ...definition, localizations }),
+    );
+    expect(writes).toBe(0);
+    expect(reads).toEqual([]);
+    const apply = page.getByRole('button', { name: 'Apply definition' });
+    await page.keyboard.press('Tab');
+    await expect(apply).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(
+      page.getByText(/Master Data confirms the reviewed definition/),
+    ).toBeVisible();
+    expect(writes).toBe(1);
+    expect([...reads].sort()).toEqual(['de', 'en']);
+    const link = page.getByRole('link', {
+      name: 'Open exact attribute definition',
+    });
+    await expect(link).toHaveAttribute(
+      'href',
+      `${attributes}/${writtenPath.split('/').at(-1)}/revisions/1?tenant=${tenant}&organization=${organization}`,
+    );
+    await link.press('Enter');
+    await expect(page.getByText('Coating', { exact: true })).toBeVisible();
+    await setWorkspaceLanguage(page, 'de');
+    await expect(page.getByText('Beschichtung', { exact: true })).toBeVisible();
+    if (type === 'multi_select') {
+      const main = page.getByRole('main');
+      await expect(main.getByText('oiled', { exact: true })).toBeVisible();
+      await expect(
+        main.getByText('Maximale Anzahl ausgewählter Werte: 2'),
+      ).toBeVisible();
+    }
+    expect(writes).toBe(1);
   });
-  await signIn(page, attributes);
-  await page
-    .getByRole('link', { name: 'Create a reusable attribute' })
-    .press('Enter');
-  await page.getByLabel('Canonical name').fill(definition.name);
-  await page.getByLabel('Value type').selectOption('enum');
-  await page.getByLabel('Allowed values').fill('  Steel \nBrass');
-  for (const [language, translation] of [
-    ['German (DE)', localizations.de],
-    ['English (EN)', localizations.en],
-  ] as const) {
-    const group = page.getByRole('group', { name: language });
-    await group.getByLabel('Label (optional)').fill(translation.label);
-    await group.getByLabel('Synonyms').fill(translation.synonyms.join('\n'));
-  }
-  await page.setViewportSize({ width: 390, height: 900 });
-  expect(
-    (await new AxeBuilder({ page }).include('main').analyze()).violations,
-  ).toEqual([]);
-  await page.getByRole('button', { name: 'Review definition' }).press('Enter');
-  const heading = page.getByRole('heading', {
-    name: 'Reviewed attribute definition',
-  });
-  await expect(heading).toBeFocused();
-  await expect(page.locator('pre')).toHaveText(
-    JSON.stringify({ ...definition, localizations }),
-  );
-  expect(writes).toBe(0);
-  expect(reads).toEqual([]);
-  const apply = page.getByRole('button', { name: 'Apply definition' });
-  await page.keyboard.press('Tab');
-  await expect(apply).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(
-    page.getByText(/Master Data confirms the reviewed definition/),
-  ).toBeVisible();
-  expect(writes).toBe(1);
-  expect([...reads].sort()).toEqual(['de', 'en']);
-  const link = page.getByRole('link', {
-    name: 'Open exact attribute definition',
-  });
-  await expect(link).toHaveAttribute(
-    'href',
-    `${attributes}/${writtenPath.split('/').at(-1)}/revisions/1?tenant=${tenant}&organization=${organization}`,
-  );
-  await link.press('Enter');
-  await expect(page.getByText('Coating', { exact: true })).toBeVisible();
-  await setWorkspaceLanguage(page, 'de');
-  await expect(page.getByText('Beschichtung', { exact: true })).toBeVisible();
-  expect(writes).toBe(1);
-});
+}
 
 test('definition review rejects duplicate, malformed and oversized inputs without a write', async ({
   page,

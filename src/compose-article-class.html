@@ -139,10 +139,17 @@
                 · {{ t()('attributeRangeMin') }}: <bdi>{{ range.min }}</bdi>,
                 {{ t()('attributeRangeMax') }}: <bdi>{{ range.max }}</bdi>
               }
-              @if (constraint.type === 'enum') {
+              @if (
+                constraint.type === 'enum' || constraint.type === 'multi_select'
+              ) {
                 ·
+                @if (constraint.type === 'multi_select') {
+                  {{ t()('classificationChoiceIds') }}:
+                }
                 @for (
-                  choice of constraint.choices;
+                  choice of constraint.type === 'enum'
+                    ? constraint.choices
+                    : constraint.allowed_ids;
                   track choice;
                   let last = $last
                 ) {
@@ -150,6 +157,10 @@
                   @if (!last) {
                     ,
                   }
+                }
+                @if (constraint.type === 'multi_select') {
+                  · {{ t()('classificationMaxSelections') }}:
+                  {{ constraint.max_selections }}
                 }
               }
             </span>

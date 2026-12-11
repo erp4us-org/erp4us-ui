@@ -52,8 +52,8 @@ jobs:
     timeout-minutes: 45
     env:
       COMPOSE_PROJECT_NAME: erp4us-ui-ci
-      # Development Article lane: Backend #492 adds bounded numeric definitions.
-      BACKEND_SHA: 7269a058bfb1c5b594832034c6e101782b6b02d4
+      # Development Article lane: Backend #505, qualified on main in run 48858039272.
+      BACKEND_SHA: c6d313cff7727544f7d05cd9dc130c56de3d5d61
     steps:
       - name: Checkout pinned public backend source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -138,7 +138,7 @@ jobs:
         working-directory: backend
         run: |
           if [ -f .env ]; then
-            docker compose down -v
+            docker compose down --volumes
           fi
 
   quality-gate:

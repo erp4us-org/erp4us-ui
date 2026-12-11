@@ -23,6 +23,7 @@ const finish = uuid(105);
 const drive = uuid(106);
 const grade = uuid(107);
 const galvanized = uuid(108);
+const treatments = uuid(109);
 const exact = `/classes/${screw}/revisions/2`;
 const scope = `tenant=${tenant}&organization=${organization}`;
 const localizedBookmark = `${catalog}/${screw}/revisions/2?${scope}`;
@@ -47,6 +48,14 @@ const definitions = {
   [drive]: { name: 'Drive', constraint: { type: 'text' } },
   [grade]: { name: 'Grade', constraint: { type: 'text' } },
   [galvanized]: { name: 'Galvanized', constraint: { type: 'boolean' } },
+  [treatments]: {
+    name: 'Surface treatments',
+    constraint: {
+      type: 'multi_select',
+      allowed_ids: ['oiled', 'sanded'],
+      max_selections: 2,
+    },
+  },
 };
 const combinedRevision = {
   ...screwRevision,
@@ -1171,6 +1180,104 @@ test('fixture: catalog bookmark requires both grants and cancels an in-flight co
     await expect(catalog.getByLabel('Attribute filter')).toHaveValue('');
     await expect(page.getByRole('link', { name: /NM-SCREW/ })).toHaveCount(0);
     expect(calls).toBe(1);
+  } finally {
+    release();
+  }
+});
+
+test('fixture: exact membership is a single scoped filter, distinguishes denial and cancels on scope change', async ({
+  page,
+}) => {
+  await openSession(page, true, true);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let calls = 0;
+  await catalogFixture(
+    page,
+    async (route, query) => {
+      expect([...query]).toEqual([
+        ['limit', '25'],
+        ['attribute_id', treatments],
+        ['type', 'multi_select'],
+        ['value', 'oiled'],
+      ]);
+      expect(
+        route.request().headers()['x-erp4us-classification-multi-select'],
+      ).toBe('true');
+      expect(
+        route.request().headers()['x-erp4us-classification-types'],
+      ).toBeUndefined();
+      calls++;
+      if (calls === 2) return route.fulfill({ status: 403 });
+      if (calls === 3) await held;
+      await route
+        .fulfill({ json: { items: [matchingArticle] } })
+        .catch(() => {});
+    },
+    {
+      ...screwRevision,
+      attributes: [...screwRevision.attributes, slot(treatments, false)],
+    },
+  );
+
+  await connectToBookmark(page);
+  const catalog = page.getByRole('region', {
+    name: 'Find Articles by classification',
+  });
+  const firstFilter = catalog.getByRole('group', { name: 'Filter 1' });
+  const secondFilter = catalog.getByRole('group', { name: 'Filter 2' });
+  const attribute = firstFilter.getByLabel('Attribute filter');
+  const add = catalog.getByRole('button', { name: 'Add filter' });
+  const find = catalog.getByRole('button', {
+    name: 'Find Articles',
+    exact: true,
+  });
+  const result = catalog.getByRole('link', { name: /NM-SCREW/ });
+  await add.press('Enter');
+  await expect(secondFilter.getByLabel('Attribute filter')).toBeFocused();
+  await expect(
+    firstFilter.getByRole('option', { name: 'Surface treatments' }),
+  ).toBeDisabled();
+  await secondFilter
+    .getByRole('button', { name: 'Remove filter 2' })
+    .press('Enter');
+  await expect(secondFilter).toHaveCount(0);
+  await expect(attribute).toBeFocused();
+  await attribute.selectOption(treatments);
+  await expect(add).toBeDisabled();
+  await catalog.getByLabel('Exact choice ID').selectOption('oiled');
+  await find.press('Enter');
+  await expect(
+    catalog.getByText('Surface treatments contains oiled'),
+  ).toBeVisible();
+  await expect(result).toBeVisible();
+  await find.press('Enter');
+  await expect(
+    catalog.getByText('Article catalog access was denied.'),
+  ).toBeVisible();
+  await expect(result).toHaveCount(0);
+
+  const endpoint = (url: string) =>
+    new URL(url).pathname === `${owner}${articleCatalogPath}`;
+  const requested = page.waitForRequest((request) => endpoint(request.url()));
+  const aborted = page.waitForEvent('requestfailed', (request) =>
+    endpoint(request.url()),
+  );
+  try {
+    await find.press('Enter');
+    await requested;
+    const scope = page.getByLabel('Company and organization');
+    await scope.selectOption('1');
+    await aborted;
+    await expect(
+      page.getByText(/Select the company and organization/),
+    ).toBeVisible();
+    await scope.selectOption('0');
+    await expect(attribute).toHaveValue('');
+    await expect(result).toHaveCount(0);
+    expect(calls).toBe(3);
   } finally {
     release();
   }

@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { stubWorkspaceSignIn } from './support/stock-threshold-signin';
 import {
-  openWorkspaceAccess,
+  personalSettings,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 
@@ -50,7 +50,15 @@ const editors = [
 ];
 
 async function signInFromEditor(page: Page, target: string) {
-  await openWorkspaceAccess(page, { keyboard: true });
+  await personalSettings(page).press('Enter');
+  const access = page.getByRole('banner').getByRole('link', {
+    name: /^(Local demo access|Lokaler Demo-Zugang)$/,
+  });
+  await expect(access).toHaveAttribute(
+    'href',
+    `/local-access?returnTo=${encodeURIComponent(target)}`,
+  );
+  await access.press('Enter');
   await expect(page).toHaveURL(
     (url) =>
       url.pathname === '/local-access' &&

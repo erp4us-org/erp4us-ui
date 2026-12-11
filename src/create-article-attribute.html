@@ -172,10 +172,14 @@
             }
           </fieldset>
         }
-        @if (type === 'enum') {
+        @if (type === 'enum' || type === 'multi_select') {
           <div>
             <label for="attribute-choices">{{
-              t()('classificationChoices')
+              t()(
+                type === 'enum'
+                  ? 'classificationChoices'
+                  : 'classificationChoiceIds'
+              )
             }}</label>
             <textarea
               id="attribute-choices"
@@ -192,7 +196,35 @@
               "
             ></textarea>
             <small id="attribute-choices-hint">{{
-              t()('attributeChoicesHint')
+              t()(
+                type === 'enum'
+                  ? 'attributeChoicesHint'
+                  : 'attributeChoiceIdsHint'
+              )
+            }}</small>
+          </div>
+        }
+        @if (type === 'multi_select') {
+          <div>
+            <label for="attribute-max-selections">{{
+              t()('classificationMaxSelections')
+            }}</label>
+            <input
+              id="attribute-max-selections"
+              formControlName="maxSelections"
+              inputmode="numeric"
+              required
+              [attr.aria-invalid]="
+                issue?.field === 'attribute-max-selections' || null
+              "
+              [attr.aria-describedby]="
+                issue?.field === 'attribute-max-selections'
+                  ? 'attribute-selection-hint attribute-error'
+                  : 'attribute-selection-hint'
+              "
+            />
+            <small id="attribute-selection-hint">{{
+              t()('attributeMaxSelectionsHint')
             }}</small>
           </div>
         }
