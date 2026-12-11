@@ -88,7 +88,7 @@ for (const viewport of [
       if (url.pathname === `/v1/articles/${motor.id}/rename`) {
         expect(request.postDataJSON()).toEqual({
           name: 'Motor 48 V',
-          expected_revision: 1,
+          expectedRevision: 1,
         });
         motor = { ...motor, name: 'Motor 48 V', revision: 2 };
         return route.fulfill({ json: motor });

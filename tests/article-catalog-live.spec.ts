@@ -125,7 +125,7 @@ print(json.dumps({
       'X-Erp4us-Tenant': tenant,
       'X-Erp4us-Organization': otherOrganization,
     },
-    data: { name: 'Denied name', expected_revision: 2 },
+    data: { name: 'Denied name', expectedRevision: 2 },
   });
   expect(response.status()).toBe(403);
   await scope.selectOption({ label: 'NovaMotion' });

@@ -36,7 +36,7 @@ export function decodeArticle(value: unknown): Article | null {
 
 interface RenameArticle {
   name: string;
-  expected_revision: number;
+  expectedRevision: number;
 }
 
 export const purchaseOrderRead = 'procurement.purchase-order.read';
@@ -441,7 +441,7 @@ export class ArticleApi {
       return Promise.resolve({ error: 'invalidId' });
     return this.request(`/v1/articles/${article.id}/rename`, {
       name,
-      expected_revision: article.revision,
+      expectedRevision: article.revision,
     });
   }
   get(id: string, signal?: AbortSignal): Promise<Result> {
@@ -477,7 +477,7 @@ export class ArticleApi {
           403: 'denied',
           404: 'missing',
           409:
-            body && 'expected_revision' in body
+            body && 'expectedRevision' in body
               ? 'articleRenameConflict'
               : 'duplicate',
           422: 'invalid',
