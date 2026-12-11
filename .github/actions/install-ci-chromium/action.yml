@@ -11,7 +11,7 @@ runs:
         fi
 
         # Use the UI checkout that supplied this action, including nested checkouts.
-        cd -- "$GITHUB_ACTION_PATH/../../.."
+        cd -- "$GITHUB_ACTION_PATH/../../.." || exit 1
 
         # The runner's Microsoft product feed is unrelated to Chromium's Ubuntu
         # dependencies, but its HTTP 403 can fail Playwright's apt-get update (erp4us#494).
