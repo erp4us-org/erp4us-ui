@@ -107,7 +107,7 @@ for (const viewport of [
     await page.getByRole('link', { name: 'Open products' }).click();
     const main = page.getByRole('main');
     await expect(main.getByRole('link', { name: 'NM-01' })).toBeVisible();
-    await main.getByLabel('Sort displayed rows by').selectOption('name');
+    await main.getByLabel('Sort by').selectOption('name');
     await expect(main.getByRole('row').nth(1)).toContainText('Bracket 02');
     await main.getByRole('button', { name: 'Next page' }).click();
     await expect(main.getByRole('link', { name: 'NM-21' })).toBeVisible();
@@ -141,6 +141,7 @@ for (const viewport of [
       'scrollWidth',
       viewport.width,
     );
+    await main.getByRole('link', { name: 'NM-01' }).scrollIntoViewIfNeeded();
     await page.screenshot({
       path: testInfo.outputPath('workspace-catalog.png'),
     });
@@ -156,7 +157,8 @@ for (const viewport of [
     ).toBeVisible();
     await conversation.press('Escape');
     await expect(conversation).toBeFocused();
-    await expect(header.getByText('Session history')).toHaveCount(0);
+    await expect(conversation).toHaveAttribute('aria-expanded', 'false');
+    await expect(header.getByText('Session history')).toBeHidden();
 
     const detail = main.getByRole('link', { name: 'NM-01' });
     const href = await detail.getAttribute('href');
@@ -198,7 +200,9 @@ for (const viewport of [
     await expect(
       main.getByRole('link', { name: 'Register product' }),
     ).toHaveCount(0);
-    await expect(main.getByRole('status')).toContainText('Access denied');
+    await expect(
+      main.getByRole('region', { name: 'Article catalog' }).getByRole('status'),
+    ).toContainText('Access denied');
     expect(calls).not.toContain('POST /v1/workspace/goals');
   });
 }

@@ -132,7 +132,7 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   const ownerRead = page.waitForResponse(
     `${workspace}/v1/articles:find-by-sku?sku=HTTPS-PROOF`,
   );
-  await goal.fill('HTTPS-PROOF');
+  await goal.fill('Find article HTTPS-PROOF');
   await goal.press('Enter');
   expect((await ownerRead).status()).toBe(200);
   await expect(page.getByRole('main').getByRole('textbox')).toHaveCount(0);

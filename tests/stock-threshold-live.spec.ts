@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { connectStockReader } from './support/stock-threshold-signin';
+import { openWorkspaceConversation } from './support/workspace-preferences';
 
 const enabled = process.env.ERP4US_STOCK_THRESHOLD_E2E === '1';
 
@@ -95,4 +96,3 @@ async function configure(
     page.getByRole('link', { name: 'Check stock below a threshold' }),
   ).toBeVisible();
 }
-import { openWorkspaceConversation } from './support/workspace-preferences';

@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { openWorkspaceAccess } from './support/workspace-preferences';
+import {
+  openWorkspaceAccess,
+  openWorkspaceConversation,
+} from './support/workspace-preferences';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 
@@ -136,4 +139,3 @@ test('real API: workspace previews English and German requests, then saves and r
   await expect(page.getByText(name, { exact: true })).toBeVisible();
   expect(reads).toEqual(['GET', 'GET', 'GET']);
 });
-import { openWorkspaceConversation } from './support/workspace-preferences';

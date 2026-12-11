@@ -8,6 +8,7 @@ import {
   draftBom,
   grossApi,
 } from './support/bom-revisions';
+import { openWorkspaceConversation } from './support/workspace-preferences';
 
 const backend = process.env.ERP4US_BOM_BACKEND;
 
@@ -42,6 +43,7 @@ print(json.dumps({
   await scope.selectOption({
     label: `${tenant.slice(0, 8)} / ${organization.slice(0, 8)}`,
   });
+  await openWorkspaceConversation(page);
   await page.getByRole('link', { name: bomTitle }).click();
   await expect(page.getByRole('heading', { name: bomTitle })).toBeVisible();
 

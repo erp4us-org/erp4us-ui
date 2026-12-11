@@ -420,7 +420,10 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           </button>
         }
         @if (canRename() && editing()) {
-          <form class="form-width" (ngSubmit)="saveName(record)">
+          <form
+            class="form-width"
+            (submit)="$event.preventDefault(); saveName(record)"
+          >
             <label for="article-rename">{{ t()('name') }}</label>
             <input
               id="article-rename"

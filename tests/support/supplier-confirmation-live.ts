@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
+import { openWorkspaceConversation } from './workspace-preferences';
 
 // Extend the issued-order setup of the pinned NovaMotion scenario with the
 // backend fixture's distinct preparer, approvers, issuer and buyer.
@@ -228,4 +229,3 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
   expect(unchanged.status()).toBe(200);
   expect(await unchanged.json()).toEqual(batch);
 }
-import { openWorkspaceConversation } from './workspace-preferences';

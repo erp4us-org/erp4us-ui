@@ -1,7 +1,10 @@
 import { isDeepStrictEqual } from 'node:util';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceConversation,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
 import {
   applyName,
   confirmationLine,
@@ -469,4 +472,3 @@ for (const scenario of scenarios) {
     }
   });
 }
-import { openWorkspaceConversation } from './support/workspace-preferences';

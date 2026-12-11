@@ -84,8 +84,8 @@ const clarifications = {
 >;
 type Clarification = (typeof clarifications)[MissingWorkspaceField];
 type LiteralResult = Awaited<ReturnType<typeof readArticleCatalog>>;
-const explicitArticleCommand =
-  /^(?:find article|show articles?|show me the article|find product|show product|finde artikel|zeige artikel|zeige mir den artikel|finde produkt|zeige produkt)(?:\s|$)/iu;
+const goalPrefix =
+  /^(?:find|show|browse|compose|assign|record|explain|order|which|finde|zeige|durchsuche|erfasse|erkläre|bestell(?:e)?|welche)(?:\s|$)/iu;
 
 @Component({
   selector: 'erp-workspace-goal',
@@ -536,6 +536,7 @@ export class WorkspaceGoalInput {
         if (event instanceof NavigationStart) {
           this.clearLiteralSearch();
           this.interacting.set(false);
+          this.expanded.set(false);
         }
       });
     inject(DestroyRef).onDestroy(() => this.literalRequest?.abort());
@@ -618,13 +619,11 @@ export class WorkspaceGoalInput {
     const catalogTerm =
       !goal &&
       !missing &&
-      !explicitArticleCommand.test(text.trim()) &&
+      !goalPrefix.test(text.trim()) &&
       !pilotQuote(text) &&
       pilotRead(text)?.source !== 'model';
-    if (literal && !missing && (goal?.kind === 'article' || catalogTerm)) {
-      await this.searchLiteral(
-        goal?.kind === 'article' ? goal.filter.value : text.trim(),
-      );
+    if (literal && catalogTerm) {
+      await this.searchLiteral(text.trim());
       return;
     }
     if (!literal && !goal && !missing && nameSearch) {

@@ -836,8 +836,13 @@ const en = {
   catalogTruncated:
     'The result is limited. Refine the search to see other matches.',
   catalogEmpty: 'No Articles match in the selected scope.',
-  catalogSort: 'Sort displayed rows by',
+  catalogSignIn: 'Connect through Workspace access to browse Articles.',
+  catalogDenied: 'Access denied for Article browsing or search in this scope.',
+  catalogUnavailable: 'The service could not return the Articles. Try again.',
+  catalogSort: 'Sort by',
   catalogOwnerSort: 'Service order',
+  catalogBrowseSort: 'SKU (across pages)',
+  catalogPageNameSort: 'Name (this page)',
   catalogPrevious: 'Previous page',
   catalogNext: 'Next page',
   catalogPage: 'Page',
@@ -1993,8 +1998,16 @@ const de: typeof en = {
   catalogTruncated:
     'Das Ergebnis ist begrenzt. Die Suche verfeinern, um weitere Treffer zu sehen.',
   catalogEmpty: 'Keine passenden Artikel im ausgewählten Bereich.',
-  catalogSort: 'Angezeigte Zeilen sortieren nach',
+  catalogSignIn:
+    'Melde dich über den Arbeitsbereich-Zugang an, um Artikel zu durchsuchen.',
+  catalogDenied:
+    'Kein Zugriff auf die Artikelliste oder Artikelsuche in diesem Bereich.',
+  catalogUnavailable:
+    'Der Dienst konnte keine Artikeldaten liefern. Versuche es erneut.',
+  catalogSort: 'Sortieren nach',
   catalogOwnerSort: 'Reihenfolge des Dienstes',
+  catalogBrowseSort: 'SKU (seitenübergreifend)',
+  catalogPageNameSort: 'Name (diese Seite)',
   catalogPrevious: 'Vorherige Seite',
   catalogNext: 'Nächste Seite',
   catalogPage: 'Seite',

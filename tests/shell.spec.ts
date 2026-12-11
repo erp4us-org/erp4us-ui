@@ -405,9 +405,8 @@ test('the verified workspace goal is separate from header preferences', async ({
   await page.setViewportSize({ width: 1280, height: 800 });
   await openScopedWorkspace(page);
   const header = page.getByRole('banner');
-  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+  const goal = header.getByRole('textbox', { name: 'What do you want to do?' });
   await expect(goal).toBeInViewport();
-  await expect(header.getByRole('textbox')).toHaveCount(0);
   const preferences = personalSettings(page);
   await expect(preferences).toHaveAccessibleName(
     'Personal settings · Signed in',

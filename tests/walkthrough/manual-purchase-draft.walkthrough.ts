@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openWorkspaceConversation } from '../support/workspace-preferences';
 import { openFixtureWorkspace, scope } from './fixture';
 import { recordWalkthrough } from './recording';
 
@@ -171,4 +172,3 @@ test('preview a purchase request, explicitly save the draft and reopen it', asyn
     },
   );
 });
-import { openWorkspaceConversation } from '../support/workspace-preferences';

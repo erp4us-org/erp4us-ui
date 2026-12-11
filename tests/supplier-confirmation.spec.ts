@@ -1,6 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceConversation,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
 import {
   applyName,
   confirmationPath,
@@ -771,4 +774,3 @@ test('fixture: a pending issued-line read cannot publish a review after scope ch
   await expect(apply).toHaveCount(0);
   await expect(page.getByRole('region', { name: reviewName })).toHaveCount(0);
 });
-import { openWorkspaceConversation } from './support/workspace-preferences';

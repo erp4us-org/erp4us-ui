@@ -93,11 +93,16 @@ export class ArticleCatalog {
   );
   protected readonly validation = signal(false);
   protected readonly status = computed<Message | null>(() => {
-    if (!this.api.freshCredential()) return 'tokenMissing';
-    if (!this.api.canSearchArticles()) return 'denied';
+    if (!this.api.freshCredential()) return 'catalogSignIn';
+    if (!this.api.canSearchArticles()) return 'catalogDenied';
     const result = this.currentResult();
     if (!result) return 'busy';
-    if ('error' in result) return result.error;
+    if ('error' in result) {
+      if (result.error === 'denied') return 'catalogDenied';
+      if (result.error === 'invalid') return 'catalogInvalid';
+      if (result.error === 'unavailable') return 'catalogUnavailable';
+      return result.error;
+    }
     if (result.page.truncated) return 'catalogTruncated';
     if (!result.page.items.length) return 'catalogEmpty';
     return null;
@@ -221,6 +226,8 @@ export class ArticleCatalog {
   private load(filter: CatalogFilter) {
     if (!this.api.canSearchArticles() || !this.api.credentialStillCurrent())
       return;
+    if (filter.kind === 'browse' && this.sort() === 'sku')
+      this.sort.set('owner');
     this.request.set({
       context: this.api.scopedContext(),
       filter,

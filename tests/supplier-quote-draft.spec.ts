@@ -36,6 +36,7 @@ import {
 } from './support/supplier-quote';
 import {
   openWorkspaceAccess,
+  openWorkspaceConversation,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 
@@ -168,6 +169,8 @@ async function openQuote(
     supplierQuoteModelAssistance: options.assist,
     workspaceIntentGateway: options.workspace,
   });
+  if (options.enabled && options.grants.length)
+    await openWorkspaceConversation(page);
   if (!options.workspace && options.enabled && options.grants.length) {
     await page.getByRole('link', { name: quoteTitle }).click();
     await expect(page).toHaveURL(new RegExp(`${quotePage}$`));
@@ -450,6 +453,7 @@ test('fixture: assisted quote failures and stale scope cannot open buyer review'
   await expect(transfer).toBeVisible();
   await page.getByLabel('Company and organization').selectOption({ index: 1 });
   await expect(transfer).toHaveCount(0);
+  await openWorkspaceConversation(page);
   await page.getByRole('link', { name: quoteTitle }).press('Enter');
   await expect(page.getByLabel('Price amount')).toHaveValue('');
   await expect(page.getByRole('button', { name: previewButton })).toBeVisible();
@@ -1699,6 +1703,7 @@ test('fixture: an uncertain save keeps exactly one command across scope and rout
   await expect(page.getByText(/draft was not found/)).toBeVisible();
   await page.getByRole('link', { name: 'erp4us', exact: true }).click();
   await scope.selectOption({ index: 0 });
+  await openWorkspaceConversation(page);
   await page.getByRole('link', { name: quoteTitle }).click();
   await page.getByRole('button', { name: retryButton }).click();
   await expect(page.getByRole('region', { name: savedRegion })).toContainText(
@@ -2025,6 +2030,7 @@ test('fixture: the owner quote route defaults off and a read-only scope cannot p
   page,
 }) => {
   await openQuote(page, { enabled: false, grants: permissions });
+  await openWorkspaceConversation(page);
   await expect(page.getByRole('link', { name: quoteTitle })).toHaveCount(0);
   await page.goto(quotePage);
   await expect(

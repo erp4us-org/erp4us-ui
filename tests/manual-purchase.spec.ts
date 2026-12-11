@@ -4,6 +4,7 @@ import { connectStockReader } from './support/stock-threshold-signin';
 import { capture, test } from './support/ui-audit';
 import {
   openWorkspaceAccess,
+  openWorkspaceConversation,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 
@@ -474,6 +475,7 @@ test('fixture: separates unavailable, denied and ambiguous previews', async ({
     page.getByRole('button', { name: 'Save draft', exact: true }),
   ).toHaveCount(0);
   await page.getByLabel('Company and organization').selectOption('1');
+  await openWorkspaceConversation(page);
   await expect(
     page.getByRole('link', { name: 'Prepare a purchase draft' }),
   ).toHaveCount(0);
@@ -557,4 +559,3 @@ test('fixture: a buyer without Article access can explicitly preview an unverifi
     page.getByRole('region', { name: 'Saved purchase draft' }),
   ).toHaveCount(0);
 });
-import { openWorkspaceConversation } from './support/workspace-preferences';

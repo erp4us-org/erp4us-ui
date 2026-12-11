@@ -167,11 +167,11 @@ See the [demonstrator role walkthrough](docs/ui-evidence/87/README.md) for the s
 
 ## Global workspace input
 
-With a verified organization grant, use **What do you want to do?** below the shared header to search or open a supported goal from any Workspace page. **Hide Workspace search** keeps a compact **Show Workspace search** control and remembers the preference in this browser. The classic module and workflow links remain available.
+With a verified organization grant, use **What do you want to do?** in the shared header to search or open a supported goal from any Workspace page. Examples appear while you interact with the search. Open **Workspace conversation** to see available assistance, workflow shortcuts, and recent requests for the selected scope. The module navigation remains available.
 
 | Goal | Example and next step |
 | --- | --- |
-| Article lookup | `NM-1000`, `Find article NM-1000`, `Finde Artikel NM-1000`, or `Find article named "Input socket"` searches for Articles. Compatible profiles can also search by partial SKU or approximate name, such as `NM-10`, `Motro 48V` or `Getribe`. Results link to the Article records. The Products **Find Articles by name** route uses the same input. |
+| Article lookup | `motor` searches the Article catalog by SKU or name. `Find article NM-1000`, `Finde Artikel NM-1000`, and `Find article named "Input socket"` open exact lookup. Results link to scoped Article records. |
 | Business partners | `Browse customers`, `Browse suppliers`, `Kunden durchsuchen` or `Lieferanten durchsuchen` opens the same catalog as **Master data → Business partners**, with the requested role selected. |
 | Manual purchase draft | `Order 20 input sockets` or `Bestelle 20 Eingangsbuchsen` prefills an exact Article name and whole-piece quantity for preview. The full machine phrases below are also supported. |
 | Supplier confirmation | `Record supplier confirmation` or `Lieferantenbestätigung erfassen` opens the issued-line evidence form. If the references are already known, append the plan, purchase order and line IDs in that order to prefill the direct form. Enter the remaining evidence and preview explicitly. |
@@ -250,7 +250,7 @@ In the isolated NovaMotion Automation proof from [Backend #461](https://github.c
 
 ### Article catalog and Workspace search
 
-Open **Products** to browse the selected company's Articles without entering an ID. With `master-data.article.read`, the browser uses the [existing Master Data list and search contract](https://github.com/erp4us-org/erp4us/blob/c6d313cff7727544f7d05cd9dc130c56de3d5d61/services/master-data/src/http.rs). Browsing uses the owner's ascending SKU order and cursor; SKU prefix and exact, case-sensitive name can be combined. Sort by name or SKU within the displayed page. Search by SKU or name (for example `motor`) uses the owner's ranked read with up to 20 results and no cursor. A limited response asks you to refine the term. Article classification and attribute filters remain under **Browse Article classes**. Global sort and additional owner filters are tracked in [Backend #518](https://github.com/erp4us-org/erp4us/issues/518).
+Open **Products** to browse the selected company's Articles without entering an ID. With `master-data.article.read`, the browser uses the [existing Master Data list and search contract](https://github.com/erp4us-org/erp4us/blob/c6d313cff7727544f7d05cd9dc130c56de3d5d61/services/master-data/src/http.rs). Browsing uses the owner's ascending SKU order across pages; SKU prefix and exact, case-sensitive name can be combined. Sort the displayed page by name when needed. Search by SKU or name (for example `motor`) uses the owner's ranked read with up to 20 results and no cursor. You can reorder the returned matches by SKU or name. A limited response asks you to refine the term. Article classification and attribute filters remain under **Browse Article classes**. Additional cross-page ordering and owner filters are tracked in [Backend #518](https://github.com/erp4us-org/erp4us/issues/518).
 
 The header accepts those same terms and routes them into the catalog. Explicit goals such as **Find article NM-1000** still open their scoped workflow. The isolated loopback `workspaceArticleSearch: true` preview can show the same ranked owner results in the header; it no longer requires Registry. **Workspace conversation** keeps a short in-memory history in the selected scope and displays assistance availability separately. Only the explicit assistance action can contact the optional gateway.
 

@@ -766,9 +766,10 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await input.fill('Find article NM-1000');
   await scope.selectOption({ value: '1' });
   await expect(input).toHaveValue('');
-  await expect(input).toHaveAccessibleDescription(
-    /Try a SKU like NM-1000.*Choose an example to fill the goal: Find article NM-1000/,
-  );
+  await input.focus();
+  await expect(
+    page.getByRole('button', { name: 'Find article NM-1000' }),
+  ).toBeVisible();
   await input.fill(prompt);
   await input.press('Enter');
   await expect(notice).toContainText(
@@ -781,9 +782,13 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   ).toHaveCount(0);
   await scope.selectOption({ value: '2' });
   await expect(input).toHaveValue('');
-  await expect(input).toHaveAccessibleDescription(
-    'Choose an example to fill the goal: Browse business partners Find customer NovaMotion Find supplier NM-SUP',
-  );
+  await input.focus();
+  await expect(
+    page.getByRole('button', { name: 'Browse business partners' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Find article NM-1000' }),
+  ).toHaveCount(0);
   await input.fill('Find article NM-1000');
   await input.press('Enter');
   await expect(notice).toContainText(

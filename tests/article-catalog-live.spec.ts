@@ -75,26 +75,41 @@ print(json.dumps({
   await expect(
     main.getByRole('table', { name: 'Article catalog' }),
   ).toContainText(/motor/i);
+  await page.screenshot({ path: testInfo.outputPath('catalog-motor.png') });
   // The owner limits broad matches; use the unique suffix to target this test's Article.
   await main.getByLabel('Search by SKU or name').fill(name);
   await main.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(
+    main.getByText(`Search by SKU or name: ${name}`, { exact: true }),
+  ).toBeVisible();
   const result = main.getByRole('link', { name: sku, exact: true });
-  await expect(result).toBeVisible();
+  await result.scrollIntoViewIfNeeded();
+  await expect(result).toBeInViewport();
   await page.screenshot({ path: testInfo.outputPath('catalog-desktop.png') });
   await page.setViewportSize({ width: 360, height: 800 });
-  await expect(result).toBeVisible();
+  await result.scrollIntoViewIfNeeded();
+  await expect(result).toBeInViewport();
   await page.screenshot({ path: testInfo.outputPath('catalog-mobile.png') });
   await result.click();
   await expect(page).toHaveURL(detail);
   await main.getByRole('button', { name: 'Edit name' }).click();
   await main.getByLabel('Name', { exact: true }).fill(`${name} revised`);
+  const rename = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname.endsWith('/rename') &&
+      response.request().method() === 'POST',
+  );
   await main.getByRole('button', { name: 'Save product' }).click();
+  expect((await rename).status(), 'Master Data rename response').toBe(200);
   await expect(
     main.getByText('Article name saved and read back.'),
   ).toBeVisible();
   await expect(
     main.getByRole('heading', { name: `${name} revised` }),
   ).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath('catalog-edit-readback.png'),
+  });
 
   await scope.selectOption({
     label: `${tenant.slice(0, 8)} / ${otherOrganization.slice(0, 8)}`,

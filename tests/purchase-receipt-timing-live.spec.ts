@@ -1,5 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { openWorkspaceAccess } from './support/workspace-preferences';
+import {
+  openWorkspaceAccess,
+  openWorkspaceConversation,
+} from './support/workspace-preferences';
 import { expect, test } from '@playwright/test';
 
 const backend = process.env.ERP4US_RECEIPT_TIMING_BACKEND;
@@ -173,4 +176,3 @@ print(json.dumps({
   });
   expect(denied.status()).toBe(403);
 });
-import { openWorkspaceConversation } from './support/workspace-preferences';
