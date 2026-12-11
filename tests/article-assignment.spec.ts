@@ -170,6 +170,62 @@ test('fixture: assignment transport preserves nominal precision and requires an 
   }
 });
 
+test('fixture: multi-select assignment decoding keeps empty distinct from omitted and rejects noncanonical owner IDs', async () => {
+  const originalFetch = globalThis.fetch;
+  const signal = new AbortController().signal;
+  const revision = 1;
+  const path = `${current}/revisions/${revision}`;
+  let response = new Response(null, { status: 406 });
+  try {
+    globalThis.fetch = async (input, init) => {
+      expect(input).toBe(path);
+      expect(
+        new Headers(init?.headers).get('X-Erp4us-Classification-Multi-Select'),
+      ).toBe('true');
+      return response;
+    };
+    const read = () => readAssignment({}, signal, article.id, revision);
+    expect(await read()).toEqual({ kind: 'unsupported' });
+    const omitted = { class_id: classId, class_revision: 2, values: [] };
+    response = Response.json(omitted, {
+      headers: { 'Content-Location': path },
+    });
+    expect(await read()).toEqual({
+      kind: 'ready',
+      value: { revision, assignment: omitted },
+    });
+    for (const [ids, canonical] of [
+      [[], true],
+      [['oiled', 'sanded'], true],
+      [['sanded', 'oiled'], false],
+      [['oiled', 'oiled'], false],
+      [['Oiled'], false],
+      [Array.from({ length: 9 }, (_, i) => `id${i}`), false],
+    ] as const) {
+      const assignment = {
+        class_id: classId,
+        class_revision: 2,
+        values: [
+          {
+            attribute_id: treatments,
+            nominal: { type: 'multi_select', values: ids },
+          },
+        ],
+      };
+      response = Response.json(assignment, {
+        headers: { 'Content-Location': path },
+      });
+      expect(await read()).toEqual(
+        canonical
+          ? { kind: 'ready', value: { revision, assignment } }
+          : { kind: 'unavailable' },
+      );
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 function missing(route: Route) {
   return route.fulfill({
     status: 404,

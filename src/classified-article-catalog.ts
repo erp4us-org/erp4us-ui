@@ -133,7 +133,9 @@ export class ClassifiedArticleCatalog {
   );
   protected readonly canAdd = computed(() => {
     const supported = this.slots().filter(
-      ({ definition }) => definition.kind === 'ready',
+      ({ definition }) =>
+        definition.kind === 'ready' &&
+        definition.value.constraint.type !== 'multi_select',
     ).length;
     return (
       !this.attributes().some((id) => this.isMembership(id)) &&
