@@ -93,6 +93,8 @@
           <erp-classified-article-catalog
             [reference]="exactRevision"
             [slots]="item.slots"
+            [className]="item.name"
+            [scopeLabel]="scopeLabel()"
           />
         }
       } @else {

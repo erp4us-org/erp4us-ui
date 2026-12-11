@@ -50,15 +50,22 @@ export const classificationEn = {
   classificationChoices: 'Allowed values',
   findArticlesByClassification: 'Find Articles by classification',
   classifiedIntro:
-    'Browse Articles currently assigned to this exact class revision, or filter by one exact text or enumeration value. Unknown values never match an exact filter. Pages show independent reads.',
+    'Browse Articles currently assigned to this exact class revision, or require up to four exact text or enumeration values on different attributes. Unknown values never match an exact filter. Pages show independent reads.',
+  classifiedFilter: 'Filter',
   classifiedAttribute: 'Attribute filter',
   classifiedNoFilter: 'All Articles in this revision',
+  classifiedChooseAttribute: 'Choose an attribute',
   classifiedValue: 'Exact value',
   classifiedChooseValue: 'Choose a value',
   classifiedHint:
     'Use the exact case and spaces, for example M8 for a thread designation.',
   classifiedSearch: 'Find Articles',
-  classifiedFilterApplied: 'Matching exactly:',
+  classifiedAdd: 'Add filter',
+  classifiedRemove: 'Remove filter',
+  classifiedReset: 'Reset filters',
+  classifiedScope: 'Applied scope:',
+  classifiedFilterApplied: 'Matching all of these exact filters:',
+  classifiedDuplicate: 'Choose a different attribute for each filter.',
   classifiedUnsupported:
     'This attribute type does not support exact filtering in the catalog.',
   classifiedInvalidValue:
@@ -130,15 +137,22 @@ export const classificationDe: typeof classificationEn = {
   classificationChoices: 'Zulässige Werte',
   findArticlesByClassification: 'Artikel nach Klassifikation finden',
   classifiedIntro:
-    'Zeigen Sie Artikel an, die aktuell genau dieser Klassenrevision zugeordnet sind, oder filtern Sie nach einem exakten Text- oder Listenwert. Unbekannte Werte erfüllen keinen exakten Filter. Jede Seite wird unabhängig abgerufen.',
+    'Zeigen Sie Artikel an, die aktuell genau dieser Klassenrevision zugeordnet sind, oder verlangen Sie bis zu vier exakte Text- oder Listenwerte für verschiedene Attribute. Unbekannte Werte erfüllen keinen exakten Filter. Jede Seite wird unabhängig abgerufen.',
+  classifiedFilter: 'Filter',
   classifiedAttribute: 'Attributfilter',
   classifiedNoFilter: 'Alle Artikel dieser Revision',
+  classifiedChooseAttribute: 'Attribut auswählen',
   classifiedValue: 'Exakter Wert',
   classifiedChooseValue: 'Wert auswählen',
   classifiedHint:
     'Beachten Sie Groß- und Kleinschreibung und Leerzeichen, zum Beispiel M8 für eine Gewindebezeichnung.',
   classifiedSearch: 'Artikel finden',
-  classifiedFilterApplied: 'Exakte Übereinstimmung:',
+  classifiedAdd: 'Filter hinzufügen',
+  classifiedRemove: 'Filter entfernen',
+  classifiedReset: 'Filter zurücksetzen',
+  classifiedScope: 'Angewendeter Bereich:',
+  classifiedFilterApplied: 'Alle folgenden Filter müssen exakt übereinstimmen:',
+  classifiedDuplicate: 'Wählen Sie für jeden Filter ein anderes Attribut.',
   classifiedUnsupported:
     'Für diesen Attributtyp ist im Katalog kein exakter Filter verfügbar.',
   classifiedInvalidValue:
