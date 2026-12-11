@@ -56,6 +56,7 @@ async function stubSession(page: Page, allowed: () => boolean) {
   await page.route('**/v1/session', (route) =>
     route.fulfill({
       json: {
+        actor_id: '0d499cf3-9df5-4efe-aab0-d847af4ecffd',
         grants: [
           {
             tenant_id: tenant,

@@ -105,7 +105,7 @@ print(json.dumps({
             '/v1/classification/attributes/resolve',
         { timeout: 10_000 },
       ),
-      input.press('Enter'),
+      page.getByRole('button', { name: 'Find definitions' }).press('Enter'),
     ]);
     expect(lookup.status(), 'Master Data definition lookup status').toBe(200);
     const query = new URL(lookup.url()).searchParams;
