@@ -1,0 +1,208 @@
+<erp-page-heading
+  [title]="t()('attributeCreate')"
+  [description]="t()('attributeCreateIntro')"
+>
+  <a class="button" [routerLink]="attributesRoute">
+    <svg lucideArrowLeft aria-hidden="true"></svg
+    >{{ t()('attributeDefinitions') }}
+  </a>
+</erp-page-heading>
+
+@if (accessError(); as denied) {
+  <erp-feedback [message]="t()(denied)" />
+} @else if (grant(); as selected) {
+  <section class="card" aria-labelledby="attribute-scope">
+    <h2 id="attribute-scope">{{ t()('classifiedScope') }}</h2>
+    <p>
+      <code>{{ selected.tenant_id }}</code> /
+      <code>{{ selected.organization_id }}</code>
+    </p>
+    @if (review(); as reviewed) {
+      <h3 #reviewHeading tabindex="-1">{{ t()('attributeReviewTitle') }}</h3>
+      <p>
+        {{ t()('classificationAttributeId') }}:
+        <code>{{ reviewed.proposal.id }}</code>
+      </p>
+      <p>{{ t()('attributePayload') }}</p>
+      <pre><code>{{ reviewed.proposal.body }}</code></pre>
+      <erp-feedback [message]="t()(feedback[reviewed.state])" />
+      <div class="actions">
+        @switch (reviewed.state) {
+          @case ('review') {
+            <button type="button" (click)="applyOrCheck()">
+              <svg lucideCheck aria-hidden="true"></svg
+              >{{ t()('attributeApply') }}
+            </button>
+            <button type="button" (click)="edit(false)">
+              <svg lucideArrowLeft aria-hidden="true"></svg
+              >{{ t()('assignmentBack') }}
+            </button>
+          }
+          @case ('invalid') {
+            <button type="button" (click)="edit(false)">
+              <svg lucideArrowLeft aria-hidden="true"></svg
+              >{{ t()('assignmentBack') }}
+            </button>
+          }
+          @case ('matching') {
+            <button type="button" (click)="edit(true)">
+              <svg lucidePlus aria-hidden="true"></svg
+              >{{ t()('attributeAnother') }}
+            </button>
+          }
+          @case ('unknown') {
+            <button type="button" (click)="applyOrCheck()">
+              <svg lucideRotateCw aria-hidden="true"></svg
+              >{{ t()('attributeCheck') }}
+            </button>
+          }
+          @case ('readDenied') {
+            <button type="button" (click)="applyOrCheck()">
+              <svg lucideRotateCw aria-hidden="true"></svg
+              >{{ t()('attributeCheck') }}
+            </button>
+          }
+        }
+        @if (
+          reviewed.state === 'matching' ||
+          reviewed.state === 'different' ||
+          reviewed.state === 'unknown' ||
+          reviewed.state === 'readDenied'
+        ) {
+          <a
+            class="button"
+            [routerLink]="[
+              attributesRoute,
+              reviewed.proposal.id,
+              'revisions',
+              1,
+            ]"
+            [queryParams]="scopeQuery()"
+          >
+            <svg lucideList aria-hidden="true"></svg
+            >{{ t()('attributeOpenExact') }}
+          </a>
+        }
+      </div>
+    } @else {
+      @let issue = error();
+      <form #editor [formGroup]="form" novalidate (ngSubmit)="prepare(editor)">
+        <div>
+          <label for="attribute-name">{{
+            t()('attributeCanonicalName')
+          }}</label>
+          <input
+            #nameInput
+            id="attribute-name"
+            formControlName="name"
+            required
+            [attr.aria-invalid]="error()?.field === 'attribute-name' || null"
+            [attr.aria-describedby]="
+              error()?.field === 'attribute-name' ? 'attribute-error' : null
+            "
+          />
+        </div>
+        <div>
+          <label for="attribute-type">{{ t()('classificationType') }}</label>
+          <select id="attribute-type" formControlName="type">
+            @for (option of types; track option[0]) {
+              <option [value]="option[0]">{{ t()(option[1]) }}</option>
+            }
+          </select>
+        </div>
+        @if (form.controls.type.value === 'decimal') {
+          <div>
+            <label for="attribute-unit">{{ t()('classificationUnit') }}</label>
+            <input
+              id="attribute-unit"
+              formControlName="unit"
+              required
+              [attr.aria-invalid]="error()?.field === 'attribute-unit' || null"
+              [attr.aria-describedby]="
+                error()?.field === 'attribute-unit'
+                  ? 'attribute-unit-hint attribute-error'
+                  : 'attribute-unit-hint'
+              "
+            />
+            <small id="attribute-unit-hint">{{
+              t()('attributeUnitHint')
+            }}</small>
+          </div>
+        }
+        @if (form.controls.type.value === 'enum') {
+          <div>
+            <label for="attribute-choices">{{
+              t()('classificationChoices')
+            }}</label>
+            <textarea
+              id="attribute-choices"
+              formControlName="choices"
+              rows="4"
+              required
+              [attr.aria-invalid]="
+                error()?.field === 'attribute-choices' || null
+              "
+              [attr.aria-describedby]="
+                error()?.field === 'attribute-choices'
+                  ? 'attribute-choices-hint attribute-error'
+                  : 'attribute-choices-hint'
+              "
+            ></textarea>
+            <small id="attribute-choices-hint">{{
+              t()('attributeChoicesHint')
+            }}</small>
+          </div>
+        }
+        @for (locale of locales; track locale) {
+          @let labelId = 'attribute-label-' + locale;
+          @let synonymsId = 'attribute-synonyms-' + locale;
+          @let hintId = 'attribute-hint-' + locale;
+          <fieldset [formGroupName]="locale">
+            <legend>{{ t()(localeLabel(locale)) }}</legend>
+            <div>
+              <label [for]="labelId">{{ t()('attributeLabel') }}</label>
+              <input
+                [id]="labelId"
+                formControlName="label"
+                [attr.aria-invalid]="error()?.field === labelId || null"
+                [attr.aria-describedby]="
+                  error()?.field === labelId ? 'attribute-error' : null
+                "
+              />
+            </div>
+            <div>
+              <label [for]="synonymsId">{{ t()('attributeSynonyms') }}</label>
+              <textarea
+                [id]="synonymsId"
+                formControlName="synonyms"
+                rows="2"
+                [attr.aria-invalid]="error()?.field === synonymsId || null"
+                [attr.aria-describedby]="
+                  error()?.field === synonymsId
+                    ? hintId + ' attribute-error'
+                    : hintId
+                "
+              ></textarea>
+              <small [id]="hintId">{{ t()('attributeSynonymsHint') }}</small>
+            </div>
+          </fieldset>
+        }
+        <erp-feedback
+          id="attribute-error"
+          tone="error"
+          [message]="issue ? t()(issue.message) : ''"
+        />
+        <div>
+          <button
+            type="submit"
+            id="attribute-review"
+            aria-describedby="attribute-error"
+          >
+            <svg lucideFileCheck aria-hidden="true"></svg
+            >{{ t()('attributeReview') }}
+          </button>
+        </div>
+      </form>
+    }
+  </section>
+}

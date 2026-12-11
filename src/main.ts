@@ -28,6 +28,7 @@ import {
   classificationAttributesRoute,
   classificationRevisionPath,
   classificationRoute,
+  createAttributeRoute,
 } from './article-classification-api';
 import { authCallbackPath, supportsBrowserSignIn } from './browser-identity';
 import {
@@ -349,6 +350,13 @@ const routes: Routes = [
         path: classificationAttributePath,
         loadComponent: loadClassification,
         data: { exact: true, attributes: true },
+      },
+      {
+        path: createAttributeRoute.slice('/products/'.length),
+        loadComponent: () =>
+          import('./create-article-attribute').then(
+            ({ CreateArticleAttribute }) => CreateArticleAttribute,
+          ),
       },
       {
         path: 'search-by-name',

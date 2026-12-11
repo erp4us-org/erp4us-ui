@@ -14,6 +14,7 @@ import {
   LucideArrowRight,
   LucideFilter,
   LucideList,
+  LucidePlus,
   LucideRotateCw,
   LucideSearch,
 } from '@lucide/angular';
@@ -22,9 +23,11 @@ import {
   classificationAttributesRoute,
   classificationReference,
   classificationRoute,
+  createAttributeRoute,
   listClassification,
   readClassificationAttribute,
   readClassificationRevision,
+  readLocalizedAttribute,
   resolveClassification,
   validClassificationName,
   type AttributeDefinition,
@@ -33,6 +36,7 @@ import {
   type ClassificationPage,
   type ClassificationRead,
   type ClassificationResolution,
+  type LocalizedClassification,
   type ResolvedClass,
 } from './article-classification-api';
 import { ClassifiedArticleCatalog } from './classified-article-catalog';
@@ -64,6 +68,7 @@ type ViewRead = ClassificationRead<
   | ResolvedClass
   | ClassificationResolution
   | AttributeDefinition
+  | LocalizedClassification<AttributeDefinition>
 >;
 
 @Component({
@@ -74,6 +79,7 @@ type ViewRead = ClassificationRead<
     LucideArrowRight,
     LucideFilter,
     LucideList,
+    LucidePlus,
     LucideRotateCw,
     LucideSearch,
     ClassifiedArticleCatalog,
@@ -137,6 +143,8 @@ export class ArticleClassification {
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly canSearchArticles = this.api.canSearchArticles;
+  protected readonly canDefine = this.api.canDefineClassification;
+  protected readonly createAttributeRoute = createAttributeRoute;
   protected readonly classesRoute = classificationRoute;
   protected readonly attributesRoute = classificationAttributesRoute;
   protected readonly catalog: ClassificationCatalog =
@@ -272,7 +280,14 @@ export class ArticleClassification {
   );
   protected readonly attribute = computed(() => {
     const read = this.result();
-    return read?.kind === 'ready' && 'constraint' in read.value
+    if (read?.kind !== 'ready') return null;
+    if ('resource' in read.value)
+      return { ...read.value.resource, name: read.value.label };
+    return 'constraint' in read.value ? read.value : null;
+  });
+  protected readonly localizedAttribute = computed(() => {
+    const read = this.result();
+    return read?.kind === 'ready' && 'resource' in read.value
       ? read.value
       : null;
   });
@@ -403,12 +418,19 @@ export class ArticleClassification {
                   request.reference,
                   request.locale,
                 )
-              : readClassificationAttribute(
-                  headers,
-                  signal,
-                  request.reference.id,
-                  request.locale,
-                );
+              : request.locale
+                ? readLocalizedAttribute(
+                    headers,
+                    signal,
+                    request.reference.id,
+                    request.locale,
+                  )
+                : readClassificationAttribute(
+                    headers,
+                    signal,
+                    request.reference.id,
+                    null,
+                  );
           break;
         case 'resolve':
           read = resolveClassification(

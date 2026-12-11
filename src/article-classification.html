@@ -38,6 +38,11 @@
       <svg lucideList aria-hidden="true"></svg>{{ t()('attributeDefinitions') }}
     </a>
   }
+  @if (!exact && !accessError() && canDefine()) {
+    <a class="button" [routerLink]="createAttributeRoute">
+      <svg lucidePlus aria-hidden="true"></svg>{{ t()('attributeCreate') }}
+    </a>
+  }
 </erp-page-heading>
 
 @if (accessError(); as error) {
@@ -58,6 +63,23 @@
       <p>
         {{ t()('classificationClassId') }}: <code>{{ reference()?.id }}</code>
       </p>
+    }
+    @if (localizedAttribute(); as localized) {
+      <p>
+        {{ t()('attributeCanonicalName') }}:
+        <bdi>{{ localized.resource.name }}</bdi>
+      </p>
+      <p>{{ t()('attributeLocaleView') }}</p>
+      @if (localized.synonyms.length) {
+        <p>{{ t()('attributeSynonyms') }}</p>
+        <ul>
+          @for (synonym of localized.synonyms; track synonym) {
+            <li>
+              <bdi>{{ synonym }}</bdi>
+            </li>
+          }
+        </ul>
+      }
     }
     @if (exact && canonicalDetail()) {
       <p>{{ t()('classificationCanonicalView') }}</p>
