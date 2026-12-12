@@ -92,7 +92,9 @@ def main():
                     "openai": {
                         "endpoint": f"127.0.0.1:{model}",
                         "model": "workspace-browser-mock",
-                        "max_input_tokens": 8192,
+                        # Match the pinned Backend assistant fixture. Registry
+                        # reserves input and output ceilings for each model call.
+                        "max_input_tokens": 1024,
                     },
                     "json_mode": True,
                     "cost": "free",

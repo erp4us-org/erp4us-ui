@@ -98,6 +98,15 @@ print(json.dumps({
   const assisted = await ask(question);
   expect(assisted.status()).toBe(200);
   expect(assisted.headers()['cache-control']).toBe('no-store');
+  const { kind, reason, grounding } = (await assisted.json()) as Record<
+    string,
+    unknown
+  >;
+  expect({ kind, reason, grounding }, 'Registry assistant outcome').toEqual({
+    kind: 'assistant_answer',
+    reason: undefined,
+    grounding: 'verified',
+  });
   await expect(
     panel.getByText(`${sku} is ${name}.`, { exact: true }),
   ).toBeVisible();
