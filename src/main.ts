@@ -57,7 +57,7 @@ import {
 } from './purchasing-guide';
 import { ApplicationDiagnostics } from './application-diagnostics';
 import { SalesOrders } from './sales-orders';
-import { salesOrdersRoute } from './sales-api';
+import { salesAllocationSegment, salesOrdersRoute } from './sales-api';
 import { SalesOrderDetail, SalesOrderGuide } from './sales-order-detail';
 import { OrderReservation } from './order-reservation';
 import { materialPlansRoute } from './material-plan-api';
@@ -479,6 +479,14 @@ const routes: Routes = [
     path: 'sales/orders/:orderId/reservations/:lineId',
     component: OrderReservation,
     data: { module: 'sales', panel: 'planned-purchase-guide' },
+  },
+  {
+    path: `${salesOrdersRoute.slice(1)}/:orderId/${salesAllocationSegment}/:lineId`,
+    loadComponent: () =>
+      import('./order-admission-workspace').then(
+        ({ OrderAdmissionWorkspace }) => OrderAdmissionWorkspace,
+      ),
+    data: { module: 'sales', panel: 'sales-order-guide' },
   },
   {
     path: `${salesOrdersRoute.slice(1)}/:orderId`,

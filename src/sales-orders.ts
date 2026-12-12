@@ -57,6 +57,7 @@ interface Order {
   line: {
     id: string;
     sku: string;
+    name?: string;
     product_revision: string;
     pieces: string;
     unit_price: string;
@@ -245,6 +246,9 @@ interface Page<T> {
                       </small>
                     </th>
                     <td>
+                      @if (order.line.name) {
+                        {{ order.line.name }} ·
+                      }
                       {{ order.line.sku }} ({{ order.line.product_revision }})
                     </td>
                     <td class="quantity">

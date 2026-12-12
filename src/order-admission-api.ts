@@ -23,7 +23,9 @@ function object(value: unknown): value is Record<string, unknown> {
 }
 
 function positivePieces(value: unknown): value is string {
-  return typeof value === 'string' && /^(?:[1-9]\d{0,2}|1000)(?![\s\S])/.test(value);
+  return (
+    typeof value === 'string' && /^(?:[1-9]\d{0,2}|1000)(?![\s\S])/.test(value)
+  );
 }
 
 function pieces(value: unknown): value is string {
@@ -33,9 +35,19 @@ function pieces(value: unknown): value is string {
 export function decodeAdmission(raw: unknown, key: AdmissionKey) {
   if (!object(raw)) return null;
   const {
-    order_id, line_id, order_revision, confirmation_event_id, warehouse_id,
-    warehouse_revision, sku, product_revision, unit, requested, allocated,
-    shortage, commitments,
+    order_id,
+    line_id,
+    order_revision,
+    confirmation_event_id,
+    warehouse_id,
+    warehouse_revision,
+    sku,
+    product_revision,
+    unit,
+    requested,
+    allocated,
+    shortage,
+    commitments,
   } = raw;
   if (
     order_id !== key.order ||
@@ -65,7 +77,11 @@ export function decodeAdmission(raw: unknown, key: AdmissionKey) {
   for (const commitment of commitments) {
     if (!object(commitment)) return null;
     const { location_id, quantity } = commitment;
-    if (!receiptId(location_id) || !positivePieces(quantity) || locations.has(location_id))
+    if (
+      !receiptId(location_id) ||
+      !positivePieces(quantity) ||
+      locations.has(location_id)
+    )
       return null;
     locations.set(location_id, quantity);
     held += Number(quantity);
