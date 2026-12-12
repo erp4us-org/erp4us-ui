@@ -29,7 +29,12 @@ type CapabilityStatus =
 
 type ModelHealth =
   | { kind: 'idle' | 'loading' | 'denied' | 'unavailable' }
-  | { kind: 'observed'; chat: CapabilityStatus; embedding: CapabilityStatus };
+  | {
+      kind: 'observed';
+      chat: CapabilityStatus;
+      embedding: CapabilityStatus;
+      assistant?: CapabilityStatus;
+    };
 
 const NOTICES = {
   idle: 'modelStatusIdle',
@@ -91,6 +96,15 @@ function capabilityStatus(value: unknown): CapabilityStatus {
                 — {{ t()(reason) }}
               }
             </dd>
+            @if (result.assistant; as assistant) {
+              <dt>{{ t()('modelWorkspaceAssistant') }}</dt>
+              <dd>
+                {{ t()(assistant.label) }}
+                @if (assistant.reason; as reason) {
+                  — {{ t()(reason) }}
+                }
+              </dd>
+            }
             <dt>{{ t()('modelEmbedding') }}</dt>
             <dd>
               {{ t()(result.embedding.label) }}
@@ -149,6 +163,10 @@ export class ModelCapabilityStatus {
       kind: 'observed',
       chat: capabilityStatus(capabilities?.['chat']),
       embedding: capabilityStatus(capabilities?.['embedding']),
+      assistant:
+        capabilities && Object.hasOwn(capabilities, 'assistant')
+          ? capabilityStatus(capabilities['assistant'])
+          : undefined,
     });
   }
 }

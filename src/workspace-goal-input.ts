@@ -34,6 +34,7 @@ import {
   supplierQuoteWrite,
 } from './supplier-quote-api';
 import { ContextPanel } from './ui';
+import { WorkspaceAssistant } from './workspace-assistant';
 import {
   missingWorkspaceField,
   parseWorkspaceGoal,
@@ -103,6 +104,7 @@ const goalPrefix =
     LucideMessageSquare,
     LucideSearch,
     ArticleSearchEvidence,
+    WorkspaceAssistant,
     WorkspaceIntentPilot,
     CostForecastProof,
     CapacityProof,
@@ -128,7 +130,7 @@ const goalPrefix =
             #goalInput
             id="workspace-goal"
             [formControl]="input"
-            maxlength="560"
+            [attr.maxlength]="assistantEnabled() && expanded() ? 600 : 560"
             autocomplete="off"
             enterkeyhint="go"
             [placeholder]="t()('workspaceGoalPlaceholder')"
@@ -252,7 +254,15 @@ const goalPrefix =
           [hidden]="!expanded()"
           (dismissed)="closeEntry(toggle)"
         >
-          @if (expanded()) {
+          @if (assistantEnabled()) {
+            <erp-workspace-assistant
+              [open]="expanded()"
+              [question]="question()"
+              (example)="fillAssistantExample(goalInput)"
+              (focusPrompt)="goalInput.focus()"
+              (cleared)="input.reset(); goalInput.focus()"
+            />
+          } @else if (expanded()) {
             <erp-workspace-intent-pilot
               [question]="question()"
               (completed)="remember($event)"
@@ -427,6 +437,9 @@ export class WorkspaceGoalInput {
       this.availableExamples().length > 0,
   );
   private readonly identity = inject(BrowserIdentity);
+  protected readonly assistantEnabled = computed(
+    () => this.identity.available()?.workspaceAssistant === true,
+  );
   protected readonly quoteEnabled = computed(
     () => this.identity.available()?.quantityPriceFixture === true,
   );
@@ -591,6 +604,12 @@ export class WorkspaceGoalInput {
   protected toggleEntry() {
     this.interacting.set(false);
     this.expanded.update((open) => !open);
+  }
+
+  protected fillAssistantExample(field: HTMLInputElement) {
+    this.input.setValue(this.t()('assistantExample'));
+    this.editQuery();
+    field.focus();
   }
 
   protected closeEntry(toggle: HTMLButtonElement) {

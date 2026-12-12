@@ -126,7 +126,10 @@ function decodeEvidence(
     return null;
   const records: Reference[] = [];
   for (const row of rows) {
-    if (!record(row) || !matchesScope(row, grant, !tool && !!exactField))
+    if (
+      !record(row) ||
+      !matchesScope(row, grant, !tool && exactField === 'sku')
+    )
       return null;
     const { id, name } = row;
     const code = row[partner ? 'code' : 'sku'];

@@ -275,6 +275,7 @@ const en = {
   modelStatusUnavailable:
     'Model status is currently unavailable. Try checking again later.',
   modelChat: 'Chat (fast route)',
+  modelWorkspaceAssistant: 'Workspace assistant',
   modelEmbedding: 'Embedding',
   modelUnknown: 'Unknown — no usable capability report',
   modelUsableLocally: 'Configured and locally usable',
@@ -1531,6 +1532,7 @@ const de: typeof en = {
   modelStatusUnavailable:
     'Der Modellstatus ist derzeit nicht verfügbar. Prüfen Sie ihn später erneut.',
   modelChat: 'Chat (schnelle Route)',
+  modelWorkspaceAssistant: 'Arbeitsbereich-Assistenz',
   modelEmbedding: 'Einbettung',
   modelUnknown: 'Unbekannt — kein auswertbarer Funktionsstatus',
   modelUsableLocally: 'Konfiguriert und lokal nutzbar',
