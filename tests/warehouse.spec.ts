@@ -435,7 +435,9 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   expect(posts).toHaveLength(3);
   expect(readCount).toBe(3);
   await expect(savedAllocation.getByText('SYNTHETIC-ORDER')).toBeVisible();
-  await expect(savedAllocation.getByText('0 EA', { exact: true })).toBeVisible();
+  await expect(
+    savedAllocation.getByText('0 EA', { exact: true }),
+  ).toBeVisible();
   await expectUnverifiedHold();
   revealCommitment = true;
   await button('Read saved commitment').click();
