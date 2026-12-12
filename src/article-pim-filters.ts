@@ -28,23 +28,23 @@ export function selectedPimFilters(
   imports: [ReactiveFormsModule],
   template: `
     <div [formGroup]="form()" class="filter-bar">
-      <label>
-        {{ t()('pimLifecycle') }}
-        <select formControlName="lifecycle">
+      <div>
+        <label for="catalog-pim-lifecycle">{{ t()('pimLifecycle') }}</label>
+        <select id="catalog-pim-lifecycle" formControlName="lifecycle">
           <option value="">{{ t()('pimAny') }}</option>
           @for (lifecycle of lifecycles; track lifecycle) {
             <option [value]="lifecycle">{{ t()(labels[lifecycle]) }}</option>
           }
         </select>
-      </label>
-      <label>
-        {{ t()('pimPreferred') }}
-        <select formControlName="preferred">
+      </div>
+      <div>
+        <label for="catalog-pim-preferred">{{ t()('pimPreferred') }}</label>
+        <select id="catalog-pim-preferred" formControlName="preferred">
           <option value="">{{ t()('pimAny') }}</option>
           <option value="yes">{{ t()('pimPreferredYes') }}</option>
           <option value="no">{{ t()('pimPreferredNo') }}</option>
         </select>
-      </label>
+      </div>
     </div>
   `,
 })

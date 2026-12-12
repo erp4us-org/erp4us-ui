@@ -1,4 +1,11 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -148,6 +155,9 @@ export class ArticleCatalog {
     effect(() => {
       const context = this.api.scopedContext();
       const allowed = this.api.canSearchArticles();
+      // The Workspace can send a search before this catalog's first render.
+      if (allowed && untracked(() => this.request()?.context === context))
+        return;
       this.reset();
       this.request.set(
         allowed

@@ -150,9 +150,19 @@ for (const viewport of [
     const scope = page.getByLabel('Company and organization');
     await expect(scope).toBeVisible();
     await scope.selectOption({ label: 'NovaMotion / Main Works' });
-    await expect(page.getByRole('banner')).toContainText('Alex Meyer');
-    await page.getByRole('link', { name: 'Open products' }).click();
+    const header = page.getByRole('banner');
+    await expect(header).toContainText('Alex Meyer');
+    const goal = header.getByRole('textbox', {
+      name: 'What do you want to do?',
+    });
     const main = page.getByRole('main');
+    const catalogQuery = main.getByLabel('Search by SKU or name');
+    await goal.fill('motor');
+    await goal.press('Enter');
+    await expect(catalogQuery).toHaveValue('motor');
+    await expect(main.getByRole('link', { name: 'NM-01' })).toBeVisible();
+    await main.getByRole('button', { name: 'Clear filters' }).click();
+
     await expect(main.getByRole('link', { name: 'NM-01' })).toBeVisible();
     await main.getByLabel('Sort by').selectOption('name');
     await expect(main.getByRole('row').nth(1)).toContainText('Bracket 02');
@@ -171,10 +181,6 @@ for (const viewport of [
     await expect(main.getByRole('link', { name: 'NM-01' })).toHaveCount(0);
     await main.getByRole('button', { name: 'Clear filters' }).click();
 
-    const header = page.getByRole('banner');
-    const goal = header.getByRole('textbox', {
-      name: 'What do you want to do?',
-    });
     const suggestion = header.getByRole('button', {
       name: 'Find article NM-1000',
     });
@@ -185,19 +191,21 @@ for (const viewport of [
     await expect(suggestion).toHaveCount(0);
     await goal.fill('motor');
     await goal.press('Enter');
-    await expect(main.getByLabel('Search by SKU or name')).toHaveValue('motor');
+    await expect(catalogQuery).toHaveValue('motor');
     await expect(main.getByText('Motor 48V', { exact: true })).toBeVisible();
     await expect(header.getByRole('search')).toBeInViewport();
-    const filterDisclosure = main.getByText('Browse filters', { exact: true });
-    if (!(await main.getByLabel('Preferred part', { exact: true }).isVisible()))
-      await filterDisclosure.press('Enter');
+    const filterDisclosure = main.locator('details').filter({
+      has: page.getByText('Browse filters', { exact: true }),
+    });
+    if ((await filterDisclosure.getAttribute('open')) === null)
+      await filterDisclosure.locator('summary').press('Enter');
+    await expect(filterDisclosure).toHaveJSProperty('open', true);
     await main.getByLabel('Lifecycle', { exact: true }).selectOption('active');
     await main.getByLabel('Preferred part', { exact: true }).selectOption('no');
     const catalogSearch = main.getByRole('button', {
       name: 'Search',
       exact: true,
     });
-    const catalogQuery = main.getByLabel('Search by SKU or name');
     await catalogQuery.fill('');
     await catalogSearch.press('Enter');
     const table = main.getByRole('table', { name: 'Article catalog' });

@@ -98,7 +98,7 @@ print(json.dumps({
   const query = main.getByLabel('Search by SKU or name');
   await expect(query).toHaveValue('motor');
   await query.fill(`Motor ${suffix}`);
-  await main.getByText('Browse filters', { exact: true }).press('Enter');
+  await main.locator('summary').getByText('Browse filters').press('Enter');
   const lifecycle = main.getByLabel('Lifecycle', { exact: true });
   const preference = main.getByLabel('Preferred part', { exact: true });
   await lifecycle.selectOption('active');
@@ -116,6 +116,7 @@ print(json.dumps({
   await expect(page).toHaveURL(detail);
   const openManagement = () =>
     main
+      .locator('summary')
       .getByText('Article management and image', { exact: true })
       .press('Enter');
   await openManagement();
