@@ -148,14 +148,25 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
   await main.getByLabel('Name', { exact: true }).fill(name);
   await expect(main.getByRole('checkbox', { name: 'Supplier' })).toBeChecked();
   await main.getByRole('checkbox', { name: 'Customer' }).check();
+  const registration = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === '/v1/partners:register' &&
+      response.request().method() === 'POST',
+    { timeout: 15_000 },
+  );
   await main.getByRole('button', { name: 'Save partner' }).click();
+  const created = await registration;
+  expect(created.status(), 'Master Data acknowledged registration').toBe(201);
+  const ownerDetail = (await created.headerValue('location')) ?? '';
+  expect(ownerDetail).toMatch(/^\/v1\/partners\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(
+    `${ownerDetail.slice(3)}?${new URL(catalog, page.url()).searchParams}&role=supplier`,
+  );
   await expect(main.getByRole('heading', { name })).toBeVisible();
   await expect(
     main.getByText('Customer, Supplier', { exact: false }),
   ).toBeVisible();
   const detail = page.url();
-  const id = new URL(detail).pathname.split('/').at(-1);
-  const ownerDetail = `/v1/partners/${id}`;
 
   const edit = main.getByRole('button', { name: 'Edit partner details' });
   const save = main.getByRole('button', { name: 'Save partner' });

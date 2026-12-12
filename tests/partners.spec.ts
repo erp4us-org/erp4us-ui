@@ -49,7 +49,7 @@ const address = {
   country: 'DE',
 };
 
-async function connect(page: Page) {
+async function connect(page: Page, permissions = ['master-data.partner.read']) {
   await page.route('**/demo-oidc.json', (route) =>
     route.fulfill({ status: 404 }),
   );
@@ -59,7 +59,7 @@ async function connect(page: Page) {
         grants: [organization, otherOrganization].map((id) => ({
           tenant_id: tenant,
           organization_id: id,
-          permissions: ['master-data.partner.read'],
+          permissions,
         })),
       },
     }),
@@ -69,6 +69,51 @@ async function connect(page: Page) {
   await page.locator('#credential').press('Enter');
   await expect(page.getByLabel('Company and organization')).toBeVisible();
 }
+
+test('fixture: register both partner roles on mobile and open the scoped readback', async ({
+  page,
+}) => {
+  const created = { ...last, roles: ['customer', 'supplier'] };
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.route(list, (route) =>
+    route.fulfill({ json: { items: [], next_after: null } }),
+  );
+  await page.route('**/v1/partners:register', (route) => {
+    const request = route.request();
+    expect(request.method()).toBe('POST');
+    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.postDataJSON()).toEqual({
+      code: created.code,
+      name: created.name,
+      roles: created.roles,
+    });
+    return route.fulfill({
+      status: 201,
+      headers: { Location: ownerDetail },
+      json: created,
+    });
+  });
+  await page.route(`**${ownerDetail}`, (route) =>
+    route.fulfill({ json: created }),
+  );
+  await connect(page, [
+    'master-data.partner.read',
+    'master-data.partner.register',
+  ]);
+  const goal = page.getByLabel('What do you want to do?');
+  await goal.fill('Browse suppliers');
+  await goal.press('Enter');
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Register partner' }).click();
+  await main.getByLabel('Partner code').fill(created.code);
+  await main.getByLabel('Name', { exact: true }).fill(created.name);
+  await expect(main.getByRole('checkbox', { name: 'Supplier' })).toBeChecked();
+  await main.getByRole('checkbox', { name: 'Customer' }).check();
+  await main.getByRole('button', { name: 'Save partner' }).click();
+  await expect(page).toHaveURL(`${scopedDetail}&role=supplier`);
+  await expect(main.getByRole('heading', { name: created.name })).toBeVisible();
+});
 
 test('fixture: page by role and open the scoped profile by keyboard', async ({
   page,

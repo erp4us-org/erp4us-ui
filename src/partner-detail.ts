@@ -83,7 +83,9 @@ function sameProfile(
       }
     }
     @let writeStatus = writeMessage();
-    <erp-feedback [message]="writeStatus ? t()(writeStatus) : ''" />
+    @if (partner() || writeStatus) {
+      <erp-feedback [message]="writeStatus ? t()(writeStatus) : ''" />
+    }
     @if (partner(); as row) {
       <erp-section [title]="t()('partnerProfile')">
         <dl>
