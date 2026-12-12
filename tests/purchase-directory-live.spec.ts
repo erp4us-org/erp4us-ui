@@ -2,13 +2,14 @@ import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { captureDesignReference } from './support/design-reference';
 import {
-  directorySku,
   firstPurchaseNumber,
   historicalPurchaseId,
   seedPurchaseDirectory,
 } from './support/seed-purchase-directory';
 
 const owner = '/v1/procurement/purchase-orders';
+const directorySku = 'UI-PO-ARTICLE';
+const articleName = 'Directory fixture Article';
 const supplierCode = 'UI-PO-SUPPLIER';
 const supplierName = 'Directory fixture supplier';
 const setup =
@@ -65,12 +66,21 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
   });
   expect(registered.status()).toBe(201);
   const { id: supplierId } = (await registered.json()) as { id: string };
-  // Use different frozen and current Master Data names to prove each owner is read.
-  seedPurchaseDirectory(tenant, organization, {
-    id: supplierId,
-    code: supplierCode,
-    name: 'Supplier name at issuance',
+  const registeredArticle = await page.request.post('/v1/articles:register', {
+    headers,
+    data: { sku: directorySku, name: articleName },
   });
+  expect(registeredArticle.status(), 'Register the directory Article').toBe(
+    201,
+  );
+  const { id: articleId } = (await registeredArticle.json()) as { id: string };
+  // Use different frozen and current Master Data names to prove each owner is read.
+  seedPurchaseDirectory(
+    tenant,
+    organization,
+    { id: supplierId, code: supplierCode, name: 'Supplier name at issuance' },
+    directorySku,
+  );
 
   const list = '/purchase-orders';
   const scopeQuery = `tenant=${tenant}&organization=${organization}`;
@@ -168,10 +178,31 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
   await openSupplier.click();
   await expect(page.getByRole('heading', { name: supplierName })).toBeVisible();
   await page.goBack();
+  await expect(page).toHaveURL(bookmark);
+  await expect(
+    page.getByRole('heading', { name: firstPurchaseNumber }),
+  ).toBeVisible();
+  const articleLookup = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return (
+      response.request().method() === 'GET' &&
+      url.pathname === '/v1/articles:find-by-sku' &&
+      url.searchParams.get('sku') === directorySku
+    );
+  });
   await page
     .getByRole('button', { name: `Open Article: ${directorySku}` })
-    .click();
-  await expect(page).toHaveURL(new RegExp(`/products/[^?]+\\?${scopeQuery}$`));
+    .press('Enter');
+  const article = await articleLookup;
+  expect(article.status(), 'Resolve the exact SKU in Master Data').toBe(200);
+  expect(await article.json()).toMatchObject({
+    id: articleId,
+    sku: directorySku,
+    tenant_id: tenant,
+    organization_id: organization,
+  });
+  await expect(page).toHaveURL(`/products/${articleId}?${scopeQuery}`);
+  await expect(page.getByRole('main')).toContainText(articleName);
   await expect(page.getByRole('main')).toContainText(directorySku);
 
   for (const denied of [

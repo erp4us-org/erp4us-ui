@@ -5,7 +5,6 @@ const fixtureId = (kind: number, row: number) =>
 
 export const firstPurchaseNumber = 'PO-00000001';
 export const historicalPurchaseId = fixtureId(5, 11);
-export const directorySku = 'NM-1000';
 
 // Seed saved v1 snapshots in the disposable Procurement database. Historical
 // rows cannot be produced through the current issuance endpoint. This fixture
@@ -14,6 +13,7 @@ export function seedPurchaseDirectory(
   tenant: string,
   organization: string,
   supplier: { id: string; code: string; name: string },
+  sku: string,
 ) {
   const timestamp = { $date: '2026-03-20T09:46:40Z' };
   const currency = 'EUR';
@@ -23,7 +23,7 @@ export function seedPurchaseDirectory(
     const plan = fixtureId(1, row);
     const proposal = fixtureId(2, row);
     const line = {
-      sku: directorySku,
+      sku,
       unit: 'EA',
       pieces: '12',
       revision: 'A',
