@@ -174,6 +174,7 @@ const goalPrefix =
       </form>
       <div
         class="search-popup"
+        [class.assistant-open]="assistantEnabled() && expanded()"
         [class.populated]="
           expanded() || noticeMessage() || literalAnswer() || showExamples()
         "
@@ -261,7 +262,7 @@ const goalPrefix =
               (example)="fillAssistantExample(goalInput)"
               (asked)="startAssistance()"
               (focusPrompt)="goalInput.focus()"
-              (cleared)="input.reset(); goalInput.focus()"
+              (cleared)="input.reset(); startAssistance(); goalInput.focus()"
             />
           } @else if (expanded()) {
             <erp-workspace-intent-pilot
@@ -269,17 +270,27 @@ const goalPrefix =
               (completed)="remember($event)"
             />
           }
-          <h3>{{ t()('workspaceHistory') }}</h3>
-          @if (history().length) {
-            <ol class="history">
-              @for (entry of history(); track entry) {
-                <li>
-                  <bdi>{{ entry.text }}</bdi> — {{ t()(entry.message) }}
-                </li>
-              }
-            </ol>
-          } @else {
-            <p>{{ t()('workspaceHistoryEmpty') }}</p>
+          @if (!assistantEnabled() || history().length) {
+            <h3>
+              {{
+                t()(
+                  assistantEnabled()
+                    ? 'assistantRecentGoals'
+                    : 'workspaceHistory'
+                )
+              }}
+            </h3>
+            @if (history().length) {
+              <ol class="history">
+                @for (entry of history(); track entry) {
+                  <li>
+                    <bdi>{{ entry.text }}</bdi> — {{ t()(entry.message) }}
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p>{{ t()('workspaceHistoryEmpty') }}</p>
+            }
           }
           <ng-content />
           <erp-cost-forecast-proof />
@@ -345,6 +356,10 @@ const goalPrefix =
       inline-size: 0;
       block-size: 0;
       overflow: hidden;
+    }
+
+    .search-popup.assistant-open {
+      max-block-size: min(66dvb, 36rem);
     }
 
     .search-popup .feedback:empty {

@@ -3,6 +3,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { captureDesignReference } from './support/design-reference';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
+  personalSettings,
   setWorkspaceLanguage,
   workspaceConversation,
 } from './support/workspace-preferences';
@@ -130,6 +131,7 @@ test('fixture: the shared prompt opens and restores scoped owner evidence by key
   });
   const href = `/products/${motor.id}?tenant=${tenant}&organization=${organization}`;
   await expect(evidence).toHaveAttribute('href', href);
+  await expect(evidence).toBeInViewport();
   await expect(panel.getByText(answer.answer, { exact: true })).toBeVisible();
   expect(methods).toEqual(['HEAD', 'POST']);
   await captureDesignReference(
@@ -148,6 +150,10 @@ test('fixture: the shared prompt opens and restores scoped owner evidence by key
   await workspaceConversation(page).press('Enter');
   await expect(evidence).toBeVisible();
   await page.setViewportSize({ width: 360, height: 800 });
+  const settings = personalSettings(page);
+  await settings.click();
+  await page.getByLabel('Theme').selectOption('dark');
+  await settings.click();
   await setWorkspaceLanguage(page, 'de');
   await evidence.focus();
   await expect(evidence).toBeInViewport();
@@ -162,8 +168,9 @@ test('fixture: the shared prompt opens and restores scoped owner evidence by key
   await panel
     .getByRole('button', { name: 'Konversation leeren' })
     .press('Enter');
-  await expect(prompt).toBeFocused();
-  await expect(prompt).toHaveValue('');
+  const germanPrompt = page.getByLabel('Was möchtest du tun?');
+  await expect(germanPrompt).toBeFocused();
+  await expect(germanPrompt).toHaveValue('');
   await expect(evidence).toHaveCount(0);
 });
 

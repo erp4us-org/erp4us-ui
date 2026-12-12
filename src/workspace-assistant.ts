@@ -74,8 +74,16 @@ type Turn = { question: string; result: AssistantResult };
             </button>
           }
         </div>
-        <p class="feedback" role="status" aria-atomic="true">
-          @if (status(); as message) {
+        @let message = status();
+        <p
+          class="feedback"
+          [class.sr-only]="
+            !message || message === 'workspaceHistoryAssistAnswered'
+          "
+          role="status"
+          aria-atomic="true"
+        >
+          @if (message) {
             {{ t()(message) }}
           }
         </p>
@@ -165,10 +173,6 @@ type Turn = { question: string; result: AssistantResult };
 
     .assistant-turns h3 {
       font-size: 1rem;
-    }
-
-    .feedback:empty {
-      display: none;
     }
   `,
 })
