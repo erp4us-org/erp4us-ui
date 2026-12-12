@@ -42,7 +42,11 @@ async function connectWorkspace(
   await page.waitForURL(/\/$/);
 }
 
-async function openWorkspace(page: Page, capacityFixture = true, token?: string) {
+async function openWorkspace(
+  page: Page,
+  capacityFixture = true,
+  token?: string,
+) {
   await connectWorkspace(page, capacityFixture, token);
   await openWorkspaceConversation(page);
 }
