@@ -1,7 +1,7 @@
 import { readBoundedJson } from './bounded-json';
 import { receiptId } from './purchase-receipt-api';
 
-// Inventory #527/#529, owner revision 6278a4a7e58f1a879a009664f3e78fd2c6cc7de8.
+// Inventory #527/#529/#531.
 export const warehouseRoute = '/warehouses';
 export const warehousesPath = '/v1/inventory/warehouses';
 export const warehouseGrants = {
@@ -12,11 +12,15 @@ export const warehouseGrants = {
   place: 'inventory.warehouse-stock.place',
   transfer: 'inventory.warehouse-stock.transfer',
   reverse: 'inventory.warehouse-stock.reverse',
+  reserve: 'inventory.warehouse-stock.reserve',
+  reservation: 'inventory.warehouse-stock.reservation.read',
+  settle: 'inventory.warehouse-stock.settle',
 } as const;
 export const warehouseReaders = [
   warehouseGrants.layout,
   warehouseGrants.stock,
   warehouseGrants.journal,
+  warehouseGrants.reservation,
 ];
 
 export const warehouseCode = /^[A-Z0-9][A-Z0-9_-]{0,31}(?![\s\S])/;
@@ -57,6 +61,46 @@ export interface StockQuery {
 export interface Stock extends StockQuery {
   total: Quantities | null;
   buckets: (Quantities & { location_id: string | null })[];
+}
+
+export interface ReserveStock {
+  reservation_id: string;
+  location_id: string;
+  expected_revision: number;
+  sku: string;
+  revision: string | null;
+  quantity: string;
+  business_reference: string;
+}
+
+export interface SettleStock {
+  action: 'release' | 'consume';
+  reason: string;
+}
+
+export interface StockAllocation {
+  reservation_id: string;
+  location_id: string;
+  sku: string;
+  revision: string | null;
+  requested: string;
+  allocated: string;
+  shortage: string;
+  business_reference: string;
+  actor: string;
+  recorded_at: string;
+}
+
+export interface StockSettlement extends SettleStock {
+  quantity: string;
+  physical_delta: string;
+  actor: string;
+  recorded_at: string;
+}
+
+export interface LocatedReservation {
+  allocation: StockAllocation;
+  settlement: StockSettlement | null;
 }
 
 const movementKinds = [
@@ -137,6 +181,84 @@ function layoutRevision(value: unknown): value is number {
     value >= 1 &&
     value <= 2_147_483_647
   );
+}
+
+function recordedTime(value: unknown): value is string {
+  return typeof value === 'string' && Number.isFinite(Date.parse(value));
+}
+
+function allocationPieces(value: unknown): value is string {
+  return value === '0' || matches(value, warehousePieces);
+}
+
+export function decodeAllocation(raw: unknown): StockAllocation | null {
+  if (!object(raw)) return null;
+  const {
+    reservation_id,
+    location_id,
+    sku,
+    revision,
+    unit,
+    requested,
+    allocated,
+    shortage,
+    business_reference,
+    actor,
+    recorded_at,
+  } = raw;
+  return receiptId(reservation_id) &&
+    receiptId(location_id) &&
+    matches(sku, warehouseSku) &&
+    (revision === null || matches(revision, warehouseItemRevision)) &&
+    unit === 'EA' &&
+    matches(requested, warehousePieces) &&
+    allocationPieces(allocated) &&
+    allocationPieces(shortage) &&
+    Number(requested) === Number(allocated) + Number(shortage) &&
+    warehouseText(business_reference) &&
+    receiptId(actor) &&
+    recordedTime(recorded_at)
+    ? {
+        reservation_id,
+        location_id,
+        sku,
+        revision,
+        requested,
+        allocated,
+        shortage,
+        business_reference,
+        actor,
+        recorded_at,
+      }
+    : null;
+}
+
+export function decodeSettlement(
+  raw: unknown,
+  quantity: string,
+): StockSettlement | null {
+  if (!object(raw)) return null;
+  const { action, reason, physical_delta, actor, recorded_at } = raw;
+  return (action === 'release' || (action === 'consume' && quantity !== '0')) &&
+    raw['quantity'] === quantity &&
+    physical_delta === (action === 'release' ? '0' : `-${quantity}`) &&
+    warehouseText(reason) &&
+    receiptId(actor) &&
+    recordedTime(recorded_at)
+    ? { action, reason, quantity, physical_delta, actor, recorded_at }
+    : null;
+}
+
+export function decodeLocatedReservation(
+  raw: unknown,
+  id: string,
+): LocatedReservation | null {
+  if (!object(raw)) return null;
+  const allocation = decodeAllocation(raw['allocation']);
+  if (!allocation || allocation.reservation_id !== id) return null;
+  if (raw['settlement'] === null) return { allocation, settlement: null };
+  const settlement = decodeSettlement(raw['settlement'], allocation.allocated);
+  return settlement && { allocation, settlement };
 }
 
 function layoutRow(raw: unknown) {

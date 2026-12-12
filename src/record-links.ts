@@ -204,6 +204,12 @@ export function recordReturnTarget(value: unknown): string | null {
     path.startsWith(`${warehouseRoute}/`) &&
     receiptId(segments[2]);
   const warehouseCatalog = path === warehouseRoute;
+  const warehouseReservation =
+    segments.length === 5 &&
+    path.startsWith(`${warehouseRoute}/`) &&
+    receiptId(segments[2]) &&
+    segments[3] === 'reservations' &&
+    receiptId(segments[4]);
   if (
     fragment !== undefined &&
     (!warehouseRecord ||
@@ -267,6 +273,7 @@ export function recordReturnTarget(value: unknown): string | null {
     !partnerCatalog &&
     !warehouseRecord &&
     !warehouseCatalog &&
+    !warehouseReservation &&
     !classificationCatalog &&
     !classificationCreate &&
     !classificationRecord &&
@@ -288,7 +295,8 @@ export function recordReturnTarget(value: unknown): string | null {
       classSuccessor ||
       receiptCheckpoint ||
       productionRun ||
-      shipmentReview
+      shipmentReview ||
+      warehouseReservation
       ? null
       : `${path}${section}`;
   const params = new URLSearchParams(query);

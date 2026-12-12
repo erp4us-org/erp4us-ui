@@ -273,6 +273,11 @@ const routes: Routes = [
     data: { module: 'inventory' },
   },
   {
+    path: `${warehouseRoute.slice(1)}/:id/reservations/:reservation`,
+    loadComponent: loadWarehouse,
+    data: { module: 'inventory' },
+  },
+  {
     path: stockThresholdRoute.slice(1),
     component: StockThreshold,
     data: { module: 'workspace' },

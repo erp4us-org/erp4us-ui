@@ -93,7 +93,7 @@ export class ArticleApi {
   private readonly sessionVersion = signal(0);
   private readonly credentialExpired = signal(false);
   private readonly verifiedSession = signal<
-    { displayName?: string } | undefined
+    { actorId: string; displayName?: string } | undefined
   >(undefined);
   private readonly manualCredential = signal(false);
   readonly usingManualCredential = this.manualCredential.asReadonly();
@@ -156,6 +156,9 @@ export class ArticleApi {
   );
   readonly displayName = computed(() =>
     this.freshCredential() ? this.verifiedSession()?.displayName : undefined,
+  );
+  readonly actorId = computed(() =>
+    this.freshCredential() ? this.verifiedSession()?.actorId : undefined,
   );
   readonly canReadClassification = computed(
     () =>
@@ -413,7 +416,10 @@ export class ArticleApi {
           this.credentialStillCurrent() &&
             typeof principal.actor_id === 'string' &&
             isArticleId(principal.actor_id)
-            ? { displayName: sessionDisplayName(principal.display_name) }
+            ? {
+                actorId: principal.actor_id.toLowerCase(),
+                displayName: sessionDisplayName(principal.display_name),
+              }
             : undefined,
         );
         return (
