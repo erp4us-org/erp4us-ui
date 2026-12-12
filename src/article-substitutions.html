@@ -108,6 +108,9 @@
     @if (evidence.incomingTruncated) {
       <erp-feedback [message]="t()('pimMoreIncoming')" />
     }
+    @if (evidence.outgoingAtLimit) {
+      <erp-feedback [message]="t()('pimOutgoingAtLimit')" />
+    }
     @if (editor.draft(); as draft) {
       <erp-article-pim-review
         [label]="draft.label"

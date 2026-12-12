@@ -44,6 +44,8 @@ export const pimEn = {
   pimRecommended: 'Recommended by Master Data',
   pimMoreIncoming:
     'Master Data may have more incoming replacements than shown here.',
+  pimOutgoingAtLimit:
+    'Master Data may have more outgoing replacements than shown here.',
   pimNoReplacements: 'No relations recorded.',
   pimReplacementStatus: 'Replacement status',
   pimApproved: 'Approved',
@@ -112,6 +114,8 @@ export const pimDe = {
   pimRecommended: 'Empfehlung der Stammdaten',
   pimMoreIncoming:
     'In den Stammdaten können weitere durch diesen Artikel ersetzte Artikel erfasst sein.',
+  pimOutgoingAtLimit:
+    'In den Stammdaten können weitere Ersatzartikel für diesen Artikel erfasst sein.',
   pimNoReplacements: 'Keine Beziehungen erfasst.',
   pimReplacementStatus: 'Ersatzstatus',
   pimApproved: 'Genehmigt',

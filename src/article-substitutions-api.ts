@@ -9,6 +9,7 @@ import { readBoundedJson } from './bounded-json';
 
 export const substitutionRead = 'master-data.article-substitution.read';
 export const substitutionWrite = 'master-data.article-substitution.write';
+const relationLimit = 100;
 
 export type Replacement = { id: string; sku: string; name: string };
 export type Substitution = {
@@ -27,6 +28,7 @@ export type Substitutions = {
   incoming: Substitution[];
   needsReplacement: boolean;
   incomingTruncated: boolean;
+  outgoingAtLimit: boolean;
   recommendation: Replacement | undefined;
 };
 
@@ -102,6 +104,9 @@ export async function readSubstitutions(
     if (response.status === 401 || response.status === 403)
       return { kind: 'denied' };
     if (!response.ok) return { kind: 'unavailable' };
+    // The pinned owner returns up to 100 rows in each direction, including
+    // withdrawn rows, with up to 1,000 Unicode characters of notes per row.
+    const payload = await readBoundedJson(response, 1024 * 1024);
     const {
       article_id,
       replaced_by,
@@ -109,11 +114,13 @@ export async function readSubstitutions(
       recommendation,
       needs_replacement,
       replaces_truncated,
-    } = record(await readBoundedJson(response, 256 * 1024));
+    } = record(payload);
     if (
       article_id !== id ||
       !Array.isArray(replaced_by) ||
       !Array.isArray(replaces) ||
+      replaced_by.length > relationLimit ||
+      replaces.length > relationLimit ||
       typeof needs_replacement !== 'boolean' ||
       typeof replaces_truncated !== 'boolean'
     )
@@ -146,6 +153,7 @@ export async function readSubstitutions(
         incoming,
         needsReplacement: needs_replacement,
         incomingTruncated: replaces_truncated,
+        outgoingAtLimit: replaced_by.length === relationLimit,
         recommendation: recommended,
       },
     };
