@@ -94,13 +94,27 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
 
   await page.getByLabel('Search orders by').selectOption('order_number');
   await page.getByLabel('Exact reference').fill(number);
+  const search = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return (
+      response.request().method() === 'GET' &&
+      url.pathname === '/v1/sales/order-directory' &&
+      url.searchParams.get('order_number') === number
+    );
+  });
   await page.getByRole('button', { name: 'Find orders' }).click();
-  const numberLink = page.getByRole('link', { name: number, exact: true });
-  await numberLink.scrollIntoViewIfNeeded();
+  expect((await search).status(), 'Exact order number search').toBe(200);
+  // The confirmation row already showed this number before the search.
+  await expect(
+    page.getByText(`Order number: ${number}`, { exact: true }),
+  ).toBeVisible();
+  const numberLink = row.getByRole('link', { name: number, exact: true });
+  await expect(numberLink).toBeVisible();
   await expect(row).toContainText(
     'Atlas Handling Technologies GmbH · CUS-ATLAS',
   );
   await expect(row).toContainText('EUR 4980.00');
+  await numberLink.scrollIntoViewIfNeeded();
   await page.screenshot({
     path: testInfo.outputPath('catalog-sales-search.png'),
   });
