@@ -128,7 +128,10 @@ export class WarehouseReservation {
   readonly locations = input.required<Location[]>();
   readonly reservationId = input.required<string | null>();
   readonly scopeLabel = input.required<string>();
+  readonly stockUseDisabled = input.required<boolean>();
   readonly stockChanged = output<void>();
+  readonly layoutChanged = output<void>();
+  readonly useArticleForStock = output<Article>();
   protected readonly warehouseRoute = warehouseRoute;
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
@@ -180,7 +183,7 @@ export class WarehouseReservation {
       !!warehouse?.active &&
       !!evidence &&
       evidence.layoutRevision === warehouse.revision &&
-      evidence.value.total?.physical !== null
+      (evidence.value.total === null || evidence.value.total.physical !== null)
     );
   });
   protected readonly canSettle = computed(() => {
@@ -492,7 +495,6 @@ export class WarehouseReservation {
         else this.settlement.set(result.value);
         await this.finishCommand(
           signal,
-          command,
           result.status === 200 ? 'locatedReplayed' : 'locatedRecorded',
         );
       } else if (
@@ -510,7 +512,7 @@ export class WarehouseReservation {
         if (result.kind !== 'conflict') return;
         if (command.kind === 'reserve') {
           this.evidence.set(null);
-          this.stockChanged.emit();
+          this.layoutChanged.emit();
         } else {
           this.record.set(null);
           await this.loadCommitment(signal, command.allocation.reservation_id);
@@ -540,9 +542,14 @@ export class WarehouseReservation {
           : settlement?.actor === actor &&
             settlement?.action === pending.body.action &&
             settlement?.reason === pending.body.reason;
-      if (matches)
-        await this.finishCommand(signal, pending, 'locatedRecorded', false);
-      else this.notice.set('locatedUncertain');
+      if (matches) {
+        await this.finishCommand(signal, 'locatedRecorded', false);
+      } else if (pending.kind === 'settle' && settlement && actor) {
+        // The owner has a single immutable settlement slot.
+        await this.finishCommand(signal, 'warehouseConflict', false);
+      } else {
+        this.notice.set('locatedUncertain');
+      }
     });
   }
 
@@ -589,7 +596,6 @@ export class WarehouseReservation {
 
   private async finishCommand(
     signal: AbortSignal,
-    command: Command,
     notice: Message,
     readBack = true,
   ) {

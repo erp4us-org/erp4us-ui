@@ -7,6 +7,7 @@ export const warehouseEn = {
   locatedIntro:
     'Inventory holds whole EA of one Article in one bin. This does not post a Sales or Manufacturing transaction.',
   locatedFind: 'Find Articles',
+  locatedUseArticleForStock: 'Open stock and movements for this Article',
   locatedBin: 'Stock bin',
   locatedChooseBin: 'Choose an active bin',
   locatedNoBins: 'No verified active bin is available for this warehouse.',
@@ -118,6 +119,7 @@ export const warehouseEn = {
   warehouseNoBalance:
     'No balance evidence for this selection. The quantities are unknown.',
   warehouseJournal: 'Movement journal',
+  warehouseJournalDetails: 'Actor and record IDs',
   warehouseJournalMeaning:
     'Posted movements only, newest first. Internal moves show the quantity moved and zero warehouse change. The journal does not reconstruct holds or availability.',
   warehouseNoMovements: 'No posted movements on this page.',
@@ -172,6 +174,7 @@ export const warehouseDe: typeof warehouseEn = {
   locatedIntro:
     'Inventory reserviert ganze Stück eines Artikels an einem Lagerplatz. Vertrieb und Fertigung werden dadurch nicht gebucht.',
   locatedFind: 'Artikel finden',
+  locatedUseArticleForStock: 'Bestand und Bewegungen für diesen Artikel öffnen',
   locatedBin: 'Lagerplatz für die Reservierung',
   locatedChooseBin: 'Aktiven Lagerplatz wählen',
   locatedNoBins:
@@ -286,6 +289,7 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseNoBalance:
     'Kein Bestandsnachweis für diese Auswahl. Die Mengen sind unbekannt.',
   warehouseJournal: 'Bewegungsjournal',
+  warehouseJournalDetails: 'Akteur und Datensatz-IDs',
   warehouseJournalMeaning:
     'Gebuchte Bewegungen, neueste zuerst. Interne Bewegungen zeigen die umgelagerte Menge und eine Lageränderung von null. Das Journal ermittelt keine Bindungen oder Verfügbarkeit.',
   warehouseNoMovements: 'Keine gebuchten Bewegungen auf dieser Seite.',

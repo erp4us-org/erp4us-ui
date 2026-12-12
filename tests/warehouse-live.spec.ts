@@ -79,6 +79,8 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   const product = items.find((item) => item.sku === sku);
   if (!product)
     throw new Error('Article for the seeded Inventory SKU is missing');
+  const articleName = product.name;
+  const partialName = articleName.split(/\s+/)[0];
   const bookmark = `/warehouses/${warehouse}?tenant=${tenant}&organization=${organization}`;
   const main = page.getByRole('main');
   const locations = main
@@ -178,7 +180,24 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
     exact: true,
   });
   const readStock = stock.getByRole('button', { name: 'Read stock' });
-  await stock.getByLabel('Exact item SKU', { exact: true }).fill('NM-PROFILE');
+  const located = main.getByRole('region', { name: 'Reserve stock in a bin' });
+  async function chooseArticle(query: string) {
+    await located.getByRole('searchbox').fill(query);
+    await located.getByRole('button', { name: 'Find Articles' }).click();
+    await located
+      .getByRole('button', { name: `${articleName} · ${sku}`, exact: true })
+      .click();
+  }
+  await chooseArticle(partialName);
+  await located
+    .getByRole('button', { name: 'Open stock and movements for this Article' })
+    .click();
+  await expect(
+    stock.getByRole('heading', { name: 'Recorded stock' }),
+  ).toBeFocused();
+  await expect(stock.getByLabel('Exact item SKU', { exact: true })).toHaveValue(
+    sku,
+  );
   await expect(location).toBeVisible();
   await location.selectOption({ label: 'GENERAL / BIN-1 · Receiving bin' });
   await readStock.click();
@@ -291,18 +310,13 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
     balances.getByRole('row', { name: 'BIN-1 · Receiving bin 3 0 3' }),
   ).toBeVisible();
 
-  const located = main.getByRole('region', { name: 'Reserve stock in a bin' });
   const collection = `${owner}/stock-reservations`;
   async function reviewReservation(
     query: string,
     quantity: string,
     reference: string,
   ) {
-    await located.getByRole('searchbox').fill(query);
-    await located.getByRole('button', { name: 'Find Articles' }).click();
-    await located
-      .getByRole('button', { name: `${product?.name} · ${sku}`, exact: true })
-      .click();
+    await chooseArticle(query);
     await located
       .getByRole('combobox', { name: 'Stock bin' })
       .selectOption({ label: 'BIN-1 · Receiving bin' });
@@ -325,7 +339,6 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
     if (reservations.length === 1) await route.abort();
     else await route.fulfill({ response });
   });
-  const partialName = product.name.split(/\s+/)[0];
   await reviewReservation(partialName, '5', 'PICK-14');
   expect(reservations).toHaveLength(0);
   await located

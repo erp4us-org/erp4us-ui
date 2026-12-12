@@ -164,6 +164,8 @@ export class WarehouseWorkspace {
     this.params().get('reservation'),
   );
   protected readonly scope = this.api.grant;
+  protected readonly actorName = this.api.displayName;
+  protected readonly actorId = this.api.actorId;
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.scope()),
   );
@@ -317,6 +319,8 @@ export class WarehouseWorkspace {
     viewChild<ElementRef<HTMLElement>>('reviewStart');
   private readonly reversalStart =
     viewChild<ElementRef<HTMLElement>>('reversalStart');
+  private readonly stockHeading =
+    viewChild<ElementRef<HTMLElement>>('stockHeading');
   protected readonly canPrepare = computed(
     () =>
       this.warehouse()?.active &&
@@ -584,6 +588,21 @@ export class WarehouseWorkspace {
         location_id: location || null,
       });
     });
+  }
+
+  protected openArticleStock(sku: string) {
+    if (this.busy() || this.command() || this.editor()) return;
+    this.stockForm.reset({ sku });
+    this.stockHeading()?.nativeElement.focus();
+    void this.readStock();
+  }
+
+  protected async refreshRecordedStock() {
+    await this.run((signal) => this.loadStock(signal, this.stockQuery));
+  }
+
+  protected async refreshLayout() {
+    await this.run((signal) => this.loadLayout(signal));
   }
 
   private async loadStock(signal: AbortSignal, query: StockQuery | null) {

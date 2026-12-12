@@ -50,9 +50,18 @@
       }
     }
     @if (article(); as item) {
-      <p>
+      <div class="warehouse-toolbar">
         <strong>{{ item.name }} · {{ item.sku }}</strong>
-      </p>
+        <button
+          type="button"
+          class="secondary"
+          [disabled]="busy() || !!command() || stockUseDisabled()"
+          (click)="useArticleForStock.emit(item)"
+        >
+          <svg lucideArrowRight aria-hidden="true"></svg>
+          {{ t()('locatedUseArticleForStock') }}
+        </button>
+      </div>
       @if (warehouse()?.active && activeLocations().length) {
         <form [formGroup]="selection" (ngSubmit)="readStock()">
           <fieldset
@@ -260,7 +269,12 @@
         {{ scopeLabel() }} · {{ warehouse()?.code ?? warehouseId() }} ·
         {{ binName(saved.location_id) }}
       </p>
-      <p>{{ saved.sku }} · {{ saved.revision ?? t()('stockNoRevision') }}</p>
+      <p>
+        @if (article(); as item) {
+          {{ item.name }} ·
+        }
+        {{ saved.sku }} · {{ saved.revision ?? t()('stockNoRevision') }}
+      </p>
       <dl>
         <dt>{{ t()('locatedQuantity') }}</dt>
         <dd>{{ saved.requested }} EA</dd>
@@ -309,7 +323,10 @@
             <time [attr.datetime]="saved.recorded_at">{{
               saved.recorded_at
             }}</time>
-            · <code>{{ saved.actor }}</code>
+          </dd>
+          <dt>{{ t()('warehouseActor') }}</dt>
+          <dd>
+            <code>{{ saved.actor }}</code>
           </dd>
           @if (settlement(); as terminal) {
             <dt>

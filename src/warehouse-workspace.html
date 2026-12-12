@@ -282,7 +282,9 @@
         id="warehouse-stock"
         aria-labelledby="stock-heading"
       >
-        <h2 id="stock-heading">{{ t()('warehouseStock') }}</h2>
+        <h2 id="stock-heading" tabindex="-1" #stockHeading>
+          {{ t()('warehouseStock') }}
+        </h2>
         <p>{{ t()('warehouseStockMeaning') }}</p>
         <form
           class="warehouse-fields"
@@ -480,7 +482,7 @@
               {{ t()(reversal() ? 'warehouseReverse' : 'warehousePrepare') }}
             </h3>
             <p>{{ t()('warehouseMoveHint') }}</p>
-            <div class="warehouse-fields">
+            <div class="warehouse-fields warehouse-move-fields">
               @if (reversal(); as reverse) {
                 <p>
                   {{ reverse.quantity }} EA ·
@@ -599,7 +601,9 @@
                     <time [attr.datetime]="row.recorded_at">{{
                       row.recorded_at
                     }}</time>
-                    · {{ t()('warehouseActor') }}: <code>{{ row.actor }}</code>
+                    @if (row.actor === actorId() && actorName()) {
+                      · {{ actorName() }}
+                    }
                   </p>
                   <dl>
                     <dt>{{ t()('warehouseSku') }}</dt>
@@ -630,12 +634,39 @@
                       }}
                     </dd>
                     @for (reference of referenceLabels; track reference.key) {
-                      @if (row.references[reference.key]; as value) {
-                        <dt>{{ t()(reference.label) }}</dt>
-                        <dd>{{ value }}</dd>
+                      @if (
+                        reference.key === 'business_reference' ||
+                        reference.key === 'reason'
+                      ) {
+                        @if (row.references[reference.key]; as value) {
+                          <dt>{{ t()(reference.label) }}</dt>
+                          <dd>{{ value }}</dd>
+                        }
                       }
                     }
                   </dl>
+                  <details>
+                    <summary>{{ t()('warehouseJournalDetails') }}</summary>
+                    <dl>
+                      <dt>{{ t()('warehouseActor') }}</dt>
+                      <dd>
+                        <code>{{ row.actor }}</code>
+                      </dd>
+                      @for (reference of referenceLabels; track reference.key) {
+                        @if (
+                          reference.key !== 'business_reference' &&
+                          reference.key !== 'reason'
+                        ) {
+                          @if (row.references[reference.key]; as value) {
+                            <dt>{{ t()(reference.label) }}</dt>
+                            <dd>
+                              <code>{{ value }}</code>
+                            </dd>
+                          }
+                        }
+                      }
+                    </dl>
+                  </details>
                   @if (
                     row.kind === 'location-transfer' &&
                     warehouse()?.active &&
@@ -698,7 +729,10 @@
       [locations]="locations()"
       [reservationId]="reservationId()"
       [scopeLabel]="scopeLabel()"
-      (stockChanged)="refresh()"
+      [stockUseDisabled]="busy() || !!command() || !!editor()"
+      (useArticleForStock)="openArticleStock($event.sku)"
+      (stockChanged)="refreshRecordedStock()"
+      (layoutChanged)="refreshLayout()"
     />
   }
 </ng-template>
