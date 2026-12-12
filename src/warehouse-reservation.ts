@@ -188,8 +188,19 @@ export class WarehouseReservation {
   });
   protected readonly canSettle = computed(() => {
     const record = this.record();
-    return !!record && !record.settlement && this.allowed('settle');
+    return (
+      !!record &&
+      !record.settlement &&
+      !this.uncertain() &&
+      this.allowed('settle')
+    );
   });
+  protected readonly holdUnknown = computed(
+    () =>
+      !this.settlement() &&
+      (this.uncertain() ||
+        (!this.record() && !!(this.allocation() || this.reservationId()))),
+  );
   private readonly reviewHeading =
     viewChild<ElementRef<HTMLElement>>('reviewHeading');
   private readonly resultHeading =

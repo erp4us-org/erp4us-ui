@@ -163,6 +163,9 @@
         <a href="#warehouse-stock">{{ t()('warehouseStock') }}</a>
       }
     }
+    @if (holdUnknown()) {
+      <p>{{ t()('locatedNoReadback') }}</p>
+    }
   </div>
   @if (command(); as review) {
     <section class="warehouse-review" aria-labelledby="located-review-heading">
@@ -317,10 +320,8 @@
           {{ t()('locatedPhysicalChange') }}: {{ terminal.physical_delta }} EA ·
           {{ terminal.reason }}
         </p>
-      } @else if (record()) {
+      } @else if (record() && !holdUnknown()) {
         <p>{{ t()('locatedHeld') }}: {{ saved.allocated }} EA</p>
-      } @else {
-        <p>{{ t()('locatedNoReadback') }}</p>
       }
       <details>
         <summary>{{ t()('locatedOwnerDetails') }}</summary>

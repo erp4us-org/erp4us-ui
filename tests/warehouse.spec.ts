@@ -246,6 +246,7 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   let revision = 1;
   let recorded = false;
   let readCount = 0;
+  let abortCommitmentRead = false;
   let revealCommitment = false;
   const article = {
     id: '955c6eed-539b-421a-a6d3-50d408b25703',
@@ -325,6 +326,7 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
       default:
         if (url.pathname === `${reservationPath}/${posts[1]?.reservation_id}`) {
           readCount++;
+          if (abortCommitmentRead) return route.abort('failed');
           if (recorded && revealCommitment)
             return route.fulfill({
               json: { allocation: allocation(posts[1]), settlement: null },
@@ -403,15 +405,36 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   await expect(
     located.getByText(/does not establish that the decision failed/),
   ).toBeVisible();
-  expect(posts).toHaveLength(2);
-  await button('Replay exact decision').click();
+  const unknownHold = located.getByText(/Current hold status is unknown/);
+  const expectUnverifiedHold = async () => {
+    await expect(unknownHold).toBeVisible();
+    await expect(button('Review release')).toHaveCount(0);
+    await expect(button('Review consumption')).toHaveCount(0);
+  };
+  await expectUnverifiedHold();
+  await expect(button('Replay exact decision')).toBeEnabled();
+  abortCommitmentRead = true;
+  await button('Read saved commitment').click();
   await expect(
-    located.getByText(/Current hold status is unknown/),
+    located.getByText(/Inventory returned no usable result/),
   ).toBeVisible();
-  await expect(button('Review release')).toHaveCount(0);
+  await expectUnverifiedHold();
+  await expect(button('Replay exact decision')).toBeEnabled();
+  expect(posts).toHaveLength(2);
+  abortCommitmentRead = false;
+  await button('Replay exact decision').press('Enter');
+  await expect(
+    located.getByRole('heading', { name: 'Recorded allocation' }),
+  ).toBeVisible();
+  await expect(
+    located.getByText(/Inventory did not return this reservation/),
+  ).toBeVisible();
+  expect(posts).toHaveLength(3);
+  await expectUnverifiedHold();
   revealCommitment = true;
   await button('Read saved commitment').click();
   await expect(located.getByText('Held at readback: 0 EA')).toBeVisible();
+  await expect(unknownHold).toHaveCount(0);
   await expect(button('Review release')).toBeVisible();
   await expect(button('Review consumption')).toHaveCount(0);
   await page.setViewportSize({ width: 360, height: 800 });
