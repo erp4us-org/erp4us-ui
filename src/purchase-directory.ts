@@ -1,0 +1,319 @@
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import {
+  LucideChevronLeft,
+  LucideChevronRight,
+  LucideRefreshCw,
+  LucideSearch,
+  LucideX,
+} from '@lucide/angular';
+import { ArticleApi, purchaseOrderRead } from './article-api';
+import type { Message } from './messages';
+import { Preferences } from './preferences';
+import {
+  purchaseDirectoryRoute,
+  purchaseOrderSelector,
+  purchaseSkuPattern,
+  purchaseSupplierCodePattern,
+  readPurchaseDirectory,
+  type PurchaseDirectoryFilters,
+} from './purchase-directory-api';
+import { isPurchaseRecordId } from './purchase-batch-api';
+import { PurchaseOrderEvidence } from './purchase-order-evidence';
+import {
+  recordLinkScope,
+  recordScopeQuery,
+  recordScopeStatus,
+} from './record-links';
+import { TableScroll } from './table-scroll';
+import {
+  Feedback,
+  ListPanel,
+  PageHeading,
+  StatusLabel,
+  type Crumb,
+} from './ui';
+
+type DirectoryResult = Awaited<ReturnType<typeof readPurchaseDirectory>>;
+const pageSize = 10;
+
+@Component({
+  imports: [
+    Feedback,
+    ListPanel,
+    LucideChevronLeft,
+    LucideChevronRight,
+    LucideRefreshCw,
+    LucideSearch,
+    LucideX,
+    PageHeading,
+    PurchaseOrderEvidence,
+    ReactiveFormsModule,
+    RouterLink,
+    StatusLabel,
+    TableScroll,
+  ],
+  templateUrl: './purchase-directory.html',
+  styles: `
+    :host {
+      display: block;
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+    }
+    .workspace-table {
+      min-inline-size: 34rem;
+    }
+    .reference {
+      white-space: nowrap;
+    }
+    .filter-bar input {
+      inline-size: 14rem;
+    }
+    .applied {
+      margin: 0;
+    }
+  `,
+})
+export class PurchaseDirectory {
+  private readonly api = inject(ArticleApi);
+  private readonly route = inject(ActivatedRoute);
+  private readonly preferences = inject(Preferences);
+  protected readonly t = this.preferences.t;
+  protected readonly directoryRoute = purchaseDirectoryRoute;
+  protected readonly dateFormat = computed(
+    () =>
+      new Intl.DateTimeFormat(this.preferences.locale(), {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: 'UTC',
+      }),
+  );
+  private readonly path = toSignal(this.route.url, { requireSync: true });
+  private readonly query = toSignal(this.route.queryParamMap, {
+    requireSync: true,
+  });
+  protected readonly reference = computed(() => this.path()[1]?.path);
+  private readonly scope = computed(() => {
+    const query = this.query();
+    return query.keys.length === 2 || (!this.reference() && !query.keys.length)
+      ? recordLinkScope(query)
+      : 'invalid';
+  });
+  protected readonly scopeLabel = computed(() => {
+    const scope = this.scope();
+    return scope && scope !== 'invalid' ? this.api.scopeLabel(scope) : null;
+  });
+  private readonly access = computed(() => {
+    const reference = this.reference();
+    const scope = this.scope();
+    const selector = reference ? purchaseOrderSelector(reference) : null;
+    if (
+      scope === 'invalid' ||
+      (reference && (!selector || !scope)) ||
+      this.path().some((segment) => Object.keys(segment.parameters).length)
+    )
+      return { error: 'recordScopeDenied' } as const;
+    if (!this.api.freshCredential())
+      return { error: 'purchaseDirectorySignIn' } as const;
+    const grant = this.api.grant();
+    const error = recordScopeStatus(
+      scope,
+      grant,
+      this.api.grants(),
+      purchaseOrderRead,
+    );
+    if (error) return { error };
+    if (!grant || !this.api.canReadPurchaseOrders())
+      return { error: 'purchaseDenied' } as const;
+    return { selector, grant, context: this.api.scopedContext() };
+  });
+  protected readonly scopeQuery = computed(() =>
+    recordScopeQuery(this.access().grant),
+  );
+  protected readonly crumbs = computed<readonly Crumb[]>(() => {
+    const scope = this.scope();
+    return this.reference()
+      ? [
+          {
+            label: 'purchaseDirectory',
+            route: purchaseDirectoryRoute,
+            queryParams: recordScopeQuery(
+              scope && scope !== 'invalid' ? scope : undefined,
+            ),
+          },
+        ]
+      : [];
+  });
+
+  protected readonly form = new FormGroup({
+    order: new FormControl('', { nonNullable: true }),
+    supplier: new FormControl('', { nonNullable: true }),
+    sku: new FormControl('', { nonNullable: true }),
+  });
+  protected readonly invalid = linkedSignal(() => {
+    this.access();
+    return false;
+  });
+  private readonly search = linkedSignal<
+    ReturnType<PurchaseDirectory['access']>,
+    { filters: PurchaseDirectoryFilters; cursors: readonly (string | null)[] }
+  >({
+    source: this.access,
+    computation: () => ({ filters: {}, cursors: [null] }),
+  });
+  protected readonly applied = computed(() =>
+    Object.values(this.search().filters).join(' · '),
+  );
+  protected readonly hasPrevious = computed(
+    () => this.search().cursors.length > 1,
+  );
+  protected readonly allowed = computed(() => !!this.access().grant);
+  private readonly reload = signal(0);
+  private readonly request = computed(() => ({
+    access: this.access(),
+    search: this.search(),
+    revision: this.reload(),
+  }));
+  protected readonly result = linkedSignal<
+    ReturnType<PurchaseDirectory['request']>,
+    DirectoryResult | null
+  >({
+    source: this.request,
+    computation: () => null,
+  });
+  protected readonly page = computed(() => {
+    const result = this.result();
+    return result?.kind === 'ready' ? result : null;
+  });
+  protected readonly order = computed(() =>
+    this.reference() ? this.page()?.items[0] : undefined,
+  );
+  protected readonly message = computed<Message | null>(() => {
+    const failure = this.access().error;
+    if (failure) return failure;
+    const result = this.result();
+    switch (result?.kind) {
+      case 'ready':
+        return result.items.length
+          ? null
+          : this.reference()
+            ? 'purchaseDirectoryMissing'
+            : 'purchaseDirectoryEmpty';
+      case 'denied':
+        return 'purchaseDenied';
+      case 'rejected':
+        return 'purchaseDirectoryRejected';
+      case 'unavailable':
+        return 'purchaseDirectoryUnavailable';
+      default:
+        return 'busy';
+    }
+  });
+
+  constructor() {
+    effect(() => {
+      this.access();
+      this.form.reset();
+    });
+    effect((onCleanup) => {
+      const request = this.request();
+      const { access, search } = request;
+      if (!access.grant || !this.api.credentialStillCurrent()) return;
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      const filters = access.selector ?? {
+        ...search.filters,
+        state: 'issued' as const,
+      };
+      void readPurchaseDirectory(
+        this.api.requestHeaders(),
+        controller.signal,
+        filters,
+        search.cursors.at(-1) ?? null,
+        access.selector ? 2 : pageSize,
+      ).then((result) => {
+        if (
+          controller.signal.aborted ||
+          this.request() !== request ||
+          !this.api.credentialStillCurrent()
+        )
+          return;
+        this.result.set(
+          access.selector &&
+            result.kind === 'ready' &&
+            (result.items.length > 1 || result.nextCursor)
+            ? { kind: 'unavailable' }
+            : result,
+        );
+      });
+    });
+  }
+
+  protected apply() {
+    const { order, supplier, sku } = this.form.getRawValue();
+    const reference = order.trim();
+    const supplierReference = supplier.trim();
+    const exactSku = sku.trim();
+    const selection = reference ? purchaseOrderSelector(reference) : {};
+    const supplierFilter = !supplierReference
+      ? {}
+      : isPurchaseRecordId(supplierReference)
+        ? { supplier_id: supplierReference.toLowerCase() }
+        : purchaseSupplierCodePattern.test(supplierReference)
+          ? { supplier_code: supplierReference }
+          : null;
+    const valid =
+      !!selection &&
+      !!supplierFilter &&
+      (!exactSku || purchaseSkuPattern.test(exactSku));
+    this.invalid.set(!valid);
+    if (valid)
+      this.search.set({
+        filters: {
+          ...selection,
+          ...supplierFilter,
+          ...(exactSku ? { sku: exactSku } : {}),
+        },
+        cursors: [null],
+      });
+  }
+
+  protected clear() {
+    this.form.reset();
+    this.apply();
+  }
+
+  protected previous() {
+    if (this.hasPrevious())
+      this.search.update(({ filters, cursors }) => ({
+        filters,
+        cursors: cursors.slice(0, -1),
+      }));
+  }
+
+  protected retry() {
+    this.reload.update((attempt) => attempt + 1);
+  }
+
+  protected next() {
+    const after = this.page()?.nextCursor;
+    if (after)
+      this.search.update(({ filters, cursors }) => ({
+        filters,
+        cursors: [...cursors, after],
+      }));
+  }
+
+  protected issuedDate(value: string) {
+    return this.dateFormat().format(Date.parse(value)) + ' UTC';
+  }
+}

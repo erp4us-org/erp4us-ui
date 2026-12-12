@@ -1,0 +1,158 @@
+@let saved = order();
+@let detail = reference();
+@let notice = message();
+<erp-page-heading
+  [title]="
+    detail
+      ? saved
+        ? (saved.number ?? t()('purchaseDirectoryUnnumbered'))
+        : t()('purchaseDirectoryDetail')
+      : t()('purchaseDirectory')
+  "
+  [description]="detail ? undefined : t()('purchaseDirectoryIntro')"
+  [crumbs]="crumbs()"
+/>
+
+@if (!detail && allowed()) {
+  <section class="card" aria-labelledby="purchase-directory-filters">
+    <h2 id="purchase-directory-filters">
+      {{ t()('purchaseDirectoryFilters') }}
+    </h2>
+    <form class="filter-bar" [formGroup]="form" (ngSubmit)="apply()">
+      <div>
+        <label for="directory-reference">{{
+          t()('purchaseDirectoryReference')
+        }}</label>
+        <input
+          id="directory-reference"
+          formControlName="order"
+          maxlength="36"
+        />
+      </div>
+      <div>
+        <label for="directory-supplier">{{
+          t()('purchaseDirectorySupplier')
+        }}</label>
+        <input
+          id="directory-supplier"
+          formControlName="supplier"
+          maxlength="36"
+        />
+      </div>
+      <div>
+        <label for="directory-sku">{{ t()('sku') }}</label>
+        <input id="directory-sku" formControlName="sku" maxlength="64" />
+      </div>
+      <div class="actions">
+        <button type="submit">
+          <svg lucideSearch aria-hidden="true"></svg
+          >{{ t()('purchaseDirectoryApply') }}
+        </button>
+        <button type="button" (click)="clear()">
+          <svg lucideX aria-hidden="true"></svg>{{ t()('catalogClear') }}
+        </button>
+      </div>
+    </form>
+    @if (invalid()) {
+      <erp-feedback tone="error" [message]="t()('purchaseDirectoryInvalid')" />
+    }
+  </section>
+}
+
+<erp-feedback [message]="notice ? t()(notice) : ''" />
+@if (notice === 'recordScopeSelect' && scopeLabel(); as label) {
+  <p>{{ label }}</p>
+}
+@if (notice === 'purchaseDirectoryUnavailable') {
+  <button type="button" (click)="retry()">
+    <svg lucideRefreshCw aria-hidden="true"></svg
+    >{{ t()('purchaseDirectoryRetry') }}
+  </button>
+}
+
+@if (saved) {
+  <erp-purchase-order-evidence [entry]="saved" [dateFormat]="dateFormat()" />
+} @else if (!detail && allowed()) {
+  <section
+    erpListPanel
+    headingId="purchase-directory-results"
+    [title]="t()('purchaseIssued')"
+  >
+    <p class="applied">
+      @if (applied(); as criteria) {
+        {{ t()('purchaseDirectoryApplied') }}: <bdi>{{ criteria }}</bdi>
+      } @else {
+        {{ t()('purchaseDirectoryAll') }}
+      }
+    </p>
+    @if (page(); as result) {
+      @if (result.items.length) {
+        <erp-table-scroll labelledBy="purchase-directory-results">
+          <table
+            class="workspace-table"
+            aria-labelledby="purchase-directory-results"
+          >
+            <thead>
+              <tr>
+                <th scope="col">{{ t()('purchaseDirectoryDetail') }}</th>
+                <th scope="col">{{ t()('supplier') }}</th>
+                <th scope="col">{{ t()('purchaseIssuedAt') }}</th>
+                <th scope="col">{{ t()('salesOrderStatus') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of result.items; track item.order.purchase_order_id) {
+                <tr>
+                  <th scope="row">
+                    <a
+                      [routerLink]="[
+                        directoryRoute,
+                        item.number ?? item.order.purchase_order_id,
+                      ]"
+                      [queryParams]="scopeQuery()"
+                    >
+                      @if (item.number) {
+                        <bdi class="reference">{{ item.number }}</bdi>
+                      } @else {
+                        {{ t()('purchaseDirectoryUnnumbered') }}
+                        <small class="technical">{{
+                          item.order.purchase_order_id
+                        }}</small>
+                      }
+                    </a>
+                  </th>
+                  <td>
+                    <bdi>{{ item.order.supplier.code }}</bdi> ·
+                    <bdi>{{ item.order.supplier.name }}</bdi>
+                  </td>
+                  <td>
+                    <time [attr.datetime]="item.issuedAt">{{
+                      issuedDate(item.issuedAt)
+                    }}</time>
+                  </td>
+                  <td>
+                    <erp-status-label>{{
+                      t()('purchaseDirectoryIssued')
+                    }}</erp-status-label>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </erp-table-scroll>
+      }
+    }
+    @if (hasPrevious() || page()?.nextCursor) {
+      <div class="actions">
+        <button type="button" (click)="previous()" [disabled]="!hasPrevious()">
+          <svg lucideChevronLeft aria-hidden="true"></svg
+          >{{ t()('purchaseDirectoryPrevious') }}
+        </button>
+        <button type="button" (click)="next()" [disabled]="!page()?.nextCursor">
+          <svg lucideChevronRight aria-hidden="true"></svg
+          >{{ t()('purchaseDirectoryNext') }}
+        </button>
+      </div>
+    }
+  </section>
+}

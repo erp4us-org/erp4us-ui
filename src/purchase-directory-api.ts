@@ -1,3 +1,4 @@
+import { readBoundedJson } from './bounded-json';
 import {
   isPurchaseOrder,
   isPurchaseRecordId,
@@ -6,7 +7,7 @@ import {
 
 export const purchaseDirectoryRoute = '/purchase-orders';
 
-export const purchaseOrderNumberPattern = /^PO-[0-9]{8,19}(?![\s\S])/;
+const purchaseOrderNumberPattern = /^PO-[0-9]{8,19}(?![\s\S])/;
 export const purchaseSupplierCodePattern = /^[A-Z0-9-]{1,32}(?![\s\S])/;
 export const purchaseSkuPattern = /^[A-Z0-9-]{1,64}(?![\s\S])/;
 
@@ -45,7 +46,6 @@ export interface DirectoryOrder {
   planId: string;
   batchId: string;
   issuedAt: string;
-  state: 'issued';
   currency: 'EUR';
   number: string | null;
   order: PurchaseOrder;
@@ -60,19 +60,17 @@ type DirectoryRead =
     }
   | { kind: 'denied' | 'rejected' | 'unavailable' };
 
-function object(value: unknown): Record<string, unknown> | null {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? Object.fromEntries(Object.entries(value))
-    : null;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function timestamp(value: unknown): value is string {
   return typeof value === 'string' && Number.isFinite(Date.parse(value));
 }
 
-function decodeReceipt(value: unknown): ReceiptEvidence | null {
-  const entry = object(value);
-  if (!entry || !isPurchaseRecordId(entry['purchase_line_id'])) return null;
+function decodeReceipt(entry: unknown): ReceiptEvidence | null {
+  if (!isRecord(entry) || !isPurchaseRecordId(entry['purchase_line_id']))
+    return null;
   const {
     purchase_line_id,
     state,
@@ -110,9 +108,8 @@ function decodeReceipt(value: unknown): ReceiptEvidence | null {
   };
 }
 
-function decodeOrder(value: unknown): DirectoryOrder | null {
-  const row = object(value);
-  if (!row) return null;
+function decodeOrder(row: unknown): DirectoryOrder | null {
+  if (!isRecord(row)) return null;
   const {
     plan_id,
     batch_id,
@@ -150,7 +147,6 @@ function decodeOrder(value: unknown): DirectoryOrder | null {
     planId: plan_id,
     batchId: batch_id,
     issuedAt: issued_at,
-    state,
     currency,
     number: purchase_order_number,
     order,
@@ -178,10 +174,10 @@ export async function readPurchaseDirectory(
       return { kind: 'denied' };
     if (response.status === 400) return { kind: 'rejected' };
     if (response.status === 200) {
-      const body: unknown = await response.json();
-      const page = object(body);
-      const cursor = page?.['next_cursor'];
-      const rows = page?.['items'];
+      const page = await readBoundedJson(response, 1024 * 1024);
+      if (!isRecord(page)) return { kind: 'unavailable' };
+      const cursor = page['next_cursor'];
+      const rows = page['items'];
       if (
         Array.isArray(rows) &&
         rows.length <= limit &&
