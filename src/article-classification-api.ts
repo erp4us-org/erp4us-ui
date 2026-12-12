@@ -1,4 +1,9 @@
 import { isArticleId, type Article } from './article-api';
+import {
+  decodeArticleSearchPage,
+  type ArticlePosition,
+  type ArticleSort,
+} from './article-catalog-api';
 import { readBoundedJson } from './bounded-json';
 
 export const classificationRoute = '/products/classifications';
@@ -106,10 +111,25 @@ export interface ClassifiedArticle extends Article {
 }
 
 export type ClassifiedArticlePage = CursorPage<ClassifiedArticle>;
+type ClassifiedSearchPage = {
+  items: ClassifiedArticle[];
+  next: ArticlePosition | null;
+  truncated: boolean;
+};
 
 export type ExactClassificationFilter = { attributeId: string } & (
   ScalarNominal | { type: 'multi_select'; value: string }
 );
+export type ClassificationFilter =
+  | ExactClassificationFilter
+  | { attributeId: string; type: 'integer_interval'; min: number; max: number }
+  | {
+      attributeId: string;
+      type: 'decimal_interval';
+      min: string;
+      max: string;
+      unit: string;
+    };
 
 export const maxClassificationFilters = 4;
 
@@ -279,6 +299,40 @@ export function nominalFromInput(
         : null;
     }
   }
+}
+
+export function classificationInterval(
+  attributeId: string,
+  constraint: Extract<Constraint, { type: 'integer' | 'decimal' }>,
+  minimum: string,
+  maximum: string,
+): ClassificationFilter | null {
+  const min = nominalFromInput(constraint, minimum);
+  const max = nominalFromInput(constraint, maximum);
+  if (
+    min?.type === 'integer' &&
+    max?.type === 'integer' &&
+    min.value <= max.value
+  )
+    return {
+      attributeId,
+      type: 'integer_interval',
+      min: min.value,
+      max: max.value,
+    };
+  if (
+    min?.type === 'decimal' &&
+    max?.type === 'decimal' &&
+    decimalAtMaxScale(min.value) <= decimalAtMaxScale(max.value)
+  )
+    return {
+      attributeId,
+      type: 'decimal_interval',
+      min: min.value,
+      max: max.value,
+      unit: min.unit,
+    };
+  return null;
 }
 
 function decodeNominal(value: unknown): Nominal | null {
@@ -618,11 +672,17 @@ async function read<T>(
     | 'localized'
     | 'discovery'
     | 'article-page'
-    | 'criteria-page' = 'record',
+    | 'criteria-page'
+    | 'search-page' = 'record',
+  body?: object,
 ): Promise<ClassificationRead<T>> {
   try {
     const response = await fetch(path, {
-      headers,
+      method: body ? 'POST' : 'GET',
+      headers: body
+        ? { ...headers, 'Content-Type': 'application/json' }
+        : headers,
+      body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
       cache: 'no-store',
       redirect: 'error',
@@ -631,11 +691,14 @@ async function read<T>(
       return { kind: 'denied' };
     if (
       response.status === 406 ||
-      (kind === 'criteria-page' && response.status === 400)
+      (kind === 'criteria-page' && response.status === 400) ||
+      (kind === 'search-page' && response.status === 405)
     )
       return { kind: 'unsupported' };
     if (
-      (kind === 'article-page' || kind === 'criteria-page') &&
+      (kind === 'article-page' ||
+        kind === 'criteria-page' ||
+        kind === 'search-page') &&
       response.status === 422
     )
       return { kind: 'incompatible' };
@@ -655,6 +718,10 @@ async function read<T>(
     }
     if (kind === 'localized' && response.status === 404)
       return { kind: 'route-unavailable' };
+    if (kind === 'search-page' && response.status === 404)
+      return { kind: 'unsupported' };
+    if (kind === 'search-page' && response.status === 400)
+      return { kind: 'incompatible' };
     if (response.status !== 200) return { kind: 'unavailable' };
     const value = decode(
       await readBoundedJson(
@@ -719,7 +786,7 @@ export function listClassifiedArticles(
   headers: Record<string, string>,
   signal: AbortSignal,
   { id, revision }: ClassificationReference,
-  filters: readonly ExactClassificationFilter[],
+  filters: readonly ClassificationFilter[],
   after: string | null,
 ): Promise<ClassificationRead<ClassifiedArticlePage>> {
   const query = new URLSearchParams({ limit: String(pageSize) });
@@ -759,6 +826,46 @@ export function listClassifiedArticles(
     signal,
     (value) => decodePage(value, after, decodeClassifiedArticle),
     query.has('criteria') ? 'criteria-page' : 'article-page',
+  );
+}
+
+export function searchClassifiedArticles(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  { id, revision }: ClassificationReference,
+  filters: readonly ClassificationFilter[],
+  query: string,
+  sort: ArticleSort,
+  after: ArticlePosition | null,
+): Promise<ClassificationRead<ClassifiedSearchPage>> {
+  if (filters.some(({ type }) => type === 'multi_select'))
+    return Promise.resolve({ kind: 'incompatible' });
+  return read(
+    `${ownerPath}/classes/${id}/revisions/${revision}/articles:search`,
+    {
+      ...headers,
+      ...(filters.some(({ type }) => type === 'boolean') ? booleanOptIn : {}),
+    },
+    signal,
+    (value) =>
+      decodeArticleSearchPage(
+        value,
+        pageSize,
+        after,
+        decodeClassifiedArticle,
+        true,
+      ),
+    'search-page',
+    {
+      query,
+      sort,
+      after,
+      limit: pageSize,
+      criteria: filters.map(({ attributeId, ...criterion }) => ({
+        attribute_id: attributeId,
+        ...criterion,
+      })),
+    },
   );
 }
 

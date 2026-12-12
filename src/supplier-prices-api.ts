@@ -83,7 +83,16 @@ export async function readPriceSuppliers(
   signal: AbortSignal,
   after: string | null,
 ): Promise<SuppliersResult> {
-  return listPartners(headers, signal, 'supplier', after);
+  const page = await listPartners(
+    headers,
+    signal,
+    { role: 'supplier', text: '', sort: 'code' },
+    after ? { code: after, name: '' } : null,
+  );
+  if (page.kind === 'unsupported') return { kind: 'failed' };
+  return page.kind === 'ready'
+    ? { ...page, next: page.next?.code ?? null }
+    : page;
 }
 
 export function supplierPriceRequest(supplierId: string, csv: string) {

@@ -1,0 +1,196 @@
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { expect, test } from '@playwright/test';
+import { openWorkspaceAccess } from './support/workspace-preferences';
+
+test('real API: page customers and suppliers, register and edit a partner, and recover from a stale revision', async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
+    'Requires the pinned Master Data catalog lane.',
+  );
+  const { bearer, tenant, organization, otherOrganization } = JSON.parse(
+    execFileSync(
+      'python3',
+      [
+        '-c',
+        `
+import json
+import sys
+sys.path.insert(0, "tests/integration")
+from identity_fixture import TENANT, ORGANIZATION, OTHER_ORGANIZATION, token
+print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
+                      otherOrganization=OTHER_ORGANIZATION)))
+`,
+      ],
+      { cwd: '..', encoding: 'utf8', timeout: 20_000 },
+    ),
+  ) as {
+    bearer: string;
+    tenant: string;
+    organization: string;
+    otherOrganization: string;
+  };
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await openWorkspaceAccess(page);
+  await page.getByLabel('Demo token').fill(bearer);
+  await page.getByRole('button', { name: 'Use for this session' }).click();
+  const scope = page.getByLabel('Company and organization');
+  await scope.selectOption({ label: 'NovaMotion' });
+  const headers = {
+    Authorization: `Bearer ${bearer}`,
+    'X-Erp4us-Tenant': tenant,
+    'X-Erp4us-Organization': organization,
+  };
+  const suffix = randomUUID().slice(0, 8).toUpperCase();
+  const codePrefix = `UI-${suffix}`;
+  const partnerName = `Catalog ${suffix}`;
+  const partnerCode = (index: number) =>
+    `${codePrefix}-${String(index).padStart(3, '0')}`;
+  for (let index = 1; index <= 27; index++) {
+    const response = await page.request.post('/v1/partners:register', {
+      headers,
+      data: {
+        code: partnerCode(index),
+        name: `${partnerName} ${index === 27 ? 'Avenue' : 'Common'}`,
+        roles: index === 27 ? ['customer', 'supplier'] : ['customer'],
+      },
+    });
+    expect(response.status(), `Seed partner ${index}`).toBe(201);
+  }
+
+  const catalog = `/partners?tenant=${tenant}&organization=${organization}`;
+  await page.getByLabel('What do you want to do?').fill('Browse customers');
+  await page.getByLabel('What do you want to do?').press('Enter');
+  await expect(page).toHaveURL(`${catalog}&role=customer`);
+  const main = page.getByRole('main');
+  const role = main.getByLabel('Role', { exact: true });
+  const query = main.getByRole('searchbox', { name: 'Partner code or name' });
+  const table = main.getByRole('table');
+  await query.fill(partnerName);
+  await query.press('Enter');
+  await main.getByLabel('Sort by').selectOption({ label: 'Name' });
+  await expect(table.getByRole('link')).toHaveText([
+    partnerCode(27),
+    ...Array.from({ length: 24 }, (_, index) => partnerCode(index + 1)),
+  ]);
+  const cursorRead = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return (
+      url.pathname === '/v1/partners' &&
+      url.searchParams.get('after') === partnerCode(24) &&
+      url.searchParams.get('after_name') === `${partnerName} Common`
+    );
+  });
+  await main.getByRole('button', { name: 'Next page' }).click();
+  expect((await cursorRead).status()).toBe(200);
+  await expect(table.getByRole('link')).toHaveText([
+    partnerCode(25),
+    partnerCode(26),
+  ]);
+  await main.getByRole('button', { name: 'Previous page' }).click();
+  await expect(table.getByRole('link').first()).toHaveText(partnerCode(27));
+  await page.screenshot({
+    path: testInfo.outputPath('catalog-customers-desktop.png'),
+  });
+
+  await role.selectOption('supplier');
+  await expect(page).toHaveURL(`${catalog}&role=supplier`);
+  await query.fill(codePrefix.toLowerCase());
+  await query.press('Enter');
+  await expect(table.getByRole('link')).toHaveText([partnerCode(27)]);
+  await table.getByRole('link').click();
+  await expect(
+    main.getByRole('heading', { name: `${partnerName} Avenue` }),
+  ).toBeVisible();
+  await main.getByRole('link', { name: 'Business partners' }).click();
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  const code = `${codePrefix}-NEW`;
+  const name = `Synthetic ${suffix} Workshop`;
+  await main.getByRole('button', { name: 'Register partner' }).click();
+  await main.getByLabel('Partner code').fill(code);
+  await main.getByLabel('Name', { exact: true }).fill(name);
+  await expect(main.getByRole('checkbox', { name: 'Supplier' })).toBeChecked();
+  await main.getByRole('checkbox', { name: 'Customer' }).check();
+  await main.getByRole('button', { name: 'Save partner' }).click();
+  await expect(main.getByRole('heading', { name })).toBeVisible();
+  await expect(
+    main.getByText('Customer, Supplier', { exact: false }),
+  ).toBeVisible();
+  const detail = page.url();
+  const id = new URL(detail).pathname.split('/').at(-1);
+  const ownerDetail = `/v1/partners/${id}`;
+
+  const edit = main.getByRole('button', { name: 'Edit partner details' });
+  const save = main.getByRole('button', { name: 'Save partner' });
+  await edit.click();
+  await main.getByLabel('Name', { exact: true }).fill(`${name} updated`);
+  await save.click();
+  await expect(
+    main.getByText('Partner details saved and read back.'),
+  ).toBeVisible();
+  await expect(
+    main.getByRole('heading', { name: `${name} updated` }),
+  ).toBeVisible();
+  expect(await page.locator('html').evaluate((root) => root.scrollWidth)).toBe(
+    360,
+  );
+  await main
+    .getByRole('heading', { name: `${name} updated` })
+    .scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: testInfo.outputPath('catalog-partner-mobile.png'),
+  });
+
+  await edit.click();
+  await main.getByLabel('Name', { exact: true }).fill(`${name} stale draft`);
+  const update = `${ownerDetail}/update-details`;
+  expect(
+    (
+      await page.request.post(update, {
+        headers,
+        data: { expected_revision: 2, name: `${name} reviewed` },
+      })
+    ).status(),
+  ).toBe(204);
+  const stale = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === update,
+  );
+  await save.click();
+  expect((await stale).status()).toBe(409);
+  await expect(
+    main.getByText(/The partner changed before this edit could be saved/),
+  ).toBeVisible();
+  await expect(
+    main.getByRole('heading', { name: `${name} reviewed` }),
+  ).toBeVisible();
+  await expect(save).toHaveCount(0);
+
+  await scope.selectOption({
+    label: `${tenant.slice(0, 8)} / ${otherOrganization.slice(0, 8)}`,
+  });
+  await expect(page).toHaveURL(detail);
+  await expect(
+    main.getByText(/Select the company and organization from the link/),
+  ).toBeVisible();
+  await expect(edit).toHaveCount(0);
+  const foreign = { ...headers, 'X-Erp4us-Organization': otherOrganization };
+  expect(
+    (await page.request.get(ownerDetail, { headers: foreign })).status(),
+  ).toBe(403);
+  expect(
+    (
+      await page.request.post(update, {
+        headers: foreign,
+        data: { expected_revision: 3, name: `${name} denied` },
+      })
+    ).status(),
+  ).toBe(403);
+  await scope.selectOption({ label: 'NovaMotion' });
+  await expect(
+    main.getByRole('heading', { name: `${name} reviewed` }),
+  ).toBeVisible();
+});

@@ -690,13 +690,13 @@ const en = {
   partnerCatalog: 'Partner catalog',
   partnerSearch: 'Partner code or name',
   partnerSearchHint:
-    'Choose Customer or Supplier. Search shows up to 10 matches in the selected organization.',
+    'Search by business code or name. Choose a role to narrow the results.',
   partnerSearchAction: 'Search partners',
   partnerBrowseAction: 'Back to browsing',
   partnerSearchedFor: 'Results for:',
-  partnerSearchRole: 'Choose Customer or Supplier before searching.',
   partnerSearchInvalid: 'Enter a partner code or name (1–120 characters).',
-  partnerSearchEmpty: 'No matching partners in this role and organization.',
+  partnerSearchEmpty:
+    'No matching partners for this filter in the selected organization.',
   partnerSearchFound: 'Matching partners are shown below.',
   partnerSearchTruncated:
     'Results are incomplete. Refine the code or name to narrow the search.',
@@ -705,6 +705,33 @@ const en = {
   partnerRetry: 'Retry partner list',
   partnerUnavailable:
     'Master Data could not provide business partners. Try again later.',
+  partnerCatalogUnsupported:
+    'This search or sort is unavailable. Try browsing by partner code, or choose one role for a limited lookup.',
+  partnerLegacySearch:
+    'This service offers only a limited lookup in its default order, without more pages or sorting.',
+  partnerCreate: 'Register partner',
+  partnerEdit: 'Edit partner details',
+  partnerSave: 'Save partner',
+  partnerReload: 'Reload partner',
+  partnerCreatedOpening:
+    'Registration acknowledged. Opening the saved partner.',
+  partnerCreateInvalid:
+    'Enter a valid partner code and name and select at least one role.',
+  partnerCodeConflict:
+    'This partner code is already registered. Find it in the catalog before trying a different code.',
+  partnerCreateUncertain:
+    'Registration could not be verified. Search for the code before registering again.',
+  partnerWriteDenied:
+    'Access denied for this change in the selected organization.',
+  partnerWriteUnsupported:
+    'This partner change is unavailable or the record is no longer in scope.',
+  partnerEditInvalid:
+    'Check the name and any profile fields. Payment days must be a whole number from 0 to 365.',
+  partnerEditStale:
+    'The partner changed before this edit could be saved. Review the current details before editing again.',
+  partnerEditUnverified:
+    'The edit could not be verified. Review the current partner before editing again.',
+  partnerEditSaved: 'Partner details saved and read back.',
   partnerGoal: 'Browse business partners',
   partnerCustomerGoal: 'Find customer NovaMotion',
   partnerSupplierGoal: 'Find supplier NM-SUP',
@@ -715,9 +742,9 @@ const en = {
   partnerBilling: 'Billing address',
   partnerGuide: 'Business partner guide',
   partnerGuideBrowse:
-    'Browse the catalog page by page. To search the entire selected organization, choose Customer or Supplier and enter a code or name, such as NM-SUP.',
+    'Browse the selected organization or enter a code or name, such as NM-SUP. Choose Customer or Supplier to narrow the results.',
   partnerGuideSearchLimit:
-    'Search shows up to 10 matches and has no next page. If results are incomplete, try a more specific code or name. Back to browsing returns to the list for the selected role.',
+    'Use Next page to continue in the selected order. Older services may only offer a limited lookup. Back to browsing clears the search and keeps the selected role.',
   partnerGuideReturn:
     'Open a partner code to read its profile. If you opened it from a filtered catalog, the Business partners link above the profile returns to the same company, organization and role filter without repeating your search.',
   partnerRoleMeaning:
@@ -844,6 +871,8 @@ const en = {
   catalogUnavailable: 'The service could not return the Articles. Try again.',
   catalogSort: 'Sort by',
   catalogRelevance: 'Relevance',
+  catalogLegacyOrder: 'Service order',
+  catalogOpenSearch: 'Open all Article search pages',
   catalogLegacySearch:
     'This service offers only a limited lookup in its default order, without more pages or sorting.',
   catalogSortUnavailable:
@@ -1853,15 +1882,14 @@ const de: typeof en = {
   partnerCatalog: 'Geschäftspartnerkatalog',
   partnerSearch: 'Partnernummer oder Name',
   partnerSearchHint:
-    'Wähle Kunde oder Lieferant. Die Suche zeigt bis zu 10 Treffer in der ausgewählten Organisation.',
+    'Suche nach Partnernummer oder Name. Wähle eine Rolle, um die Ergebnisse einzugrenzen.',
   partnerSearchAction: 'Geschäftspartner suchen',
   partnerBrowseAction: 'Zurück zum Blättern',
   partnerSearchedFor: 'Ergebnisse für:',
-  partnerSearchRole: 'Wähle vor der Suche Kunde oder Lieferant.',
   partnerSearchInvalid:
     'Gib eine Partnernummer oder einen Namen ein (1–120 Zeichen).',
   partnerSearchEmpty:
-    'Keine passenden Geschäftspartner in dieser Rolle und Organisation.',
+    'Keine passenden Geschäftspartner für diesen Filter in der ausgewählten Organisation.',
   partnerSearchFound: 'Passende Geschäftspartner stehen unten.',
   partnerSearchTruncated:
     'Die Ergebnisse sind unvollständig. Grenze die Suche mit einer genaueren Nummer oder einem genaueren Namen ein.',
@@ -1870,6 +1898,33 @@ const de: typeof en = {
   partnerRetry: 'Geschäftspartnerliste erneut abrufen',
   partnerUnavailable:
     'Die Geschäftspartner konnten nicht aus den Stammdaten abgerufen werden. Versuche es später erneut.',
+  partnerCatalogUnsupported:
+    'Diese Suche oder Sortierung ist nicht verfügbar. Verwende die Sortierung nach Partnernummer oder wähle eine Rolle für eine begrenzte Suche.',
+  partnerLegacySearch:
+    'Dieser Dienst bietet nur eine begrenzte Suche in seiner Standardreihenfolge, ohne weitere Seiten oder Sortierung.',
+  partnerCreate: 'Geschäftspartner registrieren',
+  partnerEdit: 'Geschäftspartnerdaten bearbeiten',
+  partnerSave: 'Geschäftspartner speichern',
+  partnerReload: 'Geschäftspartner erneut laden',
+  partnerCreatedOpening:
+    'Registrierung bestätigt. Der gespeicherte Geschäftspartner wird geöffnet.',
+  partnerCreateInvalid:
+    'Gib eine gültige Partnernummer und einen Namen ein und wähle mindestens eine Rolle.',
+  partnerCodeConflict:
+    'Diese Partnernummer ist bereits registriert. Suche sie im Katalog, bevor du eine andere Nummer verwendest.',
+  partnerCreateUncertain:
+    'Die Registrierung konnte nicht geprüft werden. Suche nach der Nummer, bevor du erneut registrierst.',
+  partnerWriteDenied:
+    'Kein Zugriff für diese Änderung in der ausgewählten Organisation.',
+  partnerWriteUnsupported:
+    'Diese Änderung ist nicht verfügbar oder der Datensatz liegt nicht mehr im ausgewählten Bereich.',
+  partnerEditInvalid:
+    'Prüfe den Namen und die Profilfelder. Das Zahlungsziel muss eine ganze Zahl von 0 bis 365 sein.',
+  partnerEditStale:
+    'Der Geschäftspartner wurde vor dem Speichern dieser Änderung geändert. Prüfe die aktuellen Daten, bevor du sie erneut bearbeitest.',
+  partnerEditUnverified:
+    'Die Änderung konnte nicht geprüft werden. Prüfe den aktuellen Geschäftspartner, bevor du ihn erneut bearbeitest.',
+  partnerEditSaved: 'Geschäftspartnerdaten gespeichert und erneut abgerufen.',
   partnerGoal: 'Geschäftspartner durchsuchen',
   partnerCustomerGoal: 'Finde Kunde NovaMotion',
   partnerSupplierGoal: 'Finde Lieferant NM-SUP',
@@ -1880,9 +1935,9 @@ const de: typeof en = {
   partnerBilling: 'Rechnungsanschrift',
   partnerGuide: 'Geschäftspartnerhilfe',
   partnerGuideBrowse:
-    'Blättere durch den Katalog. Für die Suche in der gesamten ausgewählten Organisation wähle Kunde oder Lieferant und gib eine Partnernummer oder einen Namen ein, zum Beispiel NM-SUP.',
+    'Blättere in der ausgewählten Organisation oder gib eine Partnernummer oder einen Namen ein, zum Beispiel NM-SUP. Wähle Kunde oder Lieferant, um die Ergebnisse einzugrenzen.',
   partnerGuideSearchLimit:
-    'Die Suche zeigt bis zu 10 Treffer und hat keine Folgeseite. Grenze unvollständige Ergebnisse mit einer genaueren Nummer oder einem genaueren Namen ein. „Zurück zum Blättern“ öffnet wieder die Liste für die gewählte Rolle.',
+    '„Nächste Seite“ setzt die Liste in der gewählten Reihenfolge fort. Ältere Dienste bieten möglicherweise nur eine begrenzte Suche. „Zurück zum Blättern“ löscht die Suche und behält die gewählte Rolle bei.',
   partnerGuideReturn:
     'Öffne das Profil über die Partnernummer. Wenn du es aus einem gefilterten Katalog geöffnet hast, führt der Link „Geschäftspartner“ über dem Profil zurück zum selben Unternehmen, zur selben Organisation und zum selben Rollenfilter, ohne die Suche zu wiederholen.',
   partnerRoleMeaning:
@@ -2017,6 +2072,8 @@ const de: typeof en = {
     'Der Dienst konnte keine Artikeldaten liefern. Versuche es erneut.',
   catalogSort: 'Sortieren nach',
   catalogRelevance: 'Relevanz',
+  catalogLegacyOrder: 'Reihenfolge des Dienstes',
+  catalogOpenSearch: 'Alle Seiten der Artikelsuche öffnen',
   catalogLegacySearch:
     'Dieser Dienst bietet nur eine begrenzte Suche in seiner Standardreihenfolge, ohne weitere Seiten oder Sortierung.',
   catalogSortUnavailable:

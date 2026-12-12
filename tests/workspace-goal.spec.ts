@@ -209,6 +209,9 @@ async function interceptArticleSearch(
   page: Page,
   reply: (route: Route, query: string) => Promise<void>,
 ) {
+  await page.route(`**${articleSearch}-page`, (route) =>
+    route.fulfill({ status: 404 }),
+  );
   await page.route(`**${articleSearch}`, (route) => {
     const request = route.request();
     const headers = request.headers();
@@ -410,7 +413,12 @@ test('fixture: literal Article search distinguishes incomplete, empty, rejected 
   await expect(notice).toHaveText(
     'Article search requires a verified read permission.',
   );
-  expect(businessRequests).toEqual(cases.map(() => `POST ${articleSearch}`));
+  expect(businessRequests).toEqual(
+    cases.flatMap(() => [
+      `POST ${articleSearch}-page`,
+      `POST ${articleSearch}`,
+    ]),
+  );
 });
 
 test('fixture: a late Article answer cannot survive a scope change and a purchase goal still opens only its form', async ({
@@ -468,7 +476,10 @@ test('fixture: a late Article answer cannot survive a scope change and a purchas
   await expect(page.getByLabel('Describe what you need to buy')).toHaveValue(
     'Order 20 input sockets',
   );
-  expect(requests).toEqual([`POST ${articleSearch}`]);
+  expect(requests).toEqual([
+    `POST ${articleSearch}-page`,
+    `POST ${articleSearch}`,
+  ]);
 });
 
 test('fixture: the mobile global input opens the scoped Article read and clears it on scope change', async ({

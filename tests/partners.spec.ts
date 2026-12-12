@@ -264,7 +264,7 @@ test('fixture: German mobile catalog and detail support keyboard and axe', async
     guide.getByRole('heading', { name: 'Geschäftspartnerhilfe' }),
   ).toBeFocused();
   await expect(guide).toContainText(
-    'bis zu 10 Treffer und hat keine Folgeseite',
+    'Ältere Dienste bieten möglicherweise nur eine begrenzte Suche',
   );
   await expect(guide).toContainText('Zahlungsfrist von 30 Tagen');
   expect(
@@ -281,7 +281,7 @@ test('fixture: German mobile catalog and detail support keyboard and axe', async
     name: 'Partnernummer oder Name',
   });
   await expect(search).toHaveAccessibleDescription(
-    /Wähle Kunde oder Lieferant.*bis zu 10 Treffer/,
+    /Suche nach Partnernummer oder Name/,
   );
   const link = page.getByRole('link', { name: last.code });
   await expect(link).toHaveAttribute('href', `${scopedDetail}&role=supplier`);
@@ -289,6 +289,9 @@ test('fixture: German mobile catalog and detail support keyboard and axe', async
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
   ).toEqual([]);
   await search.press('Tab');
+  const sort = page.getByLabel('Sortieren nach');
+  await expect(sort).toBeFocused();
+  await sort.press('Tab');
   await expect(
     page.getByRole('button', { name: 'Geschäftspartner suchen' }),
   ).toBeFocused();
@@ -320,6 +323,7 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   await page.route(list, (route) => {
     const query = new URL(route.request().url()).searchParams;
     expect(query.get('role')).toBe('customer');
+    if (query.has('query')) return route.fulfill({ status: 400 });
     cursors.push(query.get('after'));
     return route.fulfill({
       json: {
@@ -416,7 +420,7 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   await field.fill('missing');
   await field.press('Enter');
   await expect(status).toHaveText(
-    'No matching partners in this role and organization.',
+    'No matching partners for this filter in the selected organization.',
   );
   await expect(page.getByRole('table')).toHaveCount(0);
   await field.fill('denied');
@@ -465,6 +469,8 @@ test('fixture: a scoped German supplier goal cancels its pending search on compa
   const browseScopes: (string | undefined)[] = [];
   await page.route(list, (route) => {
     browseScopes.push(route.request().headers()['x-erp4us-organization']);
+    if (new URL(route.request().url()).searchParams.has('query'))
+      return route.fulfill({ status: 400 });
     return route.fulfill({ json: { items: [], next_after: null } });
   });
   let release = () => {};

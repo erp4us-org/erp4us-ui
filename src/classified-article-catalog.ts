@@ -24,14 +24,17 @@ import {
   LucideX,
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
+import type { ArticlePosition, ArticleSort } from './article-catalog-api';
 import {
+  classificationInterval,
   listClassifiedArticles,
   maxClassificationFilters,
   nominalFromInput,
+  searchClassifiedArticles,
+  type ClassificationFilter,
   type ClassificationRead,
   type ClassificationReference,
-  type ClassifiedArticlePage,
-  type ExactClassificationFilter,
+  type ClassifiedArticle,
   type ResolvedClass,
 } from './article-classification-api';
 import { nominalLabel } from './article-classification-messages';
@@ -40,16 +43,21 @@ import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { Feedback } from './ui';
 
+type Cursor = string | ArticlePosition;
 interface PageSelection {
-  filters: readonly ExactClassificationFilter[];
-  after: string | null;
-  previous: (string | null)[];
+  filters: readonly ClassificationFilter[];
+  query: string;
+  sort: ArticleSort;
+  after: Cursor | null;
+  previous: (Cursor | null)[];
 }
 
 function filterRow() {
   return new FormGroup({
     attribute: new FormControl('', { nonNullable: true }),
     value: new FormControl('', { nonNullable: true }),
+    interval: new FormControl(false, { nonNullable: true }),
+    maximum: new FormControl('', { nonNullable: true }),
   });
 }
 
@@ -91,6 +99,9 @@ function filterRow() {
     input {
       inline-size: 100%;
     }
+    .interval-choice input {
+      inline-size: auto;
+    }
     small {
       display: block;
     }
@@ -117,6 +128,8 @@ export class ClassifiedArticleCatalog {
     recordScopeQuery(this.api.grant()),
   );
   protected readonly form = new FormGroup({
+    query: new FormControl('', { nonNullable: true }),
+    sort: new FormControl<ArticleSort>('relevance', { nonNullable: true }),
     filters: new FormArray([filterRow()]),
   });
   protected readonly filters = this.form.controls.filters;
@@ -194,7 +207,11 @@ export class ClassifiedArticleCatalog {
   });
   private readonly loaded = signal<{
     request: NonNullable<ReturnType<ClassifiedArticleCatalog['request']>>;
-    read: ClassificationRead<ClassifiedArticlePage>;
+    read: ClassificationRead<{
+      items: ClassifiedArticle[];
+      next: Cursor | null;
+      truncated?: boolean;
+    }>;
   } | null>(null);
   private readonly result = computed(() => {
     const loaded = this.loaded();
@@ -217,10 +234,13 @@ export class ClassifiedArticleCatalog {
       case 'unavailable':
         return 'classifiedUnavailable';
       case 'unsupported':
-        return 'classifiedUnsupported';
+        return this.selection()?.query
+          ? 'classifiedTextUnsupported'
+          : 'classifiedUnsupported';
       case 'incompatible':
         return 'classifiedIncompatible';
       case 'ready':
+        if (this.page()?.truncated) return 'catalogTruncated';
         return this.page()?.items.length
           ? 'classifiedPageLoaded'
           : 'classifiedEmpty';
@@ -240,14 +260,27 @@ export class ClassifiedArticleCatalog {
       if (!request || !this.api.credentialStillCurrent()) return;
       const controller = new AbortController();
       onCleanup(() => controller.abort());
-      const { filters, after } = request.selection;
-      void listClassifiedArticles(
-        this.api.requestHeaders(),
-        controller.signal,
-        request.context.reference,
-        filters,
-        after,
-      ).then((read) => {
+      const { filters, after, query, sort } = request.selection;
+      const headers = this.api.requestHeaders();
+      const reference = request.context.reference;
+      const readPage = query
+        ? searchClassifiedArticles(
+            headers,
+            controller.signal,
+            reference,
+            filters,
+            query,
+            sort,
+            typeof after === 'object' ? after : null,
+          )
+        : listClassifiedArticles(
+            headers,
+            controller.signal,
+            reference,
+            filters,
+            typeof after === 'string' ? after : null,
+          );
+      void readPage.then((read) => {
         if (
           !controller.signal.aborted &&
           this.request() === request &&
@@ -274,7 +307,11 @@ export class ClassifiedArticleCatalog {
     return this.ambiguousNames().has(name) ? `${name} (${attribute})` : name;
   }
 
-  protected filterLabel(filter: ExactClassificationFilter): string {
+  protected filterLabel(filter: ClassificationFilter): string {
+    if (filter.type === 'integer_interval')
+      return `${filter.min} – ${filter.max}`;
+    if (filter.type === 'decimal_interval')
+      return `${filter.min} – ${filter.max} ${filter.unit}`;
     return filter.type === 'multi_select'
       ? filter.value
       : nominalLabel(filter, this.t());
@@ -288,7 +325,8 @@ export class ClassifiedArticleCatalog {
 
   protected removeFilter(form: HTMLFormElement, index: number) {
     if (this.filters.length === 1) {
-      this.resetFilters(form);
+      this.filters.at(0).reset();
+      this.focusAttribute(form, 0);
       return;
     }
     this.filters.removeAt(index);
@@ -297,7 +335,7 @@ export class ClassifiedArticleCatalog {
 
   protected resetFilters(form: HTMLFormElement) {
     while (this.filters.length > 1) this.filters.removeAt(1);
-    this.filters.at(0).reset();
+    this.form.reset();
     this.focusAttribute(form, 0);
   }
 
@@ -311,8 +349,22 @@ export class ClassifiedArticleCatalog {
 
   protected search(form: HTMLFormElement) {
     const rows = this.filters.getRawValue();
-    const filters: ExactClassificationFilter[] = [];
-    for (const [index, { attribute, value }] of rows.entries()) {
+    const query = this.form.controls.query.value.trim();
+    const sort = this.form.controls.sort.value;
+    if ([...query].length > 120 || /\p{Cc}/u.test(query)) {
+      this.invalid.set({
+        index: -1,
+        field: 'value',
+        message: 'catalogInvalid',
+      });
+      form.querySelector<HTMLElement>('#classified-query')?.focus();
+      return;
+    }
+    const filters: ClassificationFilter[] = [];
+    for (const [
+      index,
+      { attribute, value, interval, maximum },
+    ] of rows.entries()) {
       if (!attribute && rows.length === 1) break;
       if (
         !attribute ||
@@ -328,9 +380,30 @@ export class ClassifiedArticleCatalog {
       }
       const constraint = this.constraint(attribute);
       if (!constraint) return;
+      if (query && constraint.type === 'multi_select') {
+        this.reject(form, index, 'attribute', 'classifiedTextMembership');
+        return;
+      }
       if (constraint.type === 'multi_select' && rows.length !== 1) {
         this.reject(form, index, 'attribute', 'classifiedMembershipHint');
         return;
+      }
+      if (
+        interval &&
+        (constraint.type === 'decimal' || constraint.type === 'integer')
+      ) {
+        const criterion = classificationInterval(
+          attribute,
+          constraint,
+          value,
+          maximum,
+        );
+        if (!criterion) {
+          this.reject(form, index, 'value', 'classifiedInvalidInterval');
+          return;
+        }
+        filters.push(criterion);
+        continue;
       }
       const nominal =
         constraint.type === 'multi_select'
@@ -344,7 +417,7 @@ export class ClassifiedArticleCatalog {
       }
       filters.push({ attributeId: attribute, ...nominal });
     }
-    this.selection.set({ filters, after: null, previous: [] });
+    this.selection.set({ filters, query, sort, after: null, previous: [] });
   }
 
   private reject(
@@ -359,7 +432,7 @@ export class ClassifiedArticleCatalog {
 
   protected previousPage() {
     const selection = this.selection();
-    if (this.page() && selection?.previous.length)
+    if (selection?.previous.length)
       this.selection.set({
         ...selection,
         after: selection.previous.at(-1) ?? null,

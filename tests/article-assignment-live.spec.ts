@@ -4,7 +4,7 @@ import { openWorkspaceAccess } from './support/workspace-preferences';
 
 test('real API: a scoped Workspace steward saves typed nominal values and finds them by exact mixed criteria', async ({
   page,
-}) => {
+}, testInfo) => {
   test.skip(
     process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
     'Requires the isolated pinned Article lane with its synthetic Workspace steward.',
@@ -262,7 +262,27 @@ print(json.dumps({
   await expect(result(article.sku)).toHaveAttribute('href', detail);
   await expect(catalog.getByRole('link')).toHaveCount(1);
 
-  await row(2).getByLabel('Exact value').fill('9007199254740993.000003');
+  await catalog.getByLabel('Search by SKU or name').fill('Nominal scr');
+  await catalog.getByLabel('Sort by').selectOption({ label: 'Name' });
+  await row(2).getByLabel('Match a range (inclusive)').check();
+  await row(2).getByLabel('Minimum').fill('9007199254740993.000001');
+  await row(2).getByLabel('Maximum').fill('9007199254740993.000001');
+  const search = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname ===
+      `/v1/classification/classes/${classId}/revisions/1/articles:search`,
+  );
+  await find.press('Enter');
+  expect((await search).status()).toBe(200);
+  await expect(result(article.sku)).toHaveAttribute('href', detail);
+  await expect(catalog.getByRole('link')).toHaveCount(1);
+  await result(article.sku).scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: testInfo.outputPath('catalog-classified.png'),
+  });
+
+  await row(2).getByLabel('Minimum').fill('9007199254740993.000002');
+  await row(2).getByLabel('Maximum').fill('9007199254740993.000003');
   await find.press('Enter');
   await expect(
     catalog.getByText('No Articles match this page and filter.'),

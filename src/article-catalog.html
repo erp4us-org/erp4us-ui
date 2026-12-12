@@ -56,15 +56,19 @@
     <select
       id="catalog-sort"
       #sortSelect
-      [value]="sort()"
+      [value]="page()?.legacy ? 'legacy' : sort()"
       [disabled]="!!page()?.legacy"
       (change)="changeSort(sortSelect.value)"
     >
-      @if (applied().kind === 'search') {
-        <option value="relevance">{{ t()('catalogRelevance') }}</option>
+      @if (page()?.legacy) {
+        <option value="legacy">{{ t()('catalogLegacyOrder') }}</option>
+      } @else {
+        @if (applied().kind === 'search') {
+          <option value="relevance">{{ t()('catalogRelevance') }}</option>
+        }
+        <option value="sku">{{ t()('sku') }}</option>
+        <option value="name">{{ t()('name') }}</option>
       }
-      <option value="sku">{{ t()('sku') }}</option>
-      <option value="name">{{ t()('name') }}</option>
     </select>
   }
   @if (page(); as result) {

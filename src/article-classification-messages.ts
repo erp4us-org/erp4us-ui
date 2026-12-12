@@ -227,7 +227,19 @@ export const classificationEn = {
   classifiedRemove: 'Remove filter',
   classifiedReset: 'Reset filters',
   classifiedScope: 'Applied scope:',
-  classifiedFilterApplied: 'Matching all of these exact filters:',
+  classifiedFilterApplied: 'Matching all of these filters:',
+  classifiedTextSearch: 'Optional text search',
+  classifiedSortHint:
+    'Applies to text results across all pages. Without text, the service lists by Article ID.',
+  classifiedInterval: 'Match a range (inclusive)',
+  classifiedMinimum: 'Minimum',
+  classifiedMaximum: 'Maximum',
+  classifiedInvalidInterval:
+    'Enter both endpoints in the attribute’s unit, with the minimum at or below the maximum.',
+  classifiedTextMembership:
+    'Choice membership is available only without text search. Clear the search text or choose another attribute.',
+  classifiedTextUnsupported:
+    'This service does not offer text with these filters. Clear the text to use the classification filters alone.',
   classifiedDuplicate: 'Choose a different attribute for each filter.',
   classifiedInvalidValue:
     'Enter or choose a valid exact value for this attribute.',
@@ -518,7 +530,19 @@ export const classificationDe: typeof classificationEn = {
   classifiedRemove: 'Filter entfernen',
   classifiedReset: 'Filter zurücksetzen',
   classifiedScope: 'Angewendeter Bereich:',
-  classifiedFilterApplied: 'Alle folgenden Filter müssen exakt übereinstimmen:',
+  classifiedFilterApplied: 'Alle folgenden Filter müssen übereinstimmen:',
+  classifiedTextSearch: 'Optionale Textsuche',
+  classifiedSortHint:
+    'Gilt seitenübergreifend für Texttreffer. Ohne Suchtext sortiert der Dienst nach Artikel-ID.',
+  classifiedInterval: 'Bereich einschließlich der Grenzen',
+  classifiedMinimum: 'Minimum',
+  classifiedMaximum: 'Maximum',
+  classifiedInvalidInterval:
+    'Gib beide Grenzen in der Einheit des Attributs ein. Das Minimum darf nicht über dem Maximum liegen.',
+  classifiedTextMembership:
+    'Auswahl-IDs lassen sich nur ohne Textsuche filtern. Lösche den Suchtext oder wähle ein anderes Attribut.',
+  classifiedTextUnsupported:
+    'Dieser Dienst bietet keine Textsuche mit diesen Filtern. Lösche den Suchtext, um nur nach Klassifikation zu filtern.',
   classifiedDuplicate: 'Wählen Sie für jeden Filter ein anderes Attribut.',
   classifiedInvalidValue:
     'Geben Sie einen gültigen exakten Wert für dieses Attribut ein oder wählen Sie ihn aus.',

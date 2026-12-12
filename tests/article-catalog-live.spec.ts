@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { openWorkspaceAccess } from './support/workspace-preferences';
 
-test('real API: browse scoped Articles, search motor and edit with the verified revision', async ({
+test('real API: traverse over 128 Article matches, prioritize an exact SKU and edit with readback', async ({
   page,
 }, testInfo) => {
   test.skip(
@@ -48,12 +48,33 @@ print(json.dumps({
   await main.getByRole('link', { name: 'Register product' }).click();
   const suffix = randomUUID().slice(0, 8).toUpperCase();
   const sku = `UI-${suffix}`;
-  const name = `Motor ${suffix}`;
+  const name = `Motor ${suffix} Zenith`;
+  const headers = {
+    Authorization: `Bearer ${bearer}`,
+    'X-Erp4us-Tenant': tenant,
+    'X-Erp4us-Organization': organization,
+  };
   await main.getByLabel('SKU', { exact: true }).fill(sku);
   await main.getByLabel('Name', { exact: true }).fill(name);
   await main.getByRole('button', { name: 'Save product' }).click();
   await expect(main.getByRole('heading', { name })).toBeVisible();
   const detail = page.url();
+  for (let index = 1; index <= 140; index++) {
+    const sequence = String(index).padStart(3, '0');
+    const response = await page.request.post('/v1/articles:register', {
+      headers,
+      data: {
+        sku: `UI-${suffix}-${sequence}`,
+        name: `Motor ${suffix} ${sequence}`,
+      },
+    });
+    expect(response.status(), `Seed Article ${sequence}`).toBe(201);
+  }
+  const rival = await page.request.post('/v1/articles:register', {
+    headers,
+    data: { sku: `A-${suffix}`, name: `Earlier ${sku}` },
+  });
+  expect(rival.status()).toBe(201);
 
   const listRead = page.waitForResponse(
     (response) =>
@@ -76,12 +97,42 @@ print(json.dumps({
     main.getByRole('table', { name: 'Article catalog' }),
   ).toContainText(/motor/i);
   await page.screenshot({ path: testInfo.outputPath('catalog-motor.png') });
-  // The owner limits broad matches; use the unique suffix to target this test's Article.
-  await main.getByLabel('Search by SKU or name').fill(name);
-  await main.getByRole('button', { name: 'Search', exact: true }).click();
+  const query = main.getByLabel('Search by SKU or name');
+  const search = main.getByRole('button', { name: 'Search', exact: true });
+  const sort = main.getByLabel('Sort by');
+  const table = main.getByRole('table', { name: 'Article catalog' });
+  await query.fill(sku.toLowerCase());
+  await search.click();
+  await sort.selectOption('name');
+  await expect(table.getByRole('link').first()).toHaveText(sku);
+  await expect(table.getByRole('link').nth(1)).toHaveText(`A-${suffix}`);
+
+  await query.fill(`Motor ${suffix}`);
+  const firstSearchPage = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === '/v1/articles:search-page' &&
+      response.request().postDataJSON().query === `Motor ${suffix}`,
+  );
+  await search.click();
+  expect((await firstSearchPage).status()).toBe(200);
   await expect(
-    main.getByText(`Search by SKU or name: ${name}`, { exact: true }),
+    main.getByText(`Search by SKU or name: Motor ${suffix}`, { exact: true }),
   ).toBeVisible();
+  const next = main.getByRole('button', { name: 'Next page' });
+  const previous = main.getByRole('button', { name: 'Previous page' });
+  for (let start = 1; start <= 140; start += 20) {
+    const expected = Array.from(
+      { length: 20 },
+      (_, offset) => `UI-${suffix}-${String(start + offset).padStart(3, '0')}`,
+    );
+    await expect(table.getByRole('link')).toHaveText(expected);
+    await next.press('Enter');
+  }
+  await expect(table.getByRole('link')).toHaveText([sku]);
+  await expect(next).toBeDisabled();
+  await previous.click();
+  await expect(table.getByRole('link').last()).toHaveText(`UI-${suffix}-140`);
+  await next.click();
   const result = main.getByRole('link', { name: sku, exact: true });
   await result.scrollIntoViewIfNeeded();
   await expect(result).toBeInViewport();
@@ -120,11 +171,7 @@ print(json.dumps({
   await expect(main.getByRole('button', { name: 'Edit name' })).toHaveCount(0);
   const articleId = new URL(detail).pathname.split('/').at(-1);
   const response = await page.request.post(`/v1/articles/${articleId}/rename`, {
-    headers: {
-      Authorization: `Bearer ${bearer}`,
-      'X-Erp4us-Tenant': tenant,
-      'X-Erp4us-Organization': otherOrganization,
-    },
+    headers: { ...headers, 'X-Erp4us-Organization': otherOrganization },
     data: { name: 'Denied name', expectedRevision: 2 },
   });
   expect(response.status()).toBe(403);

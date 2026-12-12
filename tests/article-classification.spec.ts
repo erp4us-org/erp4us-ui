@@ -1361,9 +1361,7 @@ test('fixture: catalog separates unavailable, denied, missing, incompatible and 
   const beforeUnsupported = queries.length;
   await find.press('Enter');
   await expect(unsupported).toBeVisible();
-  await expect(
-    page.getByText('Matching all of these exact filters:'),
-  ).toBeVisible();
+  await expect(page.getByText('Matching all of these filters:')).toBeVisible();
   await expect(page.getByRole('link', { name: /NM-SCREW/ })).toHaveCount(0);
   await expect(
     page.getByText('No Articles match this page and filter.'),
