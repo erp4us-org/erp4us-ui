@@ -597,6 +597,9 @@ interface Page<T> {
       td button {
         white-space: nowrap;
       }
+      td button {
+        padding-inline: var(--table-cell-inline);
+      }
       td :is(button, a) {
         scroll-margin: var(--space-2);
       }
