@@ -183,6 +183,9 @@ print(json.dumps(dict(code=code, bins=bins, command=command, order=order,
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   await signIn(page, fixture.reader);
+  await page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .click();
   await expect(page).toHaveURL(bookmark);
   await expect(result.getByRole('listitem')).toHaveCount(2);
   await expect(

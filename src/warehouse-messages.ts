@@ -23,6 +23,8 @@ export const warehouseEn = {
     'Inventory did not return usable commitment evidence. Read again before preparing a decision.',
   admissionMissing:
     'No located commitment was returned. This owner may be older; a missing read does not resolve an uncertain submission.',
+  admissionUnsupported:
+    'This Inventory owner does not support reading located order commitments.',
   admissionReview: 'Review warehouse allocation',
   admissionSubmit: 'Submit reviewed allocation',
   admissionReplayHint:
@@ -232,6 +234,8 @@ export const warehouseDe: typeof warehouseEn = {
     'Inventory hat keine auswertbaren Reservierungsdaten zurückgegeben. Lesen Sie erneut, bevor Sie eine Entscheidung vorbereiten.',
   admissionMissing:
     'Es wurde keine Lagerplatzreservierung zurückgegeben. Der Dienst kann älter sein; eine fehlende Antwort klärt eine unbestätigte Anfrage nicht.',
+  admissionUnsupported:
+    'Dieser Inventory-Dienst unterstützt das Lesen von Auftragsreservierungen nach Lagerplatz nicht.',
   admissionReview: 'Lagerzuteilung prüfen',
   admissionSubmit: 'Geprüfte Zuteilung senden',
   admissionReplayHint:

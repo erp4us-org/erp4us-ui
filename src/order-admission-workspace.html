@@ -56,7 +56,9 @@
 
     @if (saved(); as result) {
       <section class="card" aria-labelledby="original-allocation">
-        <h2 id="original-allocation">{{ t()('admissionOriginal') }}</h2>
+        <h2 #resultHeading id="original-allocation" tabindex="-1">
+          {{ t()('admissionOriginal') }}
+        </h2>
         <dl>
           <dt>{{ t()('warehouseWorkspace') }}</dt>
           <dd>
@@ -105,7 +107,9 @@
     }
     @if (state().review; as review) {
       <section class="card" aria-labelledby="allocation-review">
-        <h2 id="allocation-review">{{ t()('admissionReview') }}</h2>
+        <h2 #reviewHeading id="allocation-review" tabindex="-1">
+          {{ t()('admissionReview') }}
+        </h2>
         <dl>
           <dt>{{ t()('warehouseWorkspace') }}</dt>
           <dd>{{ review.warehouse.code }} · {{ review.warehouse.name }}</dd>

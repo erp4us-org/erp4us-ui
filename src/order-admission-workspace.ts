@@ -1,10 +1,12 @@
 import {
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
   linkedSignal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -115,6 +117,10 @@ export class OrderAdmissionWorkspace {
   });
   protected readonly salesOrdersRoute = salesOrdersRoute;
   protected readonly warehouseRoute = warehouseRoute;
+  private readonly reviewHeading =
+    viewChild<ElementRef<HTMLHeadingElement>>('reviewHeading');
+  private readonly resultHeading =
+    viewChild<ElementRef<HTMLHeadingElement>>('resultHeading');
   protected readonly selection = new FormControl('', { nonNullable: true });
   private readonly selectedId = toSignal(this.selection.valueChanges, {
     initialValue: '',
@@ -236,7 +242,9 @@ export class OrderAdmissionWorkspace {
       case 'ok':
         return this.saved() ? null : 'admissionReadFailed';
       case 'missing':
-        return outcome.status === 404 ? 'admissionMissing' : 'warehouseLegacy';
+        return outcome.status === 404
+          ? 'admissionMissing'
+          : 'admissionUnsupported';
       case 'denied':
         return 'stockDenied';
       case 'unavailable':
@@ -287,6 +295,8 @@ export class OrderAdmissionWorkspace {
   );
 
   constructor() {
+    effect(() => this.reviewHeading()?.nativeElement.focus());
+    effect(() => this.resultHeading()?.nativeElement.focus());
     effect((onCleanup) => {
       const access = this.access();
       const controller = this.lifetime();

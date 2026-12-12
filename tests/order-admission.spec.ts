@@ -151,10 +151,22 @@ async function review(page: Page) {
     .selectOption({ label: 'NORTH · North warehouse' });
   await page
     .getByRole('button', { name: 'Review warehouse allocation' })
-    .click();
+    .press('Enter');
   await expect(
     page.getByRole('region', { name: 'Review warehouse allocation' }),
   ).toContainText('Reviewed warehouse revision');
+  await expect(
+    page.getByRole('heading', { name: 'Review warehouse allocation' }),
+  ).toBeFocused();
+}
+
+async function signInAndReturn(page: Page) {
+  await openWorkspaceAccess(page);
+  await page.getByLabel('Demo token').fill('synthetic-walkthrough');
+  await page.getByRole('button', { name: 'Use for this session' }).click();
+  await page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .click();
 }
 
 test('opens the authorized order, replays the same request and reads the scoped commitment after reload', async ({
@@ -202,9 +214,7 @@ test('opens the authorized order, replays the same request and reads the scoped 
   await expect(result).toBeVisible();
   await page.reload();
   await expect(result).toHaveCount(0);
-  await openWorkspaceAccess(page);
-  await page.getByLabel('Demo token').fill('synthetic-walkthrough');
-  await page.getByRole('button', { name: 'Use for this session' }).click();
+  await signInAndReturn(page);
   await expect(result).toBeVisible();
   expect(fixture.writes).toHaveLength(2);
   expect(fixture.unexpected).toEqual([]);
@@ -228,9 +238,7 @@ for (const scenario of [
   }) => {
     const fixture = await setup(page, baseURL, { reject: scenario.reject });
     await page.goto(url, { waitUntil: 'domcontentloaded' });
-    await openWorkspaceAccess(page);
-    await page.getByLabel('Demo token').fill('synthetic-walkthrough');
-    await page.getByRole('button', { name: 'Use for this session' }).click();
+    await signInAndReturn(page);
     await review(page);
     await page
       .getByRole('button', { name: 'Submit reviewed allocation' })
@@ -242,6 +250,32 @@ for (const scenario of [
       page.getByRole('button', { name: 'Review warehouse allocation' }),
     ).toHaveCount(0);
     expect(fixture.writes).toHaveLength(1);
+  });
+}
+
+for (const scenario of [
+  {
+    started: 405,
+    message: 'does not support reading located order commitments',
+  },
+  { started: 503, message: 'Inventory returned no usable result' },
+  { started: 403, message: 'Inventory denied access' },
+]) {
+  test(`does not offer a write when the admission read returns ${scenario.started}`, async ({
+    page,
+    baseURL,
+  }) => {
+    const fixture = await setup(page, baseURL, { started: scenario.started });
+    await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+    await page.getByRole('link', { name: order }).click();
+    await page
+      .getByRole('link', { name: 'Allocate confirmed line in a warehouse' })
+      .click();
+    await expect(
+      page.getByText(scenario.message, { exact: false }),
+    ).toBeVisible();
+    await expect(page.getByLabel('Choose an active warehouse')).toHaveCount(0);
+    expect(fixture.writes).toEqual([]);
   });
 }
 

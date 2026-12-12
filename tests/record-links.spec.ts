@@ -15,6 +15,7 @@ const order = '242a290f-4bbc-438e-aefe-e3697a8bcd16';
 const line = 'f77b278a-9b67-4c7e-b8ca-04ce05e84fb8';
 const query = `tenant=${tenant}&organization=${organization}`;
 const reservation = `/sales/orders/${order}/reservations/${line}?${query}`;
+const allocation = `/sales/orders/${order}/warehouse-allocation/${line}`;
 const ownerReservation = `/v1/inventory/reservations/${order}/${line}`;
 const article = `/products/${order}`;
 const draft = `/purchase-drafts/${order}`;
@@ -44,6 +45,7 @@ test('sign-in return targets accept only supported routes and validated record s
     `/partners/${order}?${query}&role=supplier`,
     `/partners?${query}&role=customer`,
     reservation,
+    `${allocation}?${query}`,
     planBookmark,
     checkpointBookmark,
     newAttribute,
@@ -82,6 +84,9 @@ test('sign-in return targets accept only supported routes and validated record s
     `${article}?${query}&organization=${organization}`,
     `${article}?tenant=${tenant}`,
     `${reservation}#section`,
+    allocation,
+    `${allocation}?${query}&warehouse=${order}`,
+    `${allocation}?${query}#review`,
     planPath,
     `${planPath}?tenant=${tenant}`,
     `${planBookmark}&token=example`,
