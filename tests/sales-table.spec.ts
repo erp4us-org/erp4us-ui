@@ -531,11 +531,16 @@ test('fixture: scoped order reads reject invalid identity, distinguish failures 
 }) => {
   const id = orders[0].id;
   const target = bookmark(id);
-  const endpoint = `${salesApiPath}/${id}`;
+  const endpoint = '/v1/sales/order-directory';
+  const detailQuery = `?limit=25&order_id=${id}`;
+  const pageFor = (order: unknown) => ({
+    items: [{ order_number: null, order }],
+    next_after: null,
+  });
   const otherOrg = orders[1].id;
   const withoutRead = orders[2].id;
   const reads: string[] = [];
-  let respond = (route: Route) => route.fulfill({ json: orders[0] });
+  let respond = (route: Route) => route.fulfill({ json: pageFor(orders[0]) });
   const unexpected = await openFixtureWorkspace(
     page,
     baseURL,
@@ -543,7 +548,8 @@ test('fixture: scoped order reads reject invalid identity, distinguish failures 
     (route, url) => {
       if (url.pathname !== endpoint || route.request().method() !== 'GET')
         return undefined;
-      reads.push(url.pathname);
+      reads.push(url.search);
+      expect(url.search).toBe(detailQuery);
       return respond(route);
     },
     [
@@ -589,25 +595,29 @@ test('fixture: scoped order reads reject invalid identity, distinguish failures 
   expect(reads).toEqual([]);
   for (const [status, message] of [
     [403, 'This organization does not grant access to sales orders.'],
-    [404, 'No matching order was found'],
+    [200, 'No matching order was found'],
     [503, 'Sales could not verify this order'],
   ] as const) {
-    respond = (route) => route.fulfill({ status });
+    respond = (route) =>
+      status === 200
+        ? route.fulfill({ json: { items: [], next_after: null } })
+        : route.fulfill({ status });
     await scopePicker.selectOption('0');
     await expect(main).toContainText(message);
     await expect(main).not.toContainText(orders[0].customer.name);
     if (status !== 503) await scopePicker.selectOption('1');
   }
   const retry = main.getByRole('button', { name: 'Read order again' });
-  for (const json of [orders[1], { ...orders[0], status: 'unknown' }]) {
-    respond = (route) => route.fulfill({ json });
-    const response = page.waitForResponse(`**${endpoint}`);
+  const detailUrl = `**${endpoint}${detailQuery}`;
+  for (const order of [orders[1], { ...orders[0], status: 'unknown' }]) {
+    respond = (route) => route.fulfill({ json: pageFor(order) });
+    const response = page.waitForResponse(detailUrl);
     await retry.press('Enter');
     expect((await response).status()).toBe(200);
     await expect(retry).toBeVisible();
     await expect(main.getByRole('heading', { name: /Status:/ })).toHaveCount(0);
   }
-  respond = (route) => route.fulfill({ json: orders[0] });
+  respond = (route) => route.fulfill({ json: pageFor(orders[0]) });
   await retry.press('Enter');
   await expect(main).toContainText(orders[0].customer.name);
   await scopePicker.selectOption('1');
@@ -619,9 +629,9 @@ test('fixture: scoped order reads reject invalid identity, distinguish failures 
   });
   respond = async (route) => {
     await delayed;
-    await route.fulfill({ json: orders[0] });
+    await route.fulfill({ json: pageFor(orders[0]) });
   };
-  const requested = page.waitForRequest(`**${endpoint}`);
+  const requested = page.waitForRequest(detailUrl);
   const aborted = page.waitForEvent('requestfailed', {
     predicate: (request) => new URL(request.url()).pathname === endpoint,
   });

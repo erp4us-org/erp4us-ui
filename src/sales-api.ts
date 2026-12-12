@@ -95,9 +95,9 @@ function isMoney(value: unknown): value is string {
 
 // Decode the displayed subset of the owner's snapshot. Do not retain the
 // customer profile or turn an unknown state into a draft.
-function decodeOrder(value: unknown) {
+function decodeOrder(value: unknown, orderNumber?: string | null) {
   if (!isObject(value)) return null;
-  const { id, status, customer, line, currency, total } = value;
+  const { id, status, customer, line, currency, total, revision } = value;
   if (
     typeof id !== 'string' ||
     !isArticleId(id) ||
@@ -119,25 +119,42 @@ function decodeOrder(value: unknown) {
   return {
     id,
     status,
-    customerName: customer.name,
-    customerCode: customer.code,
-    sku: line.sku,
-    productRevision: line.product_revision,
-    pieces: line.pieces,
-    unit: line.unit,
-    unitPrice: line.unit_price,
     currency,
     total,
-    productName: typeof line.name === 'string' ? line.name : null,
+    orderNumber,
+    revision:
+      typeof revision === 'number' &&
+      Number.isSafeInteger(revision) &&
+      revision > 0
+        ? revision
+        : undefined,
+    customer: {
+      id: isDirectoryId(customer.id) ? customer.id : undefined,
+      name: customer.name,
+      code: customer.code,
+    },
+    line: {
+      id: isDirectoryId(line.id) ? line.id : undefined,
+      name: typeof line.name === 'string' ? line.name : null,
+      sku: line.sku,
+      product_revision: line.product_revision,
+      pieces: line.pieces,
+      unit: line.unit,
+      unit_price: line.unit_price,
+      shipment_terms:
+        line['shipment_terms'] === 'ship-complete'
+          ? 'ship-complete'
+          : undefined,
+    },
     allocationSource:
       status === 'confirmed' &&
-      value['revision'] === 2 &&
+      revision === 2 &&
       receiptId(line.id) &&
       receiptId(value['confirmation_event_id']) &&
       !('shipment_terms' in line)
         ? {
             line: line.id,
-            revision: value['revision'],
+            revision,
             event: value['confirmation_event_id'],
           }
         : null,
@@ -148,45 +165,21 @@ function decodeSalesRow(
   value: unknown,
   orderNumber: string | null | undefined,
 ) {
-  const display = decodeOrder(value);
-  if (!display || !isObject(value)) return null;
-  const { customer, line, revision } = value;
+  const order = decodeOrder(value, orderNumber);
+  if (!order) return null;
+  const { customer, line, revision } = order;
   if (
-    !isObject(customer) ||
-    !isDirectoryId(customer.id) ||
-    !isObject(line) ||
-    !isDirectoryId(line.id) ||
-    typeof revision !== 'number' ||
-    !Number.isSafeInteger(revision) ||
-    revision < 1 ||
-    (orderNumber && display.status !== 'confirmed')
+    !customer.id ||
+    !line.id ||
+    revision === undefined ||
+    (orderNumber && order.status !== 'confirmed')
   )
     return null;
   return {
-    id: display.id,
-    status: display.status,
+    ...order,
     revision,
-    orderNumber,
-    currency: display.currency,
-    total: display.total,
-    customer: {
-      id: customer.id,
-      code: display.customerCode,
-      name: display.customerName,
-    },
-    line: {
-      id: line.id,
-      name: display.productName,
-      sku: display.sku,
-      product_revision: display.productRevision,
-      pieces: display.pieces,
-      unit: display.unit,
-      unit_price: display.unitPrice,
-      shipment_terms:
-        line['shipment_terms'] === 'ship-complete'
-          ? 'ship-complete'
-          : undefined,
-    },
+    customer: { ...customer, id: customer.id },
+    line: { ...line, id: line.id },
   };
 }
 
@@ -345,4 +338,27 @@ export async function readSalesOrder(
     }
     return { kind: 'unavailable' } as const;
   }
+}
+
+export async function readSalesOrderDetail(
+  id: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): ReturnType<typeof readSalesOrder> {
+  // The directory entry contains the full Sales snapshot and its reference.
+  const directory = await listSalesOrders(headers, signal, {
+    field: 'order_id',
+    value: id,
+  });
+  if (directory.kind === 'ready') {
+    const [order] = directory.page.items;
+    if (directory.page.next_after || directory.page.items.length > 1)
+      return { kind: 'unavailable' };
+    return order ? { kind: 'found', order } : { kind: 'missing' };
+  }
+  if (directory.kind === 'unsupported' && !signal.aborted)
+    return readSalesOrder(id, headers, signal);
+  return {
+    kind: directory.kind === 'denied' ? 'denied' : 'unavailable',
+  };
 }

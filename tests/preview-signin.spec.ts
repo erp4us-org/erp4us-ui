@@ -321,6 +321,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   }
   await expect(page.getByText('Draft saved: EUR 24900.00')).toBeVisible();
   const orderPath = `/v1/sales/orders/${id}`;
+  const directoryPath = `/v1/sales/order-directory?limit=25&order_id=${id}`;
   const orderBookmark = `/sales/orders/${id}?tenant=${novaMotion['x-erp4us-tenant']}&organization=${novaMotion['x-erp4us-organization']}`;
   const orderRead = () =>
     page.waitForResponse(
@@ -374,8 +375,9 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   await test.step('Reopen the same order as confirmed, including an OIDC return without writes', async () => {
     const requests: string[] = [];
     const record = (request: Request) => {
-      if (new URL(request.url()).pathname.startsWith('/v1/sales/'))
-        requests.push(request.method());
+      const { pathname, search } = new URL(request.url());
+      if (pathname.startsWith('/v1/sales/'))
+        requests.push(`${request.method()} ${pathname}${search}`);
     };
     page.on('request', record);
     try {
@@ -403,7 +405,14 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
         main.getByRole('heading', { name: 'Status: Confirmed' }),
       ).toBeVisible();
       await expect(main).toContainText(id);
-      expect(requests).toEqual(['GET', 'GET']);
+      // The frozen owner does not expose the directory. Both opens first
+      // try the exact projection, then fall back to the scoped v1 order.
+      expect(requests).toEqual([
+        `GET ${directoryPath}`,
+        `GET ${orderPath}`,
+        `GET ${directoryPath}`,
+        `GET ${orderPath}`,
+      ]);
     } finally {
       page.off('request', record);
     }

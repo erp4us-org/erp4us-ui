@@ -309,6 +309,7 @@ interface Page<T> {
                     <th scope="row">
                       @if (order.orderNumber && orderScope(); as scope) {
                         <a
+                          class="order-number"
                           [routerLink]="[salesOrdersRoute, order.id]"
                           [queryParams]="scope"
                           >{{ order.orderNumber }}</a
@@ -319,9 +320,12 @@ interface Page<T> {
                         }}</small>
                       }
                       <div>
-                        {{ order.customer.name }} · {{ order.customer.code }}
+                        {{ order.customer.name }} ·
+                        <span class="customer-code">{{
+                          order.customer.code
+                        }}</span>
                       </div>
-                      <small>
+                      <small class="technical-id">
                         @if (!order.orderNumber && orderScope(); as scope) {
                           <a
                             [routerLink]="[salesOrdersRoute, order.id]"
@@ -563,12 +567,19 @@ interface Page<T> {
       td :is(button, a) {
         scroll-margin: var(--space-2);
       }
-      th small {
-        font-weight: normal;
+      th[scope='row'] {
         line-height: 1.3;
-        overflow-wrap: anywhere;
       }
-      .number-status {
+      .order-number {
+        display: block;
+      }
+      .customer-code,
+      .number-status,
+      .technical-id {
+        font-weight: normal;
+      }
+      .number-status,
+      .technical-id {
         margin-block-start: 0;
       }
       .sales-reference {

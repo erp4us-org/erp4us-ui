@@ -20,19 +20,13 @@ import {
   recordScopeStatus,
 } from './record-links';
 import {
-  listSalesOrders,
-  readSalesOrder,
+  readSalesOrderDetail,
   salesAllocationSegment,
   salesOrdersRoute,
 } from './sales-api';
 import { Feedback, PageHeading } from './ui';
 
-type ExactRead = Awaited<ReturnType<typeof readSalesOrder>>;
-type ReadResult =
-  | Exclude<ExactRead, { kind: 'found' }>
-  | (Extract<ExactRead, { kind: 'found' }> & {
-      number: string | null | undefined;
-    });
+type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
 
 @Component({
   imports: [Feedback, LucideRefreshCw, PageHeading, RouterLink],
@@ -71,19 +65,23 @@ type ReadResult =
         </h3>
         <dl>
           <dt>{{ t()('customer') }}</dt>
-          <dd>{{ saved.customerCode }} · {{ saved.customerName }}</dd>
+          <dd>{{ saved.customer.code }} · {{ saved.customer.name }}</dd>
           <dt>{{ t()('sku') }} / {{ t()('revision') }}</dt>
           <dd>
-            @if (saved.productName) {
-              {{ saved.productName }} ·
+            @if (saved.line.name) {
+              {{ saved.line.name }} ·
             }
-            {{ saved.sku }} / {{ saved.productRevision }}
+            {{ saved.line.sku }} / {{ saved.line.product_revision }}
           </dd>
           <dt>{{ t()('planningPieces') }}</dt>
-          <dd>{{ piecesFormat().format(+saved.pieces) }} {{ saved.unit }}</dd>
+          <dd>
+            {{ piecesFormat().format(+saved.line.pieces) }}
+            {{ saved.line.unit }}
+          </dd>
           <dt>{{ t()('salesUnitPrice') }}</dt>
           <dd>
-            {{ saved.currency }} {{ priceFormat().format(+saved.unitPrice) }}
+            {{ saved.currency }}
+            {{ priceFormat().format(+saved.line.unit_price) }}
           </dd>
           <dt>{{ t()('salesOrderTotal') }}</dt>
           <dd>{{ saved.currency }} {{ priceFormat().format(+saved.total) }}</dd>
@@ -195,9 +193,9 @@ export class SalesOrderDetail {
     if (result.order.status === 'draft')
       return this.t()('salesUnnumberedDraft');
     return (
-      result.number ??
+      result.order.orderNumber ??
       this.t()(
-        result.number === null
+        result.order.orderNumber === null
           ? 'salesUnnumberedLegacy'
           : 'salesNumberUnavailable',
       )
@@ -231,30 +229,13 @@ export class SalesOrderDetail {
       const { id } = access;
       const headers = this.api.requestHeaders();
       const { signal } = controller;
-      void readSalesOrder(id, headers, signal).then(async (result) => {
-        let number: string | null | undefined;
-        if (
-          result.kind === 'found' &&
-          result.order.status === 'confirmed' &&
-          !signal.aborted
-        ) {
-          const directory = await listSalesOrders(headers, signal, {
-            field: 'order_id',
-            value: id,
-          });
-          if (directory.kind === 'ready') {
-            const row = directory.page.items[0];
-            if (row?.status === 'confirmed') number = row.orderNumber;
-          }
-        }
+      void readSalesOrderDetail(id, headers, signal).then((result) => {
         if (
           !signal.aborted &&
           this.access() === access &&
           this.api.credentialStillCurrent()
         )
-          this.result.set(
-            result.kind === 'found' ? { ...result, number } : result,
-          );
+          this.result.set(result);
       });
     });
   }

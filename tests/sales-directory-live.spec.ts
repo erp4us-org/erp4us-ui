@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Request } from '@playwright/test';
 
 test('real API: discover a customer, confirm and reopen a numbered order in its issuing scope', async ({
   page,
@@ -94,7 +94,7 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
   await page.getByLabel('Exact reference').fill(number);
   await page.getByRole('button', { name: 'Find orders' }).click();
   const numberLink = page.getByRole('link', { name: number, exact: true });
-  await expect(numberLink).toBeVisible();
+  await numberLink.scrollIntoViewIfNeeded();
   await expect(row).toContainText(
     'Atlas Handling Technologies GmbH · CUS-ATLAS',
   );
@@ -102,11 +102,35 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
   await page.screenshot({
     path: testInfo.outputPath('catalog-sales-search.png'),
   });
+  const desktop = page.viewportSize();
+  if (!desktop) throw new Error('The Sales proof requires a browser viewport.');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await numberLink.scrollIntoViewIfNeeded();
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
+  await page.screenshot({
+    path: testInfo.outputPath('catalog-sales-mobile-search.png'),
+  });
+  await page.setViewportSize(desktop);
+
   const bookmark = `/sales/orders/${id}?tenant=${tenant}&organization=${organization}`;
   await expect(numberLink).toHaveAttribute('href', bookmark);
-  await numberLink.click();
-  await expect(page.getByRole('heading', { name: number })).toBeVisible();
-  await expect(page.getByRole('main')).toContainText('EUR 2,490.00');
+  const salesRequests: string[] = [];
+  const recordSalesRequest = (request: Request) => {
+    const { pathname, search } = new URL(request.url());
+    if (pathname.startsWith('/v1/sales/'))
+      salesRequests.push(`${request.method()} ${pathname}${search}`);
+  };
+  page.on('request', recordSalesRequest);
+  try {
+    await numberLink.press('Enter');
+    await expect(page.getByRole('heading', { name: number })).toBeVisible();
+    await expect(page.getByRole('main')).toContainText('EUR 2,490.00');
+    expect(salesRequests).toEqual([
+      `GET /v1/sales/order-directory?limit=25&order_id=${id}`,
+    ]);
+  } finally {
+    page.off('request', recordSalesRequest);
+  }
   await page.screenshot({
     path: testInfo.outputPath('catalog-sales-opening.png'),
   });
