@@ -18,9 +18,13 @@ export async function captureDesignReference(
           encoding: 'utf8',
         }).trim(),
         trackedChanges: Boolean(
-          execFileSync('git', ['status', '--porcelain'], {
-            encoding: 'utf8',
-          }).trim(),
+          execFileSync(
+            'git',
+            ['status', '--porcelain', '--untracked-files=no'],
+            {
+              encoding: 'utf8',
+            },
+          ).trim(),
         ),
         scenario,
         route: new URL(page.url()).pathname,

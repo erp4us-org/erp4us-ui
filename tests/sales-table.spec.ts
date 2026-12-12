@@ -216,7 +216,6 @@ for (const scenario of [
       await page.keyboard.press('Tab');
       await expect(region).toBeFocused();
       await expect(region).toHaveCSS('outline-style', 'solid');
-      await captureDesignReference(page, testInfo, `sales-${scenario.width}`);
       await page.keyboard.press('ArrowRight');
       await expect
         .poll(() => region.evaluate((el) => el.scrollLeft))
@@ -251,6 +250,7 @@ for (const scenario of [
       await expect(reviewAction).toBeInViewport({ ratio: 1 });
       await expect(status).toBeInViewport({ ratio: 1 });
       await expect(reviewAction).toHaveCSS('outline-style', 'solid');
+      await captureDesignReference(page, testInfo, `sales-${scenario.width}`);
       await page.keyboard.press('Enter');
       const review = page.getByRole('region', { name: scenario.review });
       await expect(review).toContainText(
@@ -274,7 +274,7 @@ for (const scenario of [
 test('only adds a scroll stop when the read-only Sales table needs it', async ({
   page,
   baseURL,
-}) => {
+}, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const unexpected = await openSales(page, baseURL);
   const table = page.getByRole('table', { name: 'Saved orders' });
@@ -286,6 +286,7 @@ test('only adds a scroll stop when the read-only Sales table needs it', async ({
   const amount = table.getByRole('cell', { name: 'EUR 24900.00' });
   await amount.scrollIntoViewIfNeeded();
   await expect(amount).toBeInViewport({ ratio: 1 });
+  await captureDesignReference(page, testInfo, 'sales-desktop');
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(region).toHaveAttribute('tabindex', '0');

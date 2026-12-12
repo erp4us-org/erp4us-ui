@@ -375,7 +375,7 @@ interface Page<T> {
                     <td class="total">
                       {{ order.currency }} {{ order.total }}
                     </td>
-                    <td class="status">
+                    <td class="status" #statusCell>
                       <erp-status-label
                         [tone]="
                           order.status === 'confirmed' ? 'success' : 'neutral'
@@ -397,7 +397,10 @@ interface Page<T> {
                         ) {
                           <button
                             type="button"
-                            class="review-order"
+                            #reviewButton
+                            (focus)="
+                              revealReviewStatus(reviewButton, statusCell)
+                            "
                             (click)="review(order)"
                             [disabled]="confirmationPending()"
                           >
@@ -571,7 +574,6 @@ interface Page<T> {
         max-inline-size: 100%;
       }
       .workspace-table {
-        --sales-status-column: 6rem;
         --table-cell-inline: var(--space-2);
       }
       .customer-column {
@@ -584,7 +586,7 @@ interface Page<T> {
         min-inline-size: 8rem;
       }
       .status-column {
-        min-inline-size: var(--sales-status-column);
+        min-inline-size: 6rem;
       }
       .actions-column {
         min-inline-size: 10rem;
@@ -597,12 +599,6 @@ interface Page<T> {
       }
       td :is(button, a) {
         scroll-margin: var(--space-2);
-      }
-      .review-order {
-        /* Keep the adjacent status readable when keyboard focus reveals the action. */
-        scroll-margin-inline-start: calc(
-          var(--sales-status-column) + 2 * var(--table-cell-inline)
-        );
       }
       th[scope='row'] {
         line-height: 1.3;
@@ -1070,6 +1066,17 @@ export class SalesOrders {
         );
     } finally {
       if (!access.signal.aborted) this.saving.set(false);
+    }
+  }
+
+  protected revealReviewStatus(
+    button: HTMLButtonElement,
+    statusCell: HTMLTableCellElement,
+  ) {
+    // Reveal the rendered status first. TableScroll then reveals the focused
+    // button, which takes precedence if the viewport cannot fit both.
+    if (button.matches(':focus-visible')) {
+      statusCell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
   }
 

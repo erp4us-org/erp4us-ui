@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="t d">
+  <title id="t">ERP4US process workspace proposal</title>
+  <desc id="d">Illustrative NovaMotion production task, compact prompt, connected process stages and vertical tasks. Not live data.</desc>
+  <rect width="960" height="600" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <g font-family="system-ui,sans-serif" fill="#24364a">
+    <rect width="960" height="54" rx="10" fill="#edf2f6"/>
+    <text x="20" y="34" font-size="19" font-weight="700">erp4us</text>
+    <rect x="163" y="10" width="510" height="34" rx="7" fill="white" stroke="#cbd5e1"/>
+    <text x="181" y="32" fill="#64748b" font-size="15">⌕  Suchen oder fragen …</text>
+    <text x="694" y="32" font-size="14">NovaMotion  ·  Benutzer  ▾</text>
+    <path d="M92 88H868" stroke="#a9b9c9" stroke-width="2"/>
+    <circle cx="92" cy="88" r="16" fill="#e6edf2" stroke="#a9b9c9"/>
+    <path transform="translate(92 88)" d="M-6 -9h12v18h-12z M-3 -4h6 M-3 1h6" stroke="#64748b" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="92" y="120" text-anchor="middle" font-size="12" fill="#64748b">Vertrieb</text>
+    <circle cx="247.2" cy="88" r="16" fill="#e6edf2" stroke="#a9b9c9"/>
+    <path transform="translate(247.2 88)" d="M-10 -7h3l4 12h10l4 -8h-16 M-2 9h1 M7 9h1" stroke="#64748b" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="247.2" y="120" text-anchor="middle" font-size="12" fill="#64748b">Einkauf</text>
+    <circle cx="402.4" cy="88" r="16" fill="#e6edf2" stroke="#a9b9c9"/>
+    <path transform="translate(402.4 88)" d="M-10 -2l10 -8 10 8v12h-20z M-5 10V0H5v10" stroke="#64748b" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="402.4" y="120" text-anchor="middle" font-size="12" fill="#64748b">Lager</text>
+    <circle cx="557.5999999999999" cy="88" r="16" fill="#147d77" stroke="#a9b9c9"/>
+    <path transform="translate(557.5999999999999 88)" d="M-10 10V-2l6 4v-7l7 7V-9h5l2 19z" stroke="white" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="557.5999999999999" y="120" text-anchor="middle" font-size="12" fill="#147d77">Fertigung</text>
+    <circle cx="712.8" cy="88" r="16" fill="#e6edf2" stroke="#a9b9c9"/>
+    <path transform="translate(712.8 88)" d="M-12 -7h15v14h-15z M3 -3h6l4 5v5H3 M-7 8v2 M8 8v2" stroke="#64748b" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="712.8" y="120" text-anchor="middle" font-size="12" fill="#64748b">Versand</text>
+    <circle cx="868" cy="88" r="16" fill="#e6edf2" stroke="#a9b9c9"/>
+    <path transform="translate(868 88)" d="M0 -10v20 M-10 0h20" stroke="#64748b" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="868" y="120" text-anchor="middle" font-size="12" fill="#64748b">Service</text>
+    <path d="M0 136H960M238 136V570" stroke="#dce3e9"/>
+    <text x="258" y="161" font-size="14" fill="#64748b">Fertigung / FA-2026-0042  ›  Material</text>
+    <text x="258" y="196" font-size="25" font-weight="700">Material bereitstellen</text>
+    <path d="M30 176V426" stroke="#a9b9c9" stroke-width="2"/>
+    <circle cx="30" cy="176" r="8" fill="#147d77" stroke="#147d77"/>
+    <path d="M26 176l3 3 5 -6" fill="none" stroke="white" stroke-width="1.5"/>
+    <text x="48" y="181" font-size="15" font-weight="400" fill="#64748b">Auftrag</text>
+    <circle cx="30" cy="226" r="8" fill="#147d77" stroke="#147d77"/>
+    <path d="M26 226l3 3 5 -6" fill="none" stroke="white" stroke-width="1.5"/>
+    <text x="48" y="231" font-size="15" font-weight="400" fill="#64748b">Stückliste</text>
+    <circle cx="30" cy="276" r="8" fill="#147d77" stroke="#147d77"/>
+    <text x="48" y="281" font-size="15" font-weight="700" fill="#147d77">Material</text>
+    <circle cx="30" cy="326" r="8" fill="white" stroke="#147d77"/>
+    <text x="48" y="331" font-size="15" font-weight="400" fill="#64748b">Montage</text>
+    <circle cx="30" cy="376" r="8" fill="white" stroke="#147d77"/>
+    <text x="48" y="381" font-size="15" font-weight="400" fill="#64748b">Prüfung</text>
+    <circle cx="30" cy="426" r="8" fill="white" stroke="#147d77"/>
+    <text x="48" y="431" font-size="15" font-weight="400" fill="#64748b">Abschluss</text>
+    <rect x="258" y="220" width="680" height="170" rx="7" fill="white" stroke="#cbd5e1"/>
+    <g font-size="15">
+      <text x="278" y="249" font-weight="700">Artikel</text>
+      <text x="715" y="249" font-weight="700">Bedarf</text>
+      <text x="840" y="249" font-weight="700">Bestand</text>
+      <path d="M270 263H926M270 303H926M270 343H926" stroke="#e2e8f0"/>
+      <text x="278" y="288">Servomotor 48 V</text>
+      <text x="733" y="288">2</text>
+      <text x="860" y="288" fill="#147d77">12</text>
+      <text x="278" y="328">Schraube M8</text>
+      <text x="733" y="328">36</text>
+      <text x="860" y="328" fill="#147d77">480</text>
+    </g>
+    <rect x="723" y="409" width="215" height="36" rx="5" fill="#147d77"/>
+    <text x="830" y="432" fill="white" text-anchor="middle" font-size="14">Material reservieren</text>
+    <text x="258" y="475" font-size="13" fill="#64748b">Illustration · Zustände, Mengen und Aktionen müssen aus autorisierten Owner-Daten stammen.</text>
+    <rect y="570" width="960" height="30" fill="#edf2f6"/>
+    <text x="20" y="590" font-size="12" fill="#147d77">● System verfügbar</text>
+    <text x="820" y="590" font-size="12">2 Meldungen</text>
+  </g>
+</svg>

@@ -15,6 +15,14 @@ These original SVGs define hierarchy and behavior; dimensions and sample text ar
 | [Hierarchy explorer](page-patterns/explorer.svg) | Start with nested lists and native disclosure for independently browsable branches. Show the selected object's path and evidence. Avoid a custom tree widget unless its full keyboard model is needed. Stack or reveal the hierarchy and detail on narrow screens. |
 | [Assistant panel](page-patterns/assistant-panel.svg) | Extend the one global prompt. Keep scope explicit, evidence linked, uncertainty visible and manual actions available. Expansion, restore and eventual analysis view use the same authorized context. Provide Escape, focus return and cancellation. A suggestion must show its source and require explicit owner-authorized approval before execution. |
 
+### NovaMotion design references
+
+These editable, original SVGs illustrate the [maintainer-approved direction](https://github.com/erp4us-org/erp4us-ui/issues/248#issuecomment-7652580665). They use synthetic business examples and a generic account label. They are concepts; running-app evidence is recorded separately.
+
+- [Process workspace](references/process-workspace.svg): show connected business destinations and the parent/subprocess path above the work. Use a separate vertical task list with text and icons for owner-backed completed, current, optional and blocked steps.
+- [Prompt states](references/prompt-states.svg), [compact search](references/search-01-collapsed.svg), [transient suggestions](references/search-02-suggestions.svg) and [expanded assistant](references/search-03-assistant-expanded.svg): start with one compact input, reveal suggestions on interaction and keep classic search independent of AI. Collapse and restore use the same verified scope and its current conversation. Scope changes clear old evidence; persisted history and the richer analysis view need their own contracts.
+- [User and tenant controls](references/user-menu-01-tenant-switcher.svg): keep the active scope and user readable where the session supplies names. Use one set of account controls with only the actions available to the signed-in user.
+
 ## Shared building blocks
 
 - Use the palette, focus, density and spacing variables in [`public/brand/tokens.css`](../../public/brand/tokens.css). `--shell-block` and `--shell-inline` set chrome spacing, `--section-gap` groups related controls, and `--table-cell-block` follows the density preference. Use Inter for interface text and monospace for exact technical references. Use semantic roles for accents, borders and feedback in both themes; status always needs a readable label.
