@@ -315,6 +315,26 @@ jobs:
           LANE: ${{ matrix.lane }}
           ERP4US_PREBUILT_IMAGES: '1'
         run: bash scripts/rehearsal/backend-compatibility.sh "$LANE"
+      - name: Checkout the reviewed Registry model administration source
+        if: matrix.lane == 'real-oidc' && matrix.ui == 'static-runtime'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: erp4us-org/erp4us
+          ref: 1bbfa3b51f650940fdb31ddf307943171c64f6a9
+          path: workspace-registry
+          persist-credentials: false
+      - name: Build Registry for the isolated HTTPS mock-only proof
+        if: matrix.lane == 'real-oidc' && matrix.ui == 'static-runtime'
+        working-directory: workspace-registry
+        env:
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: |
+          export TMPDIR="$RUNNER_TEMP"
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/workspace-registry-target"
+          cargo build --locked -p registry
+          printf 'ERP4US_HTTPS_REGISTRY_CHECKOUT=%s\n' "$PWD" >> "$GITHUB_ENV"
+          printf 'ERP4US_HTTPS_REGISTRY_BINARY=%s/debug/registry\n' "$CARGO_TARGET_DIR" >> "$GITHUB_ENV"
       - name: Rehearse two HTTPS profiles on this attempt's Workspace image
         if: matrix.lane == 'real-oidc' && matrix.ui == 'static-runtime'
         working-directory: backend/ui-candidate
@@ -331,6 +351,14 @@ jobs:
           docker pull --platform linux/amd64 ghcr.io/erp4us-org/erp4us-runtime-master-data@sha256:d533165c40f88f1f3e23825c2f2ee4a535c73e0457174105c83d5f0b8e489fb0
           docker pull --platform linux/amd64 mcr.microsoft.com/playwright@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
           bash scripts/rehearsal/https-runtime.sh ..
+      - name: Upload HTTPS Workspace assistant and AI & Models screenshots
+        if: ${{ !cancelled() && matrix.lane == 'real-oidc' && matrix.ui == 'static-runtime' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: workspace-https-assistant-${{ github.run_attempt }}
+          path: backend/ui-candidate/test-results/workspace-https/**/design-reference-workspace-https-*
+          if-no-files-found: warn
+          retention-days: 7
 
   backend-compatibility-gate:
     runs-on: ubuntu-24.04

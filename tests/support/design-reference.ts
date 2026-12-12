@@ -7,6 +7,7 @@ export async function captureDesignReference(
   testInfo: TestInfo,
   scenario: string,
   setup = 'Running Angular application with synthetic browser API fixtures',
+  sourceSha?: string,
 ) {
   const filename = testInfo.outputPath(`design-reference-${scenario}`);
   const markup = page.locator('html');
@@ -15,18 +16,22 @@ export async function captureDesignReference(
     `${filename}.json`,
     `${JSON.stringify(
       {
-        sourceSha: execFileSync('git', ['rev-parse', 'HEAD'], {
-          encoding: 'utf8',
-        }).trim(),
-        trackedChanges: Boolean(
-          execFileSync(
-            'git',
-            ['status', '--porcelain', '--untracked-files=no'],
-            {
-              encoding: 'utf8',
-            },
-          ).trim(),
-        ),
+        sourceSha:
+          sourceSha ??
+          execFileSync('git', ['rev-parse', 'HEAD'], {
+            encoding: 'utf8',
+          }).trim(),
+        trackedChanges: sourceSha
+          ? false
+          : Boolean(
+              execFileSync(
+                'git',
+                ['status', '--porcelain', '--untracked-files=no'],
+                {
+                  encoding: 'utf8',
+                },
+              ).trim(),
+            ),
         scenario,
         route: new URL(page.url()).pathname,
         viewport: page.viewportSize(),

@@ -1,4 +1,5 @@
 import { isArticleId } from './article-api';
+import { workspaceModelsRoute } from './workspace-models-api';
 import {
   assignmentRevision,
   classificationAttributesRoute,
@@ -175,6 +176,7 @@ export function recordReturnTarget(value: unknown): string | null {
       classificationRoute,
       classificationAttributesRoute,
       warehouseRoute,
+      workspaceModelsRoute,
     ].includes(value)
   )
     return value;

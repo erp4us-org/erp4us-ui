@@ -92,6 +92,10 @@ import { materialShortagesRoute } from './material-shortages-api';
 import { StockThreshold } from './stock-threshold';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { warehouseReaders, warehouseRoute } from './warehouse-api';
+import {
+  workspaceModelsGrant,
+  workspaceModelsRoute,
+} from './workspace-models-api';
 
 const registration: ShellRegistration = {
   modules: [
@@ -173,8 +177,21 @@ const registration: ShellRegistration = {
       label: 'administration',
       icon: LucideActivity,
       route: '/administration',
-      groups: [],
-      anyPermission: platformDiagnosticsPermissions,
+      groups: [
+        {
+          id: 'administration-tools',
+          label: 'administration',
+          entries: [
+            {
+              id: 'ai-models',
+              label: 'aiModels',
+              route: workspaceModelsRoute,
+              permissions: [workspaceModelsGrant],
+            },
+          ],
+        },
+      ],
+      anyPermission: [...platformDiagnosticsPermissions, workspaceModelsGrant],
     },
   ],
   panels: [
@@ -516,6 +533,12 @@ const routes: Routes = [
     path: `${salesOrdersRoute.slice(1)}/:orderId`,
     component: SalesOrderDetail,
     data: { module: 'sales', panel: 'sales-order-guide' },
+  },
+  {
+    path: workspaceModelsRoute.slice(1),
+    loadComponent: () =>
+      import('./workspace-models').then((page) => page.WorkspaceModels),
+    data: { module: 'administration' },
   },
   {
     path: 'administration',
