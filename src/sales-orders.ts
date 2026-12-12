@@ -397,6 +397,7 @@ interface Page<T> {
                         ) {
                           <button
                             type="button"
+                            class="review-order"
                             (click)="review(order)"
                             [disabled]="confirmationPending()"
                           >
@@ -569,6 +570,10 @@ interface Page<T> {
       form select {
         max-inline-size: 100%;
       }
+      .workspace-table {
+        --sales-status-column: 6rem;
+        --table-cell-inline: var(--space-2);
+      }
       .customer-column {
         min-inline-size: 14rem;
       }
@@ -579,7 +584,7 @@ interface Page<T> {
         min-inline-size: 8rem;
       }
       .status-column {
-        min-inline-size: 6rem;
+        min-inline-size: var(--sales-status-column);
       }
       .actions-column {
         min-inline-size: 10rem;
@@ -592,6 +597,12 @@ interface Page<T> {
       }
       td :is(button, a) {
         scroll-margin: var(--space-2);
+      }
+      .review-order {
+        /* Keep the adjacent status readable when keyboard focus reveals the action. */
+        scroll-margin-inline-start: calc(
+          var(--sales-status-column) + 2 * var(--table-cell-inline)
+        );
       }
       th[scope='row'] {
         line-height: 1.3;
