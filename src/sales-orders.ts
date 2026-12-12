@@ -463,6 +463,13 @@ interface Page<T> {
             {{ order.line.unit }} × {{ order.line.sku }} · {{ order.currency }}
             {{ order.total }}
           </p>
+          <p>
+            @if (order.line.name; as name) {
+              {{ name }} ·
+            }
+            {{ t()('salesUnitPrice') }}: {{ order.currency }}
+            {{ order.line.unit_price }}
+          </p>
           <p>{{ t()('salesConfirmationHelp') }}</p>
           @if (
             preview.enabled() && order.line.shipment_terms === 'ship-complete'
@@ -494,8 +501,11 @@ interface Page<T> {
         </section>
       }
       @if (confirmedOrder(); as order) {
-        <erp-feedback [message]="t()('salesConfirmationSaved')" />
-        <p>{{ orderReference(order) }}</p>
+        <erp-feedback
+          [message]="
+            orderReference(order) + ' — ' + t()('salesConfirmationSaved')
+          "
+        />
         @if (orderScope(); as scope) {
           <a
             [routerLink]="[salesOrdersRoute, order.id]"
@@ -523,7 +533,7 @@ interface Page<T> {
         text-align: left;
         padding: 0.5rem;
       }
-    .customer-column {
+      .customer-column {
         min-inline-size: 12rem;
       }
       .product-column {

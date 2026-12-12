@@ -90,7 +90,7 @@ const clarifications = {
 type Clarification = (typeof clarifications)[MissingWorkspaceField];
 type LiteralResult = Awaited<ReturnType<typeof readArticleCatalog>>;
 const goalPrefix =
-  /^(?:find|show|browse|compose|assign|record|explain|(?:re)?order|which|finde|zeige|durchsuche|erfasse|erkläre|bestell(?:e)?|welche)(?:\s|$)/iu;
+  /^(?:find|show|browse|compose|assign|record|explain|(?:re)?order|which|finde|zeige|durchsuche|erfasse|erkläre|bestell(?:e)?|welche|kundenaufträge finden)(?:\s|$)/iu;
 
 @Component({
   selector: 'erp-workspace-goal',

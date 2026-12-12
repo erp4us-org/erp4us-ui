@@ -57,9 +57,9 @@ type ReadResult =
       }
     }
     @if (order(); as saved) {
-      <section class="card" aria-labelledby="sales-order-status">
-        <h2>{{ orderReference() }}</h2>
-        <h2 id="sales-order-status">
+      <section class="card" aria-labelledby="sales-order-reference">
+        <h2 id="sales-order-reference">{{ orderReference() }}</h2>
+        <h3>
           {{ t()('salesOrderStatus') }}:
           {{
             t()(
@@ -68,7 +68,7 @@ type ReadResult =
                 : 'salesStatusDraft'
             )
           }}
-        </h2>
+        </h3>
         <dl>
           <dt>{{ t()('customer') }}</dt>
           <dd>{{ saved.customerCode }} · {{ saved.customerName }}</dd>

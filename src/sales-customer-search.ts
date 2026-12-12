@@ -1,5 +1,4 @@
 import {
-  listPartners,
   Component,
   effect,
   inject,
@@ -12,6 +11,7 @@ import { LucideSearch, LucideUserRound } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import {
+  listPartners,
   partnerSearchQuery,
   searchPartners,
   type PartnerReference,
