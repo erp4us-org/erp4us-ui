@@ -423,9 +423,18 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
   ).toBeVisible();
 
   await goal.fill('Find supplier HTTPS-C-025');
-  await goal.press('Enter');
+  const [supplierLookup] = await Promise.all([
+    page.waitForResponse(`${workspace}/v1/partners:search`),
+    goal.press('Enter'),
+  ]);
+  expect(supplierLookup.status()).toBe(200);
+  expect(supplierLookup.request().postDataJSON()).toEqual({
+    query: 'HTTPS-C-025',
+    role: 'supplier',
+    limit: 10,
+  });
   await expect(status).toHaveText(
-    'No matching partners in this role and organization.',
+    'No matching partners for this filter in the selected organization.',
   );
   await field.fill('HTTPS-C-026');
   await field.press('Enter');

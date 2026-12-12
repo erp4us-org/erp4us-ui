@@ -3,6 +3,8 @@ import { readBoundedJson } from './bounded-json';
 
 export const partnersRoute = '/partners';
 export const partnerRead = 'master-data.partner.read';
+export const partnerRegister = 'master-data.partner.register';
+export const partnerDetailsWrite = 'master-data.partner.details.write';
 export type PartnerRole = 'customer' | 'supplier';
 export interface PartnerReference {
   id: string;
@@ -124,24 +126,40 @@ function readFailure(response: Response): ReadFailure {
 }
 
 export type PartnerPage =
-  | { kind: 'ready'; items: PartnerReference[]; next: string | null }
+  | { kind: 'ready'; items: PartnerReference[]; next: PartnerPosition | null }
+  | { kind: 'unsupported' }
   | ReadFailure;
+
+export type PartnerPosition = Pick<PartnerReference, 'code' | 'name'>;
+export type PartnerSort = 'code' | 'name';
+export interface PartnerSelection {
+  role: PartnerRole | '';
+  text: string;
+  sort: PartnerSort;
+}
 
 export async function listPartners(
   headers: Record<string, string>,
   signal: AbortSignal,
-  role: PartnerRole | '',
-  after: string | null,
+  { role, text, sort }: PartnerSelection,
+  after: PartnerPosition | null,
 ): Promise<PartnerPage> {
   const query = new URLSearchParams({ limit: String(pageSize) });
   if (role) query.set('role', role);
-  if (after) query.set('after', after);
+  if (text) query.set('query', text);
+  if (sort === 'name') query.set('sort', sort);
+  if (after) {
+    query.set('after', after.code);
+    if (sort === 'name') query.set('after_name', after.name);
+  }
   try {
     const response = await readPartnerResponse(
       `/v1/partners?${query}`,
       headers,
       signal,
     );
+    if (response.status === 400 && (text || sort === 'name'))
+      return { kind: 'unsupported' };
     if (response.status !== 200) return readFailure(response);
     const page = await readBoundedJson(response, 128 * 1024);
     if (
@@ -155,9 +173,13 @@ export async function listPartners(
       const partner = decodeReference(raw, headers);
       if (
         !partner ||
-        partner.code <= (items.at(-1)?.code ?? after ?? '') ||
+        (sort === 'code' &&
+          partner.code <= (items.at(-1)?.code ?? after?.code ?? '')) ||
+        (partner.code === after?.code && partner.name === after.name) ||
         (role && !partner.roles.includes(role)) ||
-        items.some((item) => item.id === partner.id)
+        items.some(
+          (item) => item.id === partner.id || item.code === partner.code,
+        )
       )
         return { kind: 'failed' };
       items.push(partner);
@@ -168,7 +190,12 @@ export async function listPartners(
       (typeof next !== 'string' || next !== items.at(-1)?.code)
     )
       return { kind: 'failed' };
-    return { kind: 'ready', items, next };
+    const last = items.at(-1);
+    return {
+      kind: 'ready',
+      items,
+      next: next !== null && last ? { code: last.code, name: last.name } : null,
+    };
   } catch {
     return { kind: 'failed' };
   }
@@ -181,7 +208,7 @@ interface Address {
   country: string;
 }
 
-interface Profile {
+export interface PartnerProfile {
   contact: string;
   currency: string;
   language: string;
@@ -193,9 +220,9 @@ interface Addresses {
   delivery: Address;
 }
 
-interface PartnerDetail extends PartnerReference {
+export interface PartnerRecord extends PartnerReference {
   revision: number;
-  profile: Profile | null;
+  profile: PartnerProfile | null;
   addresses: Addresses | null;
 }
 
@@ -231,7 +258,7 @@ function decodeAddresses(
 
 function decodeProfile(
   value: unknown,
-): (Profile & { addresses: Addresses }) | null {
+): (PartnerProfile & { addresses: Addresses }) | null {
   if (!record(value)) return null;
   const { contact, currency, language, payment_days: paymentDays } = value;
   const addresses = decodeAddresses(
@@ -253,7 +280,7 @@ function decodeProfile(
 }
 
 export type PartnerDetailResult =
-  { kind: 'ready'; partner: PartnerDetail } | { kind: 'missing' } | ReadFailure;
+  { kind: 'ready'; partner: PartnerRecord } | { kind: 'missing' } | ReadFailure;
 
 export async function readPartner(
   headers: Record<string, string>,
@@ -270,33 +297,154 @@ export async function readPartner(
     if (response.status === 404) return { kind: 'missing' };
     if (response.status !== 200) return readFailure(response);
     const value = await readBoundedJson(response, 8 * 1024);
-    const reference = decodeReference(value, headers);
-    if (
-      reference?.id !== id.toLowerCase() ||
-      !record(value) ||
-      value['schema_version'] !== 1 ||
-      typeof value['revision'] !== 'number' ||
-      !Number.isSafeInteger(value['revision']) ||
-      value['revision'] < 1
-    )
-      return { kind: 'failed' };
-    const profile = decodeProfile(value['profile']);
-    if (value['profile'] !== undefined && !profile) return { kind: 'failed' };
-    const rawAddresses = value['addresses'];
-    const addresses = record(rawAddresses)
-      ? decodeAddresses(rawAddresses['billing'], rawAddresses['delivery'])
-      : null;
-    if (rawAddresses !== undefined && !addresses) return { kind: 'failed' };
-    return {
-      kind: 'ready',
-      partner: {
-        ...reference,
-        revision: value['revision'],
-        profile,
-        addresses: addresses ?? profile?.addresses ?? null,
-      },
-    };
+    const partner = decodePartner(value, headers);
+    return partner?.id === id.toLowerCase()
+      ? { kind: 'ready', partner }
+      : { kind: 'failed' };
   } catch {
     return { kind: 'failed' };
+  }
+}
+
+function decodePartner(
+  value: unknown,
+  headers: Record<string, string>,
+): PartnerRecord | null {
+  const reference = decodeReference(value, headers);
+  if (
+    !reference ||
+    !record(value) ||
+    value['schema_version'] !== 1 ||
+    typeof value['revision'] !== 'number' ||
+    !Number.isSafeInteger(value['revision']) ||
+    value['revision'] < 1
+  )
+    return null;
+  const profile = decodeProfile(value['profile']);
+  if (value['profile'] !== undefined && !profile) return null;
+  const rawAddresses = value['addresses'];
+  const addresses = record(rawAddresses)
+    ? decodeAddresses(rawAddresses['billing'], rawAddresses['delivery'])
+    : null;
+  if (rawAddresses !== undefined && !addresses) return null;
+  return {
+    ...reference,
+    revision: value['revision'],
+    profile,
+    addresses: addresses ?? profile?.addresses ?? null,
+  };
+}
+
+type NewPartner = { code: string; name: string; roles: PartnerRole[] };
+type PartnerChanges = { name: string; profile: PartnerProfile | null };
+export type PartnerWriteFailure = {
+  kind: 'denied' | 'invalid' | 'conflict' | 'unsupported' | 'uncertain';
+};
+
+function partnerWriteFailure(status: number): PartnerWriteFailure {
+  if (status === 401 || status === 403) return { kind: 'denied' };
+  if (status === 409) return { kind: 'conflict' };
+  if (status === 404 || status === 405) return { kind: 'unsupported' };
+  if ([400, 413, 415, 422].includes(status)) return { kind: 'invalid' };
+  return { kind: 'uncertain' };
+}
+
+function writePartner(
+  path: string,
+  command: object,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return fetch(path, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(command),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+    cache: 'no-store',
+    redirect: 'error',
+  });
+}
+
+export async function registerPartner(
+  command: NewPartner,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<{ kind: 'created'; partner: PartnerRecord } | PartnerWriteFailure> {
+  if (
+    !partnerCode.test(command.code) ||
+    !label(command.name) ||
+    !command.roles.length
+  )
+    return { kind: 'invalid' };
+  try {
+    const response = await writePartner(
+      '/v1/partners:register',
+      command,
+      headers,
+      signal,
+    );
+    if (response.status !== 201) return partnerWriteFailure(response.status);
+    const partner = decodePartner(
+      await readBoundedJson(response, 8 * 1024),
+      headers,
+    );
+    if (
+      !partner ||
+      response.headers.get('Location') !== `/v1/partners/${partner.id}` ||
+      partner.revision !== 1 ||
+      partner.code !== command.code ||
+      partner.name !== command.name ||
+      partner.roles.length !== command.roles.length ||
+      !command.roles.every((role) => partner.roles.includes(role))
+    )
+      return { kind: 'uncertain' };
+    return { kind: 'created', partner };
+  } catch {
+    return { kind: 'uncertain' };
+  }
+}
+
+export async function updatePartnerDetails(
+  partner: PartnerRecord,
+  { name, profile }: PartnerChanges,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<{ kind: 'acknowledged' } | PartnerWriteFailure> {
+  if (
+    !label(name) ||
+    (profile &&
+      (!label(profile.contact) ||
+        !/^[A-Z]{3}(?![\s\S])/.test(profile.currency) ||
+        !/^[a-z]{2}(?![\s\S])/.test(profile.language) ||
+        !Number.isInteger(profile.paymentDays) ||
+        profile.paymentDays < 0 ||
+        profile.paymentDays > 365))
+  )
+    return { kind: 'invalid' };
+  try {
+    const response = await writePartner(
+      `/v1/partners/${partner.id}/update-details`,
+      {
+        expected_revision: partner.revision,
+        name,
+        ...(profile
+          ? {
+              profile_details: {
+                contact: profile.contact,
+                currency: profile.currency,
+                language: profile.language,
+                payment_days: profile.paymentDays,
+              },
+            }
+          : {}),
+      },
+      headers,
+      signal,
+    );
+    return response.status === 204
+      ? { kind: 'acknowledged' }
+      : partnerWriteFailure(response.status);
+  } catch {
+    return { kind: 'uncertain' };
   }
 }

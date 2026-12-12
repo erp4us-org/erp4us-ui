@@ -33,8 +33,12 @@ import {
   supplierQuoteRoute,
   supplierQuoteWrite,
 } from './supplier-quote-api';
-import { missingWorkspaceField, parseWorkspaceGoal } from './workspace-goal';
-import type { MissingWorkspaceField, WorkspaceGoal } from './workspace-goal';
+import {
+  missingWorkspaceField,
+  parseWorkspaceGoal,
+  type WorkspaceGoal,
+} from './workspace-goal';
+import type { MissingWorkspaceField } from './workspace-goal';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { pilotQuote, pilotRead } from './workspace-intent-api';
 import { WorkspaceIntentPilot } from './workspace-intent-pilot';
@@ -193,6 +197,22 @@ const goalPrefix =
               [scopeLabel]="answer.scopeLabel"
               [evidenceCurrent]="literalEvidenceCurrent"
             />
+            @if (answer.hasNext) {
+              <button
+                type="button"
+                (click)="
+                  openGoal(
+                    { kind: 'article-catalog', query: answer.query },
+                    answer.query
+                  )
+                "
+              >
+                <svg lucideArrowRight aria-hidden="true"></svg
+                >{{ t()('catalogOpenSearch') }}
+              </button>
+            } @else if (answer.legacy) {
+              <p>{{ t()('catalogLegacySearch') }}</p>
+            }
           </section>
         }
         @if (clarification()?.kind === 'stock') {
@@ -439,6 +459,8 @@ export class WorkspaceGoalInput {
           matches: attempt.result.page.items,
           query: attempt.query,
           scopeLabel: attempt.scopeLabel,
+          hasNext: !!attempt.result.page.next,
+          legacy: attempt.result.page.legacy,
         }
       : null;
   });
@@ -648,6 +670,11 @@ export class WorkspaceGoalInput {
       );
       return;
     }
+    await this.openGoal(goal, text);
+  }
+
+  protected async openGoal(goal: WorkspaceGoal, text: string) {
+    if (this.busy()) return;
     if (!this.navigation.allowsGoal(goal.kind)) {
       this.notice.set('workspaceGoalDenied');
       return;
@@ -708,6 +735,7 @@ export class WorkspaceGoalInput {
       const result = await readArticleCatalog(
         { kind: 'search', query },
         null,
+        'relevance',
         this.api.requestHeaders(),
         controller.signal,
       );

@@ -64,12 +64,20 @@ for (const viewport of [
       expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
       if (url.pathname === '/v1/articles') {
         const after = url.searchParams.get('after');
+        const afterName = url.searchParams.get('after_name');
         const prefix = url.searchParams.get('sku_prefix');
+        const byName = url.searchParams.get('sort') === 'name';
+        const rows = byName
+          ? [...articles.slice(1), motor]
+          : [motor, ...articles.slice(1)];
         const items =
           scoped === organization
-            ? [motor, ...articles.slice(1)].filter(
-                ({ sku }) =>
-                  (!after || sku > after) &&
+            ? rows.filter(
+                ({ sku, name }) =>
+                  (!after ||
+                    (byName && name !== afterName
+                      ? name > (afterName ?? '')
+                      : sku > after)) &&
                   (!prefix || sku.startsWith(prefix)),
               )
             : [];
@@ -81,9 +89,16 @@ for (const viewport of [
         });
       }
       expect(scoped).toBe(organization);
-      if (url.pathname === '/v1/articles:search') {
-        expect(request.postDataJSON()).toEqual({ query: 'motor', limit: 20 });
-        return route.fulfill({ json: { matches: [motor], truncated: false } });
+      if (url.pathname === '/v1/articles:search-page') {
+        expect(request.postDataJSON()).toEqual({
+          query: 'motor',
+          limit: 20,
+          sort: 'relevance',
+          after: null,
+        });
+        return route.fulfill({
+          json: { items: [motor], next_after: null, truncated: false },
+        });
       }
       if (url.pathname === `/v1/articles/${motor.id}/rename`) {
         expect(request.postDataJSON()).toEqual({
@@ -109,6 +124,10 @@ for (const viewport of [
     await expect(main.getByRole('link', { name: 'NM-01' })).toBeVisible();
     await main.getByLabel('Sort by').selectOption('name');
     await expect(main.getByRole('row').nth(1)).toContainText('Bracket 02');
+    await main.getByRole('button', { name: 'Next page' }).click();
+    await expect(main.getByRole('link', { name: 'NM-01' })).toBeVisible();
+    await main.getByLabel('Sort by').selectOption('sku');
+    await expect(main.getByRole('row').nth(1)).toContainText('Motor 48V');
     await main.getByRole('button', { name: 'Next page' }).click();
     await expect(main.getByRole('link', { name: 'NM-21' })).toBeVisible();
     await main.getByRole('button', { name: 'Previous page' }).click();

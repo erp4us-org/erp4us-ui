@@ -29,14 +29,16 @@ test('find an Article with a typo and reopen its scoped detail', async ({
       const request = route.request();
       if (
         request.method() === 'POST' &&
-        url.pathname === '/v1/articles:search'
+        url.pathname === '/v1/articles:search-page'
       ) {
         expect(request.postDataJSON()).toEqual({
           query,
+          sort: 'relevance',
+          after: null,
           limit: 20,
         });
         return route.fulfill({
-          json: { matches: [motor], truncated: false },
+          json: { items: [motor], next_after: null, truncated: false },
         });
       }
       if (

@@ -26,14 +26,19 @@ import type { Message } from './messages';
 import {
   listPartners,
   partnerRead,
+  partnerRegister,
   partnerSearchQuery,
   partnersRoute,
   searchPartners,
   type PartnerPage,
+  type PartnerPosition,
   type PartnerRole,
+  type PartnerSelection,
+  type PartnerSort,
   type PartnerSearchResult,
 } from './partner-api';
 import { Preferences } from './preferences';
+import { RegisterPartner } from './register-partner';
 import {
   partnerCatalogQuery,
   partnerRoleParam,
@@ -44,14 +49,10 @@ import { TableScroll } from './table-scroll';
 import { Feedback, PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
-type CatalogView =
-  | {
-      kind: 'browse';
-      role: PartnerRole | '';
-      after: string | null;
-      previous: (string | null)[];
-    }
-  | { kind: 'search'; role: PartnerRole; query: string };
+type CatalogView = PartnerSelection & {
+  after: PartnerPosition | null;
+  previous: (PartnerPosition | null)[];
+};
 
 @Component({
   imports: [
@@ -65,6 +66,7 @@ type CatalogView =
     Feedback,
     PageHeading,
     TableScroll,
+    RegisterPartner,
   ],
   template: `
     <erp-page-heading
@@ -83,9 +85,7 @@ type CatalogView =
         </h2>
         <form
           class="partner-filters"
-          (submit)="
-            $event.preventDefault(); submitSearch(roleSelect, queryInput)
-          "
+          (submit)="$event.preventDefault(); submitSearch(queryInput)"
         >
           <div>
             <label for="partner-role">{{ t()('partnerRole') }}</label>
@@ -93,7 +93,6 @@ type CatalogView =
               id="partner-role"
               #roleSelect
               [value]="view().role"
-              [attr.aria-invalid]="validation() === 'partnerSearchRole' || null"
               aria-describedby="partner-role-hint"
               (change)="chooseRole(roleSelect)"
             >
@@ -122,12 +121,29 @@ type CatalogView =
               t()('partnerSearchHint')
             }}</small>
           </div>
+          <div>
+            <label for="partner-sort">{{ t()('catalogSort') }}</label>
+            <select
+              id="partner-sort"
+              #sortSelect
+              [value]="isLegacy() ? 'legacy' : view().sort"
+              [disabled]="isLegacy()"
+              (change)="changeSort(sortSelect.value)"
+            >
+              @if (isLegacy()) {
+                <option value="legacy">{{ t()('catalogLegacyOrder') }}</option>
+              } @else {
+                <option value="code">{{ t()('partnerCode') }}</option>
+                <option value="name">{{ t()('name') }}</option>
+              }
+            </select>
+          </div>
           <div class="actions">
             <button type="submit" class="primary">
               <svg lucideSearch aria-hidden="true"></svg
               >{{ t()('partnerSearchAction') }}
             </button>
-            @if (view().kind === 'search') {
+            @if (view().text) {
               <button type="button" (click)="browse(); roleSelect.focus()">
                 <svg lucideList aria-hidden="true"></svg
                 >{{ t()('partnerBrowseAction') }}
@@ -135,15 +151,16 @@ type CatalogView =
             }
           </div>
         </form>
-        @if (view(); as selection) {
-          @if (selection.kind === 'search') {
-            <p class="searched-query">
-              {{ t()('partnerSearchedFor') }} <bdi>{{ selection.query }}</bdi>
-            </p>
-          }
+        @if (view().text; as text) {
+          <p class="searched-query">
+            {{ t()('partnerSearchedFor') }} <bdi>{{ text }}</bdi>
+          </p>
         }
         @let status = message();
         <erp-feedback [message]="status ? t()(status) : ''" />
+        @if (isLegacy()) {
+          <p>{{ t()('partnerLegacySearch') }}</p>
+        }
         @if (visibleItems().length) {
           <erp-table-scroll labelledBy="partner-page">
             <table aria-labelledby="partner-page">
@@ -174,7 +191,7 @@ type CatalogView =
         }
         <div class="actions">
           @if (view(); as selection) {
-            @if (selection.kind === 'browse') {
+            @if (!isLegacy()) {
               <button
                 type="button"
                 [attr.aria-disabled]="!selection.previous.length"
@@ -196,17 +213,14 @@ type CatalogView =
           @if (result()?.kind === 'failed') {
             <button type="button" (click)="retry.update((value) => value + 1)">
               <svg lucideRotateCw aria-hidden="true"></svg
-              >{{
-                t()(
-                  view().kind === 'search'
-                    ? 'partnerSearchRetry'
-                    : 'partnerRetry'
-                )
-              }}
+              >{{ t()(view().text ? 'partnerSearchRetry' : 'partnerRetry') }}
             </button>
           }
         </div>
       </section>
+      @if (canRegister()) {
+        <erp-register-partner [role]="view().role" />
+      }
     }
   `,
   styles: `
@@ -251,6 +265,9 @@ export class Partners {
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly route = partnersRoute;
+  protected readonly canRegister = computed(
+    () => this.api.grant()?.permissions.includes(partnerRegister) ?? false,
+  );
   private readonly linkedScope = computed(() => recordLinkScope(this.query()));
   protected readonly linkedScopeLabel = computed(() => {
     const scope = this.linkedScope();
@@ -281,16 +298,15 @@ export class Partners {
   protected readonly view = linkedSignal({
     source: this.listContext,
     computation: ({ params }): CatalogView => ({
-      kind: 'browse',
       role: partnerRoleParam(params) ?? '',
+      sort: 'code',
+      text: '',
       after: null,
       previous: [],
     }),
   });
   protected readonly searchText = new FormControl('', { nonNullable: true });
-  protected readonly validation = signal<
-    'partnerSearchRole' | 'partnerSearchInvalid' | null
-  >(null);
+  protected readonly validation = signal<'partnerSearchInvalid' | null>(null);
   protected readonly retry = signal(0);
   private readonly request = computed(() =>
     !this.accessError()
@@ -309,6 +325,10 @@ export class Partners {
     const loaded = this.loaded();
     return loaded && loaded.request === this.request() ? loaded.page : null;
   });
+  protected readonly isLegacy = computed(() => {
+    const page = this.result();
+    return page?.kind === 'ready' && 'truncated' in page;
+  });
   protected readonly visibleItems = computed(() => {
     const page = this.result();
     return page?.kind === 'ready' ? page.items : [];
@@ -324,10 +344,14 @@ export class Partners {
     if (!page) return 'busy';
     if (page.kind === 'denied') return 'partnerGrantRequired';
     if (page.kind === 'failed') return 'partnerUnavailable';
+    if (page.kind === 'unsupported') return 'partnerCatalogUnsupported';
     if ('truncated' in page) {
       if (page.truncated) return 'partnerSearchTruncated';
       return page.items.length ? 'partnerSearchFound' : 'partnerSearchEmpty';
     }
+    if (!page.items.length && this.view().after) return 'catalogPageEmpty';
+    if (this.view().text)
+      return page.items.length ? 'partnerSearchFound' : 'partnerSearchEmpty';
     return page.items.length ? '' : 'noPartners';
   });
 
@@ -358,18 +382,32 @@ export class Partners {
       onCleanup(() => controller.abort());
       const headers = this.api.requestHeaders();
       const view = request.view;
-      const read =
-        view.kind === 'search'
-          ? searchPartners(headers, controller.signal, view.role, view.query)
-          : listPartners(headers, controller.signal, view.role, view.after);
-      void read.then((page) => {
-        if (
-          !controller.signal.aborted &&
-          this.request() === request &&
-          this.api.credentialStillCurrent()
-        )
-          this.loaded.set({ request, page });
-      });
+      void listPartners(headers, controller.signal, view, view.after).then(
+        async (result) => {
+          const page =
+            result.kind === 'unsupported' &&
+            view.role &&
+            view.text &&
+            view.sort === 'code' &&
+            !view.after &&
+            !controller.signal.aborted &&
+            this.request() === request &&
+            this.api.credentialStillCurrent()
+              ? await searchPartners(
+                  headers,
+                  controller.signal,
+                  view.role,
+                  view.text,
+                )
+              : result;
+          if (
+            !controller.signal.aborted &&
+            this.request() === request &&
+            this.api.credentialStillCurrent()
+          )
+            this.loaded.set({ request, page });
+        },
+      );
     });
     inject(WorkspaceGoalNavigation)
       .incoming.pipe(takeUntilDestroyed())
@@ -378,11 +416,7 @@ export class Partners {
           context = this.api.scopedContext();
           this.searchText.setValue(goal.query ?? '');
           if (goal.query !== undefined)
-            this.view.set({
-              kind: 'search',
-              role: goal.role,
-              query: goal.query,
-            });
+            this.start(goal.role, goal.query, 'code');
           else this.resetBrowse(goal.role);
         }
       });
@@ -392,6 +426,7 @@ export class Partners {
     const { value } = select;
     const role = value === 'customer' || value === 'supplier' ? value : null;
     const hadFocus = select.matches(':focus');
+    this.searchText.reset();
     this.validation.set(null);
     const opened = await this.router.navigate([partnersRoute], {
       queryParams: partnerCatalogQuery(this.api.grant(), role),
@@ -400,8 +435,12 @@ export class Partners {
   }
 
   private resetBrowse(role: PartnerRole | '') {
+    this.start(role, '', this.view().sort);
+  }
+
+  private start(role: PartnerRole | '', text: string, sort: PartnerSort) {
     this.validation.set(null);
-    this.view.set({ kind: 'browse', role, after: null, previous: [] });
+    this.view.set({ role, text, sort, after: null, previous: [] });
   }
 
   protected browse() {
@@ -409,28 +448,28 @@ export class Partners {
     this.resetBrowse(this.view().role);
   }
 
-  protected submitSearch(
-    roleSelect: HTMLSelectElement,
-    queryInput: HTMLInputElement,
-  ) {
+  protected submitSearch(queryInput: HTMLInputElement) {
     const query = partnerSearchQuery(this.searchText.value);
-    const { role } = this.view();
-    if (!query || !role) {
-      this.validation.set(role ? 'partnerSearchInvalid' : 'partnerSearchRole');
-      (role ? queryInput : roleSelect).focus();
+    const { role, sort } = this.view();
+    if (!query) {
+      this.validation.set('partnerSearchInvalid');
+      queryInput.focus();
       return;
     }
-    this.validation.set(null);
-    this.view.set({ kind: 'search', role, query });
+    this.start(role, query, sort);
+  }
+
+  protected changeSort(sort: string) {
+    if (sort === 'code' || sort === 'name')
+      this.start(this.view().role, this.view().text, sort);
   }
 
   protected previousPage() {
     const view = this.view();
-    if (view.kind === 'browse' && view.previous.length) {
-      const { role, previous } = view;
+    if (view.previous.length) {
+      const { previous } = view;
       this.view.set({
-        kind: 'browse',
-        role,
+        ...view,
         after: previous.at(-1) ?? null,
         previous: previous.slice(0, -1),
       });
@@ -440,11 +479,10 @@ export class Partners {
   protected nextPage() {
     const next = this.next();
     const view = this.view();
-    if (next && view.kind === 'browse') {
-      const { role, after, previous } = view;
+    if (next) {
+      const { after, previous } = view;
       this.view.set({
-        kind: 'browse',
-        role,
+        ...view,
         after: next,
         previous: [...previous, after],
       });

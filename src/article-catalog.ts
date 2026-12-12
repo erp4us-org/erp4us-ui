@@ -9,7 +9,12 @@ import {
   LucideSearch,
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
-import { type CatalogFilter, readArticleCatalog } from './article-catalog-api';
+import {
+  type ArticlePosition,
+  type ArticleSort,
+  type CatalogFilter,
+  readArticleCatalog,
+} from './article-catalog-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
@@ -20,7 +25,6 @@ import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 const blank = { query: '', skuPrefix: '', name: '' };
 const browse: CatalogFilter = { kind: 'browse', skuPrefix: '', name: '' };
 type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
-type Sort = 'owner' | 'sku' | 'name';
 
 @Component({
   selector: 'erp-article-catalog',
@@ -60,6 +64,11 @@ type Sort = 'owner' | 'sku' | 'name';
     td {
       overflow-wrap: anywhere;
     }
+
+    button[aria-disabled='true'] {
+      color: var(--muted);
+      cursor: default;
+    }
   `,
 })
 export class ArticleCatalog {
@@ -77,17 +86,18 @@ export class ArticleCatalog {
     skuPrefix: new FormControl('', { nonNullable: true }),
     name: new FormControl('', { nonNullable: true }),
   });
-  protected readonly sort = signal<Sort>('owner');
   private readonly request = signal<{
     context: ReturnType<ArticleApi['scopedContext']>;
     filter: CatalogFilter;
-    cursors: readonly (string | null)[];
+    sort: ArticleSort;
+    cursors: readonly (ArticlePosition | null)[];
   } | null>(null);
   private readonly response = signal<{
     request: NonNullable<ReturnType<ArticleCatalog['request']>>;
     result: CatalogResult;
   } | null>(null);
   protected readonly applied = computed(() => this.request()?.filter ?? browse);
+  protected readonly sort = computed(() => this.request()?.sort ?? 'sku');
   protected readonly pageNumber = computed(
     () => this.request()?.cursors.length ?? 1,
   );
@@ -104,7 +114,8 @@ export class ArticleCatalog {
       return result.error;
     }
     if (result.page.truncated) return 'catalogTruncated';
-    if (!result.page.items.length) return 'catalogEmpty';
+    if (!result.page.items.length)
+      return this.pageNumber() === 1 ? 'catalogEmpty' : 'catalogPageEmpty';
     return null;
   });
   private readonly currentResult = computed(() => {
@@ -119,19 +130,6 @@ export class ArticleCatalog {
     const result = this.currentResult();
     return result && 'page' in result ? result.page : null;
   });
-  protected readonly rows = computed(() => {
-    const items = this.page()?.items ?? [];
-    const order = this.sort();
-    if (order === 'owner') return items;
-    const collator = new Intl.Collator(this.prefs.locale());
-    return [...items].sort((a, b) => {
-      const bySku = a.sku < b.sku ? -1 : Number(a.sku > b.sku);
-      return order === 'sku'
-        ? bySku
-        : collator.compare(a.name, b.name) || bySku;
-    });
-  });
-
   constructor() {
     inject(WorkspaceGoalNavigation)
       .incoming.pipe(takeUntilDestroyed())
@@ -146,7 +144,9 @@ export class ArticleCatalog {
       const allowed = this.api.canSearchArticles();
       this.reset();
       this.request.set(
-        allowed ? { context, filter: browse, cursors: [null] } : null,
+        allowed
+          ? { context, filter: browse, sort: 'sku', cursors: [null] }
+          : null,
       );
     });
     effect((onCleanup) => {
@@ -163,6 +163,7 @@ export class ArticleCatalog {
       void readArticleCatalog(
         request.filter,
         cursor,
+        request.sort,
         this.api.requestHeaders(),
         controller.signal,
       ).then((result) => {
@@ -207,18 +208,28 @@ export class ArticleCatalog {
 
   protected paginate(direction: 'next' | 'previous') {
     const request = this.request();
-    const page = this.page();
-    if (!request || !page) return;
+    if (!request || request.context !== this.api.scopedContext()) return;
+    const next = this.page()?.next;
     const cursors =
       direction === 'next'
-        ? page.next && [...request.cursors, page.next]
+        ? next && [...request.cursors, next]
         : request.cursors.length > 1 && request.cursors.slice(0, -1);
     if (cursors) this.request.set({ ...request, cursors });
   }
 
+  protected changeSort(value: string) {
+    const request = this.request();
+    if (!request || this.page()?.legacy) return;
+    if (
+      value === 'sku' ||
+      value === 'name' ||
+      (value === 'relevance' && request.filter.kind === 'search')
+    )
+      this.request.set({ ...request, sort: value, cursors: [null] });
+  }
+
   private reset() {
     this.form.reset(blank);
-    this.sort.set('owner');
     this.validation.set(false);
     this.response.set(null);
   }
@@ -226,11 +237,16 @@ export class ArticleCatalog {
   private load(filter: CatalogFilter) {
     if (!this.api.canSearchArticles() || !this.api.credentialStillCurrent())
       return;
-    if (filter.kind === 'browse' && this.sort() === 'sku')
-      this.sort.set('owner');
+    const current = this.request();
     this.request.set({
       context: this.api.scopedContext(),
       filter,
+      sort:
+        current?.filter.kind === filter.kind && !this.page()?.legacy
+          ? current.sort
+          : filter.kind === 'search'
+            ? 'relevance'
+            : 'sku',
       cursors: [null],
     });
   }
