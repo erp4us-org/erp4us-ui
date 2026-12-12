@@ -148,7 +148,9 @@ for (const viewport of [
       `${imagePath}/${viewport.name === 'desktop' ? 'thumbnail' : 'content'}`,
     );
     await expect(summary).toBeFocused();
-    await summary.scrollIntoViewIfNeeded();
+    await (
+      viewport.name === 'desktop' ? policyRegion : preview
+    ).scrollIntoViewIfNeeded();
     await captureDesignReference(
       page,
       testInfo,

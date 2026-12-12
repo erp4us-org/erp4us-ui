@@ -224,6 +224,13 @@ for (const viewport of [
     await catalogSearch.press('Enter');
     await expect(table.getByRole('link')).toHaveText(['NM-01']);
     await expect(table).toContainText('Not preferred in this scope');
+    if (viewport.name === 'mobile') {
+      await expect(
+        main
+          .locator('erp-table-scroll')
+          .getByRole('region', { name: 'Article catalog results' }),
+      ).toHaveAttribute('tabindex', '0');
+    }
     await expect(page.locator('html')).toHaveJSProperty(
       'scrollWidth',
       viewport.width,
@@ -240,9 +247,9 @@ for (const viewport of [
     await expect(
       header.getByText('AI assistance is unavailable', { exact: false }),
     ).toBeVisible();
-    await expect(
-      header.getByText('motor — Opened in Workspace.'),
-    ).toHaveCount(2);
+    await expect(header.getByText('motor — Opened in Workspace.')).toHaveCount(
+      2,
+    );
     await conversation.press('Escape');
     await expect(conversation).toBeFocused();
     await expect(conversation).toHaveAttribute('aria-expanded', 'false');

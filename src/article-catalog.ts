@@ -71,6 +71,14 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
       overflow-wrap: anywhere;
     }
 
+    .pim-results {
+      min-inline-size: 30rem;
+    }
+
+    .pim-results thead th {
+      overflow-wrap: normal;
+    }
+
     button[aria-disabled='true'] {
       color: var(--muted);
       cursor: default;

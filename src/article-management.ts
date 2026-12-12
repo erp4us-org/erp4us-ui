@@ -251,10 +251,21 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
       min-block-size: 24px;
     }
     .pim-facts {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+      display: flex;
+      flex-wrap: wrap;
       gap: var(--content-gap);
       margin-block-start: var(--section-gap);
+    }
+    .pim-facts > :is(section, erp-article-gallery) {
+      flex: 1 1 19rem;
+      min-inline-size: 0;
+    }
+    .pim-facts > erp-article-substitutions {
+      flex: 0 0 100%;
+      min-inline-size: 0;
+    }
+    .pim-facts section .entity-details {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     }
   `,
 })

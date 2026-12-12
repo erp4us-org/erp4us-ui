@@ -55,7 +55,6 @@ import { Feedback, StatusLabel } from './ui';
   styles: `
     :host {
       display: block;
-      grid-column: 1 / -1;
       overflow-wrap: anywhere;
     }
     .relation-list {

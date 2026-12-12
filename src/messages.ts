@@ -893,6 +893,7 @@ const en = {
   catalogApply: 'Search',
   catalogClear: 'Clear filters',
   catalogFilters: 'Browse filters',
+  catalogResults: 'Article catalog results',
   catalogPrefix: 'SKU starts with',
   catalogExactName: 'Exact name (case-sensitive)',
   catalogFilterHint:
@@ -2156,6 +2157,7 @@ const de: typeof en = {
   catalogApply: 'Suchen',
   catalogClear: 'Filter löschen',
   catalogFilters: 'Listenfilter',
+  catalogResults: 'Ergebnisse im Artikelkatalog',
   catalogPrefix: 'SKU beginnt mit',
   catalogExactName: 'Exakter Name (Groß-/Kleinschreibung beachten)',
   catalogFilterHint:

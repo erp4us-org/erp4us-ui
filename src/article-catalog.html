@@ -135,8 +135,15 @@
       }
     }
     @if (result.items.length) {
-      <erp-table-scroll labelledBy="catalog-heading">
-        <table class="workspace-table" aria-labelledby="catalog-heading">
+      <span class="sr-only" id="catalog-results">{{
+        t()('catalogResults')
+      }}</span>
+      <erp-table-scroll labelledBy="catalog-results">
+        <table
+          class="workspace-table"
+          [class.pim-results]="applied().kind === 'pim'"
+          aria-labelledby="catalog-heading"
+        >
           <thead>
             <tr>
               <th scope="col">{{ t()('sku') }}</th>
