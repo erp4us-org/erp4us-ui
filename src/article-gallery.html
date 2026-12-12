@@ -12,12 +12,13 @@
         <select
           id="pim-gallery-image"
           #choice
-          [value]="image.id"
           [disabled]="!!editing() || !!editor.draft() || editor.busy()"
           (change)="selectedId.set(choice.value)"
         >
           @for (item of gallery.items; track item.id; let i = $index) {
-            <option [value]="item.id">{{ i + 1 }}. {{ item.alt }}</option>
+            <option [value]="item.id" [selected]="item.id === image.id">
+              {{ i + 1 }}. {{ item.alt }}
+            </option>
           }
         </select>
       }
