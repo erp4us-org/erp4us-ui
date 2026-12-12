@@ -19,6 +19,7 @@ import {
   purchaseDirectoryEn,
 } from './purchase-directory-messages';
 import { quoteDe, quoteEn } from './quote-messages';
+import { aiModelsDe, aiModelsEn } from './workspace-models-messages';
 import {
   supplierConfirmationDe,
   supplierConfirmationEn,
@@ -28,6 +29,7 @@ import { supplierPricesDe, supplierPricesEn } from './supplier-prices-messages';
 import { warehouseDe, warehouseEn } from './warehouse-messages';
 
 const en = {
+  ...aiModelsEn,
   ...purchaseDirectoryEn,
   ...warehouseEn,
   ...classificationEn,
@@ -1272,6 +1274,7 @@ const en = {
     'The access context changed. Retrieve the article again in the selected context.',
 };
 const de: typeof en = {
+  ...aiModelsDe,
   ...purchaseDirectoryDe,
   ...warehouseDe,
   ...classificationDe,

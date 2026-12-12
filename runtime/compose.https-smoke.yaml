@@ -15,12 +15,15 @@ services:
       - owner:/fixture/owner
       - probe:/fixture/probe
       - public:/fixture/public
+      - registry-fixture:/fixture/registry
   mongo:
     pull_policy: never
     entrypoint: ['/bin/sh', '/fixture/start-mongo.sh']
     volumes: !override
       - mongo-scripts:/fixture:ro
       - mongo-startup:/docker-entrypoint-initdb.d:ro
+    environment:
+      REGISTRY_FIXTURE_MONGO_PASSWORD: ${REGISTRY_FIXTURE_MONGO_PASSWORD:-}
     tmpfs:
       # Leave MongoDB's default 500 MB of free space for startup index builds
       # after the replica set has allocated its journal and data files.
@@ -77,6 +80,27 @@ services:
     networks:
       default:
         aliases: ['${HTTPS_IDENTITY_HOST}']
+  workspace-registry:
+    profiles: [workspace-assistant]
+    image: *browser-image
+    pull_policy: never
+    user: '${HTTPS_FIXTURE_UID}:${HTTPS_FIXTURE_GID}'
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs:
+      - /tmp:mode=1777
+    command: ['node', '/fixture/registry/run.mjs']
+    environment:
+      ERP4US_REGISTRY_PORT: '8095'
+      ERP4US_REGISTRY_MONGO_URI: mongodb://registry_fixture:${REGISTRY_FIXTURE_MONGO_PASSWORD:-}@mongo:27017/registry?replicaSet=erp4us&serverSelectionTimeoutMS=3000
+      ERP4US_IDENTITY_POLICY: /fixture/owner/identity-policy.json
+      ERP4US_ISSUER_JWKS: /fixture/owner/issuer-jwks.json
+      ERP4US_OBSERVER_APPROVAL: /fixture/registry/approval.json
+      ERP4US_WORKSPACE_INTENT_CONFIG: /fixture/registry/workspace-models.json
+    volumes:
+      - owner:/fixture/owner:ro
+      - registry-fixture:/fixture/registry:ro
   browser:
     profiles: [probe]
     image: *browser-image
@@ -91,6 +115,8 @@ services:
       ERP4US_HTTPS_WORKSPACE_ORIGIN: https://${HTTPS_WORKSPACE_HOST}:8443
       ERP4US_HTTPS_ISSUER: https://${HTTPS_IDENTITY_HOST}:8443/realms/erp4us-preview
       ERP4US_HTTPS_PARTNER_SEARCH: ${ERP4US_HTTPS_PARTNER_SEARCH:-0}
+      ERP4US_HTTPS_WORKSPACE_ASSISTANT: ${ERP4US_HTTPS_WORKSPACE_ASSISTANT:-0}
+      ERP4US_HTTPS_UI_SHA: ${ERP4US_HTTPS_UI_SHA:-}
     volumes:
       - probe:/probe
 
@@ -106,3 +132,4 @@ volumes:
   owner:
   probe:
   public:
+  registry-fixture:

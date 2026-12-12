@@ -1,4 +1,6 @@
 import { Component, computed, inject, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { LucideCpu } from '@lucide/angular';
 import {
   ApplicationHealth,
   PIPELINE_CONSUMERS,
@@ -12,6 +14,10 @@ import { ModelCapabilityStatus } from './model-capability-status';
 import { Preferences } from './preferences';
 import { RuntimeDiagnostics } from './runtime-diagnostics';
 import { Feedback, PageHeading } from './ui';
+import {
+  workspaceModelsGrant,
+  workspaceModelsRoute,
+} from './workspace-models-api';
 
 @Component({
   imports: [
@@ -20,14 +26,26 @@ import { Feedback, PageHeading } from './ui';
     RuntimeDiagnostics,
     DiagnosticLogs,
     ModelCapabilityStatus,
+    RouterLink,
+    LucideCpu,
   ],
   template: `
     <erp-page-heading
       [title]="t()('administration')"
       [description]="t()('diagnosticsIntro')"
-    />
+    >
+      @if (canManageModels()) {
+        <a class="button" [routerLink]="workspaceModelsRoute">
+          <svg lucideCpu aria-hidden="true"></svg>{{ t()('aiModels') }}
+        </a>
+      }
+    </erp-page-heading>
     @if (!api.diagnosticsPermissions().length) {
-      <p>{{ t()('platformGrantRequired') }}</p>
+      @if (canManageModels()) {
+        <p>{{ t()('aiModelsOperatorEntry') }}</p>
+      } @else {
+        <p>{{ t()('platformGrantRequired') }}</p>
+      }
     }
     @for (context of [api.diagnosticsContext()]; track context) {
       @if (api.diagnosticsPermissions().length) {
@@ -163,6 +181,12 @@ import { Feedback, PageHeading } from './ui';
 })
 export class ApplicationDiagnostics {
   readonly api = inject(ArticleApi);
+  readonly workspaceModelsRoute = workspaceModelsRoute;
+  readonly canManageModels = computed(
+    () =>
+      this.api.signedIn() &&
+      this.api.grant()?.permissions.includes(workspaceModelsGrant),
+  );
   readonly health = inject(ApplicationHealth);
   readonly logs = viewChild(DiagnosticLogs);
   private readonly preferences = inject(Preferences);

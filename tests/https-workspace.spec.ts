@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { captureDesignReference } from './support/design-reference';
 import { fillKeycloakLogin, novaMotion } from './support/preview-browser';
 import {
   openWorkspaceAccess,
   personalSettings,
+  workspaceConversation,
 } from './support/workspace-preferences';
 
 const workspace = process.env.ERP4US_HTTPS_WORKSPACE_ORIGIN ?? '';
@@ -15,6 +17,10 @@ const config = {
 };
 const accountsPath = '/probe/synthetic-accounts.json';
 const partnerSearchEnabled = process.env.ERP4US_HTTPS_PARTNER_SEARCH === '1';
+const assistantEnabled = process.env.ERP4US_HTTPS_WORKSPACE_ASSISTANT === '1';
+const goalPath = '/v1/workspace/goals';
+const modelPath = '/v1/admin/workspace-models';
+const modelsPage = '/administration/ai-models';
 
 test.skip(
   !/^https:\/\/workspace\.(north|south)\.test:8443$/.test(workspace) ||
@@ -26,7 +32,7 @@ test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 
 async function login(
   page: Page,
-  user: 'production' | 'auditor',
+  user: 'production' | 'auditor' | 'model-operator',
   target = `${workspace}/`,
 ) {
   const accounts: Record<typeof user, string> = JSON.parse(
@@ -103,6 +109,13 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   );
 
   const goal = page.getByLabel('What do you want to do?');
+  if (!assistantEnabled) {
+    await workspaceConversation(page).press('Enter');
+    await expect(
+      page.getByRole('button', { name: 'Ask Workspace' }),
+    ).toHaveCount(0);
+    await page.keyboard.press('Escape');
+  }
   if (partnerSearchEnabled) {
     const browseRead = page.waitForResponse(
       (response) => new URL(response.url()).pathname === '/v1/articles',
@@ -497,6 +510,216 @@ test('real HTTPS: browse classification catalogs and deny a foreign organization
   expect(denied).toBe(403);
 });
 
+test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Registry', async ({
+  page,
+  browser,
+}, testInfo) => {
+  test.skip(
+    !assistantEnabled,
+    'Requires the isolated HTTPS Registry and loopback mock',
+  );
+  test.setTimeout(75_000);
+  const sourceSha = process.env.ERP4US_HTTPS_UI_SHA ?? '';
+  expect(sourceSha).toMatch(/^[a-f0-9]{40}$/);
+  const setup =
+    'Real HTTPS, Keycloak OIDC, Master Data and Registry #556 at 1bbfa3b51f650940fdb31ddf307943171c64f6a9; synthetic data and a credential-free loopback model.';
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const metadata = page.waitForResponse(`${workspace}/demo-oidc.json`);
+  await page.goto(workspace);
+  expect(await (await metadata).json()).toEqual({
+    ...config,
+    workspaceAssistant: true,
+  });
+  await openWorkspaceAccess(page, { hosted: true });
+  await login(page, 'model-operator');
+  const company = page.getByLabel('Company and organization');
+  await company.selectOption({ label: 'NovaMotion' });
+  await page.getByRole('link', { name: 'Master data', exact: true }).click();
+  await page.getByRole('link', { name: 'Register product' }).click();
+  await page.getByLabel('SKU', { exact: true }).fill('HTTPS-MODEL-MOTOR');
+  await page.getByLabel('Name', { exact: true }).fill('DeskProof motor');
+  await page.getByRole('button', { name: 'Save product' }).click();
+  await expect(page.locator('#article-status').getByRole('status')).toHaveText(
+    'Article registered.',
+  );
+
+  const goal = page.getByLabel('What do you want to do?');
+  const methods: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === goalPath)
+      methods.push(request.method());
+  });
+  await goal.fill('Find article HTTPS-MODEL-MOTOR');
+  await goal.press('Enter');
+  await expect(
+    page.getByRole('link', { name: 'HTTPS-MODEL-MOTOR — DeskProof motor' }),
+  ).toBeVisible();
+  expect(methods).toEqual([]);
+  await workspaceConversation(page).press('Enter');
+  const panel = page.locator('#workspace-goal-entry');
+  const ask = panel.getByRole('button', { name: 'Ask Workspace' });
+  await goal.fill('Which parts mention DeskProof motor?');
+  const probeReply = page.waitForResponse(
+    (response) =>
+      response.url() === workspace + goalPath &&
+      response.request().method() === 'HEAD',
+  );
+  const modelReply = page.waitForResponse(
+    (response) =>
+      response.url() === workspace + goalPath &&
+      response.request().method() === 'POST',
+  );
+  await ask.press('Enter');
+  const probe = await probeReply;
+  expect(probe.status()).toBe(204);
+  expect(probe.headers()['x-erp4us-workspace-assistant-contract']).toBe(
+    'assistant-v1',
+  );
+  const probeHeaders = await probe.request().allHeaders();
+  for (const header of [
+    'authorization',
+    'cookie',
+    'referer',
+    ...Object.keys(novaMotion),
+  ])
+    expect(probeHeaders[header], header).toBeUndefined();
+  expect(probe.request().postData()).toBeNull();
+  const model = await modelReply;
+  expect(model.status()).toBe(200);
+  expect(await model.json()).toMatchObject({
+    kind: 'assistant_answer',
+    grounding: 'verified',
+  });
+  for (const [header, value] of Object.entries(novaMotion))
+    expect(model.request().headers()[header], header).toBe(value);
+  await expect(
+    panel.getByText('HTTPS-MODEL-MOTOR is DeskProof motor.'),
+  ).toBeVisible();
+  const evidence = panel.getByRole('link', {
+    name: 'HTTPS-MODEL-MOTOR — DeskProof motor',
+  });
+  const record = new URL(
+    (await evidence.getAttribute('href')) ?? '',
+    workspace,
+  );
+  expect(record.pathname).toMatch(/^\/products\/[a-f0-9-]{36}$/);
+  expect(Object.fromEntries(record.searchParams)).toEqual({
+    tenant: novaMotion['x-erp4us-tenant'],
+    organization: novaMotion['x-erp4us-organization'],
+  });
+  await captureDesignReference(
+    page,
+    testInfo,
+    'workspace-https-assistant',
+    setup,
+    sourceSha,
+  );
+  await evidence.press('Enter');
+  await expect(
+    page.getByRole('heading', { name: 'DeskProof motor' }),
+  ).toBeVisible();
+
+  const main = page.getByRole('main');
+  await page.getByRole('link', { name: 'Administration', exact: true }).click();
+  const modelStatus = page.waitForResponse(workspace + modelPath);
+  await main
+    .getByRole('link', { name: 'AI & Models', exact: true })
+    .press('Enter');
+  await expect(page).toHaveURL(workspace + modelsPage);
+  const statusReply = await modelStatus;
+  expect(statusReply.status()).toBe(200);
+  const before = await statusReply.json();
+  const assistant = main.getByRole('article', { name: 'Workspace assistant' });
+  await expect(assistant).toContainText('https-workspace-mock');
+  await expect(main.getByText('€0.000000', { exact: true })).toHaveCount(2);
+  const connection = page.waitForResponse(
+    `${workspace}${modelPath}/assistant/connection-test`,
+  );
+  await assistant
+    .getByRole('button', { name: 'Test mock connection' })
+    .press('Enter');
+  const connectionReply = await connection;
+  expect(connectionReply.status()).toBe(200);
+  expect(connectionReply.request().postData()).toBeNull();
+  for (const [header, value] of Object.entries(novaMotion))
+    expect(connectionReply.request().headers()[header], header).toBe(value);
+  await expect(assistant.getByRole('status')).toHaveText(
+    'The loopback mock responded.',
+  );
+  await captureDesignReference(
+    page,
+    testInfo,
+    'workspace-https-ai-models',
+    setup,
+    sourceSha,
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await assistant.getByRole('button', { name: 'Test mock connection' }).focus();
+  await captureDesignReference(
+    page,
+    testInfo,
+    'workspace-https-ai-models-mobile',
+    setup,
+    sourceSha,
+  );
+
+  const [refreshedStatus] = await Promise.all([
+    page.waitForResponse(workspace + modelPath),
+    main.getByRole('button', { name: 'Check model status' }).press('Enter'),
+  ]);
+  expect(refreshedStatus.status()).toBe(200);
+  expect(await refreshedStatus.json()).toEqual(before);
+
+  const foreignStatus = page.waitForResponse(`${workspace}${modelPath}`);
+  await company.selectOption({ label: 'a260610d / 2886c61e' });
+  expect((await foreignStatus).status()).toBe(403);
+  await expect(main.getByText('Access denied to model status.')).toBeVisible();
+  await expect(assistant).toHaveCount(0);
+  await workspaceConversation(page).press('Enter');
+  await expect(evidence).toHaveCount(0);
+  await expect(goal).toHaveValue('');
+  await goal.fill('Which parts mention DeskProof motor?');
+  await ask.press('Enter');
+  await expect(panel.getByRole('status')).toHaveText(
+    'Model assistance is disabled in this scope.',
+  );
+
+  const businessUser = await browser.newContext();
+  try {
+    const reader = await businessUser.newPage();
+    await reader.goto(workspace + modelsPage);
+    await openWorkspaceAccess(reader, { hosted: true });
+    const readerBearer = await login(
+      reader,
+      'production',
+      workspace + modelsPage,
+    );
+    await expect(
+      reader.getByRole('main').getByText('Access denied to model status.'),
+    ).toBeVisible();
+    await expect(
+      reader.locator('.module-link').filter({ hasText: 'Administration' }),
+    ).toHaveCount(0);
+    const statuses = await reader.evaluate(
+      async ({ path, authorization, scope }) => {
+        const headers = { authorization, ...scope };
+        return Promise.all([
+          fetch(path, { headers }).then((response) => response.status),
+          fetch(`${path}/assistant/connection-test`, {
+            method: 'POST',
+            headers,
+          }).then((response) => response.status),
+        ]);
+      },
+      { path: modelPath, authorization: readerBearer, scope: novaMotion },
+    );
+    expect(statuses).toEqual([403, 403]);
+  } finally {
+    await businessUser.close();
+  }
+  expect(methods).toEqual(['HEAD', 'POST', 'HEAD', 'POST']);
+});
+
 test('real HTTPS: invalid, missing and redirected runtime config cannot enable sign-in', async ({
   page,
 }) => {
@@ -513,6 +736,21 @@ test('real HTTPS: invalid, missing and redirected runtime config cannot enable s
     { ...config, clientId: 'another-client' },
     { ...config, redirectUri: '*' },
     { ...config, executionPreview: true },
+    {
+      ...config,
+      workspaceAssistant: true,
+      workspaceOrigin: workspace.replace('workspace.', 'other.'),
+    },
+    { ...config, workspaceAssistant: 'true' },
+    { ...config, workspaceAssistant: 1 },
+    { ...config, workspaceAssistant: null },
+    { ...config, workspaceAssistant: true, workspaceIntentFixture: false },
+    { ...config, workspaceAssistant: true, workspaceIntentGateway: true },
+    {
+      ...config,
+      workspaceAssistant: true,
+      providerUrl: 'https://model.invalid',
+    },
     { issuer: config.issuer, clientId: config.clientId },
   ];
   for (const json of invalid) {
@@ -525,6 +763,14 @@ test('real HTTPS: invalid, missing and redirected runtime config cannot enable s
     await expect(page.locator('#credential')).toHaveCount(0);
     await page.unroute('**/demo-oidc.json');
   }
+  await page.route('**/demo-oidc.json', (route) =>
+    route.fulfill({ json: { ...config, workspaceAssistant: false } }),
+  );
+  await page.goto(`${workspace}/local-access`);
+  await expect(
+    page.getByRole('button', { name: 'Sign in with Keycloak' }),
+  ).toBeVisible();
+  await page.unroute('**/demo-oidc.json');
   await page.route('**/public-alternative.json', (route) =>
     route.fulfill({ json: config }),
   );
