@@ -1,6 +1,8 @@
 import { isArticleId } from './article-api';
+import { receiptId } from './purchase-receipt-api';
 
 export const salesOrdersRoute = '/sales/orders';
+export const salesAllocationSegment = 'warehouse-allocation';
 const ordersPath = `/v1${salesOrdersRoute}`;
 
 export class SalesHttpError extends Error {
@@ -73,6 +75,19 @@ function decodeOrder(value: unknown) {
     unitPrice: line.unit_price,
     currency,
     total,
+    productName: typeof line.name === 'string' ? line.name : null,
+    allocationSource:
+      status === 'confirmed' &&
+      value['revision'] === 2 &&
+      receiptId(line.id) &&
+      receiptId(value['confirmation_event_id']) &&
+      !('shipment_terms' in line)
+        ? {
+            line: line.id,
+            revision: value['revision'],
+            event: value['confirmation_event_id'],
+          }
+        : null,
   };
 }
 
