@@ -33,6 +33,7 @@ import {
   supplierQuoteRoute,
   supplierQuoteWrite,
 } from './supplier-quote-api';
+import { ContextPanel } from './ui';
 import {
   missingWorkspaceField,
   parseWorkspaceGoal,
@@ -106,6 +107,7 @@ const goalPrefix =
     CostForecastProof,
     CapacityProof,
     QuoteEntryPreview,
+    ContextPanel,
   ],
   template: `
     <div
@@ -242,13 +244,14 @@ const goalPrefix =
           </div>
         }
         <section
+          erpContextPanel
           id="workspace-goal-entry"
+          headingId="workspace-conversation-heading"
+          [title]="t()('workspaceConversation')"
+          [closeLabel]="t()('shellClose')"
           [hidden]="!expanded()"
-          aria-labelledby="workspace-conversation-heading"
+          (dismissed)="closeEntry(toggle)"
         >
-          <h2 id="workspace-conversation-heading">
-            {{ t()('workspaceConversation') }}
-          </h2>
           @if (expanded()) {
             <erp-workspace-intent-pilot
               [question]="question()"
@@ -590,6 +593,12 @@ export class WorkspaceGoalInput {
     this.expanded.update((open) => !open);
   }
 
+  protected closeEntry(toggle: HTMLButtonElement) {
+    this.expanded.set(false);
+    toggle.focus();
+    this.interacting.set(false);
+  }
+
   protected leaveSearch(event: FocusEvent) {
     if (
       event.currentTarget instanceof HTMLElement &&
@@ -614,8 +623,7 @@ export class WorkspaceGoalInput {
       return;
     event.preventDefault();
     if (this.expanded()) {
-      this.expanded.set(false);
-      toggle.focus();
+      this.closeEntry(toggle);
     } else {
       input.focus();
     }

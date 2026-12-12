@@ -42,6 +42,7 @@ import {
 } from './article-api';
 import { classificationRoute } from './article-classification-api';
 import { ArticleCatalog } from './article-catalog';
+import { ArticleManagement } from './article-management';
 import { Preferences } from './preferences';
 import { BrowserIdentity } from './browser-identity';
 import { ArticleUnitRolesSection } from './article-unit-roles';
@@ -383,6 +384,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
     LucideX,
     ArticleUnitRolesSection,
     ArticleAssignmentSection,
+    ArticleManagement,
   ],
   template: `
     <erp-page-heading
@@ -457,6 +459,14 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           </form>
         }
       </erp-section>
+      @if (
+        canReadManagement() && record.id.toLowerCase() === id().toLowerCase()
+      ) {
+        <erp-article-management
+          [article]="record"
+          (reloadArticle)="reloadRecord()"
+        />
+      }
       @if (
         canReadClassification() &&
         record.id.toLowerCase() === id().toLowerCase()
@@ -557,6 +567,9 @@ export class ProductDetail {
       ? null
       : 'denied';
   });
+  protected readonly canReadManagement = computed(
+    () => this.api.canSearchArticles() && !this.accessError(),
+  );
   private active?: AbortController;
 
   constructor() {

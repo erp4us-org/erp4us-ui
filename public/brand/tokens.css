@@ -17,6 +17,11 @@
   --motion-fast: 120ms;
   --control: 2.625rem;
   --content-gap: var(--space-5);
+  --shell-inline: var(--space-4);
+  --shell-block: var(--space-2);
+  --section-gap: var(--space-3);
+  --table-cell-block: var(--space-2);
+  --table-cell-inline: var(--space-3);
 }
 :root, :root[data-theme="light"] {
   color-scheme: light;
@@ -80,6 +85,7 @@
 :root[data-density="compact"] {
   --control: 2rem;
   --content-gap: var(--space-3);
+  --table-cell-block: var(--space-1);
 }
 @media (prefers-reduced-motion: reduce) {
   :root { --motion-fast: 0ms; }

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { captureDesignReference } from './support/design-reference';
 import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
@@ -135,7 +136,7 @@ for (const scenario of [
     test('preserves readable table rows and the keyboard path to the exact draft review', async ({
       page,
       baseURL,
-    }) => {
+    }, testInfo) => {
       await page.setViewportSize({ width: scenario.width, height: 844 });
       const unexpected = await openSales(page, baseURL, [
         'sales.order.confirm',
@@ -215,6 +216,7 @@ for (const scenario of [
       await page.keyboard.press('Tab');
       await expect(region).toBeFocused();
       await expect(region).toHaveCSS('outline-style', 'solid');
+      await captureDesignReference(page, testInfo, `sales-${scenario.width}`);
       await page.keyboard.press('ArrowRight');
       await expect
         .poll(() => region.evaluate((el) => el.scrollLeft))
@@ -468,6 +470,15 @@ test('fixture: a saved result opens the exact live status through history and si
   await link.press('Enter');
   const main = page.getByRole('main');
   await expect(page).toHaveURL(target);
+  const navigator = main.getByRole('navigation', {
+    name: 'Sales order navigation',
+  });
+  await expect(
+    navigator.getByRole('link', { name: 'Sales orders' }),
+  ).toHaveAttribute('href', ordersPath);
+  await expect(navigator.locator('[aria-current="page"]')).toHaveText(
+    'Saved customer order',
+  );
   await expect(
     main.getByRole('heading', { name: 'Status: Draft' }),
   ).toBeVisible();

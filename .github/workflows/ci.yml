@@ -54,6 +54,7 @@ jobs:
           path: |
             test-results/**/workspace-catalog.png
             test-results/shell-*/**/*-actual.png
+            test-results/**/design-reference-*
           if-no-files-found: warn
           retention-days: 7
 

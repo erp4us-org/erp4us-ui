@@ -1,5 +1,6 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
+import { LucideX } from '@lucide/angular';
 import { Preferences } from './preferences';
 import type { Message } from './messages';
 
@@ -68,6 +69,76 @@ export class PageHeading {
 })
 export class Section {
   readonly title = input.required<string>();
+}
+
+@Component({
+  selector: 'section[erpListPanel]',
+  host: { class: 'card' },
+  template: `<h2 [id]="headingId()">{{ title() }}</h2>
+    <ng-content />`,
+  styles: `
+    :host {
+      display: grid;
+      gap: var(--section-gap);
+      min-inline-size: 0;
+    }
+
+    h2 {
+      margin: 0;
+    }
+  `,
+})
+export class ListPanel {
+  readonly headingId = input.required<string>();
+  readonly title = input.required<string>();
+}
+
+@Component({
+  selector: 'erp-status-label',
+  host: { '[attr.data-tone]': 'tone()' },
+  template: `<ng-content />`,
+  styles: `
+    :host {
+      display: inline-block;
+      border: var(--border-width) solid var(--edge);
+      border-radius: var(--radius-sm);
+      background: var(--nav);
+      padding: 0 var(--space-2);
+      font-size: 0.9em;
+      font-weight: 600;
+    }
+    :host([data-tone='success']) {
+      color: var(--success);
+    }
+    :host([data-tone='warning']) {
+      color: var(--warning);
+    }
+    :host([data-tone='error']) {
+      color: var(--error);
+    }
+  `,
+})
+export class StatusLabel {
+  readonly tone = input<'neutral' | 'success' | 'warning' | 'error'>('neutral');
+}
+
+@Component({
+  selector: 'section[erpContextPanel]',
+  imports: [LucideX],
+  host: { '[attr.aria-labelledby]': 'headingId()' },
+  template: `<div class="panel-heading">
+      <h2 [id]="headingId()">{{ title() }}</h2>
+      <button type="button" (click)="dismissed.emit()">
+        <svg lucideX aria-hidden="true"></svg>{{ closeLabel() }}
+      </button>
+    </div>
+    <ng-content />`,
+})
+export class ContextPanel {
+  readonly headingId = input.required<string>();
+  readonly title = input.required<string>();
+  readonly closeLabel = input.required<string>();
+  readonly dismissed = output<void>();
 }
 
 @Component({

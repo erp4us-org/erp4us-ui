@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { captureDesignReference } from './support/design-reference';
 import { workspaceConversation } from './support/workspace-preferences';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
@@ -164,6 +165,7 @@ for (const viewport of [
     await page.screenshot({
       path: testInfo.outputPath('workspace-catalog.png'),
     });
+    await captureDesignReference(page, testInfo, `catalog-${viewport.name}`);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
     const conversation = workspaceConversation(page);
@@ -178,6 +180,12 @@ for (const viewport of [
     await expect(conversation).toBeFocused();
     await expect(conversation).toHaveAttribute('aria-expanded', 'false');
     await expect(header.getByText('Session history')).toBeHidden();
+    await conversation.press('Enter');
+    await header
+      .getByRole('region', { name: 'Workspace conversation' })
+      .getByRole('button', { name: 'Close', exact: true })
+      .press('Enter');
+    await expect(conversation).toBeFocused();
 
     const detail = main.getByRole('link', { name: 'NM-01' });
     const href = await detail.getAttribute('href');
