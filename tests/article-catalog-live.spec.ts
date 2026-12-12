@@ -10,6 +10,7 @@ test('real API: traverse over 128 Article matches, prioritize an exact SKU and e
     process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
     'Requires the pinned Master Data Article lane.',
   );
+  test.setTimeout(90_000);
   const { bearer, tenant, organization, otherOrganization } = JSON.parse(
     execFileSync(
       'python3',

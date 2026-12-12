@@ -10,6 +10,7 @@ test('real API: page customers and suppliers, register and edit a partner, and r
     process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
     'Requires the pinned Master Data catalog lane.',
   );
+  test.setTimeout(90_000);
   const { bearer, tenant, organization, otherOrganization } = JSON.parse(
     execFileSync(
       'python3',
@@ -49,6 +50,12 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
   const partnerName = `Catalog ${suffix}`;
   const partnerCode = (index: number) =>
     `${codePrefix}-${String(index).padStart(3, '0')}`;
+  const address = {
+    street: '1 Fixture Lane',
+    postal_code: '10115',
+    city: 'Berlin',
+    country: 'DE',
+  };
   for (let index = 1; index <= 27; index++) {
     const response = await page.request.post('/v1/partners:register', {
       headers,
@@ -56,6 +63,18 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
         code: partnerCode(index),
         name: `${partnerName} ${index === 27 ? 'Avenue' : 'Common'}`,
         roles: index === 27 ? ['customer', 'supplier'] : ['customer'],
+        ...(index === 27
+          ? {
+              profile: {
+                contact: 'Synthetic Dispatch',
+                address,
+                delivery_address: address,
+                payment_days: 30,
+                currency: 'EUR',
+                language: 'de',
+              },
+            }
+          : {}),
       },
     });
     expect(response.status(), `Seed partner ${index}`).toBe(201);
@@ -105,6 +124,20 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
   await expect(
     main.getByRole('heading', { name: `${partnerName} Avenue` }),
   ).toBeVisible();
+  await main.getByRole('button', { name: 'Edit partner details' }).click();
+  await expect(main.getByLabel('Name', { exact: true })).toBeFocused();
+  await main.getByLabel('Contact', { exact: true }).fill('Synthetic Receiving');
+  await main.getByLabel('Payment term in days').fill('45');
+  await main.getByRole('button', { name: 'Save partner' }).click();
+  await expect(
+    main.getByText('Partner details saved and read back.'),
+  ).toBeVisible();
+  await expect(
+    main.getByText('Synthetic Receiving', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    main.getByText('1 Fixture Lane, 10115 Berlin, DE', { exact: true }),
+  ).toHaveCount(2);
   await main.getByRole('link', { name: 'Business partners' }).click();
 
   await page.setViewportSize({ width: 360, height: 800 });

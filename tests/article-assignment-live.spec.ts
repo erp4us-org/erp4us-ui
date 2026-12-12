@@ -273,7 +273,23 @@ print(json.dumps({
       `/v1/classification/classes/${classId}/revisions/1/articles:search`,
   );
   await find.press('Enter');
-  expect((await search).status()).toBe(200);
+  const combined = await search;
+  expect(combined.status()).toBe(200);
+  expect(combined.request().postDataJSON()).toMatchObject({
+    query: 'Nominal scr',
+    sort: 'name',
+    criteria: [
+      { type: 'boolean', value: false },
+      {
+        type: 'decimal_interval',
+        min: '9007199254740993.000001',
+        max: '9007199254740993.000001',
+        unit: 'G',
+      },
+      { type: 'integer', value: 0 },
+      { type: 'text', value: 'M8' },
+    ],
+  });
   await expect(result(article.sku)).toHaveAttribute('href', detail);
   await expect(catalog.getByRole('link')).toHaveCount(1);
   await result(article.sku).scrollIntoViewIfNeeded();
