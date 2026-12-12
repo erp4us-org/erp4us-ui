@@ -106,7 +106,9 @@ test('fixture: register both partner roles on mobile and open the scoped readbac
   await goal.press('Enter');
   const main = page.getByRole('main');
   await main.getByRole('button', { name: 'Register partner' }).click();
-  await main.getByLabel('Partner code').fill(created.code);
+  const code = main.getByRole('textbox', { name: 'Partner code', exact: true });
+  await expect(code).toBeFocused();
+  await code.fill(created.code);
   await main.getByLabel('Name', { exact: true }).fill(created.name);
   await expect(main.getByRole('checkbox', { name: 'Supplier' })).toBeChecked();
   await main.getByRole('checkbox', { name: 'Customer' }).check();

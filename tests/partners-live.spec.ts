@@ -144,7 +144,12 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
   const code = `${codePrefix}-NEW`;
   const name = `Synthetic ${suffix} Workshop`;
   await main.getByRole('button', { name: 'Register partner' }).click();
-  await main.getByLabel('Partner code').fill(code);
+  const codeField = main.getByRole('textbox', {
+    name: 'Partner code',
+    exact: true,
+  });
+  await expect(codeField).toBeFocused();
+  await codeField.fill(code);
   await main.getByLabel('Name', { exact: true }).fill(name);
   await expect(main.getByRole('checkbox', { name: 'Supplier' })).toBeChecked();
   await main.getByRole('checkbox', { name: 'Customer' }).check();
