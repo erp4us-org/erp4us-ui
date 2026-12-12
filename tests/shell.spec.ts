@@ -405,9 +405,8 @@ test('the verified workspace goal is separate from header preferences', async ({
   await page.setViewportSize({ width: 1280, height: 800 });
   await openScopedWorkspace(page);
   const header = page.getByRole('banner');
-  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+  const goal = header.getByRole('textbox', { name: 'What do you want to do?' });
   await expect(goal).toBeInViewport();
-  await expect(header.getByRole('textbox')).toHaveCount(0);
   const preferences = personalSettings(page);
   await expect(preferences).toHaveAccessibleName(
     'Personal settings · Signed in',
@@ -451,7 +450,7 @@ test('mobile Workspace keeps verified scope, search and content usable in EN and
     name: /^(Company and organization|Mandant und Organisation)$/,
   });
   const searchToggle = page.getByRole('button', {
-    name: /^(Hide Workspace search|Show Workspace search|Suche im Arbeitsbereich (aus|ein)blenden)$/,
+    name: /^(Workspace conversation|Arbeitsbereich-Konversation)$/,
   });
   for (const locale of ['en', 'de']) {
     await page.setViewportSize({ width: 320, height: 720 });
@@ -517,11 +516,16 @@ test('mobile Workspace keeps verified scope, search and content usable in EN and
 
     await goal.fill('NM-1000');
     await expect(goal).toHaveValue('NM-1000');
+    await searchToggle.press('Enter');
     await goal.press('Escape');
     await expect(searchToggle).toBeFocused();
     await expect(searchToggle).toHaveAttribute('aria-expanded', 'false');
     await searchToggle.press('Enter');
-    await expect(goal).toBeFocused();
+    await expect(searchToggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(goal).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await searchToggle.press('Escape');
+    await expect(searchToggle).toBeFocused();
+    await expect(searchToggle).toHaveAttribute('aria-expanded', 'false');
   }
 });

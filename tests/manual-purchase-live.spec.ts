@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { openWorkspaceAccess } from './support/workspace-preferences';
+import {
+  openWorkspaceAccess,
+  openWorkspaceConversation,
+} from './support/workspace-preferences';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 
@@ -33,6 +36,7 @@ test('real API: workspace previews English and German requests, then saves and r
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill(token);
   await page.getByRole('button', { name: 'Use for this session' }).click();
+  await openWorkspaceConversation(page);
   await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
 
   const input = page.getByRole('textbox', {

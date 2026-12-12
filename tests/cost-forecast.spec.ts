@@ -4,7 +4,11 @@ import ownerFixture from './fixtures/cost-forecast-owner-v1.json';
 import buildFixture from './fixtures/job-forecast-v1.json';
 import serviceFixture from './fixtures/service-forecast-v1.json';
 import { connectStockReader } from './support/stock-threshold-signin';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceConversation,
+  setWorkspaceLanguage,
+  workspaceConversation,
+} from './support/workspace-preferences';
 
 const tenant = 'c0570001-0000-4000-8000-000000000105';
 const organization = 'c0570002-0000-4000-8000-000000000105';
@@ -25,7 +29,7 @@ function patchRecognized(changes: Partial<typeof recognizedCase>) {
   };
 }
 
-async function openWorkspace(page: Page, costForecastFixture = true) {
+async function connectWorkspace(page: Page, costForecastFixture = true) {
   await page.route(/\/v[0-9]+\//, (route) => {
     expect(new URL(route.request().url()).pathname).toBe('/v1/session');
     expect(route.request().method()).toBe('GET');
@@ -47,6 +51,11 @@ async function openWorkspace(page: Page, costForecastFixture = true) {
     costForecastFixture,
   });
   await page.waitForURL(/\/$/);
+}
+
+async function openWorkspace(page: Page, costForecastFixture = true) {
+  await connectWorkspace(page, costForecastFixture);
+  await openWorkspaceConversation(page);
 }
 
 async function offerFixtures(page: Page) {
@@ -82,7 +91,7 @@ for (const locale of ['en', 'de'] as const) {
   }) => {
     await page.setViewportSize({ width: 320, height: 900 });
     const reads = await offerFixtures(page);
-    await openWorkspace(page);
+    await connectWorkspace(page);
     if (locale === 'de') await setWorkspaceLanguage(page, 'de');
     const english = locale === 'en';
     const action = page.getByRole('button', {
@@ -97,6 +106,13 @@ for (const locale of ['en', 'de'] as const) {
         exact: true,
       })
       .focus();
+    await page.keyboard.press('Tab');
+    const toggle = workspaceConversation(page);
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(action).toBeVisible();
     await page.keyboard.press('Tab');
     await expect(action).toBeFocused();
     await page.keyboard.press('Enter');
@@ -425,6 +441,11 @@ test('fixture: switching verified tenant or organization discards the proof and 
   for (const index of ['1', '2']) {
     await scope.selectOption(index);
     await expect(proof).toBeHidden();
+    await expect(workspaceConversation(page)).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    await openWorkspaceConversation(page);
     await action.press('Enter');
     await expect(proof.getByRole('status')).toContainText('Access denied');
     await expect(proof.locator('.forecast-amounts')).toHaveCount(0);

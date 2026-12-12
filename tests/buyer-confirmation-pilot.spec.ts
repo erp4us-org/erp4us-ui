@@ -1,7 +1,10 @@
 import { isDeepStrictEqual } from 'node:util';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceConversation,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
 import {
   applyName,
   confirmationLine,
@@ -313,6 +316,7 @@ for (const scenario of scenarios) {
         await page.evaluate(() => JSON.stringify(history.state)),
       ).not.toContain(plan);
     } else if (!issuedLink) {
+      await openWorkspaceConversation(page);
       await page
         .getByRole('link', { name: 'Supplier confirmation date' })
         .press('Enter');

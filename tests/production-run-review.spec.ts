@@ -258,6 +258,7 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
   const example = page.getByRole('button', {
     name: 'Zeige gespeicherten Fertigungslauf',
   });
+  await goal.focus();
   await example.press('Enter');
   await expect(goal).toBeFocused();
   const beforeLookup = reads.length;

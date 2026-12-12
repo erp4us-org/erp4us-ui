@@ -805,13 +805,53 @@ const en = {
   workspace: 'Workspace',
   workspaceIntro: 'Start a task in an available module.',
   workspaceGoalLabel: 'What do you want to do?',
+  workspaceGoalPlaceholder: 'Search or enter a goal',
+  workspaceConversation: 'Workspace conversation',
+  workspaceHistory: 'Session history',
+  workspaceHistoryEmpty: 'No completed requests in this scope yet.',
+  workspaceHistoryOpened: 'Opened in Workspace.',
+  workspaceHistoryAssistAnswered: 'Assistance returned a result.',
+  workspaceHistoryAssistIncomplete: 'Assistance did not return a result.',
+  articleIdentityMismatch: 'The service returned a different Article.',
+  workspaceAiUnavailable:
+    'AI assistance is unavailable in this scope. Search and direct navigation are still available.',
+  workspaceAiUnverified:
+    'Assistance is enabled for this profile. Model availability is checked when you send a supported question.',
+  articleCatalog: 'Article catalog',
+  articleEdit: 'Edit name',
+  articleRenamed: 'Article name saved and read back.',
+  articleRenameInvalid:
+    'Enter a name of 1–120 characters without control characters.',
+  articleRenameConflict:
+    'The Article has changed. Retrieve the current revision before editing again.',
+  articleRenameUnverified:
+    'The change could not be verified. Retrieve the current Article before editing again.',
+  catalogQuery: 'Search by SKU or name',
+  catalogApply: 'Search',
+  catalogClear: 'Clear filters',
+  catalogFilters: 'Browse filters',
+  catalogPrefix: 'SKU starts with',
+  catalogExactName: 'Exact name (case-sensitive)',
+  catalogFilterHint:
+    'Leave the search empty to browse or apply the browse filters.',
+  catalogInvalid:
+    'Enter a search term or use the browse filters. Check the field lengths and SKU prefix.',
+  catalogTruncated:
+    'The result is limited. Refine the search to see other matches.',
+  catalogEmpty: 'No Articles match in the selected scope.',
+  catalogSignIn: 'Connect through Workspace access to browse Articles.',
+  catalogDenied: 'Access denied for Article browsing or search in this scope.',
+  catalogUnavailable: 'The service could not return the Articles. Try again.',
+  catalogSort: 'Sort by',
+  catalogOwnerSort: 'Service order',
+  catalogBrowseSort: 'SKU (across pages)',
+  catalogPageNameSort: 'Name (this page)',
+  catalogPrevious: 'Previous page',
+  catalogNext: 'Next page',
+  catalogPage: 'Page',
   workspaceGoalOpen: 'Continue',
-  workspaceGoalShow: 'Show Workspace search',
-  workspaceGoalHide: 'Hide Workspace search',
   workspaceWorkflowLinks: 'Workspace workflows',
   workspaceGoalExamples: 'Choose an example to fill the goal:',
-  workspaceGoalUnavailable:
-    'No workspace goals are available in this access scope. Use the navigation to open available areas.',
   workspaceGoalEmpty: 'Enter a goal.',
   workspaceGoalArticleExample: 'Find article NM-1000',
   workspaceGoalPurchaseExample: 'Order 20 input sockets',
@@ -1023,7 +1063,8 @@ const en = {
   masterData: 'Master data',
   products: 'Products',
   openProducts: 'Open products',
-  productIntro: 'Register a product or retrieve an existing article by ID.',
+  productIntro:
+    'Browse Articles, find a SKU or name, and open the record to review or edit it.',
   tasks: 'My tasks',
   tasksUnavailable: 'A task service is not connected in this demo.',
   favorites: 'Favorites',
@@ -1036,7 +1077,7 @@ const en = {
   guideArticleSearchLimit:
     'An exact name search shows up to 5 matches, with no next page. If more matches exist, search by exact SKU to identify the Article.',
   guideArticleApproximateSearch:
-    'Partial SKU and approximate name searches show up to 10 matches, with no next page. If the results are incomplete, enter more of the SKU or name to narrow the search.',
+    'SKU and name searches show up to 20 matches, with no next page. If the results are incomplete, enter more of the SKU or name to narrow the search.',
   guideRegister:
     'Enter an internal article number (SKU) and a name people can recognize. Save product creates the Article in Master Data; it does not set units or post inventory.',
   glossary: 'Glossary',
@@ -1075,9 +1116,8 @@ const en = {
   name: 'Name',
   id: 'Article ID',
   skuHint: '1–32 characters: A–Z, digits or hyphens.',
-  listUnavailable: 'Product browsing is not available yet',
-  listHint:
-    'The current service supports registration and lookup by article ID, but not listing.',
+  listUnavailable:
+    'This Article catalog operation is unavailable on the current service.',
   registerIntro: 'Create an Article with a SKU and name.',
   articleNameHint:
     'Use a recognizable name (up to 120 characters), such as M8 bolt.',
@@ -1929,13 +1969,58 @@ const de: typeof en = {
   workspace: 'Arbeitsbereich',
   workspaceIntro: 'Starte eine Aufgabe in einem verfügbaren Modul.',
   workspaceGoalLabel: 'Was möchtest du tun?',
+  workspaceGoalPlaceholder: 'Suchen oder Ziel eingeben',
+  workspaceConversation: 'Arbeitsbereich-Konversation',
+  workspaceHistory: 'Sitzungsverlauf',
+  workspaceHistoryEmpty:
+    'In diesem Bereich wurden noch keine Anfragen abgeschlossen.',
+  workspaceHistoryOpened: 'Im Arbeitsbereich geöffnet.',
+  workspaceHistoryAssistAnswered: 'Die Assistenz hat ein Ergebnis geliefert.',
+  workspaceHistoryAssistIncomplete:
+    'Die Assistenz hat kein Ergebnis geliefert.',
+  articleIdentityMismatch: 'Der Dienst hat einen anderen Artikel geliefert.',
+  workspaceAiUnavailable:
+    'In diesem Bereich ist keine KI-Assistenz verfügbar. Suche und direkte Navigation bleiben verfügbar.',
+  workspaceAiUnverified:
+    'Assistenz ist für dieses Profil aktiviert. Die Modellverfügbarkeit wird beim Senden einer unterstützten Frage geprüft.',
+  articleCatalog: 'Artikelkatalog',
+  articleEdit: 'Bezeichnung bearbeiten',
+  articleRenamed: 'Artikelbezeichnung gespeichert und erneut abgerufen.',
+  articleRenameInvalid:
+    'Eine Bezeichnung mit 1–120 Zeichen ohne Steuerzeichen eingeben.',
+  articleRenameConflict:
+    'Der Artikel wurde geändert. Vor dem Bearbeiten die aktuelle Revision abrufen.',
+  articleRenameUnverified:
+    'Die Änderung konnte nicht bestätigt werden. Vor dem Bearbeiten den aktuellen Artikel abrufen.',
+  catalogQuery: 'Nach SKU oder Name suchen',
+  catalogApply: 'Suchen',
+  catalogClear: 'Filter löschen',
+  catalogFilters: 'Listenfilter',
+  catalogPrefix: 'SKU beginnt mit',
+  catalogExactName: 'Exakter Name (Groß-/Kleinschreibung beachten)',
+  catalogFilterHint:
+    'Das Suchfeld leer lassen, um die Liste zu öffnen oder Listenfilter anzuwenden.',
+  catalogInvalid:
+    'Einen Suchbegriff eingeben oder die Listenfilter verwenden. Feldlängen und SKU-Präfix prüfen.',
+  catalogTruncated:
+    'Das Ergebnis ist begrenzt. Die Suche verfeinern, um weitere Treffer zu sehen.',
+  catalogEmpty: 'Keine passenden Artikel im ausgewählten Bereich.',
+  catalogSignIn:
+    'Melde dich über den Arbeitsbereich-Zugang an, um Artikel zu durchsuchen.',
+  catalogDenied:
+    'Kein Zugriff auf die Artikelliste oder Artikelsuche in diesem Bereich.',
+  catalogUnavailable:
+    'Der Dienst konnte keine Artikeldaten liefern. Versuche es erneut.',
+  catalogSort: 'Sortieren nach',
+  catalogOwnerSort: 'Reihenfolge des Dienstes',
+  catalogBrowseSort: 'SKU (seitenübergreifend)',
+  catalogPageNameSort: 'Name (diese Seite)',
+  catalogPrevious: 'Vorherige Seite',
+  catalogNext: 'Nächste Seite',
+  catalogPage: 'Seite',
   workspaceGoalOpen: 'Weiter',
-  workspaceGoalShow: 'Suche im Arbeitsbereich einblenden',
-  workspaceGoalHide: 'Suche im Arbeitsbereich ausblenden',
   workspaceWorkflowLinks: 'Abläufe im Arbeitsbereich',
   workspaceGoalExamples: 'Wähle ein Beispiel für das Zielfeld:',
-  workspaceGoalUnavailable:
-    'In diesem Zugriffsbereich sind keine Ziele verfügbar. Öffne verfügbare Bereiche über die Navigation.',
   workspaceGoalEmpty: 'Gib ein Ziel ein.',
   workspaceGoalArticleExample: 'Finde Artikel NM-1000',
   workspaceGoalPurchaseExample: 'Bestelle 20 Eingangsbuchsen',
@@ -2166,7 +2251,7 @@ const de: typeof en = {
   products: 'Produkte',
   openProducts: 'Produkte öffnen',
   productIntro:
-    'Lege ein Produkt an oder rufe einen vorhandenen Artikel über seine ID ab.',
+    'Durchsuche Artikel nach SKU oder Bezeichnung und öffne einen Datensatz zum Prüfen oder Bearbeiten.',
   tasks: 'Meine Aufgaben',
   tasksUnavailable: 'In dieser Demo ist kein Aufgabendienst verbunden.',
   favorites: 'Favoriten',
@@ -2180,7 +2265,7 @@ const de: typeof en = {
   guideArticleSearchLimit:
     'Die Suche nach der genauen Bezeichnung zeigt bis zu 5 Treffer und hat keine Folgeseite. Gibt es weitere Treffer, suche mit der genauen SKU nach dem Artikel.',
   guideArticleApproximateSearch:
-    'Die Suche nach einem Teil der SKU oder einer ähnlichen Bezeichnung zeigt bis zu 10 Treffer und hat keine Folgeseite. Grenze unvollständige Ergebnisse mit mehr Zeichen aus der SKU oder Bezeichnung ein.',
+    'Die Suche nach einem Teil der SKU oder einer ähnlichen Bezeichnung zeigt bis zu 20 Treffer und hat keine Folgeseite. Grenze unvollständige Ergebnisse mit mehr Zeichen aus der SKU oder Bezeichnung ein.',
   guideRegister:
     'Gib eine interne Artikelnummer (SKU) und eine verständliche Bezeichnung ein. „Produkt speichern“ legt den Artikel in den Stammdaten an. Dabei werden keine Einheiten festgelegt und keine Bestände gebucht.',
   glossary: 'Glossar',
@@ -2218,9 +2303,8 @@ const de: typeof en = {
   name: 'Bezeichnung',
   id: 'Artikel-ID',
   skuHint: '1–32 Zeichen: A–Z, Ziffern oder Bindestrich.',
-  listUnavailable: 'Die Produktliste ist noch nicht verfügbar',
-  listHint:
-    'Der Dienst unterstützt das Anlegen und Abrufen per Artikel-ID, aber keine Auflistung.',
+  listUnavailable:
+    'Dieser Vorgang im Artikelkatalog ist beim aktuellen Dienst nicht verfügbar.',
   registerIntro: 'Lege einen Artikel mit SKU und Bezeichnung an.',
   articleNameHint:
     'Gib eine verständliche Bezeichnung mit bis zu 120 Zeichen ein, zum Beispiel Schraube M8.',

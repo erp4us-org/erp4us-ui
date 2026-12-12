@@ -4,6 +4,7 @@ import { connectStockReader } from './support/stock-threshold-signin';
 import { capture, test } from './support/ui-audit';
 import {
   openWorkspaceAccess,
+  openWorkspaceConversation,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 
@@ -131,6 +132,7 @@ test('fixture: review by keyboard, retry the same save after a lost response and
   });
 
   await signIn(page);
+  await openWorkspaceConversation(page);
   await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
   const input = page.getByRole('textbox', {
     name: 'Describe what you need to buy',
@@ -390,6 +392,7 @@ test('fixture: changing organization aborts a pending preview and clears a previ
     });
   });
   await signIn(page, [articleRead, write, read], [articleRead, write, read]);
+  await openWorkspaceConversation(page);
   await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
   const input = page.getByRole('textbox', {
     name: 'Describe what you need to buy',
@@ -449,6 +452,7 @@ test('fixture: separates unavailable, denied and ambiguous previews', async ({
     }
   });
   await signIn(page);
+  await openWorkspaceConversation(page);
   await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
   await page
     .getByRole('textbox', { name: 'Describe what you need to buy' })
@@ -471,6 +475,7 @@ test('fixture: separates unavailable, denied and ambiguous previews', async ({
     page.getByRole('button', { name: 'Save draft', exact: true }),
   ).toHaveCount(0);
   await page.getByLabel('Company and organization').selectOption('1');
+  await openWorkspaceConversation(page);
   await expect(
     page.getByRole('link', { name: 'Prepare a purchase draft' }),
   ).toHaveCount(0);
@@ -513,6 +518,7 @@ test('fixture: a buyer without Article access can explicitly preview an unverifi
     });
   });
   await signIn(page, [write]);
+  await openWorkspaceConversation(page);
   await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
   await expect(
     page.getByRole('button', { name: 'Find article NM-1000', exact: true }),

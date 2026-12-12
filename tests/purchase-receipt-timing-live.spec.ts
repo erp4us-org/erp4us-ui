@@ -1,5 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { openWorkspaceAccess } from './support/workspace-preferences';
+import {
+  openWorkspaceAccess,
+  openWorkspaceConversation,
+} from './support/workspace-preferences';
 import { expect, test } from '@playwright/test';
 
 const backend = process.env.ERP4US_RECEIPT_TIMING_BACKEND;
@@ -90,6 +93,7 @@ print(json.dumps({
     page.getByRole('button', { name: 'Sign in with Keycloak' }),
   ).toBeVisible();
   await page.getByRole('link', { name: 'erp4us', exact: true }).click();
+  await openWorkspaceConversation(page);
   await page.getByRole('link', { name: 'Supplier confirmation date' }).click();
 
   const section = page.getByRole('region', {

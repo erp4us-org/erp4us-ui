@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
+import { openWorkspaceConversation } from './workspace-preferences';
 
 // Extend the issued-order setup of the pinned NovaMotion scenario with the
 // backend fixture's distinct preparer, approvers, issuer and buyer.
@@ -103,6 +104,7 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
     .getByLabel('Demo token')
     .fill(buyer.Authorization.slice('Bearer '.length));
   await page.getByRole('button', { name: 'Use for this session' }).click();
+  await openWorkspaceConversation(page);
   await page.getByRole('link', { name: 'Supplier confirmation date' }).click();
   await page.getByLabel('Plan ID').fill(plan);
   await page.getByRole('textbox', { name: 'Source excerpt' }).fill(excerpt);

@@ -58,18 +58,6 @@ export async function openFixtureWorkspace(
       }
 
       const headers = request.headers();
-      if (
-        profile?.settings.workspaceArticleSearch &&
-        url.pathname === '/v1/workspace/goals' &&
-        method === 'HEAD' &&
-        !url.search &&
-        !headers.authorization
-      ) {
-        return route.fulfill({
-          status: 204,
-          headers: { 'X-Erp4us-Workspace-Intent-Contract': 'read-v1' },
-        });
-      }
       if (headers.authorization === `Bearer ${fixtureMarker}`) {
         if (method === 'GET' && url.pathname === '/v1/session') {
           return route.fulfill({

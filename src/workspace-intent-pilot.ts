@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -14,6 +15,7 @@ import { LucideArrowRight, LucideSearch, LucideSend } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { ArticleSearchEvidence } from './article-search-evidence';
 import { BrowserIdentity } from './browser-identity';
+import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { StockThresholdEvidence } from './stock-threshold-evidence';
@@ -43,6 +45,9 @@ import {
         <h2 id="pilot-title">
           {{ t()(mode() === 'fixture' ? 'pilotFixtureTitle' : 'pilotTitle') }}
         </h2>
+        @if (mode() === 'gateway') {
+          <p>{{ t()('workspaceAiUnverified') }}</p>
+        }
         <p id="pilot-disclosure">{{ t()('pilotDisclosure') }}</p>
         @if (quoteEnabled()) {
           <p id="pilot-quote-disclosure">
@@ -166,6 +171,8 @@ import {
           }
         }
       </section>
+    } @else {
+      <p>{{ t()('workspaceAiUnavailable') }}</p>
     }
   `,
   styles: `
@@ -201,6 +208,10 @@ export class WorkspaceIntentPilot {
     initialValue: this.warehouse.value,
   });
   readonly question = input.required<string>();
+  readonly completed = output<{
+    text: string;
+    message: Message;
+  }>();
   protected readonly mode = computed<PilotMode | null>(() => {
     const config = this.identity.available();
     if (config?.workspaceIntentFixture === config?.workspaceIntentGateway)
@@ -369,6 +380,13 @@ export class WorkspaceIntentPilot {
     if (!isCurrent()) return;
     this.pending = undefined;
     this.attempt.set({ context, result });
+    this.completed.emit({
+      text,
+      message:
+        result.kind === 'notice'
+          ? 'workspaceHistoryAssistIncomplete'
+          : 'workspaceHistoryAssistAnswered',
+    });
     if (result.kind === 'stock' && result.answer)
       this.expiry = setTimeout(
         () =>

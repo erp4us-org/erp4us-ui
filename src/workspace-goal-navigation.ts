@@ -41,6 +41,7 @@ export const articleSearchRoute = '/search';
 export const assignmentSearchRoute = '/products/assign-classification';
 const destinations = {
   article: { module: 'master-data', route: articleSearchRoute },
+  'article-catalog': { module: 'master-data', route: '/products' },
   'article-classes': { module: 'master-data', route: classificationRoute },
   'compose-class': { module: 'master-data', route: createClassRoute },
   'classified-articles': { module: 'master-data', route: classificationRoute },
@@ -215,7 +216,9 @@ export class WorkspaceGoalNavigation {
         this.api.grant()?.permissions.includes(stockThresholdPermission),
       );
     const permission =
-      kind === 'article' ? 'master-data.article.read' : manualDraftWrite;
+      kind === 'article' || kind === 'article-catalog'
+        ? 'master-data.article.read'
+        : manualDraftWrite;
     return this.api.grant()?.permissions.includes(permission) ?? false;
   }
 

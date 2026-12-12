@@ -230,6 +230,7 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
   const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
   const example = page.getByRole('button', { name: 'Show saved shipment' });
   const beforeLookup = reads.length;
+  await goal.focus();
   await example.press('Enter');
   await expect(goal).toBeFocused();
   for (const invalid of [

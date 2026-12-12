@@ -2,7 +2,11 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import fixture from './fixtures/capacity-v1.json';
 import { connectStockReader } from './support/stock-threshold-signin';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceConversation,
+  setWorkspaceLanguage,
+  workspaceConversation,
+} from './support/workspace-preferences';
 
 const tenant = 'ca9a0001-0000-4000-8000-000000000107';
 const organization = 'ca9a0002-0000-4000-8000-000000000107';
@@ -10,7 +14,7 @@ const foreign = 'ca9a0003-0000-4000-8000-000000000107';
 const fixturePath = '**/fixtures/capacity-v1.json';
 const englishAction = 'Explain capacity conflicts (synthetic)';
 
-async function openWorkspace(
+async function connectWorkspace(
   page: Page,
   capacityFixture = true,
   token = 'synthetic-capacity-planner',
@@ -36,6 +40,15 @@ async function openWorkspace(
     capacityFixture,
   });
   await page.waitForURL(/\/$/);
+}
+
+async function openWorkspace(
+  page: Page,
+  capacityFixture = true,
+  token?: string,
+) {
+  await connectWorkspace(page, capacityFixture, token);
+  await openWorkspaceConversation(page);
 }
 
 async function offerFixture(page: Page) {
@@ -65,7 +78,7 @@ for (const locale of ['en', 'de'] as const) {
   }) => {
     await page.setViewportSize({ width: 320, height: 900 });
     const reads = await offerFixture(page);
-    await openWorkspace(page);
+    await connectWorkspace(page);
     if (locale === 'de') await setWorkspaceLanguage(page, 'de');
     const english = locale === 'en';
     const action = page.getByRole('button', {
@@ -79,6 +92,13 @@ for (const locale of ['en', 'de'] as const) {
         exact: true,
       })
       .focus();
+    await page.keyboard.press('Tab');
+    const toggle = workspaceConversation(page);
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(action).toBeVisible();
     await page.keyboard.press('Tab');
     await expect(action).toBeFocused();
     expect(reads).toEqual([]);
@@ -286,6 +306,11 @@ test('fixture: changing verified scope clears results, denies foreign reads and 
   for (const index of ['1', '2']) {
     await scope.selectOption(index);
     await expect(proof).toBeHidden();
+    await expect(workspaceConversation(page)).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    await openWorkspaceConversation(page);
     await action.press('Enter');
     await expect(proof.getByRole('status')).toContainText('Access denied');
     await expect(proof.getByRole('region')).toHaveCount(0);
@@ -299,6 +324,7 @@ test('fixture: changing verified scope clears results, denies foreign reads and 
     // Keep this request pending until the client changes scope.
   });
   const pending = page.waitForRequest(fixturePath);
+  await openWorkspaceConversation(page);
   await action.press('Enter');
   await pending;
   const aborted = page.waitForEvent('requestfailed', {

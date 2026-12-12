@@ -82,17 +82,22 @@ async function setup(
       },
     }),
   );
-  await page.route(`**${articlePath}`, (route) =>
-    route.fulfill({
+  await page.route(`**${articlePath}`, (route) => {
+    const requestedOrganization = route.request().headers()[
+      'x-erp4us-organization'
+    ];
+    expect([organization_id, other]).toContain(requestedOrganization);
+    return route.fulfill({
       json: {
         ...scope,
+        organization_id: requestedOrganization,
         id: article_id,
         sku: 'NM-BRACKET',
         name,
         revision: 8,
       },
-    }),
-  );
+    });
+  });
   await page.route('**/v1/units/*', (route) => {
     assertScope(route);
     const id = route.request().url().split('/').at(-1) ?? '';

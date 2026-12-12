@@ -43,11 +43,6 @@ export class Preferences {
   readonly secondary = preference('secondary', ['open', 'closed'], 'open');
   readonly rail = preference('rail', ['open', 'closed'], 'open');
   readonly panel = preference('panel', ['open', 'closed'], 'closed');
-  readonly workspaceInput = preference(
-    'workspace-input',
-    ['open', 'closed'],
-    'open',
-  );
   readonly t = computed(
     () => (key: Message) => messages[this.locale()][key] ?? messages.en[key],
   );

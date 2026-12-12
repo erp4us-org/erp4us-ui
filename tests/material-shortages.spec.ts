@@ -1,7 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { capture, test } from './support/ui-audit';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceConversation,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -211,7 +214,7 @@ async function signIn(
     await page.getByRole('button', { name: 'Use for this session' }).click();
   }
   await expect(
-    page.getByRole('link', { name: 'Explain material shortages' }),
+    page.getByRole('textbox', { name: 'What do you want to do?' }),
   ).toBeVisible();
 }
 
@@ -228,6 +231,7 @@ async function mockCheckpointIssuance(
 }
 
 async function usePlanForm(page: Page) {
+  await openWorkspaceConversation(page);
   await page.getByRole('link', { name: 'Explain material shortages' }).click();
   await page.getByLabel('Sales order ID').fill(order);
   await page.getByLabel('Sales line ID').fill(line);

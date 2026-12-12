@@ -92,14 +92,16 @@ test('lookup displays pending and API error states without inventing a record', 
     await route.fulfill({ status: 503 });
   });
   await page.getByRole('link', { name: 'Open products' }).click();
+  const lookupStatus = page.locator('#lookup-feedback').getByRole('status');
   await page.getByRole('button', { name: 'Retrieve article' }).click();
   await expect(page.getByLabel('Article ID')).toBeFocused();
-  await expect(page.getByRole('status')).toHaveText(/valid article ID/);
+  await expect(lookupStatus).toHaveText(/valid article ID/);
   await page.getByLabel('Article ID').fill(randomUUID());
   await page.getByRole('button', { name: 'Retrieve article' }).click();
-  await expect(page.getByRole('status')).toHaveText('Request in progress …');
+  const detailStatus = page.locator('#article-status').getByRole('status');
+  await expect(detailStatus).toHaveText('Request in progress …');
   release();
-  await expect(page.getByRole('status')).toHaveText(/Request failed/);
+  await expect(detailStatus).toHaveText(/Request failed/);
   await expect(page.getByRole('definition')).toHaveCount(0);
 });
 

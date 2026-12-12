@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { connectStockReader } from './support/stock-threshold-signin';
+import { openWorkspaceConversation } from './support/workspace-preferences';
 
 const enabled = process.env.ERP4US_STOCK_THRESHOLD_E2E === '1';
 
@@ -49,6 +50,7 @@ test.describe('live stock threshold: disposable Inventory owner', () => {
     await expect(page.getByText('NM-FOREIGN')).toHaveCount(0);
 
     await page.getByRole('link', { name: 'erp4us', exact: true }).click();
+    await openWorkspaceConversation(page);
     await page
       .getByRole('link', { name: 'Check stock below a threshold' })
       .click();
@@ -89,6 +91,7 @@ async function configure(
     organization_id: organization,
     warehouse_id: warehouse,
   });
+  await openWorkspaceConversation(page);
   await expect(
     page.getByRole('link', { name: 'Check stock below a threshold' }),
   ).toBeVisible();

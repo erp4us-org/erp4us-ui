@@ -2,7 +2,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { parseWorkspaceGoal } from '../src/workspace-goal';
 import { connectStockReader } from './support/stock-threshold-signin';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openWorkspaceConversation,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -238,6 +241,7 @@ test('fixture: direct form distinguishes empty, missing, denied, oversize, stale
   let respond = { status: 200, json: { ...answer(), rows: [] as typeof rows } };
   await page.route(stockPattern, (route) => route.fulfill(respond));
   await connect(page);
+  await openWorkspaceConversation(page);
   await page
     .getByRole('link', { name: 'Check stock below a threshold' })
     .click();
@@ -277,6 +281,7 @@ test('fixture: an authorized snapshot expires while displayed', async ({
   await page.clock.install({ time: new Date() });
   await page.route(stockPattern, (route) => route.fulfill({ json: answer() }));
   await connect(page);
+  await openWorkspaceConversation(page);
   await page
     .getByRole('link', { name: 'Check stock below a threshold' })
     .click();
@@ -302,6 +307,7 @@ test('fixture: a pending read cannot repopulate the answer after a scope round t
     await route.fulfill({ json: answer() });
   });
   await connect(page);
+  await openWorkspaceConversation(page);
   await page
     .getByRole('link', { name: 'Check stock below a threshold' })
     .click();
@@ -340,10 +346,13 @@ test('fixture: no read without opt-in, permission or matching tenant and organiz
   });
   const scope = page.getByLabel('Company and organization');
   await connect(page, { optedIn: false });
+  await openWorkspaceConversation(page);
   await expect(link).toHaveCount(0);
   await connect(page, { canRead: false });
+  await openWorkspaceConversation(page);
   await expect(link).toHaveCount(0);
   await connect(page);
+  await openWorkspaceConversation(page);
   await link.click();
   const select = page.getByLabel('Warehouse', { exact: true });
   await select.selectOption(warehouse);
@@ -351,6 +360,7 @@ test('fixture: no read without opt-in, permission or matching tenant and organiz
   await expect(page.getByRole('table')).toBeVisible();
   for (const index of [1, 2]) {
     await scope.selectOption({ index });
+    await openWorkspaceConversation(page);
     await expect(link).toHaveCount(0);
     await expect(select).toHaveCount(0);
     await expect(page.getByRole('table')).toHaveCount(0);
@@ -388,6 +398,7 @@ test('fixture: Article links are produced by an exact authorized SKU lookup', as
     });
   });
   await connect(page, { articles: true });
+  await openWorkspaceConversation(page);
   await page
     .getByRole('link', { name: 'Check stock below a threshold' })
     .click();
