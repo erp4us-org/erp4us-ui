@@ -1042,7 +1042,9 @@ test('fixture: exact conjunctions keep their cursor, reject incomplete and dupli
     results.getByText('Choose a different attribute for each filter.'),
   ).toBeVisible();
   await attribute(2).selectOption(material);
-  await value(2).selectOption('Stainless steel');
+  await row(2)
+    .getByRole('combobox', { name: 'Exact value', exact: true })
+    .selectOption('Stainless steel');
   await add.press('Enter');
   await attribute(3).selectOption(finish);
   await value(3).fill('   ');
