@@ -85,6 +85,7 @@ def main():
             "model": {
                 "scope": {"tenant": TENANT, "organization": ORGANIZATION},
                 "egress": "loopback_no_upstream",
+                "calls_per_minute": 12,
                 "routes": {"assistant": "mock"},
                 "profiles": {"mock": {
                     "capability": "text",
