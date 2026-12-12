@@ -10,7 +10,7 @@ const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const otherTenant = '2162664d-f630-48cb-845b-30aa730f4b60';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
 const other = '8af68084-19d6-4e31-8203-f9f4708b9bee';
-const actor = 'bd0bf80d-d628-4e16-9e90-d5a7c3a802f';
+const actor = 'bd0bf80d-d628-4e16-9e90-d5a7c3a8028f';
 const warehouse = '49e7372b-0b8d-4363-b610-99ce38348825';
 const location = '49e7372b-0b8d-4363-b610-99ce38348826';
 const root = '/v1/inventory/warehouses';
@@ -303,6 +303,7 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
       case `${detail}/stock-movements`:
         return route.fulfill({ json: { rows: [], next_after: null } });
       case reservationPath: {
+        expect(request.method()).toBe('POST');
         const command = request.postDataJSON() as ReserveStock;
         posts.push(command);
         expect(command.revision).toBeNull();
@@ -325,6 +326,7 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
       }
       default:
         if (url.pathname === `${reservationPath}/${posts[1]?.reservation_id}`) {
+          expect(request.method()).toBe('GET');
           readCount++;
           if (abortCommitmentRead) return route.abort('failed');
           if (recorded && revealCommitment)
@@ -421,15 +423,19 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   await expectUnverifiedHold();
   await expect(button('Replay exact decision')).toBeEnabled();
   expect(posts).toHaveLength(2);
+  expect(readCount).toBe(2);
   abortCommitmentRead = false;
   await button('Replay exact decision').press('Enter');
-  await expect(
-    located.getByRole('heading', { name: 'Recorded allocation' }),
-  ).toBeVisible();
+  const savedAllocation = located.getByRole('region', {
+    name: 'Recorded allocation',
+  });
   await expect(
     located.getByText(/Inventory did not return this reservation/),
   ).toBeVisible();
   expect(posts).toHaveLength(3);
+  expect(readCount).toBe(3);
+  await expect(savedAllocation.getByText('SYNTHETIC-ORDER')).toBeVisible();
+  await expect(savedAllocation.getByText('0 EA', { exact: true })).toBeVisible();
   await expectUnverifiedHold();
   revealCommitment = true;
   await button('Read saved commitment').click();
