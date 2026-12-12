@@ -201,10 +201,10 @@ PY
         cat > "$fixture_dir/mongo-startup/init-registry-fixture.sh" <<'MONGO'
 #!/bin/sh
 mongosh --quiet --norc --eval '
-db.getSiblingDB("registry_fixture").createUser({
+db.getSiblingDB("registry").createUser({
   user: "registry_fixture",
   pwd: process.env.REGISTRY_FIXTURE_MONGO_PASSWORD,
-  roles: [{role: "readWrite", db: "registry_fixture"}]
+  roles: [{role: "readWrite", db: "registry"}]
 });
 '
 MONGO

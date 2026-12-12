@@ -85,22 +85,20 @@ services:
     image: *browser-image
     pull_policy: never
     user: '${HTTPS_FIXTURE_UID}:${HTTPS_FIXTURE_GID}'
-    working_dir: /probe
     init: true
     read_only: true
     cap_drop: [ALL]
     tmpfs:
       - /tmp:mode=1777
-    command: ['./node', '/fixture/registry/run.mjs']
+    command: ['node', '/fixture/registry/run.mjs']
     environment:
       ERP4US_REGISTRY_PORT: '8095'
-      ERP4US_REGISTRY_MONGO_URI: mongodb://registry_fixture:${REGISTRY_FIXTURE_MONGO_PASSWORD:-}@mongo:27017/registry_fixture?replicaSet=erp4us&serverSelectionTimeoutMS=3000
+      ERP4US_REGISTRY_MONGO_URI: mongodb://registry_fixture:${REGISTRY_FIXTURE_MONGO_PASSWORD:-}@mongo:27017/registry?replicaSet=erp4us&serverSelectionTimeoutMS=3000
       ERP4US_IDENTITY_POLICY: /fixture/owner/identity-policy.json
       ERP4US_ISSUER_JWKS: /fixture/owner/issuer-jwks.json
       ERP4US_OBSERVER_APPROVAL: /fixture/registry/approval.json
       ERP4US_WORKSPACE_INTENT_CONFIG: /fixture/registry/workspace-models.json
     volumes:
-      - probe:/probe:ro
       - owner:/fixture/owner:ro
       - registry-fixture:/fixture/registry:ro
   browser:

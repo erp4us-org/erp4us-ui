@@ -621,10 +621,14 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
 
   const main = page.getByRole('main');
   await page.getByRole('link', { name: 'Administration', exact: true }).click();
+  const modelStatus = page.waitForResponse(workspace + modelPath);
   await main
     .getByRole('link', { name: 'AI & Models', exact: true })
     .press('Enter');
   await expect(page).toHaveURL(workspace + modelsPage);
+  const statusReply = await modelStatus;
+  expect(statusReply.status()).toBe(200);
+  const before = await statusReply.json();
   const assistant = main.getByRole('article', { name: 'Workspace assistant' });
   await expect(assistant).toContainText('https-workspace-mock');
   await expect(main.getByText('€0.000000', { exact: true })).toHaveCount(2);
@@ -637,6 +641,8 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   const connectionReply = await connection;
   expect(connectionReply.status()).toBe(200);
   expect(connectionReply.request().postData()).toBeNull();
+  for (const [header, value] of Object.entries(novaMotion))
+    expect(connectionReply.request().headers()[header], header).toBe(value);
   await expect(assistant.getByRole('status')).toHaveText(
     'The loopback mock responded.',
   );
@@ -657,6 +663,13 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     sourceSha,
   );
 
+  const [refreshedStatus] = await Promise.all([
+    page.waitForResponse(workspace + modelPath),
+    main.getByRole('button', { name: 'Check model status' }).press('Enter'),
+  ]);
+  expect(refreshedStatus.status()).toBe(200);
+  expect(await refreshedStatus.json()).toEqual(before);
+
   const foreignStatus = page.waitForResponse(`${workspace}${modelPath}`);
   await company.selectOption({ label: 'a260610d / 2886c61e' });
   expect((await foreignStatus).status()).toBe(403);
@@ -671,12 +684,16 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     'Model assistance is disabled in this scope.',
   );
 
-  const auditor = await browser.newContext();
+  const businessUser = await browser.newContext();
   try {
-    const reader = await auditor.newPage();
+    const reader = await businessUser.newPage();
     await reader.goto(workspace + modelsPage);
     await openWorkspaceAccess(reader, { hosted: true });
-    const readerBearer = await login(reader, 'auditor', workspace + modelsPage);
+    const readerBearer = await login(
+      reader,
+      'production',
+      workspace + modelsPage,
+    );
     await expect(
       reader.getByRole('main').getByText('Access denied to model status.'),
     ).toBeVisible();
@@ -684,12 +701,8 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
       reader.locator('.module-link').filter({ hasText: 'Administration' }),
     ).toHaveCount(0);
     const statuses = await reader.evaluate(
-      async ({ path, authorization }) => {
-        const headers = {
-          authorization,
-          'x-erp4us-tenant': 'a260610d-ebcf-4bb7-b871-9d221ace30a8',
-          'x-erp4us-organization': '2886c61e-85d8-4688-813a-b59c6641f9f8',
-        };
+      async ({ path, authorization, scope }) => {
+        const headers = { authorization, ...scope };
         return Promise.all([
           fetch(path, { headers }).then((response) => response.status),
           fetch(`${path}/assistant/connection-test`, {
@@ -698,11 +711,11 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
           }).then((response) => response.status),
         ]);
       },
-      { path: modelPath, authorization: readerBearer },
+      { path: modelPath, authorization: readerBearer, scope: novaMotion },
     );
     expect(statuses).toEqual([403, 403]);
   } finally {
-    await auditor.close();
+    await businessUser.close();
   }
   expect(methods).toEqual(['HEAD', 'POST', 'HEAD', 'POST']);
 });
