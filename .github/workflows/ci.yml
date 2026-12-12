@@ -63,9 +63,9 @@ jobs:
     timeout-minutes: 45
     env:
       COMPOSE_PROJECT_NAME: erp4us-ui-ci
-      # Development only: includes Registry assistant #545 and the pinned business owners.
+      # Development only: includes the Procurement directory (#543), Registry assistant (#545) and the pinned catalog owners.
       BACKEND_SHA: caeac7e205d9995e9ab44654e4de652f9b8eba4c
-      COMPOSE_FILE: compose.yaml:compose.delivery.yaml:compose.manufacturing.yaml:compose.sales.yaml:compose.sales-events.yaml:compose.inventory.yaml:tests/integration/compose.order-admission.yaml
+      COMPOSE_FILE: compose.yaml:compose.delivery.yaml:compose.manufacturing.yaml:compose.sales.yaml:compose.sales-events.yaml:compose.inventory.yaml:compose.procurement.yaml:tests/integration/compose.order-admission.yaml
     steps:
       - name: Checkout pinned public backend source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -260,6 +260,23 @@ jobs:
                   cwd="ui-candidate", check=True,
               )
           PY
+      - name: Run the purchase order directory with pinned Procurement and Master Data
+        working-directory: backend
+        env:
+          ERP4US_PURCHASE_DIRECTORY_E2E: '1'
+        run: |
+          docker compose build procurement
+          docker compose up --no-build --wait --wait-timeout 90 procurement
+          for ((attempt = 0; attempt < 30; attempt++)); do
+            if curl --fail --silent --max-time 3 http://127.0.0.1:8094/health/ready >/dev/null; then
+              cd ui-candidate
+              npm run test:e2e -- tests/purchase-directory-live.spec.ts
+              exit
+            fi
+            sleep 2
+          done
+          echo "Pinned Procurement owner did not become ready" >&2
+          exit 1
       - name: Run authorized Workspace assistant with Registry, Master Data and a local mock model
         working-directory: backend
         env:
@@ -270,13 +287,14 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/workspace-assistant-venv"
           "$RUNNER_TEMP/workspace-assistant-venv/bin/python" -m pip install --require-hashes -r tests/integration/requirements-observer.txt
           "$RUNNER_TEMP/workspace-assistant-venv/bin/python" ui-candidate/tests/support/run-workspace-assistant.py
-      - name: Upload Article PIM, partner, Inventory and Sales browser screenshots
+      - name: Upload Article PIM and business browser screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: article-catalog-browser-${{ github.run_attempt }}
           path: |
             backend/ui-candidate/test-results/**/catalog-*.png
+            backend/ui-candidate/test-results/**/design-reference-purchase-*-live-*
             backend/ui-candidate/test-results/**/design-reference-workspace-assistant-live-*
           if-no-files-found: warn
           retention-days: 7

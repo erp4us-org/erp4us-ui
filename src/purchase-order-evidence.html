@@ -1,0 +1,129 @@
+@let saved = entry();
+@let order = saved.order;
+<erp-section [title]="t()('purchaseDirectoryDetail')">
+  <dl class="entity-details">
+    <dt>{{ t()('salesOrderStatus') }}</dt>
+    <dd>
+      <erp-status-label>{{ t()('purchaseDirectoryIssued') }}</erp-status-label>
+    </dd>
+    <dt>{{ t()('purchaseDirectoryCapturedSupplier') }}</dt>
+    <dd>
+      <bdi>{{ order.supplier.code }}</bdi> ·
+      <bdi>{{ order.supplier.name }}</bdi>
+      @if (canOpenSupplier()) {
+        <div class="actions">
+          <a
+            class="button"
+            [routerLink]="[supplierRoute, order.supplier.id]"
+            [queryParams]="supplierQuery()"
+          >
+            <svg lucideArrowUpRight aria-hidden="true"></svg
+            >{{ t()('purchaseDirectoryOpenSupplier') }}
+          </a>
+        </div>
+      }
+    </dd>
+    <dt>{{ t()('purchaseIssuedAt') }}</dt>
+    <dd>
+      <time [attr.datetime]="saved.issuedAt">{{ date(saved.issuedAt) }}</time>
+    </dd>
+    <dt>{{ t()('purchaseOrderTotal') }}</dt>
+    <dd>{{ saved.currency }} {{ order.total }}</dd>
+  </dl>
+</erp-section>
+
+<section
+  erpListPanel
+  headingId="purchase-directory-lines"
+  [title]="t()('purchaseDirectoryLines')"
+>
+  <p>{{ t()('purchaseDirectoryReceiptIntro') }}</p>
+  <erp-table-scroll labelledBy="purchase-directory-lines">
+    <table class="workspace-table" aria-labelledby="purchase-directory-lines">
+      <thead>
+        <tr>
+          <th scope="col">{{ t()('sku') }} / {{ t()('revision') }}</th>
+          <th scope="col">{{ t()('purchaseOrderedQuantity') }}</th>
+          <th scope="col">{{ t()('purchaseDirectoryEvidence') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (line of order.lines; track line.purchase_line_id) {
+          @let receipt = saved.evidence.get(line.purchase_line_id);
+          <tr>
+            <th scope="row">
+              <span class="line-ref">
+                <bdi>{{ line.sku }}</bdi>
+                @if (line.revision) {
+                  · <bdi>{{ line.revision }}</bdi>
+                }
+              </span>
+              @if (canOpenArticle()) {
+                <button
+                  type="button"
+                  (click)="openArticle(line.sku)"
+                  [attr.aria-label]="
+                    t()('purchaseDirectoryOpenArticle') + ': ' + line.sku
+                  "
+                  [attr.aria-disabled]="
+                    articleStatus()?.message === 'busy' ? 'true' : null
+                  "
+                >
+                  <svg lucidePackage aria-hidden="true"></svg
+                  >{{ t()('purchaseDirectoryOpenArticle') }}
+                </button>
+              }
+            </th>
+            <td>{{ line.pieces }} {{ line.unit }}</td>
+            <td>
+              @if (receipt?.state === 'observed') {
+                <erp-status-label [tone]="'success'">{{
+                  t()('purchaseDirectoryObserved')
+                }}</erp-status-label>
+                <dl class="receipt-facts">
+                  <dt>{{ t()('purchaseDirectoryObservedPieces') }}</dt>
+                  <dd>{{ receipt.receivedPieces }} {{ line.unit }}</dd>
+                  <dt>{{ t()('purchaseDirectoryThrough') }}</dt>
+                  <dd>{{ receipt.sequence }}</dd>
+                  <dt>{{ t()('purchaseDirectoryProjected') }}</dt>
+                  <dd>
+                    <time [attr.datetime]="receipt.projectedAt">{{
+                      date(receipt.projectedAt)
+                    }}</time>
+                  </dd>
+                </dl>
+              } @else {
+                <erp-status-label>{{
+                  t()('purchaseDirectoryUnknown')
+                }}</erp-status-label>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </erp-table-scroll>
+  @if (articleStatus(); as status) {
+    <erp-feedback [message]="status.sku + ': ' + t()(status.message)" />
+  }
+</section>
+
+<details class="card">
+  <summary>{{ t()('purchaseDirectoryProvenance') }}</summary>
+  <dl class="entity-details">
+    <dt>{{ t()('purchaseOrderId') }}</dt>
+    <dd class="technical">{{ order.purchase_order_id }}</dd>
+    <dt>{{ t()('shortagesPlanId') }}</dt>
+    <dd class="technical">{{ saved.planId }}</dd>
+    <dt>{{ t()('purchaseBatchId') }}</dt>
+    <dd class="technical">{{ saved.batchId }}</dd>
+  </dl>
+  <a
+    class="button"
+    [routerLink]="[batchRoute, saved.planId, saved.batchId]"
+    [queryParams]="scopeQuery()"
+  >
+    <svg lucideArrowUpRight aria-hidden="true"></svg
+    >{{ t()('purchaseDirectoryOpenBatch') }}
+  </a>
+</details>
