@@ -292,6 +292,28 @@ print(json.dumps({
   });
   await expect(result(article.sku)).toHaveAttribute('href', detail);
   await expect(catalog.getByRole('link')).toHaveCount(1);
+  await catalog.getByLabel('Lifecycle', { exact: true }).selectOption('active');
+  await catalog
+    .getByLabel('Preferred part', { exact: true })
+    .selectOption('no');
+  const pimSearch = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === '/v1/articles:catalog',
+  );
+  await find.press('Enter');
+  const pim = await pimSearch;
+  expect(pim.status()).toBe(200);
+  expect(pim.request().postDataJSON()).toMatchObject({
+    query: 'Nominal scr',
+    sort: 'name',
+    filters: { lifecycle: ['active'], preferred: false },
+    classification: {
+      class_id: classId,
+      class_revision: 1,
+      criteria: combined.request().postDataJSON().criteria,
+    },
+  });
+  await expect(result(article.sku)).toHaveAttribute('href', detail);
+  await expect(catalog.getByRole('link')).toHaveCount(1);
   await result(article.sku).scrollIntoViewIfNeeded();
   await page.screenshot({
     path: testInfo.outputPath('catalog-classified.png'),

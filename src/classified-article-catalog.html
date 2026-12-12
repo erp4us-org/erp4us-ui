@@ -279,14 +279,16 @@
             }
             @if ('management' in article) {
               @if (article.management; as management) {
-              <small
-                >{{ t()(lifecycleLabels[management.lifecycle]) }} ·
-                {{
-                  t()(
-                    management.preferred ? 'pimPreferredYes' : 'pimPreferredNo'
-                  )
-                }}</small
-              >
+                <small
+                  >{{ t()(lifecycleLabels[management.lifecycle]) }} ·
+                  {{
+                    t()(
+                      management.preferred
+                        ? 'pimPreferredYes'
+                        : 'pimPreferredNo'
+                    )
+                  }}</small
+                >
               }
             }
           </li>

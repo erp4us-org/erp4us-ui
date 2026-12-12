@@ -94,7 +94,7 @@ jobs:
           sys.path.insert(0, "tests/integration")
           from identity_fixture import (
               CLASSIFICATION_ASSIGN, CLASSIFICATION_DEFINE, CLASSIFICATION_READ, ORGANIZATION,
-              OTHER_ORGANIZATION, TENANT,
+              OTHER_ORGANIZATION, OTHER_TENANT, TENANT,
           )
 
           path = Path(".dev-auth/identity-policy.json")
@@ -113,6 +113,32 @@ jobs:
                   "tenant_id": TENANT,
                   "organization_id": ORGANIZATION,
                   "permissions": [CLASSIFICATION_READ, CLASSIFICATION_DEFINE],
+              }],
+          }
+          pim_reads = [
+              "master-data.article.read", "master-data.article-image.read",
+              "master-data.article-substitution.read",
+          ]
+          policy["principals"]["synthetic-ui-pim-steward"] = {
+              "actor_id": "c976b224-b85f-48fa-b446-183fc5fd25bf",
+              "grants": [{
+                  "tenant_id": TENANT,
+                  "organization_id": ORGANIZATION,
+                  "permissions": pim_reads + [
+                      "master-data.article.register", "master-data.article-lifecycle.write",
+                      "master-data.article-policy.write", "master-data.article-substitution.write",
+                      "master-data.article-image.write",
+                  ],
+              }],
+          }
+          policy["principals"]["synthetic-ui-pim-reader"] = {
+              "actor_id": "023441e2-0ae9-4c63-b21e-832737210aeb",
+              "grants": [{
+                  "tenant_id": TENANT, "organization_id": ORGANIZATION, "permissions": pim_reads,
+              }, {
+                  "tenant_id": TENANT, "organization_id": OTHER_ORGANIZATION, "permissions": pim_reads,
+              }, {
+                  "tenant_id": OTHER_TENANT, "organization_id": ORGANIZATION, "permissions": pim_reads,
               }],
           }
           readers = [
@@ -179,15 +205,62 @@ jobs:
       - run: npm ci
         working-directory: backend/ui-candidate
       - uses: ./backend/ui-candidate/.github/actions/install-ci-chromium
-      - name: Run real Article, partner, warehouse and Sales browser tests
-        working-directory: backend/ui-candidate
+      - name: Run real Article PIM, partner, warehouse and Sales browser tests
+        working-directory: backend
         env:
           ERP4US_CLASSIFIED_CATALOG_E2E: '1'
           ERP4US_WAREHOUSE_E2E: '1'
           ERP4US_ORDER_ADMISSION_E2E: '1'
           ERP4US_SALES_DIRECTORY_E2E: '1'
-        run: npm run test:e2e -- --grep 'real API:'
-      - name: Upload Article, partner, Inventory and Sales browser screenshots
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+
+          sys.path.insert(0, "tests/integration")
+          from fixture_s3 import REGION, fixture_s3
+
+          # Reuse the exact owner's disposable Garage fixture. Keep storage
+          # configuration out of the frozen Compose profiles and runtime pins.
+          with fixture_s3() as store, TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as temporary:
+              print(f"::add-mask::{store.access_key}", flush=True)
+              print(f"::add-mask::{store.secret_key}", flush=True)
+              project = os.environ["COMPOSE_PROJECT_NAME"]
+              subprocess.run(
+                  ["docker", "network", "connect", "--alias", "article-test-store",
+                   f"{project}_default", store.container],
+                  check=True,
+              )
+              secret = Path(temporary) / "article-store-key"
+              secret.write_text(store.secret_key, encoding="utf-8")
+              secret.chmod(0o444)  # Readable by the non-root owner inside its container.
+              override = Path(temporary) / "article-storage.json"
+              override.write_text(json.dumps({"services": {"master-data": {
+                  "environment": {
+                      "MASTER_DATA_IMAGE_STORAGE_ENDPOINT": "http://article-test-store:3900",
+                      "MASTER_DATA_IMAGE_STORAGE_REGION": REGION,
+                      "MASTER_DATA_IMAGE_STORAGE_BUCKET": store.bucket,
+                      "MASTER_DATA_IMAGE_STORAGE_ACCESS_KEY_ID": store.access_key,
+                      "MASTER_DATA_IMAGE_STORAGE_SECRET_ACCESS_KEY_FILE": "/run/article-store-key",
+                  },
+                  "volumes": [f"{secret}:/run/article-store-key:ro"],
+              }}}), encoding="utf-8")
+              subprocess.run(
+                  ["docker", "compose", "up", "--no-build", "--no-deps", "--force-recreate",
+                   "--wait", "--wait-timeout", "90", "master-data"],
+                  env={**os.environ, "COMPOSE_FILE": f"{os.environ['COMPOSE_FILE']}:{override}"},
+                  check=True,
+              )
+              subprocess.run(
+                  ["npm", "run", "test:e2e", "--", "--grep", "real API:"],
+                  cwd="ui-candidate", check=True,
+              )
+          PY
+      - name: Upload Article PIM, partner, Inventory and Sales browser screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

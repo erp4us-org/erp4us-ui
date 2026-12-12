@@ -1,12 +1,15 @@
 import {
   Component,
+  afterNextRender,
   computed,
-  effect,
+  ElementRef,
   inject,
+  Injector,
   input,
   linkedSignal,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {
@@ -16,15 +19,10 @@ import {
   LucideX,
 } from '@lucide/angular';
 import { ArticleApi, type Article } from './article-api';
-import {
-  articleImageRead,
-  readArticleManagement,
-  readPrimaryArticleImage,
-  type ImageResult,
-} from './article-management-api';
+import { ArticleGallery } from './article-gallery';
+import { readArticleManagement } from './article-management-api';
 import {
   lifecycleLabels,
-  lifecycles,
   standardKinds,
   standardLabels,
   type Lifecycle,
@@ -32,6 +30,7 @@ import {
 } from './article-pim';
 import { pimEditor } from './article-pim-editor';
 import { ArticlePimReview } from './article-pim-review';
+import { ArticleSubstitutions } from './article-substitutions';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { Feedback, StatusLabel } from './ui';
@@ -41,19 +40,19 @@ const useLabels = {
   discouraged: 'pimUseDiscouraged',
   denied: 'pimUseDenied',
 } as const satisfies Record<string, Message>;
-const imageMessages = {
-  denied: 'pimImageDenied',
-  unavailable: 'pimImageUnavailable',
-  noStorage: 'pimImageStorageUnavailable',
-  empty: 'pimNoImage',
-} as const satisfies Record<Exclude<ImageResult['kind'], 'ready'>, Message>;
-type ImagePreview =
-  | Exclude<ImageResult, { kind: 'ready' }>
-  | { kind: 'ready'; url: string; alt: string };
+const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
+  draft: ['active', 'blocked', 'obsolete'],
+  active: ['phase_out', 'blocked', 'obsolete'],
+  phase_out: ['active', 'blocked', 'obsolete'],
+  blocked: ['active', 'phase_out', 'obsolete'],
+  obsolete: [],
+};
 
 @Component({
   selector: 'erp-article-management',
   imports: [
+    ArticleGallery,
+    ArticleSubstitutions,
     ArticlePimReview,
     Feedback,
     ReactiveFormsModule,
@@ -69,7 +68,9 @@ type ImagePreview =
       @if (open()) {
         <div class="pim-facts">
           <section aria-labelledby="pim-policy">
-            <h2 id="pim-policy">{{ t()('pimPolicy') }}</h2>
+            <h2 id="pim-policy" #heading tabindex="-1">
+              {{ t()('pimPolicy') }}
+            </h2>
             @if (facts(); as facts) {
               <dl class="entity-details">
                 <dt>{{ t()('pimLifecycle') }}</dt>
@@ -113,8 +114,8 @@ type ImagePreview =
                 <erp-article-pim-review
                   [label]="draft.label"
                   [details]="draft.details"
-                  (confirm)="save()"
-                  (cancel)="editor.draft.set(null)"
+                  (confirm)="save(heading)"
+                  (cancel)="cancelEdit(heading)"
                 />
               } @else if (editor.canWrite() && !syncing()) {
                 @if (mode(); as mode) {
@@ -123,8 +124,18 @@ type ImagePreview =
                       <label for="pim-lifecycle">{{
                         t()('pimLifecycle')
                       }}</label>
-                      <select id="pim-lifecycle" formControlName="lifecycle">
-                        @for (value of lifecycles; track value) {
+                      <select
+                        #editField
+                        id="pim-lifecycle"
+                        formControlName="lifecycle"
+                      >
+                        <option [value]="facts.lifecycle" disabled>
+                          {{ t()(lifecycleLabels[facts.lifecycle]) }}
+                        </option>
+                        @for (
+                          value of transitions[facts.lifecycle];
+                          track value
+                        ) {
                           <option [value]="value">
                             {{ t()(lifecycleLabels[value]) }}
                           </option>
@@ -135,7 +146,11 @@ type ImagePreview =
                       <label for="pim-standard">{{
                         t()('pimStandardKind')
                       }}</label>
-                      <select id="pim-standard" formControlName="standardKind">
+                      <select
+                        #editField
+                        id="pim-standard"
+                        formControlName="standardKind"
+                      >
                         @for (value of standardKinds; track value) {
                           <option [value]="value">
                             {{ t()(standardLabels[value]) }}
@@ -172,7 +187,7 @@ type ImagePreview =
                         <svg lucideClipboardCheck aria-hidden="true"></svg
                         >{{ t()('pimReview') }}
                       </button>
-                      <button type="button" (click)="cancelEdit()">
+                      <button type="button" (click)="cancelEdit(heading)">
                         <svg lucideX aria-hidden="true"></svg
                         >{{ t()('cancel') }}
                       </button>
@@ -219,22 +234,8 @@ type ImagePreview =
               <erp-feedback [message]="t()(message)" />
             }
           </section>
-          <section aria-labelledby="pim-image">
-            <h2 id="pim-image">{{ t()('pimPrimaryImage') }}</h2>
-            @if (image(); as preview) {
-              @if (preview.kind === 'ready') {
-                <img
-                  [src]="preview.url"
-                  [alt]="preview.alt"
-                  (error)="imageFailed(preview)"
-                />
-              } @else {
-                <erp-feedback [message]="t()(imageMessages[preview.kind])" />
-              }
-            } @else {
-              <erp-feedback [message]="t()('busy')" />
-            }
-          </section>
+          <erp-article-gallery [article]="article()" />
+          <erp-article-substitutions [article]="article()" />
         </div>
       }
     </details>
@@ -255,12 +256,6 @@ type ImagePreview =
       gap: var(--content-gap);
       margin-block-start: var(--section-gap);
     }
-    img {
-      display: block;
-      max-inline-size: min(100%, 16rem);
-      max-block-size: 16rem;
-      object-fit: contain;
-    }
   `,
 })
 export class ArticleManagement {
@@ -272,10 +267,12 @@ export class ArticleManagement {
   protected readonly lifecycleLabels = lifecycleLabels;
   protected readonly standardLabels = standardLabels;
   protected readonly standardKinds = standardKinds;
-  protected readonly lifecycles = lifecycles;
+  protected readonly transitions = transitions;
   protected readonly useLabels = useLabels;
-  protected readonly imageMessages = imageMessages;
   private readonly api = inject(ArticleApi);
+  private readonly injector = inject(Injector);
+  private readonly editField =
+    viewChild<ElementRef<HTMLSelectElement>>('editField');
   private readonly id = computed(() => (this.open() ? this.article().id : ''));
   protected readonly canLifecycle = computed(
     () =>
@@ -314,19 +311,6 @@ export class ArticleManagement {
     references: new FormControl('', { nonNullable: true }),
     reason: new FormControl('', { nonNullable: true }),
   });
-  private readonly access = computed(() => {
-    if (!this.open() || !this.api.canSearchArticles()) return null;
-    return {
-      article: this.article(),
-      context: this.api.scopedContext(),
-      imagesAllowed: this.api.grant()?.permissions.includes(articleImageRead),
-    };
-  });
-  protected readonly image = linkedSignal({
-    source: this.access,
-    computation: (access): ImagePreview | null =>
-      access && !access.imagesAllowed ? { kind: 'denied' } : null,
-  });
   protected readonly facts = computed(() => {
     const value = this.editor.value();
     return value?.revision === this.article().revision ? value : null;
@@ -345,35 +329,6 @@ export class ArticleManagement {
     }
   });
 
-  constructor() {
-    effect((onCleanup) => {
-      const access = this.access();
-      if (!access || !this.api.credentialStillCurrent()) return;
-      const controller = new AbortController();
-      let url: string | undefined;
-      onCleanup(() => {
-        controller.abort();
-        if (url) URL.revokeObjectURL(url);
-      });
-      const id = access.article.id.toLowerCase();
-      const headers = this.api.requestHeaders();
-      const { signal } = controller;
-      const current = () =>
-        !signal.aborted &&
-        this.access() === access &&
-        this.api.credentialStillCurrent();
-      if (access.imagesAllowed) {
-        void readPrimaryArticleImage(id, headers, signal).then((result) => {
-          if (!current()) return;
-          if (result.kind === 'ready') {
-            url = URL.createObjectURL(result.blob);
-            this.image.set({ kind: 'ready', url, alt: result.alt });
-          } else this.image.set(result);
-        });
-      }
-    });
-  }
-
   protected edit(mode: 'lifecycle' | 'policy') {
     const facts = this.facts();
     if (!facts || !this.editor.canWrite()) return;
@@ -385,9 +340,18 @@ export class ArticleManagement {
     });
     this.invalid.set(false);
     this.mode.set(mode);
+    afterNextRender(() => this.editField()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
   }
 
-  protected cancelEdit() {
+  protected cancelEdit(heading: HTMLElement) {
+    this.editor.draft.set(null);
+    this.clearEdit();
+    heading.focus();
+  }
+
+  private clearEdit() {
     this.form.reset();
     this.mode.set(null);
   }
@@ -409,7 +373,7 @@ export class ArticleManagement {
     if (mode === 'lifecycle') {
       if (
         !this.canLifecycle() ||
-        lifecycle === facts.lifecycle ||
+        !transitions[facts.lifecycle].includes(lifecycle) ||
         (['phase_out', 'obsolete', 'blocked'].includes(lifecycle) && !note)
       )
         return;
@@ -428,6 +392,7 @@ export class ArticleManagement {
         matches: (value) =>
           value.revision === expected_revision + 1 &&
           value.lifecycle === lifecycle &&
+          (value.reason ?? '') === note &&
           (lifecycle === 'active' || !value.preferred),
       });
     } else {
@@ -473,7 +438,7 @@ export class ArticleManagement {
     this.invalid.set(false);
   }
 
-  protected async save() {
+  protected async save(heading: HTMLElement) {
     const draft = this.editor.draft();
     const article = this.article();
     const context = this.api.scopedContext();
@@ -487,7 +452,8 @@ export class ArticleManagement {
     )
       return;
     this.syncing.set(true);
-    this.cancelEdit();
+    this.clearEdit();
+    heading.focus();
     const refreshed = await this.editor.save();
     if (
       this.api.scopedContext() !== context ||
@@ -509,9 +475,5 @@ export class ArticleManagement {
         this.editor.outcome.set('pimWriteUnconfirmed');
     }
     this.syncing.set(false);
-  }
-
-  protected imageFailed(preview: ImagePreview) {
-    if (preview === this.image()) this.image.set({ kind: 'unavailable' });
   }
 }

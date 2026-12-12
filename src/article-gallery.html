@@ -1,0 +1,177 @@
+<section aria-labelledby="pim-image">
+  <h2 id="pim-image" #heading tabindex="-1">{{ t()('pimGallery') }}</h2>
+  @if (editor.value(); as gallery) {
+    @if (!gallery.configured) {
+      <erp-feedback [message]="t()('pimImageStorageUnavailable')" />
+    } @else if (!gallery.items.length) {
+      <erp-feedback [message]="t()('pimNoImage')" />
+    }
+    @if (selected(); as image) {
+      @if (gallery.items.length > 1) {
+        <label for="pim-gallery-image">{{ t()('pimGalleryImage') }}</label>
+        <select
+          id="pim-gallery-image"
+          #choice
+          [value]="image.id"
+          [disabled]="!!editing() || !!editor.draft() || editor.busy()"
+          (change)="selectedId.set(choice.value)"
+        >
+          @for (item of gallery.items; track item.id; let i = $index) {
+            <option [value]="item.id">{{ i + 1 }}. {{ item.alt }}</option>
+          }
+        </select>
+      }
+      @if (gallery.items[0]?.id === image.id) {
+        <erp-status-label>{{ t()('pimPrimaryImage') }}</erp-status-label>
+      }
+      @if (gallery.configured) {
+        @let content = preview();
+        @if (content === 'denied') {
+          <erp-feedback [message]="t()('pimImageDenied')" />
+        } @else if (content === 'unavailable') {
+          <erp-feedback [message]="t()('pimImageUnavailable')" />
+          <button type="button" (click)="editor.refresh()">
+            <svg lucideRefreshCw aria-hidden="true"></svg
+            >{{ t()('retryArticle') }}
+          </button>
+        } @else if (content) {
+          <img
+            [src]="content.url"
+            [alt]="content.alt"
+            (error)="preview.set('unavailable')"
+          />
+        } @else {
+          <erp-feedback [message]="t()('busy')" />
+        }
+      }
+      <dl class="entity-details">
+        <dt>{{ t()('pimImageAlt') }}</dt>
+        <dd>
+          <bdi>{{ image.alt }}</bdi>
+        </dd>
+        @if (image.description) {
+          <dt>{{ t()('pimImageDescription') }}</dt>
+          <dd>
+            <bdi>{{ image.description }}</bdi>
+          </dd>
+        }
+      </dl>
+    }
+    @if (editor.draft(); as draft) {
+      <erp-article-pim-review
+        [label]="draft.label"
+        [details]="draft.details"
+        (confirm)="save(heading)"
+        (cancel)="cancel(heading)"
+      />
+    } @else if (editor.canWrite()) {
+      @if (editing(); as mode) {
+        <form [formGroup]="form" (ngSubmit)="reviewForm()">
+          @if (mode === 'upload') {
+            <label for="pim-image-file"
+              >{{ t()('pimImageFile') }} ({{ gallery.maxBytes }} B)</label
+            >
+            <input
+              id="pim-image-file"
+              type="file"
+              #file
+              #editField
+              [accept]="gallery.acceptedTypes.join(',')"
+              (change)="chooseFile(file)"
+            />
+          }
+          <label for="pim-image-alt">{{ t()('pimImageAlt') }}</label>
+          <input
+            id="pim-image-alt"
+            #alt
+            formControlName="alt"
+            maxlength="250"
+            required
+          />
+          <label for="pim-image-description">{{
+            t()('pimImageDescription')
+          }}</label>
+          <textarea
+            id="pim-image-description"
+            formControlName="description"
+            rows="2"
+            maxlength="1000"
+          ></textarea>
+          @if (mode === 'upload' && gallery.items.length) {
+            <label
+              ><input type="checkbox" formControlName="primary" />{{
+                t()('pimMakePrimary')
+              }}</label
+            >
+          }
+          <div class="actions">
+            <button type="submit">
+              <svg lucideClipboardCheck aria-hidden="true"></svg
+              >{{ t()('pimReview') }}
+            </button>
+            <button type="button" (click)="cancel(heading)">
+              <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+            </button>
+          </div>
+          @if (invalid()) {
+            <erp-feedback tone="error" [message]="t()('pimImageInvalid')" />
+          }
+        </form>
+      } @else {
+        <div class="actions">
+          @if (gallery.configured && gallery.items.length < gallery.maxImages) {
+            <button type="button" (click)="edit('upload')">
+              <svg lucideImagePlus aria-hidden="true"></svg
+              >{{ t()('pimUploadImage') }}
+            </button>
+          }
+          @if (selected(); as image) {
+            <button type="button" (click)="edit('describe')">
+              <svg lucidePencil aria-hidden="true"></svg
+              >{{ t()('pimDescribeImage') }}
+            </button>
+            @if (gallery.items[0]?.id !== image.id) {
+              <button type="button" (click)="reviewAction('primary', image)">
+                <svg lucideStar aria-hidden="true"></svg
+                >{{ t()('pimMakePrimary') }}
+              </button>
+              <button type="button" (click)="reviewAction('up', image)">
+                <svg lucideArrowUp aria-hidden="true"></svg
+                >{{ t()('pimMoveImageEarlier') }}
+              </button>
+            }
+            @if (gallery.items.at(-1)?.id !== image.id) {
+              <button type="button" (click)="reviewAction('down', image)">
+                <svg lucideArrowDown aria-hidden="true"></svg
+                >{{ t()('pimMoveImageLater') }}
+              </button>
+            }
+            <button type="button" (click)="reviewAction('remove', image)">
+              <svg lucideTrash2 aria-hidden="true"></svg
+              >{{ t()('pimRemoveImage') }}
+            </button>
+          }
+        </div>
+      }
+    }
+  } @else {
+    @switch (editor.result()?.kind) {
+      @case ('denied') {
+        <erp-feedback [message]="t()('pimImageDenied')" />
+      }
+      @case ('unavailable') {
+        <erp-feedback [message]="t()('pimImageUnavailable')" />
+        <button type="button" (click)="editor.refresh()">
+          <svg lucideRefreshCw aria-hidden="true"></svg
+          >{{ t()('retryArticle') }}
+        </button>
+      }
+      @default {
+        <erp-feedback [message]="t()('busy')" />
+      }
+    }
+  }
+  @if (editor.outcome(); as message) {
+    <erp-feedback [message]="t()(message)" />
+  }
+</section>

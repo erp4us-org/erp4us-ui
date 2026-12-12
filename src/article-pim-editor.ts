@@ -43,11 +43,13 @@ export function pimEditor<T>(
     headers: Record<string, string>,
     signal: AbortSignal,
   ) => Promise<PimRead<T>>,
+  evidenceRevision?: Signal<number>,
 ) {
   const api = inject(ArticleApi);
   const scope = computed(() => {
     const id = articleId().toLowerCase();
     const context = api.scopedContext();
+    const revision = evidenceRevision?.();
     const grant = api.grant();
     return isArticleId(id) &&
       api.canSearchArticles() &&
@@ -55,6 +57,7 @@ export function pimEditor<T>(
       ? {
           id,
           context,
+          revision,
           writable:
             typeof writeGrant === 'string'
               ? grant.permissions.includes(writeGrant)

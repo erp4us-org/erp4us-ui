@@ -896,9 +896,9 @@ const en = {
   catalogPrefix: 'SKU starts with',
   catalogExactName: 'Exact name (case-sensitive)',
   catalogFilterHint:
-    'Leave the search empty to browse or apply the browse filters.',
+    'Combine search text with lifecycle and preferred part, or browse by SKU prefix and exact name separately.',
   catalogInvalid:
-    'Enter a search term or use the browse filters. Check the field lengths and SKU prefix.',
+    'Check the field lengths and SKU prefix. Clear SKU prefix and exact name to use text or policy filters.',
   catalogTruncated:
     'The result is limited. Refine the search to see other matches.',
   catalogEmpty: 'No Articles match in the selected scope.',
@@ -2159,9 +2159,9 @@ const de: typeof en = {
   catalogPrefix: 'SKU beginnt mit',
   catalogExactName: 'Exakter Name (Groß-/Kleinschreibung beachten)',
   catalogFilterHint:
-    'Das Suchfeld leer lassen, um die Liste zu öffnen oder Listenfilter anzuwenden.',
+    'Kombiniere Suchtext mit Lebenszyklus und Vorzugsteil oder verwende separat SKU-Präfix und exakten Namen.',
   catalogInvalid:
-    'Einen Suchbegriff eingeben oder die Listenfilter verwenden. Feldlängen und SKU-Präfix prüfen.',
+    'Prüfe Feldlängen und SKU-Präfix. Leere SKU-Präfix und exakten Namen für die Textsuche oder Richtlinienfilter.',
   catalogTruncated:
     'Das Ergebnis ist begrenzt. Die Suche verfeinern, um weitere Treffer zu sehen.',
   catalogEmpty: 'Keine passenden Artikel im ausgewählten Bereich.',

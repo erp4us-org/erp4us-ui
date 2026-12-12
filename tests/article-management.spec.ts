@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
+import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { motorImage } from './support/article-image';
 import { captureDesignReference } from './support/design-reference';
 import {
   automationScope,
@@ -24,15 +26,26 @@ const policy = {
   new_document_use: 'discouraged',
   standard_kind: 'standard_part',
   standard_references: ['DIN 933'],
-  preferred: true,
+  preferred: false,
 };
-// Original synthetic 144×96 illustration; the endpoint serves only raster images.
-const motorImage = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAJAAAABgCAIAAAB9tmz2AAABCElEQVR42u3csQmEMBSAYZdxCqvDBQRL4RoH0Eo3sbntboGsYOECIhjz8IO/SpmvCry86p+SAlW5AmACJmDABEzAgAmYgAETMAEDJmACBuzG6n7IHDBgwIABAwYMGLAHwfJLvIETGDBgwIDdBRYUKZAfMGDAgAHLCvbdfiECFhvsM69nAgasSLBmWo4KOQcGDBgwYMCAAQMGDBgwYMCAAXs7WNuNlwMGDBgwYMCAAQMGDJh3GDBgwIABAwYMGDBgwIABAwbMbL3ZemDAgAHzoc+XWWDAgAEDZnURIWDAgAEDVuoKWUjAgAEDBgwYMGDABEzAgAmYgAETMAEDJmACBkzABAyYgOliO1x9LuOdy4YyAAAAAElFTkSuQmCC',
-  'base64',
-);
 const read = 'master-data.article.read';
 const imageRead = 'master-data.article-image.read';
+const imageWrite = 'master-data.article-image.write';
+const storage = {
+  configured: true,
+  max_image_bytes: 5 * 1024 * 1024,
+  max_images_per_article: 12,
+  accepted_content_types: ['image/png', 'image/jpeg', 'image/webp'],
+};
+const image = {
+  id: imageId,
+  position: 0,
+  is_primary: true,
+  alt_text: 'Motor housing side view',
+  size_bytes: motorImage.length,
+  content_type: 'image/png',
+  sha256: createHash('sha256').update(motorImage).digest('hex'),
+};
 
 for (const viewport of [
   { width: 1440, height: 900, name: 'desktop' },
@@ -74,13 +87,10 @@ for (const viewport of [
                 article_id: article.id,
                 images_revision: 1,
                 primary_image_id: imageId,
-                storage: { configured: true },
+                storage,
                 items: [
                   {
-                    id: imageId,
-                    alt_text: 'Motor housing side view',
-                    size_bytes: motorImage.length,
-                    content_type: 'image/png',
+                    ...image,
                     // Metadata URLs are data: the browser constructs the scoped owner route.
                     content_url:
                       'https://unused.invalid/cannot-receive-scoped-headers',
@@ -129,11 +139,11 @@ for (const viewport of [
       releasePolicy();
     }
     await expect(policyRegion).toContainText('Phase-out');
-    await expect(policyRegion).toContainText('Preferred in this scope');
+    await expect(policyRegion).toContainText('Not preferred in this scope');
     await expect(policyRegion).toContainText('DIN 933');
     await expect(policyRegion).toContainText('Discouraged');
-    const image = main.getByRole('img', { name: 'Motor housing side view' });
-    await expect(image).toHaveJSProperty('naturalWidth', 144);
+    const preview = main.getByRole('img', { name: 'Motor housing side view' });
+    await expect(preview).toHaveJSProperty('naturalWidth', 144);
     expect(reads).toContain(
       `${imagePath}/${viewport.name === 'desktop' ? 'thumbnail' : 'content'}`,
     );
@@ -150,7 +160,7 @@ for (const viewport of [
       .getByLabel('Company and organization')
       .selectOption({ value: '1' });
     await expect(policyRegion).toHaveCount(0);
-    await expect(image).toHaveCount(0);
+    await expect(preview).toHaveCount(0);
     await expect(main).toContainText(
       'Select the company and organization from the link',
     );
@@ -205,9 +215,10 @@ for (const scenario of [
             return route.fulfill({
               json: {
                 article_id: article.id,
+                images_revision: 0,
                 primary_image_id: null,
                 items: [],
-                storage: { configured: scenario.status !== 200 },
+                storage: { ...storage, configured: scenario.status !== 200 },
               },
             });
           default:
@@ -225,9 +236,9 @@ for (const scenario of [
       main.getByRole('region', { name: 'Lifecycle and company policy' }),
     ).toContainText(scenario.policy);
     await expect(
-      main.getByRole('region', { name: 'Primary image' }),
+      main.getByRole('region', { name: 'Article images' }),
     ).toContainText(scenario.image);
-    await expect(main.getByText('Preferred in this scope')).toHaveCount(0);
+    await expect(main.getByText('Not preferred in this scope')).toHaveCount(0);
     await expect(
       main.getByRole('heading', { name: article.name }),
     ).toBeVisible();
@@ -235,3 +246,110 @@ for (const scenario of [
     expect(page.url()).toContain(`tenant=${scope.tenant_id}`);
   });
 }
+
+test('fixture: gallery changes require confirmation and readback after an outage or conflict', async ({
+  page,
+  baseURL,
+}) => {
+  let revision = 0;
+  let items: (typeof image)[] = [];
+  let writes = 0;
+  let rejectPreview = true;
+  let conflict = true;
+  await openFixtureWorkspace(
+    page,
+    baseURL,
+    [read, imageRead, imageWrite],
+    async (route, url) => {
+      const request = route.request();
+      const gallery = () => ({
+        article_id: article.id,
+        images_revision: revision,
+        storage,
+        items,
+        primary_image_id: items[0]?.id ?? null,
+      });
+      if (url.pathname === '/v1/articles')
+        return route.fulfill({ json: { items: [article], next_after: null } });
+      if (url.pathname === articlePath) return route.fulfill({ json: article });
+      if (url.pathname === `${articlePath}/management`)
+        return route.fulfill({ json: policy });
+      if (url.pathname === `${imagePath}/content`) {
+        if (rejectPreview) return route.fulfill({ status: 503 });
+        return route.fulfill({ body: motorImage, contentType: 'image/png' });
+      }
+      if (url.pathname === `${articlePath}/images`) {
+        if (request.method() === 'GET')
+          return route.fulfill({ json: gallery() });
+        writes++;
+        expect(request.method()).toBe('POST');
+        expect(request.headers()['content-type']).toBe('image/png');
+        expect(request.postDataBuffer()).toEqual(motorImage);
+        expect(url.searchParams.get('alt_text')).toBe(image.alt_text);
+        expect(url.searchParams.get('expected_images_revision')).toBe('0');
+        revision++;
+        items = [image];
+        return route.fulfill({ status: 201, json: gallery() });
+      }
+      if (url.pathname === imagePath) {
+        writes++;
+        expect(request.method()).toBe('DELETE');
+        expect(url.searchParams.get('expected_images_revision')).toBe(
+          String(revision),
+        );
+        revision++;
+        if (conflict) {
+          items = [{ ...image, alt_text: 'Updated by another steward' }];
+          conflict = false;
+          return route.fulfill({ status: 409 });
+        }
+        items = [];
+        return route.fulfill({ json: gallery() });
+      }
+      throw new Error(`Unexpected gallery request: ${url.pathname}`);
+    },
+  );
+  await page.getByRole('link', { name: 'Open products' }).click();
+  await page.getByRole('link', { name: article.sku }).click();
+  await page
+    .getByText('Article management and image', { exact: true })
+    .press('Enter');
+  const gallery = page.getByRole('region', { name: 'Article images' });
+  const prepareUpload = async () => {
+    await gallery.getByRole('button', { name: 'Upload image' }).click();
+    await gallery.getByLabel('Image file', { exact: false }).setInputFiles({
+      name: 'motor.png',
+      mimeType: 'image/png',
+      buffer: motorImage,
+    });
+    await gallery.getByLabel('Alternative text').fill(image.alt_text);
+    await gallery.getByRole('button', { name: 'Review change' }).press('Enter');
+    await expect(
+      gallery.getByRole('heading', { name: 'Upload image' }),
+    ).toBeFocused();
+  };
+  await prepareUpload();
+  await gallery.getByRole('button', { name: 'Cancel' }).press('Enter');
+  expect(writes).toBe(0);
+  await prepareUpload();
+  await gallery.getByRole('button', { name: 'Confirm change' }).press('Enter');
+  await expect(gallery).toContainText(
+    'Change saved and confirmed by Master Data.',
+  );
+  await expect(gallery).toContainText('The article image could not be read.');
+  rejectPreview = false;
+  await gallery.getByRole('button', { name: 'Retry' }).click();
+  await expect(
+    gallery.getByRole('img', { name: image.alt_text }),
+  ).toHaveJSProperty('naturalWidth', 144);
+  await gallery.getByRole('button', { name: 'Remove image' }).click();
+  await gallery.getByRole('button', { name: 'Confirm change' }).click();
+  await expect(gallery).toContainText('Master Data reported a conflict.');
+  await expect(
+    gallery.getByRole('img', { name: 'Updated by another steward' }),
+  ).toBeVisible();
+  await gallery.getByRole('button', { name: 'Remove image' }).click();
+  await gallery.getByRole('button', { name: 'Confirm change' }).click();
+  await expect(gallery).toContainText('No primary image is recorded');
+  expect(writes).toBe(3);
+});
