@@ -12,7 +12,7 @@ export interface PurchaseLine {
   line_total: string;
 }
 
-interface PurchaseOrder {
+export interface PurchaseOrder {
   purchase_order_id: string;
   supplier: { id: string; code: string; name: string };
   total: string;
@@ -66,7 +66,7 @@ function isPurchaseLine(value: unknown): value is PurchaseLine {
   );
 }
 
-function isPurchaseOrder(value: unknown): value is PurchaseOrder {
+export function isPurchaseOrder(value: unknown): value is PurchaseOrder {
   if (!object(value)) return false;
   const supplier = value['supplier'];
   const lines = value['lines'];
