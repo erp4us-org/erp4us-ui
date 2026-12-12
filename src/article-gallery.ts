@@ -82,16 +82,11 @@ export class ArticleGallery {
     articleImageWrite,
     readArticleImages,
   );
-  protected readonly selectedId = linkedSignal({
-    source: this.editor.value,
-    computation: (gallery, previous) =>
-      gallery?.items.find(({ id }) => id === previous?.value)?.id ??
-      gallery?.items[0]?.id ??
-      '',
+  protected readonly selectedId = signal('');
+  protected readonly selected = computed(() => {
+    const items = this.editor.value()?.items;
+    return items?.find(({ id }) => id === this.selectedId()) ?? items?.[0];
   });
-  protected readonly selected = computed(() =>
-    this.editor.value()?.items.find(({ id }) => id === this.selectedId()),
-  );
   protected readonly editing = linkedSignal({
     source: this.editor.value,
     computation: (): 'upload' | 'describe' | null => null,
@@ -296,9 +291,12 @@ export class ArticleGallery {
     ];
     if (action === 'remove' || action === 'primary') {
       const remove = action === 'remove';
+      const nextPrimary = remove && index === 0 ? gallery.items[1] : undefined;
       this.editor.draft.set({
         label: remove ? 'pimRemoveImage' : 'pimMakePrimary',
-        details,
+        details: nextPrimary
+          ? [...details, `${this.t()('pimPrimaryImage')}: ${nextPrimary.alt}`]
+          : details,
         method: remove ? 'DELETE' : 'POST',
         suffix: `/images/${image.id}${remove ? `?expected_images_revision=${gallery.revision}` : '/make-primary'}`,
         json: remove ? undefined : { expected_images_revision },

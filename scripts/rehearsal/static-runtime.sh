@@ -63,9 +63,10 @@ test "$(fetch -o /dev/null -w '%{http_code}' "$origin/v2/procurement/proposals?d
 # Only the scoped image upload path accepts bodies above the default nginx cap.
 truncate -s 2M "$scratch/image-body"
 gallery=/v1/articles/084230ae-1bf0-4ff7-9a9d-cd80269b1a1d/images
-test "$(fetch --fail --data-binary @"$scratch/image-body" \
+test "$(fetch --fail -H 'Authorization: Bearer synthetic-fixture' \
+    -H 'X-Tenant-Id: synthetic-scope' --data-binary @"$scratch/image-body" \
     "$origin$gallery?expected_images_revision=0")" = \
-    "8080 POST $gallery?expected_images_revision=0  "
+    "8080 POST $gallery?expected_images_revision=0 Bearer synthetic-fixture synthetic-scope"
 test "$(fetch --data-binary @"$scratch/image-body" \
     -o /dev/null -w '%{http_code}' "$origin/v1/articles:catalog")" = 413
 

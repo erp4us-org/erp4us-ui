@@ -15,6 +15,7 @@ test('real API: combine Article filters and revise policy, images and replacemen
   const {
     steward,
     reader,
+    noMediaReader,
     tenant,
     organization,
     otherTenant,
@@ -32,6 +33,7 @@ from identity_fixture import TENANT, ORGANIZATION, OTHER_TENANT, OTHER_ORGANIZAT
 print(json.dumps({
     "steward": token(subject="synthetic-ui-pim-steward"),
     "reader": token(subject="synthetic-ui-pim-reader"),
+    "noMediaReader": token(subject="synthetic-ui-classification-steward"),
     "tenant": TENANT, "organization": ORGANIZATION, "otherTenant": OTHER_TENANT,
     "otherOrganization": OTHER_ORGANIZATION,
 }))
@@ -42,6 +44,7 @@ print(json.dumps({
   ) as Record<
     | 'steward'
     | 'reader'
+    | 'noMediaReader'
     | 'tenant'
     | 'organization'
     | 'otherTenant'
@@ -82,7 +85,9 @@ print(json.dumps({
     await page
       .getByRole('button', { name: 'Use for this session' })
       .press('Enter');
-    await expect(page.getByLabel('Company and organization')).toBeVisible();
+    await page
+      .getByLabel('Company and organization')
+      .selectOption({ label: 'NovaMotion' });
   };
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(steward);
@@ -208,6 +213,9 @@ print(json.dumps({
     '1. Motor front',
     '2. Motor housing side',
   ]);
+  await expect(selectImage.locator('option:checked')).toHaveText(
+    '2. Motor housing side',
+  );
   await selectImage.selectOption({ label: '1. Motor front' });
   await gallery.getByRole('button', { name: 'Remove image' }).press('Enter');
   await confirmImage();
@@ -329,6 +337,20 @@ print(json.dumps({
       ).status(),
     ).toBe(404);
   }
+  const noMedia = { ...headers, Authorization: `Bearer ${noMediaReader}` };
+  for (const projection of [
+    'images',
+    `images/${primary_image_id}/thumbnail`,
+    'substitutions',
+  ]) {
+    expect(
+      (
+        await page.request.get(`${articlePath}/${projection}`, {
+          headers: noMedia,
+        })
+      ).status(),
+    ).toBe(403);
+  }
   await page.goto(detail);
   // Full navigation resets the in-memory local demo session; reopen the bookmark after signing in.
   await openWorkspaceAccess(page);
@@ -336,6 +358,8 @@ print(json.dumps({
   await page
     .getByRole('button', { name: 'Use for this session' })
     .press('Enter');
+  const company = page.getByLabel('Company and organization');
+  await company.selectOption({ label: 'NovaMotion' });
   await expect(main.getByRole('heading', { name: source.name })).toBeVisible();
   await openManagement();
   await expect(policy).toContainText('Replacing this synthetic test motor');
@@ -350,4 +374,11 @@ print(json.dumps({
   await expect(
     gallery.getByRole('button', { name: 'Upload image' }),
   ).toHaveCount(0);
+  await company.selectOption({
+    label: `${otherTenant.slice(0, 8)} / ${organization.slice(0, 8)}`,
+  });
+  await expect(main).toContainText(
+    'Select the company and organization from the link',
+  );
+  await expect(thumbnail).toHaveCount(0);
 });
