@@ -43,6 +43,32 @@ export const warehouseEn = {
     'Inventory did not find the order, line, warehouse or allocation operation. Check the current records and owner version.',
   admissionUncertain:
     'The exact request is still unconfirmed. Keep the original review for recovery.',
+  orderSettlementTitle: 'Settle the warehouse commitment',
+  orderSettlementBoundary:
+    'This decision changes Inventory stock only. It does not record a Sales shipment, cancel the order, or record Manufacturing actuals.',
+  orderSettlementOpen: 'The original commitment is open.',
+  orderSettlementCurrentRevision: 'Current warehouse revision',
+  orderSettlementReadOnly:
+    'You can read this commitment. Settling requires the Inventory settlement permission.',
+  orderSettlementZero:
+    'No stock was held. Release can close the commitment without a stock change.',
+  orderSettlementReasonInvalid:
+    'Enter a reason of 1–120 characters without control characters or surrounding whitespace.',
+  orderSettlementMissing:
+    'Inventory did not return this settlement. The record may be missing, or the owner may be older. The current hold status is unknown.',
+  orderSettlementLegacy:
+    'A legacy reservation owns this line. Open its original reservation workflow.',
+  orderSettlementReadFailed:
+    'Inventory did not return usable settlement evidence. Read again before reviewing.',
+  orderSettlementStale:
+    'Inventory rejected the settlement. Read again and review the current revision before preparing a new decision.',
+  orderSettlementOtherDecision:
+    'The saved decision differs from the one you reviewed. Inventory has already closed this commitment.',
+  orderSettlementTime: 'Recorded time',
+  orderSettlementProposedEffects: 'Proposed stock changes',
+  orderSettlementRecordedEffects: 'Recorded stock changes',
+  orderSettlementHeldChange: 'Held stock change',
+  orderSettlementFreeChange: 'Free stock change',
   warehouseBackToWarehouse: 'Back to warehouse',
   locatedStock: 'Reserve stock in a bin',
   locatedCommitment: 'Located stock commitment',
@@ -254,6 +280,32 @@ export const warehouseDe: typeof warehouseEn = {
     'Inventory konnte Auftrag, Position, Lager oder Zuteilungsfunktion nicht finden. Prüfen Sie die aktuellen Datensätze und die Dienstversion.',
   admissionUncertain:
     'Die genaue Anfrage ist weiterhin unbestätigt. Behalten Sie die ursprüngliche Prüfung zur Klärung bei.',
+  orderSettlementTitle: 'Lagerzuteilung abschließen',
+  orderSettlementBoundary:
+    'Dieser Abschluss ändert nur den Lagerbestand. Er erfasst keinen Versand, storniert keinen Auftrag und bucht keine Fertigungs-Istwerte.',
+  orderSettlementOpen: 'Die ursprüngliche Zuteilung ist offen.',
+  orderSettlementCurrentRevision: 'Aktuelle Lagerrevision',
+  orderSettlementReadOnly:
+    'Sie können diese Zuteilung lesen. Zum Abschließen benötigen Sie die entsprechende Lagerberechtigung.',
+  orderSettlementZero:
+    'Es wurde kein Bestand gebunden. Die Freigabe schließt die Zuteilung ohne Bestandsänderung.',
+  orderSettlementReasonInvalid:
+    'Geben Sie einen Grund mit 1–120 Zeichen ohne Steuerzeichen oder Leerraum am Anfang oder Ende ein.',
+  orderSettlementMissing:
+    'Das Lager hat keinen Abschluss geliefert. Der Datensatz könnte fehlen oder der Lagerdienst älter sein. Der aktuelle Bindungsstatus ist unbekannt.',
+  orderSettlementLegacy:
+    'Für diese Position ist eine frühere Reservierung maßgeblich. Öffnen Sie deren ursprünglichen Ablauf.',
+  orderSettlementReadFailed:
+    'Das Lager hat keinen verwertbaren Abschlussstatus geliefert. Lesen Sie ihn vor der Prüfung erneut.',
+  orderSettlementStale:
+    'Das Lager hat den Abschluss abgelehnt. Lesen und prüfen Sie die aktuelle Revision, bevor Sie einen neuen Abschluss vorbereiten.',
+  orderSettlementOtherDecision:
+    'Der gespeicherte Abschluss weicht von Ihrer geprüften Entscheidung ab. Das Lager hat die Zuteilung bereits abgeschlossen.',
+  orderSettlementTime: 'Erfassungszeitpunkt',
+  orderSettlementProposedEffects: 'Vorgesehene Bestandsänderungen',
+  orderSettlementRecordedEffects: 'Gebuchte Bestandsänderungen',
+  orderSettlementHeldChange: 'Änderung des gebundenen Bestands',
+  orderSettlementFreeChange: 'Änderung des freien Bestands',
   warehouseBackToWarehouse: 'Zurück zum Lager',
   locatedStock: 'Bestand am Lagerplatz reservieren',
   locatedCommitment: 'Bestandszusage am Lagerplatz',

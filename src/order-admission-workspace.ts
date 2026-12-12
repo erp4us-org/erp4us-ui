@@ -8,6 +8,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -25,8 +26,18 @@ import {
   admissionPath,
   admissionRead,
   decodeAdmission,
+  decodeOrderLifecycle,
+  decodeOrderSettlement,
+  sameAdmission,
+  settlementCommand,
+  settlementEffect,
+  settlementPath,
+  type AdmissionKey,
   type AdmissionCommand,
   type OrderAdmission,
+  type OrderLifecycle,
+  type SettlementAction,
+  type SettlementCommand,
 } from './order-admission-api';
 import { Preferences } from './preferences';
 import { receiptId } from './purchase-receipt-api';
@@ -44,6 +55,7 @@ import {
   warehouseGrants,
   warehouseRequest,
   warehouseRoute,
+  warehouseText,
   warehousesPath,
   type Location,
   type Page,
@@ -53,6 +65,11 @@ import {
 
 type SalesRead = Awaited<ReturnType<typeof readSalesOrder>>;
 type Review = { warehouse: Warehouse; command: AdmissionCommand };
+type SettlementReview = {
+  phase: 'review' | 'uncertain';
+  command: SettlementCommand;
+  admission: OrderAdmission;
+};
 type Layout = { warehouse: Warehouse; locations: Location[] };
 type ScopedRequest = {
   signal: AbortSignal;
@@ -62,6 +79,10 @@ type ScopedRequest = {
 type Snapshot = {
   sales?: SalesRead;
   outcome?: WarehouseResult<OrderAdmission>;
+  lifecycle?: WarehouseResult<OrderLifecycle>;
+  settlementReview?: SettlementReview;
+  settlementNotice?: Message;
+  settlementRefreshRequired?: boolean;
   catalog?: WarehouseResult<Page<Warehouse>>;
   layout?: Layout;
   review?: Review;
@@ -73,6 +94,7 @@ type Snapshot = {
 
 @Component({
   imports: [
+    DatePipe,
     Feedback,
     PageHeading,
     ReactiveFormsModule,
@@ -105,12 +127,23 @@ type Snapshot = {
       max-width: 100%;
       margin-block: var(--space-2);
     }
+    textarea {
+      display: block;
+      width: min(100%, 32rem);
+      margin-block: var(--space-2);
+    }
+    .stock-effects {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+      gap: var(--space-2);
+    }
   `,
 })
 export class OrderAdmissionWorkspace {
   private readonly api = inject(ArticleApi);
   private readonly route = inject(ActivatedRoute);
-  protected readonly t = inject(Preferences).t;
+  private readonly preferences = inject(Preferences);
+  protected readonly t = this.preferences.t;
   private readonly path = toSignal(this.route.url, { requireSync: true });
   private readonly query = toSignal(this.route.queryParamMap, {
     requireSync: true,
@@ -121,7 +154,13 @@ export class OrderAdmissionWorkspace {
     viewChild<ElementRef<HTMLHeadingElement>>('reviewHeading');
   private readonly resultHeading =
     viewChild<ElementRef<HTMLHeadingElement>>('resultHeading');
+  private readonly settlementHeading =
+    viewChild<ElementRef<HTMLHeadingElement>>('settlementHeading');
+  private readonly settlementReviewHeading = viewChild<
+    ElementRef<HTMLHeadingElement>
+  >('settlementReviewHeading');
   protected readonly selection = new FormControl('', { nonNullable: true });
+  protected readonly reason = new FormControl('', { nonNullable: true });
   private readonly selectedId = toSignal(this.selection.valueChanges, {
     initialValue: '',
   });
@@ -198,6 +237,9 @@ export class OrderAdmissionWorkspace {
         permission === warehouseGrants.stock,
     ),
   );
+  private readonly maySettle = computed(() =>
+    this.access()?.permissions.includes(warehouseGrants.settle),
+  );
   protected readonly order = computed(() => {
     const sales = this.state().sales;
     return sales?.kind === 'found' ? sales.order : null;
@@ -238,6 +280,12 @@ export class OrderAdmissionWorkspace {
   });
   protected readonly outcomeMessage = computed<Message | null>(() => {
     const outcome = this.state().outcome;
+    const lifecycle = this.state().lifecycle;
+    if (outcome?.kind === 'missing' && outcome.status === 404) {
+      if (lifecycle?.kind === 'ok') return 'admissionReadFailed';
+      if (lifecycle && lifecycle.kind !== 'missing')
+        return this.settlementMessage();
+    }
     switch (outcome?.kind) {
       case 'ok':
         return this.saved() ? null : 'admissionReadFailed';
@@ -262,10 +310,84 @@ export class OrderAdmissionWorkspace {
       !busy &&
       this.mayWrite() &&
       !this.salesMessage() &&
+      this.state().lifecycle?.kind !== 'conflict' &&
       outcome?.kind !== 'denied' &&
       outcome?.kind !== 'ok' &&
       (uncertain || outcome?.kind === 'missing')
     );
+  });
+  protected readonly lifecycle = computed(() => {
+    const snapshot = this.state().lifecycle;
+    return snapshot?.kind === 'ok' ? snapshot.value : null;
+  });
+  protected readonly settlementMessage = computed<Message | null>(() => {
+    switch (this.state().lifecycle?.kind) {
+      case 'ok':
+        return null;
+      case 'missing':
+        return 'orderSettlementMissing';
+      case 'denied':
+        return 'stockDenied';
+      case 'conflict':
+        return 'orderSettlementLegacy';
+      case 'unavailable':
+        return 'stockOwnerUnavailable';
+      case undefined:
+        return 'busy';
+      default:
+        return 'orderSettlementReadFailed';
+    }
+  });
+  protected readonly canReviewSettlement = computed(() => {
+    const lifecycle = this.lifecycle();
+    const state = this.state();
+    return (
+      this.maySettle() &&
+      this.saved() &&
+      lifecycle?.settlement === null &&
+      !state.busy &&
+      !state.settlementReview &&
+      !state.settlementRefreshRequired
+    );
+  });
+  protected readonly canSubmitSettlement = computed(() => {
+    const { busy, lifecycle, settlementReview } = this.state();
+    const admission = this.saved();
+    if (
+      !settlementReview ||
+      !admission ||
+      !sameAdmission(admission, settlementReview.admission) ||
+      busy ||
+      !this.maySettle() ||
+      lifecycle?.kind === 'denied' ||
+      lifecycle?.kind === 'conflict' ||
+      this.lifecycle()?.settlement
+    )
+      return false;
+    return (
+      settlementReview.phase === 'uncertain' ||
+      this.lifecycle()?.revision ===
+        settlementReview.command.expected_warehouse_revision
+    );
+  });
+  protected readonly settlementReadOnly = computed(() => !this.maySettle());
+  protected readonly stockEffects = computed(() => {
+    const terminal = this.lifecycle()?.settlement;
+    const review = this.state().settlementReview;
+    if (terminal) {
+      return {
+        total: settlementEffect('', terminal.quantity, terminal.action),
+        bins: terminal.effects,
+      };
+    }
+    if (!review) return null;
+    const { action, commitments } = review.command;
+    return {
+      total: settlementEffect('', review.admission.allocated, action),
+      bins: commitments.map(({ location_id, quantity }) =>
+        settlementEffect(location_id, quantity, action),
+      ),
+    };
   });
   protected readonly choices = computed(() => {
     const catalog = this.state().catalog;
@@ -297,11 +419,16 @@ export class OrderAdmissionWorkspace {
   constructor() {
     effect(() => this.reviewHeading()?.nativeElement.focus());
     effect(() => this.resultHeading()?.nativeElement.focus());
+    effect(() => this.settlementHeading()?.nativeElement.focus());
+    effect(() => this.settlementReviewHeading()?.nativeElement.focus());
     effect((onCleanup) => {
       const access = this.access();
       const controller = this.lifetime();
       onCleanup(() => controller.abort());
-      if (access) void untracked(() => this.refresh());
+      untracked(() => {
+        this.reason.reset();
+        if (access) void this.refresh();
+      });
     });
   }
 
@@ -328,7 +455,8 @@ export class OrderAdmissionWorkspace {
   protected refresh() {
     const key = this.key();
     if (!key) return;
-    return this.run(async ({ headers, signal, valid }) => {
+    return this.run(async (request) => {
+      const { headers, signal, valid } = request;
       const recover = this.state().uncertain;
       const [sales, outcome] = await Promise.all([
         readSalesOrder(key.order, headers, signal),
@@ -337,14 +465,15 @@ export class OrderAdmissionWorkspace {
         ),
       ]);
       if (!valid()) return;
-      this.update({ sales, outcome });
-      if (this.saved() && outcome.kind === 'ok') {
+      this.update({ sales, outcome, layout: undefined, lifecycle: undefined });
+      const saved = this.saved();
+      if (saved) {
         this.update({
           review: undefined,
           uncertain: false,
           refreshRequired: false,
         });
-        await this.readResultLayout(outcome.value, { headers, signal, valid });
+        await this.readSavedEvidence(key, saved, request);
       } else if (!recover) {
         this.update({
           review: undefined,
@@ -354,11 +483,16 @@ export class OrderAdmissionWorkspace {
         if (
           outcome.kind === 'missing' &&
           !this.salesMessage() &&
-          outcome.status === 404 &&
-          this.mayWrite()
+          outcome.status === 404
         ) {
-          this.pages.set([null]);
-          await this.catalogPage(null, { headers, signal, valid });
+          // A legacy claim has its own recovery route and cannot be allocated here.
+          const lifecycle = await this.readLifecycle(key, request);
+          if (!valid()) return;
+          this.update({ lifecycle });
+          if (lifecycle.kind === 'missing' && this.mayWrite()) {
+            this.pages.set([null]);
+            await this.catalogPage(null, request);
+          }
         }
       }
     });
@@ -468,7 +602,7 @@ export class OrderAdmissionWorkspace {
           notice:
             sent.kind === 'conflict' ? 'admissionOriginalFound' : undefined,
         });
-        await this.readResultLayout(outcome.value, request);
+        await this.readSavedEvidence(key, outcome.value, request);
         return;
       }
       const unconfirmed =
@@ -492,6 +626,161 @@ export class OrderAdmissionWorkspace {
                   : 'admissionReadFailed',
       });
     });
+  }
+
+  private readLifecycle(
+    key: AdmissionKey,
+    { headers, signal }: ScopedRequest,
+    admission?: OrderAdmission,
+  ) {
+    return warehouseRequest(settlementPath(key), headers, signal, (raw) => {
+      const lifecycle = decodeOrderLifecycle(raw, key);
+      return lifecycle &&
+        (!admission || sameAdmission(lifecycle.admission, admission))
+        ? lifecycle
+        : null;
+    });
+  }
+
+  private async readSavedEvidence(
+    key: AdmissionKey,
+    admission: OrderAdmission,
+    request: ScopedRequest,
+  ) {
+    const lifecycle = await this.readLifecycle(key, request, admission);
+    if (!request.valid()) return;
+    const review = this.state().settlementReview;
+    if (review?.phase === 'uncertain') {
+      this.recordSettlementRead(lifecycle, review);
+    } else {
+      this.update({
+        lifecycle,
+        settlementReview: undefined,
+        settlementNotice: undefined,
+        settlementRefreshRequired: false,
+      });
+    }
+    await this.readResultLayout(admission, request);
+  }
+
+  protected prepareSettlement(action: SettlementAction) {
+    const key = this.key();
+    const admission = this.saved();
+    const reason = this.reason.value;
+    if (
+      !key ||
+      !admission ||
+      !this.canReviewSettlement() ||
+      (action === 'consume' && admission.allocated === '0')
+    )
+      return;
+    if (!warehouseText(reason)) {
+      this.update({ settlementNotice: 'orderSettlementReasonInvalid' });
+      return;
+    }
+    return this.run(async (request) => {
+      const lifecycle = await this.readLifecycle(key, request, admission);
+      if (!request.valid()) return;
+      this.update({ lifecycle, settlementNotice: undefined });
+      if (lifecycle.kind !== 'ok' || lifecycle.value.settlement) return;
+      this.update({
+        settlementReview: {
+          phase: 'review',
+          admission,
+          command: settlementCommand(
+            admission,
+            lifecycle.value.revision,
+            action,
+            reason,
+          ),
+        },
+      });
+    });
+  }
+
+  protected cancelSettlement() {
+    if (!this.state().busy && this.state().settlementReview?.phase === 'review')
+      this.update({ settlementReview: undefined });
+  }
+
+  protected submitSettlement() {
+    const key = this.key();
+    const review = this.state().settlementReview;
+    if (!key || !review || !this.canSubmitSettlement()) return;
+    return this.run(async (request) => {
+      const { headers, signal, valid } = request;
+      const actor = this.api.actorId();
+      const sent = await warehouseRequest(
+        settlementPath(key),
+        headers,
+        signal,
+        (raw) => {
+          const result = decodeOrderSettlement(raw, review.admission);
+          return result &&
+            result.actor === actor &&
+            JSON.stringify(result.intent) === JSON.stringify(review.command)
+            ? result
+            : null;
+        },
+        { method: 'PUT', body: review.command },
+      );
+      if (!valid()) return;
+      const lifecycle = await this.readLifecycle(
+        key,
+        request,
+        review.admission,
+      );
+      if (!valid()) return;
+      let rejection: Message | undefined;
+      if (review.phase === 'review') {
+        switch (sent.kind) {
+          case 'conflict':
+            rejection = 'orderSettlementStale';
+            break;
+          case 'denied':
+            rejection = 'stockDenied';
+            break;
+          case 'missing':
+            rejection = 'orderSettlementMissing';
+            break;
+          case 'invalid':
+            rejection = 'warehouseInvalid';
+            break;
+        }
+      }
+      this.recordSettlementRead(lifecycle, review, rejection);
+    });
+  }
+
+  private recordSettlementRead(
+    lifecycle: WarehouseResult<OrderLifecycle>,
+    review: SettlementReview,
+    rejection?: Message,
+  ) {
+    const terminal =
+      lifecycle.kind === 'ok' ? lifecycle.value.settlement : null;
+    if (!terminal) {
+      this.update({
+        lifecycle,
+        settlementReview: rejection
+          ? undefined
+          : { ...review, phase: 'uncertain' },
+        settlementNotice: rejection ?? 'locatedUncertain',
+        settlementRefreshRequired: !!rejection,
+      });
+      return;
+    }
+    const matches =
+      terminal.actor === this.api.actorId() &&
+      JSON.stringify(terminal.intent) === JSON.stringify(review.command);
+    this.update({
+      lifecycle,
+      settlementReview: undefined,
+      settlementNotice: matches
+        ? 'locatedRecorded'
+        : 'orderSettlementOtherDecision',
+    });
+    this.reason.reset();
   }
 
   private async readResultLayout(

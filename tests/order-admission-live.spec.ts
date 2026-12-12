@@ -11,7 +11,7 @@ async function signIn(page: Page, bearer: string) {
     .selectOption({ label: 'NovaMotion' });
 }
 
-test('real API: allocate a confirmed Sales line across bins, replay and read the original commitment', async ({
+test('real API: allocate and consume a confirmed Sales line across bins, replay and read the recorded decision', async ({
   page,
 }, testInfo) => {
   test.skip(
@@ -71,6 +71,7 @@ print(json.dumps(dict(code=code, bins=bins, command=command, order=order,
   };
   const { order, command, bins } = fixture;
   const endpoint = `/v1/inventory/order-admissions/${order.id}/${order.line.id}`;
+  const settlementEndpoint = `${endpoint}/settlement`;
   const bookmark = `/sales/orders/${order.id}/warehouse-allocation/${order.line.id}?tenant=${fixture.tenant}&organization=${fixture.organization}`;
   const headers = {
     Authorization: `Bearer ${fixture.operator}`,
@@ -181,6 +182,114 @@ print(json.dumps(dict(code=code, bins=bins, command=command, order=order,
     ).status(),
   ).toBe(404);
 
+  const settlement = page.getByRole('region', {
+    name: 'Settle the warehouse commitment',
+  });
+  await settlement.getByLabel('Settlement reason').fill('Verified bin issue');
+  await settlement.getByRole('button', { name: 'Review consumption' }).click();
+  await expect(
+    settlement.getByRole('heading', { name: 'Review consumption' }),
+  ).toBeFocused();
+  await expect(settlement).toContainText('Physical stock change -7 EA', {
+    useInnerText: true,
+  });
+  await expect(settlement).toContainText('Held stock change -7 EA', {
+    useInnerText: true,
+  });
+  await expect(settlement).toContainText('Free stock change 0 EA', {
+    useInnerText: true,
+  });
+  await expect(settlement).toContainText('Shortage 3 EA', {
+    useInnerText: true,
+  });
+  const before = await page.request.get(settlementEndpoint, { headers });
+  expect(before.status()).toBe(200);
+  const lifecycle = await before.json();
+  expect(lifecycle.settlement).toBeNull();
+  const decision = {
+    action: 'consume',
+    reason: 'Verified bin issue',
+    warehouse_id: command.warehouse_id,
+    expected_warehouse_revision: lifecycle.current_warehouse_revision,
+    expected_order_revision: command.expected_order_revision,
+    confirmation_event_id: lifecycle.admission.confirmation_event_id,
+    commitments: [
+      { location_id: bins.A, quantity: '4' },
+      { location_id: bins.B, quantity: '3' },
+    ],
+  };
+  expect(
+    (
+      await page.request.put(settlementEndpoint, {
+        headers: { ...headers, Authorization: `Bearer ${fixture.reader}` },
+        data: decision,
+      })
+    ).status(),
+  ).toBe(403);
+  expect(
+    (
+      await page.request.get(settlementEndpoint, {
+        headers: {
+          ...headers,
+          'X-Erp4us-Organization': fixture.otherOrganization,
+        },
+      })
+    ).status(),
+  ).toBe(404);
+  await page.screenshot({
+    path: testInfo.outputPath('catalog-settlement-desktop-review.png'),
+    fullPage: true,
+  });
+
+  const settlementWrites: unknown[] = [];
+  let loseReadback = true;
+  await page.route(`**${settlementEndpoint}`, async (route) => {
+    if (route.request().method() === 'PUT') {
+      settlementWrites.push(route.request().postDataJSON());
+      const owner = await route.fetch();
+      expect(owner.status()).toBe(settlementWrites.length === 1 ? 201 : 200);
+      if (settlementWrites.length === 1) return route.abort('connectionreset');
+      return route.fulfill({ response: owner });
+    }
+    if (settlementWrites.length === 1 && loseReadback) {
+      loseReadback = false;
+      return route.abort('connectionreset');
+    }
+    return route.continue();
+  });
+  await settlement
+    .getByRole('button', { name: 'Submit reviewed settlement' })
+    .click();
+  await expect(settlement).toContainText('still unconfirmed');
+  await settlement
+    .getByRole('button', { name: 'Replay exact decision' })
+    .click();
+  await expect(
+    settlement.getByRole('heading', { name: 'Consumed', exact: true }),
+  ).toBeVisible();
+  expect(settlementWrites).toEqual([decision, decision]);
+
+  const posted = await page.request.get(settlementEndpoint, { headers });
+  expect(posted.status()).toBe(200);
+  expect((await posted.json()).settlement).toMatchObject({
+    intent: decision,
+    quantity: '7',
+    physical_delta: '-7',
+    effects: decision.commitments.map(({ location_id, quantity }) => ({
+      location_id,
+      physical_delta: `-${quantity}`,
+      held_delta: `-${quantity}`,
+      free_delta: '0',
+    })),
+  });
+  const settledStock = await page.request.get(stock, { headers });
+  expect(settledStock.status()).toBe(200);
+  expect((await settledStock.json()).total).toEqual({
+    physical: '2',
+    reserved: '0',
+    available: '2',
+  });
+
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   await signIn(page, fixture.reader);
@@ -193,8 +302,15 @@ print(json.dumps(dict(code=code, bins=bins, command=command, order=order,
     page.getByRole('button', { name: 'Submit reviewed allocation' }),
   ).toHaveCount(0);
   expect(writes).toHaveLength(2);
+  await expect(settlement).toContainText('Recorded stock changes');
+  await expect(settlement).toContainText('Verified bin issue');
+  await expect(settlement.getByRole('button')).toHaveCount(0);
+  expect(settlementWrites).toHaveLength(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
   await page.screenshot({
-    path: testInfo.outputPath('catalog-admission-mobile-commitment.png'),
+    path: testInfo.outputPath('catalog-settlement-mobile-readback.png'),
     fullPage: true,
   });
 });
