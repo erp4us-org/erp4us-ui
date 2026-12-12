@@ -20,13 +20,19 @@ import {
   recordScopeStatus,
 } from './record-links';
 import {
+  listSalesOrders,
   readSalesOrder,
   salesAllocationSegment,
   salesOrdersRoute,
 } from './sales-api';
 import { Feedback, PageHeading } from './ui';
 
-type ReadResult = Awaited<ReturnType<typeof readSalesOrder>>;
+type ExactRead = Awaited<ReturnType<typeof readSalesOrder>>;
+type ReadResult =
+  | Exclude<ExactRead, { kind: 'found' }>
+  | (Extract<ExactRead, { kind: 'found' }> & {
+      number: string | null | undefined;
+    });
 
 @Component({
   imports: [Feedback, LucideRefreshCw, PageHeading, RouterLink],
@@ -52,6 +58,7 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrder>>;
     }
     @if (order(); as saved) {
       <section class="card" aria-labelledby="sales-order-status">
+        <h2>{{ orderReference() }}</h2>
         <h2 id="sales-order-status">
           {{ t()('salesOrderStatus') }}:
           {{
@@ -182,6 +189,20 @@ export class SalesOrderDetail {
     const result = this.result();
     return result?.kind === 'found' ? result.order : null;
   });
+  protected readonly orderReference = computed(() => {
+    const result = this.result();
+    if (result?.kind !== 'found') return '';
+    if (result.order.status === 'draft')
+      return this.t()('salesUnnumberedDraft');
+    return (
+      result.number ??
+      this.t()(
+        result.number === null
+          ? 'salesUnnumberedLegacy'
+          : 'salesNumberUnavailable',
+      )
+    );
+  });
   protected readonly message = computed<Message | null>(() => {
     const error = this.access().error;
     if (error) return error;
@@ -207,17 +228,33 @@ export class SalesOrderDetail {
       this.result.set(null);
       const controller = new AbortController();
       onCleanup(() => controller.abort());
-      void readSalesOrder(
-        access.id,
-        this.api.requestHeaders(),
-        controller.signal,
-      ).then((result) => {
+      const { id } = access;
+      const headers = this.api.requestHeaders();
+      const { signal } = controller;
+      void readSalesOrder(id, headers, signal).then(async (result) => {
+        let number: string | null | undefined;
         if (
-          !controller.signal.aborted &&
+          result.kind === 'found' &&
+          result.order.status === 'confirmed' &&
+          !signal.aborted
+        ) {
+          const directory = await listSalesOrders(headers, signal, {
+            field: 'order_id',
+            value: id,
+          });
+          if (directory.kind === 'ready') {
+            const row = directory.page.items[0];
+            if (row?.status === 'confirmed') number = row.orderNumber;
+          }
+        }
+        if (
+          !signal.aborted &&
           this.access() === access &&
           this.api.credentialStillCurrent()
         )
-          this.result.set(result);
+          this.result.set(
+            result.kind === 'found' ? { ...result, number } : result,
+          );
       });
     });
   }

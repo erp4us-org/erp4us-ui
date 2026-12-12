@@ -406,7 +406,13 @@ const en = {
   salesOrderDetail: 'Saved customer order',
   salesOrderDetailIntro:
     'Read the saved customer, line and price from Sales. Opening this link does not change the order.',
-  salesOrderId: 'Order ID',
+  salesOrderId: 'Technical order ID',
+  salesCustomerId: 'Technical customer ID',
+  salesCustomerCode: 'Customer code',
+  salesOrderNumber: 'Order number',
+  salesUnnumberedDraft: 'Draft · number assigned on confirmation',
+  salesUnnumberedLegacy: 'Legacy order · no order number',
+  salesNumberUnavailable: 'Order number unavailable',
   salesUnitPrice: 'Price per unit',
   salesOrderSignIn: 'Sign in through Workspace access to open this order.',
   salesOrderMissing:
@@ -1584,7 +1590,13 @@ const de: typeof en = {
   salesOrderDetail: 'Gespeicherter Kundenauftrag',
   salesOrderDetailIntro:
     'Lies Kundendaten, Position und Preis wie vom Vertrieb gespeichert. Das Öffnen dieses Links ändert den Auftrag nicht.',
-  salesOrderId: 'Auftrags-ID',
+  salesOrderId: 'Technische Auftrags-ID',
+  salesCustomerId: 'Technische Kunden-ID',
+  salesCustomerCode: 'Kundencode',
+  salesOrderNumber: 'Auftragsnummer',
+  salesUnnumberedDraft: 'Entwurf · Nummer bei Bestätigung',
+  salesUnnumberedLegacy: 'Altauftrag · ohne Auftragsnummer',
+  salesNumberUnavailable: 'Auftragsnummer nicht verfügbar',
   salesUnitPrice: 'Preis pro Einheit',
   salesOrderSignIn:
     'Melde dich über den Arbeitsbereichszugang an, um diesen Auftrag zu öffnen.',
