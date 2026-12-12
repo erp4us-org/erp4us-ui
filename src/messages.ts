@@ -843,9 +843,13 @@ const en = {
   catalogDenied: 'Access denied for Article browsing or search in this scope.',
   catalogUnavailable: 'The service could not return the Articles. Try again.',
   catalogSort: 'Sort by',
-  catalogOwnerSort: 'Service order',
-  catalogBrowseSort: 'SKU (across pages)',
-  catalogPageNameSort: 'Name (this page)',
+  catalogRelevance: 'Relevance',
+  catalogLegacySearch:
+    'This service offers only a limited lookup in its default order, without more pages or sorting.',
+  catalogSortUnavailable:
+    'Name sorting is unavailable. Select SKU to browse this catalog.',
+  catalogPageEmpty:
+    'No results remain on this page. Go back or start a new search.',
   catalogPrevious: 'Previous page',
   catalogNext: 'Next page',
   catalogPage: 'Page',
@@ -2012,9 +2016,13 @@ const de: typeof en = {
   catalogUnavailable:
     'Der Dienst konnte keine Artikeldaten liefern. Versuche es erneut.',
   catalogSort: 'Sortieren nach',
-  catalogOwnerSort: 'Reihenfolge des Dienstes',
-  catalogBrowseSort: 'SKU (seitenübergreifend)',
-  catalogPageNameSort: 'Name (diese Seite)',
+  catalogRelevance: 'Relevanz',
+  catalogLegacySearch:
+    'Dieser Dienst bietet nur eine begrenzte Suche in seiner Standardreihenfolge, ohne weitere Seiten oder Sortierung.',
+  catalogSortUnavailable:
+    'Sortieren nach Name ist nicht verfügbar. Wähle SKU, um den Katalog zu durchsuchen.',
+  catalogPageEmpty:
+    'Auf dieser Seite sind keine Treffer mehr. Gehe zurück oder starte eine neue Suche.',
   catalogPrevious: 'Vorherige Seite',
   catalogNext: 'Nächste Seite',
   catalogPage: 'Seite',
