@@ -394,7 +394,7 @@ const en = {
   logsRelayDeliveryDelayed: 'Relay delivery delayed',
   salesOrders: 'Sales orders',
   salesIntro:
-    'Save and confirm orders for the selected organization. Inventory processes confirmed lines separately.',
+    'Find, save and confirm orders for the selected organization. Inventory processes confirmed lines separately.',
   salesReadRequired: 'This organization does not grant access to sales orders.',
   salesNewDraft: 'New draft',
   salesSaveDraft: 'Save draft',
@@ -413,6 +413,29 @@ const en = {
   salesUnnumberedDraft: 'Draft · number assigned on confirmation',
   salesUnnumberedLegacy: 'Legacy order · no order number',
   salesNumberUnavailable: 'Order number unavailable',
+  salesSearchField: 'Search orders by',
+  salesExactHelp:
+    'Choose one exact reference. Order numbers, customer codes and SKUs are case-sensitive. To use a customer name, find the customer first.',
+  salesExactValue: 'Exact reference',
+  salesFindOrders: 'Find orders',
+  salesBrowseOrders: 'Browse all orders',
+  salesRetryList: 'Retry order list',
+  salesInvalidSearch:
+    'Enter a valid exact reference for the selected search field.',
+  salesNoMatches:
+    'No orders match this reference in the selected organization.',
+  salesLegacyBrowse:
+    'This Sales owner supports browsing saved orders without order numbers.',
+  salesSearchUnavailable:
+    'This Sales owner does not support exact search. Browse all orders to use its existing list.',
+  salesCustomerDiscovery: 'Customer name or code',
+  salesFindCustomer: 'Find customer',
+  salesCustomerRefine:
+    'More customers match. Narrow the name or code if needed.',
+  salesNoCustomers: 'No matching customers.',
+  salesCustomerDenied: 'Customer lookup is denied in this organization.',
+  salesWriteDenied: 'Sales denied this action in the selected organization.',
+  salesWorkspaceGoal: 'Find sales orders',
   salesUnitPrice: 'Price per unit',
   salesOrderSignIn: 'Sign in through Workspace access to open this order.',
   salesOrderMissing:
@@ -1577,7 +1600,7 @@ const de: typeof en = {
   logsRelayDeliveryDelayed: 'Relay-Zustellung verzögert',
   salesOrders: 'Kundenaufträge',
   salesIntro:
-    'Speichere und bestätige Aufträge für die ausgewählte Organisation. Die Lagerverwaltung verarbeitet bestätigte Positionen separat.',
+    'Finde, speichere und bestätige Aufträge für die ausgewählte Organisation. Die Lagerverwaltung verarbeitet bestätigte Positionen separat.',
   salesReadRequired:
     'Für diese Organisation fehlt die Leseberechtigung für Kundenaufträge.',
   salesNewDraft: 'Neuer Entwurf',
@@ -1597,6 +1620,31 @@ const de: typeof en = {
   salesUnnumberedDraft: 'Entwurf · Nummer bei Bestätigung',
   salesUnnumberedLegacy: 'Altauftrag · ohne Auftragsnummer',
   salesNumberUnavailable: 'Auftragsnummer nicht verfügbar',
+  salesSearchField: 'Aufträge suchen nach',
+  salesExactHelp:
+    'Wähle genau eine Referenz. Bei Auftragsnummer, Kundencode und Artikelnummer zählt die Groß- und Kleinschreibung. Suche bei einem Kundennamen zuerst den Kunden.',
+  salesExactValue: 'Exakte Referenz',
+  salesFindOrders: 'Aufträge suchen',
+  salesBrowseOrders: 'Alle Aufträge durchsuchen',
+  salesRetryList: 'Auftragsliste erneut laden',
+  salesInvalidSearch:
+    'Gib eine gültige exakte Referenz für das ausgewählte Suchfeld ein.',
+  salesNoMatches:
+    'In dieser Organisation entspricht kein Auftrag der Referenz.',
+  salesLegacyBrowse:
+    'Dieser Vertriebsdienst listet gespeicherte Aufträge ohne Auftragsnummern.',
+  salesSearchUnavailable:
+    'Dieser Vertriebsdienst unterstützt keine exakte Suche. Unter „Alle Aufträge durchsuchen“ ist die bisherige Liste verfügbar.',
+  salesCustomerDiscovery: 'Kundenname oder Kundencode',
+  salesFindCustomer: 'Kunde suchen',
+  salesCustomerRefine:
+    'Weitere Kunden passen. Grenze den Namen oder Code bei Bedarf ein.',
+  salesNoCustomers: 'Keine passenden Kunden.',
+  salesCustomerDenied:
+    'Die Kundensuche ist in dieser Organisation nicht erlaubt.',
+  salesWriteDenied:
+    'Der Vertriebsdienst hat diese Aktion in der ausgewählten Organisation abgelehnt.',
+  salesWorkspaceGoal: 'Kundenaufträge finden',
   salesUnitPrice: 'Preis pro Einheit',
   salesOrderSignIn:
     'Melde dich über den Arbeitsbereichszugang an, um diesen Auftrag zu öffnen.',

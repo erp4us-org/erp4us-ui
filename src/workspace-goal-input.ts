@@ -51,6 +51,7 @@ const examples = [
   ['assign-classification', 'assignmentGoal'],
   ['partners', 'partnerGoal'],
   ['partners', 'partnerCustomerGoal'],
+  ['sales-orders', 'salesWorkspaceGoal'],
   ['partners', 'partnerSupplierGoal'],
   ['purchase', 'workspaceGoalPurchaseExample'],
   ['confirmation', 'workspaceGoalConfirmationExample'],

@@ -200,7 +200,18 @@ for (const scenario of [
 
       const save = page.getByRole('button', { name: scenario.save });
       await expect(save).toBeEnabled();
-      await save.focus();
+      await page
+        .getByRole('button', {
+          name: /Browse all orders|Alle Aufträge durchsuchen/,
+        })
+        .focus();
+      await page.keyboard.press('Tab');
+      await expect(
+        page
+          .getByLabel(/Customer name or code|Kundenname oder Kundencode/)
+          .first(),
+      ).toBeFocused();
+      await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
       await expect(region).toBeFocused();
       await expect(region).toHaveCSS('outline-style', 'solid');
@@ -284,6 +295,119 @@ test('only adds a scroll stop when the read-only Sales table needs it', async ({
   await expect(page.getByText('Scroll sideways', { exact: false })).toHaveCount(
     0,
   );
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: Sales directory keeps exact filters across pages and separates denied, empty and older owners', async ({
+  page,
+  baseURL,
+}) => {
+  const first = { order_number: null, order: orders[0] };
+  const second = { order_number: 'SO-00000001', order: orders[1] };
+  let failure: number | undefined;
+  const queries: string[] = [];
+  let legacyReads = 0;
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['sales.order.read', 'master-data.partner.read'],
+    (route, url) => {
+      if (
+        url.pathname === '/v1/partners' &&
+        url.searchParams.get('query') === 'Vector'
+      ) {
+        expect(url.searchParams.get('role')).toBe('customer');
+        return route.fulfill({
+          json: {
+            items: [{ ...orders[1].customer, ...scope, roles: ['customer'] }],
+            next_after: null,
+          },
+        });
+      }
+      if (url.pathname === '/v1/sales/orders') {
+        legacyReads++;
+        return route.fulfill({ json: { items: orders, next_after: null } });
+      }
+      if (url.pathname !== '/v1/sales/order-directory') return undefined;
+      queries.push(url.search);
+      if (failure) return route.fulfill({ status: failure });
+      if (url.searchParams.get('order_number') === second.order_number)
+        return route.fulfill({ json: { items: [second], next_after: null } });
+      if (url.searchParams.has('order_number'))
+        return route.fulfill({ json: { items: [], next_after: null } });
+      if (url.searchParams.has('customer_id')) {
+        expect(url.searchParams.get('customer_id')).toBe(orders[1].customer.id);
+        return route.fulfill({ json: { items: [second], next_after: null } });
+      }
+      if (url.searchParams.has('after'))
+        return route.fulfill({ json: { items: [second], next_after: null } });
+      return route.fulfill({
+        json: { items: [first], next_after: orders[0].id },
+      });
+    },
+  );
+  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+  await goal.fill('Find sales orders SO-00000001');
+  await goal.press('Enter');
+  await expect(
+    page.getByRole('link', { name: second.order_number }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Exact reference')).toHaveValue(
+    second.order_number,
+  );
+
+  await page.getByLabel('Search orders by').selectOption('sku');
+  await page.getByLabel('Exact reference').fill('NM-1000');
+  await page.getByRole('button', { name: 'Find orders' }).click();
+  await expect(
+    page.getByText('Draft · number assigned on confirmation'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(
+    page.getByRole('link', { name: second.order_number }),
+  ).toBeVisible();
+  expect(queries.slice(-2)).toEqual([
+    '?limit=25&sku=NM-1000',
+    `?limit=25&sku=NM-1000&after=${orders[0].id}`,
+  ]);
+  await page.getByLabel('Customer name or code').fill('Vector');
+  await page.getByRole('button', { name: 'Find customer' }).click();
+  await page
+    .getByRole('button', { name: 'CUS-1 · VectorDrive Components GmbH' })
+    .click();
+  await expect(
+    page.getByRole('link', { name: second.order_number }),
+  ).toBeVisible();
+  expect(queries.at(-1)).toBe(`?limit=25&customer_id=${orders[1].customer.id}`);
+
+  await page.getByLabel('Search orders by').selectOption('order_number');
+  const reference = page.getByLabel('Exact reference');
+  const search = page.getByRole('button', { name: 'Find orders' });
+  await reference.fill('SO-99999999');
+  await search.click();
+  await expect(
+    page.getByText('No orders match this reference', { exact: false }),
+  ).toBeVisible();
+  failure = 403;
+  await search.click();
+  await expect(
+    page.getByText('does not grant access to sales orders', { exact: false }),
+  ).toBeVisible();
+  failure = 404;
+  await search.click();
+  await expect(
+    page.getByText('does not support exact search', { exact: false }),
+  ).toBeVisible();
+  expect(legacyReads).toBe(0);
+  await expect(page.getByRole('table')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Browse all orders' }).click();
+  await expect(
+    page.getByText('supports browsing saved orders without order numbers', {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(page.getByRole('link', { name: orders[1].id })).toBeVisible();
+  expect(legacyReads).toBe(1);
   expect(unexpected).toEqual([]);
 });
 

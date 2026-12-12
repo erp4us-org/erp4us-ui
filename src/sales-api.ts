@@ -30,6 +30,7 @@ function isDirectoryId(value: unknown): value is string {
   return (
     typeof value === 'string' &&
     isArticleId(value) &&
+    value.length === 36 &&
     value !== '00000000-0000-0000-0000-000000000000'
   );
 }

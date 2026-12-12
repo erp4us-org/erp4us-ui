@@ -15,6 +15,7 @@ import { materialShortagesRoute } from './material-shortages-api';
 import { SHELL_REGISTRATION } from './navigation';
 import { partnersRoute } from './partner-api';
 import { productionRunLookupRoute } from './production-run-ref';
+import { salesOrdersRoute } from './sales-api';
 import {
   partnerCatalogQuery,
   recordScopeQuery,
@@ -50,6 +51,7 @@ const destinations = {
     route: assignmentSearchRoute,
   },
   partners: { module: 'master-data', route: partnersRoute },
+  'sales-orders': { module: 'sales', route: salesOrdersRoute },
   purchase: { module: 'procurement', route: manualDraftRoute },
   'supplier-quote': { module: 'procurement', route: supplierQuoteRoute },
   confirmation: { module: 'procurement', route: supplierConfirmationRoute },
@@ -164,6 +166,7 @@ export class WorkspaceGoalNavigation {
       return false;
     if (kind === 'confirmation') return this.api.canReadPurchaseOrders();
     if (kind === 'partners') return this.api.canReadPartners();
+    if (kind === 'sales-orders') return this.api.canReadSales();
     if (kind === 'article-classes') return this.api.canReadClassification();
     if (kind === 'compose-class') return this.api.canDefineClassification();
     if (kind === 'classified-articles')

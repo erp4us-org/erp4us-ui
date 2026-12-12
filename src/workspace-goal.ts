@@ -12,6 +12,7 @@ import { receiptId } from './purchase-receipt-api';
 import { partnerSearchQuery, type PartnerRole } from './partner-api';
 import { runLookupRef } from './production-run-ref';
 import { dispatchLookupRef } from './record-links';
+import { validSalesFilter } from './sales-api';
 import { stockThresholdValue } from './stock-threshold-api';
 import type { WorkspaceQuoteProposal } from './workspace-quote-proposal';
 
@@ -24,6 +25,7 @@ export type WorkspaceGoal =
   | { kind: 'compose-class' }
   | { kind: 'partners'; role: PartnerRole | ''; query?: never }
   | { kind: 'partners'; role: PartnerRole; query: string }
+  | { kind: 'sales-orders'; number?: string }
   | { kind: 'purchase'; text: string }
   | { kind: 'supplier-quote'; proposal: WorkspaceQuoteProposal }
   | { kind: 'stock'; threshold: string }
@@ -86,6 +88,14 @@ export function parseWorkspaceGoal(
 ): WorkspaceGoal | null {
   if (!boundedManualPurchaseText(input)) return null;
   const text = input.trim();
+  const sales =
+    /^(?:Find sales orders|Kundenaufträge finden)(?: +(\S+))?$/iu.exec(text);
+  if (sales) {
+    const number = sales[1];
+    return !number || validSalesFilter({ field: 'order_number', value: number })
+      ? { kind: 'sales-orders', number }
+      : null;
+  }
   const shipment = shipmentLookup.exec(text);
   if (shipment) {
     const ref = dispatchLookupRef(
