@@ -71,6 +71,7 @@ print(json.dumps(dict(code=code, bins=bins, command=command, order=order,
   };
   const { order, command, bins } = fixture;
   const endpoint = `/v1/inventory/order-admissions/${order.id}/${order.line.id}`;
+  const bookmark = `/sales/orders/${order.id}/warehouse-allocation/${order.line.id}?tenant=${fixture.tenant}&organization=${fixture.organization}`;
   const headers = {
     Authorization: `Bearer ${fixture.operator}`,
     'X-Erp4us-Tenant': fixture.tenant,
@@ -87,10 +88,10 @@ print(json.dumps(dict(code=code, bins=bins, command=command, order=order,
   await page
     .getByRole('link', { name: 'Allocate confirmed line in a warehouse' })
     .click();
+  await expect(page).toHaveURL(bookmark);
   await expect(
     page.getByText(`${order.customer.code} · ${order.customer.name}`),
   ).toBeVisible();
-  const bookmark = page.url();
   await page
     .getByLabel('Choose an active warehouse')
     .selectOption({ label: `${fixture.code} · ${fixture.code}` });
