@@ -147,17 +147,28 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
     main.getByText('Layout revision 5', { exact: false }),
   ).toBeVisible();
 
-  await main.getByLabel('Exact item SKU', { exact: true }).fill('NM-PROFILE');
-  await main.getByLabel('Location', { exact: true }).selectOption({
-    label: 'GENERAL / BIN-1 · Receiving bin',
+  const stock = main.getByRole('region', { name: 'Recorded stock' });
+  const location = stock.getByRole('combobox', {
+    name: 'Location',
+    exact: true,
   });
-  await action('Read stock').click();
+  const readStock = stock.getByRole('button', { name: 'Read stock' });
+  await stock.getByLabel('Exact item SKU', { exact: true }).fill('NM-PROFILE');
+  await expect(location).toBeVisible();
+  await location.selectOption({ label: 'GENERAL / BIN-1 · Receiving bin' });
+  await readStock.click();
   await expect(
-    main.getByText(/No balance evidence for this selection/),
+    stock.getByText(/No balance evidence for this selection/),
   ).toBeVisible();
-  await main.getByLabel('Location', { exact: true }).selectOption('');
-  await action('Read stock').click();
-  const balances = main.getByRole('table', { name: 'Recorded stock · EA' });
+  await location.selectOption('');
+  await readStock.click();
+  const balances = stock.getByRole('table', { name: 'Recorded stock · EA' });
+  const movementType = stock.getByRole('combobox', {
+    name: 'Movement type',
+    exact: true,
+  });
+  const from = stock.getByRole('combobox', { name: 'From', exact: true });
+  const to = stock.getByRole('combobox', { name: 'To', exact: true });
   await expect(
     balances.getByRole('row', { name: 'Unlocated warehouse pool 20 0 20' }),
   ).toBeVisible();
@@ -175,9 +186,7 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
     if (payloads.length === 1) await route.abort();
     else await route.fulfill({ response });
   });
-  await main
-    .getByLabel('To', { exact: true })
-    .selectOption({ label: 'GENERAL / BIN-1 · Receiving bin' });
+  await to.selectOption({ label: 'GENERAL / BIN-1 · Receiving bin' });
   await main.getByLabel('Quantity (whole EA)').fill('3');
   await action('Review movement').click();
   expect(payloads).toHaveLength(0);
@@ -202,13 +211,9 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
     balances.getByRole('row', { name: 'Warehouse total 20 0 20' }),
   ).toBeVisible();
 
-  await main.getByLabel('Movement type').selectOption('transfer');
-  await main
-    .getByLabel('From', { exact: true })
-    .selectOption({ label: 'GENERAL / BIN-1 · Receiving bin' });
-  await main
-    .getByLabel('To', { exact: true })
-    .selectOption({ label: 'GENERAL / BIN-1 / BIN-2 · Inspection bin' });
+  await movementType.selectOption('transfer');
+  await from.selectOption({ label: 'GENERAL / BIN-1 · Receiving bin' });
+  await to.selectOption({ label: 'GENERAL / BIN-1 / BIN-2 · Inspection bin' });
   await main.getByLabel('Quantity (whole EA)').fill('2');
   await main
     .getByLabel('Business reference', { exact: true })
@@ -242,10 +247,8 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   await expect(
     balances.getByRole('row', { name: 'BIN-2 · Inspection bin 0 0 0' }),
   ).toBeVisible();
-  await main.getByLabel('Movement type').selectOption('return_to_pool');
-  await main
-    .getByLabel('From', { exact: true })
-    .selectOption({ label: 'GENERAL / BIN-1 · Receiving bin' });
+  await movementType.selectOption('return_to_pool');
+  await from.selectOption({ label: 'GENERAL / BIN-1 · Receiving bin' });
   await main.getByLabel('Quantity (whole EA)').fill('3');
   await action('Review movement').click();
   await action('Post reviewed movement').click();
