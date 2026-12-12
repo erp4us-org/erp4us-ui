@@ -98,8 +98,207 @@
           </a>
         }
       </section>
+      <section class="card" aria-labelledby="order-settlement">
+        <h2 id="order-settlement">{{ t()('orderSettlementTitle') }}</h2>
+        <p>{{ t()('orderSettlementBoundary') }}</p>
+        @if (settlementMessage(); as message) {
+          <erp-feedback [message]="t()(message)" />
+        }
+        @if (state().settlementNotice; as notice) {
+          <erp-feedback [message]="t()(notice)" />
+        }
+        @let terminal = lifecycle()?.settlement;
+        @let review = state().settlementReview;
+        @let intent = terminal?.intent ?? review?.command;
+        @if (terminal) {
+          <h3 #settlementHeading tabindex="-1">
+            {{
+              t()(
+                terminal.action === 'release'
+                  ? 'locatedReleased'
+                  : 'locatedConsumed'
+              )
+            }}
+          </h3>
+          <dl>
+            <dt>{{ t()('warehouseActor') }}</dt>
+            <dd>{{ terminal.actor }}</dd>
+            <dt>{{ t()('orderSettlementTime') }}</dt>
+            <dd>
+              <time [attr.datetime]="terminal.recorded_at">
+                {{ terminal.recorded_at | date: 'yyyy-MM-dd HH:mm:ss' : 'UTC' }}
+                UTC
+              </time>
+            </dd>
+          </dl>
+        } @else if (review) {
+          <h3 #settlementReviewHeading tabindex="-1">
+            {{
+              t()(
+                review.command.action === 'release'
+                  ? 'locatedReviewRelease'
+                  : 'locatedReviewConsume'
+              )
+            }}
+          </h3>
+        } @else if (lifecycle(); as open) {
+          <p>{{ t()('orderSettlementOpen') }}</p>
+          <p>
+            {{ t()('orderSettlementCurrentRevision') }}: {{ open.revision }}
+          </p>
+          @if (settlementReadOnly()) {
+            <p>{{ t()('orderSettlementReadOnly') }}</p>
+          } @else {
+            <label for="order-settlement-reason">{{
+              t()('locatedReason')
+            }}</label>
+            <textarea
+              id="order-settlement-reason"
+              [formControl]="reason"
+              rows="2"
+            ></textarea>
+            @if (result.allocated === '0') {
+              <p>{{ t()('orderSettlementZero') }}</p>
+            }
+            <div class="actions">
+              <button
+                type="button"
+                [disabled]="!canReviewSettlement()"
+                (click)="prepareSettlement('release')"
+              >
+                <svg lucideClipboardCheck aria-hidden="true"></svg>
+                {{ t()('locatedReviewRelease') }}
+              </button>
+              @if (result.allocated !== '0') {
+                <button
+                  type="button"
+                  [disabled]="!canReviewSettlement()"
+                  (click)="prepareSettlement('consume')"
+                >
+                  <svg lucideClipboardCheck aria-hidden="true"></svg>
+                  {{ t()('locatedReviewConsume') }}
+                </button>
+              }
+            </div>
+          }
+        }
+        @if (intent) {
+          <dl>
+            <dt>{{ t()('locatedReason') }}</dt>
+            <dd>{{ intent.reason }}</dd>
+            <dt>{{ t()('admissionWarehouseRevision') }}</dt>
+            <dd>{{ intent.expected_warehouse_revision }}</dd>
+            <dt>{{ t()('admissionOrderRevision') }}</dt>
+            <dd>{{ intent.expected_order_revision }}</dd>
+            <dt>{{ t()('admissionEvent') }}</dt>
+            <dd>{{ intent.confirmation_event_id }}</dd>
+            <dt>{{ t()('locatedShortage') }}</dt>
+            <dd>{{ result.shortage }} {{ result.unit }}</dd>
+          </dl>
+          @if (stockEffects(); as effects) {
+            <h4>
+              {{
+                t()(
+                  terminal
+                    ? 'orderSettlementRecordedEffects'
+                    : 'orderSettlementProposedEffects'
+                )
+              }}
+            </h4>
+            <dl class="stock-effects">
+              <div>
+                <dt>{{ t()('locatedPhysicalChange') }}</dt>
+                <dd>{{ effects.total.physical_delta }} {{ result.unit }}</dd>
+              </div>
+              <div>
+                <dt>{{ t()('orderSettlementHeldChange') }}</dt>
+                <dd>{{ effects.total.held_delta }} {{ result.unit }}</dd>
+              </div>
+              <div>
+                <dt>{{ t()('orderSettlementFreeChange') }}</dt>
+                <dd>{{ effects.total.free_delta }} {{ result.unit }}</dd>
+              </div>
+            </dl>
+            @if (effects.bins.length) {
+              <ul>
+                @for (
+                  bin of effects.bins;
+                  track bin.location_id;
+                  let index = $index
+                ) {
+                  <li>
+                    {{ binNames().get(bin.location_id) ?? bin.location_id }}:
+                    {{ intent.commitments[index]?.quantity }} {{ result.unit }}
+                    <dl class="stock-effects">
+                      <div>
+                        <dt>{{ t()('locatedPhysicalChange') }}</dt>
+                        <dd>{{ bin.physical_delta }} {{ result.unit }}</dd>
+                      </div>
+                      <div>
+                        <dt>{{ t()('orderSettlementHeldChange') }}</dt>
+                        <dd>{{ bin.held_delta }} {{ result.unit }}</dd>
+                      </div>
+                      <div>
+                        <dt>{{ t()('orderSettlementFreeChange') }}</dt>
+                        <dd>{{ bin.free_delta }} {{ result.unit }}</dd>
+                      </div>
+                    </dl>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p>{{ t()('admissionNoBins') }}</p>
+            }
+          }
+        }
+        @if (review) {
+          @if (review.phase === 'uncertain') {
+            <p>{{ t()('admissionReplayHint') }}</p>
+          }
+          <div class="actions">
+            <button
+              type="button"
+              [disabled]="!canSubmitSettlement()"
+              (click)="submitSettlement()"
+            >
+              <svg lucideCheck aria-hidden="true"></svg>
+              {{
+                t()(
+                  review.phase === 'uncertain'
+                    ? 'locatedReplay'
+                    : 'locatedConfirmSettlement'
+                )
+              }}
+            </button>
+            @if (review.phase === 'review') {
+              <button
+                type="button"
+                [disabled]="state().busy"
+                (click)="cancelSettlement()"
+              >
+                <svg lucideX aria-hidden="true"></svg>
+                {{ t()('warehouseCancel') }}
+              </button>
+            }
+          </div>
+        }
+      </section>
     } @else if (outcomeMessage(); as message) {
       <erp-feedback [message]="t()(message)" />
+      @if (message === 'orderSettlementLegacy' && key(); as line) {
+        <p>
+          <a
+            [routerLink]="[
+              salesOrdersRoute,
+              line.order,
+              'reservations',
+              line.line,
+            ]"
+            [queryParams]="scopeQuery()"
+            >{{ t()('reservationLink') }}</a
+          >
+        </p>
+      }
     }
 
     @if (state().notice; as notice) {

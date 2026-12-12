@@ -14,6 +14,7 @@ const warehouse = '10000000-0000-4000-8000-000000000004';
 const bin = '10000000-0000-4000-8000-000000000005';
 const url = `/sales/orders/${order}/warehouse-allocation/${line}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
 const endpoint = `/v1/inventory/order-admissions/${order}/${line}`;
+const settlementEndpoint = `${endpoint}/settlement`;
 const warehousePath = `/v1/inventory/warehouses/${warehouse}`;
 const layout = {
   id: warehouse,
@@ -56,15 +57,41 @@ async function setup(
     reject?: number;
     started?: number;
     zero?: boolean;
+    settlement?: 'open' | 'lost' | 'stale' | 'legacy' | 'denied' | 'invalid';
   } = {},
 ) {
   const writes: unknown[] = [];
-  let saved = options.zero ?? false;
+  const settlementWrites: unknown[] = [];
+  let saved =
+    options.zero || (options.settlement && options.settlement !== 'legacy');
   let reads = 0;
+  let currentRevision = 5;
+  let terminal: object | null = null;
+  let dropRead = false;
+  const admitted = {
+    order_id: order,
+    line_id: line,
+    order_revision: 2,
+    confirmation_event_id: event,
+    warehouse_id: warehouse,
+    warehouse_revision: 3,
+    sku: sales.line.sku,
+    product_revision: 'A',
+    unit: 'EA',
+    requested: '10',
+    allocated: options.zero ? '0' : '4',
+    shortage: options.zero ? '10' : '6',
+    commitments: options.zero ? [] : [{ location_id: bin, quantity: '4' }],
+  };
   const unexpected = await openFixtureWorkspace(
     page,
     baseURL,
-    options.readOnly ? permissions : [...permissions, writer],
+    options.readOnly
+      ? permissions
+      : [
+          ...permissions,
+          options.settlement ? 'inventory.warehouse-stock.settle' : writer,
+        ],
     (route, target) => {
       switch (target.pathname) {
         case '/v1/sales/orders':
@@ -99,24 +126,62 @@ async function setup(
               ],
             },
           });
-        case endpoint: {
-          const admitted = {
-            order_id: order,
-            line_id: line,
-            order_revision: 2,
-            confirmation_event_id: event,
-            warehouse_id: warehouse,
-            warehouse_revision: 3,
-            sku: sales.line.sku,
-            product_revision: 'A',
-            unit: 'EA',
-            requested: '10',
-            allocated: options.zero ? '0' : '4',
-            shortage: options.zero ? '10' : '6',
-            commitments: options.zero
+        case settlementEndpoint: {
+          if (!options.settlement) return route.fulfill({ status: 404 });
+          if (options.settlement === 'legacy')
+            return route.fulfill({ status: 409 });
+          if (options.settlement === 'denied')
+            return route.fulfill({ status: 403 });
+          if (route.request().method() === 'GET') {
+            if (dropRead) {
+              dropRead = false;
+              return route.fulfill({ status: 503 });
+            }
+            return route.fulfill({
+              json: {
+                admission:
+                  options.settlement === 'invalid'
+                    ? { ...admitted, confirmation_event_id: warehouse }
+                    : admitted,
+                current_warehouse_revision: currentRevision,
+                settlement: terminal,
+              },
+            });
+          }
+          const intent = route.request().postDataJSON() as { action: string };
+          settlementWrites.push(intent);
+          if (options.settlement === 'stale' && settlementWrites.length === 1) {
+            currentRevision++;
+            return route.fulfill({ status: 409 });
+          }
+          const consume = intent.action === 'consume';
+          terminal ??= {
+            actor: 'b068aac8-d2e9-4eba-bd35-d0fbadc70d34',
+            recorded_at: '2026-12-12T10:15:00Z',
+            intent,
+            quantity: admitted.allocated,
+            physical_delta: consume ? '-4' : '0',
+            effects: options.zero
               ? []
-              : [{ location_id: bin, quantity: '4' }],
+              : [
+                  {
+                    location_id: bin,
+                    physical_delta: consume ? '-4' : '0',
+                    held_delta: '-4',
+                    free_delta: consume ? '0' : '4',
+                  },
+                ],
           };
+          if (options.settlement === 'lost' && settlementWrites.length === 1) {
+            dropRead = true;
+            return route.abort('connectionreset');
+          }
+          return route.fulfill({
+            status: settlementWrites.length === 1 ? 201 : 200,
+            json: terminal,
+          });
+        }
+        case endpoint:
           if (route.request().method() === 'GET') {
             reads++;
             if (options.started)
@@ -134,14 +199,13 @@ async function setup(
           return writes.length === 1
             ? route.abort('connectionreset')
             : route.fulfill({ json: admitted });
-        }
         default:
           return undefined;
       }
     },
     [{ ...automationScope, permissions }],
   );
-  return { writes, unexpected, reads: () => reads };
+  return { writes, settlementWrites, unexpected, reads: () => reads };
 }
 
 async function review(page: Page) {
@@ -301,3 +365,167 @@ test('a reader can open a zero allocation; switching scope hides the record and 
   expect(fixture.reads()).toBe(reads);
   expect(fixture.unexpected).toEqual([]);
 });
+
+test('reviews exact consumption, prevents duplicate submission and replays unchanged after a lost response', async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  const fixture = await setup(page, baseURL, { settlement: 'lost' });
+  await page.goto(url);
+  await signInAndReturn(page);
+  const result = page.getByRole('region', {
+    name: 'Settle the warehouse commitment',
+  });
+  await expect(result).toContainText('Current warehouse revision: 5');
+  await result.getByRole('button', { name: 'Review consumption' }).click();
+  await expect(result).toContainText('Enter a reason');
+  await result.getByLabel('Settlement reason').fill('Confirmed pick');
+  await result
+    .getByRole('button', { name: 'Review consumption' })
+    .press('Enter');
+  await expect(
+    result.getByRole('heading', { name: 'Review consumption' }),
+  ).toBeFocused();
+  await expect(result).toContainText('A · Assembly bin: 4 EA');
+  await expect(result).toContainText('Physical stock change -4 EA');
+  await expect(result).toContainText('Held stock change -4 EA');
+  await expect(result).toContainText('Free stock change 0 EA');
+  await expect(result).toContainText('Shortage 6 EA');
+  await expect(result).toContainText(event);
+  expect(fixture.settlementWrites).toEqual([]);
+  await page.screenshot({
+    path: testInfo.outputPath('fixture-settlement-desktop.png'),
+    fullPage: true,
+  });
+
+  const submit = result.getByRole('button', {
+    name: 'Submit reviewed settlement',
+  });
+  await submit.dblclick();
+  await expect(result).toContainText('still unconfirmed');
+  expect(fixture.settlementWrites).toHaveLength(1);
+  await result.getByRole('button', { name: 'Replay exact decision' }).click();
+  await expect(
+    result.getByRole('heading', { name: 'Consumed', exact: true }),
+  ).toBeFocused();
+  await expect(result).toContainText('Confirmed pick');
+  await expect(result).toContainText('2026-12-12 10:15:00 UTC');
+  const expected = {
+    action: 'consume',
+    reason: 'Confirmed pick',
+    warehouse_id: warehouse,
+    expected_warehouse_revision: 5,
+    expected_order_revision: 2,
+    confirmation_event_id: event,
+    commitments: [{ location_id: bin, quantity: '4' }],
+  };
+  expect(fixture.settlementWrites).toEqual([expected, expected]);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await signInAndReturn(page);
+  await expect(result).toContainText('Recorded stock changes');
+  await expect(result).toContainText('b068aac8-d2e9-4eba-bd35-d0fbadc70d34');
+  await expect(result.getByRole('button')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.screenshot({
+    path: testInfo.outputPath('fixture-settlement-mobile.png'),
+    fullPage: true,
+  });
+  expect(fixture.settlementWrites).toHaveLength(2);
+  expect(fixture.unexpected).toEqual([]);
+});
+
+test('rejects a stale release, then reviews the new layout revision and closes a zero hold without consuming', async ({
+  page,
+  baseURL,
+}) => {
+  const fixture = await setup(page, baseURL, {
+    settlement: 'stale',
+    zero: true,
+  });
+  await page.goto(url);
+  await signInAndReturn(page);
+  const result = page.getByRole('region', {
+    name: 'Settle the warehouse commitment',
+  });
+  await expect(
+    result.getByRole('button', { name: 'Review consumption' }),
+  ).toHaveCount(0);
+  await result.getByLabel('Settlement reason').fill('Close empty hold');
+  const review = result.getByRole('button', { name: 'Review release' });
+  await review.click();
+  const submit = result.getByRole('button', {
+    name: 'Submit reviewed settlement',
+  });
+  await submit.click();
+  await expect(result).toContainText('Inventory rejected the settlement');
+  await expect(review).toBeDisabled();
+  await page
+    .getByRole('button', { name: 'Read order and commitment again' })
+    .click();
+  await review.click();
+  await submit.click();
+  await expect(
+    result.getByRole('heading', { name: 'Released', exact: true }),
+  ).toBeVisible();
+  await expect(result).toContainText('Free stock change 0 EA');
+  expect(fixture.settlementWrites).toEqual(
+    [5, 6].map((revision) => ({
+      action: 'release',
+      reason: 'Close empty hold',
+      warehouse_id: warehouse,
+      expected_warehouse_revision: revision,
+      expected_order_revision: 2,
+      confirmation_event_id: event,
+      commitments: [],
+    })),
+  );
+});
+
+for (const scenario of [
+  {
+    settlement: 'open',
+    readOnly: true,
+    message: 'Settling requires the Inventory settlement permission.',
+  },
+  {
+    settlement: undefined,
+    zero: true,
+    message: 'The current hold status is unknown.',
+  },
+  { settlement: 'denied', message: 'Inventory denied access' },
+  {
+    settlement: 'invalid',
+    message: 'Inventory did not return usable settlement evidence',
+  },
+  { settlement: 'legacy', message: 'A legacy reservation owns this line.' },
+] as const) {
+  test(`reads without a write when settlement is ${scenario.settlement ?? 'unsupported'}`, async ({
+    page,
+    baseURL,
+  }) => {
+    const fixture = await setup(page, baseURL, scenario);
+    await page.goto(url);
+    await signInAndReturn(page);
+    await expect(
+      page.getByText(scenario.message, { exact: false }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Review release' }),
+    ).toHaveCount(0);
+    if (scenario.settlement === 'legacy') {
+      await expect(
+        page.getByRole('link', { name: 'Check reservation' }),
+      ).toHaveAttribute(
+        'href',
+        `/sales/orders/${order}/reservations/${line}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`,
+      );
+    }
+    expect(fixture.settlementWrites).toEqual([]);
+    expect(fixture.unexpected).toEqual([]);
+  });
+}
