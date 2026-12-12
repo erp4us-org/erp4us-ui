@@ -2,6 +2,8 @@
 
 Read the [central engineering workflow](https://github.com/erp4us-org/erp4us/blob/7e7a9087fa5e802eca00b56fb8901b32452b312d/AGENTS.md), [frontend standard](https://github.com/erp4us-org/erp4us/blob/dcb9bb8963594d25c5d6794d4a40a416c2d07c89/docs/engineering/frontend.md), [Angular skill](.agents/skills/erp4us-angular/SKILL.md) and [UI patterns](README.md) before changes. Central requirements, architecture and RFCs remain in [erp4us](https://github.com/erp4us-org/erp4us); migration is tracked in [#190](https://github.com/erp4us-org/erp4us/issues/190).
 
+Use the [ERP4US design guide and page patterns](docs/design/README.md) for new and changed screens. Explain necessary deviations and link running screenshots for material visual changes in the PR.
+
 Keep strict TypeScript and template typing, Signals, Reactive Forms, translated labels with icons, accessibility and existing design tokens. Start with the actor's decision; UI must never grant authorization, invent evidence or perform an implicit write. Preserve direct navigation, verified scope and error/denied/stale distinctions. Use synthetic data, no credentials. Keep English project materials.
 
 Keep verified tenant/organization selection, display preferences and available account controls in the shared header. Give the workspace goal its own visual entry and preserve direct routes. Use the existing light/dark palette, accent, density tokens and icons; collapsed navigation must keep translated accessible names and tooltips. Check long labels, narrow layouts and keyboard focus.

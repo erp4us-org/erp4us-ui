@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title description">
+  <title id="title">ERP4US object detail pattern</title>
+  <desc id="description">A breadcrumb leads to an object name and reference, with concise facts before grouped evidence.</desc>
+  <rect x="1" y="1" width="638" height="358" rx="14" fill="#f3f6f7" stroke="#718291"/>
+  <path d="M1 48h638M105 48v284M1 332h638" fill="none" stroke="#718291"/>
+  <g fill="#203044" font-family="system-ui, sans-serif" font-size="13">
+    <text x="19" y="30" font-weight="700">erp4us</text><text x="139" y="30">Workspace goal</text><text x="491" y="30">Scope · Account</text>
+    <text x="19" y="77">Module</text><text x="19" y="350">Workspace status</text>
+    <text x="125" y="73" fill="#00685e" text-decoration="underline">Back to records</text>
+    <text x="125" y="109" font-size="23" font-weight="700">Object name</text>
+    <text x="125" y="132">Business reference · scope · recorded status</text>
+    <rect x="469" y="91" width="139" height="33" rx="6" fill="#d9eee9"/>
+    <text x="482" y="112">Permitted action</text>
+    <rect x="125" y="151" width="483" height="73" rx="6" fill="#fff" stroke="#718291"/>
+    <text x="141" y="175" font-weight="700">Decision facts</text><text x="141" y="200">Current recorded values, units and revision</text>
+    <rect x="125" y="237" width="483" height="71" rx="6" fill="#fff" stroke="#718291"/>
+    <text x="141" y="261" font-weight="700">Related evidence</text><text x="141" y="286">Owner sources · history · technical identifiers</text>
+  </g>
+</svg>
