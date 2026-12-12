@@ -94,7 +94,11 @@ type Probe = { role: ModelRole; result: ModelTestResult | { kind: 'loading' } };
       border-radius: var(--radius-sm);
     }
 
-    dd {
+    .entity-details {
+      grid-template-columns: fit-content(50%) minmax(0, 1fr);
+    }
+
+    .entity-details :is(dt, dd) {
       overflow-wrap: anywhere;
     }
   `,

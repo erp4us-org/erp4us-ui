@@ -169,10 +169,21 @@ test('fixture: a model operator reviews exact budgets and explicitly tests an el
   await expect(
     main.getByRole('heading', { name: 'KI & Modelle' }),
   ).toBeVisible();
-  await expect(main.getByText(/3,999999\s+€/)).toBeVisible();
+  const remaining = main.getByText(/3,999999\s+€/);
+  await expect(remaining).toBeVisible();
+  expect(
+    await remaining.evaluate((value) => {
+      const range = document.createRange();
+      range.selectNodeContents(value);
+      return range.getClientRects().length;
+    }),
+  ).toBe(1);
   expect(
     await page.locator('body').evaluate((body) => body.scrollWidth),
   ).toBeLessThanOrEqual(360);
+  await main
+    .getByRole('heading', { name: 'Gemeinsames Monatsbudget' })
+    .scrollIntoViewIfNeeded();
   await captureDesignReference(page, testInfo, 'ai-models-fixture-mobile');
 });
 
