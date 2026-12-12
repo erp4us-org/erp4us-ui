@@ -62,8 +62,8 @@ jobs:
     timeout-minutes: 45
     env:
       COMPOSE_PROJECT_NAME: erp4us-ui-ci
-      # Development only: includes the existing catalog contracts and Inventory #527/#529.
-      BACKEND_SHA: 6278a4a7e58f1a879a009664f3e78fd2c6cc7de8
+      # Development only: includes the existing catalog contracts and Inventory #531.
+      BACKEND_SHA: a3a42bb3d672fad46011e527a50b197c449217df
       COMPOSE_FILE: compose.yaml:compose.delivery.yaml:compose.inventory.yaml
     steps:
       - name: Checkout pinned public backend source
@@ -126,11 +126,13 @@ jobs:
                   "permissions": readers + [
                       "inventory.warehouse.write", "inventory.warehouse-stock.place",
                       "inventory.warehouse-stock.transfer", "inventory.warehouse-stock.reverse",
+                      "master-data.article.read", "inventory.warehouse-stock.reserve",
+                      "inventory.warehouse-stock.reservation.read", "inventory.warehouse-stock.settle",
                   ],
               }, {
                   "tenant_id": TENANT,
                   "organization_id": OTHER_ORGANIZATION,
-                  "permissions": readers,
+                  "permissions": readers + ["inventory.warehouse-stock.reservation.read"],
               }],
           }
           policy["principals"]["synthetic-ui-warehouse-reader"] = {
