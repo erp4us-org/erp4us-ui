@@ -62,9 +62,9 @@ jobs:
     timeout-minutes: 45
     env:
       COMPOSE_PROJECT_NAME: erp4us-ui-ci
-      # Development only: includes the existing catalog contracts and Inventory #531.
-      BACKEND_SHA: a3a42bb3d672fad46011e527a50b197c449217df
-      COMPOSE_FILE: compose.yaml:compose.delivery.yaml:compose.inventory.yaml
+      # Development only: includes the existing catalog contracts and Inventory #533.
+      BACKEND_SHA: 9706b6a908406eb625e684ba43706588baa69ed7
+      COMPOSE_FILE: compose.yaml:compose.delivery.yaml:compose.manufacturing.yaml:compose.sales.yaml:compose.sales-events.yaml:compose.inventory.yaml:tests/integration/compose.order-admission.yaml
     steps:
       - name: Checkout pinned public backend source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -146,24 +146,30 @@ jobs:
           while IFS='=' read -r _name value; do
             printf '::add-mask::%s\n' "$value"
           done < .env
-      - name: Build pinned Master Data and Inventory; provision disposable MongoDB
+      - name: Build pinned catalog, Sales and Inventory owners; provision disposable MongoDB
         working-directory: backend
         run: |
           docker compose config --quiet
-          docker compose build master-data
+          docker compose build master-data manufacturing sales
           # The proof build lets the existing seed role record physical opening stock.
           docker compose build --build-arg ERP4US_INVENTORY_RECEIVING_PROOF_BUILD=1 inventory
-          docker compose up --no-build --wait --wait-timeout 90 master-data inventory
+          # Sales confirms into its durable outbox. The admission proof assigns
+          # before any legacy reservation worker can claim the line.
+          docker compose up --no-build --wait --wait-timeout 90 master-data manufacturing sales inventory
+          docker compose run --rm --no-deps -T master-data-seed
+          docker compose run --rm --no-deps -T manufacturing-seed
           docker compose run --rm --no-deps -T inventory provision-warehouse
           docker compose run --rm --no-deps -T inventory-seed
           for ((attempt = 0; attempt < 60; attempt++)); do
             if curl --fail --silent --max-time 3 http://127.0.0.1:8080/health/ready >/dev/null &&
-               curl --fail --silent --max-time 3 http://127.0.0.1:8093/health/ready >/dev/null; then
+               curl --fail --silent --max-time 3 http://127.0.0.1:8093/health/ready >/dev/null &&
+               curl --fail --silent --max-time 3 http://127.0.0.1:8092/health/ready >/dev/null &&
+               curl --fail --silent --max-time 3 http://127.0.0.1:8090/health/ready >/dev/null; then
               exit 0
             fi
             sleep 2
           done
-          echo "Pinned Master Data or Inventory did not become ready" >&2
+          echo "Pinned catalog, Sales or Inventory owner did not become ready" >&2
           exit 1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -172,11 +178,12 @@ jobs:
       - run: npm ci
         working-directory: backend/ui-candidate
       - uses: ./backend/ui-candidate/.github/actions/install-ci-chromium
-      - name: Run real Article, partner and warehouse browser tests against pinned backend
+      - name: Run real Article, partner, warehouse and Sales allocation browser tests
         working-directory: backend/ui-candidate
         env:
           ERP4US_CLASSIFIED_CATALOG_E2E: '1'
           ERP4US_WAREHOUSE_E2E: '1'
+          ERP4US_ORDER_ADMISSION_E2E: '1'
         run: npm run test:e2e -- --grep 'real API:'
       - name: Upload Article, partner and Inventory browser screenshots
         if: ${{ !cancelled() }}

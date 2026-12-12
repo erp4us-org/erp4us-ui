@@ -12,9 +12,18 @@ import { LucideRefreshCw } from '@lucide/angular';
 import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
 import { MasterDataGlossary } from './master-data-glossary';
 import type { Message } from './messages';
+import { admissionRead } from './order-admission-api';
 import { Preferences } from './preferences';
-import { recordLinkScope, recordScopeStatus } from './record-links';
-import { readSalesOrder, salesOrdersRoute } from './sales-api';
+import {
+  recordLinkScope,
+  recordScopeQuery,
+  recordScopeStatus,
+} from './record-links';
+import {
+  readSalesOrder,
+  salesAllocationSegment,
+  salesOrdersRoute,
+} from './sales-api';
 import { Feedback, PageHeading } from './ui';
 
 type ReadResult = Awaited<ReturnType<typeof readSalesOrder>>;
@@ -54,12 +63,15 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrder>>;
           }}
         </h2>
         <dl>
-          <dt>{{ t()('salesOrderId') }}</dt>
-          <dd>{{ saved.id }}</dd>
           <dt>{{ t()('customer') }}</dt>
           <dd>{{ saved.customerCode }} · {{ saved.customerName }}</dd>
           <dt>{{ t()('sku') }} / {{ t()('revision') }}</dt>
-          <dd>{{ saved.sku }} / {{ saved.productRevision }}</dd>
+          <dd>
+            @if (saved.productName) {
+              {{ saved.productName }} ·
+            }
+            {{ saved.sku }} / {{ saved.productRevision }}
+          </dd>
           <dt>{{ t()('planningPieces') }}</dt>
           <dd>{{ piecesFormat().format(+saved.pieces) }} {{ saved.unit }}</dd>
           <dt>{{ t()('salesUnitPrice') }}</dt>
@@ -68,7 +80,23 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrder>>;
           </dd>
           <dt>{{ t()('salesOrderTotal') }}</dt>
           <dd>{{ saved.currency }} {{ priceFormat().format(+saved.total) }}</dd>
+          <dt>{{ t()('salesOrderId') }}</dt>
+          <dd>{{ saved.id }}</dd>
         </dl>
+        @if (saved.allocationSource; as source) {
+          @if (allocationScope(); as scope) {
+            <a
+              [routerLink]="[
+                salesOrdersRoute,
+                saved.id,
+                allocationSegment,
+                source.line,
+              ]"
+              [queryParams]="scope"
+              >{{ t()('admissionTitle') }}</a
+            >
+          }
+        }
       </section>
     }
   `,
@@ -102,6 +130,13 @@ export class SalesOrderDetail {
       }),
   );
   protected readonly salesOrdersRoute = salesOrdersRoute;
+  protected readonly allocationSegment = salesAllocationSegment;
+  protected readonly allocationScope = computed(() => {
+    const grant = this.api.grant();
+    return grant?.permissions.includes(admissionRead)
+      ? recordScopeQuery(grant)
+      : undefined;
+  });
   private readonly path = toSignal(this.route.url, { requireSync: true });
   private readonly query = toSignal(this.route.queryParamMap, {
     requireSync: true,

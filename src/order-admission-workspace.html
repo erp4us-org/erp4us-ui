@@ -1,0 +1,222 @@
+<erp-page-heading
+  [title]="t()('admissionTitle')"
+  [description]="t()('admissionIntro')"
+/>
+<p>
+  @if (key(); as line) {
+    <a
+      [routerLink]="[salesOrdersRoute, line.order]"
+      [queryParams]="scopeQuery()"
+    >
+      {{ t()('salesOrderDetail') }}
+    </a>
+  } @else {
+    <a [routerLink]="salesOrdersRoute">{{ t()('salesOrders') }}</a>
+  }
+</p>
+@if (accessMessage(); as message) {
+  <erp-feedback [message]="t()(message)" />
+  @if (message === 'recordScopeSelect' && scopeLabel(); as label) {
+    <p>{{ label }}</p>
+  }
+} @else {
+  @if (salesMessage(); as message) {
+    <erp-feedback [message]="t()(message)" />
+  } @else if (order(); as order) {
+    <section class="card" aria-labelledby="allocation-line">
+      <h2 id="allocation-line">{{ t()('admissionLine') }}</h2>
+      <p>{{ scopeLabel() }}</p>
+      <dl>
+        <dt>{{ t()('customer') }}</dt>
+        <dd>{{ order.customerCode }} · {{ order.customerName }}</dd>
+        <dt>{{ t()('planningProduct') }}</dt>
+        <dd>
+          @if (order.productName) {
+            {{ order.productName }} ·
+          }
+          {{ order.sku }} / {{ order.productRevision }}
+        </dd>
+        <dt>{{ t()('planningPieces') }}</dt>
+        <dd>{{ order.pieces }} {{ order.unit }}</dd>
+        <dt>{{ t()('admissionOrderRevision') }}</dt>
+        <dd>{{ order.allocationSource?.revision }}</dd>
+      </dl>
+      <details>
+        <summary>{{ t()('admissionReferences') }}</summary>
+        <dl>
+          <dt>{{ t()('salesOrderId') }}</dt>
+          <dd>{{ order.id }}</dd>
+          <dt>{{ t()('admissionLineId') }}</dt>
+          <dd>{{ order.allocationSource?.line }}</dd>
+          <dt>{{ t()('admissionEvent') }}</dt>
+          <dd>{{ order.allocationSource?.event }}</dd>
+        </dl>
+      </details>
+    </section>
+
+    @if (saved(); as result) {
+      <section class="card" aria-labelledby="original-allocation">
+        <h2 #resultHeading id="original-allocation" tabindex="-1">
+          {{ t()('admissionOriginal') }}
+        </h2>
+        <dl>
+          <dt>{{ t()('warehouseWorkspace') }}</dt>
+          <dd>
+            @if (state().layout?.warehouse; as warehouse) {
+              {{ warehouse.code }} · {{ warehouse.name }}
+            } @else {
+              {{ result.warehouse_id }}
+            }
+          </dd>
+          <dt>{{ t()('admissionWarehouseRevision') }}</dt>
+          <dd>{{ result.warehouse_revision }}</dd>
+          <dt>{{ t()('locatedAllocated') }}</dt>
+          <dd>{{ result.allocated }} {{ result.unit }}</dd>
+          <dt>{{ t()('locatedShortage') }}</dt>
+          <dd>{{ result.shortage }} {{ result.unit }}</dd>
+        </dl>
+        <h3>{{ t()('admissionBins') }}</h3>
+        @if (result.locations.size) {
+          <ul>
+            @for (bin of result.locations; track bin[0]) {
+              <li>
+                {{ binNames().get(bin[0]) ?? bin[0] }}: {{ bin[1] }}
+                {{ result.unit }}
+              </li>
+            }
+          </ul>
+        } @else {
+          <p>{{ t()('admissionNoBins') }}</p>
+        }
+        <p>{{ t()('admissionPhysical') }}</p>
+        @if (mayReadWarehouse()) {
+          <a
+            [routerLink]="[warehouseRoute, result.warehouse_id]"
+            [queryParams]="scopeQuery()"
+          >
+            {{ t()('admissionWarehouseLink') }}
+          </a>
+        }
+      </section>
+    } @else if (outcomeMessage(); as message) {
+      <erp-feedback [message]="t()(message)" />
+    }
+
+    @if (state().notice; as notice) {
+      <erp-feedback [message]="t()(notice)" />
+    }
+    @if (state().review; as review) {
+      <section class="card" aria-labelledby="allocation-review">
+        <h2 #reviewHeading id="allocation-review" tabindex="-1">
+          {{ t()('admissionReview') }}
+        </h2>
+        <dl>
+          <dt>{{ t()('warehouseWorkspace') }}</dt>
+          <dd>{{ review.warehouse.code }} · {{ review.warehouse.name }}</dd>
+          <dt>{{ t()('admissionWarehouseRevision') }}</dt>
+          <dd>{{ review.command.expected_warehouse_revision }}</dd>
+          <dt>{{ t()('admissionOrderRevision') }}</dt>
+          <dd>{{ review.command.expected_order_revision }}</dd>
+          <dt>{{ t()('admissionLineId') }}</dt>
+          <dd>
+            {{ order.sku }} / {{ order.productRevision }} · {{ order.pieces }}
+            {{ order.unit }} ({{ key()?.line }})
+          </dd>
+        </dl>
+        @if (state().uncertain) {
+          <p>{{ t()('admissionReplayHint') }}</p>
+        }
+        <div class="actions">
+          <button type="button" [disabled]="!maySubmit()" (click)="submit()">
+            <svg lucideCheck aria-hidden="true"></svg>
+            {{ t()(state().uncertain ? 'locatedReplay' : 'admissionSubmit') }}
+          </button>
+          @if (!state().uncertain) {
+            <button
+              type="button"
+              [disabled]="state().busy"
+              (click)="cancelReview()"
+            >
+              <svg lucideX aria-hidden="true"></svg>
+              {{ t()('warehouseCancel') }}
+            </button>
+          }
+        </div>
+      </section>
+    } @else if (
+      outcomeMessage() === 'admissionMissing' && !state().refreshRequired
+    ) {
+      @if (mayWrite()) {
+        <section class="card" aria-labelledby="allocation-destination">
+          <h2 id="allocation-destination">{{ t()('admissionDestination') }}</h2>
+          @switch (state().catalog?.kind) {
+            @case ('ok') {
+              <label for="destination">{{ t()('admissionChoose') }}</label>
+              <select id="destination" [formControl]="selection">
+                <option value="">{{ t()('admissionChoose') }}</option>
+                @for (warehouse of choices(); track warehouse.id) {
+                  <option [value]="warehouse.id">
+                    {{ warehouse.code }} · {{ warehouse.name }}
+                  </option>
+                }
+              </select>
+              @if (!choices().length) {
+                <p>{{ t()('admissionEmpty') }}</p>
+              }
+              <div class="actions">
+                <button
+                  type="button"
+                  [disabled]="state().busy || !selectedWarehouse()"
+                  (click)="prepare()"
+                >
+                  <svg lucideClipboardCheck aria-hidden="true"></svg>
+                  {{ t()('admissionReview') }}
+                </button>
+                @if (pages().length > 1) {
+                  <button
+                    type="button"
+                    [disabled]="state().busy"
+                    (click)="changePage(false)"
+                  >
+                    <svg lucideArrowLeft aria-hidden="true"></svg>
+                    {{ t()('warehousePrevious') }}
+                  </button>
+                }
+                @if (nextPage()) {
+                  <button
+                    type="button"
+                    [disabled]="state().busy"
+                    (click)="changePage(true)"
+                  >
+                    <svg lucideArrowRight aria-hidden="true"></svg>
+                    {{ t()('warehouseNext') }}
+                  </button>
+                }
+              </div>
+            }
+            @case ('denied') {
+              <erp-feedback [message]="t()('stockDenied')" />
+            }
+            @case ('missing') {
+              <erp-feedback [message]="t()('warehouseLegacy')" />
+            }
+            @case (undefined) {
+              <erp-feedback [message]="t()('busy')" />
+            }
+            @default {
+              <erp-feedback [message]="t()('warehouseReadFailed')" />
+            }
+          }
+        </section>
+      } @else {
+        <p>{{ t()('admissionReadOnly') }}</p>
+      }
+    }
+  }
+  <p>
+    <button type="button" [disabled]="state().busy" (click)="refresh()">
+      <svg lucideRefreshCw aria-hidden="true"></svg>
+      {{ t()('admissionRefresh') }}
+    </button>
+  </p>
+}

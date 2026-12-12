@@ -36,11 +36,11 @@ import { Feedback, PageHeading } from './ui';
 import {
   decodeJournal,
   decodeLocationDetails,
-  decodeLocationPage,
   decodeMovementAck,
   decodeStock,
   decodeWarehouse,
   decodeWarehousePage,
+  readWarehouseLayout,
   warehouseCode,
   warehouseGrants,
   warehouseItemRevision,
@@ -516,55 +516,15 @@ export class WarehouseWorkspace {
   }
 
   private async loadLayout(signal: AbortSignal) {
-    if (!this.can('layout')) return;
+    const id = this.warehouseId();
+    if (!id || !this.can('layout')) return;
     this.layout.set({ kind: 'loading' });
-    const path = this.path;
-    const warehouse = await this.read(path, signal, decodeWarehouse);
-    if (!this.valid(signal)) return;
-    if (warehouse.kind !== 'ok' || warehouse.value.id !== this.warehouseId()) {
-      this.layout.set(warehouse.kind === 'ok' ? { kind: 'failed' } : warehouse);
-      return;
-    }
-    const locations: Location[] = [];
-    let after: string | null = null;
-    // At most 256 locations and a 50-row page. Never mix revisions across pages.
-    for (let count = 0; count < 6; count++) {
-      const query = new URLSearchParams({ limit: '50' });
-      if (after) query.set('after', after);
-      const page = await this.read(
-        `${path}/locations?${query}`,
-        signal,
-        decodeLocationPage,
-      );
-      if (!this.valid(signal)) return;
-      if (
-        page.kind !== 'ok' ||
-        page.value.warehouse_revision !== warehouse.value.revision
-      ) {
-        this.layout.set(page.kind === 'ok' ? { kind: 'stale' } : page);
-        return;
-      }
-      locations.push(...page.value.rows);
-      after = page.value.next_after;
-      if (after === null) {
-        const ids = new Set(locations.map((location) => location.id));
-        this.layout.set(
-          locations.length > 256 ||
-            ids.size !== locations.length ||
-            locations.some(
-              (location) =>
-                location.parent_id !== null && !ids.has(location.parent_id),
-            )
-            ? { kind: 'failed' }
-            : {
-                ...warehouse,
-                value: { warehouse: warehouse.value, locations },
-              },
-        );
-        return;
-      }
-    }
-    this.layout.set({ kind: 'failed' });
+    const result = await readWarehouseLayout(
+      id,
+      this.api.requestHeaders(),
+      signal,
+    );
+    if (this.valid(signal)) this.layout.set(result);
   }
 
   protected async readStock() {

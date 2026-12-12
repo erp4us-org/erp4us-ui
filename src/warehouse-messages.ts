@@ -1,6 +1,48 @@
 import type { Movement } from './warehouse-api';
 
 export const warehouseEn = {
+  admissionTitle: 'Allocate confirmed line in a warehouse',
+  admissionIntro:
+    'Choose one warehouse. Inventory holds free whole EA in its active bins in location-code order and records any shortage.',
+  admissionLine: 'Confirmed Sales line',
+  admissionWrongLine: 'Sales did not return this confirmed, eligible line.',
+  admissionOrderRevision: 'Confirmed order revision',
+  admissionWarehouseRevision: 'Reviewed warehouse revision',
+  admissionReferences: 'Record references',
+  admissionLineId: 'Sales line ID',
+  admissionEvent: 'Confirmation event ID',
+  admissionOriginal: 'Original warehouse commitment',
+  admissionOriginalFound:
+    'The reviewed request conflicted. The saved original commitment is shown here.',
+  admissionBins: 'Original holds by bin',
+  admissionNoBins: 'No bin stock was committed.',
+  admissionPhysical:
+    'Allocation holds stock without reducing physical stock. This snapshot records the original hold, not today’s balance. It does not record a shipment or production posting.',
+  admissionWarehouseLink: 'Open scoped warehouse for current stock',
+  admissionReadFailed:
+    'Inventory did not return usable commitment evidence. Read again before preparing a decision.',
+  admissionMissing:
+    'No located commitment was returned. This owner may be older; a missing read does not resolve an uncertain submission.',
+  admissionUnsupported:
+    'This Inventory owner does not support reading located order commitments.',
+  admissionReview: 'Review warehouse allocation',
+  admissionSubmit: 'Submit reviewed allocation',
+  admissionReplayHint:
+    'Read again or replay the exact reviewed request in this session. Keep this link for readback after leaving.',
+  admissionDestination: 'Destination warehouse',
+  admissionChoose: 'Choose an active warehouse',
+  admissionEmpty: 'No active warehouses on this page.',
+  admissionReadOnly:
+    'This scope allows reading the commitment only. Allocating requires warehouse layout and allocation permissions.',
+  admissionRefresh: 'Read order and commitment again',
+  admissionWarehouseChanged:
+    'The chosen warehouse is no longer available as an active destination. Read again before reviewing.',
+  admissionConflict:
+    'Inventory rejected the decision. The order or layout revision may be stale, the line or stock ineligible, or a legacy reservation or other admission may already exist. Read again before reviewing.',
+  admissionWriteMissing:
+    'Inventory did not find the order, line, warehouse or allocation operation. Check the current records and owner version.',
+  admissionUncertain:
+    'The exact request is still unconfirmed. Keep the original review for recovery.',
   warehouseBackToWarehouse: 'Back to warehouse',
   locatedStock: 'Reserve stock in a bin',
   locatedCommitment: 'Located stock commitment',
@@ -168,6 +210,50 @@ export const warehouseEn = {
 };
 
 export const warehouseDe: typeof warehouseEn = {
+  admissionTitle: 'Bestätigte Position in einem Lager zuteilen',
+  admissionIntro:
+    'Wählen Sie ein Lager. Inventory reserviert freie ganze Stück in aktiven Lagerplätzen nach Platzcode und erfasst die Fehlmenge.',
+  admissionLine: 'Bestätigte Auftragsposition',
+  admissionWrongLine:
+    'Sales hat diese bestätigte, zuteilbare Position nicht zurückgegeben.',
+  admissionOrderRevision: 'Bestätigte Auftragsrevision',
+  admissionWarehouseRevision: 'Geprüfte Lagerrevision',
+  admissionReferences: 'Datensatzreferenzen',
+  admissionLineId: 'Auftragspositions-ID',
+  admissionEvent: 'ID des Bestätigungsereignisses',
+  admissionOriginal: 'Ursprüngliche Lagerreservierung',
+  admissionOriginalFound:
+    'Die geprüfte Anfrage führte zu einem Konflikt. Hier sehen Sie die gespeicherte ursprüngliche Reservierung.',
+  admissionBins: 'Ursprüngliche Reservierung nach Lagerplatz',
+  admissionNoBins: 'An keinem Lagerplatz wurde Bestand reserviert.',
+  admissionPhysical:
+    'Die Zuteilung bindet Bestand, ohne den physischen Bestand zu verringern. Diese Momentaufnahme zeigt die ursprüngliche Reservierung und keinen aktuellen Bestand. Sie erfasst weder einen Versand noch eine Fertigungsbuchung.',
+  admissionWarehouseLink:
+    'Lager im bestätigten Bereich für den aktuellen Bestand öffnen',
+  admissionReadFailed:
+    'Inventory hat keine auswertbaren Reservierungsdaten zurückgegeben. Lesen Sie erneut, bevor Sie eine Entscheidung vorbereiten.',
+  admissionMissing:
+    'Es wurde keine Lagerplatzreservierung zurückgegeben. Der Dienst kann älter sein; eine fehlende Antwort klärt eine unbestätigte Anfrage nicht.',
+  admissionUnsupported:
+    'Dieser Inventory-Dienst unterstützt das Lesen von Auftragsreservierungen nach Lagerplatz nicht.',
+  admissionReview: 'Lagerzuteilung prüfen',
+  admissionSubmit: 'Geprüfte Zuteilung senden',
+  admissionReplayHint:
+    'Lesen Sie erneut oder wiederholen Sie in dieser Sitzung genau dieselbe geprüfte Anfrage. Bewahren Sie den Link zum späteren Nachlesen auf.',
+  admissionDestination: 'Ziellager',
+  admissionChoose: 'Aktives Lager auswählen',
+  admissionEmpty: 'Auf dieser Seite gibt es keine aktiven Lager.',
+  admissionReadOnly:
+    'In diesem Bereich können Sie die Reservierung lesen. Für die Zuteilung benötigen Sie Berechtigungen für Lagerlayout und Reservierung.',
+  admissionRefresh: 'Auftrag und Reservierung erneut lesen',
+  admissionWarehouseChanged:
+    'Das ausgewählte Lager steht nicht mehr als aktives Ziel zur Verfügung. Lesen Sie die Daten vor der Prüfung erneut.',
+  admissionConflict:
+    'Inventory hat die Entscheidung abgelehnt. Auftrag oder Lagerlayout können veraltet sein, Position oder Bestand ungeeignet, oder es besteht bereits eine ältere Reservierung oder andere Zuteilung. Lesen Sie die Daten vor einer erneuten Prüfung.',
+  admissionWriteMissing:
+    'Inventory konnte Auftrag, Position, Lager oder Zuteilungsfunktion nicht finden. Prüfen Sie die aktuellen Datensätze und die Dienstversion.',
+  admissionUncertain:
+    'Die genaue Anfrage ist weiterhin unbestätigt. Behalten Sie die ursprüngliche Prüfung zur Klärung bei.',
   warehouseBackToWarehouse: 'Zurück zum Lager',
   locatedStock: 'Bestand am Lagerplatz reservieren',
   locatedCommitment: 'Bestandszusage am Lagerplatz',

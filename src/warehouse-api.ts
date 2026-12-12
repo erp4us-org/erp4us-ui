@@ -139,15 +139,10 @@ export interface Movement {
 
 export type WarehouseResult<T> =
   | { kind: 'ok'; value: T; status: number }
+  | { kind: 'missing'; status: 404 | 405 | 501 }
   | {
       kind:
-        | 'denied'
-        | 'missing'
-        | 'conflict'
-        | 'invalid'
-        | 'unavailable'
-        | 'failed'
-        | 'stale';
+        'denied' | 'conflict' | 'invalid' | 'unavailable' | 'failed' | 'stale';
     };
 
 type Decoder<T> = (raw: unknown) => T | null;
@@ -508,7 +503,7 @@ export async function warehouseRequest<T>(
       case 404:
       case 405:
       case 501:
-        return { kind: 'missing' };
+        return { kind: 'missing', status: response.status };
       case 409:
         return { kind: 'conflict' };
       case 400:
@@ -523,4 +518,52 @@ export async function warehouseRequest<T>(
   } catch {
     return { kind: 'failed' };
   }
+}
+
+export async function readWarehouseLayout(
+  id: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<WarehouseResult<{ warehouse: Warehouse; locations: Location[] }>> {
+  const path = `${warehousesPath}/${id}`;
+  const warehouse = await warehouseRequest(
+    path,
+    headers,
+    signal,
+    decodeWarehouse,
+  );
+  if (warehouse.kind !== 'ok') return warehouse;
+  if (warehouse.value.id !== id) return { kind: 'failed' };
+
+  const locations: Location[] = [];
+  let after: string | null = null;
+  // At most 256 locations. Do not mix layout revisions across pages.
+  for (let count = 0; count < 6; count++) {
+    const query = new URLSearchParams({ limit: '50' });
+    if (after) query.set('after', after);
+    const page = await warehouseRequest(
+      `${path}/locations?${query}`,
+      headers,
+      signal,
+      decodeLocationPage,
+    );
+    if (page.kind !== 'ok') return page;
+    if (page.value.warehouse_revision !== warehouse.value.revision)
+      return { kind: 'stale' };
+    locations.push(...page.value.rows);
+    after = page.value.next_after;
+    if (after === null) {
+      const ids = new Set(locations.map((location) => location.id));
+      if (
+        locations.length > 256 ||
+        ids.size !== locations.length ||
+        locations.some(
+          ({ parent_id }) => parent_id !== null && !ids.has(parent_id),
+        )
+      )
+        return { kind: 'failed' };
+      return { ...warehouse, value: { warehouse: warehouse.value, locations } };
+    }
+  }
+  return { kind: 'failed' };
 }

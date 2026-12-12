@@ -22,7 +22,7 @@ import {
 } from './production-run-ref';
 import { isPurchaseRecordId, issuedPurchaseRoute } from './purchase-batch-api';
 import { receiptId } from './purchase-receipt-api';
-import { salesOrdersRoute } from './sales-api';
+import { salesAllocationSegment, salesOrdersRoute } from './sales-api';
 import { supplierQuoteId, supplierQuoteRoute } from './supplier-quote-api';
 import { warehouseRoute } from './warehouse-api';
 
@@ -194,6 +194,12 @@ export function recordReturnTarget(value: unknown): string | null {
     segments.length === 4 &&
     path.startsWith(`${salesOrdersRoute}/`) &&
     isArticleId(segments[3]);
+  const salesAllocation =
+    segments.length === 6 &&
+    path.startsWith(`${salesOrdersRoute}/`) &&
+    receiptId(segments[3]) &&
+    segments[4] === salesAllocationSegment &&
+    receiptId(segments[5]);
   const materialPlan =
     segments.length === 5 &&
     path.startsWith(`${materialPlansRoute}/`) &&
@@ -269,6 +275,7 @@ export function recordReturnTarget(value: unknown): string | null {
     !masterRecord &&
     !reservation &&
     !salesOrder &&
+    !salesAllocation &&
     !materialPlan &&
     !partnerCatalog &&
     !warehouseRecord &&
@@ -290,6 +297,7 @@ export function recordReturnTarget(value: unknown): string | null {
     return supplierQuote ||
       issuedPurchase ||
       salesOrder ||
+      salesAllocation ||
       materialPlan ||
       classificationRecord ||
       classSuccessor ||
