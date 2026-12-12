@@ -14,7 +14,7 @@ const foreign = 'ca9a0003-0000-4000-8000-000000000107';
 const fixturePath = '**/fixtures/capacity-v1.json';
 const englishAction = 'Explain capacity conflicts (synthetic)';
 
-async function openWorkspace(
+async function connectWorkspace(
   page: Page,
   capacityFixture = true,
   token = 'synthetic-capacity-planner',
@@ -40,7 +40,11 @@ async function openWorkspace(
     capacityFixture,
   });
   await page.waitForURL(/\/$/);
-  await workspaceConversation(page).click();
+}
+
+async function openWorkspace(page: Page, capacityFixture = true, token?: string) {
+  await connectWorkspace(page, capacityFixture, token);
+  await openWorkspaceConversation(page);
 }
 
 async function offerFixture(page: Page) {
@@ -70,7 +74,7 @@ for (const locale of ['en', 'de'] as const) {
   }) => {
     await page.setViewportSize({ width: 320, height: 900 });
     const reads = await offerFixture(page);
-    await openWorkspace(page);
+    await connectWorkspace(page);
     if (locale === 'de') await setWorkspaceLanguage(page, 'de');
     const english = locale === 'en';
     const action = page.getByRole('button', {
@@ -85,7 +89,12 @@ for (const locale of ['en', 'de'] as const) {
       })
       .focus();
     await page.keyboard.press('Tab');
-    await expect(workspaceConversation(page)).toBeFocused();
+    const toggle = workspaceConversation(page);
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(action).toBeVisible();
     await page.keyboard.press('Tab');
     await expect(action).toBeFocused();
     expect(reads).toEqual([]);
