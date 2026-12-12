@@ -190,7 +190,10 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
   ).toBeVisible();
   await expect(journal.getByText('No warehouse endpoint')).toBeVisible();
   await expect(journal.getByText('Unlocated warehouse pool')).toBeVisible();
-  await expect(journal.getByText(location, { exact: true })).toBeVisible();
+  const receiptId = journal.getByText(location, { exact: true });
+  await expect(receiptId).toBeHidden();
+  await journal.getByText('Actor and record IDs', { exact: true }).press('Enter');
+  await expect(receiptId).toBeVisible();
   await journal.getByRole('button', { name: 'Next page' }).click();
   await expect(
     journal.getByText('No posted movements on this page.'),

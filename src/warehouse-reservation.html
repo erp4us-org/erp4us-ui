@@ -4,7 +4,7 @@
   </h2>
   <p>{{ t()('locatedIntro') }}</p>
   @if (!reservationId()) {
-    <form (ngSubmit)="searchArticles()">
+    <form (submit)="$event.preventDefault(); searchArticles()">
       <fieldset
         class="warehouse-fields located-fields"
         [disabled]="busy() || !!command() || !!allocation()"
