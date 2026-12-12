@@ -20,7 +20,10 @@ import {
 } from './supplier-confirmation-messages';
 import { supplierPricesDe, supplierPricesEn } from './supplier-prices-messages';
 
+import { warehouseDe, warehouseEn } from './warehouse-messages';
+
 const en = {
+  ...warehouseEn,
   ...classificationEn,
   ...classificationHelpEn,
   ...articleUnitRolesEn,
@@ -1176,6 +1179,7 @@ const en = {
     'The access context changed. Retrieve the article again in the selected context.',
 };
 const de: typeof en = {
+  ...warehouseDe,
   ...classificationDe,
   ...classificationHelpDe,
   ...articleUnitRolesDe,

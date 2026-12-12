@@ -24,6 +24,7 @@ import { isPurchaseRecordId, issuedPurchaseRoute } from './purchase-batch-api';
 import { receiptId } from './purchase-receipt-api';
 import { salesOrdersRoute } from './sales-api';
 import { supplierQuoteId, supplierQuoteRoute } from './supplier-quote-api';
+import { warehouseRoute } from './warehouse-api';
 
 interface RecordScope {
   tenant_id: string;
@@ -168,6 +169,7 @@ export function recordReturnTarget(value: unknown): string | null {
       partnersRoute,
       classificationRoute,
       classificationAttributesRoute,
+      warehouseRoute,
     ].includes(value)
   )
     return value;
@@ -196,6 +198,11 @@ export function recordReturnTarget(value: unknown): string | null {
     path.startsWith(`${materialPlansRoute}/`) &&
     exactPlan(segments[2], segments[3], segments[4]);
   const partnerCatalog = path === partnersRoute;
+  const warehouseRecord =
+    segments.length === 3 &&
+    path.startsWith(`${warehouseRoute}/`) &&
+    receiptId(segments[2]);
+  const warehouseCatalog = path === warehouseRoute;
   const classificationCatalog =
     path === classificationRoute || path === classificationAttributesRoute;
   const classificationCreate =
@@ -248,6 +255,8 @@ export function recordReturnTarget(value: unknown): string | null {
     !salesOrder &&
     !materialPlan &&
     !partnerCatalog &&
+    !warehouseRecord &&
+    !warehouseCatalog &&
     !classificationCatalog &&
     !classificationCreate &&
     !classificationRecord &&

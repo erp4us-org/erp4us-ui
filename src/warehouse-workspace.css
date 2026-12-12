@@ -1,0 +1,97 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.warehouse-toolbar,
+.warehouse-fields,
+.warehouse-location {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.warehouse-section,
+.warehouse-review,
+.warehouse-journal > li {
+  margin-block: 1rem;
+}
+
+.warehouse-section {
+  scroll-margin-block-start: 1rem;
+}
+
+.warehouse-review {
+  padding-block: 1rem;
+  border-block-start: var(--border-width) solid var(--edge-strong);
+}
+
+.warehouse-fields label {
+  min-inline-size: 0;
+  flex: 1 1 11rem;
+}
+
+.warehouse-fields input:not([type='checkbox']),
+.warehouse-fields select {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.warehouse-fields .warehouse-checkbox {
+  flex: 0 1 auto;
+  align-self: center;
+}
+
+.warehouse-location {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.warehouse-list > li {
+  padding-block: 0.35rem;
+}
+
+.warehouse-balances {
+  inline-size: 100%;
+  table-layout: fixed;
+}
+
+.warehouse-balances th:first-child {
+  inline-size: 34%;
+}
+
+.warehouse-balances th,
+.warehouse-balances td {
+  padding-inline: 0.35rem;
+  text-align: start;
+  vertical-align: top;
+}
+
+.warehouse-journal {
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+.warehouse-journal > li {
+  border-block-start: var(--border-width) solid var(--edge-strong);
+  padding-block-start: 0.75rem;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 0.25rem 0.75rem;
+}
+
+dd {
+  margin: 0;
+}
+
+a svg {
+  inline-size: 1em;
+  block-size: 1em;
+  vertical-align: text-bottom;
+}
