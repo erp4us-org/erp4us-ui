@@ -111,7 +111,7 @@ type Decoder<T> = (raw: unknown) => T | null;
 export function warehouseText(value: unknown): value is string {
   return (
     typeof value === 'string' &&
-    value === value.trim() &&
+    !/^\p{White_Space}|\p{White_Space}$/u.test(value) &&
     !/[\u0000-\u001f\u007f-\u009f]/u.test(value) &&
     [...value].length > 0 &&
     [...value].length <= 120

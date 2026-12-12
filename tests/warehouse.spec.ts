@@ -141,7 +141,9 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
   });
   await page.goto('/warehouses');
   await connect(page);
-  await page.getByRole('link', { name: 'Return to requested view' }).click();
+  await page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .click();
   const main = page.getByRole('main');
   const catalog = main.getByRole('region', { name: 'Warehouse catalog' });
   await catalog
@@ -207,7 +209,7 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
   ).toEqual([]);
   await page
-    .getByLabel('Firma und Organisation')
+    .getByLabel('Mandant und Organisation')
     .selectOption({ label: 'Synthetic Works / Other' });
   await expect(
     main.getByText('Synthetic Works / Operations', { exact: true }),
@@ -228,7 +230,9 @@ test('fixture: older Inventory catalog is explicitly unavailable', async ({
     'inventory.warehouse.write',
     'inventory.stock-threshold.read',
   ]);
-  await page.getByRole('link', { name: 'Return to requested view' }).click();
+  await page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .click();
   const main = page.getByRole('main');
   await expect(
     main.getByText(

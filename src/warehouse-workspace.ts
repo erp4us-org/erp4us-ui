@@ -54,6 +54,7 @@ import {
   type Location,
   type Movement,
   type Page,
+  type Quantities,
   type Stock,
   type StockQuery,
   type Warehouse,
@@ -115,6 +116,8 @@ interface MoveCommand {
   query: StockQuery;
   from: string | null;
   to: string | null;
+  sourceBefore: Quantities;
+  destinationBefore: Quantities | null;
   quantity: string;
   reference: string;
   reverses?: string;
@@ -920,6 +923,9 @@ export class WarehouseWorkspace {
       query,
       from,
       to,
+      sourceBefore: evidence,
+      destinationBefore:
+        stock.value.buckets.find((bucket) => bucket.location_id === to) ?? null,
       quantity: amount,
       reference: transfer ? reference : '',
       reverses,

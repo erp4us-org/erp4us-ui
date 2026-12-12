@@ -173,8 +173,9 @@ export function recordReturnTarget(value: unknown): string | null {
     ].includes(value)
   )
     return value;
-  const [path, query, ...extra] = value.split('?');
-  if (extra.length) return null;
+  const [target, fragment, ...extraFragments] = value.split('#');
+  const [path, query, ...extra] = target.split('?');
+  if (extra.length || extraFragments.length) return null;
   const segments = path.split('/');
   const masterRecord =
     segments.length === 3 &&
@@ -203,6 +204,15 @@ export function recordReturnTarget(value: unknown): string | null {
     path.startsWith(`${warehouseRoute}/`) &&
     receiptId(segments[2]);
   const warehouseCatalog = path === warehouseRoute;
+  if (
+    fragment !== undefined &&
+    (!warehouseRecord ||
+      !['warehouse-layout', 'warehouse-stock', 'warehouse-journal'].includes(
+        fragment,
+      ))
+  )
+    return null;
+  const section = fragment ? `#${fragment}` : '';
   const classificationCatalog =
     path === classificationRoute || path === classificationAttributesRoute;
   const classificationCreate =
@@ -280,7 +290,7 @@ export function recordReturnTarget(value: unknown): string | null {
       productionRun ||
       shipmentReview
       ? null
-      : path;
+      : `${path}${section}`;
   const params = new URLSearchParams(query);
   const scope = recordLinkScope(params);
   const role =
@@ -304,5 +314,5 @@ export function recordReturnTarget(value: unknown): string | null {
   const verified = new URLSearchParams(partnerCatalogQuery(scope, role));
   if (exactAssignment) verified.set('assignment', String(exactAssignment));
   if (canonical) verified.set('view', 'canonical');
-  return `${path}?${verified}`;
+  return `${path}?${verified}${section}`;
 }

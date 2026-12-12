@@ -13,6 +13,7 @@ export const warehouseEn = {
   warehouseEmpty: 'No warehouse layouts in this selection.',
   warehouseNoMatch: 'No matching warehouse on this page.',
   warehouseExactId: 'Known Inventory warehouse UUID',
+  warehouseId: 'Warehouse ID',
   warehouseNoCatalogGrant:
     'Your scope does not grant catalog access. Open a known warehouse directly.',
   warehouseOpen: 'Open warehouse',
@@ -130,6 +131,7 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseEmpty: 'Keine Lagereinrichtungen in dieser Auswahl.',
   warehouseNoMatch: 'Kein passendes Lager auf dieser Seite.',
   warehouseExactId: 'Bekannte Lager-UUID aus Inventory',
+  warehouseId: 'Lager-ID',
   warehouseNoCatalogGrant:
     'Für das Verzeichnis fehlt die Berechtigung. Ein bekanntes Lager kann direkt geöffnet werden.',
   warehouseOpen: 'Lager öffnen',

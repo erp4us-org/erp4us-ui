@@ -56,6 +56,9 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   const code = `UI-${randomUUID().slice(0, 8).toUpperCase()}`;
   const bookmark = `/warehouses/${warehouse}?tenant=${tenant}&organization=${organization}`;
   const main = page.getByRole('main');
+  const locations = main
+    .getByRole('region', { name: 'Layout and locations' })
+    .getByRole('listitem');
   const action = (name: string) =>
     main.getByRole('button', { name, exact: true });
 
@@ -109,16 +112,24 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
       .selectOption({ label: 'GENERAL · General' });
     await action('Save layout change').click();
     await expect(
-      main.getByText(`GENERAL / ${binCode}`, { exact: false }),
+      locations.filter({ hasText: `GENERAL / ${binCode}` }),
     ).toBeVisible();
   }
   await createBin('BIN-1', 'Receiving bin');
   await createBin('BIN-2', 'Inspection bin');
+  await action('Edit location: BIN-2').click();
+  await main.getByLabel('Parent location').selectOption({
+    label: 'GENERAL / BIN-1 · Receiving bin',
+  });
+  await action('Save layout change').click();
+  await expect(
+    locations.filter({ hasText: 'GENERAL / BIN-1 / BIN-2' }),
+  ).toBeVisible();
   await action('Edit warehouse').click();
   const external = await page.request.put(owner, {
     headers,
     data: {
-      expected_revision: 3,
+      expected_revision: 4,
       name: 'NovaMotion main warehouse',
       active: true,
     },
@@ -133,10 +144,18 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
     main.getByRole('heading', { name: 'NovaMotion main warehouse' }),
   ).toBeVisible();
   await expect(
-    main.getByText('Layout revision 4', { exact: false }),
+    main.getByText('Layout revision 5', { exact: false }),
   ).toBeVisible();
 
   await main.getByLabel('Exact item SKU', { exact: true }).fill('NM-PROFILE');
+  await main.getByLabel('Location', { exact: true }).selectOption({
+    label: 'GENERAL / BIN-1 · Receiving bin',
+  });
+  await action('Read stock').click();
+  await expect(
+    main.getByText(/No balance evidence for this selection/),
+  ).toBeVisible();
+  await main.getByLabel('Location', { exact: true }).selectOption('');
   await action('Read stock').click();
   const balances = main.getByRole('table', { name: 'Recorded stock · EA' });
   await expect(
@@ -189,24 +208,23 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
     .selectOption({ label: 'GENERAL / BIN-1 · Receiving bin' });
   await main
     .getByLabel('To', { exact: true })
-    .selectOption({ label: 'GENERAL / BIN-2 · Inspection bin' });
+    .selectOption({ label: 'GENERAL / BIN-1 / BIN-2 · Inspection bin' });
   await main.getByLabel('Quantity (whole EA)').fill('2');
   await main
     .getByLabel('Business reference', { exact: true })
     .fill('RELOCATE-14');
   await action('Review movement').click();
   await action('Post reviewed movement').click();
-  const transfer = journal
-    .getByRole('listitem')
-    .filter({
-      has: journal.getByRole('heading', {
-        name: 'Transfer between locations · 2 EA',
-      }),
-    });
+  const transfer = journal.getByRole('listitem').filter({
+    has: page.getByRole('heading', {
+      name: 'Transfer between locations · 2 EA',
+    }),
+  });
   await expect(transfer.getByText('RELOCATE-14')).toBeVisible();
   await expect(
     balances.getByRole('row', { name: 'BIN-2 · Inspection bin 2 0 2' }),
   ).toBeVisible();
+  await balances.evaluate((table) => table.scrollIntoView({ block: 'center' }));
   await page.screenshot({
     path: testInfo.outputPath('catalog-warehouse-stock-desktop.png'),
   });
@@ -241,19 +259,23 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   expect(foreign.status()).toBe(404);
   const denied = await page.request.put(owner, {
     headers: { ...headers, Authorization: `Bearer ${reader}` },
-    data: { expected_revision: 4, name: 'Denied', active: true },
+    data: { expected_revision: 5, name: 'Denied', active: true },
   });
   expect(denied.status()).toBe(403);
 
   await page.reload();
   await signIn(page, reader);
-  await page.getByRole('link', { name: 'Return to requested view' }).click();
+  await page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .click();
   await expect(page).toHaveURL(bookmark);
   await expect(journal.getByText('Wrong inspection bin')).toBeVisible();
   await expect(action('Edit warehouse')).toHaveCount(0);
   await expect(action('Prepare full reversal')).toHaveCount(0);
   await page.setViewportSize({ width: 360, height: 800 });
-  await journal.scrollIntoViewIfNeeded();
+  await journal
+    .getByRole('heading', { name: 'Movement journal', exact: true })
+    .evaluate((heading) => heading.scrollIntoView());
   await page.screenshot({
     path: testInfo.outputPath('catalog-warehouse-journal-mobile.png'),
   });

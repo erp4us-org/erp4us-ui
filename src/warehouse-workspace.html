@@ -156,6 +156,9 @@
       }
     </section>
   } @else {
+    <p>
+      {{ t()('warehouseId') }}: <code>{{ warehouseId() }}</code>
+    </p>
     <nav
       class="warehouse-toolbar"
       [attr.aria-label]="t()('warehouseWorkspace')"
@@ -392,9 +395,19 @@
             </p>
             <dl>
               <dt>{{ t()('warehouseSource') }}</dt>
-              <dd>{{ locationName(review.from) }}</dd>
+              <dd>
+                {{ locationName(review.from) }} · {{ t()('warehouseFree') }}:
+                {{ review.sourceBefore.available }} EA
+              </dd>
               <dt>{{ t()('warehouseDestination') }}</dt>
-              <dd>{{ locationName(review.to) }}</dd>
+              <dd>
+                {{ locationName(review.to) }} · {{ t()('warehouseFree') }}:
+                @if (review.destinationBefore; as observed) {
+                  {{ observed.available }} EA
+                } @else {
+                  {{ t()('stockNotEvidenced') }}
+                }
+              </dd>
               @if (review.reference) {
                 <dt>
                   {{
