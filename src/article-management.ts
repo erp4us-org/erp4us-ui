@@ -298,7 +298,7 @@ export class ArticleManagement {
     computation: (): 'lifecycle' | 'policy' | null => null,
   });
   protected readonly syncing = linkedSignal({
-    source: () => [this.id(), this.api.scopedContext()],
+    source: () => [this.open(), this.article(), this.api.scopedContext()],
     computation: () => false,
   });
   protected readonly invalid = signal(false);
