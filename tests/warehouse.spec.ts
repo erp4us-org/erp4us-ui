@@ -4,10 +4,12 @@ import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
+import type { ReserveStock } from '../src/warehouse-api';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
 const other = '8af68084-19d6-4e31-8203-f9f4708b9bee';
+const actor = 'bd0bf80d-d628-4e16-9e90-d5a7c3a802f';
 const warehouse = '49e7372b-0b8d-4363-b610-99ce38348825';
 const location = '49e7372b-0b8d-4363-b610-99ce38348826';
 const root = '/v1/inventory/warehouses';
@@ -34,6 +36,7 @@ async function connect(page: Page, permissions = reader) {
   await page.route('**/v1/session', (route) =>
     route.fulfill({
       json: {
+        actor_id: actor,
         grants: [organization, other].map((id) => ({
           tenant_id: tenant,
           organization_id: id,
@@ -218,6 +221,223 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
     0,
   );
   expect(stockReadCount).toBe(2);
+});
+
+test('fixture: stale, uncertain and unsupported bin reservations keep distinct recovery paths', async ({
+  page,
+}) => {
+  const reservationPath = `${detail}/stock-reservations`;
+  const posts: ReserveStock[] = [];
+  let revision = 1;
+  let recorded = false;
+  let readCount = 0;
+  let revealCommitment = false;
+  const article = {
+    id: '955c6eed-539b-421a-a6d3-50d408b25703',
+    name: 'Aluminium profile',
+    sku: 'NM-PROFILE',
+    revision: 8,
+  };
+  await page.route('**/v1/articles:search-page', (route) => {
+    expect(route.request().headers()['x-erp4us-organization']).toBe(
+      organization,
+    );
+    expect(route.request().postDataJSON().query).toBe('Aluminium');
+    return route.fulfill({
+      json: { items: [article], next_after: null, truncated: false },
+    });
+  });
+  await page.route(`**${detail}**`, (route) => {
+    const request = route.request();
+    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    const url = new URL(request.url());
+    switch (url.pathname) {
+      case detail:
+        return route.fulfill({ json: { ...row, revision } });
+      case `${detail}/locations`:
+        return route.fulfill({
+          json: {
+            warehouse_revision: revision,
+            next_after: null,
+            rows: [
+              {
+                id: location,
+                code: 'GENERAL',
+                name: 'General',
+                active: true,
+                parent_id: null,
+              },
+            ],
+          },
+        });
+      case `${detail}/stock`:
+        expect(url.searchParams.get('sku')).toBe(article.sku);
+        expect(url.searchParams.has('revision')).toBe(false);
+        return route.fulfill({
+          json: {
+            sku: article.sku,
+            warehouse_id: warehouse,
+            revision: null,
+            location_id: location,
+            unit: 'EA',
+            total: null,
+            buckets: [],
+          },
+        });
+      case `${detail}/stock-movements`:
+        return route.fulfill({ json: { rows: [], next_after: null } });
+      case reservationPath: {
+        const command = request.postDataJSON() as ReserveStock;
+        posts.push(command);
+        expect(command.revision).toBeNull();
+        if (posts.length === 1) {
+          expect(command.expected_revision).toBe(1);
+          revision++;
+          return route.fulfill({ status: 409 });
+        }
+        if (posts.length === 2) {
+          expect(command.expected_revision).toBe(2);
+          expect(command.reservation_id).not.toBe(posts[0].reservation_id);
+          return route.fulfill({ status: 503 });
+        }
+        if (posts.length === 3) {
+          expect(command).toEqual(posts[1]);
+          recorded = true;
+          return route.fulfill({ status: 200, json: allocation(command) });
+        }
+        return route.fulfill({ status: 405 });
+      }
+      default:
+        if (url.pathname === `${reservationPath}/${posts[1]?.reservation_id}`) {
+          readCount++;
+          if (recorded && revealCommitment)
+            return route.fulfill({
+              json: { allocation: allocation(posts[1]), settlement: null },
+            });
+        }
+        return route.fulfill({ status: 404 });
+    }
+  });
+  function allocation(command: ReserveStock) {
+    return {
+      reservation_id: command.reservation_id,
+      location_id: location,
+      sku: article.sku,
+      revision: null,
+      unit: 'EA',
+      requested: command.quantity,
+      allocated: '0',
+      shortage: command.quantity,
+      business_reference: command.business_reference,
+      actor,
+      recorded_at: '2026-01-02T10:00:00Z',
+    };
+  }
+  await page.goto(bookmark);
+  const permissions = [
+    ...reader,
+    'master-data.article.read',
+    'inventory.warehouse-stock.reserve',
+    'inventory.warehouse-stock.reservation.read',
+    'inventory.warehouse-stock.settle',
+  ];
+  await connect(page, permissions);
+  await page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .click();
+  const located = page.getByRole('region', { name: 'Reserve stock in a bin' });
+  const button = (name: string) =>
+    located.getByRole('button', { name, exact: true });
+  await located.getByRole('searchbox').fill('Aluminium');
+  await button('Find Articles').click();
+  await button('Aluminium profile · NM-PROFILE').press('Enter');
+  const bin = located.getByRole('combobox', { name: 'Stock bin' });
+  await expect(bin).toBeFocused();
+  await bin.selectOption(location);
+  await button('Read bin stock').click();
+  await expect(located.getByText(/No balance is recorded/)).toBeVisible();
+  await located.getByLabel('Requested quantity (whole EA)').fill('7');
+  await located.getByLabel('Business reference').fill('SYNTHETIC-ORDER');
+  await button('Review reservation').click();
+  await expect(
+    located.getByRole('heading', { name: 'Review reservation' }),
+  ).toBeFocused();
+  expect(posts).toHaveLength(0);
+  await button('Submit reviewed reservation').click();
+  await expect(
+    located.getByText(/Inventory reported a conflict/),
+  ).toBeVisible();
+  await expect(button('Review reservation')).toHaveCount(0);
+  await button('Read bin stock').click();
+  await button('Review reservation').click();
+  await button('Submit reviewed reservation').click();
+  await expect(located.getByText(/Inventory.*unavailable/i)).toBeVisible();
+  await button('Read saved commitment').click();
+  await expect(
+    located.getByText(/does not establish that the decision failed/),
+  ).toBeVisible();
+  expect(posts).toHaveLength(2);
+  await button('Replay exact decision').click();
+  await expect(
+    located.getByText(/Current hold status is unknown/),
+  ).toBeVisible();
+  await expect(button('Review release')).toHaveCount(0);
+  revealCommitment = true;
+  await button('Read saved commitment').click();
+  await expect(located.getByText('Held at readback: 0 EA')).toBeVisible();
+  await expect(button('Review release')).toBeVisible();
+  await expect(button('Review consumption')).toHaveCount(0);
+  await page.setViewportSize({ width: 360, height: 800 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .include('#located-stock-heading, erp-warehouse-reservation')
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+
+  const link = located.getByRole('link', { name: 'Open scoped commitment' });
+  const href = await link.getAttribute('href');
+  await link.click();
+  const commitment = page.getByRole('region', {
+    name: 'Located stock commitment',
+  });
+  await expect(commitment.getByText('SYNTHETIC-ORDER')).toBeVisible();
+  const readsBeforeSwitch = readCount;
+  await page
+    .getByLabel('Company and organization')
+    .selectOption({ label: 'Synthetic Works / Other' });
+  await expect(commitment).toHaveCount(0);
+  expect(readCount).toBe(readsBeforeSwitch);
+  await page
+    .getByLabel('Company and organization')
+    .selectOption({ label: 'Synthetic Works / Operations' });
+  await expect(commitment.getByText('SYNTHETIC-ORDER')).toBeVisible();
+  await page.reload();
+  await connect(page, permissions);
+  await page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .click();
+  expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(href);
+  await expect(commitment.getByText('SYNTHETIC-ORDER')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Back to warehouse' }).click();
+  await located.getByRole('searchbox').fill('Aluminium');
+  await button('Find Articles').click();
+  await button('Aluminium profile · NM-PROFILE').click();
+  await bin.selectOption(location);
+  await button('Read bin stock').click();
+  await located.getByLabel('Requested quantity (whole EA)').fill('1');
+  await located.getByLabel('Business reference').fill('OTHER-ORDER');
+  await button('Review reservation').click();
+  await button('Submit reviewed reservation').click();
+  await expect(located.getByText(/An older owner may support/)).toBeVisible();
+  await expect(
+    located.getByRole('link', { name: 'Recorded stock' }),
+  ).toHaveAttribute('href', '#warehouse-stock');
 });
 
 test('fixture: older Inventory catalog is explicitly unavailable', async ({

@@ -10,21 +10,32 @@
 } @else {
   <div class="warehouse-toolbar">
     @if (warehouseId()) {
-      <a [routerLink]="warehouseRoute" [queryParams]="scopeQuery()">
+      <a
+        [routerLink]="
+          reservationId() ? [warehouseRoute, warehouseId()] : warehouseRoute
+        "
+        [queryParams]="scopeQuery()"
+      >
         <svg lucideArrowLeft aria-hidden="true"></svg>
-        {{ t()('warehouseWorkspace') }}
+        {{
+          t()(
+            reservationId() ? 'warehouseBackToWarehouse' : 'warehouseWorkspace'
+          )
+        }}
       </a>
     }
     <strong>{{ scopeLabel() }}</strong>
-    <button
-      type="button"
-      class="secondary"
-      [disabled]="busy()"
-      (click)="refresh()"
-    >
-      <svg lucideRotateCw aria-hidden="true"></svg>
-      {{ t()('warehouseRefresh') }}
-    </button>
+    @if (!reservationId()) {
+      <button
+        type="button"
+        class="secondary"
+        [disabled]="busy()"
+        (click)="refresh()"
+      >
+        <svg lucideRotateCw aria-hidden="true"></svg>
+        {{ t()('warehouseRefresh') }}
+      </button>
+    }
   </div>
   <div class="warehouse-notice" role="status">
     @if (notice(); as message) {
@@ -150,10 +161,15 @@
         <ng-container [ngTemplateOutlet]="layoutEditor" />
       }
     </section>
+  } @else if (reservationId()) {
+    <ng-container [ngTemplateOutlet]="locatedReservation" />
   } @else {
     <p>
       {{ t()('warehouseId') }}: <code>{{ warehouseId() }}</code>
     </p>
+    @if (showLocatedStock()) {
+      <ng-container [ngTemplateOutlet]="locatedReservation" />
+    }
     <nav
       class="warehouse-toolbar"
       [attr.aria-label]="t()('warehouseWorkspace')"
@@ -673,6 +689,19 @@
     }
   }
 }
+
+<ng-template #locatedReservation>
+  @if (warehouseId(); as id) {
+    <erp-warehouse-reservation
+      [warehouseId]="id"
+      [warehouse]="warehouse()"
+      [locations]="locations()"
+      [reservationId]="reservationId()"
+      [scopeLabel]="scopeLabel()"
+      (stockChanged)="refresh()"
+    />
+  }
+</ng-template>
 
 <ng-template #layoutEditor>
   @if (editor(); as edit) {

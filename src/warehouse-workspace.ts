@@ -61,6 +61,7 @@ import {
   type WarehouseResult,
 } from './warehouse-api';
 import { movementLabel, referenceLabels } from './warehouse-messages';
+import { WarehouseReservation } from './warehouse-reservation';
 
 type Permission = keyof typeof warehouseGrants;
 type Read<T> = WarehouseResult<T> | { kind: 'loading' };
@@ -131,6 +132,7 @@ interface MoveCommand {
     RouterLink,
     Feedback,
     PageHeading,
+    WarehouseReservation,
     LucideArrowLeft,
     LucideArrowRight,
     LucideCheck,
@@ -158,6 +160,9 @@ export class WarehouseWorkspace {
   protected readonly warehouseRoute = warehouseRoute;
   protected readonly stockThresholdRoute = stockThresholdRoute;
   protected readonly warehouseId = computed(() => this.params().get('id'));
+  protected readonly reservationId = computed(() =>
+    this.params().get('reservation'),
+  );
   protected readonly scope = this.api.grant;
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.scope()),
@@ -174,8 +179,13 @@ export class WarehouseWorkspace {
   protected readonly access = computed<Message | null>(() => {
     const linked = this.linkScope();
     const id = this.warehouseId();
+    const reservation = this.reservationId();
+    const readers = reservation
+      ? [warehouseGrants.reservation]
+      : warehouseReaders;
     if (
       (id !== null && !receiptId(id)) ||
+      (reservation !== null && (!receiptId(reservation) || !linked)) ||
       linked === 'invalid' ||
       this.search().keys.some(
         (key) => key !== 'tenant' && key !== 'organization',
@@ -195,16 +205,14 @@ export class WarehouseWorkspace {
           (grant) =>
             grant.tenant_id === linked.tenant_id &&
             grant.organization_id === linked.organization_id &&
-            warehouseReaders.some((permission) =>
+            readers.some((permission) =>
               grant.permissions.includes(permission),
             ),
         )
         ? 'recordScopeSelect'
         : 'recordScopeDenied';
     }
-    return warehouseReaders.some((permission) =>
-      scope.permissions.includes(permission),
-    )
+    return readers.some((permission) => scope.permissions.includes(permission))
       ? null
       : 'stockDenied';
   });
@@ -213,6 +221,7 @@ export class WarehouseWorkspace {
     scope: this.scope(),
     access: this.access(),
     id: this.warehouseId(),
+    reservation: this.reservationId(),
     query: this.search(),
   }));
   private currentContext?: ReturnType<typeof this.context>;
@@ -337,6 +346,11 @@ export class WarehouseWorkspace {
     return this.scope()?.permissions.includes(stockThresholdPermission);
   }
 
+  protected readonly showLocatedStock = computed(
+    () =>
+      this.can('layout') && this.can('stock') && this.api.canSearchArticles(),
+  );
+
   protected locationName(id: string | null) {
     if (!id) return this.t()('warehousePool');
     const row = this.locationsById().get(id);
@@ -424,7 +438,9 @@ export class WarehouseWorkspace {
       this.editor.set(null);
       this.reversal.set(null);
       if (!this.uncertain()) this.command.set(null);
-      if (this.warehouseId()) {
+      if (this.reservationId()) {
+        await this.loadLayout(signal);
+      } else if (this.warehouseId()) {
         await Promise.all([
           this.loadLayout(signal),
           this.loadStock(signal, this.stockQuery),

@@ -1,0 +1,400 @@
+<section class="card warehouse-section" aria-labelledby="located-stock-heading">
+  <h2 id="located-stock-heading">
+    {{ t()(reservationId() ? 'locatedCommitment' : 'locatedStock') }}
+  </h2>
+  <p>{{ t()('locatedIntro') }}</p>
+  @if (!reservationId()) {
+    <form (ngSubmit)="searchArticles()">
+      <fieldset
+        class="warehouse-fields located-fields"
+        [disabled]="busy() || !!command() || !!allocation()"
+      >
+        <label>
+          {{ t()('catalogQuery') }}
+          <input type="search" [formControl]="term" maxlength="120" required />
+        </label>
+        <button type="submit" class="secondary">
+          <svg lucideSearch aria-hidden="true"></svg>
+          {{ t()('locatedFind') }}
+        </button>
+      </fieldset>
+    </form>
+    @if (catalog(); as page) {
+      @if (page.items.length) {
+        <ul class="warehouse-list">
+          @for (item of page.items; track item.id) {
+            <li>
+              <button
+                type="button"
+                class="secondary"
+                [disabled]="busy()"
+                (click)="selectArticle(item)"
+              >
+                <svg lucideCheck aria-hidden="true"></svg>
+                {{ item.name }} · {{ item.sku }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+      @if (page.next; as cursor) {
+        <button
+          type="button"
+          class="secondary"
+          [disabled]="busy()"
+          (click)="searchArticles(cursor)"
+        >
+          <svg lucideArrowRight aria-hidden="true"></svg>
+          {{ t()('warehouseNext') }}
+        </button>
+      }
+    }
+    @if (article(); as item) {
+      <p>
+        <strong>{{ item.name }} · {{ item.sku }}</strong>
+      </p>
+      @if (warehouse()?.active && activeLocations().length) {
+        <form [formGroup]="selection" (ngSubmit)="readStock()">
+          <fieldset
+            class="warehouse-fields located-fields"
+            [disabled]="busy() || !!command() || !!allocation()"
+          >
+            <label>
+              {{ t()('locatedBin') }}
+              <select formControlName="bin" required #binField>
+                <option value="">{{ t()('locatedChooseBin') }}</option>
+                @for (bin of activeLocations(); track bin.id) {
+                  <option [value]="bin.id">{{ binName(bin.id) }}</option>
+                }
+              </select>
+            </label>
+            <label>
+              {{ t()('stockRevision') }}
+              <input
+                formControlName="revision"
+                maxlength="32"
+                [placeholder]="t()('stockNoRevision')"
+              />
+            </label>
+            <button type="submit" class="secondary">
+              <svg lucideSearch aria-hidden="true"></svg>
+              {{ t()('locatedReadStock') }}
+            </button>
+          </fieldset>
+        </form>
+      } @else {
+        <p>{{ t()('locatedNoBins') }}</p>
+      }
+    }
+    @if (evidence(); as balance) {
+      <p>
+        {{ binName(balance.value.location_id) }} · {{ balance.value.sku }} ·
+        {{ balance.value.revision ?? t()('stockNoRevision') }}
+        · {{ t()('warehouseLayoutRevision') }} {{ balance.layoutRevision }}
+      </p>
+      @if (balance.value.total; as total) {
+        <dl aria-label="EA">
+          <dt>{{ t()('stockPhysical') }}</dt>
+          <dd>{{ total.physical ?? t()('stockNotEvidenced') }} EA</dd>
+          <dt>{{ t()('stockHeld') }}</dt>
+          <dd>{{ total.reserved ?? t()('stockNotEvidenced') }} EA</dd>
+          <dt>{{ t()('warehouseFree') }}</dt>
+          <dd>{{ total.available }} EA</dd>
+        </dl>
+      } @else {
+        <p>{{ t()('locatedNoBalance') }}</p>
+      }
+      @if (warehouse() && balance.layoutRevision !== warehouse()?.revision) {
+        <p>{{ t()('warehouseStale') }}</p>
+      }
+    }
+    @if (canReview() && !allocation() && !command()) {
+      <form [formGroup]="request" (ngSubmit)="reviewReserve()">
+        <fieldset class="warehouse-fields located-fields" [disabled]="busy()">
+          <label>
+            {{ t()('locatedQuantity') }}
+            <input
+              formControlName="quantity"
+              inputmode="numeric"
+              maxlength="7"
+              required
+            />
+          </label>
+          <label>
+            {{ t()('warehouseReference') }}
+            <input formControlName="reference" maxlength="240" required />
+          </label>
+          <button type="submit">
+            <svg lucideArrowRight aria-hidden="true"></svg>
+            {{ t()('locatedReviewReserve') }}
+          </button>
+        </fieldset>
+      </form>
+    }
+  }
+  <div role="status">
+    @if (notice(); as message) {
+      <p>{{ t()(message) }}</p>
+      @if (message === 'locatedMissing' && !reservationId()) {
+        <a href="#warehouse-stock">{{ t()('warehouseStock') }}</a>
+      }
+    }
+  </div>
+  @if (command(); as review) {
+    <section class="warehouse-review" aria-labelledby="located-review-heading">
+      <h3 id="located-review-heading" tabindex="-1" #reviewHeading>
+        {{
+          t()(
+            review.kind === 'reserve'
+              ? 'locatedReviewReserve'
+              : review.body.action === 'release'
+                ? 'locatedReviewRelease'
+                : 'locatedReviewConsume'
+          )
+        }}
+      </h3>
+      <p>{{ scopeLabel() }} · {{ warehouse()?.code ?? warehouseId() }}</p>
+      @if (review.kind === 'reserve') {
+        <p>
+          {{ binName(review.body.location_id) }} ·
+          {{ t()('warehouseLayoutRevision') }}
+          {{ review.body.expected_revision }}
+        </p>
+        <p>
+          {{ review.evidence.article.name }} · {{ review.body.sku }} ·
+          {{ review.body.revision ?? t()('stockNoRevision') }}
+        </p>
+        <p>
+          {{ t()('locatedQuantity') }}: {{ review.body.quantity }} EA ·
+          {{ review.body.business_reference }}
+        </p>
+        <p>
+          {{ t()('warehouseFree') }}:
+          {{
+            review.evidence.value.total?.available ?? t()('stockNotEvidenced')
+          }}
+        </p>
+        <p>{{ t()('locatedPartialHint') }}</p>
+      } @else {
+        <p>
+          {{ binName(review.allocation.location_id) }} ·
+          {{ review.allocation.sku }} ·
+          {{ review.allocation.revision ?? t()('stockNoRevision') }}
+        </p>
+        <p>
+          {{ t()('locatedAllocated') }}: {{ review.allocation.allocated }} EA ·
+          {{ review.body.reason }}
+        </p>
+        <p>
+          {{
+            t()(
+              review.body.action === 'release'
+                ? 'locatedReleaseHint'
+                : 'locatedConsumeHint'
+            )
+          }}
+        </p>
+      }
+      <p>
+        {{ t()('locatedId') }}: <code>{{ reservationKey() }}</code>
+      </p>
+      @if (uncertain()) {
+        <p role="status">{{ t()('locatedReplayHint') }}</p>
+      }
+      <div class="warehouse-toolbar">
+        <button type="button" [disabled]="busy()" (click)="submit()">
+          <svg lucideCheck aria-hidden="true"></svg>
+          {{
+            t()(
+              uncertain()
+                ? 'locatedReplay'
+                : review.kind === 'reserve'
+                  ? 'locatedSubmit'
+                  : 'locatedConfirmSettlement'
+            )
+          }}
+        </button>
+        @if (uncertain()) {
+          @if (allowed('reservation')) {
+            <button
+              type="button"
+              class="secondary"
+              [disabled]="busy()"
+              (click)="readCommitment()"
+            >
+              <svg lucideSearch aria-hidden="true"></svg>
+              {{ t()('locatedCheckCommitment') }}
+            </button>
+            <a
+              [routerLink]="[
+                warehouseRoute,
+                warehouseId(),
+                'reservations',
+                reservationKey(),
+              ]"
+              [queryParams]="scopeQuery()"
+            >
+              {{ t()('locatedOpenCommitment') }}
+            </a>
+          }
+        } @else {
+          <button
+            type="button"
+            class="secondary"
+            [disabled]="busy()"
+            (click)="cancelReview()"
+          >
+            <svg lucideX aria-hidden="true"></svg>
+            {{ t()('warehouseCancel') }}
+          </button>
+        }
+      </div>
+    </section>
+  }
+  @if (allocation(); as saved) {
+    <section class="warehouse-review" aria-labelledby="located-result-heading">
+      <h3 id="located-result-heading" tabindex="-1" #resultHeading>
+        {{ t()('locatedAllocation') }}
+      </h3>
+      <p>
+        {{ scopeLabel() }} · {{ warehouse()?.code ?? warehouseId() }} ·
+        {{ binName(saved.location_id) }}
+      </p>
+      <p>{{ saved.sku }} · {{ saved.revision ?? t()('stockNoRevision') }}</p>
+      <dl>
+        <dt>{{ t()('locatedQuantity') }}</dt>
+        <dd>{{ saved.requested }} EA</dd>
+        <dt>{{ t()('locatedAllocated') }}</dt>
+        <dd>{{ saved.allocated }} EA</dd>
+        <dt>{{ t()('locatedShortage') }}</dt>
+        <dd>{{ saved.shortage }} EA</dd>
+        <dt>{{ t()('warehouseReference') }}</dt>
+        <dd>{{ saved.business_reference }}</dd>
+      </dl>
+      @if (settlement(); as terminal) {
+        <p role="status">
+          <strong
+            >{{
+              t()(
+                terminal.action === 'release'
+                  ? 'locatedReleased'
+                  : 'locatedConsumed'
+              )
+            }}
+            · {{ terminal.quantity }} EA</strong
+          >
+        </p>
+        <p>
+          {{ t()('locatedPhysicalChange') }}: {{ terminal.physical_delta }} EA ·
+          {{ terminal.reason }}
+        </p>
+      } @else if (record()) {
+        <p>{{ t()('locatedHeld') }}: {{ saved.allocated }} EA</p>
+      } @else {
+        <p>{{ t()('locatedNoReadback') }}</p>
+      }
+      <details>
+        <summary>{{ t()('locatedOwnerDetails') }}</summary>
+        <dl>
+          <dt>{{ t()('locatedId') }}</dt>
+          <dd>
+            <code>{{ saved.reservation_id }}</code>
+          </dd>
+          <dt>{{ t()('warehouseLocation') }}</dt>
+          <dd>
+            <code>{{ saved.location_id }}</code>
+          </dd>
+          <dt>{{ t()('locatedAllocation') }}</dt>
+          <dd>
+            <time [attr.datetime]="saved.recorded_at">{{
+              saved.recorded_at
+            }}</time>
+            · <code>{{ saved.actor }}</code>
+          </dd>
+          @if (settlement(); as terminal) {
+            <dt>
+              {{
+                t()(
+                  terminal.action === 'release'
+                    ? 'locatedReleased'
+                    : 'locatedConsumed'
+                )
+              }}
+            </dt>
+            <dd>
+              <time [attr.datetime]="terminal.recorded_at">{{
+                terminal.recorded_at
+              }}</time>
+              · <code>{{ terminal.actor }}</code>
+            </dd>
+          }
+        </dl>
+      </details>
+      @if (canSettle() && !command()) {
+        <fieldset class="warehouse-fields located-fields" [disabled]="busy()">
+          <label>
+            {{ t()('locatedReason') }}
+            <input [formControl]="reason" maxlength="240" required />
+          </label>
+          <button
+            type="button"
+            class="secondary"
+            (click)="reviewSettlement('release')"
+          >
+            <svg lucideArrowRight aria-hidden="true"></svg>
+            {{ t()('locatedReviewRelease') }}
+          </button>
+          @if (saved.allocated !== '0') {
+            <button
+              type="button"
+              class="secondary"
+              (click)="reviewSettlement('consume')"
+            >
+              <svg lucideArrowRight aria-hidden="true"></svg>
+              {{ t()('locatedReviewConsume') }}
+            </button>
+          }
+        </fieldset>
+      }
+      @if (!reservationId() && !command()) {
+        <div class="warehouse-toolbar">
+          @if (allowed('reservation')) {
+            <a
+              [routerLink]="[
+                warehouseRoute,
+                warehouseId(),
+                'reservations',
+                saved.reservation_id,
+              ]"
+              [queryParams]="scopeQuery()"
+            >
+              {{ t()('locatedOpenCommitment') }}
+            </a>
+          }
+          <button
+            type="button"
+            class="secondary"
+            [disabled]="busy()"
+            (click)="startAnother()"
+          >
+            <svg lucideArrowRight aria-hidden="true"></svg>
+            {{ t()('locatedStartAnother') }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+  @if (
+    (reservationId() || allocation()) && allowed('reservation') && !command()
+  ) {
+    <button
+      type="button"
+      class="secondary"
+      [disabled]="busy()"
+      (click)="readCommitment()"
+    >
+      <svg lucideRotateCw aria-hidden="true"></svg>
+      {{ t()('locatedCheckCommitment') }}
+    </button>
+  }
+</section>

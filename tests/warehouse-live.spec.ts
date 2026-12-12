@@ -15,45 +15,70 @@ async function signIn(page: Page, bearer: string) {
     .selectOption({ label: 'NovaMotion' });
 }
 
-test('real API: adopt a warehouse, revise its layout, and move and reverse stock with Inventory readback', async ({
+test('real API: move, reserve, release and consume bin stock with Inventory readback', async ({
   page,
 }, testInfo) => {
   test.skip(
     process.env.ERP4US_WAREHOUSE_E2E !== '1',
     'Requires the pinned Inventory and MongoDB development lane.',
   );
-  test.setTimeout(120_000);
-  const { steward, reader, tenant, organization, otherOrganization } =
-    JSON.parse(
-      execFileSync(
-        'python3',
-        [
-          '-c',
-          `
+  test.setTimeout(150_000);
+  const {
+    steward,
+    reader,
+    catalogWriter,
+    tenant,
+    organization,
+    otherOrganization,
+  } = JSON.parse(
+    execFileSync(
+      'python3',
+      [
+        '-c',
+        `
 import json
 import sys
 sys.path.insert(0, "tests/integration")
 from identity_fixture import TENANT, ORGANIZATION, OTHER_ORGANIZATION, token
 print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
                       reader=token(subject="synthetic-ui-warehouse-reader"),
+                      catalogWriter=token(),
                       tenant=TENANT, organization=ORGANIZATION, otherOrganization=OTHER_ORGANIZATION)))
 `,
-        ],
-        { cwd: '..', encoding: 'utf8', timeout: 20_000 },
-      ),
-    ) as {
-      steward: string;
-      reader: string;
-      tenant: string;
-      organization: string;
-      otherOrganization: string;
-    };
+      ],
+      { cwd: '..', encoding: 'utf8', timeout: 20_000 },
+    ),
+  ) as {
+    steward: string;
+    reader: string;
+    catalogWriter: string;
+    tenant: string;
+    organization: string;
+    otherOrganization: string;
+  };
   const headers = {
     Authorization: `Bearer ${steward}`,
     'X-Erp4us-Tenant': tenant,
     'X-Erp4us-Organization': organization,
   };
   const code = `UI-${randomUUID().slice(0, 8).toUpperCase()}`;
+  const sku = 'NM-PROFILE';
+  const registered = await page.request.post('/v1/articles:register', {
+    headers: { ...headers, Authorization: `Bearer ${catalogWriter}` },
+    data: { sku, name: 'Assembly profile for NovaMotion' },
+  });
+  expect([201, 409]).toContain(registered.status());
+  const lookup = await page.request.post('/v1/articles:search-page', {
+    headers,
+    data: { query: sku, sort: 'relevance', limit: 20, after: null },
+  });
+  expect(lookup.status()).toBe(200);
+  const { items } = (await lookup.json()) as {
+    items: { sku: string; name: string }[];
+  };
+  const product = items.find((item) => item.sku === sku);
+  if (!product)
+    throw new Error('Article for the seeded Inventory SKU is missing');
   const bookmark = `/warehouses/${warehouse}?tenant=${tenant}&organization=${organization}`;
   const main = page.getByRole('main');
   const locations = main
@@ -255,6 +280,155 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   await expect(
     balances.getByRole('row', { name: 'Unlocated warehouse pool 20 0 20' }),
   ).toBeVisible();
+
+  // Return-to-pool and reversal above keep their own journal and command contract.
+  await movementType.selectOption('put_away');
+  await to.selectOption({ label: 'GENERAL / BIN-1 · Receiving bin' });
+  await stock.getByLabel('Quantity (whole EA)').fill('3');
+  await action('Review movement').click();
+  await action('Post reviewed movement').click();
+  await expect(
+    balances.getByRole('row', { name: 'BIN-1 · Receiving bin 3 0 3' }),
+  ).toBeVisible();
+
+  const located = main.getByRole('region', { name: 'Reserve stock in a bin' });
+  const collection = `${owner}/stock-reservations`;
+  async function reviewReservation(
+    query: string,
+    quantity: string,
+    reference: string,
+  ) {
+    await located.getByRole('searchbox').fill(query);
+    await located.getByRole('button', { name: 'Find Articles' }).click();
+    await located
+      .getByRole('button', { name: `${product?.name} · ${sku}`, exact: true })
+      .click();
+    await located
+      .getByRole('combobox', { name: 'Stock bin' })
+      .selectOption({ label: 'BIN-1 · Receiving bin' });
+    await located.getByRole('button', { name: 'Read bin stock' }).click();
+    await located.getByLabel('Requested quantity (whole EA)').fill(quantity);
+    await located.getByLabel('Business reference').fill(reference);
+    await located
+      .getByRole('button', { name: 'Review reservation' })
+      .press('Enter');
+    await expect(
+      located.getByRole('heading', { name: 'Review reservation' }),
+    ).toBeFocused();
+  }
+
+  const reservations: { reservation_id: string; location_id: string }[] = [];
+  await page.route(`**${collection}`, async (route) => {
+    reservations.push(route.request().postDataJSON());
+    const response = await route.fetch();
+    expect(response.status()).toBe(reservations.length === 1 ? 201 : 200);
+    if (reservations.length === 1) await route.abort();
+    else await route.fulfill({ response });
+  });
+  const partialName = product.name.split(/\s+/)[0];
+  await reviewReservation(partialName, '5', 'PICK-14');
+  expect(reservations).toHaveLength(0);
+  await located
+    .getByRole('button', { name: 'Submit reviewed reservation' })
+    .click();
+  await expect(
+    located.getByText(
+      'The result of the original decision is still unconfirmed.',
+    ),
+  ).toBeVisible();
+  await located.getByRole('button', { name: 'Replay exact decision' }).click();
+  await expect(
+    located.getByText(/confirmed the original decision on exact replay/),
+  ).toBeVisible();
+  expect(reservations).toHaveLength(2);
+  expect(reservations[1]).toEqual(reservations[0]);
+  await page.unroute(`**${collection}`);
+  const allocation = located.getByRole('region', {
+    name: 'Recorded allocation',
+  });
+  await expect(allocation.getByText('Held at readback: 3 EA')).toBeVisible();
+  await expect(allocation.getByText('2 EA', { exact: true })).toBeVisible();
+  await allocation.getByRole('heading').scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: testInfo.outputPath('catalog-warehouse-reservation-desktop.png'),
+  });
+  const savedLink = allocation.getByRole('link', {
+    name: 'Open scoped commitment',
+  });
+  const reservationBookmark = await savedLink.getAttribute('href');
+  const { reservation_id, location_id } = reservations[0];
+  const commitment = `${collection}/${reservation_id}`;
+  expect(reservationBookmark).toBe(
+    `/warehouses/${warehouse}/reservations/${reservation_id}?tenant=${tenant}&organization=${organization}`,
+  );
+  await savedLink.click();
+
+  const detail = main.getByRole('region', { name: 'Located stock commitment' });
+  await expect(detail.getByText('PICK-14')).toBeVisible();
+  const foreignCommitment = await page.request.get(commitment, {
+    headers: { ...headers, 'X-Erp4us-Organization': otherOrganization },
+  });
+  expect(foreignCommitment.status()).toBe(404);
+  const deniedRelease = await page.request.put(`${commitment}/settlement`, {
+    headers: { ...headers, Authorization: `Bearer ${reader}` },
+    data: { action: 'release', reason: 'Missing settlement grant' },
+  });
+  expect(deniedRelease.status()).toBe(403);
+  await detail.getByLabel('Settlement reason').fill('Pick cancelled');
+  await detail.getByRole('button', { name: 'Review release' }).click();
+  await expect(
+    detail.getByRole('heading', { name: 'Review release' }),
+  ).toBeFocused();
+  await detail
+    .getByRole('button', { name: 'Submit reviewed settlement' })
+    .click();
+  await expect(detail.getByText('Released · 3 EA')).toBeVisible();
+  await expect(
+    detail.getByRole('button', { name: 'Review consumption' }),
+  ).toHaveCount(0);
+  const binStock = `${owner}/stock?sku=${sku}&location_id=${location_id}`;
+  async function expectBin(
+    physical: string,
+    reserved: string,
+    available: string,
+  ) {
+    const response = await page.request.get(binStock, { headers });
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toMatchObject({
+      total: { physical, reserved, available },
+    });
+  }
+  await expectBin('3', '0', '3');
+  await main.getByRole('link', { name: 'Back to warehouse' }).click();
+  await reviewReservation(sku, '2', 'PICK-15');
+  await located
+    .getByRole('button', { name: 'Submit reviewed reservation' })
+    .click();
+  await expect(allocation.getByText('Held at readback: 2 EA')).toBeVisible();
+  await expect(allocation.getByText('0 EA', { exact: true })).toBeVisible();
+  await expectBin('3', '2', '1');
+  await allocation
+    .getByLabel('Settlement reason')
+    .fill('Issued to service bench');
+  await allocation.getByRole('button', { name: 'Review consumption' }).click();
+  await located
+    .getByRole('button', { name: 'Submit reviewed settlement' })
+    .click();
+  await expect(allocation.getByText('Consumed · 2 EA')).toBeVisible();
+  await expectBin('1', '0', '1');
+  await allocation
+    .getByRole('link', { name: 'Open scoped commitment' })
+    .click();
+  await expect(detail.getByText('Consumed · 2 EA')).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await detail
+    .getByRole('heading', { name: 'Recorded allocation' })
+    .scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: testInfo.outputPath('catalog-warehouse-commitment-mobile.png'),
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await main.getByRole('link', { name: 'Back to warehouse' }).click();
 
   const foreign = await page.request.get(owner, {
     headers: { ...headers, 'X-Erp4us-Organization': otherOrganization },

@@ -33,6 +33,13 @@
   flex: 1 1 11rem;
 }
 
+.located-fields {
+  border: 0;
+  margin: 0.75rem 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
 .warehouse-fields input:not([type='checkbox']),
 .warehouse-fields select {
   display: block;

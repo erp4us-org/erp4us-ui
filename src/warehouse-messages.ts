@@ -1,6 +1,53 @@
 import type { Movement } from './warehouse-api';
 
 export const warehouseEn = {
+  warehouseBackToWarehouse: 'Back to warehouse',
+  locatedStock: 'Reserve stock in a bin',
+  locatedCommitment: 'Located stock commitment',
+  locatedIntro:
+    'Inventory holds whole EA of one Article in one bin. This does not post a Sales or Manufacturing transaction.',
+  locatedFind: 'Find Articles',
+  locatedBin: 'Stock bin',
+  locatedChooseBin: 'Choose an active bin',
+  locatedNoBins: 'No verified active bin is available for this warehouse.',
+  locatedReadStock: 'Read bin stock',
+  locatedNoBalance:
+    'No balance is recorded for this item in this bin. Inventory can still record a request and its shortage.',
+  locatedQuantity: 'Requested quantity (whole EA)',
+  locatedReviewReserve: 'Review reservation',
+  locatedSubmit: 'Submit reviewed reservation',
+  locatedPartialHint:
+    'Inventory holds up to the free stock in this bin at submission and records any shortage. It does not look in other bins.',
+  locatedId: 'Reservation ID',
+  locatedAllocation: 'Recorded allocation',
+  locatedAllocated: 'Originally allocated',
+  locatedHeld: 'Held at readback',
+  locatedShortage: 'Shortage',
+  locatedRecorded: 'Inventory recorded the reviewed decision.',
+  locatedReplayed: 'Inventory confirmed the original decision on exact replay.',
+  locatedUncertain: 'The result of the original decision is still unconfirmed.',
+  locatedReplayHint:
+    'Keep this review open in the original company and organization to replay the same decision. Save the reservation link for readback after leaving. A missing readback does not establish that the decision failed.',
+  locatedReplay: 'Replay exact decision',
+  locatedOpenCommitment: 'Open scoped commitment',
+  locatedCheckCommitment: 'Read saved commitment',
+  locatedStartAnother: 'Prepare another reservation',
+  locatedMissing:
+    'Inventory did not return this reservation operation or record in the selected scope. An older owner may support only the existing stock, placement and movement views.',
+  locatedNoReadback:
+    'Current hold status is unknown without a saved commitment read.',
+  locatedOwnerDetails: 'Owner commitment details',
+  locatedReason: 'Settlement reason',
+  locatedReviewRelease: 'Review release',
+  locatedReviewConsume: 'Review consumption',
+  locatedConfirmSettlement: 'Submit reviewed settlement',
+  locatedReleaseHint:
+    'Release closes the reservation and makes the allocated stock free again in this bin.',
+  locatedConsumeHint:
+    'Consumption closes the reservation and removes the allocated quantity from physical stock in this bin.',
+  locatedReleased: 'Released',
+  locatedConsumed: 'Consumed',
+  locatedPhysicalChange: 'Physical stock change',
   warehouseWorkspace: 'Warehouses',
   warehouseIntro:
     'Choose your company and organization in the header, then open a warehouse to check its layout, stock and postings.',
@@ -119,6 +166,56 @@ export const warehouseEn = {
 };
 
 export const warehouseDe: typeof warehouseEn = {
+  warehouseBackToWarehouse: 'Zurück zum Lager',
+  locatedStock: 'Bestand am Lagerplatz reservieren',
+  locatedCommitment: 'Bestandszusage am Lagerplatz',
+  locatedIntro:
+    'Inventory reserviert ganze Stück eines Artikels an einem Lagerplatz. Vertrieb und Fertigung werden dadurch nicht gebucht.',
+  locatedFind: 'Artikel finden',
+  locatedBin: 'Lagerplatz für die Reservierung',
+  locatedChooseBin: 'Aktiven Lagerplatz wählen',
+  locatedNoBins:
+    'Für dieses Lager ist kein bestätigter aktiver Lagerplatz verfügbar.',
+  locatedReadStock: 'Bestand am Lagerplatz lesen',
+  locatedNoBalance:
+    'Für diesen Artikel ist am Lagerplatz kein Bestand erfasst. Inventory kann den Bedarf dennoch mit seiner Fehlmenge erfassen.',
+  locatedQuantity: 'Angeforderte Menge (ganze Stück, EA)',
+  locatedReviewReserve: 'Reservierung prüfen',
+  locatedSubmit: 'Geprüfte Reservierung senden',
+  locatedPartialHint:
+    'Inventory reserviert bei der Buchung höchstens den freien Bestand an diesem Lagerplatz und erfasst die Fehlmenge. Andere Lagerplätze werden nicht herangezogen.',
+  locatedId: 'Reservierungs-ID',
+  locatedAllocation: 'Erfasste Zuteilung',
+  locatedAllocated: 'Ursprünglich zugeteilt',
+  locatedHeld: 'Beim Nachlesen gebunden',
+  locatedShortage: 'Fehlmenge',
+  locatedRecorded: 'Inventory hat die geprüfte Entscheidung erfasst.',
+  locatedReplayed:
+    'Inventory hat die ursprüngliche Entscheidung bei identischer Wiederholung bestätigt.',
+  locatedUncertain:
+    'Das Ergebnis der ursprünglichen Entscheidung ist noch unbestätigt.',
+  locatedReplayHint:
+    'Lassen Sie diese Prüfung im ursprünglichen Unternehmen und in der ursprünglichen Organisation offen, um dieselbe Entscheidung erneut zu senden. Speichern Sie den Link zum späteren Nachlesen. Fehlende Rücklesedaten beweisen keinen Fehlschlag.',
+  locatedReplay: 'Dieselbe Entscheidung erneut senden',
+  locatedOpenCommitment: 'Bestandszusage im zugehörigen Bereich öffnen',
+  locatedCheckCommitment: 'Gespeicherte Bestandszusage lesen',
+  locatedStartAnother: 'Weitere Reservierung vorbereiten',
+  locatedMissing:
+    'Inventory liefert diese Reservierungsfunktion oder diesen Datensatz im gewählten Bereich nicht. Ältere Versionen unterstützen gegebenenfalls nur Bestand, Einlagerung und Bewegungen.',
+  locatedNoReadback:
+    'Ohne gespeicherte Bestandszusage ist der aktuelle Reservierungsstatus unbekannt.',
+  locatedOwnerDetails: 'Details der Bestandszusage von Inventory',
+  locatedReason: 'Abschlussgrund',
+  locatedReviewRelease: 'Freigabe prüfen',
+  locatedReviewConsume: 'Verbrauch prüfen',
+  locatedConfirmSettlement: 'Geprüften Abschluss senden',
+  locatedReleaseHint:
+    'Die Freigabe schließt die Reservierung ab und gibt die zugeteilte Menge am selben Lagerplatz wieder frei.',
+  locatedConsumeHint:
+    'Der Verbrauch schließt die Reservierung ab und bucht die zugeteilte Menge aus dem physischen Bestand am selben Lagerplatz aus.',
+  locatedReleased: 'Freigegeben',
+  locatedConsumed: 'Verbraucht',
+  locatedPhysicalChange: 'Änderung des physischen Bestands',
   warehouseWorkspace: 'Lagerverwaltung',
   warehouseIntro:
     'Wählen Sie Firma und Organisation in der Kopfzeile. Öffnen Sie dann ein Lager für Struktur, Bestand und Buchungen.',
