@@ -192,7 +192,9 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
   await expect(journal.getByText('Unlocated warehouse pool')).toBeVisible();
   const receiptId = journal.getByText(location, { exact: true });
   await expect(receiptId).toBeHidden();
-  await journal.getByText('Actor and record IDs', { exact: true }).press('Enter');
+  await journal
+    .getByText('Actor and record IDs', { exact: true })
+    .press('Enter');
   await expect(receiptId).toBeVisible();
   await journal.getByRole('button', { name: 'Next page' }).click();
   await expect(
