@@ -47,6 +47,7 @@ async function open(page: Page) {
   await page.route('**/v1/session', (route) =>
     route.fulfill({
       json: {
+        actor_id: '77ced91e-b988-4121-a4ed-f77055df87f5',
         grants: [
           {
             tenant_id: tenant,
@@ -215,7 +216,7 @@ test('fixture: missing wiring, denial, disabled, unavailable, budget and invalid
     /denied/i,
     'Model assistance is disabled in this scope.',
     'Model assistance is unavailable.',
-    'The model assistance budget is exhausted.',
+    'The assistant reached a budget or usage limit.',
     'The assistant did not return usable owner evidence.',
     'The assistant did not return usable owner evidence.',
   ]) {

@@ -259,7 +259,7 @@ jobs:
                   ["npm", "run", "test:e2e", "--", "--grep", "real API:"],
                   cwd="ui-candidate", check=True,
               )
-           PY
+          PY
       - name: Run authorized Workspace assistant with Registry, Master Data and a local mock model
         working-directory: backend
         env:

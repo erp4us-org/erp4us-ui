@@ -38,7 +38,7 @@ const clarifications: Readonly<Record<string, Message | undefined>> = {
   model_disabled: 'pilotModelDisabled',
   model_unavailable: 'pilotModelUnavailable',
   model_timed_out: 'pilotModelTimeout',
-  model_budget: 'pilotModelBudget',
+  model_budget: 'assistantBudget',
   model_invalid: 'assistantInvalid',
   assistant_limit: 'assistantLimit',
 };
@@ -114,7 +114,7 @@ function decodeEvidence(
     return null;
 
   const catalog = partner ? partnersRoute : '/products';
-  if (outcome !== 'found')
+  if (outcome !== 'found' || (truncated && data === null))
     return data === null ? { catalog, outcome, records: [], truncated } : null;
   const multiple = search || exactField === 'name';
   const rows = multiple && record(data) ? data['matches'] : [data];

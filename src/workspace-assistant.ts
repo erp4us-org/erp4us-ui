@@ -178,6 +178,7 @@ export class WorkspaceAssistant {
   readonly question = input.required<string>();
   readonly open = input.required<boolean>();
   readonly example = output();
+  readonly asked = output();
   readonly focusPrompt = output();
   readonly cleared = output();
 
@@ -273,6 +274,7 @@ export class WorkspaceAssistant {
       this.api.credentialStillCurrent();
     this.pending.set(controller);
     this.announcement.set(null);
+    this.asked.emit();
     const result = await askWorkspaceAssistant(
       question,
       context.grant,

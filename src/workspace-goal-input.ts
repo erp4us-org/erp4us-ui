@@ -259,6 +259,7 @@ const goalPrefix =
               [open]="expanded()"
               [question]="question()"
               (example)="fillAssistantExample(goalInput)"
+              (asked)="startAssistance()"
               (focusPrompt)="goalInput.focus()"
               (cleared)="input.reset(); goalInput.focus()"
             />
@@ -610,6 +611,11 @@ export class WorkspaceGoalInput {
     this.input.setValue(this.t()('assistantExample'));
     this.editQuery();
     field.focus();
+  }
+
+  protected startAssistance() {
+    this.notice.set(null);
+    this.clearLiteralSearch();
   }
 
   protected closeEntry(toggle: HTMLButtonElement) {

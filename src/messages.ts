@@ -882,7 +882,7 @@ const en = {
   workspaceAiUnverified:
     'Assistance is enabled for this profile. Model availability is checked when you send a supported question.',
   assistantIntro:
-    'Use the Workspace field above to ask a read-only question about Articles or business partners. Earlier questions are shown here and are not sent again.',
+    'Use the field above for a read-only question about Articles or business partners. Ask Workspace may use a model. Earlier questions stay in this panel.',
   assistantExample: 'Which parts have motor in their description?',
   assistantAsk: 'Ask Workspace',
   assistantCancel: 'Cancel question',
@@ -894,6 +894,7 @@ const en = {
   assistantUnsupported:
     'This question could not be answered here. Try a question about an Article or business partner.',
   assistantLimit: 'The answer exceeded the assistant’s processing limits.',
+  assistantBudget: 'The assistant reached a budget or usage limit.',
   assistantInvalid: 'The assistant did not return usable owner evidence.',
   assistantModelAnswer: 'Model-assisted answer',
   assistantWithheld: 'The answer was withheld. Check the owner evidence below.',
@@ -2169,7 +2170,7 @@ const de: typeof en = {
   workspaceAiUnverified:
     'Assistenz ist für dieses Profil aktiviert. Die Modellverfügbarkeit wird beim Senden einer unterstützten Frage geprüft.',
   assistantIntro:
-    'Stelle oben im Arbeitsbereich eine Frage zu Artikeln oder Geschäftspartnern. Die Assistenz liest nur. Frühere Fragen werden hier angezeigt und nicht erneut gesendet.',
+    'Stelle oben eine Frage zu Artikeln oder Geschäftspartnern. Die Assistenz liest nur und kann ein Modell verwenden. Frühere Fragen bleiben in diesem Bereich.',
   assistantExample: 'Welche Teile haben Motor in ihrer Bezeichnung?',
   assistantAsk: 'Arbeitsbereich fragen',
   assistantCancel: 'Frage abbrechen',
@@ -2182,6 +2183,7 @@ const de: typeof en = {
     'Diese Frage konnte hier nicht beantwortet werden. Frage nach einem Artikel oder Geschäftspartner.',
   assistantLimit:
     'Die Antwort hat die Verarbeitungsgrenzen der Assistenz überschritten.',
+  assistantBudget: 'Die Assistenz hat ein Budget- oder Nutzungslimit erreicht.',
   assistantInvalid: 'Die Assistenz hat keine verwendbaren Belege geliefert.',
   assistantModelAnswer: 'Modellgestützte Antwort',
   assistantWithheld:
