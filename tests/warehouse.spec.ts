@@ -383,11 +383,23 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
     located.getByText(/Inventory reported a conflict/),
   ).toBeVisible();
   await expect(button('Review reservation')).toHaveCount(0);
+  await expect(
+    page
+      .getByRole('region', { name: 'Layout and locations' })
+      .getByText(/Layout revision 2/),
+  ).toBeVisible();
   await button('Read bin stock').click();
   await button('Review reservation').click();
   await button('Submit reviewed reservation').click();
-  await expect(located.getByText(/Inventory.*unavailable/i)).toBeVisible();
+  await expect(
+    located.getByText(
+      'Inventory could not verify a fresh, consistent snapshot. Check again later.',
+    ),
+  ).toBeVisible();
   await button('Read saved commitment').click();
+  await expect(
+    located.getByText(/Inventory did not return this reservation/),
+  ).toBeVisible();
   await expect(
     located.getByText(/does not establish that the decision failed/),
   ).toBeVisible();
