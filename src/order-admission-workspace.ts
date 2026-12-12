@@ -731,42 +731,44 @@ export class OrderAdmissionWorkspace {
         review.admission,
       );
       if (!valid()) return;
-      if (
-        this.recordSettlementRead(lifecycle, review) ||
-        sent.kind === 'ok' ||
-        sent.kind === 'failed' ||
-        sent.kind === 'unavailable' ||
-        review.phase === 'uncertain'
-      )
-        return;
-      this.update({
-        settlementReview: undefined,
-        settlementRefreshRequired: true,
-        settlementNotice:
-          sent.kind === 'conflict'
-            ? 'orderSettlementStale'
-            : sent.kind === 'denied'
-              ? 'stockDenied'
-              : sent.kind === 'missing'
-                ? 'orderSettlementMissing'
-                : 'warehouseInvalid',
-      });
+      let rejection: Message | undefined;
+      if (review.phase === 'review') {
+        switch (sent.kind) {
+          case 'conflict':
+            rejection = 'orderSettlementStale';
+            break;
+          case 'denied':
+            rejection = 'stockDenied';
+            break;
+          case 'missing':
+            rejection = 'orderSettlementMissing';
+            break;
+          case 'invalid':
+            rejection = 'warehouseInvalid';
+            break;
+        }
+      }
+      this.recordSettlementRead(lifecycle, review, rejection);
     });
   }
 
   private recordSettlementRead(
     lifecycle: WarehouseResult<OrderLifecycle>,
     review: SettlementReview,
+    rejection?: Message,
   ) {
     const terminal =
       lifecycle.kind === 'ok' ? lifecycle.value.settlement : null;
     if (!terminal) {
       this.update({
         lifecycle,
-        settlementReview: { ...review, phase: 'uncertain' },
-        settlementNotice: 'locatedUncertain',
+        settlementReview: rejection
+          ? undefined
+          : { ...review, phase: 'uncertain' },
+        settlementNotice: rejection ?? 'locatedUncertain',
+        settlementRefreshRequired: !!rejection,
       });
-      return false;
+      return;
     }
     const matches =
       terminal.actor === this.api.actorId() &&
@@ -779,7 +781,6 @@ export class OrderAdmissionWorkspace {
         : 'orderSettlementOtherDecision',
     });
     this.reason.reset();
-    return true;
   }
 
   private async readResultLayout(

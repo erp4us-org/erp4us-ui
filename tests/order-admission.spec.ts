@@ -486,6 +486,54 @@ test('rejects a stale release, then reviews the new layout revision and closes a
   );
 });
 
+test('scope changes discard the review; releasing a positive hold restores free stock without consuming', async ({
+  page,
+  baseURL,
+}) => {
+  const fixture = await setup(page, baseURL, { settlement: 'open' });
+  await page.goto(url);
+  await signInAndReturn(page);
+  const result = page.getByRole('region', {
+    name: 'Settle the warehouse commitment',
+  });
+  const selector = page.getByLabel('Company and organization');
+  const selected = await selector.inputValue();
+  const reason = result.getByLabel('Settlement reason');
+  const review = result.getByRole('button', { name: 'Review release' });
+  await reason.fill('Release booked stock');
+  await review.click();
+  await expect(result).toContainText('Physical stock change 0 EA');
+  await expect(result).toContainText('Held stock change -4 EA');
+  await expect(result).toContainText('Free stock change 4 EA');
+  const submit = result.getByRole('button', {
+    name: 'Submit reviewed settlement',
+  });
+  await selector.selectOption({ index: 1 });
+  await expect(result).toHaveCount(0);
+  await selector.selectOption(selected);
+  await expect(reason).toHaveValue('');
+  await expect(submit).toHaveCount(0);
+  expect(fixture.settlementWrites).toEqual([]);
+  await reason.fill('Release booked stock');
+  await review.click();
+  await submit.click();
+  await expect(
+    result.getByRole('heading', { name: 'Released', exact: true }),
+  ).toBeVisible();
+  await expect(result).toContainText('Free stock change 4 EA');
+  expect(fixture.settlementWrites).toEqual([
+    {
+      action: 'release',
+      reason: 'Release booked stock',
+      warehouse_id: warehouse,
+      expected_warehouse_revision: 5,
+      expected_order_revision: 2,
+      confirmation_event_id: event,
+      commitments: [{ location_id: bin, quantity: '4' }],
+    },
+  ]);
+});
+
 for (const scenario of [
   {
     settlement: 'open',
