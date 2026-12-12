@@ -387,10 +387,16 @@ test('reviews exact consumption, prevents duplicate submission and replays uncha
     result.getByRole('heading', { name: 'Review consumption' }),
   ).toBeFocused();
   await expect(result).toContainText('A · Assembly bin: 4 EA');
-  await expect(result).toContainText('Physical stock change -4 EA');
-  await expect(result).toContainText('Held stock change -4 EA');
-  await expect(result).toContainText('Free stock change 0 EA');
-  await expect(result).toContainText('Shortage 6 EA');
+  await expect(result).toContainText('Physical stock change -4 EA', {
+    useInnerText: true,
+  });
+  await expect(result).toContainText('Held stock change -4 EA', {
+    useInnerText: true,
+  });
+  await expect(result).toContainText('Free stock change 0 EA', {
+    useInnerText: true,
+  });
+  await expect(result).toContainText('Shortage 6 EA', { useInnerText: true });
   await expect(result).toContainText(event);
   expect(fixture.settlementWrites).toEqual([]);
   await page.screenshot({
@@ -472,7 +478,9 @@ test('rejects a stale release, then reviews the new layout revision and closes a
   await expect(
     result.getByRole('heading', { name: 'Released', exact: true }),
   ).toBeVisible();
-  await expect(result).toContainText('Free stock change 0 EA');
+  await expect(result).toContainText('Free stock change 0 EA', {
+    useInnerText: true,
+  });
   expect(fixture.settlementWrites).toEqual(
     [5, 6].map((revision) => ({
       action: 'release',
@@ -502,9 +510,15 @@ test('scope changes discard the review; releasing a positive hold restores free 
   const review = result.getByRole('button', { name: 'Review release' });
   await reason.fill('Release booked stock');
   await review.click();
-  await expect(result).toContainText('Physical stock change 0 EA');
-  await expect(result).toContainText('Held stock change -4 EA');
-  await expect(result).toContainText('Free stock change 4 EA');
+  await expect(result).toContainText('Physical stock change 0 EA', {
+    useInnerText: true,
+  });
+  await expect(result).toContainText('Held stock change -4 EA', {
+    useInnerText: true,
+  });
+  await expect(result).toContainText('Free stock change 4 EA', {
+    useInnerText: true,
+  });
   const submit = result.getByRole('button', {
     name: 'Submit reviewed settlement',
   });
@@ -520,7 +534,9 @@ test('scope changes discard the review; releasing a positive hold restores free 
   await expect(
     result.getByRole('heading', { name: 'Released', exact: true }),
   ).toBeVisible();
-  await expect(result).toContainText('Free stock change 4 EA');
+  await expect(result).toContainText('Free stock change 4 EA', {
+    useInnerText: true,
+  });
   expect(fixture.settlementWrites).toEqual([
     {
       action: 'release',

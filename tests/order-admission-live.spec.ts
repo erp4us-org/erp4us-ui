@@ -190,10 +190,18 @@ print(json.dumps(dict(code=code, bins=bins, command=command, order=order,
   await expect(
     settlement.getByRole('heading', { name: 'Review consumption' }),
   ).toBeFocused();
-  await expect(settlement).toContainText('Physical stock change -7 EA');
-  await expect(settlement).toContainText('Held stock change -7 EA');
-  await expect(settlement).toContainText('Free stock change 0 EA');
-  await expect(settlement).toContainText('Shortage 3 EA');
+  await expect(settlement).toContainText('Physical stock change -7 EA', {
+    useInnerText: true,
+  });
+  await expect(settlement).toContainText('Held stock change -7 EA', {
+    useInnerText: true,
+  });
+  await expect(settlement).toContainText('Free stock change 0 EA', {
+    useInnerText: true,
+  });
+  await expect(settlement).toContainText('Shortage 3 EA', {
+    useInnerText: true,
+  });
   const before = await page.request.get(settlementEndpoint, { headers });
   expect(before.status()).toBe(200);
   const lifecycle = await before.json();
