@@ -27,7 +27,37 @@ const procurement = {
   },
 };
 
+// Explicit local-only proof wiring. The default proxy retains its owner routes.
+const registryPort = process.env.ERP4US_WORKSPACE_REGISTRY_PORT;
+const workspace =
+  registryPort &&
+  /^[1-9]\d{0,4}$/.test(registryPort) &&
+  Number(registryPort) <= 65535
+    ? {
+        '^/v1/workspace/goals(?:\\?|$)': {
+          target: `http://127.0.0.1:${registryPort}`,
+          bypass(request, response) {
+            if (request.url !== '/v1/workspace/goals' || !response)
+              return false;
+            if (request.method !== 'POST' && request.method !== 'HEAD')
+              return false;
+            response.setHeader('Cache-Control', 'no-store');
+            if (request.method === 'HEAD') {
+              response.setHeader(
+                'X-Erp4us-Workspace-Assistant-Contract',
+                'assistant-v1',
+              );
+              response.statusCode = 204;
+              response.end();
+              return request.url;
+            }
+          },
+        },
+      }
+    : {};
+
 module.exports = {
+  ...workspace,
   '/v1/admin/**': {
     target: `http://127.0.0.1:${process.env.ERP4US_DIAGNOSTICS_PORT || '8091'}`,
   },

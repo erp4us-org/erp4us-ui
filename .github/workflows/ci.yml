@@ -63,8 +63,8 @@ jobs:
     timeout-minutes: 45
     env:
       COMPOSE_PROJECT_NAME: erp4us-ui-ci
-      # Development only: includes Master Data PIM #539, Sales #537 and Inventory #535.
-      BACKEND_SHA: 08811e72c56f73c3037f2bd8bd8cb2f7cf596532
+      # Development only: includes Registry assistant #545 and the pinned business owners.
+      BACKEND_SHA: caeac7e205d9995e9ab44654e4de652f9b8eba4c
       COMPOSE_FILE: compose.yaml:compose.delivery.yaml:compose.manufacturing.yaml:compose.sales.yaml:compose.sales-events.yaml:compose.inventory.yaml:tests/integration/compose.order-admission.yaml
     steps:
       - name: Checkout pinned public backend source
@@ -260,12 +260,24 @@ jobs:
                   cwd="ui-candidate", check=True,
               )
           PY
+      - name: Run authorized Workspace assistant with Registry, Master Data and a local mock model
+        working-directory: backend
+        env:
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: |
+          cargo build --locked -p registry
+          python3 -m venv "$RUNNER_TEMP/workspace-assistant-venv"
+          "$RUNNER_TEMP/workspace-assistant-venv/bin/python" -m pip install --require-hashes -r tests/integration/requirements-observer.txt
+          "$RUNNER_TEMP/workspace-assistant-venv/bin/python" ui-candidate/tests/support/run-workspace-assistant.py
       - name: Upload Article PIM, partner, Inventory and Sales browser screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: article-catalog-browser-${{ github.run_attempt }}
-          path: backend/ui-candidate/test-results/**/catalog-*.png
+          path: |
+            backend/ui-candidate/test-results/**/catalog-*.png
+            backend/ui-candidate/test-results/**/design-reference-workspace-assistant-live-*
           if-no-files-found: warn
           retention-days: 7
       - name: Tear down disposable stack

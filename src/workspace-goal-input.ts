@@ -34,6 +34,7 @@ import {
   supplierQuoteWrite,
 } from './supplier-quote-api';
 import { ContextPanel } from './ui';
+import { WorkspaceAssistant } from './workspace-assistant';
 import {
   missingWorkspaceField,
   parseWorkspaceGoal,
@@ -103,6 +104,7 @@ const goalPrefix =
     LucideMessageSquare,
     LucideSearch,
     ArticleSearchEvidence,
+    WorkspaceAssistant,
     WorkspaceIntentPilot,
     CostForecastProof,
     CapacityProof,
@@ -128,7 +130,7 @@ const goalPrefix =
             #goalInput
             id="workspace-goal"
             [formControl]="input"
-            maxlength="560"
+            [attr.maxlength]="assistantEnabled() && expanded() ? 600 : 560"
             autocomplete="off"
             enterkeyhint="go"
             [placeholder]="t()('workspaceGoalPlaceholder')"
@@ -172,6 +174,7 @@ const goalPrefix =
       </form>
       <div
         class="search-popup"
+        [class.assistant-open]="assistantEnabled() && expanded()"
         [class.populated]="
           expanded() || noticeMessage() || literalAnswer() || showExamples()
         "
@@ -252,23 +255,42 @@ const goalPrefix =
           [hidden]="!expanded()"
           (dismissed)="closeEntry(toggle)"
         >
-          @if (expanded()) {
+          @if (assistantEnabled()) {
+            <erp-workspace-assistant
+              [open]="expanded()"
+              [question]="question()"
+              (example)="fillAssistantExample(goalInput)"
+              (asked)="startAssistance()"
+              (focusPrompt)="goalInput.focus()"
+              (cleared)="input.reset(); startAssistance(); goalInput.focus()"
+            />
+          } @else if (expanded()) {
             <erp-workspace-intent-pilot
               [question]="question()"
               (completed)="remember($event)"
             />
           }
-          <h3>{{ t()('workspaceHistory') }}</h3>
-          @if (history().length) {
-            <ol class="history">
-              @for (entry of history(); track entry) {
-                <li>
-                  <bdi>{{ entry.text }}</bdi> — {{ t()(entry.message) }}
-                </li>
-              }
-            </ol>
-          } @else {
-            <p>{{ t()('workspaceHistoryEmpty') }}</p>
+          @if (!assistantEnabled() || history().length) {
+            <h3>
+              {{
+                t()(
+                  assistantEnabled()
+                    ? 'assistantRecentGoals'
+                    : 'workspaceHistory'
+                )
+              }}
+            </h3>
+            @if (history().length) {
+              <ol class="history">
+                @for (entry of history(); track entry) {
+                  <li>
+                    <bdi>{{ entry.text }}</bdi> — {{ t()(entry.message) }}
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p>{{ t()('workspaceHistoryEmpty') }}</p>
+            }
           }
           <ng-content />
           <erp-cost-forecast-proof />
@@ -334,6 +356,10 @@ const goalPrefix =
       inline-size: 0;
       block-size: 0;
       overflow: hidden;
+    }
+
+    .search-popup.assistant-open {
+      max-block-size: min(66dvb, 36rem);
     }
 
     .search-popup .feedback:empty {
@@ -427,6 +453,9 @@ export class WorkspaceGoalInput {
       this.availableExamples().length > 0,
   );
   private readonly identity = inject(BrowserIdentity);
+  protected readonly assistantEnabled = computed(
+    () => this.identity.available()?.workspaceAssistant === true,
+  );
   protected readonly quoteEnabled = computed(
     () => this.identity.available()?.quantityPriceFixture === true,
   );
@@ -591,6 +620,17 @@ export class WorkspaceGoalInput {
   protected toggleEntry() {
     this.interacting.set(false);
     this.expanded.update((open) => !open);
+  }
+
+  protected fillAssistantExample(field: HTMLInputElement) {
+    this.input.setValue(this.t()('assistantExample'));
+    this.editQuery();
+    field.focus();
+  }
+
+  protected startAssistance() {
+    this.notice.set(null);
+    this.clearLiteralSearch();
   }
 
   protected closeEntry(toggle: HTMLButtonElement) {

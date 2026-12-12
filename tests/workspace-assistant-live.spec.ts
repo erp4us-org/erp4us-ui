@@ -1,0 +1,169 @@
+import { execFileSync } from 'node:child_process';
+import { expect, test } from '@playwright/test';
+import { captureDesignReference } from './support/design-reference';
+import { connectStockReader } from './support/stock-threshold-signin';
+import { workspaceConversation } from './support/workspace-preferences';
+
+const goal = '/v1/workspace/goals';
+const sku = 'UI-ASSIST-MOTOR';
+const name = 'DeskProof motor';
+const question = 'Which parts mention DeskProof motor?';
+
+test('real API: classical motor search, authorized assistant evidence, company switch and role denial', async ({
+  page,
+  request,
+}, testInfo) => {
+  test.skip(
+    process.env.ERP4US_WORKSPACE_ASSISTANT_E2E !== '1',
+    'Requires the pinned Registry, Master Data and free loopback mock model.',
+  );
+  test.setTimeout(75_000);
+  const { writer, reader, denied, tenant, organization, otherTenant } =
+    JSON.parse(
+      execFileSync(
+        'python3',
+        [
+          '-c',
+          `
+import json
+import sys
+sys.path.insert(0, "tests/integration")
+from identity_fixture import TENANT, ORGANIZATION, OTHER_TENANT, token
+print(json.dumps({
+    "writer": token(subject="synthetic-ui-pim-steward"),
+    "reader": token(subject="synthetic-ui-pim-reader"),
+    "denied": token(subject="synthetic-planning-reader"),
+    "tenant": TENANT,
+    "organization": ORGANIZATION,
+    "otherTenant": OTHER_TENANT,
+}))
+`,
+        ],
+        { cwd: '..', encoding: 'utf8', timeout: 20_000 },
+      ),
+    ) as Record<
+      | 'writer'
+      | 'reader'
+      | 'denied'
+      | 'tenant'
+      | 'organization'
+      | 'otherTenant',
+      string
+    >;
+  const registered = await request.post('/v1/articles:register', {
+    headers: {
+      Authorization: `Bearer ${writer}`,
+      'X-Erp4us-Tenant': tenant,
+      'X-Erp4us-Organization': organization,
+    },
+    data: { sku, name },
+  });
+  expect(registered.status()).toBe(201);
+  const { id } = (await registered.json()) as { id: string };
+  const company = page.getByLabel('Company and organization');
+  const signIn = async (token: string) => {
+    await connectStockReader(page, token, undefined, {
+      workspaceAssistant: true,
+    });
+    await company.selectOption({ label: 'NovaMotion' });
+  };
+  const ask = async (text: string) => {
+    await prompt.fill(text);
+    const replied = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === goal &&
+        response.request().method() === 'POST',
+    );
+    await panel.getByRole('button', { name: 'Ask Workspace' }).press('Enter');
+    return replied;
+  };
+  const methods: string[] = [];
+  page.on('request', (outgoing) => {
+    if (new URL(outgoing.url()).pathname === goal)
+      methods.push(outgoing.method());
+  });
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(reader);
+  const prompt = page.getByLabel('What do you want to do?');
+  const panel = page.locator('#workspace-goal-entry');
+  await prompt.fill('motor');
+  await prompt.press('Enter');
+  await expect(page).toHaveURL(/\/products$/);
+  const table = page.getByRole('table', { name: 'Article catalog' });
+  await expect(table.getByRole('link').first()).toBeVisible();
+  expect(methods).toEqual([]);
+
+  await workspaceConversation(page).press('Enter');
+  const assisted = await ask(question);
+  expect(assisted.status()).toBe(200);
+  expect(assisted.headers()['cache-control']).toBe('no-store');
+  const { kind, reason, grounding } = (await assisted.json()) as Record<
+    string,
+    unknown
+  >;
+  expect({ kind, reason, grounding }, 'Registry assistant outcome').toEqual({
+    kind: 'assistant_answer',
+    reason: undefined,
+    grounding: 'verified',
+  });
+  await expect(
+    panel.getByText(`${sku} is ${name}.`, { exact: true }),
+  ).toBeVisible();
+  const evidence = panel.getByRole('link', { name: `${sku} — ${name}` });
+  const articlePath = `/products/${id}?tenant=${tenant}&organization=${organization}`;
+  await expect(evidence).toHaveAttribute('href', articlePath);
+  const setup = `Live Registry and Master Data at Backend ${process.env.BACKEND_SHA ?? 'local source'}; synthetic signed session via browser PKCE fixture; free loopback mock model`;
+  await captureDesignReference(
+    page,
+    testInfo,
+    'workspace-assistant-live-desktop',
+    setup,
+  );
+  await evidence.press('Escape');
+  await expect(workspaceConversation(page)).toBeFocused();
+  await workspaceConversation(page).press('Enter');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await evidence.focus();
+  await expect(evidence).toBeInViewport();
+  await captureDesignReference(
+    page,
+    testInfo,
+    'workspace-assistant-live-mobile',
+    setup,
+  );
+  await evidence.press('Enter');
+  await expect(page).toHaveURL(articlePath);
+  await expect(
+    page.getByRole('main').getByRole('heading', { name }),
+  ).toBeVisible();
+
+  await workspaceConversation(page).press('Enter');
+  await expect(
+    panel.getByText(`${sku} is ${name}.`, { exact: true }),
+  ).toBeVisible();
+  await company.selectOption({
+    label: `${otherTenant.slice(0, 8)} / ${organization.slice(0, 8)}`,
+  });
+  await expect(panel).toBeHidden();
+  await workspaceConversation(page).press('Enter');
+  await expect(prompt).toHaveValue('');
+  await expect(evidence).toHaveCount(0);
+  expect((await ask(question)).status()).toBe(200);
+  await expect(panel.getByRole('status')).toHaveText(
+    'Model assistance is disabled in this scope.',
+  );
+
+  await company.selectOption({ label: 'NovaMotion' });
+  await workspaceConversation(page).press('Enter');
+  expect((await ask(`Find article ${sku}`)).status()).toBe(200);
+  await expect(panel.getByText('Interpretation: deterministic')).toBeVisible();
+  await expect(evidence).toHaveAttribute('href', articlePath);
+
+  await signIn(denied);
+  await workspaceConversation(page).press('Enter');
+  await expect(evidence).toHaveCount(0);
+  expect((await ask(question)).status()).toBe(403);
+  await expect(panel.getByRole('status')).toHaveText(/denied/i);
+  await expect(evidence).toHaveCount(0);
+});

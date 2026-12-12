@@ -6,6 +6,7 @@ export async function captureDesignReference(
   page: Page,
   testInfo: TestInfo,
   scenario: string,
+  setup = 'Running Angular application with synthetic browser API fixtures',
 ) {
   const filename = testInfo.outputPath(`design-reference-${scenario}`);
   const markup = page.locator('html');
@@ -35,8 +36,7 @@ export async function captureDesignReference(
           (root) => getComputedStyle(root).colorScheme,
         ),
         density: await markup.getAttribute('data-density'),
-        setup:
-          'Running Angular application with synthetic browser API fixtures',
+        setup,
       },
       null,
       2,

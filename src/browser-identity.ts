@@ -32,6 +32,7 @@ interface Settings {
   stockThresholdWarehouse: StockWarehouse | null;
   workspaceIntentFixture: boolean;
   workspaceIntentGateway: boolean;
+  workspaceAssistant: boolean;
 }
 interface Pending {
   issuer: string;
@@ -247,6 +248,11 @@ export class BrowserIdentity {
         workspaceIntentGateway:
           'workspaceIntentGateway' in config &&
           config.workspaceIntentGateway === true,
+        workspaceAssistant:
+          isLoopback() &&
+          !executionPreview &&
+          'workspaceAssistant' in config &&
+          config.workspaceAssistant === true,
         stockThresholdWarehouse: decodeStockWarehouse(
           'stockThresholdWarehouse' in config
             ? config.stockThresholdWarehouse

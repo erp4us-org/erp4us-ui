@@ -118,13 +118,27 @@ test('announces independent capability results, legacy status, denial and recove
     ).violations,
   ).toEqual([]);
 
-  response.json = capabilities(
-    { configured: false, usable: false, reason: 'unrouted' },
-    { configured: true, usable: false, reason: 'incompatible_index' },
-  );
+  response.json = {
+    ...legacy,
+    capabilities: {
+      chat: { configured: false, usable: false, reason: 'unrouted' },
+      assistant: usable,
+      embedding: {
+        configured: true,
+        usable: false,
+        reason: 'incompatible_index',
+      },
+    },
+  };
   await check.press('Space');
+  await expect(liveStatus.getByRole('term')).toHaveText([
+    'Chat (fast route)',
+    'Workspace assistant',
+    'Embedding',
+  ]);
   await expect(liveStatus.getByRole('definition')).toHaveText([
     'Not configured — no route is declared',
+    'Configured and locally usable',
     'Configured but unusable — the index declaration is missing or incompatible',
   ]);
 

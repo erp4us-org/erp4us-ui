@@ -38,7 +38,10 @@ type SavedOffersRead = {
   source: 'deterministic';
   filters: PlannedQuoteFilters & { limit: number };
 };
-type Scope = { tenant_id: string; organization_id: string };
+export type WorkspaceIntentScope = {
+  tenant_id: string;
+  organization_id: string;
+};
 type Evidence = { source: Source; evidence: string };
 type ArticleMatches = NonNullable<ReturnType<typeof decodeArticleMatches>>;
 
@@ -156,7 +159,11 @@ function record(value: unknown): value is Record<string, unknown> {
 // SKU answers include both verified owner scope IDs. The name projection and
 // stock representation omit them; those are scoped by the request and owner.
 // Reject contradictory scope annotations wherever the pilot reads evidence.
-function matchesScope(value: unknown, scope: Scope, required = false): boolean {
+export function matchesScope(
+  value: unknown,
+  scope: WorkspaceIntentScope,
+  required = false,
+): boolean {
   return (
     record(value) &&
     (value['tenant_id'] === scope.tenant_id ||
@@ -169,7 +176,7 @@ function matchesScope(value: unknown, scope: Scope, required = false): boolean {
 function decodeResult(
   value: unknown,
   read: SelectedIntent | SavedOffersRead,
-  scope: Scope,
+  scope: WorkspaceIntentScope,
 ): PilotResult {
   const invalid = notice('pilotInvalidEvidence');
   if (!record(value)) return invalid;
@@ -245,12 +252,51 @@ export async function evaluateWorkspaceIntent(
   mode: PilotMode,
   text: string,
   read: SelectedIntent | SavedOffersRead,
-  scope: Scope,
+  scope: WorkspaceIntentScope,
   headers: Record<string, string>,
   abort: AbortSignal,
   isCurrent: () => boolean,
 ): Promise<PilotResult> {
-  const deadline = AbortSignal.timeout(10_000);
+  const result = await requestWorkspaceGoal(
+    mode,
+    {
+      text,
+      allow_model: read.source === 'model',
+      ...(read.kind === 'stock' ? { warehouse_id: read.warehouse } : {}),
+      ...(read.kind === 'saved-offers'
+        ? { planned_purchase_line: read.filters }
+        : {}),
+    },
+    headers,
+    abort,
+    isCurrent,
+  );
+  if ('value' in result) return decodeResult(result.value, read, scope);
+  if ('message' in result) return notice(result.message);
+  const { status } = result;
+  if (read.kind === 'saved-offers') {
+    if (status === 404) return notice('workspaceSavedOffersMissing');
+    if (status === 401 || status === 403)
+      return notice('plannedQuoteDiscoveryDenied');
+    if (status === 503) return notice('plannedQuoteDiscoveryUnavailable');
+  }
+  if (status === 404 || status === 405)
+    return notice(
+      mode === 'fixture'
+        ? 'pilotFixtureRouteUnavailable'
+        : 'pilotRouteUnavailable',
+    );
+  return notice(httpNotices[status] ?? 'pilotUnavailable');
+}
+
+export async function requestWorkspaceGoal(
+  mode: PilotMode | 'assistant',
+  body: object,
+  headers: Record<string, string>,
+  abort: AbortSignal,
+  isCurrent: () => boolean,
+): Promise<{ value: unknown } | { message: Message } | { status: number }> {
+  const deadline = AbortSignal.timeout(mode === 'assistant' ? 30_000 : 10_000);
   const signal = AbortSignal.any([abort, deadline]);
   const options = {
     cache: 'no-store',
@@ -264,19 +310,22 @@ export async function evaluateWorkspaceIntent(
   const [marker, version] =
     mode === 'fixture'
       ? ['X-Erp4us-Workspace-Intent-Fixture', '1']
-      : ['X-Erp4us-Workspace-Intent-Contract', 'read-v1'];
-  const routeUnavailable = notice(
-    mode === 'fixture'
-      ? 'pilotFixtureRouteUnavailable'
-      : 'pilotRouteUnavailable',
-  );
+      : mode === 'assistant'
+        ? ['X-Erp4us-Workspace-Assistant-Contract', 'assistant-v1']
+        : ['X-Erp4us-Workspace-Intent-Contract', 'read-v1'];
+  const routeUnavailable = {
+    message:
+      mode === 'fixture'
+        ? 'pilotFixtureRouteUnavailable'
+        : 'pilotRouteUnavailable',
+  } as const;
   let probe: Response;
   try {
     // Platform supplies the live marker at the trusted same-origin ingress;
     // Registry itself has a POST-only route. Fixture markers are independent.
     probe = await fetch(endpoint, { ...options, method: 'HEAD' });
   } catch {
-    return deadline.aborted ? notice('pilotTimeout') : routeUnavailable;
+    return deadline.aborted ? { message: 'pilotTimeout' } : routeUnavailable;
   }
   if (
     probe.status !== 204 ||
@@ -291,26 +340,9 @@ export async function evaluateWorkspaceIntent(
       ...options,
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        text,
-        allow_model: read.source === 'model',
-        ...(read.kind === 'stock' ? { warehouse_id: read.warehouse } : {}),
-        ...(read.kind === 'saved-offers'
-          ? { planned_purchase_line: read.filters }
-          : {}),
-      }),
+      body: JSON.stringify(body),
     });
-    if (read.kind === 'saved-offers') {
-      if (response.status === 404) return notice('workspaceSavedOffersMissing');
-      if (response.status === 401 || response.status === 403)
-        return notice('plannedQuoteDiscoveryDenied');
-      if (response.status === 503)
-        return notice('plannedQuoteDiscoveryUnavailable');
-    }
-    if (response.status === 404 || response.status === 405)
-      return routeUnavailable;
-    if (response.status !== 200)
-      return notice(httpNotices[response.status] ?? 'pilotUnavailable');
+    if (response.status !== 200) return { status: response.status };
     if (
       response.headers
         .get('Content-Type')
@@ -318,15 +350,15 @@ export async function evaluateWorkspaceIntent(
         .trim()
         .toLowerCase() !== 'application/json'
     )
-      return notice('pilotInvalidEvidence');
-    let value: unknown;
+      return { message: 'pilotInvalidEvidence' };
     try {
-      value = await readBoundedJson(response, 257 * 1024);
+      return { value: await readBoundedJson(response, 257 * 1024) };
     } catch {
-      return notice(deadline.aborted ? 'pilotTimeout' : 'pilotInvalidEvidence');
+      return {
+        message: deadline.aborted ? 'pilotTimeout' : 'pilotInvalidEvidence',
+      };
     }
-    return decodeResult(value, read, scope);
   } catch {
-    return notice(deadline.aborted ? 'pilotTimeout' : 'pilotUnavailable');
+    return { message: deadline.aborted ? 'pilotTimeout' : 'pilotUnavailable' };
   }
 }
