@@ -1,15 +1,26 @@
 import { decodeArticle, type Article } from './article-api';
+import type {
+  ClassificationFilter,
+  ClassificationReference,
+} from './article-classification-api';
+import { lifecycles, type Lifecycle } from './article-pim';
 import { readBoundedJson } from './bounded-json';
 
 export type CatalogFilter =
   | { kind: 'browse'; skuPrefix: string; name: string }
-  | { kind: 'search'; query: string };
+  | { kind: 'search'; query: string }
+  | { kind: 'pim'; query: string; filters: PimFilters };
+
+export type PimFilters = { lifecycle?: Lifecycle; preferred?: boolean };
+export type CatalogArticle = Article & {
+  management?: { lifecycle: Lifecycle; preferred: boolean };
+};
 
 export type ArticleSort = 'relevance' | 'sku' | 'name';
 export type ArticlePosition = Pick<Article, 'sku' | 'name'>;
 
 export type CatalogPage = {
-  items: Article[];
+  items: CatalogArticle[];
   next: ArticlePosition | null;
   truncated: boolean;
   legacy?: true;
@@ -24,6 +35,7 @@ type CatalogResult =
         | 'denied'
         | 'unavailable'
         | 'listUnavailable'
+        | 'pimCatalogUnsupported'
         | 'catalogSortUnavailable';
     };
 
@@ -34,6 +46,15 @@ export async function readArticleCatalog(
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<CatalogResult> {
+  if (filter.kind === 'pim')
+    return readPimCatalog(
+      filter.query,
+      filter.filters,
+      after,
+      sort,
+      headers,
+      signal,
+    );
   const search = filter.kind === 'search';
   const params = new URLSearchParams({ limit: String(pageSize) });
   if (filter.kind === 'browse') {
@@ -93,6 +114,112 @@ export async function readArticleCatalog(
             false,
           )
         : decodeCatalogPage(value, filter, after, sort, headers);
+    return page ? { page } : { error: 'unavailable' };
+  } catch {
+    return { error: 'unavailable' };
+  }
+}
+
+export async function readPimCatalog(
+  query: string,
+  filters: PimFilters,
+  after: ArticlePosition | null,
+  sort: ArticleSort,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  classification?: {
+    reference: ClassificationReference;
+    filters: readonly ClassificationFilter[];
+  },
+): Promise<CatalogResult> {
+  const criteria = classification?.filters.map(
+    ({ attributeId, ...criterion }) => ({
+      attribute_id: attributeId,
+      ...criterion,
+    }),
+  );
+  try {
+    const response = await fetch('/v1/articles:catalog', {
+      method: 'POST',
+      headers: {
+        ...headers,
+        'Content-Type': 'application/json',
+        ...(criteria?.some(({ type }) => type === 'boolean')
+          ? { 'X-Erp4us-Classification-Types': 'boolean' }
+          : {}),
+      },
+      signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+      cache: 'no-store',
+      redirect: 'error',
+      body: JSON.stringify({
+        query: query || undefined,
+        filters: {
+          lifecycle: filters.lifecycle ? [filters.lifecycle] : undefined,
+          preferred: filters.preferred,
+        },
+        classification: classification && {
+          class_id: classification.reference.id,
+          class_revision: classification.reference.revision,
+          criteria,
+        },
+        after,
+        sort,
+        limit: pageSize,
+      }),
+    });
+    switch (response.status) {
+      case 401:
+      case 403:
+        return { error: 'denied' };
+      case 404:
+      case 405:
+      case 406:
+        return { error: 'pimCatalogUnsupported' };
+      case 400:
+      case 422:
+        return { error: 'invalid' };
+      case 200:
+        break;
+      default:
+        return { error: 'unavailable' };
+    }
+    const value = await readBoundedJson(response, 128 * 1024);
+    const page = decodeArticleSearchPage(
+      value,
+      pageSize,
+      after,
+      (raw): CatalogArticle | null => {
+        const article = scopedArticle(raw, headers);
+        if (
+          !article ||
+          !raw ||
+          typeof raw !== 'object' ||
+          !('management' in raw) ||
+          !raw.management ||
+          typeof raw.management !== 'object'
+        )
+          return null;
+        const { management } = raw;
+        const lifecycle = lifecycles.find(
+          (value) =>
+            'lifecycle' in management && management.lifecycle === value,
+        );
+        if (
+          !lifecycle ||
+          !('preferred' in management) ||
+          typeof management.preferred !== 'boolean' ||
+          (filters.lifecycle && filters.lifecycle !== lifecycle) ||
+          (filters.preferred !== undefined &&
+            filters.preferred !== management.preferred)
+        )
+          return null;
+        return {
+          ...article,
+          management: { lifecycle, preferred: management.preferred },
+        };
+      },
+      true,
+    );
     return page ? { page } : { error: 'unavailable' };
   } catch {
     return { error: 'unavailable' };
@@ -166,7 +293,7 @@ export function decodeArticleSearchPage<T extends Article>(
 
 function decodeCatalogPage(
   value: unknown,
-  filter: CatalogFilter,
+  filter: Exclude<CatalogFilter, { kind: 'pim' }>,
   after: ArticlePosition | null,
   sort: ArticleSort,
   headers: Record<string, string>,

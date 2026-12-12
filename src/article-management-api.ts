@@ -1,21 +1,15 @@
 import { isArticleId } from './article-api';
 import { readBoundedJson } from './bounded-json';
+import { lifecycles, standardKinds } from './article-pim';
+import type { PimRead } from './article-pim-editor';
 
-const lifecycles = [
-  'draft',
-  'active',
-  'phase_out',
-  'obsolete',
-  'blocked',
-] as const;
-const standardKinds = ['regular', 'standard_part', 'company_standard'] as const;
 const documentUse = ['allowed', 'discouraged', 'denied'] as const;
 const imageTypes = ['image/png', 'image/jpeg', 'image/webp'] as const;
 const maxPreviewBytes = 5 * 1024 * 1024;
 export const articleImageRead = 'master-data.article-image.read';
 
 type Unavailable = { kind: 'denied' | 'unavailable' };
-type Management = {
+export type Management = {
   revision: number;
   lifecycle: (typeof lifecycles)[number];
   standardKind: (typeof standardKinds)[number];
@@ -24,8 +18,6 @@ type Management = {
   preferred: boolean;
   reason?: string;
 };
-export type ManagementResult =
-  { kind: 'ready'; facts: Management } | Unavailable;
 export type ImageResult =
   | { kind: 'ready'; blob: Blob; alt: string }
   | { kind: 'empty' | 'noStorage' }
@@ -58,7 +50,7 @@ export async function readArticleManagement(
   id: string,
   headers: Record<string, string>,
   signal: AbortSignal,
-): Promise<ManagementResult> {
+): Promise<PimRead<Management>> {
   try {
     const response = await fetch(
       `/v1/articles/${id}/management`,
@@ -99,7 +91,7 @@ export async function readArticleManagement(
       return { kind: 'unavailable' };
     return {
       kind: 'ready',
-      facts: {
+      value: {
         revision: article_revision,
         lifecycle,
         standardKind: standard_kind,

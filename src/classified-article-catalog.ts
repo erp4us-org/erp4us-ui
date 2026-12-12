@@ -24,7 +24,13 @@ import {
   LucideX,
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
-import type { ArticlePosition, ArticleSort } from './article-catalog-api';
+import {
+  readPimCatalog,
+  type ArticlePosition,
+  type ArticleSort,
+  type CatalogArticle,
+  type PimFilters,
+} from './article-catalog-api';
 import {
   classificationInterval,
   listClassifiedArticles,
@@ -38,6 +44,12 @@ import {
   type ResolvedClass,
 } from './article-classification-api';
 import { nominalLabel } from './article-classification-messages';
+import { lifecycleLabels } from './article-pim';
+import {
+  ArticlePimFilters,
+  pimFilterForm,
+  selectedPimFilters,
+} from './article-pim-filters';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
@@ -48,6 +60,7 @@ interface PageSelection {
   filters: readonly ClassificationFilter[];
   query: string;
   sort: ArticleSort;
+  pim: PimFilters | null;
   after: Cursor | null;
   previous: (Cursor | null)[];
 }
@@ -67,6 +80,7 @@ function filterRow() {
     ReactiveFormsModule,
     RouterLink,
     Feedback,
+    ArticlePimFilters,
     LucideFilter,
     LucideArrowLeft,
     LucideArrowRight,
@@ -124,6 +138,7 @@ export class ClassifiedArticleCatalog {
   readonly className = input.required<string>();
   readonly scopeLabel = input.required<string>();
   protected readonly t = inject(Preferences).t;
+  protected readonly lifecycleLabels = lifecycleLabels;
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
@@ -131,6 +146,7 @@ export class ClassifiedArticleCatalog {
     query: new FormControl('', { nonNullable: true }),
     sort: new FormControl<ArticleSort>('relevance', { nonNullable: true }),
     filters: new FormArray([filterRow()]),
+    pim: pimFilterForm(),
   });
   protected readonly filters = this.form.controls.filters;
   private readonly edits = toSignal(this.form.valueChanges);
@@ -208,7 +224,7 @@ export class ClassifiedArticleCatalog {
   private readonly loaded = signal<{
     request: NonNullable<ReturnType<ClassifiedArticleCatalog['request']>>;
     read: ClassificationRead<{
-      items: ClassifiedArticle[];
+      items: (ClassifiedArticle | CatalogArticle)[];
       next: Cursor | null;
       truncated?: boolean;
     }>;
@@ -234,6 +250,7 @@ export class ClassifiedArticleCatalog {
       case 'unavailable':
         return 'classifiedUnavailable';
       case 'unsupported':
+        if (this.selection()?.pim) return 'pimCatalogUnsupported';
         return this.selection()?.query
           ? 'classifiedTextUnsupported'
           : 'classifiedUnsupported';
@@ -260,26 +277,48 @@ export class ClassifiedArticleCatalog {
       if (!request || !this.api.credentialStillCurrent()) return;
       const controller = new AbortController();
       onCleanup(() => controller.abort());
-      const { filters, after, query, sort } = request.selection;
+      const { filters, after, query, sort, pim } = request.selection;
       const headers = this.api.requestHeaders();
       const reference = request.context.reference;
-      const readPage = query
-        ? searchClassifiedArticles(
-            headers,
-            controller.signal,
-            reference,
-            filters,
+      const readPage = pim
+        ? readPimCatalog(
             query,
-            sort,
+            pim,
             typeof after === 'object' ? after : null,
-          )
-        : listClassifiedArticles(
+            sort,
             headers,
             controller.signal,
-            reference,
-            filters,
-            typeof after === 'string' ? after : null,
-          );
+            { reference, filters },
+          ).then((result) => {
+            if ('page' in result)
+              return { kind: 'ready' as const, value: result.page };
+            const kind = {
+              denied: 'denied',
+              invalid: 'incompatible',
+              pimCatalogUnsupported: 'unsupported',
+              unavailable: 'unavailable',
+              listUnavailable: 'unavailable',
+              catalogSortUnavailable: 'unsupported',
+            } as const;
+            return { kind: kind[result.error] };
+          })
+        : query
+          ? searchClassifiedArticles(
+              headers,
+              controller.signal,
+              reference,
+              filters,
+              query,
+              sort,
+              typeof after === 'object' ? after : null,
+            )
+          : listClassifiedArticles(
+              headers,
+              controller.signal,
+              reference,
+              filters,
+              typeof after === 'string' ? after : null,
+            );
       void readPage.then((read) => {
         if (
           !controller.signal.aborted &&
@@ -351,6 +390,7 @@ export class ClassifiedArticleCatalog {
     const rows = this.filters.getRawValue();
     const query = this.form.controls.query.value.trim();
     const sort = this.form.controls.sort.value;
+    const pim = selectedPimFilters(this.form.controls.pim);
     if ([...query].length > 120 || /\p{Cc}/u.test(query)) {
       this.invalid.set({
         index: -1,
@@ -380,6 +420,10 @@ export class ClassifiedArticleCatalog {
       }
       const constraint = this.constraint(attribute);
       if (!constraint) return;
+      if (pim && constraint.type === 'multi_select') {
+        this.reject(form, index, 'attribute', 'pimMembershipIncompatible');
+        return;
+      }
       if (query && constraint.type === 'multi_select') {
         this.reject(form, index, 'attribute', 'classifiedTextMembership');
         return;
@@ -417,7 +461,14 @@ export class ClassifiedArticleCatalog {
       }
       filters.push({ attributeId: attribute, ...nominal });
     }
-    this.selection.set({ filters, query, sort, after: null, previous: [] });
+    this.selection.set({
+      filters,
+      query,
+      sort,
+      pim,
+      after: null,
+      previous: [],
+    });
   }
 
   private reject(

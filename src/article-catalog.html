@@ -45,7 +45,8 @@
             @if (page()?.legacy) {
               <option value="legacy">{{ t()('catalogLegacyOrder') }}</option>
             } @else {
-              @if (applied().kind === 'search') {
+              @let filter = applied();
+              @if (filter.kind !== 'browse' && filter.query) {
                 <option value="relevance">{{ t()('catalogRelevance') }}</option>
               }
               <option value="sku">{{ t()('sku') }}</option>
@@ -56,6 +57,7 @@
       </div>
       <details class="filters">
         <summary>{{ t()('catalogFilters') }}</summary>
+        <erp-article-pim-filters [form]="form.controls.pim" />
         <div class="filter-bar">
           <div>
             <label for="catalog-prefix">{{ t()('catalogPrefix') }}</label>
@@ -94,10 +96,31 @@
       <p>{{ t()('catalogLegacySearch') }}</p>
     }
     @if (applied(); as filter) {
-      @if (filter.kind === 'search') {
-        <p>
-          {{ t()('catalogQuery') }}: <bdi>{{ filter.query }}</bdi>
-        </p>
+      @if (filter.kind !== 'browse') {
+        @if (filter.query) {
+          <p>
+            {{ t()('catalogQuery') }}: <bdi>{{ filter.query }}</bdi>
+          </p>
+        }
+        @if (filter.kind === 'pim') {
+          @if (filter.filters.lifecycle; as lifecycle) {
+            <p>
+              {{ t()('pimLifecycle') }}: {{ t()(lifecycleLabels[lifecycle]) }}
+            </p>
+          }
+          @if (filter.filters.preferred !== undefined) {
+            <p>
+              {{ t()('pimPreferred') }}:
+              {{
+                t()(
+                  filter.filters.preferred
+                    ? 'pimPreferredYes'
+                    : 'pimPreferredNo'
+                )
+              }}
+            </p>
+          }
+        }
       } @else {
         @if (filter.skuPrefix) {
           <p>
@@ -118,6 +141,10 @@
             <tr>
               <th scope="col">{{ t()('sku') }}</th>
               <th scope="col">{{ t()('name') }}</th>
+              @if (applied().kind === 'pim') {
+                <th scope="col">{{ t()('pimLifecycle') }}</th>
+                <th scope="col">{{ t()('pimPreferred') }}</th>
+              }
             </tr>
           </thead>
           <tbody>
@@ -133,6 +160,18 @@
                 <td>
                   <bdi>{{ article.name }}</bdi>
                 </td>
+                @if (article.management; as management) {
+                  <td>{{ t()(lifecycleLabels[management.lifecycle]) }}</td>
+                  <td>
+                    {{
+                      t()(
+                        management.preferred
+                          ? 'pimPreferredYes'
+                          : 'pimPreferredNo'
+                      )
+                    }}
+                  </td>
+                }
               </tr>
             }
           </tbody>

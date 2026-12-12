@@ -63,8 +63,8 @@ jobs:
     timeout-minutes: 45
     env:
       COMPOSE_PROJECT_NAME: erp4us-ui-ci
-      # Development only: includes Sales #537 and the existing Inventory #535 proof.
-      BACKEND_SHA: 0936a48a2cb0768558880343340fa1006be3b109
+      # Development only: includes Master Data PIM #539, Sales #537 and Inventory #535.
+      BACKEND_SHA: 08811e72c56f73c3037f2bd8bd8cb2f7cf596532
       COMPOSE_FILE: compose.yaml:compose.delivery.yaml:compose.manufacturing.yaml:compose.sales.yaml:compose.sales-events.yaml:compose.inventory.yaml:tests/integration/compose.order-admission.yaml
     steps:
       - name: Checkout pinned public backend source
