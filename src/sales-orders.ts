@@ -7,9 +7,12 @@ import {
   inject,
   Injector,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import {
   LucideArrowRight,
@@ -18,15 +21,32 @@ import {
   LucideListChecks,
   LucidePlus,
   LucideSave,
+  LucideSearch,
+  LucideRefreshCw,
   LucideX,
 } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
 import { ExecutionPreview, isPreviewProduct } from './execution-preview-api';
 import type { Message } from './messages';
+import type { PartnerReference } from './partner-api';
 import { Preferences } from './preferences';
 import { ProductionExecution } from './production-execution';
 import { runPins } from './production-run-ref';
-import { fetchSalesJson, SalesHttpError, salesOrdersRoute } from './sales-api';
+import {
+  confirmSalesOrder,
+  fetchSalesJson,
+  listLegacySalesOrders,
+  listSalesOrders,
+  saveSalesDraft,
+  salesFilters,
+  SalesHttpError,
+  salesOrdersRoute,
+  validSalesFilter,
+  type SalesFilter,
+  type SalesOrder as Order,
+  type SalesPage,
+} from './sales-api';
+import { SalesCustomerSearch } from './sales-customer-search';
 import { SalesDispatch } from './sales-dispatch';
 import { TableScroll } from './table-scroll';
 import { recordScopeQuery } from './record-links';
@@ -45,26 +65,6 @@ interface Product {
   name: string;
   price_eur: string;
 }
-interface Order {
-  id: string;
-  customer: Customer;
-  status: 'draft' | 'confirmed';
-  revision: number;
-  currency: string;
-  total: string;
-  confirmed_at?: string;
-  confirmation_event_id?: string;
-  line: {
-    id: string;
-    sku: string;
-    name?: string;
-    product_revision: string;
-    pieces: string;
-    unit_price: string;
-    unit: string;
-    shipment_terms?: 'ship-complete';
-  };
-}
 interface Page<T> {
   items: T[];
   next_after: string | null;
@@ -73,6 +73,8 @@ interface Page<T> {
 @Component({
   imports: [
     FormsModule,
+    NgTemplateOutlet,
+    ReactiveFormsModule,
     RouterLink,
     LucideArrowRight,
     LucideCheck,
@@ -80,11 +82,14 @@ interface Page<T> {
     LucideListChecks,
     LucidePlus,
     LucideSave,
+    LucideSearch,
+    LucideRefreshCw,
     LucideX,
     Feedback,
     PageHeading,
     ProductionExecution,
     SalesDispatch,
+    SalesCustomerSearch,
     TableScroll,
   ],
   template: `
@@ -95,13 +100,22 @@ interface Page<T> {
     @if (goals.savedOffersGoal()) {
       <erp-feedback [message]="t()('workspaceSavedOffersChooseReservation')" />
     }
-    @if (!api.canReadSales()) {
-      <p>{{ t()('salesReadRequired') }}</p>
+    @if (!canReadOrders()) {
+      <erp-feedback
+        [message]="
+          t()(api.freshCredential() ? 'salesReadRequired' : 'salesListSignIn')
+        "
+      />
       <a routerLink="/local-access">{{ t()('access') }}</a>
     } @else {
-      @if (api.canCreateSalesDraft()) {
+      <ng-template #draftForm>
         <form class="card form-width" (ngSubmit)="create()">
           <h2>{{ t()('salesNewDraft') }}</h2>
+          <erp-sales-customer-search
+            fieldId="sales-draft-customer-query"
+            [disabled]="saving() || !!saved()"
+            (selected)="selectDiscoveredCustomer($event)"
+          />
           <label for="sales-customer">{{ t()('customer') }}</label>
           <select
             id="sales-customer"
@@ -110,6 +124,11 @@ interface Page<T> {
             (ngModelChange)="selectCustomer($event)"
             [disabled]="saving() || !!saved()"
           >
+            @if (discoveredCustomer(); as customer) {
+              <option [ngValue]="-1">
+                {{ customer.code }} · {{ customer.name }}
+              </option>
+            }
             @for (item of customers(); track item.id; let i = $index) {
               <option [ngValue]="i">{{ item.code }} · {{ item.name }}</option>
             }
@@ -185,9 +204,7 @@ interface Page<T> {
               <button
                 type="submit"
                 class="primary"
-                [disabled]="
-                  saving() || !customers().length || !products().length
-                "
+                [disabled]="saving() || !draftCustomer() || !products().length"
               >
                 <svg lucideSave aria-hidden="true"></svg
                 >{{ t()('salesSaveDraft') }}
@@ -199,10 +216,68 @@ interface Page<T> {
             <erp-feedback [message]="preview.texts().termsHelp" />
           }
         </form>
-      }
+      </ng-template>
       <section class="card">
         <h2 id="sales-saved-orders">{{ t()('salesSavedOrders') }}</h2>
+        <form class="form-width" (ngSubmit)="searchOrders()">
+          <p id="sales-search-help">{{ t()('salesExactHelp') }}</p>
+          <label for="sales-search-field">{{ t()('salesSearchField') }}</label>
+          <select id="sales-search-field" [formControl]="filterField">
+            @for (field of filterFields; track field) {
+              <option [value]="field">{{ t()(filterLabels[field]) }}</option>
+            }
+          </select>
+          <label for="sales-search-value">{{ t()('salesExactValue') }}</label>
+          <input
+            id="sales-search-value"
+            [formControl]="filterValue"
+            aria-describedby="sales-search-help"
+          />
+          <div class="actions">
+            <button type="submit" [disabled]="confirmationPending()">
+              <svg lucideSearch aria-hidden="true"></svg
+              >{{ t()('salesFindOrders') }}
+            </button>
+            <button
+              type="button"
+              (click)="browseOrders()"
+              [disabled]="confirmationPending()"
+            >
+              <svg lucideX aria-hidden="true"></svg
+              >{{ t()('salesBrowseOrders') }}
+            </button>
+          </div>
+        </form>
+        <erp-sales-customer-search
+          fieldId="sales-directory-customer-query"
+          [disabled]="confirmationPending()"
+          (selected)="findCustomerOrders($event)"
+        />
+        @if (appliedFilter(); as filter) {
+          <p class="sales-reference">
+            {{ t()(filterLabels[filter.field]) }}: {{ filter.value }}
+            @if (appliedCustomer(); as name) {
+              · {{ name }}
+            }
+          </p>
+        }
+        @if (legacyList()) {
+          <erp-feedback [message]="t()('salesLegacyBrowse')" />
+        }
         <erp-feedback [message]="listMessage() ? t()(listMessage()!) : ''" />
+        @if (
+          listMessage() === 'unavailable' ||
+          listMessage() === 'salesSearchUnavailable'
+        ) {
+          <button
+            type="button"
+            (click)="retryOrders()"
+            [disabled]="confirmationPending()"
+          >
+            <svg lucideRefreshCw aria-hidden="true"></svg
+            >{{ t()('salesRetryList') }}
+          </button>
+        }
         @if (orders().items.length) {
           <erp-table-scroll labelledBy="sales-saved-orders">
             <table aria-labelledby="sales-saved-orders">
@@ -232,9 +307,26 @@ interface Page<T> {
                 @for (order of orders().items; track order.id) {
                   <tr>
                     <th scope="row">
-                      {{ order.customer.name }}
-                      <small>
-                        @if (isArticleId(order.id) && orderScope(); as scope) {
+                      @if (order.orderNumber && orderScope(); as scope) {
+                        <a
+                          class="order-number"
+                          [routerLink]="[salesOrdersRoute, order.id]"
+                          [queryParams]="scope"
+                          >{{ order.orderNumber }}</a
+                        >
+                      } @else {
+                        <small class="number-status">{{
+                          orderReference(order)
+                        }}</small>
+                      }
+                      <div>
+                        {{ order.customer.name }} ·
+                        <span class="customer-code">{{
+                          order.customer.code
+                        }}</span>
+                      </div>
+                      <small class="technical-id">
+                        @if (!order.orderNumber && orderScope(); as scope) {
                           <a
                             [routerLink]="[salesOrdersRoute, order.id]"
                             [queryParams]="scope"
@@ -322,7 +414,11 @@ interface Page<T> {
           </erp-table-scroll>
         }
         @if (orders().next_after; as cursor) {
-          <button type="button" (click)="moreOrders(cursor)">
+          <button
+            type="button"
+            (click)="moreOrders(cursor)"
+            [disabled]="confirmationPending()"
+          >
             <svg lucideArrowRight aria-hidden="true"></svg>{{ t()('nextPage') }}
           </button>
         }
@@ -337,7 +433,7 @@ interface Page<T> {
               {{ preview.texts().details }} · {{ order.customer.name }}
             </h2>
             <p>
-              {{ order.id }} · {{ order.line.sku }}/{{
+              {{ orderReference(order) }} · {{ order.line.sku }}/{{
                 order.line.product_revision
               }}
               · {{ order.line.pieces }} {{ order.line.unit }}
@@ -377,6 +473,13 @@ interface Page<T> {
             {{ order.line.unit }} × {{ order.line.sku }} · {{ order.currency }}
             {{ order.total }}
           </p>
+          <p>
+            @if (order.line.name; as name) {
+              {{ name }} ·
+            }
+            {{ t()('salesUnitPrice') }}: {{ order.currency }}
+            {{ order.line.unit_price }}
+          </p>
           <p>{{ t()('salesConfirmationHelp') }}</p>
           @if (
             preview.enabled() && order.line.shipment_terms === 'ship-complete'
@@ -407,13 +510,22 @@ interface Page<T> {
           </div>
         </section>
       }
-      @if (confirmedOrderId(); as id) {
-        <erp-feedback [message]="t()('salesConfirmationSaved')" />
-        @if (isArticleId(id) && orderScope(); as scope) {
-          <a [routerLink]="[salesOrdersRoute, id]" [queryParams]="scope">
-            {{ t()('salesOpenConfirmedOrder') }}
-          </a>
+      @if (confirmedOrder(); as order) {
+        <erp-feedback
+          [message]="
+            orderReference(order) + ' — ' + t()('salesConfirmationSaved')
+          "
+        />
+        @if (orderScope(); as scope) {
+          <a
+            [routerLink]="[salesOrdersRoute, order.id]"
+            [queryParams]="scope"
+            >{{ t()('salesOpenConfirmedOrder') }}</a
+          >
         }
+      }
+      @if (api.canCreateSalesDraft()) {
+        <ng-container [ngTemplateOutlet]="draftForm" />
       }
     }
   `,
@@ -432,7 +544,7 @@ interface Page<T> {
         padding: 0.5rem;
       }
       .customer-column {
-        min-inline-size: 12rem;
+        min-inline-size: 14rem;
       }
       .product-column {
         min-inline-size: 9rem;
@@ -455,9 +567,23 @@ interface Page<T> {
       td :is(button, a) {
         scroll-margin: var(--space-2);
       }
-      th small {
+      th[scope='row'] {
+        line-height: 1.3;
+        padding-block: var(--space-1);
+      }
+      .order-number {
         display: block;
+      }
+      .customer-code,
+      .number-status,
+      .technical-id {
         font-weight: normal;
+      }
+      .number-status,
+      .technical-id {
+        margin-block-start: 0;
+      }
+      .sales-reference {
         overflow-wrap: anywhere;
       }
       .shipment-terms {
@@ -468,6 +594,9 @@ interface Page<T> {
 })
 export class SalesOrders {
   readonly api = inject(ArticleApi);
+  protected readonly canReadOrders = computed(
+    () => this.api.freshCredential() && this.api.canReadSales(),
+  );
   protected readonly salesOrdersRoute = salesOrdersRoute;
   protected readonly isArticleId = isArticleId;
   protected readonly orderScope = computed(() =>
@@ -478,9 +607,22 @@ export class SalesOrders {
   readonly runPins = runPins;
   readonly t = inject(Preferences).t;
   readonly customers = signal<Customer[]>([]);
+  protected readonly discoveredCustomer = signal<PartnerReference | null>(null);
   readonly products = signal<Product[]>([]);
   readonly nextCustomer = signal<string | null>(null);
-  readonly orders = signal<Page<Order>>({ items: [], next_after: null });
+  readonly orders = signal<SalesPage>({ items: [], next_after: null });
+  protected readonly filterLabels = salesFilters;
+  protected readonly filterFields = Object.keys(
+    salesFilters,
+  ) as SalesFilter['field'][];
+  protected readonly filterField = new FormControl<SalesFilter['field']>(
+    'order_number',
+    { nonNullable: true },
+  );
+  protected readonly filterValue = new FormControl('', { nonNullable: true });
+  protected readonly appliedFilter = signal<SalesFilter | null>(null);
+  protected readonly appliedCustomer = signal<string | null>(null);
+  protected readonly legacyList = signal(false);
   readonly formMessage = signal<Message | null>(null);
   readonly termsInvalid = signal(false);
   readonly listMessage = signal<Message | null>(null);
@@ -489,7 +631,7 @@ export class SalesOrders {
   readonly reviewOrder = signal<Order | null>(null);
   readonly confirmationPending = signal(false);
   readonly confirmationMessage = signal<Message | null>(null);
-  protected readonly confirmedOrderId = signal<string | null>(null);
+  protected readonly confirmedOrder = signal<Order | null>(null);
   private readonly executionSelection = signal<{
     order: Order;
     context: ReturnType<ArticleApi['scopedContext']>;
@@ -513,19 +655,37 @@ export class SalesOrders {
   productIndex = 0;
   pieces = '';
   shipComplete = false;
-  private access?: { headers: Record<string, string>; signal: AbortSignal };
+  private access?: {
+    headers: Record<string, string>;
+    signal: AbortSignal;
+    scope: ReturnType<ArticleApi['scopedContext']>;
+  };
   private orderLoad?: AbortController;
   private customerLoad?: AbortController;
   private command?: { identity: string; id: string };
   private confirmationId?: string;
+  private after?: string;
 
   constructor() {
+    let pendingGoal:
+      | { scope: ReturnType<ArticleApi['scopedContext']>; number?: string }
+      | undefined;
+    this.goals.incoming.pipe(takeUntilDestroyed()).subscribe((goal) => {
+      if (goal?.kind !== 'sales-orders') return;
+      if (!this.currentAccess()) {
+        pendingGoal = { scope: this.api.scopedContext(), number: goal.number };
+      } else {
+        this.openGoal(goal.number);
+      }
+    });
     effect((onCleanup) => {
-      const canRead = this.api.canReadSales();
+      const canRead = this.canReadOrders();
       const canCreate = this.api.canCreateSalesDraft();
       const headers = this.api.requestHeaders();
+      const scope = this.api.scopedContext();
       this.access = undefined;
       this.customers.set([]);
+      this.discoveredCustomer.set(null);
       this.products.set([]);
       this.nextCustomer.set(null);
       this.orders.set({ items: [], next_after: null });
@@ -533,50 +693,168 @@ export class SalesOrders {
       this.newDraft();
       this.cancelReview();
       this.confirmationPending.set(false);
-      this.confirmedOrderId.set(null);
+      this.confirmedOrder.set(null);
+      this.appliedFilter.set(null);
+      this.appliedCustomer.set(null);
+      this.filterField.reset();
+      this.filterValue.reset();
+      this.legacyList.set(false);
+      this.after = undefined;
       this.productIndex = 0;
       this.customerIndex = 0;
       this.saving.set(false);
       if (!canRead) return;
       const active = new AbortController();
-      this.access = { headers, signal: active.signal };
+      this.access = { headers, signal: active.signal, scope };
       onCleanup(() => active.abort());
-      void this.moreOrders();
-      if (canCreate) {
-        void this.moreCustomers();
-        void this.loadProducts(this.access);
-      }
+      untracked(() => {
+        if (pendingGoal?.scope === scope) this.openGoal(pendingGoal.number);
+        else void this.moreOrders();
+        pendingGoal = undefined;
+        if (canCreate) {
+          void this.moreCustomers();
+          void this.loadProducts({ headers, signal: active.signal, scope });
+        }
+      });
     });
   }
 
-  async moreOrders(cursor?: string) {
+  private openGoal(number?: string) {
+    if (number) {
+      this.filterField.setValue('order_number');
+      this.filterValue.setValue(number);
+      this.searchOrders();
+    } else {
+      this.browseOrders();
+    }
+  }
+
+  private currentAccess() {
     const access = this.access;
+    return access?.scope === this.api.scopedContext() &&
+      !access.signal.aborted &&
+      this.canReadOrders() &&
+      this.api.credentialStillCurrent()
+      ? access
+      : undefined;
+  }
+
+  protected orderReference(order: Order) {
+    if (order.status === 'draft') return this.t()('salesUnnumberedDraft');
+    return (
+      order.orderNumber ??
+      this.t()(
+        order.orderNumber === null
+          ? 'salesUnnumberedLegacy'
+          : 'salesNumberUnavailable',
+      )
+    );
+  }
+
+  protected searchOrders() {
+    if (this.confirmationPending()) return;
+    const field = this.filterField.value;
+    const text = this.filterValue.value;
+    const value =
+      field === 'customer_id' || field === 'order_id'
+        ? text.toLowerCase()
+        : text;
+    const filter = { field, value };
+    if (!validSalesFilter(filter)) {
+      this.orderLoad?.abort();
+      this.cancelReview();
+      this.executionSelection.set(null);
+      this.orders.set({ items: [], next_after: null });
+      this.appliedFilter.set(null);
+      this.appliedCustomer.set(null);
+      this.legacyList.set(false);
+      this.listMessage.set('salesInvalidSearch');
+      return;
+    }
+    this.appliedFilter.set(filter);
+    this.appliedCustomer.set(null);
+    void this.moreOrders();
+  }
+
+  protected browseOrders() {
+    if (this.confirmationPending()) return;
+    this.filterField.reset();
+    this.filterValue.reset();
+    this.appliedFilter.set(null);
+    this.appliedCustomer.set(null);
+    void this.moreOrders();
+  }
+
+  protected findCustomerOrders(customer: PartnerReference) {
+    if (this.confirmationPending() || !this.currentAccess()) return;
+    this.filterField.setValue('customer_id');
+    this.filterValue.setValue(customer.id);
+    this.searchOrders();
+    this.appliedCustomer.set(customer.name);
+  }
+
+  protected retryOrders() {
+    void this.moreOrders(this.after);
+  }
+
+  async moreOrders(cursor?: string) {
+    const access = this.currentAccess();
     if (!access) return;
     this.orderLoad?.abort();
     this.orderLoad = new AbortController();
     const signal = AbortSignal.any([access.signal, this.orderLoad.signal]);
+    const filter = this.appliedFilter();
+    this.after = cursor;
+    this.cancelReview();
+    this.executionSelection.set(null);
+    this.orders.set({ items: [], next_after: null });
+    this.legacyList.set(false);
     this.listMessage.set('busy');
     try {
-      const path =
-        '/v1/sales/orders' +
-        (cursor ? `?after=${encodeURIComponent(cursor)}` : '');
-      const page = await fetchSalesJson<Page<Order>>(
-        path,
+      const result = await listSalesOrders(
         access.headers,
         signal,
+        filter,
+        cursor,
       );
-      if (!signal.aborted) {
-        this.orders.set(page);
-        this.executionSelection.set(null);
-        this.listMessage.set(page.items.length ? null : 'salesNoOrders');
+      if (signal.aborted || this.currentAccess() !== access) return;
+      if (result.kind === 'unsupported' && filter) {
+        this.listMessage.set('salesSearchUnavailable');
+        return;
       }
-    } catch {
-      if (!signal.aborted) this.listMessage.set('unavailable');
+      if (result.kind === 'denied' || result.kind === 'unavailable') {
+        this.listMessage.set(
+          result.kind === 'denied' ? 'salesReadRequired' : 'unavailable',
+        );
+        return;
+      }
+      const page =
+        result.kind === 'ready'
+          ? result.page
+          : await listLegacySalesOrders(access.headers, signal, cursor);
+      if (signal.aborted || this.currentAccess() !== access) return;
+      this.legacyList.set(result.kind === 'unsupported');
+      this.orders.set(page);
+      this.listMessage.set(
+        page.items.length ? null : filter ? 'salesNoMatches' : 'salesNoOrders',
+      );
+    } catch (error) {
+      if (!signal.aborted && this.currentAccess() === access)
+        this.listMessage.set(
+          this.isDenied(error) ? 'salesReadRequired' : 'unavailable',
+        );
     }
   }
 
+  private isDenied(error: unknown) {
+    return (
+      error instanceof SalesHttpError &&
+      (error.status === 401 || error.status === 403)
+    );
+  }
+
   async moreCustomers(cursor?: string) {
-    const access = this.access;
+    const access = this.currentAccess();
     if (!access) return;
     this.customerLoad?.abort();
     this.customerLoad = new AbortController();
@@ -589,8 +867,8 @@ export class SalesOrders {
         access.headers,
         signal,
       );
-      if (!signal.aborted) {
-        this.selectCustomer(0);
+      if (!signal.aborted && this.currentAccess() === access) {
+        if (this.customerIndex !== -1) this.selectCustomer(0);
         this.customers.set(
           page.items.filter((customer) => customer.profile?.currency === 'EUR'),
         );
@@ -638,11 +916,29 @@ export class SalesOrders {
     this.termsInvalid.set(false);
   }
 
+  protected selectDiscoveredCustomer(customer: PartnerReference) {
+    if (
+      !this.currentAccess() ||
+      !this.api.canCreateSalesDraft() ||
+      this.saving() ||
+      this.saved()
+    )
+      return;
+    this.discoveredCustomer.set(customer);
+    this.selectCustomer(-1);
+  }
+
+  protected draftCustomer() {
+    return this.customerIndex === -1
+      ? this.discoveredCustomer()
+      : this.customers()[this.customerIndex];
+  }
+
   canChooseTerms() {
     const product = this.products()[this.productIndex];
     return (
       !!this.preview.access() &&
-      this.customers()[this.customerIndex]?.code === 'CUS-ATLAS' &&
+      this.draftCustomer()?.code === 'CUS-ATLAS' &&
       !!product &&
       isPreviewProduct(product.sku, product.revision)
     );
@@ -678,8 +974,8 @@ export class SalesOrders {
   }
 
   async create() {
-    const access = this.access;
-    const customer = this.customers()[this.customerIndex];
+    const access = this.currentAccess();
+    const customer = this.draftCustomer();
     const product = this.products()[this.productIndex];
     if (
       !access ||
@@ -716,23 +1012,24 @@ export class SalesOrders {
     this.saving.set(true);
     this.formMessage.set('busy');
     try {
-      const draft = await fetchSalesJson<Order>(
-        '/v1/sales/orders',
-        access.headers,
-        access.signal,
-        { ...input, id: this.command.id },
-      );
-      if (!access.signal.aborted) {
+      const draft = await saveSalesDraft(access.headers, access.signal, {
+        ...input,
+        id: this.command.id,
+      });
+      if (this.currentAccess() === access) {
         this.saved.set(draft);
         this.formMessage.set(null);
-        void this.moreOrders();
+        if (!this.confirmationPending() && !this.reviewOrder())
+          void this.moreOrders();
       }
     } catch (error) {
       if (!access.signal.aborted)
         this.formMessage.set(
           error instanceof SalesHttpError && error.status === 422
             ? 'salesInvalid'
-            : 'unavailable',
+            : this.isDenied(error)
+              ? 'salesWriteDenied'
+              : 'unavailable',
         );
     } finally {
       if (!access.signal.aborted) this.saving.set(false);
@@ -742,13 +1039,14 @@ export class SalesOrders {
   review(order: Order) {
     if (
       this.confirmationPending() ||
+      !this.currentAccess() ||
       order.status !== 'draft' ||
       !this.api.canConfirmSales()
     )
       return;
     if (this.reviewOrder()?.id !== order.id)
       this.confirmationId = crypto.randomUUID();
-    this.confirmedOrderId.set(null);
+    this.confirmedOrder.set(null);
     this.confirmationMessage.set(null);
     this.reviewOrder.set(order);
   }
@@ -762,7 +1060,7 @@ export class SalesOrders {
   async confirm() {
     const order = this.reviewOrder();
     const command_id = this.confirmationId;
-    const access = this.access;
+    const access = this.currentAccess();
     if (
       !order ||
       !command_id ||
@@ -774,13 +1072,13 @@ export class SalesOrders {
     this.confirmationPending.set(true);
     this.confirmationMessage.set('busy');
     try {
-      const confirmed = await fetchSalesJson<Order>(
-        `/v1/sales/orders/${encodeURIComponent(order.id)}/confirmation`,
+      const confirmed = await confirmSalesOrder(
         access.headers,
         access.signal,
-        { command_id, expected_revision: order.revision },
+        order,
+        command_id,
       );
-      if (!access.signal.aborted) {
+      if (this.currentAccess() === access) {
         // Cancel an older page request so it cannot overwrite the updated row.
         this.orderLoad?.abort();
         this.orders.update((page) => ({
@@ -791,14 +1089,16 @@ export class SalesOrders {
         }));
         this.listMessage.set(null);
         this.cancelReview();
-        this.confirmedOrderId.set(confirmed.id);
+        this.confirmedOrder.set(confirmed);
       }
     } catch (error) {
       if (!access.signal.aborted) {
         this.confirmationMessage.set(
           error instanceof SalesHttpError && error.status === 409
             ? 'salesConfirmationStale'
-            : 'unavailable',
+            : this.isDenied(error)
+              ? 'salesWriteDenied'
+              : 'unavailable',
         );
       }
     } finally {

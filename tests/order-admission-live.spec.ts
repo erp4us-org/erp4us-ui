@@ -84,7 +84,10 @@ print(json.dumps(dict(code=code, bins=bins, command=command, order=order,
   await page.goto('/');
   await signIn(page, fixture.operator);
   await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
-  await page.getByRole('link', { name: order.id }).click();
+  await page.getByLabel('Search orders by').selectOption('order_id');
+  await page.getByLabel('Exact reference').fill(order.id);
+  await page.getByRole('button', { name: 'Find orders' }).click();
+  await page.getByRole('link', { name: /^SO-/ }).click();
   await expect(page.getByText(order.line.name, { exact: false })).toBeVisible();
   await page
     .getByRole('link', { name: 'Allocate confirmed line in a warehouse' })

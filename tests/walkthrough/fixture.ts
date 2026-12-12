@@ -73,6 +73,9 @@ export async function openFixtureWorkspace(
         ) {
           const response = respond(route, url);
           if (response) return response;
+          // Existing Sales fixtures represent the older UUID-only owner.
+          if (method === 'GET' && url.pathname === '/v1/sales/order-directory')
+            return route.fulfill({ status: 404 });
         }
       }
     }

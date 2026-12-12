@@ -1,0 +1,184 @@
+import { execFileSync } from 'node:child_process';
+import { expect, test, type Request } from '@playwright/test';
+
+test('real API: discover a customer, confirm and reopen a numbered order in its issuing scope', async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    process.env.ERP4US_SALES_DIRECTORY_E2E !== '1',
+    'Requires the pinned Sales and Master Data owners with MongoDB.',
+  );
+  const { bearer, tenant, organization, otherTenant } = JSON.parse(
+    execFileSync(
+      'python3',
+      [
+        '-c',
+        `
+import json
+import sys
+sys.path.insert(0, "tests/integration")
+from identity_fixture import TENANT, ORGANIZATION, OTHER_TENANT, token
+print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, otherTenant=OTHER_TENANT)))
+`,
+      ],
+      { cwd: '..', encoding: 'utf8' },
+    ),
+  ) as {
+    bearer: string;
+    tenant: string;
+    organization: string;
+    otherTenant: string;
+  };
+  const desktop = { width: 1440, height: 900 };
+  await page.setViewportSize(desktop);
+  await page.goto('/local-access');
+  await page.getByLabel('Demo token').fill(bearer);
+  await page.getByRole('button', { name: 'Use for this session' }).click();
+  const scope = page.getByLabel('Company and organization');
+  await scope.selectOption({ label: 'NovaMotion' });
+  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+
+  const draft = page
+    .locator('form')
+    .filter({ has: page.getByRole('heading', { name: 'New draft' }) });
+  await draft.getByLabel('Customer name or code').fill('Atlas Handling');
+  await draft.getByRole('button', { name: 'Find customer' }).click();
+  await draft
+    .getByRole('button', {
+      name: 'CUS-ATLAS · Atlas Handling Technologies GmbH',
+    })
+    .click();
+  const product = draft.getByRole('option', { name: /^NM-1000 ·/ });
+  await expect(product).toHaveCount(1);
+  await draft
+    .getByLabel('Product and revision')
+    .selectOption((await product.getAttribute('value')) ?? '');
+  await draft.getByLabel('Pieces', { exact: true }).fill('2');
+  const draftWrite = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === '/v1/sales/orders' &&
+      response.request().method() === 'POST',
+  );
+  await draft.getByRole('button', { name: 'Save draft' }).click();
+  const saved = await draftWrite;
+  expect(saved.status()).toBe(201);
+  const { id } = (await saved.json()) as { id: string };
+  await expect(
+    page.getByRole('link', { name: 'Open saved order' }),
+  ).toBeVisible();
+  await page.getByLabel('Search orders by').selectOption('order_id');
+  await page.getByLabel('Exact reference').fill(id);
+  await page.getByRole('button', { name: 'Find orders' }).click();
+  const row = page.getByRole('row').filter({ hasText: id });
+  await expect(row).toContainText('Draft · number assigned on confirmation');
+  await row.getByRole('button', { name: 'Review confirmation' }).click();
+  const confirmation = page.waitForResponse(
+    `**/v1/sales/orders/${id}/confirmation`,
+  );
+  await page.getByRole('button', { name: 'Confirm order' }).click();
+  const confirmed = await confirmation;
+  expect(confirmed.ok()).toBeTruthy();
+  const number = confirmed.headers()['sales-order-number'];
+  expect(number).toMatch(/^SO-\d{8,19}$/);
+  const confirmedLink = page.getByRole('link', {
+    name: 'Open confirmed order',
+  });
+  await expect(confirmedLink).toBeVisible();
+  await expect(
+    row.getByRole('link', { name: number, exact: true }),
+  ).toBeVisible();
+  await confirmedLink.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: testInfo.outputPath('catalog-sales-confirmation.png'),
+  });
+
+  await page.getByLabel('Search orders by').selectOption('order_number');
+  await page.getByLabel('Exact reference').fill(number);
+  const search = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return (
+      response.request().method() === 'GET' &&
+      url.pathname === '/v1/sales/order-directory' &&
+      url.searchParams.get('order_number') === number
+    );
+  });
+  await page.getByRole('button', { name: 'Find orders' }).click();
+  expect((await search).status(), 'Exact order number search').toBe(200);
+  // The confirmation row already showed this number before the search.
+  await expect(
+    page.getByText(`Order number: ${number}`, { exact: true }),
+  ).toBeVisible();
+  const numberLink = row.getByRole('link', { name: number, exact: true });
+  await expect(numberLink).toBeVisible();
+  await expect(row).toContainText(
+    'Atlas Handling Technologies GmbH · CUS-ATLAS',
+  );
+  await expect(row).toContainText('EUR 4980.00');
+  await numberLink.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: testInfo.outputPath('catalog-sales-search.png'),
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await numberLink.scrollIntoViewIfNeeded();
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
+  await page.screenshot({
+    path: testInfo.outputPath('catalog-sales-mobile-search.png'),
+  });
+  await page.setViewportSize(desktop);
+
+  const bookmark = `/sales/orders/${id}?tenant=${tenant}&organization=${organization}`;
+  await expect(numberLink).toHaveAttribute('href', bookmark);
+  const salesRequests: string[] = [];
+  const recordSalesRequest = (request: Request) => {
+    const { pathname, search } = new URL(request.url());
+    if (pathname.startsWith('/v1/sales/'))
+      salesRequests.push(`${request.method()} ${pathname}${search}`);
+  };
+  page.on('request', recordSalesRequest);
+  try {
+    await numberLink.press('Enter');
+    await expect(page.getByRole('heading', { name: number })).toBeVisible();
+    await expect(page.getByRole('main')).toContainText('EUR 2,490.00');
+    expect(salesRequests).toEqual([
+      `GET /v1/sales/order-directory?limit=25&order_id=${id}`,
+    ]);
+  } finally {
+    page.off('request', recordSalesRequest);
+  }
+  await page.screenshot({
+    path: testInfo.outputPath('catalog-sales-opening.png'),
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
+  await page.screenshot({
+    path: testInfo.outputPath('catalog-sales-mobile.png'),
+    fullPage: true,
+  });
+
+  // The token has a grant in that tenant but no Sales directory permission there.
+  const denial = await page.request.get(
+    `/v1/sales/order-directory?order_id=${id}`,
+    {
+      headers: {
+        Authorization: `Bearer ${bearer}`,
+        'X-Erp4us-Tenant': otherTenant,
+        'X-Erp4us-Organization': organization,
+      },
+    },
+  );
+  expect(denial.status()).toBe(403);
+  const forbidden = bookmark.replace(tenant, otherTenant);
+  await page.evaluate((target) => {
+    history.pushState(null, '', target);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, forbidden);
+  await expect(
+    page.getByText('where you have permission to open this record', {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: number })).toHaveCount(0);
+  await page.screenshot({
+    path: testInfo.outputPath('catalog-sales-tenant-denial.png'),
+  });
+});

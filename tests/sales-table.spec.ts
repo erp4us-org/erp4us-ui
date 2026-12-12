@@ -200,7 +200,18 @@ for (const scenario of [
 
       const save = page.getByRole('button', { name: scenario.save });
       await expect(save).toBeEnabled();
-      await save.focus();
+      await page
+        .getByRole('button', {
+          name: /Browse all orders|Alle Aufträge durchsuchen/,
+        })
+        .focus();
+      await page.keyboard.press('Tab');
+      await expect(
+        page
+          .getByLabel(/Customer name or code|Kundenname oder Kundencode/)
+          .first(),
+      ).toBeFocused();
+      await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
       await expect(region).toBeFocused();
       await expect(region).toHaveCSS('outline-style', 'solid');
@@ -270,9 +281,9 @@ test('only adds a scroll stop when the read-only Sales table needs it', async ({
   await expect(table.getByRole('button')).toHaveCount(0);
   await expect(table.getByRole('link')).toHaveCount(orders.length);
   await expect(region).toHaveCount(0);
-  await expect(
-    table.getByRole('cell', { name: 'EUR 24900.00' }),
-  ).toBeInViewport({ ratio: 1 });
+  const amount = table.getByRole('cell', { name: 'EUR 24900.00' });
+  await amount.scrollIntoViewIfNeeded();
+  await expect(amount).toBeInViewport({ ratio: 1 });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(region).toHaveAttribute('tabindex', '0');
@@ -284,6 +295,119 @@ test('only adds a scroll stop when the read-only Sales table needs it', async ({
   await expect(page.getByText('Scroll sideways', { exact: false })).toHaveCount(
     0,
   );
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: Sales directory keeps exact filters across pages and separates denied, empty and older owners', async ({
+  page,
+  baseURL,
+}) => {
+  const first = { order_number: null, order: orders[0] };
+  const second = { order_number: 'SO-00000001', order: orders[1] };
+  let failure: number | undefined;
+  const queries: string[] = [];
+  let legacyReads = 0;
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['sales.order.read', 'master-data.partner.read'],
+    (route, url) => {
+      if (
+        url.pathname === '/v1/partners' &&
+        url.searchParams.get('query') === 'Vector'
+      ) {
+        expect(url.searchParams.get('role')).toBe('customer');
+        return route.fulfill({
+          json: {
+            items: [{ ...orders[1].customer, ...scope, roles: ['customer'] }],
+            next_after: null,
+          },
+        });
+      }
+      if (url.pathname === '/v1/sales/orders') {
+        legacyReads++;
+        return route.fulfill({ json: { items: orders, next_after: null } });
+      }
+      if (url.pathname !== '/v1/sales/order-directory') return undefined;
+      queries.push(url.search);
+      if (failure) return route.fulfill({ status: failure });
+      if (url.searchParams.get('order_number') === second.order_number)
+        return route.fulfill({ json: { items: [second], next_after: null } });
+      if (url.searchParams.has('order_number'))
+        return route.fulfill({ json: { items: [], next_after: null } });
+      if (url.searchParams.has('customer_id')) {
+        expect(url.searchParams.get('customer_id')).toBe(orders[1].customer.id);
+        return route.fulfill({ json: { items: [second], next_after: null } });
+      }
+      if (url.searchParams.has('after'))
+        return route.fulfill({ json: { items: [second], next_after: null } });
+      return route.fulfill({
+        json: { items: [first], next_after: orders[0].id },
+      });
+    },
+  );
+  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+  await goal.fill('Find sales orders SO-00000001');
+  await goal.press('Enter');
+  await expect(
+    page.getByRole('link', { name: second.order_number }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Exact reference')).toHaveValue(
+    second.order_number,
+  );
+
+  await page.getByLabel('Search orders by').selectOption('sku');
+  await page.getByLabel('Exact reference').fill('NM-1000');
+  await page.getByRole('button', { name: 'Find orders' }).click();
+  await expect(
+    page.getByText('Draft · number assigned on confirmation'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(
+    page.getByRole('link', { name: second.order_number }),
+  ).toBeVisible();
+  expect(queries.slice(-2)).toEqual([
+    '?limit=25&sku=NM-1000',
+    `?limit=25&sku=NM-1000&after=${orders[0].id}`,
+  ]);
+  await page.getByLabel('Customer name or code').fill('Vector');
+  await page.getByRole('button', { name: 'Find customer' }).click();
+  await page
+    .getByRole('button', { name: 'CUS-1 · VectorDrive Components GmbH' })
+    .click();
+  await expect(
+    page.getByRole('link', { name: second.order_number }),
+  ).toBeVisible();
+  expect(queries.at(-1)).toBe(`?limit=25&customer_id=${orders[1].customer.id}`);
+
+  await page.getByLabel('Search orders by').selectOption('order_number');
+  const reference = page.getByLabel('Exact reference');
+  const search = page.getByRole('button', { name: 'Find orders' });
+  await reference.fill('SO-99999999');
+  await search.click();
+  await expect(
+    page.getByText('No orders match this reference', { exact: false }),
+  ).toBeVisible();
+  failure = 403;
+  await search.click();
+  await expect(
+    page.getByText('does not grant access to sales orders', { exact: false }),
+  ).toBeVisible();
+  failure = 404;
+  await search.click();
+  await expect(
+    page.getByText('does not support exact search', { exact: false }),
+  ).toBeVisible();
+  expect(legacyReads).toBe(0);
+  await expect(page.getByRole('table')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Browse all orders' }).click();
+  await expect(
+    page.getByText('supports browsing saved orders without order numbers', {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(page.getByRole('link', { name: orders[1].id })).toBeVisible();
+  expect(legacyReads).toBe(1);
   expect(unexpected).toEqual([]);
 });
 
@@ -407,11 +531,16 @@ test('fixture: scoped order reads reject invalid identity, distinguish failures 
 }) => {
   const id = orders[0].id;
   const target = bookmark(id);
-  const endpoint = `${salesApiPath}/${id}`;
+  const endpoint = '/v1/sales/order-directory';
+  const detailQuery = `?limit=25&order_id=${id}`;
+  const pageFor = (order: unknown) => ({
+    items: [{ order_number: null, order }],
+    next_after: null,
+  });
   const otherOrg = orders[1].id;
   const withoutRead = orders[2].id;
   const reads: string[] = [];
-  let respond = (route: Route) => route.fulfill({ json: orders[0] });
+  let respond = (route: Route) => route.fulfill({ json: pageFor(orders[0]) });
   const unexpected = await openFixtureWorkspace(
     page,
     baseURL,
@@ -419,7 +548,8 @@ test('fixture: scoped order reads reject invalid identity, distinguish failures 
     (route, url) => {
       if (url.pathname !== endpoint || route.request().method() !== 'GET')
         return undefined;
-      reads.push(url.pathname);
+      reads.push(url.search);
+      expect(url.search).toBe(detailQuery);
       return respond(route);
     },
     [
@@ -465,27 +595,37 @@ test('fixture: scoped order reads reject invalid identity, distinguish failures 
   expect(reads).toEqual([]);
   for (const [status, message] of [
     [403, 'This organization does not grant access to sales orders.'],
-    [404, 'No matching order was found'],
+    [200, 'No matching order was found'],
     [503, 'Sales could not verify this order'],
   ] as const) {
-    respond = (route) => route.fulfill({ status });
+    respond = (route) =>
+      status === 200
+        ? route.fulfill({ json: { items: [], next_after: null } })
+        : route.fulfill({ status });
     await scopePicker.selectOption('0');
     await expect(main).toContainText(message);
     await expect(main).not.toContainText(orders[0].customer.name);
     if (status !== 503) await scopePicker.selectOption('1');
   }
   const retry = main.getByRole('button', { name: 'Read order again' });
-  for (const json of [orders[1], { ...orders[0], status: 'unknown' }]) {
-    respond = (route) => route.fulfill({ json });
-    const response = page.waitForResponse(`**${endpoint}`);
+  const detailUrl = `**${endpoint}${detailQuery}`;
+  for (const order of [orders[1], { ...orders[0], status: 'unknown' }]) {
+    respond = (route) => route.fulfill({ json: pageFor(order) });
+    const response = page.waitForResponse(detailUrl);
     await retry.press('Enter');
     expect((await response).status()).toBe(200);
     await expect(retry).toBeVisible();
     await expect(main.getByRole('heading', { name: /Status:/ })).toHaveCount(0);
   }
-  respond = (route) => route.fulfill({ json: orders[0] });
+  respond = (route) =>
+    route.fulfill({
+      json: pageFor({ ...orders[0], status: 'confirmed', revision: 2 }),
+    });
   await retry.press('Enter');
   await expect(main).toContainText(orders[0].customer.name);
+  await expect(
+    main.getByRole('heading', { name: 'Legacy order · no order number' }),
+  ).toBeVisible();
   await scopePicker.selectOption('1');
   await expect(main).not.toContainText(orders[0].customer.name);
 
@@ -495,9 +635,9 @@ test('fixture: scoped order reads reject invalid identity, distinguish failures 
   });
   respond = async (route) => {
     await delayed;
-    await route.fulfill({ json: orders[0] });
+    await route.fulfill({ json: pageFor(orders[0]) });
   };
-  const requested = page.waitForRequest(`**${endpoint}`);
+  const requested = page.waitForRequest(detailUrl);
   const aborted = page.waitForEvent('requestfailed', {
     predicate: (request) => new URL(request.url()).pathname === endpoint,
   });

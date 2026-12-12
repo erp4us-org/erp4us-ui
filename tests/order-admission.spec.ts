@@ -29,7 +29,11 @@ const sales = {
   status: 'confirmed',
   revision: 2,
   confirmation_event_id: event,
-  customer: { code: 'CUS-ATLAS', name: 'Atlas Handling' },
+  customer: {
+    id: '10000000-0000-4000-8000-000000000006',
+    code: 'CUS-ATLAS',
+    name: 'Atlas Handling',
+  },
   line: {
     id: line,
     sku: 'NM-1000',
@@ -225,12 +229,19 @@ async function review(page: Page) {
 }
 
 async function signInAndReturn(page: Page) {
+  // The header can render before the lazy bookmark route finishes loading.
+  await expect(
+    page.getByText('Sign in through Workspace access to open this order.'),
+  ).toBeVisible();
   await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill('synthetic-walkthrough');
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await page
-    .getByRole('link', { name: 'Return to the requested view' })
-    .click();
+  const returned = page.getByRole('link', {
+    name: 'Return to the requested view',
+  });
+  await expect(returned).toHaveAttribute('href', url);
+  await returned.click();
+  await expect(page).toHaveURL(url);
 }
 
 test('opens the authorized order, replays the same request and reads the scoped commitment after reload', async ({

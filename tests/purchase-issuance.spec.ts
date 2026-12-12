@@ -1076,6 +1076,9 @@ test('fixture: the German Workspace saved-offer question guides the buyer from o
       },
     }),
   );
+  await page.route('**/v1/sales/order-directory?*', (route) =>
+    route.fulfill({ status: 404 }),
+  );
   await connectStockReader(page, 'issuer', undefined, {
     plannedQuoteSelection: true,
   });

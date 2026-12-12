@@ -1,9 +1,53 @@
 import { isArticleId } from './article-api';
+import { readBoundedJson } from './bounded-json';
 import { receiptId } from './purchase-receipt-api';
 
 export const salesOrdersRoute = '/sales/orders';
 export const salesAllocationSegment = 'warehouse-allocation';
 const ordersPath = `/v1${salesOrdersRoute}`;
+const directoryPath = '/v1/sales/order-directory';
+const directoryPageSize = 25;
+
+export const salesFilters = {
+  order_number: 'salesOrderNumber',
+  customer_code: 'salesCustomerCode',
+  customer_id: 'salesCustomerId',
+  sku: 'sku',
+  order_id: 'salesOrderId',
+} as const;
+export type SalesFilter = { field: keyof typeof salesFilters; value: string };
+
+function isOrderNumber(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^SO-(?!00000000(?![\s\S]))(?:[0-9]{8}|[1-9][0-9]{8,18})(?![\s\S])/.test(
+      value,
+    )
+  );
+}
+
+function isDirectoryId(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    isArticleId(value) &&
+    value.length === 36 &&
+    value !== '00000000-0000-0000-0000-000000000000'
+  );
+}
+
+export function validSalesFilter({ field, value }: SalesFilter): boolean {
+  switch (field) {
+    case 'order_number':
+      return isOrderNumber(value);
+    case 'customer_id':
+    case 'order_id':
+      return isDirectoryId(value);
+    case 'customer_code':
+      return /^[A-Z0-9-]{1,32}(?![\s\S])/.test(value);
+    case 'sku':
+      return /^[A-Z0-9-]{1,64}(?![\s\S])/.test(value);
+  }
+}
 
 export class SalesHttpError extends Error {
   constructor(readonly status: number) {
@@ -17,6 +61,15 @@ export async function fetchSalesJson<T>(
   signal: AbortSignal,
   body?: unknown,
 ): Promise<T> {
+  return (await salesResponse(path, headers, signal, body)).json();
+}
+
+async function salesResponse(
+  path: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  body?: unknown,
+): Promise<Response> {
   const response = await fetch(path, {
     headers:
       body === undefined
@@ -29,7 +82,7 @@ export async function fetchSalesJson<T>(
     redirect: 'error',
   });
   if (!response.ok) throw new SalesHttpError(response.status);
-  return response.json();
+  return response;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -42,9 +95,9 @@ function isMoney(value: unknown): value is string {
 
 // Decode the displayed subset of the owner's snapshot. Do not retain the
 // customer profile or turn an unknown state into a draft.
-function decodeOrder(value: unknown) {
+function decodeOrder(value: unknown, orderNumber?: string | null) {
   if (!isObject(value)) return null;
-  const { id, status, customer, line, currency, total } = value;
+  const { id, status, customer, line, currency, total, revision } = value;
   if (
     typeof id !== 'string' ||
     !isArticleId(id) ||
@@ -66,29 +119,201 @@ function decodeOrder(value: unknown) {
   return {
     id,
     status,
-    customerName: customer.name,
-    customerCode: customer.code,
-    sku: line.sku,
-    productRevision: line.product_revision,
-    pieces: line.pieces,
-    unit: line.unit,
-    unitPrice: line.unit_price,
     currency,
     total,
-    productName: typeof line.name === 'string' ? line.name : null,
+    orderNumber,
+    revision:
+      typeof revision === 'number' &&
+      Number.isSafeInteger(revision) &&
+      revision > 0
+        ? revision
+        : undefined,
+    customer: {
+      id: isDirectoryId(customer.id) ? customer.id : undefined,
+      name: customer.name,
+      code: customer.code,
+    },
+    line: {
+      id: isDirectoryId(line.id) ? line.id : undefined,
+      name: typeof line.name === 'string' ? line.name : null,
+      sku: line.sku,
+      product_revision: line.product_revision,
+      pieces: line.pieces,
+      unit: line.unit,
+      unit_price: line.unit_price,
+      shipment_terms:
+        line['shipment_terms'] === 'ship-complete'
+          ? 'ship-complete'
+          : undefined,
+    },
     allocationSource:
       status === 'confirmed' &&
-      value['revision'] === 2 &&
+      revision === 2 &&
       receiptId(line.id) &&
       receiptId(value['confirmation_event_id']) &&
       !('shipment_terms' in line)
         ? {
             line: line.id,
-            revision: value['revision'],
+            revision,
             event: value['confirmation_event_id'],
           }
         : null,
   };
+}
+
+function decodeSalesRow(
+  value: unknown,
+  orderNumber: string | null | undefined,
+) {
+  const order = decodeOrder(value, orderNumber);
+  if (!order) return null;
+  const { customer, line, revision } = order;
+  if (
+    !customer.id ||
+    !line.id ||
+    revision === undefined ||
+    (orderNumber && order.status !== 'confirmed')
+  )
+    return null;
+  return {
+    ...order,
+    revision,
+    customer: { ...customer, id: customer.id },
+    line: { ...line, id: line.id },
+  };
+}
+
+export type SalesOrder = NonNullable<ReturnType<typeof decodeSalesRow>>;
+export type SalesPage = { items: SalesOrder[]; next_after: string | null };
+export type SalesDirectoryResult =
+  | { kind: 'ready'; page: SalesPage }
+  | { kind: 'unsupported' | 'denied' | 'unavailable' };
+
+function matchesFilter(order: SalesOrder, filter: SalesFilter | null) {
+  if (!filter) return true;
+  const values = {
+    order_number: order.orderNumber,
+    order_id: order.id.toLowerCase(),
+    customer_id: order.customer.id.toLowerCase(),
+    customer_code: order.customer.code,
+    sku: order.line.sku,
+  };
+  return values[filter.field] === filter.value;
+}
+
+export async function listSalesOrders(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  filter: SalesFilter | null,
+  after?: string,
+): Promise<SalesDirectoryResult> {
+  const query = new URLSearchParams({ limit: String(directoryPageSize) });
+  if (filter) query.set(filter.field, filter.value);
+  if (after) query.set('after', after);
+  try {
+    const response = await salesResponse(
+      `${directoryPath}?${query}`,
+      headers,
+      signal,
+    );
+    const body = await readBoundedJson(response, 256 * 1024);
+    if (
+      !isObject(body) ||
+      !Array.isArray(body['items']) ||
+      body['items'].length > directoryPageSize
+    )
+      return { kind: 'unavailable' };
+    const items: SalesOrder[] = [];
+    for (const entry of body['items']) {
+      if (!isObject(entry)) return { kind: 'unavailable' };
+      const { order_number: number, order: snapshot } = entry;
+      if (number !== null && !isOrderNumber(number))
+        return { kind: 'unavailable' };
+      const row = decodeSalesRow(snapshot, number);
+      if (
+        !row ||
+        row.id <= (items.at(-1)?.id ?? after ?? '') ||
+        !matchesFilter(row, filter)
+      )
+        return { kind: 'unavailable' };
+      items.push(row);
+    }
+    const next = body['next_after'];
+    if (next !== null && (!isDirectoryId(next) || next !== items.at(-1)?.id))
+      return { kind: 'unavailable' };
+    return { kind: 'ready', page: { items, next_after: next } };
+  } catch (error) {
+    if (error instanceof SalesHttpError) {
+      if (error.status === 401 || error.status === 403)
+        return { kind: 'denied' };
+      if (error.status === 404 || error.status === 405)
+        return { kind: 'unsupported' };
+    }
+    return { kind: 'unavailable' };
+  }
+}
+
+export async function listLegacySalesOrders(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  after?: string,
+): Promise<SalesPage> {
+  const path =
+    ordersPath + (after ? `?after=${encodeURIComponent(after)}` : '');
+  const response = await salesResponse(path, headers, signal);
+  const body = await readBoundedJson(response, 512 * 1024);
+  if (!isObject(body) || !Array.isArray(body['items']))
+    throw new Error('Invalid Sales page');
+  const items = body['items'].map((value: unknown) => {
+    const row = decodeSalesRow(value, undefined);
+    if (!row) throw new Error('Invalid Sales order');
+    return row;
+  });
+  const next = body['next_after'];
+  if (next !== null && !isDirectoryId(next))
+    throw new Error('Invalid Sales cursor');
+  return { items, next_after: next };
+}
+
+export async function saveSalesDraft(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  command: {
+    id: string;
+    customer_id: string;
+    sku: string;
+    product_revision: string;
+    pieces: string;
+    shipment_terms?: 'ship-complete';
+  },
+): Promise<SalesOrder> {
+  const response = await salesResponse(ordersPath, headers, signal, command);
+  const row = decodeSalesRow(await readBoundedJson(response, 16 * 1024), null);
+  if (row?.id !== command.id || row.status !== 'draft')
+    throw new Error('Unverified Sales draft');
+  return row;
+}
+
+export async function confirmSalesOrder(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  order: SalesOrder,
+  commandId: string,
+): Promise<SalesOrder> {
+  const response = await salesResponse(
+    `${ordersPath}/${encodeURIComponent(order.id)}/confirmation`,
+    headers,
+    signal,
+    { command_id: commandId, expected_revision: order.revision },
+  );
+  const number = response.headers.get('Sales-Order-Number');
+  const row = decodeSalesRow(
+    await readBoundedJson(response, 16 * 1024),
+    isOrderNumber(number) ? number : undefined,
+  );
+  if (row?.id !== order.id || row.status !== 'confirmed')
+    throw new Error('Unverified Sales confirmation');
+  return row;
 }
 
 export async function readSalesOrder(
@@ -113,4 +338,27 @@ export async function readSalesOrder(
     }
     return { kind: 'unavailable' } as const;
   }
+}
+
+export async function readSalesOrderDetail(
+  id: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): ReturnType<typeof readSalesOrder> {
+  // The directory entry contains the full Sales snapshot and its reference.
+  const directory = await listSalesOrders(headers, signal, {
+    field: 'order_id',
+    value: id,
+  });
+  if (directory.kind === 'ready') {
+    const [order] = directory.page.items;
+    if (directory.page.next_after || directory.page.items.length > 1)
+      return { kind: 'unavailable' };
+    return order ? { kind: 'found', order } : { kind: 'missing' };
+  }
+  if (directory.kind === 'unsupported' && !signal.aborted)
+    return readSalesOrder(id, headers, signal);
+  return {
+    kind: directory.kind === 'denied' ? 'denied' : 'unavailable',
+  };
 }

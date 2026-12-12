@@ -272,9 +272,9 @@ export class OrderAdmissionWorkspace {
     const result = outcome.value;
     return result.order_revision === order.allocationSource.revision &&
       result.confirmation_event_id === order.allocationSource.event &&
-      result.sku === order.sku &&
-      result.product_revision === order.productRevision &&
-      result.requested === order.pieces
+      result.sku === order.line.sku &&
+      result.product_revision === order.line.product_revision &&
+      result.requested === order.line.pieces
       ? result
       : null;
   });

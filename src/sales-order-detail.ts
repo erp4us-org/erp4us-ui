@@ -20,13 +20,13 @@ import {
   recordScopeStatus,
 } from './record-links';
 import {
-  readSalesOrder,
+  readSalesOrderDetail,
   salesAllocationSegment,
   salesOrdersRoute,
 } from './sales-api';
 import { Feedback, PageHeading } from './ui';
 
-type ReadResult = Awaited<ReturnType<typeof readSalesOrder>>;
+type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
 
 @Component({
   imports: [Feedback, LucideRefreshCw, PageHeading, RouterLink],
@@ -51,8 +51,9 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrder>>;
       }
     }
     @if (order(); as saved) {
-      <section class="card" aria-labelledby="sales-order-status">
-        <h2 id="sales-order-status">
+      <section class="card" aria-labelledby="sales-order-reference">
+        <h2 id="sales-order-reference">{{ orderReference() }}</h2>
+        <h3>
           {{ t()('salesOrderStatus') }}:
           {{
             t()(
@@ -61,22 +62,26 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrder>>;
                 : 'salesStatusDraft'
             )
           }}
-        </h2>
+        </h3>
         <dl>
           <dt>{{ t()('customer') }}</dt>
-          <dd>{{ saved.customerCode }} · {{ saved.customerName }}</dd>
+          <dd>{{ saved.customer.code }} · {{ saved.customer.name }}</dd>
           <dt>{{ t()('sku') }} / {{ t()('revision') }}</dt>
           <dd>
-            @if (saved.productName) {
-              {{ saved.productName }} ·
+            @if (saved.line.name) {
+              {{ saved.line.name }} ·
             }
-            {{ saved.sku }} / {{ saved.productRevision }}
+            {{ saved.line.sku }} / {{ saved.line.product_revision }}
           </dd>
           <dt>{{ t()('planningPieces') }}</dt>
-          <dd>{{ piecesFormat().format(+saved.pieces) }} {{ saved.unit }}</dd>
+          <dd>
+            {{ piecesFormat().format(+saved.line.pieces) }}
+            {{ saved.line.unit }}
+          </dd>
           <dt>{{ t()('salesUnitPrice') }}</dt>
           <dd>
-            {{ saved.currency }} {{ priceFormat().format(+saved.unitPrice) }}
+            {{ saved.currency }}
+            {{ priceFormat().format(+saved.line.unit_price) }}
           </dd>
           <dt>{{ t()('salesOrderTotal') }}</dt>
           <dd>{{ saved.currency }} {{ priceFormat().format(+saved.total) }}</dd>
@@ -182,6 +187,20 @@ export class SalesOrderDetail {
     const result = this.result();
     return result?.kind === 'found' ? result.order : null;
   });
+  protected readonly orderReference = computed(() => {
+    const result = this.result();
+    if (result?.kind !== 'found') return '';
+    if (result.order.status === 'draft')
+      return this.t()('salesUnnumberedDraft');
+    return (
+      result.order.orderNumber ??
+      this.t()(
+        result.order.orderNumber === null
+          ? 'salesUnnumberedLegacy'
+          : 'salesNumberUnavailable',
+      )
+    );
+  });
   protected readonly message = computed<Message | null>(() => {
     const error = this.access().error;
     if (error) return error;
@@ -207,13 +226,12 @@ export class SalesOrderDetail {
       this.result.set(null);
       const controller = new AbortController();
       onCleanup(() => controller.abort());
-      void readSalesOrder(
-        access.id,
-        this.api.requestHeaders(),
-        controller.signal,
-      ).then((result) => {
+      const { id } = access;
+      const headers = this.api.requestHeaders();
+      const { signal } = controller;
+      void readSalesOrderDetail(id, headers, signal).then((result) => {
         if (
-          !controller.signal.aborted &&
+          !signal.aborted &&
           this.access() === access &&
           this.api.credentialStillCurrent()
         )

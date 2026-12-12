@@ -28,16 +28,16 @@
       <p>{{ scopeLabel() }}</p>
       <dl>
         <dt>{{ t()('customer') }}</dt>
-        <dd>{{ order.customerCode }} · {{ order.customerName }}</dd>
+        <dd>{{ order.customer.code }} · {{ order.customer.name }}</dd>
         <dt>{{ t()('planningProduct') }}</dt>
         <dd>
-          @if (order.productName) {
-            {{ order.productName }} ·
+          @if (order.line.name) {
+            {{ order.line.name }} ·
           }
-          {{ order.sku }} / {{ order.productRevision }}
+          {{ order.line.sku }} / {{ order.line.product_revision }}
         </dd>
         <dt>{{ t()('planningPieces') }}</dt>
-        <dd>{{ order.pieces }} {{ order.unit }}</dd>
+        <dd>{{ order.line.pieces }} {{ order.line.unit }}</dd>
         <dt>{{ t()('admissionOrderRevision') }}</dt>
         <dd>{{ order.allocationSource?.revision }}</dd>
       </dl>
@@ -318,8 +318,8 @@
           <dd>{{ review.command.expected_order_revision }}</dd>
           <dt>{{ t()('admissionLineId') }}</dt>
           <dd>
-            {{ order.sku }} / {{ order.productRevision }} · {{ order.pieces }}
-            {{ order.unit }} ({{ key()?.line }})
+            {{ order.line.sku }} / {{ order.line.product_revision }} ·
+            {{ order.line.pieces }} {{ order.line.unit }} ({{ key()?.line }})
           </dd>
         </dl>
         @if (state().uncertain) {
