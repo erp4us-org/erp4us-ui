@@ -24,6 +24,7 @@ import { isPurchaseRecordId, issuedPurchaseRoute } from './purchase-batch-api';
 import { receiptId } from './purchase-receipt-api';
 import { salesOrdersRoute } from './sales-api';
 import { supplierQuoteId, supplierQuoteRoute } from './supplier-quote-api';
+import { warehouseRoute } from './warehouse-api';
 
 interface RecordScope {
   tenant_id: string;
@@ -168,11 +169,13 @@ export function recordReturnTarget(value: unknown): string | null {
       partnersRoute,
       classificationRoute,
       classificationAttributesRoute,
+      warehouseRoute,
     ].includes(value)
   )
     return value;
-  const [path, query, ...extra] = value.split('?');
-  if (extra.length) return null;
+  const [target, fragment, ...extraFragments] = value.split('#');
+  const [path, query, ...extra] = target.split('?');
+  if (extra.length || extraFragments.length) return null;
   const segments = path.split('/');
   const masterRecord =
     segments.length === 3 &&
@@ -196,6 +199,20 @@ export function recordReturnTarget(value: unknown): string | null {
     path.startsWith(`${materialPlansRoute}/`) &&
     exactPlan(segments[2], segments[3], segments[4]);
   const partnerCatalog = path === partnersRoute;
+  const warehouseRecord =
+    segments.length === 3 &&
+    path.startsWith(`${warehouseRoute}/`) &&
+    receiptId(segments[2]);
+  const warehouseCatalog = path === warehouseRoute;
+  if (
+    fragment !== undefined &&
+    (!warehouseRecord ||
+      !['warehouse-layout', 'warehouse-stock', 'warehouse-journal'].includes(
+        fragment,
+      ))
+  )
+    return null;
+  const section = fragment ? `#${fragment}` : '';
   const classificationCatalog =
     path === classificationRoute || path === classificationAttributesRoute;
   const classificationCreate =
@@ -248,6 +265,8 @@ export function recordReturnTarget(value: unknown): string | null {
     !salesOrder &&
     !materialPlan &&
     !partnerCatalog &&
+    !warehouseRecord &&
+    !warehouseCatalog &&
     !classificationCatalog &&
     !classificationCreate &&
     !classificationRecord &&
@@ -271,7 +290,7 @@ export function recordReturnTarget(value: unknown): string | null {
       productionRun ||
       shipmentReview
       ? null
-      : path;
+      : `${path}${section}`;
   const params = new URLSearchParams(query);
   const scope = recordLinkScope(params);
   const role =
@@ -295,5 +314,5 @@ export function recordReturnTarget(value: unknown): string | null {
   const verified = new URLSearchParams(partnerCatalogQuery(scope, role));
   if (exactAssignment) verified.set('assignment', String(exactAssignment));
   if (canonical) verified.set('view', 'canonical');
-  return `${path}?${verified}`;
+  return `${path}?${verified}${section}`;
 }

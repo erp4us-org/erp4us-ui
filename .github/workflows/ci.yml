@@ -62,8 +62,9 @@ jobs:
     timeout-minutes: 45
     env:
       COMPOSE_PROJECT_NAME: erp4us-ui-ci
-      # Development only: Backend #525 also contains #523 at a1530dae.
-      BACKEND_SHA: 8b5351a7900d542a41fc4c6503615ba8a8aa1f6e
+      # Development only: includes the existing catalog contracts and Inventory #527/#529.
+      BACKEND_SHA: 6278a4a7e58f1a879a009664f3e78fd2c6cc7de8
+      COMPOSE_FILE: compose.yaml:compose.delivery.yaml:compose.inventory.yaml
     steps:
       - name: Checkout pinned public backend source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -91,7 +92,8 @@ jobs:
 
           sys.path.insert(0, "tests/integration")
           from identity_fixture import (
-              CLASSIFICATION_ASSIGN, CLASSIFICATION_DEFINE, CLASSIFICATION_READ, ORGANIZATION, TENANT,
+              CLASSIFICATION_ASSIGN, CLASSIFICATION_DEFINE, CLASSIFICATION_READ, ORGANIZATION,
+              OTHER_ORGANIZATION, TENANT,
           )
 
           path = Path(".dev-auth/identity-policy.json")
@@ -112,24 +114,54 @@ jobs:
                   "permissions": [CLASSIFICATION_READ, CLASSIFICATION_DEFINE],
               }],
           }
+          readers = [
+              "inventory.warehouse.read", "inventory.warehouse-stock.read",
+              "inventory.warehouse-stock.journal.read",
+          ]
+          policy["principals"]["synthetic-ui-warehouse-steward"] = {
+              "actor_id": "bd0bf80d-d628-4e16-9e90-d5a7c3a8028f",
+              "grants": [{
+                  "tenant_id": TENANT,
+                  "organization_id": ORGANIZATION,
+                  "permissions": readers + [
+                      "inventory.warehouse.write", "inventory.warehouse-stock.place",
+                      "inventory.warehouse-stock.transfer", "inventory.warehouse-stock.reverse",
+                  ],
+              }, {
+                  "tenant_id": TENANT,
+                  "organization_id": OTHER_ORGANIZATION,
+                  "permissions": readers,
+              }],
+          }
+          policy["principals"]["synthetic-ui-warehouse-reader"] = {
+              "actor_id": "05156a05-815a-4048-ada0-c77f71462e12",
+              "grants": [{
+                  "tenant_id": TENANT, "organization_id": ORGANIZATION, "permissions": readers,
+              }],
+          }
           path.write_text(json.dumps(policy) + "\n", encoding="utf-8")
           PY
           while IFS='=' read -r _name value; do
             printf '::add-mask::%s\n' "$value"
           done < .env
-      - name: Build pinned Master Data source and start local stack
+      - name: Build pinned Master Data and Inventory; provision disposable MongoDB
         working-directory: backend
         run: |
           docker compose config --quiet
           docker compose build master-data
-          docker compose up --no-build --wait --wait-timeout 90
+          # The proof build lets the existing seed role record physical opening stock.
+          docker compose build --build-arg ERP4US_INVENTORY_RECEIVING_PROOF_BUILD=1 inventory
+          docker compose up --no-build --wait --wait-timeout 90 master-data inventory
+          docker compose run --rm --no-deps -T inventory provision-warehouse
+          docker compose run --rm --no-deps -T inventory-seed
           for ((attempt = 0; attempt < 60; attempt++)); do
-            if curl --fail --silent --max-time 3 http://127.0.0.1:8080/health/ready >/dev/null; then
+            if curl --fail --silent --max-time 3 http://127.0.0.1:8080/health/ready >/dev/null &&
+               curl --fail --silent --max-time 3 http://127.0.0.1:8093/health/ready >/dev/null; then
               exit 0
             fi
             sleep 2
           done
-          echo "Pinned Master Data did not become ready" >&2
+          echo "Pinned Master Data or Inventory did not become ready" >&2
           exit 1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -138,12 +170,13 @@ jobs:
       - run: npm ci
         working-directory: backend/ui-candidate
       - uses: ./backend/ui-candidate/.github/actions/install-ci-chromium
-      - name: Run real Article and partner browser tests against pinned backend
+      - name: Run real Article, partner and warehouse browser tests against pinned backend
         working-directory: backend/ui-candidate
         env:
           ERP4US_CLASSIFIED_CATALOG_E2E: '1'
+          ERP4US_WAREHOUSE_E2E: '1'
         run: npm run test:e2e -- --grep 'real API:'
-      - name: Upload Article and partner catalog browser screenshots
+      - name: Upload Article, partner and Inventory browser screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

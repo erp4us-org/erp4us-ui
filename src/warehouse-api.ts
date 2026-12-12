@@ -1,0 +1,404 @@
+import { readBoundedJson } from './bounded-json';
+import { receiptId } from './purchase-receipt-api';
+
+// Inventory #527/#529, owner revision 6278a4a7e58f1a879a009664f3e78fd2c6cc7de8.
+export const warehouseRoute = '/warehouses';
+export const warehousesPath = '/v1/inventory/warehouses';
+export const warehouseGrants = {
+  layout: 'inventory.warehouse.read',
+  edit: 'inventory.warehouse.write',
+  stock: 'inventory.warehouse-stock.read',
+  journal: 'inventory.warehouse-stock.journal.read',
+  place: 'inventory.warehouse-stock.place',
+  transfer: 'inventory.warehouse-stock.transfer',
+  reverse: 'inventory.warehouse-stock.reverse',
+} as const;
+export const warehouseReaders = [
+  warehouseGrants.layout,
+  warehouseGrants.stock,
+  warehouseGrants.journal,
+];
+
+export const warehouseCode = /^[A-Z0-9][A-Z0-9_-]{0,31}(?![\s\S])/;
+export const warehouseSku = /^[A-Z0-9-]{1,64}(?![\s\S])/;
+export const warehouseItemRevision = /^[A-Za-z0-9._-]{1,32}(?![\s\S])/;
+export const warehousePieces = /^(?:[1-9][0-9]{0,5}|1000000)(?![\s\S])/;
+
+export interface Location {
+  id: string;
+  code: string;
+  name: string;
+  active: boolean;
+  parent_id: string | null;
+}
+
+export interface Warehouse extends Omit<Location, 'parent_id'> {
+  revision: number;
+  linked_existing: boolean;
+}
+
+export interface Page<T> {
+  rows: T[];
+  next_after: string | null;
+}
+
+export interface Quantities {
+  physical: string | null;
+  reserved: string | null;
+  available: string;
+}
+
+export interface StockQuery {
+  sku: string;
+  revision: string | null;
+  location_id: string | null;
+}
+
+export interface Stock extends StockQuery {
+  total: Quantities | null;
+  buckets: (Quantities & { location_id: string | null })[];
+}
+
+const movementKinds = [
+  'preview-opening',
+  'purchase-receipt',
+  'production-posting',
+  'dispatch-posting',
+  'location-placement',
+  'location-transfer',
+  'location-transfer-reversal',
+] as const;
+type MovementKind = (typeof movementKinds)[number];
+const referenceIds = [
+  'movement_id',
+  'receipt_id',
+  'plan_id',
+  'posting_id',
+  'dispatch_id',
+  'reverses',
+] as const;
+const referenceText = ['business_reference', 'reason'] as const;
+type Reference = (typeof referenceIds | typeof referenceText)[number];
+type Endpoint = { location_id: string | null } | null;
+
+export interface Movement {
+  kind: MovementKind;
+  recorded_at: string;
+  actor: string;
+  item: Pick<StockQuery, 'sku' | 'revision'> | { article_id: string };
+  quantity: string;
+  warehouse_delta: string;
+  source: Endpoint;
+  destination: Endpoint;
+  references: Partial<Record<Reference, string>>;
+}
+
+export type WarehouseResult<T> =
+  | { kind: 'ok'; value: T; status: number }
+  | {
+      kind:
+        | 'denied'
+        | 'missing'
+        | 'conflict'
+        | 'invalid'
+        | 'unavailable'
+        | 'failed'
+        | 'stale';
+    };
+
+type Decoder<T> = (raw: unknown) => T | null;
+
+export function warehouseText(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    !/^\p{White_Space}|\p{White_Space}$/u.test(value) &&
+    !/[\u0000-\u001f\u007f-\u009f]/u.test(value) &&
+    [...value].length > 0 &&
+    [...value].length <= 120
+  );
+}
+
+function object(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function nullableId(value: unknown): value is string | null {
+  return value === null || receiptId(value);
+}
+
+function matches(value: unknown, pattern: RegExp): value is string {
+  return typeof value === 'string' && pattern.test(value);
+}
+
+function layoutRevision(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= 2_147_483_647
+  );
+}
+
+function layoutRow(raw: unknown) {
+  if (!object(raw)) return null;
+  const { id, code, name, active } = raw;
+  return receiptId(id) &&
+    matches(code, warehouseCode) &&
+    warehouseText(name) &&
+    typeof active === 'boolean'
+    ? { id, code, name, active }
+    : null;
+}
+
+export function decodeWarehouse(raw: unknown): Warehouse | null {
+  const row = layoutRow(raw);
+  if (!row || !object(raw)) return null;
+  const { revision, linked_existing } = raw;
+  return layoutRevision(revision) && typeof linked_existing === 'boolean'
+    ? { ...row, revision, linked_existing }
+    : null;
+}
+
+function decodeLocation(raw: unknown): Location | null {
+  const row = layoutRow(raw);
+  return row && object(raw) && nullableId(raw['parent_id'])
+    ? { ...row, parent_id: raw['parent_id'] }
+    : null;
+}
+
+export function decodeLocationDetails(raw: unknown) {
+  if (!object(raw) || !layoutRevision(raw['warehouse_revision'])) return null;
+  const location = decodeLocation(raw);
+  return (
+    location && { location, warehouse_revision: raw['warehouse_revision'] }
+  );
+}
+
+function decodePage<T>(
+  raw: unknown,
+  row: Decoder<T>,
+  cursor: RegExp,
+): Page<T> | null {
+  if (!object(raw)) return null;
+  const { rows, next_after } = raw;
+  if (
+    !Array.isArray(rows) ||
+    rows.length > 50 ||
+    (next_after !== null && (!rows.length || !matches(next_after, cursor)))
+  )
+    return null;
+  const decoded = rows.map(row);
+  const valid = decoded.filter((value): value is T => value !== null);
+  return valid.length === rows.length ? { rows: valid, next_after } : null;
+}
+
+export function decodeWarehousePage(raw: unknown) {
+  return decodePage(raw, decodeWarehouse, warehouseCode);
+}
+
+export function decodeLocationPage(raw: unknown) {
+  if (!object(raw) || !layoutRevision(raw['warehouse_revision'])) return null;
+  const page = decodePage(raw, decodeLocation, warehouseCode);
+  return page && { ...page, warehouse_revision: raw['warehouse_revision'] };
+}
+
+function decodeQuantities(raw: unknown): Quantities | null {
+  if (!object(raw)) return null;
+  const { physical, reserved, available } = raw;
+  const pieces = /^(?:0|[1-9][0-9]{0,11})(?![\s\S])/;
+  return matches(available, pieces) &&
+    ((physical === null && reserved === null) ||
+      (matches(physical, pieces) &&
+        matches(reserved, pieces) &&
+        Number(physical) === Number(reserved) + Number(available)))
+    ? { physical, reserved, available }
+    : null;
+}
+
+export function decodeStock(
+  raw: unknown,
+  warehouse: string,
+  query: StockQuery,
+): Stock | null {
+  if (
+    !object(raw) ||
+    raw['unit'] !== 'EA' ||
+    raw['warehouse_id'] !== warehouse ||
+    raw['sku'] !== query.sku ||
+    raw['revision'] !== query.revision ||
+    raw['location_id'] !== query.location_id
+  )
+    return null;
+  const { total, buckets } = raw;
+  if (!Array.isArray(buckets) || buckets.length > 257) return null;
+  const quantities = decodeQuantities(total);
+  if (buckets.length ? !quantities : total !== null) return null;
+  const decoded: Stock['buckets'] = [];
+  const identities = new Set<string | null>();
+  for (const rawBucket of buckets) {
+    const bucket = decodeQuantities(rawBucket);
+    if (!bucket || !object(rawBucket) || !nullableId(rawBucket['location_id']))
+      return null;
+    const location_id = rawBucket['location_id'];
+    if (
+      identities.has(location_id) ||
+      (query.location_id && query.location_id !== location_id)
+    )
+      return null;
+    identities.add(location_id);
+    decoded.push({ ...bucket, location_id });
+  }
+  return { ...query, total: quantities, buckets: decoded };
+}
+
+function endpoint(raw: unknown): Endpoint | undefined {
+  if (raw === null) return null;
+  return object(raw) && nullableId(raw['location_id'])
+    ? { location_id: raw['location_id'] }
+    : undefined;
+}
+
+function decodeMovement(raw: unknown): Movement | null {
+  if (!object(raw)) return null;
+  const {
+    kind,
+    recorded_at,
+    actor,
+    item,
+    unit,
+    quantity,
+    warehouse_delta,
+    references,
+  } = raw;
+  const movementKind = movementKinds.find((candidate) => candidate === kind);
+  const source = endpoint(raw['source']);
+  const destination = endpoint(raw['destination']);
+  const signedQuantity = /^(?:0|-?[1-9][0-9]{0,9})(?![\s\S])/;
+  if (
+    !movementKind ||
+    typeof recorded_at !== 'string' ||
+    !Number.isFinite(Date.parse(recorded_at)) ||
+    typeof actor !== 'string' ||
+    !object(item) ||
+    !object(references) ||
+    unit !== 'EA' ||
+    !matches(quantity, signedQuantity) ||
+    !matches(warehouse_delta, signedQuantity) ||
+    source === undefined ||
+    destination === undefined
+  )
+    return null;
+  const { sku, revision, article_id } = item;
+  const identity =
+    matches(sku, warehouseSku) &&
+    (revision === null || matches(revision, warehouseItemRevision))
+      ? { sku, revision }
+      : receiptId(article_id)
+        ? { article_id }
+        : null;
+  if (!identity) return null;
+  const decoded: Movement['references'] = {};
+  for (const key of referenceIds) {
+    if (!(key in references)) continue;
+    if (!receiptId(references[key])) return null;
+    decoded[key] = references[key];
+  }
+  for (const key of referenceText) {
+    if (!(key in references)) continue;
+    if (!warehouseText(references[key])) return null;
+    decoded[key] = references[key];
+  }
+  if (
+    movementKind.startsWith('location-') &&
+    (!source ||
+      !destination ||
+      !decoded.movement_id ||
+      !warehousePieces.test(quantity) ||
+      warehouse_delta !== '0')
+  )
+    return null;
+  if (
+    (movementKind === 'location-transfer' ||
+      movementKind === 'location-transfer-reversal') &&
+    (!source?.location_id ||
+      !destination?.location_id ||
+      !decoded.business_reference ||
+      !('sku' in identity))
+  )
+    return null;
+  if (
+    movementKind === 'location-transfer-reversal' &&
+    (!decoded.reverses || !decoded.reason)
+  )
+    return null;
+  return {
+    kind: movementKind,
+    recorded_at,
+    actor,
+    item: identity,
+    quantity,
+    warehouse_delta,
+    source,
+    destination,
+    references: decoded,
+  };
+}
+
+export function decodeJournal(raw: unknown) {
+  return decodePage(raw, decodeMovement, /^(?:[0-9a-f]{2}){5,512}(?![\s\S])/);
+}
+
+export function decodeMovementAck(raw: unknown) {
+  return object(raw) && receiptId(raw['movement_id'])
+    ? raw['movement_id']
+    : null;
+}
+
+export async function warehouseRequest<T>(
+  path: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  decode: Decoder<T>,
+  write?: { method: 'PUT' | 'POST'; body: object },
+): Promise<WarehouseResult<T>> {
+  try {
+    const response = await fetch(path, {
+      headers: write
+        ? { ...headers, 'Content-Type': 'application/json' }
+        : headers,
+      method: write?.method ?? 'GET',
+      body: write ? JSON.stringify(write.body) : undefined,
+      signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+      cache: 'no-store',
+      redirect: 'error',
+    });
+    switch (response.status) {
+      case 200:
+      case 201: {
+        const value = decode(await readBoundedJson(response, 256 * 1024));
+        return value === null
+          ? { kind: 'failed' }
+          : { kind: 'ok', value, status: response.status };
+      }
+      case 401:
+      case 403:
+        return { kind: 'denied' };
+      case 404:
+      case 405:
+      case 501:
+        return { kind: 'missing' };
+      case 409:
+        return { kind: 'conflict' };
+      case 400:
+      case 413:
+      case 415:
+        return { kind: 'invalid' };
+      case 503:
+        return { kind: 'unavailable' };
+      default:
+        return { kind: 'failed' };
+    }
+  } catch {
+    return { kind: 'failed' };
+  }
+}

@@ -88,6 +88,7 @@ import { MaterialShortages } from './material-shortages';
 import { materialShortagesRoute } from './material-shortages-api';
 import { StockThreshold } from './stock-threshold';
 import { stockThresholdRoute } from './stock-threshold-api';
+import { warehouseReaders, warehouseRoute } from './warehouse-api';
 
 const registration: ShellRegistration = {
   modules: [
@@ -126,6 +127,15 @@ const registration: ShellRegistration = {
           ],
         },
       ],
+    },
+    {
+      schemaVersion: 1,
+      id: 'inventory',
+      label: 'warehouseWorkspace',
+      icon: LucideBoxes,
+      route: warehouseRoute,
+      groups: [],
+      anyPermission: warehouseReaders,
     },
     {
       schemaVersion: 1,
@@ -223,6 +233,7 @@ const registration: ShellRegistration = {
     installed: new Set([
       'workspace',
       'master-data',
+      'inventory',
       'procurement',
       'manufacturing',
       'administration',
@@ -231,6 +242,7 @@ const registration: ShellRegistration = {
     enabled: new Set([
       'workspace',
       'master-data',
+      'inventory',
       'procurement',
       'manufacturing',
       'administration',
@@ -245,9 +257,21 @@ const loadClassification = () =>
   import('./article-classification').then((page) => page.ArticleClassification);
 const loadClassComposer = () =>
   import('./compose-article-class').then((page) => page.ComposeArticleClass);
+const loadWarehouse = () =>
+  import('./warehouse-workspace').then((page) => page.WarehouseWorkspace);
 
 const routes: Routes = [
   { path: '', component: Workspace, data: { module: 'workspace' } },
+  {
+    path: warehouseRoute.slice(1),
+    loadComponent: loadWarehouse,
+    data: { module: 'inventory' },
+  },
+  {
+    path: `${warehouseRoute.slice(1)}/:id`,
+    loadComponent: loadWarehouse,
+    data: { module: 'inventory' },
+  },
   {
     path: stockThresholdRoute.slice(1),
     component: StockThreshold,

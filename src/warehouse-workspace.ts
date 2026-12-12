@@ -1,0 +1,997 @@
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  LucideArrowLeft,
+  LucideArrowRight,
+  LucideCheck,
+  LucidePencil,
+  LucidePlus,
+  LucideRotateCw,
+  LucideSearch,
+  LucideX,
+} from '@lucide/angular';
+import { ArticleApi } from './article-api';
+import type { Message } from './messages';
+import { Preferences } from './preferences';
+import { receiptId } from './purchase-receipt-api';
+import { recordLinkScope, recordScopeQuery } from './record-links';
+import {
+  stockThresholdPermission,
+  stockThresholdRoute,
+} from './stock-threshold-api';
+import { Feedback, PageHeading } from './ui';
+import {
+  decodeJournal,
+  decodeLocationDetails,
+  decodeLocationPage,
+  decodeMovementAck,
+  decodeStock,
+  decodeWarehouse,
+  decodeWarehousePage,
+  warehouseCode,
+  warehouseGrants,
+  warehouseItemRevision,
+  warehousePieces,
+  warehouseReaders,
+  warehouseRequest,
+  warehouseRoute,
+  warehouseSku,
+  warehousesPath,
+  warehouseText,
+  type Location,
+  type Movement,
+  type Page,
+  type Quantities,
+  type Stock,
+  type StockQuery,
+  type Warehouse,
+  type WarehouseResult,
+} from './warehouse-api';
+import { movementLabel, referenceLabels } from './warehouse-messages';
+
+type Permission = keyof typeof warehouseGrants;
+type Read<T> = WarehouseResult<T> | { kind: 'loading' };
+const notices = {
+  loading: 'stockLoading',
+  denied: 'stockDenied',
+  failed: 'warehouseReadFailed',
+  conflict: 'warehouseConflict',
+  missing: 'warehouseMissing',
+  unavailable: 'stockOwnerUnavailable',
+  invalid: 'warehouseInvalid',
+  stale: 'warehouseStale',
+} as const satisfies Record<Exclude<Read<unknown>['kind'], 'ok'>, Message>;
+
+const field = () => new FormControl('', { nonNullable: true });
+
+interface Layout {
+  warehouse: Warehouse;
+  locations: Location[];
+}
+type Editor =
+  | { kind: 'create' }
+  | { kind: 'warehouse'; row: Warehouse }
+  | { kind: 'location'; row?: Location; revision: number };
+type MoveChoice = 'put_away' | 'return_to_pool' | 'transfer';
+type MoveMode = MoveChoice | 'reverse';
+const moveActions = {
+  put_away: {
+    permission: 'place',
+    label: 'warehousePutAway',
+    route: 'stock-placements',
+  },
+  return_to_pool: {
+    permission: 'place',
+    label: 'warehouseReturn',
+    route: 'stock-placements',
+  },
+  transfer: {
+    permission: 'transfer',
+    label: 'warehouseTransfer',
+    route: 'stock-transfers',
+  },
+  reverse: {
+    permission: 'reverse',
+    label: 'warehouseReverse',
+    route: 'stock-transfers',
+  },
+} as const;
+
+interface MoveCommand {
+  mode: MoveMode;
+  route: string;
+  query: StockQuery;
+  from: string | null;
+  to: string | null;
+  sourceBefore: Quantities;
+  destinationBefore: Quantities | null;
+  quantity: string;
+  reference: string;
+  reverses?: string;
+  body: { movement_id: string; expected_revision: number };
+}
+
+@Component({
+  imports: [
+    NgTemplateOutlet,
+    ReactiveFormsModule,
+    RouterLink,
+    Feedback,
+    PageHeading,
+    LucideArrowLeft,
+    LucideArrowRight,
+    LucideCheck,
+    LucidePencil,
+    LucidePlus,
+    LucideRotateCw,
+    LucideSearch,
+    LucideX,
+  ],
+  templateUrl: './warehouse-workspace.html',
+  styleUrl: './warehouse-workspace.css',
+})
+export class WarehouseWorkspace {
+  private readonly api = inject(ArticleApi);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly params = toSignal(this.route.paramMap, {
+    requireSync: true,
+  });
+  private readonly search = toSignal(this.route.queryParamMap, {
+    requireSync: true,
+  });
+  private lifetime = new AbortController();
+  protected readonly t = inject(Preferences).t;
+  protected readonly warehouseRoute = warehouseRoute;
+  protected readonly stockThresholdRoute = stockThresholdRoute;
+  protected readonly warehouseId = computed(() => this.params().get('id'));
+  protected readonly scope = this.api.grant;
+  protected readonly scopeQuery = computed(() =>
+    recordScopeQuery(this.scope()),
+  );
+  private readonly linkScope = computed(() => recordLinkScope(this.search()));
+  protected readonly linkedScopeLabel = computed(() => {
+    const scope = this.linkScope();
+    return scope && scope !== 'invalid' ? this.api.scopeLabel(scope) : '';
+  });
+  protected readonly scopeLabel = computed(() => {
+    const scope = this.scope();
+    return scope ? this.api.scopeLabel(scope) : '';
+  });
+  protected readonly access = computed<Message | null>(() => {
+    const linked = this.linkScope();
+    const id = this.warehouseId();
+    if (
+      (id !== null && !receiptId(id)) ||
+      linked === 'invalid' ||
+      this.search().keys.some(
+        (key) => key !== 'tenant' && key !== 'organization',
+      )
+    )
+      return 'recordScopeDenied';
+    const scope = this.scope();
+    if (!scope) return 'warehouseSignIn';
+    if (
+      linked &&
+      (scope.tenant_id !== linked.tenant_id ||
+        scope.organization_id !== linked.organization_id)
+    ) {
+      return this.api
+        .grants()
+        .some(
+          (grant) =>
+            grant.tenant_id === linked.tenant_id &&
+            grant.organization_id === linked.organization_id &&
+            warehouseReaders.some((permission) =>
+              grant.permissions.includes(permission),
+            ),
+        )
+        ? 'recordScopeSelect'
+        : 'recordScopeDenied';
+    }
+    return warehouseReaders.some((permission) =>
+      scope.permissions.includes(permission),
+    )
+      ? null
+      : 'stockDenied';
+  });
+  private readonly context = computed(() => ({
+    session: this.api.scopedContext(),
+    scope: this.scope(),
+    access: this.access(),
+    id: this.warehouseId(),
+    query: this.search(),
+  }));
+  private currentContext?: ReturnType<typeof this.context>;
+
+  protected readonly catalog = signal<Read<Page<Warehouse>> | null>(null);
+  protected readonly layout = signal<Read<Layout> | null>(null);
+  protected readonly stock = signal<Read<Stock> | null>(null);
+  protected readonly journal = signal<Read<Page<Movement>> | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly notice = signal<Message | null>(null);
+  protected readonly moveNotice = signal<Message | null>(null);
+  protected readonly warehouse = computed(() => {
+    const layout = this.layout();
+    return layout?.kind === 'ok' ? layout.value.warehouse : null;
+  });
+  protected readonly locations = computed(() => {
+    const layout = this.layout();
+    return layout?.kind === 'ok' ? layout.value.locations : [];
+  });
+  protected readonly activeLocations = computed(() =>
+    this.locations().filter((location) => location.active),
+  );
+  private readonly locationsById = computed(
+    () => new Map(this.locations().map((location) => [location.id, location])),
+  );
+  protected readonly warehouseLookup = field();
+  protected readonly prefix = field();
+  protected readonly name = field();
+  private readonly nameFilter = toSignal(this.name.valueChanges, {
+    initialValue: '',
+  });
+  private appliedPrefix = '';
+  private readonly catalogStarts = signal<(string | null)[]>([]);
+  private catalogAfter: string | null = null;
+  protected readonly journalStarts = signal<(string | null)[]>([]);
+  private journalAfter: string | null = null;
+  protected readonly catalogPrevious = computed(
+    () => this.catalogStarts().length > 0,
+  );
+  protected readonly rows = computed(() => {
+    const result = this.catalog();
+    const name = this.nameFilter().trim().toLocaleLowerCase();
+    return result?.kind === 'ok'
+      ? result.value.rows.filter(
+          (row) =>
+            row.name.toLocaleLowerCase().includes(name) ||
+            row.code.toLowerCase().includes(name),
+        )
+      : [];
+  });
+
+  protected readonly editor = signal<Editor | null>(null);
+  protected readonly layoutForm = new FormGroup({
+    code: field(),
+    name: field(),
+    parent: field(),
+    adopt: field(),
+    active: new FormControl(true, { nonNullable: true }),
+  });
+  protected readonly stockForm = new FormGroup({
+    sku: field(),
+    revision: field(),
+    location: field(),
+  });
+  private stockQuery: StockQuery | null = null;
+  protected readonly moveForm = new FormGroup({
+    mode: new FormControl<MoveChoice>('put_away', { nonNullable: true }),
+    source: field(),
+    destination: field(),
+    quantity: field(),
+    reference: field(),
+  });
+  protected readonly moveMode = toSignal(
+    this.moveForm.controls.mode.valueChanges,
+    { initialValue: 'put_away' },
+  );
+  protected readonly reversal = signal<Movement | null>(null);
+  protected readonly command = signal<MoveCommand | null>(null);
+  protected readonly uncertain = signal(false);
+  protected readonly acknowledgment = signal<string | null>(null);
+  protected readonly choices: MoveChoice[] = [
+    'put_away',
+    'return_to_pool',
+    'transfer',
+  ];
+  protected readonly moveActions = moveActions;
+  protected readonly movementLabel = movementLabel;
+  protected readonly referenceLabels = referenceLabels;
+  protected readonly notices = notices;
+  private readonly layoutStart =
+    viewChild<ElementRef<HTMLElement>>('layoutStart');
+  private readonly reviewStart =
+    viewChild<ElementRef<HTMLElement>>('reviewStart');
+  private readonly reversalStart =
+    viewChild<ElementRef<HTMLElement>>('reversalStart');
+  protected readonly canPrepare = computed(
+    () =>
+      this.warehouse()?.active &&
+      this.can('stock') &&
+      (this.can('place') || this.can('transfer')) &&
+      this.stock()?.kind === 'ok',
+  );
+
+  constructor() {
+    effect(() => {
+      const context = this.context();
+      untracked(() => this.enter(context));
+    });
+    effect(() => this.layoutStart()?.nativeElement.focus());
+    effect(() => this.reviewStart()?.nativeElement.focus());
+    effect(() => this.reversalStart()?.nativeElement.focus());
+    inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+  }
+
+  protected can(permission: Permission) {
+    return (
+      this.scope()?.permissions.includes(warehouseGrants[permission]) ?? false
+    );
+  }
+
+  protected legacyThreshold() {
+    return this.scope()?.permissions.includes(stockThresholdPermission);
+  }
+
+  protected locationName(id: string | null) {
+    if (!id) return this.t()('warehousePool');
+    const row = this.locationsById().get(id);
+    return row ? `${row.code} · ${row.name}` : id;
+  }
+
+  protected locationPath(row: Location) {
+    const ancestors = [row.code];
+    let parent = row.parent_id;
+    while (parent && ancestors.length <= this.locations().length) {
+      const location = this.locationsById().get(parent);
+      if (!location) break;
+      ancestors.unshift(location.code);
+      parent = location.parent_id;
+    }
+    return ancestors.join(' / ');
+  }
+
+  private enter(context: ReturnType<typeof this.context>) {
+    this.lifetime.abort();
+    this.lifetime = new AbortController();
+    this.currentContext = context;
+    this.catalog.set(null);
+    this.layout.set(null);
+    this.stock.set(null);
+    this.journal.set(null);
+    this.notice.set(null);
+    this.moveNotice.set(null);
+    this.busy.set(false);
+    this.editor.set(null);
+    this.command.set(null);
+    this.uncertain.set(false);
+    this.acknowledgment.set(null);
+    this.reversal.set(null);
+    this.prefix.reset();
+    this.name.reset();
+    this.warehouseLookup.reset();
+    this.appliedPrefix = '';
+    this.catalogStarts.set([]);
+    this.journalStarts.set([]);
+    this.catalogAfter = null;
+    this.journalAfter = null;
+    this.stockForm.reset();
+    this.stockQuery = null;
+    this.moveForm.reset({
+      mode: this.can('place') ? 'put_away' : 'transfer',
+    });
+    if (!context.access) void this.refresh();
+  }
+
+  private valid(signal: AbortSignal) {
+    return (
+      !signal.aborted &&
+      this.currentContext === this.context() &&
+      !this.access() &&
+      this.api.credentialStillCurrent()
+    );
+  }
+
+  private async run(task: (scope: AbortSignal) => Promise<void>) {
+    const signal = this.lifetime.signal;
+    if (this.busy() || !this.valid(signal)) return;
+    this.busy.set(true);
+    try {
+      await task(signal);
+    } finally {
+      if (this.valid(signal)) this.busy.set(false);
+    }
+  }
+
+  private read<T>(
+    path: string,
+    signal: AbortSignal,
+    decode: (raw: unknown) => T | null,
+  ) {
+    return warehouseRequest(path, this.api.requestHeaders(), signal, decode);
+  }
+
+  private get path() {
+    return `${warehousesPath}/${this.warehouseId()}`;
+  }
+
+  protected async refresh() {
+    await this.run(async (signal) => {
+      this.editor.set(null);
+      this.reversal.set(null);
+      if (!this.uncertain()) this.command.set(null);
+      if (this.warehouseId()) {
+        await Promise.all([
+          this.loadLayout(signal),
+          this.loadStock(signal, this.stockQuery),
+          this.firstJournal(signal),
+        ]);
+      } else if (this.can('layout')) {
+        this.catalogStarts.set([]);
+        await this.loadCatalog(signal, null);
+      }
+    });
+  }
+
+  protected openExact() {
+    const id = this.warehouseLookup.value.trim().toLowerCase();
+    if (!receiptId(id)) {
+      this.notice.set('warehouseInvalid');
+      return;
+    }
+    void this.router.navigate([warehouseRoute, id], {
+      queryParams: this.scopeQuery(),
+    });
+  }
+
+  protected async browse() {
+    const prefix = this.prefix.value.trim().toUpperCase();
+    if (prefix && !warehouseCode.test(prefix)) {
+      this.notice.set('warehouseInvalid');
+      return;
+    }
+    await this.run(async (signal) => {
+      this.notice.set(null);
+      this.appliedPrefix = prefix;
+      this.catalogStarts.set([]);
+      await this.loadCatalog(signal, null);
+    });
+  }
+
+  protected async catalogPage(next: boolean) {
+    const current = this.catalog();
+    if (current?.kind !== 'ok') return;
+    await this.run(async (signal) => {
+      const starts = this.catalogStarts();
+      const after = next ? current.value.next_after : (starts.at(-1) ?? null);
+      if (next && !after) return;
+      const previous = this.catalogAfter;
+      if (await this.loadCatalog(signal, after)) {
+        this.catalogStarts.set(
+          next ? [...starts, previous] : starts.slice(0, -1),
+        );
+      }
+    });
+  }
+
+  private async loadCatalog(signal: AbortSignal, after: string | null) {
+    const params = new URLSearchParams({ limit: '25' });
+    if (this.appliedPrefix) params.set('prefix', this.appliedPrefix);
+    if (after) params.set('after', after);
+    this.catalog.set({ kind: 'loading' });
+    const result = await this.read(
+      `${warehousesPath}?${params}`,
+      signal,
+      decodeWarehousePage,
+    );
+    if (!this.valid(signal)) return false;
+    this.catalog.set(result);
+    if (result.kind !== 'ok') return false;
+    this.catalogAfter = after;
+    return true;
+  }
+
+  private async loadLayout(signal: AbortSignal) {
+    if (!this.can('layout')) return;
+    this.layout.set({ kind: 'loading' });
+    const path = this.path;
+    const warehouse = await this.read(path, signal, decodeWarehouse);
+    if (!this.valid(signal)) return;
+    if (warehouse.kind !== 'ok' || warehouse.value.id !== this.warehouseId()) {
+      this.layout.set(warehouse.kind === 'ok' ? { kind: 'failed' } : warehouse);
+      return;
+    }
+    const locations: Location[] = [];
+    let after: string | null = null;
+    // At most 256 locations and a 50-row page. Never mix revisions across pages.
+    for (let count = 0; count < 6; count++) {
+      const query = new URLSearchParams({ limit: '50' });
+      if (after) query.set('after', after);
+      const page = await this.read(
+        `${path}/locations?${query}`,
+        signal,
+        decodeLocationPage,
+      );
+      if (!this.valid(signal)) return;
+      if (
+        page.kind !== 'ok' ||
+        page.value.warehouse_revision !== warehouse.value.revision
+      ) {
+        this.layout.set(page.kind === 'ok' ? { kind: 'stale' } : page);
+        return;
+      }
+      locations.push(...page.value.rows);
+      after = page.value.next_after;
+      if (after === null) {
+        const ids = new Set(locations.map((location) => location.id));
+        this.layout.set(
+          locations.length > 256 ||
+            ids.size !== locations.length ||
+            locations.some(
+              (location) =>
+                location.parent_id !== null && !ids.has(location.parent_id),
+            )
+            ? { kind: 'failed' }
+            : {
+                ...warehouse,
+                value: { warehouse: warehouse.value, locations },
+              },
+        );
+        return;
+      }
+    }
+    this.layout.set({ kind: 'failed' });
+  }
+
+  protected async readStock() {
+    if (this.command() || this.busy()) return;
+    this.acknowledgment.set(null);
+    const { sku, revision, location } = this.stockForm.getRawValue();
+    if (
+      !warehouseSku.test(sku) ||
+      (revision && !warehouseItemRevision.test(revision)) ||
+      (location && !this.locationsById().has(location))
+    ) {
+      this.moveNotice.set('warehouseInvalid');
+      return;
+    }
+    await this.run(async (signal) => {
+      this.moveNotice.set(null);
+      this.reversal.set(null);
+      await this.loadStock(signal, {
+        sku,
+        revision: revision || null,
+        location_id: location || null,
+      });
+    });
+  }
+
+  private async loadStock(signal: AbortSignal, query: StockQuery | null) {
+    const id = this.warehouseId();
+    if (!id || !query || !this.can('stock')) return;
+    this.stockQuery = query;
+    this.stock.set({ kind: 'loading' });
+    const params = new URLSearchParams({ sku: query.sku });
+    if (query.revision) params.set('revision', query.revision);
+    if (query.location_id) params.set('location_id', query.location_id);
+    const result = await this.read(
+      `${this.path}/stock?${params}`,
+      signal,
+      (raw) => decodeStock(raw, id, query),
+    );
+    if (this.valid(signal)) this.stock.set(result);
+  }
+
+  private firstJournal(signal: AbortSignal) {
+    this.journalStarts.set([]);
+    return this.loadJournal(signal, null);
+  }
+
+  private async loadJournal(signal: AbortSignal, after: string | null) {
+    if (!this.can('journal')) return false;
+    const query = new URLSearchParams({ limit: '25' });
+    if (after) query.set('after', after);
+    this.journal.set({ kind: 'loading' });
+    const result = await this.read(
+      `${this.path}/stock-movements?${query}`,
+      signal,
+      decodeJournal,
+    );
+    if (!this.valid(signal)) return false;
+    this.journal.set(result);
+    if (result.kind !== 'ok') return false;
+    this.journalAfter = after;
+    return true;
+  }
+
+  protected async journalPage(next: boolean) {
+    const current = this.journal();
+    if (current?.kind !== 'ok') return;
+    await this.run(async (signal) => {
+      const starts = this.journalStarts();
+      const after = next ? current.value.next_after : (starts.at(-1) ?? null);
+      if (next && !after) return;
+      const previous = this.journalAfter;
+      if (await this.loadJournal(signal, after))
+        this.journalStarts.set(
+          next ? [...starts, previous] : starts.slice(0, -1),
+        );
+    });
+  }
+
+  protected openEditor(
+    target: 'create' | 'warehouse' | 'location',
+    location?: Location,
+  ) {
+    const warehouse = this.warehouse();
+    if (
+      this.busy() ||
+      this.command() ||
+      !this.can('edit') ||
+      !this.can('layout')
+    )
+      return;
+    if (target === 'create') this.editor.set({ kind: 'create' });
+    else if (!warehouse) return;
+    else if (target === 'warehouse')
+      this.editor.set({ kind: 'warehouse', row: warehouse });
+    else
+      this.editor.set({
+        kind: 'location',
+        row: location,
+        revision: warehouse.revision,
+      });
+    const row = target === 'warehouse' ? warehouse : location;
+    this.notice.set(null);
+    this.layoutForm.reset({
+      code: row?.code ?? '',
+      name: row?.name ?? '',
+      parent: location?.parent_id ?? '',
+      adopt: '',
+      active: row?.active ?? true,
+    });
+  }
+
+  protected async saveLayout() {
+    const edit = this.editor();
+    if (!edit || !this.can('edit') || !this.can('layout')) return;
+    const input = this.layoutForm.getRawValue();
+    const code =
+      edit.kind === 'create' ? input.code : (edit.row?.code ?? input.code);
+    if (
+      !warehouseCode.test(code) ||
+      !warehouseText(input.name) ||
+      (input.adopt && !receiptId(input.adopt)) ||
+      (input.parent && !this.locationsById().has(input.parent))
+    ) {
+      this.notice.set('warehouseInvalid');
+      return;
+    }
+    await this.run(async (signal) => {
+      this.notice.set(null);
+      this.editor.set(null);
+      if (edit.kind === 'location') {
+        await this.saveLocation(signal, edit, { ...input, code });
+      } else {
+        await this.saveWarehouse(signal, edit, { ...input, code });
+      }
+    });
+  }
+
+  private async saveWarehouse(
+    signal: AbortSignal,
+    edit: Extract<Editor, { kind: 'warehouse' | 'create' }>,
+    input: { code: string; name: string; active: boolean; adopt: string },
+  ) {
+    const creating = edit.kind === 'create';
+    const body = creating
+      ? {
+          code: input.code,
+          name: input.name,
+          adopt_warehouse_id: input.adopt || null,
+        }
+      : {
+          expected_revision: edit.row.revision,
+          name: input.name,
+          active: input.active,
+        };
+    const result = await warehouseRequest(
+      creating ? warehousesPath : this.path,
+      this.api.requestHeaders(),
+      signal,
+      decodeWarehouse,
+      { method: creating ? 'POST' : 'PUT', body },
+    );
+    if (!this.valid(signal)) return;
+    if (!creating) {
+      await this.loadLayout(signal);
+      if (!this.valid(signal)) return;
+      const row = this.warehouse();
+      this.finishLayout(
+        result,
+        row?.id === edit.row.id &&
+          row.name === input.name &&
+          row.active === input.active &&
+          row.revision === edit.row.revision + 1 &&
+          result.kind === 'ok' &&
+          result.status === 200 &&
+          result.value.id === row.id &&
+          result.value.revision === row.revision,
+      );
+      return;
+    }
+    // Without an acknowledged UUID, look up the exact immutable code; there is no layout replay key.
+    const headersPath = `${warehousesPath}?${new URLSearchParams({ prefix: input.code, limit: '1' })}`;
+    const found = await this.read(headersPath, signal, decodeWarehousePage);
+    if (!this.valid(signal)) return;
+    const row =
+      found.kind === 'ok'
+        ? found.value.rows.find((entry) => entry.code === input.code)
+        : undefined;
+    this.appliedPrefix = input.code;
+    this.prefix.setValue(input.code);
+    this.name.reset();
+    this.catalogStarts.set([]);
+    await this.loadCatalog(signal, null);
+    if (!this.valid(signal)) return;
+    this.finishLayout(
+      result,
+      !!row &&
+        result.kind === 'ok' &&
+        result.status === 201 &&
+        row.id === result.value.id &&
+        row.revision === 1 &&
+        row.name === input.name &&
+        row.active &&
+        row.linked_existing === !!input.adopt &&
+        (!input.adopt || row.id === input.adopt),
+    );
+  }
+
+  private async saveLocation(
+    signal: AbortSignal,
+    edit: Extract<Editor, { kind: 'location' }>,
+    input: { code: string; name: string; parent: string; active: boolean },
+  ) {
+    const base = {
+      expected_revision: edit.revision,
+      name: input.name,
+      parent_id: input.parent || null,
+    };
+    const existing = edit.row;
+    const path = `${this.path}/locations${existing ? `/${existing.id}` : ''}`;
+    const result = await warehouseRequest(
+      path,
+      this.api.requestHeaders(),
+      signal,
+      decodeLocationDetails,
+      {
+        method: existing ? 'PUT' : 'POST',
+        body: existing
+          ? { ...base, active: input.active }
+          : { ...base, code: input.code },
+      },
+    );
+    if (!this.valid(signal)) return;
+    await this.loadLayout(signal);
+    if (!this.valid(signal)) return;
+    const row = this.locations().find(
+      (location) => location.code === input.code,
+    );
+    this.finishLayout(
+      result,
+      !!row &&
+        result.kind === 'ok' &&
+        result.status === (existing ? 200 : 201) &&
+        row.id === result.value.location.id &&
+        (!existing || row.id === existing.id) &&
+        row.name === input.name &&
+        row.parent_id === base.parent_id &&
+        row.active === (existing ? input.active : true) &&
+        this.warehouse()?.revision === edit.revision + 1 &&
+        result.value.warehouse_revision === edit.revision + 1,
+    );
+  }
+
+  private finishLayout(result: WarehouseResult<unknown>, verified: boolean) {
+    if (
+      !verified &&
+      (result.kind === 'ok' ||
+        result.kind === 'failed' ||
+        result.kind === 'unavailable')
+    ) {
+      this.notice.set('warehouseLayoutUnconfirmed');
+      return;
+    }
+    this.notice.set(
+      verified
+        ? 'warehouseSaved'
+        : result.kind === 'ok'
+          ? null
+          : notices[result.kind],
+    );
+  }
+
+  protected async startReversal(row: Movement) {
+    if (
+      this.command() ||
+      this.editor() ||
+      !this.can('reverse') ||
+      !this.can('stock') ||
+      row.kind !== 'location-transfer' ||
+      !row.references.movement_id ||
+      !('sku' in row.item)
+    )
+      return;
+    const query: StockQuery = {
+      sku: row.item.sku,
+      revision: row.item.revision,
+      location_id: null,
+    };
+    await this.run(async (signal) => {
+      this.moveNotice.set(null);
+      this.acknowledgment.set(null);
+      this.reversal.set(row);
+      this.moveForm.controls.reference.reset();
+      this.stockForm.setValue({
+        sku: query.sku,
+        revision: query.revision ?? '',
+        location: '',
+      });
+      await this.loadStock(signal, query);
+    });
+  }
+
+  protected reviewMove() {
+    const warehouse = this.warehouse();
+    const stock = this.stock();
+    if (
+      !warehouse?.active ||
+      stock?.kind !== 'ok' ||
+      this.editor() ||
+      this.command() ||
+      this.busy()
+    )
+      return;
+    const { mode, source, destination, quantity, reference } =
+      this.moveForm.getRawValue();
+    const reverse = this.reversal();
+    const action = reverse ? 'reverse' : mode;
+    if (!this.can(moveActions[action].permission)) return;
+    this.acknowledgment.set(null);
+    const from = reverse
+      ? (reverse.destination?.location_id ?? null)
+      : mode === 'put_away'
+        ? null
+        : source;
+    const to = reverse
+      ? (reverse.source?.location_id ?? null)
+      : mode === 'return_to_pool'
+        ? null
+        : destination;
+    const amount = reverse?.quantity ?? quantity;
+    const reverses = reverse?.references.movement_id;
+    const transfer = action === 'transfer' || action === 'reverse';
+    const evidence = stock.value.buckets.find(
+      (bucket) => bucket.location_id === from,
+    );
+    if (
+      stock.value.location_id !== null ||
+      !evidence ||
+      evidence.physical === null ||
+      !warehousePieces.test(amount) ||
+      Number(evidence.available) < Number(amount) ||
+      from === to ||
+      (from !== null && !this.locationsById().get(from)?.active) ||
+      (to !== null && !this.locationsById().get(to)?.active) ||
+      (transfer && (!warehouseText(reference) || !from || !to)) ||
+      (reverse &&
+        (!reverses ||
+          !('sku' in reverse.item) ||
+          reverse.item.sku !== stock.value.sku ||
+          reverse.item.revision !== stock.value.revision))
+    ) {
+      this.moveNotice.set('warehouseMoveEvidence');
+      return;
+    }
+    const query = {
+      sku: stock.value.sku,
+      revision: stock.value.revision,
+      location_id: null,
+    };
+    const posting = {
+      movement_id: crypto.randomUUID(),
+      expected_revision: warehouse.revision,
+    };
+    const item = {
+      ...posting,
+      sku: query.sku,
+      revision: query.revision,
+      quantity: amount,
+    };
+    const route = `${this.path}/${moveActions[action].route}${reverses ? `/${reverses}/reversals` : ''}`;
+    const body = reverse
+      ? { ...posting, reason: reference }
+      : transfer
+        ? {
+            ...item,
+            source_location_id: from,
+            destination_location_id: to,
+            business_reference: reference,
+          }
+        : { ...item, direction: mode, location_id: from ?? to };
+    this.moveNotice.set(null);
+    this.command.set({
+      mode: action,
+      route,
+      query,
+      from,
+      to,
+      sourceBefore: evidence,
+      destinationBefore:
+        stock.value.buckets.find((bucket) => bucket.location_id === to) ?? null,
+      quantity: amount,
+      reference: transfer ? reference : '',
+      reverses,
+      body,
+    });
+  }
+
+  protected async applyMove() {
+    const command = this.command();
+    if (!command || !this.can(moveActions[command.mode].permission)) return;
+    await this.run(async (signal) => {
+      this.moveNotice.set(null);
+      this.acknowledgment.set(null);
+      const result = await warehouseRequest(
+        command.route,
+        this.api.requestHeaders(),
+        signal,
+        decodeMovementAck,
+        { method: 'POST', body: command.body },
+      );
+      if (!this.valid(signal)) return;
+      if (
+        result.kind === 'failed' ||
+        result.kind === 'unavailable' ||
+        (result.kind === 'ok' && result.value !== command.body.movement_id) ||
+        (this.uncertain() && result.kind === 'denied')
+      ) {
+        this.uncertain.set(true);
+        this.moveNotice.set('warehouseMoveUncertain');
+        return;
+      }
+      this.uncertain.set(false);
+      this.command.set(null);
+      this.reversal.set(null);
+      this.moveForm.controls.quantity.reset();
+      this.moveForm.controls.reference.reset();
+      if (result.kind === 'ok') {
+        this.acknowledgment.set(result.value);
+        this.moveNotice.set(
+          result.status === 200 ? 'warehouseReplayed' : 'warehousePosted',
+        );
+      } else {
+        this.moveNotice.set(notices[result.kind]);
+      }
+      await Promise.all([
+        this.loadLayout(signal),
+        this.loadStock(signal, command.query),
+        this.firstJournal(signal),
+      ]);
+    });
+  }
+
+  protected cancel() {
+    if (this.busy() || this.uncertain()) return;
+    this.editor.set(null);
+    this.command.set(null);
+    this.reversal.set(null);
+    this.notice.set(null);
+    this.moveNotice.set(null);
+  }
+}

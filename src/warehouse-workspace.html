@@ -1,0 +1,762 @@
+<erp-page-heading
+  [title]="warehouse()?.name ?? t()('warehouseWorkspace')"
+  [description]="t()('warehouseIntro')"
+/>
+@if (access(); as error) {
+  <erp-feedback [message]="t()(error)" />
+  @if (error === 'recordScopeSelect') {
+    <p>{{ linkedScopeLabel() }}</p>
+  }
+} @else {
+  <div class="warehouse-toolbar">
+    @if (warehouseId()) {
+      <a [routerLink]="warehouseRoute" [queryParams]="scopeQuery()">
+        <svg lucideArrowLeft aria-hidden="true"></svg>
+        {{ t()('warehouseWorkspace') }}
+      </a>
+    }
+    <strong>{{ scopeLabel() }}</strong>
+    <button
+      type="button"
+      class="secondary"
+      [disabled]="busy()"
+      (click)="refresh()"
+    >
+      <svg lucideRotateCw aria-hidden="true"></svg>
+      {{ t()('warehouseRefresh') }}
+    </button>
+  </div>
+  <div class="warehouse-notice" role="status">
+    @if (notice(); as message) {
+      <p>{{ t()(message) }}</p>
+    }
+  </div>
+  @if (!warehouseId()) {
+    <section class="card warehouse-section" aria-labelledby="warehouses-list">
+      <h2 id="warehouses-list">{{ t()('warehouseCatalog') }}</h2>
+      @if (can('layout')) {
+        <form class="warehouse-fields" (ngSubmit)="browse()">
+          <label
+            >{{ t()('warehousePrefix')
+            }}<input type="search" [formControl]="prefix" maxlength="32"
+          /></label>
+          <button type="submit" [disabled]="busy()">
+            <svg lucideSearch aria-hidden="true"></svg>
+            {{ t()('warehouseSearch') }}
+          </button>
+          <label
+            >{{ t()('warehouseFilter')
+            }}<input type="search" [formControl]="name" maxlength="120"
+          /></label>
+        </form>
+        @if (catalog(); as result) {
+          @if (result.kind === 'ok') {
+            @if (rows().length) {
+              <ul class="warehouse-list">
+                @for (row of rows(); track row.id) {
+                  <li>
+                    <a
+                      [routerLink]="[warehouseRoute, row.id]"
+                      [queryParams]="scopeQuery()"
+                    >
+                      {{ row.name }} · {{ row.code }}
+                    </a>
+                    @if (!row.active) {
+                      <span> · {{ t()('warehouseInactive') }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p>
+                {{
+                  t()(
+                    result.value.rows.length
+                      ? 'warehouseNoMatch'
+                      : 'warehouseEmpty'
+                  )
+                }}
+              </p>
+            }
+            <div class="warehouse-toolbar">
+              @if (catalogPrevious()) {
+                <button
+                  type="button"
+                  class="secondary"
+                  [disabled]="busy()"
+                  (click)="catalogPage(false)"
+                >
+                  <svg lucideArrowLeft aria-hidden="true"></svg>
+                  {{ t()('warehousePrevious') }}
+                </button>
+              }
+              @if (result.value.next_after) {
+                <button
+                  type="button"
+                  class="secondary"
+                  [disabled]="busy()"
+                  (click)="catalogPage(true)"
+                >
+                  <svg lucideArrowRight aria-hidden="true"></svg>
+                  {{ t()('warehouseNext') }}
+                </button>
+              }
+            </div>
+            @if (can('edit') && !editor()) {
+              <button
+                type="button"
+                [disabled]="busy()"
+                (click)="openEditor('create')"
+              >
+                <svg lucidePlus aria-hidden="true"></svg>
+                {{ t()('warehouseCreate') }}
+              </button>
+            }
+          } @else {
+            <erp-feedback
+              [message]="
+                t()(
+                  result.kind === 'missing'
+                    ? 'warehouseLegacy'
+                    : notices[result.kind]
+                )
+              "
+            />
+          }
+        }
+      } @else {
+        <p>{{ t()('warehouseNoCatalogGrant') }}</p>
+      }
+      @if (can('stock') || can('journal')) {
+        <form class="warehouse-fields" (ngSubmit)="openExact()">
+          <label
+            >{{ t()('warehouseExactId')
+            }}<input [formControl]="warehouseLookup" maxlength="36"
+          /></label>
+          <button type="submit" class="secondary">
+            <svg lucideSearch aria-hidden="true"></svg>
+            {{ t()('warehouseOpen') }}
+          </button>
+        </form>
+      }
+      @if (legacyThreshold()) {
+        <p>
+          <a [routerLink]="stockThresholdRoute">{{
+            t()('stockThresholdTitle')
+          }}</a>
+        </p>
+      }
+      @if (editor()?.kind === 'create') {
+        <ng-container [ngTemplateOutlet]="layoutEditor" />
+      }
+    </section>
+  } @else {
+    <p>
+      {{ t()('warehouseId') }}: <code>{{ warehouseId() }}</code>
+    </p>
+    <nav
+      class="warehouse-toolbar"
+      [attr.aria-label]="t()('warehouseWorkspace')"
+    >
+      @if (can('layout')) {
+        <a href="#warehouse-layout">{{ t()('warehouseLayout') }}</a>
+      }
+      @if (can('stock')) {
+        <a href="#warehouse-stock">{{ t()('warehouseStock') }}</a>
+      }
+      @if (can('journal')) {
+        <a href="#warehouse-journal">{{ t()('warehouseJournal') }}</a>
+      }
+    </nav>
+    @if (can('layout')) {
+      <section
+        class="card warehouse-section"
+        id="warehouse-layout"
+        aria-labelledby="layout-heading"
+      >
+        <h2 id="layout-heading">{{ t()('warehouseLayout') }}</h2>
+        @if (layout(); as result) {
+          @if (result.kind === 'ok') {
+            <p>
+              <strong>{{ result.value.warehouse.code }}</strong> ·
+              {{
+                t()(
+                  result.value.warehouse.active
+                    ? 'warehouseActive'
+                    : 'warehouseInactive'
+                )
+              }}
+              · {{ t()('warehouseLayoutRevision') }}
+              {{ result.value.warehouse.revision }}
+              @if (result.value.warehouse.linked_existing) {
+                · {{ t()('warehouseAdopted') }}
+              }
+            </p>
+            @if (can('edit') && !editor()) {
+              <div class="warehouse-toolbar">
+                <button
+                  type="button"
+                  class="secondary"
+                  [disabled]="busy() || !!command()"
+                  (click)="openEditor('warehouse')"
+                >
+                  <svg lucidePencil aria-hidden="true"></svg>
+                  {{ t()('warehouseEdit') }}
+                </button>
+                @if (result.value.warehouse.active) {
+                  <button
+                    type="button"
+                    class="secondary"
+                    [disabled]="busy() || !!command()"
+                    (click)="openEditor('location')"
+                  >
+                    <svg lucidePlus aria-hidden="true"></svg>
+                    {{ t()('warehouseAddLocation') }}
+                  </button>
+                }
+              </div>
+            }
+            @if (editor()) {
+              <ng-container [ngTemplateOutlet]="layoutEditor" />
+            }
+            <ul class="warehouse-list">
+              @for (location of result.value.locations; track location.id) {
+                <li class="warehouse-location">
+                  <div>
+                    <strong>{{ location.name }}</strong> ·
+                    {{ locationPath(location) }}
+                    @if (!location.active) {
+                      · {{ t()('warehouseInactive') }}
+                    }
+                  </div>
+                  @if (can('edit') && !editor()) {
+                    <button
+                      type="button"
+                      class="secondary"
+                      [disabled]="busy() || !!command()"
+                      [attr.aria-label]="
+                        t()('warehouseEditLocation') + ': ' + location.code
+                      "
+                      (click)="openEditor('location', location)"
+                    >
+                      <svg lucidePencil aria-hidden="true"></svg>
+                      {{ t()('warehouseEditLocation') }}
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <erp-feedback
+              [message]="
+                t()(
+                  result.kind === 'missing'
+                    ? 'warehouseNoLayout'
+                    : notices[result.kind]
+                )
+              "
+            />
+          }
+        }
+      </section>
+    }
+    @if (can('stock')) {
+      <section
+        class="card warehouse-section"
+        id="warehouse-stock"
+        aria-labelledby="stock-heading"
+      >
+        <h2 id="stock-heading">{{ t()('warehouseStock') }}</h2>
+        <p>{{ t()('warehouseStockMeaning') }}</p>
+        <form
+          class="warehouse-fields"
+          [formGroup]="stockForm"
+          (ngSubmit)="readStock()"
+        >
+          <label
+            >{{ t()('warehouseSku')
+            }}<input formControlName="sku" maxlength="64" required
+          /></label>
+          <label
+            >{{ t()('stockRevision')
+            }}<input
+              formControlName="revision"
+              maxlength="32"
+              [placeholder]="t()('stockNoRevision')"
+          /></label>
+          <label
+            >{{ t()('warehouseLocation') }}
+            <select formControlName="location">
+              <option value="">{{ t()('warehouseAllLocations') }}</option>
+              @for (location of locations(); track location.id) {
+                <option [value]="location.id">
+                  {{ locationPath(location) }} · {{ location.name }}
+                </option>
+              }
+            </select>
+          </label>
+          <button type="submit" [disabled]="busy() || !!command()">
+            <svg lucideSearch aria-hidden="true"></svg>
+            {{ t()('warehouseReadStock') }}
+          </button>
+        </form>
+        @if (stock(); as result) {
+          @if (result.kind === 'ok') {
+            <p>
+              <strong
+                >{{ result.value.sku }} ·
+                {{ result.value.revision ?? t()('stockNoRevision') }}</strong
+              >
+              ·
+              {{
+                result.value.location_id
+                  ? locationName(result.value.location_id)
+                  : t()('warehouseAllLocations')
+              }}
+            </p>
+            @if (result.value.total; as total) {
+              <table class="warehouse-balances">
+                <caption>
+                  {{
+                    t()('warehouseStock')
+                  }}
+                  · EA
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{{ t()('warehouseLocation') }}</th>
+                    <th scope="col">{{ t()('stockPhysical') }}</th>
+                    <th scope="col">{{ t()('stockHeld') }}</th>
+                    <th scope="col">{{ t()('warehouseFree') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @if (!result.value.location_id) {
+                    <tr>
+                      <th scope="row">{{ t()('warehouseTotal') }}</th>
+                      <td>{{ total.physical ?? t()('stockNotEvidenced') }}</td>
+                      <td>{{ total.reserved ?? t()('stockNotEvidenced') }}</td>
+                      <td>{{ total.available }}</td>
+                    </tr>
+                  }
+                  @for (
+                    bucket of result.value.buckets;
+                    track bucket.location_id
+                  ) {
+                    <tr>
+                      <th scope="row">
+                        {{ locationName(bucket.location_id) }}
+                      </th>
+                      <td>{{ bucket.physical ?? t()('stockNotEvidenced') }}</td>
+                      <td>{{ bucket.reserved ?? t()('stockNotEvidenced') }}</td>
+                      <td>{{ bucket.available }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            } @else {
+              <p role="status">{{ t()('warehouseNoBalance') }}</p>
+            }
+          } @else {
+            <erp-feedback
+              [message]="
+                t()(
+                  result.kind === 'missing'
+                    ? 'warehouseStockMissing'
+                    : notices[result.kind]
+                )
+              "
+            />
+          }
+        }
+        <div role="status">
+          @if (moveNotice(); as message) {
+            <p>{{ t()(message) }}</p>
+            @if (acknowledgment(); as id) {
+              <p>
+                {{ t()('warehouseMovementId') }}: <code>{{ id }}</code>
+              </p>
+            }
+          }
+        </div>
+        @if (command(); as review) {
+          <section class="warehouse-review" aria-labelledby="move-review">
+            <h3 id="move-review" #reviewStart tabindex="-1">
+              {{ t()('warehouseReview') }} ·
+              {{ t()(moveActions[review.mode].label) }}
+            </h3>
+            @if (uncertain()) {
+              <p>{{ t()('warehouseReplayHint') }}</p>
+            }
+            <p>
+              {{ scopeLabel() }} · {{ warehouse()?.code ?? warehouseId() }} ·
+              {{ t()('warehouseLayoutRevision') }}
+              {{ review.body.expected_revision }}
+            </p>
+            <p>
+              {{ review.query.sku }} ·
+              {{ review.query.revision ?? t()('stockNoRevision') }} ·
+              {{ review.quantity }} EA
+            </p>
+            <dl>
+              <dt>{{ t()('warehouseSource') }}</dt>
+              <dd>
+                {{ locationName(review.from) }} · {{ t()('warehouseFree') }}:
+                {{ review.sourceBefore.available }} EA
+              </dd>
+              <dt>{{ t()('warehouseDestination') }}</dt>
+              <dd>
+                {{ locationName(review.to) }} · {{ t()('warehouseFree') }}:
+                @if (review.destinationBefore; as observed) {
+                  {{ observed.available }} EA
+                } @else {
+                  {{ t()('stockNotEvidenced') }}
+                }
+              </dd>
+              @if (review.reference) {
+                <dt>
+                  {{
+                    t()(
+                      review.mode === 'reverse'
+                        ? 'warehouseReason'
+                        : 'warehouseReference'
+                    )
+                  }}
+                </dt>
+                <dd>{{ review.reference }}</dd>
+              }
+              @if (review.reverses) {
+                <dt>{{ t()('warehouseReverses') }}</dt>
+                <dd>
+                  <code>{{ review.reverses }}</code>
+                </dd>
+              }
+              <dt>{{ t()('warehouseMovementId') }}</dt>
+              <dd>
+                <code>{{ review.body.movement_id }}</code>
+              </dd>
+            </dl>
+            <div class="warehouse-toolbar">
+              <button type="button" [disabled]="busy()" (click)="applyMove()">
+                <svg lucideCheck aria-hidden="true"></svg>
+                {{ t()(uncertain() ? 'warehouseReplay' : 'warehousePost') }}
+              </button>
+              @if (!uncertain()) {
+                <button
+                  type="button"
+                  class="secondary"
+                  [disabled]="busy()"
+                  (click)="cancel()"
+                >
+                  <svg lucideX aria-hidden="true"></svg>
+                  {{ t()('warehouseCancel') }}
+                </button>
+              }
+            </div>
+          </section>
+        } @else if ((canPrepare() || reversal()) && !editor()) {
+          <form
+            class="warehouse-review"
+            [formGroup]="moveForm"
+            (ngSubmit)="reviewMove()"
+          >
+            <h3>
+              {{ t()(reversal() ? 'warehouseReverse' : 'warehousePrepare') }}
+            </h3>
+            <p>{{ t()('warehouseMoveHint') }}</p>
+            <div class="warehouse-fields">
+              @if (reversal(); as reverse) {
+                <p>
+                  {{ reverse.quantity }} EA ·
+                  {{ locationName(reverse.destination?.location_id ?? null) }} →
+                  {{ locationName(reverse.source?.location_id ?? null) }}
+                </p>
+                <label
+                  >{{ t()('warehouseReason')
+                  }}<input
+                    #reversalStart
+                    formControlName="reference"
+                    maxlength="120"
+                    required
+                /></label>
+              } @else {
+                <label
+                  >{{ t()('warehouseAction') }}
+                  <select formControlName="mode">
+                    @for (mode of choices; track mode) {
+                      @if (can(moveActions[mode].permission)) {
+                        <option [value]="mode">
+                          {{ t()(moveActions[mode].label) }}
+                        </option>
+                      }
+                    }
+                  </select>
+                </label>
+                @if (moveMode() !== 'put_away') {
+                  <label
+                    >{{ t()('warehouseSource') }}
+                    <select formControlName="source" required>
+                      <option value="">
+                        {{ t()('warehouseChooseLocation') }}
+                      </option>
+                      @for (location of activeLocations(); track location.id) {
+                        <option [value]="location.id">
+                          {{ locationPath(location) }} · {{ location.name }}
+                        </option>
+                      }
+                    </select>
+                  </label>
+                }
+                @if (moveMode() !== 'return_to_pool') {
+                  <label
+                    >{{ t()('warehouseDestination') }}
+                    <select formControlName="destination" required>
+                      <option value="">
+                        {{ t()('warehouseChooseLocation') }}
+                      </option>
+                      @for (location of activeLocations(); track location.id) {
+                        <option [value]="location.id">
+                          {{ locationPath(location) }} · {{ location.name }}
+                        </option>
+                      }
+                    </select>
+                  </label>
+                }
+                <label
+                  >{{ t()('warehouseQuantity')
+                  }}<input
+                    formControlName="quantity"
+                    inputmode="numeric"
+                    maxlength="7"
+                    required
+                /></label>
+                @if (moveMode() === 'transfer') {
+                  <label
+                    >{{ t()('warehouseReference')
+                    }}<input
+                      formControlName="reference"
+                      maxlength="120"
+                      required
+                  /></label>
+                }
+              }
+              <button
+                type="submit"
+                [disabled]="busy() || stock()?.kind !== 'ok'"
+              >
+                <svg lucideCheck aria-hidden="true"></svg>
+                {{ t()('warehouseReview') }}
+              </button>
+              @if (reversal()) {
+                <button
+                  type="button"
+                  class="secondary"
+                  [disabled]="busy()"
+                  (click)="cancel()"
+                >
+                  <svg lucideX aria-hidden="true"></svg>
+                  {{ t()('warehouseCancel') }}
+                </button>
+              }
+            </div>
+          </form>
+        }
+      </section>
+    }
+    @if (can('journal')) {
+      <section
+        class="card warehouse-section"
+        id="warehouse-journal"
+        aria-labelledby="journal-heading"
+      >
+        <h2 id="journal-heading">{{ t()('warehouseJournal') }}</h2>
+        <p>{{ t()('warehouseJournalMeaning') }}</p>
+        @if (journal(); as result) {
+          @if (result.kind === 'ok') {
+            <ol class="warehouse-journal">
+              @for (row of result.value.rows; track $index) {
+                <li>
+                  <h3>
+                    {{ t()(movementLabel[row.kind]) }} · {{ row.quantity }} EA
+                  </h3>
+                  <p>
+                    <time [attr.datetime]="row.recorded_at">{{
+                      row.recorded_at
+                    }}</time>
+                    · {{ t()('warehouseActor') }}: <code>{{ row.actor }}</code>
+                  </p>
+                  <dl>
+                    <dt>{{ t()('warehouseSku') }}</dt>
+                    <dd>
+                      @if ('sku' in row.item) {
+                        {{ row.item.sku }} ·
+                        {{ row.item.revision ?? t()('stockNoRevision') }}
+                      } @else {
+                        <code>{{ row.item.article_id }}</code>
+                      }
+                    </dd>
+                    <dt>{{ t()('warehouseDelta') }}</dt>
+                    <dd>{{ row.warehouse_delta }} EA</dd>
+                    <dt>{{ t()('warehouseSource') }}</dt>
+                    <dd>
+                      {{
+                        row.source
+                          ? locationName(row.source.location_id)
+                          : t()('warehouseNoEndpoint')
+                      }}
+                    </dd>
+                    <dt>{{ t()('warehouseDestination') }}</dt>
+                    <dd>
+                      {{
+                        row.destination
+                          ? locationName(row.destination.location_id)
+                          : t()('warehouseNoEndpoint')
+                      }}
+                    </dd>
+                    @for (reference of referenceLabels; track reference.key) {
+                      @if (row.references[reference.key]; as value) {
+                        <dt>{{ t()(reference.label) }}</dt>
+                        <dd>{{ value }}</dd>
+                      }
+                    }
+                  </dl>
+                  @if (
+                    row.kind === 'location-transfer' &&
+                    warehouse()?.active &&
+                    can('reverse') &&
+                    can('stock')
+                  ) {
+                    <button
+                      type="button"
+                      class="secondary"
+                      [disabled]="busy() || !!command() || !!editor()"
+                      (click)="startReversal(row)"
+                    >
+                      <svg lucideRotateCw aria-hidden="true"></svg>
+                      {{ t()('warehouseSelectReversal') }}
+                    </button>
+                  }
+                </li>
+              } @empty {
+                <li>{{ t()('warehouseNoMovements') }}</li>
+              }
+            </ol>
+            <div class="warehouse-toolbar">
+              @if (journalStarts().length) {
+                <button
+                  type="button"
+                  class="secondary"
+                  [disabled]="busy()"
+                  (click)="journalPage(false)"
+                >
+                  <svg lucideArrowLeft aria-hidden="true"></svg>
+                  {{ t()('warehousePrevious') }}
+                </button>
+              }
+              @if (result.value.next_after) {
+                <button
+                  type="button"
+                  class="secondary"
+                  [disabled]="busy()"
+                  (click)="journalPage(true)"
+                >
+                  <svg lucideArrowRight aria-hidden="true"></svg>
+                  {{ t()('warehouseNext') }}
+                </button>
+              }
+            </div>
+          } @else {
+            <erp-feedback [message]="t()(notices[result.kind])" />
+          }
+        }
+      </section>
+    }
+  }
+}
+
+<ng-template #layoutEditor>
+  @if (editor(); as edit) {
+    <form
+      class="warehouse-review"
+      [formGroup]="layoutForm"
+      (ngSubmit)="saveLayout()"
+    >
+      <h3 #layoutStart tabindex="-1">
+        @switch (edit.kind) {
+          @case ('create') {
+            {{ t()('warehouseCreate') }}
+          }
+          @case ('warehouse') {
+            {{ t()('warehouseEdit') }} · {{ edit.row.code }}
+          }
+          @case ('location') {
+            {{
+              edit.row
+                ? t()('warehouseEditLocation') + ': ' + edit.row.code
+                : t()('warehouseAddLocation')
+            }}
+          }
+        }
+      </h3>
+      @if (edit.kind !== 'create') {
+        <p>
+          {{ t()('warehouseLayoutRevision') }}
+          {{ edit.kind === 'warehouse' ? edit.row.revision : edit.revision }}
+        </p>
+      }
+      <div class="warehouse-fields">
+        @if (edit.kind === 'create' || !edit.row) {
+          <label
+            >{{ t()('warehouseCode')
+            }}<input formControlName="code" maxlength="32" required
+          /></label>
+        }
+        <label
+          >{{ t()('warehouseName')
+          }}<input formControlName="name" maxlength="240" required
+        /></label>
+        @if (edit.kind === 'create') {
+          <label
+            >{{ t()('warehouseAdoptId')
+            }}<input formControlName="adopt" maxlength="36"
+          /></label>
+        }
+        @if (edit.kind === 'location') {
+          <label
+            >{{ t()('warehouseParent') }}
+            <select formControlName="parent">
+              <option value="">{{ t()('warehouseRoot') }}</option>
+              @for (location of locations(); track location.id) {
+                @if (location.id !== edit.row?.id) {
+                  <option [value]="location.id">
+                    {{ locationPath(location) }} · {{ location.name }}
+                  </option>
+                }
+              }
+            </select>
+          </label>
+        }
+        @if (edit.kind !== 'create' && edit.row) {
+          <label class="warehouse-checkbox"
+            ><input type="checkbox" formControlName="active" />
+            {{ t()('warehouseActive') }}</label
+          >
+        }
+        <button type="submit" [disabled]="busy()">
+          <svg lucideCheck aria-hidden="true"></svg> {{ t()('warehouseSave') }}
+        </button>
+        <button
+          type="button"
+          class="secondary"
+          [disabled]="busy()"
+          (click)="cancel()"
+        >
+          <svg lucideX aria-hidden="true"></svg> {{ t()('warehouseCancel') }}
+        </button>
+      </div>
+      @if (edit.kind === 'create') {
+        <p>{{ t()('warehouseAdoptHint') }}</p>
+      }
+    </form>
+  }
+</ng-template>
