@@ -223,6 +223,7 @@ export class WarehouseWorkspace {
   protected readonly journal = signal<Read<Page<Movement>> | null>(null);
   protected readonly busy = signal(false);
   protected readonly notice = signal<Message | null>(null);
+  protected readonly moveNotice = signal<Message | null>(null);
   protected readonly warehouse = computed(() => {
     const layout = this.layout();
     return layout?.kind === 'ok' ? layout.value.warehouse : null;
@@ -363,6 +364,7 @@ export class WarehouseWorkspace {
     this.stock.set(null);
     this.journal.set(null);
     this.notice.set(null);
+    this.moveNotice.set(null);
     this.busy.set(false);
     this.editor.set(null);
     this.command.set(null);
@@ -546,18 +548,19 @@ export class WarehouseWorkspace {
   }
 
   protected async readStock() {
+    if (this.command() || this.busy()) return;
+    this.acknowledgment.set(null);
     const { sku, revision, location } = this.stockForm.getRawValue();
     if (
       !warehouseSku.test(sku) ||
       (revision && !warehouseItemRevision.test(revision)) ||
       (location && !this.locationsById().has(location))
     ) {
-      this.notice.set('warehouseInvalid');
+      this.moveNotice.set('warehouseInvalid');
       return;
     }
     await this.run(async (signal) => {
-      this.notice.set(null);
-      this.command.set(null);
+      this.moveNotice.set(null);
       this.reversal.set(null);
       await this.loadStock(signal, {
         sku,
@@ -731,6 +734,7 @@ export class WarehouseWorkspace {
         : undefined;
     this.appliedPrefix = input.code;
     this.prefix.setValue(input.code);
+    this.name.reset();
     this.catalogStarts.set([]);
     await this.loadCatalog(signal, null);
     if (!this.valid(signal)) return;
@@ -814,6 +818,8 @@ export class WarehouseWorkspace {
 
   protected async startReversal(row: Movement) {
     if (
+      this.command() ||
+      this.editor() ||
       !this.can('reverse') ||
       !this.can('stock') ||
       row.kind !== 'location-transfer' ||
@@ -827,7 +833,8 @@ export class WarehouseWorkspace {
       location_id: null,
     };
     await this.run(async (signal) => {
-      this.notice.set(null);
+      this.moveNotice.set(null);
+      this.acknowledgment.set(null);
       this.reversal.set(row);
       this.moveForm.controls.reference.reset();
       this.stockForm.setValue({
@@ -855,6 +862,7 @@ export class WarehouseWorkspace {
     const reverse = this.reversal();
     const action = reverse ? 'reverse' : mode;
     if (!this.can(moveActions[action].permission)) return;
+    this.acknowledgment.set(null);
     const from = reverse
       ? (reverse.destination?.location_id ?? null)
       : mode === 'put_away'
@@ -887,7 +895,7 @@ export class WarehouseWorkspace {
           reverse.item.sku !== stock.value.sku ||
           reverse.item.revision !== stock.value.revision))
     ) {
-      this.notice.set('warehouseMoveEvidence');
+      this.moveNotice.set('warehouseMoveEvidence');
       return;
     }
     const query = {
@@ -916,7 +924,7 @@ export class WarehouseWorkspace {
             business_reference: reference,
           }
         : { ...item, direction: mode, location_id: from ?? to };
-    this.notice.set(null);
+    this.moveNotice.set(null);
     this.command.set({
       mode: action,
       route,
@@ -937,7 +945,7 @@ export class WarehouseWorkspace {
     const command = this.command();
     if (!command || !this.can(moveActions[command.mode].permission)) return;
     await this.run(async (signal) => {
-      this.notice.set(null);
+      this.moveNotice.set(null);
       this.acknowledgment.set(null);
       const result = await warehouseRequest(
         command.route,
@@ -954,7 +962,7 @@ export class WarehouseWorkspace {
         (this.uncertain() && result.kind === 'denied')
       ) {
         this.uncertain.set(true);
-        this.notice.set('warehouseMoveUncertain');
+        this.moveNotice.set('warehouseMoveUncertain');
         return;
       }
       this.uncertain.set(false);
@@ -964,11 +972,11 @@ export class WarehouseWorkspace {
       this.moveForm.controls.reference.reset();
       if (result.kind === 'ok') {
         this.acknowledgment.set(result.value);
-        this.notice.set(
+        this.moveNotice.set(
           result.status === 200 ? 'warehouseReplayed' : 'warehousePosted',
         );
       } else {
-        this.notice.set(notices[result.kind]);
+        this.moveNotice.set(notices[result.kind]);
       }
       await Promise.all([
         this.loadLayout(signal),
@@ -984,5 +992,6 @@ export class WarehouseWorkspace {
     this.command.set(null);
     this.reversal.set(null);
     this.notice.set(null);
+    this.moveNotice.set(null);
   }
 }

@@ -30,11 +30,6 @@
     @if (notice(); as message) {
       <p>{{ t()(message) }}</p>
     }
-    @if (acknowledgment(); as id) {
-      <p>
-        {{ t()('warehouseMovementId') }}: <code>{{ id }}</code>
-      </p>
-    }
   </div>
   @if (!warehouseId()) {
     <section class="card warehouse-section" aria-labelledby="warehouses-list">
@@ -374,6 +369,16 @@
             />
           }
         }
+        <div role="status">
+          @if (moveNotice(); as message) {
+            <p>{{ t()(message) }}</p>
+            @if (acknowledgment(); as id) {
+              <p>
+                {{ t()('warehouseMovementId') }}: <code>{{ id }}</code>
+              </p>
+            }
+          }
+        </div>
         @if (command(); as review) {
           <section class="warehouse-review" aria-labelledby="move-review">
             <h3 id="move-review" #reviewStart tabindex="-1">
