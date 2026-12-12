@@ -29,6 +29,8 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
     organization: string;
     otherTenant: string;
   };
+  const desktop = { width: 1440, height: 900 };
+  await page.setViewportSize(desktop);
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill(bearer);
   await page.getByRole('button', { name: 'Use for this session' }).click();
@@ -102,8 +104,6 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
   await page.screenshot({
     path: testInfo.outputPath('catalog-sales-search.png'),
   });
-  const desktop = page.viewportSize();
-  if (!desktop) throw new Error('The Sales proof requires a browser viewport.');
   await page.setViewportSize({ width: 390, height: 844 });
   await numberLink.scrollIntoViewIfNeeded();
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);

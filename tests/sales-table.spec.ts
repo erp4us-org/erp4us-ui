@@ -617,9 +617,15 @@ test('fixture: scoped order reads reject invalid identity, distinguish failures 
     await expect(retry).toBeVisible();
     await expect(main.getByRole('heading', { name: /Status:/ })).toHaveCount(0);
   }
-  respond = (route) => route.fulfill({ json: pageFor(orders[0]) });
+  respond = (route) =>
+    route.fulfill({
+      json: pageFor({ ...orders[0], status: 'confirmed', revision: 2 }),
+    });
   await retry.press('Enter');
   await expect(main).toContainText(orders[0].customer.name);
+  await expect(
+    main.getByRole('heading', { name: 'Legacy order · no order number' }),
+  ).toBeVisible();
   await scopePicker.selectOption('1');
   await expect(main).not.toContainText(orders[0].customer.name);
 

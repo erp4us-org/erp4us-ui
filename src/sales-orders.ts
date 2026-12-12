@@ -569,6 +569,7 @@ interface Page<T> {
       }
       th[scope='row'] {
         line-height: 1.3;
+        padding-block: var(--space-1);
       }
       .order-number {
         display: block;
