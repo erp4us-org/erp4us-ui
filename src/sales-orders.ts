@@ -314,7 +314,9 @@ interface Page<T> {
                           >{{ order.orderNumber }}</a
                         >
                       } @else {
-                        <span>{{ orderReference(order) }}</span>
+                        <small class="number-status">{{
+                          orderReference(order)
+                        }}</small>
                       }
                       <div>
                         {{ order.customer.name }} · {{ order.customer.code }}
@@ -538,7 +540,7 @@ interface Page<T> {
         padding: 0.5rem;
       }
       .customer-column {
-        min-inline-size: 12rem;
+        min-inline-size: 14rem;
       }
       .product-column {
         min-inline-size: 9rem;
@@ -562,9 +564,12 @@ interface Page<T> {
         scroll-margin: var(--space-2);
       }
       th small {
-        display: block;
         font-weight: normal;
+        line-height: 1.3;
         overflow-wrap: anywhere;
+      }
+      .number-status {
+        margin-block-start: 0;
       }
       .sales-reference {
         overflow-wrap: anywhere;

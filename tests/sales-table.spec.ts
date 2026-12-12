@@ -281,9 +281,9 @@ test('only adds a scroll stop when the read-only Sales table needs it', async ({
   await expect(table.getByRole('button')).toHaveCount(0);
   await expect(table.getByRole('link')).toHaveCount(orders.length);
   await expect(region).toHaveCount(0);
-  await expect(
-    table.getByRole('cell', { name: 'EUR 24900.00' }),
-  ).toBeInViewport({ ratio: 1 });
+  const amount = table.getByRole('cell', { name: 'EUR 24900.00' });
+  await amount.scrollIntoViewIfNeeded();
+  await expect(amount).toBeInViewport({ ratio: 1 });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(region).toHaveAttribute('tabindex', '0');

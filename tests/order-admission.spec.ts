@@ -29,7 +29,11 @@ const sales = {
   status: 'confirmed',
   revision: 2,
   confirmation_event_id: event,
-  customer: { code: 'CUS-ATLAS', name: 'Atlas Handling' },
+  customer: {
+    id: '10000000-0000-4000-8000-000000000006',
+    code: 'CUS-ATLAS',
+    name: 'Atlas Handling',
+  },
   line: {
     id: line,
     sku: 'NM-1000',
