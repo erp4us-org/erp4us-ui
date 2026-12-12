@@ -20,6 +20,9 @@
       </fieldset>
     </form>
     @if (catalog(); as page) {
+      @if (page.legacy) {
+        <p>{{ t()('catalogLegacySearch') }}</p>
+      }
       @if (page.items.length) {
         <ul class="warehouse-list">
           @for (item of page.items; track item.id) {
@@ -104,9 +107,21 @@
       @if (balance.value.total; as total) {
         <dl aria-label="EA">
           <dt>{{ t()('stockPhysical') }}</dt>
-          <dd>{{ total.physical ?? t()('stockNotEvidenced') }} EA</dd>
+          <dd>
+            {{
+              total.physical === null
+                ? t()('stockNotEvidenced')
+                : total.physical + ' EA'
+            }}
+          </dd>
           <dt>{{ t()('stockHeld') }}</dt>
-          <dd>{{ total.reserved ?? t()('stockNotEvidenced') }} EA</dd>
+          <dd>
+            {{
+              total.reserved === null
+                ? t()('stockNotEvidenced')
+                : total.reserved + ' EA'
+            }}
+          </dd>
           <dt>{{ t()('warehouseFree') }}</dt>
           <dd>{{ total.available }} EA</dd>
         </dl>

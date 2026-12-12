@@ -396,6 +396,24 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
     .getByRole('button', { name: 'Submit reviewed settlement' })
     .click();
   await expect(detail.getByText('Released · 3 EA')).toBeVisible();
+  const replayedRelease = await page.request.put(`${commitment}/settlement`, {
+    headers,
+    data: { action: 'release', reason: 'Pick cancelled' },
+  });
+  expect(replayedRelease.status()).toBe(200);
+  expect(await replayedRelease.json()).toMatchObject({
+    action: 'release',
+    quantity: '3',
+    physical_delta: '0',
+  });
+  const conflictingConsumption = await page.request.put(
+    `${commitment}/settlement`,
+    {
+      headers,
+      data: { action: 'consume', reason: 'Competing decision' },
+    },
+  );
+  expect(conflictingConsumption.status()).toBe(409);
   await expect(
     detail.getByRole('button', { name: 'Review consumption' }),
   ).toHaveCount(0);

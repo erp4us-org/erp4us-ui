@@ -7,6 +7,7 @@ import {
 import type { ReserveStock } from '../src/warehouse-api';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
+const otherTenant = '2162664d-f630-48cb-845b-30aa730f4b60';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
 const other = '8af68084-19d6-4e31-8203-f9f4708b9bee';
 const actor = 'bd0bf80d-d628-4e16-9e90-d5a7c3a802f';
@@ -37,13 +38,22 @@ async function connect(page: Page, permissions = reader) {
     route.fulfill({
       json: {
         actor_id: actor,
-        grants: [organization, other].map((id) => ({
-          tenant_id: tenant,
-          organization_id: id,
-          permissions,
-          tenant_name: 'Synthetic Works',
-          organization_name: id === organization ? 'Operations' : 'Other',
-        })),
+        grants: [
+          ...[organization, other].map((id) => ({
+            tenant_id: tenant,
+            organization_id: id,
+            permissions,
+            tenant_name: 'Synthetic Works',
+            organization_name: id === organization ? 'Operations' : 'Other',
+          })),
+          {
+            tenant_id: otherTenant,
+            organization_id: other,
+            permissions,
+            tenant_name: 'Second company',
+            organization_name: 'Other',
+          },
+        ],
       },
     }),
   );
@@ -409,7 +419,7 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   const readsBeforeSwitch = readCount;
   await page
     .getByLabel('Company and organization')
-    .selectOption({ label: 'Synthetic Works / Other' });
+    .selectOption({ label: 'Second company / Other' });
   await expect(commitment).toHaveCount(0);
   expect(readCount).toBe(readsBeforeSwitch);
   await page

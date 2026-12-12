@@ -366,7 +366,12 @@ export class WarehouseReservation {
     );
     if (!this.valid(signal)) return false;
     if (result.kind !== 'ok') {
-      if (reportError) this.notice.set(errors[result.kind]);
+      if (reportError)
+        this.notice.set(
+          result.kind === 'missing'
+            ? 'warehouseStockMissing'
+            : errors[result.kind],
+        );
       return false;
     }
     this.evidence.set({ article, layoutRevision, value: result.value });
