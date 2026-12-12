@@ -23,7 +23,7 @@ import { Feedback } from './ui';
   selector: 'erp-sales-customer-search',
   imports: [Feedback, ReactiveFormsModule, LucideSearch, LucideUserRound],
   template: `
-    @if (api.canReadPartners()) {
+    @if (api.freshCredential() && api.canReadPartners()) {
       <div class="field">
         <label [for]="fieldId()">{{ t()('salesCustomerDiscovery') }}</label>
         <div class="actions">
@@ -80,6 +80,7 @@ export class SalesCustomerSearch {
   constructor() {
     effect((onCleanup) => {
       this.api.scopedContext();
+      this.api.freshCredential();
       this.query.reset();
       this.clearResults();
       onCleanup(() => this.request?.abort());

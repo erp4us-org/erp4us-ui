@@ -100,8 +100,12 @@ interface Page<T> {
     @if (goals.savedOffersGoal()) {
       <erp-feedback [message]="t()('workspaceSavedOffersChooseReservation')" />
     }
-    @if (!api.canReadSales()) {
-      <p>{{ t()('salesReadRequired') }}</p>
+    @if (!canReadOrders()) {
+      <erp-feedback
+        [message]="
+          t()(api.freshCredential() ? 'salesReadRequired' : 'salesListSignIn')
+        "
+      />
       <a routerLink="/local-access">{{ t()('access') }}</a>
     } @else {
       <ng-template #draftForm>
@@ -573,6 +577,9 @@ interface Page<T> {
 })
 export class SalesOrders {
   readonly api = inject(ArticleApi);
+  protected readonly canReadOrders = computed(
+    () => this.api.freshCredential() && this.api.canReadSales(),
+  );
   protected readonly salesOrdersRoute = salesOrdersRoute;
   protected readonly isArticleId = isArticleId;
   protected readonly orderScope = computed(() =>
@@ -655,7 +662,7 @@ export class SalesOrders {
       }
     });
     effect((onCleanup) => {
-      const canRead = this.api.canReadSales();
+      const canRead = this.canReadOrders();
       const canCreate = this.api.canCreateSalesDraft();
       const headers = this.api.requestHeaders();
       const scope = this.api.scopedContext();
@@ -708,6 +715,8 @@ export class SalesOrders {
   private currentAccess() {
     const access = this.access;
     return access?.scope === this.api.scopedContext() &&
+      !access.signal.aborted &&
+      this.canReadOrders() &&
       this.api.credentialStillCurrent()
       ? access
       : undefined;

@@ -396,6 +396,7 @@ const en = {
   salesIntro:
     'Find, save and confirm orders for the selected organization. Inventory processes confirmed lines separately.',
   salesReadRequired: 'This organization does not grant access to sales orders.',
+  salesListSignIn: 'Sign in through Workspace access to find sales orders.',
   salesNewDraft: 'New draft',
   salesSaveDraft: 'Save draft',
   salesNextCustomers: 'More customers',
@@ -1603,6 +1604,8 @@ const de: typeof en = {
     'Finde, speichere und bestätige Aufträge für die ausgewählte Organisation. Die Lagerverwaltung verarbeitet bestätigte Positionen separat.',
   salesReadRequired:
     'Für diese Organisation fehlt die Leseberechtigung für Kundenaufträge.',
+  salesListSignIn:
+    'Melde dich über den Arbeitsbereichszugang an, um Kundenaufträge zu finden.',
   salesNewDraft: 'Neuer Entwurf',
   salesSaveDraft: 'Entwurf speichern',
   salesNextCustomers: 'Weitere Kunden',
