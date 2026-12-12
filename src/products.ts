@@ -465,6 +465,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
         <erp-article-management
           [article]="record"
           (reloadArticle)="reloadRecord()"
+          (refreshedArticle)="acceptManagementReadback($event)"
         />
       }
       @if (
@@ -626,6 +627,15 @@ export class ProductDetail {
     this.renameRequiresRead.set(false);
     this.statusArea().nativeElement.focus();
     void this.fetch(this.id());
+  }
+
+  protected acceptManagementReadback(article: Article) {
+    const current = this.resultArticle();
+    if (this.accessError() || current?.id !== article.id) return;
+    this.editing.set(false);
+    this.renameRequiresRead.set(false);
+    this.renameStatus.set(null);
+    this.show({ article }, 'loaded');
   }
 
   protected async saveName(record: Article) {

@@ -1,21 +1,15 @@
 import { isArticleId } from './article-api';
 import { readBoundedJson } from './bounded-json';
+import { lifecycles, standardKinds } from './article-pim';
+import { pimRequest, type PimRead } from './article-pim-editor';
 
-const lifecycles = [
-  'draft',
-  'active',
-  'phase_out',
-  'obsolete',
-  'blocked',
-] as const;
-const standardKinds = ['regular', 'standard_part', 'company_standard'] as const;
 const documentUse = ['allowed', 'discouraged', 'denied'] as const;
-const imageTypes = ['image/png', 'image/jpeg', 'image/webp'] as const;
+export const imageTypes = ['image/png', 'image/jpeg', 'image/webp'] as const;
 const maxPreviewBytes = 5 * 1024 * 1024;
 export const articleImageRead = 'master-data.article-image.read';
+export const articleImageWrite = 'master-data.article-image.write';
 
-type Unavailable = { kind: 'denied' | 'unavailable' };
-type Management = {
+export type Management = {
   revision: number;
   lifecycle: (typeof lifecycles)[number];
   standardKind: (typeof standardKinds)[number];
@@ -24,12 +18,23 @@ type Management = {
   preferred: boolean;
   reason?: string;
 };
-export type ManagementResult =
-  { kind: 'ready'; facts: Management } | Unavailable;
-export type ImageResult =
-  | { kind: 'ready'; blob: Blob; alt: string }
-  | { kind: 'empty' | 'noStorage' }
-  | Unavailable;
+export type ArticleImage = {
+  id: string;
+  alt: string;
+  description: string;
+  size: number;
+  mime: (typeof imageTypes)[number];
+  sha256: string;
+  thumbnail: boolean;
+};
+export type ArticleImages = {
+  revision: number;
+  items: ArticleImage[];
+  configured: boolean;
+  maxBytes: number;
+  maxImages: number;
+  acceptedTypes: string[];
+};
 
 function isValue<T extends string>(
   choices: readonly T[],
@@ -42,27 +47,15 @@ function denied(response: Response) {
   return response.status === 401 || response.status === 403;
 }
 
-function requestOptions(
-  headers: Record<string, string>,
-  signal: AbortSignal,
-): RequestInit {
-  return {
-    headers,
-    signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
-    cache: 'no-store',
-    redirect: 'error',
-  };
-}
-
 export async function readArticleManagement(
   id: string,
   headers: Record<string, string>,
   signal: AbortSignal,
-): Promise<ManagementResult> {
+): Promise<PimRead<Management>> {
   try {
     const response = await fetch(
       `/v1/articles/${id}/management`,
-      requestOptions(headers, signal),
+      pimRequest(headers, signal),
     );
     if (denied(response)) return { kind: 'denied' };
     if (response.status !== 200) return { kind: 'unavailable' };
@@ -99,7 +92,7 @@ export async function readArticleManagement(
       return { kind: 'unavailable' };
     return {
       kind: 'ready',
-      facts: {
+      value: {
         revision: article_revision,
         lifecycle,
         standardKind: standard_kind,
@@ -114,67 +107,137 @@ export async function readArticleManagement(
   }
 }
 
-export async function readPrimaryArticleImage(
+function count(
+  value: unknown,
+  min: number,
+  max = Number.MAX_SAFE_INTEGER,
+): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isSafeInteger(value) &&
+    value >= min &&
+    value <= max
+  );
+}
+
+function decodeImage(raw: unknown, index: number): ArticleImage | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const {
+    id,
+    position,
+    is_primary,
+    alt_text: alt,
+    description,
+    size_bytes: size,
+    content_type: mime,
+    sha256,
+    thumbnail,
+  } = raw as Record<string, unknown>;
+  if (
+    typeof id !== 'string' ||
+    !isArticleId(id) ||
+    position !== index ||
+    is_primary !== (index === 0) ||
+    typeof alt !== 'string' ||
+    !alt.trim() ||
+    [...alt].length > 250 ||
+    (description != null && typeof description !== 'string') ||
+    !count(size, 1) ||
+    !isValue(imageTypes, mime) ||
+    typeof sha256 !== 'string' ||
+    !/^[0-9a-f]{64}$/.test(sha256)
+  )
+    return null;
+  return {
+    id,
+    alt,
+    description: description ?? '',
+    size,
+    mime,
+    sha256,
+    thumbnail: !!thumbnail,
+  };
+}
+
+export async function readArticleImages(
   id: string,
   headers: Record<string, string>,
   signal: AbortSignal,
-): Promise<ImageResult> {
-  const options = requestOptions(headers, signal);
-  const path = `/v1/articles/${id}/images`;
+): Promise<PimRead<ArticleImages>> {
   try {
-    const response = await fetch(path, options);
+    const response = await fetch(
+      `/v1/articles/${id}/images`,
+      pimRequest(headers, signal),
+    );
     if (denied(response)) return { kind: 'denied' };
     if (response.status !== 200) return { kind: 'unavailable' };
-    const raw = await readBoundedJson(response, 64 * 1024);
+    // Twelve images can each carry 1,250 Unicode characters plus metadata.
+    const raw = await readBoundedJson(response, 128 * 1024);
     if (!raw || typeof raw !== 'object') return { kind: 'unavailable' };
-    const { article_id, primary_image_id, items, storage } = raw as Record<
-      string,
-      unknown
-    >;
+    const { article_id, primary_image_id, images_revision, items, storage } =
+      raw as Record<string, unknown>;
     if (
       article_id !== id ||
+      !count(images_revision, 0) ||
       !Array.isArray(items) ||
       items.length > 12 ||
       !storage ||
       typeof storage !== 'object' ||
       !('configured' in storage) ||
-      typeof storage.configured !== 'boolean'
+      typeof storage.configured !== 'boolean' ||
+      !('max_image_bytes' in storage) ||
+      !count(storage.max_image_bytes, 1024, 25 * 1024 * 1024) ||
+      !('max_images_per_article' in storage) ||
+      !count(storage.max_images_per_article, 1, 12) ||
+      !('accepted_content_types' in storage) ||
+      !Array.isArray(storage.accepted_content_types) ||
+      !storage.accepted_content_types.every((type: unknown) =>
+        isValue(imageTypes, type),
+      )
     )
       return { kind: 'unavailable' };
-    if (!storage.configured) return { kind: 'noStorage' };
-    if (!items.length && primary_image_id == null) return { kind: 'empty' };
-    const primary: unknown = items[0];
-    if (!primary || typeof primary !== 'object') return { kind: 'unavailable' };
-    const {
-      id: imageId,
-      alt_text: alt,
-      size_bytes: size,
-      content_type: mime,
-      thumbnail,
-    } = primary as Record<string, unknown>;
-    if (
-      typeof imageId !== 'string' ||
-      !isArticleId(imageId) ||
-      imageId !== primary_image_id ||
-      typeof alt !== 'string' ||
-      !alt.trim() ||
-      [...alt].length > 250 ||
-      typeof size !== 'number' ||
-      !Number.isSafeInteger(size) ||
-      size < 1 ||
-      !isValue(imageTypes, mime)
-    )
+    const decoded: ArticleImage[] = [];
+    for (const [index, rawImage] of items.entries()) {
+      const image = decodeImage(rawImage, index);
+      if (!image || decoded.some(({ id }) => id === image.id))
+        return { kind: 'unavailable' };
+      decoded.push(image);
+    }
+    if ((decoded[0]?.id ?? null) !== (primary_image_id ?? null))
       return { kind: 'unavailable' };
+    return {
+      kind: 'ready',
+      value: {
+        revision: images_revision,
+        items: decoded,
+        configured: storage.configured,
+        maxBytes: storage.max_image_bytes,
+        maxImages: storage.max_images_per_article,
+        acceptedTypes: storage.accepted_content_types,
+      },
+    };
+  } catch {
+    return { kind: 'unavailable' };
+  }
+}
 
-    // Build same-origin URLs from validated IDs. Do not send scoped headers to metadata URLs.
-    const imagePath = `${path}/${imageId}`;
+export async function readArticleImage(
+  id: string,
+  { id: imageId, thumbnail, size, mime }: ArticleImage,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<PimRead<Blob>> {
+  const options = pimRequest(headers, signal);
+  // Build same-origin URLs from validated IDs. Never send scoped headers to metadata URLs.
+  const imagePath = `/v1/articles/${id}/images/${imageId}`;
+  try {
     if (thumbnail) {
       const preview = await fetch(`${imagePath}/thumbnail`, options);
-      if (preview.status !== 404) return readImageBytes(preview, alt);
+      if (preview.status !== 404) return readImageBytes(preview);
     }
     if (size > maxPreviewBytes) return { kind: 'unavailable' };
     const original = await fetch(`${imagePath}/content`, options);
-    return readImageBytes(original, alt, mime);
+    return readImageBytes(original, mime);
   } catch {
     return { kind: 'unavailable' };
   }
@@ -182,9 +245,8 @@ export async function readPrimaryArticleImage(
 
 async function readImageBytes(
   response: Response,
-  alt: string,
   mime?: string,
-): Promise<ImageResult> {
+): Promise<PimRead<Blob>> {
   if (denied(response)) return { kind: 'denied' };
   const type = response.headers.get('Content-Type');
   if (
@@ -214,6 +276,6 @@ async function readImageBytes(
     reader.releaseLock();
   }
   return bytes
-    ? { kind: 'ready', blob: new Blob(chunks, { type }), alt }
+    ? { kind: 'ready', value: new Blob(chunks, { type }) }
     : { kind: 'unavailable' };
 }

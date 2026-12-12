@@ -1,4 +1,11 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -15,6 +22,12 @@ import {
   type CatalogFilter,
   readArticleCatalog,
 } from './article-catalog-api';
+import { lifecycleLabels } from './article-pim';
+import {
+  ArticlePimFilters,
+  pimFilterForm,
+  selectedPimFilters,
+} from './article-pim-filters';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
@@ -30,6 +43,7 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
   selector: 'erp-article-catalog',
   imports: [
     Feedback,
+    ArticlePimFilters,
     ListPanel,
     ReactiveFormsModule,
     RouterLink,
@@ -57,6 +71,14 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
       overflow-wrap: anywhere;
     }
 
+    .pim-results {
+      min-inline-size: 30rem;
+    }
+
+    .pim-results thead th {
+      overflow-wrap: normal;
+    }
+
     button[aria-disabled='true'] {
       color: var(--muted);
       cursor: default;
@@ -67,6 +89,7 @@ export class ArticleCatalog {
   private readonly api = inject(ArticleApi);
   private readonly prefs = inject(Preferences);
   protected readonly t = this.prefs.t;
+  protected readonly lifecycleLabels = lifecycleLabels;
   protected readonly canRead = this.api.canSearchArticles;
   protected readonly scope = computed(() => recordScopeQuery(this.api.grant()));
   protected readonly scopeLabel = computed(() => {
@@ -77,6 +100,7 @@ export class ArticleCatalog {
     query: new FormControl('', { nonNullable: true }),
     skuPrefix: new FormControl('', { nonNullable: true }),
     name: new FormControl('', { nonNullable: true }),
+    pim: pimFilterForm(),
   });
   private readonly request = signal<{
     context: ReturnType<ArticleApi['scopedContext']>;
@@ -139,6 +163,9 @@ export class ArticleCatalog {
     effect(() => {
       const context = this.api.scopedContext();
       const allowed = this.api.canSearchArticles();
+      // The Workspace can send a search before this catalog's first render.
+      if (allowed && untracked(() => this.request()?.context === context))
+        return;
       this.reset();
       this.request.set(
         allowed
@@ -180,15 +207,19 @@ export class ArticleCatalog {
     const { query, skuPrefix, name } = this.form.getRawValue();
     const term = query.trim();
     const prefix = skuPrefix.trim().toUpperCase();
-    const invalid = term
-      ? !!(prefix || name) || [...term].length > 120 || /\p{Cc}/u.test(term)
-      : !/^[A-Z0-9-]{0,32}$/.test(prefix) || [...name].length > 120;
+    const pim = selectedPimFilters(this.form.controls.pim);
+    const invalid =
+      term || pim
+        ? !!(prefix || name) || [...term].length > 120 || /\p{Cc}/u.test(term)
+        : !/^[A-Z0-9-]{0,32}$/.test(prefix) || [...name].length > 120;
     this.validation.set(invalid);
     if (!invalid)
       this.load(
-        term
-          ? { kind: 'search', query: term }
-          : { kind: 'browse', skuPrefix: prefix, name },
+        pim
+          ? { kind: 'pim', query: term, filters: pim }
+          : term
+            ? { kind: 'search', query: term }
+            : { kind: 'browse', skuPrefix: prefix, name },
       );
   }
 
@@ -220,7 +251,9 @@ export class ArticleCatalog {
     if (
       value === 'sku' ||
       value === 'name' ||
-      (value === 'relevance' && request.filter.kind === 'search')
+      (value === 'relevance' &&
+        request.filter.kind !== 'browse' &&
+        !!request.filter.query)
     )
       this.request.set({ ...request, sort: value, cursors: [null] });
   }
@@ -239,9 +272,12 @@ export class ArticleCatalog {
       context: this.api.scopedContext(),
       filter,
       sort:
-        current?.filter.kind === filter.kind && !this.page()?.legacy
+        current?.filter.kind === filter.kind &&
+        !this.page()?.legacy &&
+        (current.sort !== 'relevance' ||
+          (filter.kind !== 'browse' && filter.query))
           ? current.sort
-          : filter.kind === 'search'
+          : filter.kind !== 'browse' && filter.query
             ? 'relevance'
             : 'sku',
       cursors: [null],

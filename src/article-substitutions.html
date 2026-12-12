@@ -1,0 +1,248 @@
+<section aria-labelledby="pim-replacements">
+  <h2 id="pim-replacements" #heading tabindex="-1">
+    {{ t()('pimReplacements') }}
+  </h2>
+  @if (editor.value(); as evidence) {
+    @if (evidence.needsReplacement) {
+      <erp-status-label tone="warning">{{
+        t()('pimNeedsReplacement')
+      }}</erp-status-label>
+    }
+    @if (evidence.recommendation; as recommendation) {
+      <p>
+        {{ t()('pimRecommended') }}:
+        <a
+          [routerLink]="['/products', recommendation.id]"
+          [queryParams]="scope()"
+        >
+          <bdi>{{ recommendation.sku }} · {{ recommendation.name }}</bdi>
+        </a>
+      </p>
+    }
+    @for (
+      group of [
+        {
+          title: t()('pimReplacedBy'),
+          relations: evidence.outgoing,
+          editable: true,
+        },
+        {
+          title: t()('pimReplaces'),
+          relations: evidence.incoming,
+          editable: false,
+        },
+      ];
+      track group.editable
+    ) {
+      <h3>{{ group.title }}</h3>
+      @if (group.relations.length) {
+        <ul class="relation-list">
+          @for (relation of group.relations; track relation.article.id) {
+            <li>
+              <a
+                [routerLink]="['/products', relation.article.id]"
+                [queryParams]="scope()"
+              >
+                <bdi
+                  >{{ relation.article.sku }} · {{ relation.article.name }}</bdi
+                >
+              </a>
+              <erp-status-label>{{
+                t()(
+                  relation.status === 'approved'
+                    ? 'pimApproved'
+                    : 'pimWithdrawn'
+                )
+              }}</erp-status-label>
+              @if (relation.preferred) {
+                <erp-status-label>{{
+                  t()('pimPreferredReplacement')
+                }}</erp-status-label>
+              }
+              <p>
+                {{ t()(relation.usable ? 'pimUsableNow' : 'pimNotUsableNow') }}
+              </p>
+              <dl class="entity-details">
+                <dt>{{ t()('pimReason') }}</dt>
+                <dd>
+                  <bdi>{{ relation.reason }}</bdi>
+                </dd>
+                @if (relation.applicability) {
+                  <dt>{{ t()('pimApplicability') }}</dt>
+                  <dd>
+                    <bdi>{{ relation.applicability }}</bdi>
+                  </dd>
+                }
+                @if (relation.from) {
+                  <dt>{{ t()('pimValidFrom') }}</dt>
+                  <dd>{{ relation.from }}</dd>
+                }
+                @if (relation.until) {
+                  <dt>{{ t()('pimValidUntil') }}</dt>
+                  <dd>{{ relation.until }}</dd>
+                }
+              </dl>
+              @if (
+                group.editable &&
+                editor.canWrite() &&
+                !target() &&
+                !adding() &&
+                !editor.draft()
+              ) {
+                <button
+                  type="button"
+                  (click)="edit(relation.article, relation)"
+                >
+                  <svg lucidePencil aria-hidden="true"></svg
+                  >{{ t()('pimEditReplacement') }}
+                  <bdi>{{ relation.article.sku }}</bdi>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>{{ t()('pimNoReplacements') }}</p>
+      }
+    }
+    @if (evidence.incomingTruncated) {
+      <erp-feedback [message]="t()('pimMoreIncoming')" />
+    }
+    @if (evidence.outgoingAtLimit) {
+      <erp-feedback [message]="t()('pimOutgoingAtLimit')" />
+    }
+    @if (editor.draft(); as draft) {
+      <erp-article-pim-review
+        [label]="draft.label"
+        [details]="draft.details"
+        (confirm)="save(heading)"
+        (cancel)="cancel(heading)"
+      />
+    } @else if (editor.canWrite()) {
+      @if (target(); as target) {
+        <form [formGroup]="form" (ngSubmit)="review()">
+          <p>
+            <bdi
+              >{{ article().sku }} → {{ target.sku }} · {{ target.name }}</bdi
+            >
+          </p>
+          <label for="pim-substitution-status">{{
+            t()('pimReplacementStatus')
+          }}</label>
+          <select id="pim-substitution-status" formControlName="status" #status>
+            <option value="approved">{{ t()('pimApproved') }}</option>
+            @if (existingTarget()) {
+              <option value="withdrawn">{{ t()('pimWithdrawn') }}</option>
+            }
+          </select>
+          @if (status.value === 'approved') {
+            <label
+              ><input type="checkbox" formControlName="preferred" />{{
+                t()('pimPreferredReplacement')
+              }}</label
+            >
+          }
+          <label for="pim-substitution-reason">{{ t()('pimReason') }}</label>
+          <textarea
+            id="pim-substitution-reason"
+            formControlName="reason"
+            rows="2"
+            maxlength="500"
+            required
+          ></textarea>
+          <label for="pim-substitution-applicability">{{
+            t()('pimApplicability')
+          }}</label>
+          <textarea
+            id="pim-substitution-applicability"
+            formControlName="applicability"
+            rows="2"
+            maxlength="500"
+          ></textarea>
+          <div class="filter-bar">
+            <div>
+              <label for="pim-substitution-start">{{
+                t()('pimValidFrom')
+              }}</label>
+              <input
+                type="date"
+                id="pim-substitution-start"
+                formControlName="from"
+              />
+            </div>
+            <div>
+              <label for="pim-substitution-end">{{
+                t()('pimValidUntil')
+              }}</label>
+              <input
+                type="date"
+                id="pim-substitution-end"
+                formControlName="until"
+              />
+            </div>
+          </div>
+          <div class="actions">
+            <button type="submit">
+              <svg lucideClipboardCheck aria-hidden="true"></svg
+              >{{ t()('pimReview') }}
+            </button>
+            <button type="button" (click)="cancel(heading)">
+              <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+            </button>
+          </div>
+        </form>
+      } @else if (adding()) {
+        <form
+          (submit)="$event.preventDefault(); find()"
+          (input)="clearLookup()"
+        >
+          <label for="pim-replacement-sku">{{
+            t()('pimReplacementSku')
+          }}</label>
+          <input
+            #lookupField
+            id="pim-replacement-sku"
+            [formControl]="sku"
+            maxlength="32"
+          />
+          <div class="actions">
+            <button type="submit">
+              <svg lucideSearch aria-hidden="true"></svg
+              >{{ t()('pimFindReplacement') }}
+            </button>
+            <button type="button" (click)="cancel(heading)">
+              <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <button type="button" (click)="add()">
+          <svg lucidePlus aria-hidden="true"></svg
+          >{{ t()('pimAddReplacement') }}
+        </button>
+      }
+    }
+  } @else {
+    @switch (editor.result()?.kind) {
+      @case ('denied') {
+        <erp-feedback [message]="t()('pimReplacementDenied')" />
+      }
+      @case ('unavailable') {
+        <erp-feedback [message]="t()('pimReplacementUnavailable')" />
+        <button type="button" (click)="editor.refresh()">
+          <svg lucideRefreshCw aria-hidden="true"></svg
+          >{{ t()('retryArticle') }}
+        </button>
+      }
+      @default {
+        <erp-feedback [message]="t()('busy')" />
+      }
+    }
+  }
+  @if (notice(); as message) {
+    <erp-feedback [message]="t()(message)" />
+  }
+  @if (editor.outcome(); as message) {
+    <erp-feedback [message]="t()(message)" />
+  }
+</section>

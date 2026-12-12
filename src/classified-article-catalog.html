@@ -32,6 +32,7 @@
         <small>{{ t()('classifiedSortHint') }}</small>
       </div>
     </fieldset>
+    <erp-article-pim-filters [form]="form.controls.pim" />
     @for (row of filters.controls; track row; let index = $index) {
       @let attribute = attributes()[index] ?? '';
       @let selected = constraint(attribute);
@@ -221,6 +222,19 @@
           {{ t()('catalogQuery') }}: <bdi>{{ lookup.query }}</bdi>
         </p>
       }
+      @if (lookup.pim; as pim) {
+        @if (pim.lifecycle; as lifecycle) {
+          <p>
+            {{ t()('pimLifecycle') }}: {{ t()(lifecycleLabels[lifecycle]) }}
+          </p>
+        }
+        @if (pim.preferred !== undefined) {
+          <p>
+            {{ t()('pimPreferred') }}:
+            {{ t()(pim.preferred ? 'pimPreferredYes' : 'pimPreferredNo') }}
+          </p>
+        }
+      }
       @if (lookup.filters.length) {
         <p>{{ t()('classifiedFilterApplied') }}</p>
         <ul>
@@ -257,10 +271,26 @@
             >
               <bdi>{{ article.sku }}</bdi> · <bdi>{{ article.name }}</bdi>
             </a>
-            <small
-              >{{ t()('classifiedAssignmentRevision') }}:
-              {{ article.assignmentRevision }}</small
-            >
+            @if ('assignmentRevision' in article) {
+              <small
+                >{{ t()('classifiedAssignmentRevision') }}:
+                {{ article.assignmentRevision }}</small
+              >
+            }
+            @if ('management' in article) {
+              @if (article.management; as management) {
+                <small
+                  >{{ t()(lifecycleLabels[management.lifecycle]) }} ·
+                  {{
+                    t()(
+                      management.preferred
+                        ? 'pimPreferredYes'
+                        : 'pimPreferredNo'
+                    )
+                  }}</small
+                >
+              }
+            }
           </li>
         }
       </ul>
