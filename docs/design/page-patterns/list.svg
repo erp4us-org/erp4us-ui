@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title description">
+  <title id="title">ERP4US list pattern</title>
+  <desc id="description">A compact workspace shell surrounds a list heading, filter toolbar, applied summary, table and pagination.</desc>
+  <rect x="1" y="1" width="638" height="358" rx="14" fill="#f3f6f7" stroke="#718291"/>
+  <path d="M1 48h638M105 48v284M1 332h638" fill="none" stroke="#718291"/>
+  <g fill="#203044" font-family="system-ui, sans-serif" font-size="13">
+    <text x="19" y="30" font-weight="700">erp4us</text><text x="139" y="30">Workspace goal</text><text x="491" y="30">Scope · Account</text>
+    <text x="19" y="77">Module</text><text x="19" y="350">Workspace status</text>
+    <text x="125" y="81" font-size="23" font-weight="700">Find records</text>
+    <rect x="125" y="99" width="484" height="39" rx="6" fill="#d9eee9"/>
+    <text x="142" y="124">Search reference or name</text><text x="410" y="124">Filters · Apply · Sort</text>
+    <text x="126" y="159">Applied criteria · verified scope</text>
+    <rect x="125" y="175" width="484" height="111" rx="6" fill="#fff" stroke="#718291"/>
+    <path d="M125 204h484m-484 27h484m-484 27h484" stroke="#718291"/>
+    <text x="143" y="194">Reference</text><text x="290" y="194">Name or snapshot</text><text x="506" y="194">Status</text>
+    <text x="143" y="222" fill="#00685e" text-decoration="underline">Open record</text><text x="506" y="222">Recorded</text>
+    <text x="125" y="312">Previous   ·   Page   ·   Next</text>
+  </g>
+</svg>

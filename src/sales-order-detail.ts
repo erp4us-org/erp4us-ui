@@ -7,13 +7,19 @@ import {
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideRefreshCw } from '@lucide/angular';
+import { ActivatedRoute } from '@angular/router';
+import {
+  LucideClipboardList,
+  LucideList,
+  LucidePackageCheck,
+  LucideRefreshCw,
+} from '@lucide/angular';
 import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
 import { MasterDataGlossary } from './master-data-glossary';
 import type { Message } from './messages';
 import { admissionRead } from './order-admission-api';
 import { Preferences } from './preferences';
+import { ProcessNavigator, type ProcessDestination } from './process-navigator';
 import {
   recordLinkScope,
   recordScopeQuery,
@@ -24,20 +30,28 @@ import {
   salesAllocationSegment,
   salesOrdersRoute,
 } from './sales-api';
-import { Feedback, PageHeading } from './ui';
+import { Feedback, PageHeading, StatusLabel } from './ui';
 
 type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
 
 @Component({
-  imports: [Feedback, LucideRefreshCw, PageHeading, RouterLink],
+  imports: [
+    Feedback,
+    LucideRefreshCw,
+    PageHeading,
+    ProcessNavigator,
+    StatusLabel,
+  ],
   template: `
     <erp-page-heading
       [title]="t()('salesOrderDetail')"
       [description]="t()('salesOrderDetailIntro')"
     />
-    <p>
-      <a [routerLink]="salesOrdersRoute">{{ t()('salesOrders') }}</a>
-    </p>
+    <erp-process-navigator
+      [label]="t()('salesNavigation')"
+      [destinations]="destinations()"
+      current="order"
+    />
     @if (message(); as status) {
       <erp-feedback [message]="t()(status)" />
       @if (status === 'recordScopeSelect' && scopeLabel(); as label) {
@@ -55,15 +69,19 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
         <h2 id="sales-order-reference">{{ orderReference() }}</h2>
         <h3>
           {{ t()('salesOrderStatus') }}:
-          {{
-            t()(
-              saved.status === 'confirmed'
-                ? 'salesStatusConfirmed'
-                : 'salesStatusDraft'
-            )
-          }}
+          <erp-status-label
+            [tone]="saved.status === 'confirmed' ? 'success' : 'neutral'"
+          >
+            {{
+              t()(
+                saved.status === 'confirmed'
+                  ? 'salesStatusConfirmed'
+                  : 'salesStatusDraft'
+              )
+            }}
+          </erp-status-label>
         </h3>
-        <dl>
+        <dl class="entity-details">
           <dt>{{ t()('customer') }}</dt>
           <dd>{{ saved.customer.code }} · {{ saved.customer.name }}</dd>
           <dt>{{ t()('sku') }} / {{ t()('revision') }}</dt>
@@ -86,34 +104,14 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
           <dt>{{ t()('salesOrderTotal') }}</dt>
           <dd>{{ saved.currency }} {{ priceFormat().format(+saved.total) }}</dd>
           <dt>{{ t()('salesOrderId') }}</dt>
-          <dd>{{ saved.id }}</dd>
+          <dd class="technical">{{ saved.id }}</dd>
         </dl>
-        @if (saved.allocationSource; as source) {
-          @if (allocationScope(); as scope) {
-            <a
-              [routerLink]="[
-                salesOrdersRoute,
-                saved.id,
-                allocationSegment,
-                source.line,
-              ]"
-              [queryParams]="scope"
-              >{{ t()('admissionTitle') }}</a
-            >
-          }
-        }
       </section>
     }
   `,
   styles: `
     .card {
       overflow-wrap: anywhere;
-    }
-    dt {
-      font-weight: 600;
-    }
-    dd {
-      margin: 0 0 var(--space-2);
     }
   `,
 })
@@ -134,8 +132,6 @@ export class SalesOrderDetail {
         maximumFractionDigits: 2,
       }),
   );
-  protected readonly salesOrdersRoute = salesOrdersRoute;
-  protected readonly allocationSegment = salesAllocationSegment;
   protected readonly allocationScope = computed(() => {
     const grant = this.api.grant();
     return grant?.permissions.includes(admissionRead)
@@ -186,6 +182,39 @@ export class SalesOrderDetail {
   protected readonly order = computed(() => {
     const result = this.result();
     return result?.kind === 'found' ? result.order : null;
+  });
+  protected readonly destinations = computed(() => {
+    const t = this.t();
+    const order = this.order();
+    const scope = this.allocationScope();
+    const steps: ProcessDestination[] = [
+      {
+        id: 'list',
+        label: t('salesOrders'),
+        icon: LucideList,
+        route: [salesOrdersRoute],
+      },
+      {
+        id: 'order',
+        label: t('salesOrderDetail'),
+        icon: LucideClipboardList,
+        route: [],
+      },
+    ];
+    if (order?.allocationSource && scope)
+      steps.push({
+        id: 'allocation',
+        label: t('admissionTitle'),
+        icon: LucidePackageCheck,
+        route: [
+          salesOrdersRoute,
+          order.id,
+          salesAllocationSegment,
+          order.allocationSource.line,
+        ],
+        queryParams: scope,
+      });
+    return steps;
   });
   protected readonly orderReference = computed(() => {
     const result = this.result();

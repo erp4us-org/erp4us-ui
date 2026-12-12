@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { captureDesignReference } from './support/design-reference';
 import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
@@ -135,7 +136,7 @@ for (const scenario of [
     test('preserves readable table rows and the keyboard path to the exact draft review', async ({
       page,
       baseURL,
-    }) => {
+    }, testInfo) => {
       await page.setViewportSize({ width: scenario.width, height: 844 });
       const unexpected = await openSales(page, baseURL, [
         'sales.order.confirm',
@@ -249,6 +250,7 @@ for (const scenario of [
       await expect(reviewAction).toBeInViewport({ ratio: 1 });
       await expect(status).toBeInViewport({ ratio: 1 });
       await expect(reviewAction).toHaveCSS('outline-style', 'solid');
+      await captureDesignReference(page, testInfo, `sales-${scenario.width}`);
       await page.keyboard.press('Enter');
       const review = page.getByRole('region', { name: scenario.review });
       await expect(review).toContainText(
@@ -272,7 +274,7 @@ for (const scenario of [
 test('only adds a scroll stop when the read-only Sales table needs it', async ({
   page,
   baseURL,
-}) => {
+}, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const unexpected = await openSales(page, baseURL);
   const table = page.getByRole('table', { name: 'Saved orders' });
@@ -284,6 +286,7 @@ test('only adds a scroll stop when the read-only Sales table needs it', async ({
   const amount = table.getByRole('cell', { name: 'EUR 24900.00' });
   await amount.scrollIntoViewIfNeeded();
   await expect(amount).toBeInViewport({ ratio: 1 });
+  await captureDesignReference(page, testInfo, 'sales-desktop');
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(region).toHaveAttribute('tabindex', '0');
@@ -468,6 +471,15 @@ test('fixture: a saved result opens the exact live status through history and si
   await link.press('Enter');
   const main = page.getByRole('main');
   await expect(page).toHaveURL(target);
+  const navigator = main.getByRole('navigation', {
+    name: 'Sales order navigation',
+  });
+  await expect(
+    navigator.getByRole('link', { name: 'Sales orders' }),
+  ).toHaveAttribute('href', ordersPath);
+  await expect(navigator.locator('[aria-current="page"]')).toHaveText(
+    'Saved customer order',
+  );
   await expect(
     main.getByRole('heading', { name: 'Status: Draft' }),
   ).toBeVisible();

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title description">
+  <title id="title">ERP4US overview pattern</title>
+  <desc id="description">Decisions for the selected scope appear before smaller summaries. The cards link to their owning evidence.</desc>
+  <rect x="1" y="1" width="638" height="358" rx="14" fill="#f3f6f7" stroke="#718291"/>
+  <path d="M1 48h638M105 48v284M1 332h638" fill="none" stroke="#718291"/>
+  <g fill="#203044" font-family="system-ui, sans-serif" font-size="13">
+    <text x="19" y="30" font-weight="700">erp4us</text><text x="139" y="30">Workspace goal</text><text x="491" y="30">Scope · Account</text>
+    <text x="19" y="77">Module</text><text x="19" y="350">Workspace status</text>
+    <text x="125" y="82" font-size="23" font-weight="700">Workspace overview</text>
+    <text x="125" y="105">Verified scope · observation time</text>
+    <rect x="125" y="122" width="483" height="83" rx="6" fill="#d9eee9"/>
+    <text x="142" y="150" font-weight="700">Needs attention</text><text x="142" y="180" fill="#00685e" text-decoration="underline">Open the underlying decision</text>
+    <rect x="125" y="219" width="232" height="88" rx="6" fill="#fff" stroke="#718291"/>
+    <rect x="371" y="219" width="237" height="88" rx="6" fill="#fff" stroke="#718291"/>
+    <text x="142" y="248" font-weight="700">Owner summary</text><text x="142" y="275">Recorded value · as of</text>
+    <text x="388" y="248" font-weight="700">Related evidence</text><text x="388" y="275">Unavailable</text>
+  </g>
+</svg>

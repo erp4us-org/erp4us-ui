@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title description">
+  <title id="title">ERP4US process and task navigation pattern</title>
+  <desc id="description">An understated horizontal process strip and a vertical task list leave room for the active task.</desc>
+  <rect x="1" y="1" width="638" height="358" rx="14" fill="#f3f6f7" stroke="#718291"/>
+  <path d="M1 48h638M105 48v284M1 332h638" fill="none" stroke="#718291"/>
+  <g fill="#203044" font-family="system-ui, sans-serif" font-size="13">
+    <text x="19" y="30" font-weight="700">erp4us</text><text x="139" y="30">Workspace goal</text><text x="491" y="30">Scope · Account</text>
+    <text x="19" y="77">Module</text><text x="19" y="350">Workspace status</text>
+    <text x="125" y="73" fill="#00685e" text-decoration="underline">Parent process</text>
+    <rect x="125" y="84" width="483" height="39" rx="6" fill="#d9eee9"/>
+    <path d="M152 103h72m112 0h41m16 0h72" stroke="#718291"/>
+    <circle cx="145" cy="103" r="6" fill="#fff" stroke="#00685e"/><circle cx="232" cy="103" r="6" fill="#00685e"/><circle cx="385" cy="103" r="6" fill="#fff" stroke="#00685e"/><circle cx="472" cy="103" r="6" fill="#fff" stroke="#00685e"/>
+    <text x="246" y="108" font-weight="700">Current stage</text>
+    <text x="125" y="156" font-weight="700">Tasks</text><text x="125" y="184">● Current</text><text x="125" y="213">○ Optional</text><text x="125" y="242">— Unavailable</text>
+    <rect x="252" y="139" width="356" height="169" rx="6" fill="#fff" stroke="#718291"/>
+    <text x="271" y="167" font-size="20" font-weight="700">Active task</text><text x="271" y="193">Evidence and next permitted action</text>
+    <text x="271" y="274">Recorded progress is a separate fact.</text>
+  </g>
+</svg>

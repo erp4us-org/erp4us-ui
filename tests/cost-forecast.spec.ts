@@ -114,6 +114,13 @@ for (const locale of ['en', 'de'] as const) {
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(action).toBeVisible();
     await page.keyboard.press('Tab');
+    await expect(
+      page.getByRole('button', {
+        name: english ? 'Close' : 'Schließen',
+        exact: true,
+      }),
+    ).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(action).toBeFocused();
     await page.keyboard.press('Enter');
     const proof = page.getByRole('region', {

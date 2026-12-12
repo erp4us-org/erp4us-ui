@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" role="img" aria-labelledby="t d">
+  <title id="t">One ERP4US prompt in three states</title>
+  <desc id="d">Compact search, transient suggestions and expanded conversation with source links. All data illustrative.</desc>
+  <rect width="960" height="560" fill="#f8fafc" rx="12"/>
+  <g font-family="system-ui,sans-serif" fill="#24364a">
+    <text x="24" y="32" font-size="18" font-weight="700">Ein Prompt · drei Zustände</text>
+    <g font-size="13">
+      <text x="24" y="67">1 · Standard</text>
+      <text x="340" y="67">2 · Interaktion</text>
+      <text x="656" y="67">3 · Gespräch</text>
+    </g>
+    <rect x="24" y="82" width="280" height="46" rx="8" fill="white" stroke="#cbd5e1"/>
+    <text x="38" y="110" font-size="14" fill="#64748b">⌕ Suchen oder fragen …</text>
+    <rect x="340" y="82" width="280" height="194" rx="8" fill="white" stroke="#cbd5e1"/>
+    <text x="354" y="110" font-size="14" fill="#64748b">⌕ Motor</text>
+    <rect x="656" y="82" width="280" height="430" rx="8" fill="white" stroke="#cbd5e1"/>
+    <text x="670" y="110" font-size="14" fill="#64748b">ERP4US Assistent  ▴</text>
+    <path d="M350 124H610M350 211H610M666 124H926" stroke="#e2e8f0"/>
+    <text x="354" y="144" font-size="12" fill="#64748b">Artikel</text>
+    <text x="354" y="170" font-size="14">Servomotor 48 V</text>
+    <text x="354" y="194" font-size="14">Getriebemotor 230 V</text>
+    <text x="354" y="240" font-size="14" fill="#147d77">✧ KI-Assistent fragen</text>
+    <rect x="670" y="142" width="251" height="61" rx="7" fill="#e6edf2"/>
+    <text x="682" y="164" font-size="14">Welche Motoren haben</text>
+    <text x="682" y="185" font-size="14">wir auf Lager?</text>
+    <text x="670" y="233" font-size="14">Bestand in NovaMotion:</text>
+    <text x="670" y="268" font-size="13">Servomotor 48 V</text>
+    <text x="900" y="268" text-anchor="end" font-size="13">12 Stk.</text>
+    <text x="670" y="294" font-size="13">Getriebemotor 230 V</text>
+    <text x="900" y="294" text-anchor="end" font-size="13">8 Stk.</text>
+    <text x="670" y="328" font-size="12" fill="#147d77" text-decoration="underline">Bestandsübersicht öffnen</text>
+    <text x="670" y="350" font-size="11" fill="#64748b">Beispieldaten · keine Live-Antwort</text>
+    <rect x="670" y="446" width="251" height="42" rx="6" fill="white" stroke="#cbd5e1"/>
+    <text x="682" y="471" font-size="13" fill="#64748b">Weitere Frage stellen …  ↑</text>
+  </g>
+</svg>

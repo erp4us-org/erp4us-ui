@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="Global search suggestions concept">
+  <title>Global search suggestions concept</title>
+  <g font-family="system-ui,sans-serif">
+    <rect x="1" y="1" width="1198" height="898" fill="#f1f5f9" stroke="#dbe2eb" rx="7"/>
+    <rect x="1" y="1" width="1198" height="60" fill="#fff" stroke="#dbe2eb" rx="7"/>
+    <text x="18" y="37" font-size="22" fill="#23324a" font-weight="400">☰</text>
+    <text x="55" y="37" font-size="23" fill="#163b74" font-weight="700">ERP4US</text>
+    <rect x="320" y="12" width="410" height="36" fill="#f8fafc" stroke="#125bc5" rx="18"/>
+    <text x="338" y="35" font-size="15" fill="#203047" font-weight="400">⌕  motor</text>
+    <text x="701" y="35" font-size="18" fill="#125bc5" font-weight="400">✧</text>
+    <text x="798" y="35" font-size="15" fill="#23324a" font-weight="400">NovaMotion GmbH  ▾</text>
+    <text x="1010" y="35" font-size="15" fill="#23324a" font-weight="400">◉  Benutzer  ▾</text>
+    <rect x="1" y="61" width="195" height="780" fill="#f5f7fa" stroke="#dbe2eb" rx="7"/>
+    <text x="22" y="95" font-size="15" fill="#23324a" font-weight="400">Übersicht</text>
+    <text x="22" y="140" font-size="15" fill="#23324a" font-weight="400">Vertrieb</text>
+    <text x="22" y="185" font-size="15" fill="#23324a" font-weight="400">Einkauf</text>
+    <text x="22" y="230" font-size="15" fill="#23324a" font-weight="400">Lager</text>
+    <text x="22" y="275" font-size="15" fill="#23324a" font-weight="400">Fertigung</text>
+    <text x="22" y="320" font-size="15" fill="#23324a" font-weight="400">Versand</text>
+    <text x="22" y="365" font-size="15" fill="#23324a" font-weight="400">Service</text>
+    <rect x="8" y="388" width="179" height="34" fill="#dceaff" stroke="none" rx="7"/>
+    <text x="22" y="410" font-size="15" fill="#125bc5" font-weight="600">Artikel</text>
+    <rect x="8" y="433" width="179" height="34" fill="#e7f0ff" stroke="none" rx="7"/>
+    <text x="22" y="455" font-size="15" fill="#125bc5" font-weight="600">  Artikelliste</text>
+    <text x="22" y="500" font-size="15" fill="#23324a" font-weight="400">  Artikel anlegen</text>
+    <text x="22" y="545" font-size="15" fill="#23324a" font-weight="400">  Artikelgruppen</text>
+    <text x="22" y="590" font-size="15" fill="#23324a" font-weight="400">Stammdaten</text>
+    <text x="22" y="635" font-size="15" fill="#23324a" font-weight="400">Auswertungen</text>
+    <text x="22" y="680" font-size="15" fill="#23324a" font-weight="400">Administration</text>
+    <rect x="210" y="76" width="974" height="750" fill="#fff" stroke="none" rx="12"/>
+    <rect x="229" y="95" width="134" height="40" fill="#f2f5f8" stroke="none" rx="7"/>
+    <text x="244" y="120" font-size="14" fill="#64748b" font-weight="400">◇  Vertrieb</text>
+    <text x="368" y="120" font-size="15" fill="#64748b" font-weight="400">→</text>
+    <rect x="386" y="95" width="134" height="40" fill="#f2f5f8" stroke="none" rx="7"/>
+    <text x="401" y="120" font-size="14" fill="#64748b" font-weight="400">▱  Einkauf</text>
+    <text x="525" y="120" font-size="15" fill="#64748b" font-weight="400">→</text>
+    <rect x="543" y="95" width="134" height="40" fill="#dceaff" stroke="none" rx="7"/>
+    <text x="558" y="120" font-size="14" fill="#125bc5" font-weight="600">▣  Lager</text>
+    <text x="682" y="120" font-size="15" fill="#64748b" font-weight="400">→</text>
+    <rect x="700" y="95" width="134" height="40" fill="#f2f5f8" stroke="none" rx="7"/>
+    <text x="715" y="120" font-size="14" fill="#64748b" font-weight="400">▥  Fertigung</text>
+    <text x="839" y="120" font-size="15" fill="#64748b" font-weight="400">→</text>
+    <rect x="857" y="95" width="134" height="40" fill="#f2f5f8" stroke="none" rx="7"/>
+    <text x="872" y="120" font-size="14" fill="#64748b" font-weight="400">▰  Versand</text>
+    <text x="996" y="120" font-size="15" fill="#64748b" font-weight="400">→</text>
+    <rect x="1014" y="95" width="134" height="40" fill="#f2f5f8" stroke="none" rx="7"/>
+    <text x="1029" y="120" font-size="14" fill="#64748b" font-weight="400">⚙  Service</text>
+    <text x="230" y="185" font-size="27" fill="#18283e" font-weight="700">Artikelliste</text>
+    <text x="230" y="209" font-size="14" fill="#64748b" font-weight="400">Artikelstammdaten verwalten, Bestände und Verfügbarkeit im Blick.</text>
+    <rect x="989" y="160" width="169" height="38" fill="#125bc5" stroke="#125bc5" rx="7"/>
+    <text x="1002" y="184" font-size="15" fill="white" font-weight="600">+ Artikel anlegen</text>
+    <rect x="225" y="234" width="945" height="90" fill="#f8fafc" stroke="#dbe2eb" rx="7"/>
+    <text x="240" y="254" font-size="13" fill="#334155" font-weight="600">Suche in Artikeln</text>
+    <rect x="240" y="263" width="211" height="38" fill="#fff" stroke="#dbe2eb" rx="7"/>
+    <text x="250" y="286" font-size="13" fill="#64748b" font-weight="400">Artikelnummer, Bezeichnung …</text>
+    <text x="465" y="254" font-size="13" fill="#334155" font-weight="600">Artikelgruppe</text>
+    <rect x="465" y="263" width="211" height="38" fill="#fff" stroke="#dbe2eb" rx="7"/>
+    <text x="475" y="286" font-size="13" fill="#64748b" font-weight="400">Alle Gruppen  ▾</text>
+    <text x="690" y="254" font-size="13" fill="#334155" font-weight="600">Status</text>
+    <rect x="690" y="263" width="211" height="38" fill="#fff" stroke="#dbe2eb" rx="7"/>
+    <text x="700" y="286" font-size="13" fill="#64748b" font-weight="400">Alle  ▾</text>
+    <text x="915" y="254" font-size="13" fill="#334155" font-weight="600">Lager</text>
+    <rect x="915" y="263" width="211" height="38" fill="#fff" stroke="#dbe2eb" rx="7"/>
+    <text x="925" y="286" font-size="13" fill="#64748b" font-weight="400">Alle Lager  ▾</text>
+    <rect x="225" y="342" width="945" height="445" fill="#fff" stroke="#dbe2eb" rx="7"/>
+    <text x="242" y="373" font-size="16" fill="#23324a" font-weight="600">128 Artikel</text>
+    <text x="900" y="373" font-size="14" fill="#64748b" font-weight="400">Filter     Spalten     Export</text>
+    <rect x="225" y="389" width="945" height="42" fill="#f1f5f9" stroke="none" rx="0"/>
+    <text x="260" y="415" font-size="13" fill="#334155" font-weight="600">Artikelnummer</text>
+    <text x="410" y="415" font-size="13" fill="#334155" font-weight="600">Bezeichnung</text>
+    <text x="740" y="415" font-size="13" fill="#334155" font-weight="600">Artikelgruppe</text>
+    <text x="900" y="415" font-size="13" fill="#334155" font-weight="600">Status</text>
+    <text x="1030" y="415" font-size="13" fill="#334155" font-weight="600">Bestand</text>
+    <path d="M225 471H1170V471" fill="none" stroke="#e1e6ed"/>
+    <rect x="240" y="444" width="13" height="13" fill="#fff" stroke="#aab8ca" rx="2"/>
+    <text x="260" y="457" font-size="14" fill="#125bc5" font-weight="400">A-100023</text>
+    <text x="410" y="457" font-size="14" fill="#23324a" font-weight="400">Antriebsmotor 24 V, 250 W</text>
+    <text x="740" y="457" font-size="14" fill="#23324a" font-weight="400">Antriebe</text>
+    <rect x="895" y="439" width="72" height="24" fill="#e1f3e8" stroke="none" rx="12"/>
+    <text x="905" y="456" font-size="12" fill="#187647" font-weight="400">Aktiv</text>
+    <text x="1040" y="457" font-size="14" fill="#23324a" font-weight="400">142 Stk.</text>
+    <path d="M225 512H1170V512" fill="none" stroke="#e1e6ed"/>
+    <rect x="240" y="485" width="13" height="13" fill="#fff" stroke="#aab8ca" rx="2"/>
+    <text x="260" y="498" font-size="14" fill="#125bc5" font-weight="400">A-100024</text>
+    <text x="410" y="498" font-size="14" fill="#23324a" font-weight="400">Getriebemotor 230 V</text>
+    <text x="740" y="498" font-size="14" fill="#23324a" font-weight="400">Antriebe</text>
+    <rect x="895" y="480" width="72" height="24" fill="#e1f3e8" stroke="none" rx="12"/>
+    <text x="905" y="497" font-size="12" fill="#187647" font-weight="400">Aktiv</text>
+    <text x="1040" y="498" font-size="14" fill="#23324a" font-weight="400">67 Stk.</text>
+    <path d="M225 553H1170V553" fill="none" stroke="#e1e6ed"/>
+    <rect x="240" y="526" width="13" height="13" fill="#fff" stroke="#aab8ca" rx="2"/>
+    <text x="260" y="539" font-size="14" fill="#125bc5" font-weight="400">A-100031</text>
+    <text x="410" y="539" font-size="14" fill="#23324a" font-weight="400">Steuerungseinheit SE-400</text>
+    <text x="740" y="539" font-size="14" fill="#23324a" font-weight="400">Elektronik</text>
+    <rect x="895" y="521" width="72" height="24" fill="#e1f3e8" stroke="none" rx="12"/>
+    <text x="905" y="538" font-size="12" fill="#187647" font-weight="400">Aktiv</text>
+    <text x="1040" y="539" font-size="14" fill="#23324a" font-weight="400">28 Stk.</text>
+    <path d="M225 594H1170V594" fill="none" stroke="#e1e6ed"/>
+    <rect x="240" y="567" width="13" height="13" fill="#fff" stroke="#aab8ca" rx="2"/>
+    <text x="260" y="580" font-size="14" fill="#125bc5" font-weight="400">A-100045</text>
+    <text x="410" y="580" font-size="14" fill="#23324a" font-weight="400">Sensor, induktiv M12</text>
+    <text x="740" y="580" font-size="14" fill="#23324a" font-weight="400">Sensorik</text>
+    <rect x="895" y="562" width="72" height="24" fill="#e1f3e8" stroke="none" rx="12"/>
+    <text x="905" y="579" font-size="12" fill="#187647" font-weight="400">Aktiv</text>
+    <text x="1040" y="580" font-size="14" fill="#23324a" font-weight="400">356 Stk.</text>
+    <path d="M225 635H1170V635" fill="none" stroke="#e1e6ed"/>
+    <rect x="240" y="608" width="13" height="13" fill="#fff" stroke="#aab8ca" rx="2"/>
+    <text x="260" y="621" font-size="14" fill="#125bc5" font-weight="400">A-100052</text>
+    <text x="410" y="621" font-size="14" fill="#23324a" font-weight="400">Wellenkupplung WK-35</text>
+    <text x="740" y="621" font-size="14" fill="#23324a" font-weight="400">Mechanik</text>
+    <rect x="895" y="603" width="72" height="24" fill="#e1f3e8" stroke="none" rx="12"/>
+    <text x="905" y="620" font-size="12" fill="#187647" font-weight="400">Aktiv</text>
+    <text x="1040" y="621" font-size="14" fill="#23324a" font-weight="400">118 Stk.</text>
+    <path d="M225 676H1170V676" fill="none" stroke="#e1e6ed"/>
+    <rect x="240" y="649" width="13" height="13" fill="#fff" stroke="#aab8ca" rx="2"/>
+    <text x="260" y="662" font-size="14" fill="#125bc5" font-weight="400">A-100060</text>
+    <text x="410" y="662" font-size="14" fill="#23324a" font-weight="400">Gehäuse, Alu, Typ G-200</text>
+    <text x="740" y="662" font-size="14" fill="#23324a" font-weight="400">Mechanik</text>
+    <rect x="895" y="644" width="72" height="24" fill="#e1f3e8" stroke="none" rx="12"/>
+    <text x="905" y="661" font-size="12" fill="#187647" font-weight="400">Aktiv</text>
+    <text x="1040" y="662" font-size="14" fill="#23324a" font-weight="400">39 Stk.</text>
+    <path d="M225 717H1170V717" fill="none" stroke="#e1e6ed"/>
+    <rect x="240" y="690" width="13" height="13" fill="#fff" stroke="#aab8ca" rx="2"/>
+    <text x="260" y="703" font-size="14" fill="#125bc5" font-weight="400">A-100071</text>
+    <text x="410" y="703" font-size="14" fill="#23324a" font-weight="400">Dichtungssatz DS-20</text>
+    <text x="740" y="703" font-size="14" fill="#23324a" font-weight="400">Ersatzteile</text>
+    <rect x="895" y="685" width="72" height="24" fill="#e1f3e8" stroke="none" rx="12"/>
+    <text x="905" y="702" font-size="12" fill="#187647" font-weight="400">Aktiv</text>
+    <text x="1040" y="703" font-size="14" fill="#23324a" font-weight="400">210 Stk.</text>
+    <path d="M225 758H1170V758" fill="none" stroke="#e1e6ed"/>
+    <rect x="240" y="731" width="13" height="13" fill="#fff" stroke="#aab8ca" rx="2"/>
+    <text x="260" y="744" font-size="14" fill="#125bc5" font-weight="400">A-100079</text>
+    <text x="410" y="744" font-size="14" fill="#23324a" font-weight="400">Wartungskit WK-100</text>
+    <text x="740" y="744" font-size="14" fill="#23324a" font-weight="400">Service</text>
+    <rect x="895" y="726" width="72" height="24" fill="#e8eef5" stroke="none" rx="12"/>
+    <text x="905" y="743" font-size="12" fill="#64748b" font-weight="400">Inaktiv</text>
+    <text x="1040" y="744" font-size="14" fill="#23324a" font-weight="400">0 Stk.</text>
+    <rect x="1" y="841" width="1198" height="58" fill="#f8fafc" stroke="#dbe2eb" rx="7"/>
+    <text x="22" y="875" font-size="13" fill="#187647" font-weight="400">● Systemstatus  ·  Beispieldaten</text>
+    <text x="1015" y="875" font-size="13" fill="#64748b" font-weight="400">ERP4US · Konzept</text>
+    <rect x="320" y="53" width="410" height="365" fill="#fff" stroke="#b8c7d9" rx="11"/>
+    <text x="338" y="81" font-size="15" fill="#23324a" font-weight="700">Artikel (3)</text>
+    <text x="630" y="81" font-size="12" fill="#125bc5" font-weight="400">Alle anzeigen</text>
+    <rect x="330" y="92" width="390" height="29" fill="#e0ecff" stroke="none" rx="7"/>
+    <text x="342" y="113" font-size="14" fill="#23324a" font-weight="400">▣  Antriebsmotor 24 V</text>
+    <text x="342" y="144" font-size="14" fill="#23324a" font-weight="400">▣  Getriebemotor 230 V</text>
+    <text x="342" y="175" font-size="14" fill="#23324a" font-weight="400">▣  Motorflansch M8</text>
+    <path d="M334 188H716V188" fill="none" stroke="#e1e6ed"/>
+    <text x="338" y="212" font-size="15" fill="#23324a" font-weight="700">Kunden (2)</text>
+    <text x="342" y="240" font-size="14" fill="#23324a" font-weight="400">◉  MotorTech GmbH</text>
+    <text x="342" y="270" font-size="14" fill="#23324a" font-weight="400">◉  Motortec Anlagenbau AG</text>
+    <path d="M334 283H716V283" fill="none" stroke="#e1e6ed"/>
+    <text x="338" y="306" font-size="15" fill="#23324a" font-weight="700">Aktionen</text>
+    <text x="342" y="334" font-size="14" fill="#23324a" font-weight="400">Artikelliste nach motor filtern</text>
+    <text x="342" y="361" font-size="14" fill="#23324a" font-weight="400">Neuen Artikel anlegen …</text>
+    <rect x="330" y="376" width="390" height="32" fill="#f0eafa" stroke="none" rx="7"/>
+    <text x="342" y="397" font-size="14" fill="#5745ad" font-weight="600">✧  KI-Assistent fragen</text>
+  </g>
+</svg>

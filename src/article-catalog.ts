@@ -19,7 +19,7 @@ import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { TableScroll } from './table-scroll';
-import { Feedback } from './ui';
+import { Feedback, ListPanel } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
 const blank = { query: '', skuPrefix: '', name: '' };
@@ -30,6 +30,7 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
   selector: 'erp-article-catalog',
   imports: [
     Feedback,
+    ListPanel,
     ReactiveFormsModule,
     RouterLink,
     TableScroll,
@@ -40,7 +41,6 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
   ],
   templateUrl: './article-catalog.html',
   styles: `
-    form,
     .catalog-actions {
       display: flex;
       align-items: end;
@@ -49,15 +49,7 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
     }
 
     .filters {
-      margin-block: var(--space-3);
-    }
-
-    .filters input {
-      max-inline-size: 15rem;
-    }
-
-    table {
-      inline-size: 100%;
+      margin-block-start: var(--space-2);
     }
 
     th,
@@ -118,6 +110,11 @@ export class ArticleCatalog {
       return this.pageNumber() === 1 ? 'catalogEmpty' : 'catalogPageEmpty';
     return null;
   });
+  protected readonly loadFailed = computed(
+    () =>
+      this.status() === 'catalogUnavailable' ||
+      this.status() === 'listUnavailable',
+  );
   private readonly currentResult = computed(() => {
     const response = this.response();
     return this.api.canSearchArticles() &&

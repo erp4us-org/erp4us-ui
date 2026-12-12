@@ -82,7 +82,21 @@ for (const locale of ['en', 'de'] as const) {
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await page.keyboard.press('Enter');
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const close = conversation.getByRole('button', {
+      name: de ? 'Schließen' : 'Close',
+      exact: true,
+    });
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(conversation).toBeHidden();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(goal).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(goal).toBeFocused();
     await page.keyboard.press('Enter');

@@ -51,7 +51,7 @@ import { SalesDispatch } from './sales-dispatch';
 import { TableScroll } from './table-scroll';
 import { recordScopeQuery } from './record-links';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
-import { Feedback, PageHeading } from './ui';
+import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
 
 interface Customer {
   id: string;
@@ -86,7 +86,9 @@ interface Page<T> {
     LucideRefreshCw,
     LucideX,
     Feedback,
+    ListPanel,
     PageHeading,
+    StatusLabel,
     ProductionExecution,
     SalesDispatch,
     SalesCustomerSearch,
@@ -217,36 +219,55 @@ interface Page<T> {
           }
         </form>
       </ng-template>
-      <section class="card">
-        <h2 id="sales-saved-orders">{{ t()('salesSavedOrders') }}</h2>
-        <form class="form-width" (ngSubmit)="searchOrders()">
-          <p id="sales-search-help">{{ t()('salesExactHelp') }}</p>
-          <label for="sales-search-field">{{ t()('salesSearchField') }}</label>
-          <select id="sales-search-field" [formControl]="filterField">
-            @for (field of filterFields; track field) {
-              <option [value]="field">{{ t()(filterLabels[field]) }}</option>
-            }
-          </select>
-          <label for="sales-search-value">{{ t()('salesExactValue') }}</label>
-          <input
-            id="sales-search-value"
-            [formControl]="filterValue"
-            aria-describedby="sales-search-help"
-          />
-          <div class="actions">
-            <button type="submit" [disabled]="confirmationPending()">
-              <svg lucideSearch aria-hidden="true"></svg
-              >{{ t()('salesFindOrders') }}
-            </button>
-            <button
-              type="button"
-              (click)="browseOrders()"
-              [disabled]="confirmationPending()"
-            >
-              <svg lucideX aria-hidden="true"></svg
-              >{{ t()('salesBrowseOrders') }}
-            </button>
+      <section
+        erpListPanel
+        headingId="sales-saved-orders"
+        [title]="t()('salesSavedOrders')"
+      >
+        <form (ngSubmit)="searchOrders()">
+          <div class="filter-bar">
+            <div>
+              <label for="sales-search-field">{{
+                t()('salesSearchField')
+              }}</label>
+              <select id="sales-search-field" [formControl]="filterField">
+                @for (field of filterFields; track field) {
+                  <option [value]="field">
+                    {{ t()(filterLabels[field]) }}
+                  </option>
+                }
+              </select>
+            </div>
+            <div>
+              <label for="sales-search-value">{{
+                t()('salesExactValue')
+              }}</label>
+              <input
+                id="sales-search-value"
+                [formControl]="filterValue"
+                aria-describedby="sales-search-help"
+              />
+            </div>
+            <div class="actions">
+              <button
+                type="submit"
+                class="primary"
+                [disabled]="confirmationPending()"
+              >
+                <svg lucideSearch aria-hidden="true"></svg
+                >{{ t()('salesFindOrders') }}
+              </button>
+              <button
+                type="button"
+                (click)="browseOrders()"
+                [disabled]="confirmationPending()"
+              >
+                <svg lucideX aria-hidden="true"></svg
+                >{{ t()('salesBrowseOrders') }}
+              </button>
+            </div>
           </div>
+          <small id="sales-search-help">{{ t()('salesExactHelp') }}</small>
         </form>
         <erp-sales-customer-search
           fieldId="sales-directory-customer-query"
@@ -264,23 +285,28 @@ interface Page<T> {
         @if (legacyList()) {
           <erp-feedback [message]="t()('salesLegacyBrowse')" />
         }
-        <erp-feedback [message]="listMessage() ? t()(listMessage()!) : ''" />
-        @if (
-          listMessage() === 'unavailable' ||
-          listMessage() === 'salesSearchUnavailable'
-        ) {
-          <button
-            type="button"
-            (click)="retryOrders()"
-            [disabled]="confirmationPending()"
-          >
-            <svg lucideRefreshCw aria-hidden="true"></svg
-            >{{ t()('salesRetryList') }}
-          </button>
-        }
+        @let message = listMessage();
+        @let retryable =
+          message === 'unavailable' || message === 'salesSearchUnavailable';
+        <div>
+          <erp-feedback
+            [tone]="retryable ? 'error' : 'neutral'"
+            [message]="message ? t()(message) : ''"
+          />
+          @if (retryable) {
+            <button
+              type="button"
+              (click)="retryOrders()"
+              [disabled]="confirmationPending()"
+            >
+              <svg lucideRefreshCw aria-hidden="true"></svg
+              >{{ t()('salesRetryList') }}
+            </button>
+          }
+        </div>
         @if (orders().items.length) {
           <erp-table-scroll labelledBy="sales-saved-orders">
-            <table aria-labelledby="sales-saved-orders">
+            <table class="workspace-table" aria-labelledby="sales-saved-orders">
               <thead>
                 <tr>
                   <th scope="col" class="customer-column">
@@ -349,14 +375,20 @@ interface Page<T> {
                     <td class="total">
                       {{ order.currency }} {{ order.total }}
                     </td>
-                    <td class="status">
-                      {{
-                        t()(
-                          order.status === 'confirmed'
-                            ? 'salesStatusConfirmed'
-                            : 'salesStatusDraft'
-                        )
-                      }}
+                    <td class="status" #statusCell>
+                      <erp-status-label
+                        [tone]="
+                          order.status === 'confirmed' ? 'success' : 'neutral'
+                        "
+                      >
+                        {{
+                          t()(
+                            order.status === 'confirmed'
+                              ? 'salesStatusConfirmed'
+                              : 'salesStatusDraft'
+                          )
+                        }}
+                      </erp-status-label>
                     </td>
                     @if (showActions()) {
                       <td>
@@ -365,6 +397,10 @@ interface Page<T> {
                         ) {
                           <button
                             type="button"
+                            #reviewButton
+                            (focus)="
+                              revealReviewStatus(reviewButton, statusCell)
+                            "
                             (click)="review(order)"
                             [disabled]="confirmationPending()"
                           >
@@ -414,13 +450,16 @@ interface Page<T> {
           </erp-table-scroll>
         }
         @if (orders().next_after; as cursor) {
-          <button
-            type="button"
-            (click)="moreOrders(cursor)"
-            [disabled]="confirmationPending()"
-          >
-            <svg lucideArrowRight aria-hidden="true"></svg>{{ t()('nextPage') }}
-          </button>
+          <div class="actions">
+            <button
+              type="button"
+              (click)="moreOrders(cursor)"
+              [disabled]="confirmationPending()"
+            >
+              <svg lucideArrowRight aria-hidden="true"></svg
+              >{{ t()('nextPage') }}
+            </button>
+          </div>
         }
       </section>
       @if (executionOrder(); as order) {
@@ -534,14 +573,8 @@ interface Page<T> {
       form select {
         max-inline-size: 100%;
       }
-      table {
-        width: 100%;
-        border-collapse: collapse;
-      }
-      td,
-      th {
-        text-align: left;
-        padding: 0.5rem;
+      .workspace-table {
+        --table-cell-inline: var(--space-2);
       }
       .customer-column {
         min-inline-size: 14rem;
@@ -563,6 +596,9 @@ interface Page<T> {
       .status,
       td button {
         white-space: nowrap;
+      }
+      td button {
+        padding-inline: var(--table-cell-inline);
       }
       td :is(button, a) {
         scroll-margin: var(--space-2);
@@ -1033,6 +1069,17 @@ export class SalesOrders {
         );
     } finally {
       if (!access.signal.aborted) this.saving.set(false);
+    }
+  }
+
+  protected revealReviewStatus(
+    button: HTMLButtonElement,
+    statusCell: HTMLTableCellElement,
+  ) {
+    // Reveal the rendered status first. TableScroll then reveals the focused
+    // button, which takes precedence if the viewport cannot fit both.
+    if (button.matches(':focus-visible')) {
+      statusCell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
   }
 

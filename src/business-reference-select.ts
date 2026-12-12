@@ -1,5 +1,65 @@
-import { Component, type ElementRef, input, viewChild } from '@angular/core';
+import {
+  Component,
+  type ElementRef,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import { type FormControl, ReactiveFormsModule } from '@angular/forms';
+import { LucideCheck } from '@lucide/angular';
+
+interface BusinessReference {
+  readonly id: string;
+  readonly code: string;
+  readonly name?: string;
+}
+
+@Component({
+  selector: 'erp-business-reference-choices',
+  imports: [LucideCheck],
+  template: `
+    @if (options().length) {
+      <ul role="list">
+        @for (option of options(); track option.id) {
+          <li>
+            <button
+              type="button"
+              (click)="selected.emit(option)"
+              [disabled]="disabled()"
+            >
+              <svg lucideCheck aria-hidden="true"></svg>
+              <bdi>{{
+                option.name ? option.code + ' · ' + option.name : option.code
+              }}</bdi>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  `,
+  styles: `
+    ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      padding: 0;
+      list-style: none;
+    }
+    li,
+    button {
+      max-inline-size: 100%;
+    }
+    button {
+      overflow-wrap: anywhere;
+      text-align: start;
+    }
+  `,
+})
+export class BusinessReferenceChoices<T extends BusinessReference> {
+  readonly options = input.required<readonly T[]>();
+  readonly disabled = input(false);
+  readonly selected = output<T>();
+}
 
 @Component({
   selector: 'erp-business-reference-select',
@@ -35,9 +95,7 @@ export class BusinessReferenceSelect {
   readonly label = input.required<string>();
   readonly control = input.required<FormControl<string>>();
   readonly placeholder = input.required<string>();
-  readonly options = input<
-    readonly { id: string; code: string; name?: string }[]
-  >([]);
+  readonly options = input<readonly BusinessReference[]>([]);
   readonly required = input(false);
   readonly errorId = input<string | null>(null);
 

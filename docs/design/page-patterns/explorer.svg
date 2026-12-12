@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title description">
+  <title id="title">ERP4US hierarchy explorer pattern</title>
+  <desc id="description">A browsable hierarchy with a selected branch accompanies the path and evidence for the selected object.</desc>
+  <rect x="1" y="1" width="638" height="358" rx="14" fill="#f3f6f7" stroke="#718291"/>
+  <path d="M1 48h638M105 48v284M1 332h638" fill="none" stroke="#718291"/>
+  <g fill="#203044" font-family="system-ui, sans-serif" font-size="13">
+    <text x="19" y="30" font-weight="700">erp4us</text><text x="139" y="30">Workspace goal</text><text x="491" y="30">Scope · Account</text>
+    <text x="19" y="77">Module</text><text x="19" y="350">Workspace status</text>
+    <text x="125" y="82" font-size="23" font-weight="700">Explore a hierarchy</text>
+    <rect x="125" y="103" width="167" height="204" rx="6" fill="#fff" stroke="#718291"/>
+    <rect x="304" y="103" width="304" height="204" rx="6" fill="#fff" stroke="#718291"/>
+    <text x="140" y="132" font-weight="700">Browse branches</text><text x="140" y="163">▾ Parent</text>
+    <rect x="134" y="172" width="148" height="29" rx="4" fill="#d9eee9"/>
+    <text x="153" y="192">Selected child</text><text x="153" y="220">Another child</text><text x="140" y="248">▸ Other branch</text>
+    <text x="321" y="133">Path: Parent / Child</text><text x="321" y="167" font-size="20" font-weight="700">Selected child</text>
+    <text x="321" y="201">Relationship and recorded facts</text><text x="321" y="237" fill="#00685e" text-decoration="underline">Open scoped object</text>
+  </g>
+</svg>

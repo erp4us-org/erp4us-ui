@@ -7,8 +7,9 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { LucideSearch, LucideUserRound } from '@lucide/angular';
+import { LucideSearch } from '@lucide/angular';
 import { ArticleApi } from './article-api';
+import { BusinessReferenceChoices } from './business-reference-select';
 import type { Message } from './messages';
 import {
   listPartners,
@@ -21,47 +22,38 @@ import { Feedback } from './ui';
 
 @Component({
   selector: 'erp-sales-customer-search',
-  imports: [Feedback, ReactiveFormsModule, LucideSearch, LucideUserRound],
+  imports: [
+    BusinessReferenceChoices,
+    Feedback,
+    ReactiveFormsModule,
+    LucideSearch,
+  ],
   template: `
     @if (api.freshCredential() && api.canReadPartners()) {
-      <div class="field">
-        <label [for]="fieldId()">{{ t()('salesCustomerDiscovery') }}</label>
-        <div class="actions">
-          <input
-            [id]="fieldId()"
-            [formControl]="query"
-            (input)="clearResults()"
-            (keydown.enter)="submit($event)"
-          />
+      <div>
+        <div class="filter-bar">
+          <div>
+            <label [for]="fieldId()">{{ t()('salesCustomerDiscovery') }}</label>
+            <input
+              #customerQuery
+              [id]="fieldId()"
+              [formControl]="query"
+              (input)="clearResults()"
+              (keydown.enter)="submit($event)"
+            />
+          </div>
           <button type="button" (click)="search()" [disabled]="disabled()">
             <svg lucideSearch aria-hidden="true"></svg>
             {{ t()('salesFindCustomer') }}
           </button>
         </div>
         <erp-feedback [message]="message() ? t()(message()!) : ''" />
-        @if (results().length) {
-          <ul>
-            @for (customer of results(); track customer.id) {
-              <li>
-                <button
-                  type="button"
-                  (click)="choose(customer)"
-                  [disabled]="disabled()"
-                >
-                  <svg lucideUserRound aria-hidden="true"></svg>
-                  {{ customer.code }} · {{ customer.name }}
-                </button>
-              </li>
-            }
-          </ul>
-        }
+        <erp-business-reference-choices
+          [options]="results()"
+          [disabled]="disabled()"
+          (selected)="choose($event, customerQuery)"
+        />
       </div>
-    }
-  `,
-  styles: `
-    li button {
-      max-inline-size: 100%;
-      overflow-wrap: anywhere;
     }
   `,
 })
@@ -150,7 +142,7 @@ export class SalesCustomerSearch {
     }
   }
 
-  protected choose(customer: PartnerReference) {
+  protected choose(customer: PartnerReference, input: HTMLInputElement) {
     if (
       !this.disabled() &&
       this.api.canReadPartners() &&
@@ -160,6 +152,7 @@ export class SalesCustomerSearch {
     ) {
       this.selected.emit(customer);
       this.clearResults();
+      input.focus();
     }
   }
 }
