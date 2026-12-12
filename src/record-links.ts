@@ -21,6 +21,10 @@ import {
   type RunRef,
 } from './production-run-ref';
 import { isPurchaseRecordId, issuedPurchaseRoute } from './purchase-batch-api';
+import {
+  purchaseDirectoryRoute,
+  purchaseOrderSelector,
+} from './purchase-directory-api';
 import { receiptId } from './purchase-receipt-api';
 import { salesAllocationSegment, salesOrdersRoute } from './sales-api';
 import { supplierQuoteId, supplierQuoteRoute } from './supplier-quote-api';
@@ -166,6 +170,7 @@ export function recordReturnTarget(value: unknown): string | null {
       '/products/assign-classification',
       '/search',
       salesOrdersRoute,
+      purchaseDirectoryRoute,
       partnersRoute,
       classificationRoute,
       classificationAttributesRoute,
@@ -259,6 +264,12 @@ export function recordReturnTarget(value: unknown): string | null {
     segments[0] === '' &&
     isPurchaseRecordId(segments[2]) &&
     isPurchaseRecordId(segments[3]);
+  const purchaseDirectory = path === purchaseDirectoryRoute;
+  const purchaseOrder =
+    segments.length === 3 &&
+    segments[1] === purchaseDirectoryRoute.slice(1) &&
+    segments[0] === '' &&
+    purchaseOrderSelector(segments[2]);
   const receiptCheckpoint =
     path.startsWith(`${receiptCheckpointRoute}/`) &&
     receiptCheckpointSelection(segments.slice(2));
@@ -288,6 +299,8 @@ export function recordReturnTarget(value: unknown): string | null {
     !manualDraft &&
     !supplierQuote &&
     !issuedPurchase &&
+    !purchaseDirectory &&
+    !purchaseOrder &&
     !receiptCheckpoint &&
     !productionRun &&
     !shipmentReview
@@ -296,6 +309,7 @@ export function recordReturnTarget(value: unknown): string | null {
   if (query === undefined)
     return supplierQuote ||
       issuedPurchase ||
+      purchaseOrder ||
       salesOrder ||
       salesAllocation ||
       materialPlan ||

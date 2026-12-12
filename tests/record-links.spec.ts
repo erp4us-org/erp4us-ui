@@ -20,6 +20,9 @@ const ownerReservation = `/v1/inventory/reservations/${order}/${line}`;
 const article = `/products/${order}`;
 const draft = `/purchase-drafts/${order}`;
 const quote = `/supplier-quote-drafts/${order}`;
+const purchases = '/purchase-orders';
+const numberedPurchase = `${purchases}/PO-00000001`;
+const historicalPurchase = `${purchases}/${order}`;
 const planId = 'bab4121a-fff3-4f06-ba4a-0f38e73bbd51';
 const planPath = `/material-plans/${order}/${line}/${planId}`;
 const planBookmark = `${planPath}?${query}`;
@@ -37,6 +40,10 @@ test('sign-in return targets accept only supported routes and validated record s
     '/partners',
     '/search',
     '/sales/orders',
+    purchases,
+    ...[purchases, numberedPurchase, historicalPurchase].map(
+      (path) => `${path}?${query}`,
+    ),
     article,
     draft,
     `${draft}?${query}`,
@@ -71,6 +78,13 @@ test('sign-in return targets accept only supported routes and validated record s
     `/supplier-quote-drafts/not-a-uuid?${query}`,
     `/purchase-drafts/00000000-0000-0000-0000-000000000000?${query}`,
     `/purchase-drafts/${order.toUpperCase()}?${query}`,
+    numberedPurchase,
+    historicalPurchase,
+    `${numberedPurchase}?tenant=${tenant}`,
+    `${historicalPurchase}?${query}&organization=${otherOrganization}`,
+    `${numberedPurchase}?${query}&sku=FILTER`,
+    `${numberedPurchase};edit=true?${query}`,
+    `${purchases}/PO-0000001?${query}`,
     `/v1/procurement/manual-drafts/${order}?${query}`,
     `${article}?token=example`,
     `${article}?${query}&q=private+search`,

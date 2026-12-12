@@ -3,6 +3,7 @@ import { provideRouter, type Routes } from '@angular/router';
 import {
   LucideActivity,
   LucideBoxes,
+  LucideClipboardList,
   LucideFactory,
   LucideLayoutDashboard,
   LucideShoppingCart,
@@ -17,10 +18,12 @@ import { supplierPricesRoute } from './supplier-prices-api';
 import { bomRevisionRoute } from './bom-revision-api';
 import { supplierQuoteRoute } from './supplier-quote-api';
 import { issuedPurchaseRoute } from './purchase-batch-api';
+import { purchaseDirectoryRoute } from './purchase-directory-api';
 import {
   classificationRead,
   isLoopback,
   platformDiagnosticsPermissions,
+  purchaseOrderRead,
   salesOrderRead,
 } from './article-api';
 import {
@@ -148,6 +151,15 @@ const registration: ShellRegistration = {
     },
     {
       schemaVersion: 1,
+      id: 'procurement',
+      label: 'purchaseDirectory',
+      icon: LucideClipboardList,
+      route: purchaseDirectoryRoute,
+      groups: [],
+      permissions: [purchaseOrderRead],
+    },
+    {
+      schemaVersion: 1,
       id: 'sales',
       label: 'salesOrders',
       icon: LucideShoppingCart,
@@ -259,9 +271,21 @@ const loadClassComposer = () =>
   import('./compose-article-class').then((page) => page.ComposeArticleClass);
 const loadWarehouse = () =>
   import('./warehouse-workspace').then((page) => page.WarehouseWorkspace);
+const loadPurchaseDirectory = () =>
+  import('./purchase-directory').then((page) => page.PurchaseDirectory);
 
 const routes: Routes = [
   { path: '', component: Workspace, data: { module: 'workspace' } },
+  {
+    path: purchaseDirectoryRoute.slice(1),
+    loadComponent: loadPurchaseDirectory,
+    data: { module: 'procurement' },
+  },
+  {
+    path: `${purchaseDirectoryRoute.slice(1)}/:reference`,
+    loadComponent: loadPurchaseDirectory,
+    data: { module: 'procurement' },
+  },
   {
     path: warehouseRoute.slice(1),
     loadComponent: loadWarehouse,
