@@ -51,6 +51,12 @@ const HTTPS_ORIGIN = new RegExp(
   `^https://(?:${DNS_LABEL}\\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::[0-9]+)?$`,
 );
 const REALM_PATH = /^\/realms\/[A-Za-z0-9][A-Za-z0-9_-]*$/;
+const HTTPS_METADATA_FIELDS = new Set([
+  'issuer',
+  'clientId',
+  'workspaceOrigin',
+  'workspaceAssistant',
+]);
 
 function isHttpsOrigin(value: string): boolean {
   return HTTPS_ORIGIN.test(value) && new URL(value).origin === value;
@@ -140,14 +146,18 @@ export class BrowserIdentity {
       const executionFlag =
         'executionPreview' in config ? config.executionPreview : undefined;
       const executionPreview = executionFlag === true;
-      if ('workspaceOrigin' in config) {
+      const httpsMetadata = 'workspaceOrigin' in config;
+      const assistantFlag =
+        'workspaceAssistant' in config ? config.workspaceAssistant : undefined;
+      if (httpsMetadata) {
         // The ingress serves this file from an administrator-owned read-only mount.
         // HTTPS installations cannot activate any loopback preview or fixture flags.
         if (
           config.workspaceOrigin !== workspaceOrigin ||
           !isHttpsOrigin(workspaceOrigin) ||
           !isHttpsIssuer(issuer) ||
-          Object.keys(config).length !== 3
+          Object.keys(config).some((key) => !HTTPS_METADATA_FIELDS.has(key)) ||
+          (assistantFlag !== undefined && typeof assistantFlag !== 'boolean')
         )
           return null;
       } else {
@@ -249,10 +259,9 @@ export class BrowserIdentity {
           'workspaceIntentGateway' in config &&
           config.workspaceIntentGateway === true,
         workspaceAssistant:
-          isLoopback() &&
+          (httpsMetadata || isLoopback()) &&
           !executionPreview &&
-          'workspaceAssistant' in config &&
-          config.workspaceAssistant === true,
+          assistantFlag === true,
         stockThresholdWarehouse: decodeStockWarehouse(
           'stockThresholdWarehouse' in config
             ? config.stockThresholdWarehouse
