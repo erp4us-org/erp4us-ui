@@ -353,7 +353,7 @@ print(json.dumps({
     ).toBe(403);
   }
   await page.goto(detail);
-  // Full navigation resets the in-memory local demo session; reopen the bookmark after signing in.
+  // Full navigation resets the in-memory demo session. Resume the bookmark in-app after sign-in.
   await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill(reader);
   await page
@@ -361,6 +361,10 @@ print(json.dumps({
     .press('Enter');
   const company = page.getByLabel('Company and organization');
   await company.selectOption({ label: 'NovaMotion' });
+  await page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .press('Enter');
+  await expect(page).toHaveURL(detail);
   await expect(main.getByRole('heading', { name: source.name })).toBeVisible();
   await openManagement();
   await expect(policy).toContainText('Replacing this synthetic test motor');
