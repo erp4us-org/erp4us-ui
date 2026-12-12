@@ -242,7 +242,7 @@ for (const viewport of [
     ).toBeVisible();
     await expect(
       header.getByText('motor — Opened in Workspace.'),
-    ).toBeVisible();
+    ).toHaveCount(2);
     await conversation.press('Escape');
     await expect(conversation).toBeFocused();
     await expect(conversation).toHaveAttribute('aria-expanded', 'false');
