@@ -32,7 +32,7 @@ test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 
 async function login(
   page: Page,
-  user: 'production' | 'auditor',
+  user: 'production' | 'auditor' | 'model-operator',
   target = `${workspace}/`,
 ) {
   const accounts: Record<typeof user, string> = JSON.parse(
@@ -531,7 +531,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     workspaceAssistant: true,
   });
   await openWorkspaceAccess(page, { hosted: true });
-  await login(page, 'production');
+  await login(page, 'model-operator');
   const company = page.getByLabel('Company and organization');
   await company.selectOption({ label: 'NovaMotion' });
   await page.getByRole('link', { name: 'Master data', exact: true }).click();
@@ -658,7 +658,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   );
 
   const foreignStatus = page.waitForResponse(`${workspace}${modelPath}`);
-  await company.selectOption({ index: 1 });
+  await company.selectOption({ label: 'a260610d / 2886c61e' });
   expect((await foreignStatus).status()).toBe(403);
   await expect(main.getByText('Access denied to model status.')).toBeVisible();
   await expect(assistant).toHaveCount(0);

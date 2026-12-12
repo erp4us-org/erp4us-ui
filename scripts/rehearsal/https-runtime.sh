@@ -118,9 +118,12 @@ fixture = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fixture)
 fixture.ORIGIN = workspace
 fixture.ISSUER = issuer
+assistant = os.environ["ERP4US_HTTPS_WORKSPACE_ASSISTANT"] == "1"
+if assistant:
+    operator = "a2320166-c14a-4677-afe0-f328f03283d9"
+    fixture.USERS["model-operator"] = operator
 fixture.prepare(Path(directory) / "identity")
 public = {"workspaceOrigin": workspace, "issuer": issuer, "clientId": fixture.CLIENT}
-assistant = os.environ["ERP4US_HTTPS_WORKSPACE_ASSISTANT"] == "1"
 if os.environ["ERP4US_HTTPS_PARTNER_SEARCH"] == "1":
     # Seed disposable records through the owner using only this local test realm.
     policy = fixture.identity_policy(issuer)
@@ -128,10 +131,16 @@ if os.environ["ERP4US_HTTPS_PARTNER_SEARCH"] == "1":
         ["master-data.partner.register", "master-data.classification.read"]
     )
     if assistant:
-        operator = policy["principals"][fixture.USERS["production"]]["grants"]
         grant = "registry.workspace-model.admin"
-        operator[0]["permissions"].append(grant)
-        operator.append(fixture.grant(fixture.OTHER, [grant, "master-data.article.read"]))
+        policy["principals"][operator] = {
+            "actor_id": operator,
+            "grants": [
+                fixture.grant(fixture.NOVA, [
+                    grant, "master-data.article.read", "master-data.article.register",
+                ]),
+                fixture.grant(fixture.OTHER, [grant, "master-data.article.read"]),
+            ],
+        }
     fixture.save(Path(directory) / "identity/identity-policy.json", policy, 0o644)
 if assistant:
     public["workspaceAssistant"] = True
@@ -142,7 +151,7 @@ if assistant:
         "bundleSha256": "2a1d0ad7b8ab85dd26e00d6f8123eedf2fedf7f39501bc9f2298a64be491e65f",
         "tenantId": tenant,
         "organizationId": organization,
-        "operatorActorId": fixture.USERS["production"],
+        "operatorActorId": operator,
     }, 0o644)
     fixture.save(registry / "workspace-models.json", {
         "master_data": "127.0.0.1:8080",
