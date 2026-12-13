@@ -11,6 +11,7 @@ import {
 import { version } from '../package.json';
 import { ApplicationHealth } from './application-health';
 import { Preferences } from './preferences';
+import { WorkspaceNotificationInbox } from './workspace-notification-inbox';
 import { WorkspaceNotifications } from './workspace-notifications';
 
 @Component({
@@ -23,6 +24,7 @@ import { WorkspaceNotifications } from './workspace-notifications';
     LucideInfo,
     LucideTriangleAlert,
     LucideX,
+    WorkspaceNotificationInbox,
   ],
   template: `
     <ng-template #metadata>
@@ -61,10 +63,12 @@ import { WorkspaceNotifications } from './workspace-notifications';
       class="mobile-status"
       aria-controls="workspace-status-details"
       [attr.aria-expanded]="detailsOpen()"
+      [attr.aria-label]="t()('shellStatusDetails')"
+      [title]="t()('shellStatusDetails')"
       (click)="detailsOpen.set(!detailsOpen())"
       (keydown.escape)="closeDetails(detailsToggle)"
     >
-      <svg lucideInfo aria-hidden="true"></svg>{{ t()('shellStatusDetails') }}
+      <svg lucideInfo aria-hidden="true"></svg>
     </button>
     <div
       class="mobile-status status-details"
@@ -101,16 +105,21 @@ import { WorkspaceNotifications } from './workspace-notifications';
       #drawer
       id="workspace-notifications"
       aria-labelledby="workspace-notifications-title"
+      (cancel)="inboxOpen.set(false)"
     >
       <div class="panel-heading">
         <h2 id="workspace-notifications-title">
           {{ t()('shellNotifications') }}
         </h2>
-        <button type="button" autofocus (click)="drawer.close()">
+        <button type="button" autofocus (click)="closeNotifications(drawer)">
           <svg lucideX aria-hidden="true"></svg>{{ t()('shellClose') }}
         </button>
       </div>
-      <p>{{ t()('shellNotificationsUnavailable') }}</p>
+      @if (inboxOpen()) {
+        <erp-workspace-notification-inbox
+          (evidenceOpened)="closeNotifications(drawer)"
+        />
+      }
     </dialog>
   `,
   styles: `
@@ -190,6 +199,11 @@ import { WorkspaceNotifications } from './workspace-notifications';
         min-block-size: max(var(--control), 3rem);
       }
 
+      button {
+        min-inline-size: 3rem;
+        justify-content: center;
+      }
+
       .status-observations {
         align-content: center;
         overflow-wrap: anywhere;
@@ -251,12 +265,15 @@ export class WorkspaceStatus {
         return t('notificationsDenied');
       case 'loading':
         return t('notificationsLoading');
+      case 'unknown':
+        return t('notificationsUnknown');
       case 'unavailable':
         return t('notificationsUnavailable');
     }
   });
   readonly version = version;
   readonly detailsOpen = signal(false);
+  protected readonly inboxOpen = signal(false);
   readonly healthLabel = this.health.label;
   readonly relayStale = computed(() => {
     const state = this.health.state();
@@ -274,6 +291,12 @@ export class WorkspaceStatus {
 
   protected openNotifications(drawer: HTMLDialogElement): void {
     this.notifications.refreshCount();
+    this.inboxOpen.set(true);
     drawer.showModal();
+  }
+
+  protected closeNotifications(drawer: HTMLDialogElement): void {
+    this.inboxOpen.set(false);
+    drawer.close();
   }
 }

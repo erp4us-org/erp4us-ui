@@ -9,6 +9,9 @@
 
 @if (notice(); as message) {
   <erp-feedback [message]="t()(message)" />
+  @if (message === 'recordScopeSelect' && linkedScopeLabel(); as label) {
+    <p>{{ label }}</p>
+  }
 }
 
 @if (active(); as request) {

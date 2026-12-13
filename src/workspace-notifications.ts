@@ -20,12 +20,9 @@ export class WorkspaceNotifications {
   readonly access = computed(() => {
     if (!this.identity.available()?.workspaceNotifications)
       return { kind: 'disabled' } as const;
+    if (!this.api.signedIn()) return { kind: 'unknown' } as const;
     const grant = this.api.grant();
-    if (
-      !grant ||
-      !this.api.freshCredential() ||
-      !this.api.canExplainMaterialShortages()
-    )
+    if (!grant || !this.api.canExplainMaterialShortages())
       return { kind: 'denied' } as const;
     return {
       kind: 'allowed',

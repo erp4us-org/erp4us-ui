@@ -177,9 +177,7 @@ for (const design of designs) {
       const drawer = page.getByRole('dialog', { name: 'Notifications' });
       const close = drawer.getByRole('button', { name: 'Close', exact: true });
       await expect(close).toBeFocused();
-      await expect(drawer).toContainText(
-        'Notifications and the unread count are unavailable.',
-      );
+      await expect(drawer).toContainText('Inbox disabled');
       await page.locator('#content').evaluate((main) => main.focus());
       await expect(close).toBeFocused();
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

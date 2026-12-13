@@ -29,35 +29,53 @@ const procurement = {
 
 // Explicit local-only proof wiring. The default proxy retains its owner routes.
 const registryPort = process.env.ERP4US_WORKSPACE_REGISTRY_PORT;
-const workspace =
+const registryTarget =
   registryPort &&
   /^[1-9]\d{0,4}$/.test(registryPort) &&
   Number(registryPort) <= 65535
-    ? {
-        '^/v1/workspace/goals(?:\\?|$)': {
-          target: `http://127.0.0.1:${registryPort}`,
-          bypass(request, response) {
-            if (request.url !== '/v1/workspace/goals' || !response)
-              return false;
-            if (request.method !== 'POST' && request.method !== 'HEAD')
-              return false;
-            response.setHeader('Cache-Control', 'no-store');
-            if (request.method === 'HEAD') {
-              response.setHeader(
-                'X-Erp4us-Workspace-Assistant-Contract',
-                'assistant-v1',
-              );
-              response.statusCode = 204;
-              response.end();
-              return request.url;
-            }
-          },
+    ? `http://127.0.0.1:${registryPort}`
+    : undefined;
+const workspace = registryTarget
+  ? {
+      '^/v1/workspace/goals(?:\\?|$)': {
+        target: registryTarget,
+        bypass(request, response) {
+          if (request.url !== '/v1/workspace/goals' || !response) return false;
+          if (request.method !== 'POST' && request.method !== 'HEAD')
+            return false;
+          response.setHeader('Cache-Control', 'no-store');
+          if (request.method === 'HEAD') {
+            response.setHeader(
+              'X-Erp4us-Workspace-Assistant-Contract',
+              'assistant-v1',
+            );
+            response.statusCode = 204;
+            response.end();
+            return request.url;
+          }
         },
-      }
-    : {};
+      },
+    }
+  : {};
+
+const notificationRequest = new RegExp(
+  `^(?:GET /v1/workspace/notifications(?:\\?[^#]*)?|` +
+    `GET /v1/workspace/notifications/count|` +
+    `PUT /v1/workspace/notifications/${uuid}/state)$`,
+);
 
 module.exports = {
   ...workspace,
+  '^/v1/workspace/notifications(?:[/?]|$)': {
+    target: registryTarget || 'http://127.0.0.1:8080',
+    bypass(request) {
+      if (
+        !registryTarget ||
+        !notificationRequest.test(`${request.method} ${request.url}`)
+      )
+        return false;
+    },
+  },
   '/v1/admin/**': {
     target: `http://127.0.0.1:${process.env.ERP4US_DIAGNOSTICS_PORT || '8091'}`,
   },

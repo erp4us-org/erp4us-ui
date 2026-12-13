@@ -177,9 +177,24 @@ Collapse the module rail to icons without losing the translated link names or to
 
 The permanent footer shows the UI package version and explicitly marks the deployment environment unknown. The [Platform distribution work](https://github.com/erp4us-org/erp4us-platform/issues/68) tracks versioned runtime composition; the UI has no public deployment environment projection. The application health link uses the [existing platform diagnostics contract](https://github.com/erp4us-org/erp4us/blob/8a4e0c15dfb205e547fd6530769a40a1453aed0b/contracts/openapi/diagnostics-v1.yaml) and shares its read with Administration. Only a verified `platform.health.read` grant enables that read. The summary describes application probes; it surfaces failed probes and an observed stale Article Relay heartbeat. The footer treats observations older than two six-second polling periods as stale and reports denied or unavailable reads separately.
 
-On narrow screens, the footer keeps the health status and relay warnings visible. Open **Status details** for deployment metadata, background activity and **Notifications**. The details expand below the status without covering the page. Press Escape within the details to close them and return focus to the toggle.
+On narrow screens, the footer keeps health and relay warnings visible beside the **Status details** and **Notifications** icons. **Status details** expands below the status without covering the page. It shows deployment metadata, background activity and the full inbox status; Escape closes it and returns focus. User-facing background activity still needs an owner projection ([Workspace RFC #191](https://github.com/erp4us-org/erp4us/issues/191)).
 
-Open **Notifications** from the footer and close the drawer with Escape or its close button. Notification delivery and unread totals require a scoped Notifications projection ([backend architecture](https://github.com/erp4us-org/erp4us/blob/dcb9bb8963594d25c5d6794d4a40a416c2d07c89/docs/architecture/baseline.md)); user-facing background job activity needs an owner projection ([workspace RFC #191](https://github.com/erp4us-org/erp4us/issues/191)). The shell shows these as unavailable and does not derive counts or jobs from diagnostics counters.
+### Scoped notification inbox — isolated opt-in
+
+Open **Notifications** to see retained Inventory shortage alerts in the selected company and organization. The footer reads Registry's personal unread count on scope changes, when opening or refreshing the inbox, and after a state action. A truncated count covers only the latest 1,000 retained alerts. The inbox follows Registry's cursor. Use **Mark as read** or **Acknowledge** to advance your own state; neither action resolves the shortage. **Open frozen shortage evidence** reads the exact saved Inventory plan in the verified scope, without changing your notification state. Close the drawer with Escape or **Close**. Unverified access, disabled configuration, denied access, unavailable owner data and an empty result are shown separately.
+
+The [Registry OpenAPI from Backend #560](https://github.com/erp4us-org/erp4us/blob/151c6af6b83309039ddabef34b4cb0245cc50cf9/contracts/openapi/registry-workspace-notifications-v1.yaml) requires both `inventory.material-plan.read` and `manufacturing.plan.read` in the receiver's configured company. For a disposable source rehearsal, set `workspaceNotifications: true` in the existing public `demo-oidc.json` and `ERP4US_WORKSPACE_REGISTRY_PORT` to the loopback Registry HTTP port before `npm start`.
+
+A joined installation needs the [reviewed Registry, Inventory and broker opt-ins](https://github.com/erp4us-org/erp4us/blob/151c6af6b83309039ddabef34b4cb0245cc50cf9/docs/development/workspace-shortage-inbox.md), verified actor bindings through OIDC, and exact same-origin ingress routes ahead of the generic UI/API upstream:
+
+| Method and path | Owner |
+| --- | --- |
+| `GET /v1/workspace/notifications` (preserve `limit` and `cursor`) | Registry |
+| `GET /v1/workspace/notifications/count` | Registry |
+| `PUT /v1/workspace/notifications/{notificationId}/state` | Registry |
+| `GET /v1/inventory/reservations/{orderId}/{lineId}/material-plan/{planId}/shortages` | Inventory (existing route) |
+
+Preserve bearer and scope headers and non-cacheable responses. The stock static UI runtime returns 404 for Registry notification paths until installation ingress opts in. The public UI flag grants no access. Keep it off until Platform has validated the joined grants and HTTPS routes; removing it hides the inbox capability without changing owner data. Browser fixtures (`npm run test:e2e -- tests/workspace-notifications.spec.ts`) cover UI behavior. [Backend CI at the contract pin](https://github.com/erp4us-org/erp4us/actions/runs/49040605241/job/150845834287) exercises live Registry, Inventory, MongoDB and JetStream with synthetic signed actors; the existing UI compatibility profile does not qualify this opt-in through real HTTPS/OIDC.
 
 ## Read-only service administration
 
