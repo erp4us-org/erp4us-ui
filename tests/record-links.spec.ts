@@ -23,6 +23,8 @@ const quote = `/supplier-quote-drafts/${order}`;
 const purchases = '/purchase-orders';
 const numberedPurchase = `${purchases}/PO-00000001`;
 const historicalPurchase = `${purchases}/${order}`;
+const boms = '/manufacturing/boms';
+const bomRevision = `${boms}/MACHINE-A/A`;
 const planId = 'bab4121a-fff3-4f06-ba4a-0f38e73bbd51';
 const planPath = `/material-plans/${order}/${line}/${planId}`;
 const planBookmark = `${planPath}?${query}`;
@@ -45,6 +47,15 @@ test('sign-in return targets accept only supported routes and validated record s
     ...[purchases, numberedPurchase, historicalPurchase].map(
       (path) => `${path}?${query}`,
     ),
+    boms,
+    `${boms}?${query}&q=machine`,
+    `${boms}?${query}&sku=MACHINE-A`,
+    ...[
+      bomRevision,
+      `${bomRevision}/structure`,
+      `${boms}/article/MACHINE-A`,
+      `${boms}/where-used/DRIVE/A`,
+    ].map((path) => `${path}?${query}`),
     article,
     draft,
     `${draft}?${query}`,
@@ -97,6 +108,11 @@ test('sign-in return targets accept only supported routes and validated record s
     `${numberedPurchase}?${query}&sku=FILTER`,
     `${numberedPurchase};edit=true?${query}`,
     `${purchases}/PO-0000001?${query}`,
+    `${boms}?q=machine`,
+    `${boms}?${query}&q=machine&sku=MACHINE-A`,
+    `${bomRevision}?tenant=${tenant}`,
+    `${bomRevision}?${query}&q=machine`,
+    `${bomRevision}/release?${query}`,
     `/v1/procurement/manual-drafts/${order}?${query}`,
     `${article}?token=example`,
     `${article}?${query}&q=private+search`,
