@@ -137,7 +137,9 @@ type CatalogView = PartnerSelection & {
                   <option value="supplier">{{ t()('supplier') }}</option>
                 </select>
               </div>
-              <div list-options [ngTemplateOutlet]="sorting"></div>
+              <div list-options>
+                <ng-container [ngTemplateOutlet]="sorting" />
+              </div>
             </erp-filter-bar>
           </form>
         } @else {
@@ -179,7 +181,7 @@ type CatalogView = PartnerSelection & {
                 t()('partnerSearchHint')
               }}</small>
             </div>
-            <div [ngTemplateOutlet]="sorting"></div>
+            <div><ng-container [ngTemplateOutlet]="sorting" /></div>
             <div class="actions">
               <button type="submit" class="primary">
                 <svg lucideSearch aria-hidden="true"></svg
