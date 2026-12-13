@@ -1,5 +1,6 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import type { Message } from './messages';
+import { Preferences } from './preferences';
 import { receiptRead, receiptSourceRead } from './purchase-receipt-api';
 
 export interface Registration {
@@ -86,6 +87,7 @@ function sessionDisplayName(value: unknown): string | undefined {
 
 @Injectable({ providedIn: 'root' })
 export class ArticleApi {
+  private readonly preferences = inject(Preferences);
   private readonly credential = signal('');
   private readonly verifiedGrants = signal<Grant[]>([]);
   private readonly verifiedPlatform = signal<string[]>([]);
@@ -342,26 +344,23 @@ export class ArticleApi {
     }
   }
   scopeLabel(grant: Pick<Grant, 'tenant_id' | 'organization_id'>) {
-    const verified =
-      this.freshCredential() &&
-      this.grants().find(
-        (candidate) =>
-          candidate.tenant_id === grant.tenant_id &&
-          candidate.organization_id === grant.organization_id,
-      );
-    if (verified) {
-      const company = sessionDisplayName(verified.tenant_name);
-      const organization = sessionDisplayName(verified.organization_name);
-      if (company || organization)
-        return [
-          company ?? grant.tenant_id.slice(0, 8),
-          organization ?? grant.organization_id.slice(0, 8),
-        ].join(' / ');
-    }
-    return grant.tenant_id === fixtureScope.tenant_id &&
-      grant.organization_id === fixtureScope.organization_id
-      ? 'NovaMotion'
-      : `${grant.tenant_id.slice(0, 8)} / ${grant.organization_id.slice(0, 8)}`;
+    const fallback = this.preferences.t()('shellScopeNameUnavailable');
+    if (!this.freshCredential()) return fallback;
+    const grants = this.grants();
+    const index = grants.findIndex(
+      (candidate) =>
+        candidate.tenant_id.toLowerCase() === grant.tenant_id.toLowerCase() &&
+        candidate.organization_id.toLowerCase() ===
+          grant.organization_id.toLowerCase(),
+    );
+    const verified = grants[index];
+    if (!verified) return fallback;
+    const company = sessionDisplayName(verified.tenant_name);
+    const organization = sessionDisplayName(verified.organization_name);
+    if (company && organization) return `${company} / ${organization}`;
+    const numbered = `${this.preferences.t()('shellScopeNumber')} ${index + 1}`;
+    const name = company ?? organization;
+    return name ? `${name} · ${numbered}` : numbered;
   }
   requestHeaders(): Record<string, string> {
     const scope = this.grant() ?? fixtureScope;

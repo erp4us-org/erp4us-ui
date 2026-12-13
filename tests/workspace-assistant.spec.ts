@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { articleAnswer } from './fixtures/assistant-evidence.mjs';
 import { captureDesignReference } from './support/design-reference';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
@@ -18,31 +19,7 @@ const motor = {
   sku: 'FIX-MOTOR',
   name: 'Synthetic motor',
 };
-const answer = {
-  kind: 'assistant_answer',
-  source: 'model',
-  answer: 'FIX-MOTOR is Synthetic motor.',
-  grounding: 'verified',
-  steps: [
-    {
-      step: 1,
-      tool: 'article_search',
-      arguments: { query: 'motor' },
-      evidence: '/v1/articles:search',
-      outcome: 'found',
-      data_truncated: false,
-      data: { matches: [motor], truncated: false },
-    },
-  ],
-  usage: {
-    model_calls: 2,
-    tool_calls: 1,
-    input_tokens: 0,
-    output_tokens: 0,
-    unreported_calls: 2,
-    charged_micro_eur: 0,
-  },
-};
+const answer = articleAnswer('motor', [motor]);
 
 async function open(page: Page) {
   await page.route('**/v1/session', (route) =>
@@ -119,7 +96,7 @@ test('fixture: the shared prompt opens and restores scoped owner evidence by key
   });
   await page.setViewportSize({ width: 1440, height: 900 });
   const { prompt, panel, ask } = await open(page);
-  await expect(panel.getByText('NovaMotion', { exact: true })).toBeVisible();
+  await expect(panel.getByText('Scope 1', { exact: true })).toBeVisible();
   await panel.getByRole('button', { name: example }).press('Enter');
   await expect(prompt).toBeFocused();
   await expect(prompt).toHaveValue(example);

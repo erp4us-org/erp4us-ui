@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { captureDesignReference } from './support/design-reference';
 import {
   personalSettings,
+  selectCompanyScope,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 
@@ -82,9 +83,11 @@ async function signIn(page: Page, grants: string[]) {
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill('synthetic-directory-demo');
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await page
-    .getByLabel('Company and organization')
-    .selectOption({ label: 'NovaMotion' });
+  await selectCompanyScope(
+    page.getByLabel('Company and organization'),
+    tenant,
+    organization,
+  );
 }
 
 test('Purchase directory disambiguates receipt evidence, preserves scoped links, and supports keyboard and narrow layouts', async ({
@@ -205,14 +208,10 @@ test('Purchase directory distinguishes old owner, denied, empty and stale contex
   response = 200;
   await page.getByRole('button', { name: 'Retry purchase order read' }).click();
   await page.getByRole('link', { name: number }).click();
+  await expect(page.getByRole('heading', { name: number })).toBeVisible();
   await expect(page.getByText('Historic Supplier')).toBeVisible();
   const scope = page.getByLabel('Company and organization');
-  const foreignOption = scope
-    .getByRole('option')
-    .filter({ hasNotText: 'NovaMotion' });
-  await scope.selectOption(
-    await foreignOption.evaluate((option: HTMLOptionElement) => option.value),
-  );
+  await selectCompanyScope(scope, tenant, otherOrganization);
   await expect(page.getByText('Historic Supplier')).toHaveCount(0);
   await expect(
     page.getByText(/select.*company and organization/i).first(),

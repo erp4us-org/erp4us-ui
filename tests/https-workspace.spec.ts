@@ -5,6 +5,8 @@ import { fillKeycloakLogin, novaMotion } from './support/preview-browser';
 import {
   openWorkspaceAccess,
   personalSettings,
+  selectCompanyScope,
+  selectNovaMotion,
   workspaceConversation,
 } from './support/workspace-preferences';
 
@@ -21,6 +23,10 @@ const assistantEnabled = process.env.ERP4US_HTTPS_WORKSPACE_ASSISTANT === '1';
 const goalPath = '/v1/workspace/goals';
 const modelPath = '/v1/admin/workspace-models';
 const modelsPage = '/administration/ai-models';
+const auditorScope = {
+  'x-erp4us-tenant': 'a260610d-ebcf-4bb7-b871-9d221ace30a8',
+  'x-erp4us-organization': '2886c61e-85d8-4688-813a-b59c6641f9f8',
+};
 
 test.skip(
   !/^https:\/\/workspace\.(north|south)\.test:8443$/.test(workspace) ||
@@ -94,8 +100,16 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   await expect(page.locator('#credential')).toHaveCount(0);
   await login(page, 'production');
   await expect(settings).toHaveAccessibleName('Personal settings · Signed in');
-  await expect(page.getByLabel('Company and organization')).toContainText(
-    'NovaMotion',
+  const selectedScope = page
+    .getByLabel('Company and organization')
+    .locator('option:checked');
+  await expect(selectedScope).toHaveAttribute(
+    'data-tenant',
+    novaMotion['x-erp4us-tenant'],
+  );
+  await expect(selectedScope).toHaveAttribute(
+    'data-organization',
+    novaMotion['x-erp4us-organization'],
   );
   await page.getByRole('link', { name: 'Master data', exact: true }).click();
   await page.getByRole('link', { name: 'Register product' }).click();
@@ -237,19 +251,25 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
     'This link does not identify a company and organization where you have permission to open this record.',
   );
   await expect(article).toHaveCount(0);
-  await expect(page.getByLabel('Company and organization')).not.toContainText(
-    'NovaMotion',
+  await expect(selectedScope).toHaveAttribute(
+    'data-tenant',
+    auditorScope['x-erp4us-tenant'],
+  );
+  await expect(selectedScope).toHaveAttribute(
+    'data-organization',
+    auditorScope['x-erp4us-organization'],
   );
   await expect(
     page.getByRole('link', { name: 'Register product' }),
   ).toHaveCount(0);
 
   const statuses = await page.evaluate(
-    async ({ authorization, novaMotion, partnerSearchEnabled }) => {
-      const auditorScope = {
-        'x-erp4us-tenant': 'a260610d-ebcf-4bb7-b871-9d221ace30a8',
-        'x-erp4us-organization': '2886c61e-85d8-4688-813a-b59c6641f9f8',
-      };
+    async ({
+      authorization,
+      auditorScope,
+      novaMotion,
+      partnerSearchEnabled,
+    }) => {
       const read = (scope: typeof novaMotion) =>
         fetch('/v1/articles:find-by-sku?sku=HTTPS-PROOF', {
           headers: { authorization, ...scope },
@@ -320,7 +340,7 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
       }
       return results;
     },
-    { authorization, novaMotion, partnerSearchEnabled },
+    { authorization, auditorScope, novaMotion, partnerSearchEnabled },
   );
   expect(statuses).toEqual(
     partnerSearchEnabled
@@ -533,7 +553,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   await openWorkspaceAccess(page, { hosted: true });
   await login(page, 'model-operator');
   const company = page.getByLabel('Company and organization');
-  await company.selectOption({ label: 'NovaMotion' });
+  await selectNovaMotion(company);
   await page.getByRole('link', { name: 'Master data', exact: true }).click();
   await page.getByRole('link', { name: 'Register product' }).click();
   await page.getByLabel('SKU', { exact: true }).fill('HTTPS-MODEL-MOTOR');
@@ -671,7 +691,11 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   expect(await refreshedStatus.json()).toEqual(before);
 
   const foreignStatus = page.waitForResponse(`${workspace}${modelPath}`);
-  await company.selectOption({ label: 'a260610d / 2886c61e' });
+  await selectCompanyScope(
+    company,
+    auditorScope['x-erp4us-tenant'],
+    auditorScope['x-erp4us-organization'],
+  );
   expect((await foreignStatus).status()).toBe(403);
   await expect(main.getByText('Access denied to model status.')).toBeVisible();
   await expect(assistant).toHaveCount(0);

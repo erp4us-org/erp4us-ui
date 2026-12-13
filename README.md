@@ -11,6 +11,51 @@ The Angular workspace of [ERP4US](https://erp4us.org), including navigation, use
 - [erp4us-platform](https://github.com/erp4us-org/erp4us-platform): installation, runtime orchestration, cross-service integration and lifecycle tooling.
 - [Project website](https://erp4us.org).
 
+## Mock-first UI development
+
+Use the real Angular application with the development-only, in-memory NovaMotion
+simulator for local feature work and visual review:
+
+```sh
+npm ci --cache "$TMPDIR/npm-cache"
+npm run start:mock
+```
+
+Open `http://127.0.0.1:4200/local-access` and choose **Sign in with Keycloak**.
+The simulated provider completes the existing callback without an account or
+password. The **NovaMotion simulation** link opens the scenario controls. Select
+a scenario and choose **Apply and reset** to reseed records; then repeat the
+read or reopen the page and sign in again. Stop the server with Ctrl+C.
+
+Try `motor`, `Find sales orders SO-00000001`, `Which items have fewer than 10
+pieces available?`, **Purchase orders**, switching companies and opening and
+closing the assistant. The assistant fixture answers its example question
+about Articles containing `motor`; it makes no model calls. Rename an Article
+to exercise a reversible, in-memory write. Scenarios include an empty data set,
+800 ms latency on owner requests, denial, write conflict and unavailability.
+Unknown or unsupported operations return an explicit error. The Registry
+notification simulation exposes an
+alert and personal state; a UI revision without the opt-in inbox still reports
+it as unavailable.
+
+The simulator uses the [pinned owner contracts](https://github.com/erp4us-org/erp4us/tree/caeac7e205d9995e9ab44654e4de652f9b8eba4c/contracts/openapi),
+the [assistant wire format](https://github.com/erp4us-org/erp4us/blob/c0bc426ca01952733c1ad91529abfbee16a58698/docs/development/workspace-intent-pilot.md#model-assisted-read-only-assistant-assistant_v1-516)
+and the [Registry notification contract](https://github.com/erp4us-org/erp4us/blob/151c6af6b83309039ddabef34b4cb0245cc50cf9/contracts/openapi/registry-workspace-notifications-v1.yaml).
+Its isolated build configuration is used only by `start:mock`; standard
+`npm start`, `npm run build` and the static image retain the real integration
+profiles. Mock behavior establishes UI presentation and interaction only.
+
+For the shared header and reference views, run the focused browser fixtures:
+
+```sh
+npx playwright install chromium
+npm run test:e2e -- tests/shell.spec.ts tests/shell-health.spec.ts tests/workspace-goal.spec.ts tests/workspace-assistant.spec.ts tests/article-catalog.spec.ts tests/sales-table.spec.ts
+```
+
+Stop `start:mock` first: these tests use their own Playwright scenarios on the
+standard application profile. For visual review use `start:mock` and the
+[running-app walkthrough](docs/ui-evidence/261/README.md).
+
 ## Standalone local checks
 
 Use Node from `.nvmrc` and Python 3. Select focused commands from this list for the affected behavior. Use existing CI for expensive suites it covers and run a focused local rehearsal when it fills an evidence gap. From this repository root:
@@ -171,7 +216,9 @@ In a disposable loopback profile with compatible Master Data, set `articleUnitRo
 
 ## Workspace shell
 
-The shared header keeps verified company/organization selection separate from **Personal settings**. Open the settings to change language, theme or density, reach **Workspace access** (or **Local demo access**) where available, or sign out when using OIDC. Escape closes the settings and returns focus to the toggle. The header shows the verified session's optional [Master Data display name](https://github.com/erp4us-org/erp4us/blob/87b0811a597098fb234f346b388657f355c9956a/docs/development/identity.md#optional-session-display-name) as plain text in the settings toggle. The existing `GET /v1/session` supplies the name alongside the grants. With an absent or invalid name, including with the older pinned backend, the toggle shows the localized **Signed in** label. Sign-out, expiry and account replacement clear the name; changing company or organization keeps the same session identity.
+The shared header puts the verified company and organization beside the logo, the single search at the viewport center, and the account avatar at the right. On narrow screens the search moves to a centered second row. Open the avatar for **Personal settings** (language, theme and density), **Workspace access** or **Local demo access** where available, and OIDC sign-out. Escape closes settings and returns focus to the toggle.
+
+The existing `GET /v1/session` supplies grants and, where available, an optional [Master Data display name](https://github.com/erp4us-org/erp4us/blob/87b0811a597098fb234f346b388657f355c9956a/docs/development/identity.md#optional-session-display-name). An absent or invalid name uses **Signed in**. Unnamed grants use **Scope 1**, **Scope 2**, and so on in the current session, matching instructions on scoped links. These labels distinguish choices without inferring a business identity. The [owner naming gap](https://github.com/erp4us-org/erp4us/issues/191) still limits recognition when an installation does not supply names. Sign-out, expiry and replacement clear the actor name; changing scope preserves the account and clears previous search evidence and conversation.
 
 Collapse the module rail to icons without losing the translated link names or tooltips; **Module navigation** opens or closes the current module's links. Escape closes that navigation and returns focus to its toggle.
 

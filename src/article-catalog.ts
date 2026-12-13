@@ -66,6 +66,15 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
       margin-block-start: var(--space-2);
     }
 
+    .catalog-criteria {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1) var(--space-4);
+      color: var(--muted);
+      font-size: 0.9rem;
+      overflow-wrap: anywhere;
+    }
+
     th,
     td {
       overflow-wrap: anywhere;

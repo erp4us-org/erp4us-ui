@@ -4,11 +4,6 @@
   [title]="t()('articleCatalog')"
   aria-labelledby="catalog-heading"
 >
-  @if (scopeLabel()) {
-    <p>
-      <bdi>{{ scopeLabel() }}</bdi>
-    </p>
-  }
   @if (canRead()) {
     <form
       [formGroup]="form"
@@ -57,6 +52,7 @@
       </div>
       <details class="filters">
         <summary>{{ t()('catalogFilters') }}</summary>
+        <p id="catalog-filter-hint">{{ t()('catalogFilterHint') }}</p>
         <erp-article-pim-filters [form]="form.controls.pim" />
         <div class="filter-bar">
           <div>
@@ -74,7 +70,6 @@
         </div>
       </details>
     </form>
-    <p id="catalog-filter-hint">{{ t()('catalogFilterHint') }}</p>
   }
   @if (validation()) {
     <erp-feedback tone="error" [message]="t()('catalogInvalid')" />
@@ -95,21 +90,25 @@
     @if (result.legacy) {
       <p>{{ t()('catalogLegacySearch') }}</p>
     }
-    @if (applied(); as filter) {
+    <div class="catalog-criteria">
+      @if (scopeLabel(); as label) {
+        <bdi>{{ label }}</bdi>
+      }
+      @let filter = applied();
       @if (filter.kind !== 'browse') {
         @if (filter.query) {
-          <p>
+          <span>
             {{ t()('catalogQuery') }}: <bdi>{{ filter.query }}</bdi>
-          </p>
+          </span>
         }
         @if (filter.kind === 'pim') {
           @if (filter.filters.lifecycle; as lifecycle) {
-            <p>
+            <span>
               {{ t()('pimLifecycle') }}: {{ t()(lifecycleLabels[lifecycle]) }}
-            </p>
+            </span>
           }
           @if (filter.filters.preferred !== undefined) {
-            <p>
+            <span>
               {{ t()('pimPreferred') }}:
               {{
                 t()(
@@ -118,22 +117,22 @@
                     : 'pimPreferredNo'
                 )
               }}
-            </p>
+            </span>
           }
         }
       } @else {
         @if (filter.skuPrefix) {
-          <p>
+          <span>
             {{ t()('catalogPrefix') }}: <bdi>{{ filter.skuPrefix }}</bdi>
-          </p>
+          </span>
         }
         @if (filter.name) {
-          <p>
+          <span>
             {{ t()('catalogExactName') }}: <bdi>{{ filter.name }}</bdi>
-          </p>
+          </span>
         }
       }
-    }
+    </div>
     @if (result.items.length) {
       <span class="sr-only" id="catalog-results">{{
         t()('catalogResults')

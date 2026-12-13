@@ -35,7 +35,7 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
   await page.getByLabel('Demo token').fill(bearer);
   await page.getByRole('button', { name: 'Use for this session' }).click();
   const scope = page.getByLabel('Company and organization');
-  await scope.selectOption({ label: 'NovaMotion' });
+  await selectNovaMotion(scope);
   await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
 
   const draft = page
@@ -182,3 +182,4 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
     path: testInfo.outputPath('catalog-sales-tenant-denial.png'),
   });
 });
+import { selectNovaMotion } from './support/workspace-preferences';

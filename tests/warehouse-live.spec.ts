@@ -10,9 +10,7 @@ async function signIn(page: Page, bearer: string) {
   await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill(bearer);
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await page
-    .getByLabel('Company and organization')
-    .selectOption({ label: 'NovaMotion' });
+  await selectNovaMotion(page.getByLabel('Company and organization'));
 }
 
 test('real API: move, reserve, release and consume bin stock with Inventory readback', async ({
@@ -488,3 +486,4 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
     path: testInfo.outputPath('catalog-warehouse-journal-mobile.png'),
   });
 });
+import { selectNovaMotion } from './support/workspace-preferences';

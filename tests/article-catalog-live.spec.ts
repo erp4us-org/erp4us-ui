@@ -43,7 +43,7 @@ print(json.dumps({
   const scope = page.getByRole('combobox', {
     name: 'Company and organization',
   });
-  await scope.selectOption({ label: 'NovaMotion' });
+  await selectNovaMotion(scope);
   await page.getByRole('link', { name: 'Open products' }).click();
   const main = page.getByRole('main');
   await main.getByRole('link', { name: 'Register product' }).click();
@@ -163,9 +163,7 @@ print(json.dumps({
     path: testInfo.outputPath('catalog-edit-readback.png'),
   });
 
-  await scope.selectOption({
-    label: `${tenant.slice(0, 8)} / ${otherOrganization.slice(0, 8)}`,
-  });
+  await selectCompanyScope(scope, tenant, otherOrganization);
   await expect(
     main.getByText(/Select the company and organization from the link/),
   ).toBeVisible();
@@ -176,7 +174,7 @@ print(json.dumps({
     data: { name: 'Denied name', expectedRevision: 2 },
   });
   expect(response.status()).toBe(403);
-  await scope.selectOption({ label: 'NovaMotion' });
+  await selectNovaMotion(scope);
   await expect(
     main.getByRole('heading', { name: `${name} revised` }),
   ).toBeVisible();
@@ -184,3 +182,7 @@ print(json.dumps({
     organization,
   );
 });
+import {
+  selectCompanyScope,
+  selectNovaMotion,
+} from './support/workspace-preferences';

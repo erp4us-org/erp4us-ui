@@ -17,6 +17,17 @@
             "outputPath": "dist/workspace",
             "styles": ["src/styles.css"],
             "assets": [{ "glob": "**/*", "input": "public", "output": "/" }]
+          },
+          "configurations": {
+            "mock": {
+              "optimization": false,
+              "fileReplacements": [
+                {
+                  "replace": "src/loopback-profile.ts",
+                  "with": "scripts/mock/loopback-profile.ts"
+                }
+              ]
+            }
           }
         },
         "serve": {

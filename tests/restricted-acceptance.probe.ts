@@ -174,11 +174,13 @@ test('restricted published-pair acceptance', async () => {
         exact: true,
       });
       let detail = '';
+      const selectedScope = page.getByLabel(scope).locator('option:checked');
       await test.step('production: verified NovaMotion OIDC session', async () => {
         await signIn('production');
-        await expect(
-          page.getByLabel(scope).locator('option:checked'),
-        ).toHaveText('NovaMotion');
+        await expect(selectedScope).toHaveAttribute(
+          'data-organization',
+          novaMotion['x-erp4us-organization'],
+        );
       });
 
       await test.step('production: register one synthetic Article', async () => {
@@ -220,7 +222,9 @@ test('restricted published-pair acceptance', async () => {
           page.getByRole('definition').filter({ hasText: sku }),
         ).toBeVisible();
         await expect(
-          page.getByRole('definition').filter({ hasText: 'NovaMotion' }),
+          page.getByRole('definition').filter({
+            hasText: (await selectedScope.textContent())?.trim(),
+          }),
         ).toBeVisible();
         await expect(result).toHaveAttribute('href', detail);
         const [article] = await Promise.all([
@@ -252,9 +256,10 @@ test('restricted published-pair acceptance', async () => {
       const auditorSession =
         await test.step('auditor: verify foreign OIDC scope', async () => {
           const verified = await signIn('auditor');
-          await expect(
-            page.getByLabel(scope).locator('option:checked'),
-          ).toHaveText('a260610d / 2886c61e');
+          await expect(selectedScope).toHaveAttribute(
+            'data-organization',
+            foreignScope['x-erp4us-organization'],
+          );
           return verified;
         });
 

@@ -85,9 +85,7 @@ print(json.dumps({
     await page
       .getByRole('button', { name: 'Use for this session' })
       .press('Enter');
-    await page
-      .getByLabel('Company and organization')
-      .selectOption({ label: 'NovaMotion' });
+    await selectNovaMotion(page.getByLabel('Company and organization'));
   };
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(steward);
@@ -360,7 +358,7 @@ print(json.dumps({
     .getByRole('button', { name: 'Use for this session' })
     .press('Enter');
   const company = page.getByLabel('Company and organization');
-  await company.selectOption({ label: 'NovaMotion' });
+  await selectNovaMotion(company);
   await page
     .getByRole('link', { name: 'Return to the requested view' })
     .press('Enter');
@@ -379,11 +377,13 @@ print(json.dumps({
   await expect(
     gallery.getByRole('button', { name: 'Upload image' }),
   ).toHaveCount(0);
-  await company.selectOption({
-    label: `${otherTenant.slice(0, 8)} / ${organization.slice(0, 8)}`,
-  });
+  await selectCompanyScope(company, otherTenant, organization);
   await expect(main).toContainText(
     'Select the company and organization from the link',
   );
   await expect(thumbnail).toHaveCount(0);
 });
+import {
+  selectCompanyScope,
+  selectNovaMotion,
+} from './support/workspace-preferences';

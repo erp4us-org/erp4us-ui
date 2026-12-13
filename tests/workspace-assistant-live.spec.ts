@@ -65,7 +65,7 @@ print(json.dumps({
     await connectStockReader(page, token, undefined, {
       workspaceAssistant: true,
     });
-    await company.selectOption({ label: 'NovaMotion' });
+    await selectNovaMotion(company);
   };
   const ask = async (text: string) => {
     await prompt.fill(text);
@@ -142,9 +142,7 @@ print(json.dumps({
   await expect(
     panel.getByText(`${sku} is ${name}.`, { exact: true }),
   ).toBeVisible();
-  await company.selectOption({
-    label: `${otherTenant.slice(0, 8)} / ${organization.slice(0, 8)}`,
-  });
+  await selectCompanyScope(company, otherTenant, organization);
   await expect(panel).toBeHidden();
   await workspaceConversation(page).press('Enter');
   await expect(prompt).toHaveValue('');
@@ -154,7 +152,7 @@ print(json.dumps({
     'Model assistance is disabled in this scope.',
   );
 
-  await company.selectOption({ label: 'NovaMotion' });
+  await selectNovaMotion(company);
   await workspaceConversation(page).press('Enter');
   expect((await ask(`Find article ${sku}`)).status()).toBe(200);
   await expect(panel.getByText('Interpretation: deterministic')).toBeVisible();
@@ -167,3 +165,7 @@ print(json.dumps({
   await expect(panel.getByRole('status')).toHaveText(/denied/i);
   await expect(evidence).toHaveCount(0);
 });
+import {
+  selectCompanyScope,
+  selectNovaMotion,
+} from './support/workspace-preferences';

@@ -206,7 +206,7 @@ test('fixture: only the separate English send action transmits a complete questi
   await expect(
     pilot.getByRole('link', { name: 'NM-1000 — Eingangsbuchsen' }),
   ).toHaveAttribute('href', articleDetail);
-  await expect(pilot.getByText('NovaMotion', { exact: true })).toBeVisible();
+  await expect(pilot.getByText('Scope 1', { exact: true })).toBeVisible();
   expect(apiRequests).toEqual([`HEAD ${goalPath}`, `POST ${goalPath}`]);
 });
 
