@@ -21,6 +21,10 @@ import {
 import { quoteDe, quoteEn } from './quote-messages';
 import { aiModelsDe, aiModelsEn } from './workspace-models-messages';
 import {
+  notificationsDe,
+  notificationsEn,
+} from './workspace-notifications-messages';
+import {
   supplierConfirmationDe,
   supplierConfirmationEn,
 } from './supplier-confirmation-messages';
@@ -30,6 +34,7 @@ import { warehouseDe, warehouseEn } from './warehouse-messages';
 
 const en = {
   ...aiModelsEn,
+  ...notificationsEn,
   ...purchaseDirectoryEn,
   ...warehouseEn,
   ...classificationEn,
@@ -1275,6 +1280,7 @@ const en = {
 };
 const de: typeof en = {
   ...aiModelsDe,
+  ...notificationsDe,
   ...purchaseDirectoryDe,
   ...warehouseDe,
   ...classificationDe,

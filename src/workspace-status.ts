@@ -11,6 +11,7 @@ import {
 import { version } from '../package.json';
 import { ApplicationHealth } from './application-health';
 import { Preferences } from './preferences';
+import { WorkspaceNotifications } from './workspace-notifications';
 
 @Component({
   selector: 'footer[erpWorkspaceStatus]',
@@ -75,21 +76,19 @@ import { Preferences } from './preferences';
         <ng-container *ngTemplateOutlet="metadata" />
       </div>
       <span>{{ t()('shellActivityUnavailable') }}</span>
-      <ng-container *ngTemplateOutlet="notifications" />
     </div>
-    <div class="desktop-notifications desktop-status">
-      <ng-container *ngTemplateOutlet="notifications" />
-    </div>
-    <ng-template #notifications>
+    <div class="notifications-control">
       <button
         type="button"
         aria-haspopup="dialog"
         aria-controls="workspace-notifications"
-        (click)="drawer.showModal()"
+        aria-describedby="workspace-notification-count"
+        (click)="openNotifications(drawer)"
       >
         <svg lucideBell aria-hidden="true"></svg>{{ t()('shellNotifications') }}
       </button>
-    </ng-template>
+      <span id="workspace-notification-count">{{ countLabel() }}</span>
+    </div>
     <dialog
       #drawer
       id="workspace-notifications"
@@ -157,8 +156,11 @@ import { Preferences } from './preferences';
       display: none;
     }
 
-    .desktop-notifications {
-      display: contents;
+    .notifications-control {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-1) var(--space-2);
     }
 
     @media (max-width: 760px) {
@@ -195,12 +197,41 @@ import { Preferences } from './preferences';
         padding: var(--space-2);
         border-block-start: var(--border-width) solid var(--edge);
       }
+
+      .notifications-control {
+        grid-column: 1 / -1;
+      }
     }
   `,
 })
 export class WorkspaceStatus {
   readonly health = inject(ApplicationHealth);
-  readonly t = inject(Preferences).t;
+  private readonly preferences = inject(Preferences);
+  readonly t = this.preferences.t;
+  private readonly notifications = inject(WorkspaceNotifications);
+  protected readonly countLabel = computed(() => {
+    const count = this.notifications.count();
+    const t = this.t();
+    switch (count.kind) {
+      case 'count':
+        return t(
+          count.truncated
+            ? 'notificationsLimitedCount'
+            : 'notificationsUnreadCount',
+        ).replace(
+          '{count}',
+          new Intl.NumberFormat(this.preferences.locale()).format(count.unread),
+        );
+      case 'disabled':
+        return t('notificationsDisabled');
+      case 'denied':
+        return t('notificationsDenied');
+      case 'loading':
+        return t('notificationsLoading');
+      case 'unavailable':
+        return t('notificationsUnavailable');
+    }
+  });
   readonly version = version;
   readonly detailsOpen = signal(false);
   readonly healthLabel = this.health.label;
@@ -215,5 +246,10 @@ export class WorkspaceStatus {
   closeDetails(toggle: HTMLButtonElement): void {
     this.detailsOpen.set(false);
     toggle.focus();
+  }
+
+  protected openNotifications(drawer: HTMLDialogElement): void {
+    this.notifications.refreshCount();
+    drawer.showModal();
   }
 }

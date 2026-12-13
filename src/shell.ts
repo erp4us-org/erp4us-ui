@@ -147,8 +147,7 @@ export class Shell {
 
   constructor() {
     // Let the callback remove the authorization code before loading config.
-    if (!this.loopback && location.pathname !== authCallbackPath)
-      void this.identity.configure();
+    if (location.pathname !== authCallbackPath) void this.identity.configure();
     this.router.events
       .pipe(takeUntilDestroyed(inject(DestroyRef)))
       .subscribe((event) => {
