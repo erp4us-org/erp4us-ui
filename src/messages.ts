@@ -237,6 +237,13 @@ const en = {
   articleSearchReady: 'Try a SKU like NM-1000 or “Find article named Gearbox”.',
   articleSearchUseWorkspace: 'Enter your search in the Workspace input above.',
   articleSearchPending: 'Searching …',
+  articleEvidenceComplete: 'Complete within the preview limits.',
+  articleEvidenceIncomplete:
+    'Incomplete: some evidence could not be verified or included.',
+  articleEvidenceDisabled: 'Synthetic evidence is disabled for this scope.',
+  articleEvidenceUnavailable: 'Synthetic evidence sources are unavailable.',
+  articleEvidenceRequestUnavailable:
+    'The Article evidence preview could not be read.',
   articleSearchFound: 'Matching Articles',
   articleSearchEmpty: 'No matching Articles in this organization.',
   articleSearchDenied: 'Article search requires a verified read permission.',
@@ -1509,6 +1516,15 @@ const de: typeof en = {
     'Versuche eine SKU wie NM-1000 oder „Finde Artikel mit Bezeichnung Getriebe“.',
   articleSearchUseWorkspace: 'Gib deine Suche oben im Arbeitsbereich ein.',
   articleSearchPending: 'Suche läuft …',
+  articleEvidenceComplete: 'Vollständig innerhalb der Vorschaugrenzen.',
+  articleEvidenceIncomplete:
+    'Unvollständig: Einige Belege konnten nicht geprüft oder angezeigt werden.',
+  articleEvidenceDisabled:
+    'Synthetische Belege sind für diesen Bereich deaktiviert.',
+  articleEvidenceUnavailable:
+    'Die Quellen für synthetische Belege sind nicht verfügbar.',
+  articleEvidenceRequestUnavailable:
+    'Die Artikelbeleg-Vorschau konnte nicht gelesen werden.',
   articleSearchFound: 'Passende Artikel',
   articleSearchEmpty: 'Keine passenden Artikel in dieser Organisation.',
   articleSearchDenied:

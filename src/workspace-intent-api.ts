@@ -290,13 +290,15 @@ export async function evaluateWorkspaceIntent(
 }
 
 export async function requestWorkspaceGoal(
-  mode: PilotMode | 'assistant',
+  mode: PilotMode | 'assistant' | 'article-evidence',
   body: object,
   headers: Record<string, string>,
   abort: AbortSignal,
   isCurrent: () => boolean,
 ): Promise<{ value: unknown } | { message: Message } | { status: number }> {
-  const deadline = AbortSignal.timeout(mode === 'assistant' ? 30_000 : 10_000);
+  const deadline = AbortSignal.timeout(
+    mode === 'assistant' || mode === 'article-evidence' ? 30_000 : 10_000,
+  );
   const signal = AbortSignal.any([abort, deadline]);
   const options = {
     cache: 'no-store',
@@ -307,12 +309,15 @@ export async function requestWorkspaceGoal(
     signal,
   } as const;
   const endpoint = new URL(path, location.origin);
-  const [marker, version] =
-    mode === 'fixture'
-      ? ['X-Erp4us-Workspace-Intent-Fixture', '1']
-      : mode === 'assistant'
-        ? ['X-Erp4us-Workspace-Assistant-Contract', 'assistant-v1']
-        : ['X-Erp4us-Workspace-Intent-Contract', 'read-v1'];
+  const [marker, version] = {
+    fixture: ['X-Erp4us-Workspace-Intent-Fixture', '1'],
+    assistant: ['X-Erp4us-Workspace-Assistant-Contract', 'assistant-v1'],
+    gateway: ['X-Erp4us-Workspace-Intent-Contract', 'read-v1'],
+    'article-evidence': [
+      'X-Erp4us-Workspace-Article-Evidence-Contract',
+      'article-evidence-v1',
+    ],
+  }[mode];
   const routeUnavailable = {
     message:
       mode === 'fixture'

@@ -49,6 +49,10 @@ const workspace = registryTarget
               'X-Erp4us-Workspace-Assistant-Contract',
               'assistant-v1',
             );
+            response.setHeader(
+              'X-Erp4us-Workspace-Article-Evidence-Contract',
+              'article-evidence-v1',
+            );
             response.statusCode = 204;
             response.end();
             return request.url;
