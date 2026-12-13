@@ -158,12 +158,17 @@ export async function readWorkspaceArticleEvidence(
   );
   if ('value' in result) {
     const preview = decodePreview(result.value, scope);
-    return preview ? { preview } : { message: 'pilotInvalidEvidence' };
+    return preview ? { preview } : { message: 'articleEvidenceInvalid' };
   }
-  if ('message' in result) return result;
+  if ('message' in result) {
+    if (result.message === 'pilotInvalidEvidence')
+      return { message: 'articleEvidenceInvalid' };
+    if (result.message === 'pilotTimeout') return result;
+    return { message: 'articleEvidenceRequestUnavailable' };
+  }
   if (result.status === 401 || result.status === 403)
     return { message: 'articleSearchDenied' };
-  if ([400, 413, 422].includes(result.status))
+  if (result.status === 413 || result.status === 422)
     return { message: 'articleSearchInvalid' };
   return { message: 'articleEvidenceRequestUnavailable' };
 }

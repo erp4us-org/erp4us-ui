@@ -15,6 +15,7 @@ export async function stubWorkspaceSignIn(
   },
   {
     workspaceArticleSearch = false,
+    workspaceArticleEvidence = false,
     workspaceIntentFixture = false,
     workspaceIntentGateway = false,
     workspaceAssistant = false,
@@ -40,6 +41,7 @@ export async function stubWorkspaceSignIn(
         clientId: 'erp4us-workspace',
         ...(warehouse ? { stockThresholdWarehouse: warehouse } : {}),
         ...(workspaceArticleSearch ? { workspaceArticleSearch } : {}),
+        ...(workspaceArticleEvidence ? { workspaceArticleEvidence } : {}),
         ...(workspaceIntentFixture ? { workspaceIntentFixture } : {}),
         ...(workspaceIntentGateway ? { workspaceIntentGateway } : {}),
         ...(workspaceAssistant ? { workspaceAssistant } : {}),

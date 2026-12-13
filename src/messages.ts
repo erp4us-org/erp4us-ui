@@ -244,6 +244,22 @@ const en = {
   articleEvidenceUnavailable: 'Synthetic evidence sources are unavailable.',
   articleEvidenceRequestUnavailable:
     'The Article evidence preview could not be read.',
+  articleEvidenceInvalid:
+    'The preview did not return verifiable Article evidence.',
+  articleEvidenceTitle: 'Article evidence preview',
+  articleEvidenceIntro:
+    'Use the search above to check a synthetic collection. No model is used.',
+  articleEvidenceInput:
+    'Enter an Article keyword or SKU in the global search to preview synthetic evidence.',
+  articleEvidenceNeedsAccess:
+    'Article read access in a verified company and organization is required.',
+  articleEvidenceOpen: 'Preview synthetic evidence',
+  articleEvidenceReread:
+    'Master Data verified these references. Opening a link reads the current Article.',
+  articleEvidenceArticle: 'Article',
+  articleEvidenceObserved: 'Verified at (UTC)',
+  articleEvidenceClassic: 'Classic Article results',
+  articleEvidenceEmpty: 'No verified references were found.',
   articleSearchFound: 'Matching Articles',
   articleSearchEmpty: 'No matching Articles in this organization.',
   articleSearchDenied: 'Article search requires a verified read permission.',
@@ -1525,6 +1541,22 @@ const de: typeof en = {
     'Die Quellen für synthetische Belege sind nicht verfügbar.',
   articleEvidenceRequestUnavailable:
     'Die Artikelbeleg-Vorschau konnte nicht gelesen werden.',
+  articleEvidenceInvalid:
+    'Die Vorschau hat keine überprüfbaren Artikelbelege zurückgegeben.',
+  articleEvidenceTitle: 'Artikelbeleg-Vorschau',
+  articleEvidenceIntro:
+    'Die Suche oben prüft eine synthetische Sammlung. Es wird kein Modell verwendet.',
+  articleEvidenceInput:
+    'Gib einen Suchbegriff oder eine Artikelnummer in die globale Suche ein, um synthetische Belege zu prüfen.',
+  articleEvidenceNeedsAccess:
+    'Leserechte für Artikel in einem bestätigten Unternehmen und einer bestätigten Organisation sind erforderlich.',
+  articleEvidenceOpen: 'Synthetische Belege prüfen',
+  articleEvidenceReread:
+    'Die Stammdaten haben diese Referenzen geprüft. Ein Link öffnet den aktuellen Artikel.',
+  articleEvidenceArticle: 'Artikel',
+  articleEvidenceObserved: 'Geprüft um (UTC)',
+  articleEvidenceClassic: 'Klassische Artikelergebnisse',
+  articleEvidenceEmpty: 'Es wurden keine geprüften Referenzen gefunden.',
   articleSearchFound: 'Passende Artikel',
   articleSearchEmpty: 'Keine passenden Artikel in dieser Organisation.',
   articleSearchDenied:

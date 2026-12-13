@@ -41,6 +41,7 @@ import {
   supplierQuoteWrite,
 } from './supplier-quote-api';
 import { ContextPanel } from './ui';
+import { WorkspaceArticleEvidence } from './workspace-article-evidence';
 import { WorkspaceAssistant } from './workspace-assistant';
 import {
   missingWorkspaceField,
@@ -118,6 +119,7 @@ const goalPrefix =
     LucideSparkles,
     ArticleSearchEvidence,
     WorkspaceAssistant,
+    WorkspaceArticleEvidence,
     WorkspaceIntentPilot,
     CostForecastProof,
     CapacityProof,
@@ -187,7 +189,9 @@ const goalPrefix =
       </form>
       <div
         class="search-popup"
-        [class.assistant-open]="assistantEnabled() && expanded()"
+        [class.assistant-open]="
+          (assistantEnabled() || articleEvidenceEnabled()) && expanded()
+        "
         [class.populated]="
           expanded() ||
           noticeMessage() ||
@@ -269,6 +273,9 @@ const goalPrefix =
           [hidden]="!expanded()"
           (dismissed)="closeEntry(toggle)"
         >
+          @if (articleEvidenceEnabled() && expanded()) {
+            <erp-workspace-article-evidence [query]="evidenceQuery()" />
+          }
           @if (assistantEnabled()) {
             <erp-workspace-assistant
               [open]="expanded()"
@@ -492,6 +499,9 @@ export class WorkspaceGoalInput {
   protected readonly assistantEnabled = computed(
     () => this.identity.available()?.workspaceAssistant === true,
   );
+  protected readonly articleEvidenceEnabled = computed(
+    () => this.identity.available()?.workspaceArticleEvidence === true,
+  );
   protected readonly quoteEnabled = computed(
     () => this.identity.available()?.quantityPriceFixture === true,
   );
@@ -554,6 +564,14 @@ export class WorkspaceGoalInput {
   readonly input = new FormControl('', { nonNullable: true });
   protected readonly question = toSignal(this.input.valueChanges, {
     initialValue: this.input.value,
+  });
+  protected readonly evidenceQuery = computed(() => {
+    const text = this.question();
+    return !parseWorkspaceGoal(text) &&
+      !missingWorkspaceField(text) &&
+      this.isCatalogTerm(text)
+      ? catalogSearchTerm(text)
+      : null;
   });
   readonly busy = signal(false);
   readonly notice = signal<Message | Clarification | null>(null);
@@ -767,13 +785,7 @@ export class WorkspaceGoalInput {
         /^(?=.*\d)[a-z\d]+-[a-z\d-]+$/i.test(text.trim()),
     });
     const missing = goal ? null : missingWorkspaceField(text);
-    const catalogTerm =
-      !goal &&
-      !missing &&
-      !goalPrefix.test(text.trim()) &&
-      !text.trimEnd().endsWith('?') &&
-      !pilotQuote(text) &&
-      pilotRead(text)?.source !== 'model';
+    const catalogTerm = !goal && !missing && this.isCatalogTerm(text);
     if (
       literal &&
       catalogTerm &&
@@ -800,6 +812,15 @@ export class WorkspaceGoalInput {
       return;
     }
     await this.openGoal(goal, text);
+  }
+
+  private isCatalogTerm(text: string) {
+    return (
+      !goalPrefix.test(text.trim()) &&
+      !text.trimEnd().endsWith('?') &&
+      !pilotQuote(text) &&
+      pilotRead(text)?.source !== 'model'
+    );
   }
 
   private async openSearch(query: string) {
