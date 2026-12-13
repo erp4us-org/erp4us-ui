@@ -47,7 +47,8 @@ Open `NM-MOTOR-24` from the global search and try **Add PDF datasheet**
 in **Linked documents**. Use only a synthetic PDF; publishing and downloads
 use in-memory data in this simulator. See the [desktop and mobile walkthrough](docs/ui-evidence/270/README.md).
 Select **partial-fulfillment** in **NovaMotion simulation**, apply the reset,
-then open the numbered order from the scenario link. The
+return to Workspace and sign in. Browse **Sales orders** for both order kinds
+or enter `SO-00000272` in the shared Workspace search to find the partial order. The
 [partial shipment walkthrough](docs/ui-evidence/272/README.md) starts with
 6 EA in the shipping warehouse for a 10 EA line and 3 EA for a second line.
 
@@ -245,19 +246,19 @@ owner pin; BOM Explorer on an older owner reports the directory unavailable.
 
 On **Sales orders**, use **Open saved order** after saving, **Open confirmed order** after confirmation, or the order reference in the list. The bookmark carries the verified tenant and organization and reads the saved snapshot from Sales with `sales.order.read`. **View help** explains the saved fields and status. Confirmation and reservation remain separate actions.
 
-The [Sales directory contract from Backend #537](https://github.com/erp4us-org/erp4us/blob/0936a48a2cb0768558880343340fa1006be3b109/contracts/sales-order-directory-v1.md) supports one exact reference at a time: order number, captured customer code, customer ID, line SKU or technical order ID. Browse all orders or continue a search with the owner's cursor. With `master-data.partner.read`, use **Find customer** and choose a current catalog match by code and name. The resulting order search uses that customer's exact ID; the orders still show their saved customer and product snapshots. The same discovery works when choosing a customer for a draft. Workspace also accepts `Find sales orders` or `Find sales orders SO-00000001` (`Kundenaufträge finden` in German) and opens the same search.
+The [combined Sales directory contract from Backend #597](https://github.com/erp4us-org/erp4us/blob/23f001dcd93d58f73486540f0842e2a88fd8648f/contracts/sales-order-directory-v1.md) supports one exact reference at a time: order number, captured customer code, customer ID, line SKU or technical order ID. Browse both order kinds and continue with the owner's cursor. With `master-data.partner.read`, use **Find customer** and choose a current catalog match by code and name. The resulting order search uses that customer's exact ID; the orders still show their saved customer and product snapshots. The same discovery works when choosing a customer for a draft. Enter the exact number `SO-00000001` or the explicit goal `Find sales orders SO-00000001` (`Kundenaufträge finden` in German) in Workspace to open that same search. If Sales reports an ambiguous number, no record is selected; refine by another known reference or browse and open the intended order. Browser Back from a result rereads the same criteria and page in the unchanged session and scope.
 
-Sales assigns the `SO-` number at confirmation. The UI displays the returned number. Opening the scoped bookmark reads the order snapshot and number together by exact technical ID from the directory. Drafts are awaiting a number; previously confirmed orders that the directory explicitly reports as unnumbered keep that status. When the directory route is unsupported, the bookmark falls back to the existing exact UUID read. Older owners also still support browsing; exact directory search and order-number readback are unavailable there. The development `pinned-article` CI job exercises the directory with real Sales, Master Data and MongoDB. Its `article-catalog-browser-*` artifact collects the Sales search, detail, confirmation, tenant denial and mobile screenshots. The frozen compatibility lanes retain their separate pin.
+Sales assigns the `SO-` number at confirmation. Both kinds share the same series within the issuing company and organization. A combined result link pins the order kind alongside the technical ID and scope, so a shared UUID cannot open the other kind. Drafts are awaiting a number; previously confirmed orders that the directory explicitly reports as unnumbered keep that status. When the combined route is unsupported, the existing single-line directory remains available and the UI reports its limited coverage. On owners without either directory, classic browsing and exact UUID bookmarks still work; exact directory search and order-number readback are unavailable. The development `pinned-article` CI job runs both Sales directories with real Sales, Master Data and MongoDB. Its `article-catalog-browser-*` artifact collects browser screenshots and metadata. The frozen compatibility lanes retain their separate pin.
 
 #### Partial delivery and backorders
 
-Open the scoped bookmark for an existing confirmed partial-delivery order, or
-choose **Order ID** in **Sales orders** and enter its exact technical ID.
-Sales supplies the `SO-` reference on the result and detail. The
-[isolated owner reference](https://github.com/erp4us-org/erp4us/blob/26952a23262d92d67656ea38068caabd3ad3fc39/contracts/partial-fulfillment-reference.md)
-exposes partial orders by UUID; its regular directory does not list them or
-resolve them by order number. The classic order creation and confirmation flow
-still uses its existing single-line contract.
+Find the confirmed partial-delivery order by its `SO-` number, or open its
+scoped bookmark. Partial orders are included when the
+[isolated owner reference](https://github.com/erp4us-org/erp4us/blob/23f001dcd93d58f73486540f0842e2a88fd8648f/contracts/partial-fulfillment-reference.md)
+is enabled at Sales. With the earlier single-line directory and partial-detail
+API, find a partial order by its exact **Order ID** or use its existing
+bookmark. The classic creation and confirmation flow still uses its single-line
+contract.
 
 The order detail shows requested pieces from Sales and current allocated,
 dispatched, remaining and backordered pieces from Inventory. Choose a line and
@@ -280,7 +281,7 @@ without an order-wide journal list. Journal bookmarks reread historical
 evidence; they do not replay writes.
 
 The existing `pinned-article` CI job exercises this flow at Backend
-`26952a23262d92d67656ea38068caabd3ad3fc39`, with isolated Sales and Inventory,
+`23f001dcd93d58f73486540f0842e2a88fd8648f`, with isolated Sales and Inventory,
 MongoDB and synthetic signed actors. Keep the legacy automatic reservation
 worker off the reference scope so it cannot claim the same line. The frozen
 static compatibility and real HTTPS/OIDC lanes retain their existing profiles;

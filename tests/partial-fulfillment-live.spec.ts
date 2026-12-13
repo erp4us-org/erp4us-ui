@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
+import { captureDesignReference } from './support/design-reference';
 import {
   allocateInitial,
   assertPosition,
@@ -119,6 +120,11 @@ print(json.dumps(dict(order=order, legacyNumber=headers["Sales-Order-Number"],
     observer: string;
   };
   const { order, legacyNumber } = fixture;
+  const backendSha = execFileSync('git', ['rev-parse', 'HEAD'], {
+    cwd: '..',
+    encoding: 'utf8',
+  }).trim();
+  const setup = `Pinned Sales and Inventory ${backendSha}, disposable MongoDB and synthetic signed actors`;
   const bookmark = `/sales/orders/${order.id}?tenant=${fixture.tenant}&organization=${fixture.organization}`;
   const partialBookmark = `${bookmark}&kind=partial-delivery`;
   const legacyBookmark = `${bookmark}&kind=legacy`;
@@ -245,9 +251,12 @@ print(json.dumps(dict(order=order, legacyNumber=headers["Sales-Order-Number"],
       page.getByText('More than one order has this number', { exact: false }),
     ).toBeVisible();
     await expect(legacyLink).toHaveCount(0);
-    await page.screenshot({
-      path: testInfo.outputPath('catalog-combined-sales-ambiguity.png'),
-    });
+    await captureDesignReference(
+      page,
+      testInfo,
+      'combined-sales-ambiguity',
+      setup,
+    );
   } finally {
     setFixtureNumber(order.id, legacyNumber, order.order_number);
   }
@@ -255,15 +264,11 @@ print(json.dumps(dict(order=order, legacyNumber=headers["Sales-Order-Number"],
   expect((await findNumber(order.order_number, true)).status()).toBe(200);
   await expect(partialLink).toHaveAttribute('href', partialBookmark);
   await partialLink.scrollIntoViewIfNeeded();
-  await page.screenshot({
-    path: testInfo.outputPath('catalog-combined-sales-exact.png'),
-  });
+  await captureDesignReference(page, testInfo, 'combined-sales-exact', setup);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
   await partialLink.scrollIntoViewIfNeeded();
-  await page.screenshot({
-    path: testInfo.outputPath('catalog-combined-sales-mobile.png'),
-  });
+  await captureDesignReference(page, testInfo, 'combined-sales-mobile', setup);
   await page.setViewportSize({ width: 1280, height: 900 });
   await partialLink.press('Enter');
   await expect(page).toHaveURL(partialBookmark);

@@ -296,6 +296,7 @@ jobs:
           name: article-catalog-browser-${{ github.run_attempt }}
           path: |
             backend/ui-candidate/test-results/**/catalog-*.png
+            backend/ui-candidate/test-results/**/design-reference-combined-sales-*
             backend/ui-candidate/test-results/**/design-reference-purchase-*-live-*
             backend/ui-candidate/test-results/**/design-reference-workspace-assistant-live-*
             backend/ui-candidate/test-results/**/design-reference-article-documents-live-*

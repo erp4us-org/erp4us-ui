@@ -64,7 +64,7 @@ function decodeRow(
     order.orderNumber !== number ||
     currency !== 'EUR' ||
     typeof total !== 'string' ||
-    !/^(?:0|[1-9][0-9]{0,10})\.[0-9]{2}$/.test(total)
+    !/^(?:0|[1-9][0-9]{0,10})\.[0-9]{2}(?![\s\S])/.test(total)
   )
     return null;
   if (filter) {
