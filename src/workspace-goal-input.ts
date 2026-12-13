@@ -13,8 +13,8 @@ import { NavigationStart, Router, RouterLink } from '@angular/router';
 import {
   LucideArrowRight,
   LucideCornerDownLeft,
-  LucideMessageSquare,
   LucideSearch,
+  LucideSparkles,
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { readArticleCatalog } from './article-catalog-api';
@@ -101,8 +101,8 @@ const goalPrefix =
     RouterLink,
     LucideArrowRight,
     LucideCornerDownLeft,
-    LucideMessageSquare,
     LucideSearch,
+    LucideSparkles,
     ArticleSearchEvidence,
     WorkspaceAssistant,
     WorkspaceIntentPilot,
@@ -163,7 +163,7 @@ const goalPrefix =
             [attr.title]="t()('workspaceConversation')"
             (click)="toggleEntry()"
           >
-            <svg lucideMessageSquare aria-hidden="true"></svg>
+            <svg lucideSparkles aria-hidden="true"></svg>
           </button>
         </div>
         <span class="sr-only" id="workspace-goal-instructions">{{
@@ -326,7 +326,6 @@ const goalPrefix =
   styles: `
     :host {
       display: block;
-      flex: 1 1 18rem;
       min-inline-size: 0;
     }
 
@@ -336,9 +335,10 @@ const goalPrefix =
 
     .search-popup.populated {
       position: absolute;
-      inset-inline-end: 0;
+      left: 50%;
+      transform: translateX(-50%);
       inset-block-start: 100%;
-      inline-size: min(42rem, calc(100vw - 2 * var(--space-4)));
+      inline-size: min(42rem, calc(100vw - 2 * var(--shell-inline)));
       max-block-size: min(60dvb, 30rem);
       overflow: auto;
       overflow-wrap: anywhere;
@@ -382,12 +382,33 @@ const goalPrefix =
 
     .goal-controls {
       display: flex;
-      gap: var(--space-2);
+      align-items: center;
+      gap: var(--space-1);
+      padding: var(--space-1);
+      border: var(--border-width) solid var(--edge-strong);
+      border-radius: var(--radius-lg);
+      background: var(--nav);
+    }
+
+    .goal-controls > button {
+      padding-inline: var(--space-2);
+    }
+
+    .goal-controls > button:last-child {
+      border-color: transparent;
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .goal-controls > button[aria-expanded='true'] {
+      border-color: var(--accent);
     }
 
     input {
       flex: 1;
       min-inline-size: 0;
+      border-color: transparent;
+      background: transparent;
     }
 
     .goal-hint,
@@ -420,13 +441,9 @@ const goalPrefix =
     }
 
     @media (max-width: 760px) {
-      :host {
-        flex-basis: 100%;
-      }
-
       .search-popup.populated {
         padding: var(--space-3);
-        inline-size: 100%;
+        max-block-size: min(58dvb, 30rem);
       }
 
       .goal-controls > * {

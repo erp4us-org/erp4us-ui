@@ -89,9 +89,7 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill(bearer);
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await page
-    .getByLabel('Company and organization')
-    .selectOption({ label: 'NovaMotion' });
+  await selectNovaMotion(page.getByLabel('Company and organization'));
   await page
     .getByRole('navigation', { name: 'Modules' })
     .getByRole('link', { name: 'Purchase orders' })
@@ -263,3 +261,4 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
   await page.getByRole('button', { name: 'Retry purchase order read' }).click();
   await expect(first).toBeVisible();
 });
+import { selectNovaMotion } from './support/workspace-preferences';

@@ -39,7 +39,7 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
   await page.getByLabel('Demo token').fill(bearer);
   await page.getByRole('button', { name: 'Use for this session' }).click();
   const scope = page.getByLabel('Company and organization');
-  await scope.selectOption({ label: 'NovaMotion' });
+  await selectNovaMotion(scope);
   const headers = {
     Authorization: `Bearer ${bearer}`,
     'X-Erp4us-Tenant': tenant,
@@ -218,9 +218,7 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
   ).toBeVisible();
   await expect(save).toHaveCount(0);
 
-  await scope.selectOption({
-    label: `${tenant.slice(0, 8)} / ${otherOrganization.slice(0, 8)}`,
-  });
+  await selectCompanyScope(scope, tenant, otherOrganization);
   await expect(page).toHaveURL(detail);
   await expect(
     main.getByText(/Select the company and organization from the link/),
@@ -238,8 +236,12 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
       })
     ).status(),
   ).toBe(403);
-  await scope.selectOption({ label: 'NovaMotion' });
+  await selectNovaMotion(scope);
   await expect(
     main.getByRole('heading', { name: `${name} reviewed` }),
   ).toBeVisible();
 });
+import {
+  selectCompanyScope,
+  selectNovaMotion,
+} from './support/workspace-preferences';

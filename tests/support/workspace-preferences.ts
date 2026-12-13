@@ -1,4 +1,25 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+
+export async function selectCompanyScope(
+  picker: Locator,
+  tenant: string,
+  organization: string,
+) {
+  const option = picker.locator(
+    `option[data-tenant="${tenant}"][data-organization="${organization}"]`,
+  );
+  await picker.selectOption(
+    await option.evaluate((entry: HTMLOptionElement) => entry.value),
+  );
+}
+
+export function selectNovaMotion(picker: Locator) {
+  return selectCompanyScope(
+    picker,
+    'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
+    '3e793fb5-75a7-45f6-8f66-45a58fcec674',
+  );
+}
 
 export function personalSettings(page: Page) {
   return page.getByRole('banner').getByRole('button', {

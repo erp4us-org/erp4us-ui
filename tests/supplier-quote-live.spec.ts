@@ -118,7 +118,7 @@ print(json.dumps({
     supplierQuoteDrafts: true,
   });
   const scope = page.getByLabel('Company and organization');
-  await scope.selectOption({ label: 'NovaMotion' });
+  await selectNovaMotion(scope);
   await openWorkspaceConversation(page);
   await page.getByRole('link', { name: quoteTitle }).click();
   const articleInput = page.getByRole('group', {
@@ -284,7 +284,7 @@ master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
     supplierQuoteDrafts: true,
     supplierQuoteReviewedSave: true,
   });
-  await scope.selectOption({ label: 'NovaMotion' });
+  await selectNovaMotion(scope);
   await openWorkspaceConversation(page);
   await page.getByRole('link', { name: quoteTitle }).click();
   await page.getByLabel('Article ID', { exact: true }).fill(article.id);
@@ -441,7 +441,7 @@ master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
   await connectStockReader(page, buyer, undefined, {
     supplierQuoteDrafts: true,
   });
-  await scope.selectOption({ label: 'NovaMotion' });
+  await selectNovaMotion(scope);
   await openWorkspaceConversation(page);
   await page.getByRole('link', { name: quoteTitle }).click();
   await expect(
@@ -456,9 +456,7 @@ master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
     [tenant, otherOrganization],
     [otherTenant, externalOrganization],
   ]) {
-    await scope.selectOption({
-      label: `${tenantId.slice(0, 8)} / ${organizationId.slice(0, 8)}`,
-    });
+    await selectCompanyScope(scope, tenantId, organizationId);
     await expect(saved).toHaveCount(0);
     await expect(policySaved).toHaveCount(0);
     await id.fill(halfUpId);
@@ -468,3 +466,7 @@ master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
     await expect(page.getByText(/draft was not found/)).toBeVisible();
   }
 });
+import {
+  selectCompanyScope,
+  selectNovaMotion,
+} from './support/workspace-preferences';

@@ -557,9 +557,7 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
   await expect(
     page.getByText('Interpreted filter', { exact: true }),
   ).toBeVisible();
-  await expect(
-    page.locator('main dd', { hasText: /^NovaMotion$/ }),
-  ).toBeVisible();
+  await expect(page.locator('main dd', { hasText: /^Scope 1$/ })).toBeVisible();
   await capture(page, 'search-from-global-prompt');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'View help' })).toBeFocused();

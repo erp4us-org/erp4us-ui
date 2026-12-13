@@ -198,6 +198,8 @@ for (const design of designs) {
 }
 
 const actorId = 'c91e4897-7e64-4795-9d29-b2640f49c7a1';
+const company =
+  'NovaMotion International Drive Systems & Industrial Automation GmbH';
 const workspaceGrants = [
   {
     tenant_id: 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
@@ -363,7 +365,18 @@ test('a long verified display name stays plain text and usable in the mobile set
     const path = new URL(request.url()).pathname;
     ownerRequests.push(`${request.method()} ${path}`);
     return route.fulfill({
-      json: { actor_id: actorId, grants: workspaceGrants, display_name: name },
+      json: {
+        actor_id: actorId,
+        grants: [
+          {
+            ...workspaceGrants[0],
+            tenant_name: company,
+            organization_name: 'Assembly and Distribution',
+          },
+          workspaceGrants[1],
+        ],
+        display_name: name,
+      },
     });
   });
   await page.goto('/local-access');
@@ -374,6 +387,33 @@ test('a long verified display name stays plain text and usable in the mobile set
   const scope = header.getByLabel('Company and organization');
   await expect(preferences).toHaveAccessibleName(`Personal settings · ${name}`);
   await expect(preferences.getByText(name, { exact: true })).toBeVisible();
+  await expect(scope.locator('option').first()).toHaveText(
+    `${company} / Assembly and Distribution`,
+  );
+  await expect(scope.locator('option').last()).toHaveText('Scope 2');
+  const search = header.getByRole('search');
+  await expect(search).toHaveCount(1);
+  for (const viewport of [320, 390, 901, 1440]) {
+    await page.setViewportSize({ width: viewport, height: 720 });
+    const searchBox = await search.boundingBox();
+    const scopeBox = await scope.boundingBox();
+    const accountBox = await preferences.boundingBox();
+    expect(searchBox).not.toBeNull();
+    expect(scopeBox).not.toBeNull();
+    expect(accountBox).not.toBeNull();
+    if (!searchBox || !scopeBox || !accountBox) continue;
+    expect(searchBox.x + searchBox.width / 2).toBeCloseTo(viewport / 2, 0);
+    expect(accountBox.x + accountBox.width).toBeGreaterThan(viewport - 24);
+    if (viewport > 900) {
+      expect(scopeBox.x + scopeBox.width).toBeLessThan(searchBox.x);
+      expect(searchBox.x + searchBox.width).toBeLessThan(accountBox.x);
+      expect(accountBox.y).toBeGreaterThanOrEqual(searchBox.y);
+    } else {
+      expect(accountBox.y + accountBox.height).toBeLessThan(searchBox.y);
+      expect(scopeBox.x + scopeBox.width).toBeLessThan(accountBox.x);
+    }
+  }
+  await page.setViewportSize({ width, height: 720 });
   await scope.selectOption('1');
   await expect(preferences).toHaveAccessibleName(`Personal settings · ${name}`);
   await expect(preferences).toBeInViewport({ ratio: 1 });

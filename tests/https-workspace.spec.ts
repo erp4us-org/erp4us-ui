@@ -533,7 +533,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   await openWorkspaceAccess(page, { hosted: true });
   await login(page, 'model-operator');
   const company = page.getByLabel('Company and organization');
-  await company.selectOption({ label: 'NovaMotion' });
+  await selectNovaMotion(company);
   await page.getByRole('link', { name: 'Master data', exact: true }).click();
   await page.getByRole('link', { name: 'Register product' }).click();
   await page.getByLabel('SKU', { exact: true }).fill('HTTPS-MODEL-MOTOR');
@@ -671,7 +671,11 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   expect(await refreshedStatus.json()).toEqual(before);
 
   const foreignStatus = page.waitForResponse(`${workspace}${modelPath}`);
-  await company.selectOption({ label: 'a260610d / 2886c61e' });
+  await selectCompanyScope(
+    company,
+    'a260610d-ebcf-4bb7-b871-9d221ace30a8',
+    '2886c61e-85d8-4688-813a-b59c6641f9f8',
+  );
   expect((await foreignStatus).status()).toBe(403);
   await expect(main.getByText('Access denied to model status.')).toBeVisible();
   await expect(assistant).toHaveCount(0);
@@ -825,3 +829,7 @@ test('real HTTPS: a missing, wrong or changed callback issuer stops before code 
   }
   expect(tokenRequests).toEqual([]);
 });
+import {
+  selectCompanyScope,
+  selectNovaMotion,
+} from './support/workspace-preferences';

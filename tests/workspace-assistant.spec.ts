@@ -96,7 +96,7 @@ test('fixture: the shared prompt opens and restores scoped owner evidence by key
   });
   await page.setViewportSize({ width: 1440, height: 900 });
   const { prompt, panel, ask } = await open(page);
-  await expect(panel.getByText('NovaMotion', { exact: true })).toBeVisible();
+  await expect(panel.getByText('Scope 1', { exact: true })).toBeVisible();
   await panel.getByRole('button', { name: example }).press('Enter');
   await expect(prompt).toBeFocused();
   await expect(prompt).toHaveValue(example);

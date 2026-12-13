@@ -813,6 +813,8 @@ const en = {
     'Use your organization’s account. After signing in, check your company and organization. Sign out before switching accounts.',
   signInUnavailable: 'Sign-in is unavailable. Contact your administrator.',
   selectScope: 'Company and organization',
+  shellScopeNameUnavailable: 'Company and organization name unavailable',
+  shellScopeNumber: 'Scope',
   manufacturing: 'Manufacturing',
   productionRunReview: 'Saved production run',
   shipmentReview: 'Saved shipment review',
@@ -2102,6 +2104,9 @@ const de: typeof en = {
   signInUnavailable:
     'Die Anmeldung ist nicht verfügbar. Wende dich an deine Administration.',
   selectScope: 'Mandant und Organisation',
+  shellScopeNameUnavailable:
+    'Name für Mandant und Organisation nicht verfügbar',
+  shellScopeNumber: 'Bereich',
   manufacturing: 'Fertigung',
   productionRunReview: 'Gespeicherter Fertigungslauf',
   shipmentReview: 'Gespeicherter Versand',
