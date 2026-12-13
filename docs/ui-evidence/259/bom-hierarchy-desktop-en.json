@@ -1,0 +1,11 @@
+{
+  "ui": "d8d3ebd632cd6ac25e16ae117bb1db7c42dcd8c0",
+  "setup": "NovaMotion simulation, mock Angular build",
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "route": "/manufacturing/boms/NM-PACKER/A/structure?tenant=ddcae139-c1e8-47d2-8b48-349cb6f30ce5&organization=3e793fb5-75a7-45f6-8f66-45a58fcec674",
+  "locale": "en",
+  "theme": "light"
+}
