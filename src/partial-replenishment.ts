@@ -314,7 +314,7 @@ export class PartialReplenishment {
         sent?.kind === 'denied' || recorded.kind === 'denied'
           ? 'stockDenied'
           : this.uncertain()
-            ? 'locatedUncertain'
+            ? 'admissionUncertain'
             : 'partialStale',
       );
     });

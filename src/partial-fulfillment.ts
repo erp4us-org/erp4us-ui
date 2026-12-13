@@ -543,7 +543,7 @@ export class PartialFulfillment {
       entry?.kind === 'denied'
         ? 'stockDenied'
         : uncertain
-          ? 'locatedUncertain'
+          ? 'admissionUncertain'
           : sent === 'missing'
             ? 'admissionUnsupported'
             : sent === 'invalid'
