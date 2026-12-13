@@ -1,0 +1,451 @@
+<section
+  erpListPanel
+  headingId="partial-lines"
+  [title]="t()('partialDelivery')"
+>
+  <p>{{ t()('partialEvidenceIntro') }}</p>
+  <erp-table-scroll labelledBy="partial-lines">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{{ t()('sku') }}</th>
+          <th scope="col">{{ t()('partialRequested') }}</th>
+          <th scope="col">{{ t()('partialHeld') }}</th>
+          <th scope="col">{{ t()('partialDispatched') }}</th>
+          <th scope="col">{{ t()('partialRemaining') }}</th>
+          <th scope="col">{{ t()('partialBackordered') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (line of order().lines; track line.id) {
+          @let row = state().rows.get(line.id);
+          <tr>
+            <th scope="row">
+              <button
+                type="button"
+                [attr.aria-pressed]="selected().id === line.id"
+                [disabled]="
+                  state().busy || !!state().review || !!state().receipt
+                "
+                (click)="select(line)"
+              >
+                <svg lucideArrowRight aria-hidden="true"></svg>
+                {{ line.sku }} / {{ line.product_revision }}
+              </button>
+              <small>{{ line.name }}</small>
+            </th>
+            <td>{{ line.pieces }} {{ line.unit }}</td>
+            @if (row?.kind === 'ok') {
+              <td>{{ row.value.position.held }} {{ line.unit }}</td>
+              <td>{{ row.value.position.shipped }} {{ line.unit }}</td>
+              <td>
+                {{ +row.value.position.held + +row.value.position.backordered }}
+                {{ line.unit }}
+              </td>
+              <td>
+                <erp-status-label
+                  [tone]="
+                    row.value.position.backordered === '0'
+                      ? 'neutral'
+                      : 'warning'
+                  "
+                >
+                  {{ row.value.position.backordered }} {{ line.unit }}
+                </erp-status-label>
+              </td>
+            } @else {
+              <td colspan="4">{{ t()(evidenceMessage(row)) }}</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </erp-table-scroll>
+  @if (canRead() && !state().receipt && !state().review) {
+    <div class="actions">
+      <button type="button" [disabled]="state().busy" (click)="refresh()">
+        <svg lucideRefreshCw aria-hidden="true"></svg>
+        {{ t()('partialRefresh') }}
+      </button>
+    </div>
+  }
+</section>
+
+@let line = selected();
+@let selectedRow = state().rows.get(line.id);
+<section class="card decision" aria-labelledby="partial-line-decision">
+  <h2 id="partial-line-decision" #lineHeading tabindex="-1">
+    {{ t()('partialSelectedLine') }}: {{ line.sku }} /
+    {{ line.product_revision }}
+  </h2>
+  @if (state().notice; as notice) {
+    <erp-feedback [message]="t()(notice)" />
+  }
+  @if (state().busy) {
+    <erp-feedback [message]="t()('busy')" />
+  }
+  @if (state().review; as review) {
+    <section aria-labelledby="partial-review">
+      <h3 id="partial-review" #reviewHeading tabindex="-1">
+        @if (review.kind === 'admit') {
+          {{ t()('admissionReview') }}
+        } @else {
+          {{
+            t()(
+              review.command.action === 'dispatch'
+                ? 'partialReviewDispatch'
+                : 'partialReviewAllocate'
+            )
+          }}
+        }
+      </h3>
+      <dl class="entity-details">
+        <dt>{{ t()('salesOrderNumber') }}</dt>
+        <dd>
+          {{ order().orderNumber }} · {{ line.sku }} /
+          {{ line.product_revision }}
+        </dd>
+        @if (review.kind === 'admit') {
+          <dt>{{ t()('partialRequested') }}</dt>
+          <dd>{{ line.pieces }} {{ line.unit }}</dd>
+          <dt>{{ t()('partialWarehouse') }}</dt>
+          <dd>{{ review.warehouse.code }} · {{ review.warehouse.name }}</dd>
+        } @else if (review.command.action === 'dispatch') {
+          <dt>{{ t()('partialDispatchQuantity') }}</dt>
+          <dd>{{ review.command.pieces }} {{ line.unit }}</dd>
+        }
+        <dt>{{ t()('partialLayoutRevision') }}</dt>
+        <dd>{{ review.command.expected_warehouse_revision }}</dd>
+        <dt>
+          {{
+            t()(
+              review.kind === 'admit'
+                ? 'partialOrderRevision'
+                : 'partialPositionRevision'
+            )
+          }}
+        </dt>
+        <dd>
+          {{
+            review.kind === 'admit'
+              ? review.command.expected_order_revision
+              : review.command.expected_revision
+          }}
+        </dd>
+      </dl>
+      @if (review.kind === 'posting') {
+        <p>
+          {{
+            t()(
+              review.command.action === 'dispatch'
+                ? 'partialDispatchMeaning'
+                : 'partialAllocateMeaning'
+            )
+          }}
+        </p>
+        <p>
+          <a
+            [routerLink]="[]"
+            [queryParams]="scopeQuery()"
+            [fragment]="fragmentFor(line.id, review.id)"
+          >
+            {{ t()('partialJournal') }} <code>{{ review.id }}</code>
+          </a>
+        </p>
+      }
+      <div class="actions">
+        <button type="button" [disabled]="state().busy" (click)="submit()">
+          <svg lucideCheck aria-hidden="true"></svg>
+          @if (state().uncertain) {
+            {{ t()('partialRetryExact') }}
+          } @else if (review.kind === 'admit') {
+            {{ t()('partialApplyAdmission') }}
+          } @else {
+            {{
+              t()(
+                review.command.action === 'dispatch'
+                  ? 'partialApplyDispatch'
+                  : 'partialApplyAllocate'
+              )
+            }}
+          }
+        </button>
+        @if (state().uncertain) {
+          <button type="button" [disabled]="state().busy" (click)="refresh()">
+            <svg lucideRefreshCw aria-hidden="true"></svg>
+            {{ t()('partialCheckOutcome') }}
+          </button>
+        } @else {
+          <button type="button" [disabled]="state().busy" (click)="cancel()">
+            <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+          </button>
+        }
+      </div>
+    </section>
+  } @else if (position(); as current) {
+    @if (canReadLayout()) {
+      <a
+        [routerLink]="[warehouseRoute, current.admission.warehouse_id]"
+        [queryParams]="scopeQuery()"
+        fragment="warehouse-stock"
+      >
+        {{ t()('partialWarehouseStock') }}
+      </a>
+    }
+    @if (state().receipt && canReceive() && order().orderNumber; as reference) {
+      <erp-partial-replenishment
+        [destinationId]="current.admission.warehouse_id"
+        [line]="line"
+        [backordered]="current.position.backordered"
+        [reference]="reference"
+        (closed)="closeReceipt()"
+        (recorded)="recordReceipt($event)"
+      />
+    } @else {
+      <div class="actions">
+        @if (canDispatch() && current.position.held !== '0') {
+          <label>
+            {{ t()('partialDispatchQuantity') }}
+            <input [formControl]="quantity" inputmode="numeric" maxlength="4" />
+          </label>
+          <button
+            type="button"
+            [disabled]="state().busy || !dispatchQuantity()"
+            (click)="reviewPosting('dispatch')"
+          >
+            <svg lucideClipboardCheck aria-hidden="true"></svg
+            >{{ t()('partialReviewDispatch') }}
+          </button>
+        }
+        @if (current.position.backordered !== '0' && canAllocate()) {
+          <button
+            type="button"
+            [disabled]="state().busy"
+            (click)="reviewPosting('allocate')"
+          >
+            <svg lucideClipboardCheck aria-hidden="true"></svg
+            >{{ t()('partialReviewAllocate') }}
+          </button>
+        }
+        @if (current.position.backordered !== '0' && canReceive()) {
+          <button
+            type="button"
+            [disabled]="state().busy"
+            (click)="showReceipt()"
+          >
+            <svg lucideArrowRight aria-hidden="true"></svg
+            >{{ t()('partialReceive') }}
+          </button>
+        }
+      </div>
+      @if (!canDispatch() && !canAllocate() && !canReceive()) {
+        <p>{{ t()('partialReadOnly') }}</p>
+      }
+    }
+    <details class="record-provenance">
+      <summary>{{ t()('partialPositionEvidence') }}</summary>
+      <dl class="entity-details">
+        <dt>{{ t()('partialWarehouse') }}</dt>
+        <dd>
+          <code>{{ current.admission.warehouse_id }}</code>
+        </dd>
+        <dt>{{ t()('partialLayoutRevision') }}</dt>
+        <dd>{{ current.layout }}</dd>
+        <dt>{{ t()('partialPositionRevision') }}</dt>
+        <dd>{{ current.position.revision }}</dd>
+        <dt>{{ t()('partialConfirmationEvent') }}</dt>
+        <dd>
+          <code>{{ current.admission.confirmation_event_id }}</code>
+        </dd>
+        <dt>{{ t()('partialHeld') }}</dt>
+        <dd>
+          @for (bin of current.position.locations; track bin[0]) {
+            <div>
+              <code>{{ bin[0] }}</code> · {{ bin[1] }} {{ line.unit }}
+            </div>
+          } @empty {
+            {{ current.position.held }} {{ line.unit }}
+          }
+        </dd>
+      </dl>
+    </details>
+  } @else if (
+    canAdmit() && selectedRow?.kind === 'missing' && selectedRow.status === 404
+  ) {
+    <p>{{ t()('partialAdmissionMeaning') }}</p>
+    @if (state().picker) {
+      <erp-partial-warehouse-picker
+        [headers]="headers()"
+        [label]="t()('admissionChoose')"
+        [disabled]="!!state().busy"
+        (selected)="chooseWarehouse($event)"
+      />
+      <button
+        type="button"
+        [disabled]="state().busy || !state().warehouse"
+        (click)="reviewAdmission()"
+      >
+        <svg lucideClipboardCheck aria-hidden="true"></svg
+        >{{ t()('admissionReview') }}
+      </button>
+    } @else {
+      <button type="button" [disabled]="state().busy" (click)="showPicker()">
+        <svg lucideArrowRight aria-hidden="true"></svg
+        >{{ t()('partialChooseWarehouse') }}
+      </button>
+    }
+  }
+  @if (state().journalLinks.length) {
+    <h3>{{ t()('partialJournal') }}</h3>
+    <ul>
+      @for (link of state().journalLinks; track link.command) {
+        <li>
+          <a
+            [routerLink]="[]"
+            [queryParams]="scopeQuery()"
+            [fragment]="
+              link.action === 'receipt'
+                ? receiptFragment(link.line, link.command)
+                : fragmentFor(link.line, link.command)
+            "
+          >
+            {{
+              t()(
+                link.action === 'dispatch'
+                  ? 'partialDispatchEntry'
+                  : link.action === 'allocate'
+                    ? 'partialAllocationEntry'
+                    : 'partialReceiptEntry'
+              )
+            }}
+            · <code>{{ link.command }}</code>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (journalRef(); as ref) {
+  @if (ref.kind === 'replenishment') {
+    <section class="card decision" aria-labelledby="partial-transfer-journal">
+      <h2 id="partial-transfer-journal" #journalHeading tabindex="-1">
+        {{ t()('partialReceiptEntry') }}: {{ ref.line.sku }}
+      </h2>
+      @if (receiptJournalMessage(); as message) {
+        <erp-feedback [message]="t()(message)" />
+      } @else if (receiptJournal.value(); as evidence) {
+        @if (evidence.kind === 'ok') {
+          @let entry = evidence.value;
+          <p>
+            {{ t()('partialReceiptPosted') }} · {{ entry.quantity }}
+            {{ ref.line.unit }} · {{ entry.recorded_at | date: 'medium' }}
+          </p>
+          <dl class="entity-details">
+            <dt>{{ t()('partialSourceBin') }}</dt>
+            <dd>
+              <code>{{ entry.source.location_id }}</code>
+            </dd>
+            <dt>{{ t()('partialDestinationBin') }}</dt>
+            <dd>
+              <code>{{ entry.destination.location_id }}</code>
+            </dd>
+            <dt>{{ t()('partialReceiptEntry') }}</dt>
+            <dd>
+              <code>{{ entry.movement_id }}</code>
+            </dd>
+          </dl>
+        }
+      }
+      <div class="actions">
+        @if (receiptJournal.hasValue()) {
+          <button
+            type="button"
+            [disabled]="receiptJournal.isLoading()"
+            (click)="receiptJournal.reload()"
+          >
+            <svg lucideRefreshCw aria-hidden="true"></svg>
+            {{ t()('partialRefreshJournal') }}
+          </button>
+        }
+        <a [routerLink]="[]" [queryParams]="scopeQuery()">{{
+          t()('salesOrderDetail')
+        }}</a>
+      </div>
+    </section>
+  } @else {
+    <section class="card decision" aria-labelledby="partial-journal">
+      <h2 id="partial-journal" #journalHeading tabindex="-1">
+        {{ t()('partialJournal') }}: {{ ref.line.sku }}
+      </h2>
+      @if (!canRead()) {
+        <erp-feedback [message]="t()('stockDenied')" />
+      } @else if (journal.isLoading()) {
+        <erp-feedback [message]="t()('busy')" />
+      } @else if (journal.value(); as evidence) {
+        @if (evidence.kind === 'ok') {
+          @let entry = evidence.value;
+          <p>
+            {{
+              t()(
+                entry.intent.action === 'dispatch'
+                  ? 'partialDispatchEntry'
+                  : 'partialAllocationEntry'
+              )
+            }}
+            · {{ entry.moved }} {{ ref.line.unit }} ·
+            {{ entry.recorded_at | date: 'medium' }}
+          </p>
+          <p>{{ t()('partialHistorical') }}</p>
+          <dl class="entity-details">
+            <dt>{{ t()('partialDispatched') }}</dt>
+            <dd>{{ entry.position.shipped }} {{ ref.line.unit }}</dd>
+            <dt>{{ t()('partialHeld') }}</dt>
+            <dd>{{ entry.position.held }} {{ ref.line.unit }}</dd>
+            <dt>{{ t()('partialBackordered') }}</dt>
+            <dd>{{ entry.position.backordered }} {{ ref.line.unit }}</dd>
+          </dl>
+          <details class="record-provenance">
+            <summary>{{ t()('partialPositionEvidence') }}</summary>
+            <p>
+              <code>{{ entry.command_id }}</code> ·
+              <code>{{ entry.actor }}</code>
+            </p>
+            <ul>
+              @for (bin of entry.bins; track bin[0]) {
+                <li>
+                  <code>{{ bin[0] }}</code> · {{ bin[1] }} {{ ref.line.unit }}
+                </li>
+              }
+            </ul>
+          </details>
+        } @else {
+          <erp-feedback
+            [message]="
+              t()(
+                evidence.kind === 'missing'
+                  ? 'partialEntryMissing'
+                  : evidenceMessage(evidence)
+              )
+            "
+          />
+        }
+      }
+      <div class="actions">
+        @if (canRead()) {
+          <button
+            type="button"
+            [disabled]="journal.isLoading()"
+            (click)="journal.reload()"
+          >
+            <svg lucideRefreshCw aria-hidden="true"></svg
+            >{{ t()('partialRefreshJournal') }}
+          </button>
+        }
+        <a [routerLink]="[]" [queryParams]="scopeQuery()">{{
+          t()('salesOrderDetail')
+        }}</a>
+      </div>
+    </section>
+  }
+}

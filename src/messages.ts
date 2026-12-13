@@ -33,6 +33,10 @@ import {
 import { supplierPricesDe, supplierPricesEn } from './supplier-prices-messages';
 
 import { warehouseDe, warehouseEn } from './warehouse-messages';
+import {
+  partialFulfillmentDe,
+  partialFulfillmentEn,
+} from './partial-fulfillment-messages';
 
 const en = {
   ...bomExplorerEn,
@@ -40,6 +44,7 @@ const en = {
   ...notificationsEn,
   ...purchaseDirectoryEn,
   ...warehouseEn,
+  ...partialFulfillmentEn,
   ...classificationEn,
   ...classificationHelpEn,
   ...articleUnitRolesEn,
@@ -1302,6 +1307,7 @@ const de: typeof en = {
   ...notificationsDe,
   ...purchaseDirectoryDe,
   ...warehouseDe,
+  ...partialFulfillmentDe,
   ...classificationDe,
   ...classificationHelpDe,
   ...articleUnitRolesDe,

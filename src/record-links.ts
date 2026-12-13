@@ -30,6 +30,7 @@ import {
 } from './purchase-directory-api';
 import { receiptId } from './purchase-receipt-api';
 import { salesAllocationSegment, salesOrdersRoute } from './sales-api';
+import { fulfillmentJournalRef } from './partial-fulfillment-api';
 import { supplierQuoteId, supplierQuoteRoute } from './supplier-quote-api';
 import { warehouseRoute } from './warehouse-api';
 import {
@@ -281,6 +282,7 @@ export function recordReturnTarget(value: unknown): string | null {
   if (
     fragment !== undefined &&
     !articleDocument &&
+    !(salesOrder && fulfillmentJournalRef(fragment)) &&
     (!warehouseRecord ||
       !['warehouse-layout', 'warehouse-stock', 'warehouse-journal'].includes(
         fragment,

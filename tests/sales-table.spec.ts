@@ -568,6 +568,11 @@ test('fixture: scoped order reads reject invalid identity, distinguish failures 
     baseURL,
     ['sales.order.read'],
     (route, url) => {
+      if (
+        url.pathname === `/v1/sales/partial-orders/${id}` &&
+        route.request().method() === 'GET'
+      )
+        return route.fulfill({ status: 404 });
       if (url.pathname !== endpoint || route.request().method() !== 'GET')
         return undefined;
       reads.push(url.search);

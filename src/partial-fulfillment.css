@@ -1,0 +1,40 @@
+:host {
+  display: grid;
+  gap: var(--section-gap);
+  min-inline-size: 0;
+}
+
+.decision {
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: end;
+}
+
+small,
+label > input {
+  display: block;
+}
+
+label > input {
+  inline-size: 8ch;
+}
+
+th,
+td {
+  padding: var(--table-cell-block) var(--space-2);
+  text-align: start;
+  vertical-align: top;
+}
+
+td:not([colspan]) {
+  white-space: nowrap;
+}
+
+th small {
+  margin-block-start: var(--space-1);
+}

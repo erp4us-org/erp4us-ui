@@ -384,6 +384,9 @@ test('fixture: a competing release closes the stale upload and refreshes the his
   await page.getByRole('link', { name: 'Open products' }).click();
   await page.getByRole('link', { name: article.sku }).press('Enter');
   await page.getByRole('link', { name: documentTitle }).press('Enter');
+  await expect(
+    page.getByRole('heading', { name: documentTitle }),
+  ).toBeFocused();
   await uploadDatasheet(page, 'B');
   await page.getByRole('button', { name: 'Publish version' }).press('Enter');
   await page

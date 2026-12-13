@@ -46,6 +46,10 @@ See the [desktop and mobile walkthrough](docs/ui-evidence/268/README.md).
 Open `NM-MOTOR-24` from the global search and try **Add PDF datasheet**
 in **Linked documents**. Use only a synthetic PDF; publishing and downloads
 use in-memory data in this simulator. See the [desktop and mobile walkthrough](docs/ui-evidence/270/README.md).
+Select **partial-fulfillment** in **NovaMotion simulation**, apply the reset,
+then open the numbered order from the scenario link. The
+[partial shipment walkthrough](docs/ui-evidence/272/README.md) starts with
+6 EA in the shipping warehouse for a 10 EA line and 3 EA for a second line.
 
 The simulator uses the [pinned owner contracts](https://github.com/erp4us-org/erp4us/tree/caeac7e205d9995e9ab44654e4de652f9b8eba4c/contracts/openapi),
 the [assistant wire format](https://github.com/erp4us-org/erp4us/blob/c0bc426ca01952733c1ad91529abfbee16a58698/docs/development/workspace-intent-pilot.md#model-assisted-read-only-assistant-assistant_v1-516)
@@ -244,6 +248,43 @@ On **Sales orders**, use **Open saved order** after saving, **Open confirmed ord
 The [Sales directory contract from Backend #537](https://github.com/erp4us-org/erp4us/blob/0936a48a2cb0768558880343340fa1006be3b109/contracts/sales-order-directory-v1.md) supports one exact reference at a time: order number, captured customer code, customer ID, line SKU or technical order ID. Browse all orders or continue a search with the owner's cursor. With `master-data.partner.read`, use **Find customer** and choose a current catalog match by code and name. The resulting order search uses that customer's exact ID; the orders still show their saved customer and product snapshots. The same discovery works when choosing a customer for a draft. Workspace also accepts `Find sales orders` or `Find sales orders SO-00000001` (`Kundenaufträge finden` in German) and opens the same search.
 
 Sales assigns the `SO-` number at confirmation. The UI displays the returned number. Opening the scoped bookmark reads the order snapshot and number together by exact technical ID from the directory. Drafts are awaiting a number; previously confirmed orders that the directory explicitly reports as unnumbered keep that status. When the directory route is unsupported, the bookmark falls back to the existing exact UUID read. Older owners also still support browsing; exact directory search and order-number readback are unavailable there. The development `pinned-article` CI job exercises the directory with real Sales, Master Data and MongoDB. Its `article-catalog-browser-*` artifact collects the Sales search, detail, confirmation, tenant denial and mobile screenshots. The frozen compatibility lanes retain their separate pin.
+
+#### Partial delivery and backorders
+
+Open the scoped bookmark for an existing confirmed partial-delivery order, or
+choose **Order ID** in **Sales orders** and enter its exact technical ID.
+Sales supplies the `SO-` reference on the result and detail. The
+[isolated owner reference](https://github.com/erp4us-org/erp4us/blob/26952a23262d92d67656ea38068caabd3ad3fc39/contracts/partial-fulfillment-reference.md)
+exposes partial orders by UUID; its regular directory does not list them or
+resolve them by order number. The classic order creation and confirmation flow
+still uses its existing single-line contract.
+
+The order detail shows requested pieces from Sales and current allocated,
+dispatched, remaining and backordered pieces from Inventory. Choose a line and
+shipping warehouse to review an initial allocation. Review a dispatch only
+after Inventory records held pieces. For a backorder, **Receive from another
+warehouse** uses the existing internal stock transfer. Confirm its receipt,
+return to the same line, explicitly allocate available stock, then review and
+post a separate dispatch. The receipt changes warehouse stock; it does not
+allocate or dispatch anything. Other lines retain their own holds.
+
+Reading the position and fulfillment journal requires
+`inventory.reservation.read` in addition to the scoped `sales.order.read`.
+Allocation and dispatch have separate Inventory reserve and settle grants.
+The receipt also requires warehouse layout, stock, transfer and journal grants.
+After a conflict, refresh evidence before preparing another command. If the
+outcome is uncertain, check the exact journal first or retry the reviewed
+request with its original ID, actor and scope. Bookmark posting links while
+they are visible: Inventory provides exact fulfillment entries by command ID,
+without an order-wide journal list. Journal bookmarks reread historical
+evidence; they do not replay writes.
+
+The existing `pinned-article` CI job exercises this flow at Backend
+`26952a23262d92d67656ea38068caabd3ad3fc39`, with isolated Sales and Inventory,
+MongoDB and synthetic signed actors. Keep the legacy automatic reservation
+worker off the reference scope so it cannot claim the same line. The frozen
+static compatibility and real HTTPS/OIDC lanes retain their existing profiles;
+this pilot still needs joined HTTPS/OIDC evidence before Alpha exposure.
 
 See the [cutover evidence](docs/ui-cutover.md) for the upstream reconciliation, pinned run history and rollback procedure.
 

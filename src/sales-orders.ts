@@ -29,6 +29,7 @@ import { ArticleApi, isArticleId } from './article-api';
 import { ExecutionPreview, isPreviewProduct } from './execution-preview-api';
 import type { Message } from './messages';
 import type { PartnerReference } from './partner-api';
+import { readPartialOrder, type PartialOrder } from './partial-order-api';
 import { Preferences } from './preferences';
 import { ProductionExecution } from './production-execution';
 import { runPins } from './production-run-ref';
@@ -304,6 +305,17 @@ interface Page<T> {
             </button>
           }
         </div>
+        @if (partialMatch(); as order) {
+          <p>
+            <a
+              [routerLink]="[salesOrdersRoute, order.id]"
+              [queryParams]="orderScope()"
+            >
+              {{ order.orderNumber ?? t()('salesUnnumberedDraft') }}
+            </a>
+            · {{ order.customer.name }} · {{ t()('partialDelivery') }}
+          </p>
+        }
         @if (orders().items.length) {
           <erp-table-scroll labelledBy="sales-saved-orders">
             <table class="workspace-table" aria-labelledby="sales-saved-orders">
@@ -649,6 +661,7 @@ export class SalesOrders {
   readonly products = signal<Product[]>([]);
   readonly nextCustomer = signal<string | null>(null);
   readonly orders = signal<SalesPage>({ items: [], next_after: null });
+  protected readonly partialMatch = signal<PartialOrder | null>(null);
   protected readonly filterLabels = salesFilters;
   protected readonly filterFields = Object.keys(
     salesFilters,
@@ -727,6 +740,7 @@ export class SalesOrders {
       this.products.set([]);
       this.nextCustomer.set(null);
       this.orders.set({ items: [], next_after: null });
+      this.partialMatch.set(null);
       this.executionSelection.set(null);
       this.newDraft();
       this.cancelReview();
@@ -803,6 +817,7 @@ export class SalesOrders {
       this.cancelReview();
       this.executionSelection.set(null);
       this.orders.set({ items: [], next_after: null });
+      this.partialMatch.set(null);
       this.appliedFilter.set(null);
       this.appliedCustomer.set(null);
       this.legacyList.set(false);
@@ -846,6 +861,7 @@ export class SalesOrders {
     this.cancelReview();
     this.executionSelection.set(null);
     this.orders.set({ items: [], next_after: null });
+    this.partialMatch.set(null);
     this.legacyList.set(false);
     this.listMessage.set('busy');
     try {
@@ -873,6 +889,26 @@ export class SalesOrders {
       if (signal.aborted || this.currentAccess() !== access) return;
       this.legacyList.set(result.kind === 'unsupported');
       this.orders.set(page);
+      if (filter?.field === 'order_id' && !page.items.length && !cursor) {
+        // The Sales directory deliberately excludes the separately stored partial orders.
+        const partial = await readPartialOrder(
+          filter.value,
+          access.headers,
+          signal,
+        );
+        if (signal.aborted || this.currentAccess() !== access) return;
+        if (partial.kind === 'ok') {
+          this.partialMatch.set(partial.value);
+          this.listMessage.set(null);
+          return;
+        }
+        if (partial.kind !== 'missing') {
+          this.listMessage.set(
+            partial.kind === 'denied' ? 'salesReadRequired' : 'unavailable',
+          );
+          return;
+        }
+      }
       this.listMessage.set(
         page.items.length ? null : filter ? 'salesNoMatches' : 'salesNoOrders',
       );
