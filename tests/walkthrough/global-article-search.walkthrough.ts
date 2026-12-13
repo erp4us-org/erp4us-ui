@@ -58,7 +58,7 @@ test('find an Article from the workspace and open its details', async ({
         page.getByText('Interpreted filter', { exact: true }),
       ).toBeVisible();
       await expect(
-        page.locator('dd').filter({ hasText: /^NovaMotion$/ }),
+        page.locator('dd').filter({ hasText: /^Scope 1$/ }),
       ).toBeVisible();
       await expect(result).toHaveAttribute('href', detailPath);
       await caption(
