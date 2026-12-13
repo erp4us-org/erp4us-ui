@@ -260,6 +260,8 @@ Enter a classic catalog term such as `motor`. In profiles with the Article previ
 
 Compact keywords and SKU-shaped references, active filters, sort and object type can be reopened in that verified scope after sign-in. Choose the linked company and organization if a different one is selected. Longer or free-form searches stay in the current view and must be entered again if reopened. For those phrases, partner search needs a selected Customer or Supplier role and uses the existing bounded POST lookup; an older owner may also require a role and code order. Owner cursors stay in memory and reopened links start at the first page.
 
+See the [running desktop and mobile walkthrough](docs/ui-evidence/265/README.md) for the `motor` search, the filtered Article results and the company switch.
+
 | Goal | Example and next step |
 | --- | --- |
 | Article lookup | `motor` searches the Article catalog by SKU or name. `Find article NM-1000`, `Finde Artikel NM-1000`, and `Find article named "Input socket"` open exact lookup. Results link to scoped Article records. |

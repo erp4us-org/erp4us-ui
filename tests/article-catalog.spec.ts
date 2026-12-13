@@ -273,12 +273,12 @@ for (const viewport of [
     });
     await catalogSearch.press('Enter');
     const table = main.getByRole('table', { name: 'Article catalog' });
+    await expect(table).toContainText('Not preferred in this scope');
     await expect(table.getByRole('link')).toHaveCount(20);
     await main.getByRole('button', { name: 'Next page' }).press('Enter');
     await expect(table.getByRole('link')).toHaveText(['NM-21']);
     await main.getByRole('button', { name: 'Previous page' }).press('Enter');
     await expect(table.getByRole('link')).toHaveCount(20);
-    await expect(table).toContainText('Not preferred in this scope');
     if (viewport.name === 'mobile') {
       await expect(
         main

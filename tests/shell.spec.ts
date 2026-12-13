@@ -464,6 +464,9 @@ test('the verified workspace goal is separate from header preferences', async ({
       .getByRole('link', { name: 'Local demo access' }),
   ).toBeVisible();
   await expect(goal).toBeVisible();
+  await expect(
+    page.getByRole('contentinfo').getByText('Inbox disabled', { exact: true }),
+  ).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await expect(page).toHaveScreenshot('workspace-scoped-settings-light.png', {
     maxDiffPixelRatio: 0.002,
