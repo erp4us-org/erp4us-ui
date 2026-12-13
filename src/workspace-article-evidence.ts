@@ -45,7 +45,6 @@ import {
       <erp-feedback [message]="status()" />
       @if (preview(); as result) {
         @if (references().length) {
-          <p>{{ t()('articleEvidenceReread') }}</p>
           <ul class="references">
             @for (
               reference of references();
@@ -75,6 +74,7 @@ import {
               </li>
             }
           </ul>
+          <p>{{ t()('articleEvidenceReread') }}</p>
         }
         <details>
           <summary>{{ t()('articleEvidenceClassic') }}</summary>

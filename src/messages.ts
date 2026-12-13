@@ -248,14 +248,14 @@ const en = {
     'The preview did not return verifiable Article evidence.',
   articleEvidenceTitle: 'Article evidence preview',
   articleEvidenceIntro:
-    'Use the search above to check a synthetic collection. No model is used.',
+    'Synthetic collection preview. No model is used.',
   articleEvidenceInput:
     'Enter an Article keyword or SKU in the global search to preview synthetic evidence.',
   articleEvidenceNeedsAccess:
     'Article read access in a verified company and organization is required.',
   articleEvidenceOpen: 'Preview synthetic evidence',
   articleEvidenceReread:
-    'Master Data verified these references. Opening a link reads the current Article.',
+    'Opening a reference reads the current Article from Master Data.',
   articleEvidenceArticle: 'Article',
   articleEvidenceObserved: 'Verified at (UTC)',
   articleEvidenceClassic: 'Classic Article results',
@@ -1545,14 +1545,14 @@ const de: typeof en = {
     'Die Vorschau hat keine überprüfbaren Artikelbelege zurückgegeben.',
   articleEvidenceTitle: 'Artikelbeleg-Vorschau',
   articleEvidenceIntro:
-    'Die Suche oben prüft eine synthetische Sammlung. Es wird kein Modell verwendet.',
+    'Vorschau einer synthetischen Sammlung. Ohne Modell.',
   articleEvidenceInput:
     'Gib einen Suchbegriff oder eine Artikelnummer in die globale Suche ein, um synthetische Belege zu prüfen.',
   articleEvidenceNeedsAccess:
     'Leserechte für Artikel in einem bestätigten Unternehmen und einer bestätigten Organisation sind erforderlich.',
   articleEvidenceOpen: 'Synthetische Belege prüfen',
   articleEvidenceReread:
-    'Die Stammdaten haben diese Referenzen geprüft. Ein Link öffnet den aktuellen Artikel.',
+    'Ein Link liest den aktuellen Artikel erneut aus den Stammdaten.',
   articleEvidenceArticle: 'Artikel',
   articleEvidenceObserved: 'Geprüft um (UTC)',
   articleEvidenceClassic: 'Klassische Artikelergebnisse',
