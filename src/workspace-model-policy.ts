@@ -63,6 +63,10 @@ type WriteNotice =
       overflow-wrap: anywhere;
     }
 
+    .policy-summary thead th:first-child {
+      inline-size: 42%;
+    }
+
     .policy-revision code {
       overflow-wrap: anywhere;
     }
