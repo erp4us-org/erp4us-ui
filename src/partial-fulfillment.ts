@@ -141,6 +141,8 @@ export class PartialFulfillment {
     viewChild<ElementRef<HTMLHeadingElement>>('reviewHeading');
   private readonly lineHeading =
     viewChild<ElementRef<HTMLHeadingElement>>('lineHeading');
+  private readonly journalHeading =
+    viewChild<ElementRef<HTMLHeadingElement>>('journalHeading');
 
   private readonly access = computed(() => {
     const grant = this.api.grant();
@@ -286,6 +288,9 @@ export class PartialFulfillment {
       });
     });
     effect(() => this.reviewHeading()?.nativeElement.focus());
+    effect(() => {
+      if (this.journalRef()) this.journalHeading()?.nativeElement.focus();
+    });
   }
 
   protected evidenceMessage(row?: WarehouseResult<Fulfillment>): Message {
@@ -553,7 +558,10 @@ export class PartialFulfillment {
       review: uncertain ? review : undefined,
       uncertain,
       notice,
-      rows: new Map(this.state().rows).set(line.id, { kind: 'stale' }),
+      rows: new Map(this.state().rows).set(
+        line.id,
+        snapshot.kind === 'denied' ? snapshot : { kind: 'stale' },
+      ),
     });
   }
 

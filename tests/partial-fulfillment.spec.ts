@@ -136,6 +136,7 @@ test('operator ships six, receives and reallocates four, and reopens the origina
   const historical = page.getByRole('region', {
     name: 'Fulfillment journal entry: NM-1000',
   });
+  await expect(historical.getByRole('heading', { level: 2 })).toBeFocused();
   await expect(historical).toContainText('Recorded dispatch · 6 EA');
   await expect(historical).toContainText('4 EA');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(

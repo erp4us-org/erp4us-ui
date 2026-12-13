@@ -70,7 +70,7 @@ export async function replenish(page: Page, source: string) {
     .getByLabel('Source bin')
     .selectOption({ label: source === 'SOURCE' ? 'A · Bin A' : 'A · A' });
   await page
-    .getByLabel(/^Receiving bin/)
+    .getByRole('combobox', { name: /^Receiving bin/ })
     .selectOption({ label: source === 'SOURCE' ? 'A · Bin A' : 'A · A' });
   await expect(page.getByLabel('Pieces to receive')).toHaveValue('4');
   await page.getByRole('button', { name: 'Review internal receipt' }).click();

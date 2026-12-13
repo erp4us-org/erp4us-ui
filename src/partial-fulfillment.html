@@ -61,13 +61,11 @@
       </tbody>
     </table>
   </erp-table-scroll>
-  @if (
-    canRead() && !state().receipt && (!state().review || state().uncertain)
-  ) {
+  @if (canRead() && !state().receipt && !state().review) {
     <div class="actions">
       <button type="button" [disabled]="state().busy" (click)="refresh()">
         <svg lucideRefreshCw aria-hidden="true"></svg>
-        {{ t()(state().uncertain ? 'partialCheckOutcome' : 'partialRefresh') }}
+        {{ t()('partialRefresh') }}
       </button>
     </div>
   }
@@ -172,7 +170,12 @@
             }}
           }
         </button>
-        @if (!state().uncertain) {
+        @if (state().uncertain) {
+          <button type="button" [disabled]="state().busy" (click)="refresh()">
+            <svg lucideRefreshCw aria-hidden="true"></svg>
+            {{ t()('partialCheckOutcome') }}
+          </button>
+        } @else {
           <button type="button" [disabled]="state().busy" (click)="cancel()">
             <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
           </button>
@@ -326,7 +329,7 @@
 @if (journalRef(); as ref) {
   @if (ref.kind === 'replenishment') {
     <section class="card decision" aria-labelledby="partial-transfer-journal">
-      <h2 id="partial-transfer-journal">
+      <h2 id="partial-transfer-journal" #journalHeading tabindex="-1">
         {{ t()('partialReceiptEntry') }}: {{ ref.line.sku }}
       </h2>
       @if (receiptJournalMessage(); as message) {
@@ -362,7 +365,7 @@
             (click)="receiptJournal.reload()"
           >
             <svg lucideRefreshCw aria-hidden="true"></svg>
-            {{ t()('partialCheckOutcome') }}
+            {{ t()('partialRefreshJournal') }}
           </button>
         }
         <a [routerLink]="[]" [queryParams]="scopeQuery()">{{
@@ -372,7 +375,7 @@
     </section>
   } @else {
     <section class="card decision" aria-labelledby="partial-journal">
-      <h2 id="partial-journal">
+      <h2 id="partial-journal" #journalHeading tabindex="-1">
         {{ t()('partialJournal') }}: {{ ref.line.sku }}
       </h2>
       @if (!canRead()) {
@@ -436,7 +439,7 @@
             (click)="journal.reload()"
           >
             <svg lucideRefreshCw aria-hidden="true"></svg
-            >{{ t()('partialCheckOutcome') }}
+            >{{ t()('partialRefreshJournal') }}
           </button>
         }
         <a [routerLink]="[]" [queryParams]="scopeQuery()">{{

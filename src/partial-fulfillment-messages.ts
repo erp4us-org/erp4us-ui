@@ -18,6 +18,7 @@ export const partialFulfillmentEn = {
     'Evidence is stale or the owner rejected the reviewed change. Read current evidence before reviewing again.',
   partialRefresh: 'Refresh fulfillment evidence',
   partialCheckOutcome: 'Check recorded outcome',
+  partialRefreshJournal: 'Refresh journal entry',
   partialEntryMissing:
     'No matching posting was read back. The outcome is still unknown.',
   partialReadOnly: 'The current scope has read-only access to this line.',
@@ -85,6 +86,7 @@ export const partialFulfillmentDe = {
     'Der Nachweis ist veraltet oder der Dienst hat die geprüfte Änderung abgelehnt. Rufen Sie den aktuellen Stand vor einer erneuten Prüfung ab.',
   partialRefresh: 'Nachweise aktualisieren',
   partialCheckOutcome: 'Gebuchtes Ergebnis prüfen',
+  partialRefreshJournal: 'Journalbeleg aktualisieren',
   partialEntryMissing:
     'Keine passende Buchung abrufbar. Das Ergebnis ist weiterhin unbekannt.',
   partialReadOnly:
