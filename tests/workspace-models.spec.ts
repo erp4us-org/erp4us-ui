@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { captureDesignReference } from './support/design-reference';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
+  openWorkspaceAccess,
   personalSettings,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -12,7 +13,9 @@ const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
 const foreignTenant = 'a260610d-ebcf-4bb7-b871-9d221ace30a8';
 const foreignOrganization = '50c1473d-dfcc-4285-9f93-5d4637b06ca5';
 const permission = 'registry.workspace-model.admin';
+const writePermission = 'registry.workspace-model.policy.write';
 const statusPath = '/v1/admin/workspace-models';
+const policyPath = `${statusPath}/policy`;
 const entry = '/administration/ai-models';
 const token = 'synthetic-model-operator';
 const unrouted = {
@@ -67,7 +70,7 @@ const snapshot = {
   effective,
 };
 
-async function signIn(page: Page) {
+async function signIn(page: Page, editor = false) {
   await page.route('**/v1/session', (route) =>
     route.fulfill({
       json: {
@@ -76,7 +79,7 @@ async function signIn(page: Page) {
           {
             tenant_id: tenant,
             organization_id: organization,
-            permissions: [permission],
+            permissions: editor ? [permission, writePermission] : [permission],
           },
           {
             tenant_id: foreignTenant,
@@ -96,6 +99,12 @@ async function signIn(page: Page) {
   );
   await connectStockReader(page, token);
 }
+
+test.beforeEach(async ({ page }) => {
+  await page.route(`**${policyPath}`, (route) =>
+    route.fulfill({ status: 409 }),
+  );
+});
 
 test('fixture: a model operator reviews exact budgets and explicitly tests an eligible mock', async ({
   page,
@@ -149,15 +158,16 @@ test('fixture: a model operator reviews exact budgets and explicitly tests an el
   expect(probes).toBe(0);
   await action.press('Enter');
   await expect(action).toBeFocused();
-  await expect(main.getByRole('status')).toHaveText(
-    'The loopback mock responded.',
-  );
+  const observation = main
+    .getByRole('article', { name: 'Workspace assistant' })
+    .getByRole('status');
+  await expect(observation).toHaveText('The loopback mock responded.');
   await captureDesignReference(page, testInfo, 'ai-models-fixture-desktop');
   expect(
     (await new AxeBuilder({ page }).include('#content').analyze()).violations,
   ).toEqual([]);
   await action.press('Enter');
-  await expect(main.getByRole('status')).toHaveText(/cooling down/);
+  await expect(observation).toHaveText(/cooling down/);
   expect(probes).toBe(2);
 
   await page.setViewportSize({ width: 360, height: 800 });
@@ -265,4 +275,300 @@ test('fixture: scope changes discard a pending read and distinguish denial and u
   await expect(main.getByRole('article')).toHaveCount(0);
   await expect(refresh).toHaveCount(0);
   expect(reads).toBe(5);
+});
+
+const exampleRevision =
+  '64ed6e5bb8424850b6d160a3d8b6760db9e2f798e7c543adbc6ea60c3c0be162';
+const exampleRoutes = {
+  assistant: 'local-assistant',
+  reasoning: 'local-reasoning',
+};
+const profiles = [
+  ...Object.values(exampleRoutes).map((profile_id) => ({
+    profile_id,
+    capability: 'text',
+    eligible_roles: ['assistant', 'reasoning'],
+  })),
+  { profile_id: 'embedding-only', capability: 'embedding', eligible_roles: [] },
+];
+
+test('fixture: eligible routes are saved explicitly, reopened and disabled without dropping selections', async ({
+  page,
+}, testInfo) => {
+  const writes: unknown[] = [];
+  let saved: { enabled: boolean; routes: Record<string, string> } | null = null;
+  let revision = exampleRevision;
+  await page.route(`**${statusPath}`, (route) =>
+    route.fulfill({ json: snapshot }),
+  );
+  await page.route(`**${policyPath}`, (route) => {
+    const request = route.request();
+    expect(request.headers()).toMatchObject({
+      'x-erp4us-tenant': tenant,
+      'x-erp4us-organization': organization,
+      authorization: `Bearer ${token}`,
+    });
+    if (request.method() === 'PUT') {
+      expect(request.headers()['content-type']).toBe('application/json');
+      const { expected_revision, enabled, routes } = request.postDataJSON();
+      expect(expected_revision).toBe(revision);
+      writes.push(request.postDataJSON());
+      saved = { enabled, routes };
+      revision = String(writes.length).repeat(64);
+    } else {
+      expect(request.method()).toBe('GET');
+    }
+    return route.fulfill({
+      json: {
+        revision,
+        saved,
+        active: saved?.enabled ? saved.routes : {},
+        state: saved?.enabled ? 'active' : 'disabled',
+        available_profiles: profiles,
+      },
+    });
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, true);
+  await page.getByRole('link', { name: 'Administration', exact: true }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: 'AI & Models' })
+    .press('Enter');
+  await expect(page).toHaveURL(entry);
+  const save = page.getByRole('button', { name: 'Save routing' });
+  const toggle = page.getByRole('checkbox', {
+    name: 'Enable assistant routing',
+  });
+  const standard = page.getByRole('combobox', { name: 'Workspace assistant' });
+  const deep = page.getByRole('combobox', { name: 'Reasoning' });
+  await expect(page.getByText('Routing disabled')).toBeVisible();
+  await toggle.press('Space');
+  await expect(
+    page.getByText(/Choose a Workspace assistant profile/),
+  ).toBeVisible();
+  await expect(save).toBeDisabled();
+  await expect(standard.locator('option')).toHaveText([
+    'No route',
+    'local-assistant',
+    'local-reasoning',
+  ]);
+  await standard.selectOption(exampleRoutes.assistant);
+  await deep.selectOption(exampleRoutes.reasoning);
+  expect(writes).toEqual([]);
+  await save.press('Enter');
+  await expect(save).toBeFocused();
+  await expect(page.getByText('Assistant routing saved.')).toBeVisible();
+  expect(writes).toEqual([
+    {
+      expected_revision: exampleRevision,
+      enabled: true,
+      routes: exampleRoutes,
+    },
+  ]);
+  const table = page.getByRole('table', {
+    name: 'Saved and active assistant routes',
+  });
+  await expect(
+    table.getByRole('row', {
+      name: 'Reasoning local-reasoning local-reasoning',
+    }),
+  ).toBeVisible();
+  expect(
+    (await new AxeBuilder({ page }).include('#content').analyze()).violations,
+  ).toEqual([]);
+  await captureDesignReference(page, testInfo, 'ai-model-routing-en');
+
+  await page.reload();
+  await expect(
+    page.getByText(/Sign in through Workspace access to review AI/),
+  ).toBeVisible();
+  await openWorkspaceAccess(page);
+  await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
+  await expect(page).toHaveURL(entry);
+  await expect(toggle).toBeChecked();
+  await expect(deep).toHaveValue(exampleRoutes.reasoning);
+  await toggle.press('Space');
+  await save.press('Enter');
+  await expect(
+    table.getByRole('row', { name: 'Reasoning local-reasoning No route' }),
+  ).toBeVisible();
+  expect(writes.at(-1)).toEqual({
+    expected_revision: '1'.repeat(64),
+    enabled: false,
+    routes: exampleRoutes,
+  });
+  expect(writes).toHaveLength(2);
+});
+
+test('fixture: conflict and uncertain writes require an explicit reread before another edit', async ({
+  page,
+}, testInfo) => {
+  let reads = 0;
+  let writes = 0;
+  await page.route(`**${statusPath}`, (route) =>
+    route.fulfill({ json: snapshot }),
+  );
+  await page.route(`**${policyPath}`, (route) => {
+    if (route.request().method() === 'PUT') {
+      writes++;
+      return route.fulfill({ status: writes === 1 ? 409 : 503 });
+    }
+    reads++;
+    const saved =
+      reads === 1
+        ? null
+        : {
+            enabled: reads === 2,
+            routes: {
+              assistant: reads === 2 ? 'retired-profile' : 'local-assistant',
+            },
+          };
+    return route.fulfill({
+      json: {
+        revision: String(reads).repeat(64),
+        state: reads === 2 ? 'review_required' : 'disabled',
+        saved,
+        active: {},
+        available_profiles: profiles,
+      },
+    });
+  });
+  await signIn(page, true);
+  await page.getByRole('link', { name: 'Administration', exact: true }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: 'AI & Models' })
+    .click();
+  const save = page.getByRole('button', { name: 'Save routing' });
+  const reload = page.getByRole('button', { name: 'Read current routing' });
+  const standard = page.getByRole('combobox', { name: 'Workspace assistant' });
+  await standard.selectOption('local-assistant');
+  await save.click();
+  await expect(
+    page.getByText(/The revision is no longer current/),
+  ).toBeVisible();
+  await expect(reload).toBeFocused();
+  await expect(save).toHaveCount(0);
+  expect(reads).toBe(1);
+  await reload.press('Enter');
+  await expect(
+    page.getByText('Review required', { exact: true }),
+  ).toBeVisible();
+  await expect(standard).toHaveValue('retired-profile');
+  await expect(
+    standard.getByRole('option', { name: /retired-profile/ }),
+  ).toBeDisabled();
+  await expect(save).toBeDisabled();
+
+  await page.setViewportSize({ width: 360, height: 844 });
+  const settings = personalSettings(page);
+  await settings.click();
+  await page.getByLabel('Theme').selectOption('dark');
+  await settings.click();
+  await setWorkspaceLanguage(page, 'de');
+  await expect(
+    page.getByText('Überprüfung erforderlich', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Routen speichern' }),
+  ).toBeDisabled();
+  expect(
+    await page.locator('body').evaluate((body) => body.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  expect(
+    (await new AxeBuilder({ page }).include('#content').analyze()).violations,
+  ).toEqual([]);
+  await captureDesignReference(page, testInfo, 'ai-model-routing-de-review');
+  await setWorkspaceLanguage(page, 'en');
+
+  await standard.selectOption('local-assistant');
+  await page
+    .getByRole('checkbox', { name: 'Enable assistant routing' })
+    .uncheck();
+  await save.click();
+  await expect(
+    page.getByText(/Registry did not confirm the save/),
+  ).toBeVisible();
+  await expect(save).toHaveCount(0);
+  expect(writes).toBe(2);
+  expect(reads).toBe(2);
+  await reload.click();
+  await expect(page.getByText('Saved setting: disabled.')).toBeVisible();
+  await expect(standard).toHaveValue('local-assistant');
+  expect(writes).toBe(2);
+});
+
+test('fixture: switching scope discards a pending edit and keeps the new policy read-only', async ({
+  page,
+}) => {
+  let readCount = 0;
+  let finishWrite = () => {};
+  const slow = new Promise<void>((resolve) => {
+    finishWrite = resolve;
+  });
+  const initial = {
+    revision: exampleRevision,
+    state: 'disabled',
+    saved: null,
+    active: {},
+    available_profiles: profiles,
+  };
+  await page.route(`**${statusPath}`, (route) =>
+    route.fulfill({ json: snapshot }),
+  );
+  await page.route(`**${policyPath}`, async (route) => {
+    const request = route.request();
+    if (request.method() === 'PUT') {
+      expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+      await slow;
+      await route.fulfill({ status: 503 }).catch(() => undefined);
+      return;
+    }
+    readCount++;
+    if (request.headers()['x-erp4us-tenant'] === foreignTenant) {
+      if (readCount === 2) await route.fulfill({ status: 403 });
+      else if (readCount === 3) await route.fulfill({ status: 503 });
+      else if (readCount === 4)
+        await route.fulfill({ json: { ...initial, active: { fast: 'bad' } } });
+      else await route.fulfill({ json: initial });
+    } else await route.fulfill({ json: initial });
+  });
+  await signIn(page, true);
+  await page.getByRole('link', { name: 'Administration', exact: true }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: 'AI & Models' })
+    .click();
+  const standard = page.getByRole('combobox', { name: 'Workspace assistant' });
+  await standard.selectOption('local-assistant');
+  const started = page.waitForRequest(
+    (request) =>
+      request.url().endsWith(policyPath) && request.method() === 'PUT',
+  );
+  await page.getByRole('button', { name: 'Save routing' }).press('Enter');
+  await started;
+  const scope = page.getByLabel('Company and organization');
+  await scope.selectOption({ index: 1 });
+  await expect(
+    page.getByText('Access denied to assistant routing.'),
+  ).toBeVisible();
+  finishWrite();
+  const reload = page.getByRole('button', { name: 'Read current routing' });
+  await reload.click();
+  await expect(
+    page.getByText('Assistant routing is unavailable.'),
+  ).toBeVisible();
+  await reload.click();
+  await expect(
+    page.getByText('Assistant routing is unavailable.'),
+  ).toBeVisible();
+  await reload.click();
+  await expect(
+    page.getByText(/Read only: you can inspect routing/),
+  ).toBeVisible();
+  await expect(standard).toHaveCount(0);
+  await expect(page.getByText(/Registry did not confirm/)).toHaveCount(0);
+  await scope.selectOption({ index: 0 });
+  await expect(standard).toHaveValue('');
 });

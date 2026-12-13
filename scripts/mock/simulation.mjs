@@ -3,6 +3,14 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { articleAnswer } from '../../tests/fixtures/assistant-evidence.mjs';
 import { simulateBom } from './bom.mjs';
 import {
+  effectiveModelStatus,
+  initialModelPolicy,
+  modelAdmin,
+  modelPolicyWriter,
+  modelStatusPath,
+  replaceModelPolicy,
+} from './model-policy.mjs';
+import {
   articles,
   customer,
   frozen,
@@ -32,6 +40,7 @@ const modes = [
   'denied',
   'conflict',
   'unavailable',
+  'model-review',
 ];
 const articleRead = 'master-data.article.read';
 const partnerRead = 'master-data.partner.read';
@@ -99,6 +108,7 @@ function initialScenario(mode) {
     mode,
     catalog: structuredClone(articles),
     notificationState: 'unread',
+    modelPolicy: initialModelPolicy(mode),
   };
 }
 
@@ -530,6 +540,34 @@ export function createSimulation() {
           activeScenario.notificationState = body.state;
         return send(response, 204);
       });
+    if (get && path === modelStatusPath)
+      return scoped([modelAdmin], () =>
+        reply(effectiveModelStatus(activeScenario.modelPolicy)),
+      );
+    if (get && path === `${modelStatusPath}/policy`)
+      return scoped([modelAdmin], () => reply(activeScenario.modelPolicy));
+    if (method === 'PUT' && path === `${modelStatusPath}/policy`)
+      return scoped([modelAdmin, modelPolicyWriter], async () => {
+        const body = await json(request);
+        const result = replaceModelPolicy(
+          activeScenario.modelPolicy,
+          body,
+          activeMode,
+        );
+        if (!result.policy) return send(response, result.status);
+        activeScenario.modelPolicy = result.policy;
+        return reply(result.policy);
+      });
+    const probe =
+      /^\/v1\/admin\/workspace-models\/(assistant|reasoning)\/connection-test$/.exec(
+        path,
+      );
+    if (method === 'POST' && probe)
+      return scoped([modelAdmin], () =>
+        activeScenario.modelPolicy.active[probe[1]]
+          ? reply({ observation: 'responded' })
+          : send(response, 409),
+      );
     if (method === 'POST' && path === '/v1/workspace/goals')
       return scoped([articleRead], async () => {
         const body = await json(request);
@@ -539,6 +577,12 @@ export function createSimulation() {
           typeof body.text !== 'string'
         )
           return reject(422, 'invalid_assistant_request');
+        const role = body.effort === 'deep' ? 'reasoning' : 'assistant';
+        if (
+          grant.tenant_id !== tenant ||
+          !activeScenario.modelPolicy.active[role]
+        )
+          return reply({ kind: 'clarification', reason: 'model_disabled' });
         if (
           !/^(?:which parts have motor in their description|welche teile haben motor in ihrer bezeichnung)\??$/i.test(
             body.text.trim(),

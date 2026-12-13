@@ -1,3 +1,5 @@
+import { modelAdmin, modelPolicyWriter } from './model-policy.mjs';
+
 export const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 export const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
 const service = '50c1473d-dfcc-4285-9f93-5d4637b06ca5';
@@ -17,6 +19,8 @@ const permissions = [
   'manufacturing.bom-revision.release',
   'sales.order.read',
   'procurement.purchase-order.read',
+  modelAdmin,
+  modelPolicyWriter,
 ];
 export const session = {
   actor_id: '77ced91e-b988-4121-a4ed-f77055df87f5',

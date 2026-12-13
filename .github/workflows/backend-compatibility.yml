@@ -320,7 +320,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: erp4us-org/erp4us
-          ref: 1bbfa3b51f650940fdb31ddf307943171c64f6a9
+          ref: 2f374404ce21b405cd0099e9145c2f76b3d0694e
           path: workspace-registry
           persist-credentials: false
       - name: Build Registry for the isolated HTTPS mock-only proof

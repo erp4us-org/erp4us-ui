@@ -39,6 +39,9 @@ state and open the exact frozen Inventory evidence.
 Enter `Find BOMs packaging` and open `NM-PACKER/A` to review the design
 hierarchy, gross totals and usage paths. The simulation includes a draft for
 layout review; perform draft writes in the isolated owner rehearsal below.
+Open **Administration → AI & Models** to try saving or disabling assistant
+routes in memory. The `model-review` scenario retains a retired saved profile
+with routing off, so you can review it and choose a compatible replacement.
 
 The simulator uses the [pinned owner contracts](https://github.com/erp4us-org/erp4us/tree/caeac7e205d9995e9ab44654e4de652f9b8eba4c/contracts/openapi),
 the [assistant wire format](https://github.com/erp4us-org/erp4us/blob/c0bc426ca01952733c1ad91529abfbee16a58698/docs/development/workspace-intent-pilot.md#model-assisted-read-only-assistant-assistant_v1-516)
@@ -551,6 +554,27 @@ The **off-by-default** `workspaceAssistant: true` flag selects chat in the exist
 The `pinned-article` lane uses the real pinned Registry and Master Data with disposable MongoDB, synthetic signed identities and a free `loopback_no_upstream` mock provider. The static compatibility workflow's [isolated HTTPS south profile](docs/workspace-https-runtime.md#qualification-and-promotion) joins real Keycloak and Master Data with the Registry #556 development source and a credential-free loopback mock; north has assistance off. The mock derives its answer from the returned record. `npm run test:e2e -- tests/workspace-assistant.spec.ts tests/workspace-models.spec.ts` uses browser fixtures. Screenshot JSON identifies each setup and records the UI SHA and viewport.
 
 ### Administration → AI & Models
+
+Where the Registry host opts in to editable routing, **Assistant routing**
+shows saved and active profiles separately. With the additional scoped
+`registry.workspace-model.policy.write` grant, choose among the host's eligible
+mock profiles for the Workspace assistant and optional deep reasoning. Use
+**Save routing** to send the observed revision and the full selection. A
+disabled policy can retain profiles for later reactivation. Reopen
+`/administration/ai-models` to read the current policy in the verified scope.
+After a conflict or unconfirmed save, **Read current routing** reads Registry
+without resending the edit. Review is required when the loaded host
+configuration changes or a saved choice is no longer eligible.
+
+See the [Registry v1.1 contract](https://github.com/erp4us-org/erp4us/blob/2f374404ce21b405cd0099e9145c2f76b3d0694e/contracts/openapi/registry-workspace-models-v1.yaml),
+[reviewed request and readback](https://github.com/erp4us-org/erp4us/blob/2f374404ce21b405cd0099e9145c2f76b3d0694e/contracts/examples/registry/workspace-model-policy-v1.json)
+and [host opt-in](https://github.com/erp4us-org/erp4us/blob/2f374404ce21b405cd0099e9145c2f76b3d0694e/docs/development/workspace-intent-pilot.md#editable-assistant-routing).
+This mode leaves fast and embedding unrouted. Endpoints, credentials, prices
+and budget stay host-managed. Classic Workspace search works with routing off.
+For local source rehearsal use `ERP4US_WORKSPACE_REGISTRY_PORT` with a disposable
+loopback Registry. The existing [HTTPS lane](docs/workspace-https-runtime.md#assistant-and-ai--models-ingress)
+checks the exact Registry and joined OIDC scope; there is no policy route on the
+stock static ingress without an operator overlay.
 
 With `registry.workspace-model.admin` in the selected company and organization, open **Administration → AI & Models** (`/administration/ai-models`). The scoped Registry [#556 status API](https://github.com/erp4us-org/erp4us/blob/1bbfa3b51f650940fdb31ddf307943171c64f6a9/contracts/openapi/registry-workspace-models-v1.yaml) supplies the four effective role selections, local usability, whether the host file changed, and the shared EUR ledger. **Consumed**, **Reserved** and **Remaining** are exact Registry amounts. When accounting is unknown, the page displays the owner's reason and leaves balances unset. The warning comes from Registry's threshold over consumed and reserved amounts.
 

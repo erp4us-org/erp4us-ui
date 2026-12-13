@@ -26,7 +26,7 @@ registry_binary=${ERP4US_HTTPS_REGISTRY_BINARY:-}
 export ERP4US_HTTPS_UI_SHA
 ERP4US_HTTPS_UI_SHA=$(git -C "$ui" rev-parse HEAD)
 if [[ -n "$registry_binary" ]]; then
-    registry_pin=1bbfa3b51f650940fdb31ddf307943171c64f6a9
+    registry_pin=2f374404ce21b405cd0099e9145c2f76b3d0694e
     test -n "$partner_search_image"
     test "$(git -C "${ERP4US_HTTPS_REGISTRY_CHECKOUT:?supply the reviewed Registry checkout}" rev-parse HEAD)" = "$registry_pin"
     test -x "$registry_binary"
@@ -121,7 +121,9 @@ fixture.ISSUER = issuer
 assistant = os.environ["ERP4US_HTTPS_WORKSPACE_ASSISTANT"] == "1"
 if assistant:
     operator = "a2320166-c14a-4677-afe0-f328f03283d9"
+    model_reader = "e7011a88-6c77-41e2-a946-c7ca3d8ba480"
     fixture.USERS["model-operator"] = operator
+    fixture.USERS["model-reader"] = model_reader
 fixture.prepare(Path(directory) / "identity")
 public = {"workspaceOrigin": workspace, "issuer": issuer, "clientId": fixture.CLIENT}
 if os.environ["ERP4US_HTTPS_PARTNER_SEARCH"] == "1":
@@ -136,10 +138,17 @@ if os.environ["ERP4US_HTTPS_PARTNER_SEARCH"] == "1":
             "actor_id": operator,
             "grants": [
                 fixture.grant(fixture.NOVA, [
-                    grant, "master-data.article.read", "master-data.article.register",
+                    grant, "registry.workspace-model.policy.write",
+                    "master-data.article.read", "master-data.article.register",
                 ]),
-                fixture.grant(fixture.OTHER, [grant, "master-data.article.read"]),
+                fixture.grant(fixture.OTHER, [
+                    grant, "registry.workspace-model.policy.write", "master-data.article.read",
+                ]),
             ],
+        }
+        policy["principals"][model_reader] = {
+            "actor_id": model_reader,
+            "grants": [fixture.grant(fixture.NOVA, [grant])],
         }
     fixture.save(Path(directory) / "identity/identity-policy.json", policy, 0o644)
 if assistant:
@@ -160,8 +169,8 @@ if assistant:
             "scope": {"tenant": tenant, "organization": organization},
             "egress": "loopback_no_upstream",
             "calls_per_minute": 12,
-            "routes": {"assistant": "mock"},
-            "profiles": {"mock": {
+            "editable_assistant": True,
+            "profiles": {key: {
                 "capability": "text",
                 "openai": {
                     "endpoint": "127.0.0.1:8081",
@@ -171,7 +180,7 @@ if assistant:
                 "json_mode": True,
                 "cost": "free",
                 "loopback_mock": True,
-            }},
+            } for key in ("mock", "mock-deep")},
             "assistant": {},
             "budget": {
                 "monthly_limit_micro_eur": 20_000_000,
@@ -226,6 +235,11 @@ MONGO
     location = /v1/admin/workspace-models {
         if ($is_args != "") { return 404; }
         if ($request_method != GET) { return 405; }
+        proxy_pass $registry;
+    }
+    location = /v1/admin/workspace-models/policy {
+        if ($is_args != "") { return 404; }
+        if ($request_method !~ ^(GET|PUT)$) { return 405; }
         proxy_pass $registry;
     }
     location ~ ^/v1/admin/workspace-models/(fast|assistant|reasoning|embedding)/connection-test$ {

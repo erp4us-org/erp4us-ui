@@ -341,7 +341,7 @@ function ownerRequest(
   });
 }
 
-async function json(response: Response) {
+async function json(response: Response, maxBytes = 32 * 1024) {
   if (
     response.status !== 200 ||
     response.headers
@@ -351,7 +351,7 @@ async function json(response: Response) {
       .toLowerCase() !== 'application/json'
   )
     return;
-  return readBoundedJson(response, 32 * 1024);
+  return readBoundedJson(response, maxBytes);
 }
 
 function validProfileId(value: unknown): value is string {
@@ -385,6 +385,7 @@ function decodePolicyProfile(value: unknown): ModelPolicyProfile | undefined {
       return;
     eligibleRoles.push(role);
   }
+  if (capability !== 'text' && eligibleRoles.length) return;
   return { profileId, capability, eligibleRoles };
 }
 
@@ -463,7 +464,7 @@ export async function readModelPolicy(
     if (response.status === 401 || response.status === 403)
       return { kind: 'denied' };
     if (response.status === 409) return { kind: 'host_managed' };
-    const policy = decodePolicy(await json(response));
+    const policy = decodePolicy(await json(response, 64 * 1024));
     if (policy) return { kind: 'observed', policy };
   } catch {
     // Transport or malformed evidence must not become an editable snapshot.
@@ -490,7 +491,7 @@ export async function replaceModelPolicy(
     if (response.status === 409) return { kind: 'stale' };
     if ([400, 408, 413, 415, 422].includes(response.status))
       return { kind: 'rejected' };
-    const policy = decodePolicy(await json(response));
+    const policy = decodePolicy(await json(response, 64 * 1024));
     if (
       policy?.saved &&
       policy.revision !== expectedRevision &&

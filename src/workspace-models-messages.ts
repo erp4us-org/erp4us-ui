@@ -1,12 +1,52 @@
 export const aiModelsEn = {
   aiModels: 'AI & Models',
   aiModelsIntro:
-    'Review effective model routes and the shared budget for the selected company and organization.',
-  aiModelsOperatorEntry: 'Review model availability and budget in AI & Models.',
+    'Review assistant routing, model status and the shared budget for the selected company and organization.',
+  aiModelsOperatorEntry:
+    'Review assistant routing, model status and budget in AI & Models.',
   aiModelsSignIn: 'Sign in through Workspace access to review AI & Models.',
   aiModelsConfiguration: 'Configuration',
   aiModelsHostManaged:
-    'An operator manages configuration on the Registry host. Changes take effect after Registry restarts.',
+    'Profiles, endpoints, credentials and budget are managed on the Registry host. Host file changes take effect after Registry restarts.',
+  aiModelPolicyTitle: 'Assistant routing',
+  aiModelPolicyIntro:
+    'Choose among compatible host-provisioned mock profiles for standard and deep requests. Active routing does not confirm provider reachability or budget admission.',
+  aiModelPolicySummary: 'Saved and active assistant routes',
+  aiModelPolicyTask: 'Task',
+  aiModelPolicySavedProfile: 'Saved profile',
+  aiModelPolicyActiveProfile: 'Active profile',
+  aiModelPolicyActive: 'Routing active',
+  aiModelPolicyDisabled: 'Routing disabled',
+  aiModelPolicyReviewRequired: 'Review required',
+  aiModelPolicyHostDrift:
+    'The host configuration or profile eligibility changed. Routing stays off until you review the choices and save again.',
+  aiModelPolicyNone: 'No route',
+  aiModelPolicyNoSave: 'No routing has been saved.',
+  aiModelPolicySavedEnabled: 'Saved setting: enabled.',
+  aiModelPolicySavedDisabled: 'Saved setting: disabled.',
+  aiModelPolicyRevision: 'Policy revision',
+  aiModelPolicyReload: 'Read current routing',
+  aiModelPolicyEdit: 'Change routing',
+  aiModelPolicyEnable: 'Enable assistant routing',
+  aiModelPolicyAssistantRequired:
+    'Choose a Workspace assistant profile to enable routing.',
+  aiModelPolicyIneligible: 'No longer eligible',
+  aiModelPolicySave: 'Save routing',
+  aiModelPolicyReadOnly: 'Read only: you can inspect routing in this scope.',
+  aiModelPolicyLoading: 'Reading assistant routing…',
+  aiModelPolicyDenied: 'Access denied to assistant routing.',
+  aiModelPolicyHostManaged:
+    'Editable routing is off on the Registry host. Review effective profiles below.',
+  aiModelPolicyUnavailable: 'Assistant routing is unavailable.',
+  aiModelPolicySaving: 'Saving assistant routing…',
+  aiModelPolicySaved: 'Assistant routing saved.',
+  aiModelPolicyStale:
+    'The revision is no longer current or editable routing was turned off. Read current routing before editing again.',
+  aiModelPolicyWriteDenied: 'Access denied to save assistant routing.',
+  aiModelPolicyRejected:
+    'Registry rejected the change. Read current routing and review eligible profiles.',
+  aiModelPolicyUnconfirmed:
+    'Registry did not confirm the save. Read current routing to check what was saved before making another change.',
   aiModelsFileNotConfigured: 'No Workspace configuration file',
   aiModelsFileUnchanged: 'File matches the loaded configuration',
   aiModelsRestartRequired: 'File changed · restart required',
@@ -67,14 +107,54 @@ export const aiModelsEn = {
 export const aiModelsDe: typeof aiModelsEn = {
   aiModels: 'KI & Modelle',
   aiModelsIntro:
-    'Wirksame Modellrouten und gemeinsames Budget für das ausgewählte Unternehmen und die Organisation prüfen.',
+    'Assistentenrouten, Modellstatus und gemeinsames Budget für das ausgewählte Unternehmen und die Organisation prüfen.',
   aiModelsOperatorEntry:
-    'Modellverfügbarkeit und Budget unter „KI & Modelle“ prüfen.',
+    'Assistentenrouten, Modellstatus und Budget unter „KI & Modelle“ prüfen.',
   aiModelsSignIn:
     'Melde dich über den Arbeitsbereichszugang an, um „KI & Modelle“ zu öffnen.',
   aiModelsConfiguration: 'Konfiguration',
   aiModelsHostManaged:
-    'Der Betrieb verwaltet die Konfiguration auf dem Registry-Host. Änderungen werden nach einem Neustart von Registry wirksam.',
+    'Profile, Endpunkte, Zugangsdaten und Budget werden auf dem Registry-Host verwaltet. Dateiänderungen werden nach einem Neustart von Registry wirksam.',
+  aiModelPolicyTitle: 'Assistentenrouten',
+  aiModelPolicyIntro:
+    'Wähle passende, auf dem Host bereitgestellte Mock-Profile für Standardanfragen und vertiefte Analysen. Aktive Routen bestätigen weder die Erreichbarkeit noch die Budgetfreigabe.',
+  aiModelPolicySummary: 'Gespeicherte und aktive Assistentenrouten',
+  aiModelPolicyTask: 'Aufgabe',
+  aiModelPolicySavedProfile: 'Gespeichertes Profil',
+  aiModelPolicyActiveProfile: 'Aktives Profil',
+  aiModelPolicyActive: 'Routing aktiv',
+  aiModelPolicyDisabled: 'Routing deaktiviert',
+  aiModelPolicyReviewRequired: 'Überprüfung erforderlich',
+  aiModelPolicyHostDrift:
+    'Die Host-Konfiguration oder die Eignung der Profile hat sich geändert. Das Routing bleibt aus, bis du die Auswahl geprüft und erneut gespeichert hast.',
+  aiModelPolicyNone: 'Keine Route',
+  aiModelPolicyNoSave: 'Es wurde noch keine Routenauswahl gespeichert.',
+  aiModelPolicySavedEnabled: 'Gespeicherte Einstellung: aktiviert.',
+  aiModelPolicySavedDisabled: 'Gespeicherte Einstellung: deaktiviert.',
+  aiModelPolicyRevision: 'Revision der Routenauswahl',
+  aiModelPolicyReload: 'Aktuelle Routen laden',
+  aiModelPolicyEdit: 'Routen ändern',
+  aiModelPolicyEnable: 'Assistentenrouten aktivieren',
+  aiModelPolicyAssistantRequired:
+    'Wähle ein Profil für den Arbeitsbereichsassistenten, um die Routen zu aktivieren.',
+  aiModelPolicyIneligible: 'Nicht mehr zulässig',
+  aiModelPolicySave: 'Routen speichern',
+  aiModelPolicyReadOnly:
+    'Nur lesbar: Du kannst die Routen für diesen Bereich prüfen.',
+  aiModelPolicyLoading: 'Assistentenrouten werden geladen …',
+  aiModelPolicyDenied: 'Zugriff auf Assistentenrouten verweigert.',
+  aiModelPolicyHostManaged:
+    'Bearbeitbare Routen sind auf dem Registry-Host ausgeschaltet. Die wirksamen Profile stehen unten.',
+  aiModelPolicyUnavailable: 'Assistentenrouten sind nicht verfügbar.',
+  aiModelPolicySaving: 'Assistentenrouten werden gespeichert …',
+  aiModelPolicySaved: 'Assistentenrouten gespeichert.',
+  aiModelPolicyStale:
+    'Die Revision ist nicht mehr aktuell oder die Bearbeitung wurde auf dem Host ausgeschaltet. Lade vor einer weiteren Änderung die aktuellen Routen.',
+  aiModelPolicyWriteDenied: 'Speichern der Assistentenrouten verweigert.',
+  aiModelPolicyRejected:
+    'Registry hat die Änderung abgelehnt. Lade die aktuellen Routen und prüfe die zulässigen Profile.',
+  aiModelPolicyUnconfirmed:
+    'Registry hat das Speichern nicht bestätigt. Lade die aktuellen Routen, um vor einer weiteren Änderung den gespeicherten Stand zu prüfen.',
   aiModelsFileNotConfigured: 'Keine Konfigurationsdatei für den Arbeitsbereich',
   aiModelsFileUnchanged: 'Datei entspricht der geladenen Konfiguration',
   aiModelsRestartRequired: 'Datei geändert · Neustart erforderlich',

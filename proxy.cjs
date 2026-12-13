@@ -63,9 +63,22 @@ const notificationRequest = new RegExp(
     `GET /v1/workspace/notifications/count|` +
     `PUT /v1/workspace/notifications/${uuid}/state)$`,
 );
+const modelAdminRequest =
+  /^(?:GET \/v1\/admin\/workspace-models|(?:GET|PUT) \/v1\/admin\/workspace-models\/policy|POST \/v1\/admin\/workspace-models\/(?:fast|assistant|reasoning|embedding)\/connection-test)$/;
 
 module.exports = {
   ...workspace,
+  ...(registryTarget
+    ? {
+        '^/v1/admin/workspace-models(?:[/?]|$)': {
+          target: registryTarget,
+          bypass(request) {
+            if (!modelAdminRequest.test(`${request.method} ${request.url}`))
+              return false;
+          },
+        },
+      }
+    : {}),
   '^/v1/workspace/notifications(?:[/?]|$)': {
     target: registryTarget || 'http://127.0.0.1:8080',
     bypass(request) {
