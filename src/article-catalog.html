@@ -27,7 +27,6 @@
           <select
             id="catalog-sort"
             #sortSelect
-            [value]="page()?.legacy ? 'legacy' : sort()"
             [disabled]="!!page()?.legacy"
             (change)="changeSort(sortSelect.value)"
           >
@@ -35,10 +34,16 @@
               <option value="legacy">{{ t()('catalogLegacyOrder') }}</option>
             } @else {
               @if (query()) {
-                <option value="relevance">{{ t()('catalogRelevance') }}</option>
+                <option value="relevance" [selected]="sort() === 'relevance'">
+                  {{ t()('catalogRelevance') }}
+                </option>
               }
-              <option value="sku">{{ t()('sku') }}</option>
-              <option value="name">{{ t()('name') }}</option>
+              <option value="sku" [selected]="sort() === 'sku'">
+                {{ t()('sku') }}
+              </option>
+              <option value="name" [selected]="sort() === 'name'">
+                {{ t()('name') }}
+              </option>
             }
           </select>
         </div>
@@ -61,11 +66,11 @@
     @if (result.legacy) {
       <p>{{ t()('catalogLegacySearch') }}</p>
     }
-    <div class="catalog-criteria">
-      @if (scopeLabel(); as label) {
+    @if (!search() && scopeLabel(); as label) {
+      <div class="catalog-criteria">
         <bdi>{{ label }}</bdi>
-      }
-    </div>
+      </div>
+    }
     @if (result.items.length) {
       <span class="sr-only" id="catalog-results">{{
         t()('catalogResults')

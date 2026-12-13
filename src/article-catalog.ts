@@ -82,6 +82,10 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
       overflow-wrap: normal;
     }
 
+    th[scope='row'] a {
+      white-space: nowrap;
+    }
+
     button[aria-disabled='true'] {
       color: var(--muted);
       cursor: default;

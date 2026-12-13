@@ -52,10 +52,7 @@ import {
 import { TableScroll } from './table-scroll';
 import { Feedback, ListPanel, PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
-import {
-  bookmarkSearchTerm,
-  type PartnerSearchSelection,
-} from './workspace-search-state';
+import { bookmarkSearchTerm } from './workspace-search-state';
 
 type CatalogView = PartnerSelection & {
   after: PartnerPosition | null;
@@ -97,9 +94,9 @@ type CatalogView = PartnerSelection & {
         erpListPanel
         headingId="partner-page"
         [title]="
-          t()(search() ? 'searchPartners' : 'partnerCatalog') +
-          ' · ' +
-          scopeLabel()
+          search()
+            ? t()('searchPartners')
+            : t()('partnerCatalog') + ' · ' + scopeLabel()
         "
         aria-labelledby="partner-page"
       >
@@ -108,15 +105,20 @@ type CatalogView = PartnerSelection & {
           <select
             id="partner-sort"
             #sortSelect
-            [value]="isLegacy() ? 'legacy' : view().sort"
             [disabled]="isLegacy()"
             (change)="changeSort(sortSelect.value)"
           >
             @if (isLegacy()) {
               <option value="legacy">{{ t()('catalogLegacyOrder') }}</option>
             } @else {
-              <option value="code">{{ t()('partnerCode') }}</option>
-              <option value="name">{{ t()('name') }}</option>
+              <option value="code" [selected]="view().sort === 'code'">
+                {{ t()('partnerCode') }}
+              </option>
+              @if (!localPhrase()) {
+                <option value="name" [selected]="view().sort === 'name'">
+                  {{ t()('name') }}
+                </option>
+              }
             }
           </select>
         </ng-template>
@@ -298,8 +300,8 @@ type CatalogView = PartnerSelection & {
   `,
 })
 export class Partners {
-  readonly search = input<PartnerSearchSelection>();
-  readonly selectionChanged = output<PartnerSearchSelection>();
+  readonly search = input<PartnerSelection>();
+  readonly selectionChanged = output<PartnerSelection>();
   private readonly api = inject(ArticleApi);
   private readonly router = inject(Router);
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, {
@@ -339,6 +341,10 @@ export class Partners {
     role: this.search()?.role ?? partnerRoleParam(this.query()) ?? '',
     search: this.search(),
   }));
+  protected readonly localPhrase = computed(() => {
+    const search = this.search();
+    return !!search && !bookmarkSearchTerm(search.text);
+  });
   protected readonly view = linkedSignal({
     source: this.listContext,
     computation: ({ role, search }): CatalogView => ({
@@ -411,7 +417,7 @@ export class Partners {
     if (page.kind === 'denied') return 'partnerGrantRequired';
     if (page.kind === 'failed') return 'partnerUnavailable';
     if (page.kind === 'unsupported')
-      return this.search() && !bookmarkSearchTerm(this.view().text)
+      return this.localPhrase() && !this.view().role
         ? 'searchPartnerLocalOnly'
         : 'partnerCatalogUnsupported';
     if ('truncated' in page) {
@@ -454,8 +460,7 @@ export class Partners {
       const view = request.view;
       // The directory puts its query in a URL. For a local-only search use
       // only the existing bounded POST lookup, which requires a selected role.
-      const localOnly = this.search() && !bookmarkSearchTerm(view.text);
-      const read: Promise<PartnerPage> = localOnly
+      const read: Promise<PartnerPage> = this.localPhrase()
         ? Promise.resolve({ kind: 'unsupported' })
         : listPartners(headers, controller.signal, view, view.after);
       void read.then(async (result) => {

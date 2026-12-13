@@ -1,6 +1,6 @@
 import type { ArticleSort, PimFilters } from './article-catalog-api';
 import { lifecycles } from './article-pim';
-import type { PartnerRole, PartnerSort } from './partner-api';
+import type { PartnerSelection } from './partner-api';
 
 export const extendedSearchRoute = '/search/results';
 export const searchCategories = ['all', 'articles', 'partners'] as const;
@@ -9,11 +9,6 @@ export interface ArticleSearchSelection {
   query: string;
   filters: PimFilters;
   sort: ArticleSort;
-}
-export interface PartnerSearchSelection {
-  text: string;
-  role: PartnerRole | '';
-  sort: PartnerSort;
 }
 
 export function catalogSearchTerm(value: string) {
@@ -97,7 +92,7 @@ export function parseSearchOptions(params: SearchParams) {
     },
     sort: articleSort,
   };
-  const partner: Omit<PartnerSearchSelection, 'text'> = {
+  const partner: Omit<PartnerSelection, 'text'> = {
     role: role ?? '',
     sort: partnerSort,
   };

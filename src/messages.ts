@@ -1185,7 +1185,7 @@ const en = {
   products: 'Products',
   openProducts: 'Open products',
   productIntro:
-    'Browse Articles, find a SKU or name, and open the record to review or edit it.',
+    'Browse Articles here, or use Workspace search above to find a SKU or name.',
   tasks: 'My tasks',
   tasksUnavailable: 'A task service is not connected in this demo.',
   favorites: 'Favorites',
@@ -2517,7 +2517,7 @@ const de: typeof en = {
   products: 'Produkte',
   openProducts: 'Produkte öffnen',
   productIntro:
-    'Durchsuche Artikel nach SKU oder Bezeichnung und öffne einen Datensatz zum Prüfen oder Bearbeiten.',
+    'Durchstöbere hier die Artikel oder suche oben im Arbeitsbereich nach SKU oder Bezeichnung.',
   tasks: 'Meine Aufgaben',
   tasksUnavailable: 'In dieser Demo ist kein Aufgabendienst verbunden.',
   favorites: 'Favoriten',

@@ -201,6 +201,7 @@ for (const viewport of [
       articleResults.getByRole('link', { name: 'NM-01' }),
     ).toBeVisible();
     await expect(main.getByRole('textbox')).toHaveCount(0);
+    await expect(articleResults.getByLabel('Sort by')).toHaveValue('relevance');
     await main.getByLabel('Lifecycle', { exact: true }).selectOption('active');
     await main.getByText('Additional filters', { exact: true }).press('Enter');
     await main.getByLabel('Preferred part', { exact: true }).selectOption('no');

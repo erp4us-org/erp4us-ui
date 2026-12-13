@@ -17,7 +17,7 @@ import { LucideList, LucidePackage, LucideUsers } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { ArticleCatalog } from './article-catalog';
 import type { Message } from './messages';
-import { partnerRead } from './partner-api';
+import { partnerRead, type PartnerSelection } from './partner-api';
 import { Partners } from './partners';
 import { Preferences } from './preferences';
 import {
@@ -33,7 +33,6 @@ import {
   searchCategories,
   searchOptionParams,
   type ArticleSearchSelection,
-  type PartnerSearchSelection,
   type SearchCategory,
 } from './workspace-search-state';
 
@@ -275,7 +274,7 @@ export class ExtendedSearch {
       });
   }
 
-  protected updatePartner({ role, sort }: PartnerSearchSelection) {
+  protected updatePartner({ role, sort }: PartnerSelection) {
     if (this.query())
       void this.router.navigate([this.route], {
         queryParams: this.queryParams({ partner: { role, sort } }),
