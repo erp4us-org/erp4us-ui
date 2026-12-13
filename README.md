@@ -42,6 +42,7 @@ layout review; perform draft writes in the isolated owner rehearsal below.
 Open **Administration → AI & Models** to try saving or disabling assistant
 routes in memory. The `model-review` scenario retains a retired saved profile
 with routing off, so you can review it and choose a compatible replacement.
+See the [desktop and mobile walkthrough](docs/ui-evidence/268/README.md).
 
 The simulator uses the [pinned owner contracts](https://github.com/erp4us-org/erp4us/tree/caeac7e205d9995e9ab44654e4de652f9b8eba4c/contracts/openapi),
 the [assistant wire format](https://github.com/erp4us-org/erp4us/blob/c0bc426ca01952733c1ad91529abfbee16a58698/docs/development/workspace-intent-pilot.md#model-assisted-read-only-assistant-assistant_v1-516)
