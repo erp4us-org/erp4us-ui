@@ -76,6 +76,7 @@ import { WorkspaceNotifications } from './workspace-notifications';
         <ng-container *ngTemplateOutlet="metadata" />
       </div>
       <span>{{ t()('shellActivityUnavailable') }}</span>
+      <span>{{ t()('shellNotifications') }}: {{ countLabel() }}</span>
     </div>
     <div class="notifications-control">
       <button
@@ -83,9 +84,16 @@ import { WorkspaceNotifications } from './workspace-notifications';
         aria-haspopup="dialog"
         aria-controls="workspace-notifications"
         aria-describedby="workspace-notification-count"
+        [attr.aria-label]="t()('shellNotifications')"
+        [title]="countLabel()"
         (click)="openNotifications(drawer)"
+        (keydown.escape)="closeDetails(detailsToggle)"
       >
-        <svg lucideBell aria-hidden="true"></svg>{{ t()('shellNotifications') }}
+        <svg lucideBell aria-hidden="true"></svg>
+        <span class="desktop-status">{{ t()('shellNotifications') }}</span>
+        @if (compactCount(); as count) {
+          <span class="mobile-status" aria-hidden="true">{{ count }}</span>
+        }
       </button>
       <span id="workspace-notification-count">{{ countLabel() }}</span>
     </div>
@@ -166,7 +174,7 @@ import { WorkspaceNotifications } from './workspace-notifications';
     @media (max-width: 760px) {
       :host {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 1fr) auto auto;
       }
 
       .desktop-status {
@@ -190,6 +198,7 @@ import { WorkspaceNotifications } from './workspace-notifications';
       .status-details {
         display: grid;
         grid-column: 1 / -1;
+        grid-row: 2;
         justify-items: start;
         gap: var(--space-2);
         max-block-size: 30dvh;
@@ -198,8 +207,16 @@ import { WorkspaceNotifications } from './workspace-notifications';
         border-block-start: var(--border-width) solid var(--edge);
       }
 
-      .notifications-control {
-        grid-column: 1 / -1;
+      .notifications-control .mobile-status {
+        display: inline;
+      }
+
+      #workspace-notification-count {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
       }
     }
   `,
@@ -209,6 +226,12 @@ export class WorkspaceStatus {
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
   private readonly notifications = inject(WorkspaceNotifications);
+  protected readonly compactCount = computed(() => {
+    const count = this.notifications.count();
+    return count.kind === 'count'
+      ? `${new Intl.NumberFormat(this.preferences.locale()).format(count.unread)}${count.truncated ? '+' : ''}`
+      : null;
+  });
   protected readonly countLabel = computed(() => {
     const count = this.notifications.count();
     const t = this.t();
@@ -244,6 +267,7 @@ export class WorkspaceStatus {
   });
 
   closeDetails(toggle: HTMLButtonElement): void {
+    if (!this.detailsOpen()) return;
     this.detailsOpen.set(false);
     toggle.focus();
   }
