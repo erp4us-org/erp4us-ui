@@ -10,6 +10,9 @@ export const company =
 const permissions = [
   'master-data.article.read',
   'master-data.article.rename',
+  'documents.document.read',
+  'documents.version.read',
+  'documents.upload',
   'master-data.partner.read',
   'inventory.stock-threshold.read',
   'inventory.reservation.read',

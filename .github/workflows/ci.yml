@@ -63,8 +63,8 @@ jobs:
     timeout-minutes: 45
     env:
       COMPOSE_PROJECT_NAME: erp4us-ui-ci
-      # Development only: includes the Procurement directory (#543), Registry assistant (#545) and the pinned catalog owners.
-      BACKEND_SHA: caeac7e205d9995e9ab44654e4de652f9b8eba4c
+      # Development only: includes the catalog owners and the real Documents / Article attachment (#591).
+      BACKEND_SHA: 26952a23262d92d67656ea38068caabd3ad3fc39
       COMPOSE_FILE: compose.yaml:compose.delivery.yaml:compose.manufacturing.yaml:compose.sales.yaml:compose.sales-events.yaml:compose.inventory.yaml:compose.procurement.yaml:tests/integration/compose.order-admission.yaml
     steps:
       - name: Checkout pinned public backend source
@@ -277,16 +277,17 @@ jobs:
           done
           echo "Pinned Procurement owner did not become ready" >&2
           exit 1
-      - name: Run authorized Workspace assistant with Registry, Master Data and a local mock model
+      - name: Run the Workspace assistant and Article Documents with their pinned owners
         working-directory: backend
         env:
           CARGO_INCREMENTAL: '0'
           CARGO_PROFILE_DEV_DEBUG: '0'
         run: |
-          cargo build --locked -p registry
+          cargo build --locked -p registry -p master-data -p documents
           python3 -m venv "$RUNNER_TEMP/workspace-assistant-venv"
           "$RUNNER_TEMP/workspace-assistant-venv/bin/python" -m pip install --require-hashes -r tests/integration/requirements-observer.txt
           "$RUNNER_TEMP/workspace-assistant-venv/bin/python" ui-candidate/tests/support/run-workspace-assistant.py
+          python3 ui-candidate/tests/support/run-article-documents.py
       - name: Upload Article PIM and business browser screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -296,6 +297,7 @@ jobs:
             backend/ui-candidate/test-results/**/catalog-*.png
             backend/ui-candidate/test-results/**/design-reference-purchase-*-live-*
             backend/ui-candidate/test-results/**/design-reference-workspace-assistant-live-*
+            backend/ui-candidate/test-results/**/design-reference-article-documents-live-*
           if-no-files-found: warn
           retention-days: 7
       - name: Tear down disposable stack

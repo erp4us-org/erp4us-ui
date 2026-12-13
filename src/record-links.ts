@@ -48,6 +48,12 @@ export const receiptCheckpointRoute = '/receipt-checkpoints';
 export const shipmentReviewRoute = '/shipment-reviews';
 export const shipmentLookupRoute = `${shipmentReviewRoute}/lookup`;
 
+export function articleDocumentFragment(fragment: string | null) {
+  const prefix = 'document-';
+  const id = fragment?.startsWith(prefix) ? fragment.slice(prefix.length) : '';
+  return isArticleId(id) ? id.toLowerCase() : null;
+}
+
 export function dispatchLookupRef(ids: readonly string[]) {
   const [order, line] = ids;
   return ids.length === 2 && receiptId(order) && receiptId(line)
@@ -268,8 +274,13 @@ export function recordReturnTarget(value: unknown): string | null {
     receiptId(segments[2]) &&
     segments[3] === 'reservations' &&
     receiptId(segments[4]);
+  const articleDocument =
+    masterRecord &&
+    segments[1] === 'products' &&
+    articleDocumentFragment(fragment ?? null);
   if (
     fragment !== undefined &&
+    !articleDocument &&
     (!warehouseRecord ||
       !['warehouse-layout', 'warehouse-stock', 'warehouse-journal'].includes(
         fragment,
@@ -357,7 +368,8 @@ export function recordReturnTarget(value: unknown): string | null {
   )
     return null;
   if (query === undefined)
-    return supplierQuote ||
+    return articleDocument ||
+      supplierQuote ||
       issuedPurchase ||
       purchaseOrder ||
       salesOrder ||

@@ -43,6 +43,9 @@ Open **Administration → AI & Models** to try saving or disabling assistant
 routes in memory. The `model-review` scenario retains a retired saved profile
 with routing off, so you can review it and choose a compatible replacement.
 See the [desktop and mobile walkthrough](docs/ui-evidence/268/README.md).
+Open `NM-MOTOR-24` from the global search and try **Add PDF datasheet**
+in **Linked documents**. Use only a synthetic PDF; publishing and downloads
+use in-memory data in this simulator. See the [desktop and mobile walkthrough](docs/ui-evidence/270/README.md).
 
 The simulator uses the [pinned owner contracts](https://github.com/erp4us-org/erp4us/tree/caeac7e205d9995e9ab44654e4de652f9b8eba4c/contracts/openapi),
 the [assistant wire format](https://github.com/erp4us-org/erp4us/blob/c0bc426ca01952733c1ad91529abfbee16a58698/docs/development/workspace-intent-pilot.md#model-assisted-read-only-assistant-assistant_v1-516)
@@ -148,7 +151,56 @@ Open the exact Article and expand **Article management and image**. With the app
 
 The [owner OpenAPI](https://github.com/erp4us-org/erp4us/blob/08811e72c56f73c3037f2bd8bd8cb2f7cf596532/contracts/openapi/master-data-v1.yaml#L1015-L1460) defines independent lifecycle, policy, image and substitution grants and revisions. The gallery requires private S3-compatible storage configured at Master Data. The owner exposes upload and removal as separate operations; replacing bytes in place is unavailable. Replacement history has no cursor: Workspace shows the incoming truncation flag and indicates when outgoing history reaches the owner's 100-row response limit. PIM edits leave established documents and BOMs unchanged.
 
-The `pinned-article` source CI lane uses Backend `caeac7e205d9995e9ab44654e4de652f9b8eba4c`, disposable Garage and synthetic signed identities for PIM. It collects browser screenshots in `article-catalog-browser-*`. The separate static compatibility lanes still use the frozen Backend pin. For a PIM-capable static installation, coordinate the matching Master Data artifact, private store and scoped identity grants with Platform; joined HTTPS/OIDC with these PIM grants needs its own evidence. To roll back the UI, retain the compatible owner and store for persisted records and media.
+The `pinned-article` source CI lane uses Backend `26952a23262d92d67656ea38068caabd3ad3fc39`, disposable Garage and synthetic signed identities for PIM and Article documents. It collects browser screenshots in `article-catalog-browser-*`. The separate static compatibility lanes still use the frozen Backend pin. For a PIM-capable static installation, coordinate the matching Master Data artifact, private store and scoped identity grants with Platform; joined HTTPS/OIDC with these PIM grants needs its own evidence. To roll back the UI, retain the compatible owner and store for persisted records and media.
+
+### Article documents
+
+Find an Article in the global goal or open it from **Products**. **Linked
+documents** reads only documents attached to that Article in the verified
+company and organization. Select a document to open its scoped bookmark and
+immutable history. Download the original or latest version explicitly. The
+browser saves the verified bytes as a file without previewing or opening them.
+Follow **Next documents** when the owner returns a cursor, even on an empty
+page. The owner returns the first 1,000 versions; the UI also reads the exact
+latest version when it is outside that range.
+
+Upload a PDF with the file picker, then choose **Publish version** to add it
+to the history. **Add PDF version** pins the version displayed when opening
+the form. Documents enforces its configured size limit (10 MiB by default,
+up to 64 MiB) and verifies size, checksum and format. Retry an unconfirmed
+declaration with its original command; after unconfirmed content or
+publication, **Check upload status** reads the original attempt before any
+further write. After a conflict or expiration, close the upload and review
+the updated document. Pending attempts and selected files stay in the
+current view. After leaving or changing scope, reopen the Article and check
+the saved history for an earlier interrupted publication.
+
+The [pinned Documents OpenAPI](https://github.com/erp4us-org/erp4us/blob/26952a23262d92d67656ea38068caabd3ad3fc39/contracts/openapi/documents-v1.yaml)
+requires `master-data.article.read` and `documents.document.read` for the
+scoped view, `documents.version.read` for download, and `documents.upload`
+plus the Master Data Article attach decision (`master-data.article.rename`
+as well as read) for publication. Documents checks all current references with
+their owners. This view does not require `documents.directory.read`.
+
+For source rehearsal, set `ERP4US_DOCUMENTS_PORT` to the disposable loopback
+Documents port for `npm start`. The existing `pinned-article` CI job runs
+`tests/article-documents-live.spec.ts` with the real services and synthetic
+signed identities. The frozen static compatibility path is separate.
+For a joined installation, **Platform ingress** must route these same-origin
+paths to Documents ahead of the generic `/v1` Master Data upstream:
+
+| Method | Path |
+| --- | --- |
+| GET | `/v1/documents`, `/v1/documents/{id}`, `/v1/documents/{id}/versions`, `/v1/documents/{id}/versions/{version}`, `/v1/documents/uploads/{id}` |
+| POST | `/v1/documents/uploads`, `/v1/documents/uploads/{id}/finalize`, `/v1/documents/{id}/versions/{version}/download-grants`, `/v1/documents/downloads/{id}` |
+| PUT | `/v1/documents/uploads/{id}/content` |
+
+Preserve the query, bearer and scope headers, and binary request/response
+bodies with the owner's limits and checksum header. Keep the
+[owner attachment route and private store](https://github.com/erp4us-org/erp4us/blob/26952a23262d92d67656ea38068caabd3ad3fc39/docs/development/documents.md)
+behind their service boundary. The deployed ingress and successful HTTPS/OIDC
+author, reader and foreign-scope journeys need joined Platform evidence.
+Retain the Documents metadata and private objects together when rolling back.
 
 ### BOM Explorer
 

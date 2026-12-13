@@ -66,8 +66,22 @@ const notificationRequest = new RegExp(
 const modelAdminRequest =
   /^(?:GET \/v1\/admin\/workspace-models|(?:GET|PUT) \/v1\/admin\/workspace-models\/policy|POST \/v1\/admin\/workspace-models\/(?:fast|assistant|reasoning|embedding)\/connection-test)$/;
 
+const documentsPort = process.env.ERP4US_DOCUMENTS_PORT;
+const documentsTarget =
+  documentsPort &&
+  /^[1-9]\d{0,4}$/.test(documentsPort) &&
+  Number(documentsPort) <= 65535
+    ? `http://127.0.0.1:${documentsPort}`
+    : undefined;
+
 module.exports = {
   ...workspace,
+  '^/v1/documents(?:[/?]|$)': {
+    target: documentsTarget || 'http://127.0.0.1:8100',
+    bypass() {
+      if (!documentsTarget) return false;
+    },
+  },
   ...(registryTarget
     ? {
         '^/v1/admin/workspace-models(?:[/?]|$)': {

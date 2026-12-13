@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { articleAnswer } from '../../tests/fixtures/assistant-evidence.mjs';
 import { simulateBom } from './bom.mjs';
+import { newDocumentsScenario, simulateDocuments } from './documents.mjs';
 import {
   effectiveModelStatus,
   initialModelPolicy,
@@ -109,6 +110,7 @@ function initialScenario(mode) {
     catalog: structuredClone(articles),
     notificationState: 'unread',
     modelPolicy: initialModelPolicy(mode),
+    documents: newDocumentsScenario(),
   };
 }
 
@@ -224,6 +226,19 @@ export function createSimulation() {
     };
     const records =
       activeMode === 'empty' || grant.tenant_id !== tenant ? [] : catalog;
+    if (path === '/v1/documents' || path.startsWith('/v1/documents/'))
+      return simulateDocuments(activeScenario.documents, {
+        request,
+        response,
+        path,
+        query,
+        records,
+        json,
+        send,
+        scoped,
+        reject,
+        actor: session.actor_id,
+      });
     const references = (term, role) =>
       activeMode === 'empty'
         ? []

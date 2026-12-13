@@ -45,6 +45,8 @@ import { ArticleCatalog } from './article-catalog';
 import { bomExplorerRoute } from './bom-explorer-api';
 import { validSku } from './bom-revision-api';
 import { ArticleManagement } from './article-management';
+import { ArticleDocuments } from './article-documents';
+import { documentReadGrant } from './article-documents-api';
 import { Preferences } from './preferences';
 import { BrowserIdentity } from './browser-identity';
 import { ArticleUnitRolesSection } from './article-unit-roles';
@@ -387,6 +389,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
     ArticleUnitRolesSection,
     ArticleAssignmentSection,
     ArticleManagement,
+    ArticleDocuments,
   ],
   template: `
     <erp-page-heading
@@ -454,6 +457,13 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           </form>
         }
       </erp-section>
+      @if (
+        canReadDocuments() && record.id.toLowerCase() === id().toLowerCase()
+      ) {
+        @for (article of [record]; track article.id) {
+          <erp-article-documents [articleId]="article.id.toLowerCase()" />
+        }
+      }
       @if (bomScope(record.sku); as scope) {
         <div class="actions">
           <a
@@ -572,7 +582,17 @@ export class ProductDetail {
     requireSync: true,
   });
   protected readonly id = computed(() => this.params().get('id') ?? '');
-  private readonly scope = computed(() => recordLinkScope(this.query()));
+  private readonly scope = computed(() => recordLinkScope(this.query()), {
+    // Selecting another view within the same scoped Article is not a scope change.
+    equal: (previous, next) =>
+      previous === next ||
+      (!!previous &&
+        !!next &&
+        previous !== 'invalid' &&
+        next !== 'invalid' &&
+        previous.tenant_id === next.tenant_id &&
+        previous.organization_id === next.organization_id),
+  });
   protected readonly selectionLabel = computed(() => {
     const scope = this.scope();
     return scope && scope !== 'invalid' ? this.api.scopeLabel(scope) : null;
@@ -601,6 +621,11 @@ export class ProductDetail {
   });
   protected readonly canReadManagement = computed(
     () => this.api.canSearchArticles() && !this.accessError(),
+  );
+  protected readonly canReadDocuments = computed(
+    () =>
+      this.canReadManagement() &&
+      !!this.api.grant()?.permissions.includes(documentReadGrant),
   );
   private active?: AbortController;
 
