@@ -44,7 +44,16 @@ export const articles = [
   ['NM-MOTOR-24', 'Drive motor 24 V, 250 W'],
   ['NM-MOTOR-48', 'Servo motor 48 V, 750 W'],
   ['NM-SENSOR', 'Inductive sensor M12'],
-].map(([sku, name], index) => ({ id: id(index + 1), sku, name, revision: 1 }));
+].map(([sku, name], index) => ({
+  id: id(index + 1),
+  sku,
+  name,
+  revision: 1,
+  management: {
+    lifecycle: index === 2 ? 'phase_out' : 'active',
+    preferred: index === 1,
+  },
+}));
 
 export const stock = [
   {

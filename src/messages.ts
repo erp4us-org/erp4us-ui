@@ -928,16 +928,30 @@ const en = {
   articleRenameUnverified:
     'The change could not be verified. Retrieve the current Article before editing again.',
   catalogQuery: 'Search by SKU or name',
-  catalogApply: 'Search',
   catalogClear: 'Clear filters',
-  catalogFilters: 'Browse filters',
+  applyFilters: 'Apply filters',
+  additionalFilters: 'Additional filters',
+  activeFilters: 'Active filters',
+  removeFilter: 'Remove filter',
+  extendedSearch: 'Extended Search',
+  showAllSearchResults: 'Show all results',
+  searchAllTypes: 'All types',
+  searchArticles: 'Articles',
+  searchPartners: 'Business partners',
+  searchResultsFor: 'Results for',
+  searchObjectType: 'Filter by object type',
+  searchStartInHeader:
+    'Enter a keyword or business reference in the Workspace search above.',
+  searchInvalidLink: 'This search link is invalid. Start a new search above.',
+  searchLocalOnly:
+    'This phrase stays in the current search view and cannot be reopened from its link.',
+  searchPartnerLocalOnly:
+    'Choose Customer or Supplier to search this phrase with the bounded partner lookup.',
+  searchPartial:
+    'Results may be partial. Check each result type for its availability and limits.',
   catalogResults: 'Article catalog results',
-  catalogPrefix: 'SKU starts with',
-  catalogExactName: 'Exact name (case-sensitive)',
-  catalogFilterHint:
-    'Combine search text with lifecycle and preferred part, or browse by SKU prefix and exact name separately.',
   catalogInvalid:
-    'Check the field lengths and SKU prefix. Clear SKU prefix and exact name to use text or policy filters.',
+    'Master Data did not accept this search or filter combination.',
   catalogTruncated:
     'The result is limited. Refine the search to see other matches.',
   catalogEmpty: 'No Articles match in the selected scope.',
@@ -947,7 +961,6 @@ const en = {
   catalogSort: 'Sort by',
   catalogRelevance: 'Relevance',
   catalogLegacyOrder: 'Service order',
-  catalogOpenSearch: 'Open all Article search pages',
   catalogLegacySearch:
     'This service offers only a limited lookup in its default order, without more pages or sorting.',
   catalogSortUnavailable:
@@ -1172,7 +1185,7 @@ const en = {
   products: 'Products',
   openProducts: 'Open products',
   productIntro:
-    'Browse Articles, find a SKU or name, and open the record to review or edit it.',
+    'Browse Articles here, or use Workspace search above to find a SKU or name.',
   tasks: 'My tasks',
   tasksUnavailable: 'A task service is not connected in this demo.',
   favorites: 'Favorites',
@@ -2225,16 +2238,31 @@ const de: typeof en = {
   articleRenameUnverified:
     'Die Änderung konnte nicht bestätigt werden. Vor dem Bearbeiten den aktuellen Artikel abrufen.',
   catalogQuery: 'Nach SKU oder Name suchen',
-  catalogApply: 'Suchen',
   catalogClear: 'Filter löschen',
-  catalogFilters: 'Listenfilter',
+  applyFilters: 'Filter anwenden',
+  additionalFilters: 'Weitere Filter',
+  activeFilters: 'Aktive Filter',
+  removeFilter: 'Filter entfernen',
+  extendedSearch: 'Erweiterte Suche',
+  showAllSearchResults: 'Alle Ergebnisse anzeigen',
+  searchAllTypes: 'Alle Objekttypen',
+  searchArticles: 'Artikel',
+  searchPartners: 'Geschäftspartner',
+  searchResultsFor: 'Ergebnisse für',
+  searchObjectType: 'Nach Objekttyp filtern',
+  searchStartInHeader:
+    'Gib oben in der Arbeitsbereichssuche einen Suchbegriff oder eine Geschäftsreferenz ein.',
+  searchInvalidLink:
+    'Dieser Suchlink ist ungültig. Starte oben eine neue Suche.',
+  searchLocalOnly:
+    'Dieser Suchtext bleibt in der aktuellen Ansicht und kann über den Link nicht erneut geöffnet werden.',
+  searchPartnerLocalOnly:
+    'Wähle Kunde oder Lieferant, um diesen Suchtext mit der begrenzten Partnersuche zu suchen.',
+  searchPartial:
+    'Die Ergebnisse können unvollständig sein. Prüfe Verfügbarkeit und Einschränkungen je Objekttyp.',
   catalogResults: 'Ergebnisse im Artikelkatalog',
-  catalogPrefix: 'SKU beginnt mit',
-  catalogExactName: 'Exakter Name (Groß-/Kleinschreibung beachten)',
-  catalogFilterHint:
-    'Kombiniere Suchtext mit Lebenszyklus und Vorzugsteil oder verwende separat SKU-Präfix und exakten Namen.',
   catalogInvalid:
-    'Prüfe Feldlängen und SKU-Präfix. Leere SKU-Präfix und exakten Namen für die Textsuche oder Richtlinienfilter.',
+    'Die Stammdaten haben diese Suche oder Filterkombination nicht akzeptiert.',
   catalogTruncated:
     'Das Ergebnis ist begrenzt. Die Suche verfeinern, um weitere Treffer zu sehen.',
   catalogEmpty: 'Keine passenden Artikel im ausgewählten Bereich.',
@@ -2247,7 +2275,6 @@ const de: typeof en = {
   catalogSort: 'Sortieren nach',
   catalogRelevance: 'Relevanz',
   catalogLegacyOrder: 'Reihenfolge des Dienstes',
-  catalogOpenSearch: 'Alle Seiten der Artikelsuche öffnen',
   catalogLegacySearch:
     'Dieser Dienst bietet nur eine begrenzte Suche in seiner Standardreihenfolge, ohne weitere Seiten oder Sortierung.',
   catalogSortUnavailable:
@@ -2490,7 +2517,7 @@ const de: typeof en = {
   products: 'Produkte',
   openProducts: 'Produkte öffnen',
   productIntro:
-    'Durchsuche Artikel nach SKU oder Bezeichnung und öffne einen Datensatz zum Prüfen oder Bearbeiten.',
+    'Durchstöbere hier die Artikel oder suche oben im Arbeitsbereich nach SKU oder Bezeichnung.',
   tasks: 'Meine Aufgaben',
   tasksUnavailable: 'In dieser Demo ist kein Aufgabendienst verbunden.',
   favorites: 'Favoriten',

@@ -1,78 +1,54 @@
 <section
   erpListPanel
   headingId="catalog-heading"
-  [title]="t()('articleCatalog')"
+  [title]="t()(search() ? 'searchArticles' : 'articleCatalog')"
   aria-labelledby="catalog-heading"
 >
   @if (canRead()) {
-    <form
-      [formGroup]="form"
-      (ngSubmit)="apply()"
-      aria-describedby="catalog-filter-hint"
-    >
-      <div class="filter-bar">
-        <div>
-          <label for="catalog-query">{{ t()('catalogQuery') }}</label>
-          <input
-            id="catalog-query"
-            formControlName="query"
-            autocomplete="off"
-          />
-        </div>
-        <div class="actions">
-          <button type="submit" class="primary">
-            <svg lucideSearch aria-hidden="true"></svg>{{ t()('catalogApply') }}
-          </button>
-          <button type="button" (click)="clear()">
-            <svg lucideRotateCcw aria-hidden="true"></svg
-            >{{ t()('catalogClear') }}
-          </button>
-        </div>
-        <div>
+    <form (submit)="$event.preventDefault(); apply()">
+      <erp-filter-bar
+        [additional]="true"
+        [active]="activeFilters()"
+        (cleared)="clear()"
+        (removed)="remove($event)"
+      >
+        <erp-article-pim-filters
+          primary-filters
+          field="lifecycle"
+          [form]="form"
+        />
+        <erp-article-pim-filters
+          additional-filters
+          field="preferred"
+          [form]="form"
+        />
+        <div list-options>
           <label for="catalog-sort">{{ t()('catalogSort') }}</label>
           <select
             id="catalog-sort"
             #sortSelect
-            [value]="page()?.legacy ? 'legacy' : sort()"
             [disabled]="!!page()?.legacy"
             (change)="changeSort(sortSelect.value)"
           >
             @if (page()?.legacy) {
               <option value="legacy">{{ t()('catalogLegacyOrder') }}</option>
             } @else {
-              @let filter = applied();
-              @if (filter.kind !== 'browse' && filter.query) {
-                <option value="relevance">{{ t()('catalogRelevance') }}</option>
+              @if (query()) {
+                <option value="relevance" [selected]="sort() === 'relevance'">
+                  {{ t()('catalogRelevance') }}
+                </option>
               }
-              <option value="sku">{{ t()('sku') }}</option>
-              <option value="name">{{ t()('name') }}</option>
+              <option value="sku" [selected]="sort() === 'sku'">
+                {{ t()('sku') }}
+              </option>
+              <option value="name" [selected]="sort() === 'name'">
+                {{ t()('name') }}
+              </option>
             }
           </select>
         </div>
-      </div>
-      <details class="filters">
-        <summary>{{ t()('catalogFilters') }}</summary>
-        <p id="catalog-filter-hint">{{ t()('catalogFilterHint') }}</p>
-        <erp-article-pim-filters [form]="form.controls.pim" />
-        <div class="filter-bar">
-          <div>
-            <label for="catalog-prefix">{{ t()('catalogPrefix') }}</label>
-            <input
-              id="catalog-prefix"
-              formControlName="skuPrefix"
-              maxlength="32"
-            />
-          </div>
-          <div>
-            <label for="catalog-name">{{ t()('catalogExactName') }}</label>
-            <input id="catalog-name" formControlName="name" />
-          </div>
-        </div>
-      </details>
+      </erp-filter-bar>
     </form>
-  }
-  @if (validation()) {
-    <erp-feedback tone="error" [message]="t()('catalogInvalid')" />
   }
   @let message = status();
   <div>
@@ -90,49 +66,11 @@
     @if (result.legacy) {
       <p>{{ t()('catalogLegacySearch') }}</p>
     }
-    <div class="catalog-criteria">
-      @if (scopeLabel(); as label) {
+    @if (!search() && scopeLabel(); as label) {
+      <div class="catalog-criteria">
         <bdi>{{ label }}</bdi>
-      }
-      @let filter = applied();
-      @if (filter.kind !== 'browse') {
-        @if (filter.query) {
-          <span>
-            {{ t()('catalogQuery') }}: <bdi>{{ filter.query }}</bdi>
-          </span>
-        }
-        @if (filter.kind === 'pim') {
-          @if (filter.filters.lifecycle; as lifecycle) {
-            <span>
-              {{ t()('pimLifecycle') }}: {{ t()(lifecycleLabels[lifecycle]) }}
-            </span>
-          }
-          @if (filter.filters.preferred !== undefined) {
-            <span>
-              {{ t()('pimPreferred') }}:
-              {{
-                t()(
-                  filter.filters.preferred
-                    ? 'pimPreferredYes'
-                    : 'pimPreferredNo'
-                )
-              }}
-            </span>
-          }
-        }
-      } @else {
-        @if (filter.skuPrefix) {
-          <span>
-            {{ t()('catalogPrefix') }}: <bdi>{{ filter.skuPrefix }}</bdi>
-          </span>
-        }
-        @if (filter.name) {
-          <span>
-            {{ t()('catalogExactName') }}: <bdi>{{ filter.name }}</bdi>
-          </span>
-        }
-      }
-    </div>
+      </div>
+    }
     @if (result.items.length) {
       <span class="sr-only" id="catalog-results">{{
         t()('catalogResults')

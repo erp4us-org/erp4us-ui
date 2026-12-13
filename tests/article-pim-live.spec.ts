@@ -90,21 +90,19 @@ print(json.dumps({
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(steward);
   const goal = page.getByLabel('What do you want to do?');
-  await goal.fill('motor');
+  await goal.fill(`Motor ${suffix}`);
   await goal.press('Enter');
   const main = page.getByRole('main');
-  const query = main.getByLabel('Search by SKU or name');
-  await expect(query).toHaveValue('motor');
-  await query.fill(`Motor ${suffix}`);
-  await main.locator('summary').getByText('Browse filters').press('Enter');
+  await main.getByRole('link', { name: 'Articles', exact: true }).click();
+  await main.getByText('Additional filters', { exact: true }).press('Enter');
   const lifecycle = main.getByLabel('Lifecycle', { exact: true });
   const preference = main.getByLabel('Preferred part', { exact: true });
   await lifecycle.selectOption('active');
   await preference.selectOption('no');
   await main
-    .getByRole('button', { name: 'Search', exact: true })
+    .getByRole('button', { name: 'Apply filters', exact: true })
     .press('Enter');
-  const table = main.getByRole('table', { name: 'Article catalog' });
+  const table = main.getByRole('table', { name: 'Articles', exact: true });
   await expect(table.getByRole('link')).toHaveText([source.sku, target.sku]);
   await page.screenshot({
     path: testInfo.outputPath('catalog-pim-desktop.png'),

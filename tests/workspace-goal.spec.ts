@@ -264,6 +264,12 @@ test('fixture: the model-off Workspace shows owner-ranked typo and prefix result
   await expect(
     page.getByRole('link', { name: 'NM-1010 — Motor 48V' }),
   ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Show all results' }),
+  ).toHaveAttribute(
+    'href',
+    `/search/results?tenant=${tenant}&organization=${organization}`,
+  );
   await expect(page).toHaveURL(/\/$/);
 
   await setWorkspaceLanguage(page, 'de');
@@ -271,6 +277,9 @@ test('fixture: the model-off Workspace shows owner-ranked typo and prefix result
   await de.fill('Getribe');
   await de.press('Enter');
   await expect(notice).toHaveText('Passende Artikel');
+  await expect(
+    page.getByRole('link', { name: 'Alle Ergebnisse anzeigen' }),
+  ).toBeVisible();
   await expect(
     page.getByRole('link', { name: 'NM-1000 — Getriebe' }),
   ).toBeVisible();
@@ -410,8 +419,11 @@ test('fixture: literal Article search distinguishes incomplete, empty, rejected 
     .selectOption({ value: '2' });
   await input.fill('Motro 48V');
   await input.press('Enter');
-  await expect(notice).toHaveText(
-    'Article search requires a verified read permission.',
+  await expect(
+    page.getByRole('heading', { name: 'Extended Search' }),
+  ).toBeVisible();
+  await expect(page.getByRole('main')).toContainText(
+    'Choose Customer or Supplier to search this phrase with the bounded partner lookup.',
   );
   expect(businessRequests).toEqual(
     cases.flatMap(() => [
@@ -480,6 +492,76 @@ test('fixture: a late Article answer cannot survive a scope change and a purchas
     `POST ${articleSearch}-page`,
     `POST ${articleSearch}`,
   ]);
+});
+
+test('fixture: Extended Search opens by Enter, restores a safe bookmark and keeps phrases out of history', async ({
+  page,
+}) => {
+  const reads: string[] = [];
+  await page.route(/\/v1\/articles:(?:search-page|catalog)$/, async (route) => {
+    const request = route.request();
+    const { query } = request.postDataJSON();
+    reads.push(query);
+    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(new URL(request.url()).search).toBe('');
+    if (new URL(request.url()).pathname.endsWith(':catalog'))
+      return route.fulfill({ status: 406 });
+    return route.fulfill({
+      json: { items: [motor], next_after: null, truncated: false },
+    });
+  });
+  await openWorkspace(page, true);
+  const input = page.getByRole('textbox', { name: 'What do you want to do?' });
+  const main = page.getByRole('main');
+  const heading = main.getByRole('heading', { name: 'Extended Search' });
+  await input.fill('motor');
+  await input.press('Enter');
+  const fullResults = page.getByRole('link', { name: 'Show all results' });
+  await expect(fullResults).toBeVisible();
+  await expect(input).toBeFocused();
+  await input.press('Enter');
+  await expect(heading).toBeVisible();
+  await expect(main.getByRole('link', { name: motor.sku })).toBeVisible();
+  await expect(main).toContainText('Results may be partial.');
+  await main.getByRole('link', { name: 'Articles', exact: true }).click();
+  await main.getByLabel('Lifecycle', { exact: true }).selectOption('active');
+  await main.getByRole('button', { name: 'Apply filters' }).click();
+  const unsupported = main.getByText(
+    'This Master Data runtime cannot serve the combined catalog.',
+  );
+  await expect(unsupported).toBeVisible();
+  await expect(main.getByRole('link', { name: motor.sku })).toHaveCount(0);
+  const bookmark = page.url();
+  expect(new URL(bookmark).searchParams.get('lifecycle')).toBe('active');
+  const before = reads.length;
+  await page.reload();
+  await expect(main.getByRole('link', { name: motor.sku })).toHaveCount(0);
+  expect(reads).toHaveLength(before);
+  await openWorkspaceAccess(page);
+  await page.getByRole('button', { name: /Keycloak/ }).click();
+  await expect(page).toHaveURL(bookmark);
+  await expect(input).toHaveValue('motor');
+  await expect(main.getByLabel('Lifecycle', { exact: true })).toHaveValue(
+    'active',
+  );
+  await expect(unsupported).toBeVisible();
+
+  await input.fill('Motro 48V');
+  await input.press('Enter');
+  await fullResults.press('Enter');
+  await expect(heading).toBeVisible();
+  await expect(main.getByRole('link', { name: motor.sku })).toBeVisible();
+  expect(new URL(page.url()).searchParams.has('q')).toBe(false);
+  expect(
+    await page.evaluate(() => JSON.stringify(history.state)),
+  ).not.toContain('Motro 48V');
+  await page.goBack();
+  await expect(page).toHaveURL(bookmark);
+  await expect(unsupported).toBeVisible();
+  await page.goForward();
+  await expect(main).toContainText('Enter a keyword or business reference');
+  await expect(main.getByRole('link', { name: motor.sku })).toHaveCount(0);
 });
 
 test('fixture: the mobile global input opens the scoped Article read and clears it on scope change', async ({

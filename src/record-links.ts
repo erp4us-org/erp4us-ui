@@ -30,6 +30,11 @@ import { receiptId } from './purchase-receipt-api';
 import { salesAllocationSegment, salesOrdersRoute } from './sales-api';
 import { supplierQuoteId, supplierQuoteRoute } from './supplier-quote-api';
 import { warehouseRoute } from './warehouse-api';
+import {
+  extendedSearchRoute,
+  parseSearchOptions,
+  searchOptionParams,
+} from './workspace-search-state';
 
 interface RecordScope {
   tenant_id: string;
@@ -162,6 +167,23 @@ export function recordScopeStatus(
 }
 
 export function recordReturnTarget(value: unknown): string | null {
+  if (
+    typeof value === 'string' &&
+    value.startsWith(`${extendedSearchRoute}?`)
+  ) {
+    if (value.length > 512 || value.includes('#')) return null;
+    const params = new URLSearchParams(
+      value.slice(extendedSearchRoute.length + 1),
+    );
+    const scope = recordLinkScope(params);
+    const options = parseSearchOptions(params);
+    if (!scope || scope === 'invalid' || !options?.query) return null;
+    const verified = new URLSearchParams({
+      ...recordScopeQuery(scope),
+      ...searchOptionParams(options),
+    });
+    return `${extendedSearchRoute}?${verified}`;
+  }
   if (typeof value !== 'string' || value.length > 320) return null;
   if (
     [

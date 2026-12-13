@@ -135,7 +135,7 @@ Article result links and **Check reservation** links include the record ID and t
 
 ### Article catalog and management
 
-Select the verified company and organization. Enter `motor` in Workspace or open **Products**, then apply **Browse filters** to combine SKU/name text with lifecycle and preferred status. The same filters work with an exact published class revision and its existing typed equality and numeric range filters. Keep multi-select membership in the existing class-only path. Classic SKU-prefix and exact-name browse remain separate. Pages use the owner's cursor and sort. If the owner cannot serve the combination, Workspace reports it and keeps the selected criteria.
+Select the verified company and organization. Search for `motor` in the Workspace header, open **Show all results** when the preview is enabled, and select **Articles**. The result list and **Products** directory use the same structured lifecycle and preferred-part filters. The same filters work with an exact published class revision and its existing typed equality and numeric range filters. Keep multi-select membership in the existing class-only path. Use the global search for SKU or name lookup; the Article directory has no text search. Pages use the owner's cursor and sort. If the owner cannot serve the combination, Workspace reports it and keeps the selected criteria.
 
 Open the exact Article and expand **Article management and image**. With the appropriate scoped grants, review and confirm a lifecycle or policy change, upload and describe images, set the primary image, reorder or remove images, and approve, revise or withdraw a directed replacement. Find a replacement by exact SKU. Master Data owns eligibility, validity and recommendations. On conflict or an unconfirmed response, inspect the latest owner read before reviewing another change. Cancel discards the review; opening a link or selecting a filter never writes.
 
@@ -255,6 +255,12 @@ See the [demonstrator role walkthrough](docs/ui-evidence/87/README.md) for the s
 ## Global workspace input
 
 With a verified organization grant, use **What do you want to do?** in the shared header to search or open a supported goal from any Workspace page. Examples appear while you interact with the search. Open **Workspace conversation** to see available assistance, workflow shortcuts, and recent requests for the selected scope. The module navigation remains available.
+
+Enter a classic catalog term such as `motor`. In profiles with the Article preview enabled, Enter shows direct Article results and **Show all results**; select that link or press Enter again in the header to open **Extended Search**. Other profiles open the full view directly for catalog terms. Extended Search uses the existing SKU/name and partner code/name reads, with separate owner-backed object types, filters, sorts, and cursors. It does not fan out an arbitrary term to transaction directories. Explicit classic goals such as `Find sales orders SO-00000001` and exact Article lookups still open their existing workflows. No model is needed.
+
+Compact keywords and SKU-shaped references, active filters, sort and object type can be reopened in that verified scope after sign-in. Choose the linked company and organization if a different one is selected. Longer or free-form searches stay in the current view and must be entered again if reopened. For those phrases, partner search needs a selected Customer or Supplier role and uses the existing bounded POST lookup; an older owner may also require a role and code order. Owner cursors stay in memory and reopened links start at the first page.
+
+See the [running desktop and mobile walkthrough](docs/ui-evidence/265/README.md) for the `motor` search, the filtered Article results and the company switch.
 
 | Goal | Example and next step |
 | --- | --- |
