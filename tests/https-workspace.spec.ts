@@ -264,7 +264,12 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   ).toHaveCount(0);
 
   const statuses = await page.evaluate(
-    async ({ authorization, auditorScope, novaMotion, partnerSearchEnabled }) => {
+    async ({
+      authorization,
+      auditorScope,
+      novaMotion,
+      partnerSearchEnabled,
+    }) => {
       const read = (scope: typeof novaMotion) =>
         fetch('/v1/articles:find-by-sku?sku=HTTPS-PROOF', {
           headers: { authorization, ...scope },
