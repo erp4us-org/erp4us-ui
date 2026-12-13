@@ -146,7 +146,7 @@
         <p>
           <a
             [routerLink]="[]"
-            [queryParams]="scopeQuery()"
+            queryParamsHandling="preserve"
             [fragment]="fragmentFor(line.id, review.id)"
           >
             {{ t()('partialJournal') }} <code>{{ review.id }}</code>
@@ -302,7 +302,7 @@
         <li>
           <a
             [routerLink]="[]"
-            [queryParams]="scopeQuery()"
+            queryParamsHandling="preserve"
             [fragment]="
               link.action === 'receipt'
                 ? receiptFragment(link.line, link.command)
@@ -368,7 +368,7 @@
             {{ t()('partialRefreshJournal') }}
           </button>
         }
-        <a [routerLink]="[]" [queryParams]="scopeQuery()">{{
+        <a [routerLink]="[]" queryParamsHandling="preserve">{{
           t()('salesOrderDetail')
         }}</a>
       </div>
@@ -442,7 +442,7 @@
             >{{ t()('partialRefreshJournal') }}
           </button>
         }
-        <a [routerLink]="[]" [queryParams]="scopeQuery()">{{
+        <a [routerLink]="[]" queryParamsHandling="preserve">{{
           t()('salesOrderDetail')
         }}</a>
       </div>

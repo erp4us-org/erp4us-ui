@@ -394,7 +394,7 @@ print(json.dumps(dict(order=order, legacyNumber=headers["Sales-Order-Number"],
   const originalPosting = page
     .getByRole('link', { name: /^Recorded dispatch/ })
     .first();
-  const journalBookmark = `${bookmark}#fulfillment/${order.lines[0].id}/${commandId}`;
+  const journalBookmark = `${partialBookmark}#fulfillment/${order.lines[0].id}/${commandId}`;
   await expect(originalPosting).toHaveAttribute('href', journalBookmark);
   await originalPosting.click();
   const journal = page.getByRole('region', {

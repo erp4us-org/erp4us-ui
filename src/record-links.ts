@@ -283,10 +283,11 @@ export function recordReturnTarget(value: unknown): string | null {
     masterRecord &&
     segments[1] === 'products' &&
     articleDocumentFragment(fragment ?? null);
+  const salesJournal = salesOrder && fulfillmentJournalRef(fragment ?? null);
   if (
     fragment !== undefined &&
     !articleDocument &&
-    !(salesOrder && fulfillmentJournalRef(fragment)) &&
+    !salesJournal &&
     (!warehouseRecord ||
       !['warehouse-layout', 'warehouse-stock', 'warehouse-journal'].includes(
         fragment,
@@ -345,7 +346,13 @@ export function recordReturnTarget(value: unknown): string | null {
     ? dispatchLookupRef(segments.slice(3))
     : path.startsWith(`${shipmentReviewRoute}/`) &&
       savedDispatchRef(segments.slice(2));
-  if (value.length > 240 && !receiptCheckpoint && !productionRun) return null;
+  if (
+    value.length > 240 &&
+    !receiptCheckpoint &&
+    !productionRun &&
+    !salesJournal
+  )
+    return null;
   if (
     !masterRecord &&
     !reservation &&
