@@ -29,7 +29,11 @@ import {
   purchaseOrderSelector,
 } from './purchase-directory-api';
 import { receiptId } from './purchase-receipt-api';
-import { salesAllocationSegment, salesOrdersRoute } from './sales-api';
+import {
+  salesAllocationSegment,
+  salesOrderKindParam,
+  salesOrdersRoute,
+} from './sales-api';
 import { fulfillmentJournalRef } from './partial-fulfillment-api';
 import { supplierQuoteId, supplierQuoteRoute } from './supplier-quote-api';
 import { warehouseRoute } from './warehouse-api';
@@ -411,16 +415,21 @@ export function recordReturnTarget(value: unknown): string | null {
   const [view, ...otherViews] = params.getAll('view');
   const canonical =
     classificationRecord && view === 'canonical' && !otherViews.length;
+  const orderKind = salesOrder ? salesOrderKindParam(params) : null;
   if (
     !scope ||
     scope === 'invalid' ||
+    orderKind === 'invalid' ||
     params.size !==
-      (role || exactAssignment || canonical || scopedBomSearch ? 3 : 2)
+      (role || exactAssignment || canonical || scopedBomSearch || orderKind
+        ? 3
+        : 2)
   )
     return null;
   const verified = new URLSearchParams(partnerCatalogQuery(scope, role));
   if (exactAssignment) verified.set('assignment', String(exactAssignment));
   if (canonical) verified.set('view', 'canonical');
+  if (orderKind) verified.set('kind', orderKind);
   if (scopedBomSearch) {
     if (bomSearch) verified.set('q', bomSearch);
     if (bomSku) verified.set('sku', bomSku);

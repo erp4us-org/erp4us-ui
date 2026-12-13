@@ -22,12 +22,6 @@ export type SalesDirectoryRow =
   | { kind: 'legacy'; order: SalesOrder }
   | { kind: 'partial-delivery'; order: PartialOrder; total?: string };
 
-export type SalesOrderKind = SalesDirectoryRow['kind'];
-
-export function isSalesOrderKind(value: unknown): value is SalesOrderKind {
-  return value === 'legacy' || value === 'partial-delivery';
-}
-
 type DirectorySource = 'combined' | 'legacy-directory' | 'legacy-list';
 export type SalesDirectoryCursor = { source: DirectorySource; after: string };
 export type SalesDirectoryPage = {

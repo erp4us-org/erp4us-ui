@@ -1,5 +1,6 @@
 import { Component, inject, input, output } from '@angular/core';
 import { LucideFilter, LucideRotateCcw, LucideX } from '@lucide/angular';
+import type { Message } from './messages';
 import { Preferences } from './preferences';
 
 export interface ActiveFilter {
@@ -21,12 +22,16 @@ export interface ActiveFilter {
       }
       <ng-content select="[list-options]" />
       <div class="actions">
-        <button type="submit">
-          <svg lucideFilter aria-hidden="true"></svg>{{ t()('applyFilters') }}
+        <button type="submit" [disabled]="disabled()">
+          <svg lucideFilter aria-hidden="true"></svg>{{ t()(applyLabel()) }}
         </button>
-        <button #reset type="button" (click)="cleared.emit()">
-          <svg lucideRotateCcw aria-hidden="true"></svg
-          >{{ t()('catalogClear') }}
+        <button
+          #reset
+          type="button"
+          [disabled]="disabled()"
+          (click)="cleared.emit()"
+        >
+          <svg lucideRotateCcw aria-hidden="true"></svg>{{ t()(clearLabel()) }}
         </button>
       </div>
     </div>
@@ -40,6 +45,7 @@ export interface ActiveFilter {
           <li>
             <button
               type="button"
+              [disabled]="disabled()"
               (click)="reset.focus(); removed.emit(filter.key)"
             >
               <svg lucideX aria-hidden="true"></svg>
@@ -81,6 +87,9 @@ export interface ActiveFilter {
 export class FilterBar {
   protected readonly t = inject(Preferences).t;
   readonly additional = input(false);
+  readonly disabled = input(false);
+  readonly applyLabel = input<Message>('applyFilters');
+  readonly clearLabel = input<Message>('catalogClear');
   readonly active = input<readonly ActiveFilter[]>([]);
   readonly cleared = output<void>();
   readonly removed = output<string>();

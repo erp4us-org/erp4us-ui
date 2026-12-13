@@ -16,6 +16,17 @@ export const salesFilters = {
   order_id: 'salesOrderId',
 } as const;
 export type SalesFilter = { field: keyof typeof salesFilters; value: string };
+export type SalesOrderKind = 'legacy' | 'partial-delivery';
+
+export function salesOrderKindParam(params: {
+  getAll(name: string): string[];
+}): SalesOrderKind | 'invalid' | null {
+  const [kind, ...extra] = params.getAll('kind');
+  if (kind === undefined) return null;
+  return !extra.length && (kind === 'legacy' || kind === 'partial-delivery')
+    ? kind
+    : 'invalid';
+}
 
 export function isOrderNumber(value: unknown): value is string {
   return (
