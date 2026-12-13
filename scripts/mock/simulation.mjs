@@ -29,6 +29,11 @@ import {
   tenant,
   warehouse,
 } from './novamotion.mjs';
+import {
+  createPartialScenario,
+  partialOrder,
+  partialPermission,
+} from './partial-fulfillment.mjs';
 
 const origin = 'http://127.0.0.1:4200';
 const issuer = '/__mock/identity';
@@ -42,6 +47,7 @@ const modes = [
   'conflict',
   'unavailable',
   'model-review',
+  'partial-fulfillment',
 ];
 const articleRead = 'master-data.article.read';
 const partnerRead = 'master-data.partner.read';
@@ -101,7 +107,11 @@ function controls(response, mode) {
         )
         .join('')}</select></label>
       <button>Apply and reset</button>
-    </form><p><a href="/">Return to Workspace</a></p></html>`);
+    </form><p><a href="/">Return to Workspace</a></p>${
+      mode === 'partial-fulfillment'
+        ? `<p><a href="/sales/orders/${partialOrder.id}?tenant=${tenant}&amp;organization=${organization}">Open ${partialOrder.order_number}</a></p>`
+        : ''
+    }</html>`);
 }
 
 function initialScenario(mode) {
@@ -111,6 +121,7 @@ function initialScenario(mode) {
     notificationState: 'unread',
     modelPolicy: initialModelPolicy(mode),
     documents: newDocumentsScenario(),
+    partialFulfillment: createPartialScenario(session.actor_id),
   };
 }
 
@@ -226,6 +237,23 @@ export function createSimulation() {
     };
     const records =
       activeMode === 'empty' || grant.tenant_id !== tenant ? [] : catalog;
+    if (
+      activeMode === 'partial-fulfillment' &&
+      grant.tenant_id === tenant &&
+      partialPermission(method, path)
+    ) {
+      const body = get ? undefined : await json(request);
+      const permission = partialPermission(method, path, body);
+      return scoped([permission], () => {
+        const result = activeScenario.partialFulfillment(
+          method,
+          path,
+          query,
+          body,
+        );
+        return send(response, result.status, result.json);
+      });
+    }
     if (path === '/v1/documents' || path.startsWith('/v1/documents/'))
       return simulateDocuments(activeScenario.documents, {
         request,

@@ -18,6 +18,7 @@ import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
 import { MasterDataGlossary } from './master-data-glossary';
 import type { Message } from './messages';
 import { admissionRead } from './order-admission-api';
+import { PartialFulfillment } from './partial-fulfillment';
 import { readPartialOrder, type PartialOrder } from './partial-order-api';
 import { Preferences } from './preferences';
 import { ProcessNavigator, type ProcessDestination } from './process-navigator';
@@ -42,6 +43,7 @@ type ReadResult =
     Feedback,
     LucideRefreshCw,
     PageHeading,
+    PartialFulfillment,
     ProcessNavigator,
     Section,
     StatusLabel,
@@ -120,17 +122,27 @@ type ReadResult =
       </details>
     }
     @if (partialOrder(); as saved) {
-      <erp-section [title]="t()('partialDelivery')">
-        <p>{{ saved.customer.code }} · {{ saved.customer.name }}</p>
-        <ul>
-          @for (line of saved.lines; track line.id) {
-            <li>
-              {{ line.name }} · {{ line.sku }} / {{ line.product_revision }}:
-              {{ piecesFormat().format(+line.pieces) }} {{ line.unit }}
-            </li>
-          }
-        </ul>
-      </erp-section>
+      @if (saved.status === 'confirmed') {
+        <erp-partial-fulfillment [order]="saved" />
+      } @else {
+        <erp-section [title]="t()('partialDelivery')">
+          <p>{{ t()('partialDraft') }}</p>
+          <ul>
+            @for (line of saved.lines; track line.id) {
+              <li>
+                {{ line.name }} · {{ line.sku }} / {{ line.product_revision }}:
+                {{ piecesFormat().format(+line.pieces) }} {{ line.unit }}
+              </li>
+            }
+          </ul>
+        </erp-section>
+      }
+      <details class="record-provenance">
+        <summary>{{ t()('salesOrderId') }}</summary>
+        <p>
+          {{ saved.customer.code }} · <code>{{ saved.id }}</code>
+        </p>
+      </details>
     }
   `,
   styles: `

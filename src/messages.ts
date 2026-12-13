@@ -33,6 +33,10 @@ import {
 import { supplierPricesDe, supplierPricesEn } from './supplier-prices-messages';
 
 import { warehouseDe, warehouseEn } from './warehouse-messages';
+import {
+  partialFulfillmentDe,
+  partialFulfillmentEn,
+} from './partial-fulfillment-messages';
 
 const en = {
   ...bomExplorerEn,
@@ -40,6 +44,7 @@ const en = {
   ...notificationsEn,
   ...purchaseDirectoryEn,
   ...warehouseEn,
+  ...partialFulfillmentEn,
   ...classificationEn,
   ...classificationHelpEn,
   ...articleUnitRolesEn,
@@ -424,7 +429,6 @@ const en = {
   salesOpenOrder: 'Open saved order',
   salesOpenConfirmedOrder: 'Open confirmed order',
   salesOrderDetail: 'Saved customer order',
-  partialDelivery: 'Partial delivery',
   salesNavigation: 'Sales order navigation',
   salesOrderDetailIntro:
     'Read the saved customer, line and price from Sales. Opening this link does not change the order.',
@@ -1303,6 +1307,7 @@ const de: typeof en = {
   ...notificationsDe,
   ...purchaseDirectoryDe,
   ...warehouseDe,
+  ...partialFulfillmentDe,
   ...classificationDe,
   ...classificationHelpDe,
   ...articleUnitRolesDe,
@@ -1710,7 +1715,6 @@ const de: typeof en = {
   salesOpenOrder: 'Gespeicherten Auftrag öffnen',
   salesOpenConfirmedOrder: 'Bestätigten Auftrag öffnen',
   salesOrderDetail: 'Gespeicherter Kundenauftrag',
-  partialDelivery: 'Teillieferung',
   salesNavigation: 'Navigation zum Kundenauftrag',
   salesOrderDetailIntro:
     'Lies Kundendaten, Position und Preis wie vom Vertrieb gespeichert. Das Öffnen dieses Links ändert den Auftrag nicht.',

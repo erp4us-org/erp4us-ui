@@ -26,7 +26,7 @@ function decodeLine(raw: unknown) {
     typeof name === 'string' &&
     positivePieces(pieces) &&
     unit === 'EA'
-    ? { id, sku, product_revision, name, pieces, unit }
+    ? ({ id, sku, product_revision, name, pieces, unit } as const)
     : null;
 }
 
