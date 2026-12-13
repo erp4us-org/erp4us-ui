@@ -861,8 +861,6 @@ const en = {
   shellStatusDetails: 'Status details',
   shellNotifications: 'Notifications',
   shellClose: 'Close',
-  shellNotificationsUnavailable:
-    'Notifications and the unread count are unavailable.',
   language: 'Language',
   theme: 'Theme',
   density: 'Density',
@@ -2151,8 +2149,6 @@ const de: typeof en = {
   shellStatusDetails: 'Statusdetails',
   shellNotifications: 'Benachrichtigungen',
   shellClose: 'Schließen',
-  shellNotificationsUnavailable:
-    'Benachrichtigungen und die Anzahl ungelesener Meldungen sind nicht verfügbar.',
   language: 'Sprache',
   theme: 'Farbschema',
   density: 'Anzeigedichte',

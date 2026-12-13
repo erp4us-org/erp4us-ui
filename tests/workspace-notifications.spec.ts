@@ -1,7 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { captureDesignReference } from './support/design-reference';
-import { connectStockReader } from './support/stock-threshold-signin';
+import {
+  connectStockReader,
+  stubWorkspaceSignIn,
+} from './support/stock-threshold-signin';
 import {
   openWorkspaceAccess,
   personalSettings,
@@ -252,6 +255,7 @@ test('fixture: pages the owner cursor and keeps the mobile German inbox keyboard
         items: [
           {
             ...notification,
+            id: '39a058bb-9db1-461a-916c-d5dc5712f8bd',
             state: 'read',
             parameters: { uncoveredMaterials: 2 },
           },
@@ -269,7 +273,18 @@ test('fixture: pages the owner cursor and keeps the mobile German inbox keyboard
   await page.getByLabel('Farbschema').selectOption('dark');
   await personalSettings(page).click();
   await expect(badge(page)).toHaveText('1.000 ungelesen (letzte 1.000)');
-  await expect(badge(page)).toBeInViewport();
+  await expect(toggle(page)).toHaveAccessibleDescription(
+    '1.000 ungelesen (letzte 1.000)',
+  );
+  await expect(
+    toggle(page).getByText('1.000+', { exact: true }),
+  ).toBeInViewport();
+  expect(
+    await page
+      .getByRole('contentinfo')
+      .evaluate((footer) => footer.offsetHeight),
+  ).toBeLessThanOrEqual(64);
+  await captureDesignReference(page, testInfo, 'shortage-footer-mobile-de');
   await toggle(page).press('Enter');
   await expect(
     drawer(page).getByText(
@@ -297,7 +312,7 @@ test('fixture: pages the owner cursor and keeps the mobile German inbox keyboard
   await expect(toggle(page)).toBeFocused();
 });
 
-test('fixture: distinguishes disabled, denied, unavailable and empty, and cancels an old company count', async ({
+test('fixture: distinguishes unknown, disabled, denied, unavailable and empty and cancels stale reads', async ({
   page,
 }) => {
   await session(page);
@@ -328,9 +343,18 @@ test('fixture: distinguishes disabled, denied, unavailable and empty, and cancel
   expect(countRequests).toBe(0);
   await page.keyboard.press('Escape');
 
-  await connectStockReader(page, token, undefined, {
+  await stubWorkspaceSignIn(page, token, undefined, {
     workspaceNotifications: true,
   });
+  await page.goto('/local-access');
+  await expect(badge(page)).toHaveText('Sign in to check notifications');
+  await toggle(page).press('Enter');
+  await expect(
+    drawer(page).getByText('Sign in to check notifications'),
+  ).toBeVisible();
+  expect(countRequests).toBe(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
   await expect(badge(page)).toHaveText('0 unread');
   await toggle(page).press('Enter');
   await expect(
@@ -346,15 +370,21 @@ test('fixture: distinguishes disabled, denied, unavailable and empty, and cancel
     release = resolve;
   });
   try {
-    const pending = page.waitForRequest(`**${inbox}/count`);
+    const listUrl = `**${inbox}?limit=25`;
+    const listPending = page.waitForRequest(listUrl);
+    const countPending = page.waitForRequest(`**${inbox}/count`);
     await toggle(page).press('Enter');
-    await pending;
-    const cancelled = page.waitForEvent('requestfailed', {
+    const [listRequest] = await Promise.all([listPending, countPending]);
+    const cancelledList = page.waitForEvent('requestfailed', {
+      predicate: (request) => request === listRequest,
+    });
+    const cancelledCount = page.waitForEvent('requestfailed', {
       predicate: (request) => request.url().endsWith(`${inbox}/count`),
     });
     await page.keyboard.press('Escape');
     await page.getByLabel('Company and organization').selectOption('1');
-    expect((await cancelled).failure()?.errorText).toBe('net::ERR_ABORTED');
+    for (const cancelled of await Promise.all([cancelledList, cancelledCount]))
+      expect(cancelled.failure()?.errorText).toBe('net::ERR_ABORTED');
     await expect(badge(page)).toHaveText('Inbox access denied');
   } finally {
     release?.();
