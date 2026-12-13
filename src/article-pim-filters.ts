@@ -28,28 +28,33 @@ export function selectedPimFilters(
   imports: [ReactiveFormsModule],
   template: `
     <div [formGroup]="form()" class="filter-bar">
-      <div>
-        <label for="catalog-pim-lifecycle">{{ t()('pimLifecycle') }}</label>
-        <select id="catalog-pim-lifecycle" formControlName="lifecycle">
-          <option value="">{{ t()('pimAny') }}</option>
-          @for (lifecycle of lifecycles; track lifecycle) {
-            <option [value]="lifecycle">{{ t()(labels[lifecycle]) }}</option>
-          }
-        </select>
-      </div>
-      <div>
-        <label for="catalog-pim-preferred">{{ t()('pimPreferred') }}</label>
-        <select id="catalog-pim-preferred" formControlName="preferred">
-          <option value="">{{ t()('pimAny') }}</option>
-          <option value="yes">{{ t()('pimPreferredYes') }}</option>
-          <option value="no">{{ t()('pimPreferredNo') }}</option>
-        </select>
-      </div>
+      @if (field() !== 'preferred') {
+        <div>
+          <label for="catalog-pim-lifecycle">{{ t()('pimLifecycle') }}</label>
+          <select id="catalog-pim-lifecycle" formControlName="lifecycle">
+            <option value="">{{ t()('pimAny') }}</option>
+            @for (lifecycle of lifecycles; track lifecycle) {
+              <option [value]="lifecycle">{{ t()(labels[lifecycle]) }}</option>
+            }
+          </select>
+        </div>
+      }
+      @if (field() !== 'lifecycle') {
+        <div>
+          <label for="catalog-pim-preferred">{{ t()('pimPreferred') }}</label>
+          <select id="catalog-pim-preferred" formControlName="preferred">
+            <option value="">{{ t()('pimAny') }}</option>
+            <option value="yes">{{ t()('pimPreferredYes') }}</option>
+            <option value="no">{{ t()('pimPreferredNo') }}</option>
+          </select>
+        </div>
+      }
     </div>
   `,
 })
 export class ArticlePimFilters {
   readonly form = input.required<ReturnType<typeof pimFilterForm>>();
+  readonly field = input<'lifecycle' | 'preferred'>();
   protected readonly t = inject(Preferences).t;
   protected readonly lifecycles = lifecycles;
   protected readonly labels = lifecycleLabels;

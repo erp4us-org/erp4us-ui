@@ -123,6 +123,7 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   );
 
   const goal = page.getByLabel('What do you want to do?');
+  let searchBookmark: string | undefined;
   if (!assistantEnabled) {
     await workspaceConversation(page).press('Enter');
     await expect(
@@ -144,17 +145,36 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
     ).toBeVisible();
     const searchRead = page.waitForResponse(
       (response) =>
-        new URL(response.url()).pathname === '/v1/articles:search' &&
-        response.request().method() === 'POST',
+        ['/v1/articles:search-page', '/v1/articles:search'].includes(
+          new URL(response.url()).pathname,
+        ) &&
+        response.request().method() === 'POST' &&
+        response.status() === 200,
     );
-    await goal.fill('Synthetic HTTPS Article');
+    await goal.fill('https');
     await goal.press('Enter');
-    expect((await searchRead).status()).toBe(200);
+    const searchScope = (await searchRead).request().headers();
+    expect(searchScope['x-erp4us-tenant']).toBe(novaMotion['x-erp4us-tenant']);
+    expect(searchScope['x-erp4us-organization']).toBe(
+      novaMotion['x-erp4us-organization'],
+    );
+    const main = page.getByRole('main');
     await expect(
-      page
-        .getByRole('table', { name: 'Article catalog' })
-        .getByRole('link', { name: 'HTTPS-PROOF', exact: true }),
+      main.getByRole('heading', { name: 'Extended Search' }),
     ).toBeVisible();
+    const result = main
+      .getByRole('table', { name: 'Articles', exact: true })
+      .getByRole('link', { name: 'HTTPS-PROOF', exact: true });
+    await expect(result).toBeVisible();
+    await expect(main.getByRole('textbox')).toHaveCount(0);
+    searchBookmark = page.url();
+    expect(new URL(searchBookmark).searchParams.get('q')).toBe('https');
+    await page.reload();
+    await expect(result).toHaveCount(0);
+    await openWorkspaceAccess(page, { hosted: true });
+    await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
+    await expect(page).toHaveURL(searchBookmark);
+    await expect(result).toBeVisible();
   }
   const ownerRead = page.waitForResponse(
     `${workspace}/v1/articles:find-by-sku?sku=HTTPS-PROOF`,
@@ -347,6 +367,28 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
       ? [403, 403, 403, 403, 403, 403, 403, 403]
       : [403, 403, 403, 403, 403],
   );
+  if (searchBookmark) {
+    const searchRequests: string[] = [];
+    page.on('request', (request) => {
+      const { pathname } = new URL(request.url());
+      if (
+        pathname.startsWith('/v1/articles:search') ||
+        pathname === '/v1/partners'
+      )
+        searchRequests.push(pathname);
+    });
+    await page.goto(searchBookmark);
+    await openWorkspaceAccess(page, { hosted: true });
+    await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
+    await expect(page).toHaveURL(searchBookmark);
+    await expect(page.getByRole('main')).toContainText(
+      'This link does not identify a company and organization where you have permission to open this record.',
+    );
+    await expect(
+      page.getByRole('link', { name: 'HTTPS-PROOF', exact: true }),
+    ).toHaveCount(0);
+    expect(searchRequests).toEqual([]);
+  }
 });
 
 test('real HTTPS: sign-in returns to a purchase draft link and denies the foreign scope', async ({

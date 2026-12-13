@@ -51,6 +51,7 @@ import { WorkspaceGoalInput } from './workspace-goal-input';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { WorkspaceStatus } from './workspace-status';
 import { recordReturnTarget } from './record-links';
+import { extendedSearchRoute } from './workspace-search-state';
 import { simulatedWorkspace } from './loopback-profile';
 
 const narrowScreen = '(max-width: 760px)';
@@ -164,7 +165,14 @@ export class Shell {
         }
         this.routeData.set(data);
         this.mobileNav.set(false);
-        if (this.router.lastSuccessfulNavigation()?.previousNavigation) {
+        const previous =
+          this.router.lastSuccessfulNavigation()?.previousNavigation;
+        const searchControlsChanged =
+          route.routeConfig?.path === extendedSearchRoute.slice(1) &&
+          previous?.finalUrl?.root.children['primary']?.segments
+            .map(({ path }) => path)
+            .join('/') === extendedSearchRoute.slice(1);
+        if (previous && !searchControlsChanged) {
           this.focus.focusVia(this.main().nativeElement, 'program');
           this.main().nativeElement.scrollIntoView({ block: 'start' });
         }

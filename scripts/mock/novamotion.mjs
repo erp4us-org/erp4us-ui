@@ -48,7 +48,16 @@ export const articles = [
   ['NM-SENSOR', 'Inductive sensor M12'],
   ['NM-PACKER', 'Packaging station'],
   ['NM-DRIVE', 'Drive module'],
-].map(([sku, name], index) => ({ id: id(index + 1), sku, name, revision: 1 }));
+].map(([sku, name], index) => ({
+  id: id(index + 1),
+  sku,
+  name,
+  revision: 1,
+  management: {
+    lifecycle: index === 2 ? 'phase_out' : 'active',
+    preferred: index === 1,
+  },
+}));
 
 export const stock = [
   {

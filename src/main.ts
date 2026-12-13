@@ -88,6 +88,7 @@ import {
   articleSearchRoute,
   assignmentSearchRoute,
 } from './workspace-goal-navigation';
+import { extendedSearchRoute } from './workspace-search-state';
 import { MaterialShortages } from './material-shortages';
 import { materialShortagesRoute } from './material-shortages-api';
 import { StockThreshold } from './stock-threshold';
@@ -342,6 +343,12 @@ const routes: Routes = [
     path: articleSearchRoute.slice(1),
     component: ArticleSearch,
     data: { module: 'workspace', panel: 'product-guide' },
+  },
+  {
+    path: extendedSearchRoute.slice(1),
+    loadComponent: () =>
+      import('./extended-search').then((page) => page.ExtendedSearch),
+    data: { module: 'workspace' },
   },
   {
     path: 'purchase-drafts',

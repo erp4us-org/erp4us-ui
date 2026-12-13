@@ -81,10 +81,36 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
   }
 
   const catalog = `/partners?tenant=${tenant}&organization=${organization}`;
-  await page.getByLabel('What do you want to do?').fill('Browse customers');
-  await page.getByLabel('What do you want to do?').press('Enter');
-  await expect(page).toHaveURL(`${catalog}&role=customer`);
   const main = page.getByRole('main');
+  const goal = page.getByLabel('What do you want to do?');
+  await goal.fill('avenue');
+  await goal.press('Enter');
+  await main
+    .getByRole('link', { name: 'Business partners', exact: true })
+    .click();
+  const lookup = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return (
+      url.pathname === '/v1/partners' &&
+      url.searchParams.get('query') === 'avenue' &&
+      url.searchParams.get('role') === 'supplier'
+    );
+  });
+  const searchResults = main.getByRole('region', {
+    name: 'Business partners',
+    exact: true,
+  });
+  await searchResults
+    .getByLabel('Role', { exact: true })
+    .selectOption('supplier');
+  await searchResults.getByRole('button', { name: 'Apply filters' }).click();
+  expect((await lookup).status()).toBe(200);
+  await expect(main.getByRole('link', { name: partnerCode(27) })).toBeVisible();
+  await expect(main.getByRole('searchbox')).toHaveCount(0);
+
+  await goal.fill('Browse customers');
+  await goal.press('Enter');
+  await expect(page).toHaveURL(`${catalog}&role=customer`);
   const role = main.getByLabel('Role', { exact: true });
   const query = main.getByRole('searchbox', { name: 'Partner code or name' });
   const table = main.getByRole('table');
