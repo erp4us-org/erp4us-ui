@@ -1,0 +1,311 @@
+import { createHash } from 'node:crypto';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import {
+  expectDatasheetDownload,
+  motorDatasheet,
+  uploadDatasheet,
+} from './support/article-datasheet';
+import {
+  automationScope,
+  openFixtureWorkspace,
+  scope,
+} from './walkthrough/fixture';
+import { selectCompanyScope } from './support/workspace-preferences';
+
+const article = {
+  id: '0136151f-6ef9-4cd7-b7bc-2e5e14ba3d07',
+  sku: 'REF-48V',
+  name: '48 V reference motor',
+  revision: 3,
+};
+const documentId = 'c3eb20ba-bda8-4737-84f3-f354367beb55';
+const uploadId = 'cb7d305d-8650-40be-b8a8-ab56036ef737';
+const downloadId = 'b1b0892a-0a6d-473d-92d4-026fc1cb9706';
+const date = '2026-12-13T16:30:00Z';
+const root = '/v1/documents';
+const documentPath = `${root}/${documentId}`;
+const uploadPath = `${root}/uploads/${uploadId}`;
+const redeemPath = `${root}/downloads/${downloadId}`;
+const documentTitle = 'Reference motor datasheet';
+const permissions = [
+  'master-data.article.read',
+  'documents.document.read',
+  'documents.version.read',
+];
+const bookmark = `/products/${article.id}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
+const linked = { kind: 'article', id: article.id, linked_at: date };
+const { buffer, name, mimeType } = motorDatasheet('A');
+const checksum = createHash('sha256').update(buffer).digest('hex');
+const file = {
+  version: 1,
+  file_name: name,
+  media_type: mimeType,
+  size_bytes: buffer.length,
+};
+const document = {
+  document_id: documentId,
+  title: documentTitle,
+  references: [linked],
+  revision: 1,
+  current: file,
+  created_at: date,
+  updated_at: date,
+  description: null,
+  category: null,
+};
+const version = {
+  ...file,
+  document_id: documentId,
+  released_at: date,
+  sha256: checksum,
+};
+const receipt = {
+  document_id: documentId,
+  upload_id: uploadId,
+  expected_version: 0,
+  file_name: name,
+  media_type: mimeType,
+  size_bytes: buffer.length,
+  sha256: checksum,
+  content_path: `${uploadPath}/content`,
+  expires_at: '2099-12-13T16:45:00Z',
+  reason: null,
+};
+
+test('fixture: recover a lost declaration, upload and publication without duplicating writes', async ({
+  page,
+  baseURL,
+}) => {
+  let state = 'staged';
+  let command: string | undefined;
+  const calls: string[] = [];
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    [...permissions, 'documents.upload', 'master-data.article.rename'],
+    async (route, url) => {
+      const request = route.request();
+      const method = request.method();
+      if (url.pathname === '/v1/articles')
+        return route.fulfill({ json: { items: [article], next_after: null } });
+      if (url.pathname === `/v1/articles/${article.id}`)
+        return route.fulfill({ json: article });
+      calls.push(`${method} ${url.pathname}`);
+      switch (`${method} ${url.pathname}`) {
+        case `GET ${root}`:
+          expect(Object.fromEntries(url.searchParams)).toEqual({
+            entity_kind: 'article',
+            entity_id: article.id,
+            limit: '25',
+          });
+          return route.fulfill({ json: { items: [], next_cursor: null } });
+        case `POST ${root}/uploads`: {
+          const proposal = request.postDataJSON() as { command_id: string };
+          expect(proposal).toEqual({
+            command_id: expect.any(String),
+            file_name: name,
+            media_type: mimeType,
+            size_bytes: buffer.length,
+            sha256: checksum,
+            document: {
+              title: documentTitle,
+              references: [{ kind: 'article', id: article.id }],
+            },
+          });
+          if (!command) {
+            command = proposal.command_id;
+            return route.abort('connectionreset');
+          }
+          expect(proposal.command_id).toBe(command);
+          return route.fulfill({ json: { ...receipt, state, version: null } });
+        }
+        case `PUT ${uploadPath}/content`:
+          expect(request.headers()['content-type']).toBe(mimeType);
+          expect(request.postDataBuffer()).toEqual(buffer);
+          state = 'stored';
+          return route.abort('connectionreset');
+        case `POST ${uploadPath}/finalize`:
+          expect(state).toBe('stored');
+          state = 'released';
+          return route.abort('connectionreset');
+        case `GET ${uploadPath}`:
+          return route.fulfill({
+            json: {
+              ...receipt,
+              state,
+              version: state === 'released' ? 1 : null,
+            },
+          });
+        case `GET ${documentPath}`:
+          expect(state).toBe('released');
+          return route.fulfill({ json: document });
+        case `GET ${documentPath}/versions`:
+          return route.fulfill({ json: [version] });
+        case `GET ${documentPath}/versions/1`:
+          return route.fulfill({ json: version });
+        default:
+          throw new Error(
+            `Unexpected scoped request: ${method} ${url.pathname}`,
+          );
+      }
+    },
+  );
+  await page.getByRole('link', { name: 'Open products' }).click();
+  await page.getByRole('link', { name: article.sku }).press('Enter');
+  await expect(page.getByText('No linked documents.')).toBeVisible();
+  await uploadDatasheet(page, 'A', documentTitle);
+  await expect(
+    page.getByText('The upload request was not confirmed.', { exact: false }),
+  ).toBeVisible();
+  expect(calls.filter((call) => call.startsWith('PUT'))).toEqual([]);
+  await page
+    .getByRole('button', { name: 'Retry the same upload request' })
+    .press('Enter');
+  await expect(
+    page.getByRole('button', { name: 'Resume PDF upload' }),
+  ).toBeVisible();
+  expect(calls.filter((call) => call.startsWith('PUT'))).toEqual([]);
+  await page.getByRole('button', { name: 'Resume PDF upload' }).press('Enter');
+  await expect(
+    page.getByRole('button', { name: 'Publish version' }),
+  ).toHaveCount(0);
+  await page
+    .getByRole('button', { name: 'Check upload status' })
+    .press('Enter');
+  await expect(page.getByText('PDF stored.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Publish version' }).press('Enter');
+  await expect(
+    page.getByText('The last action was not confirmed.', { exact: false }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Documents confirmed publication:', { exact: false }),
+  ).toHaveCount(0);
+  await page
+    .getByRole('button', { name: 'Check upload status' })
+    .press('Enter');
+  await expect(
+    page.getByText('Documents confirmed publication: Version 1.'),
+  ).toBeVisible();
+  await expect(page).toHaveURL(`${bookmark}#document-${documentId}`);
+  expect(calls.filter((call) => call.startsWith('PUT'))).toEqual([
+    `PUT ${uploadPath}/content`,
+  ]);
+  expect(calls.filter((call) => call.endsWith('/finalize'))).toEqual([
+    `POST ${uploadPath}/finalize`,
+  ]);
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: a reader follows an empty page cursor; unsafe or corrupt downloads never open', async ({
+  page,
+  baseURL,
+}) => {
+  let downloadAttempt = 0;
+  const requests: string[] = [];
+  const grant = 'a'.repeat(64);
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    permissions,
+    async (route, url) => {
+      const method = route.request().method();
+      requests.push(`${method} ${url.pathname}`);
+      switch (`${method} ${url.pathname}`) {
+        case 'GET /v1/articles':
+          return route.fulfill({
+            json: { items: [article], next_after: null },
+          });
+        case `GET /v1/articles/${article.id}`:
+          return route.fulfill({ json: article });
+        case `GET ${root}`:
+          return route.fulfill({
+            json:
+              url.searchParams.get('cursor') === 'opaque/+cursor'
+                ? { items: [document], next_cursor: null }
+                : { items: [], next_cursor: 'opaque/+cursor' },
+          });
+        case `GET ${documentPath}`:
+          return route.fulfill({ json: document });
+        case `GET ${documentPath}/versions`:
+          return route.fulfill({ json: [version] });
+        case `POST ${documentPath}/versions/1/download-grants`:
+          downloadAttempt++;
+          return route.fulfill({
+            status: 201,
+            json: {
+              grant,
+              expires_at: receipt.expires_at,
+              redeem_path:
+                downloadAttempt === 1
+                  ? 'https://unused.invalid/never-redeem'
+                  : redeemPath,
+            },
+          });
+        case `POST ${redeemPath}`:
+          expect(route.request().postDataJSON()).toEqual({ grant });
+          return route.fulfill({
+            body: downloadAttempt === 2 ? Buffer.alloc(buffer.length) : buffer,
+            headers: {
+              'X-Document-Sha256': checksum,
+              'Content-Type': mimeType,
+            },
+          });
+        default:
+          throw new Error(`Unexpected reader call: ${method} ${url.pathname}`);
+      }
+    },
+    [{ ...automationScope, permissions }],
+  );
+  await page.getByRole('link', { name: 'Open products' }).click();
+  await page.getByRole('link', { name: article.sku }).press('Enter');
+  await expect(
+    page.getByText('No readable documents on this page.', { exact: false }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Next documents' }).press('Enter');
+  await page.getByRole('link', { name: documentTitle }).press('Enter');
+  await expect(
+    page.getByRole('heading', { name: 'Version history' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: /Add PDF/ })).toHaveCount(0);
+  const downloads: string[] = [];
+  page.on('download', (file) => downloads.push(file.suggestedFilename()));
+  const button = page.getByRole('button', { name: /^Download · Version 1/ });
+  const failed = page.getByText(
+    'The file could not be verified or downloaded.',
+    { exact: false },
+  );
+  await button.press('Enter');
+  await expect(failed).toBeVisible();
+  expect(requests).not.toContain(`POST ${redeemPath}`);
+  await button.press('Enter');
+  await expect
+    .poll(
+      () =>
+        requests.filter((request) => request === `POST ${redeemPath}`).length,
+    )
+    .toBe(1);
+  await expect(failed).toBeVisible();
+  expect(downloads).toEqual([]);
+  await expectDatasheetDownload(page, 1, 'A');
+  expect(page.context().pages()).toHaveLength(1);
+  const audit = await new AxeBuilder({ page })
+    .include('erp-article-documents')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze();
+  expect(audit.violations).toEqual([]);
+  await selectCompanyScope(
+    page.getByLabel('Company and organization'),
+    automationScope.tenant_id,
+    automationScope.organization_id,
+  );
+  await expect(
+    page.getByText('Select the company and organization from the link', {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: documentTitle })).toHaveCount(
+    0,
+  );
+  expect(unexpected).toEqual([]);
+});
