@@ -23,6 +23,9 @@
   </p>
 }
 <p>{{ t()('modelClassicSearch') }}</p>
+@if (permitted()) {
+  <erp-workspace-model-policy (statusChanged)="refreshAfterPolicy()" />
+}
 @let result = status();
 @if (!signedIn()) {
   <erp-feedback [message]="t()('aiModelsSignIn')" />

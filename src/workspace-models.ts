@@ -12,6 +12,7 @@ import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { Feedback, PageHeading, Section, StatusLabel, type Crumb } from './ui';
+import { WorkspaceModelPolicy } from './workspace-model-policy';
 import {
   readModelStatus,
   testModelConnection,
@@ -76,6 +77,7 @@ type Probe = { role: ModelRole; result: ModelTestResult | { kind: 'loading' } };
     PageHeading,
     Section,
     StatusLabel,
+    WorkspaceModelPolicy,
     LucideFlaskConical,
     LucideRefreshCw,
   ],
@@ -206,12 +208,18 @@ export class WorkspaceModels {
     void this.load(this.scope());
   }
 
+  refreshAfterPolicy() {
+    if (this.permitted()) void this.load(this.scope());
+  }
+
   private async load(scope: AbortSignal) {
     const signal = AbortSignal.any([scope, this.lifetime.signal]);
-    this.snapshot.set({ scope, result: { kind: 'loading' } });
+    const pending = { scope, result: { kind: 'loading' } } as const;
+    this.snapshot.set(pending);
     this.test.set(null);
     const result = await readModelStatus(this.api.requestHeaders(), signal);
-    if (!signal.aborted) this.snapshot.set({ scope, result });
+    if (!signal.aborted && this.snapshot() === pending)
+      this.snapshot.set({ scope, result });
   }
 
   async runConnectionTest(role: ModelRole) {
@@ -227,13 +235,17 @@ export class WorkspaceModels {
       return;
     const scope = this.scope();
     const signal = AbortSignal.any([scope, this.lifetime.signal]);
-    this.test.set({ scope, probe: { role, result: { kind: 'loading' } } });
+    const pending = {
+      scope,
+      probe: { role, result: { kind: 'loading' } },
+    } as const;
+    this.test.set(pending);
     const result = await testModelConnection(
       role,
       this.api.requestHeaders(),
       signal,
     );
-    if (!signal.aborted) {
+    if (!signal.aborted && this.test() === pending) {
       this.test.set({ scope, probe: { role, result } });
       if (result.kind === 'denied')
         this.snapshot.set({ scope, result: { kind: 'denied' } });

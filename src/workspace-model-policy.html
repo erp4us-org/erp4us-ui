@@ -1,0 +1,122 @@
+<erp-section [title]="t()('aiModelPolicyTitle')">
+  <p>{{ t()('aiModelPolicyIntro') }}</p>
+  @let current = policy();
+  @let reading = result();
+  @if (current) {
+    <p class="policy-status">
+      <erp-status-label
+        [tone]="current.state === 'review_required' ? 'warning' : 'neutral'"
+        >{{ t()(policyLabels[current.state]) }}</erp-status-label
+      >
+      @if (current.state === 'review_required') {
+        {{ t()('aiModelPolicyHostDrift') }}
+      }
+    </p>
+    <table
+      class="policy-summary"
+      [attr.aria-label]="t()('aiModelPolicySummary')"
+    >
+      <thead>
+        <tr>
+          <th scope="col">{{ t()('aiModelPolicyTask') }}</th>
+          <th scope="col">{{ t()('aiModelPolicySavedProfile') }}</th>
+          <th scope="col">{{ t()('aiModelPolicyActiveProfile') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (role of roles; track role) {
+          <tr>
+            <th scope="row">{{ t()(roleLabels[role]) }}</th>
+            <td>
+              <bdi>{{
+                current.saved?.routes?.[role] ?? t()('aiModelPolicyNone')
+              }}</bdi>
+            </td>
+            <td>
+              <bdi>{{ current.active[role] ?? t()('aiModelPolicyNone') }}</bdi>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <p>
+      {{
+        t()(
+          current.saved === null
+            ? 'aiModelPolicyNoSave'
+            : current.saved.enabled
+              ? 'aiModelPolicySavedEnabled'
+              : 'aiModelPolicySavedDisabled'
+        )
+      }}
+    </p>
+    <details class="policy-revision">
+      <summary>{{ t()('aiModelPolicyRevision') }}</summary>
+      <code>{{ current.revision }}</code>
+    </details>
+  }
+  <p class="policy-action">
+    <button
+      #reloadButton
+      type="button"
+      [attr.aria-disabled]="saving() || reading?.kind === 'loading' || null"
+      (click)="reload()"
+    >
+      <svg lucideRefreshCw aria-hidden="true"></svg
+      >{{ t()('aiModelPolicyReload') }}
+    </button>
+  </p>
+  @if (canEdit() && choices(); as options) {
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <fieldset [disabled]="saving()">
+        <legend>{{ t()('aiModelPolicyEdit') }}</legend>
+        <label class="policy-enabled">
+          <input type="checkbox" formControlName="enabled" />
+          {{ t()('aiModelPolicyEnable') }}
+        </label>
+        <div class="filter-bar policy-choices">
+          @for (role of roles; track role) {
+            <div>
+              <label [for]="'routing-' + role">{{
+                t()(roleLabels[role])
+              }}</label>
+              <select [id]="'routing-' + role" [formControlName]="role">
+                <option value="">{{ t()('aiModelPolicyNone') }}</option>
+                @for (profileId of options[role].eligible; track profileId) {
+                  <option [value]="profileId">{{ profileId }}</option>
+                }
+                @if (options[role].ineligible; as profileId) {
+                  <option [value]="profileId" disabled>
+                    {{ profileId }} — {{ t()('aiModelPolicyIneligible') }}
+                  </option>
+                }
+              </select>
+            </div>
+          }
+        </div>
+      </fieldset>
+      @if (missingAssistant()) {
+        <p>{{ t()('aiModelPolicyAssistantRequired') }}</p>
+      }
+      <p class="policy-action">
+        <button
+          class="primary"
+          type="submit"
+          [attr.aria-disabled]="!canSave() || null"
+        >
+          <svg lucideSave aria-hidden="true"></svg
+          >{{ t()('aiModelPolicySave') }}
+        </button>
+      </p>
+    </form>
+  } @else if (current) {
+    <p>{{ t()('aiModelPolicyReadOnly') }}</p>
+  }
+  @if (notice(); as message) {
+    <erp-feedback [message]="t()(writeLabels[message])" />
+  } @else if (!reading) {
+    <erp-feedback [message]="t()('aiModelPolicyLoading')" />
+  } @else if (reading.kind !== 'observed') {
+    <erp-feedback [message]="t()(readLabels[reading.kind])" />
+  }
+</erp-section>

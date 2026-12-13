@@ -2,8 +2,13 @@ import { readBoundedJson } from './bounded-json';
 
 export const workspaceModelsRoute = '/administration/ai-models';
 export const workspaceModelsGrant = 'registry.workspace-model.admin';
+export const workspaceModelPolicyWriteGrant =
+  'registry.workspace-model.policy.write';
 const statusPath = '/v1/admin/workspace-models';
+const policyPath = `${statusPath}/policy`;
 const roles = ['fast', 'assistant', 'reasoning', 'embedding'] as const;
+export const editableModelRoles = ['assistant', 'reasoning'] as const;
+const policyStates = ['disabled', 'active', 'review_required'] as const;
 const fileStates = [
   'not_configured',
   'unchanged',
@@ -52,6 +57,31 @@ const budgetReasons = [
 ] as const;
 
 export type ModelRole = (typeof roles)[number];
+export type EditableModelRole = (typeof editableModelRoles)[number];
+type PolicyRoutes = Partial<Record<EditableModelRole, string>>;
+export interface ModelPolicySelection {
+  enabled: boolean;
+  routes: PolicyRoutes;
+}
+export interface ModelPolicyProfile {
+  profileId: string;
+  capability: (typeof capabilities)[number];
+  eligibleRoles: EditableModelRole[];
+}
+export interface ModelPolicy {
+  revision: string;
+  saved: ModelPolicySelection | null;
+  active: PolicyRoutes;
+  state: (typeof policyStates)[number];
+  availableProfiles: ModelPolicyProfile[];
+}
+export type ModelPolicyResult =
+  | { kind: 'observed'; policy: ModelPolicy }
+  | { kind: Failure | 'host_managed' };
+export type ModelPolicyWriteResult =
+  | { kind: 'observed'; policy: ModelPolicy }
+  | { kind: 'denied' | 'stale' | 'rejected' | 'uncertain' };
+
 type ExactAmount = `${number}`;
 type Budget = {
   limit: ExactAmount | null;
@@ -293,13 +323,15 @@ function decodeStatus(value: unknown): ModelStatus | undefined {
 
 function ownerRequest(
   path: string,
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PUT',
   headers: Record<string, string>,
   signal: AbortSignal,
+  body?: string,
 ) {
   return fetch(path, {
     method,
     headers,
+    body,
     signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
     credentials: 'omit',
     mode: 'same-origin',
@@ -309,7 +341,7 @@ function ownerRequest(
   });
 }
 
-async function json(response: Response) {
+async function json(response: Response, maxBytes = 32 * 1024) {
   if (
     response.status !== 200 ||
     response.headers
@@ -319,7 +351,158 @@ async function json(response: Response) {
       .toLowerCase() !== 'application/json'
   )
     return;
-  return readBoundedJson(response, 32 * 1024);
+  return readBoundedJson(response, maxBytes);
+}
+
+function validProfileId(value: unknown): value is string {
+  return (
+    typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(value)
+  );
+}
+
+function decodeRoutes(value: unknown): PolicyRoutes | undefined {
+  if (!object(value)) return;
+  const routes: PolicyRoutes = {};
+  for (const [role, profileId] of Object.entries(value)) {
+    if (!oneOf(role, editableModelRoles) || !validProfileId(profileId)) return;
+    routes[role] = profileId;
+  }
+  return routes;
+}
+
+function decodePolicyProfile(value: unknown): ModelPolicyProfile | undefined {
+  if (!object(value)) return;
+  const { profile_id: profileId, capability, eligible_roles: entries } = value;
+  if (
+    !validProfileId(profileId) ||
+    !oneOf(capability, capabilities) ||
+    !Array.isArray(entries)
+  )
+    return;
+  const eligibleRoles: EditableModelRole[] = [];
+  for (const role of entries) {
+    if (!oneOf(role, editableModelRoles) || eligibleRoles.includes(role))
+      return;
+    eligibleRoles.push(role);
+  }
+  if (capability !== 'text' && eligibleRoles.length) return;
+  return { profileId, capability, eligibleRoles };
+}
+
+function sameRoutes(left: PolicyRoutes, right: PolicyRoutes): boolean {
+  return editableModelRoles.every((role) => left[role] === right[role]);
+}
+
+export function eligibleModelProfile(
+  policy: ModelPolicy,
+  role: EditableModelRole,
+  profileId: string,
+): boolean {
+  return policy.availableProfiles.some(
+    (profile) =>
+      profile.profileId === profileId && profile.eligibleRoles.includes(role),
+  );
+}
+
+function decodePolicy(value: unknown): ModelPolicy | undefined {
+  if (!object(value)) return;
+  const { revision, state, saved: selection, available_profiles: rows } = value;
+  const active = decodeRoutes(value['active']);
+  if (
+    typeof revision !== 'string' ||
+    !/^[0-9a-f]{64}$/.test(revision) ||
+    !oneOf(state, policyStates) ||
+    !active ||
+    !Array.isArray(rows)
+  )
+    return;
+  let saved: ModelPolicySelection | null = null;
+  if (selection !== null) {
+    if (!object(selection)) return;
+    const { enabled } = selection;
+    const routes = decodeRoutes(selection['routes']);
+    if (
+      typeof enabled !== 'boolean' ||
+      !routes ||
+      (enabled && !routes.assistant)
+    )
+      return;
+    saved = { enabled, routes };
+  }
+  const availableProfiles: ModelPolicyProfile[] = [];
+  const profileIds = new Set<string>();
+  for (const row of rows) {
+    const profile = decodePolicyProfile(row);
+    if (!profile || profileIds.has(profile.profileId)) return;
+    profileIds.add(profile.profileId);
+    availableProfiles.push(profile);
+  }
+  const policy = { revision, saved, active, state, availableProfiles };
+  if (state === 'active') {
+    if (!saved?.enabled || !sameRoutes(saved.routes, active)) return;
+  } else if (
+    Object.keys(active).length ||
+    (state === 'review_required' ? !saved : saved?.enabled)
+  ) {
+    return;
+  }
+  if (saved && state !== 'review_required') {
+    for (const role of editableModelRoles) {
+      const profileId = saved.routes[role];
+      if (profileId && !eligibleModelProfile(policy, role, profileId)) return;
+    }
+  }
+  return policy;
+}
+
+export async function readModelPolicy(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<ModelPolicyResult> {
+  try {
+    const response = await ownerRequest(policyPath, 'GET', headers, signal);
+    if (response.status === 401 || response.status === 403)
+      return { kind: 'denied' };
+    if (response.status === 409) return { kind: 'host_managed' };
+    const policy = decodePolicy(await json(response, 64 * 1024));
+    if (policy) return { kind: 'observed', policy };
+  } catch {
+    // Transport or malformed evidence must not become an editable snapshot.
+  }
+  return { kind: 'unavailable' };
+}
+
+export async function replaceModelPolicy(
+  expectedRevision: string,
+  selection: ModelPolicySelection,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<ModelPolicyWriteResult> {
+  try {
+    const response = await ownerRequest(
+      policyPath,
+      'PUT',
+      { ...headers, 'Content-Type': 'application/json' },
+      signal,
+      JSON.stringify({ expected_revision: expectedRevision, ...selection }),
+    );
+    if (response.status === 401 || response.status === 403)
+      return { kind: 'denied' };
+    if (response.status === 409) return { kind: 'stale' };
+    if ([400, 408, 413, 415, 422].includes(response.status))
+      return { kind: 'rejected' };
+    const policy = decodePolicy(await json(response, 64 * 1024));
+    if (
+      policy?.saved &&
+      policy.revision !== expectedRevision &&
+      policy.saved.enabled === selection.enabled &&
+      sameRoutes(policy.saved.routes, selection.routes)
+    )
+      return { kind: 'observed', policy };
+  } catch {
+    // A write may have committed even if no valid acknowledgement arrived.
+  }
+  return { kind: 'uncertain' };
 }
 
 export async function readModelStatus(

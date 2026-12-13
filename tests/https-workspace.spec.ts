@@ -22,6 +22,7 @@ const partnerSearchEnabled = process.env.ERP4US_HTTPS_PARTNER_SEARCH === '1';
 const assistantEnabled = process.env.ERP4US_HTTPS_WORKSPACE_ASSISTANT === '1';
 const goalPath = '/v1/workspace/goals';
 const modelPath = '/v1/admin/workspace-models';
+const modelPolicyPath = `${modelPath}/policy`;
 const modelsPage = '/administration/ai-models';
 const auditorScope = {
   'x-erp4us-tenant': 'a260610d-ebcf-4bb7-b871-9d221ace30a8',
@@ -38,7 +39,7 @@ test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 
 async function login(
   page: Page,
-  user: 'production' | 'auditor' | 'model-operator',
+  user: 'production' | 'auditor' | 'model-operator' | 'model-reader',
   target = `${workspace}/`,
 ) {
   const accounts: Record<typeof user, string> = JSON.parse(
@@ -580,11 +581,11 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     !assistantEnabled,
     'Requires the isolated HTTPS Registry and loopback mock',
   );
-  test.setTimeout(75_000);
+  test.setTimeout(90_000);
   const sourceSha = process.env.ERP4US_HTTPS_UI_SHA ?? '';
   expect(sourceSha).toMatch(/^[a-f0-9]{40}$/);
   const setup =
-    'Real HTTPS, Keycloak OIDC, Master Data and Registry #556 at 1bbfa3b51f650940fdb31ddf307943171c64f6a9; synthetic data and a credential-free loopback model.';
+    'Real HTTPS, Keycloak OIDC, Master Data and Registry #586 at 2f374404ce21b405cd0099e9145c2f76b3d0694e; synthetic data and a credential-free loopback model.';
   await page.setViewportSize({ width: 1440, height: 900 });
   const metadata = page.waitForResponse(`${workspace}/demo-oidc.json`);
   await page.goto(workspace);
@@ -593,7 +594,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     workspaceAssistant: true,
   });
   await openWorkspaceAccess(page, { hosted: true });
-  await login(page, 'model-operator');
+  const operatorBearer = await login(page, 'model-operator');
   const company = page.getByLabel('Company and organization');
   await selectNovaMotion(company);
   await page.getByRole('link', { name: 'Master data', exact: true }).click();
@@ -617,6 +618,103 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     page.getByRole('link', { name: 'HTTPS-MODEL-MOTOR — DeskProof motor' }),
   ).toBeVisible();
   expect(methods).toEqual([]);
+  const main = page.getByRole('main');
+  await page.getByRole('link', { name: 'Administration', exact: true }).click();
+  const initialPolicy = page.waitForResponse(workspace + modelPolicyPath);
+  await main
+    .getByRole('link', { name: 'AI & Models', exact: true })
+    .press('Enter');
+  const initialReply = await initialPolicy;
+  expect(initialReply.status()).toBe(200);
+  expect(initialReply.headers()['cache-control']).toBe('no-store');
+  const initial = await initialReply.json();
+  expect(initial).toMatchObject({ saved: null, active: {}, state: 'disabled' });
+  const enabled = main.getByRole('checkbox', {
+    name: 'Enable assistant routing',
+  });
+  const standard = main.getByRole('combobox', { name: 'Workspace assistant' });
+  const deep = main.getByRole('combobox', { name: 'Reasoning' });
+  const save = main.getByRole('button', { name: 'Save routing' });
+  await enabled.check();
+  await standard.selectOption('mock');
+  await deep.selectOption('mock-deep');
+
+  // Another edit commits against the same revision while the browser draft is open.
+  const winner = await page.evaluate(
+    async ({ path, authorization, scope, revision }) => {
+      const response = await fetch(path, {
+        method: 'PUT',
+        headers: {
+          authorization,
+          ...scope,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          expected_revision: revision,
+          enabled: false,
+          routes: { reasoning: 'mock-deep' },
+        }),
+      });
+      return { status: response.status, policy: await response.json() };
+    },
+    {
+      path: modelPolicyPath,
+      authorization: operatorBearer,
+      scope: novaMotion,
+      revision: initial.revision,
+    },
+  );
+  expect(winner.status).toBe(200);
+  expect(winner.policy.saved).toEqual({
+    enabled: false,
+    routes: { reasoning: 'mock-deep' },
+  });
+  const policyWrites: string[] = [];
+  page.on('request', (request) => {
+    if (
+      new URL(request.url()).pathname === modelPolicyPath &&
+      request.method() === 'PUT'
+    )
+      policyWrites.push(request.postDataJSON().expected_revision);
+  });
+  const stale = page.waitForResponse(
+    (response) =>
+      response.url() === workspace + modelPolicyPath &&
+      response.request().method() === 'PUT',
+  );
+  await save.press('Enter');
+  expect((await stale).status()).toBe(409);
+  await expect(
+    main.getByText(/The revision is no longer current/),
+  ).toBeVisible();
+  await expect(save).toHaveCount(0);
+  await main
+    .getByRole('button', { name: 'Read current routing' })
+    .press('Enter');
+  await expect(enabled).not.toBeChecked();
+  await expect(deep).toHaveValue('mock-deep');
+  await expect(standard).toHaveValue('');
+  expect(policyWrites).toEqual([initial.revision]);
+
+  await enabled.check();
+  await standard.selectOption('mock');
+  await save.press('Enter');
+  await expect(main.getByText('Assistant routing saved.')).toBeVisible();
+  const routes = main.getByRole('table', {
+    name: 'Saved and active assistant routes',
+  });
+  await expect(
+    routes.getByRole('row', { name: 'Reasoning mock-deep mock-deep' }),
+  ).toBeVisible();
+  expect(policyWrites).toEqual([initial.revision, winner.policy.revision]);
+  await captureDesignReference(
+    page,
+    testInfo,
+    'workspace-https-routing',
+    setup,
+    sourceSha,
+  );
+
   await workspaceConversation(page).press('Enter');
   const panel = page.locator('#workspace-goal-entry');
   const ask = panel.getByRole('button', { name: 'Ask Workspace' });
@@ -681,7 +779,6 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     page.getByRole('heading', { name: 'DeskProof motor' }),
   ).toBeVisible();
 
-  const main = page.getByRole('main');
   await page.getByRole('link', { name: 'Administration', exact: true }).click();
   const modelStatus = page.waitForResponse(workspace + modelPath);
   await main
@@ -731,14 +828,40 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   ]);
   expect(refreshedStatus.status()).toBe(200);
   expect(await refreshedStatus.json()).toEqual(before);
+  await expect(
+    routes.getByRole('row', { name: 'Reasoning mock-deep mock-deep' }),
+  ).toBeVisible();
+  await enabled.uncheck();
+  await save.press('Enter');
+  await expect(
+    routes.getByRole('row', { name: 'Reasoning mock-deep No route' }),
+  ).toBeVisible();
+  await expect(
+    assistant.getByRole('button', { name: 'Test mock connection' }),
+  ).toHaveCount(0);
+  await goal.fill('Find article HTTPS-MODEL-MOTOR');
+  await goal.press('Enter');
+  await expect(
+    page.getByRole('link', { name: 'HTTPS-MODEL-MOTOR — DeskProof motor' }),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'Administration', exact: true }).click();
+  await main
+    .getByRole('link', { name: 'AI & Models', exact: true })
+    .press('Enter');
+  await expect(page).toHaveURL(workspace + modelsPage);
+  await expect(
+    routes.getByRole('row', { name: 'Reasoning mock-deep No route' }),
+  ).toBeVisible();
 
   const foreignStatus = page.waitForResponse(`${workspace}${modelPath}`);
+  const foreignPolicy = page.waitForResponse(`${workspace}${modelPolicyPath}`);
   await selectCompanyScope(
     company,
     auditorScope['x-erp4us-tenant'],
     auditorScope['x-erp4us-organization'],
   );
   expect((await foreignStatus).status()).toBe(403);
+  expect((await foreignPolicy).status()).toBe(403);
   await expect(main.getByText('Access denied to model status.')).toBeVisible();
   await expect(assistant).toHaveCount(0);
   await workspaceConversation(page).press('Enter');
@@ -782,6 +905,48 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     expect(statuses).toEqual([403, 403]);
   } finally {
     await businessUser.close();
+  }
+  const readOnly = await browser.newContext();
+  try {
+    const reader = await readOnly.newPage();
+    await reader.goto(workspace + modelsPage);
+    await openWorkspaceAccess(reader, { hosted: true });
+    const authorization = await login(
+      reader,
+      'model-reader',
+      workspace + modelsPage,
+    );
+    await expect(
+      reader.getByText(/Read only: you can inspect routing/),
+    ).toBeVisible();
+    await expect(
+      reader.getByRole('button', { name: 'Save routing' }),
+    ).toHaveCount(0);
+    await expect(
+      reader.getByRole('row', { name: 'Reasoning mock-deep No route' }),
+    ).toBeVisible();
+    const denied = await reader.evaluate(
+      async ({ path, authorization, scope }) => {
+        const headers = { authorization, ...scope };
+        const current = await fetch(path, { headers });
+        if (!current.ok) return current.status;
+        const { revision } = await current.json();
+        const response = await fetch(path, {
+          method: 'PUT',
+          headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            expected_revision: revision,
+            enabled: true,
+            routes: { assistant: 'mock' },
+          }),
+        });
+        return response.status;
+      },
+      { path: modelPolicyPath, authorization, scope: novaMotion },
+    );
+    expect(denied).toBe(403);
+  } finally {
+    await readOnly.close();
   }
   expect(methods).toEqual(['HEAD', 'POST', 'HEAD', 'POST']);
 });
