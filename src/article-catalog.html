@@ -1,7 +1,7 @@
 <section
   erpListPanel
   headingId="catalog-heading"
-  [title]="t()('articleCatalog')"
+  [title]="t()(search() ? 'searchArticles' : 'articleCatalog')"
   aria-labelledby="catalog-heading"
 >
   @if (canRead()) {
@@ -64,11 +64,6 @@
     <div class="catalog-criteria">
       @if (scopeLabel(); as label) {
         <bdi>{{ label }}</bdi>
-      }
-      @if (query(); as term) {
-        <span
-          >{{ t()('catalogQuery') }}: <bdi>{{ term }}</bdi></span
-        >
       }
     </div>
     @if (result.items.length) {

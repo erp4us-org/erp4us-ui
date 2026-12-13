@@ -37,12 +37,15 @@ import {
   stockThresholdRoute,
 } from './stock-threshold-api';
 import type { WorkspaceGoal } from './workspace-goal';
+import {
+  bookmarkSearchTerm,
+  extendedSearchRoute,
+} from './workspace-search-state';
 
 export const articleSearchRoute = '/search';
 export const assignmentSearchRoute = '/products/assign-classification';
 const destinations = {
   article: { module: 'master-data', route: articleSearchRoute },
-  'article-catalog': { module: 'master-data', route: '/products' },
   'article-classes': { module: 'master-data', route: classificationRoute },
   'compose-class': { module: 'master-data', route: createClassRoute },
   'classified-articles': { module: 'master-data', route: classificationRoute },
@@ -65,6 +68,13 @@ const destinations = {
 } as const;
 
 type SavedOffersGoal = Extract<WorkspaceGoal, { kind: 'saved-offers' }>;
+
+class LocalSearch {
+  constructor(
+    readonly query: string,
+    readonly scope: ReturnType<ArticleApi['scopedContext']>,
+  ) {}
+}
 
 @Injectable({ providedIn: 'root' })
 export class WorkspaceGoalNavigation {
@@ -124,6 +134,40 @@ export class WorkspaceGoalNavigation {
     ),
     { initialValue: false },
   );
+
+  readonly canOpenSearch = computed(
+    () => this.hasDestination('article') || this.hasDestination('partners'),
+  );
+
+  searchParams(query: string) {
+    const bookmark = bookmarkSearchTerm(query);
+    return {
+      ...recordScopeQuery(this.api.grant()),
+      ...(bookmark ? { q: bookmark } : {}),
+    };
+  }
+
+  searchInfo(query: string) {
+    return bookmarkSearchTerm(query)
+      ? undefined
+      : new LocalSearch(query, this.api.scopedContext());
+  }
+
+  localSearch() {
+    const info = this.router.currentNavigation()?.extras.info;
+    return info instanceof LocalSearch &&
+      info.scope === this.api.scopedContext()
+      ? info
+      : null;
+  }
+
+  openSearch(query: string) {
+    return this.router.navigate([extendedSearchRoute], {
+      queryParams: this.searchParams(query),
+      info: this.searchInfo(query),
+      onSameUrlNavigation: 'reload',
+    });
+  }
 
   readonly incoming = this.router.events.pipe(
     filter((event) => event instanceof NavigationEnd),
@@ -219,9 +263,7 @@ export class WorkspaceGoalNavigation {
         this.api.grant()?.permissions.includes(stockThresholdPermission),
       );
     const permission =
-      kind === 'article' || kind === 'article-catalog'
-        ? 'master-data.article.read'
-        : manualDraftWrite;
+      kind === 'article' ? 'master-data.article.read' : manualDraftWrite;
     return this.api.grant()?.permissions.includes(permission) ?? false;
   }
 

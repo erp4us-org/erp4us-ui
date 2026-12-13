@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { stubWorkspaceSignIn } from './support/stock-threshold-signin';
 import { openWorkspaceAccess } from './support/workspace-preferences';
 
 test('real API: traverse over 128 Article matches, prioritize an exact SKU and edit with readback', async ({
@@ -36,6 +37,9 @@ print(json.dumps({
     otherOrganization: string;
   };
   await page.setViewportSize({ width: 1280, height: 800 });
+  await stubWorkspaceSignIn(page, bearer, undefined, {
+    workspaceArticleSearch: true,
+  });
   await page.goto('/');
   await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill(bearer);
@@ -91,33 +95,38 @@ print(json.dumps({
     main.getByRole('table', { name: 'Article catalog' }),
   ).toBeVisible();
   const goal = page.getByRole('banner').getByRole('textbox');
+  const allResults = page.getByRole('link', { name: 'Show all results' });
+  const articleType = main.getByRole('link', { name: 'Articles', exact: true });
   await goal.fill('motor');
   await goal.press('Enter');
-  await expect(main.getByLabel('Search by SKU or name')).toHaveValue('motor');
+  await allResults.click();
+  await articleType.click();
   await expect(
-    main.getByRole('table', { name: 'Article catalog' }),
+    main.getByRole('table', { name: 'Articles', exact: true }),
   ).toContainText(/motor/i);
   await page.screenshot({ path: testInfo.outputPath('catalog-motor.png') });
-  const query = main.getByLabel('Search by SKU or name');
-  const search = main.getByRole('button', { name: 'Search', exact: true });
   const sort = main.getByLabel('Sort by');
-  const table = main.getByRole('table', { name: 'Article catalog' });
-  await query.fill(sku.toLowerCase());
-  await search.click();
+  const table = main.getByRole('table', { name: 'Articles', exact: true });
+  await goal.fill(sku.toLowerCase());
+  await goal.press('Enter');
+  await allResults.click();
+  await articleType.click();
   await sort.selectOption('name');
   await expect(table.getByRole('link').first()).toHaveText(sku);
   await expect(table.getByRole('link').nth(1)).toHaveText(`A-${suffix}`);
 
-  await query.fill(`Motor ${suffix}`);
+  await goal.fill(`Motor ${suffix}`);
   const firstSearchPage = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname === '/v1/articles:search-page' &&
       response.request().postDataJSON().query === `Motor ${suffix}`,
   );
-  await search.click();
+  await goal.press('Enter');
   expect((await firstSearchPage).status()).toBe(200);
+  await allResults.click();
+  await articleType.click();
   await expect(
-    main.getByText(`Search by SKU or name: Motor ${suffix}`, { exact: true }),
+    main.getByText(`Motor ${suffix}`, { exact: true }),
   ).toBeVisible();
   const next = main.getByRole('button', { name: 'Next page' });
   const previous = main.getByRole('button', { name: 'Previous page' });

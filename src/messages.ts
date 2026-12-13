@@ -934,6 +934,22 @@ const en = {
   additionalFilters: 'Additional filters',
   activeFilters: 'Active filters',
   removeFilter: 'Remove filter',
+  extendedSearch: 'Extended Search',
+  showAllSearchResults: 'Show all results',
+  searchAllTypes: 'All types',
+  searchArticles: 'Articles',
+  searchPartners: 'Business partners',
+  searchResultsFor: 'Results for',
+  searchObjectType: 'Filter by object type',
+  searchStartInHeader:
+    'Enter a keyword or business reference in the Workspace search above.',
+  searchInvalidLink: 'This search link is invalid. Start a new search above.',
+  searchLocalOnly:
+    'This phrase stays in the current search view and cannot be reopened from its link.',
+  searchPartnerLocalOnly:
+    'Choose Customer or Supplier to search this phrase with the bounded partner lookup.',
+  searchPartial:
+    'Results may be partial. Check each result type for its availability and limits.',
   catalogFilters: 'Browse filters',
   catalogResults: 'Article catalog results',
   catalogPrefix: 'SKU starts with',
@@ -2235,6 +2251,23 @@ const de: typeof en = {
   additionalFilters: 'Weitere Filter',
   activeFilters: 'Aktive Filter',
   removeFilter: 'Filter entfernen',
+  extendedSearch: 'Erweiterte Suche',
+  showAllSearchResults: 'Alle Ergebnisse anzeigen',
+  searchAllTypes: 'Alle Objekttypen',
+  searchArticles: 'Artikel',
+  searchPartners: 'Geschäftspartner',
+  searchResultsFor: 'Ergebnisse für',
+  searchObjectType: 'Nach Objekttyp filtern',
+  searchStartInHeader:
+    'Gib oben in der Arbeitsbereichssuche einen Suchbegriff oder eine Geschäftsreferenz ein.',
+  searchInvalidLink:
+    'Dieser Suchlink ist ungültig. Starte oben eine neue Suche.',
+  searchLocalOnly:
+    'Dieser Suchtext bleibt in der aktuellen Ansicht und kann über den Link nicht erneut geöffnet werden.',
+  searchPartnerLocalOnly:
+    'Wähle Kunde oder Lieferant, um diesen Suchtext mit der begrenzten Partnersuche zu suchen.',
+  searchPartial:
+    'Die Ergebnisse können unvollständig sein. Prüfe Verfügbarkeit und Einschränkungen je Objekttyp.',
   catalogFilters: 'Listenfilter',
   catalogResults: 'Ergebnisse im Artikelkatalog',
   catalogPrefix: 'SKU beginnt mit',

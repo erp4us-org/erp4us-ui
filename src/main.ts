@@ -329,6 +329,12 @@ const routes: Routes = [
     data: { module: 'workspace', panel: 'product-guide' },
   },
   {
+    path: 'search/results',
+    loadComponent: () =>
+      import('./extended-search').then((page) => page.ExtendedSearch),
+    data: { module: 'workspace' },
+  },
+  {
     path: 'purchase-drafts',
     component: ManualPurchase,
     data: { module: 'workspace', panel: 'manual-purchase-guide' },

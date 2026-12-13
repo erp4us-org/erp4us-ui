@@ -46,6 +46,7 @@ for (const viewport of [
               organization_name: 'Main Works',
               permissions: [
                 read,
+                'master-data.partner.read',
                 'master-data.article.rename',
                 'master-data.article.register',
               ],
@@ -57,6 +58,26 @@ for (const viewport of [
     );
     const calls: string[] = [];
     let motor = articles[0];
+    await page.route('**/v1/partners?**', (route) => {
+      const request = route.request();
+      expect(request.headers()['x-erp4us-organization']).toBe(organization);
+      expect(new URL(request.url()).searchParams.get('query')).toBe('motor');
+      return route.fulfill({
+        json: {
+          items: [
+            {
+              id: 'b068aac8-d2e9-4eba-bd35-d0fbadc70d35',
+              code: 'MOTOR-SUP',
+              name: 'Motor supply',
+              roles: ['supplier'],
+              tenant_id: tenant,
+              organization_id: organization,
+            },
+          ],
+          next_after: null,
+        },
+      });
+    });
     await page.route(/\/v1\/(?:articles|workspace\/goals)/u, async (route) => {
       const request = route.request();
       const url = new URL(request.url());
@@ -91,19 +112,22 @@ for (const viewport of [
       }
       expect(scoped).toBe(organization);
       if (url.pathname === '/v1/articles:catalog') {
-        const { query, after } = request.postDataJSON();
+        const { query, after, sort, filters } = request.postDataJSON();
         expect(request.method()).toBe('POST');
         expect(request.postDataJSON()).toEqual({
           ...(query ? { query } : {}),
           after,
-          filters: { lifecycle: ['active'], preferred: false },
+          filters: {
+            lifecycle: ['active'],
+            ...(filters.preferred === false ? { preferred: false } : {}),
+          },
           limit: 20,
-          sort: 'sku',
+          sort: query ? 'relevance' : 'sku',
         });
         if (query === 'unavailable') return route.fulfill({ status: 404 });
+        expect(sort).toBe(query ? 'relevance' : 'sku');
         if (after) expect(after).toEqual({ sku: 'NM-20', name: 'Bracket 20' });
-        const matches =
-          query === 'motor' ? [motor] : [motor, ...articles.slice(1)];
+        const matches = query ? [motor] : [motor, ...articles.slice(1)];
         const items = (after ? matches.slice(20) : matches.slice(0, 20)).map(
           (article) => ({
             ...article,
@@ -122,8 +146,10 @@ for (const viewport of [
         });
       }
       if (url.pathname === '/v1/articles:search-page') {
+        const { query } = request.postDataJSON();
+        expect(['motor', 'unavailable']).toContain(query);
         expect(request.postDataJSON()).toEqual({
-          query: 'motor',
+          query,
           limit: 20,
           sort: 'relevance',
           after: null,
@@ -156,12 +182,68 @@ for (const viewport of [
       name: 'What do you want to do?',
     });
     const main = page.getByRole('main');
-    const catalogQuery = main.getByLabel('Search by SKU or name');
+    const articlesTab = main.getByRole('link', {
+      name: 'Articles',
+      exact: true,
+    });
+    const articleResults = main.getByRole('region', {
+      name: 'Articles',
+      exact: true,
+    });
+
     await goal.fill('motor');
     await goal.press('Enter');
-    await expect(catalogQuery).toHaveValue('motor');
-    await expect(main.getByRole('link', { name: 'NM-01' })).toBeVisible();
+    await expect(
+      main.getByRole('heading', { name: 'Extended Search' }),
+    ).toBeVisible();
+    await expect(goal).toHaveValue('motor');
+    await expect(main.getByRole('link', { name: 'MOTOR-SUP' })).toBeVisible();
+    await articlesTab.press('Enter');
+    await expect(articlesTab).toHaveAttribute('aria-current', 'page');
+    await expect(main.getByRole('link', { name: 'MOTOR-SUP' })).toHaveCount(0);
+    await expect(
+      articleResults.getByRole('link', { name: 'NM-01' }),
+    ).toBeVisible();
+    await expect(main.getByRole('textbox')).toHaveCount(0);
+    await main.getByLabel('Lifecycle', { exact: true }).selectOption('active');
+    await main.getByText('Additional filters', { exact: true }).press('Enter');
+    await main.getByLabel('Preferred part', { exact: true }).selectOption('no');
+    await main.getByRole('button', { name: 'Apply filters' }).press('Enter');
+    await expect(
+      main.getByRole('button', { name: /Remove filter:.*Not preferred/ }),
+    ).toBeVisible();
+    const filtered = page.url();
+    const motorLink = articleResults.getByRole('link', { name: 'NM-01' });
+    await motorLink.click();
+    await expect(
+      main.getByRole('heading', { name: 'Motor 48V' }),
+    ).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(filtered);
+    await expect(motorLink).toBeVisible();
+    const readsBeforeSwitch = calls.length;
+    await scope.selectOption({ label: 'NovaMotion / Service West' });
+    await expect(goal).toHaveValue('');
+    await expect(motorLink).toHaveCount(0);
+    await expect(main).toContainText(
+      'Select the company and organization from the link',
+    );
+    expect(calls).toHaveLength(readsBeforeSwitch);
+    await scope.selectOption({ label: 'NovaMotion / Main Works' });
+    await expect(motorLink).toBeVisible();
+    await main
+      .getByRole('button', { name: /Remove filter:.*Not preferred/ })
+      .click();
+    await expect(page).not.toHaveURL(/preferred=no/);
     await main.getByRole('button', { name: 'Clear filters' }).click();
+    await expect(page).not.toHaveURL(/lifecycle=active/);
+
+    await page
+      .getByRole('link', { name: 'Products', exact: true })
+      .first()
+      .click();
+    await expect(main.getByLabel('Search by SKU or name')).toHaveCount(0);
+    await expect(main.getByLabel('SKU starts with')).toHaveCount(0);
 
     await expect(main.getByRole('link', { name: 'NM-01' })).toBeVisible();
     await main.getByLabel('Sort by').selectOption('name');
@@ -174,13 +256,6 @@ for (const viewport of [
     await expect(main.getByRole('link', { name: 'NM-21' })).toBeVisible();
     await main.getByRole('button', { name: 'Previous page' }).click();
     await expect(main.getByRole('link', { name: 'NM-01' })).toBeVisible();
-    await main.getByText('Browse filters', { exact: true }).click();
-    await main.getByLabel('SKU starts with').fill('NM-21');
-    await main.getByRole('button', { name: 'Search', exact: true }).click();
-    await expect(main.getByRole('link', { name: 'NM-21' })).toBeVisible();
-    await expect(main.getByRole('link', { name: 'NM-01' })).toHaveCount(0);
-    await main.getByRole('button', { name: 'Clear filters' }).click();
-
     const suggestion = header.getByRole('button', {
       name: 'Find article NM-1000',
     });
@@ -189,13 +264,9 @@ for (const viewport of [
     await expect(suggestion).toBeVisible();
     await goal.press('Escape');
     await expect(suggestion).toHaveCount(0);
-    await goal.fill('motor');
-    await goal.press('Enter');
-    await expect(catalogQuery).toHaveValue('motor');
-    await expect(main.getByText('Motor 48V', { exact: true })).toBeVisible();
     await expect(header.getByRole('search')).toBeInViewport();
     const filterDisclosure = main.locator('details').filter({
-      has: page.getByText('Browse filters', { exact: true }),
+      has: page.getByText('Additional filters', { exact: true }),
     });
     if ((await filterDisclosure.getAttribute('open')) === null)
       await filterDisclosure.locator('summary').press('Enter');
@@ -203,10 +274,9 @@ for (const viewport of [
     await main.getByLabel('Lifecycle', { exact: true }).selectOption('active');
     await main.getByLabel('Preferred part', { exact: true }).selectOption('no');
     const catalogSearch = main.getByRole('button', {
-      name: 'Search',
+      name: 'Apply filters',
       exact: true,
     });
-    await catalogQuery.fill('');
     await catalogSearch.press('Enter');
     const table = main.getByRole('table', { name: 'Article catalog' });
     await expect(table.getByRole('link')).toHaveCount(20);
@@ -214,15 +284,6 @@ for (const viewport of [
     await expect(table.getByRole('link')).toHaveText(['NM-21']);
     await main.getByRole('button', { name: 'Previous page' }).press('Enter');
     await expect(table.getByRole('link')).toHaveCount(20);
-    await catalogQuery.fill('unavailable');
-    await catalogSearch.press('Enter');
-    await expect(table).toHaveCount(0);
-    await expect(main).toContainText(
-      'This Master Data runtime cannot serve the combined catalog.',
-    );
-    await catalogQuery.fill('motor');
-    await catalogSearch.press('Enter');
-    await expect(table.getByRole('link')).toHaveText(['NM-01']);
     await expect(table).toContainText('Not preferred in this scope');
     if (viewport.name === 'mobile') {
       await expect(
@@ -247,9 +308,6 @@ for (const viewport of [
     await expect(
       header.getByText('AI assistance is unavailable', { exact: false }),
     ).toBeVisible();
-    await expect(header.getByText('motor — Opened in Workspace.')).toHaveCount(
-      2,
-    );
     await conversation.press('Escape');
     await expect(conversation).toBeFocused();
     await expect(conversation).toHaveAttribute('aria-expanded', 'false');

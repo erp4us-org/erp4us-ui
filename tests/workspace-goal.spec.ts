@@ -264,6 +264,12 @@ test('fixture: the model-off Workspace shows owner-ranked typo and prefix result
   await expect(
     page.getByRole('link', { name: 'NM-1010 — Motor 48V' }),
   ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Show all results' }),
+  ).toHaveAttribute(
+    'href',
+    `/search/results?tenant=${tenant}&organization=${organization}`,
+  );
   await expect(page).toHaveURL(/\/$/);
 
   await setWorkspaceLanguage(page, 'de');
@@ -271,6 +277,9 @@ test('fixture: the model-off Workspace shows owner-ranked typo and prefix result
   await de.fill('Getribe');
   await de.press('Enter');
   await expect(notice).toHaveText('Passende Artikel');
+  await expect(
+    page.getByRole('link', { name: 'Alle Ergebnisse anzeigen' }),
+  ).toBeVisible();
   await expect(
     page.getByRole('link', { name: 'NM-1000 — Getriebe' }),
   ).toBeVisible();
@@ -410,8 +419,11 @@ test('fixture: literal Article search distinguishes incomplete, empty, rejected 
     .selectOption({ value: '2' });
   await input.fill('Motro 48V');
   await input.press('Enter');
-  await expect(notice).toHaveText(
-    'Article search requires a verified read permission.',
+  await expect(
+    page.getByRole('heading', { name: 'Extended Search' }),
+  ).toBeVisible();
+  await expect(page.getByRole('main')).toContainText(
+    'Choose Customer or Supplier to search this phrase with the bounded partner lookup.',
   );
   expect(businessRequests).toEqual(
     cases.flatMap(() => [

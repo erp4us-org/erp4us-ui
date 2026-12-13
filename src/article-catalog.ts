@@ -3,10 +3,10 @@ import {
   computed,
   effect,
   inject,
+  input,
+  output,
   signal,
-  untracked,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -19,6 +19,7 @@ import {
   type ArticlePosition,
   type ArticleSort,
   type CatalogFilter,
+  type PimFilters,
   readArticleCatalog,
 } from './article-catalog-api';
 import { lifecycleLabels } from './article-pim';
@@ -33,7 +34,7 @@ import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { TableScroll } from './table-scroll';
 import { Feedback, ListPanel } from './ui';
-import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
+import type { ArticleSearchSelection } from './workspace-search-state';
 
 const browse: CatalogFilter = { kind: 'browse', skuPrefix: '', name: '' };
 type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
@@ -90,6 +91,8 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
   `,
 })
 export class ArticleCatalog {
+  readonly search = input<ArticleSearchSelection>();
+  readonly selectionChanged = output<ArticleSearchSelection>();
   private readonly api = inject(ArticleApi);
   private readonly prefs = inject(Preferences);
   protected readonly t = this.prefs.t;
@@ -171,24 +174,29 @@ export class ArticleCatalog {
     const result = this.currentResult();
     return result && 'page' in result ? result.page : null;
   });
+  readonly incomplete = computed(() => {
+    const result = this.currentResult();
+    return (
+      !this.canRead() ||
+      (!!result && ('error' in result || result.page.truncated))
+    );
+  });
+
   constructor() {
-    inject(WorkspaceGoalNavigation)
-      .incoming.pipe(takeUntilDestroyed())
-      .subscribe((goal) => {
-        if (goal?.kind !== 'article-catalog') return;
-        this.reset();
-        this.load({ kind: 'search', query: goal.query });
-      });
     effect(() => {
       const context = this.api.scopedContext();
       const allowed = this.api.canSearchArticles();
-      // The Workspace can send a search before this catalog's first render.
-      if (allowed && untracked(() => this.request()?.context === context))
-        return;
-      this.reset();
+      const search = this.search();
+      this.syncForm(search?.filters);
+      this.response.set(null);
       this.request.set(
         allowed
-          ? { context, filter: browse, sort: 'sku', cursors: [null] }
+          ? {
+              context,
+              filter: this.catalogFilter(search?.query ?? '', search?.filters),
+              sort: search?.sort ?? 'sku',
+              cursors: [null],
+            }
           : null,
       );
     });
@@ -223,36 +231,19 @@ export class ArticleCatalog {
   }
 
   protected apply() {
-    const query = this.query();
-    const pim = selectedPimFilters(this.form);
-    this.load(
-      pim
-        ? { kind: 'pim', query, filters: pim }
-        : query
-          ? { kind: 'search', query }
-          : browse,
-    );
+    this.applyFilters(selectedPimFilters(this.form) ?? {});
   }
 
   protected clear() {
-    this.form.reset();
-    this.apply();
+    this.applyFilters({});
   }
 
   protected remove(key: string) {
     const filter = this.applied();
     if (filter.kind !== 'pim') return;
-    const { lifecycle, preferred } = filter.filters;
-    this.form.setValue({
-      lifecycle: key === 'lifecycle' ? '' : (lifecycle ?? ''),
-      preferred:
-        key === 'preferred' || preferred === undefined
-          ? ''
-          : preferred
-            ? 'yes'
-            : 'no',
-    });
-    this.apply();
+    const filters = { ...filter.filters };
+    if (key === 'lifecycle' || key === 'preferred') delete filters[key];
+    this.applyFilters(filters);
   }
 
   protected retry() {
@@ -276,37 +267,49 @@ export class ArticleCatalog {
     const request = this.request();
     if (!request || this.page()?.legacy) return;
     if (
-      value === 'sku' ||
-      value === 'name' ||
-      (value === 'relevance' &&
-        request.filter.kind !== 'browse' &&
-        !!request.filter.query)
+      value !== 'sku' &&
+      value !== 'name' &&
+      !(value === 'relevance' && this.query())
     )
-      this.request.set({ ...request, sort: value, cursors: [null] });
-  }
-
-  private reset() {
-    this.form.reset();
-    this.response.set(null);
-  }
-
-  private load(filter: CatalogFilter) {
-    if (!this.api.canSearchArticles() || !this.api.credentialStillCurrent())
       return;
-    const current = this.request();
-    this.request.set({
-      context: this.api.scopedContext(),
-      filter,
-      sort:
-        current?.filter.kind === filter.kind &&
-        !this.page()?.legacy &&
-        (current.sort !== 'relevance' ||
-          (filter.kind !== 'browse' && filter.query))
-          ? current.sort
-          : filter.kind !== 'browse' && filter.query
-            ? 'relevance'
-            : 'sku',
-      cursors: [null],
+    const search = this.search();
+    if (search) this.selectionChanged.emit({ ...search, sort: value });
+    else this.request.set({ ...request, sort: value, cursors: [null] });
+  }
+
+  private syncForm(filters: PimFilters = {}) {
+    const { lifecycle, preferred } = filters;
+    this.form.reset({
+      lifecycle: lifecycle ?? '',
+      preferred: preferred === undefined ? '' : preferred ? 'yes' : 'no',
     });
+  }
+
+  private applyFilters(filters: PimFilters) {
+    const current = this.request();
+    if (
+      !current ||
+      current.context !== this.api.scopedContext() ||
+      !this.api.credentialStillCurrent()
+    )
+      return;
+    this.syncForm(filters);
+    const search = this.search();
+    if (search) this.selectionChanged.emit({ ...search, filters });
+    else
+      this.request.set({
+        ...current,
+        filter: this.catalogFilter('', filters),
+        cursors: [null],
+      });
+  }
+
+  private catalogFilter(
+    query: string,
+    filters: PimFilters = {},
+  ): CatalogFilter {
+    if (filters.lifecycle || filters.preferred !== undefined)
+      return { kind: 'pim', query, filters };
+    return query ? { kind: 'search', query } : browse;
   }
 }

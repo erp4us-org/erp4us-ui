@@ -260,22 +260,40 @@ export function createSimulation() {
           (body.query !== undefined && typeof body.query !== 'string')
         )
           return reject(400, 'invalid_query');
-        if (
-          body.classification ||
-          body.after ||
-          body.filters?.lifecycle ||
-          body.filters?.preferred !== undefined
-        )
-          return unsupported();
-        const items = search(body.query ?? '');
+        if (body.classification || body.after) return unsupported();
+        const catalog = path === '/v1/articles:catalog';
+        const { lifecycle, preferred } = body.filters ?? {};
+        const items = search(body.query ?? '').filter(
+          (article) =>
+            !catalog ||
+            ((!lifecycle || lifecycle.includes(article.management.lifecycle)) &&
+              (preferred === undefined ||
+                preferred === article.management.preferred)),
+        );
         if (body.sort === 'name')
           items.sort(
             (a, b) =>
               a.name.localeCompare(b.name) || a.sku.localeCompare(b.sku),
           );
+        if (body.sort === 'sku')
+          items.sort((a, b) => a.sku.localeCompare(b.sku));
+        if (body.query) {
+          const exact = items.findIndex(
+            ({ sku }) => sku === body.query.trim().toUpperCase(),
+          );
+          if (exact > 0) items.unshift(...items.splice(exact, 1));
+        }
+        const rows = catalog
+          ? items
+          : items.map(({ id, sku, name, revision }) => ({
+              id,
+              sku,
+              name,
+              revision,
+            }));
         if (path === '/v1/articles:search')
-          return reply({ matches: items, truncated: false });
-        return reply({ items, next_after: null, truncated: false });
+          return reply({ matches: rows, truncated: false });
+        return reply({ items: rows, next_after: null, truncated: false });
       });
     if (
       ['/v1/articles:find-by-sku', '/v1/articles:find-by-name'].includes(path)
@@ -384,16 +402,19 @@ export function createSimulation() {
         });
       });
     if (get && path === '/v1/partners')
-      return scoped([partnerRead], () =>
-        reply({
-          items: query.has('after')
-            ? []
-            : references(query.get('query') ?? '', query.get('role')).map(
-                scopedPartner,
-              ),
-          next_after: null,
-        }),
-      );
+      return scoped([partnerRead], () => {
+        const items = query.has('after')
+          ? []
+          : references(query.get('query') ?? '', query.get('role')).map(
+              scopedPartner,
+            );
+        if (query.get('sort') === 'name')
+          items.sort(
+            (a, b) =>
+              a.name.localeCompare(b.name) || a.code.localeCompare(b.code),
+          );
+        return reply({ items, next_after: null });
+      });
     if (method === 'POST' && path === '/v1/partners:search')
       return scoped([partnerRead], async () => {
         const body = await json(request);
