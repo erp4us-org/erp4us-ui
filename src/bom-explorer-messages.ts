@@ -1,0 +1,86 @@
+export const bomExplorerEn = {
+  bomExplorer: 'BOM Explorer',
+  bomExplorerIntro:
+    'Find the design structure, revision and materials required for an assembly.',
+  bomExplorerSignIn:
+    'Sign in to browse BOMs in your verified company and organization.',
+  bomDirectory: 'BOM directory',
+  bomFindGoal: 'Find BOMs',
+  bomFindTip:
+    'To search by SKU, name or revision, enter “Find BOMs” followed by your search in the Workspace goal.',
+  bomSearchApplied: 'BOM search',
+  bomOwnerUnavailable: 'Manufacturing could not provide BOM Explorer evidence.',
+  bomNoRevisions: 'No BOM revisions match these criteria.',
+  bomStatusFilter: 'Revision status',
+  bomReleasedStatus: 'Released',
+  bomDraftStatus: 'Draft',
+  bomAllStatuses: 'All statuses',
+  bomEffectiveOn: 'Effectivity date',
+  bomEffective: 'Effective',
+  bomNotEffective: 'Not effective',
+  bomValidFrom: 'Valid from',
+  bomValidTo: 'Valid through',
+  bomOrderBy: 'Sort by',
+  bomFilter: 'Apply filters',
+  bomUsage: 'Assembly use',
+  bomTopLevel: 'Top level',
+  bomSubassembly: 'Subassembly',
+  bomStale:
+    'The draft version changed. Read the current revision before preparing another change.',
+  bomDesignBasis:
+    'Design BOM · Gross requirements. This structure does not show stock, commitments or as-built consumption.',
+  bomReadAgain: 'Read again',
+  bomPreviousPage: 'Previous page',
+  bomHistory: 'Revision history',
+  bomRevision: 'BOM revision',
+  bomVersion: 'Owner version',
+  bomLines: 'Component lines',
+  bomImmutable: 'Released revisions are immutable.',
+  bomNoLines: 'This draft has no component lines.',
+  bomNote: 'Revision note',
+  bomBasedOn: 'Copied from revision',
+};
+
+export const bomExplorerDe: typeof bomExplorerEn = {
+  bomExplorer: 'Stücklisten-Explorer',
+  bomExplorerIntro:
+    'Finden Sie Aufbau, Revision und Materialbedarf einer Baugruppe.',
+  bomExplorerSignIn:
+    'Melden Sie sich an, um Stücklisten im bestätigten Unternehmen und in der bestätigten Organisation zu durchsuchen.',
+  bomDirectory: 'Stücklistenverzeichnis',
+  bomFindGoal: 'Stücklisten finden',
+  bomFindTip:
+    'Suchen Sie nach SKU, Name oder Revision: Geben Sie „Stücklisten finden“ und Ihren Suchbegriff im Arbeitsbereich ein.',
+  bomSearchApplied: 'Stücklistensuche',
+  bomOwnerUnavailable:
+    'Die Fertigung konnte keine Stücklistendaten bereitstellen.',
+  bomNoRevisions: 'Keine Stücklistenrevision entspricht diesen Kriterien.',
+  bomStatusFilter: 'Revisionsstatus',
+  bomReleasedStatus: 'Freigegeben',
+  bomDraftStatus: 'Entwurf',
+  bomAllStatuses: 'Alle Status',
+  bomEffectiveOn: 'Gültig am',
+  bomEffective: 'Gültig',
+  bomNotEffective: 'Nicht gültig',
+  bomValidFrom: 'Gültig ab',
+  bomValidTo: 'Gültig bis',
+  bomOrderBy: 'Sortieren nach',
+  bomFilter: 'Filter anwenden',
+  bomUsage: 'Verwendung der Baugruppe',
+  bomTopLevel: 'Oberste Ebene',
+  bomSubassembly: 'Unterbaugruppe',
+  bomStale:
+    'Die Entwurfsversion wurde geändert. Rufen Sie die aktuelle Revision ab, bevor Sie eine weitere Änderung vorbereiten.',
+  bomDesignBasis:
+    'Konstruktionsstückliste · Bruttobedarf. Diese Struktur zeigt keine Bestände, Reservierungen oder Ist-Verbräuche.',
+  bomReadAgain: 'Erneut abrufen',
+  bomPreviousPage: 'Vorherige Seite',
+  bomHistory: 'Revisionsverlauf',
+  bomRevision: 'Stücklistenrevision',
+  bomVersion: 'Version im Fachdienst',
+  bomLines: 'Komponentenpositionen',
+  bomImmutable: 'Freigegebene Revisionen sind unveränderlich.',
+  bomNoLines: 'Dieser Entwurf enthält keine Komponentenpositionen.',
+  bomNote: 'Revisionsnotiz',
+  bomBasedOn: 'Kopiert aus Revision',
+};

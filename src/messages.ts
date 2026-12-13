@@ -1,4 +1,5 @@
 import { capacityDe, capacityEn } from './capacity-messages';
+import { bomExplorerDe, bomExplorerEn } from './bom-explorer-messages';
 import { pimDe, pimEn } from './article-pim-messages';
 import {
   classificationDe,
@@ -33,6 +34,7 @@ import { supplierPricesDe, supplierPricesEn } from './supplier-prices-messages';
 import { warehouseDe, warehouseEn } from './warehouse-messages';
 
 const en = {
+  ...bomExplorerEn,
   ...aiModelsEn,
   ...notificationsEn,
   ...purchaseDirectoryEn,
@@ -1280,6 +1282,7 @@ const en = {
     'The access context changed. Retrieve the article again in the selected context.',
 };
 const de: typeof en = {
+  ...bomExplorerDe,
   ...aiModelsDe,
   ...notificationsDe,
   ...purchaseDirectoryDe,

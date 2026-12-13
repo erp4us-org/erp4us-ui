@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucideCalculator } from '@lucide/angular';
 import { ArticleApi } from './article-api';
+import { bomExplorerRoute } from './bom-explorer-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { Feedback, PageHeading } from './ui';
@@ -48,6 +49,11 @@ interface Plan {
       [title]="t()('manufacturing')"
       [description]="t()('manufacturingIntro')"
     />
+    @if (api.canPlan()) {
+      <p>
+        <a [routerLink]="bomExplorer">{{ t()('bomExplorer') }}</a>
+      </p>
+    }
     @if (!api.canPlan()) {
       <p>{{ t()('noPlanningGrant') }}</p>
       <a routerLink="/local-access">{{ t()('access') }}</a>
@@ -156,6 +162,7 @@ interface Plan {
   ],
 })
 export class Manufacturing {
+  protected readonly bomExplorer = bomExplorerRoute;
   readonly t = inject(Preferences).t;
   readonly api = inject(ArticleApi);
   readonly products = signal<Product[]>([]);

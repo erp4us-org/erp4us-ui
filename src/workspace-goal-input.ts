@@ -63,6 +63,7 @@ const examples = [
   ['saved-shipment', 'workspaceSavedShipmentExample'],
   ['saved-run', 'workspaceSavedRunExample'],
   ['bom-revision', 'bomGoal'],
+  ['bom-explorer', 'bomFindGoal'],
   ['stock', 'workspaceGoalStockExample'],
 ] as const satisfies readonly (readonly [WorkspaceGoal['kind'], Message])[];
 

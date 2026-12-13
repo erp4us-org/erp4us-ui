@@ -1,0 +1,114 @@
+<erp-page-heading
+  [title]="detail()?.name || t()('bomExplorer')"
+  [description]="detail()?.identifier"
+  [crumbs]="crumbs()"
+/>
+@if (notice(); as message) {
+  <erp-feedback [message]="t()(message)" />
+  @if (message === 'bomExplorerSignIn') {
+    <a routerLink="/local-access" [queryParams]="access.returnQuery()">{{
+      t()('access')
+    }}</a>
+  } @else if (!access.error() && message !== 'busy') {
+    <button type="button" (click)="retry()">
+      <svg lucideRefreshCw aria-hidden="true"></svg>{{ t()('bomReadAgain') }}
+    </button>
+  }
+}
+@if (!access.error() && detail(); as item) {
+  <div class="facts">
+    <erp-section [title]="t()('bomRevision') + ' · ' + item.identifier">
+      <p>{{ t()('bomDesignBasis') }}</p>
+      <dl class="entity-details">
+        <dt>{{ t()('bomStatusFilter') }}</dt>
+        <dd>
+          <erp-status-label
+            [tone]="item.status === 'released' ? 'success' : 'neutral'"
+            >{{
+              t()(
+                item.status === 'released'
+                  ? 'bomReleasedStatus'
+                  : 'bomDraftStatus'
+              )
+            }}</erp-status-label
+          >
+        </dd>
+        <dt>{{ t()('bomVersion') }}</dt>
+        <dd>{{ item.version }}</dd>
+        @if (item.valid_from; as from) {
+          <dt>{{ t()('bomValidFrom') }}</dt>
+          <dd>{{ from }}</dd>
+        }
+        @if (item.valid_to; as to) {
+          <dt>{{ t()('bomValidTo') }}</dt>
+          <dd>{{ to }}</dd>
+        }
+        @if (item.based_on_revision; as from) {
+          <dt>{{ t()('bomBasedOn') }}</dt>
+          <dd>
+            <a
+              [routerLink]="[base, item.sku, from]"
+              [queryParams]="access.scopeQuery()"
+              >{{ item.sku }}/{{ from }}</a
+            >
+          </dd>
+        }
+        @if (item.note; as note) {
+          <dt>{{ t()('bomNote') }}</dt>
+          <dd>{{ note }}</dd>
+        }
+      </dl>
+      @if (item.status === 'released') {
+        <p>{{ t()('bomImmutable') }}</p>
+      }
+    </erp-section>
+    <erp-section [title]="t()('bomLines')">
+      @if (!item.lines.length) {
+        <p>{{ t()('bomNoLines') }}</p>
+      }
+      <ul>
+        @for (line of item.lines; track line.position) {
+          <li>
+            {{ line.pieces }} {{ line.unit }} · {{ line.name }} ·
+            @if (line.revision; as revision) {
+              <a
+                [routerLink]="[base, line.sku, revision]"
+                [queryParams]="access.scopeQuery()"
+                >{{ line.sku }}/{{ revision }}</a
+              >
+            } @else {
+              {{ line.sku }}
+            }
+          </li>
+        }
+      </ul>
+    </erp-section>
+    @if (item.revisions?.length) {
+      <erp-section [title]="t()('bomHistory')">
+        <ul>
+          @for (revision of item.revisions; track revision.identifier) {
+            <li>
+              @if (revision.revision === item.revision) {
+                <strong aria-current="page">{{ revision.identifier }}</strong>
+              } @else {
+                <a
+                  [routerLink]="[base, revision.sku, revision.revision]"
+                  [queryParams]="access.scopeQuery()"
+                  >{{ revision.identifier }}</a
+                >
+              }
+              ·
+              {{
+                t()(
+                  revision.status === 'released'
+                    ? 'bomReleasedStatus'
+                    : 'bomDraftStatus'
+                )
+              }}
+            </li>
+          }
+        </ul>
+      </erp-section>
+    }
+  </div>
+}

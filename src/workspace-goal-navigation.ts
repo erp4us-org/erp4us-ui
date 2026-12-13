@@ -8,6 +8,7 @@ import {
   createClassRoute,
 } from './article-classification-api';
 import { bomRevisionRoute } from './bom-revision-api';
+import { bomExplorerRoute } from './bom-explorer-api';
 import { BrowserIdentity } from './browser-identity';
 import { ExecutionPreview } from './execution-preview-api';
 import { manualDraftRoute, manualDraftWrite } from './manual-purchase-api';
@@ -58,6 +59,7 @@ const destinations = {
   'supplier-prices': { module: 'master-data', route: supplierPricesRoute },
   shortages: { module: 'manufacturing', route: materialShortagesRoute },
   'bom-revision': { module: 'manufacturing', route: bomRevisionRoute },
+  'bom-explorer': { module: 'manufacturing', route: bomExplorerRoute },
   stock: { module: 'workspace', route: stockThresholdRoute },
   'saved-offers': { module: 'sales', route: '/sales/orders' },
   'saved-shipment': { module: 'sales', route: shipmentLookupRoute },
@@ -212,7 +214,8 @@ export class WorkspaceGoalNavigation {
           false)
       );
     if (kind === 'shortages') return this.api.canExplainMaterialShortages();
-    if (kind === 'bom-revision') return this.api.canPlan();
+    if (kind === 'bom-revision' || kind === 'bom-explorer')
+      return this.api.canPlan();
     if (kind === 'stock')
       return Boolean(
         this.stockWarehouse() &&
@@ -238,6 +241,10 @@ export class WorkspaceGoalNavigation {
 
   async open(goal: WorkspaceGoal): Promise<boolean> {
     if (!this.allowsGoal(goal.kind)) return false;
+    if (goal.kind === 'bom-explorer')
+      return this.router.navigate([bomExplorerRoute], {
+        queryParams: { ...recordScopeQuery(this.api.grant()), q: goal.query },
+      });
     if (goal.kind === 'compose-class')
       return this.router.navigate([createClassRoute], {
         queryParams: recordScopeQuery(this.api.grant()),

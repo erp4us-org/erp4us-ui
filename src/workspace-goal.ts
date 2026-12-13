@@ -37,6 +37,7 @@ export type WorkspaceGoal =
     }
   | { kind: 'saved-run'; ref: NonNullable<ReturnType<typeof runLookupRef>> }
   | { kind: 'bom-revision' }
+  | { kind: 'bom-explorer'; query?: string }
   | {
       kind: 'confirmation';
       selection: { plan: string; order: string; line: string } | null;
@@ -88,6 +89,9 @@ export function parseWorkspaceGoal(
 ): WorkspaceGoal | null {
   if (!boundedManualPurchaseText(input)) return null;
   const text = input.trim();
+  const bom =
+    /^(?:Find BOMs|Stücklisten finden)(?: +([^\p{Cc}]{1,64}))?$/iu.exec(text);
+  if (bom) return { kind: 'bom-explorer', query: bom[1] };
   const sales =
     /^(?:Find sales orders|Kundenaufträge finden)(?: +(\S+))?$/iu.exec(text);
   if (sales) {

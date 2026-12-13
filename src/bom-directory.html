@@ -1,0 +1,155 @@
+<erp-page-heading
+  [title]="t()('bomExplorer')"
+  [description]="t()('bomExplorerIntro')"
+/>
+@if (access.error()) {
+  @if (access.error() === 'bomExplorerSignIn') {
+    <a routerLink="/local-access" [queryParams]="access.returnQuery()">{{
+      t()('access')
+    }}</a>
+  }
+  @if (scopedLabel(); as target) {
+    <p>
+      <bdi>{{ target.tenant_id }} / {{ target.organization_id }}</bdi>
+    </p>
+  }
+  @if (notice(); as message) {
+    <erp-feedback [message]="t()(message)" />
+  }
+} @else {
+  <section
+    erpListPanel
+    headingId="bom-directory-heading"
+    [title]="t()('bomDirectory')"
+    aria-labelledby="bom-directory-heading"
+  >
+    @if (search(); as query) {
+      <p>
+        {{ t()('bomSearchApplied') }}:
+        <strong
+          ><bdi>{{ query }}</bdi></strong
+        >
+        ·
+        <a [routerLink]="base" [queryParams]="access.scopeQuery()">{{
+          t()('bomDirectory')
+        }}</a>
+      </p>
+    }
+    <p>{{ t()('bomFindTip') }}</p>
+    <form class="filter-bar" (ngSubmit)="apply()">
+      @if (access.canDraft()) {
+        <label for="bom-status">{{ t()('bomStatusFilter') }}</label>
+        <select id="bom-status" [formControl]="status">
+          <option value="released">{{ t()('bomReleasedStatus') }}</option>
+          <option value="draft">{{ t()('bomDraftStatus') }}</option>
+          <option value="all">{{ t()('bomAllStatuses') }}</option>
+        </select>
+      }
+      <label for="bom-effective">{{ t()('bomEffectiveOn') }}</label>
+      <input id="bom-effective" type="date" [formControl]="asOf" />
+      <label for="bom-order">{{ t()('bomOrderBy') }}</label>
+      <select id="bom-order" [formControl]="sort">
+        <option value="sku">{{ t()('sku') }}</option>
+        <option value="name">{{ t()('name') }}</option>
+      </select>
+      <button type="submit">
+        <svg lucideFilter aria-hidden="true"></svg>{{ t()('bomFilter') }}
+      </button>
+    </form>
+    @if (notice(); as message) {
+      <erp-feedback [message]="t()(message)" />
+      @if (message !== 'busy' && message !== 'bomNoRevisions') {
+        <button type="button" (click)="retry()">
+          <svg lucideRefreshCw aria-hidden="true"></svg
+          >{{ t()('bomReadAgain') }}
+        </button>
+      }
+    }
+    @if (page(); as current) {
+      @if (current.items.length) {
+        <erp-table-scroll labelledBy="bom-directory-heading">
+          <table class="workspace-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ t()('bomRevision') }}</th>
+                <th scope="col">{{ t()('name') }}</th>
+                <th scope="col">{{ t()('bomStatusFilter') }}</th>
+                <th scope="col">{{ t()('bomUsage') }}</th>
+                <th scope="col">{{ t()('bomEffectiveOn') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of current.items; track row.identifier) {
+                <tr>
+                  <th scope="row">
+                    <a
+                      [routerLink]="[base, row.sku, row.revision]"
+                      [queryParams]="access.scopeQuery()"
+                      >{{ row.identifier }}</a
+                    >
+                  </th>
+                  <td>{{ row.name }}</td>
+                  <td>
+                    <erp-status-label
+                      [tone]="row.status === 'released' ? 'success' : 'neutral'"
+                      >{{
+                        t()(
+                          row.status === 'draft'
+                            ? 'bomDraftStatus'
+                            : 'bomReleasedStatus'
+                        )
+                      }}</erp-status-label
+                    >
+                  </td>
+                  <td>
+                    {{
+                      t()(
+                        row.usage === 'top_level'
+                          ? 'bomTopLevel'
+                          : 'bomSubassembly'
+                      )
+                    }}
+                  </td>
+                  <td>
+                    @if (row.valid_from; as from) {
+                      <div>{{ t()('bomValidFrom') }}: {{ from }}</div>
+                    }
+                    @if (row.valid_to; as to) {
+                      <div>{{ t()('bomValidTo') }}: {{ to }}</div>
+                    }
+                    @if (row.effective !== undefined) {
+                      <div>
+                        {{
+                          t()(
+                            row.effective ? 'bomEffective' : 'bomNotEffective'
+                          )
+                        }}
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </erp-table-scroll>
+      }
+      <div class="actions">
+        <button
+          type="button"
+          [disabled]="cursors().length < 2"
+          (click)="move(null)"
+        >
+          <svg lucideChevronLeft aria-hidden="true"></svg
+          >{{ t()('bomPreviousPage') }}
+        </button>
+        <button
+          type="button"
+          [disabled]="!current.next_after"
+          (click)="move(current.next_after)"
+        >
+          <svg lucideChevronRight aria-hidden="true"></svg>{{ t()('nextPage') }}
+        </button>
+      </div>
+    }
+  </section>
+}

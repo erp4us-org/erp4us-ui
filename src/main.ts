@@ -16,6 +16,7 @@ import { SupplierConfirmation } from './supplier-confirmation';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import { supplierPricesRoute } from './supplier-prices-api';
 import { bomRevisionRoute } from './bom-revision-api';
+import { bomExplorerRoute } from './bom-explorer-api';
 import { supplierQuoteRoute } from './supplier-quote-api';
 import { issuedPurchaseRoute } from './purchase-batch-api';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
@@ -150,7 +151,19 @@ const registration: ShellRegistration = {
       label: 'manufacturing',
       icon: LucideFactory,
       route: '/manufacturing',
-      groups: [],
+      groups: [
+        {
+          id: 'manufacturing-structure',
+          label: 'manufacturing',
+          entries: [
+            {
+              id: 'bom-explorer',
+              label: 'bomExplorer',
+              route: bomExplorerRoute,
+            },
+          ],
+        },
+      ],
       permissions: ['manufacturing.plan.read'],
     },
     {
@@ -500,6 +513,17 @@ const routes: Routes = [
     path: `${partnersRoute.slice(1)}/:id`,
     component: PartnerDetail,
     data: { module: 'master-data', panel: 'partner-guide' },
+  },
+  {
+    path: bomExplorerRoute.slice(1),
+    loadComponent: () =>
+      import('./bom-directory').then((page) => page.BomDirectory),
+    data: { module: 'manufacturing' },
+  },
+  {
+    path: `${bomExplorerRoute.slice(1)}/:sku/:revision`,
+    loadComponent: () => import('./bom-detail').then((page) => page.BomDetail),
+    data: { module: 'manufacturing' },
   },
   {
     path: 'manufacturing',
