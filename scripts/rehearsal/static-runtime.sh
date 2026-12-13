@@ -108,6 +108,9 @@ GET $quote_draft/policy-versioned?extra=1
 GET $quote_draft/%70olicy-versioned
 GET /v1/procurement/supplier-quote-drafts/not-a-draft-id/policy-versioned
 GET /v2${quote_draft#/v1}/policy-versioned
+GET /v1/workspace/notifications?limit=25
+GET /v1/workspace/notifications/count
+PUT /v1/workspace/notifications/084230ae-1bf0-4ff7-9a9d-cd80269b1a1d/state
 ROUTES
 
 docker compose "${compose_files[@]}" stop owner-fixture

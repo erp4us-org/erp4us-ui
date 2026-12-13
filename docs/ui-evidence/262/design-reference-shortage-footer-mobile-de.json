@@ -1,0 +1,15 @@
+{
+  "sourceSha": "81771f90d231b55dcd1e43b9935b43c427f996d5",
+  "trackedChanges": false,
+  "scenario": "shortage-footer-mobile-de",
+  "route": "/",
+  "viewport": {
+    "width": 360,
+    "height": 780
+  },
+  "locale": "de",
+  "theme": "dark",
+  "colorScheme": "dark",
+  "density": "comfortable",
+  "setup": "Running Angular application with synthetic browser API fixtures"
+}

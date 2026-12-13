@@ -2,7 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { captureDesignReference } from './support/design-reference';
 import { connectStockReader } from './support/stock-threshold-signin';
-import { workspaceConversation } from './support/workspace-preferences';
+import {
+  selectCompanyScope,
+  workspaceConversation,
+} from './support/workspace-preferences';
 
 const goal = '/v1/workspace/goals';
 const sku = 'UI-ASSIST-MOTOR';
@@ -65,17 +68,39 @@ print(json.dumps({
     await connectStockReader(page, token, undefined, {
       workspaceAssistant: true,
     });
-    await selectNovaMotion(company);
+    await selectCompanyScope(company, tenant, organization);
   };
-  const ask = async (text: string) => {
+  const ask = async (text: string, selectedTenant = tenant) => {
     await prompt.fill(text);
-    const replied = page.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === goal &&
-        response.request().method() === 'POST',
-    );
-    await panel.getByRole('button', { name: 'Ask Workspace' }).press('Enter');
-    return replied;
+    const askButton = panel.getByRole('button', { name: 'Ask Workspace' });
+    await expect(askButton).toBeEnabled();
+    // A failed capability probe deliberately prevents the authenticated POST.
+    const probe = page
+      .waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === goal &&
+          response.request().method() === 'HEAD',
+        { timeout: 10_000 },
+      )
+      .then((response) => {
+        expect(response.status(), 'assistant capability probe').toBe(204);
+        expect(
+          response.headers()['x-erp4us-workspace-assistant-contract'],
+        ).toBe('assistant-v1');
+      });
+    const [, reply] = await Promise.all([
+      probe,
+      page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === goal &&
+          response.request().method() === 'POST',
+      ),
+      askButton.press('Enter'),
+    ]);
+    const sent = reply.request().headers();
+    expect(sent['x-erp4us-tenant']).toBe(selectedTenant);
+    expect(sent['x-erp4us-organization']).toBe(organization);
+    return reply;
   };
   const methods: string[] = [];
   page.on('request', (outgoing) => {
@@ -147,13 +172,15 @@ print(json.dumps({
   await workspaceConversation(page).press('Enter');
   await expect(prompt).toHaveValue('');
   await expect(evidence).toHaveCount(0);
-  expect((await ask(question)).status()).toBe(200);
+  expect((await ask(question, otherTenant)).status()).toBe(200);
   await expect(panel.getByRole('status')).toHaveText(
     'Model assistance is disabled in this scope.',
   );
 
-  await selectNovaMotion(company);
+  await selectCompanyScope(company, tenant, organization);
+  await expect(panel).toBeHidden();
   await workspaceConversation(page).press('Enter');
+  await expect(prompt).toHaveValue('');
   expect((await ask(`Find article ${sku}`)).status()).toBe(200);
   await expect(panel.getByText('Interpretation: deterministic')).toBeVisible();
   await expect(evidence).toHaveAttribute('href', articlePath);
@@ -165,7 +192,3 @@ print(json.dumps({
   await expect(panel.getByRole('status')).toHaveText(/denied/i);
   await expect(evidence).toHaveCount(0);
 });
-import {
-  selectCompanyScope,
-  selectNovaMotion,
-} from './support/workspace-preferences';

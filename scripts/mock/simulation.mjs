@@ -135,6 +135,7 @@ export function createSimulation() {
         clientId,
         workspaceAssistant: true,
         workspaceArticleSearch: true,
+        workspaceNotifications: true,
         stockThresholdWarehouse: {
           tenant_id: tenant,
           organization_id: organization,

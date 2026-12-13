@@ -11,7 +11,7 @@ import {
 } from './article-classification-api';
 import { isManualDraftId, manualDraftRoute } from './manual-purchase-api';
 import { materialPlansRoute } from './material-plan-api';
-import { exactPlan } from './material-shortages-api';
+import { exactPlan, materialShortagesRoute } from './material-shortages-api';
 import type { Message } from './messages';
 import { partnersRoute, type PartnerRole } from './partner-api';
 import {
@@ -211,6 +211,10 @@ export function recordReturnTarget(value: unknown): string | null {
     segments.length === 5 &&
     path.startsWith(`${materialPlansRoute}/`) &&
     exactPlan(segments[2], segments[3], segments[4]);
+  const frozenShortages =
+    segments.length === 5 &&
+    path.startsWith(`${materialShortagesRoute}/`) &&
+    exactPlan(segments[2], segments[3], segments[4]);
   const partnerCatalog = path === partnersRoute;
   const warehouseRecord =
     segments.length === 3 &&
@@ -290,6 +294,7 @@ export function recordReturnTarget(value: unknown): string | null {
     !salesOrder &&
     !salesAllocation &&
     !materialPlan &&
+    !frozenShortages &&
     !partnerCatalog &&
     !warehouseRecord &&
     !warehouseCatalog &&
@@ -315,6 +320,7 @@ export function recordReturnTarget(value: unknown): string | null {
       salesOrder ||
       salesAllocation ||
       materialPlan ||
+      frozenShortages ||
       classificationRecord ||
       classSuccessor ||
       receiptCheckpoint ||

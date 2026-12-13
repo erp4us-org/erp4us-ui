@@ -81,6 +81,10 @@ function materialPlanPath({ order, line }: PlanSelection) {
   return `/v1/inventory/reservations/${order}/${line}/material-plan`;
 }
 
+export function frozenShortagesPath(selection: PlanSelection) {
+  return `${materialPlanPath(selection)}/${selection.plan}/shortages`;
+}
+
 function decodePath(value: unknown, root: Assembly): Assembly[] {
   if (!Array.isArray(value) || !value.length || value.length > 16)
     throw new Error('Invalid pinned path');
@@ -168,7 +172,7 @@ export async function readFrozenShortages(
   signal: AbortSignal,
 ): Promise<ShortageResult> {
   const path = materialPlanPath(selection);
-  const response = await fetch(`${path}/${selection.plan}/shortages`, {
+  const response = await fetch(frozenShortagesPath(selection), {
     headers,
     signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
     cache: 'no-store',

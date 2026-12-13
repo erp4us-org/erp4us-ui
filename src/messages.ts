@@ -21,6 +21,10 @@ import {
 import { quoteDe, quoteEn } from './quote-messages';
 import { aiModelsDe, aiModelsEn } from './workspace-models-messages';
 import {
+  notificationsDe,
+  notificationsEn,
+} from './workspace-notifications-messages';
+import {
   supplierConfirmationDe,
   supplierConfirmationEn,
 } from './supplier-confirmation-messages';
@@ -30,6 +34,7 @@ import { warehouseDe, warehouseEn } from './warehouse-messages';
 
 const en = {
   ...aiModelsEn,
+  ...notificationsEn,
   ...purchaseDirectoryEn,
   ...warehouseEn,
   ...classificationEn,
@@ -859,8 +864,6 @@ const en = {
   shellStatusDetails: 'Status details',
   shellNotifications: 'Notifications',
   shellClose: 'Close',
-  shellNotificationsUnavailable:
-    'Notifications and the unread count are unavailable.',
   language: 'Language',
   theme: 'Theme',
   density: 'Density',
@@ -1278,6 +1281,7 @@ const en = {
 };
 const de: typeof en = {
   ...aiModelsDe,
+  ...notificationsDe,
   ...purchaseDirectoryDe,
   ...warehouseDe,
   ...classificationDe,
@@ -2152,8 +2156,6 @@ const de: typeof en = {
   shellStatusDetails: 'Statusdetails',
   shellNotifications: 'Benachrichtigungen',
   shellClose: 'Schließen',
-  shellNotificationsUnavailable:
-    'Benachrichtigungen und die Anzahl ungelesener Meldungen sind nicht verfügbar.',
   language: 'Sprache',
   theme: 'Farbschema',
   density: 'Anzeigedichte',

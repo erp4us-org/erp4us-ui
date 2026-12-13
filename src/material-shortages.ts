@@ -7,10 +7,11 @@ import {
   inject,
   Injector,
   signal,
+  untracked,
   viewChild,
   type ElementRef,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
@@ -20,6 +21,7 @@ import {
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
+import { materialPlanRead } from './material-plan-api';
 import {
   exactPlan,
   readCurrentAllocation,
@@ -30,7 +32,11 @@ import {
 } from './material-shortages-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { recordScopeQuery } from './record-links';
+import {
+  recordLinkScope,
+  recordScopeQuery,
+  recordScopeStatus,
+} from './record-links';
 import { PurchaseSupply } from './purchase-supply';
 import { ShortagePaths } from './shortage-paths';
 import { supplierQuoteRead } from './supplier-quote-api';
@@ -143,6 +149,38 @@ const partialNotices: Record<
 })
 export class MaterialShortages {
   private readonly api = inject(ArticleApi);
+  private readonly route = inject(ActivatedRoute);
+  private readonly routeParams = toSignal(this.route.paramMap, {
+    requireSync: true,
+  });
+  private readonly routeQuery = toSignal(this.route.queryParamMap, {
+    requireSync: true,
+  });
+  private readonly linkedScope = computed(() => {
+    const query = this.routeQuery();
+    const scope = recordLinkScope(query);
+    return scope && query.keys.length !== 2 ? 'invalid' : scope;
+  });
+  protected readonly linkedScopeLabel = computed(() => {
+    const scope = this.linkedScope();
+    return scope && scope !== 'invalid' ? this.api.scopeLabel(scope) : null;
+  });
+  private readonly linkedScopeNotice = computed(() => {
+    const scope = this.linkedScope();
+    if (!scope) return null;
+    if (scope !== 'invalid' && !this.api.signedIn())
+      return 'materialPlanSignIn';
+    return recordScopeStatus(
+      scope,
+      this.api.canExplainMaterialShortages() ? this.api.grant() : undefined,
+      this.api
+        .grants()
+        .filter((grant) =>
+          grant.permissions.includes('manufacturing.plan.read'),
+        ),
+      materialPlanRead,
+    );
+  });
   protected readonly reservationScope = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
@@ -157,8 +195,9 @@ export class MaterialShortages {
     const grant = this.api.grant();
     return grant ? this.api.scopeLabel(grant) : '';
   });
-  readonly allowed = computed(() =>
-    this.navigation.hasDestination('shortages'),
+  readonly allowed = computed(
+    () =>
+      this.navigation.hasDestination('shortages') && !this.linkedScopeNotice(),
   );
   readonly canOpenSource = this.api.canReadReservation;
   protected readonly canFindOffers = computed(
@@ -222,7 +261,7 @@ export class MaterialShortages {
       : null;
   });
   readonly notice = computed(() => {
-    if (!this.allowed()) return 'shortagesDenied';
+    if (!this.allowed()) return this.linkedScopeNotice() ?? 'shortagesDenied';
     const state = this.active()?.state;
     return this.invalid()
       ? 'shortagesExactIds'
@@ -253,7 +292,6 @@ export class MaterialShortages {
   );
 
   constructor() {
-    const route = inject(ActivatedRoute);
     inject(DestroyRef).onDestroy(() => this.pending?.abort());
     effect(() => {
       if (this.api.scopedContext() !== this.inputContext || !this.allowed())
@@ -269,10 +307,25 @@ export class MaterialShortages {
       this.allocationResult.set(null);
       this.invalid.set(false);
     });
-    route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
-      if (!params.has('plan') || !this.allowed()) return;
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      if (this.linkedScope() || !params.has('plan') || !this.allowed()) return;
       void this.open(
         exactPlan(params.get('order'), params.get('line'), params.get('plan')),
+      );
+    });
+    effect(() => {
+      if (!this.linkedScope() || !this.allowed()) return;
+      const params = this.routeParams();
+      this.api.scopedContext();
+      untracked(
+        () =>
+          void this.open(
+            exactPlan(
+              params.get('order'),
+              params.get('line'),
+              params.get('plan'),
+            ),
+          ),
       );
     });
     this.navigation.incoming.pipe(takeUntilDestroyed()).subscribe((goal) => {
