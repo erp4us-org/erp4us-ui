@@ -1,6 +1,6 @@
 import { positivePieces } from './order-admission-api';
 import { receiptId } from './purchase-receipt-api';
-import { isOrderNumber } from './sales-api';
+import { isDirectoryId, isOrderNumber } from './sales-api';
 import {
   warehouseItemRevision,
   warehouseRequest,
@@ -32,7 +32,7 @@ function decodeLine(raw: unknown) {
 
 export type PartialOrderLine = NonNullable<ReturnType<typeof decodeLine>>;
 
-function decodePartialOrder(raw: unknown, id: string) {
+export function decodePartialOrder(raw: unknown, id: string) {
   if (!object(raw)) return null;
   const { status, revision, shipment_terms, order_number, customer, lines } =
     raw;
@@ -55,7 +55,11 @@ function decodePartialOrder(raw: unknown, id: string) {
   }
   const snapshot = {
     id,
-    customer: { code: customer['code'], name: customer['name'] },
+    customer: {
+      id: isDirectoryId(customer['id']) ? customer['id'] : undefined,
+      code: customer['code'],
+      name: customer['name'],
+    },
     lines: [...decoded.values()],
   };
   if (status === 'confirmed' && revision === 2 && isOrderNumber(order_number))
