@@ -8,6 +8,7 @@ import {
   notification,
   orderNumber,
   organization,
+  partners,
   planPath,
   purchaseOrder,
   reservationPath,
@@ -32,6 +33,7 @@ const modes = [
   'unavailable',
 ];
 const articleRead = 'master-data.article.read';
+const partnerRead = 'master-data.partner.read';
 const planRead = 'inventory.material-plan.read';
 const notificationPath = '/v1/workspace/notifications';
 const authPath = `${issuer}/protocol/openid-connect`;
@@ -91,10 +93,16 @@ function controls(response, mode) {
     </form><p><a href="/">Return to Workspace</a></p></html>`);
 }
 
+function initialScenario(mode) {
+  return {
+    mode,
+    catalog: structuredClone(articles),
+    notificationState: 'unread',
+  };
+}
+
 export function createSimulation() {
-  let mode = 'normal';
-  let catalog = structuredClone(articles);
-  let notificationState = 'unread';
+  let scenario = initialScenario('normal');
   const token = randomUUID();
   const codes = new Map();
 
@@ -109,7 +117,7 @@ export function createSimulation() {
     const unsupported = () =>
       reject(501, 'simulation_endpoint_not_implemented');
 
-    if (get && path === '/__mock') return controls(response, mode);
+    if (get && path === '/__mock') return controls(response, scenario.mode);
     if (method === 'POST' && path === '/__mock') {
       if (request.headers.origin !== origin)
         return reject(403, 'loopback_origin_required');
@@ -117,9 +125,7 @@ export function createSimulation() {
         'scenario',
       );
       if (!modes.includes(choice)) return reject(400, 'unknown_scenario');
-      mode = choice;
-      catalog = structuredClone(articles);
-      notificationState = 'unread';
+      scenario = initialScenario(choice);
       return send(response, 303, undefined, { Location: '/__mock' });
     }
 
@@ -192,8 +198,8 @@ export function createSimulation() {
         organization_id === request.headers['x-erp4us-organization'],
     );
     if (!grant) return reject(403, 'simulation_scope_denied');
-    const activeMode = mode;
-    const activeCatalog = catalog;
+    const activeScenario = scenario;
+    const { mode: activeMode, catalog } = activeScenario;
     if (activeMode === 'latency') await delay(800);
     const allowed = (...permissions) =>
       activeMode !== 'denied' &&
@@ -205,7 +211,20 @@ export function createSimulation() {
       return action();
     };
     const records =
-      activeMode === 'empty' || grant.tenant_id !== tenant ? [] : activeCatalog;
+      activeMode === 'empty' || grant.tenant_id !== tenant ? [] : catalog;
+    const references = (term, role) =>
+      activeMode === 'empty'
+        ? []
+        : partners.filter(
+            ({ code, name, roles }) =>
+              (!role || roles.includes(role)) &&
+              `${code} ${name}`.toLowerCase().includes(term.toLowerCase()),
+          );
+    const scopedPartner = (partner) => ({
+      ...partner,
+      tenant_id: tenant,
+      organization_id: organization,
+    });
     const search = (text) =>
       records.filter(({ name, sku }) =>
         `${sku} ${name}`.toLowerCase().includes(text.toLowerCase().trim()),
@@ -304,7 +323,7 @@ export function createSimulation() {
         const threshold = query.get('threshold');
         if (
           query.get('unit') !== 'EA' ||
-          !/^[1-9]\d{0,5}$/.test(threshold ?? '')
+          !/^(?:[1-9]\d{0,5}|1000000)$/.test(threshold ?? '')
         )
           return reject(400, 'invalid_stock_query');
         return reply({
@@ -364,15 +383,40 @@ export function createSimulation() {
         });
       });
     if (get && path === '/v1/partners')
-      return scoped(['master-data.partner.read'], () =>
+      return scoped([partnerRead], () =>
         reply({
-          items: activeMode === 'empty' ? [] : [customer],
+          items: query.has('after')
+            ? []
+            : references(query.get('query') ?? '', query.get('role')).map(
+                scopedPartner,
+              ),
           next_after: null,
         }),
       );
-    if (get && path === `/v1/partners/${customer.id}`)
-      return scoped(['master-data.partner.read'], () =>
-        activeMode === 'empty' ? missing() : reply(customer),
+    if (method === 'POST' && path === '/v1/partners:search')
+      return scoped([partnerRead], async () => {
+        const body = await json(request);
+        if (
+          typeof body?.query !== 'string' ||
+          !body.query.trim() ||
+          !['customer', 'supplier'].includes(body.role)
+        )
+          return reject(400, 'invalid_partner_search');
+        return reply({
+          matches: references(body.query.trim(), body.role),
+          truncated: false,
+        });
+      });
+    const partner = partners.find(({ id }) => path === `/v1/partners/${id}`);
+    if (get && partner)
+      return scoped([partnerRead], () =>
+        activeMode === 'empty'
+          ? missing()
+          : reply({
+              ...scopedPartner(partner),
+              schema_version: 1,
+              revision: 1,
+            }),
       );
     if (get && path === reservationPath)
       return scoped(['inventory.reservation.read'], missing);
@@ -419,7 +463,7 @@ export function createSimulation() {
         const entries =
           activeMode === 'empty'
             ? []
-            : [{ ...notification, state: notificationState }];
+            : [{ ...notification, state: activeScenario.notificationState }];
         return reply(
           path === notificationPath
             ? { items: entries, nextCursor: null }
@@ -441,8 +485,8 @@ export function createSimulation() {
         const body = await json(request);
         if (!['read', 'acknowledged'].includes(body?.state))
           return reject(422, 'invalid_notification_state');
-        if (notificationState !== 'acknowledged')
-          notificationState = body.state;
+        if (activeScenario.notificationState !== 'acknowledged')
+          activeScenario.notificationState = body.state;
         return send(response, 204);
       });
     if (method === 'POST' && path === '/v1/workspace/goals')

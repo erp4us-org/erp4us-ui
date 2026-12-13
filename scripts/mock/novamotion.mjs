@@ -74,6 +74,10 @@ const supplier = {
   code: 'VECTOR',
   name: 'VectorDrive Components GmbH',
 };
+export const partners = [
+  { ...customer, roles: ['customer'] },
+  { ...supplier, roles: ['supplier'] },
+];
 export const salesOrder = {
   id: id(20),
   customer,

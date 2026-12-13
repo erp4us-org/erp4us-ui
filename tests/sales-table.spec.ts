@@ -151,6 +151,12 @@ for (const scenario of [
       await expect(table.getByRole('columnheader')).toHaveText([
         ...scenario.headers,
       ]);
+      await expect(
+        table.getByRole('columnheader', {
+          name: scenario.headers[2],
+          exact: true,
+        }),
+      ).toHaveCSS('white-space', 'nowrap');
       await expect(page.locator('html')).toHaveCSS(
         'color-scheme',
         scenario.theme,
