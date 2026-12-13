@@ -7,11 +7,10 @@ from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from uuid import uuid4
 
 
 BACKEND_SHA = "59cc4c09d69b53f4babec2e715a2dd894c76a341"
-QUERY = "Evidence rehearsal motor"
-SKU = "UI-EVIDENCE-MOTOR"
 
 
 def main():
@@ -29,6 +28,9 @@ def main():
 
     uri = f"mongodb://127.0.0.1:{args.mongo_port}/?directConnection=true&serverSelectionTimeoutMS=5000"
     ui = Path(__file__).resolve().parents[2]
+    suffix = uuid4().hex[:8].upper()
+    query = f"Evidence rehearsal motor {suffix}"
+    sku = f"UI-EVIDENCE-MOTOR-{suffix}"
     with TemporaryDirectory() as directory:
         temporary = Path(directory)
         env = setup(temporary, uri)
@@ -43,10 +45,10 @@ def main():
         policy["principals"]["synthetic-reader"]["grants"] = [identity.grant(*scope, "read")]
         policy_path.write_text(json.dumps(policy), encoding="utf-8")
         with master_data(env, uri) as owner:
-            _, article = call(owner, (201,), "/v1/articles:register", body={"sku": SKU, "name": QUERY})
+            _, article = call(owner, (201,), "/v1/articles:register", body={"sku": sku, "name": query})
             _, hidden = call(
                 owner, (201,), "/v1/articles:register", organization=sibling[1],
-                body={"sku": "UI-EVIDENCE-HIDDEN", "name": QUERY},
+                body={"sku": f"UI-EVIDENCE-HIDDEN-{suffix}", "name": query},
             )
             config = temporary / "workspace.json"
             config.write_text(json.dumps({
@@ -57,7 +59,7 @@ def main():
 
             def row(candidate):
                 return {
-                    "query": QUERY, "reader": identity.ACTOR,
+                    "query": query, "reader": identity.ACTOR,
                     "candidate": {"article_id": candidate["id"], "revision": candidate["revision"]},
                 }
 
@@ -78,7 +80,7 @@ def main():
                         "ERP4US_WORKSPACE_REGISTRY_PORT": str(port),
                         "ERP4US_ARTICLE_EVIDENCE_FIXTURE": json.dumps({
                             "backendSha": BACKEND_SHA, "id": article["id"], "hiddenId": hidden["id"],
-                            "query": QUERY, "sku": SKU, "tenant": scope[0], "organization": scope[1],
+                            "query": query, "sku": sku, "tenant": scope[0], "organization": scope[1],
                             "otherOrganization": sibling[1],
                             "actor": identity.token(),
                             "reader": identity.token(subject="synthetic-reader"),

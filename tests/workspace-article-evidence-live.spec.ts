@@ -132,7 +132,7 @@ test('real API: pinned Registry verifies scoped Article evidence and the bookmar
     setup,
   );
 
-  const currentName = 'Evidence rehearsal motor renamed by Master Data';
+  const currentName = `${query} renamed by Master Data`;
   const rename = await request.post(`/v1/articles/${id}/rename`, {
     headers: selectors(actor),
     data: { expectedRevision: 1, name: currentName },
@@ -146,7 +146,9 @@ test('real API: pinned Registry verifies scoped Article evidence and the bookmar
     coverage: 'incomplete',
     items: [],
   });
-  await expect(status).toHaveText(/^Incomplete:/);
+  await expect(status).toHaveText(
+    'Incomplete: some evidence could not be verified or included.',
+  );
   await expect(section.locator('time')).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await preview.focus();

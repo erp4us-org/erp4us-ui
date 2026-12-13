@@ -247,8 +247,7 @@ const en = {
   articleEvidenceInvalid:
     'The preview did not return verifiable Article evidence.',
   articleEvidenceTitle: 'Article evidence preview',
-  articleEvidenceIntro:
-    'Synthetic collection preview. No model is used.',
+  articleEvidenceIntro: 'Synthetic collection preview. No model is used.',
   articleEvidenceInput:
     'Enter an Article keyword or SKU in the global search to preview synthetic evidence.',
   articleEvidenceNeedsAccess:
@@ -1544,8 +1543,7 @@ const de: typeof en = {
   articleEvidenceInvalid:
     'Die Vorschau hat keine überprüfbaren Artikelbelege zurückgegeben.',
   articleEvidenceTitle: 'Artikelbeleg-Vorschau',
-  articleEvidenceIntro:
-    'Vorschau einer synthetischen Sammlung. Ohne Modell.',
+  articleEvidenceIntro: 'Vorschau einer synthetischen Sammlung. Ohne Modell.',
   articleEvidenceInput:
     'Gib einen Suchbegriff oder eine Artikelnummer in die globale Suche ein, um synthetische Belege zu prüfen.',
   articleEvidenceNeedsAccess:

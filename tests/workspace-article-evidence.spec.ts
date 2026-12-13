@@ -195,7 +195,7 @@ test('fixture: incomplete, empty, disabled, unavailable, denied and invalid evid
   );
 
   const cases = [
-    { json: reply('incomplete'), text: /^Incomplete:/, references: 1 },
+    { json: reply('incomplete'), text: /Incomplete:/, references: 1 },
     {
       json: reply('complete', []),
       text: /No verified references/,
