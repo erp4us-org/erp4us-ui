@@ -42,6 +42,7 @@ async function signIn(page: Page, { enabled = true, canRead = true } = {}) {
   await page.route('**/v1/session', (route) =>
     route.fulfill({
       json: {
+        actor_id: '77ced91e-b988-4121-a4ed-f77055df87f5',
         grants: [organization, other].map((id) => ({
           tenant_id: tenant,
           organization_id: id,
@@ -113,6 +114,7 @@ test('fixture: the opt-in preview uses one prompt, scoped links and a fresh Arti
   await workspaceConversation(page).press('Enter');
   await expect(section.getByRole('status')).toBeEmpty();
   expect(methods).toEqual([]);
+  await expect(preview).toBeEnabled();
   await preview.press('Enter');
   await expect(section.getByRole('status')).toHaveText(
     'Complete within the preview limits.',
