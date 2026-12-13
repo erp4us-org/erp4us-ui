@@ -45,7 +45,7 @@ with routing off, so you can review it and choose a compatible replacement.
 See the [desktop and mobile walkthrough](docs/ui-evidence/268/README.md).
 Open `NM-MOTOR-24` from the global search and try **Add PDF datasheet**
 in **Linked documents**. Use only a synthetic PDF; publishing and downloads
-use in-memory data in this simulator.
+use in-memory data in this simulator. See the [desktop and mobile walkthrough](docs/ui-evidence/270/README.md).
 
 The simulator uses the [pinned owner contracts](https://github.com/erp4us-org/erp4us/tree/caeac7e205d9995e9ab44654e4de652f9b8eba4c/contracts/openapi),
 the [assistant wire format](https://github.com/erp4us-org/erp4us/blob/c0bc426ca01952733c1ad91529abfbee16a58698/docs/development/workspace-intent-pilot.md#model-assisted-read-only-assistant-assistant_v1-516)

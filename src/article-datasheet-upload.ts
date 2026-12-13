@@ -231,6 +231,12 @@ export class ArticleDatasheetUpload {
     if (!result.ok) {
       if (result.status === 422)
         this.state.set({ kind: 'stopped', message: 'documentsFileRejected' });
+      else if (result.status === 409)
+        this.state.set({
+          kind: 'check',
+          tracked,
+          message: 'documentsTransferConflict',
+        });
       else this.failedWrite(tracked, result.status);
       return;
     }

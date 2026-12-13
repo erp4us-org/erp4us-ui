@@ -56,6 +56,8 @@ export const documentsEn = {
   documentsRetryStage: 'Retry the same upload request',
   documentsOutcomeUnknown:
     'The last action was not confirmed. Check this upload before continuing.',
+  documentsTransferConflict:
+    'This upload is busy or has reached its transfer retry limit. Check its status before continuing.',
   documentsChecking: 'Checking this upload with Documents…',
   documentsCheck: 'Check upload status',
   documentsResume: 'Resume PDF upload',
@@ -132,6 +134,8 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentsRetryStage: 'Dieselbe Upload-Anfrage wiederholen',
   documentsOutcomeUnknown:
     'Die letzte Aktion wurde nicht bestätigt. Prüfen Sie den Upload, bevor Sie fortfahren.',
+  documentsTransferConflict:
+    'Dieser Upload läuft bereits oder hat die maximale Anzahl an Übertragungsversuchen erreicht. Prüfen Sie seinen Status, bevor Sie fortfahren.',
   documentsChecking: 'Der Upload-Status wird beim Dokumentendienst geprüft…',
   documentsCheck: 'Upload-Status prüfen',
   documentsResume: 'PDF-Upload fortsetzen',
