@@ -1,6 +1,7 @@
 import { capacityDe, capacityEn } from './capacity-messages';
 import { bomExplorerDe, bomExplorerEn } from './bom-explorer-messages';
 import { pimDe, pimEn } from './article-pim-messages';
+import { documentsDe, documentsEn } from './article-documents-messages';
 import {
   classificationDe,
   classificationEn,
@@ -43,6 +44,7 @@ const en = {
   ...classificationHelpEn,
   ...articleUnitRolesEn,
   ...pimEn,
+  ...documentsEn,
   bomTitle: 'Define and preview a BOM revision',
   bomGoal: 'Define a BOM revision',
   bomIntro:
@@ -1304,6 +1306,7 @@ const de: typeof en = {
   ...classificationHelpDe,
   ...articleUnitRolesDe,
   ...pimDe,
+  ...documentsDe,
   bomTitle: 'Stücklistenrevision anlegen und prüfen',
   bomGoal: 'Stücklistenrevision anlegen',
   bomIntro:
