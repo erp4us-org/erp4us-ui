@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Article } from '../../src/article-api';
-import { openFixtureWorkspace } from './fixture';
+import { openFixtureWorkspace, scope } from './fixture';
 import { recordWalkthrough } from './recording';
 
 const article: Article = {
@@ -11,6 +11,10 @@ const article: Article = {
 };
 const query = `Find article with SKU ${article.sku}`;
 const detailPath = `/products/${article.id}`;
+const scopedDetail = `${detailPath}?${new URLSearchParams({
+  tenant: scope.tenant_id,
+  organization: scope.organization_id,
+})}`;
 
 test('find an Article from the workspace and open its details', async ({
   page,
@@ -60,7 +64,7 @@ test('find an Article from the workspace and open its details', async ({
       await expect(
         page.locator('dd').filter({ hasText: /^Scope 1$/ }),
       ).toBeVisible();
-      await expect(result).toHaveAttribute('href', detailPath);
+      await expect(result).toHaveAttribute('href', scopedDetail);
       await caption(
         'Review the interpreted filter and the NovaMotion result.',
         3200,
@@ -68,7 +72,7 @@ test('find an Article from the workspace and open its details', async ({
       );
       await result.click();
 
-      await expect(page).toHaveURL(detailPath);
+      await expect(page).toHaveURL(scopedDetail);
       await expect(
         page.getByRole('heading', { name: article.name }),
       ).toBeVisible();
