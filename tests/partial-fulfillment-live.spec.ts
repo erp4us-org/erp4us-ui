@@ -62,7 +62,7 @@ order = sales(f"{PARTIAL}/{order_id}/confirmation", 200,
 print(json.dumps(dict(order=order, shippingCode=shipping_code, sourceCode=source_code, otherCode=other_code,
     tenant=TENANT, organization=ORGANIZATION, otherOrganization=OTHER_ORGANIZATION,
     shipping=shipping["warehouse_id"], shipBin=ship_bins["A"], other=other["warehouse_id"], otherBin=other_bins["A"],
-    operator=token(subject="synthetic-admission-operator"), reader=token(subject="synthetic-reader"))))
+    operator=token(subject="synthetic-admission-operator"), reader=token())))
 `,
       ],
       { cwd: '..', encoding: 'utf8', timeout: 60_000 },
@@ -124,11 +124,17 @@ print(json.dumps(dict(order=order, shippingCode=shipping_code, sourceCode=source
     expected_revision: 1,
     expected_warehouse_revision: current.current_warehouse_revision,
   };
+  // The standard fixture can read Sales orders and Inventory reservations,
+  // but cannot settle warehouse stock.
+  const readerHeaders = {
+    ...headers,
+    Authorization: `Bearer ${fixture.reader}`,
+  };
   expect((await page.request.get(commandPath, { headers })).status()).toBe(404);
   expect(
     (
       await page.request.put(commandPath, {
-        headers: { ...headers, Authorization: `Bearer ${fixture.reader}` },
+        headers: readerHeaders,
         data: postedCommand,
       })
     ).status(),
@@ -194,7 +200,9 @@ print(json.dumps(dict(order=order, shippingCode=shipping_code, sourceCode=source
   expect(await otherStock.json()).toMatchObject({
     total: { physical: '3', reserved: '3', available: '0' },
   });
-  const oldEntry = await page.request.get(commandPath, { headers });
+  const oldEntry = await page.request.get(commandPath, {
+    headers: readerHeaders,
+  });
   expect(oldEntry.status()).toBe(200);
   expect(await oldEntry.json()).toMatchObject({
     intent: postedCommand,
@@ -210,10 +218,12 @@ print(json.dumps(dict(order=order, shippingCode=shipping_code, sourceCode=source
   });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page
+  const originalPosting = page
     .getByRole('link', { name: /^Recorded dispatch/ })
-    .first()
-    .click();
+    .first();
+  const journalBookmark = `${bookmark}#fulfillment/${order.lines[0].id}/${commandId}`;
+  await expect(originalPosting).toHaveAttribute('href', journalBookmark);
+  await originalPosting.click();
   const journal = page.getByRole('region', {
     name: 'Fulfillment journal entry: NM-1000',
   });
@@ -223,6 +233,7 @@ print(json.dumps(dict(order=order, shippingCode=shipping_code, sourceCode=source
   await page
     .getByRole('link', { name: 'Return to the requested view' })
     .click();
+  await expect(page).toHaveURL(journalBookmark);
   await expect(journal).toContainText('Recorded dispatch · 6 EA');
   await expect(
     page.getByRole('button', { name: 'Review dispatch', exact: true }),
