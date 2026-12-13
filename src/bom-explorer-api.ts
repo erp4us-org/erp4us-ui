@@ -213,7 +213,7 @@ export function readBomDetail(owner: BomOwner, pin: RevisionPin) {
     bomDetailPath(pin),
     (value) => decodeBomDetail(value, pin),
     undefined,
-    'bomReadMissing',
+    'bomMissingRevision',
   );
 }
 

@@ -1,8 +1,11 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideRefreshCw } from '@lucide/angular';
 import { bomExplorerAccess } from './bom-explorer-access';
+import { BomProcess } from './bom-process';
+import { BomDraftCreate } from './bom-draft-create';
+import { BomDraftEditor } from './bom-draft-editor';
 import {
   bomExplorerRoute,
   readBomDetail,
@@ -16,6 +19,9 @@ import { Feedback, PageHeading, Section, StatusLabel, type Crumb } from './ui';
 
 @Component({
   imports: [
+    BomProcess,
+    BomDraftCreate,
+    BomDraftEditor,
     Feedback,
     PageHeading,
     Section,
@@ -38,6 +44,7 @@ import { Feedback, PageHeading, Section, StatusLabel, type Crumb } from './ui';
 })
 export class BomDetail {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   protected readonly t = inject(Preferences).t;
   protected readonly base = bomExplorerRoute;
   private readonly path = toSignal(this.route.paramMap, { requireSync: true });
@@ -76,6 +83,11 @@ export class BomDetail {
     );
   });
   private readonly refresh = signal(0);
+  protected readonly connectEditor = (signal: AbortSignal) => {
+    const pin = this.pin();
+    const owner = this.access.owner(signal);
+    return { ...owner, current: () => owner.current() && this.pin() === pin };
+  };
 
   constructor() {
     effect((onCleanup) => {
@@ -95,5 +107,11 @@ export class BomDetail {
 
   protected retry() {
     this.refresh.update((count) => count + 1);
+  }
+
+  protected discardCompleted() {
+    void this.router.navigate([this.base], {
+      queryParams: this.access.scopeQuery(),
+    });
   }
 }

@@ -222,9 +222,19 @@ export function recordReturnTarget(value: unknown): string | null {
   const bomDirectory = path === bomExplorerRoute;
   const bomDetail =
     path.startsWith(`${bomExplorerRoute}/`) &&
-    segments.length === 5 &&
-    validSku(segments[3]) &&
-    validRevision(segments[4]);
+    ((segments.length === 5 &&
+      ['where-used', 'explosion', 'article'].includes(segments[3]) &&
+      validSku(segments[4])) ||
+      (segments.length === 5 &&
+        validSku(segments[3]) &&
+        validRevision(segments[4])) ||
+      (segments.length === 6 &&
+        ((segments[3] === 'where-used' &&
+          validSku(segments[4]) &&
+          validRevision(segments[5])) ||
+          (validSku(segments[3]) &&
+            validRevision(segments[4]) &&
+            segments[5] === 'structure'))));
   const warehouseRecord =
     segments.length === 3 &&
     path.startsWith(`${warehouseRoute}/`) &&

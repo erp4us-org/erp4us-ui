@@ -1,0 +1,137 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { connectBomPlanner } from './support/bom-revisions';
+
+const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
+const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
+
+test('BOM navigation respects scope and shows incomplete usage separately from an empty result', async ({
+  page,
+}) => {
+  let whereReads = 0;
+  const methods: string[] = [];
+  await page.route('**/v1/session', (route) =>
+    route.fulfill({
+      json: {
+        grants: [
+          {
+            tenant_id: tenant,
+            organization_id: organization,
+            permissions: ['manufacturing.plan.read'],
+          },
+        ],
+      },
+    }),
+  );
+  await page.route('**/v1/manufacturing/**', (route) => {
+    methods.push(route.request().method());
+    const url = new URL(route.request().url());
+    if (url.pathname === '/v1/manufacturing/boms') {
+      expect(url.searchParams.get('q')).toBe('frame');
+      return route.fulfill({
+        json: {
+          items: [
+            {
+              sku: 'FRAME',
+              revision: 'A',
+              identifier: 'FRAME/A',
+              name: 'Frame',
+              status: 'released',
+              source: 'seeded',
+              version: 0,
+              line_count: 1,
+              usage: 'top_level',
+            },
+          ],
+          next_after: null,
+        },
+      });
+    }
+    if (url.pathname === '/v1/manufacturing/boms/FRAME/A') {
+      return route.fulfill({
+        json: {
+          sku: 'FRAME',
+          revision: 'A',
+          identifier: 'FRAME/A',
+          name: 'Frame',
+          status: 'released',
+          source: 'seeded',
+          version: 0,
+          line_count: 1,
+          lines: [
+            {
+              position: 1,
+              sku: 'SCREW',
+              name: 'Screw',
+              kind: 'component',
+              pieces: 2,
+              unit: 'EA',
+            },
+          ],
+        },
+      });
+    }
+    expect(url.pathname).toBe('/v1/manufacturing/where-used/SCREW');
+    whereReads++;
+    const incomplete = url.searchParams.get('mode') === 'paths';
+    return route.fulfill({
+      json: {
+        mode: url.searchParams.get('mode'),
+        component: 'SCREW',
+        complete: !incomplete,
+        incomplete_reason: incomplete ? 'depth_limit' : undefined,
+        items: [],
+        next_after: null,
+      },
+    });
+  });
+
+  await connectBomPlanner(page, 'synthetic-bom-fixture', false);
+  await page.getByLabel('What do you want to do?').fill('Find BOMs frame');
+  await page
+    .getByRole('button', { name: 'Continue', exact: true })
+    .press('Enter');
+  await page.getByRole('link', { name: 'FRAME/A', exact: true }).press('Enter');
+  await expect(
+    page.getByRole('heading', { name: 'Frame', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Create draft revision' }),
+  ).toHaveCount(0);
+  await page
+    .getByRole('link', { name: 'Where used', exact: true })
+    .last()
+    .press('Enter');
+  await expect(
+    page.getByText(
+      'Manufacturing stopped at a search limit. These results are incomplete.',
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByText('No released usage matches this selection.'),
+  ).toHaveCount(0);
+  await page.getByLabel('Usage view').selectOption('direct');
+  await page.getByRole('button', { name: 'Find usage' }).press('Enter');
+  await expect(
+    page.getByText('No released usage matches this selection.'),
+  ).toBeVisible();
+  await expect(page.getByText('depth_limit')).toHaveCount(0);
+  const accessibility = await new AxeBuilder({ page })
+    .include('main')
+    .analyze();
+  expect(accessibility.violations).toEqual([]);
+
+  const selection = new URLSearchParams({
+    tenant,
+    organization: 'd4cda379-d0c5-457d-aa95-d16c3066ac99',
+  });
+  await page.evaluate((target) => {
+    window.history.pushState(null, '', target);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, `/manufacturing/boms/where-used/SCREW?${selection}`);
+  await expect(
+    page.getByText(/This link does not identify a company and organization/),
+  ).toBeVisible();
+  expect(whereReads).toBe(2);
+  expect(methods.every((method) => method === 'GET')).toBe(true);
+});

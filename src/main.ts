@@ -303,6 +303,8 @@ const loadWarehouse = () =>
   import('./warehouse-workspace').then((page) => page.WarehouseWorkspace);
 const loadPurchaseDirectory = () =>
   import('./purchase-directory').then((page) => page.PurchaseDirectory);
+const loadBomAnalysis = () =>
+  import('./bom-analysis').then((page) => page.BomAnalysis);
 
 const routes: Routes = [
   { path: '', component: Workspace, data: { module: 'workspace' } },
@@ -518,6 +520,32 @@ const routes: Routes = [
     path: bomExplorerRoute.slice(1),
     loadComponent: () =>
       import('./bom-directory').then((page) => page.BomDirectory),
+    data: { module: 'manufacturing' },
+  },
+  {
+    path: `${bomExplorerRoute.slice(1)}/article/:sku`,
+    loadComponent: () =>
+      import('./bom-article-route').then((page) => page.BomArticleRoute),
+    data: { module: 'manufacturing' },
+  },
+  {
+    path: `${bomExplorerRoute.slice(1)}/explosion/:sku`,
+    loadComponent: loadBomAnalysis,
+    data: { module: 'manufacturing' },
+  },
+  {
+    path: `${bomExplorerRoute.slice(1)}/where-used/:sku`,
+    loadComponent: loadBomAnalysis,
+    data: { module: 'manufacturing', analysis: 'usage' },
+  },
+  {
+    path: `${bomExplorerRoute.slice(1)}/where-used/:sku/:revision`,
+    loadComponent: loadBomAnalysis,
+    data: { module: 'manufacturing', analysis: 'usage' },
+  },
+  {
+    path: `${bomExplorerRoute.slice(1)}/:sku/:revision/structure`,
+    loadComponent: loadBomAnalysis,
     data: { module: 'manufacturing' },
   },
   {

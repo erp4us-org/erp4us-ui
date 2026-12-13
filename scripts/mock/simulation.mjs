@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { articleAnswer } from '../../tests/fixtures/assistant-evidence.mjs';
+import { simulateBom } from './bom.mjs';
 import {
   articles,
   customer,
@@ -278,6 +279,18 @@ export function createSimulation() {
         return reply({ items, next_after: null, truncated: false });
       });
     if (
+      /^\/v1\/manufacturing\/(?:boms(?:\/|$)|explosions$|where-used\/)/.test(
+        path,
+      )
+    )
+      return scoped(['manufacturing.plan.read'], () => {
+        const result = simulateBom(path, query, method, activeMode);
+        return typeof result.status === 'number'
+          ? send(response, result.status, result)
+          : reply(result);
+      });
+
+    if (
       ['/v1/articles:find-by-sku', '/v1/articles:find-by-name'].includes(path)
     )
       return scoped([articleRead], () => {
@@ -289,7 +302,13 @@ export function createSimulation() {
             hasMore: false,
           });
         const found = records.find(({ sku }) => sku === query.get('sku'));
-        return found ? reply(found) : missing();
+        return found
+          ? reply({
+              ...found,
+              tenant_id: tenant,
+              organization_id: organization,
+            })
+          : missing();
       });
     const article = articlePath.exec(path);
     if (get && article && !article[2])

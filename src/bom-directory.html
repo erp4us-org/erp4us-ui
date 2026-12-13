@@ -17,6 +17,17 @@
     <erp-feedback [message]="t()(message)" />
   }
 } @else {
+  @if (page() && access.canDraft() && access.canPick()) {
+    @for (context of [access.context()]; track context) {
+      <details class="card">
+        <summary>{{ t()('bomCreateDraft') }}</summary>
+        <erp-bom-draft-create
+          [connect]="access.owner"
+          [scope]="access.scopeQuery()"
+        />
+      </details>
+    }
+  }
   <section
     erpListPanel
     headingId="bom-directory-heading"

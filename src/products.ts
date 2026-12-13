@@ -42,6 +42,8 @@ import {
 } from './article-api';
 import { classificationRoute } from './article-classification-api';
 import { ArticleCatalog } from './article-catalog';
+import { bomExplorerRoute } from './bom-explorer-api';
+import { validSku } from './bom-revision-api';
 import { ArticleManagement } from './article-management';
 import { Preferences } from './preferences';
 import { BrowserIdentity } from './browser-identity';
@@ -452,6 +454,26 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           </form>
         }
       </erp-section>
+      @if (bomScope(record.sku); as scope) {
+        <div class="actions">
+          <a
+            class="button"
+            [routerLink]="bomExplorer"
+            [queryParams]="{
+              tenant: scope.tenant,
+              organization: scope.organization,
+              sku: record.sku,
+            }"
+            >{{ t()('bomDirectory') }}</a
+          >
+          <a
+            class="button"
+            [routerLink]="[bomExplorer, 'where-used', record.sku]"
+            [queryParams]="scope"
+            >{{ t()('bomWhereUsed') }}</a
+          >
+        </div>
+      }
       <details class="record-provenance">
         <summary>{{ t()('id') }}</summary>
         <p>
@@ -511,6 +533,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
   `,
 })
 export class ProductDetail {
+  protected readonly bomExplorer = bomExplorerRoute;
   readonly loopback = isLoopback();
   readonly identity = inject(BrowserIdentity);
   private readonly prefs = inject(Preferences);
@@ -522,6 +545,14 @@ export class ProductDetail {
   readonly statusArea =
     viewChild.required<ElementRef<HTMLDivElement>>('statusArea');
   private readonly api = inject(ArticleApi);
+  protected bomScope(sku: string) {
+    return validSku(sku) &&
+      this.api.canPlan() &&
+      this.api.freshCredential() &&
+      !this.accessError()
+      ? recordScopeQuery(this.api.grant())
+      : undefined;
+  }
   protected readonly canRename = this.api.canRenameArticles;
   protected readonly editing = signal(false);
   protected readonly name = new FormControl('', { nonNullable: true });

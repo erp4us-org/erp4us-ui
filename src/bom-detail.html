@@ -16,9 +16,24 @@
   }
 }
 @if (!access.error() && detail(); as item) {
+  <erp-bom-process
+    [subject]="item"
+    [scope]="access.scopeQuery()"
+    current="revision"
+    [released]="item.status === 'released'"
+  />
   <div class="facts">
     <erp-section [title]="t()('bomRevision') + ' · ' + item.identifier">
       <p>{{ t()('bomDesignBasis') }}</p>
+      @if (access.canPick()) {
+        <p>
+          <a
+            [routerLink]="[base, 'article', item.sku]"
+            [queryParams]="access.scopeQuery()"
+            >{{ t()('bomOpenArticle') }} · {{ item.sku }}</a
+          >
+        </p>
+      }
       <dl class="entity-details">
         <dt>{{ t()('bomStatusFilter') }}</dt>
         <dd>
@@ -60,6 +75,23 @@
       </dl>
       @if (item.status === 'released') {
         <p>{{ t()('bomImmutable') }}</p>
+        <p>
+          <a
+            [routerLink]="[base, 'explosion', item.sku]"
+            [queryParams]="access.scopeQuery()"
+            >{{ t()('bomResolve') }}</a
+          >
+        </p>
+        @if (access.canDraft() && access.canPick()) {
+          <details>
+            <summary>{{ t()('bomCreateDraft') }}</summary>
+            <erp-bom-draft-create
+              [connect]="connectEditor"
+              [scope]="access.scopeQuery()"
+              [source]="item"
+            />
+          </details>
+        }
       }
     </erp-section>
     <erp-section [title]="t()('bomLines')">
@@ -78,6 +110,20 @@
               >
             } @else {
               {{ line.sku }}
+            }
+            ·
+            <a
+              [routerLink]="[base, 'where-used', line.sku]"
+              [queryParams]="access.scopeQuery()"
+              >{{ t()('bomWhereUsed') }}</a
+            >
+            @if (access.canPick()) {
+              ·
+              <a
+                [routerLink]="[base, 'article', line.sku]"
+                [queryParams]="access.scopeQuery()"
+                >{{ t()('bomOpenArticle') }} · {{ line.sku }}</a
+              >
             }
           </li>
         }
@@ -109,6 +155,17 @@
           }
         </ul>
       </erp-section>
+    }
+    @if (item.status === 'draft' && access.canDraft()) {
+      <erp-bom-draft-editor
+        [draft]="item"
+        [connect]="connectEditor"
+        [canPick]="access.canPick()"
+        [canRelease]="access.canRelease() && access.canPick()"
+        (refreshed)="retry()"
+        (discarded)="discardCompleted()"
+        (readCurrent)="retry()"
+      />
     }
   </div>
 }

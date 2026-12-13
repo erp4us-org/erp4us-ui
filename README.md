@@ -36,6 +36,9 @@ to exercise a reversible, in-memory write. Scenarios include an empty data set,
 Unknown or unsupported operations return an explicit error. Open
 **Notifications** to see a synthetic shortage alert, advance your personal
 state and open the exact frozen Inventory evidence.
+Enter `Find BOMs packaging` and open `NM-PACKER/A` to review the design
+hierarchy, gross totals and usage paths. The simulation includes a draft for
+layout review; perform draft writes in the isolated owner rehearsal below.
 
 The simulator uses the [pinned owner contracts](https://github.com/erp4us-org/erp4us/tree/caeac7e205d9995e9ab44654e4de652f9b8eba4c/contracts/openapi),
 the [assistant wire format](https://github.com/erp4us-org/erp4us/blob/c0bc426ca01952733c1ad91529abfbee16a58698/docs/development/workspace-intent-pilot.md#model-assisted-read-only-assistant-assistant_v1-516)
@@ -142,6 +145,41 @@ Open the exact Article and expand **Article management and image**. With the app
 The [owner OpenAPI](https://github.com/erp4us-org/erp4us/blob/08811e72c56f73c3037f2bd8bd8cb2f7cf596532/contracts/openapi/master-data-v1.yaml#L1015-L1460) defines independent lifecycle, policy, image and substitution grants and revisions. The gallery requires private S3-compatible storage configured at Master Data. The owner exposes upload and removal as separate operations; replacing bytes in place is unavailable. Replacement history has no cursor: Workspace shows the incoming truncation flag and indicates when outgoing history reaches the owner's 100-row response limit. PIM edits leave established documents and BOMs unchanged.
 
 The `pinned-article` source CI lane uses Backend `caeac7e205d9995e9ab44654e4de652f9b8eba4c`, disposable Garage and synthetic signed identities for PIM. It collects browser screenshots in `article-catalog-browser-*`. The separate static compatibility lanes still use the frozen Backend pin. For a PIM-capable static installation, coordinate the matching Master Data artifact, private store and scoped identity grants with Platform; joined HTTPS/OIDC with these PIM grants needs its own evidence. To roll back the UI, retain the compatible owner and store for persisted records and media.
+
+### BOM Explorer
+
+Open **Manufacturing → BOM Explorer**, or enter `Find BOMs MACHINE-A` in
+Workspace (`Stücklisten finden MACHINE-A` in German). Search by SKU, Article
+name or revision in the shared goal. Compare released or authorized draft
+revisions by status and validity date. The directory uses Manufacturing's
+cursor, and the scoped revision bookmark rereads the same pin. From Products,
+open the matching BOM directory or **Where used** for the selected Article.
+Exact Article links from a BOM resolve the SKU again with Master Data.
+
+On a released revision, **Gross structure** displays the owner's exact
+quantities for the requested whole-EA output. Expand assemblies and inspect a
+path to see its per-parent and extended quantities. The unpinned effectivity
+lookup asks for a revision choice when several released revisions apply.
+**Where used** shows direct parents, maximal transitive paths or grouped
+top-level usage and reports the owner's pagination and incomplete search
+separately. These are design and gross planning reads. For actual production
+evidence, open the existing saved production-run workflow with its Sales and
+Manufacturing references.
+
+With the scoped draft and Article grants, create a draft from an Article or
+copy the lines of an exact released revision into a new draft. Edit validity,
+note and component lines against the displayed owner version. Validate the
+draft, then review and explicitly release with the additional release grant.
+After a version conflict or uncertain result, read the current revision before
+making another change. The classic Manufacturing planner and opt-in immutable
+revision form remain available on their existing paths.
+
+The [Manufacturing v1.1 contract](https://github.com/erp4us-org/erp4us/blob/8890831f0a4a3b1782ae67bc2c815f46d878780c/contracts/openapi/manufacturing-v1.yaml)
+is exercised in the existing `pinned-bom-revisions` job with disposable
+Manufacturing, Master Data and MongoDB. Its `bom-explorer-browser-*` artifact
+records the running UI revision, backend SHA, locale, viewport and route
+alongside the screenshots. The frozen compatibility lanes retain their own
+owner pin; BOM Explorer on an older owner reports the directory unavailable.
 
 ### Sales order links
 

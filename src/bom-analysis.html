@@ -1,0 +1,289 @@
+<erp-page-heading
+  [title]="t()(usageMode ? 'bomWhereUsed' : 'bomGrossStructure')"
+  [description]="t()('bomDesignBasis')"
+/>
+@if (access.error(); as error) {
+  <erp-feedback [message]="t()(error)" />
+  @if (error === 'bomExplorerSignIn') {
+    <a routerLink="/local-access" [queryParams]="access.returnQuery()">{{
+      t()('access')
+    }}</a>
+  }
+} @else if (subject(); as part) {
+  <erp-bom-process
+    [subject]="part"
+    [scope]="access.scopeQuery()"
+    [current]="usageMode ? 'usage' : 'structure'"
+  />
+  <div class="facts">
+    <section
+      erpListPanel
+      headingId="bom-analysis-query"
+      [title]="part.sku + (part.revision ? '/' + part.revision : '')"
+      aria-labelledby="bom-analysis-query"
+    >
+      <form class="filter-bar" (ngSubmit)="apply()">
+        @if (usageMode) {
+          <label for="bom-usage-mode">{{ t()('bomUsageMode') }}</label>
+          <select id="bom-usage-mode" [formControl]="mode">
+            <option value="paths">{{ t()('bomUsagePaths') }}</option>
+            <option value="direct">{{ t()('bomUsageDirect') }}</option>
+            <option value="top-level">{{ t()('bomTopLevel') }}</option>
+          </select>
+        } @else {
+          <label for="bom-gross-quantity">{{ t()('planningPieces') }}</label>
+          <input
+            id="bom-gross-quantity"
+            inputmode="numeric"
+            [formControl]="quantity"
+            required
+            maxlength="7"
+          />
+        }
+        <label for="bom-analysis-date">{{ t()('bomEffectiveOn') }}</label>
+        <input id="bom-analysis-date" type="date" [formControl]="date" />
+        <button type="submit" class="primary">
+          @if (usageMode) {
+            <svg lucideSearch aria-hidden="true"></svg>
+          } @else {
+            <svg lucideCalculator aria-hidden="true"></svg>
+          }
+          {{ t()(usageMode ? 'bomReadUsage' : 'bomCalculateGross') }}
+        </button>
+      </form>
+      @if (invalidQuantity()) {
+        <erp-feedback [message]="t()('bomPiecesRange')" />
+      }
+      @if (pending()) {
+        <erp-feedback [message]="t()('busy')" />
+      }
+      @if (failure(); as error) {
+        @if (error.code === 'ambiguous_revision') {
+          <erp-feedback [message]="t()('bomAmbiguous')" />
+          <ul>
+            @for (candidate of error.issues; track $index) {
+              @if (candidate.revision && candidate.sku === part.sku) {
+                <li>
+                  <a
+                    [routerLink]="[
+                      base,
+                      part.sku,
+                      candidate.revision,
+                      'structure',
+                    ]"
+                    [queryParams]="access.scopeQuery()"
+                    >{{ part.sku }}/{{ candidate.revision }}</a
+                  >
+                </li>
+              }
+            }
+          </ul>
+        } @else {
+          <erp-feedback [message]="t()(error.message)" />
+          @if (error.code) {
+            <p>
+              <code>{{ error.code }}</code>
+            </p>
+          }
+        }
+      }
+    </section>
+    @if (gross(); as structure) {
+      <erp-section
+        [title]="
+          t()('grossMaterials') +
+          ' · ' +
+          structure.root.identifier +
+          ' × ' +
+          structure.quantity
+        "
+      >
+        <dl class="entity-details">
+          @for (material of structure.materials; track material.sku) {
+            <dt>{{ material.sku }} · {{ material.name }}</dt>
+            <dd>{{ material.quantity }} {{ material.unit }}</dd>
+          }
+        </dl>
+      </erp-section>
+      @if (structure.assemblies.length) {
+        <erp-section [title]="t()('bomGrossAssemblies')">
+          <dl class="entity-details">
+            @for (
+              assembly of structure.assemblies;
+              track assembly.sku + '/' + assembly.revision
+            ) {
+              <dt>
+                {{ assembly.sku }}/{{ assembly.revision }} · {{ assembly.name }}
+              </dt>
+              <dd>{{ assembly.quantity }} {{ assembly.unit }}</dd>
+            }
+          </dl>
+        </erp-section>
+      }
+      <div class="structure-review">
+        <erp-section [title]="t()('structure')">
+          <erp-bom-hierarchy
+            [nodes]="structure.tree"
+            (selected)="inspect($event)"
+          />
+        </erp-section>
+        @if (selected()?.node; as node) {
+          <aside
+            #nodePanel
+            tabindex="-1"
+            (keydown.escape)="$event.stopPropagation(); dismiss()"
+          >
+            <section
+              erpContextPanel
+              headingId="bom-node-heading"
+              [title]="node.name"
+              [closeLabel]="t()('close')"
+              (dismissed)="dismiss()"
+              class="card"
+            >
+              <dl class="entity-details">
+                <dt>{{ t()('bomPath') }}</dt>
+                <dd>{{ node.path }}</dd>
+                <dt>{{ t()('bomPerParent') }}</dt>
+                <dd>{{ node.pieces_per_parent }} {{ node.unit }}</dd>
+                <dt>{{ t()('bomExtended') }}</dt>
+                <dd>{{ node.quantity }} {{ node.unit }}</dd>
+                @if (node.effective !== undefined) {
+                  <dt>{{ t()('bomEffectiveOn') }}</dt>
+                  <dd>
+                    {{
+                      t()(node.effective ? 'bomEffective' : 'bomNotEffective')
+                    }}
+                  </dd>
+                }
+              </dl>
+              <ul>
+                @if (node.revision; as revision) {
+                  <li>
+                    <a
+                      [routerLink]="[base, node.sku, revision]"
+                      [queryParams]="access.scopeQuery()"
+                      >{{ t()('bomRevision') }} · {{ node.sku }}/{{
+                        revision
+                      }}</a
+                    >
+                  </li>
+                }
+                <li>
+                  <a
+                    [routerLink]="[base, 'where-used', node.sku]"
+                    [queryParams]="access.scopeQuery()"
+                    >{{ t()('bomWhereUsed') }} · {{ node.sku }}</a
+                  >
+                </li>
+                @if (access.canPick()) {
+                  <li>
+                    <a
+                      [routerLink]="[base, 'article', node.sku]"
+                      [queryParams]="access.scopeQuery()"
+                      >{{ t()('bomOpenArticle') }} · {{ node.sku }}</a
+                    >
+                  </li>
+                }
+              </ul>
+            </section>
+          </aside>
+        }
+      </div>
+    }
+    @if (usage(); as page) {
+      <section
+        erpListPanel
+        headingId="bom-usage-results"
+        [title]="t()('bomWhereUsed') + ' · ' + part.sku"
+        aria-labelledby="bom-usage-results"
+      >
+        @if (!page.complete) {
+          <erp-feedback [message]="t()('bomUsageIncomplete')" />
+          @if (page.reason) {
+            <p>
+              <code>{{ page.reason }}</code>
+            </p>
+          }
+        } @else if (!page.items.length) {
+          <erp-feedback [message]="t()('bomUsageEmpty')" />
+        }
+        @if (page.items.length) {
+          <ul class="usage-path">
+            @for (row of page.items; track row.cursor) {
+              @switch (row.kind) {
+                @case ('direct') {
+                  <li>
+                    <a
+                      [routerLink]="[base, row.parent.sku, row.parent.revision]"
+                      [queryParams]="access.scopeQuery()"
+                      >{{ row.parent.identifier }} · {{ row.parent.name }}</a
+                    >
+                    · {{ row.pieces }} EA {{ t()('bomPerParent') }}
+                  </li>
+                }
+                @case ('paths') {
+                  <li>
+                    <strong
+                      >{{ row.top.identifier }} · {{ row.top.name }}</strong
+                    >
+                    ·
+                    {{
+                      t()(
+                        row.relation === 'direct'
+                          ? 'bomUsageDirect'
+                          : 'bomUsageIndirect'
+                      )
+                    }}
+                    · {{ row.quantity }} EA {{ t()('bomPerRoot') }}
+                    <ol>
+                      @for (step of row.steps; track $index) {
+                        <li>
+                          <a
+                            [routerLink]="[base, step.sku, step.revision]"
+                            [queryParams]="access.scopeQuery()"
+                            >{{ step.identifier }} · {{ step.name }}</a
+                          >
+                          · {{ step.pieces }} EA {{ t()('bomPerParent') }}
+                        </li>
+                      }
+                    </ol>
+                  </li>
+                }
+                @case ('top-level') {
+                  <li>
+                    <a
+                      [routerLink]="[base, row.top.sku, row.top.revision]"
+                      [queryParams]="access.scopeQuery()"
+                      >{{ row.top.identifier }} · {{ row.top.name }}</a
+                    >
+                    · {{ row.quantity }} EA {{ t()('bomPerRoot') }} ·
+                    {{ t()('bomPathCount') }}: {{ row.count }}
+                  </li>
+                }
+              }
+            }
+          </ul>
+        }
+        <div class="actions">
+          <button
+            type="button"
+            [disabled]="cursors().length < 2"
+            (click)="move(null)"
+          >
+            <svg lucideChevronLeft aria-hidden="true"></svg
+            >{{ t()('bomPreviousPage') }}
+          </button>
+          <button
+            type="button"
+            [disabled]="!page.next"
+            (click)="move(page.next)"
+          >
+            <svg lucideChevronRight aria-hidden="true"></svg
+            >{{ t()('nextPage') }}
+          </button>
+        </div>
+      </section>
+    }
+  </div>
+}

@@ -5,6 +5,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -16,6 +17,7 @@ import {
   LucideRefreshCw,
 } from '@lucide/angular';
 import { bomExplorerAccess } from './bom-explorer-access';
+import { BomDraftCreate } from './bom-draft-create';
 import {
   bomExplorerRoute,
   readBomDirectory,
@@ -32,6 +34,7 @@ import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
 
 @Component({
   imports: [
+    BomDraftCreate,
     Feedback,
     ListPanel,
     PageHeading,
@@ -92,18 +95,13 @@ export class BomDirectory {
   protected readonly asOf = new FormControl('', { nonNullable: true });
   private readonly criteria = linkedSignal({
     source: () => ({ context: this.access.context(), params: this.params() }),
-    computation: ({ params }): BomFilters => {
-      this.status.reset();
-      this.sort.reset();
-      this.asOf.reset();
-      return {
-        status: 'released',
-        sort: 'sku',
-        asOf: '',
-        q: params.get('q') ?? undefined,
-        sku: params.get('sku') ?? undefined,
-      };
-    },
+    computation: ({ params }): BomFilters => ({
+      status: 'released',
+      sort: 'sku',
+      asOf: '',
+      q: params.get('q') ?? undefined,
+      sku: params.get('sku') ?? undefined,
+    }),
   });
   protected readonly cursors = linkedSignal({
     source: this.criteria,
@@ -129,6 +127,15 @@ export class BomDirectory {
   private readonly refresh = signal(0);
 
   constructor() {
+    effect(() => {
+      this.access.context();
+      this.params();
+      untracked(() => {
+        this.status.reset();
+        this.sort.reset();
+        this.asOf.reset();
+      });
+    });
     effect((onCleanup) => {
       const filters = this.criteria();
       const cursor = this.cursors().at(-1) ?? null;
