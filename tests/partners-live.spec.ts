@@ -96,8 +96,14 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
       url.searchParams.get('role') === 'supplier'
     );
   });
-  await main.getByLabel('Role', { exact: true }).selectOption('supplier');
-  await main.getByRole('button', { name: 'Apply filters' }).click();
+  const searchResults = main.getByRole('region', {
+    name: 'Business partners',
+    exact: true,
+  });
+  await searchResults
+    .getByLabel('Role', { exact: true })
+    .selectOption('supplier');
+  await searchResults.getByRole('button', { name: 'Apply filters' }).click();
   expect((await lookup).status()).toBe(200);
   await expect(main.getByRole('link', { name: partnerCode(27) })).toBeVisible();
   await expect(main.getByRole('searchbox')).toHaveCount(0);

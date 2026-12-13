@@ -1,8 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { stubWorkspaceSignIn } from './support/stock-threshold-signin';
-import { openWorkspaceAccess } from './support/workspace-preferences';
+import { connectStockReader } from './support/stock-threshold-signin';
 
 test('real API: traverse over 128 Article matches, prioritize an exact SKU and edit with readback', async ({
   page,
@@ -37,13 +36,9 @@ print(json.dumps({
     otherOrganization: string;
   };
   await page.setViewportSize({ width: 1280, height: 800 });
-  await stubWorkspaceSignIn(page, bearer, undefined, {
+  await connectStockReader(page, bearer, undefined, {
     workspaceArticleSearch: true,
   });
-  await page.goto('/');
-  await openWorkspaceAccess(page);
-  await page.getByLabel('Demo token').fill(bearer);
-  await page.getByRole('button', { name: 'Use for this session' }).click();
   const scope = page.getByRole('combobox', {
     name: 'Company and organization',
   });
