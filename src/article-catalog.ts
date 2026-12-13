@@ -7,13 +7,12 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
   LucideArrowLeft,
   LucideArrowRight,
   LucideRotateCcw,
-  LucideSearch,
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
@@ -28,6 +27,7 @@ import {
   pimFilterForm,
   selectedPimFilters,
 } from './article-pim-filters';
+import { type ActiveFilter, FilterBar } from './filter-bar';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
@@ -35,7 +35,6 @@ import { TableScroll } from './table-scroll';
 import { Feedback, ListPanel } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
-const blank = { query: '', skuPrefix: '', name: '' };
 const browse: CatalogFilter = { kind: 'browse', skuPrefix: '', name: '' };
 type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
 
@@ -43,6 +42,7 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
   selector: 'erp-article-catalog',
   imports: [
     Feedback,
+    FilterBar,
     ArticlePimFilters,
     ListPanel,
     ReactiveFormsModule,
@@ -51,7 +51,6 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
     LucideArrowLeft,
     LucideArrowRight,
     LucideRotateCcw,
-    LucideSearch,
   ],
   templateUrl: './article-catalog.html',
   styles: `
@@ -60,10 +59,6 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
       align-items: end;
       flex-wrap: wrap;
       gap: var(--space-3);
-    }
-
-    .filters {
-      margin-block-start: var(--space-2);
     }
 
     .catalog-criteria {
@@ -105,12 +100,7 @@ export class ArticleCatalog {
     const grant = this.api.grant();
     return grant ? this.api.scopeLabel(grant) : '';
   });
-  protected readonly form = new FormGroup({
-    query: new FormControl('', { nonNullable: true }),
-    skuPrefix: new FormControl('', { nonNullable: true }),
-    name: new FormControl('', { nonNullable: true }),
-    pim: pimFilterForm(),
-  });
+  protected readonly form = pimFilterForm();
   private readonly request = signal<{
     context: ReturnType<ArticleApi['scopedContext']>;
     filter: CatalogFilter;
@@ -122,11 +112,32 @@ export class ArticleCatalog {
     result: CatalogResult;
   } | null>(null);
   protected readonly applied = computed(() => this.request()?.filter ?? browse);
+  protected readonly query = computed(() => {
+    const filter = this.applied();
+    return filter.kind === 'browse' ? '' : filter.query;
+  });
+  protected readonly activeFilters = computed(() => {
+    const filter = this.applied();
+    const active: ActiveFilter[] = [];
+    if (filter.kind !== 'pim') return active;
+    const t = this.t();
+    const { lifecycle, preferred } = filter.filters;
+    if (lifecycle)
+      active.push({
+        key: 'lifecycle',
+        label: `${t('pimLifecycle')}: ${t(lifecycleLabels[lifecycle])}`,
+      });
+    if (preferred !== undefined)
+      active.push({
+        key: 'preferred',
+        label: `${t('pimPreferred')}: ${t(preferred ? 'pimPreferredYes' : 'pimPreferredNo')}`,
+      });
+    return active;
+  });
   protected readonly sort = computed(() => this.request()?.sort ?? 'sku');
   protected readonly pageNumber = computed(
     () => this.request()?.cursors.length ?? 1,
   );
-  protected readonly validation = signal(false);
   protected readonly status = computed<Message | null>(() => {
     if (!this.api.freshCredential()) return 'catalogSignIn';
     if (!this.api.canSearchArticles()) return 'catalogDenied';
@@ -166,7 +177,6 @@ export class ArticleCatalog {
       .subscribe((goal) => {
         if (goal?.kind !== 'article-catalog') return;
         this.reset();
-        this.form.controls.query.setValue(goal.query);
         this.load({ kind: 'search', query: goal.query });
       });
     effect(() => {
@@ -213,28 +223,36 @@ export class ArticleCatalog {
   }
 
   protected apply() {
-    const { query, skuPrefix, name } = this.form.getRawValue();
-    const term = query.trim();
-    const prefix = skuPrefix.trim().toUpperCase();
-    const pim = selectedPimFilters(this.form.controls.pim);
-    const invalid =
-      term || pim
-        ? !!(prefix || name) || [...term].length > 120 || /\p{Cc}/u.test(term)
-        : !/^[A-Z0-9-]{0,32}$/.test(prefix) || [...name].length > 120;
-    this.validation.set(invalid);
-    if (!invalid)
-      this.load(
-        pim
-          ? { kind: 'pim', query: term, filters: pim }
-          : term
-            ? { kind: 'search', query: term }
-            : { kind: 'browse', skuPrefix: prefix, name },
-      );
+    const query = this.query();
+    const pim = selectedPimFilters(this.form);
+    this.load(
+      pim
+        ? { kind: 'pim', query, filters: pim }
+        : query
+          ? { kind: 'search', query }
+          : browse,
+    );
   }
 
   protected clear() {
-    this.reset();
-    this.load(browse);
+    this.form.reset();
+    this.apply();
+  }
+
+  protected remove(key: string) {
+    const filter = this.applied();
+    if (filter.kind !== 'pim') return;
+    const { lifecycle, preferred } = filter.filters;
+    this.form.setValue({
+      lifecycle: key === 'lifecycle' ? '' : (lifecycle ?? ''),
+      preferred:
+        key === 'preferred' || preferred === undefined
+          ? ''
+          : preferred
+            ? 'yes'
+            : 'no',
+    });
+    this.apply();
   }
 
   protected retry() {
@@ -268,8 +286,7 @@ export class ArticleCatalog {
   }
 
   private reset() {
-    this.form.reset(blank);
-    this.validation.set(false);
+    this.form.reset();
     this.response.set(null);
   }
 
