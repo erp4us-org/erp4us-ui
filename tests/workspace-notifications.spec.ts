@@ -318,20 +318,24 @@ test('fixture: distinguishes unknown, disabled, denied, unavailable and empty an
   await session(page);
   let countRequests = 0;
   let outage = false;
+  const heldReads: string[] = [];
   let hold: Promise<void> | undefined;
   let release: (() => void) | undefined;
   await page.route(notificationRoutes, async (route) => {
     const headers = route.request().headers();
-    const path = new URL(route.request().url()).pathname;
+    const { pathname, search } = new URL(route.request().url());
     expect(headers['x-erp4us-organization']).toBe(organization);
     if (headers['x-erp4us-tenant'] === other)
       return route.fulfill({ status: 403 });
     expect(headers['x-erp4us-tenant']).toBe(tenant);
-    if (path.endsWith('/count')) countRequests++;
-    if (hold) await hold;
+    if (pathname.endsWith('/count')) countRequests++;
+    if (hold) {
+      heldReads.push(pathname + search);
+      await hold;
+    }
     if (outage) return route.fulfill({ status: 503 });
     return route.fulfill({
-      json: path.endsWith('/count')
+      json: pathname.endsWith('/count')
         ? { total: 0, unread: 0, truncated: false }
         : { items: [], nextCursor: null },
     });
@@ -361,34 +365,58 @@ test('fixture: distinguishes unknown, disabled, denied, unavailable and empty an
     drawer(page).getByText('No retained notifications in this scope.'),
   ).toBeVisible();
   outage = true;
-  await drawer(page).getByRole('button', { name: 'Refresh inbox' }).click();
+  const refresh = drawer(page).getByRole('button', { name: 'Refresh inbox' });
+  await refresh.click();
   await expect(drawer(page).getByText('Inbox unavailable')).toBeVisible();
   await expect(badge(page)).toHaveText('Inbox unavailable');
-  await page.keyboard.press('Escape');
 
+  const listPath = `${inbox}?limit=25`;
+  const countPath = `${inbox}/count`;
+  // A held Playwright route can delay requestfailed. Fetch signals expose
+  // cancellation immediately and distinguish it from the request timeout.
+  const signals = await page.evaluateHandle(
+    ({ listPath, countPath, tenant }) => {
+      const observed = new Map<string, AbortSignal>();
+      const fetch = window.fetch.bind(window);
+      window.fetch = (input, init) => {
+        const signal = init?.signal;
+        if (
+          signal &&
+          (input === listPath || input === countPath) &&
+          new Headers(init?.headers).get('x-erp4us-tenant') === tenant
+        )
+          observed.set(input, signal);
+        return fetch(input, init);
+      };
+      return observed;
+    },
+    { listPath, countPath, tenant },
+  );
+  outage = false;
   hold = new Promise((resolve) => {
     release = resolve;
   });
+  const abortReason = (path: string) =>
+    signals.evaluate(
+      (observed, path) => observed.get(path)?.reason?.name,
+      path,
+    );
   try {
-    const listUrl = `**${inbox}?limit=25`;
-    const listPending = page.waitForRequest(listUrl);
-    const countPending = page.waitForRequest(`**${inbox}/count`);
-    await toggle(page).press('Enter');
-    const [listRequest] = await Promise.all([listPending, countPending]);
-    const cancelledList = page.waitForEvent('requestfailed', {
-      predicate: (request) => request === listRequest,
-    });
-    const cancelledCount = page.waitForEvent('requestfailed', {
-      predicate: (request) => request.url().endsWith(`${inbox}/count`),
-    });
+    await refresh.click();
+    await expect
+      .poll(() => [...heldReads].sort())
+      .toEqual([countPath, listPath]);
     await page.keyboard.press('Escape');
+    await expect(drawer(page)).toBeHidden();
+    await expect.poll(() => abortReason(listPath)).toBe('AbortError');
+    expect(await abortReason(countPath)).toBeUndefined();
     await page.getByLabel('Company and organization').selectOption('1');
-    for (const cancelled of await Promise.all([cancelledList, cancelledCount]))
-      expect(cancelled.failure()?.errorText).toBe('net::ERR_ABORTED');
-    await expect(badge(page)).toHaveText('Inbox access denied');
+    await expect.poll(() => abortReason(countPath)).toBe('AbortError');
   } finally {
     release?.();
+    await signals.dispose();
   }
+  await expect(badge(page)).toHaveText('Inbox access denied');
   await toggle(page).press('Enter');
   await expect(drawer(page).getByText('Inbox access denied')).toBeVisible();
   await page.keyboard.press('Escape');
