@@ -179,6 +179,7 @@ print(json.dumps({
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
     .toBe(390);
+  await usage.scrollIntoViewIfNeeded();
   await capture(page, info, 'where-used-mobile');
   await page.setViewportSize({ width: 1280, height: 720 });
 
@@ -220,10 +221,13 @@ print(json.dumps({
   await page.getByRole('button', { name: 'Validate draft' }).click();
   await expect(page.getByText(/found no blocking issues/)).toBeVisible();
   await page.getByRole('button', { name: 'Review release' }).click();
+  const release = page.getByRole('button', {
+    name: 'Release revision',
+    exact: true,
+  });
+  await release.scrollIntoViewIfNeeded();
   await capture(page, info, 'release-review');
-  await page
-    .getByRole('button', { name: 'Release revision', exact: true })
-    .click();
+  await release.click();
   await expect(
     page.getByText('Released revisions are immutable.'),
   ).toBeVisible();

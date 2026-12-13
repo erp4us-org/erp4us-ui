@@ -57,6 +57,9 @@ import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
     .workspace-table {
       min-inline-size: 30rem;
     }
+    :host > details {
+      margin-block-end: var(--section-gap);
+    }
   `,
 })
 export class BomDirectory {

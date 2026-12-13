@@ -24,24 +24,30 @@
     >
       <form class="filter-bar" (submit)="$event.preventDefault(); apply()">
         @if (usageMode) {
-          <label for="bom-usage-mode">{{ t()('bomUsageMode') }}</label>
-          <select id="bom-usage-mode" [formControl]="mode">
-            <option value="paths">{{ t()('bomUsagePaths') }}</option>
-            <option value="direct">{{ t()('bomUsageDirect') }}</option>
-            <option value="top-level">{{ t()('bomTopLevel') }}</option>
-          </select>
+          <div>
+            <label for="bom-usage-mode">{{ t()('bomUsageMode') }}</label>
+            <select id="bom-usage-mode" [formControl]="mode">
+              <option value="paths">{{ t()('bomUsagePaths') }}</option>
+              <option value="direct">{{ t()('bomUsageDirect') }}</option>
+              <option value="top-level">{{ t()('bomTopLevel') }}</option>
+            </select>
+          </div>
         } @else {
-          <label for="bom-gross-quantity">{{ t()('planningPieces') }}</label>
-          <input
-            id="bom-gross-quantity"
-            inputmode="numeric"
-            [formControl]="quantity"
-            required
-            maxlength="7"
-          />
+          <div>
+            <label for="bom-gross-quantity">{{ t()('planningPieces') }}</label>
+            <input
+              id="bom-gross-quantity"
+              inputmode="numeric"
+              [formControl]="quantity"
+              required
+              maxlength="7"
+            />
+          </div>
         }
-        <label for="bom-analysis-date">{{ t()('bomEffectiveOn') }}</label>
-        <input id="bom-analysis-date" type="date" [formControl]="date" />
+        <div>
+          <label for="bom-analysis-date">{{ t()('bomEffectiveOn') }}</label>
+          <input id="bom-analysis-date" type="date" [formControl]="date" />
+        </div>
         <button type="submit" class="primary">
           @if (usageMode) {
             <svg lucideSearch aria-hidden="true"></svg>

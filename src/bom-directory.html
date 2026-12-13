@@ -49,20 +49,26 @@
     <p>{{ t()('bomFindTip') }}</p>
     <form class="filter-bar" (submit)="$event.preventDefault(); apply()">
       @if (access.canDraft()) {
-        <label for="bom-status">{{ t()('bomStatusFilter') }}</label>
-        <select id="bom-status" [formControl]="status">
-          <option value="released">{{ t()('bomReleasedStatus') }}</option>
-          <option value="draft">{{ t()('bomDraftStatus') }}</option>
-          <option value="all">{{ t()('bomAllStatuses') }}</option>
-        </select>
+        <div>
+          <label for="bom-status">{{ t()('bomStatusFilter') }}</label>
+          <select id="bom-status" [formControl]="status">
+            <option value="released">{{ t()('bomReleasedStatus') }}</option>
+            <option value="draft">{{ t()('bomDraftStatus') }}</option>
+            <option value="all">{{ t()('bomAllStatuses') }}</option>
+          </select>
+        </div>
       }
-      <label for="bom-effective">{{ t()('bomEffectiveOn') }}</label>
-      <input id="bom-effective" type="date" [formControl]="asOf" />
-      <label for="bom-order">{{ t()('bomOrderBy') }}</label>
-      <select id="bom-order" [formControl]="sort">
-        <option value="sku">{{ t()('sku') }}</option>
-        <option value="name">{{ t()('name') }}</option>
-      </select>
+      <div>
+        <label for="bom-effective">{{ t()('bomEffectiveOn') }}</label>
+        <input id="bom-effective" type="date" [formControl]="asOf" />
+      </div>
+      <div>
+        <label for="bom-order">{{ t()('bomOrderBy') }}</label>
+        <select id="bom-order" [formControl]="sort">
+          <option value="sku">{{ t()('sku') }}</option>
+          <option value="name">{{ t()('name') }}</option>
+        </select>
+      </div>
       <button type="submit">
         <svg lucideFilter aria-hidden="true"></svg>{{ t()('bomFilter') }}
       </button>
