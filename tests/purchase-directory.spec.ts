@@ -208,6 +208,7 @@ test('Purchase directory distinguishes old owner, denied, empty and stale contex
   response = 200;
   await page.getByRole('button', { name: 'Retry purchase order read' }).click();
   await page.getByRole('link', { name: number }).click();
+  await expect(page.getByRole('heading', { name: number })).toBeVisible();
   await expect(page.getByText('Historic Supplier')).toBeVisible();
   const scope = page.getByLabel('Company and organization');
   await selectCompanyScope(scope, tenant, otherOrganization);

@@ -454,7 +454,11 @@ export function createSimulation() {
           typeof body.text !== 'string'
         )
           return reject(422, 'invalid_assistant_request');
-        if (!/\b(?:motor|motoren|motors)\b/i.test(body.text))
+        if (
+          !/^(?:which parts have motor in their description|welche teile haben motor in ihrer bezeichnung)\??$/i.test(
+            body.text.trim(),
+          )
+        )
           return reply({ kind: 'clarification', reason: 'unsupported' });
         return reply(articleAnswer('motor', search('motor')));
       });
