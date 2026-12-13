@@ -4,7 +4,7 @@ This is the UI repository's reference for [the integrated Workspace](https://git
 
 ## Page patterns
 
-These original SVGs define hierarchy and behavior; dimensions and sample text are illustrative.
+These original SVGs are implementation references for hierarchy and behavior; dimensions and sample text are illustrative.
 
 | Pattern | Use and adaptation |
 | --- | --- |
@@ -43,7 +43,7 @@ Article catalog and detail use the scoped Master Data reads; Sales uses the save
 | Primary image and gallery | With the image read grant, the gallery opens on the recorded primary image and uses its private same-origin thumbnail. Older images can use the original up to the preview's 5 MiB bound. Distinguish storage unavailable, no image, denied and failed content. Closing the disclosure or switching scope clears the preview. Gallery changes require the separate write grant and review. |
 | Combined catalog and replacements | The [PIM catalog contract](https://github.com/erp4us-org/erp4us/blob/08811e72c56f73c3037f2bd8bd8cb2f7cf596532/contracts/openapi/master-data-v1.yaml#L1132-L1234) supplies the page cursor and scoped replacement evidence. Reuse the classic list, exact Article links and existing typed class filter form. Keep media and replacement editing in the detail disclosure so the existing record and classification remain the entry point. Stock, prices and other owner sections require their own authorized contracts. |
 
-Use [the UI audit](../ui-audit-31.md) for baseline comparisons. For a material visual change, review a real user task on the running app and link screenshots with the exact source SHA, route, viewport, locale and fixture/live setup. Check keyboard, focus, loading, empty and error recovery with existing tooling. Fixture evidence proves presentation and interaction, not owner authorization or deployed behavior.
+Use [the UI audit](../ui-audit-31.md) for baseline comparisons. For a material visual change, start the real app via [the mock-first sandbox](../../README.md#mock-first-ui-development). Attempt the task as a first-time ERP user, then compare before/after screenshots with the approved SVGs as a designer. Link actual screenshots with source SHA, route, viewport, locale and fixture/live setup; identify discoverability, terminology and recovery friction and any remaining deviations. Check keyboard, focus, loading, empty and error recovery with existing tooling. Fixture evidence proves presentation and interaction, not owner authorization or deployed behavior.
 
 ## Sources
 

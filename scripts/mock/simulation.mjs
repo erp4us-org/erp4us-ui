@@ -1,0 +1,463 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
+import { articleAnswer } from '../../tests/fixtures/assistant-evidence.mjs';
+import {
+  articles,
+  customer,
+  frozen,
+  notification,
+  orderNumber,
+  organization,
+  planPath,
+  purchaseOrder,
+  reservationPath,
+  salesOrder,
+  session,
+  shortagePath,
+  stock,
+  tenant,
+  warehouse,
+} from './novamotion.mjs';
+
+const origin = 'http://127.0.0.1:4200';
+const issuer = '/__mock/identity';
+const callback = `${origin}/auth/callback`;
+const clientId = 'erp4us-workspace';
+const modes = [
+  'normal',
+  'latency',
+  'empty',
+  'denied',
+  'conflict',
+  'unavailable',
+];
+const articleRead = 'master-data.article.read';
+const planRead = 'inventory.material-plan.read';
+const notificationPath = '/v1/workspace/notifications';
+const authPath = `${issuer}/protocol/openid-connect`;
+const pkceValue = /^[A-Za-z0-9_-]{43}$/;
+const uuid = '[a-f0-9-]{36}';
+const articlePath = new RegExp(`^/v1/articles/(${uuid})(/rename)?$`);
+const stockPath = `/v1/inventory/warehouses/${warehouse}/stock-threshold`;
+
+export function send(response, status, value, headers = {}) {
+  response.writeHead(status, {
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Erp4us-Simulation': 'novamotion',
+    'Content-Type': 'application/json; charset=utf-8',
+    ...headers,
+  });
+  response.end(value === undefined ? undefined : JSON.stringify(value));
+}
+
+async function readBody(request) {
+  let length = 0;
+  const chunks = [];
+  for await (const chunk of request) {
+    length += chunk.length;
+    if (length <= 4096) chunks.push(chunk);
+  }
+  return length <= 4096 ? Buffer.concat(chunks).toString('utf8') : '';
+}
+
+async function json(request) {
+  try {
+    return JSON.parse(await readBody(request));
+  } catch {
+    return null;
+  }
+}
+
+function controls(response, mode) {
+  response.writeHead(200, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'Content-Security-Policy':
+      "default-src 'none'; form-action 'self'; frame-ancestors 'none'",
+  });
+  response.end(`<!doctype html><html lang="en"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NovaMotion simulation</title><h1>NovaMotion simulation</h1>
+    <p>Only synthetic data. Changing the scenario resets all simulated records.</p>
+    <form method="post" action="/__mock">
+      <label>Scenario <select name="scenario">${modes
+        .map(
+          (value) =>
+            `<option${value === mode ? ' selected' : ''}>${value}</option>`,
+        )
+        .join('')}</select></label>
+      <button>Apply and reset</button>
+    </form><p><a href="/">Return to Workspace</a></p></html>`);
+}
+
+export function createSimulation() {
+  let mode = 'normal';
+  let catalog = structuredClone(articles);
+  let notificationState = 'unread';
+  const token = randomUUID();
+  const codes = new Map();
+
+  return async (request, response) => {
+    const url = new URL(request.url, origin);
+    const { pathname: path, searchParams: query } = url;
+    const method = request.method;
+    const get = method === 'GET';
+    const reply = (value) => send(response, 200, value);
+    const reject = (status, error) => send(response, status, { error });
+    const missing = () => reject(404, 'simulation_record_missing');
+    const unsupported = () =>
+      reject(501, 'simulation_endpoint_not_implemented');
+
+    if (get && path === '/__mock') return controls(response, mode);
+    if (method === 'POST' && path === '/__mock') {
+      if (request.headers.origin !== origin)
+        return reject(403, 'loopback_origin_required');
+      const choice = new URLSearchParams(await readBody(request)).get(
+        'scenario',
+      );
+      if (!modes.includes(choice)) return reject(400, 'unknown_scenario');
+      mode = choice;
+      catalog = structuredClone(articles);
+      notificationState = 'unread';
+      return send(response, 303, undefined, { Location: '/__mock' });
+    }
+
+    if (get && path === '/demo-oidc.json')
+      return reply({
+        issuer: origin + issuer,
+        clientId,
+        workspaceAssistant: true,
+        workspaceArticleSearch: true,
+        stockThresholdWarehouse: {
+          tenant_id: tenant,
+          organization_id: organization,
+          warehouse_id: warehouse,
+        },
+      });
+    if (get && path === `${authPath}/auth`) {
+      const challenge = query.get('code_challenge');
+      const state = query.get('state');
+      if (
+        query.get('redirect_uri') !== callback ||
+        query.get('client_id') !== clientId ||
+        query.get('code_challenge_method') !== 'S256' ||
+        !pkceValue.test(challenge ?? '') ||
+        !pkceValue.test(state ?? '')
+      )
+        return reject(400, 'invalid_simulation_callback');
+      // The local provider exists only to exercise the app's normal callback.
+      if (codes.size >= 32) codes.delete(codes.keys().next().value);
+      const code = randomUUID();
+      codes.set(code, { challenge, expires: Date.now() + 60_000 });
+      return send(response, 302, undefined, {
+        Location: `${callback}?${new URLSearchParams({ code, state })}`,
+      });
+    }
+    if (method === 'POST' && path === `${authPath}/token`) {
+      if (request.headers.origin !== origin)
+        return reject(403, 'loopback_origin_required');
+      const form = new URLSearchParams(await readBody(request));
+      const code = form.get('code');
+      const pending = codes.get(code);
+      codes.delete(code);
+      const verifier = form.get('code_verifier') ?? '';
+      if (
+        !pending ||
+        pending.expires < Date.now() ||
+        !pkceValue.test(verifier) ||
+        createHash('sha256').update(verifier).digest('base64url') !==
+          pending.challenge ||
+        form.get('redirect_uri') !== callback ||
+        form.get('client_id') !== clientId ||
+        form.get('grant_type') !== 'authorization_code'
+      )
+        return reject(400, 'invalid_simulation_exchange');
+      return reply({ access_token: token, token_type: 'Bearer' });
+    }
+    if (get && path === `${authPath}/logout`)
+      return send(response, 302, undefined, { Location: '/local-access' });
+    if (method === 'HEAD' && path === '/v1/workspace/goals')
+      return send(response, 204, undefined, {
+        'X-Erp4us-Workspace-Assistant-Contract': 'assistant-v1',
+      });
+    if (!/^\/v\d+\//.test(path)) return unsupported();
+    if (request.headers.authorization !== `Bearer ${token}`)
+      return reject(401, 'simulation_sign_in_required');
+    if (get && path === '/v1/session') return reply(session);
+
+    const grant = session.grants.find(
+      ({ tenant_id, organization_id }) =>
+        tenant_id === request.headers['x-erp4us-tenant'] &&
+        organization_id === request.headers['x-erp4us-organization'],
+    );
+    if (!grant) return reject(403, 'simulation_scope_denied');
+    const activeMode = mode;
+    const activeCatalog = catalog;
+    if (activeMode === 'latency') await delay(800);
+    const allowed = (...permissions) =>
+      activeMode !== 'denied' &&
+      permissions.every((permission) => grant.permissions.includes(permission));
+    const scoped = (permissions, action) => {
+      if (!allowed(...permissions)) return reject(403, 'simulation_denied');
+      if (activeMode === 'unavailable')
+        return reject(503, 'simulation_unavailable');
+      return action();
+    };
+    const records =
+      activeMode === 'empty' || grant.tenant_id !== tenant ? [] : activeCatalog;
+    const search = (text) =>
+      records.filter(({ name, sku }) =>
+        `${sku} ${name}`.toLowerCase().includes(text.toLowerCase().trim()),
+      );
+
+    if (get && path === '/v1/articles')
+      return scoped([articleRead], () => {
+        const items = records.filter(
+          ({ sku, name }) =>
+            sku.startsWith(query.get('sku_prefix') ?? '') &&
+            (!query.has('name') || name === query.get('name')),
+        );
+        if (query.get('sort') === 'name')
+          items.sort(
+            (a, b) =>
+              a.name.localeCompare(b.name) || a.sku.localeCompare(b.sku),
+          );
+        return reply({ items, next_after: null });
+      });
+    if (
+      method === 'POST' &&
+      [
+        '/v1/articles:search-page',
+        '/v1/articles:search',
+        '/v1/articles:catalog',
+      ].includes(path)
+    )
+      return scoped([articleRead], async () => {
+        const body = await json(request);
+        if (
+          !body ||
+          (body.query !== undefined && typeof body.query !== 'string')
+        )
+          return reject(400, 'invalid_query');
+        if (
+          body.classification ||
+          body.after ||
+          body.filters?.lifecycle ||
+          body.filters?.preferred !== undefined
+        )
+          return unsupported();
+        const items = search(body.query ?? '');
+        if (body.sort === 'name')
+          items.sort(
+            (a, b) =>
+              a.name.localeCompare(b.name) || a.sku.localeCompare(b.sku),
+          );
+        if (path === '/v1/articles:search')
+          return reply({ matches: items, truncated: false });
+        return reply({ items, next_after: null, truncated: false });
+      });
+    if (
+      ['/v1/articles:find-by-sku', '/v1/articles:find-by-name'].includes(path)
+    )
+      return scoped([articleRead], () => {
+        if (method === 'HEAD') return send(response, 204);
+        if (!get) return unsupported();
+        if (path.endsWith('-name'))
+          return reply({
+            matches: records.filter(({ name }) => name === query.get('name')),
+            hasMore: false,
+          });
+        const found = records.find(({ sku }) => sku === query.get('sku'));
+        return found ? reply(found) : missing();
+      });
+    const article = articlePath.exec(path);
+    if (get && article && !article[2])
+      return scoped([articleRead], () => {
+        const found = records.find(({ id }) => id === article[1]);
+        return found ? reply(found) : missing();
+      });
+    if (method === 'POST' && article?.[2])
+      return scoped(['master-data.article.rename'], async () => {
+        const body = await json(request);
+        const found = records.find(({ id }) => id === article[1]);
+        if (!found) return missing();
+        if (
+          typeof body?.name !== 'string' ||
+          !body.name.trim() ||
+          body.name.length > 200 ||
+          !Number.isSafeInteger(body.expectedRevision)
+        )
+          return reject(422, 'invalid_article_name_or_revision');
+        if (
+          activeMode === 'conflict' ||
+          found.revision !== body.expectedRevision
+        )
+          return reject(409, 'simulation_revision_conflict');
+        found.name = body.name.trim();
+        found.revision++;
+        return reply(found);
+      });
+
+    if (get && path === stockPath)
+      return scoped(['inventory.stock-threshold.read'], () => {
+        const threshold = query.get('threshold');
+        if (
+          query.get('unit') !== 'EA' ||
+          !/^[1-9]\d{0,5}$/.test(threshold ?? '')
+        )
+          return reject(400, 'invalid_stock_query');
+        return reply({
+          warehouse_id: warehouse,
+          unit: 'EA',
+          threshold,
+          observed_at: new Date(Math.floor(Date.now() / 1000) * 1000)
+            .toISOString()
+            .replace('.000Z', 'Z'),
+          rows:
+            activeMode === 'empty'
+              ? []
+              : stock.filter(({ available }) => +available < +threshold),
+        });
+      });
+    if (get && path === '/v1/sales/order-directory')
+      return scoped(['sales.order.read'], () => {
+        const fields = {
+          order_number: orderNumber,
+          order_id: salesOrder.id,
+          customer_code: customer.code,
+          customer_id: customer.id,
+          sku: salesOrder.line.sku,
+        };
+        const matched = Object.entries(fields).every(
+          ([key, value]) => !query.has(key) || query.get(key) === value,
+        );
+        return reply({
+          items:
+            activeMode === 'empty' || !matched || query.has('after')
+              ? []
+              : [{ order_number: orderNumber, order: salesOrder }],
+          next_after: null,
+        });
+      });
+    if (get && path === '/v1/procurement/purchase-orders')
+      return scoped(['procurement.purchase-order.read'], () => {
+        const { order, purchase_order_number } = purchaseOrder;
+        const fields = {
+          purchase_order_number,
+          purchase_order_id: order.purchase_order_id,
+          supplier_code: order.supplier.code,
+          supplier_id: order.supplier.id,
+        };
+        const matched =
+          Object.entries(fields).every(
+            ([key, value]) => !query.has(key) || query.get(key) === value,
+          ) &&
+          (!query.has('sku') ||
+            order.lines.some(({ sku }) => sku === query.get('sku')));
+        return reply({
+          items:
+            activeMode === 'empty' || !matched || query.has('cursor')
+              ? []
+              : [purchaseOrder],
+          next_cursor: null,
+        });
+      });
+    if (get && path === '/v1/partners')
+      return scoped(['master-data.partner.read'], () =>
+        reply({
+          items: activeMode === 'empty' ? [] : [customer],
+          next_after: null,
+        }),
+      );
+    if (get && path === `/v1/partners/${customer.id}`)
+      return scoped(['master-data.partner.read'], () =>
+        activeMode === 'empty' ? missing() : reply(customer),
+      );
+    if (get && path === reservationPath)
+      return scoped(['inventory.reservation.read'], missing);
+    if (get && path === planPath)
+      return scoped([planRead], () => {
+        if (activeMode === 'empty') return missing();
+        const {
+          order_id,
+          line_id,
+          sku,
+          product_revision,
+          source_event_id,
+          created_at,
+          unit,
+        } = frozen;
+        const {
+          sku: component,
+          requested,
+          reserved,
+          uncovered,
+        } = frozen.shortages[0];
+        return reply({
+          id: frozen.plan_id,
+          order_id,
+          line_id,
+          sku,
+          product_revision,
+          source_event_id,
+          created_at,
+          unit,
+          warehouse_id: warehouse,
+          production: [],
+          materials: [
+            { sku: component, revision: null, requested, reserved, uncovered },
+          ],
+        });
+      });
+    if (get && path === shortagePath)
+      return scoped([planRead], () =>
+        activeMode === 'empty' ? missing() : reply(frozen),
+      );
+    if (get && [notificationPath, `${notificationPath}/count`].includes(path)) {
+      return scoped([planRead, 'manufacturing.plan.read'], () => {
+        const entries =
+          activeMode === 'empty'
+            ? []
+            : [{ ...notification, state: notificationState }];
+        return reply(
+          path === notificationPath
+            ? { items: entries, nextCursor: null }
+            : {
+                total: entries.length,
+                unread: entries.filter(({ state }) => state === 'unread')
+                  .length,
+                truncated: false,
+              },
+        );
+      });
+    }
+    if (
+      method === 'PUT' &&
+      path === `${notificationPath}/${notification.id}/state`
+    )
+      return scoped([planRead, 'manufacturing.plan.read'], async () => {
+        if (activeMode === 'empty') return missing();
+        const body = await json(request);
+        if (!['read', 'acknowledged'].includes(body?.state))
+          return reject(422, 'invalid_notification_state');
+        if (notificationState !== 'acknowledged')
+          notificationState = body.state;
+        return send(response, 204);
+      });
+    if (method === 'POST' && path === '/v1/workspace/goals')
+      return scoped([articleRead], async () => {
+        const body = await json(request);
+        if (
+          body?.mode !== 'assistant_v1' ||
+          body.allow_model !== true ||
+          typeof body.text !== 'string'
+        )
+          return reject(422, 'invalid_assistant_request');
+        if (!/\b(?:motor|motoren|motors)\b/i.test(body.text))
+          return reply({ kind: 'clarification', reason: 'unsupported' });
+        return reply(articleAnswer('motor', search('motor')));
+      });
+    return unsupported();
+  };
+}

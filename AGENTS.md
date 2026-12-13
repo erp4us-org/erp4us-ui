@@ -4,6 +4,8 @@ Read the [central engineering workflow](https://github.com/erp4us-org/erp4us/blo
 
 Use the [ERP4US design guide and page patterns](docs/design/README.md) for new and changed screens. Explain necessary deviations and link running screenshots for material visual changes in the PR.
 
+Use [the mock-first sandbox](README.md#mock-first-ui-development) for local UI development and visual review. Extend its shared synthetic scenarios with the screens that need them. Review a first-time user's business journey and compare the running view with the approved SVG references. Use focused browser fixtures for presentation and interaction; use the relevant real owner and integration paths for changes in contracts, authorization, persistence or cross-owner behavior. Keep the existing CI gates.
+
 Keep strict TypeScript and template typing, Signals, Reactive Forms, translated labels with icons, accessibility and existing design tokens. Start with the actor's decision; UI must never grant authorization, invent evidence or perform an implicit write. Preserve direct navigation, verified scope and error/denied/stale distinctions. Use synthetic data, no credentials. Keep English project materials.
 
 Keep verified tenant/organization selection, display preferences and available account controls in the shared header. Give the workspace goal its own visual entry and preserve direct routes. Use the existing light/dark palette, accent, density tokens and icons; collapsed navigation must keep translated accessible names and tooltips. Check long labels, narrow layouts and keyboard focus.

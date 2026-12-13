@@ -50,6 +50,7 @@ import { WorkspaceGoalInput } from './workspace-goal-input';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { WorkspaceStatus } from './workspace-status';
 import { recordReturnTarget } from './record-links';
+import { simulatedWorkspace } from './loopback-profile';
 
 const narrowScreen = '(max-width: 760px)';
 
@@ -84,6 +85,7 @@ export class Shell {
   private readonly registration = inject(SHELL_REGISTRATION);
   readonly prefs = inject(Preferences);
   readonly loopback = this.registration.localSetup;
+  readonly simulatedWorkspace = simulatedWorkspace;
   readonly t = this.prefs.t;
   readonly api = inject(ArticleApi);
   readonly identity = inject(BrowserIdentity);

@@ -264,6 +264,16 @@
     }
     <div class="content" [class.with-panel]="panelOpen()">
       <main #main id="content" tabindex="-1">
+        @if (simulatedWorkspace) {
+          <a
+            class="simulation-label"
+            href="/__mock"
+            target="_blank"
+            rel="noopener"
+          >
+            {{ t()('shellSimulation') }}
+          </a>
+        }
         @if (current()?.groups?.length || contextPanel()) {
           <div class="page-controls">
             @if (current()?.groups?.length) {

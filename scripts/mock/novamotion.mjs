@@ -1,0 +1,181 @@
+export const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
+export const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
+const service = '50c1473d-dfcc-4285-9f93-5d4637b06ca5';
+export const warehouse = '90909090-9090-4090-8090-909090909090';
+export const person = 'Alexandra Marie Fischer–von Hohenberg';
+export const company =
+  'NovaMotion International Drive Systems & Industrial Automation GmbH';
+const permissions = [
+  'master-data.article.read',
+  'master-data.article.rename',
+  'master-data.partner.read',
+  'inventory.stock-threshold.read',
+  'inventory.reservation.read',
+  'inventory.material-plan.read',
+  'manufacturing.plan.read',
+  'sales.order.read',
+  'procurement.purchase-order.read',
+];
+export const session = {
+  actor_id: '77ced91e-b988-4121-a4ed-f77055df87f5',
+  display_name: person,
+  grants: [
+    {
+      tenant_id: tenant,
+      organization_id: organization,
+      tenant_name: company,
+      organization_name: 'Assembly and Distribution',
+      permissions,
+    },
+    {
+      tenant_id: '7ce39b13-bd32-46be-8cf5-e2f2341dd853',
+      organization_id: service,
+      tenant_name: 'VectorDrive Components GmbH',
+      organization_name: 'Service',
+      permissions: ['master-data.article.read'],
+    },
+  ],
+};
+
+const id = (number) =>
+  `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
+export const articles = [
+  ['NM-ENDPLATE', 'Motor mounting end plate'],
+  ['NM-MOTOR-24', 'Drive motor 24 V, 250 W'],
+  ['NM-MOTOR-48', 'Servo motor 48 V, 750 W'],
+  ['NM-SENSOR', 'Inductive sensor M12'],
+].map(([sku, name], index) => ({ id: id(index + 1), sku, name, revision: 1 }));
+
+export const stock = [
+  {
+    sku: 'NM-MOTOR-24',
+    revision: 'A',
+    available: '4',
+    physical: '12',
+    held: '8',
+  },
+  {
+    sku: 'NM-MOTOR-48',
+    revision: 'A',
+    available: '8',
+    physical: '12',
+    held: '4',
+  },
+];
+
+export const orderNumber = 'SO-00000001';
+export const customer = {
+  id: id(10),
+  code: 'ATLAS',
+  name: 'Atlas Handling Technologies GmbH',
+};
+const supplier = {
+  id: id(11),
+  code: 'VECTOR',
+  name: 'VectorDrive Components GmbH',
+};
+export const salesOrder = {
+  id: id(20),
+  customer,
+  status: 'confirmed',
+  revision: 2,
+  currency: 'EUR',
+  total: '1490.00',
+  line: {
+    id: id(21),
+    name: articles[1].name,
+    sku: articles[1].sku,
+    product_revision: 'A',
+    pieces: '10',
+    unit_price: '149.00',
+    unit: 'EA',
+  },
+};
+
+const pieces = '12';
+const planId = id(30);
+const purchaseLineId = id(41);
+const timestamp = '2026-12-10T09:00:00Z';
+export const purchaseOrder = {
+  plan_id: planId,
+  batch_id: id(42),
+  issued_at: '2026-12-10T10:00:00Z',
+  state: 'issued',
+  currency: 'EUR',
+  purchase_order_number: 'PO-00000001',
+  order: {
+    purchase_order_id: id(40),
+    supplier,
+    total: '24.00',
+    lines: [
+      {
+        purchase_line_id: purchaseLineId,
+        sku: articles[0].sku,
+        revision: null,
+        unit: 'EA',
+        pieces,
+        unit_price: '2.00',
+        line_total: '24.00',
+      },
+    ],
+  },
+  receipt_evidence: [
+    {
+      purchase_line_id: purchaseLineId,
+      state: 'unknown',
+      received_pieces: null,
+      through_receipt_sequence: null,
+      projected_at: null,
+    },
+  ],
+};
+
+export const reservationPath = `/v1/inventory/reservations/${salesOrder.id}/${salesOrder.line.id}`;
+export const planPath = `${reservationPath}/material-plan`;
+export const shortagePath = `${planPath}/${planId}/shortages`;
+export const frozen = {
+  basis: 'frozen_net_plan',
+  order_id: salesOrder.id,
+  line_id: salesOrder.line.id,
+  plan_id: planId,
+  sku: salesOrder.line.sku,
+  product_revision: salesOrder.line.product_revision,
+  created_at: timestamp,
+  source_event_id: id(31),
+  material_plan_path: planPath,
+  unit: 'EA',
+  current_allocation: 'not_evaluated',
+  expected_open_purchase_supply: 'not_evaluated',
+  shortages: [
+    {
+      sku: articles[0].sku,
+      requested: '20',
+      reserved: '8',
+      uncovered: pieces,
+      parent_paths: [
+        [
+          {
+            sku: salesOrder.line.sku,
+            revision: salesOrder.line.product_revision,
+          },
+        ],
+      ],
+    },
+  ],
+};
+export const notification = {
+  id: id(32),
+  code: 'inventory.material-shortage',
+  category: 'business-alert',
+  severity: 'warning',
+  occurredAt: timestamp,
+  correlationId: id(33),
+  parameters: { uncoveredMaterials: frozen.shortages.length },
+  evidence: {
+    kind: 'frozen-material-shortages',
+    orderId: salesOrder.id,
+    lineId: salesOrder.line.id,
+    planId,
+    path: shortagePath,
+  },
+};

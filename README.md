@@ -11,6 +11,39 @@ The Angular workspace of [ERP4US](https://erp4us.org), including navigation, use
 - [erp4us-platform](https://github.com/erp4us-org/erp4us-platform): installation, runtime orchestration, cross-service integration and lifecycle tooling.
 - [Project website](https://erp4us.org).
 
+## Mock-first UI development
+
+Use the real Angular application with the development-only, in-memory NovaMotion
+simulator for local feature work and visual review:
+
+```sh
+npm ci --cache "$TMPDIR/npm-cache"
+npm run start:mock
+```
+
+Open `http://127.0.0.1:4200/local-access` and choose **Sign in with Keycloak**.
+The simulated provider completes the existing callback without an account or
+password. The **NovaMotion simulation** link opens the scenario controls. Select
+a scenario and choose **Apply and reset** to reseed records; then repeat the
+read or reopen the page and sign in again. Stop the server with Ctrl+C.
+
+Try `motor`, `Find sales orders SO-00000001`, `Which items have fewer than 10
+pieces available?`, **Purchase orders**, switching companies and opening and
+closing the assistant. The assistant fixture supports motor queries only; it
+makes no model calls. Rename an Article to exercise a reversible, in-memory
+write. Scenarios include an empty data set, 800 ms latency on owner requests,
+denial, write conflict and unavailability. Unknown or unsupported operations
+return an explicit error. The Registry notification simulation exposes an
+alert and personal state; a UI revision without the opt-in inbox still reports
+it as unavailable.
+
+The simulator uses the [pinned owner contracts](https://github.com/erp4us-org/erp4us/tree/caeac7e205d9995e9ab44654e4de652f9b8eba4c/contracts/openapi),
+the [assistant wire format](https://github.com/erp4us-org/erp4us/blob/c0bc426ca01952733c1ad91529abfbee16a58698/docs/development/workspace-intent-pilot.md#model-assisted-read-only-assistant-assistant_v1-516)
+and the [Registry notification contract](https://github.com/erp4us-org/erp4us/blob/151c6af6b83309039ddabef34b4cb0245cc50cf9/contracts/openapi/registry-workspace-notifications-v1.yaml).
+Its isolated build configuration is used only by `start:mock`; standard
+`npm start`, `npm run build` and the static image retain the real integration
+profiles. Mock behavior establishes UI presentation and interaction only.
+
 ## Standalone local checks
 
 Use Node from `.nvmrc` and Python 3. Select focused commands from this list for the affected behavior. Use existing CI for expensive suites it covers and run a focused local rehearsal when it fills an evidence gap. From this repository root:

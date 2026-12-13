@@ -837,6 +837,7 @@ const en = {
   recordScopeDenied:
     'This link does not identify a company and organization where you have permission to open this record.',
   shellSettings: 'Personal settings',
+  shellSimulation: 'NovaMotion simulation · Scenario settings (new tab)',
   shellSignedIn: 'Signed in',
   shellWorkspaceGoal: 'Workspace goal',
   shellCollapseRail: 'Collapse module labels',
@@ -2126,6 +2127,7 @@ const de: typeof en = {
   recordScopeDenied:
     'Der Link verweist nicht auf ein Unternehmen und eine Organisation, in denen Sie diesen Datensatz öffnen dürfen.',
   shellSettings: 'Persönliche Einstellungen',
+  shellSimulation: 'NovaMotion-Simulation · Szenarien (neuer Tab)',
   shellSignedIn: 'Angemeldet',
   shellWorkspaceGoal: 'Arbeitsbereichsziel',
   shellCollapseRail: 'Modulbeschriftungen einklappen',

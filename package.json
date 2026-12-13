@@ -5,6 +5,7 @@
   "license": "Apache-2.0",
   "scripts": {
     "start": "ng serve",
+    "start:mock": "node scripts/mock/start.mjs",
     "build": "ng build",
     "test:e2e": "playwright test",
     "lint": "eslint --max-warnings 0 --no-error-on-unmatched-pattern \"src/**/*.{ts,html}\" \"tests/**/*.ts\" \"identity-tests/**/*.ts\" \"playwright*.ts\"",
