@@ -2,6 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { connectStockReader } from './support/stock-threshold-signin';
+import {
+  selectCompanyScope,
+  selectNovaMotion,
+} from './support/workspace-preferences';
 
 test('real API: traverse over 128 Article matches, prioritize an exact SKU and edit with readback', async ({
   page,
@@ -46,9 +50,10 @@ print(json.dumps({
   await page.getByRole('link', { name: 'Open products' }).click();
   const main = page.getByRole('main');
   await main.getByRole('link', { name: 'Register product' }).click();
-  const suffix = randomUUID().slice(0, 8).toUpperCase();
+  const suffix = `7${randomUUID().slice(0, 7).toUpperCase()}`;
   const sku = `UI-${suffix}`;
-  const name = `Motor ${suffix} Zenith`;
+  const motorQuery = `Motor ${suffix}`;
+  const name = `${motorQuery} Zenith`;
   const headers = {
     Authorization: `Bearer ${bearer}`,
     'X-Erp4us-Tenant': tenant,
@@ -59,13 +64,19 @@ print(json.dumps({
   await main.getByRole('button', { name: 'Save product' }).click();
   await expect(main.getByRole('heading', { name })).toBeVisible();
   const detail = page.url();
-  for (let index = 1; index <= 140; index++) {
-    const sequence = String(index).padStart(3, '0');
+  const comparisonCount = 140;
+  // Give binary name order and SKU order different sequences across all pages.
+  const nameSortedSkus = Array.from(
+    { length: comparisonCount },
+    (_, index) => `${sku}-${String(comparisonCount - index).padStart(3, '0')}`,
+  );
+  for (const [index, comparisonSku] of nameSortedSkus.entries()) {
+    const sequence = String(index + 1).padStart(3, '0');
     const response = await page.request.post('/v1/articles:register', {
       headers,
       data: {
-        sku: `UI-${suffix}-${sequence}`,
-        name: `Motor ${suffix} ${sequence}`,
+        sku: comparisonSku,
+        name: `${motorQuery} ${sequence}`,
       },
     });
     expect(response.status(), `Seed Article ${sequence}`).toBe(201);
@@ -100,56 +111,93 @@ print(json.dumps({
     name: 'Articles',
     exact: true,
   });
+  const rows = table.getByRole('link');
+  const pageSize = 20;
   const showArticles = async () => {
     await allResults.click();
     await articleType.click();
     await expect(articleType).toHaveAttribute('aria-current', 'page');
+  };
+  const sortBy = articleResults.getByLabel('Sort by', { exact: true });
+  const sortByName = async (query: string) => {
+    const [response] = await Promise.all([
+      page.waitForResponse((response) => {
+        const request = response.request();
+        return (
+          new URL(response.url()).pathname === '/v1/articles:search-page' &&
+          request.method() === 'POST' &&
+          request.postDataJSON().query === query &&
+          request.postDataJSON().sort === 'name'
+        );
+      }),
+      sortBy.selectOption('name'),
+    ]);
+    expect(response.status(), 'Master Data name-sorted search').toBe(200);
+    expect(response.request().postDataJSON()).toEqual({
+      query,
+      sort: 'name',
+      limit: pageSize,
+      after: null,
+    });
+    await expect(page).toHaveURL(/[?&]articleSort=name(?:&|$)/);
   };
   await goal.fill('motor');
   await goal.press('Enter');
   await showArticles();
   await expect(table).toContainText(/motor/i);
   await page.screenshot({ path: testInfo.outputPath('catalog-motor.png') });
-  await goal.fill(sku.toLowerCase());
-  await goal.press('Enter');
-  await showArticles();
-  await articleResults
-    .getByLabel('Sort by', { exact: true })
-    .selectOption('name');
-  await expect(page).toHaveURL(/[?&]articleSort=name(?:&|$)/);
-  await expect(table.getByRole('link').first()).toHaveText(sku);
-  await expect(table.getByRole('link').nth(1)).toHaveText(`A-${suffix}`);
 
-  await goal.fill(`Motor ${suffix}`);
-  const firstSearchPage = page.waitForResponse(
-    (response) =>
-      new URL(response.url()).pathname === '/v1/articles:search-page' &&
-      response.request().postDataJSON().query === `Motor ${suffix}`,
-  );
+  const exactQuery = sku.toLowerCase();
+  await goal.fill(exactQuery);
   await goal.press('Enter');
-  expect((await firstSearchPage).status()).toBe(200);
   await showArticles();
+  await sortByName(exactQuery);
+  // An eligible exact SKU precedes even a match with an earlier binary name.
+  await expect(rows.first()).toHaveText(sku);
+  await expect(rows.nth(1)).toHaveText(`A-${suffix}`);
+
+  const bookmark = page.url();
+  expect(new URL(bookmark).searchParams.get('q')).toBe(exactQuery);
+  const result = table.getByRole('link', { name: sku, exact: true });
+  await result.click();
+  await expect(page).toHaveURL(detail);
+  await page.goBack();
+  await expect(page).toHaveURL(bookmark);
+  await expect(sortBy).toHaveValue('name');
+  await expect(rows.first()).toHaveText(sku);
+  await selectCompanyScope(scope, tenant, otherOrganization);
   await expect(
-    main.getByText(`Motor ${suffix}`, { exact: true }),
+    main.getByText(/Select the company and organization from the link/),
   ).toBeVisible();
+  await expect(result).toHaveCount(0);
+  await selectNovaMotion(scope);
+  await expect(rows.first()).toHaveText(sku);
+
+  await goal.fill(motorQuery);
+  await goal.press('Enter');
+  await showArticles();
+  await expect(main.getByText(motorQuery, { exact: true })).toBeVisible();
+  // A fresh search starts in relevance order. Select name for this query too.
+  await expect(sortBy).toHaveValue('relevance');
+  await sortByName(motorQuery);
   const next = articleResults.getByRole('button', { name: 'Next page' });
   const previous = articleResults.getByRole('button', {
     name: 'Previous page',
   });
-  for (let start = 1; start <= 140; start += 20) {
-    const expected = Array.from(
-      { length: 20 },
-      (_, offset) => `UI-${suffix}-${String(start + offset).padStart(3, '0')}`,
+  for (let start = 0; start < comparisonCount; start += pageSize) {
+    await expect(rows).toHaveText(
+      nameSortedSkus.slice(start, start + pageSize),
     );
-    await expect(table.getByRole('link')).toHaveText(expected);
     await next.press('Enter');
   }
-  await expect(table.getByRole('link')).toHaveText([sku]);
+  await expect(rows).toHaveText([sku]);
   await expect(next).toBeDisabled();
   await previous.click();
-  await expect(table.getByRole('link').last()).toHaveText(`UI-${suffix}-140`);
+  await expect(rows).toHaveText(
+    nameSortedSkus.slice(comparisonCount - pageSize),
+  );
   await next.click();
-  const result = table.getByRole('link', { name: sku, exact: true });
+  await expect(rows).toHaveText([sku]);
   await result.scrollIntoViewIfNeeded();
   await expect(result).toBeInViewport();
   await page.screenshot({ path: testInfo.outputPath('catalog-desktop.png') });
@@ -197,7 +245,3 @@ print(json.dumps({
     organization,
   );
 });
-import {
-  selectCompanyScope,
-  selectNovaMotion,
-} from './support/workspace-preferences';
