@@ -13,6 +13,8 @@ const permissions = [
   'inventory.reservation.read',
   'inventory.material-plan.read',
   'manufacturing.plan.read',
+  'manufacturing.bom-revision.draft',
+  'manufacturing.bom-revision.release',
   'sales.order.read',
   'procurement.purchase-order.read',
 ];
@@ -44,6 +46,8 @@ export const articles = [
   ['NM-MOTOR-24', 'Drive motor 24 V, 250 W'],
   ['NM-MOTOR-48', 'Servo motor 48 V, 750 W'],
   ['NM-SENSOR', 'Inductive sensor M12'],
+  ['NM-PACKER', 'Packaging station'],
+  ['NM-DRIVE', 'Drive module'],
 ].map(([sku, name], index) => ({
   id: id(index + 1),
   sku,

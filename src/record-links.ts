@@ -1,4 +1,6 @@
 import { isArticleId } from './article-api';
+import { bomExplorerRoute } from './bom-explorer-api';
+import { validRevision, validSku } from './bom-revision-api';
 import { workspaceModelsRoute } from './workspace-models-api';
 import {
   assignmentRevision,
@@ -199,6 +201,7 @@ export function recordReturnTarget(value: unknown): string | null {
       classificationAttributesRoute,
       warehouseRoute,
       workspaceModelsRoute,
+      bomExplorerRoute,
     ].includes(value)
   )
     return value;
@@ -238,6 +241,22 @@ export function recordReturnTarget(value: unknown): string | null {
     path.startsWith(`${materialShortagesRoute}/`) &&
     exactPlan(segments[2], segments[3], segments[4]);
   const partnerCatalog = path === partnersRoute;
+  const bomDirectory = path === bomExplorerRoute;
+  const bomDetail =
+    path.startsWith(`${bomExplorerRoute}/`) &&
+    ((segments.length === 5 &&
+      ['where-used', 'explosion', 'article'].includes(segments[3]) &&
+      validSku(segments[4])) ||
+      (segments.length === 5 &&
+        validSku(segments[3]) &&
+        validRevision(segments[4])) ||
+      (segments.length === 6 &&
+        ((segments[3] === 'where-used' &&
+          validSku(segments[4]) &&
+          validRevision(segments[5])) ||
+          (validSku(segments[3]) &&
+            validRevision(segments[4]) &&
+            segments[5] === 'structure'))));
   const warehouseRecord =
     segments.length === 3 &&
     path.startsWith(`${warehouseRoute}/`) &&
@@ -318,6 +337,8 @@ export function recordReturnTarget(value: unknown): string | null {
     !materialPlan &&
     !frozenShortages &&
     !partnerCatalog &&
+    !bomDirectory &&
+    !bomDetail &&
     !warehouseRecord &&
     !warehouseCatalog &&
     !warehouseReservation &&
@@ -347,12 +368,23 @@ export function recordReturnTarget(value: unknown): string | null {
       classSuccessor ||
       receiptCheckpoint ||
       productionRun ||
+      bomDetail ||
       shipmentReview ||
       warehouseReservation
       ? null
       : `${path}${section}`;
   const params = new URLSearchParams(query);
   const scope = recordLinkScope(params);
+  const [bomSearch, ...extraBomSearch] = params.getAll('q');
+  const [bomSku, ...extraBomSkus] = params.getAll('sku');
+  const scopedBomSearch =
+    bomDirectory &&
+    !extraBomSearch.length &&
+    !extraBomSkus.length &&
+    ((bomSku === undefined &&
+      bomSearch &&
+      /^[^\p{Cc}]{1,64}$/u.test(bomSearch)) ||
+      (bomSearch === undefined && validSku(bomSku)));
   const role =
     partnerCatalog || (masterRecord && segments[1] === 'partners')
       ? partnerRoleParam(params)
@@ -368,11 +400,16 @@ export function recordReturnTarget(value: unknown): string | null {
   if (
     !scope ||
     scope === 'invalid' ||
-    params.size !== (role || exactAssignment || canonical ? 3 : 2)
+    params.size !==
+      (role || exactAssignment || canonical || scopedBomSearch ? 3 : 2)
   )
     return null;
   const verified = new URLSearchParams(partnerCatalogQuery(scope, role));
   if (exactAssignment) verified.set('assignment', String(exactAssignment));
   if (canonical) verified.set('view', 'canonical');
+  if (scopedBomSearch) {
+    if (bomSearch) verified.set('q', bomSearch);
+    if (bomSku) verified.set('sku', bomSku);
+  }
   return `${path}?${verified}${section}`;
 }

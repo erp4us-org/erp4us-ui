@@ -1,0 +1,177 @@
+<erp-section [title]="t()('bomDraftStatus') + ' · ' + draft().identifier">
+  @if (busy()) {
+    <erp-feedback [message]="t()('busy')" />
+  }
+  @if (notice(); as message) {
+    <erp-feedback [message]="t()(message)" />
+  }
+  @if (issueCode(); as code) {
+    <p>
+      <code>{{ code }}</code>
+    </p>
+  }
+  @if (issues().length) {
+    <ul>
+      @for (issue of issues(); track $index) {
+        <li>
+          {{
+            t()(
+              issue.severity === 'error' ? 'bomErrorIssue' : 'bomWarningIssue'
+            )
+          }}
+          · <code>{{ issue.code }}</code>
+          @if (issue.sku) {
+            · {{ issue.sku }}
+          }
+          · {{ issue.detail }}
+        </li>
+      }
+    </ul>
+  }
+  @if (needsRead()) {
+    <button type="button" (click)="readCurrent.emit()">
+      <svg lucideRefreshCw aria-hidden="true"></svg>{{ t()('bomReadAgain') }}
+    </button>
+  }
+  <div class="actions">
+    @if (canPick()) {
+      <button
+        type="button"
+        [disabled]="busy() || needsRead()"
+        (click)="validate()"
+      >
+        <svg lucideFileCheck aria-hidden="true"></svg
+        >{{ t()('bomValidateDraft') }}
+      </button>
+    }
+    @if (canRelease() && report()?.valid) {
+      <button
+        type="button"
+        [disabled]="busy() || needsRead()"
+        (click)="review.set({ kind: 'release' })"
+      >
+        <svg lucideCheck aria-hidden="true"></svg>{{ t()('bomReviewRelease') }}
+      </button>
+    }
+    <button
+      type="button"
+      [disabled]="busy() || needsRead()"
+      (click)="review.set({ kind: 'discard' })"
+    >
+      <svg lucideTrash2 aria-hidden="true"></svg>{{ t()('bomReviewDiscard') }}
+    </button>
+  </div>
+  @if (review(); as decision) {
+    <div class="card">
+      <p>
+        {{ draft().identifier }} · {{ t()('bomVersion') }} {{ draft().version }}
+      </p>
+      <p>
+        {{
+          t()(
+            decision.kind === 'release'
+              ? 'bomConfirmRelease'
+              : 'bomConfirmDiscard'
+          )
+        }}
+      </p>
+      <div class="actions">
+        <button
+          type="button"
+          class="primary"
+          (click)="change(decision)"
+          [disabled]="busy() || needsRead()"
+        >
+          <svg lucideCheck aria-hidden="true"></svg
+          >{{ t()(decision.kind === 'release' ? 'bomRelease' : 'bomDiscard') }}
+        </button>
+        <button type="button" (click)="review.set(null)">
+          <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+        </button>
+      </div>
+    </div>
+  }
+</erp-section>
+<erp-section [title]="t()('bomSaveProperties')">
+  <form class="form-width" (submit)="$event.preventDefault(); saveProperties()">
+    <label for="draft-valid-from">{{ t()('bomValidFrom') }}</label>
+    <input id="draft-valid-from" type="date" [formControl]="from" />
+    <label for="draft-valid-to">{{ t()('bomValidTo') }}</label>
+    <input id="draft-valid-to" type="date" [formControl]="to" />
+    <label for="draft-note">{{ t()('bomNote') }}</label>
+    <textarea id="draft-note" [formControl]="note"></textarea>
+    <div class="actions">
+      <button type="submit" [disabled]="busy() || needsRead()">
+        <svg lucideSave aria-hidden="true"></svg>{{ t()('bomSaveProperties') }}
+      </button>
+    </div>
+  </form>
+</erp-section>
+<erp-section [title]="t()('bomSaveLine')">
+  @if (draft().lines.length) {
+    <ul>
+      @for (line of draft().lines; track line.position) {
+        <li>
+          {{ line.sku }} · {{ line.name }} · {{ line.pieces }} {{ line.unit }}
+          <div class="actions">
+            @if (canPick()) {
+              <button
+                type="button"
+                (click)="edit(line, quantity)"
+                [disabled]="busy() || needsRead()"
+              >
+                <svg lucidePencil aria-hidden="true"></svg
+                >{{ t()('bomEditLine') }} · {{ line.sku }}
+              </button>
+            }
+            <button
+              type="button"
+              (click)="change({ kind: 'remove', sku: line.sku })"
+              [disabled]="busy() || needsRead()"
+            >
+              <svg lucideTrash2 aria-hidden="true"></svg
+              >{{ t()('bomRemoveLine') }} · {{ line.sku }}
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+  @if (canPick()) {
+    <erp-bom-article-picker
+      fieldId="draft-component"
+      [connect]="connect()"
+      [disabled]="busy() || needsRead()"
+      (selected)="chooseArticle($event)"
+    />
+  }
+  <form
+    class="form-width"
+    (submit)="$event.preventDefault(); saveLine()"
+    [hidden]="!canPick()"
+  >
+    @if (component(); as selected) {
+      <p>{{ selected.sku }} · {{ selected.name }}</p>
+    }
+    <label for="draft-line-quantity">{{ t()('bomPieces') }}</label>
+    <input
+      #quantity
+      id="draft-line-quantity"
+      inputmode="numeric"
+      [formControl]="pieces"
+      maxlength="7"
+      required
+    />
+    <label for="draft-line-revision">{{ t()('bomComponentRevision') }}</label>
+    <input id="draft-line-revision" [formControl]="revision" maxlength="32" />
+    <div class="actions">
+      <button
+        type="submit"
+        class="primary"
+        [disabled]="!component() || busy() || needsRead()"
+      >
+        <svg lucideSave aria-hidden="true"></svg>{{ t()('bomSaveLine') }}
+      </button>
+    </div>
+  </form>
+</erp-section>

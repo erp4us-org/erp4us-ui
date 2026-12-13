@@ -1,0 +1,10 @@
+{
+  "ui": "6f27b4b004c5966bbfb3b46e9cf95c54c3d629f5",
+  "setup": "NovaMotion simulation, mock Angular build",
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "route": "/manufacturing/boms?tenant=ddcae139-c1e8-47d2-8b48-349cb6f30ce5&organization=3e793fb5-75a7-45f6-8f66-45a58fcec674&q=packaging",
+  "locale": "en"
+}

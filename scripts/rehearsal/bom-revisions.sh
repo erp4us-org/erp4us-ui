@@ -3,8 +3,8 @@
 set -euo pipefail
 
 ui=$(cd -- "$(dirname -- "$0")/../.." && pwd)
-cd -- "${1:?Pass a fresh disposable checkout of Backend #349}"
-backend_sha=8a0b421a786b5fbae61402ad72ebb86bb2874b57
+cd -- "${1:?Pass a fresh disposable checkout of Backend #562}"
+backend_sha=8890831f0a4a3b1782ae67bc2c815f46d878780c
 test "$(git rev-parse HEAD)" = "$backend_sha"
 test -z "$(git status --porcelain --untracked-files=normal)"
 for path in .env .dev-auth; do
@@ -18,6 +18,9 @@ export COMPOSE_PARALLEL_LIMIT="${COMPOSE_PARALLEL_LIMIT:-1}"
 export ERP4US_IDENTITY_DIR=./.dev-auth ERP4US_TEST_IDENTITY_DIR=./.dev-auth
 export ERP4US_TEST_ENV_FILE=.env
 export ERP4US_BOM_BACKEND="$PWD"
+export ERP4US_BOM_BACKEND_SHA="$backend_sha"
+export ERP4US_BOM_UI_SHA
+ERP4US_BOM_UI_SHA=$(git -C "$ui" rev-parse HEAD)
 unset ERP4US_PLAYWRIGHT_FIXTURE_PORT ERP4US_E2E_STATIC_RUNTIME
 unset ERP4US_REAL_OIDC_E2E ERP4US_EXECUTION_E2E ERP4US_MASTER_DATA_IMAGE
 
@@ -42,4 +45,4 @@ compose up --no-build -d master-data manufacturing
 compose run --rm -T manufacturing-seed
 python3 tests/integration/manufacturing.py
 
-(cd -- "$ui" && npm run test:e2e -- tests/bom-revision-live.spec.ts --workers=1)
+(cd -- "$ui" && npm run test:e2e -- tests/bom-revision-live.spec.ts tests/bom-explorer-live.spec.ts --workers=1)

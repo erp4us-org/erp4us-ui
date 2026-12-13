@@ -394,7 +394,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: erp4us-org/erp4us
-          ref: 8a0b421a786b5fbae61402ad72ebb86bb2874b57
+          ref: 8890831f0a4a3b1782ae67bc2c815f46d878780c
           path: backend
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -404,6 +404,13 @@ jobs:
       - run: npm ci
       - uses: ./.github/actions/install-ci-chromium
       - run: bash scripts/rehearsal/bom-revisions.sh backend
+      - name: Save scoped BOM browser evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bom-explorer-browser-${{ github.run_attempt }}-${{ github.sha }}
+          path: test-results/bom-explorer-*/bom-*
+          if-no-files-found: warn
 
   pinned-receipt-timing:
     runs-on: ubuntu-24.04
