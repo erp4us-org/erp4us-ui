@@ -98,10 +98,14 @@
     />
     @if (layouts.value(); as evidence) {
       @if (evidence.kind === 'ok' && !layouts.isLoading()) {
-        <form class="filter-bar" (ngSubmit)="prepare()">
+        <form
+          class="filter-bar"
+          [formGroup]="transferForm"
+          (ngSubmit)="prepare()"
+        >
           <label>
             {{ t()('partialSourceBin') }}
-            <select [formControl]="sourceBin" required>
+            <select formControlName="sourceBin" required>
               <option value="">{{ t()('warehouseChooseLocation') }}</option>
               @for (bin of evidence.source.locations; track bin.id) {
                 <option [value]="bin.id">
@@ -113,7 +117,7 @@
           <label>
             {{ t()('partialDestinationBin') }} ·
             {{ evidence.destination.warehouse.code }}
-            <select [formControl]="destinationBin" required>
+            <select formControlName="destinationBin" required>
               <option value="">{{ t()('warehouseChooseLocation') }}</option>
               @for (bin of evidence.destination.locations; track bin.id) {
                 <option [value]="bin.id">
@@ -125,7 +129,7 @@
           <label>
             {{ t()('partialTransferQuantity') }}
             <input
-              [formControl]="pieces"
+              formControlName="pieces"
               inputmode="numeric"
               maxlength="4"
               required
@@ -140,7 +144,11 @@
         <erp-feedback
           [message]="
             t()(
-              evidence.kind === 'denied' ? 'stockDenied' : 'warehouseReadFailed'
+              evidence.kind === 'denied'
+                ? 'stockDenied'
+                : evidence.kind === 'stale'
+                  ? 'partialStale'
+                  : 'warehouseReadFailed'
             )
           "
         />

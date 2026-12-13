@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
   LucideArrowLeft,
@@ -115,11 +115,11 @@ export class PartialReplenishment {
   protected readonly uncertain = signal(false);
   protected readonly notice = signal<Message | null>(null);
   protected readonly receipt = signal<Receipt | null>(null);
-  protected readonly sourceBin = new FormControl('', { nonNullable: true });
-  protected readonly destinationBin = new FormControl('', {
-    nonNullable: true,
+  protected readonly transferForm = new FormGroup({
+    sourceBin: new FormControl('', { nonNullable: true }),
+    destinationBin: new FormControl('', { nonNullable: true }),
+    pieces: new FormControl('', { nonNullable: true }),
   });
-  protected readonly pieces = new FormControl('', { nonNullable: true });
   protected readonly layouts = resource({
     params: () => {
       const source = this.source();
@@ -139,6 +139,8 @@ export class PartialReplenishment {
       ]);
       if (source.kind === 'denied' || destination.kind === 'denied')
         return { kind: 'denied' } as const;
+      if (source.kind === 'stale' || destination.kind === 'stale')
+        return { kind: 'stale' } as const;
       if (
         source.kind !== 'ok' ||
         destination.kind !== 'ok' ||
@@ -162,22 +164,24 @@ export class PartialReplenishment {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
-    effect(() => this.pieces.setValue(this.backordered()));
+    effect(() =>
+      this.transferForm.controls.pieces.setValue(this.backordered()),
+    );
     effect(() => this.formHeading()?.nativeElement.focus());
     effect(() => this.reviewHeading()?.nativeElement.focus());
     effect(() => this.receiptHeading()?.nativeElement.focus());
   }
 
   protected select(source: Warehouse | null) {
-    this.sourceBin.reset();
-    this.destinationBin.reset();
+    this.transferForm.controls.sourceBin.reset();
+    this.transferForm.controls.destinationBin.reset();
     this.notice.set(null);
     this.source.set(source);
   }
 
   protected reloadLayouts() {
-    this.sourceBin.reset();
-    this.destinationBin.reset();
+    this.transferForm.controls.sourceBin.reset();
+    this.transferForm.controls.destinationBin.reset();
     this.layouts.reload();
   }
 
@@ -191,14 +195,16 @@ export class PartialReplenishment {
 
   protected prepare() {
     const layout = this.layouts.value();
-    const quantity = this.pieces.value;
+    const {
+      sourceBin,
+      destinationBin,
+      pieces: quantity,
+    } = this.transferForm.getRawValue();
     if (layout?.kind !== 'ok' || this.layouts.isLoading() || this.review())
       return;
-    const from = layout.source.locations.find(
-      ({ id }) => id === this.sourceBin.value,
-    );
+    const from = layout.source.locations.find(({ id }) => id === sourceBin);
     const to = layout.destination.locations.find(
-      ({ id }) => id === this.destinationBin.value,
+      ({ id }) => id === destinationBin,
     );
     if (
       !from ||
