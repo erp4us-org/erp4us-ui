@@ -73,10 +73,11 @@ test('find an Article from the workspace and open its details', async ({
       await result.click();
 
       await expect(page).toHaveURL(scopedDetail);
+      const main = page.getByRole('main');
       await expect(
-        page.getByRole('heading', { name: article.name }),
+        main.getByRole('heading', { name: article.name }),
       ).toBeVisible();
-      await expect(page.getByText('Revision', { exact: true })).toBeVisible();
+      await expect(main.getByText('Revision', { exact: true })).toBeVisible();
       await caption('Open the Article to inspect its SKU and revision.', 3600);
       expect(
         unexpected,
