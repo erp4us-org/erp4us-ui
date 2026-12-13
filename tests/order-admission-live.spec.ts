@@ -6,9 +6,7 @@ async function signIn(page: Page, bearer: string) {
   await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill(bearer);
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await page
-    .getByLabel('Company and organization')
-    .selectOption({ label: 'NovaMotion' });
+  await selectNovaMotion(page.getByLabel('Company and organization'));
 }
 
 test('real API: allocate and consume a confirmed Sales line across bins, replay and read the recorded decision', async ({
@@ -317,3 +315,4 @@ print(json.dumps(dict(code=code, bins=bins, command=command, order=order,
     fullPage: true,
   });
 });
+import { selectNovaMotion } from './support/workspace-preferences';

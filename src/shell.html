@@ -2,122 +2,41 @@
   t()('skip')
 }}</a>
 <header class="topbar">
-  <a class="brand" routerLink="/" aria-label="erp4us">
-    <img src="/brand/symbol.svg" alt="" width="34" height="34" />
-    <span>erp<b>4</b>us</span>
-  </a>
-  <span class="organization"
-    ><svg lucideBuilding2 aria-hidden="true"></svg>
-    @if (api.grants().length) {
-      <label class="sr-only" for="organization-scope">{{
-        t()('selectScope')
-      }}</label>
-      <select
-        id="organization-scope"
-        #scope
-        [value]="api.selectedIndex()"
-        (change)="api.selectGrant(+scope.value)"
-      >
-        @for (grant of api.grants(); track $index) {
-          <option [value]="$index">{{ api.scopeLabel(grant) }}</option>
-        }
-      </select>
-    } @else if (api.diagnosticsPermissions().length) {
-      {{ t()('platformContext') }}
-    } @else {
-      {{ t()('scope') }}
-    }
-  </span>
-  <div class="global-controls">
-    <button type="button" popovertarget="workspace-settings">
-      <svg lucideSettings aria-hidden="true"></svg>
-      <span>
-        {{ t()('shellSettings') }}
-        @if (api.signedIn()) {
-          ·
-          @if (api.displayName(); as name) {
-            <bdi>{{ name }}</bdi>
-          } @else {
-            {{ t()('shellSignedIn') }}
-          }
-        }
-      </span>
-    </button>
-  </div>
-  <div
-    #settings
-    id="workspace-settings"
-    class="workspace-settings"
-    popover="auto"
-    role="region"
-    [attr.aria-label]="t()('shellSettings')"
-  >
-    @if (api.displayName(); as name) {
-      <p class="settings-user">
-        <bdi>{{ name }}</bdi>
-      </p>
-    }
-    <label for="language">{{ t()('language') }}</label>
-    <select
-      id="language"
-      #language
-      [value]="prefs.locale()"
-      (change)="prefs.locale.set(language.value === 'de' ? 'de' : 'en')"
-    >
-      <option value="en" lang="en">English</option>
-      <option value="de" lang="de">Deutsch</option>
-    </select>
-    <label for="theme">{{ t()('theme') }}</label>
-    <select
-      id="theme"
-      #theme
-      [value]="prefs.theme()"
-      (change)="
-        prefs.theme.set(
-          theme.value === 'light'
-            ? 'light'
-            : theme.value === 'dark'
-              ? 'dark'
-              : 'system'
-        )
-      "
-    >
-      <option value="system">{{ t()('systemTheme') }}</option>
-      <option value="light">{{ t()('lightTheme') }}</option>
-      <option value="dark">{{ t()('darkTheme') }}</option>
-    </select>
-    <label for="density">{{ t()('density') }}</label>
-    <select
-      id="density"
-      #density
-      [value]="prefs.density()"
-      (change)="
-        prefs.density.set(
-          density.value === 'compact' ? 'compact' : 'comfortable'
-        )
-      "
-    >
-      <option value="comfortable">{{ t()('comfortable') }}</option>
-      <option value="compact">{{ t()('compact') }}</option>
-    </select>
-    @if (loopback || identity.available()) {
-      <div class="workspace-account-actions">
-        <a
-          class="button"
-          routerLink="/local-access"
-          [queryParams]="accessQuery()"
-          (click)="settings.hidePopover()"
+  <div class="workspace-start">
+    <a class="brand" routerLink="/" aria-label="erp4us">
+      <img src="/brand/symbol.svg" alt="" width="34" height="34" />
+      <span>erp<b>4</b>us</span>
+    </a>
+    <span class="organization">
+      <svg lucideBuilding2 aria-hidden="true"></svg>
+      @let selectedGrant = api.grant();
+      @if (api.grants().length) {
+        <label class="sr-only" for="organization-scope">{{
+          t()('selectScope')
+        }}</label>
+        <select
+          id="organization-scope"
+          #scope
+          [value]="api.selectedIndex()"
+          [attr.title]="selectedGrant ? api.scopeLabel(selectedGrant) : null"
+          (change)="api.selectGrant(+scope.value)"
         >
-          <svg lucideLogIn aria-hidden="true"></svg
-          >{{ t()(loopback ? 'access' : 'workspaceAccess') }}
-        </a>
-        @if (identity.available() && api.hasCredential()) {
-          <button type="button" (click)="identity.signOut()">
-            <svg lucideLogOut aria-hidden="true"></svg>{{ t()('signOut') }}
-          </button>
-        }
-      </div>
-    }
+          @for (grant of api.grants(); track $index) {
+            <option
+              [value]="$index"
+              [attr.data-tenant]="grant.tenant_id"
+              [attr.data-organization]="grant.organization_id"
+            >
+              {{ api.scopeLabel(grant) }}
+            </option>
+          }
+        </select>
+      } @else if (api.diagnosticsPermissions().length) {
+        {{ t()('platformContext') }}
+      } @else {
+        {{ t()('scope') }}
+      }
+    </span>
   </div>
   @if (api.freshCredential() && api.grant()) {
     <erp-workspace-goal class="workspace-entry">
@@ -170,6 +89,103 @@
       </nav>
     </erp-workspace-goal>
   }
+  @let accountName =
+    api.signedIn() ? (api.displayName() ?? t()('shellSignedIn')) : null;
+  <div class="workspace-account">
+    <button
+      type="button"
+      class="account-trigger"
+      popovertarget="workspace-settings"
+      [attr.title]="accountName ?? t()('shellSettings')"
+    >
+      <svg lucideCircleUserRound aria-hidden="true"></svg>
+      <span [class.sr-only]="accountName">{{ t()('shellSettings') }}</span>
+      @if (accountName) {
+        <span class="sr-only"> · </span>
+        <bdi class="account-name">{{ accountName }}</bdi>
+      }
+      <svg lucideChevronDown aria-hidden="true"></svg>
+    </button>
+    <div
+      #settings
+      id="workspace-settings"
+      class="workspace-settings"
+      popover="auto"
+      role="region"
+      aria-labelledby="workspace-settings-heading"
+    >
+      @if (accountName) {
+        <p class="settings-user">
+          <bdi>{{ accountName }}</bdi>
+        </p>
+      }
+      <h2 id="workspace-settings-heading">{{ t()('shellSettings') }}</h2>
+      <label for="language">{{ t()('language') }}</label>
+      <select
+        id="language"
+        #language
+        [value]="prefs.locale()"
+        (change)="prefs.locale.set(language.value === 'de' ? 'de' : 'en')"
+      >
+        <option value="en" lang="en">English</option>
+        <option value="de" lang="de">Deutsch</option>
+      </select>
+      <label for="theme">{{ t()('theme') }}</label>
+      <select
+        id="theme"
+        #theme
+        [value]="prefs.theme()"
+        (change)="
+          prefs.theme.set(
+            theme.value === 'light'
+              ? 'light'
+              : theme.value === 'dark'
+                ? 'dark'
+                : 'system'
+          )
+        "
+      >
+        <option value="system">{{ t()('systemTheme') }}</option>
+        <option value="light">{{ t()('lightTheme') }}</option>
+        <option value="dark">{{ t()('darkTheme') }}</option>
+      </select>
+      <label for="density">{{ t()('density') }}</label>
+      <select
+        id="density"
+        #density
+        [value]="prefs.density()"
+        (change)="
+          prefs.density.set(
+            density.value === 'compact' ? 'compact' : 'comfortable'
+          )
+        "
+      >
+        <option value="comfortable">{{ t()('comfortable') }}</option>
+        <option value="compact">{{ t()('compact') }}</option>
+      </select>
+      @if (loopback || identity.available()) {
+        <div class="workspace-account-actions">
+          <a
+            class="button"
+            routerLink="/local-access"
+            [queryParams]="accessQuery()"
+            (click)="settings.hidePopover()"
+          >
+            <svg lucideLogIn aria-hidden="true"></svg
+            >{{ t()(loopback ? 'access' : 'workspaceAccess') }}
+          </a>
+          @if (identity.available() && api.hasCredential()) {
+            <button
+              type="button"
+              (click)="settings.hidePopover(); identity.signOut()"
+            >
+              <svg lucideLogOut aria-hidden="true"></svg>{{ t()('signOut') }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </div>
 </header>
 
 <div class="shell-scroll">
@@ -264,6 +280,16 @@
     }
     <div class="content" [class.with-panel]="panelOpen()">
       <main #main id="content" tabindex="-1">
+        @if (simulatedWorkspace) {
+          <a
+            class="simulation-label"
+            href="/__mock"
+            target="_blank"
+            rel="noopener"
+          >
+            {{ t()('shellSimulation') }}
+          </a>
+        }
         @if (current()?.groups?.length || contextPanel()) {
           <div class="page-controls">
             @if (current()?.groups?.length) {

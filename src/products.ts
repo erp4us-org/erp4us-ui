@@ -402,14 +402,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
       <erp-section [title]="t()('general')">
         <dl class="entity-details">
           <dt>{{ t()('sku') }}</dt>
-          <dd class="technical">{{ record.sku }}</dd>
-          <dt>{{ t()('name') }}</dt>
-          <dd>{{ record.name }}</dd>
-          <dt>{{ t()('id') }}</dt>
-          <dd>
-            <span class="technical">{{ record.id }}</span>
-            <small>{{ t()('articleIdMeaning') }}</small>
-          </dd>
+          <dd>{{ record.sku }}</dd>
           <dt>{{ t()('revision') }}</dt>
           <dd>
             {{ formatRevision(record.revision) }}
@@ -459,6 +452,13 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           </form>
         }
       </erp-section>
+      <details class="record-provenance">
+        <summary>{{ t()('id') }}</summary>
+        <p>
+          <code>{{ record.id }}</code>
+        </p>
+        <p>{{ t()('articleIdMeaning') }}</p>
+      </details>
       @if (
         canReadManagement() && record.id.toLowerCase() === id().toLowerCase()
       ) {

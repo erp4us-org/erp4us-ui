@@ -315,7 +315,9 @@ interface Page<T> {
                   <th scope="col" class="product-column">
                     {{ t()('planningProduct') }}
                   </th>
-                  <th scope="col">{{ t()('planningPieces') }}</th>
+                  <th scope="col" class="quantity">
+                    {{ t()('planningPieces') }}
+                  </th>
                   <th scope="col" class="total-column">
                     {{ t()('salesOrderTotal') }}
                   </th>

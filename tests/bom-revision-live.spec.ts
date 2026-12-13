@@ -40,9 +40,7 @@ print(json.dumps({
   ) as { token: string; tenant: string; organization: string };
   await connectBomPlanner(page, token);
   const scope = page.getByLabel('Company and organization');
-  await scope.selectOption({
-    label: `${tenant.slice(0, 8)} / ${organization.slice(0, 8)}`,
-  });
+  await selectCompanyScope(scope, tenant, organization);
   await openWorkspaceConversation(page);
   await page.getByRole('link', { name: bomTitle }).click();
   await expect(page.getByRole('heading', { name: bomTitle })).toBeVisible();
@@ -131,7 +129,7 @@ print(json.dumps({
   expect((await preview).status()).toBe(200);
   await expect(page.getByText('30 EA · FIELD-CLIP — Clip')).toBeVisible();
 
-  await scope.selectOption({ label: 'NovaMotion' });
+  await selectNovaMotion(scope);
   await expect(page.getByText('30 EA · FIELD-CLIP — Clip')).toHaveCount(0);
   await expect(exact.getByLabel('SKU', { exact: true })).toHaveValue('');
   await exact.getByLabel('SKU', { exact: true }).fill('FIELD-KIT');
@@ -147,3 +145,7 @@ print(json.dumps({
     page.getByText(/no authored definition for that exact SKU/),
   ).toBeVisible();
 });
+import {
+  selectCompanyScope,
+  selectNovaMotion,
+} from './support/workspace-preferences';

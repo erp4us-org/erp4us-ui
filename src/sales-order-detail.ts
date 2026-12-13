@@ -44,8 +44,8 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
   ],
   template: `
     <erp-page-heading
-      [title]="t()('salesOrderDetail')"
-      [description]="t()('salesOrderDetailIntro')"
+      [title]="orderReference() || t()('salesOrderDetail')"
+      [description]="order()?.customer.name ?? t()('salesOrderDetailIntro')"
     />
     <erp-process-navigator
       [label]="t()('salesNavigation')"
@@ -65,9 +65,8 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
       }
     }
     @if (order(); as saved) {
-      <section class="card" aria-labelledby="sales-order-reference">
-        <h2 id="sales-order-reference">{{ orderReference() }}</h2>
-        <h3>
+      <section class="card" aria-labelledby="sales-order-status">
+        <h2 id="sales-order-status">
           {{ t()('salesOrderStatus') }}:
           <erp-status-label
             [tone]="saved.status === 'confirmed' ? 'success' : 'neutral'"
@@ -80,7 +79,7 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
               )
             }}
           </erp-status-label>
-        </h3>
+        </h2>
         <dl class="entity-details">
           <dt>{{ t()('customer') }}</dt>
           <dd>{{ saved.customer.code }} · {{ saved.customer.name }}</dd>
@@ -103,10 +102,14 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
           </dd>
           <dt>{{ t()('salesOrderTotal') }}</dt>
           <dd>{{ saved.currency }} {{ priceFormat().format(+saved.total) }}</dd>
-          <dt>{{ t()('salesOrderId') }}</dt>
-          <dd class="technical">{{ saved.id }}</dd>
         </dl>
       </section>
+      <details class="record-provenance">
+        <summary>{{ t()('salesOrderId') }}</summary>
+        <p>
+          <code>{{ saved.id }}</code>
+        </p>
+      </details>
     }
   `,
   styles: `

@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ArticleApi, isLoopback } from './article-api';
 import { readBoundedJson } from './bounded-json';
+import { loopbackPreviewIssuer } from './loopback-profile';
 import { recordReturnTarget } from './record-links';
 import {
   decodeStockWarehouse,
@@ -174,10 +175,7 @@ export class BrowserIdentity {
               'http://127.0.0.1:14200',
               'https://127.0.0.1:19443/realms/erp4us-execution',
             ]
-          : [
-              'http://127.0.0.1:4200',
-              'https://127.0.0.1:9443/realms/erp4us-preview',
-            ];
+          : ['http://127.0.0.1:4200', loopbackPreviewIssuer];
         if (
           workspaceOrigin !== origin ||
           issuer !== reviewedIssuer ||

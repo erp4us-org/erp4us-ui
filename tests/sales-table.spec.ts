@@ -151,6 +151,12 @@ for (const scenario of [
       await expect(table.getByRole('columnheader')).toHaveText([
         ...scenario.headers,
       ]);
+      await expect(
+        table.getByRole('columnheader', {
+          name: scenario.headers[2],
+          exact: true,
+        }),
+      ).toHaveCSS('white-space', 'nowrap');
       await expect(page.locator('html')).toHaveCSS(
         'color-scheme',
         scenario.theme,
@@ -483,7 +489,11 @@ test('fixture: a saved result opens the exact live status through history and si
   await expect(
     main.getByRole('heading', { name: 'Status: Draft' }),
   ).toBeVisible();
-  await expect(main).toContainText(writes[0]);
+  const technical = main.getByText('Technical order ID', { exact: true });
+  const id = main.getByText(writes[0], { exact: true });
+  await expect(id).toBeHidden();
+  await technical.press('Enter');
+  await expect(id).toBeVisible();
   await expect(main).toContainText('EUR 2,490.00');
   await expect(
     main.getByRole('button', { name: /Confirm order|Save draft/ }),

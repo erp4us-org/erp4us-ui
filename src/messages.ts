@@ -818,6 +818,8 @@ const en = {
     'Use your organization’s account. After signing in, check your company and organization. Sign out before switching accounts.',
   signInUnavailable: 'Sign-in is unavailable. Contact your administrator.',
   selectScope: 'Company and organization',
+  shellScopeNameUnavailable: 'Company and organization name unavailable',
+  shellScopeNumber: 'Scope',
   manufacturing: 'Manufacturing',
   productionRunReview: 'Saved production run',
   shipmentReview: 'Saved shipment review',
@@ -842,6 +844,7 @@ const en = {
   recordScopeDenied:
     'This link does not identify a company and organization where you have permission to open this record.',
   shellSettings: 'Personal settings',
+  shellSimulation: 'NovaMotion simulation · Scenario settings (new tab)',
   shellSignedIn: 'Signed in',
   shellWorkspaceGoal: 'Workspace goal',
   shellCollapseRail: 'Collapse module labels',
@@ -2105,6 +2108,9 @@ const de: typeof en = {
   signInUnavailable:
     'Die Anmeldung ist nicht verfügbar. Wende dich an deine Administration.',
   selectScope: 'Mandant und Organisation',
+  shellScopeNameUnavailable:
+    'Name für Mandant und Organisation nicht verfügbar',
+  shellScopeNumber: 'Bereich',
   manufacturing: 'Fertigung',
   productionRunReview: 'Gespeicherter Fertigungslauf',
   shipmentReview: 'Gespeicherter Versand',
@@ -2130,6 +2136,7 @@ const de: typeof en = {
   recordScopeDenied:
     'Der Link verweist nicht auf ein Unternehmen und eine Organisation, in denen Sie diesen Datensatz öffnen dürfen.',
   shellSettings: 'Persönliche Einstellungen',
+  shellSimulation: 'NovaMotion-Simulation · Szenarien (neuer Tab)',
   shellSignedIn: 'Angemeldet',
   shellWorkspaceGoal: 'Arbeitsbereichsziel',
   shellCollapseRail: 'Modulbeschriftungen einklappen',

@@ -45,12 +45,16 @@ type Turn = { question: string; result: AssistantResult };
         <p>
           <strong>{{ api.scopeLabel(grant) }}</strong>
         </p>
-        <p id="assistant-instructions">{{ t()('assistantIntro') }}</p>
+        <p id="assistant-instructions" [class.sr-only]="turns().length">
+          {{ t()('assistantIntro') }}
+        </p>
         <div class="actions">
-          <button type="button" (click)="example.emit()">
-            <svg lucideCornerDownLeft aria-hidden="true"></svg>
-            {{ t()('assistantExample') }}
-          </button>
+          @if (!turns().length) {
+            <button type="button" (click)="example.emit()">
+              <svg lucideCornerDownLeft aria-hidden="true"></svg>
+              {{ t()('assistantExample') }}
+            </button>
+          }
           <button
             type="button"
             class="primary"
