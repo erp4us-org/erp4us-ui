@@ -92,21 +92,31 @@ print(json.dumps({
   const goal = page.getByRole('banner').getByRole('textbox');
   const allResults = page.getByRole('link', { name: 'Show all results' });
   const articleType = main.getByRole('link', { name: 'Articles', exact: true });
+  const articleResults = main.getByRole('region', {
+    name: 'Articles',
+    exact: true,
+  });
+  const table = articleResults.getByRole('table', {
+    name: 'Articles',
+    exact: true,
+  });
+  const showArticles = async () => {
+    await allResults.click();
+    await articleType.click();
+    await expect(articleType).toHaveAttribute('aria-current', 'page');
+  };
   await goal.fill('motor');
   await goal.press('Enter');
-  await allResults.click();
-  await articleType.click();
-  await expect(
-    main.getByRole('table', { name: 'Articles', exact: true }),
-  ).toContainText(/motor/i);
+  await showArticles();
+  await expect(table).toContainText(/motor/i);
   await page.screenshot({ path: testInfo.outputPath('catalog-motor.png') });
-  const sort = main.getByLabel('Sort by');
-  const table = main.getByRole('table', { name: 'Articles', exact: true });
   await goal.fill(sku.toLowerCase());
   await goal.press('Enter');
-  await allResults.click();
-  await articleType.click();
-  await sort.selectOption('name');
+  await showArticles();
+  await articleResults
+    .getByLabel('Sort by', { exact: true })
+    .selectOption('name');
+  await expect(page).toHaveURL(/[?&]articleSort=name(?:&|$)/);
   await expect(table.getByRole('link').first()).toHaveText(sku);
   await expect(table.getByRole('link').nth(1)).toHaveText(`A-${suffix}`);
 
@@ -118,13 +128,14 @@ print(json.dumps({
   );
   await goal.press('Enter');
   expect((await firstSearchPage).status()).toBe(200);
-  await allResults.click();
-  await articleType.click();
+  await showArticles();
   await expect(
     main.getByText(`Motor ${suffix}`, { exact: true }),
   ).toBeVisible();
-  const next = main.getByRole('button', { name: 'Next page' });
-  const previous = main.getByRole('button', { name: 'Previous page' });
+  const next = articleResults.getByRole('button', { name: 'Next page' });
+  const previous = articleResults.getByRole('button', {
+    name: 'Previous page',
+  });
   for (let start = 1; start <= 140; start += 20) {
     const expected = Array.from(
       { length: 20 },
@@ -138,7 +149,7 @@ print(json.dumps({
   await previous.click();
   await expect(table.getByRole('link').last()).toHaveText(`UI-${suffix}-140`);
   await next.click();
-  const result = main.getByRole('link', { name: sku, exact: true });
+  const result = table.getByRole('link', { name: sku, exact: true });
   await result.scrollIntoViewIfNeeded();
   await expect(result).toBeInViewport();
   await page.screenshot({ path: testInfo.outputPath('catalog-desktop.png') });
