@@ -190,12 +190,17 @@ print(json.dumps({
 
   await page.getByLabel('What do you want to do?').fill('Find BOMs');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await page.getByText('Create draft revision', { exact: true }).press('Enter');
-  await page.getByLabel('Find exact Article', { exact: true }).fill('UI-KIT');
-  await page.getByRole('button', { name: 'Find exact Article' }).click();
-  await page.getByRole('button', { name: 'UI-KIT · Service kit' }).click();
-  await page.getByLabel('New BOM revision code').fill('A');
-  await page.getByRole('button', { name: 'Create draft revision' }).click();
+  const createDraft = page
+    .getByRole('main')
+    .locator('summary')
+    .filter({ hasText: /^\s*Create draft revision\s*$/ });
+  await createDraft.press('Enter');
+  const draft = createDraft.locator('..');
+  await draft.getByLabel('Find exact Article', { exact: true }).fill('UI-KIT');
+  await draft.getByRole('button', { name: 'Find exact Article' }).click();
+  await draft.getByRole('button', { name: 'UI-KIT · Service kit' }).click();
+  await draft.getByLabel('New BOM revision code').fill('A');
+  await draft.getByRole('button', { name: 'Create draft revision' }).click();
   await expect(
     page.getByRole('heading', { name: 'Service kit', exact: true }),
   ).toBeVisible();

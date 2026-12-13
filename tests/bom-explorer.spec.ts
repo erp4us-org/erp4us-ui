@@ -5,6 +5,97 @@ import { connectBomPlanner } from './support/bom-revisions';
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
 
+test('shared BOM filters preserve the global search and reset owner pagination', async ({
+  page,
+}) => {
+  const reads: Record<string, string>[] = [];
+  await page.route('**/v1/session', (route) =>
+    route.fulfill({
+      json: {
+        grants: [
+          {
+            tenant_id: tenant,
+            organization_id: organization,
+            permissions: [
+              'manufacturing.plan.read',
+              'manufacturing.bom-revision.draft',
+            ],
+          },
+        ],
+      },
+    }),
+  );
+  await page.route('**/v1/manufacturing/boms?*', (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    reads.push(Object.fromEntries(query));
+    const revision = query.has('after_revision') ? 'B' : 'A';
+    const drafts = query.get('status') === 'draft';
+    return route.fulfill({
+      json: {
+        items: [
+          {
+            sku: 'FRAME',
+            revision,
+            identifier: `FRAME/${revision}`,
+            name: 'Frame',
+            status: drafts ? 'draft' : 'released',
+            source: 'authored',
+            version: 1,
+            line_count: 1,
+            usage: 'top_level',
+          },
+        ],
+        next_after:
+          drafts && revision === 'A'
+            ? { key: 'frame', sku: 'FRAME', revision: 'A' }
+            : null,
+      },
+    });
+  });
+
+  await connectBomPlanner(page, 'synthetic-bom-fixture', false);
+  await page.getByLabel('What do you want to do?').fill('Find BOMs frame');
+  await page
+    .getByRole('button', { name: 'Continue', exact: true })
+    .press('Enter');
+  const directory = page.getByRole('region', { name: 'BOM directory' });
+  await expect(directory.getByRole('link', { name: 'FRAME/A' })).toBeVisible();
+  await directory.getByLabel('Revision status').selectOption('draft');
+  await directory.getByLabel('Effectivity date').fill('2030-01-02');
+  await directory.getByLabel('Sort by').selectOption('name');
+  await directory.getByRole('button', { name: 'Apply filters' }).press('Enter');
+
+  const defaults = { q: 'frame', limit: '10', status: 'released', sort: 'sku' };
+  const filtered = {
+    ...defaults,
+    status: 'draft',
+    sort: 'name',
+    as_of: '2030-01-02',
+  };
+  await expect.poll(() => reads.at(-1)).toEqual(filtered);
+  await directory.getByRole('button', { name: 'Next page' }).click();
+  await expect(directory.getByRole('link', { name: 'FRAME/B' })).toBeVisible();
+  expect(reads.at(-1)).toEqual({
+    ...filtered,
+    after_key: 'frame',
+    after_sku: 'FRAME',
+    after_revision: 'A',
+  });
+
+  await directory
+    .getByRole('button', { name: /Remove filter: Revision status/ })
+    .press('Enter');
+  await expect(directory.getByRole('link', { name: 'FRAME/A' })).toBeVisible();
+  expect(reads.at(-1)).toEqual({ ...filtered, status: 'released' });
+  const clear = directory.getByRole('button', { name: 'Clear filters' });
+  await expect(clear).toBeFocused();
+  await clear.press('Enter');
+  await expect.poll(() => reads.at(-1)).toEqual(defaults);
+  await expect(
+    directory.getByRole('list', { name: 'Active filters' }),
+  ).toHaveCount(0);
+});
+
 test('BOM navigation respects scope and shows incomplete usage separately from an empty result', async ({
   page,
 }) => {

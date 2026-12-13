@@ -13,7 +13,6 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   LucideChevronLeft,
   LucideChevronRight,
-  LucideFilter,
   LucideRefreshCw,
 } from '@lucide/angular';
 import { bomExplorerAccess } from './bom-explorer-access';
@@ -27,6 +26,7 @@ import {
   type BomResult,
 } from './bom-explorer-api';
 import { validSku } from './bom-revision-api';
+import { FilterBar, type ActiveFilter } from './filter-bar';
 import { Preferences } from './preferences';
 import { recordLinkScope } from './record-links';
 import { TableScroll } from './table-scroll';
@@ -36,6 +36,7 @@ import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
   imports: [
     BomDraftCreate,
     Feedback,
+    FilterBar,
     ListPanel,
     PageHeading,
     StatusLabel,
@@ -44,7 +45,6 @@ import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
     ReactiveFormsModule,
     LucideChevronLeft,
     LucideChevronRight,
-    LucideFilter,
     LucideRefreshCw,
   ],
   templateUrl: './bom-directory.html',
@@ -106,6 +106,19 @@ export class BomDirectory {
       sku: params.get('sku') ?? undefined,
     }),
   });
+  protected readonly activeFilters = computed(() => {
+    const { status, asOf } = this.criteria();
+    const t = this.t();
+    const filters: ActiveFilter[] = [];
+    if (status !== 'released')
+      filters.push({
+        key: 'status',
+        label: `${t('bomStatusFilter')}: ${t(status === 'draft' ? 'bomDraftStatus' : 'bomAllStatuses')}`,
+      });
+    if (asOf)
+      filters.push({ key: 'asOf', label: `${t('bomEffectiveOn')}: ${asOf}` });
+    return filters;
+  });
   protected readonly cursors = linkedSignal({
     source: this.criteria,
     computation: (): (BomCursor | null)[] => [null],
@@ -162,6 +175,26 @@ export class BomDirectory {
       sort: this.sort.value,
       asOf: this.asOf.value,
     }));
+  }
+
+  protected clearFilters() {
+    this.status.reset();
+    this.sort.reset();
+    this.asOf.reset();
+    this.apply();
+  }
+
+  protected removeFilter(key: string) {
+    if (key === 'status') {
+      this.status.reset();
+      this.criteria.update((value) => ({
+        ...value,
+        status: this.status.value,
+      }));
+    } else if (key === 'asOf') {
+      this.asOf.reset();
+      this.criteria.update((value) => ({ ...value, asOf: this.asOf.value }));
+    }
   }
 
   protected move(cursor: BomCursor | null) {
