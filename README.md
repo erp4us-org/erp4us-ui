@@ -33,10 +33,9 @@ closing the assistant. The assistant fixture answers its example question
 about Articles containing `motor`; it makes no model calls. Rename an Article
 to exercise a reversible, in-memory write. Scenarios include an empty data set,
 800 ms latency on owner requests, denial, write conflict and unavailability.
-Unknown or unsupported operations return an explicit error. The Registry
-notification simulation exposes an
-alert and personal state; a UI revision without the opt-in inbox still reports
-it as unavailable.
+Unknown or unsupported operations return an explicit error. Open
+**Notifications** to see a synthetic shortage alert, advance your personal
+state and open the exact frozen Inventory evidence.
 
 The simulator uses the [pinned owner contracts](https://github.com/erp4us-org/erp4us/tree/caeac7e205d9995e9ab44654e4de652f9b8eba4c/contracts/openapi),
 the [assistant wire format](https://github.com/erp4us-org/erp4us/blob/c0bc426ca01952733c1ad91529abfbee16a58698/docs/development/workspace-intent-pilot.md#model-assisted-read-only-assistant-assistant_v1-516)
