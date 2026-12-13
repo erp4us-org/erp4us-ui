@@ -5,7 +5,7 @@
   aria-labelledby="catalog-heading"
 >
   @if (canRead()) {
-    <form [formGroup]="form" (ngSubmit)="apply()">
+    <form (submit)="$event.preventDefault(); apply()">
       <erp-filter-bar
         [additional]="true"
         [active]="activeFilters()"

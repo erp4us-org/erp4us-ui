@@ -7,7 +7,6 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
   LucideArrowLeft,
@@ -46,7 +45,6 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
     FilterBar,
     ArticlePimFilters,
     ListPanel,
-    ReactiveFormsModule,
     RouterLink,
     TableScroll,
     LucideArrowLeft,

@@ -21,7 +21,7 @@ import {
   LucideSearch,
   LucideSparkles,
 } from '@lucide/angular';
-import { filter, map } from 'rxjs';
+import { filter, map, startWith } from 'rxjs';
 import { ArticleApi } from './article-api';
 import { readArticleCatalog } from './article-catalog-api';
 import { exactArticleName } from './article-query';
@@ -525,7 +525,7 @@ export class WorkspaceGoalInput {
     const attempt = this.currentLiteralAttempt();
     return attempt?.result && 'page' in attempt.result
       ? {
-          matches: attempt.result.page.items,
+          matches: attempt.result.page.items.slice(0, 5),
           query: attempt.query,
           scopeLabel: attempt.scopeLabel,
           legacy: attempt.result.page.legacy,
@@ -607,8 +607,10 @@ export class WorkspaceGoalInput {
         filter(
           (event): event is NavigationEnd => event instanceof NavigationEnd,
         ),
-        map((event) => {
-          const tree = this.router.parseUrl(event.urlAfterRedirects);
+        map((event) => event.urlAfterRedirects),
+        startWith(this.router.url),
+        map((url) => {
+          const tree = this.router.parseUrl(url);
           const path = tree.root.children['primary']?.segments
             .map(({ path }) => path)
             .join('/');

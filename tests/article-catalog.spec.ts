@@ -112,7 +112,7 @@ for (const viewport of [
       }
       expect(scoped).toBe(organization);
       if (url.pathname === '/v1/articles:catalog') {
-        const { query, after, sort, filters } = request.postDataJSON();
+        const { query, after, filters } = request.postDataJSON();
         expect(request.method()).toBe('POST');
         expect(request.postDataJSON()).toEqual({
           ...(query ? { query } : {}),
@@ -124,8 +124,6 @@ for (const viewport of [
           limit: 20,
           sort: query ? 'relevance' : 'sku',
         });
-        if (query === 'unavailable') return route.fulfill({ status: 404 });
-        expect(sort).toBe(query ? 'relevance' : 'sku');
         if (after) expect(after).toEqual({ sku: 'NM-20', name: 'Bracket 20' });
         const matches = query ? [motor] : [motor, ...articles.slice(1)];
         const items = (after ? matches.slice(20) : matches.slice(0, 20)).map(
@@ -146,10 +144,8 @@ for (const viewport of [
         });
       }
       if (url.pathname === '/v1/articles:search-page') {
-        const { query } = request.postDataJSON();
-        expect(['motor', 'unavailable']).toContain(query);
         expect(request.postDataJSON()).toEqual({
-          query,
+          query: 'motor',
           limit: 20,
           sort: 'relevance',
           after: null,
@@ -238,10 +234,7 @@ for (const viewport of [
     await main.getByRole('button', { name: 'Clear filters' }).click();
     await expect(page).not.toHaveURL(/lifecycle=active/);
 
-    await page
-      .getByRole('link', { name: 'Products', exact: true })
-      .first()
-      .click();
+    await page.getByRole('link', { name: 'Master data', exact: true }).click();
     await expect(main.getByLabel('Search by SKU or name')).toHaveCount(0);
     await expect(main.getByLabel('SKU starts with')).toHaveCount(0);
 

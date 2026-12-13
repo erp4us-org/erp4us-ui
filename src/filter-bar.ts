@@ -24,7 +24,7 @@ export interface ActiveFilter {
         <button type="submit">
           <svg lucideFilter aria-hidden="true"></svg>{{ t()('applyFilters') }}
         </button>
-        <button type="button" (click)="cleared.emit()">
+        <button #reset type="button" (click)="cleared.emit()">
           <svg lucideRotateCcw aria-hidden="true"></svg
           >{{ t()('catalogClear') }}
         </button>
@@ -38,7 +38,10 @@ export interface ActiveFilter {
       >
         @for (filter of active(); track filter.key) {
           <li>
-            <button type="button" (click)="removed.emit(filter.key)">
+            <button
+              type="button"
+              (click)="reset.focus(); removed.emit(filter.key)"
+            >
               <svg lucideX aria-hidden="true"></svg>
               <span class="sr-only">{{ t()('removeFilter') }}:</span>
               {{ filter.label }}
