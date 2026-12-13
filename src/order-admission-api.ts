@@ -26,7 +26,7 @@ function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function positivePieces(value: unknown): value is string {
+export function positivePieces(value: unknown): value is string {
   return (
     typeof value === 'string' && /^(?:[1-9]\d{0,2}|1000)(?![\s\S])/.test(value)
   );

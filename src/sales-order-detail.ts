@@ -18,6 +18,7 @@ import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
 import { MasterDataGlossary } from './master-data-glossary';
 import type { Message } from './messages';
 import { admissionRead } from './order-admission-api';
+import { readPartialOrder, type PartialOrder } from './partial-order-api';
 import { Preferences } from './preferences';
 import { ProcessNavigator, type ProcessDestination } from './process-navigator';
 import {
@@ -30,9 +31,11 @@ import {
   salesAllocationSegment,
   salesOrdersRoute,
 } from './sales-api';
-import { Feedback, PageHeading, StatusLabel } from './ui';
+import { Feedback, PageHeading, Section, StatusLabel } from './ui';
 
-type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
+type ReadResult =
+  | Awaited<ReturnType<typeof readSalesOrderDetail>>
+  | { kind: 'partial'; order: PartialOrder };
 
 @Component({
   imports: [
@@ -40,12 +43,17 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
     LucideRefreshCw,
     PageHeading,
     ProcessNavigator,
+    Section,
     StatusLabel,
   ],
   template: `
     <erp-page-heading
       [title]="orderReference() || t()('salesOrderDetail')"
-      [description]="order()?.customer.name ?? t()('salesOrderDetailIntro')"
+      [description]="
+        order()?.customer.name ??
+        partialOrder()?.customer.name ??
+        t()('salesOrderDetailIntro')
+      "
     />
     <erp-process-navigator
       [label]="t()('salesNavigation')"
@@ -110,6 +118,19 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
           <code>{{ saved.id }}</code>
         </p>
       </details>
+    }
+    @if (partialOrder(); as saved) {
+      <erp-section [title]="t()('partialDelivery')">
+        <p>{{ saved.customer.code }} · {{ saved.customer.name }}</p>
+        <ul>
+          @for (line of saved.lines; track line.id) {
+            <li>
+              {{ line.name }} · {{ line.sku }} / {{ line.product_revision }}:
+              {{ piecesFormat().format(+line.pieces) }} {{ line.unit }}
+            </li>
+          }
+        </ul>
+      </erp-section>
     }
   `,
   styles: `
@@ -186,6 +207,10 @@ export class SalesOrderDetail {
     const result = this.result();
     return result?.kind === 'found' ? result.order : null;
   });
+  protected readonly partialOrder = computed(() => {
+    const result = this.result();
+    return result?.kind === 'partial' ? result.order : null;
+  });
   protected readonly destinations = computed(() => {
     const t = this.t();
     const order = this.order();
@@ -221,6 +246,8 @@ export class SalesOrderDetail {
   });
   protected readonly orderReference = computed(() => {
     const result = this.result();
+    if (result?.kind === 'partial')
+      return result.order.orderNumber ?? this.t()('salesUnnumberedDraft');
     if (result?.kind !== 'found') return '';
     if (result.order.status === 'draft')
       return this.t()('salesUnnumberedDraft');
@@ -238,6 +265,7 @@ export class SalesOrderDetail {
     if (error) return error;
     switch (this.result()?.kind) {
       case 'found':
+      case 'partial':
         return null;
       case 'denied':
         return 'salesReadRequired';
@@ -261,7 +289,7 @@ export class SalesOrderDetail {
       const { id } = access;
       const headers = this.api.requestHeaders();
       const { signal } = controller;
-      void readSalesOrderDetail(id, headers, signal).then((result) => {
+      void this.readOrder(id, headers, signal).then((result) => {
         if (
           !signal.aborted &&
           this.access() === access &&
@@ -270,6 +298,26 @@ export class SalesOrderDetail {
           this.result.set(result);
       });
     });
+  }
+
+  private async readOrder(
+    id: string,
+    headers: Record<string, string>,
+    signal: AbortSignal,
+  ): Promise<ReadResult> {
+    const legacy = await readSalesOrderDetail(id, headers, signal);
+    if (legacy.kind !== 'missing' || signal.aborted) return legacy;
+    const partial = await readPartialOrder(id, headers, signal);
+    switch (partial.kind) {
+      case 'ok':
+        return { kind: 'partial', order: partial.value };
+      case 'missing':
+        return legacy;
+      case 'denied':
+        return { kind: 'denied' };
+      default:
+        return { kind: 'unavailable' };
+    }
   }
 
   protected retryRead() {

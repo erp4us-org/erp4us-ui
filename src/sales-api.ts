@@ -17,7 +17,7 @@ export const salesFilters = {
 } as const;
 export type SalesFilter = { field: keyof typeof salesFilters; value: string };
 
-function isOrderNumber(value: unknown): value is string {
+export function isOrderNumber(value: unknown): value is string {
   return (
     typeof value === 'string' &&
     /^SO-(?!00000000(?![\s\S]))(?:[0-9]{8}|[1-9][0-9]{8,18})(?![\s\S])/.test(
