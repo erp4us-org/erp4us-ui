@@ -137,19 +137,24 @@ print(json.dumps({
   await page
     .getByRole('link', { name: 'Gross structure', exact: true })
     .press('Enter');
-  const gross = page.getByRole('heading', { name: /Gross material/i });
+  const grossHeading = page.getByRole('heading', { name: /Gross material/i });
+  const gross = page.locator('erp-section').filter({ has: grossHeading });
   await page.getByLabel('Pieces', { exact: true }).fill('10');
   await page
     .getByRole('button', { name: 'Calculate gross requirements' })
     .press('Enter');
-  await expect(gross).toContainText('MACHINE-A/A × 10');
-  await expect(page.getByText('20 EA', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('360 EA', { exact: true })).toBeVisible();
-  await page.getByText(/^DRIVE\/A · Drive module ·/).press('Enter');
-  const inspectScrew = page
-    .getByRole('button', { name: 'Inspect SCREW-M8', exact: true })
-    .filter({ visible: true })
-    .first();
+  await expect(grossHeading).toContainText('MACHINE-A/A × 10');
+  await expect(gross.getByText('20 EA', { exact: true })).toBeVisible();
+  await expect(gross.getByText('360 EA', { exact: true })).toBeVisible();
+  const drive = page
+    .locator('summary')
+    .filter({ hasText: 'DRIVE/A · Drive module' });
+  await expect(drive).toBeVisible();
+  await drive.press('Enter');
+  const inspectScrew = drive
+    .locator('..')
+    .getByRole('button', { name: 'Inspect SCREW-M8', exact: true });
+  await expect(inspectScrew).toBeVisible();
   await inspectScrew.press('Enter');
   const panel = page.getByRole('region', { name: 'M8 screw', exact: true });
   await expect(panel).toContainText('MACHINE-A/A>DRIVE/A>SCREW-M8');
