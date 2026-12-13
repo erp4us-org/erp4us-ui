@@ -93,7 +93,7 @@
   }
 </erp-section>
 <erp-section [title]="t()('bomSaveProperties')">
-  <form class="form-width" (ngSubmit)="saveProperties()">
+  <form class="form-width" (submit)="$event.preventDefault(); saveProperties()">
     <label for="draft-valid-from">{{ t()('bomValidFrom') }}</label>
     <input id="draft-valid-from" type="date" [formControl]="from" />
     <label for="draft-valid-to">{{ t()('bomValidTo') }}</label>
@@ -145,7 +145,11 @@
       (selected)="chooseArticle($event)"
     />
   }
-  <form class="form-width" (ngSubmit)="saveLine()" [hidden]="!canPick()">
+  <form
+    class="form-width"
+    (submit)="$event.preventDefault(); saveLine()"
+    [hidden]="!canPick()"
+  >
     @if (component(); as selected) {
       <p>{{ selected.sku }} · {{ selected.name }}</p>
     }

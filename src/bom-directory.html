@@ -17,7 +17,7 @@
     <erp-feedback [message]="t()(message)" />
   }
 } @else {
-  @if (page() && access.canDraft() && access.canPick()) {
+  @if (access.canDraft() && access.canPick()) {
     @for (context of [access.context()]; track context) {
       <details class="card">
         <summary>{{ t()('bomCreateDraft') }}</summary>
@@ -47,7 +47,7 @@
       </p>
     }
     <p>{{ t()('bomFindTip') }}</p>
-    <form class="filter-bar" (ngSubmit)="apply()">
+    <form class="filter-bar" (submit)="$event.preventDefault(); apply()">
       @if (access.canDraft()) {
         <label for="bom-status">{{ t()('bomStatusFilter') }}</label>
         <select id="bom-status" [formControl]="status">

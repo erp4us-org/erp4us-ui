@@ -22,7 +22,7 @@
       [title]="part.sku + (part.revision ? '/' + part.revision : '')"
       aria-labelledby="bom-analysis-query"
     >
-      <form class="filter-bar" (ngSubmit)="apply()">
+      <form class="filter-bar" (submit)="$event.preventDefault(); apply()">
         @if (usageMode) {
           <label for="bom-usage-mode">{{ t()('bomUsageMode') }}</label>
           <select id="bom-usage-mode" [formControl]="mode">

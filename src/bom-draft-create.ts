@@ -34,7 +34,7 @@ import { Feedback } from './ui';
         <p>{{ output.sku }} · {{ output.name }}</p>
       }
     }
-    <form class="form-width" (ngSubmit)="save()">
+    <form class="form-width" (submit)="$event.preventDefault(); save()">
       <label for="new-draft-revision">{{ t()('bomNewDraftRevision') }}</label>
       <input
         id="new-draft-revision"

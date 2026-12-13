@@ -26,7 +26,7 @@ import { Feedback } from './ui';
     ReactiveFormsModule,
   ],
   template: `
-    <form class="filter-bar" (ngSubmit)="find()">
+    <form class="filter-bar" (submit)="$event.preventDefault(); find()">
       <label [for]="fieldId()">{{ t()('bomFindArticle') }}</label>
       <input
         [id]="fieldId()"
