@@ -1,0 +1,15 @@
+{
+  "sourceSha": "8851f8609da59679389d4b35b19a0893248a2d26",
+  "trackedChanges": false,
+  "scenario": "shortage-frozen-evidence",
+  "route": "/material-shortages/2e6ac071-5ea3-4013-b22d-f7bd0f886ee2/690384c2-60fe-4580-b5c5-fe2cda477076/a0b27e25-aa17-423c-b2b6-d412b1e60356",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "locale": "en",
+  "theme": "system",
+  "colorScheme": "light",
+  "density": "comfortable",
+  "setup": "Running Angular application with synthetic browser API fixtures"
+}

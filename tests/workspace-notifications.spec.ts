@@ -282,7 +282,7 @@ test('fixture: pages the owner cursor and keeps the mobile German inbox keyboard
   expect(
     await page
       .getByRole('contentinfo')
-      .evaluate((footer) => footer.offsetHeight),
+      .evaluate((footer) => footer.getBoundingClientRect().height),
   ).toBeLessThanOrEqual(64);
   await captureDesignReference(page, testInfo, 'shortage-footer-mobile-de');
   await toggle(page).press('Enter');
