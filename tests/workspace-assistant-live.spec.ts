@@ -63,6 +63,7 @@ print(json.dumps({
   });
   expect(registered.status()).toBe(201);
   const { id } = (await registered.json()) as { id: string };
+  const articlePath = `/products/${id}?tenant=${tenant}&organization=${organization}`;
   const company = page.getByLabel('Company and organization');
   const signIn = async (token: string) => {
     await connectStockReader(page, token, undefined, {
@@ -112,11 +113,21 @@ print(json.dumps({
   await signIn(reader);
   const prompt = page.getByLabel('What do you want to do?');
   const panel = page.locator('#workspace-goal-entry');
-  await prompt.fill('motor');
+  // Other tests in this lane seed many motors in the same scope.
+  const query = 'deskproof';
+  await prompt.fill(query);
   await prompt.press('Enter');
-  await expect(page).toHaveURL(/\/products$/);
-  const table = page.getByRole('table', { name: 'Article catalog' });
-  await expect(table.getByRole('link').first()).toBeVisible();
+  const searchParams = new URLSearchParams({ tenant, organization, q: query });
+  await expect(page).toHaveURL(`/search/results?${searchParams}`);
+  const main = page.getByRole('main');
+  await expect(
+    main.getByRole('heading', { name: 'Extended Search' }),
+  ).toBeVisible();
+  const table = main.getByRole('table', { name: 'Articles', exact: true });
+  const match = table.getByRole('row').filter({ hasText: name });
+  await expect(
+    match.getByRole('link', { name: sku, exact: true }),
+  ).toHaveAttribute('href', articlePath);
   expect(methods).toEqual([]);
 
   await workspaceConversation(page).press('Enter');
@@ -136,7 +147,6 @@ print(json.dumps({
     panel.getByText(`${sku} is ${name}.`, { exact: true }),
   ).toBeVisible();
   const evidence = panel.getByRole('link', { name: `${sku} — ${name}` });
-  const articlePath = `/products/${id}?tenant=${tenant}&organization=${organization}`;
   await expect(evidence).toHaveAttribute('href', articlePath);
   const setup = `Live Registry and Master Data at Backend ${process.env.BACKEND_SHA ?? 'local source'}; synthetic signed session via browser PKCE fixture; free loopback mock model`;
   await captureDesignReference(
