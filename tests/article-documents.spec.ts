@@ -60,6 +60,11 @@ const version = {
   released_at: date,
   sha256: checksum,
 };
+const latest = {
+  ...version,
+  version: 2,
+  file_name: 'motor-other-editor.pdf',
+};
 const receipt = {
   document_id: documentId,
   upload_id: uploadId,
@@ -307,5 +312,99 @@ test('fixture: a reader follows an empty page cursor; unsafe or corrupt download
   await expect(page.getByRole('heading', { name: documentTitle })).toHaveCount(
     0,
   );
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: a competing release closes the stale upload and refreshes the history', async ({
+  page,
+  baseURL,
+}) => {
+  let publishedByOtherEditor = false;
+  let finalizationCount = 0;
+  const replacement = motorDatasheet('B');
+  const pending = {
+    ...receipt,
+    file_name: replacement.name,
+    size_bytes: replacement.buffer.length,
+    sha256: createHash('sha256').update(replacement.buffer).digest('hex'),
+    expected_version: 1,
+  };
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    [...permissions, 'documents.upload', 'master-data.article.rename'],
+    async (route, url) => {
+      switch (`${route.request().method()} ${url.pathname}`) {
+        case 'GET /v1/articles':
+          return route.fulfill({
+            json: { items: [article], next_after: null },
+          });
+        case `GET /v1/articles/${article.id}`:
+          return route.fulfill({ json: article });
+        case `GET ${root}`:
+          return route.fulfill({
+            json: { items: [document], next_cursor: null },
+          });
+        case `GET ${documentPath}`:
+          return route.fulfill({
+            json: publishedByOtherEditor
+              ? { ...document, current: latest }
+              : document,
+          });
+        case `GET ${documentPath}/versions`:
+          return route.fulfill({
+            json: publishedByOtherEditor ? [version, latest] : [version],
+          });
+        case `POST ${root}/uploads`:
+          expect(route.request().postDataJSON()).toMatchObject({
+            document_id: documentId,
+            expected_version: 1,
+          });
+          return route.fulfill({
+            status: 201,
+            json: { ...pending, state: 'staged', version: null },
+          });
+        case `PUT ${uploadPath}/content`:
+          return route.fulfill({
+            json: { ...pending, state: 'stored', version: null },
+          });
+        case `POST ${uploadPath}/finalize`:
+          finalizationCount++;
+          publishedByOtherEditor = true;
+          return route.fulfill({ status: 409 });
+        case `GET ${uploadPath}`:
+          return route.fulfill({
+            json: { ...pending, state: 'rejected', version: null },
+          });
+        default:
+          throw new Error(`Unexpected scoped request: ${url.pathname}`);
+      }
+    },
+  );
+  await page.getByRole('link', { name: 'Open products' }).click();
+  await page.getByRole('link', { name: article.sku }).press('Enter');
+  await page.getByRole('link', { name: documentTitle }).press('Enter');
+  await uploadDatasheet(page, 'B');
+  await page.getByRole('button', { name: 'Publish version' }).press('Enter');
+  await page
+    .getByRole('button', { name: 'Check upload status' })
+    .press('Enter');
+  await expect(
+    page.getByText('This upload was rejected after a conflict.', {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Publish version' }),
+  ).toHaveCount(0);
+  await page
+    .getByRole('button', { name: 'Close upload and refresh' })
+    .press('Enter');
+  await expect(page.getByText(latest.file_name, { exact: true })).toBeVisible();
+  await expect(page.getByText(name, { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Documents confirmed publication:', { exact: false }),
+  ).toHaveCount(0);
+  expect(finalizationCount).toBe(1);
   expect(unexpected).toEqual([]);
 });

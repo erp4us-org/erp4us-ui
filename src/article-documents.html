@@ -27,7 +27,12 @@
     }
   </div>
   @if (selected()) {
-    <a class="button" [routerLink]="[]" [queryParams]="scopeQuery()">
+    <a
+      class="button"
+      [routerLink]="[]"
+      [queryParams]="scopeQuery()"
+      queryParamsHandling="merge"
+    >
       <svg lucideArrowLeft aria-hidden="true"></svg>{{ t()('documentsBack') }}
     </a>
   }
@@ -41,6 +46,7 @@
                 <a
                   [routerLink]="[]"
                   [queryParams]="scopeQuery()"
+                  queryParamsHandling="merge"
                   [fragment]="'document-' + document.document_id"
                 >
                   <svg lucideFileText aria-hidden="true"></svg
@@ -75,7 +81,7 @@
       }
     }
     @case ('document') {
-      <h3>{{ shown.document.title }}</h3>
+      <h3 #documentHeading tabindex="-1">{{ shown.document.title }}</h3>
       <h4 id="document-history">{{ t()('documentsHistory') }}</h4>
       @if (shown.document.current.version > historyLimit) {
         <p>{{ t()('documentsHistoryLimit') }}</p>

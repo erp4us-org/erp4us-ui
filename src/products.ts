@@ -582,7 +582,17 @@ export class ProductDetail {
     requireSync: true,
   });
   protected readonly id = computed(() => this.params().get('id') ?? '');
-  private readonly scope = computed(() => recordLinkScope(this.query()));
+  private readonly scope = computed(() => recordLinkScope(this.query()), {
+    // Selecting another view within the same scoped Article is not a scope change.
+    equal: (previous, next) =>
+      previous === next ||
+      (!!previous &&
+        !!next &&
+        previous !== 'invalid' &&
+        next !== 'invalid' &&
+        previous.tenant_id === next.tenant_id &&
+        previous.organization_id === next.organization_id),
+  });
   protected readonly selectionLabel = computed(() => {
     const scope = this.scope();
     return scope && scope !== 'invalid' ? this.api.scopeLabel(scope) : null;

@@ -65,6 +65,8 @@ export const documentsEn = {
     'This upload expired. Refresh the document before starting a new upload.',
   documentsStale:
     'The upload conflicted with the current document. Check the upload or close it and refresh before starting again.',
+  documentsConflictClosed:
+    'This upload was rejected after a conflict. Close it and review the current document before starting again.',
   documentsCloseUpload: 'Close upload and refresh',
   documentsUnpublished:
     'Unpublished uploads expire. If publication was interrupted, reopen the document and check its version history.',
@@ -139,6 +141,8 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
     'Dieser Upload ist abgelaufen. Aktualisieren Sie das Dokument, bevor Sie einen neuen Upload beginnen.',
   documentsStale:
     'Der Upload steht im Konflikt mit dem aktuellen Dokument. Prüfen Sie den Upload oder schließen Sie ihn und aktualisieren Sie das Dokument.',
+  documentsConflictClosed:
+    'Dieser Upload wurde nach einem Konflikt abgelehnt. Schließen Sie ihn und prüfen Sie das aktuelle Dokument, bevor Sie erneut beginnen.',
   documentsCloseUpload: 'Upload schließen und aktualisieren',
   documentsUnpublished:
     'Nicht veröffentlichte Uploads laufen ab. Öffnen Sie nach einer unterbrochenen Veröffentlichung das Dokument erneut und prüfen Sie den Versionsverlauf.',

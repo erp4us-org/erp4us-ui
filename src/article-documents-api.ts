@@ -237,6 +237,13 @@ async function json<T>(
     const response = await fetch(path, options);
     if (!statuses.includes(response.status)) {
       void response.body?.cancel().catch(() => undefined);
+      if (
+        response.status === 404 &&
+        !response.headers
+          .get('Content-Type')
+          ?.startsWith('application/problem+json')
+      )
+        return { ok: false, status: 0 };
       return { ok: false, status: response.status };
     }
     return { ok: true, value: decode(await readBoundedJson(response, limit)) };

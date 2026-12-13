@@ -95,7 +95,8 @@ function readFailure(status: number): View {
       border-block-end: var(--border-width) solid var(--edge);
     }
 
-    .document-rows li :is(small, a) {
+    .document-rows li :is(small, a),
+    h3 {
       overflow-wrap: anywhere;
     }
 
@@ -150,12 +151,17 @@ export class ArticleDocuments {
     computation: (): Message | null => null,
   });
   protected readonly publication = linkedSignal({
-    source: () => this.selection().context,
+    source: () => ({
+      articleId: this.articleId(),
+      context: this.api.scopedContext(),
+    }),
     computation: (): { documentId: string; version: number } | null => null,
   });
   protected readonly historyLimit = documentHistoryLimit;
   private readonly status =
     viewChild.required<ElementRef<HTMLElement>>('status');
+  private readonly documentHeading =
+    viewChild<ElementRef<HTMLHeadingElement>>('documentHeading');
   private controller?: AbortController;
 
   constructor() {
@@ -273,6 +279,10 @@ export class ArticleDocuments {
       document,
       versions: versions.value.reverse(),
     });
+    requestAnimationFrame(() => {
+      if (this.current(selection, signal))
+        this.documentHeading()?.nativeElement.focus();
+    });
   }
 
   protected async download(version: DocumentVersion) {
@@ -334,6 +344,7 @@ export class ArticleDocuments {
       void this.router.navigate([], {
         relativeTo: this.route,
         queryParams: this.scopeQuery(),
+        queryParamsHandling: 'merge',
         fragment: `document-${release.documentId}`,
       });
   }

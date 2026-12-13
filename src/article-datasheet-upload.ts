@@ -197,7 +197,13 @@ export class ArticleDatasheetUpload {
       this.state.set(
         result.status === 0 || result.status >= 500
           ? { kind: 'replay', attempt, message: 'documentsStageUnknown' }
-          : { kind: 'stopped', message: failureMessage(result.status) },
+          : {
+              kind: 'stopped',
+              message:
+                result.status === 409
+                  ? 'documentsConflictClosed'
+                  : failureMessage(result.status),
+            },
       );
       return;
     }
@@ -223,7 +229,9 @@ export class ArticleDatasheetUpload {
     );
     if (!this.current()) return;
     if (!result.ok) {
-      this.failedWrite(tracked, result.status);
+      if (result.status === 422)
+        this.state.set({ kind: 'stopped', message: 'documentsFileRejected' });
+      else this.failedWrite(tracked, result.status);
       return;
     }
     await this.acceptReceipt({ ...tracked, receipt: result.value });
@@ -249,10 +257,13 @@ export class ArticleDatasheetUpload {
       });
       return;
     }
-    await this.acceptReceipt({ ...tracked, receipt: result.value });
+    await this.acceptReceipt(
+      { ...tracked, receipt: result.value },
+      state.message === 'documentsStale',
+    );
   }
 
-  private async acceptReceipt(tracked: Tracked) {
+  private async acceptReceipt(tracked: Tracked, conflicted = false) {
     switch (tracked.receipt.state) {
       case 'staged':
         this.state.set({ kind: 'send', tracked, message: 'documentsStaged' });
@@ -271,7 +282,12 @@ export class ArticleDatasheetUpload {
         this.state.set({ kind: 'stopped', message: 'documentsExpired' });
         break;
       case 'rejected':
-        this.state.set({ kind: 'stopped', message: 'documentsFileRejected' });
+        this.state.set({
+          kind: 'stopped',
+          message: conflicted
+            ? 'documentsConflictClosed'
+            : 'documentsFileRejected',
+        });
         break;
     }
   }
