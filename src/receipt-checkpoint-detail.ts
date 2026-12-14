@@ -8,11 +8,21 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideListChecks, LucideRefreshCw } from '@lucide/angular';
-import { ArticleApi } from './article-api';
+import {
+  LucideClipboardList,
+  LucideFileText,
+  LucideListChecks,
+  LucidePackageOpen,
+  LucideRefreshCw,
+  LucideShoppingCart,
+  LucideTruck,
+} from '@lucide/angular';
+import { ArticleApi, salesOrderRead } from './article-api';
+import { ExecutionPreview } from './execution-preview-api';
 import { MasterDataGlossary } from './master-data-glossary';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { ProcessStrip, type ProcessStage } from './process-strip';
 import { receiptRead, receiptSourceRead } from './purchase-receipt-api';
 import { readSavedReceiptCheckpoint } from './purchase-receipt-checkpoint';
 import {
@@ -20,7 +30,9 @@ import {
   recordLinkScope,
   recordScopeQuery,
   recordScopeStatus,
+  shipmentLookupRoute,
 } from './record-links';
+import { salesOrdersRoute } from './sales-api';
 import { Feedback, PageHeading } from './ui';
 
 type ReadResult = Awaited<ReturnType<typeof readSavedReceiptCheckpoint>>;
@@ -31,6 +43,7 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptCheckpoint>>;
     LucideListChecks,
     LucideRefreshCw,
     PageHeading,
+    ProcessStrip,
     RouterLink,
   ],
   template: `
@@ -38,6 +51,13 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptCheckpoint>>;
       [title]="t()('receiptCheckpointTitle')"
       [description]="t()('receiptCheckpointIntro')"
     />
+    @if (access().selection) {
+      <erp-process-strip
+        [label]="t()('homeProcessTitle')"
+        [stages]="stages()"
+        current="receipt"
+      />
+    }
     @if (message(); as status) {
       <erp-feedback [message]="t()(status)" />
       @if (status === 'recordScopeSelect' && scopeLabel(); as label) {
@@ -137,6 +157,43 @@ export class ReceiptCheckpointDetail {
   protected readonly scopeLabel = computed(() => {
     const scope = this.scopeForLabel();
     return scope ? this.api.scopeLabel(scope) : null;
+  });
+  private readonly preview = inject(ExecutionPreview);
+  // The Goal 1 flow around this receipt. Stages link only where the target
+  // owner's read is granted; no stage claims a state this read does not prove.
+  protected readonly stages = computed(() => {
+    const t = this.t();
+    const plan = this.access().selection?.plan;
+    const query = this.scopeQuery();
+    const order =
+      plan && query && this.api.grant()?.permissions.includes(salesOrderRead)
+        ? { route: [salesOrdersRoute, plan.order], queryParams: query }
+        : {};
+    const shipment =
+      plan && query && this.preview.access()?.salesRead
+        ? {
+            route: [shipmentLookupRoute, plan.order, plan.line],
+            queryParams: query,
+          }
+        : {};
+    const stages: ProcessStage[] = [
+      { id: 'quotation', label: t('stageQuotation'), icon: LucideFileText },
+      {
+        id: 'order',
+        label: t('stageOrder'),
+        icon: LucideClipboardList,
+        ...order,
+      },
+      { id: 'purchase', label: t('stagePurchase'), icon: LucideShoppingCart },
+      { id: 'receipt', label: t('stageReceipt'), icon: LucidePackageOpen },
+      {
+        id: 'shipment',
+        label: t('stageShipment'),
+        icon: LucideTruck,
+        ...shipment,
+      },
+    ];
+    return stages;
   });
   protected readonly access = computed(() => {
     const [, ...ids] = this.path();
