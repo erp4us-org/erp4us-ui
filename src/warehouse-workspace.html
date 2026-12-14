@@ -25,6 +25,11 @@
       </a>
     }
     <strong>{{ scopeLabel() }}</strong>
+    @if (canReadKanban() && !reservationId()) {
+      <a [routerLink]="kanbanRoute" [queryParams]="scopeQuery()">
+        {{ t()('kanbanTitle') }}
+      </a>
+    }
     @if (!reservationId()) {
       <button
         type="button"
@@ -669,6 +674,7 @@
                   </details>
                   @if (
                     row.kind === 'location-transfer' &&
+                    row.warehouse_delta === '0' &&
                     warehouse()?.active &&
                     can('reverse') &&
                     can('stock')

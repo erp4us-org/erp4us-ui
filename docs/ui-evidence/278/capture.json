@@ -1,0 +1,36 @@
+{
+  "sourceSha": "1ad4503ab521af3ec02ccc4937909467c82a78c6",
+  "setup": "Angular mock profile with the NovaMotion kanban scenario, isolated loopback Chromium",
+  "evidence": [
+    {
+      "file": "desktop-review.png",
+      "route": "/warehouses/kanban/requests/b9fdc044-8191-4b42-8803-e3ff8e502768",
+      "locale": "en",
+      "colorScheme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    },
+    {
+      "file": "mobile-completed.png",
+      "route": "/warehouses/kanban/requests/b9fdc044-8191-4b42-8803-e3ff8e502768",
+      "locale": "en",
+      "colorScheme": "dark",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "file": "desktop-queue.png",
+      "route": "/warehouses/kanban",
+      "locale": "en",
+      "colorScheme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      }
+    }
+  ]
+}

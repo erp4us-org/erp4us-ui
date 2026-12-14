@@ -94,6 +94,7 @@ import { materialShortagesRoute } from './material-shortages-api';
 import { StockThreshold } from './stock-threshold';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { warehouseReaders, warehouseRoute } from './warehouse-api';
+import { kanbanGrants, kanbanRoute } from './kanban-api';
 import {
   workspaceModelsGrant,
   workspaceModelsRoute,
@@ -144,7 +145,7 @@ const registration: ShellRegistration = {
       icon: LucideBoxes,
       route: warehouseRoute,
       groups: [],
-      anyPermission: warehouseReaders,
+      anyPermission: [...warehouseReaders, kanbanGrants.read],
     },
     {
       schemaVersion: 1,
@@ -302,6 +303,8 @@ const loadClassComposer = () =>
   import('./compose-article-class').then((page) => page.ComposeArticleClass);
 const loadWarehouse = () =>
   import('./warehouse-workspace').then((page) => page.WarehouseWorkspace);
+const loadKanban = () =>
+  import('./kanban-workspace').then((page) => page.KanbanWorkspace);
 const loadPurchaseDirectory = () =>
   import('./purchase-directory').then((page) => page.PurchaseDirectory);
 const loadBomAnalysis = () =>
@@ -322,6 +325,26 @@ const routes: Routes = [
   {
     path: warehouseRoute.slice(1),
     loadComponent: loadWarehouse,
+    data: { module: 'inventory' },
+  },
+  {
+    path: kanbanRoute.slice(1),
+    loadComponent: loadKanban,
+    data: { module: 'inventory' },
+  },
+  {
+    path: `${kanbanRoute.slice(1)}/new`,
+    loadComponent: loadKanban,
+    data: { module: 'inventory', create: true },
+  },
+  {
+    path: `${kanbanRoute.slice(1)}/points/:point`,
+    loadComponent: loadKanban,
+    data: { module: 'inventory' },
+  },
+  {
+    path: `${kanbanRoute.slice(1)}/requests/:request`,
+    loadComponent: loadKanban,
     data: { module: 'inventory' },
   },
   {

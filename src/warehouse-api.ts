@@ -110,6 +110,7 @@ const movementKinds = [
   'dispatch-posting',
   'location-placement',
   'location-transfer',
+  'location-transfer-receipt',
   'location-transfer-reversal',
 ] as const;
 type MovementKind = (typeof movementKinds)[number];
@@ -123,7 +124,7 @@ const referenceIds = [
 ] as const;
 const referenceText = ['business_reference', 'reason'] as const;
 type Reference = (typeof referenceIds | typeof referenceText)[number];
-type Endpoint = { location_id: string | null } | null;
+type Endpoint = { location_id: string | null; warehouse_id?: string } | null;
 
 export interface Movement {
   kind: MovementKind;
@@ -157,7 +158,7 @@ export function warehouseText(value: unknown): value is string {
   );
 }
 
-function object(value: unknown): value is Record<string, unknown> {
+export function object(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
@@ -165,11 +166,11 @@ function nullableId(value: unknown): value is string | null {
   return value === null || receiptId(value);
 }
 
-function matches(value: unknown, pattern: RegExp): value is string {
+export function matches(value: unknown, pattern: RegExp): value is string {
   return typeof value === 'string' && pattern.test(value);
 }
 
-function layoutRevision(value: unknown): value is number {
+export function layoutRevision(value: unknown): value is number {
   return (
     typeof value === 'number' &&
     Number.isInteger(value) &&
@@ -178,7 +179,7 @@ function layoutRevision(value: unknown): value is number {
   );
 }
 
-function recordedTime(value: unknown): value is string {
+export function recordedTime(value: unknown): value is string {
   return typeof value === 'string' && Number.isFinite(Date.parse(value));
 }
 
@@ -370,9 +371,10 @@ export function decodeStock(
 
 function endpoint(raw: unknown): Endpoint | undefined {
   if (raw === null) return null;
-  return object(raw) && nullableId(raw['location_id'])
-    ? { location_id: raw['location_id'] }
-    : undefined;
+  if (!object(raw) || !nullableId(raw['location_id'])) return undefined;
+  const { location_id, warehouse_id } = raw;
+  if (warehouse_id === undefined) return { location_id };
+  return receiptId(warehouse_id) ? { location_id, warehouse_id } : undefined;
 }
 
 function decodeMovement(raw: unknown): Movement | null {
@@ -425,17 +427,30 @@ function decodeMovement(raw: unknown): Movement | null {
     if (!warehouseText(references[key])) return null;
     decoded[key] = references[key];
   }
+  const cross =
+    !!source?.warehouse_id &&
+    !!destination?.warehouse_id &&
+    source.warehouse_id !== destination.warehouse_id;
+  const transferDelta =
+    movementKind === 'location-transfer-receipt'
+      ? cross
+        ? quantity
+        : null
+      : movementKind === 'location-transfer' && cross
+        ? `-${quantity}`
+        : '0';
   if (
     movementKind.startsWith('location-') &&
     (!source ||
       !destination ||
       !decoded.movement_id ||
       !warehousePieces.test(quantity) ||
-      warehouse_delta !== '0')
+      warehouse_delta !== transferDelta)
   )
     return null;
   if (
     (movementKind === 'location-transfer' ||
+      movementKind === 'location-transfer-receipt' ||
       movementKind === 'location-transfer-reversal') &&
     (!source?.location_id ||
       !destination?.location_id ||

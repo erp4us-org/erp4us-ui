@@ -1,0 +1,609 @@
+<div class="kanban-board">
+  <div class="actions">
+    @if (view().kind !== 'list') {
+      <a [routerLink]="route" [queryParams]="scopeQuery">
+        <svg lucideArrowLeft aria-hidden="true"></svg
+        >{{ t()('kanbanRequests') }}
+      </a>
+    }
+    <strong>{{ scopeLabel }}</strong>
+    @if (!review() && view().kind !== 'create') {
+      <button
+        type="button"
+        class="secondary"
+        [disabled]="busy()"
+        (click)="refresh()"
+      >
+        <svg lucideRotateCw aria-hidden="true"></svg
+        >{{ t()('kanbanReadAgain') }}
+      </button>
+    }
+  </div>
+  @if (notice(); as message) {
+    <erp-feedback [message]="t()(message)" />
+  }
+  @if (view().kind === 'list') {
+    @if (canSetup) {
+      <div class="actions">
+        <a [routerLink]="[route, 'new']" [queryParams]="scopeQuery">
+          <svg lucidePlus aria-hidden="true"></svg>{{ t()('kanbanNew') }}
+        </a>
+      </div>
+    }
+    <ng-container [ngTemplateOutlet]="requestList" />
+    <details>
+      <summary>{{ t()('kanbanLookup') }}</summary>
+      <form
+        class="filter-bar"
+        (submit)="$event.preventDefault(); selectPoint()"
+      >
+        <label
+          >{{ t()('kanbanPointId')
+          }}<input [formControl]="pointLookup" maxlength="36" required
+        /></label>
+        <button type="submit" class="secondary">
+          <svg lucideSearch aria-hidden="true"></svg
+          >{{ t()('kanbanPointLink') }}
+        </button>
+      </form>
+    </details>
+  }
+  @if (view().kind === 'create') {
+    @if (canSetup) {
+      <section class="card" [hidden]="!!review()">
+        <erp-kanban-point-editor
+          [headers]="headers"
+          (reviewed)="prepareSetup($event)"
+        />
+      </section>
+    } @else {
+      <erp-feedback
+        [message]="t()(canLayout ? 'kanbanDenied' : 'kanbanNoLayout')"
+      />
+    }
+  }
+  @if (point(); as current) {
+    <section class="card" aria-labelledby="kanban-point">
+      <h2 id="kanban-point">
+        {{ t()('kanbanPoint') }} · {{ current.terms.sku }}
+      </h2>
+      <erp-status-label [tone]="current.active ? 'success' : 'warning'">
+        {{ t()(current.active ? 'warehouseActive' : 'warehouseInactive') }}
+      </erp-status-label>
+      <ng-container
+        [ngTemplateOutlet]="termsSummary"
+        [ngTemplateOutletContext]="{ $implicit: current.terms }"
+      />
+      @if (!current.active) {
+        <p>{{ t()('kanbanPointPaused') }}</p>
+      }
+      <details>
+        <summary>{{ t()('admissionReferences') }}</summary>
+        <dl class="entity-details">
+          <dt>{{ t()('kanbanPointId') }}</dt>
+          <dd>
+            <code>{{ current.point_id }}</code>
+          </dd>
+          <dt>{{ t()('kanbanPointRevision') }}</dt>
+          <dd>{{ current.revision }}</dd>
+        </dl>
+      </details>
+      @if (!editing() && !review()) {
+        <div class="actions">
+          @if (canSignal && current.active) {
+            <button
+              #signalTrigger
+              type="button"
+              [disabled]="busy()"
+              (click)="prepareSignal(current)"
+            >
+              <svg lucideClipboardCheck aria-hidden="true"></svg
+              >{{ t()('kanbanSignalReview') }}
+            </button>
+          }
+          @if (canSetup) {
+            <button
+              type="button"
+              class="secondary"
+              [disabled]="busy()"
+              (click)="editing.set(true)"
+            >
+              <svg lucidePencil aria-hidden="true"></svg>{{ t()('kanbanEdit') }}
+            </button>
+          }
+        </div>
+      }
+    </section>
+    @if (editing()) {
+      <section class="card" [hidden]="!!review()">
+        <erp-kanban-point-editor
+          [headers]="headers"
+          [point]="current"
+          [initialSource]="binChoice('source', current.terms)"
+          [initialDestination]="binChoice('destination', current.terms)"
+          (reviewed)="prepareSetup($event)"
+          (dismissed)="editing.set(false)"
+        />
+      </section>
+    }
+    @if (!review()) {
+      <ng-container [ngTemplateOutlet]="requestList" />
+    }
+  }
+  @if (request(); as current) {
+    <section class="card" aria-labelledby="kanban-request">
+      <h2 id="kanban-request">
+        {{ t()('kanbanRequest') }} · {{ current.terms.sku }}
+      </h2>
+      <erp-status-label
+        [tone]="current.status === 'completed' ? 'success' : 'warning'"
+      >
+        {{ t()(statusLabel(current.status)) }}
+      </erp-status-label>
+      <p>
+        {{ t()('kanbanSignaled') }}:
+        <time [attr.datetime]="current.signaled_at">{{
+          date(current.signaled_at)
+        }}</time>
+      </p>
+      <h3>{{ t()('kanbanFrozen') }}</h3>
+      <ng-container
+        [ngTemplateOutlet]="termsSummary"
+        [ngTemplateOutletContext]="{ $implicit: current.terms }"
+      />
+      <a
+        [routerLink]="[route, 'points', current.point_id]"
+        [queryParams]="scopeQuery"
+        >{{ t()('kanbanPointLink') }}</a
+      >
+      <details>
+        <summary>{{ t()('admissionReferences') }}</summary>
+        <dl class="entity-details">
+          <dt>{{ t()('kanbanRequestId') }}</dt>
+          <dd>
+            <code>{{ current.request_id }}</code>
+          </dd>
+          @if (current.completion; as completion) {
+            <dt>{{ t()('kanbanMovementId') }}</dt>
+            <dd>
+              <code>{{ completion.movement_id }}</code>
+            </dd>
+          }
+        </dl>
+      </details>
+      @if (current.status === 'outstanding' && !review()) {
+        @if (canFulfill) {
+          <div class="actions">
+            <button
+              type="button"
+              [disabled]="busy()"
+              (click)="reviewBins(current)"
+            >
+              <svg lucideRotateCw aria-hidden="true"></svg
+              >{{ t()('kanbanReviewBins') }}
+            </button>
+          </div>
+        } @else {
+          <p>{{ t()('kanbanReadOnly') }}</p>
+        }
+      }
+    </section>
+    @if (current.status === 'completed') {
+      <section class="card" aria-labelledby="kanban-posting">
+        <h2 id="kanban-posting">{{ t()('kanbanPosted') }}</h2>
+        @if (posting(); as entry) {
+          @if (entry.kind === 'ok') {
+            <p>
+              <strong>{{ entry.value.quantity }} EA</strong> ·
+              {{ t()('kanbanPostedAt') }}:
+              <time [attr.datetime]="entry.value.recorded_at">{{
+                date(entry.value.recorded_at)
+              }}</time>
+            </p>
+          } @else {
+            <erp-feedback
+              [message]="
+                t()(
+                  entry.kind === 'incomplete'
+                    ? 'kanbanJournalIncomplete'
+                    : entry.kind === 'missing'
+                      ? 'kanbanJournalMissing'
+                      : notices[entry.kind]
+                )
+              "
+            />
+          }
+        }
+        @if (canJournal) {
+          <a
+            [routerLink]="[warehouseRoute, current.terms.source.warehouse_id]"
+            [queryParams]="scopeQuery"
+            fragment="warehouse-journal"
+          >
+            {{ t()('warehouseJournal') }} · {{ t()('kanbanSource') }}
+          </a>
+          @if (
+            current.terms.source.warehouse_id !==
+            current.terms.destination.warehouse_id
+          ) {
+            <a
+              [routerLink]="[
+                warehouseRoute,
+                current.terms.destination.warehouse_id,
+              ]"
+              [queryParams]="scopeQuery"
+              fragment="warehouse-journal"
+            >
+              {{ t()('warehouseJournal') }} · {{ t()('kanbanDestination') }}
+            </a>
+          }
+        }
+      </section>
+    }
+    @if (positions(); as stock) {
+      <section class="card" aria-labelledby="kanban-balances">
+        <h2 id="kanban-balances">{{ t()('kanbanCurrentBalances') }}</h2>
+        <div class="bin-grid">
+          @for (side of sides; track side) {
+            @let position = stock[side];
+            @let pins = snapshots();
+            @let snapshot =
+              side === 'source'
+                ? pins?.source_snapshot
+                : pins?.destination_snapshot;
+            <div class="bin">
+              <h3>
+                {{
+                  t()(side === 'source' ? 'kanbanSource' : 'kanbanDestination')
+                }}
+              </h3>
+              <p>{{ binChoice(side, current.terms).label }}</p>
+              @if (position.kind === 'ok') {
+                @if (position.value.balance; as balance) {
+                  <dl class="entity-details">
+                    <dt>{{ t()('stockPhysical') }}</dt>
+                    <dd>
+                      {{
+                        balance.physical === null
+                          ? t()('stockNotEvidenced')
+                          : balance.physical + ' EA'
+                      }}
+                    </dd>
+                    <dt>{{ t()('stockHeld') }}</dt>
+                    <dd>
+                      {{
+                        balance.reserved === null
+                          ? t()('stockNotEvidenced')
+                          : balance.reserved + ' EA'
+                      }}
+                    </dd>
+                    <dt>{{ t()('warehouseFree') }}</dt>
+                    <dd>
+                      {{
+                        balance.physical === null
+                          ? t()('stockNotEvidenced')
+                          : balance.available + ' EA'
+                      }}
+                    </dd>
+                  </dl>
+                } @else {
+                  <p>
+                    {{
+                      t()(
+                        snapshot && side === 'destination'
+                          ? 'kanbanAbsentDestination'
+                          : 'kanbanAbsentBalance'
+                      )
+                    }}
+                  </p>
+                }
+                @if (snapshot) {
+                  <p>
+                    {{ t()('warehouseLayoutRevision') }}
+                    {{ snapshot.warehouse_revision }} ·
+                    {{ t()('kanbanStockRevision') }}
+                    {{ snapshot.stock_revision }}
+                  </p>
+                  <label class="snapshot-selection">
+                    <input
+                      #selectedSnapshot
+                      type="checkbox"
+                      [checked]="
+                        side === 'source'
+                          ? sourceSelected()
+                          : destinationSelected()
+                      "
+                      [disabled]="busy() || !!review()"
+                      (change)="
+                        (side === 'source'
+                          ? sourceSelected
+                          : destinationSelected
+                        ).set(selectedSnapshot.checked)
+                      "
+                    />
+                    {{ t()('kanbanSelectSnapshot') }} ·
+                    {{
+                      t()(
+                        side === 'source' ? 'kanbanSource' : 'kanbanDestination'
+                      )
+                    }}
+                  </label>
+                }
+              } @else {
+                <erp-feedback [message]="t()(notices[position.kind])" />
+              }
+            </div>
+          }
+        </div>
+        @if (snapshots() && !review()) {
+          <button
+            #refillTrigger
+            type="button"
+            [disabled]="busy() || !selection()"
+            (click)="prepareFulfillment(current)"
+          >
+            <svg lucideClipboardCheck aria-hidden="true"></svg
+            >{{ t()('kanbanReviewRefill') }}
+          </button>
+        }
+      </section>
+    } @else if (current.status === 'completed' && !canStock) {
+      <section class="card">
+        <h2>{{ t()('kanbanCurrentBalances') }}</h2>
+        <erp-feedback [message]="t()('kanbanDenied')" />
+      </section>
+    }
+  }
+  @if (review(); as command) {
+    <section class="card" aria-labelledby="kanban-review">
+      <h2 id="kanban-review" #reviewHeading tabindex="-1">
+        {{
+          t()(
+            command.kind === 'setup'
+              ? 'kanbanReviewPoint'
+              : command.kind === 'signal'
+                ? 'kanbanSignalReview'
+                : 'kanbanReviewRefill'
+          )
+        }}
+      </h2>
+      @switch (command.kind) {
+        @case ('setup') {
+          <ng-container
+            [ngTemplateOutlet]="termsSummary"
+            [ngTemplateOutletContext]="{
+              $implicit: command.body.terms,
+              source: command.sourceLabel,
+              destination: command.destinationLabel,
+            }"
+          />
+          <p>
+            {{
+              t()(
+                command.body.active ? 'kanbanPointActive' : 'kanbanPointPaused'
+              )
+            }}
+          </p>
+        }
+        @case ('signal') {
+          <ng-container
+            [ngTemplateOutlet]="termsSummary"
+            [ngTemplateOutletContext]="{ $implicit: command.terms }"
+          />
+          <p>{{ t()('kanbanSignalHint') }}</p>
+          <details>
+            <summary>{{ t()('kanbanRequestId') }}</summary>
+            <code>{{ command.body.request_id }}</code>
+          </details>
+        }
+        @case ('fulfill') {
+          <p>
+            <strong
+              >{{ command.request.terms.sku }} ·
+              {{ command.request.terms.container_quantity }} EA</strong
+            >
+          </p>
+          <p>{{ t()('kanbanIntro') }}</p>
+        }
+      }
+      @if (uncertain()) {
+        <p>{{ t()('kanbanUncertain') }}</p>
+        @if (command.kind === 'signal') {
+          <p>{{ t()('kanbanUseSameSignal') }}</p>
+          <a
+            [routerLink]="[route, 'requests', command.body.request_id]"
+            [queryParams]="scopeQuery"
+            >{{ t()('kanbanRequest') }}</a
+          >
+        } @else if (command.kind === 'setup') {
+          <a
+            [routerLink]="[route, 'points', command.id]"
+            [queryParams]="scopeQuery"
+            >{{ t()('kanbanPointLink') }}</a
+          >
+        }
+      }
+      <div class="actions">
+        @if (uncertain()) {
+          <button type="button" [disabled]="busy()" (click)="checkOutcome()">
+            <svg lucideSearch aria-hidden="true"></svg>{{ t()('kanbanCheck') }}
+          </button>
+        }
+        <button
+          type="button"
+          class="primary"
+          [disabled]="busy()"
+          (click)="submit()"
+        >
+          <svg lucideCheck aria-hidden="true"></svg
+          >{{
+            t()(
+              uncertain()
+                ? 'kanbanReplay'
+                : command.kind === 'setup'
+                  ? 'kanbanSavePoint'
+                  : command.kind === 'signal'
+                    ? 'kanbanSignal'
+                    : 'kanbanFulfill'
+            )
+          }}
+        </button>
+        @if (!uncertain()) {
+          <button
+            type="button"
+            class="secondary"
+            [disabled]="busy()"
+            (click)="cancelReview()"
+          >
+            <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+          </button>
+        }
+      </div>
+    </section>
+  }
+  @if (busy()) {
+    <erp-feedback [message]="t()('stockLoading')" />
+  }
+</div>
+
+<ng-template
+  #termsSummary
+  let-terms
+  let-source="source"
+  let-destination="destination"
+>
+  <dl class="entity-details">
+    <dt>{{ t()('warehouseSku') }}</dt>
+    <dd>{{ terms.sku }} · {{ terms.revision }}</dd>
+    <dt>{{ t()('kanbanSource') }}</dt>
+    <dd>{{ source ?? binChoice('source', terms).label }}</dd>
+    <dt>{{ t()('kanbanDestination') }}</dt>
+    <dd>{{ destination ?? binChoice('destination', terms).label }}</dd>
+    <dt>{{ t()('kanbanContainer') }}</dt>
+    <dd>{{ terms.container_quantity }} EA</dd>
+  </dl>
+  @if (binLayouts(); as layouts) {
+    @for (side of sides; track side) {
+      @let layout = layouts[side];
+      @if (layout.kind !== 'ok') {
+        <erp-feedback [message]="t()(notices[layout.kind])" />
+      }
+    }
+  }
+</ng-template>
+
+<ng-template #requestList>
+  <section
+    erpListPanel
+    headingId="kanban-requests"
+    [title]="t()('kanbanRequests')"
+    aria-labelledby="kanban-requests"
+  >
+    <form [formGroup]="filter" (ngSubmit)="applyFilters()">
+      <erp-filter-bar
+        [additional]="view().kind === 'list'"
+        [active]="chips()"
+        [disabled]="busy()"
+        (cleared)="clearFilters()"
+        (removed)="applyFilters($event)"
+      >
+        <label primary-filters>
+          {{ t()('kanbanStatus') }}
+          <select formControlName="status">
+            <option value="">{{ t()('kanbanAllStatuses') }}</option>
+            <option value="outstanding">{{ t()('kanbanOutstanding') }}</option>
+            <option value="completed">{{ t()('kanbanCompleted') }}</option>
+          </select>
+        </label>
+        <label additional-filters>
+          {{ t()('kanbanPointId')
+          }}<input formControlName="point" maxlength="36" />
+        </label>
+      </erp-filter-bar>
+    </form>
+    @if (page(); as result) {
+      @if (result.kind === 'ok') {
+        @if (result.value.rows.length) {
+          <erp-table-scroll labelledBy="kanban-requests">
+            <table
+              class="workspace-table"
+              [attr.aria-label]="t()('kanbanRequests')"
+            >
+              <thead>
+                <tr>
+                  <th scope="col">{{ t()('warehouseSku') }}</th>
+                  <th scope="col">{{ t()('kanbanStatus') }}</th>
+                  <th scope="col">{{ t()('kanbanContainer') }}</th>
+                  <th scope="col">{{ t()('kanbanSignaled') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of result.value.rows; track row.request_id) {
+                  <tr>
+                    <th scope="row">
+                      <a
+                        [routerLink]="[route, 'requests', row.request_id]"
+                        [queryParams]="scopeQuery"
+                        [attr.aria-label]="
+                          row.terms.sku +
+                          ' · ' +
+                          row.terms.revision +
+                          ' · ' +
+                          date(row.signaled_at)
+                        "
+                      >
+                        {{ row.terms.sku }} · {{ row.terms.revision }}
+                      </a>
+                    </th>
+                    <td>
+                      <erp-status-label
+                        [tone]="
+                          row.status === 'completed' ? 'success' : 'warning'
+                        "
+                        >{{ t()(statusLabel(row.status)) }}</erp-status-label
+                      >
+                    </td>
+                    <td>{{ row.terms.container_quantity }} EA</td>
+                    <td>
+                      <time [attr.datetime]="row.signaled_at">{{
+                        date(row.signaled_at)
+                      }}</time>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </erp-table-scroll>
+        } @else {
+          <erp-feedback [message]="t()('kanbanEmpty')" />
+        }
+        <div class="actions">
+          @if (cursors().length > 1) {
+            <button
+              type="button"
+              class="secondary"
+              [disabled]="busy()"
+              (click)="changePage()"
+            >
+              <svg lucideArrowLeft aria-hidden="true"></svg
+              >{{ t()('warehousePrevious') }}
+            </button>
+          }
+          @if (result.value.next_after; as next) {
+            <button
+              type="button"
+              class="secondary"
+              [disabled]="busy()"
+              (click)="changePage(next)"
+            >
+              <svg lucideArrowRight aria-hidden="true"></svg
+              >{{ t()('warehouseNext') }}
+            </button>
+          }
+        </div>
+      } @else {
+        <erp-feedback [message]="t()(notices[result.kind])" />
+      }
+    }
+  </section>
+</ng-template>

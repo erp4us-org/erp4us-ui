@@ -24,6 +24,7 @@ import {
   LucideX,
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
+import { kanbanGrants, kanbanRoute } from './kanban-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { receiptId } from './purchase-receipt-api';
@@ -158,6 +159,10 @@ export class WarehouseWorkspace {
   private lifetime = new AbortController();
   protected readonly t = inject(Preferences).t;
   protected readonly warehouseRoute = warehouseRoute;
+  protected readonly kanbanRoute = kanbanRoute;
+  protected readonly canReadKanban = computed(
+    () => this.scope()?.permissions.includes(kanbanGrants.read) ?? false,
+  );
   protected readonly stockThresholdRoute = stockThresholdRoute;
   protected readonly warehouseId = computed(() => this.params().get('id'));
   protected readonly reservationId = computed(() =>
@@ -184,7 +189,9 @@ export class WarehouseWorkspace {
     const reservation = this.reservationId();
     const readers = reservation
       ? [warehouseGrants.reservation]
-      : warehouseReaders;
+      : id
+        ? warehouseReaders
+        : [...warehouseReaders, kanbanGrants.read];
     if (
       (id !== null && !receiptId(id)) ||
       (reservation !== null && (!receiptId(reservation) || !linked)) ||
@@ -818,6 +825,7 @@ export class WarehouseWorkspace {
       !this.can('reverse') ||
       !this.can('stock') ||
       row.kind !== 'location-transfer' ||
+      row.warehouse_delta !== '0' ||
       !row.references.movement_id ||
       !('sku' in row.item)
     )

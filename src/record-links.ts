@@ -37,6 +37,7 @@ import {
 import { fulfillmentJournalRef } from './partial-fulfillment-api';
 import { supplierQuoteId, supplierQuoteRoute } from './supplier-quote-api';
 import { warehouseRoute } from './warehouse-api';
+import { kanbanRoute } from './kanban-api';
 import {
   extendedSearchRoute,
   parseSearchOptions,
@@ -211,6 +212,7 @@ export function recordReturnTarget(value: unknown): string | null {
       classificationRoute,
       classificationAttributesRoute,
       warehouseRoute,
+      kanbanRoute,
       workspaceModelsRoute,
       bomExplorerRoute,
     ].includes(value)
@@ -273,6 +275,13 @@ export function recordReturnTarget(value: unknown): string | null {
     path.startsWith(`${warehouseRoute}/`) &&
     receiptId(segments[2]);
   const warehouseCatalog = path === warehouseRoute;
+  const kanbanCatalog = path === kanbanRoute;
+  const kanbanScoped =
+    path === `${kanbanRoute}/new` ||
+    (segments.length === 5 &&
+      path.startsWith(`${kanbanRoute}/`) &&
+      (segments[3] === 'points' || segments[3] === 'requests') &&
+      receiptId(segments[4]));
   const warehouseReservation =
     segments.length === 5 &&
     path.startsWith(`${warehouseRoute}/`) &&
@@ -365,6 +374,8 @@ export function recordReturnTarget(value: unknown): string | null {
     !bomDetail &&
     !warehouseRecord &&
     !warehouseCatalog &&
+    !kanbanCatalog &&
+    !kanbanScoped &&
     !warehouseReservation &&
     !classificationCatalog &&
     !classificationCreate &&
@@ -395,6 +406,7 @@ export function recordReturnTarget(value: unknown): string | null {
       productionRun ||
       bomDetail ||
       shipmentReview ||
+      kanbanScoped ||
       warehouseReservation
       ? null
       : `${path}${section}`;

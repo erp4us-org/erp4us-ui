@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { openWorkspaceAccess } from './support/workspace-preferences';
+import { personalSettings } from './support/workspace-preferences';
 
 const classes = '/products/classifications';
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
@@ -45,14 +45,22 @@ async function signIn(page: Page, destination: string, canDefine = true) {
     }),
   );
   await page.goto(destination);
-  await openWorkspaceAccess(page);
+  await personalSettings(page).click();
+  const access = page.getByRole('banner').getByRole('link', {
+    name: 'Local demo access',
+  });
+  await expect(access).toHaveAttribute(
+    'href',
+    `/local-access?returnTo=${encodeURIComponent(destination)}`,
+  );
+  await access.click();
   await page.getByLabel('Demo token').fill('synthetic-class-composer');
-  await page
-    .getByRole('button', { name: 'Use for this session' })
-    .press('Enter');
-  await page
-    .getByRole('link', { name: 'Return to the requested view' })
-    .click();
+  await page.getByRole('button', { name: 'Use for this session' }).click();
+  const returnLink = page.getByRole('link', {
+    name: 'Return to the requested view',
+  });
+  await expect(returnLink).toHaveAttribute('href', destination);
+  await returnLink.click();
 }
 
 async function definitions(
