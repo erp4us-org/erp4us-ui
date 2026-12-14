@@ -125,6 +125,7 @@ export class ProductGuide {
 }
 
 @Component({
+  selector: 'erp-classified-product-guide',
   imports: [ProductGuide],
   template: `<erp-product-guide [assignment]="true" />`,
 })

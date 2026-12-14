@@ -6,6 +6,7 @@ import {
 import { Preferences } from './preferences';
 
 @Component({
+  selector: 'erp-classification-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('scopeMeaning') }}</p>

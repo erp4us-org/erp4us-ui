@@ -156,6 +156,7 @@ export class ShipmentReview {
 }
 
 @Component({
+  selector: 'erp-shipment-review-guide',
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
     <p>{{ text().shipmentEvidenceHelp }}</p>

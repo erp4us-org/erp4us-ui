@@ -122,6 +122,7 @@ export class MasterDataGlossary {
 }
 
 @Component({
+  selector: 'erp-partner-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('scopeMeaning') }}</p>

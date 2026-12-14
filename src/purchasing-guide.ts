@@ -3,6 +3,7 @@ import { MasterDataGlossary } from './master-data-glossary';
 import { Preferences } from './preferences';
 
 @Component({
+  selector: 'erp-supplier-quote-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
@@ -18,6 +19,7 @@ export class SupplierQuoteGuide {
 }
 
 @Component({
+  selector: 'erp-manual-purchase-guide',
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
     <p>{{ t()('manualPurchaseGuidePreview') }}</p>
@@ -29,6 +31,7 @@ export class ManualPurchaseGuide {
 }
 
 @Component({
+  selector: 'erp-planned-purchase-guide',
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
     <h3>{{ t()('procurementDraft') }}</h3>
@@ -46,6 +49,7 @@ export class PlannedPurchaseGuide {
 }
 
 @Component({
+  selector: 'erp-purchase-supply-guide',
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
     <p>{{ t()('purchaseSupplyGuideRead') }}</p>
@@ -56,6 +60,7 @@ export class PurchaseSupplyGuide {
 }
 
 @Component({
+  selector: 'erp-supplier-confirmation-guide',
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
     <p>{{ t()('supplierConfirmationGuideReview') }}</p>

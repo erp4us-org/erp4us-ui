@@ -352,6 +352,7 @@ export class SalesOrderDetail {
 }
 
 @Component({
+  selector: 'erp-sales-order-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
