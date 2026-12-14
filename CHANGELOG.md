@@ -8,6 +8,14 @@ Component changes of the ERP4US Workspace UI (`erp4us-ui`). The UI uses [Semanti
 
 `package.json` and `package-lock.json` carry the same version. Tags and releases are created only by an explicit maintainer decision. The UI version is independent of the ERP4US product release, of service versions and of REST/NATS contract versions; the build commit is reported separately in the footer's *About this Workspace* view.
 
+## 0.3.0 — not yet released
+
+- Business documents: one reusable component for any record kind that the Documents owner can reference, enabled for Articles. Owner-pending kinds (customers, suppliers, sales and supplier quotations, sales and purchase orders) wait for the pinned contract of Backend #621; kinds without a Documents reference stay off.
+- Multi-file drag-and-drop upload with per-file title, shared optional category and description, progress and safe recovery of unconfirmed steps; new versions never overwrite published ones.
+- Document detail with inert image/text preview, verified downloads per version, details editing with conflict reload, links to further Articles without re-upload, link removal and owner activity.
+- Central **Documents** overview with header search, category, file type and order filters, bookmarks that survive sign-in, and the goal `Find documents`.
+- E-mail files (`.eml`, `.msg`) are recognized but stay local until the owner contract accepts them; they are never rendered.
+
 ## 0.2.0 — not yet released
 
 Pending review in #284, #285, #286 and #287.
