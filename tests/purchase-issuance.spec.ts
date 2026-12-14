@@ -1089,12 +1089,11 @@ test('fixture: the German Workspace saved-offer question guides the buyer from o
   await setWorkspaceLanguage(page, 'de');
   const question =
     'Zeige gespeicherte Lieferantenangebote für diese geplante Einkaufsposition';
+  // The search suggests the example once the text shares a word with it;
+  // choosing it submits the goal.
   const goal = await openWorkspaceSearch(page);
-  await goal.focus();
-  await page.getByRole('button', { name: question, exact: true }).click();
-  await expect(goal).toBeFocused();
-  await expect(goal).toHaveValue(question);
-  await goal.press('Enter');
+  await goal.fill('Lieferantenangebote');
+  await page.getByRole('option', { name: question }).click();
   await expect(page).toHaveURL(/\/sales\/orders$/);
   await expect(
     page.getByText('Öffnen Sie für die Angebotssuche', { exact: false }),
@@ -1285,6 +1284,7 @@ test('fixture: the English Workspace question sends only the selected scoped fil
   expect(api.posts()).toEqual([]);
   await page.getByLabel('Company and organization').selectOption('1');
   await expect(panel).toHaveCount(0);
+  await openWorkspaceSearch(page);
   await goal.fill(question);
   await goal.press('Enter');
   await expect(
