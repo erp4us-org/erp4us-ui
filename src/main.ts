@@ -1,3 +1,4 @@
+import { identityDirectoryGrant } from './identity-directory-api';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, type Routes } from '@angular/router';
 import {
@@ -261,7 +262,11 @@ const registration: ShellRegistration = {
           ],
         },
       ],
-      anyPermission: [...platformDiagnosticsPermissions, workspaceModelsGrant],
+      anyPermission: [
+        ...platformDiagnosticsPermissions,
+        workspaceModelsGrant,
+        identityDirectoryGrant,
+      ],
     },
   ],
   panels: [

@@ -1,3 +1,4 @@
+import { identityDirectoryGrant } from './identity-directory-api';
 import {
   afterRenderEffect,
   Component,
@@ -334,9 +335,17 @@ export class Administration {
     () =>
       this.api.grants().length > 0 || this.api.platformPermissions().length > 0,
   );
+  // Directory administrators may lack platform permissions (erp4us#616).
+  private readonly canReadDirectory = computed(
+    () =>
+      this.api.signedIn() &&
+      (this.api.grant()?.permissions.includes(identityDirectoryGrant) ?? false),
+  );
   readonly hasAccess = computed(
     () =>
-      this.api.diagnosticsPermissions().length > 0 || this.canManageModels(),
+      this.api.diagnosticsPermissions().length > 0 ||
+      this.canManageModels() ||
+      this.canReadDirectory(),
   );
   readonly masterDataReadiness = computed(() => {
     const state = this.health.state();

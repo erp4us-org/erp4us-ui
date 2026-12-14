@@ -318,5 +318,59 @@
         </button>
       }
     </div>
+    <section class="facets" aria-labelledby="classified-facets-heading">
+      <h4 id="classified-facets-heading">{{ t()('classifiedFacets') }}</h4>
+      @let facetMessage = facetNotice();
+      @if (facetMessage) {
+        <erp-feedback [message]="t()(facetMessage)" />
+      }
+      @if (facets(); as read) {
+        @if (read.kind === 'ready') {
+          <p>
+            {{
+              t()('classifiedFacetsIntro').replace(
+                '{count}',
+                read.value.articles.toString()
+              )
+            }}
+          </p>
+          @if (lookup.query || lookup.pim) {
+            <p>{{ t()('classifiedFacetsPartial') }}</p>
+          }
+          <dl>
+            @for (facet of read.value.attributes; track facet.attributeId) {
+              <dt>
+                <bdi>{{ facetName(facet) }}</bdi>
+              </dt>
+              <dd>
+                @if (facet.values.length) {
+                  <ul>
+                    @for (choice of facet.values; track choice.value) {
+                      <li>
+                        <bdi>{{ facetValue(choice.value) }}</bdi>:
+                        {{ choice.count }}
+                      </li>
+                    }
+                  </ul>
+                } @else if (facet.range; as range) {
+                  <p>
+                    <bdi class="exact-value">{{ range.min }}</bdi> –
+                    <bdi class="exact-value">{{ range.max }}</bdi>
+                    {{ facet.unit ?? '' }}
+                  </p>
+                } @else if (facet.type !== 'text') {
+                  <p>{{ t()('classifiedFacetNoValues') }}</p>
+                }
+                <small
+                  >{{ t()('classifiedFacetRecorded') }}: {{ facet.recorded }} ·
+                  {{ t()('classifiedFacetUnknown') }}:
+                  {{ facet.unknown }}</small
+                >
+              </dd>
+            }
+          </dl>
+        }
+      }
+    </section>
   }
 </section>
