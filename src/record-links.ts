@@ -1,8 +1,7 @@
 import { isArticleId } from './article-api';
 import { bomExplorerRoute } from './bom-explorer-api';
 import { validRevision, validSku } from './bom-revision-api';
-import { documentsRoute } from './document-types';
-import { documentCriteria } from './documents-api';
+import { documentCriteria, documentsRoute } from './documents-api';
 import { workspaceModelsRoute } from './workspace-models-api';
 import {
   assignmentRevision,

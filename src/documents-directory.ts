@@ -21,15 +21,12 @@ import {
 import { ArticleApi, isArticleId } from './article-api';
 import { DocumentDetail } from './document-detail';
 import { DocumentTable, type DocumentLink } from './document-table';
-import {
-  documentFormat,
-  documentFormats,
-  documentsRoute,
-} from './document-types';
+import { documentFormat, documentFormats } from './document-types';
 import {
   documentCriteria,
   documentGrants,
   documentSorts,
+  documentsRoute,
   listDocuments,
   readDocumentVersion,
   validDocumentQuery,

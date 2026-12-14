@@ -11,6 +11,9 @@ import type { Message } from './messages';
 // carries the verified scope headers; Documents checks each reference with
 // its owner, so nothing here decides who may see or change a document.
 export const documentsRoot = '/v1/documents';
+// Workspace route of the central overview; kept here, free of components, for
+// shared link checks.
+export const documentsRoute = '/documents';
 export const documentPageSize = 25;
 export const documentHistoryLimit = 1000;
 export const documentByteLimit = 64 * 1024 * 1024;

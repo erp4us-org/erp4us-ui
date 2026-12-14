@@ -9,8 +9,6 @@ import {
 } from '@lucide/angular';
 import type { Message } from './messages';
 
-export const documentsRoute = '/documents';
-
 // File formats of the Documents contract. `upload: false` marks a format the
 // Workspace recognizes in owner responses but does not offer for upload yet.
 export interface DocumentFormat {

@@ -39,8 +39,7 @@ import {
   stockThresholdRoute,
 } from './stock-threshold-api';
 import type { WorkspaceGoal } from './workspace-goal';
-import { documentsRoute } from './document-types';
-import { documentGrants } from './documents-api';
+import { documentGrants, documentsRoute } from './documents-api';
 import { warehouseGrants, warehouseRoute } from './warehouse-api';
 import {
   bookmarkSearchTerm,

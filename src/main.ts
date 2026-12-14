@@ -22,8 +22,7 @@ import { stockRunGrants, stockRunsRoute } from './stock-run-api';
 import { supplierQuoteRoute } from './supplier-quote-api';
 import { issuedPurchaseRoute } from './purchase-batch-api';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
-import { documentsRoute } from './document-types';
-import { documentGrants } from './documents-api';
+import { documentGrants, documentsRoute } from './documents-api';
 import {
   classificationRead,
   isLoopback,
