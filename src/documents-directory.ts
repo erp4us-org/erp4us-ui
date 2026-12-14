@@ -202,7 +202,13 @@ export class DocumentsDirectory {
       label: 'documentsDirectory',
       query: computed(() => this.filters()?.q ?? ''),
       filters: this.searchFilters,
-      search: (text) => this.apply(text),
+      // The central search merges only `q` into the current link right after
+      // this call, which also resets the form from the link. Keep the chosen
+      // filters and navigate afterwards so scope and filters stay in the link.
+      search: (text) => {
+        const values = this.form.getRawValue();
+        setTimeout(() => this.apply(text, values));
+      },
       clear: () => this.clear(),
     };
     effect(() => {
@@ -274,13 +280,16 @@ export class DocumentsDirectory {
   }
 
   // Criteria live in the link so a result can be bookmarked and reopened.
-  protected apply(text = this.filters()?.q ?? '') {
+  protected apply(
+    text = this.filters()?.q ?? '',
+    values = this.form.getRawValue(),
+  ) {
     const q = text.trim();
     if (q && !validDocumentQuery(q)) {
       this.notice.set('documentsQueryInvalid');
       return;
     }
-    const { category, type, sort } = this.form.getRawValue();
+    const { category, type, sort } = values;
     void this.router.navigate([documentsRoute], {
       queryParams: {
         ...this.scopeQuery(),

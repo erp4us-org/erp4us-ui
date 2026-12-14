@@ -137,13 +137,23 @@ export class BusinessDocuments {
     source: this.selection,
     computation: (): readonly File[] | null => null,
   });
-  // Survives opening the published document; cleared on a scope change.
-  protected readonly published = linkedSignal({
+  // The documents of the last publication; cleared on a scope change.
+  private readonly published = linkedSignal({
     source: () => ({
       subject: this.subject(),
       context: this.documents.context(),
     }),
-    computation: (): number => 0,
+    computation: (): readonly string[] => [],
+  });
+  // Shown on the list, and on the detail of a single published document.
+  protected readonly publishedNotice = computed((): Message | null => {
+    const ids = this.published();
+    const selected = this.selected();
+    if (!ids.length || (selected && (ids.length > 1 || ids[0] !== selected)))
+      return null;
+    return ids.length === 1
+      ? 'documentsPublishedOne'
+      : 'documentsPublishedMany';
   });
   protected readonly notice = linkedSignal({
     source: this.selection,
@@ -218,7 +228,7 @@ export class BusinessDocuments {
 
   protected openUpload(files: readonly File[] = []) {
     if (!this.canUpload() || this.selected()) return;
-    this.published.set(0);
+    this.published.set([]);
     this.uploading.set(files);
   }
 
@@ -229,7 +239,7 @@ export class BusinessDocuments {
 
   protected showPublished(published: readonly PublishedDocument[]) {
     this.uploading.set(null);
-    this.published.set(published.length);
+    this.published.set(published.map(({ documentId }) => documentId));
     const [single, ...others] = published;
     if (single && !others.length)
       void this.router.navigate([], {

@@ -7,6 +7,7 @@ import {
 } from './support/article-datasheet';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 import { openWorkspaceAccess } from './support/workspace-preferences';
+import { openPageFilters, workspaceGoal } from './support/workspace-search';
 
 const root = '/v1/documents';
 const date = '2026-12-13T16:30:00Z';
@@ -170,6 +171,19 @@ test('fixture: the central overview finds readable documents with owner-supporte
   ).toContainText('CSV table');
   await expect(table).not.toContainText(testLog.document_id);
   expect(queries[0]).toEqual({ limit: '25' });
+
+  // The header search keeps the chosen filter and the verified scope in the link.
+  const filters = await openPageFilters(page);
+  await filters.getByLabel('Category').selectOption('test-report');
+  const goal = workspaceGoal(page);
+  await goal.fill('winding');
+  await goal.press('Enter');
+  await expect(page).toHaveURL(
+    `/documents?tenant=${scope.tenant_id}&organization=${scope.organization_id}&q=winding&category=test-report`,
+  );
+  await expect
+    .poll(() => queries.at(-1))
+    .toEqual({ q: 'winding', category: 'test-report', limit: '25' });
 
   // A bookmarked filter link reads exactly what Documents supports.
   const bookmark = `/documents?tenant=${scope.tenant_id}&organization=${scope.organization_id}&q=winding&category=test-report&type=text%2Fcsv`;

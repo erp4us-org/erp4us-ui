@@ -5,15 +5,8 @@
     @if (blocked(); as reason) {
       <erp-feedback tone="error" [message]="t()(reason)" />
     } @else {
-      @if (published(); as count) {
-        <erp-feedback
-          tone="success"
-          [message]="
-            t()(
-              count === 1 ? 'documentsPublishedOne' : 'documentsPublishedMany'
-            )
-          "
-        />
+      @if (publishedNotice(); as message) {
+        <erp-feedback tone="success" [message]="t()(message)" />
       }
       @if (
         !selected() && (shown.kind === 'loading' || shown.kind === 'error')

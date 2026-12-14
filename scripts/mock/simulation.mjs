@@ -71,6 +71,7 @@ const authPath = `${issuer}/protocol/openid-connect`;
 const pkceValue = /^[A-Za-z0-9_-]{43}$/;
 const uuid = '[a-f0-9-]{36}';
 const articlePath = new RegExp(`^/v1/articles/(${uuid})(/rename)?$`);
+const articleManagementPath = new RegExp(`^/v1/articles/(${uuid})/management$`);
 const stockPath = `/v1/inventory/warehouses/${warehouse}/stock-threshold`;
 
 export function send(response, status, value, headers = {}) {
@@ -443,6 +444,25 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
               ...found,
               tenant_id: tenant,
               organization_id: organization,
+            })
+          : missing();
+      });
+    const management = articleManagementPath.exec(path);
+    if (get && management)
+      return scoped([articleRead], () => {
+        const found = records.find(({ id }) => id === management[1]);
+        return found
+          ? reply({
+              article_id: found.id,
+              article_revision: found.revision,
+              lifecycle: found.management.lifecycle,
+              standard_kind: 'regular',
+              standard_references: [],
+              preferred: found.management.preferred,
+              new_document_use:
+                found.management.lifecycle === 'active'
+                  ? 'allowed'
+                  : 'discouraged',
             })
           : missing();
       });
