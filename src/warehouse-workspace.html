@@ -1,11 +1,15 @@
 <erp-page-heading
   [title]="warehouse()?.name ?? t()('warehouseWorkspace')"
-  [description]="t()('warehouseIntro')"
+  [description]="warehouse()?.code"
 />
 @if (access(); as error) {
   <erp-feedback [message]="t()(error)" />
   @if (error === 'recordScopeSelect') {
     <p>{{ linkedScopeLabel() }}</p>
+  } @else if (error === 'warehouseSignIn') {
+    <a class="button" routerLink="/local-access" [queryParams]="signInQuery()">
+      <svg lucideLogIn aria-hidden="true"></svg>{{ t()('workspaceAccess') }}
+    </a>
   }
 } @else {
   <div class="warehouse-toolbar">
@@ -33,12 +37,14 @@
     @if (!reservationId()) {
       <button
         type="button"
-        class="secondary"
-        [disabled]="busy()"
+        class="secondary icon-button"
+        [attr.aria-label]="t()('warehouseRefresh')"
+        [title]="t()('warehouseRefresh')"
+        [attr.aria-busy]="busy() || null"
+        [disabled]="busy() || !!editor() || !!command()"
         (click)="refresh()"
       >
         <svg lucideRotateCw aria-hidden="true"></svg>
-        {{ t()('warehouseRefresh') }}
       </button>
     }
   </div>
@@ -48,18 +54,29 @@
     }
   </div>
   @if (!warehouseId()) {
-    <section class="card warehouse-section" aria-labelledby="warehouses-list">
-      <h2 id="warehouses-list">{{ t()('warehouseCatalog') }}</h2>
+    <section
+      erpListPanel
+      class="warehouse-section"
+      headingId="warehouses-list"
+      aria-labelledby="warehouses-list"
+      [title]="t()('warehouseCatalog')"
+    >
       @if (can('layout')) {
-        <form class="warehouse-fields" (ngSubmit)="browse()">
-          <label
-            >{{ t()('warehousePrefix')
-            }}<input type="search" [formControl]="prefix" maxlength="32"
-          /></label>
-          <button type="submit" [disabled]="busy()">
-            <svg lucideSearch aria-hidden="true"></svg>
-            {{ t()('warehouseSearch') }}
-          </button>
+        @if (catalogPrefix(); as prefix) {
+          <div class="actions">
+            <span
+              >{{ t()('warehousePrefix') }}: <strong>{{ prefix }}</strong></span
+            >
+            <a
+              class="button tertiary"
+              [routerLink]="warehouseRoute"
+              [queryParams]="scopeQuery()"
+            >
+              <svg lucideX aria-hidden="true"></svg>{{ t()('catalogClear') }}
+            </a>
+          </div>
+        }
+        <form class="filter-bar" (submit)="$event.preventDefault()">
           <label
             >{{ t()('warehouseFilter')
             }}<input type="search" [formControl]="name" maxlength="120"
@@ -68,21 +85,38 @@
         @if (catalog(); as result) {
           @if (result.kind === 'ok') {
             @if (rows().length) {
-              <ul class="warehouse-list">
-                @for (row of rows(); track row.id) {
-                  <li>
-                    <a
-                      [routerLink]="[warehouseRoute, row.id]"
-                      [queryParams]="scopeQuery()"
-                    >
-                      {{ row.name }} · {{ row.code }}
-                    </a>
-                    @if (!row.active) {
-                      <span> · {{ t()('warehouseInactive') }}</span>
+              <erp-table-scroll labelledBy="warehouses-list">
+                <table class="record-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ t()('warehouseWorkspace') }}</th>
+                      <th scope="col">{{ t()('warehouseStatus') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of rows(); track row.id) {
+                      <tr>
+                        <th scope="row">
+                          <a
+                            [routerLink]="[warehouseRoute, row.id]"
+                            [queryParams]="scopeQuery()"
+                            >{{ row.name }} · {{ row.code }}</a
+                          >
+                        </th>
+                        <td>
+                          {{
+                            t()(
+                              row.active
+                                ? 'warehouseActive'
+                                : 'warehouseInactive'
+                            )
+                          }}
+                        </td>
+                      </tr>
                     }
-                  </li>
-                }
-              </ul>
+                  </tbody>
+                </table>
+              </erp-table-scroll>
             } @else {
               <p>
                 {{
@@ -140,20 +174,16 @@
             />
           }
         }
+        @if (savedWarehouseLink(); as saved) {
+          <a
+            [routerLink]="[warehouseRoute, saved.id]"
+            [queryParams]="scopeQuery()"
+          >
+            {{ saved.name }} · {{ saved.code }}
+          </a>
+        }
       } @else {
         <p>{{ t()('warehouseNoCatalogGrant') }}</p>
-      }
-      @if (can('stock') || can('journal')) {
-        <form class="warehouse-fields" (ngSubmit)="openExact()">
-          <label
-            >{{ t()('warehouseExactId')
-            }}<input [formControl]="warehouseLookup" maxlength="36"
-          /></label>
-          <button type="submit" class="secondary">
-            <svg lucideSearch aria-hidden="true"></svg>
-            {{ t()('warehouseOpen') }}
-          </button>
-        </form>
       }
       @if (legacyThreshold()) {
         <p>
@@ -169,37 +199,27 @@
   } @else if (reservationId()) {
     <ng-container [ngTemplateOutlet]="locatedReservation" />
   } @else {
-    <p>
-      {{ t()('warehouseId') }}: <code>{{ warehouseId() }}</code>
-    </p>
-    @if (showLocatedStock()) {
-      <ng-container [ngTemplateOutlet]="locatedReservation" />
+    <erp-page-tabs
+      [label]="t()('warehouseWorkspace')"
+      [route]="[warehouseRoute, warehouseId() ?? '']"
+      [queryParams]="scopeQuery()"
+      [sections]="sectionLinks()"
+      [current]="section()"
+    />
+    @if (sectionDenied()) {
+      <erp-feedback [message]="t()('stockDenied')" />
     }
-    <nav
-      class="warehouse-toolbar"
-      [attr.aria-label]="t()('warehouseWorkspace')"
-    >
-      @if (can('layout')) {
-        <a href="#warehouse-layout">{{ t()('warehouseLayout') }}</a>
-      }
-      @if (can('stock')) {
-        <a href="#warehouse-stock">{{ t()('warehouseStock') }}</a>
-      }
-      @if (can('journal')) {
-        <a href="#warehouse-journal">{{ t()('warehouseJournal') }}</a>
-      }
-    </nav>
     @if (can('layout')) {
       <section
-        class="card warehouse-section"
+        class="warehouse-section record-section"
         id="warehouse-layout"
         aria-labelledby="layout-heading"
+        tabindex="-1"
       >
         <h2 id="layout-heading">{{ t()('warehouseLayout') }}</h2>
         @if (layout(); as result) {
           @if (result.kind === 'ok') {
             <p>
-              <strong>{{ result.value.warehouse.code }}</strong> ·
               {{
                 t()(
                   result.value.warehouse.active
@@ -207,11 +227,6 @@
                     : 'warehouseInactive'
                 )
               }}
-              · {{ t()('warehouseLayoutRevision') }}
-              {{ result.value.warehouse.revision }}
-              @if (result.value.warehouse.linked_existing) {
-                · {{ t()('warehouseAdopted') }}
-              }
             </p>
             @if (can('edit') && !editor()) {
               <div class="warehouse-toolbar">
@@ -283,46 +298,58 @@
     }
     @if (can('stock')) {
       <section
-        class="card warehouse-section"
+        class="warehouse-section record-section"
         id="warehouse-stock"
         aria-labelledby="stock-heading"
+        tabindex="-1"
       >
         <h2 id="stock-heading" tabindex="-1" #stockHeading>
           {{ t()('warehouseStock') }}
         </h2>
         <p>{{ t()('warehouseStockMeaning') }}</p>
-        <form
-          class="warehouse-fields"
-          [formGroup]="stockForm"
-          (ngSubmit)="readStock()"
-        >
-          <label
-            >{{ t()('warehouseSku')
-            }}<input formControlName="sku" maxlength="64" required
-          /></label>
-          <label
-            >{{ t()('stockRevision')
-            }}<input
-              formControlName="revision"
-              maxlength="32"
-              [placeholder]="t()('stockNoRevision')"
-          /></label>
-          <label
-            >{{ t()('warehouseLocation') }}
-            <select formControlName="location">
-              <option value="">{{ t()('warehouseAllLocations') }}</option>
-              @for (location of locations(); track location.id) {
-                <option [value]="location.id">
-                  {{ locationPath(location) }} · {{ location.name }}
-                </option>
-              }
-            </select>
-          </label>
-          <button type="submit" [disabled]="busy() || !!command()">
-            <svg lucideSearch aria-hidden="true"></svg>
-            {{ t()('warehouseReadStock') }}
-          </button>
-        </form>
+        @if (showLocatedStock()) {
+          <ng-container [ngTemplateOutlet]="locatedReservation" />
+          <details [open]="!!stock()">
+            <summary>{{ t()('warehouseStockFilters') }}</summary>
+            <ng-container [ngTemplateOutlet]="stockFilters" />
+          </details>
+        } @else {
+          <ng-container [ngTemplateOutlet]="stockFilters" />
+        }
+        <ng-template #stockFilters>
+          <form
+            class="warehouse-fields"
+            [formGroup]="stockForm"
+            (ngSubmit)="readStock()"
+          >
+            <label
+              >{{ t()('warehouseSku')
+              }}<input formControlName="sku" maxlength="64" required
+            /></label>
+            <label
+              >{{ t()('stockRevision')
+              }}<input
+                formControlName="revision"
+                maxlength="32"
+                [placeholder]="t()('stockNoRevision')"
+            /></label>
+            <label
+              >{{ t()('warehouseLocation') }}
+              <select formControlName="location">
+                <option value="">{{ t()('warehouseAllLocations') }}</option>
+                @for (location of locations(); track location.id) {
+                  <option [value]="location.id">
+                    {{ locationPath(location) }} · {{ location.name }}
+                  </option>
+                }
+              </select>
+            </label>
+            <button type="submit" [disabled]="busy() || !!command()">
+              <svg lucideSearch aria-hidden="true"></svg>
+              {{ t()('warehouseReadStock') }}
+            </button>
+          </form>
+        </ng-template>
         @if (stock(); as result) {
           @if (result.kind === 'ok') {
             <p>
@@ -338,45 +365,55 @@
               }}
             </p>
             @if (result.value.total; as total) {
-              <table class="warehouse-balances">
-                <caption>
-                  {{
-                    t()('warehouseStock')
-                  }}
-                  · EA
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{{ t()('warehouseLocation') }}</th>
-                    <th scope="col">{{ t()('stockPhysical') }}</th>
-                    <th scope="col">{{ t()('stockHeld') }}</th>
-                    <th scope="col">{{ t()('warehouseFree') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @if (!result.value.location_id) {
+              <erp-table-scroll labelledBy="warehouse-balance-caption">
+                <table class="record-table warehouse-balances">
+                  <caption id="warehouse-balance-caption">
+                    {{
+                      t()('warehouseStock')
+                    }}
+                    · EA
+                  </caption>
+                  <thead>
                     <tr>
-                      <th scope="row">{{ t()('warehouseTotal') }}</th>
-                      <td>{{ total.physical ?? t()('stockNotEvidenced') }}</td>
-                      <td>{{ total.reserved ?? t()('stockNotEvidenced') }}</td>
-                      <td>{{ total.available }}</td>
+                      <th scope="col">{{ t()('warehouseLocation') }}</th>
+                      <th scope="col">{{ t()('stockPhysical') }}</th>
+                      <th scope="col">{{ t()('stockHeld') }}</th>
+                      <th scope="col">{{ t()('warehouseFree') }}</th>
                     </tr>
-                  }
-                  @for (
-                    bucket of result.value.buckets;
-                    track bucket.location_id
-                  ) {
-                    <tr>
-                      <th scope="row">
-                        {{ locationName(bucket.location_id) }}
-                      </th>
-                      <td>{{ bucket.physical ?? t()('stockNotEvidenced') }}</td>
-                      <td>{{ bucket.reserved ?? t()('stockNotEvidenced') }}</td>
-                      <td>{{ bucket.available }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    @if (!result.value.location_id) {
+                      <tr>
+                        <th scope="row">{{ t()('warehouseTotal') }}</th>
+                        <td>
+                          {{ total.physical ?? t()('stockNotEvidenced') }}
+                        </td>
+                        <td>
+                          {{ total.reserved ?? t()('stockNotEvidenced') }}
+                        </td>
+                        <td>{{ total.available }}</td>
+                      </tr>
+                    }
+                    @for (
+                      bucket of result.value.buckets;
+                      track bucket.location_id
+                    ) {
+                      <tr>
+                        <th scope="row">
+                          {{ locationName(bucket.location_id) }}
+                        </th>
+                        <td>
+                          {{ bucket.physical ?? t()('stockNotEvidenced') }}
+                        </td>
+                        <td>
+                          {{ bucket.reserved ?? t()('stockNotEvidenced') }}
+                        </td>
+                        <td>{{ bucket.available }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </erp-table-scroll>
             } @else {
               <p role="status">{{ t()('warehouseNoBalance') }}</p>
             }
@@ -477,15 +514,35 @@
               }
             </div>
           </section>
-        } @else if ((canPrepare() || reversal()) && !editor()) {
+        } @else if (!editor()) {
+          @if (reversal()) {
+            <ng-container [ngTemplateOutlet]="movementForm" />
+          } @else if (canPrepare()) {
+            <button
+              type="button"
+              class="secondary"
+              [disabled]="busy()"
+              [attr.aria-expanded]="movementFormOpen()"
+              aria-controls="warehouse-movement-form"
+              (click)="movementFormOpen.update((open) => !open)"
+            >
+              <svg lucidePencil aria-hidden="true"></svg>
+              {{ t()('warehousePrepare') }}
+            </button>
+            <div id="warehouse-movement-form" [hidden]="!movementFormOpen()">
+              <ng-container [ngTemplateOutlet]="movementForm" />
+            </div>
+          }
+        }
+        <ng-template #movementForm>
           <form
             class="warehouse-review"
             [formGroup]="moveForm"
             (ngSubmit)="reviewMove()"
           >
-            <h3>
-              {{ t()(reversal() ? 'warehouseReverse' : 'warehousePrepare') }}
-            </h3>
+            @if (reversal()) {
+              <h3>{{ t()('warehouseReverse') }}</h3>
+            }
             <p>{{ t()('warehouseMoveHint') }}</p>
             <div class="warehouse-fields warehouse-move-fields">
               @if (reversal(); as reverse) {
@@ -583,14 +640,15 @@
               }
             </div>
           </form>
-        }
+        </ng-template>
       </section>
     }
     @if (can('journal')) {
       <section
-        class="card warehouse-section"
+        class="warehouse-section record-section"
         id="warehouse-journal"
         aria-labelledby="journal-heading"
+        tabindex="-1"
       >
         <h2 id="journal-heading">{{ t()('warehouseJournal') }}</h2>
         <p>{{ t()('warehouseJournalMeaning') }}</p>
@@ -724,6 +782,23 @@
         }
       </section>
     }
+    <details>
+      <summary>{{ t()('warehouseRecordDetails') }}</summary>
+      <dl class="entity-details">
+        <dt>{{ t()('warehouseId') }}</dt>
+        <dd>
+          <code>{{ warehouseId() }}</code>
+        </dd>
+        @if (warehouse(); as row) {
+          <dt>{{ t()('warehouseLayoutRevision') }}</dt>
+          <dd>{{ row.revision }}</dd>
+          @if (row.linked_existing) {
+            <dt>{{ t()('warehouseAdopted') }}</dt>
+            <dd>{{ row.code }}</dd>
+          }
+        }
+      </dl>
+    </details>
   }
 }
 

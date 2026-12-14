@@ -13,7 +13,6 @@ import { RouterLink } from '@angular/router';
 import {
   LucideCornerDownLeft,
   LucideSearch,
-  LucideSend,
   LucideTrash2,
   LucideX,
 } from '@lucide/angular';
@@ -34,7 +33,6 @@ type Turn = { question: string; result: AssistantResult };
   imports: [
     LucideCornerDownLeft,
     LucideSearch,
-    LucideSend,
     LucideTrash2,
     LucideX,
     RouterLink,
@@ -45,9 +43,6 @@ type Turn = { question: string; result: AssistantResult };
         <p>
           <strong>{{ api.scopeLabel(grant) }}</strong>
         </p>
-        <p id="assistant-instructions" [class.sr-only]="turns().length">
-          {{ t()('assistantIntro') }}
-        </p>
         <div class="actions">
           @if (!turns().length) {
             <button type="button" (click)="example.emit()">
@@ -55,16 +50,6 @@ type Turn = { question: string; result: AssistantResult };
               {{ t()('assistantExample') }}
             </button>
           }
-          <button
-            type="button"
-            class="primary"
-            aria-describedby="assistant-instructions"
-            [attr.aria-disabled]="!canAsk() || null"
-            (click)="ask()"
-          >
-            <svg lucideSend aria-hidden="true"></svg>
-            {{ t()('assistantAsk') }}
-          </button>
           @if (pending()) {
             <button type="button" (click)="cancel(); focusPrompt.emit()">
               <svg lucideX aria-hidden="true"></svg>
@@ -101,14 +86,9 @@ type Turn = { question: string; result: AssistantResult };
                   <p>{{ t()(result.message) }}</p>
                 } @else {
                   @if (result.kind === 'model') {
-                    <p>
-                      <strong>{{ t()('assistantModelAnswer') }}</strong>
-                    </p>
                     <p dir="auto">
                       {{ result.answer ?? t()('assistantWithheld') }}
                     </p>
-                  } @else {
-                    <p>{{ t()('pilotDeterministicSource') }}</p>
                   }
                   <h4>{{ t()('assistantEvidence') }}</h4>
                   @for (step of result.evidence; track $index) {
@@ -183,10 +163,8 @@ type Turn = { question: string; result: AssistantResult };
 export class WorkspaceAssistant {
   protected readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
-  readonly question = input.required<string>();
   readonly open = input.required<boolean>();
   readonly example = output();
-  readonly asked = output();
   readonly focusPrompt = output();
   readonly cleared = output();
 
@@ -206,19 +184,10 @@ export class WorkspaceAssistant {
     return transcript?.context === this.context() ? transcript.turns : [];
   });
   protected readonly pending = signal<AbortController | null>(null);
+  readonly working = computed(() => this.pending() !== null);
   private readonly announcement = signal<Message | null>(null);
   protected readonly status = computed(() =>
-    this.pending()
-      ? 'assistantLoading'
-      : this.question().trim() && !validAssistantQuestion(this.question())
-        ? 'assistantInputInvalid'
-        : this.announcement(),
-  );
-  protected readonly canAsk = computed(
-    () =>
-      !this.pending() &&
-      !!this.context().grant &&
-      validAssistantQuestion(this.question()),
+    this.pending() ? 'assistantLoading' : this.announcement(),
   );
 
   constructor() {
@@ -246,7 +215,7 @@ export class WorkspaceAssistant {
     }
   }
 
-  protected cancel() {
+  cancel() {
     this.stop();
     this.announcement.set('assistantCancelled');
   }
@@ -262,12 +231,12 @@ export class WorkspaceAssistant {
     this.pending.set(null);
   }
 
-  protected async ask() {
+  async ask(text: string) {
     const context = this.context();
-    const question = this.question().trim();
+    const question = text.trim();
     if (
-      !this.open() ||
-      !this.canAsk() ||
+      this.pending() ||
+      !validAssistantQuestion(question) ||
       !context.grant ||
       !this.api.credentialStillCurrent()
     )
@@ -277,12 +246,10 @@ export class WorkspaceAssistant {
     const isCurrent = () =>
       !controller.signal.aborted &&
       this.pending() === controller &&
-      this.open() &&
       this.context() === context &&
       this.api.credentialStillCurrent();
     this.pending.set(controller);
     this.announcement.set(null);
-    this.asked.emit();
     const result = await askWorkspaceAssistant(
       question,
       context.grant,

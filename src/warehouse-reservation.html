@@ -159,8 +159,15 @@
   <div role="status">
     @if (notice(); as message) {
       <p>{{ t()(message) }}</p>
-      @if (message === 'locatedMissing' && !reservationId()) {
-        <a href="#warehouse-stock">{{ t()('warehouseStock') }}</a>
+      @if (
+        message === 'locatedMissing' && !reservationId() && allowed('stock')
+      ) {
+        <a
+          [routerLink]="[warehouseRoute, warehouseId()]"
+          [queryParams]="scopeQuery()"
+          fragment="warehouse-stock"
+          >{{ t()('warehouseStock') }}</a
+        >
       }
     }
     @if (holdUnknown()) {

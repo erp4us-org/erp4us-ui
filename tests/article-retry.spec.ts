@@ -90,8 +90,8 @@ test('retry a temporary failure by keyboard without re-entering the article ID',
 for (const response of [
   {
     status: 403,
-    message: 'Access denied. Check the local demo credential.',
-    link: 'Local demo access',
+    message: 'Access denied in this company and organization.',
+    link: 'Workspace access',
   },
   {
     status: 404,

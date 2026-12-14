@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="700" viewBox="0 0 1160 700" role="img" aria-labelledby="title description">
+  <title id="title">ERP4US Keycloak sign-in proposal</title>
+  <desc id="description">Desktop and mobile presentation of the native provider form. Both identify the installation, show username and password, and provide a language selector and a visible sign-in action.</desc>
+  <defs>
+    <symbol id="brand" viewBox="0 0 96 96">
+      <rect width="96" height="96" rx="22" fill="#182230"/>
+      <path d="M56 22 28 56h41M56 38v36" fill="none" stroke="#e7ebf0" stroke-width="9" stroke-linejoin="round"/>
+      <path d="M48 18a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4zM20 52a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4zM48 70a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4z" fill="#62b5ba"/>
+    </symbol>
+  </defs>
+  <rect width="1160" height="700" fill="#f4f6f8"/>
+  <g font-family="Inter, sans-serif" fill="#182230">
+    <text x="54" y="46" font-size="24" font-weight="700">Sign in to ERP4US · provider presentation proposal</text>
+    <text x="54" y="76" font-size="15" fill="#526379">Desktop · split layout</text>
+    <text x="810" y="76" font-size="15" fill="#526379">Mobile · single-column layout</text>
+    <rect x="54" y="92" width="708" height="548" rx="16" fill="#fff" stroke="#9aabbb"/>
+    <rect x="66" y="104" width="266" height="524" rx="13" fill="#e6f1f1"/>
+    <use href="#brand" x="92" y="139" width="48" height="48"/>
+    <text x="153" y="173" font-size="26" font-weight="700">erp4us</text>
+    <text x="92" y="225" font-size="18" font-weight="600">Workspace</text>
+    <path d="M96 477h68v-56h88v-64h48M96 509h112v-38h92M96 548h204" fill="none" stroke="#216f76" stroke-width="3" opacity=".45"/>
+    <circle cx="164" cy="421" r="7" fill="#216f76"/>
+    <circle cx="252" cy="357" r="7" fill="#216f76"/>
+    <text x="638" y="145" font-size="15" fill="#216f76">English ▾</text>
+    <text x="370" y="223" font-size="30" font-weight="700">Sign in</text>
+    <text x="370" y="254" font-size="15" fill="#526379">Use the account provided by your administrator.</text>
+    <text x="370" y="309" font-size="15" font-weight="600">Username</text>
+    <rect x="370" y="321" width="349" height="44" rx="7" fill="#fff" stroke="#6b8195"/>
+    <text x="370" y="396" font-size="15" font-weight="600">Password</text>
+    <rect x="370" y="408" width="349" height="44" rx="7" fill="#fff" stroke="#6b8195"/>
+    <rect x="370" y="480" width="349" height="44" rx="7" fill="#216f76"/>
+    <text x="544" y="508" font-size="16" font-weight="700" text-anchor="middle" fill="#fff">Sign in</text>
+    <text x="370" y="564" font-size="14" fill="#526379">Trouble signing in? Contact your administrator.</text>
+    <rect x="810" y="92" width="298" height="548" rx="16" fill="#fff" stroke="#9aabbb"/>
+    <use href="#brand" x="830" y="123" width="34" height="34"/>
+    <text x="874" y="147" font-size="20" font-weight="700">erp4us</text>
+    <text x="1023" y="145" font-size="14" fill="#216f76">English ▾</text>
+    <text x="830" y="211" font-size="26" font-weight="700">Sign in</text>
+    <text x="830" y="242" font-size="14" fill="#526379">Use the account provided by</text>
+    <text x="830" y="262" font-size="14" fill="#526379">your administrator.</text>
+    <text x="830" y="311" font-size="15" font-weight="600">Username</text>
+    <rect x="830" y="322" width="258" height="44" rx="7" fill="#fff" stroke="#6b8195"/>
+    <text x="830" y="394" font-size="15" font-weight="600">Password</text>
+    <rect x="830" y="406" width="258" height="44" rx="7" fill="#fff" stroke="#6b8195"/>
+    <rect x="830" y="474" width="258" height="44" rx="7" fill="#216f76"/>
+    <text x="959" y="502" font-size="16" font-weight="700" text-anchor="middle" fill="#fff">Sign in</text>
+    <text x="830" y="550" font-size="14" fill="#526379">Trouble signing in?</text>
+    <text x="830" y="570" font-size="14" fill="#526379">Contact your administrator.</text>
+    <text x="54" y="674" font-size="14" fill="#526379">Design only · the form and credential handling stay with Keycloak</text>
+  </g>
+</svg>

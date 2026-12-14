@@ -9,7 +9,7 @@ import {
   LucideShoppingCart,
 } from '@lucide/angular';
 import { Shell } from './shell';
-import { Workspace, DemoAccess } from './workspace';
+import { Workspace, WorkspaceAccess } from './workspace';
 import { ArticleSearch } from './article-search';
 import { ManualPurchase } from './manual-purchase';
 import { SupplierConfirmation } from './supplier-confirmation';
@@ -540,7 +540,7 @@ const routes: Routes = [
   },
   {
     path: 'local-access',
-    component: DemoAccess,
+    component: WorkspaceAccess,
     canMatch: [supportsBrowserSignIn],
   },
   {

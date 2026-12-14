@@ -40,11 +40,13 @@ export async function fillKeycloakLogin(
   issuer: string,
   user: string,
   password: string,
+  beforeEntry?: () => Promise<void>,
 ) {
   await Promise.all([
     page.waitForURL(`${issuer}/**`, { waitUntil: 'commit' }),
     page.getByRole('button', { name: 'Sign in with Keycloak' }).click(),
   ]);
+  if (beforeEntry) await beforeEntry();
   await page.locator('#username').fill(user);
   await page.locator('#password').fill(password);
   await page.locator('#kc-login').click();

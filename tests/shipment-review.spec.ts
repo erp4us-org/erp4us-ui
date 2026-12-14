@@ -297,7 +297,7 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
   const beforeLookupReload = reads.length;
   await page.reload();
   await expect(
-    page.getByText(/Sign in through Local demo access/),
+    page.getByText(/Sign in through Workspace access/),
   ).toBeVisible();
   expect(reads).toHaveLength(beforeLookupReload);
   await openWorkspaceAccess(page);
@@ -364,7 +364,7 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
     await navigate();
     await expect(
       page.getByText(
-        /Sign in through Local demo access to review this saved dispatch/,
+        /Sign in through Workspace access to review this saved dispatch/,
       ),
     ).toBeVisible();
     await expect(posted).toHaveCount(0);
@@ -539,7 +539,7 @@ test('Workspace opens the exact Automation posting with read-only Sales access',
   const beforeReload = reads.length;
   await page.reload();
   await expect(
-    page.getByText(/Sign in through Local demo access/),
+    page.getByText(/Sign in through Workspace access/),
   ).toBeVisible();
   expect(reads).toHaveLength(beforeReload);
   await openWorkspaceAccess(page);

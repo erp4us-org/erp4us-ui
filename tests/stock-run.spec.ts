@@ -220,7 +220,7 @@ test('mock profile: capture the running two-stage stock run', async ({
     .click();
   await page
     .getByRole('main')
-    .getByRole('link', { name: 'Local demo access' })
+    .getByRole('link', { name: 'Workspace access' })
     .click();
   await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
   const main = page.getByRole('main');

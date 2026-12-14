@@ -24,6 +24,13 @@ export const warehouseReaders = [
 ];
 
 export const warehouseCode = /^[A-Z0-9][A-Z0-9_-]{0,31}(?![\s\S])/;
+export function warehousePrefixParam(params: {
+  getAll(key: string): string[];
+}) {
+  const [prefix, ...duplicates] = params.getAll('prefix');
+  if (prefix === undefined) return null;
+  return !duplicates.length && warehouseCode.test(prefix) ? prefix : 'invalid';
+}
 export const warehouseSku = /^[A-Z0-9-]{1,64}(?![\s\S])/;
 export const warehouseItemRevision = /^[A-Za-z0-9._-]{1,32}(?![\s\S])/;
 export const warehousePieces = /^(?:[1-9][0-9]{0,5}|1000000)(?![\s\S])/;

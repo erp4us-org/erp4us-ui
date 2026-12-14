@@ -58,6 +58,10 @@ const narrowScreen = '(max-width: 760px)';
 
 @Component({
   selector: 'app-root',
+  host: {
+    '(document:keydown)': 'identity.onActivity($event)',
+    '(document:pointerdown)': 'identity.onActivity($event)',
+  },
   imports: [
     RouterLink,
     RouterLinkActive,

@@ -123,6 +123,10 @@ export const warehouseEn = {
   warehouseSignIn:
     'Sign in through Workspace access to read warehouses in your verified scope.',
   warehouseCatalog: 'Warehouse catalog',
+  warehouseGoalExample: 'Find warehouses CENTRAL',
+  warehouseStatus: 'Status',
+  warehouseRecordDetails: 'Warehouse record details',
+  warehouseStockFilters: 'Stock filters and exact reference',
   warehousePrefix: 'Start of warehouse code',
   warehouseSearch: 'Find by code prefix',
   warehouseFilter: 'Filter this page by name or code',
@@ -147,7 +151,7 @@ export const warehouseEn = {
     'Inventory reported a conflict, such as a changed layout revision, duplicate code or ineligible stock or location. Review the refreshed evidence before trying a new change.',
   warehouseStale:
     'The layout changed while loading its locations. Refresh Inventory before editing or moving stock.',
-  warehouseRefresh: 'Refresh Inventory',
+  warehouseRefresh: 'Reload view',
   warehouseNext: 'Next page',
   warehousePrevious: 'Previous page',
   warehouseCreate: 'Create or adopt warehouse',
@@ -363,6 +367,10 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseSignIn:
     'Melden Sie sich über den Workspace-Zugang an, um Lager im bestätigten Bereich zu lesen.',
   warehouseCatalog: 'Lagerverzeichnis',
+  warehouseGoalExample: 'Lager finden CENTRAL',
+  warehouseStatus: 'Status',
+  warehouseRecordDetails: 'Details zum Lagerdatensatz',
+  warehouseStockFilters: 'Bestandsfilter und genaue Artikelreferenz',
   warehousePrefix: 'Anfang des Lagercodes',
   warehouseSearch: 'Nach Codeanfang suchen',
   warehouseFilter: 'Diese Seite nach Name oder Code filtern',
@@ -387,7 +395,7 @@ export const warehouseDe: typeof warehouseEn = {
     'Inventory meldet einen Konflikt, etwa eine geänderte Strukturrevision, einen doppelten Code oder ungeeigneten Bestand oder Lagerplatz. Prüfen Sie die aktualisierten Daten vor einer neuen Änderung.',
   warehouseStale:
     'Die Lagerstruktur hat sich beim Laden der Plätze geändert. Aktualisieren Sie die Daten vor einer Änderung oder Umbuchung.',
-  warehouseRefresh: 'Lagerdaten aktualisieren',
+  warehouseRefresh: 'Ansicht neu laden',
   warehouseNext: 'Nächste Seite',
   warehousePrevious: 'Vorherige Seite',
   warehouseCreate: 'Lager anlegen oder übernehmen',

@@ -32,7 +32,7 @@ const en = {
   runRecordedAt: 'Recorded (UTC)',
   runReviewUnavailable:
     'Saved run review is unavailable in this runtime. It requires the opt-in Manufacturing execution profile.',
-  runSignIn: 'Sign in through Local demo access to review this saved run.',
+  runSignIn: 'Sign in through Workspace access to review this saved run.',
   runUnknown:
     'The exact saved release was not found in this scope. Run evidence is unknown.',
   runActualsUnknown:
@@ -83,7 +83,7 @@ const en = {
   shipmentReviewUnavailable:
     'Saved shipment review is unavailable in this runtime. It requires the opt-in execution profile.',
   shipmentSignIn:
-    'Sign in through Local demo access to review this saved dispatch.',
+    'Sign in through Workspace access to review this saved dispatch.',
   shipmentUnknown:
     'The exact saved dispatch was not found in this scope. Shipment is unknown.',
   shipmentReadFailed:

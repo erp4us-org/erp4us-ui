@@ -849,8 +849,6 @@ const en = {
   partnerNotFound:
     'No partner with this ID was found in the selected organization.',
   signIn: 'Sign in with Keycloak',
-  demoSignInHint:
-    'Use the demo account provided for this preview. After signing in, check the company and organization if a selection is available. Sign out before trying another account.',
   signOut: 'Sign out',
   signInFailed: 'Sign-in failed. Start again from the access page.',
   workspaceAccess: 'Workspace access',
@@ -858,8 +856,7 @@ const en = {
     'Use your organization’s account. After signing in, check your company and organization. Sign out before switching accounts.',
   signInUnavailable: 'Sign-in is unavailable. Contact your administrator.',
   selectScope: 'Company and organization',
-  shellScopeNameUnavailable: 'Company and organization name unavailable',
-  shellScopeNumber: 'Scope',
+  shellScopeNameUnavailable: 'Scope name unavailable',
   manufacturing: 'Manufacturing',
   productionRunReview: 'Saved production run',
   shipmentReview: 'Saved shipment review',
@@ -877,7 +874,7 @@ const en = {
   planningInvalid: 'Enter 1 to 1,000 whole pieces.',
   planCalculated: 'Gross requirements calculated.',
   skip: 'Skip to content',
-  scope: 'Fixed demo scope',
+  scope: 'No company selected',
   returnToRequestedView: 'Return to the requested view',
   recordScopeSelect:
     'Select the company and organization from the link in the Workspace header to open this record.',
@@ -886,6 +883,10 @@ const en = {
   shellSettings: 'Personal settings',
   shellSimulation: 'NovaMotion simulation · Scenario settings (new tab)',
   shellSignedIn: 'Signed in',
+  shellAccessExpiring: 'Sign-in access needs renewal soon.',
+  shellAccessExpired: 'Sign in again to continue.',
+  shellAccessRenewalRequired: 'Renew sign-in access to continue.',
+  shellRenewAccess: 'Renew sign-in access',
   shellWorkspaceGoal: 'Workspace goal',
   shellCollapseRail: 'Collapse module labels',
   shellExpandRail: 'Expand module labels',
@@ -924,8 +925,6 @@ const en = {
   workspaceGoalLabel: 'What do you want to do?',
   workspaceGoalPlaceholder: 'Search or enter a goal',
   workspaceConversation: 'Workspace conversation',
-  workspaceHistory: 'Session history',
-  workspaceHistoryEmpty: 'No completed requests in this scope yet.',
   workspaceHistoryOpened: 'Opened in Workspace.',
   workspaceHistoryAssistAnswered: 'Assistance returned a result.',
   workspaceHistoryAssistIncomplete: 'Assistance did not return a result.',
@@ -934,10 +933,9 @@ const en = {
     'AI assistance is unavailable in this scope. Search and direct navigation are still available.',
   workspaceAiUnverified:
     'Assistance is enabled for this profile. Model availability is checked when you send a supported question.',
-  assistantIntro:
-    'Use the field above for a read-only question about Articles or business partners. Ask Workspace may use a model. Earlier questions stay in this panel.',
   assistantExample: 'Which parts have motor in their description?',
-  assistantAsk: 'Ask Workspace',
+  assistantSessionConsent:
+    'Allow model assistance until I switch scope or sign out',
   assistantCancel: 'Cancel question',
   assistantCancelled: 'Question cancelled.',
   assistantClear: 'Clear conversation',
@@ -950,7 +948,6 @@ const en = {
   assistantLimit: 'The answer exceeded the assistant’s processing limits.',
   assistantBudget: 'The assistant reached a budget or usage limit.',
   assistantInvalid: 'The assistant did not return usable owner evidence.',
-  assistantModelAnswer: 'Model-assisted answer',
   assistantWithheld: 'The answer was withheld. Check the owner evidence below.',
   assistantEvidence: 'Owner evidence',
   assistantEvidenceMissing: 'The owner did not return evidence for this read.',
@@ -1227,9 +1224,9 @@ const en = {
   productIntro:
     'Browse Articles here, or use Workspace search above to find a SKU or name.',
   tasks: 'My tasks',
-  tasksUnavailable: 'A task service is not connected in this demo.',
+  tasksUnavailable: 'Tasks are unavailable.',
   favorites: 'Favorites',
-  favoritesUnavailable: 'Saved favorites are not available in this demo.',
+  favoritesUnavailable: 'Saved favorites are unavailable.',
   productGuide: 'Product guide',
   scopeMeaning:
     'The company and organization selected in the header set the scope for these records. If a saved link asks for a different scope, select the named company and organization if you have access.',
@@ -1260,9 +1257,7 @@ const en = {
     'A revision identifies a version of a record or configuration.',
   revisionExample:
     'Example: Revision 2 identifies version 2 of the same record.',
-  access: 'Local demo access',
-  accessIntro:
-    'Configure the loopback development connection before making requests.',
+  access: 'Workspace access',
   token: 'Demo token',
   hint: 'Use the short-lived token from the local identity fixture. The credential is held in memory only, until reload.',
   useCredential: 'Use for this session',
@@ -1321,11 +1316,11 @@ const en = {
   pimImageStorageUnavailable: 'Article image storage is unavailable.',
   pimNoImage: 'No primary image is recorded.',
   busy: 'Request in progress …',
-  tokenMissing: 'Set a local demo credential first.',
+  tokenMissing: 'Sign in to continue.',
   invalid: 'Check the SKU and name.',
   invalidId: 'Enter a valid article ID (UUID).',
   duplicate: 'This SKU already exists. Please change the SKU.',
-  denied: 'Access denied. Check the local demo credential.',
+  denied: 'Access denied in this company and organization.',
   missing: 'No article found with this ID.',
   unavailable: 'Request failed. Check the local API service and try again.',
   retryArticle: 'Retry article retrieval',
@@ -2185,8 +2180,6 @@ const de: typeof en = {
   partnerNotFound:
     'In der ausgewählten Organisation wurde kein Geschäftspartner mit dieser ID gefunden.',
   signIn: 'Mit Keycloak anmelden',
-  demoSignInHint:
-    'Verwende das bereitgestellte Demokonto. Prüfe nach der Anmeldung Mandant und Organisation, falls eine Auswahl verfügbar ist. Melde dich ab, bevor du ein anderes Konto verwendest.',
   signOut: 'Abmelden',
   signInFailed: 'Anmeldung fehlgeschlagen. Starte erneut auf der Zugangsseite.',
   workspaceAccess: 'Arbeitsbereich-Zugang',
@@ -2195,9 +2188,7 @@ const de: typeof en = {
   signInUnavailable:
     'Die Anmeldung ist nicht verfügbar. Wende dich an deine Administration.',
   selectScope: 'Mandant und Organisation',
-  shellScopeNameUnavailable:
-    'Name für Mandant und Organisation nicht verfügbar',
-  shellScopeNumber: 'Bereich',
+  shellScopeNameUnavailable: 'Bereichsname nicht verfügbar',
   manufacturing: 'Fertigung',
   productionRunReview: 'Gespeicherter Fertigungslauf',
   shipmentReview: 'Gespeicherter Versand',
@@ -2216,7 +2207,7 @@ const de: typeof en = {
   planningInvalid: 'Gib 1 bis 1.000 ganze Stück ein.',
   planCalculated: 'Bruttobedarf berechnet.',
   skip: 'Zum Inhalt',
-  scope: 'Fester Demo-Kontext',
+  scope: 'Kein Mandant ausgewählt',
   returnToRequestedView: 'Zur angeforderten Ansicht zurückkehren',
   recordScopeSelect:
     'Wählen Sie das Unternehmen und die Organisation aus dem Link in der Kopfzeile aus, um den Datensatz zu öffnen.',
@@ -2225,6 +2216,10 @@ const de: typeof en = {
   shellSettings: 'Persönliche Einstellungen',
   shellSimulation: 'NovaMotion-Simulation · Szenarien (neuer Tab)',
   shellSignedIn: 'Angemeldet',
+  shellAccessExpiring: 'Der Zugang muss bald erneuert werden.',
+  shellAccessExpired: 'Melde dich erneut an, um fortzufahren.',
+  shellAccessRenewalRequired: 'Erneuere deinen Zugang, um fortzufahren.',
+  shellRenewAccess: 'Zugang erneuern',
   shellWorkspaceGoal: 'Arbeitsbereichsziel',
   shellCollapseRail: 'Modulbeschriftungen einklappen',
   shellExpandRail: 'Modulbeschriftungen ausklappen',
@@ -2263,9 +2258,6 @@ const de: typeof en = {
   workspaceGoalLabel: 'Was möchtest du tun?',
   workspaceGoalPlaceholder: 'Suchen oder Ziel eingeben',
   workspaceConversation: 'Arbeitsbereich-Konversation',
-  workspaceHistory: 'Sitzungsverlauf',
-  workspaceHistoryEmpty:
-    'In diesem Bereich wurden noch keine Anfragen abgeschlossen.',
   workspaceHistoryOpened: 'Im Arbeitsbereich geöffnet.',
   workspaceHistoryAssistAnswered: 'Die Assistenz hat ein Ergebnis geliefert.',
   workspaceHistoryAssistIncomplete:
@@ -2275,10 +2267,9 @@ const de: typeof en = {
     'In diesem Bereich ist keine KI-Assistenz verfügbar. Suche und direkte Navigation bleiben verfügbar.',
   workspaceAiUnverified:
     'Assistenz ist für dieses Profil aktiviert. Die Modellverfügbarkeit wird beim Senden einer unterstützten Frage geprüft.',
-  assistantIntro:
-    'Stelle oben eine Frage zu Artikeln oder Geschäftspartnern. Die Assistenz liest nur und kann ein Modell verwenden. Frühere Fragen bleiben in diesem Bereich.',
   assistantExample: 'Welche Teile haben Motor in ihrer Bezeichnung?',
-  assistantAsk: 'Arbeitsbereich fragen',
+  assistantSessionConsent:
+    'Modellassistenz bis zur Abmeldung oder zum Bereichswechsel erlauben',
   assistantCancel: 'Frage abbrechen',
   assistantCancelled: 'Frage abgebrochen.',
   assistantClear: 'Konversation leeren',
@@ -2292,7 +2283,6 @@ const de: typeof en = {
     'Die Antwort hat die Verarbeitungsgrenzen der Assistenz überschritten.',
   assistantBudget: 'Die Assistenz hat ein Budget- oder Nutzungslimit erreicht.',
   assistantInvalid: 'Die Assistenz hat keine verwendbaren Belege geliefert.',
-  assistantModelAnswer: 'Modellgestützte Antwort',
   assistantWithheld:
     'Die Antwort wurde zurückgehalten. Prüfe unten die Belege des Fachdienstes.',
   assistantEvidence: 'Belege des Fachdienstes',
@@ -2593,10 +2583,9 @@ const de: typeof en = {
   productIntro:
     'Durchstöbere hier die Artikel oder suche oben im Arbeitsbereich nach SKU oder Bezeichnung.',
   tasks: 'Meine Aufgaben',
-  tasksUnavailable: 'In dieser Demo ist kein Aufgabendienst verbunden.',
+  tasksUnavailable: 'Aufgaben sind nicht verfügbar.',
   favorites: 'Favoriten',
-  favoritesUnavailable:
-    'Gespeicherte Favoriten sind in dieser Demo nicht verfügbar.',
+  favoritesUnavailable: 'Gespeicherte Favoriten sind nicht verfügbar.',
   productGuide: 'Produkthilfe',
   scopeMeaning:
     'Das in der Kopfzeile ausgewählte Unternehmen und die Organisation bestimmen den Bereich für diese Datensätze. Verlangt ein gespeicherter Link einen anderen Bereich, wähle das genannte Unternehmen und die Organisation aus, sofern du darauf Zugriff hast.',
@@ -2626,9 +2615,7 @@ const de: typeof en = {
     'Eine Revision kennzeichnet eine Version eines Datensatzes oder einer Konfiguration.',
   revisionExample:
     'Beispiel: Revision 2 kennzeichnet Version 2 desselben Datensatzes.',
-  access: 'Lokaler Demo-Zugang',
-  accessIntro:
-    'Richte den lokalen Entwicklungszugang vor der ersten Anfrage ein.',
+  access: 'Arbeitsbereich-Zugang',
   token: 'Demo-Token',
   hint: 'Verwende das kurzlebige Token aus der lokalen Identitäts-Testumgebung. Der Zugang bleibt bis zum Neuladen im Arbeitsspeicher.',
   useCredential: 'Für diese Sitzung verwenden',
@@ -2688,11 +2675,11 @@ const de: typeof en = {
     'Der Speicher für Artikelbilder ist nicht verfügbar.',
   pimNoImage: 'Kein Hauptbild hinterlegt.',
   busy: 'Anfrage läuft …',
-  tokenMissing: 'Richte zuerst den lokalen Demo-Zugang ein.',
+  tokenMissing: 'Melde dich an, um fortzufahren.',
   invalid: 'Bitte SKU und Bezeichnung prüfen.',
   invalidId: 'Bitte eine gültige Artikel-ID (UUID) eingeben.',
   duplicate: 'Diese SKU ist bereits vergeben. Bitte ändere die SKU.',
-  denied: 'Zugriff verweigert. Prüfe den lokalen Demo-Zugang.',
+  denied: 'Zugriff in diesem Mandanten und dieser Organisation verweigert.',
   missing: 'Kein Artikel mit dieser ID gefunden.',
   unavailable:
     'Die Anfrage ist fehlgeschlagen. Prüfe den lokalen API-Dienst und versuche es erneut.',

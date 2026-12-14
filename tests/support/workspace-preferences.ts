@@ -42,13 +42,11 @@ export async function openWorkspaceConversation(page: Page) {
 
 export async function openWorkspaceAccess(
   page: Page,
-  { keyboard = false, hosted = false } = {},
+  { keyboard = false }: { keyboard?: boolean; hosted?: boolean } = {},
 ) {
   const settings = personalSettings(page);
   const access = page.getByRole('banner').getByRole('link', {
-    name: hosted
-      ? /^(Workspace access|Arbeitsbereich-Zugang)$/
-      : /^(Local demo access|Lokaler Demo-Zugang)$/,
+    name: /^(Workspace access|Arbeitsbereich-Zugang)$/,
   });
   if (keyboard) {
     await settings.press('Enter');

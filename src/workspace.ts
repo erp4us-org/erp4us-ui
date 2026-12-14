@@ -12,10 +12,11 @@ import {
   LucideStar,
   LucideTrash2,
 } from '@lucide/angular';
-import { ArticleApi, isLoopback } from './article-api';
+import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
 import { Preferences } from './preferences';
 import { Feedback, PageHeading } from './ui';
+import { browserFixtureAccess } from './browser-fixture-profile';
 import { recordReturnTarget } from './record-links';
 
 @Component({
@@ -75,20 +76,17 @@ export class Workspace {
     LucideTrash2,
   ],
   template: `
-    <erp-page-heading
-      [title]="t()(loopback ? 'access' : 'workspaceAccess')"
-      [description]="loopback ? t()('accessIntro') : ''"
-    />
+    <erp-page-heading [title]="t()('workspaceAccess')" />
     <section class="card form-width">
       @if (identity.available()) {
-        <p id="demo-sign-in-hint">
-          {{ t()(loopback ? 'demoSignInHint' : 'workspaceSignInHint') }}
+        <p id="workspace-sign-in-hint">
+          {{ t()('workspaceSignInHint') }}
         </p>
         <div class="actions">
           <button
             type="button"
             class="primary"
-            aria-describedby="demo-sign-in-hint"
+            aria-describedby="workspace-sign-in-hint"
             (click)="signIn()"
           >
             <svg lucideLogIn aria-hidden="true"></svg>{{ t()('signIn') }}
@@ -99,7 +97,7 @@ export class Workspace {
             </button>
           }
         </div>
-      } @else if (loopback) {
+      } @else if (fixtureAccess && !loading()) {
         <form (submit)="$event.preventDefault(); connect()">
           <label for="credential">{{ t()('token') }}</label>
           <input
@@ -141,8 +139,8 @@ export class Workspace {
     </section>
   `,
 })
-export class DemoAccess {
-  readonly loopback = isLoopback();
+export class WorkspaceAccess {
+  readonly fixtureAccess = browserFixtureAccess();
   readonly loading = signal(true);
   readonly t = inject(Preferences).t;
   readonly api = inject(ArticleApi);
@@ -176,7 +174,7 @@ export class DemoAccess {
   }
 
   connect() {
-    if (!this.api.setCredential(this.credential.value)) {
+    if (!this.fixtureAccess || !this.api.setCredential(this.credential.value)) {
       this.notice.set('tokenMissing');
       return;
     }

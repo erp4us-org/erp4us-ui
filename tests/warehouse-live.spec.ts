@@ -1,7 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { openWorkspaceAccess } from './support/workspace-preferences';
+import {
+  openWorkspaceAccess,
+  selectNovaMotion,
+} from './support/workspace-preferences';
 
 const warehouse = '49e7372b-0b8d-4363-b610-99ce38348825';
 const owner = `/v1/inventory/warehouses/${warehouse}`;
@@ -122,9 +125,14 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
     .getByRole('link', { name: `NovaMotion inbound · ${code}` })
     .click();
   await expect(page).toHaveURL(bookmark);
+  const recordDetails = main.getByText('Warehouse record details', {
+    exact: true,
+  });
+  await recordDetails.click();
   await expect(
     main.getByText('Linked to existing Inventory warehouse', { exact: false }),
   ).toBeVisible();
+  await recordDetails.click();
   await expect(main.getByText('General', { exact: true })).toBeVisible();
   async function createBin(binCode: string, name: string) {
     await action('Add location').click();
@@ -168,9 +176,11 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   await expect(
     main.getByRole('heading', { name: 'NovaMotion main warehouse' }),
   ).toBeVisible();
+  await recordDetails.click();
   await expect(
-    main.getByText('Layout revision 5', { exact: false }),
+    recordDetails.locator('..').getByText('5', { exact: true }),
   ).toBeVisible();
+  await recordDetails.click();
 
   const stock = main.getByRole('region', { name: 'Recorded stock' });
   const location = stock.getByRole('combobox', {
@@ -214,6 +224,9 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   await expect(
     balances.getByRole('row', { name: 'Unlocated warehouse pool 20 0 20' }),
   ).toBeVisible();
+  await expect(movementType).toBeHidden();
+  await action('Prepare a stock movement').press('Enter');
+  await expect(movementType).toBeVisible();
   const journal = main.getByRole('region', { name: 'Movement journal' });
   await expect(
     journal.getByRole('heading', { name: 'Opening balance · 20 EA' }).first(),
@@ -469,12 +482,26 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   });
   expect(denied.status()).toBe(403);
 
+  const sections = main.getByRole('navigation', { name: 'Warehouses' });
+  const stockLink = sections.getByRole('link', { name: 'Recorded stock' });
+  const journalLink = sections.getByRole('link', { name: 'Movement journal' });
+  await stockLink.press('Enter');
+  await expect(page).toHaveURL(`${bookmark}#warehouse-stock`);
+  await journalLink.press('Enter');
+  const journalBookmark = `${bookmark}#warehouse-journal`;
+  await expect(page).toHaveURL(journalBookmark);
+  await page.goBack();
+  await expect(stockLink).toHaveAttribute('aria-current', 'location');
+  await page.goForward();
+  await expect(journalLink).toHaveAttribute('aria-current', 'location');
+
   await page.reload();
   await signIn(page, reader);
   await page
     .getByRole('link', { name: 'Return to the requested view' })
     .click();
-  await expect(page).toHaveURL(bookmark);
+  await expect(page).toHaveURL(journalBookmark);
+  await expect(journalLink).toHaveAttribute('aria-current', 'location');
   await expect(journal.getByText('Wrong inspection bin')).toBeVisible();
   await expect(action('Edit warehouse')).toHaveCount(0);
   await expect(action('Prepare full reversal')).toHaveCount(0);
@@ -486,4 +513,3 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
     path: testInfo.outputPath('catalog-warehouse-journal-mobile.png'),
   });
 });
-import { selectNovaMotion } from './support/workspace-preferences';

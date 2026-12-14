@@ -62,7 +62,9 @@ test('find an Article from the workspace and open its details', async ({
         page.getByText('Interpreted filter', { exact: true }),
       ).toBeVisible();
       await expect(
-        page.locator('dd').filter({ hasText: /^Scope 1$/ }),
+        page.locator('dd').filter({
+          hasText: /^Scope name unavailable \(1\)$/,
+        }),
       ).toBeVisible();
       await expect(result).toHaveAttribute('href', scopedDetail);
       await caption(

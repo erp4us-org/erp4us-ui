@@ -81,12 +81,19 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
     switch (url.pathname) {
       case root:
         return route.fulfill({
-          json: url.searchParams.has('after')
+          json: url.searchParams.has('prefix')
             ? {
-                rows: [{ ...row, code: 'Z-DEPOT', name: 'Depot' }],
+                rows: row.code.startsWith(url.searchParams.get('prefix') ?? '')
+                  ? [row]
+                  : [],
                 next_after: null,
               }
-            : { rows: [row], next_after: row.code },
+            : url.searchParams.has('after')
+              ? {
+                  rows: [{ ...row, code: 'Z-DEPOT', name: 'Depot' }],
+                  next_after: null,
+                }
+              : { rows: [row], next_after: row.code },
         });
       case detail:
         return route.fulfill({ json: row });
@@ -159,6 +166,29 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
     .click();
   const main = page.getByRole('main');
   const catalog = main.getByRole('region', { name: 'Warehouse catalog' });
+  const prompt = page.getByLabel('What do you want to do?');
+  await prompt.fill('Find warehouses A-MA');
+  const filtered = page.waitForRequest(
+    (request) =>
+      new URL(request.url()).searchParams.get('prefix') === 'A-MA' &&
+      new URL(request.url()).pathname === root,
+  );
+  await prompt.press('Enter');
+  await filtered;
+  await expect(
+    catalog.getByRole('link', { name: 'Main store · A-MAIN' }),
+  ).toBeVisible();
+  await Promise.all([
+    page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return url.pathname === root && !url.searchParams.has('prefix');
+    }),
+    catalog.getByRole('link', { name: 'Clear filters' }).click(),
+  ]);
+  await expect(page).not.toHaveURL(/[?&]prefix=/);
+  await expect(
+    catalog.getByRole('link', { name: 'Main store · A-MAIN' }),
+  ).toBeVisible();
   await catalog
     .getByRole('searchbox', { name: 'Filter this page by name or code' })
     .fill('absent');
@@ -177,6 +207,33 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
     .getByRole('link', { name: 'Main store · A-MAIN' })
     .press('Enter');
   await expect(page).toHaveURL(bookmark);
+
+  const tabs = main.getByRole('navigation', { name: 'Warehouses' });
+  const layoutTab = tabs.getByRole('link', { name: 'Layout and locations' });
+  const stockTab = tabs.getByRole('link', { name: 'Recorded stock' });
+  await expect(layoutTab).toHaveAttribute(
+    'href',
+    `${bookmark}#warehouse-layout`,
+  );
+  await layoutTab.press('Enter');
+  await expect(page).toHaveURL(`${bookmark}#warehouse-layout`);
+  await expect(layoutTab).toHaveAttribute('aria-current', 'location');
+  await stockTab.click();
+  await expect(page).toHaveURL(`${bookmark}#warehouse-stock`);
+  await page.goBack();
+  await expect(layoutTab).toHaveAttribute('aria-current', 'location');
+  await page.goForward();
+  await expect(stockTab).toHaveAttribute('aria-current', 'location');
+  await page.reload();
+  await expect(
+    main.getByRole('link', { name: 'Workspace access' }),
+  ).toHaveAttribute('href', /returnTo=.*%23warehouse-stock$/);
+  await connect(page);
+  await page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .click();
+  await expect(page).toHaveURL(`${bookmark}#warehouse-stock`);
+  await expect(stockTab).toHaveAttribute('aria-current', 'location');
 
   const stock = main.getByRole('region', { name: 'Recorded stock' });
   const journal = main.getByRole('region', { name: 'Movement journal' });
@@ -200,7 +257,7 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
   await expect(
     journal.getByText('No posted movements on this page.'),
   ).toBeVisible();
-  expect(journalAfter).toEqual([null, cursor]);
+  expect(journalAfter).toEqual([null, null, cursor]);
   await sku.fill('ABSENT');
   await stock.getByRole('button', { name: 'Read stock' }).click();
   await expect(
@@ -387,11 +444,14 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
     located.getByText(/Inventory reported a conflict/),
   ).toBeVisible();
   await expect(button('Review reservation')).toHaveCount(0);
+  const recordDetails = page.getByText('Warehouse record details', {
+    exact: true,
+  });
+  await recordDetails.click();
   await expect(
-    page
-      .getByRole('region', { name: 'Layout and locations' })
-      .getByText(/Layout revision 2/),
+    recordDetails.locator('..').getByText('2', { exact: true }),
   ).toBeVisible();
+  await recordDetails.click();
   await button('Read bin stock').click();
   await button('Review reservation').click();
   await button('Submit reviewed reservation').click();
@@ -495,7 +555,7 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   await expect(located.getByText(/An older owner may support/)).toBeVisible();
   await expect(
     located.getByRole('link', { name: 'Recorded stock' }),
-  ).toHaveAttribute('href', '#warehouse-stock');
+  ).toHaveAttribute('href', `${bookmark}#warehouse-stock`);
 });
 
 test('fixture: older Inventory catalog is explicitly unavailable', async ({

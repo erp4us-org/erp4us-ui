@@ -135,7 +135,7 @@ for (const mode of ['off', 'both'] as const) {
       page.getByText('AI assistance is unavailable in this scope.', {
         exact: false,
       }),
-    ).toBeVisible();
+    ).toHaveCount(0);
     await workspaceConversation(page).press('Escape');
     await question.fill(english);
     await question.press('Enter');
@@ -206,7 +206,11 @@ test('fixture: only the separate English send action transmits a complete questi
   await expect(
     pilot.getByRole('link', { name: 'NM-1000 — Eingangsbuchsen' }),
   ).toHaveAttribute('href', articleDetail);
-  await expect(pilot.getByText('Scope 1', { exact: true })).toBeVisible();
+  await expect(
+    pilot.getByText('Scope name unavailable (1)', {
+      exact: true,
+    }),
+  ).toBeVisible();
   expect(apiRequests).toEqual([`HEAD ${goalPath}`, `POST ${goalPath}`]);
 });
 
@@ -231,6 +235,7 @@ test('fixture: a missing route marker prevents any POST even after opt-in', asyn
       hasText: 'The workspace fixture route is unavailable.',
     }),
   ).toBeVisible();
+  await page.getByText('Recent searches and goals', { exact: true }).click();
   await expect(
     page.getByText('Assistance did not return a result.', {
       exact: false,
@@ -603,8 +608,8 @@ test('fixture: changing organization or closing the conversation clears assistan
   await openWorkspaceConversation(page);
   await expect(link).toHaveCount(0);
   await expect(
-    page.getByText('No completed requests in this scope yet.'),
-  ).toBeVisible();
+    page.getByText('Recent searches and goals', { exact: true }),
+  ).toHaveCount(0);
 });
 
 test('gateway profile: credential expiry prevents drill-down before the expiry timer redraws evidence', async ({

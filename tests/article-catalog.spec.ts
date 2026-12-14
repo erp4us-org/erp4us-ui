@@ -301,7 +301,7 @@ for (const viewport of [
     await conversation.click();
     await expect(
       header.getByText('AI assistance is unavailable', { exact: false }),
-    ).toBeVisible();
+    ).toHaveCount(0);
     await conversation.press('Escape');
     await expect(conversation).toBeFocused();
     await expect(conversation).toHaveAttribute('aria-expanded', 'false');
@@ -346,8 +346,8 @@ for (const viewport of [
     );
     await conversation.click();
     await expect(
-      header.getByText('No completed requests in this scope yet.'),
-    ).toBeVisible();
+      header.getByText('Recent searches and goals', { exact: true }),
+    ).toHaveCount(0);
     await conversation.click();
     await main.getByRole('link', { name: 'Back to products' }).click();
     await expect(

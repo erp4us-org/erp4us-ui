@@ -404,7 +404,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
       }
     </div>
     @if (resultArticle(); as record) {
-      <erp-section [title]="t()('general')">
+      <erp-section [title]="t()('general')" [divided]="true">
         <dl class="entity-details">
           <dt>{{ t()('sku') }}</dt>
           <dd>{{ record.sku }}</dd>

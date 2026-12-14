@@ -62,13 +62,17 @@ export class PageHeading {
 
 @Component({
   selector: 'erp-section',
-  template: `<section class="card">
+  template: `<section
+    [class.card]="!divided()"
+    [class.record-section]="divided()"
+  >
     <h2>{{ title() }}</h2>
     <ng-content />
   </section>`,
 })
 export class Section {
   readonly title = input.required<string>();
+  readonly divided = input(false);
 }
 
 @Component({
