@@ -10,6 +10,7 @@ import {
   input,
   OnInit,
   signal,
+  type TemplateRef,
   viewChild,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -53,6 +54,7 @@ import { kanbanReadNotice } from './kanban-messages';
 import { KanbanPointEditor, type PointReview } from './kanban-point-editor';
 import { FilterBar } from './filter-bar';
 import type { Message } from './messages';
+import { PageSearch } from './page-search';
 import { Preferences } from './preferences';
 import { receiptId } from './purchase-receipt-api';
 import { recordScopeQuery } from './record-links';
@@ -157,7 +159,6 @@ export class KanbanBoard implements OnInit {
   protected readonly editing = signal(false);
   protected readonly review = signal<Review | null>(null);
   protected readonly uncertain = signal(false);
-  protected readonly pointLookup = field();
   protected readonly filter = new FormGroup({
     status: new FormControl<KanbanStatus | ''>('', { nonNullable: true }),
     point: field(),
@@ -203,8 +204,22 @@ export class KanbanBoard implements OnInit {
       : null;
   });
 
+  private readonly searchFilters =
+    viewChild<TemplateRef<unknown>>('searchFilters');
+
   constructor() {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+    inject(PageSearch).register({
+      label: 'kanbanRequests',
+      query: signal(''),
+      filters: this.searchFilters,
+      search: (text) => {
+        if (!text) this.applyFilters();
+        else if (receiptId(text)) this.open('points', text);
+        else this.notice.set('warehouseInvalid');
+      },
+      clear: () => this.clearFilters(),
+    });
   }
 
   ngOnInit() {
@@ -243,15 +258,6 @@ export class KanbanBoard implements OnInit {
       dateStyle: 'medium',
       timeStyle: 'medium',
     }).format(new Date(value));
-  }
-
-  protected selectPoint() {
-    const id = this.pointLookup.value.trim();
-    if (!receiptId(id)) {
-      this.notice.set('warehouseInvalid');
-      return;
-    }
-    this.open('points', id);
   }
 
   private open(kind: 'points' | 'requests', id: string) {

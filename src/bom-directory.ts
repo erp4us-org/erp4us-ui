@@ -5,7 +5,9 @@ import {
   inject,
   linkedSignal,
   signal,
+  type TemplateRef,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -27,6 +29,7 @@ import {
 } from './bom-explorer-api';
 import { validSku } from './bom-revision-api';
 import { FilterBar, type ActiveFilter } from './filter-bar';
+import { PageSearch } from './page-search';
 import { Preferences } from './preferences';
 import { recordLinkScope } from './record-links';
 import { TableScroll } from './table-scroll';
@@ -88,6 +91,8 @@ export class BomDirectory {
   protected readonly access = bomExplorerAccess(this.scope);
   protected readonly exactSku = computed(() => this.params().get('sku'));
   protected readonly query = new FormControl('', { nonNullable: true });
+  private readonly searchFilters =
+    viewChild<TemplateRef<unknown>>('searchFilters');
   protected readonly status = new FormControl<BomFilters['status']>(
     'released',
     { nonNullable: true },
@@ -99,17 +104,20 @@ export class BomDirectory {
   private readonly criteria = linkedSignal({
     source: () => ({ context: this.access.context(), params: this.params() }),
     computation: ({ params }): BomFilters => ({
-      status: 'released',
-      sort: 'sku',
-      asOf: '',
+      status: untracked(() =>
+        this.access.canDraft() ? this.status.value : 'released',
+      ),
+      sort: untracked(() => this.sort.value),
+      asOf: untracked(() => this.asOf.value),
       q: params.get('q') ?? undefined,
       sku: params.get('sku') ?? undefined,
     }),
   });
   protected readonly activeFilters = computed(() => {
-    const { status, asOf } = this.criteria();
+    const { status, asOf, q } = this.criteria();
     const t = this.t();
     const filters: ActiveFilter[] = [];
+    if (q) filters.push({ key: 'q', label: `“${q}”` });
     if (status !== 'released')
       filters.push({
         key: 'status',
@@ -144,13 +152,25 @@ export class BomDirectory {
   constructor() {
     effect(() => {
       this.access.context();
-      this.params();
       untracked(() => {
         this.status.reset();
         this.sort.reset();
         this.asOf.reset();
-        this.query.reset(this.params().get('q') ?? '');
       });
+    });
+    effect(() => {
+      const q = this.params().get('q') ?? '';
+      untracked(() => this.query.reset(q));
+    });
+    inject(PageSearch).register({
+      label: 'bomExplorer',
+      query: computed(() => this.criteria().q ?? ''),
+      filters: this.searchFilters,
+      search: (text) => {
+        this.query.setValue(text.slice(0, 64));
+        this.apply();
+      },
+      clear: () => this.clearFilters(),
     });
     effect((onCleanup) => {
       const filters = this.criteria();
@@ -186,6 +206,7 @@ export class BomDirectory {
   }
 
   protected clearFilters() {
+    this.query.reset();
     this.status.reset();
     this.sort.reset();
     this.asOf.reset();
@@ -193,7 +214,10 @@ export class BomDirectory {
   }
 
   protected removeFilter(key: string) {
-    if (key === 'status') {
+    if (key === 'q') {
+      this.query.reset();
+      this.apply();
+    } else if (key === 'status') {
       this.status.reset();
       this.criteria.update((value) => ({
         ...value,

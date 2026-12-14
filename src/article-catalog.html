@@ -4,51 +4,89 @@
   [title]="t()(search() ? 'searchArticles' : 'articleCatalog')"
   aria-labelledby="catalog-heading"
 >
+  <ng-template #searchFilters>
+    <erp-article-pim-filters field="lifecycle" [form]="form" />
+    <erp-article-pim-filters field="preferred" [form]="form" />
+    <div>
+      <label for="catalog-sort">{{ t()('catalogSort') }}</label>
+      <select
+        id="catalog-sort"
+        #sortSelect
+        [disabled]="!!page()?.legacy"
+        (change)="changeSort(sortSelect.value)"
+      >
+        @if (page()?.legacy) {
+          <option value="legacy">{{ t()('catalogLegacyOrder') }}</option>
+        } @else {
+          @if (query()) {
+            <option value="relevance" [selected]="sort() === 'relevance'">
+              {{ t()('catalogRelevance') }}
+            </option>
+          }
+          <option value="sku" [selected]="sort() === 'sku'">
+            {{ t()('sku') }}
+          </option>
+          <option value="name" [selected]="sort() === 'name'">
+            {{ t()('name') }}
+          </option>
+        }
+      </select>
+    </div>
+  </ng-template>
   @if (canRead()) {
-    <form (submit)="$event.preventDefault(); apply()">
+    @if (search()) {
+      <form (submit)="$event.preventDefault(); apply()">
+        <erp-filter-bar
+          [additional]="true"
+          [active]="activeFilters()"
+          (cleared)="clear()"
+          (removed)="remove($event)"
+        >
+          <erp-article-pim-filters
+            primary-filters
+            field="lifecycle"
+            [form]="form"
+          />
+          <erp-article-pim-filters
+            additional-filters
+            field="preferred"
+            [form]="form"
+          />
+          <div list-options>
+            <label for="catalog-sort">{{ t()('catalogSort') }}</label>
+            <select
+              id="catalog-sort"
+              #sortSelect
+              [disabled]="!!page()?.legacy"
+              (change)="changeSort(sortSelect.value)"
+            >
+              @if (page()?.legacy) {
+                <option value="legacy">{{ t()('catalogLegacyOrder') }}</option>
+              } @else {
+                @if (query()) {
+                  <option value="relevance" [selected]="sort() === 'relevance'">
+                    {{ t()('catalogRelevance') }}
+                  </option>
+                }
+                <option value="sku" [selected]="sort() === 'sku'">
+                  {{ t()('sku') }}
+                </option>
+                <option value="name" [selected]="sort() === 'name'">
+                  {{ t()('name') }}
+                </option>
+              }
+            </select>
+          </div>
+        </erp-filter-bar>
+      </form>
+    } @else {
       <erp-filter-bar
-        [additional]="true"
+        [chipsOnly]="true"
         [active]="activeFilters()"
         (cleared)="clear()"
         (removed)="remove($event)"
-      >
-        <erp-article-pim-filters
-          primary-filters
-          field="lifecycle"
-          [form]="form"
-        />
-        <erp-article-pim-filters
-          additional-filters
-          field="preferred"
-          [form]="form"
-        />
-        <div list-options>
-          <label for="catalog-sort">{{ t()('catalogSort') }}</label>
-          <select
-            id="catalog-sort"
-            #sortSelect
-            [disabled]="!!page()?.legacy"
-            (change)="changeSort(sortSelect.value)"
-          >
-            @if (page()?.legacy) {
-              <option value="legacy">{{ t()('catalogLegacyOrder') }}</option>
-            } @else {
-              @if (query()) {
-                <option value="relevance" [selected]="sort() === 'relevance'">
-                  {{ t()('catalogRelevance') }}
-                </option>
-              }
-              <option value="sku" [selected]="sort() === 'sku'">
-                {{ t()('sku') }}
-              </option>
-              <option value="name" [selected]="sort() === 'name'">
-                {{ t()('name') }}
-              </option>
-            }
-          </select>
-        </div>
-      </erp-filter-bar>
-    </form>
+      />
+    }
   }
   @let message = status();
   <div>

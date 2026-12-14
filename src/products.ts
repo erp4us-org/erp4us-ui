@@ -29,7 +29,6 @@ import {
   LucidePencil,
   LucidePlus,
   LucideRefreshCw,
-  LucideSearch,
   LucideX,
 } from '@lucide/angular';
 import {
@@ -130,7 +129,7 @@ export class ProductGuide {
 export class ClassifiedProductGuide {}
 
 @Component({
-  imports: [PageHeading, RouterLink, ArticleCatalog, LucidePlus, LucideSearch],
+  imports: [PageHeading, RouterLink, ArticleCatalog, LucidePlus],
   template: `
     <erp-page-heading
       [title]="t()('products')"
@@ -141,12 +140,6 @@ export class ClassifiedProductGuide {}
         <a class="button primary" routerLink="/products/new"
           ><svg lucidePlus aria-hidden="true"></svg>{{ t()('register') }}</a
         >
-      }
-      @if (api.canSearchArticles()) {
-        <a class="button" routerLink="/products/search-by-name">
-          <svg lucideSearch aria-hidden="true"></svg
-          >{{ t()('articleNameSearch') }}
-        </a>
       }
     </erp-page-heading>
     <erp-article-catalog />

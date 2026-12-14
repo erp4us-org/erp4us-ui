@@ -1,12 +1,16 @@
 import {
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   input,
   linkedSignal,
+  type OnInit,
   output,
   signal,
+  type TemplateRef,
+  viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -21,8 +25,6 @@ import {
   LucideArrowLeft,
   LucideArrowRight,
   LucideRotateCw,
-  LucideSearch,
-  LucideList,
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { FilterBar } from './filter-bar';
@@ -41,6 +43,7 @@ import {
   type PartnerSort,
   type PartnerSearchResult,
 } from './partner-api';
+import { PageSearch } from './page-search';
 import { Preferences } from './preferences';
 import { RegisterPartner } from './register-partner';
 import {
@@ -68,8 +71,6 @@ type CatalogView = PartnerSelection & {
     LucideArrowLeft,
     LucideArrowRight,
     LucideRotateCw,
-    LucideSearch,
-    LucideList,
     Feedback,
     FilterBar,
     ListPanel,
@@ -143,63 +144,28 @@ type CatalogView = PartnerSelection & {
             </erp-filter-bar>
           </form>
         } @else {
-          <form
-            class="partner-filters"
-            (submit)="$event.preventDefault(); submitSearch(queryInput)"
-          >
+          <ng-template #searchFilters>
             <div>
               <label for="partner-role">{{ t()('partnerRole') }}</label>
               <select
                 id="partner-role"
                 #roleSelect
                 [value]="view().role"
-                aria-describedby="partner-role-hint"
                 (change)="chooseRole(roleSelect)"
               >
                 <option value="">{{ t()('allPartners') }}</option>
                 <option value="customer">{{ t()('customer') }}</option>
                 <option value="supplier">{{ t()('supplier') }}</option>
               </select>
-              <small id="partner-role-hint">{{
-                t()('partnerRoleMeaning')
-              }}</small>
-            </div>
-            <div>
-              <label for="partner-query">{{ t()('partnerSearch') }}</label>
-              <input
-                id="partner-query"
-                #queryInput
-                type="search"
-                autocomplete="off"
-                [formControl]="searchText"
-                [attr.aria-invalid]="
-                  validation() === 'partnerSearchInvalid' || null
-                "
-                aria-describedby="partner-query-hint"
-              />
-              <small id="partner-query-hint">{{
-                t()('partnerSearchHint')
-              }}</small>
             </div>
             <div><ng-container [ngTemplateOutlet]="sorting" /></div>
-            <div class="actions">
-              <button type="submit" class="primary">
-                <svg lucideSearch aria-hidden="true"></svg
-                >{{ t()('partnerSearchAction') }}
-              </button>
-              @if (view().text) {
-                <button type="button" (click)="browse(); roleSelect.focus()">
-                  <svg lucideList aria-hidden="true"></svg
-                  >{{ t()('partnerBrowseAction') }}
-                </button>
-              }
-            </div>
-          </form>
-          @if (view().text; as text) {
-            <p class="searched-query">
-              {{ t()('partnerSearchedFor') }} <bdi>{{ text }}</bdi>
-            </p>
-          }
+          </ng-template>
+          <erp-filter-bar
+            [chipsOnly]="true"
+            [active]="pageFilters()"
+            (cleared)="setRole(null); browse()"
+            (removed)="$event === 'role' ? setRole(null) : browse()"
+          />
         }
         @let status = message();
         <erp-feedback [message]="status ? t()(status) : ''" />
@@ -301,7 +267,7 @@ type CatalogView = PartnerSelection & {
     }
   `,
 })
-export class Partners {
+export class Partners implements OnInit {
   readonly search = input<PartnerSelection>();
   readonly selectionChanged = output<PartnerSelection>();
   private readonly api = inject(ArticleApi);
@@ -371,6 +337,17 @@ export class Partners {
         ]
       : [];
   });
+  protected readonly pageFilters = computed(() => {
+    const text = this.view().text;
+    return [
+      ...(text ? [{ key: 'text', label: `“${text}”` }] : []),
+      ...this.activeFilters(),
+    ];
+  });
+  private readonly searchFilters =
+    viewChild<TemplateRef<unknown>>('searchFilters');
+  private readonly pageSearch = inject(PageSearch);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly searchText = new FormControl('', { nonNullable: true });
   protected readonly validation = signal<'partnerSearchInvalid' | null>(null);
   protected readonly retry = signal(0);
@@ -503,16 +480,48 @@ export class Partners {
       });
   }
 
+  ngOnInit() {
+    if (this.search()) return;
+    this.pageSearch.register(
+      {
+        label: 'partners',
+        query: computed(() => this.view().text),
+        filters: this.searchFilters,
+        search: (text) => {
+          if (!text) {
+            this.browse();
+            return;
+          }
+          const query = partnerSearchQuery(text);
+          if (!query) {
+            this.validation.set('partnerSearchInvalid');
+            return;
+          }
+          this.start(this.view().role, query, this.view().sort);
+        },
+        clear: () => {
+          void this.setRole(null);
+          this.browse();
+        },
+      },
+      this.destroyRef,
+    );
+  }
+
   protected async chooseRole(select: HTMLSelectElement) {
     const { value } = select;
     const role = value === 'customer' || value === 'supplier' ? value : null;
     const hadFocus = select.matches(':focus');
+    const opened = await this.setRole(role);
+    if (opened && hadFocus && select.isConnected) select.focus();
+  }
+
+  protected setRole(role: PartnerRole | null) {
     this.searchText.reset();
     this.validation.set(null);
-    const opened = await this.router.navigate([partnersRoute], {
+    return this.router.navigate([partnersRoute], {
       queryParams: partnerCatalogQuery(this.api.grant(), role),
     });
-    if (opened && hadFocus && select.isConnected) select.focus();
   }
 
   private resetBrowse(role: PartnerRole | '') {

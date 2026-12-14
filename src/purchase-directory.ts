@@ -5,6 +5,8 @@ import {
   inject,
   linkedSignal,
   signal,
+  type TemplateRef,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -13,11 +15,11 @@ import {
   LucideChevronLeft,
   LucideChevronRight,
   LucideRefreshCw,
-  LucideSearch,
-  LucideX,
 } from '@lucide/angular';
 import { ArticleApi, purchaseOrderRead } from './article-api';
 import type { Message } from './messages';
+import { FilterBar } from './filter-bar';
+import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
 import {
   purchaseDirectoryRoute,
@@ -49,12 +51,11 @@ const pageSize = 10;
 @Component({
   imports: [
     Feedback,
+    FilterBar,
     ListPanel,
     LucideChevronLeft,
     LucideChevronRight,
     LucideRefreshCw,
-    LucideSearch,
-    LucideX,
     PageHeading,
     PurchaseOrderEvidence,
     ReactiveFormsModule,
@@ -173,6 +174,34 @@ export class PurchaseDirectory {
   protected readonly applied = computed(() =>
     Object.values(this.search().filters).join(' · '),
   );
+  protected readonly activeFilters = computed(() => {
+    const applied = this.applied();
+    return applied ? [{ key: 'search', label: `“${applied}”` }] : [];
+  });
+  protected readonly searchBy = new FormControl<
+    'auto' | 'order' | 'supplier' | 'sku'
+  >('auto', { nonNullable: true });
+  private readonly searchFilters =
+    viewChild<TemplateRef<unknown>>('searchFilters');
+  private readonly pageSearchContext: PageSearchContext = {
+    label: 'purchaseDirectory',
+    query: this.applied,
+    filters: this.searchFilters,
+    search: (text) => {
+      this.form.reset();
+      const field = this.searchBy.value;
+      // Any reference: an order number or ID selects the order, otherwise the SKU.
+      const target =
+        field !== 'auto'
+          ? field
+          : purchaseOrderSelector(text)
+            ? 'order'
+            : 'sku';
+      if (text) this.form.controls[target].setValue(text);
+      this.apply();
+    },
+    clear: () => this.clear(),
+  };
   protected readonly hasPrevious = computed(
     () => this.search().cursors.length > 1,
   );
@@ -220,6 +249,7 @@ export class PurchaseDirectory {
   });
 
   constructor() {
+    inject(PageSearch).register(this.pageSearchContext);
     effect(() => {
       this.access();
       this.form.reset();

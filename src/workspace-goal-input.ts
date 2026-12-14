@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import {
   NavigationEnd,
@@ -19,6 +20,8 @@ import {
 import {
   LucideArrowRight,
   LucideCornerDownLeft,
+  LucideFilter,
+  LucideRotateCcw,
   LucideSearch,
 } from '@lucide/angular';
 import { filter, map, startWith } from 'rxjs';
@@ -28,6 +31,7 @@ import { exactArticleName } from './article-query';
 import { ArticleSearchEvidence } from './article-search-evidence';
 import { BrowserIdentity } from './browser-identity';
 import type { Message } from './messages';
+import { PageSearch } from './page-search';
 import { Preferences } from './preferences';
 import { recordLinkScope, recordScopeQuery } from './record-links';
 import { stockThresholdRoute } from './stock-threshold-api';
@@ -114,9 +118,12 @@ function requestedArticleTerm(text: string) {
   selector: 'erp-workspace-goal',
   imports: [
     ReactiveFormsModule,
+    NgTemplateOutlet,
     RouterLink,
     LucideArrowRight,
     LucideCornerDownLeft,
+    LucideFilter,
+    LucideRotateCcw,
     LucideSearch,
     ArticleSearchEvidence,
     WorkspaceAssistant,
@@ -145,7 +152,7 @@ function requestedArticleTerm(text: string) {
             [attr.maxlength]="assistantEnabled() ? 600 : 560"
             autocomplete="off"
             enterkeyhint="go"
-            [placeholder]="t()('workspaceGoalPlaceholder')"
+            [placeholder]="placeholder()"
             [readOnly]="busy()"
             [attr.aria-describedby]="
               noticeMessage()
@@ -180,6 +187,7 @@ function requestedArticleTerm(text: string) {
         "
         [class.populated]="
           expanded() ||
+          showPageFilters() ||
           noticeMessage() ||
           currentLiteralAttempt() ||
           showExamples()
@@ -230,6 +238,28 @@ function requestedArticleTerm(text: string) {
             <svg lucideSearch aria-hidden="true"></svg>
             {{ t()('workspaceGoalStockForm') }}
           </a>
+        }
+        @if (showPageFilters()) {
+          @let filters = pageFilters();
+          <form
+            class="page-filters"
+            [attr.aria-label]="pageLabel()"
+            (submit)="$event.preventDefault(); submit()"
+          >
+            @if (filters) {
+              <ng-container [ngTemplateOutlet]="filters" />
+            }
+            <div class="actions">
+              <button type="submit" class="primary" [disabled]="busy()">
+                <svg lucideFilter aria-hidden="true"></svg
+                >{{ t()('applyFilters') }}
+              </button>
+              <button type="button" [disabled]="busy()" (click)="clearPage()">
+                <svg lucideRotateCcw aria-hidden="true"></svg
+                >{{ t()('catalogClear') }}
+              </button>
+            </div>
+          </form>
         }
         @if (showExamples()) {
           <div class="goal-hint">
@@ -333,6 +363,18 @@ function requestedArticleTerm(text: string) {
       margin-block-start: var(--space-2);
     }
 
+    .page-filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-2) var(--space-3);
+    }
+
+    .page-filters .actions {
+      display: flex;
+      gap: var(--space-2);
+    }
+
     .history {
       padding-inline-start: var(--space-5);
     }
@@ -430,11 +472,32 @@ export class WorkspaceGoalInput {
   protected readonly history = signal<
     readonly { text: string; message: Message }[]
   >([]);
+  private readonly pageSearch = inject(PageSearch).context;
+  protected readonly pageLabel = computed(() => {
+    const context = this.pageSearch();
+    return context
+      ? `${this.t()('pageSearchIn')} ${this.t()(context.label)}`
+      : '';
+  });
+  protected readonly placeholder = computed(
+    () => this.pageLabel() || this.t()('workspaceGoalPlaceholder'),
+  );
+  protected readonly pageFilters = computed(() =>
+    this.pageSearch()?.filters?.(),
+  );
+  protected readonly showPageFilters = computed(
+    () =>
+      !!this.pageFilters() &&
+      this.interacting() &&
+      !this.expanded() &&
+      !this.currentLiteralAttempt(),
+  );
   protected readonly showExamples = computed(
     () =>
       this.interacting() &&
       !this.expanded() &&
       !this.currentLiteralAttempt() &&
+      (!this.pageSearch() || this.question().trim() !== '') &&
       this.availableExamples().length > 0,
   );
   private readonly identity = inject(BrowserIdentity);
@@ -595,6 +658,10 @@ export class WorkspaceGoalInput {
       this.interacting.set(false);
     });
     effect(() => {
+      const context = this.pageSearch();
+      untracked(() => this.input.setValue(context?.query() ?? ''));
+    });
+    effect(() => {
       const term = bookmark();
       if (term !== null) this.input.setValue(term);
     });
@@ -693,6 +760,13 @@ export class WorkspaceGoalInput {
       return;
     }
     if (this.literalRequest) return;
+    const page = this.pageSearch();
+    if (page && this.isPageQuery(text)) {
+      page.search(text.trim());
+      this.interacting.set(false);
+      this.notice.set(null);
+      return;
+    }
     if (!text.trim()) {
       this.notice.set('workspaceGoalEmpty');
       return;
@@ -748,6 +822,27 @@ export class WorkspaceGoalInput {
       return;
     }
     await this.openGoal(goal, text);
+  }
+
+  // Plain words search the open page; goals and questions keep the Workspace flow.
+  private isPageQuery(text: string) {
+    const trimmed = text.trim();
+    return (
+      !trimmed ||
+      (!parseWorkspaceGoal(trimmed) &&
+        !missingWorkspaceField(trimmed) &&
+        !goalPrefix.test(trimmed) &&
+        !trimmed.endsWith('?') &&
+        trimmed.split(/\s+/u).length <= 4)
+    );
+  }
+
+  protected clearPage() {
+    const page = this.pageSearch();
+    this.input.reset();
+    if (page?.clear) page.clear();
+    else page?.search('');
+    this.interacting.set(false);
   }
 
   private isCatalogTerm(text: string) {

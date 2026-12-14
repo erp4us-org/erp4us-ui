@@ -31,27 +31,30 @@ import { Feedback } from './ui';
   template: `
     @if (api.freshCredential() && api.canReadPartners()) {
       <div>
-        <div class="filter-bar">
-          <div>
-            <label [for]="fieldId()">{{ t()('salesCustomerDiscovery') }}</label>
-            <input
-              #customerQuery
-              [id]="fieldId()"
-              [formControl]="query"
-              (input)="clearResults()"
-              (keydown.enter)="submit($event)"
-            />
+        @if (!external()) {
+          <div class="filter-bar">
+            <div>
+              <label [for]="fieldId()">{{
+                t()('salesCustomerDiscovery')
+              }}</label>
+              <input
+                [id]="fieldId()"
+                [formControl]="query"
+                (input)="clearResults()"
+                (keydown.enter)="submit($event)"
+              />
+            </div>
+            <button type="button" (click)="search()" [disabled]="disabled()">
+              <svg lucideSearch aria-hidden="true"></svg>
+              {{ t()('salesFindCustomer') }}
+            </button>
           </div>
-          <button type="button" (click)="search()" [disabled]="disabled()">
-            <svg lucideSearch aria-hidden="true"></svg>
-            {{ t()('salesFindCustomer') }}
-          </button>
-        </div>
+        }
         <erp-feedback [message]="message() ? t()(message()!) : ''" />
         <erp-business-reference-choices
           [options]="results()"
           [disabled]="disabled()"
-          (selected)="choose($event, customerQuery)"
+          (selected)="choose($event)"
         />
       </div>
     }
@@ -60,6 +63,8 @@ import { Feedback } from './ui';
 export class SalesCustomerSearch {
   readonly fieldId = input.required<string>();
   readonly disabled = input(false);
+  // When the central Workspace search supplies the text, no second input is shown.
+  readonly external = input(false);
   readonly selected = output<PartnerReference>();
   protected readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
@@ -88,6 +93,11 @@ export class SalesCustomerSearch {
 
   protected submit(event: Event) {
     event.preventDefault();
+    void this.search();
+  }
+
+  find(text: string) {
+    this.query.setValue(text);
     void this.search();
   }
 
@@ -128,6 +138,12 @@ export class SalesCustomerSearch {
     if (result.kind === 'ready') {
       this.resultScope = scope;
       this.results.set(result.items);
+      const complete =
+        'truncated' in result ? !result.truncated : result.next === null;
+      if (this.external() && complete && result.items.length === 1) {
+        this.choose(result.items[0]);
+        return;
+      }
       this.message.set(
         ('truncated' in result ? result.truncated : result.next !== null)
           ? 'salesCustomerRefine'
@@ -142,7 +158,7 @@ export class SalesCustomerSearch {
     }
   }
 
-  protected choose(customer: PartnerReference, input: HTMLInputElement) {
+  protected choose(customer: PartnerReference) {
     if (
       !this.disabled() &&
       this.api.canReadPartners() &&
@@ -152,7 +168,6 @@ export class SalesCustomerSearch {
     ) {
       this.selected.emit(customer);
       this.clearResults();
-      input.focus();
     }
   }
 }

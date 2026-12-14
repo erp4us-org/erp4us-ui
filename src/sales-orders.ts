@@ -8,6 +8,7 @@ import {
   Injectable,
   Injector,
   signal,
+  type TemplateRef,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -30,6 +31,7 @@ import { ExecutionPreview, isPreviewProduct } from './execution-preview-api';
 import { FilterBar } from './filter-bar';
 import type { Message } from './messages';
 import type { PartnerReference } from './partner-api';
+import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
 import { ProductionExecution } from './production-execution';
 import { runPins } from './production-run-ref';
@@ -291,42 +293,38 @@ class SalesDirectoryHistory {
         headingId="sales-saved-orders"
         [title]="t()('salesSavedOrders')"
       >
-        <form (ngSubmit)="searchOrders()">
-          <erp-filter-bar
-            applyLabel="salesFindOrders"
-            clearLabel="salesBrowseOrders"
-            [active]="activeFilters()"
-            [disabled]="confirmationPending()"
-            (cleared)="browseOrders()"
-            (removed)="browseOrders()"
-          >
-            <div primary-filters>
-              <label for="sales-search-field">{{
-                t()('salesSearchField')
-              }}</label>
-              <select id="sales-search-field" [formControl]="filterField">
-                @for (field of visibleFilterFields(); track field) {
-                  <option [value]="field">
-                    {{ t()(filterLabels[field]) }}
-                  </option>
-                }
-              </select>
-            </div>
-            <div primary-filters>
-              <label for="sales-search-value">{{
-                t()('salesExactValue')
-              }}</label>
-              <input
-                id="sales-search-value"
-                [formControl]="filterValue"
-                aria-describedby="sales-search-help"
-              />
-            </div>
-          </erp-filter-bar>
-          <small id="sales-search-help">{{ t()('salesExactHelp') }}</small>
-        </form>
+        <ng-template #searchFilters>
+          <div>
+            <label for="sales-search-field">{{
+              t()('salesSearchField')
+            }}</label>
+            <select id="sales-search-field" [formControl]="searchBy">
+              @for (field of searchFields; track field) {
+                <option [value]="field">
+                  {{
+                    t()(
+                      field === 'customer'
+                        ? 'salesCustomerDiscovery'
+                        : filterLabels[field]
+                    )
+                  }}
+                </option>
+              }
+            </select>
+          </div>
+        </ng-template>
+        <erp-filter-bar
+          [chipsOnly]="true"
+          clearLabel="salesBrowseOrders"
+          [active]="activeFilters()"
+          [disabled]="confirmationPending()"
+          (cleared)="browseOrders()"
+          (removed)="browseOrders()"
+        />
         <erp-sales-customer-search
+          #customerSearch
           fieldId="sales-directory-customer-query"
+          [external]="true"
           [disabled]="confirmationPending()"
           (selected)="findCustomerOrders($event)"
         />
@@ -747,14 +745,42 @@ export class SalesOrders {
   readonly orders = signal<SalesDirectoryPage>({ items: [], next: null });
   protected readonly filterLabels = salesFilters;
   // Technical IDs stay reachable through links and direct routes, not the business picker.
-  protected visibleFilterFields(): SalesFilter['field'][] {
-    const fields: SalesFilter['field'][] = [
-      'order_number',
-      'customer_code',
-      'sku',
-    ];
-    const current = this.filterField.value;
-    return fields.includes(current) ? fields : [...fields, current];
+  protected readonly searchFields = [
+    'customer',
+    'order_number',
+    'customer_code',
+    'sku',
+  ] as const;
+  protected readonly searchBy = new FormControl<
+    (typeof this.searchFields)[number]
+  >('customer', { nonNullable: true });
+  private readonly customerSearch =
+    viewChild<SalesCustomerSearch>('customerSearch');
+  private readonly searchFilters =
+    viewChild<TemplateRef<unknown>>('searchFilters');
+  private readonly pageSearchContext: PageSearchContext = {
+    label: 'salesOrders',
+    query: computed(() =>
+      this.appliedCustomer() ? '' : (this.appliedFilter()?.value ?? ''),
+    ),
+    filters: this.searchFilters,
+    search: (text) => this.searchFromWorkspace(text),
+    clear: () => this.browseOrders(),
+  };
+
+  private searchFromWorkspace(text: string) {
+    if (!text) {
+      this.browseOrders();
+      return;
+    }
+    const field = this.searchBy.value;
+    if (field === 'customer') {
+      this.customerSearch()?.find(text);
+      return;
+    }
+    this.filterField.setValue(field);
+    this.filterValue.setValue(text);
+    this.searchOrders();
   }
   protected readonly filterField = new FormControl<SalesFilter['field']>(
     'order_number',
@@ -767,11 +793,12 @@ export class SalesOrders {
     const filter = this.appliedFilter();
     if (!filter) return [];
     const customer = this.appliedCustomer();
-    const reference = `${this.t()(salesFilters[filter.field])}: ${filter.value}`;
     return [
       {
         key: filter.field,
-        label: customer ? `${reference} · ${customer}` : reference,
+        label: customer
+          ? `${this.t()('customer')}: ${customer}`
+          : `${this.t()(salesFilters[filter.field])}: ${filter.value}`,
       },
     ];
   });
@@ -841,6 +868,7 @@ export class SalesOrders {
   }
 
   constructor() {
+    inject(PageSearch).register(this.pageSearchContext);
     let restored = this.history.restore();
     let pendingGoal:
       | { scope: ReturnType<ArticleApi['scopedContext']>; number?: string }

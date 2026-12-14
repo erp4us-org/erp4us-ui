@@ -1,11 +1,15 @@
 import {
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   input,
+  type OnInit,
   output,
   signal,
+  type TemplateRef,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -29,11 +33,15 @@ import {
 } from './article-pim-filters';
 import { type ActiveFilter, FilterBar } from './filter-bar';
 import type { Message } from './messages';
+import { PageSearch } from './page-search';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { TableScroll } from './table-scroll';
 import { Feedback, ListPanel } from './ui';
-import type { ArticleSearchSelection } from './workspace-search-state';
+import {
+  type ArticleSearchSelection,
+  catalogSearchTerm,
+} from './workspace-search-state';
 
 const browse: CatalogFilter = { kind: 'browse', skuPrefix: '', name: '' };
 type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
@@ -92,8 +100,12 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
     }
   `,
 })
-export class ArticleCatalog {
+export class ArticleCatalog implements OnInit {
   readonly search = input<ArticleSearchSelection>();
+  private readonly pageSearch = inject(PageSearch);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly searchFilters =
+    viewChild<TemplateRef<unknown>>('searchFilters');
   readonly selectionChanged = output<ArticleSearchSelection>();
   private readonly api = inject(ArticleApi);
   private readonly prefs = inject(Preferences);
@@ -124,6 +136,8 @@ export class ArticleCatalog {
   protected readonly activeFilters = computed(() => {
     const filter = this.applied();
     const active: ActiveFilter[] = [];
+    if (filter.kind !== 'browse' && filter.query && !this.search())
+      active.push({ key: 'query', label: `“${filter.query}”` });
     if (filter.kind !== 'pim') return active;
     const t = this.t();
     const { lifecycle, preferred } = filter.filters;
@@ -232,16 +246,38 @@ export class ArticleCatalog {
     });
   }
 
+  ngOnInit() {
+    if (this.search()) return;
+    this.pageSearch.register(
+      {
+        label: 'products',
+        query: this.query,
+        filters: this.searchFilters,
+        search: (text) =>
+          this.applyFilters(
+            selectedPimFilters(this.form) ?? {},
+            catalogSearchTerm(text) ?? '',
+          ),
+        clear: () => this.applyFilters({}, ''),
+      },
+      this.destroyRef,
+    );
+  }
+
   protected apply() {
     this.applyFilters(selectedPimFilters(this.form) ?? {});
   }
 
   protected clear() {
-    this.applyFilters({});
+    this.applyFilters({}, '');
   }
 
   protected remove(key: string) {
     const filter = this.applied();
+    if (key === 'query') {
+      this.applyFilters(filter.kind === 'pim' ? filter.filters : {}, '');
+      return;
+    }
     if (filter.kind !== 'pim') return;
     const filters = { ...filter.filters };
     if (key === 'lifecycle' || key === 'preferred') delete filters[key];
@@ -287,7 +323,7 @@ export class ArticleCatalog {
     });
   }
 
-  private applyFilters(filters: PimFilters) {
+  private applyFilters(filters: PimFilters, query = this.query()) {
     const current = this.request();
     if (
       !current ||
@@ -301,7 +337,7 @@ export class ArticleCatalog {
     else
       this.request.set({
         ...current,
-        filter: this.catalogFilter('', filters),
+        filter: this.catalogFilter(query, filters),
         cursors: [null],
       });
   }
