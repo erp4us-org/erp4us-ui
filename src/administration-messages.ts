@@ -1,4 +1,40 @@
 export const administrationEn = {
+  adminUserDirectory: 'User directory',
+  adminUserDirectoryIntro:
+    'Members of the selected organization as Master Data reports them, with their account status in the identity provider and the permissions configured here. Read-only; names and status are observed when the page loads.',
+  adminOrganizationDirectory: 'Organization directory',
+  adminOrganizationDirectoryIntro:
+    'Organizations of the selected company in which you may read the identity directory, as Master Data reports them.',
+  adminDirectoryNoGrant:
+    'Your verified session has no identity directory permission in this organization.',
+  adminDirectorySearchUsers: 'Name or user reference',
+  adminDirectorySearchOrganizations: 'Name or organization reference',
+  adminDirectorySearch: 'Search directory',
+  adminDirectoryFirst: 'First page',
+  adminDirectoryEmpty: 'No entries match.',
+  adminDirectoryMore:
+    'No entries on this page, but Master Data reports more. Continue with the next page.',
+  adminDirectoryMoreHint: 'More entries may follow on the next page.',
+  adminDirectoryDenied:
+    'Master Data denied the identity directory in this organization.',
+  adminDirectoryInvalid:
+    'Enter up to 120 characters without control characters.',
+  adminDirectoryDisabled:
+    'The identity provider directory is not enabled for this installation.',
+  adminDirectoryMissing: 'Master Data does not provide the identity directory.',
+  adminDirectoryBusy:
+    'Too many directory requests are running. Try again shortly.',
+  adminDirectoryUnavailable:
+    'The account owner could not be reached or could not verify the page. Nothing partial is shown.',
+  adminDirectoryFailed: 'The identity directory could not be read.',
+  adminAccountStatus: 'Account',
+  adminAccountEnabled: 'Enabled',
+  adminAccountDisabled: 'Disabled',
+  adminAccountNotFound: 'Not found',
+  adminAccountUnknown: 'Unknown',
+  adminOrganization: 'Organization',
+  adminUnnamedScope: 'Unnamed organization',
+  adminDirectoryUnnamed: 'Name not provided',
   adminIntro:
     'Operate the platform from observations reported by the owning services. Areas without an owner interface say so and link the requirement.',
   adminAreas: 'Administration areas',
@@ -125,9 +161,9 @@ export const administrationEn = {
   adminGapsIntro:
     'The owning services do not provide these capabilities yet. This workspace shows no substitute values.',
   adminOwnerRequirement: 'Owner requirement',
-  adminGapUserDirectory: 'User directory and role assignment',
+  adminGapUserDirectory: 'User administration and role assignment',
   adminGapUserDirectoryDetail:
-    'No owner interface lists, creates or deactivates users, assigns roles or revokes sessions. Accounts and grants are maintained in the identity provider and the operator identity policy.',
+    'The identity directory lists members read-only. No owner interface creates or deactivates users, assigns roles or revokes sessions. Accounts and grants are maintained in the identity provider and the operator identity policy.',
   adminGapImpersonation: 'Audited impersonation',
   adminGapImpersonationDetail:
     'Not available. It requires a separate privilege, a stated reason and an owner-side audit trail.',
@@ -136,7 +172,7 @@ export const administrationEn = {
     'No owner interface manages service accounts, API credentials, expiry or last use.',
   adminGapOrganizations: 'Company and organization management',
   adminGapOrganizationsDetail:
-    'No owner interface lists, creates or renames companies and organizations or manages membership. This view shows only the scopes in your verified session.',
+    'The identity directory lists organizations read-only. No owner interface creates or renames companies and organizations or manages membership.',
   adminGapRuntimeInventory: 'Full runtime inventory and resource metrics',
   adminGapRuntimeInventoryDetail:
     'The service catalog reports readiness and an optional version. Container state, image, commit, CPU, memory, uptime, restarts, SDK dependencies and update candidates come with the runtime observer and service metadata.',
@@ -224,6 +260,44 @@ export const administrationEn = {
 };
 
 export const administrationDe: typeof administrationEn = {
+  adminUserDirectory: 'Benutzerverzeichnis',
+  adminUserDirectoryIntro:
+    'Mitglieder der gewählten Organisation laut Stammdaten, mit Kontostatus im Identitätsanbieter und den hier konfigurierten Berechtigungen. Nur lesend; Namen und Status gelten zum Zeitpunkt des Ladens.',
+  adminOrganizationDirectory: 'Organisationsverzeichnis',
+  adminOrganizationDirectoryIntro:
+    'Organisationen des gewählten Mandanten, in denen Sie das Identitätsverzeichnis lesen dürfen, laut Stammdaten.',
+  adminDirectoryNoGrant:
+    'Ihre geprüfte Sitzung hat in dieser Organisation keine Berechtigung für das Identitätsverzeichnis.',
+  adminDirectorySearchUsers: 'Name oder Benutzerkennung',
+  adminDirectorySearchOrganizations: 'Name oder Organisationskennung',
+  adminDirectorySearch: 'Verzeichnis durchsuchen',
+  adminDirectoryFirst: 'Erste Seite',
+  adminDirectoryEmpty: 'Keine passenden Einträge.',
+  adminDirectoryMore:
+    'Auf dieser Seite gibt es keine Einträge, die Stammdaten melden aber weitere. Weiter mit der nächsten Seite.',
+  adminDirectoryMoreHint:
+    'Auf der nächsten Seite können weitere Einträge folgen.',
+  adminDirectoryDenied:
+    'Die Stammdaten verweigern das Identitätsverzeichnis in dieser Organisation.',
+  adminDirectoryInvalid: 'Bis zu 120 Zeichen ohne Steuerzeichen eingeben.',
+  adminDirectoryDisabled:
+    'Das Verzeichnis des Identitätsanbieters ist in dieser Installation nicht aktiviert.',
+  adminDirectoryMissing:
+    'Die Stammdaten stellen kein Identitätsverzeichnis bereit.',
+  adminDirectoryBusy:
+    'Es laufen zu viele Verzeichnisabfragen. Bitte gleich erneut versuchen.',
+  adminDirectoryUnavailable:
+    'Der Kontodienst war nicht erreichbar oder konnte die Seite nicht prüfen. Es wird nichts unvollständig angezeigt.',
+  adminDirectoryFailed:
+    'Das Identitätsverzeichnis konnte nicht gelesen werden.',
+  adminAccountStatus: 'Konto',
+  adminAccountEnabled: 'Aktiv',
+  adminAccountDisabled: 'Deaktiviert',
+  adminAccountNotFound: 'Nicht gefunden',
+  adminAccountUnknown: 'Unbekannt',
+  adminOrganization: 'Organisation',
+  adminUnnamedScope: 'Unbenannte Organisation',
+  adminDirectoryUnnamed: 'Name nicht angegeben',
   adminIntro:
     'Betreiben Sie die Plattform anhand der Beobachtungen der zuständigen Dienste. Bereiche ohne Schnittstelle weisen darauf hin und verlinken die Anforderung.',
   adminAreas: 'Administrationsbereiche',
@@ -350,9 +424,9 @@ export const administrationDe: typeof administrationEn = {
   adminGapsIntro:
     'Die zuständigen Dienste bieten diese Funktionen noch nicht an. Dieser Arbeitsbereich zeigt keine Ersatzwerte.',
   adminOwnerRequirement: 'Anforderung',
-  adminGapUserDirectory: 'Benutzerverzeichnis und Rollenzuweisung',
+  adminGapUserDirectory: 'Benutzerverwaltung und Rollenzuweisung',
   adminGapUserDirectoryDetail:
-    'Keine Dienstschnittstelle listet, erstellt oder deaktiviert Benutzer, weist Rollen zu oder beendet Sitzungen. Konten und Berechtigungen werden im Identitätsanbieter und in der Identitätsrichtlinie des Betreibers gepflegt.',
+    'Das Identitätsverzeichnis listet Mitglieder nur lesend. Keine Dienstschnittstelle erstellt oder deaktiviert Benutzer, weist Rollen zu oder beendet Sitzungen. Konten und Berechtigungen werden im Identitätsanbieter und in der Identitätsrichtlinie des Betreibers gepflegt.',
   adminGapImpersonation: 'Protokollierte Benutzerübernahme',
   adminGapImpersonationDetail:
     'Nicht verfügbar. Sie erfordert ein eigenes Recht, eine Begründung und eine Protokollierung durch den zuständigen Dienst.',
@@ -361,7 +435,7 @@ export const administrationDe: typeof administrationEn = {
     'Keine Dienstschnittstelle verwaltet Dienstkonten, API-Zugangsdaten, Ablauf oder letzte Nutzung.',
   adminGapOrganizations: 'Mandanten- und Organisationsverwaltung',
   adminGapOrganizationsDetail:
-    'Keine Dienstschnittstelle listet, erstellt oder benennt Mandanten und Organisationen um oder verwaltet Mitgliedschaften. Diese Ansicht zeigt nur die Bereiche Ihrer geprüften Sitzung.',
+    'Das Identitätsverzeichnis listet Organisationen nur lesend. Keine Dienstschnittstelle erstellt oder benennt Mandanten und Organisationen um oder verwaltet Mitgliedschaften.',
   adminGapRuntimeInventory:
     'Vollständiges Laufzeitinventar und Ressourcenwerte',
   adminGapRuntimeInventoryDetail:

@@ -3,6 +3,7 @@ import {
   formatCount,
   ADMINISTRATION_DETAILS_STYLE,
 } from './administration-format';
+import { AdministrationDirectory } from './administration-directory';
 import { AdministrationGaps, OWNER_GAPS } from './administration-gaps';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
@@ -56,7 +57,13 @@ const ADMINISTRATIVE_PERMISSIONS: readonly AdministrativePermission[] = [
 
 @Component({
   selector: 'erp-administration-users',
-  imports: [AdministrationGaps, ListPanel, StatusLabel, TableScroll],
+  imports: [
+    AdministrationDirectory,
+    AdministrationGaps,
+    ListPanel,
+    StatusLabel,
+    TableScroll,
+  ],
   template: `
     <section class="card" aria-labelledby="account-title">
       <h2 id="account-title">{{ t()('adminSignedInAccount') }}</h2>
@@ -71,6 +78,7 @@ const ADMINISTRATIVE_PERMISSIONS: readonly AdministrativePermission[] = [
         <dd>{{ count(api.grants().length) }}</dd>
       </dl>
     </section>
+    <erp-administration-directory kind="users" />
     <section
       erpListPanel
       headingId="permissions-title"
@@ -161,7 +169,13 @@ export class AdministrationUsers {
 
 @Component({
   selector: 'erp-administration-organizations',
-  imports: [AdministrationGaps, ListPanel, StatusLabel, TableScroll],
+  imports: [
+    AdministrationDirectory,
+    AdministrationGaps,
+    ListPanel,
+    StatusLabel,
+    TableScroll,
+  ],
   template: `
     <section
       erpListPanel
@@ -226,6 +240,7 @@ export class AdministrationUsers {
         <p>{{ t()('adminNoScopes') }}</p>
       }
     </section>
+    <erp-administration-directory kind="organizations" />
     <erp-administration-gaps
       headingId="organizations-gaps-title"
       [gaps]="gaps"
