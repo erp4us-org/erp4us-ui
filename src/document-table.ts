@@ -93,6 +93,11 @@ export interface DocumentLink {
     </erp-table-scroll>
   `,
   styles: `
+    /* As a grid item the table must not widen its card; it scrolls instead. */
+    :host {
+      display: block;
+      min-inline-size: 0;
+    }
     .workspace-table {
       min-inline-size: 40rem;
     }

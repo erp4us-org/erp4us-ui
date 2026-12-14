@@ -1,36 +1,42 @@
 @let saved = entry();
 @let order = saved.order;
-<erp-section [title]="t()('purchaseDirectoryDetail')">
-  <dl class="entity-details">
-    <dt>{{ t()('salesOrderStatus') }}</dt>
-    <dd>
+<erp-process-strip
+  [label]="t()('purchaseFlow')"
+  [stages]="stages()"
+  current="order"
+/>
+<erp-fact-grid>
+  <section class="card" aria-labelledby="purchase-order-facts">
+    <h2 id="purchase-order-facts">
+      {{ t()('salesOrderStatus') }}:
       <erp-status-label>{{ t()('purchaseDirectoryIssued') }}</erp-status-label>
-    </dd>
-    <dt>{{ t()('purchaseDirectoryCapturedSupplier') }}</dt>
-    <dd>
-      <bdi>{{ order.supplier.code }}</bdi> ·
-      <bdi>{{ order.supplier.name }}</bdi>
+    </h2>
+    <dl class="entity-details">
+      <dt>{{ t()('purchaseIssuedAt') }}</dt>
+      <dd>
+        <time [attr.datetime]="saved.issuedAt">{{ date(saved.issuedAt) }}</time>
+      </dd>
+      <dt>{{ t()('purchaseOrderTotal') }}</dt>
+      <dd class="total">{{ saved.currency }} {{ order.total }}</dd>
+    </dl>
+  </section>
+  <section class="card" aria-labelledby="purchase-order-supplier">
+    <h2 id="purchase-order-supplier">{{ t()('supplier') }}</h2>
+    <p class="supplier">
       @if (canOpenSupplier()) {
-        <div class="actions">
-          <a
-            class="button"
-            [routerLink]="[supplierRoute, order.supplier.id]"
-            [queryParams]="supplierQuery()"
-          >
-            <svg lucideArrowUpRight aria-hidden="true"></svg
-            >{{ t()('purchaseDirectoryOpenSupplier') }}
-          </a>
-        </div>
+        <a
+          [routerLink]="[supplierRoute, order.supplier.id]"
+          [queryParams]="supplierQuery()"
+          ><bdi>{{ order.supplier.name }}</bdi></a
+        >
+      } @else {
+        <bdi>{{ order.supplier.name }}</bdi>
       }
-    </dd>
-    <dt>{{ t()('purchaseIssuedAt') }}</dt>
-    <dd>
-      <time [attr.datetime]="saved.issuedAt">{{ date(saved.issuedAt) }}</time>
-    </dd>
-    <dt>{{ t()('purchaseOrderTotal') }}</dt>
-    <dd>{{ saved.currency }} {{ order.total }}</dd>
-  </dl>
-</erp-section>
+      <bdi class="code">{{ order.supplier.code }}</bdi>
+    </p>
+    <p class="hint">{{ t()('purchaseSupplierAtIssuance') }}</p>
+  </section>
+</erp-fact-grid>
 
 <section
   erpListPanel
@@ -61,6 +67,7 @@
               @if (canOpenArticle()) {
                 <button
                   type="button"
+                  class="tertiary"
                   (click)="openArticle(line.sku)"
                   [attr.aria-label]="
                     t()('purchaseDirectoryOpenArticle') + ': ' + line.sku

@@ -687,7 +687,8 @@ form .actions {
 }
 .entity-details {
   display: grid;
-  grid-template-columns: minmax(5rem, auto) minmax(0, 1fr);
+  /* Long labels wrap instead of squeezing the values on narrow cards. */
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
   gap: 0.5rem var(--space-4);
 }
 .record-provenance {

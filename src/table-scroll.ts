@@ -42,6 +42,10 @@ import { Preferences } from './preferences';
     }
     .scrollport {
       overflow-x: auto;
+      /* Contain absolutely positioned descendants, such as visually hidden
+         header text, so they scroll with the table instead of widening the
+         page. */
+      position: relative;
     }
     .scrollport:focus-visible {
       outline-offset: calc(-1 * var(--focus-width));
