@@ -419,6 +419,7 @@ jobs:
           path: |
             test-results/bom-explorer-*/bom-*
             test-results/*/error-context.md
+            test-results/*/trace.zip
           if-no-files-found: warn
 
   pinned-receipt-timing:
