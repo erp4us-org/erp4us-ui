@@ -1,6 +1,7 @@
 import { isArticleId } from './article-api';
 import { bomExplorerRoute } from './bom-explorer-api';
 import { validRevision, validSku } from './bom-revision-api';
+import { documentCriteria, documentsRoute } from './documents-api';
 import { workspaceModelsRoute } from './workspace-models-api';
 import {
   assignmentRevision,
@@ -181,6 +182,33 @@ export function recordScopeStatus(
   return grants.some(allowsRecord) ? 'recordScopeSelect' : 'recordScopeDenied';
 }
 
+// The Documents overview keeps only its verified scope and supported filters;
+// a document page keeps only its scope.
+function documentReturnTarget(
+  path: string,
+  query: string | undefined,
+  fragment: string | undefined,
+) {
+  if (fragment !== undefined) return null;
+  if (query === undefined) return path === documentsRoute ? path : null;
+  const params = new URLSearchParams(query);
+  const scope = recordLinkScope(params);
+  if (!scope || scope === 'invalid') return null;
+  const verified = new URLSearchParams(recordScopeQuery(scope));
+  if (path !== documentsRoute)
+    return params.size === 2 ? `${path}?${verified}` : null;
+  const filters = documentCriteria({
+    keys: [...new Set(params.keys())],
+    getAll: (key) => params.getAll(key),
+  });
+  if (!filters) return null;
+  if (filters.q) verified.set('q', filters.q);
+  if (filters.category) verified.set('category', filters.category);
+  if (filters.mediaType) verified.set('type', filters.mediaType);
+  if (filters.sort) verified.set('sort', filters.sort);
+  return `${path}?${verified}`;
+}
+
 export function recordReturnTarget(value: unknown): string | null {
   if (
     typeof value === 'string' &&
@@ -232,6 +260,13 @@ export function recordReturnTarget(value: unknown): string | null {
   const [path, query, ...extra] = target.split('?');
   if (extra.length || extraFragments.length) return null;
   const segments = path.split('/');
+  if (
+    path === documentsRoute ||
+    (segments.length === 3 &&
+      path.startsWith(`${documentsRoute}/`) &&
+      isArticleId(segments[2]))
+  )
+    return documentReturnTarget(path, query, fragment);
   const masterRecord =
     segments.length === 3 &&
     segments[0] === '' &&

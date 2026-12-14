@@ -10,7 +10,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { LucideSearch } from '@lucide/angular';
 import type { Article } from './article-api';
 import { readBomArticle } from './bom-authoring-api';
-import type { BomOwner } from './bom-explorer-api';
+import type { BomOwner, BomResult } from './bom-explorer-api';
 import { validSku } from './bom-revision-api';
 import { BusinessReferenceChoices } from './business-reference-select';
 import type { Message } from './messages';
@@ -52,6 +52,11 @@ import { Feedback } from './ui';
 export class BomArticlePicker {
   readonly fieldId = input.required<string>();
   readonly connect = input.required<(signal: AbortSignal) => BomOwner>();
+  // Another owner context may read the Article with its own messages.
+  readonly read =
+    input<(owner: BomOwner, sku: string) => Promise<BomResult<Article>>>(
+      readBomArticle,
+    );
   readonly disabled = input(false);
   readonly selected = output<Article | null>();
   protected readonly t = inject(Preferences).t;
@@ -85,7 +90,7 @@ export class BomArticlePicker {
     const owner = this.connect()(this.active.signal);
     if (!owner.current()) return;
     this.message.set('busy');
-    const result = await readBomArticle(owner, sku);
+    const result = await this.read()(owner, sku);
     if (!owner.current()) return;
     if ('value' in result) {
       const article = result.value;

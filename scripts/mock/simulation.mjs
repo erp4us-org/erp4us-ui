@@ -71,6 +71,7 @@ const authPath = `${issuer}/protocol/openid-connect`;
 const pkceValue = /^[A-Za-z0-9_-]{43}$/;
 const uuid = '[a-f0-9-]{36}';
 const articlePath = new RegExp(`^/v1/articles/(${uuid})(/rename)?$`);
+const articleManagementPath = new RegExp(`^/v1/articles/(${uuid})/management$`);
 const stockPath = `/v1/inventory/warehouses/${warehouse}/stock-threshold`;
 
 export function send(response, status, value, headers = {}) {
@@ -155,7 +156,19 @@ function initialScenario(mode) {
     stockRuns: rehearsal ? createStockRunScenario(session.actor_id) : null,
     notificationState: 'unread',
     modelPolicy: initialModelPolicy(mode),
-    documents: newDocumentsScenario(),
+    documents: newDocumentsScenario(
+      `${tenant}/${organization}`,
+      session.actor_id,
+      ['NM-MOTOR-24', 'NM-MOTOR-48'].map(
+        (sku) => articles.find((article) => article.sku === sku)?.id,
+      ),
+      {
+        id: purchaseOrder.order.purchase_order_id,
+        number: purchaseOrder.purchase_order_number,
+        supplierId: purchaseOrder.order.supplier.id,
+        supplierCode: purchaseOrder.order.supplier.code,
+      },
+    ),
     partialFulfillment: createPartialScenario(session.actor_id),
     kanban: createKanbanScenario(session.actor_id),
   };
@@ -319,12 +332,42 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         response,
         path,
         query,
-        records,
         json,
         send,
         scoped,
         reject,
         actor: session.actor_id,
+        allowed,
+        // Owner records by Documents reference kind, with the owner's read
+        // and attach grants from documents.md.
+        owners: {
+          article: {
+            ids: records.map(({ id }) => id),
+            read: [articleRead],
+            attach: [articleRead, 'master-data.article.rename'],
+          },
+          partner: {
+            ids: activeMode === 'empty' ? [] : partners.map(({ id }) => id),
+            read: [partnerRead],
+            attach: [partnerRead, 'master-data.partner.details.write'],
+          },
+          'sales-order': {
+            ids: activeMode === 'empty' ? [] : [salesOrder.id],
+            read: ['sales.order.read'],
+            attach: ['sales.order.read', 'sales.order.draft.create'],
+          },
+          'purchase-order': {
+            ids:
+              activeMode === 'empty'
+                ? []
+                : [purchaseOrder.order.purchase_order_id],
+            read: ['procurement.purchase-order.read'],
+            attach: [
+              'procurement.purchase-order.read',
+              'procurement.purchase-order.issue',
+            ],
+          },
+        },
       });
     const references = (term, role) =>
       activeMode === 'empty'
@@ -437,6 +480,25 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
               ...found,
               tenant_id: tenant,
               organization_id: organization,
+            })
+          : missing();
+      });
+    const management = articleManagementPath.exec(path);
+    if (get && management)
+      return scoped([articleRead], () => {
+        const found = records.find(({ id }) => id === management[1]);
+        return found
+          ? reply({
+              article_id: found.id,
+              article_revision: found.revision,
+              lifecycle: found.management.lifecycle,
+              standard_kind: 'regular',
+              standard_references: [],
+              preferred: found.management.preferred,
+              new_document_use:
+                found.management.lifecycle === 'active'
+                  ? 'allowed'
+                  : 'discouraged',
             })
           : missing();
       });

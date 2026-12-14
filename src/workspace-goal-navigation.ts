@@ -39,6 +39,7 @@ import {
   stockThresholdRoute,
 } from './stock-threshold-api';
 import type { WorkspaceGoal } from './workspace-goal';
+import { documentGrants, documentsRoute } from './documents-api';
 import { warehouseGrants, warehouseRoute } from './warehouse-api';
 import {
   bookmarkSearchTerm,
@@ -65,6 +66,7 @@ const destinations = {
   shortages: { module: 'manufacturing', route: materialShortagesRoute },
   'bom-revision': { module: 'manufacturing', route: bomRevisionRoute },
   'bom-explorer': { module: 'manufacturing', route: bomExplorerRoute },
+  documents: { module: 'documents', route: documentsRoute },
   stock: { module: 'workspace', route: stockThresholdRoute },
   kanban: { module: 'inventory', route: kanbanRoute },
   warehouses: { module: 'inventory', route: warehouseRoute },
@@ -266,6 +268,13 @@ export class WorkspaceGoalNavigation {
     if (kind === 'shortages') return this.api.canExplainMaterialShortages();
     if (kind === 'bom-revision' || kind === 'bom-explorer')
       return this.api.canPlan();
+    if (kind === 'documents') {
+      const permissions = this.api.grant()?.permissions ?? [];
+      return (
+        permissions.includes(documentGrants.read) &&
+        permissions.includes(documentGrants.directory)
+      );
+    }
     if (kind === 'stock')
       return Boolean(
         this.stockWarehouse() &&
@@ -295,6 +304,10 @@ export class WorkspaceGoalNavigation {
     if (!this.allowsGoal(goal.kind)) return false;
     if (goal.kind === 'bom-explorer')
       return this.router.navigate([bomExplorerRoute], {
+        queryParams: { ...recordScopeQuery(this.api.grant()), q: goal.query },
+      });
+    if (goal.kind === 'documents')
+      return this.router.navigate([documentsRoute], {
         queryParams: { ...recordScopeQuery(this.api.grant()), q: goal.query },
       });
     if (goal.kind === 'compose-class')

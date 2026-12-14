@@ -49,9 +49,15 @@ Open **Administration → AI & Models** to try saving or disabling assistant
 routes in memory. The `model-review` scenario retains a retired saved profile
 with routing off, so you can review it and choose a compatible replacement.
 See the [desktop and mobile walkthrough](docs/ui-evidence/268/README.md).
-Open `NM-MOTOR-24` from the global search and try **Add PDF datasheet**
-in **Linked documents**. Use only a synthetic PDF; publishing and downloads
-use in-memory data in this simulator. See the [desktop and mobile walkthrough](docs/ui-evidence/270/README.md).
+Open `NM-MOTOR-48` from **Products** and select **Documents**: it shows a
+synthetic datasheet and a test log that is also linked to `NM-MOTOR-24`. Drop
+synthetic files to publish them, add a version, edit details or link a document
+to another Article. Enter `Find documents` or open **Documents** to filter all
+readable documents. Purchase order `PO-00000001` and its supplier show a
+synthetic order confirmation e-mail, offered only as a download; the simulated
+user may read but not attach there. Publishing, links and downloads use
+in-memory data in this simulator. The earlier [Article documents walkthrough](docs/ui-evidence/270/README.md)
+shows the previous single-PDF flow.
 Select **partial-fulfillment** in **NovaMotion simulation**, apply the reset,
 return to Workspace and sign in. Browse **Sales orders** for both order kinds
 or enter `SO-00000272` in the shared Workspace search to find the partial order
@@ -105,6 +111,16 @@ npm run test:e2e -- --grep-invert 'real API:'
 ```
 
 The last command runs browser fixtures; opt-in Manufacturing, Sales, real OIDC and live receipt-timing tests remain skipped when their environment flags are absent. The real Article registration test is deliberately excluded from this **fixture-only** command, not deleted. The unfiltered `npm run test:e2e` continues to require a running backend. Use `npm start` for the local UI; the development proxy targets loopback only.
+
+### CI scope during development
+
+Pull requests run the fast gate: `quality-gate` (static checks, build and a
+browser smoke set) and `backend-compatibility-gate` (static runtime image,
+smoke fixtures on that image and a vulnerability scan). The complete fixture
+suite, the pinned-owner lanes (`pinned-*`), the backend image matrix with real
+OIDC and the runtime candidate for promotion run nightly and on demand through
+**Run workflow**. Nightly failures do not block merges; fix or retire them when
+the related screen changes.
 
 ## Pinned backend integration (transition)
 
@@ -175,34 +191,85 @@ The [owner OpenAPI](https://github.com/erp4us-org/erp4us/blob/08811e72c56f73c303
 
 The `pinned-article` source CI lane uses the development Backend pin in [UI CI](.github/workflows/ci.yml), disposable Garage and synthetic signed identities for PIM and Article documents. It collects browser screenshots in `article-catalog-browser-*`. The separate static compatibility lanes still use the frozen Backend pin. For a PIM-capable static installation, coordinate the matching Master Data artifact, private store and scoped identity grants with Platform; joined HTTPS/OIDC with these PIM grants needs its own evidence. To roll back the UI, retain the compatible owner and store for persisted records and media.
 
-### Article documents
+### Business documents
 
-Find an Article in the global goal or open it from **Products**. **Linked
-documents** reads only documents attached to that Article in the verified
-company and organization. Select a document to open its scoped bookmark and
-immutable history. Download the original or latest version explicitly. The
-browser saves the verified bytes as a file without previewing or opening them.
-Follow **Next documents** when the owner returns a cursor, even on an empty
-page. The owner returns the first 1,000 versions; the UI also reads the exact
-latest version when it is outside that range.
+`erp-business-documents` is one component for every business record that the
+Documents owner can reference. The host passes only the record's kind, its ID
+and the verified company and organization; the component reads, publishes,
+versions and links through the owner. A kind is enabled in
+[`src/document-types.ts`](src/document-types.ts) only when both the Documents
+contract and the record's owner authorize it. Documents 1.2.0 (Backend
+[#622](https://github.com/erp4us-org/erp4us/pull/622)) names these kinds, and
+the Workspace shows the section on the page that reads the same record:
 
-Upload a PDF with the file picker, then choose **Publish version** to add it
-to the history. **Add PDF version** pins the version displayed when opening
-the form. Documents enforces its configured size limit (10 MiB by default,
-up to 64 MiB) and verifies size, checksum and format. Retry an unconfirmed
-declaration with its original command; after unconfirmed content or
-publication, **Check upload status** reads the original attempt before any
-further write. After a conflict or expiration, close the upload and review
-the updated document. Pending attempts and selected files stay in the
-current view. After leaving or changing scope, reopen the Article and check
-the saved history for an earlier interrupted publication.
+| Kind                                               | Workspace page                               | Read / attach grant of the owner                                       |
+| -------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------- |
+| `article`                                          | Products → Article → **Documents** tab       | `master-data.article.read` / `master-data.article.rename`              |
+| `partner` (customer or supplier)                   | Partner detail                               | `master-data.partner.read` / `master-data.partner.details.write`       |
+| `sales-order` (single-line orders)                 | Sales order detail                           | `sales.order.read` / `sales.order.draft.create`                        |
+| `supplier-quotation`                               | Saved supplier quote draft                   | `procurement.supplier-quote-draft.read` / `…write`                     |
+| `purchase-order` (v1 issued orders)                | Purchase orders → order                      | `procurement.purchase-order.read` / `procurement.purchase-order.issue` |
+| `stock-run-completion` (completed standalone runs) | Stockable production run with its completion | `manufacturing.stock-run.read` / `manufacturing.stock-run.complete`    |
+| `sales-quotation`, `configured-supplier-quotation` | none yet; shown as linked records only       | `sales.quotation.read` / `sales.quotation.draft.write`; supplier quote |
 
-The [pinned Documents OpenAPI](https://github.com/erp4us-org/erp4us/blob/26952a23262d92d67656ea38068caabd3ad3fc39/contracts/openapi/documents-v1.yaml)
-requires `master-data.article.read` and `documents.document.read` for the
-scoped view, `documents.version.read` for download, and `documents.upload`
-plus the Master Data Article attach decision (`master-data.article.rename`
-as well as read) for publication. Documents checks all current references with
-their owners. This view does not require `documents.directory.read`.
+Partial Sales orders, exact-v2 purchase orders and measured runs have no
+Documents mapping, so their pages show no section. Manufacturing orders,
+delivery notes, invoices and service orders have no Documents reference kind
+and stay `no-owner`. Kinds are registered once; host pages add the same tag.
+
+**Record tab.** A compact table shows title (with file-type icon and file
+name), type, category, size, current version, change date and download. No
+technical IDs are shown. Drop one or several files on the zone or choose them;
+each file gets a title (default: its file name) and the batch shares an
+optional category and description. Files publish one after another with
+progress. Each file reports its own failure. **Retry**, **Check upload
+status**, **Continue upload** and **Publish stored file** reuse the
+original command after an unconfirmed step instead of writing again.
+Documents verifies size, checksum and format; the UI accepts PDF, PNG, JPEG,
+text, CSV, JSON and e-mail (`.eml`, `.msg` up to 4 MiB). Other types stay in
+the selection with a reason and are never sent.
+
+**Detail.** Select a document to open its bookmark (`#document-<id>`) with
+details, the immutable version history, linked records and on-demand activity.
+Download the current or any version; the UI verifies size and SHA-256 before
+saving. **Show preview** renders only inert content: PNG/JPEG as an image and
+UTF-8 text, CSV or JSON as plain text, up to 2 MiB. PDFs and other files are
+downloaded, never executed or embedded. **Add new version** pins the displayed
+version, so a competing release closes the upload instead of overwriting.
+Published versions are never changed. **Edit details** sends the owner's
+revision; after a conflict the UI reloads the document. **Link to another
+Article** adds a reference to the same file without a new upload; **Remove link**
+is offered only while another record remains linked. Activity shows the owner's
+audit actions and outcomes with "you" or "another user", because Workspace has
+no identity directory for other actors.
+
+**Central overview.** **Documents** in the module navigation (or the goal
+`Find documents [text]` / `Dokumente finden [Text]`) lists every document of the
+verified scope that the user may read. The shared header search matches word
+prefixes in titles and current file names. Filters offer category, file type and
+order; the URL keeps them as a bookmark (`/documents?tenant=…&organization=…&q=…&category=…&type=…&sort=…`)
+and the access page returns to it after sign-in. The owner offers no filter by
+record type alone and no date filter, so the UI does not show them; full text,
+OCR and semantic search are future owner capabilities.
+
+**E-mail.** `.eml` (`message/rfc822`) and `.msg` (`application/vnd.ms-outlook`,
+at most 4 MiB) are stored as evidence. The UI offers them only as downloads and
+never renders their body or HTML; it shows sender, recipients or subject only
+after an owner returns them. The owner's plain-text mail evidence for purchase
+orders (#623) is not used by the Workspace yet.
+
+The [Documents 1.2.0 OpenAPI](https://github.com/erp4us-org/erp4us/blob/284061c/contracts/openapi/documents-v1.yaml)
+requires the record's read grant from the table above and
+`documents.document.read` for the record section, `documents.version.read`
+for download and preview, and `documents.upload` plus the owner's attach
+decision (read and attach grant) for publication. The CI backend pin still
+names Documents 1.0.0 (Article and no mail); the other kinds and mail need a
+backend at or after `284061c`. The central
+overview additionally requires `documents.directory.read`; details need
+`documents.metadata.write`, links `documents.link.write` plus the attach
+decision of every linked record, and activity `documents.audit.read`.
+Documents checks all current references with their owners; the UI hides
+actions without the grant but never treats hiding as authorization.
 
 For source rehearsal, set `ERP4US_DOCUMENTS_PORT` to the disposable loopback
 Documents port for `npm start`. The existing `pinned-article` CI job runs
@@ -211,11 +278,13 @@ signed identities. The frozen static compatibility path is separate.
 For a joined installation, **Platform ingress** must route these same-origin
 paths to Documents ahead of the generic `/v1` Master Data upstream:
 
-| Method | Path                                                                                                                                                    |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/v1/documents`, `/v1/documents/{id}`, `/v1/documents/{id}/versions`, `/v1/documents/{id}/versions/{version}`, `/v1/documents/uploads/{id}`             |
-| POST   | `/v1/documents/uploads`, `/v1/documents/uploads/{id}/finalize`, `/v1/documents/{id}/versions/{version}/download-grants`, `/v1/documents/downloads/{id}` |
-| PUT    | `/v1/documents/uploads/{id}/content`                                                                                                                    |
+| Method | Path                                                                                                                                                                                                |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/documents`, `/v1/documents/categories`, `/v1/documents/{id}`, `/v1/documents/{id}/versions`, `/v1/documents/{id}/versions/{version}`, `/v1/documents/{id}/audit`, `/v1/documents/uploads/{id}` |
+| POST   | `/v1/documents/uploads`, `/v1/documents/uploads/{id}/finalize`, `/v1/documents/{id}/links`, `/v1/documents/{id}/versions/{version}/download-grants`, `/v1/documents/downloads/{id}`                 |
+| PUT    | `/v1/documents/uploads/{id}/content`                                                                                                                                                                |
+| PATCH  | `/v1/documents/{id}`                                                                                                                                                                                |
+| DELETE | `/v1/documents/{id}/links/{kind}/{entity}`                                                                                                                                                          |
 
 Preserve the query, bearer and scope headers, and binary request/response
 bodies with the owner's limits and checksum header. Keep the

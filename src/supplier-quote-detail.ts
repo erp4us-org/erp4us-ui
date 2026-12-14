@@ -3,6 +3,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
+import { BusinessDocuments } from './business-documents';
+import { documentReadGrant } from './documents-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordLinkScope, recordScopeStatus } from './record-links';
@@ -19,7 +21,13 @@ type QuoteReadResult = Awaited<
 >;
 
 @Component({
-  imports: [Feedback, PageHeading, Section, SupplierQuoteEvidenceDetails],
+  imports: [
+    BusinessDocuments,
+    Feedback,
+    PageHeading,
+    Section,
+    SupplierQuoteEvidenceDetails,
+  ],
   template: `
     <erp-page-heading [title]="t()('supplierQuoteOpenSaved')" />
     @if (message(); as status) {
@@ -32,11 +40,23 @@ type QuoteReadResult = Awaited<
       <erp-section [title]="t()('supplierQuotePolicySnapshot')">
         <erp-supplier-quote-evidence [evidence]="evidence" [savedId]="id()" />
       </erp-section>
+      @if (canReadDocuments() && id(); as draftId) {
+        <erp-business-documents
+          kind="supplier-quotation"
+          [entityId]="draftId"
+          [scope]="documentScope()"
+        />
+      }
     }
   `,
 })
 export class SupplierQuoteDetail {
   private readonly api = inject(ArticleApi);
+  // Documents check the owner read again; the grant only hides the section.
+  protected readonly documentScope = computed(() => this.api.grant());
+  protected readonly canReadDocuments = computed(
+    () => this.api.grant()?.permissions.includes(documentReadGrant) ?? false,
+  );
   private readonly identity = inject(BrowserIdentity);
   private readonly profileLoading = signal(!this.identity.available());
   private readonly route = inject(ActivatedRoute);

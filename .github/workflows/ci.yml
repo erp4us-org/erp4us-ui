@@ -1,11 +1,16 @@
 name: UI CI
 
+# Pull requests run the fast gate: static checks, build and a browser smoke
+# set. The full fixture suite and the pinned-owner lanes run nightly and on
+# demand (workflow_dispatch); they do not block development.
 on:
   push:
     branches: [main]
   pull_request:
   merge_group:
   workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * *'
 
 permissions:
   contents: read
@@ -44,8 +49,16 @@ jobs:
       - run: npm run typecheck:tests
       - run: npm run build
       - uses: ./.github/actions/install-ci-chromium
-      - name: Browser fixtures only (not real backend integration)
-        run: npm run test:e2e -- --grep-invert 'real API:'
+      - name: Browser smoke fixtures (not real backend integration)
+        run: >-
+          npm run test:e2e -- --grep-invert 'real API:'
+          tests/shell-health.spec.ts
+          tests/business-documents.spec.ts
+          tests/article-documents.spec.ts
+          tests/administration-workspace.spec.ts
+          tests/manufacturing.spec.ts
+          tests/sales-confirmation.spec.ts
+          tests/order-admission.spec.ts
       - name: Upload Article catalog fixtures and visual comparisons
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -58,7 +71,36 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  fixtures-full:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci
+      - uses: ./.github/actions/install-ci-chromium
+      - name: All browser fixtures (not real backend integration)
+        run: npm run test:e2e -- --grep-invert 'real API:'
+      - name: Upload Article catalog fixtures and visual comparisons
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fixtures-full-${{ github.run_attempt }}
+          path: |
+            test-results/**/workspace-catalog.png
+            test-results/shell-*/**/*-actual.png
+            test-results/**/design-reference-*
+          if-no-files-found: warn
+          retention-days: 7
+
   pinned-article:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -320,30 +362,32 @@ jobs:
     needs:
       [
         standalone,
+        fixtures-full,
         pinned-article,
         pinned-receipt-timing,
         pinned-bom-revisions,
         pinned-supplier-quotes,
         pinned-planned-quote-discovery,
+        pinned-stock-runs,
       ]
     steps:
-      - name: Require all UI CI lanes
+      - name: Require the fast lane, and every lane on nightly or manual runs
         env:
-          STANDALONE_RESULT: ${{ needs.standalone.result }}
-          PINNED_ARTICLE_RESULT: ${{ needs.pinned-article.result }}
-          PINNED_RECEIPT_TIMING_RESULT: ${{ needs.pinned-receipt-timing.result }}
-          PINNED_BOM_REVISIONS_RESULT: ${{ needs.pinned-bom-revisions.result }}
-          PINNED_SUPPLIER_QUOTES_RESULT: ${{ needs.pinned-supplier-quotes.result }}
-          PINNED_PLANNED_QUOTE_DISCOVERY_RESULT: ${{ needs.pinned-planned-quote-discovery.result }}
+          FULL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+          RESULTS: ${{ toJSON(needs) }}
         run: |
-          test "$STANDALONE_RESULT" = success
-          test "$PINNED_ARTICLE_RESULT" = success
-          test "$PINNED_RECEIPT_TIMING_RESULT" = success
-          test "$PINNED_BOM_REVISIONS_RESULT" = success
-          test "$PINNED_SUPPLIER_QUOTES_RESULT" = success
-          test "$PINNED_PLANNED_QUOTE_DISCOVERY_RESULT" = success
+          python3 - <<'PY'
+          import json, os
+          results = {name: job["result"] for name, job in json.loads(os.environ["RESULTS"]).items()}
+          required = results if os.environ["FULL"] == "true" else {"standalone": results["standalone"]}
+          failed = {name: result for name, result in required.items() if result != "success"}
+          print(json.dumps(results, indent=2))
+          if failed:
+              raise SystemExit(f"Required lanes did not succeed: {failed}")
+          PY
 
   pinned-planned-quote-discovery:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     env:
@@ -367,6 +411,7 @@ jobs:
       - run: bash scripts/rehearsal/planned-quote-discovery.sh backend
 
   pinned-supplier-quotes:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -390,6 +435,7 @@ jobs:
       - run: bash scripts/rehearsal/supplier-quotes.sh backend
 
   pinned-bom-revisions:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -423,6 +469,7 @@ jobs:
           if-no-files-found: warn
 
   pinned-receipt-timing:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     env:
@@ -446,6 +493,7 @@ jobs:
       - run: bash scripts/rehearsal/receipt-timing.sh backend
 
   pinned-stock-runs:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:

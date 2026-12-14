@@ -89,6 +89,7 @@ const examples = [
   ['saved-run', 'workspaceSavedRunExample'],
   ['bom-revision', 'bomGoal'],
   ['bom-explorer', 'bomFindGoal'],
+  ['documents', 'documentsGoal'],
   ['stock', 'workspaceGoalStockExample'],
   ['kanban', 'kanbanGoal'],
   ['warehouses', 'warehouseGoalExample'],
@@ -179,11 +180,12 @@ function requestedArticleTerm(text: string) {
       [hidden]="onHome()"
       [attr.aria-label]="placeholder()"
       aria-haspopup="dialog"
+      aria-keyshortcuts="Control+K"
       (click)="openCenter()"
     >
       <svg lucideSearch aria-hidden="true"></svg>
       <span class="trigger-text">{{ placeholder() }}</span>
-      <kbd>Ctrl K</kbd>
+      <kbd aria-hidden="true">Ctrl K</kbd>
     </button>
     <dialog
       #center

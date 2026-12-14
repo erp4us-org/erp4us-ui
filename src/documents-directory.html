@@ -1,0 +1,129 @@
+@let blocked = access();
+@let detail = documentId();
+<erp-page-heading
+  [title]="
+    detail ? (title() ?? t()('documentsDetail')) : t()('documentsDirectory')
+  "
+  [description]="detail ? undefined : t()('documentsDirectoryIntro')"
+  [crumbs]="crumbs()"
+/>
+
+@if (blocked) {
+  <erp-feedback tone="error" [message]="t()(blocked)" />
+  @if (blocked === 'recordScopeSelect' && scopeLabel(); as label) {
+    <p>{{ label }}</p>
+  }
+} @else if (detail && detail !== 'invalid') {
+  <erp-document-detail
+    [documentId]="detail"
+    [embedded]="false"
+    (loaded)="title.set($event?.title ?? null)"
+  />
+} @else {
+  <section
+    erpListPanel
+    headingId="documents-directory-results"
+    [title]="t()('documentsDirectoryResults')"
+  >
+    <ng-template #searchFilters>
+      <div [formGroup]="form">
+        <label for="documents-filter-category">{{
+          t()('documentsCategory')
+        }}</label>
+        @let categories = documents.categories();
+        <select id="documents-filter-category" formControlName="category">
+          <option value="">{{ t()('documentsAnyCategory') }}</option>
+          @if (categories.kind === 'ready') {
+            @for (option of categories.items; track option.code) {
+              <option [value]="option.code">{{ option.name }}</option>
+            }
+          }
+        </select>
+        <label for="documents-filter-type">{{
+          t()('documentsFileType')
+        }}</label>
+        <select id="documents-filter-type" formControlName="type">
+          <option value="">{{ t()('documentsAnyType') }}</option>
+          @for (format of formats; track format.mediaType) {
+            <option [value]="format.mediaType">{{ t()(format.label) }}</option>
+          }
+        </select>
+        <label for="documents-filter-sort">{{ t()('documentsSort') }}</label>
+        <select id="documents-filter-sort" formControlName="sort">
+          @for (sort of sorts; track sort) {
+            <option [value]="sort">{{ t()(sortLabel(sort)) }}</option>
+          }
+        </select>
+      </div>
+    </ng-template>
+    <erp-filter-bar
+      [chipsOnly]="true"
+      [active]="activeFilters()"
+      (cleared)="clear()"
+      (removed)="removeFilter($event)"
+    />
+    <p class="hint">{{ t()('documentsDirectoryFilterNote') }}</p>
+    @if (notice(); as message) {
+      <erp-feedback
+        [tone]="message === 'documentsDownloading' ? 'neutral' : 'error'"
+        [message]="t()(message)"
+      />
+    }
+    @let current = result();
+    @switch (current.kind) {
+      @case ('loading') {
+        <erp-feedback [message]="t()('documentsLoading')" />
+      }
+      @case ('error') {
+        <erp-feedback tone="error" [message]="t()(current.message)" />
+        <button type="button" (click)="retry()">
+          <svg lucideRefreshCw aria-hidden="true"></svg
+          >{{ t()('documentsRefresh') }}
+        </button>
+      }
+      @case ('ready') {
+        @if (current.page.items.length) {
+          <erp-document-table
+            labelledBy="documents-directory-results"
+            [rows]="current.page.items"
+            [link]="link"
+            [showLinks]="true"
+            [canDownload]="documents.can('documents.version.read')"
+            [busy]="downloading()"
+            (download)="downloadLatest($event)"
+          />
+        } @else {
+          <p>
+            {{
+              t()(
+                current.page.nextCursor
+                  ? 'documentsEmptyPage'
+                  : activeFilters().length
+                    ? 'documentsDirectoryNoMatch'
+                    : 'documentsDirectoryEmpty'
+              )
+            }}
+          </p>
+        }
+        @if (cursors().length > 1 || current.page.nextCursor) {
+          <div class="actions">
+            <button
+              type="button"
+              (click)="previous()"
+              [disabled]="cursors().length < 2"
+            >
+              <svg lucideChevronLeft aria-hidden="true"></svg
+              >{{ t()('documentsPrevious') }}
+            </button>
+            @if (current.page.nextCursor; as cursor) {
+              <button type="button" (click)="next(cursor)">
+                <svg lucideChevronRight aria-hidden="true"></svg
+                >{{ t()('documentsNext') }}
+              </button>
+            }
+          </div>
+        }
+      }
+    }
+  </section>
+}

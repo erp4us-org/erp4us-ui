@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import {
   expectDatasheetDownload,
   motorDatasheet,
+  openArticleDocuments,
   uploadDatasheet,
 } from './support/article-datasheet';
 import {
@@ -98,6 +99,8 @@ test('fixture: recover a lost declaration, upload and publication without duplic
         return route.fulfill({ json: article });
       calls.push(`${method} ${url.pathname}`);
       switch (`${method} ${url.pathname}`) {
+        case `GET ${root}/categories`:
+          return route.fulfill({ json: [] });
         case `GET ${root}`:
           expect(Object.fromEntries(url.searchParams)).toEqual({
             entity_kind: 'article',
@@ -156,41 +159,49 @@ test('fixture: recover a lost declaration, upload and publication without duplic
       }
     },
   );
-  await page.getByRole('link', { name: 'Open products' }).click();
-  await page.getByRole('link', { name: article.sku }).press('Enter');
-  await expect(page.getByText('No linked documents.')).toBeVisible();
+  await openArticleDocuments(page, article);
+  await expect(
+    page.getByText('No documents for this record yet.'),
+  ).toBeVisible();
   await uploadDatasheet(page, 'A', documentTitle);
   await expect(
     page.getByText('The upload request was not confirmed.', { exact: false }),
   ).toBeVisible();
   expect(calls.filter((call) => call.startsWith('PUT'))).toEqual([]);
+  // The explicit retry repeats the same declaration and continues the upload.
   await page
     .getByRole('button', { name: 'Retry the same upload request' })
     .press('Enter');
   await expect(
-    page.getByRole('button', { name: 'Resume PDF upload' }),
+    page.getByText('The last action was not confirmed.', { exact: false }),
   ).toBeVisible();
-  expect(calls.filter((call) => call.startsWith('PUT'))).toEqual([]);
-  await page.getByRole('button', { name: 'Resume PDF upload' }).press('Enter');
+  expect(calls.filter((call) => call.startsWith('PUT'))).toEqual([
+    `PUT ${uploadPath}/content`,
+  ]);
   await expect(
     page.getByRole('button', { name: 'Publish version' }),
   ).toHaveCount(0);
+  // A status check only reads; publication stays an explicit step.
   await page
     .getByRole('button', { name: 'Check upload status' })
     .press('Enter');
-  await expect(page.getByText('PDF stored.', { exact: false })).toBeVisible();
+  await expect(page.getByText('File stored.', { exact: false })).toBeVisible();
+  expect(calls.filter((call) => call.endsWith('/finalize'))).toEqual([]);
   await page.getByRole('button', { name: 'Publish version' }).press('Enter');
   await expect(
     page.getByText('The last action was not confirmed.', { exact: false }),
   ).toBeVisible();
   await expect(
-    page.getByText('Documents confirmed publication:', { exact: false }),
+    page.getByText('Documents confirmed the publication.'),
   ).toHaveCount(0);
   await page
     .getByRole('button', { name: 'Check upload status' })
     .press('Enter');
   await expect(
-    page.getByText('Documents confirmed publication: Version 1.'),
+    page.getByText('Documents confirmed the publication.'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: documentTitle }),
   ).toBeVisible();
   await expect(page).toHaveURL(`${bookmark}#document-${documentId}`);
   expect(calls.filter((call) => call.startsWith('PUT'))).toEqual([
@@ -217,6 +228,8 @@ test('fixture: a reader follows an empty page cursor; unsafe or corrupt download
       const method = route.request().method();
       requests.push(`${method} ${url.pathname}`);
       switch (`${method} ${url.pathname}`) {
+        case `GET ${root}/categories`:
+          return route.fulfill({ json: [] });
         case 'GET /v1/articles':
           return route.fulfill({
             json: { items: [article], next_after: null },
@@ -262,8 +275,7 @@ test('fixture: a reader follows an empty page cursor; unsafe or corrupt download
     },
     [{ ...automationScope, permissions }],
   );
-  await page.getByRole('link', { name: 'Open products' }).click();
-  await page.getByRole('link', { name: article.sku }).press('Enter');
+  await openArticleDocuments(page, article);
   await expect(
     page.getByText('No readable documents on this page.', { exact: false }),
   ).toBeVisible();
@@ -272,7 +284,12 @@ test('fixture: a reader follows an empty page cursor; unsafe or corrupt download
   await expect(
     page.getByRole('heading', { name: 'Version history' }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: /Add PDF/ })).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Add new version' }),
+  ).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Edit details' })).toHaveCount(
+    0,
+  );
   const downloads: string[] = [];
   page.on('download', (file) => downloads.push(file.suggestedFilename()));
   const button = page.getByRole('button', { name: /^Download · Version 1/ });
@@ -295,7 +312,7 @@ test('fixture: a reader follows an empty page cursor; unsafe or corrupt download
   await expectDatasheetDownload(page, 1, 'A');
   expect(page.context().pages()).toHaveLength(1);
   const audit = await new AxeBuilder({ page })
-    .include('erp-article-documents')
+    .include('erp-business-documents')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .analyze();
   expect(audit.violations).toEqual([]);
@@ -335,6 +352,8 @@ test('fixture: a competing release closes the stale upload and refreshes the his
     [...permissions, 'documents.upload', 'master-data.article.rename'],
     async (route, url) => {
       switch (`${route.request().method()} ${url.pathname}`) {
+        case `GET ${root}/categories`:
+          return route.fulfill({ json: [] });
         case 'GET /v1/articles':
           return route.fulfill({
             json: { items: [article], next_after: null },
@@ -381,14 +400,12 @@ test('fixture: a competing release closes the stale upload and refreshes the his
       }
     },
   );
-  await page.getByRole('link', { name: 'Open products' }).click();
-  await page.getByRole('link', { name: article.sku }).press('Enter');
+  await openArticleDocuments(page, article);
   await page.getByRole('link', { name: documentTitle }).press('Enter');
   await expect(
     page.getByRole('heading', { name: documentTitle }),
   ).toBeFocused();
   await uploadDatasheet(page, 'B');
-  await page.getByRole('button', { name: 'Publish version' }).press('Enter');
   await page
     .getByRole('button', { name: 'Check upload status' })
     .press('Enter');
@@ -403,10 +420,16 @@ test('fixture: a competing release closes the stale upload and refreshes the his
   await page
     .getByRole('button', { name: 'Close upload and refresh' })
     .press('Enter');
-  await expect(page.getByText(latest.file_name, { exact: true })).toBeVisible();
-  await expect(page.getByText(name, { exact: true })).toBeVisible();
   await expect(
-    page.getByText('Documents confirmed publication:', { exact: false }),
+    page.getByRole('button', {
+      name: `Download · Version 2 · ${latest.file_name}`,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: `Download · Version 1 · ${name}` }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Documents confirmed the new version.'),
   ).toHaveCount(0);
   expect(finalizationCount).toBe(1);
   expect(unexpected).toEqual([]);

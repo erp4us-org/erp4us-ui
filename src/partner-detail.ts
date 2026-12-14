@@ -21,6 +21,8 @@ import {
   LucideX,
 } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
+import { BusinessDocuments } from './business-documents';
+import { documentReadGrant } from './documents-api';
 import type { Message } from './messages';
 import {
   partnerDetailsWrite,
@@ -56,6 +58,7 @@ function sameProfile(
 
 @Component({
   imports: [
+    BusinessDocuments,
     Feedback,
     PageHeading,
     Section,
@@ -210,6 +213,13 @@ function sameProfile(
           }
         }
       </erp-section>
+      @if (canReadDocuments()) {
+        <erp-business-documents
+          kind="partner"
+          [entityId]="row.id"
+          [scope]="documentScope()"
+        />
+      }
     }
   `,
   styles: `
@@ -235,6 +245,11 @@ function sameProfile(
 })
 export class PartnerDetail {
   private readonly api = inject(ArticleApi);
+  // Documents check the owner read again; the grant only hides the section.
+  protected readonly documentScope = computed(() => this.api.grant());
+  protected readonly canReadDocuments = computed(
+    () => this.api.grant()?.permissions.includes(documentReadGrant) ?? false,
+  );
   private readonly route = inject(ActivatedRoute);
   private readonly injector = inject(Injector);
   private readonly editName =

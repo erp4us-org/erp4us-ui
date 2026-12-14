@@ -28,6 +28,13 @@
 
 @if (saved) {
   <erp-purchase-order-evidence [entry]="saved" [dateFormat]="dateFormat()" />
+  @if (canReadDocuments()) {
+    <erp-business-documents
+      kind="purchase-order"
+      [entityId]="saved.order.purchase_order_id"
+      [scope]="documentScope()"
+    />
+  }
 } @else if (!detail && allowed()) {
   <section
     erpListPanel

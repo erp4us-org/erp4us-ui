@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page } from '@playwright/test';
+import { openCatalogArticle } from './article-navigation';
 
 export function motorDatasheet(revision: string) {
   const body = `%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Title (Synthetic motor datasheet ${revision}) >>\nendobj\n`;
@@ -12,28 +13,55 @@ export function motorDatasheet(revision: string) {
   };
 }
 
+// Opens an Article from the Products catalog and selects its Documents tab.
+// The Article management read answers with an active policy; its other reads
+// stay with the calling fixture.
+export async function openArticleDocuments(
+  page: Page,
+  article: { id: string; sku: string; name: string; revision: number },
+) {
+  await page.route(`**/v1/articles/${article.id}/management`, (route) =>
+    route.fulfill({
+      json: {
+        article_id: article.id,
+        article_revision: article.revision,
+        lifecycle: 'active',
+        new_document_use: 'allowed',
+        standard_kind: 'regular',
+        standard_references: [],
+        preferred: false,
+      },
+    }),
+  );
+  await openCatalogArticle(page, article);
+  await page
+    .getByRole('navigation', { name: 'Article sections' })
+    .getByRole('link', { name: 'Documents', exact: true })
+    .click();
+}
+
+// New documents use the record's drop zone; a version uses the detail action.
 export async function uploadDatasheet(
   page: Page,
   revision: string,
   title?: string,
 ) {
-  await page
-    .getByRole('button', {
-      name: title ? 'Add PDF datasheet' : 'Add PDF version',
-    })
-    .press('Enter');
+  const file = motorDatasheet(revision);
   if (title) {
-    await expect(page.getByLabel('Document title')).toBeFocused();
-    await page.getByLabel('Document title').fill(title);
+    await page.locator('#record-document-files').setInputFiles(file);
+    const field = page.getByLabel('Title', { exact: true });
+    await expect(field).toHaveValue(`motor-${revision}`);
+    await field.fill(title);
+    await page
+      .getByRole('button', { name: 'Upload and publish', exact: true })
+      .press('Enter');
   } else {
-    await expect(page.getByLabel('PDF file', { exact: true })).toBeFocused();
+    await page.getByRole('button', { name: 'Add new version' }).press('Enter');
+    await page.locator('#document-upload-files').setInputFiles(file);
+    await page
+      .getByRole('button', { name: 'Upload and publish version' })
+      .press('Enter');
   }
-  await page
-    .getByLabel('PDF file', { exact: true })
-    .setInputFiles(motorDatasheet(revision));
-  await page
-    .getByRole('button', { name: 'Upload PDF', exact: true })
-    .press('Enter');
 }
 
 export async function expectDatasheetDownload(

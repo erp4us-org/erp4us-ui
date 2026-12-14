@@ -17,6 +17,8 @@ import {
   LucideRefreshCw,
 } from '@lucide/angular';
 import { ArticleApi, purchaseOrderRead } from './article-api';
+import { BusinessDocuments } from './business-documents';
+import { documentReadGrant } from './documents-api';
 import type { Message } from './messages';
 import { FilterBar } from './filter-bar';
 import { PageSearch, type PageSearchContext } from './page-search';
@@ -50,6 +52,7 @@ const pageSize = 10;
 
 @Component({
   imports: [
+    BusinessDocuments,
     Feedback,
     FilterBar,
     ListPanel,
@@ -86,6 +89,11 @@ const pageSize = 10;
 })
 export class PurchaseDirectory {
   private readonly api = inject(ArticleApi);
+  // Documents check the owner read again; the grant only hides the section.
+  protected readonly documentScope = computed(() => this.api.grant());
+  protected readonly canReadDocuments = computed(
+    () => this.api.grant()?.permissions.includes(documentReadGrant) ?? false,
+  );
   private readonly route = inject(ActivatedRoute);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;

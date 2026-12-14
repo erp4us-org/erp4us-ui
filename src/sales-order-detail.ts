@@ -16,6 +16,8 @@ import {
 } from '@lucide/angular';
 import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
 import { MasterDataGlossary } from './master-data-glossary';
+import { BusinessDocuments } from './business-documents';
+import { documentReadGrant } from './documents-api';
 import type { Message } from './messages';
 import { admissionRead } from './order-admission-api';
 import { PartialFulfillment } from './partial-fulfillment';
@@ -42,6 +44,7 @@ type ReadResult =
 
 @Component({
   imports: [
+    BusinessDocuments,
     Feedback,
     LucideRefreshCw,
     PageHeading,
@@ -122,6 +125,13 @@ type ReadResult =
           <code>{{ saved.id }}</code>
         </p>
       </details>
+      @if (canReadDocuments()) {
+        <erp-business-documents
+          kind="sales-order"
+          [entityId]="saved.id"
+          [scope]="documentScope()"
+        />
+      }
     }
     @if (partialOrder(); as saved) {
       @if (saved.status === 'confirmed') {
@@ -155,6 +165,11 @@ type ReadResult =
 })
 export class SalesOrderDetail {
   private readonly api = inject(ArticleApi);
+  // Documents check the owner read again; the grant only hides the section.
+  protected readonly documentScope = computed(() => this.api.grant());
+  protected readonly canReadDocuments = computed(
+    () => this.api.grant()?.permissions.includes(documentReadGrant) ?? false,
+  );
   private readonly route = inject(ActivatedRoute);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
