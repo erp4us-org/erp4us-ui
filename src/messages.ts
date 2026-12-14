@@ -880,6 +880,11 @@ const en = {
   shellSettings: 'Personal settings',
   accountAccess: 'Your access here',
   termExplain: 'Explain term',
+  insightAvailable: 'Available',
+  insightOrdered: 'On order',
+  insightLastPrice: 'Last purchase price',
+  insightWarehouses: 'Warehouses with stock',
+  insightOrders: 'issued purchase orders',
   termBom: 'BOM (bill of materials)',
   termBomMeaning:
     'The list of components and quantities needed to build one assembly.',
@@ -2325,6 +2330,11 @@ const de: typeof en = {
   shellSettings: 'Persönliche Einstellungen',
   accountAccess: 'Dein Zugriff hier',
   termExplain: 'Begriff erklären',
+  insightAvailable: 'Verfügbar',
+  insightOrdered: 'Bestellt',
+  insightLastPrice: 'Letzter Einkaufspreis',
+  insightWarehouses: 'Lager mit Bestand',
+  insightOrders: 'erteilte Bestellungen',
   termBom: 'Stückliste (BOM)',
   termBomMeaning:
     'Die Liste der Komponenten und Mengen, die für eine Baugruppe benötigt werden.',

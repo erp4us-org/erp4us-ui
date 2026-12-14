@@ -122,6 +122,17 @@
                 <th scope="col">{{ t()('pimLifecycle') }}</th>
                 <th scope="col">{{ t()('pimPreferred') }}</th>
               }
+              @if (showStock()) {
+                <th scope="col" class="numeric">
+                  {{ t()('insightAvailable') }}
+                </th>
+              }
+              @if (showOrders()) {
+                <th scope="col" class="numeric">{{ t()('insightOrdered') }}</th>
+                <th scope="col" class="numeric">
+                  {{ t()('insightLastPrice') }}
+                </th>
+              }
             </tr>
           </thead>
           <tbody>
@@ -148,6 +159,62 @@
                       )
                     }}
                   </td>
+                }
+                @if (showStock()) {
+                  @let stockPart = stock().get(article.sku);
+                  <td class="numeric">
+                    @if (stockPart?.state === 'known') {
+                      <span
+                        [class.zero]="stockPart.value.available === 0"
+                        [title]="
+                          t()('insightWarehouses') +
+                          ': ' +
+                          stockPart.value.warehouses
+                        "
+                        >{{ count(stockPart.value.available) }} EA</span
+                      >
+                    } @else if (stockPart?.state === 'loading') {
+                      <span class="unknown" aria-hidden="true">…</span>
+                    } @else {
+                      <span class="unknown">{{ t()('svcUnknown') }}</span>
+                    }
+                  </td>
+                }
+                @if (showOrders()) {
+                  @let orderPart = orders().get(article.sku);
+                  @if (orderPart?.state === 'known') {
+                    <td class="numeric">
+                      @if (orderPart.value.orders) {
+                        <a
+                          [routerLink]="purchaseRoute"
+                          [queryParams]="scope()"
+                          [title]="
+                            orderPart.value.orders + ' ' + t()('insightOrders')
+                          "
+                          >{{ count(orderPart.value.pieces) }} EA{{
+                            orderPart.value.more ? '+' : ''
+                          }}</a
+                        >
+                      } @else {
+                        <span class="zero">0</span>
+                      }
+                    </td>
+                    <td class="numeric">
+                      @if (orderPart.value.lastPrice; as price) {
+                        <span [title]="price.number ?? ''">{{
+                          money(price.amount, price.currency)
+                        }}</span>
+                      } @else {
+                        <span class="unknown">—</span>
+                      }
+                    </td>
+                  } @else {
+                    <td class="numeric unknown" colspan="2">
+                      {{
+                        orderPart?.state === 'loading' ? '…' : t()('svcUnknown')
+                      }}
+                    </td>
+                  }
                 }
               </tr>
             }

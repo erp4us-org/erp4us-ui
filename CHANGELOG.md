@@ -17,6 +17,8 @@ Pending review in #284, #285, #286 and #287.
 - Session restore after a reload through the identity provider (#286).
 - Consistent page frames, contextual help and glossary terms, account menu with verified access summary, bookmarkable search keywords (#285, #287).
 - Footer shows the UI version; *About this Workspace* shows build commit and build time when the build records them.
+- Administration *Services & containers*: generic service table and detail view from `GET /v1/admin/services`; MongoDB and NATS views from `GET /v1/admin/databases` and `/nats`. Unreported values say so.
+- Products catalog: available stock, quantity on order and last purchase price per Article, each only with its read grant.
 
 ## 0.1.0
 

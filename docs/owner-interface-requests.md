@@ -90,3 +90,11 @@ Common rules for every request:
 - **Update candidates (Platform manifests):** `update: { state: current | available | unknown, candidate_version, candidate_digest, source }` only from trusted build/manifest evidence. The UI's *Update available* filter matches only `available`.
 - **Product release:** expose the installed ERP4US release (`GET /v1/admin/release` or a field in the catalog response) so *About this Workspace* can show it next to the UI version.
 - Permissions: reuse `platform.services.read` for metadata and inventory; lifecycle actions (#154) need their own grants and stay out of these reads.
+
+## 12. Article cost and stock summary for the catalog (Master Data, Inventory, Procurement)
+
+**Decision:** "Which Articles are in stock, which are on order, and what do they cost?" The Products catalog already shows, per visible row and only with the matching grant: available stock from `GET /v1/inventory/stock` (`inventory.warehouse-stock.directory.read`, summed over warehouses), pieces in issued purchase orders and the latest issued unit price from `GET /v1/procurement/purchase-orders?sku=` (`procurement.purchase-order.read`).
+
+- **Cost (Master Data or a costing owner):** no contract defines a standard, average or calculated cost. Proposal: `GET /v1/articles/costs?sku=…` (up to 50 SKUs) with `{ sku, revision, cost: { amount, currency, basis: standard | moving_average | last_purchase, valid_from } | null }` behind a separate grant such as `master-data.article.cost.read`, so prices stay hidden from roles that may see stock.
+- **Open purchase quantity (Procurement):** issued lines carry ordered pieces; received pieces are only available per material plan. Proposal: an `open_pieces` field per directory line (ordered minus received) so *On order* can show what is still expected instead of what was ordered.
+- **Batch reads:** the catalog reads stock by SKU prefix and purchase orders per SKU (four at a time). A `sku=` list parameter (up to 50) on both reads would make one request per page.

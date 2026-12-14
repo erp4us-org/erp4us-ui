@@ -31,7 +31,18 @@ import {
   pimFilterForm,
   selectedPimFilters,
 } from './article-pim-filters';
+import {
+  type OrderFigure,
+  type Part,
+  pooled,
+  purchaseOrderRead,
+  readOrders,
+  readStock,
+  type StockFigure,
+  stockDirectoryRead,
+} from './article-insights-api';
 import { type ActiveFilter, FilterBar } from './filter-bar';
+import { purchaseDirectoryRoute } from './purchase-directory-api';
 import type { Message } from './messages';
 import { PageSearch } from './page-search';
 import { Term } from './master-data-glossary';
@@ -94,6 +105,16 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
 
     th[scope='row'] a {
       white-space: nowrap;
+    }
+
+    .numeric {
+      text-align: end;
+      white-space: nowrap;
+    }
+
+    .unknown,
+    .zero {
+      color: var(--muted);
     }
 
     button[aria-disabled='true'] {
@@ -192,6 +213,19 @@ export class ArticleCatalog implements OnInit {
     const result = this.currentResult();
     return result && 'page' in result ? result.page : null;
   });
+  protected readonly purchaseRoute = purchaseDirectoryRoute;
+  protected readonly showStock = computed(
+    () => this.api.grant()?.permissions.includes(stockDirectoryRead) ?? false,
+  );
+  protected readonly showOrders = computed(
+    () => this.api.grant()?.permissions.includes(purchaseOrderRead) ?? false,
+  );
+  protected readonly stock = signal<ReadonlyMap<string, Part<StockFigure>>>(
+    new Map(),
+  );
+  protected readonly orders = signal<ReadonlyMap<string, Part<OrderFigure>>>(
+    new Map(),
+  );
   readonly incomplete = computed(() => {
     const result = this.currentResult();
     return (
@@ -246,6 +280,45 @@ export class ArticleCatalog implements OnInit {
           this.response.set({ request, result });
       });
     });
+    effect((onCleanup) => {
+      const skus = this.page()?.items.map((article) => article.sku) ?? [];
+      const stockAllowed = this.showStock();
+      const ordersAllowed = this.showOrders();
+      this.stock.set(new Map());
+      this.orders.set(new Map());
+      if (!skus.length || !this.api.credentialStillCurrent()) return;
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      const headers = this.api.requestHeaders();
+      const context = this.api.scopedContext();
+      const current = () =>
+        !controller.signal.aborted &&
+        context === this.api.scopedContext() &&
+        this.api.credentialStillCurrent();
+      if (stockAllowed) {
+        this.stock.set(new Map(skus.map((sku) => [sku, { state: 'loading' }])));
+        void readStock(skus, headers, controller.signal).then((result) => {
+          if (current()) this.stock.set(result);
+        });
+      }
+      if (ordersAllowed) {
+        this.orders.set(
+          new Map(skus.map((sku) => [sku, { state: 'loading' }])),
+        );
+        void pooled(
+          skus,
+          4,
+          (sku) =>
+            readOrders(sku, headers, controller.signal).catch(
+              () => ({ state: 'unavailable' }) as const,
+            ),
+          (sku, value) => {
+            if (current())
+              this.orders.update((map) => new Map(map).set(sku, value));
+          },
+        );
+      }
+    });
   }
 
   ngOnInit() {
@@ -268,6 +341,20 @@ export class ArticleCatalog implements OnInit {
 
   protected apply() {
     this.applyFilters(selectedPimFilters(this.form) ?? {});
+  }
+
+  protected count(value: number) {
+    return new Intl.NumberFormat(this.prefs.locale()).format(value);
+  }
+
+  protected money(amount: string, currency: string) {
+    const value = Number(amount);
+    return Number.isFinite(value)
+      ? new Intl.NumberFormat(this.prefs.locale(), {
+          style: 'currency',
+          currency,
+        }).format(value)
+      : `${currency} ${amount}`;
   }
 
   protected clear() {
