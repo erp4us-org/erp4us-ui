@@ -16,6 +16,8 @@ test('pinned owners: planner saves and reopens exact BOM revisions and previews 
   page,
 }) => {
   test.skip(!backend, 'Requires the isolated Backend #349 BOM rehearsal.');
+  // Seeding and the exact readbacks use real owners in one long journey.
+  test.slow();
 
   // Only public opt-in metadata is intercepted. Session, Articles, saved
   // definitions and quantities all come from the disposable owners.
