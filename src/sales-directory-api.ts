@@ -16,6 +16,7 @@ import {
   SalesHttpError,
   type SalesFilter,
   type SalesOrder,
+  salesMoney,
 } from './sales-api';
 
 export type SalesDirectoryRow =
@@ -57,14 +58,14 @@ function decodeRow(
   }
   if (kind !== 'partial-delivery') return null;
   const order = decodePartialOrder(snapshot, snapshot.id);
-  const { currency, total } = snapshot;
+  const { currency } = snapshot;
+  const total = salesMoney(snapshot.total);
   if (
     !order ||
     !order.customer.id ||
     order.orderNumber !== number ||
     currency !== 'EUR' ||
-    typeof total !== 'string' ||
-    !/^(?:0|[1-9][0-9]{0,10})\.[0-9]{2}(?![\s\S])/.test(total)
+    total === null
   )
     return null;
   if (filter) {

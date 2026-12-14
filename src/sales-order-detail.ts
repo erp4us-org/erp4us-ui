@@ -155,7 +155,7 @@ type ReadResult =
             <dt>{{ t()('salesUnitPrice') }}</dt>
             <dd>
               {{ saved.currency }}
-              {{ priceFormat().format(+saved.line.unit_price) }}
+              {{ unitPriceFormat().format(+saved.line.unit_price) }}
             </dd>
           </dl>
         </section>
@@ -245,6 +245,14 @@ export class SalesOrderDetail {
   );
   // The Sales wire format bounds values to ten euro digits plus two cents
   // digits. Formatting back to cents preserves every supported amount.
+  // Exact unit prices keep up to six decimals (erp4us#648).
+  protected readonly unitPriceFormat = computed(
+    () =>
+      new Intl.NumberFormat(this.preferences.locale(), {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 6,
+      }),
+  );
   protected readonly priceFormat = computed(
     () =>
       new Intl.NumberFormat(this.preferences.locale(), {

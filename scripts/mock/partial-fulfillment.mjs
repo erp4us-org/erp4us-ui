@@ -11,7 +11,8 @@ export const partialOrder = {
   order_number: 'SO-00000272',
   customer,
   currency: 'EUR',
-  total: '26760.00',
+  // Exact values on the wire since erp4us#648.
+  total: { amount: '26760.00', currency: 'EUR' },
   status: 'confirmed',
   revision: 2,
   shipment_terms: 'partial-delivery',
@@ -21,16 +22,26 @@ export const partialOrder = {
       sku: 'NM-1000',
       name: 'Modular handling system',
       product_revision: 'A',
-      pieces: '10',
-      unit: 'EA',
+      quantity: { value: '10', unit: 'EA' },
+      unit_price: {
+        amount: '2490',
+        currency: 'EUR',
+        per: { value: '1', unit: 'EA' },
+      },
+      net: { amount: '24900.00', currency: 'EUR' },
     },
     {
       id: id(27203),
       sku: 'NM-2000',
       name: 'Servo drive assembly',
       product_revision: 'A',
-      pieces: '3',
-      unit: 'EA',
+      quantity: { value: '3', unit: 'EA' },
+      unit_price: {
+        amount: '620',
+        currency: 'EUR',
+        per: { value: '1', unit: 'EA' },
+      },
+      net: { amount: '1860.00', currency: 'EUR' },
     },
   ],
 };
@@ -114,8 +125,8 @@ export function createPartialScenario(actor) {
     )
       return conflict();
     const free = (warehouse.stock[line.sku] ?? 0) - heldAt(warehouse, line.sku);
-    const held = Math.min(Number(line.pieces), free);
-    const backordered = String(Number(line.pieces) - held);
+    const held = Math.min(Number(line.quantity.value), free);
+    const backordered = String(Number(line.quantity.value) - held);
     const bins = commitments(warehouse, held);
     const admission = {
       order_id: orderId,
@@ -127,7 +138,7 @@ export function createPartialScenario(actor) {
       sku: line.sku,
       product_revision: line.product_revision,
       unit: 'EA',
-      requested: line.pieces,
+      requested: line.quantity.value,
       allocated: String(held),
       shortage: backordered,
       commitments: bins,
