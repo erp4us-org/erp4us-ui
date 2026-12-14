@@ -631,6 +631,8 @@ export class WarehouseWorkspace {
     const { sku, revision, location } = this.stockForm.getRawValue();
     if (
       !warehouseSku.test(sku) ||
+      // Owners accept at most 32 SKU characters (erp4us#645).
+      sku.length > 32 ||
       (revision && !warehouseItemRevision.test(revision)) ||
       (location && !this.locationsById().has(location))
     ) {
