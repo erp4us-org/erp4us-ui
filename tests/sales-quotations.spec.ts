@@ -277,7 +277,9 @@ test('Quotation directory lists owner states, searches loaded rows and opens rec
   await page.getByLabel('Status', { exact: true }).selectOption('accepted');
   await applyPageFilters(page);
   await expect(main.getByText('No loaded quotation matches')).toBeVisible();
-  await main.getByRole('button', { name: 'Remove filter: “SQ-00000001”' }).click();
+  await main
+    .getByRole('button', { name: 'Remove filter: “SQ-00000001”' })
+    .click();
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(table.getByRole('row', { name: /SQ-00000002/ })).toBeVisible();
 
