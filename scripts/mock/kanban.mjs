@@ -253,7 +253,7 @@ export function createKanbanScenario(actor) {
       if (!ref)
         return ok({ rows: [bin], next_after: null, warehouse_revision: 1 });
       return ref === bin.id
-        ? ok({ location: bin, warehouse_revision: 1 })
+        ? ok({ ...bin, warehouse_revision: 1 })
         : missing();
     }
     if (segment === 'stock') {
