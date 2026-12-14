@@ -79,6 +79,7 @@ const examples = [
   ['partners', 'partnerGoal'],
   ['partners', 'partnerCustomerGoal'],
   ['sales-orders', 'salesWorkspaceGoal'],
+  ['sales-quotations', 'quotationWorkspaceGoal'],
   ['partners', 'partnerSupplierGoal'],
   ['purchase', 'workspaceGoalPurchaseExample'],
   ['confirmation', 'workspaceGoalConfirmationExample'],
@@ -144,7 +145,7 @@ type LiteralResult = Awaited<ReturnType<typeof readArticleCatalog>>;
 // Verb-first goals in English and German, plus the German noun-first goals
 // ("Lager finden …"), so an invalid goal never becomes a page search.
 const goalPrefix =
-  /^(?:find|show|browse|compose|assign|record|explain|open|(?:re)?order|which|finde|zeige|durchsuche|erfasse|erkläre|bestell(?:e)?|welche|(?:kundenaufträge|bestellungen|lager|stücklisten|dokumente) finden|kanban-nachschub öffnen)(?:\s|$)/iu;
+  /^(?:find|show|browse|compose|assign|record|explain|open|(?:re)?order|which|finde|zeige|durchsuche|erfasse|erkläre|bestell(?:e)?|welche|(?:kundenaufträge|angebote|bestellungen|lager|stücklisten|dokumente) finden|kanban-nachschub öffnen)(?:\s|$)/iu;
 
 function requestedArticleTerm(text: string) {
   const command = /^([\p{L}\d][\p{L}\d .-]{0,80}) suchen[.!]?$/iu.exec(

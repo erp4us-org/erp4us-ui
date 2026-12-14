@@ -63,6 +63,9 @@ import {
   SupplierQuoteGuide,
 } from './purchasing-guide';
 import { SalesOrders } from './sales-orders';
+import { SalesQuotationGuide, SalesQuotations } from './sales-quotations';
+import { SalesQuotationDetail } from './sales-quotation-detail';
+import { quotationGrants, salesQuotationsRoute } from './sales-quotation-api';
 import { salesAllocationSegment, salesOrdersRoute } from './sales-api';
 import { SalesOrderDetail, SalesOrderGuide } from './sales-order-detail';
 import {
@@ -206,8 +209,27 @@ const registration: ShellRegistration = {
       label: 'salesOrders',
       icon: LucideShoppingCart,
       route: salesOrdersRoute,
-      groups: [],
-      permissions: [salesOrderRead],
+      groups: [
+        {
+          id: 'sales-documents',
+          label: 'salesArea',
+          entries: [
+            {
+              id: 'sales-orders',
+              label: 'salesOrderList',
+              route: salesOrdersRoute,
+              permissions: [salesOrderRead],
+            },
+            {
+              id: 'sales-quotations',
+              label: 'salesQuotations',
+              route: salesQuotationsRoute,
+              permissions: [quotationGrants.read],
+            },
+          ],
+        },
+      ],
+      anyPermission: [salesOrderRead, quotationGrants.read],
     },
     {
       schemaVersion: 1,
@@ -269,6 +291,11 @@ const registration: ShellRegistration = {
       id: 'supplier-prices-guide',
       title: 'supplierPricesGuide',
       component: SupplierPricesGuide,
+    },
+    {
+      id: 'sales-quotation-guide',
+      title: 'salesQuotationGuide',
+      component: SalesQuotationGuide,
     },
     {
       id: 'sales-order-guide',
@@ -684,6 +711,16 @@ const routes: Routes = [
     path: salesOrdersRoute.slice(1),
     component: SalesOrders,
     data: { module: 'sales', panel: 'sales-list-guide' },
+  },
+  {
+    path: salesQuotationsRoute.slice(1),
+    component: SalesQuotations,
+    data: { module: 'sales', panel: 'sales-quotation-guide' },
+  },
+  {
+    path: `${salesQuotationsRoute.slice(1)}/:quotationId`,
+    component: SalesQuotationDetail,
+    data: { module: 'sales', panel: 'sales-quotation-guide' },
   },
   {
     path: `${materialPlansRoute.slice(1)}/:orderId/:lineId/:planId`,

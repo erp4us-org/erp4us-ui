@@ -40,6 +40,7 @@ import {
   stockThresholdRoute,
 } from './stock-threshold-api';
 import type { WorkspaceGoal } from './workspace-goal';
+import { quotationGrants, salesQuotationsRoute } from './sales-quotation-api';
 import { documentGrants, documentsRoute } from './documents-api';
 import { warehouseGrants, warehouseRoute } from './warehouse-api';
 import {
@@ -61,6 +62,7 @@ const destinations = {
   partners: { module: 'master-data', route: partnersRoute },
   'sales-orders': { module: 'sales', route: salesOrdersRoute },
   'purchase-orders': { module: 'procurement', route: purchaseDirectoryRoute },
+  'sales-quotations': { module: 'sales', route: salesQuotationsRoute },
   purchase: { module: 'procurement', route: manualDraftRoute },
   'supplier-quote': { module: 'procurement', route: supplierQuoteRoute },
   confirmation: { module: 'procurement', route: supplierConfirmationRoute },
@@ -222,6 +224,10 @@ export class WorkspaceGoalNavigation {
     if (kind === 'partners') return this.api.canReadPartners();
     if (kind === 'sales-orders') return this.api.canReadSales();
     if (kind === 'purchase-orders') return this.api.canReadPurchaseOrders();
+    if (kind === 'sales-quotations')
+      return (
+        this.api.grant()?.permissions.includes(quotationGrants.read) ?? false
+      );
     if (kind === 'kanban')
       return this.api.grant()?.permissions.includes(kanbanGrants.read) ?? false;
     if (kind === 'article-classes') return this.api.canReadClassification();
@@ -321,6 +327,11 @@ export class WorkspaceGoalNavigation {
           : [purchaseDirectoryRoute],
         { queryParams: recordScopeQuery(this.api.grant()) },
       );
+    // Sales lists quotations by ID only: the page filters what it loaded.
+    if (goal.kind === 'sales-quotations')
+      return this.router.navigate([salesQuotationsRoute], {
+        queryParams: { ...recordScopeQuery(this.api.grant()), q: goal.number },
+      });
     if (goal.kind === 'compose-class')
       return this.router.navigate([createClassRoute], {
         queryParams: recordScopeQuery(this.api.grant()),

@@ -1,0 +1,475 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page, type Route } from '@playwright/test';
+import {
+  applyPageFilters,
+  enterWorkspaceGoal,
+  openPageFilters,
+  searchPage,
+} from './support/workspace-search';
+import { selectCompanyScope } from './support/workspace-preferences';
+
+const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
+const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
+const actor = '2fe61841-322a-452b-8663-88c08a69ce61';
+const otherActor = '6a1c3f2e-5b7d-4e8f-9a0b-1c2d3e4f5a6b';
+const customer = {
+  id: '00000010-0000-4000-8000-000000000001',
+  code: 'FIX-CUS',
+  name: 'Fixture Customer GmbH',
+};
+const read = 'sales.quotation.read';
+const allGrants = [
+  read,
+  'sales.quotation.draft.write',
+  'sales.quotation.issue',
+  'sales.quotation.record-decision',
+  'sales.quotation.convert',
+  'sales.order.draft.create',
+  'sales.order.read',
+  'master-data.partner.read',
+  'manufacturing.plan.read',
+];
+const ids = {
+  draft: '50000000-0000-4000-8000-000000000001',
+  issued: '50000000-0000-4000-8000-000000000002',
+  accepted: '50000000-0000-4000-8000-000000000003',
+  expired: '50000000-0000-4000-8000-000000000004',
+};
+const future = '2099-01-01T00:00:00Z';
+const offer = (sku: string, pieces: string, total: string) => ({
+  customer: { ...customer, revision: 1, profile: { currency: 'EUR' } },
+  line: {
+    id: '51000000-0000-4000-8000-000000000001',
+    sku,
+    product_revision: 'A',
+    name: `Fixture ${sku}`,
+    unit: 'EA',
+    pieces,
+    unit_price: '10.00',
+  },
+  currency: 'EUR',
+  total,
+});
+const issuance = (number: string, revision: number, validUntil = future) => ({
+  quotation_number: number,
+  issued_at: '2026-12-01T09:00:00Z',
+  issued_by: actor,
+  issued_revision: revision,
+  valid_until: validUntil,
+});
+
+function seed() {
+  return new Map<string, Record<string, unknown>>(
+    [
+      {
+        id: ids.draft,
+        revision: 1,
+        status: 'draft',
+        created_at: '2026-12-01T08:00:00Z',
+        updated_at: '2026-12-01T08:00:00Z',
+        offer: offer('FIX-A', '5', '50.00'),
+      },
+      {
+        id: ids.issued,
+        revision: 2,
+        status: 'issued',
+        created_at: '2026-12-01T08:00:00Z',
+        updated_at: '2026-12-01T09:00:00Z',
+        offer: offer('FIX-B', '3', '30.00'),
+        ...issuance('SQ-00000001', 2),
+      },
+      {
+        id: ids.accepted,
+        revision: 3,
+        status: 'accepted',
+        created_at: '2026-12-01T08:00:00Z',
+        updated_at: '2026-12-02T09:00:00Z',
+        offer: offer('FIX-C', '7', '70.00'),
+        ...issuance('SQ-00000002', 2),
+        decision: {
+          outcome: 'accepted',
+          decided_at: '2026-12-02T09:00:00Z',
+          recorded_by: otherActor,
+          revision: 3,
+        },
+      },
+      {
+        id: ids.expired,
+        revision: 2,
+        status: 'expired',
+        created_at: '2026-11-01T08:00:00Z',
+        updated_at: '2026-11-01T09:00:00Z',
+        offer: offer('FIX-D', '1', '10.00'),
+        ...issuance('SQ-00000003', 2, '2026-11-15T00:00:00Z'),
+      },
+    ].map((row) => [row.id, row]),
+  );
+}
+
+type Call = { method: string; path: string; body: unknown };
+
+// A Sales stand-in that follows the quotation contract for the routes used.
+async function serveQuotations(
+  page: Page,
+  options: { failConversion?: number; staleDecision?: boolean } = {},
+) {
+  const records = seed();
+  const calls: Call[] = [];
+  let failures = options.failConversion ?? 0;
+  await page.route('**/v1/sales/quotations**', async (route: Route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    const body = request.postData() ? request.postDataJSON() : undefined;
+    calls.push({ method: request.method(), path: url.pathname, body });
+    const [, , , , id, action] = url.pathname.split('/');
+    if (request.method() === 'GET' && !id)
+      return route.fulfill({
+        json: { items: [...records.values()], next_after: null },
+      });
+    if (request.method() === 'POST' && !id) {
+      const row = {
+        id: body.id,
+        revision: 1,
+        status: 'draft',
+        created_at: '2026-12-14T08:00:00Z',
+        updated_at: '2026-12-14T08:00:00Z',
+        offer: offer(body.offer.sku, body.offer.pieces, '20.00'),
+      };
+      records.set(row.id, row);
+      return route.fulfill({ status: 201, json: row });
+    }
+    const row = records.get(id);
+    if (!row) return route.fulfill({ status: 404, json: {} });
+    if (request.method() === 'GET') return route.fulfill({ json: row });
+    if (body.expected_revision !== row.revision)
+      return route.fulfill({ status: 409, json: {} });
+    const revision = (row.revision as number) + 1;
+    if (action === 'issue') {
+      Object.assign(row, {
+        status: 'issued',
+        revision,
+        ...issuance('SQ-00000009', revision, body.valid_until),
+      });
+      return route.fulfill({ json: row });
+    }
+    if (action === 'accept' || action === 'decline') {
+      if (options.staleDecision)
+        return route.fulfill({ status: 409, json: {} });
+      const outcome = action === 'accept' ? 'accepted' : 'declined';
+      Object.assign(row, {
+        status: outcome,
+        revision,
+        decision: {
+          outcome,
+          decided_at: '2026-12-14T10:00:00Z',
+          recorded_by: actor,
+          revision,
+        },
+      });
+      return route.fulfill({ json: row });
+    }
+    if (action === 'conversion') {
+      if (failures-- > 0) return route.fulfill({ status: 503, json: {} });
+      row.conversion = {
+        order_id: body.order_id,
+        converted_at: '2026-12-14T11:00:00Z',
+        converted_by: actor,
+      };
+      return route.fulfill({
+        status: 201,
+        json: { id: body.order_id, status: 'draft' },
+      });
+    }
+    return route.fulfill({ status: 501, json: {} });
+  });
+  await page.route('**/v1/manufacturing/products', (route) =>
+    route.fulfill({
+      json: [
+        { sku: 'FIX-A', revision: 'A', name: 'Fixture A', price_eur: '10.00' },
+        { sku: 'FIX-B', revision: 'A', name: 'Fixture B', price_eur: '10.00' },
+      ],
+    }),
+  );
+  await page.route('**/v1/partners?*', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            ...customer,
+            roles: ['customer'],
+            tenant_id: tenant,
+            organization_id: organization,
+          },
+        ],
+        next_after: null,
+      },
+    }),
+  );
+  return calls;
+}
+
+async function signIn(page: Page, grants: string[]) {
+  await page.route('**/v1/session', (route) =>
+    route.fulfill({
+      json: {
+        actor_id: actor,
+        grants: [
+          {
+            tenant_id: tenant,
+            organization_id: organization,
+            permissions: grants,
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto('/local-access');
+  await page.getByLabel('Demo token').fill('synthetic-quotation-demo');
+  await page.getByRole('button', { name: 'Use for this session' }).click();
+  await selectCompanyScope(
+    page.getByLabel('Company and organization'),
+    tenant,
+    organization,
+  );
+}
+
+const scope = `tenant=${tenant}&organization=${organization}`;
+
+// The demo credential lives in memory: navigate inside the running app.
+async function visit(page: Page, target: string) {
+  await page.evaluate((path) => {
+    window.history.pushState(null, '', path);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, target);
+}
+
+test('Quotation directory lists owner states, searches loaded rows and opens records by goal', async ({
+  page,
+}) => {
+  await serveQuotations(page);
+  await signIn(page, allGrants);
+  await enterWorkspaceGoal(page, 'Find quotations');
+  await expect(page).toHaveURL(
+    new RegExp(
+      `/sales/quotations\\?tenant=${tenant}&organization=${organization}$`,
+    ),
+  );
+  const main = page.getByRole('main');
+  const table = main.getByRole('table', { name: 'Sales quotations' });
+  await expect(table.getByRole('row')).toHaveCount(5);
+  await expect(table.getByRole('row', { name: /SQ-00000003/ })).toContainText(
+    'Expired',
+  );
+  await expect(
+    table.getByRole('row', { name: /Draft quotation/ }),
+  ).toContainText('Set on issue');
+  await expect(
+    main.getByText('Search and filters narrow the quotations loaded'),
+  ).toBeVisible();
+
+  await searchPage(page, 'SQ-00000001');
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(page).toHaveURL(/[?&]q=SQ-00000001$/);
+  await expect(page.locator('#workspace-goal')).toHaveValue('SQ-00000001');
+
+  await openPageFilters(page);
+  await page.getByLabel('Status', { exact: true }).selectOption('accepted');
+  await applyPageFilters(page);
+  await expect(main.getByText('No loaded quotation matches')).toBeVisible();
+  await main
+    .getByRole('button', { name: 'Remove filter: “SQ-00000001”' })
+    .click();
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(table.getByRole('row', { name: /SQ-00000002/ })).toBeVisible();
+
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
+
+  // A quotation number elsewhere opens the directory filtered by it.
+  await visit(page, `/sales/orders?${scope}`);
+  await enterWorkspaceGoal(page, 'SQ-00000001');
+  await expect(page).toHaveURL(/\/sales\/quotations\?.*q=SQ-00000001/);
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await table.getByRole('link', { name: 'SQ-00000001' }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`/sales/quotations/${ids.issued}\\?${scope}$`),
+  );
+  await expect(
+    page.getByRole('heading', { name: 'SQ-00000001', level: 1 }),
+  ).toBeVisible();
+});
+
+test('Quotation lifecycle sends reviewed revisions and keeps stale decisions explicit', async ({
+  page,
+}) => {
+  const calls = await serveQuotations(page);
+  await signIn(page, allGrants);
+  const main = page.getByRole('main');
+
+  await visit(page, `/sales/quotations/${ids.draft}?${scope}`);
+  await expect(
+    page.getByRole('heading', { name: 'Draft quotation', level: 1 }),
+  ).toBeVisible();
+  await expect(
+    main.getByRole('button', { name: 'Record acceptance' }),
+  ).toHaveCount(0);
+  await main.getByRole('button', { name: 'Issue quotation' }).click();
+  await main.getByLabel('Valid through').fill('2000-01-01');
+  await main.getByRole('button', { name: 'Issue with this validity' }).click();
+  await expect(
+    main.getByText('Choose a validity date that is today or later.'),
+  ).toBeVisible();
+  expect(calls.filter(({ method }) => method === 'POST')).toEqual([]);
+  await main.getByLabel('Valid through').fill('2098-12-31');
+  await main.getByRole('button', { name: 'Issue with this validity' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'SQ-00000009', level: 1 }),
+  ).toBeVisible();
+  const issue = calls.find(({ path }) => path.endsWith('/issue'));
+  expect(issue?.body).toEqual({
+    expected_revision: 1,
+    valid_until: new Date(2099, 0, 1).toISOString(),
+  });
+  await expect(main.getByText('through Dec 31, 2098')).toBeVisible();
+
+  await main.getByRole('button', { name: 'Record acceptance' }).click();
+  await expect(
+    main.getByText('Record that the customer accepted'),
+  ).toBeVisible();
+  await main.getByRole('button', { name: 'Customer accepted' }).click();
+  await expect(
+    main.getByText('Accepted', { exact: true }).first(),
+  ).toBeVisible();
+  expect(calls.find(({ path }) => path.endsWith('/accept'))?.body).toEqual({
+    expected_revision: 2,
+  });
+  await expect(
+    main.getByRole('button', { name: 'Create order draft' }),
+  ).toBeVisible();
+
+  // An expired offer accepts no decision, even with the grant.
+  await visit(page, `/sales/quotations/${ids.expired}?${scope}`);
+  await expect(main.getByText('The validity date has passed.')).toBeVisible();
+  await expect(
+    main.getByRole('button', { name: 'Record acceptance' }),
+  ).toHaveCount(0);
+});
+
+test('A stale decision asks for a fresh read instead of guessing', async ({
+  page,
+}) => {
+  await serveQuotations(page, { staleDecision: true });
+  await signIn(page, allGrants);
+  const main = page.getByRole('main');
+  await visit(page, `/sales/quotations/${ids.issued}?${scope}`);
+  await main.getByRole('button', { name: 'Record refusal' }).click();
+  await main.getByRole('button', { name: 'Customer declined' }).click();
+  await expect(main.getByText('Sales rejected the step')).toBeVisible();
+  await expect(main.getByText('Issued', { exact: true }).first()).toBeVisible();
+  await main.getByRole('button', { name: 'Read current quotation' }).click();
+  await expect(main.getByText('Sales rejected the step')).toHaveCount(0);
+});
+
+test('Conversion retries with the same command and links the order draft', async ({
+  page,
+}) => {
+  const calls = await serveQuotations(page, { failConversion: 1 });
+  await signIn(page, allGrants);
+  const main = page.getByRole('main');
+  await visit(page, `/sales/quotations/${ids.accepted}?${scope}`);
+  await main.getByRole('button', { name: 'Create order draft' }).click();
+  await expect(
+    main.getByText('The order still needs its own confirmation.'),
+  ).toBeVisible();
+  await main.getByRole('button', { name: 'Create the order draft' }).click();
+  await expect(main.getByText(/Request failed/)).toBeVisible();
+  await main.getByRole('button', { name: 'Create the order draft' }).click();
+  await expect(
+    main.getByRole('link', { name: 'Open order draft' }),
+  ).toBeVisible();
+  const sent = calls
+    .filter(({ path }) => path.endsWith('/conversion'))
+    .map(({ body }) => body as { order_id: string; command_id: string });
+  expect(sent).toHaveLength(2);
+  expect(sent[1]).toEqual(sent[0]);
+  await expect(
+    main.getByRole('link', { name: 'Open order draft' }),
+  ).toHaveAttribute('href', `/sales/orders/${sent[0].order_id}?${scope}`);
+});
+
+test('New quotations are created once from the actor’s explicit offer', async ({
+  page,
+}) => {
+  const calls = await serveQuotations(page);
+  await signIn(page, allGrants);
+  const main = page.getByRole('main');
+  await visit(page, `/sales/quotations?${scope}`);
+  await main.getByRole('button', { name: 'New quotation' }).click();
+  await main.getByRole('button', { name: 'Save quotation draft' }).click();
+  await expect(
+    main.getByText('Find and choose a customer first.').first(),
+  ).toBeVisible();
+  await main.getByLabel('Customer name or code').fill('FIX');
+  await main.getByRole('button', { name: 'Find customer' }).click();
+  await main.getByRole('button', { name: /FIX-CUS/ }).click();
+  await main.getByLabel('Product and revision').selectOption('FIX-B@A');
+  await main.getByLabel('Pieces').fill('2');
+  await main.getByRole('button', { name: 'Save quotation draft' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Draft quotation', level: 1 }),
+  ).toBeVisible();
+  const created = calls.filter(
+    ({ method, path }) => method === 'POST' && path === '/v1/sales/quotations',
+  );
+  expect(created).toHaveLength(1);
+  expect(created[0].body).toEqual({
+    id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    offer: {
+      customer_id: customer.id,
+      sku: 'FIX-B',
+      product_revision: 'A',
+      pieces: '2',
+    },
+  });
+  await expect(page).toHaveURL(
+    new RegExp(
+      `/sales/quotations/${(created[0].body as { id: string }).id}\\?`,
+    ),
+  );
+});
+
+test('Read-only and missing grants show no quotation commands', async ({
+  page,
+}) => {
+  await serveQuotations(page);
+  await signIn(page, [read]);
+  const main = page.getByRole('main');
+  await visit(page, `/sales/quotations?${scope}`);
+  await expect(
+    main.getByRole('table', { name: 'Sales quotations' }),
+  ).toBeVisible();
+  await expect(main.getByRole('button', { name: 'New quotation' })).toHaveCount(
+    0,
+  );
+  await visit(page, `/sales/quotations/${ids.draft}?${scope}`);
+  await expect(
+    page.getByRole('heading', { name: 'Draft quotation', level: 1 }),
+  ).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Next step' })).toHaveCount(0);
+});
+
+test('Without the quotation read grant the directory explains the missing permission', async ({
+  page,
+}) => {
+  await serveQuotations(page);
+  await signIn(page, ['sales.order.read']);
+  const main = page.getByRole('main');
+  await visit(page, `/sales/quotations?${scope}`);
+  await expect(
+    main.getByText(
+      'Reading quotations requires the sales quotation read permission',
+    ),
+  ).toBeVisible();
+});

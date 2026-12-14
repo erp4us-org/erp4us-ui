@@ -1,0 +1,760 @@
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import {
+  LucideCheck,
+  LucideClipboardList,
+  LucideFileText,
+  LucideList,
+  LucidePencil,
+  LucideRefreshCw,
+  LucideSend,
+  LucideShoppingCart,
+  LucideX,
+} from '@lucide/angular';
+import { ArticleApi, isArticleId } from './article-api';
+import { BusinessDocuments } from './business-documents';
+import { documentReadGrant } from './documents-api';
+import type { Message } from './messages';
+import { Preferences } from './preferences';
+import { ProcessNavigator, type ProcessDestination } from './process-navigator';
+import { QuotationOfferForm } from './quotation-offer-form';
+import {
+  recordLinkScope,
+  recordScopeQuery,
+  recordScopeStatus,
+} from './record-links';
+import { salesOrdersRoute } from './sales-api';
+import {
+  convertQuotation,
+  decideQuotation,
+  issueQuotation,
+  quotationGrants,
+  quotationOpen,
+  readQuotation,
+  salesQuotationsRoute,
+  updateQuotation,
+  type Quotation,
+  type QuotationCommand,
+  type QuotationOfferInput,
+  type QuotationRead,
+} from './sales-quotation-api';
+import {
+  quotationStatusLabels,
+  quotationStatusTone,
+  quotationValidity,
+} from './sales-quotations';
+import { Feedback, PageHeading, Section, StatusLabel } from './ui';
+
+type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
+
+@Component({
+  imports: [
+    BusinessDocuments,
+    Feedback,
+    LucideCheck,
+    LucidePencil,
+    LucideRefreshCw,
+    LucideSend,
+    LucideShoppingCart,
+    LucideX,
+    PageHeading,
+    ProcessNavigator,
+    QuotationOfferForm,
+    ReactiveFormsModule,
+    RouterLink,
+    Section,
+    StatusLabel,
+  ],
+  template: `
+    <erp-page-heading
+      [title]="reference()"
+      [description]="
+        quotation()?.offer?.customer?.name ?? t()('quotationDetailIntro')
+      "
+    />
+    <erp-process-navigator
+      [label]="t()('quotationNavigation')"
+      [destinations]="destinations()"
+      current="quotation"
+    />
+    @if (message(); as status) {
+      <erp-feedback [message]="t()(status)" />
+      @if (status === 'recordScopeSelect' && scopeLabel(); as label) {
+        <p>{{ label }}</p>
+      }
+      @if (status === 'quotationUnavailable') {
+        <button type="button" (click)="retryRead()">
+          <svg lucideRefreshCw aria-hidden="true"></svg>
+          {{ t()('quotationRetry') }}
+        </button>
+      }
+    }
+    @if (quotation(); as saved) {
+      <section class="card" aria-labelledby="quotation-status">
+        <h2 id="quotation-status">
+          {{ t()('salesOrderStatus') }}:
+          <erp-status-label [tone]="tones[saved.status]">{{
+            t()(statusLabels[saved.status])
+          }}</erp-status-label>
+        </h2>
+        <dl class="entity-details">
+          <dt>{{ t()('customer') }}</dt>
+          <dd>
+            <bdi>{{ saved.offer.customer.code }}</bdi> ·
+            <bdi>{{ saved.offer.customer.name }}</bdi>
+          </dd>
+          <dt>{{ t()('sku') }} / {{ t()('revision') }}</dt>
+          <dd>
+            {{ saved.offer.line.name }} · {{ saved.offer.line.sku }} /
+            {{ saved.offer.line.product_revision }}
+          </dd>
+          <dt>{{ t()('planningPieces') }}</dt>
+          <dd>
+            {{ pieces(saved.offer.line.pieces) }} {{ saved.offer.line.unit }}
+          </dd>
+          <dt>{{ t()('salesUnitPrice') }}</dt>
+          <dd>
+            {{ saved.offer.currency }} {{ money(saved.offer.line.unit_price) }}
+          </dd>
+          <dt>{{ t()('quotationTotal') }}</dt>
+          <dd>{{ saved.offer.currency }} {{ money(saved.offer.total) }}</dd>
+          <dt>{{ t()('quotationValidUntil') }}</dt>
+          <dd>
+            @if (saved.issuance) {
+              <time [attr.datetime]="saved.issuance.validUntil">{{
+                validity(saved.issuance.validUntil)
+              }}</time>
+            } @else {
+              {{ t()('quotationValidityOnIssue') }}
+            }
+          </dd>
+        </dl>
+        @if (saved.status === 'draft') {
+          <p>{{ t()('quotationDraftNote') }}</p>
+        }
+        @if (saved.status === 'expired') {
+          <p>{{ t()('quotationExpiredNote') }}</p>
+        }
+      </section>
+
+      @if (actionMessage(); as notice) {
+        <erp-feedback
+          [tone]="notice === 'busy' ? 'neutral' : 'error'"
+          [message]="t()(notice)"
+        />
+        @if (notice === 'quotationStale') {
+          <button type="button" (click)="retryRead()">
+            <svg lucideRefreshCw aria-hidden="true"></svg>
+            {{ t()('quotationReload') }}
+          </button>
+        }
+      }
+
+      @if (editing()) {
+        <erp-quotation-offer-form
+          headingId="quotation-edit"
+          [title]="t()('quotationEdit')"
+          [submitLabel]="t()('quotationSaveChanges')"
+          [initial]="saved.offer"
+          [busy]="busy()"
+          [status]="formMessage()"
+          (submitted)="update(saved, $event)"
+          (cancelled)="editing.set(false)"
+        />
+      } @else if (actions(); as allowed) {
+        @if (allowed.length) {
+          <erp-section [title]="t()('quotationNextStep')">
+            @switch (pending()) {
+              @case ('issue') {
+                <form
+                  class="form-width"
+                  [formGroup]="issueForm"
+                  (ngSubmit)="issue(saved)"
+                >
+                  <label for="quotation-valid-through">{{
+                    t()('quotationValidThrough')
+                  }}</label>
+                  <input
+                    id="quotation-valid-through"
+                    type="date"
+                    formControlName="validThrough"
+                    [min]="today()"
+                    aria-describedby="quotation-valid-through-help"
+                  />
+                  <small id="quotation-valid-through-help">{{
+                    t()('quotationValidThroughHelp')
+                  }}</small>
+                  <p>{{ t()('quotationIssueNote') }}</p>
+                  <div class="actions">
+                    <button type="submit" class="primary" [disabled]="busy()">
+                      <svg lucideSend aria-hidden="true"></svg
+                      >{{ t()('quotationIssueConfirm') }}
+                    </button>
+                    <button
+                      type="button"
+                      (click)="pending.set(null)"
+                      [disabled]="busy()"
+                    >
+                      <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+                    </button>
+                  </div>
+                </form>
+              }
+              @case ('accept') {
+                <p>{{ t()('quotationAcceptNote') }}</p>
+                <div class="actions">
+                  <button
+                    type="button"
+                    class="primary"
+                    (click)="decide(saved, 'accept')"
+                    [disabled]="busy()"
+                  >
+                    <svg lucideCheck aria-hidden="true"></svg
+                    >{{ t()('quotationAcceptConfirm') }}
+                  </button>
+                  <button
+                    type="button"
+                    (click)="pending.set(null)"
+                    [disabled]="busy()"
+                  >
+                    <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+                  </button>
+                </div>
+              }
+              @case ('decline') {
+                <p>{{ t()('quotationDeclineNote') }}</p>
+                <div class="actions">
+                  <button
+                    type="button"
+                    class="primary"
+                    (click)="decide(saved, 'decline')"
+                    [disabled]="busy()"
+                  >
+                    <svg lucideX aria-hidden="true"></svg
+                    >{{ t()('quotationDeclineConfirm') }}
+                  </button>
+                  <button
+                    type="button"
+                    (click)="pending.set(null)"
+                    [disabled]="busy()"
+                  >
+                    {{ t()('cancel') }}
+                  </button>
+                </div>
+              }
+              @case ('convert') {
+                <p>{{ t()('quotationConvertNote') }}</p>
+                <div class="actions">
+                  <button
+                    type="button"
+                    class="primary"
+                    (click)="convert(saved)"
+                    [disabled]="busy()"
+                  >
+                    <svg lucideShoppingCart aria-hidden="true"></svg
+                    >{{ t()('quotationConvertConfirm') }}
+                  </button>
+                  <button
+                    type="button"
+                    (click)="pending.set(null)"
+                    [disabled]="busy()"
+                  >
+                    <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+                  </button>
+                </div>
+              }
+              @default {
+                <div class="actions">
+                  @for (action of allowed; track action) {
+                    @switch (action) {
+                      @case ('edit') {
+                        <button type="button" (click)="startEdit()">
+                          <svg lucidePencil aria-hidden="true"></svg
+                          >{{ t()('quotationEdit') }}
+                        </button>
+                      }
+                      @case ('issue') {
+                        <button
+                          type="button"
+                          class="primary"
+                          (click)="pending.set('issue')"
+                        >
+                          <svg lucideSend aria-hidden="true"></svg
+                          >{{ t()('quotationIssue') }}
+                        </button>
+                      }
+                      @case ('accept') {
+                        <button
+                          type="button"
+                          class="primary"
+                          (click)="pending.set('accept')"
+                        >
+                          <svg lucideCheck aria-hidden="true"></svg
+                          >{{ t()('quotationAccept') }}
+                        </button>
+                      }
+                      @case ('decline') {
+                        <button type="button" (click)="pending.set('decline')">
+                          <svg lucideX aria-hidden="true"></svg
+                          >{{ t()('quotationDecline') }}
+                        </button>
+                      }
+                      @case ('convert') {
+                        <button
+                          type="button"
+                          class="primary"
+                          (click)="pending.set('convert')"
+                        >
+                          <svg lucideShoppingCart aria-hidden="true"></svg
+                          >{{ t()('quotationConvert') }}
+                        </button>
+                      }
+                    }
+                  }
+                </div>
+              }
+            }
+          </erp-section>
+        }
+      }
+
+      <erp-section [title]="t()('quotationEvidence')">
+        <dl class="entity-details">
+          <dt>{{ t()('quotationRevision') }}</dt>
+          <dd>{{ saved.revision }}</dd>
+          <dt>{{ t()('quotationCreated') }}</dt>
+          <dd>
+            <time [attr.datetime]="saved.createdAt">{{
+              date(saved.createdAt)
+            }}</time>
+          </dd>
+          <dt>{{ t()('quotationUpdated') }}</dt>
+          <dd>
+            <time [attr.datetime]="saved.updatedAt">{{
+              date(saved.updatedAt)
+            }}</time>
+          </dd>
+          @if (saved.issuance; as issued) {
+            <dt>{{ t()('quotationIssued') }}</dt>
+            <dd>
+              <time [attr.datetime]="issued.issuedAt">{{
+                date(issued.issuedAt)
+              }}</time>
+              · {{ t()('quotationRevision') }} {{ issued.revision }} ·
+              {{ actor(issued.issuedBy) }}
+            </dd>
+          }
+          @if (saved.decision; as decision) {
+            <dt>
+              {{
+                t()(
+                  decision.outcome === 'accepted'
+                    ? 'quotationAcceptedAt'
+                    : 'quotationDeclinedAt'
+                )
+              }}
+            </dt>
+            <dd>
+              <time [attr.datetime]="decision.decidedAt">{{
+                date(decision.decidedAt)
+              }}</time>
+              · {{ t()('quotationRevision') }} {{ decision.revision }} ·
+              {{ actor(decision.recordedBy) }}
+            </dd>
+          }
+          @if (saved.conversion; as conversion) {
+            <dt>{{ t()('quotationConvertedAt') }}</dt>
+            <dd>
+              <time [attr.datetime]="conversion.convertedAt">{{
+                date(conversion.convertedAt)
+              }}</time>
+              · {{ actor(conversion.convertedBy) }}
+              @if (canReadOrders()) {
+                ·
+                <a
+                  [routerLink]="[ordersRoute, conversion.orderId]"
+                  [queryParams]="scopeQuery()"
+                  >{{ t()('quotationOpenOrder') }}</a
+                >
+              }
+            </dd>
+          }
+        </dl>
+        <p>{{ t()('quotationNoDelivery') }}</p>
+      </erp-section>
+      <details class="record-provenance">
+        <summary>{{ t()('quotationId') }}</summary>
+        <p>
+          <code>{{ saved.id }}</code>
+        </p>
+      </details>
+      @if (canReadDocuments()) {
+        <erp-business-documents
+          kind="sales-quotation"
+          [entityId]="saved.id"
+          [scope]="documentScope()"
+        />
+      }
+    }
+  `,
+  styles: `
+    .card {
+      overflow-wrap: anywhere;
+    }
+  `,
+})
+export class SalesQuotationDetail {
+  private readonly api = inject(ArticleApi);
+  private readonly preferences = inject(Preferences);
+  protected readonly t = this.preferences.t;
+  protected readonly statusLabels = quotationStatusLabels;
+  protected readonly tones = quotationStatusTone;
+  protected readonly ordersRoute = salesOrdersRoute;
+  // Documents check the owner read again; the grant only hides the section.
+  protected readonly documentScope = computed(() => this.api.grant());
+  private readonly has = (permission: string) =>
+    this.api.grant()?.permissions.includes(permission) ?? false;
+  protected readonly canReadDocuments = computed(() =>
+    this.has(documentReadGrant),
+  );
+  protected readonly canReadOrders = computed(() => this.api.canReadSales());
+  protected readonly scopeQuery = computed(() =>
+    recordScopeQuery(this.api.grant()),
+  );
+  private readonly route = inject(ActivatedRoute);
+  private readonly path = toSignal(this.route.url, { requireSync: true });
+  private readonly query = toSignal(this.route.queryParamMap, {
+    requireSync: true,
+  });
+  private readonly scope = computed(() =>
+    this.query().keys.length === 2 ? recordLinkScope(this.query()) : 'invalid',
+  );
+  protected readonly scopeLabel = computed(() => {
+    const scope = this.scope();
+    return scope && scope !== 'invalid' ? this.api.scopeLabel(scope) : null;
+  });
+  private readonly access = computed(() => {
+    const id = this.path()[2]?.path;
+    const scope = this.scope();
+    if (
+      !id ||
+      !isArticleId(id) ||
+      !scope ||
+      scope === 'invalid' ||
+      this.path().some((segment) => Object.keys(segment.parameters).length > 0)
+    )
+      return { error: 'recordScopeDenied' } as const;
+    if (!this.api.freshCredential())
+      return { error: 'quotationSignIn' } as const;
+    const error = recordScopeStatus(
+      scope,
+      this.api.grant(),
+      this.api.grants(),
+      quotationGrants.read,
+    );
+    if (error) return { error };
+    return { id: id.toLowerCase(), context: this.api.scopedContext() };
+  });
+  private readonly retry = signal(0);
+  private readonly result = linkedSignal<
+    ReturnType<SalesQuotationDetail['access']>,
+    QuotationRead | null
+  >({ source: this.access, computation: () => null });
+  protected readonly quotation = computed(() => {
+    const result = this.result();
+    return result?.kind === 'found' ? result.quotation : null;
+  });
+  protected readonly editing = signal(false);
+  protected readonly pending = signal<Pending>(null);
+  protected readonly busy = signal(false);
+  protected readonly actionMessage = signal<Message | null>(null);
+  protected readonly formMessage = signal<Message | null>(null);
+  protected readonly issueForm = new FormGroup({
+    validThrough: new FormControl('', { nonNullable: true }),
+  });
+  private conversionIds?: { key: string; command: string; order: string };
+  private controller?: AbortController;
+  private readonly now = signal(Date.now());
+  protected readonly actions = computed(() => {
+    const saved = this.quotation();
+    if (!saved || this.busy()) return [];
+    const writeDraft =
+      this.has(quotationGrants.draft) &&
+      this.api.canReadPartners() &&
+      this.api.canPlan();
+    const actions: ('edit' | NonNullable<Pending>)[] = [];
+    if (saved.status === 'draft') {
+      if (writeDraft) actions.push('edit');
+      if (this.has(quotationGrants.issue)) actions.push('issue');
+    }
+    if (quotationOpen(saved, this.now()) && this.has(quotationGrants.decide))
+      actions.push('accept', 'decline');
+    if (
+      saved.status === 'accepted' &&
+      !saved.conversion &&
+      this.has(quotationGrants.convert) &&
+      this.has(quotationGrants.orderDraft)
+    )
+      actions.push('convert');
+    return actions;
+  });
+  protected readonly destinations = computed(() => {
+    const t = this.t();
+    const saved = this.quotation();
+    const steps: ProcessDestination[] = [
+      {
+        id: 'list',
+        label: t('salesQuotations'),
+        icon: LucideList,
+        route: [salesQuotationsRoute],
+      },
+      {
+        id: 'quotation',
+        label: t('quotation'),
+        icon: LucideFileText,
+        route: [],
+      },
+    ];
+    const scope = this.scopeQuery();
+    if (saved?.conversion && scope && this.canReadOrders())
+      steps.push({
+        id: 'order',
+        label: t('salesOrderDetail'),
+        icon: LucideClipboardList,
+        route: [salesOrdersRoute, saved.conversion.orderId],
+        queryParams: scope,
+      });
+    return steps;
+  });
+  protected readonly reference = computed(() => {
+    const saved = this.quotation();
+    if (!saved) return this.t()('quotation');
+    return saved.issuance?.number ?? this.t()('quotationUnnumbered');
+  });
+  protected readonly message = computed<Message | null>(() => {
+    const error = this.access().error;
+    if (error) return error;
+    switch (this.result()?.kind) {
+      case 'found':
+        return null;
+      case 'denied':
+        return 'quotationReadRequired';
+      case 'missing':
+        return 'quotationMissing';
+      case 'unavailable':
+        return 'quotationUnavailable';
+      default:
+        return 'busy';
+    }
+  });
+  private readonly numberFormat = computed(
+    () => new Intl.NumberFormat(this.preferences.locale()),
+  );
+  private readonly moneyFormat = computed(
+    () =>
+      new Intl.NumberFormat(this.preferences.locale(), {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+  );
+  private readonly dateFormat = computed(
+    () =>
+      new Intl.DateTimeFormat(this.preferences.locale(), {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }),
+  );
+
+  constructor() {
+    effect((onCleanup) => {
+      const access = this.access();
+      this.retry();
+      this.editing.set(false);
+      this.pending.set(null);
+      this.actionMessage.set(null);
+      if (!access.id || !this.api.credentialStillCurrent()) return;
+      this.result.set(null);
+      const controller = new AbortController();
+      this.controller = controller;
+      onCleanup(() => controller.abort());
+      void readQuotation(
+        access.id,
+        this.api.requestHeaders(),
+        controller.signal,
+      ).then((result) => {
+        if (!controller.signal.aborted && this.access() === access) {
+          this.now.set(Date.now());
+          this.result.set(result);
+        }
+      });
+    });
+  }
+
+  protected money(value: string) {
+    return this.moneyFormat().format(+value);
+  }
+
+  protected pieces(value: string) {
+    return this.numberFormat().format(+value);
+  }
+
+  protected date(value: string) {
+    return this.dateFormat().format(new Date(value));
+  }
+
+  protected validity(value: string) {
+    return quotationValidity(
+      value,
+      this.preferences.locale(),
+      this.t()('quotationThrough'),
+    );
+  }
+
+  protected today() {
+    const now = new Date();
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 10);
+  }
+
+  // Recorded actor IDs are evidence; the session only names the current actor.
+  protected actor(id: string) {
+    return id === this.api.actorId()
+      ? this.t()('quotationByYou')
+      : this.t()('quotationByOtherActor');
+  }
+
+  protected retryRead() {
+    this.retry.update((attempt) => attempt + 1);
+  }
+
+  protected startEdit() {
+    this.formMessage.set(null);
+    this.actionMessage.set(null);
+    this.editing.set(true);
+  }
+
+  private async run(
+    action: (signal: AbortSignal) => Promise<QuotationCommand>,
+    target: 'form' | 'action',
+  ) {
+    const controller = this.controller;
+    if (!controller || this.busy()) return;
+    const report = target === 'form' ? this.formMessage : this.actionMessage;
+    this.busy.set(true);
+    report.set('busy');
+    const result = await action(controller.signal);
+    if (controller.signal.aborted) return;
+    this.busy.set(false);
+    if (result.kind === 'saved') {
+      report.set(null);
+      this.editing.set(false);
+      this.pending.set(null);
+      this.now.set(Date.now());
+      this.result.set({ kind: 'found', quotation: result.quotation });
+      return;
+    }
+    report.set(this.failure(result.kind));
+  }
+
+  private failure(
+    kind: 'missing' | 'conflict' | 'invalid' | 'denied' | 'unavailable',
+  ): Message {
+    switch (kind) {
+      case 'conflict':
+        return 'quotationStale';
+      case 'invalid':
+        return 'quotationInvalid';
+      case 'denied':
+        return 'quotationWriteDenied';
+      case 'missing':
+        return 'quotationMissing';
+      default:
+        return 'unavailable';
+    }
+  }
+
+  protected update(saved: Quotation, offer: QuotationOfferInput) {
+    void this.run(
+      (signal) =>
+        updateQuotation(saved, offer, this.api.requestHeaders(), signal),
+      'form',
+    );
+  }
+
+  protected issue(saved: Quotation) {
+    const day = this.issueForm.controls.validThrough.value;
+    const [year, month, date] = day.split('-').map(Number);
+    // Valid through the chosen local day: Sales stores the exclusive cutoff.
+    const cutoff = year ? new Date(year, month - 1, date + 1) : null;
+    if (
+      !cutoff ||
+      Number.isNaN(cutoff.getTime()) ||
+      cutoff.getTime() <= Date.now()
+    ) {
+      this.actionMessage.set('quotationValidityInvalid');
+      return;
+    }
+    void this.run(
+      (signal) =>
+        issueQuotation(
+          saved,
+          cutoff.toISOString(),
+          this.api.requestHeaders(),
+          signal,
+        ),
+      'action',
+    ).then(() => {
+      if (this.actionMessage() === 'quotationInvalid')
+        this.actionMessage.set('quotationValidityInvalid');
+    });
+  }
+
+  protected decide(saved: Quotation, outcome: 'accept' | 'decline') {
+    void this.run(
+      (signal) =>
+        decideQuotation(saved, outcome, this.api.requestHeaders(), signal),
+      'action',
+    );
+  }
+
+  protected async convert(saved: Quotation) {
+    const controller = this.controller;
+    if (!controller || this.busy()) return;
+    // Keep the IDs for this reviewed revision so a retry recovers the draft.
+    const key = `${saved.id}:${saved.revision}`;
+    if (this.conversionIds?.key !== key)
+      this.conversionIds = {
+        key,
+        command: crypto.randomUUID(),
+        order: crypto.randomUUID(),
+      };
+    this.busy.set(true);
+    this.actionMessage.set('busy');
+    const result = await convertQuotation(
+      saved,
+      this.conversionIds,
+      this.api.requestHeaders(),
+      controller.signal,
+    );
+    if (controller.signal.aborted) return;
+    this.busy.set(false);
+    if (result.kind === 'converted') {
+      this.actionMessage.set(null);
+      this.pending.set(null);
+      this.retryRead();
+      return;
+    }
+    if (result.kind === 'conflict') this.conversionIds = undefined;
+    this.actionMessage.set(this.failure(result.kind));
+  }
+}

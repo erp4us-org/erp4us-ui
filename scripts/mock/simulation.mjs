@@ -39,6 +39,7 @@ import {
   partialOrder,
   partialPermission,
 } from './partial-fulfillment.mjs';
+import { createQuotationScenario, quotationPermission } from './quotations.mjs';
 import {
   createStockRunScenario,
   stockRunArticles,
@@ -171,6 +172,11 @@ function initialScenario(mode) {
     ),
     partialFulfillment: createPartialScenario(session.actor_id),
     kanban: createKanbanScenario(session.actor_id),
+    quotations: createQuotationScenario(
+      session.actor_id,
+      customer,
+      salesOrder.id,
+    ),
   };
 }
 
@@ -326,6 +332,18 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         return send(response, result.status, result.json);
       });
     }
+    const quotationAccess = quotationPermission(method, path);
+    if (quotationAccess)
+      return scoped(quotationAccess, async () => {
+        const body = get ? undefined : await json(request);
+        const result = activeScenario.quotations(method, path, query, body, {
+          empty: activeMode === 'empty' || grant.tenant_id !== tenant,
+          customers: partners
+            .filter(({ roles }) => roles.includes('customer'))
+            .map(({ id }) => id),
+        });
+        return send(response, result.status, result.json);
+      });
     if (path === '/v1/documents' || path.startsWith('/v1/documents/'))
       return simulateDocuments(activeScenario.documents, {
         request,
@@ -355,6 +373,11 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             ids: activeMode === 'empty' ? [] : [salesOrder.id],
             read: ['sales.order.read'],
             attach: ['sales.order.read', 'sales.order.draft.create'],
+          },
+          'sales-quotation': {
+            ids: activeMode === 'empty' ? [] : activeScenario.quotations.ids(),
+            read: ['sales.quotation.read'],
+            attach: ['sales.quotation.read', 'sales.quotation.draft.write'],
           },
           'purchase-order': {
             ids:
