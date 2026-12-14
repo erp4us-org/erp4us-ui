@@ -645,7 +645,7 @@ test('On a phone the task list starts collapsed and keeps an accessible toggle',
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await serveQuotations(page);
+  await serveQuotations(page, { multiLine: true });
   await signIn(page, allGrants);
   const main = page.getByRole('main');
   await visit(page, `/sales/quotations/${ids.draft}?${scope}`);
@@ -655,4 +655,12 @@ test('On a phone the task list starts collapsed and keeps an accessible toggle',
   await toggle.press('Enter');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(main.getByRole('link', { name: 'Offer' })).toBeVisible();
+
+  // Wide lines scroll inside their table; the page itself never overflows.
+  await visit(page, `/sales/quotations/${multiLine.accepted}?${scope}`);
+  const lines = main.getByRole('table', { name: 'Lines' });
+  await expect(lines).toBeVisible();
+  expect(
+    await main.evaluate((element) => element.scrollWidth - element.clientWidth),
+  ).toBe(0);
 });
