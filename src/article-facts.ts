@@ -26,7 +26,6 @@ import {
 } from './article-insights-api';
 import { readArticleManagement } from './article-management-api';
 import { lifecycleLabels, standardLabels } from './article-pim';
-import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { recordScopeQuery } from './record-links';
