@@ -20,7 +20,6 @@ import {
   LucideArrowRight,
   LucideCornerDownLeft,
   LucideSearch,
-  LucideSparkles,
 } from '@lucide/angular';
 import { filter, map, startWith } from 'rxjs';
 import { ArticleApi } from './article-api';
@@ -28,19 +27,10 @@ import { readArticleCatalog } from './article-catalog-api';
 import { exactArticleName } from './article-query';
 import { ArticleSearchEvidence } from './article-search-evidence';
 import { BrowserIdentity } from './browser-identity';
-import { CapacityProof } from './capacity-proof';
-import { CostForecastProof } from './cost-forecast-proof';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { QuoteEntryPreview } from './quote-entry-preview';
 import { recordLinkScope, recordScopeQuery } from './record-links';
 import { stockThresholdRoute } from './stock-threshold-api';
-import {
-  configuredSupplierQuoteWrite,
-  supplierQuoteRead,
-  supplierQuoteRoute,
-  supplierQuoteWrite,
-} from './supplier-quote-api';
 import { ContextPanel } from './ui';
 import { WorkspaceArticleEvidence } from './workspace-article-evidence';
 import { WorkspaceAssistant } from './workspace-assistant';
@@ -53,7 +43,6 @@ import {
 import type { MissingWorkspaceField } from './workspace-goal';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { pilotQuote, pilotRead } from './workspace-intent-api';
-import { WorkspaceIntentPilot } from './workspace-intent-pilot';
 import {
   catalogSearchTerm,
   extendedSearchRoute,
@@ -129,20 +118,15 @@ function requestedArticleTerm(text: string) {
     LucideArrowRight,
     LucideCornerDownLeft,
     LucideSearch,
-    LucideSparkles,
     ArticleSearchEvidence,
     WorkspaceAssistant,
     WorkspaceArticleEvidence,
-    WorkspaceIntentPilot,
-    CostForecastProof,
-    CapacityProof,
-    QuoteEntryPreview,
     ContextPanel,
   ],
   template: `
     <div
       class="goal-entry"
-      (keydown.escape)="dismiss($event, goalInput, toggle)"
+      (keydown.escape)="dismiss($event, goalInput)"
       (focusout)="leaveSearch($event)"
     >
       <form
@@ -158,9 +142,7 @@ function requestedArticleTerm(text: string) {
             #goalInput
             id="workspace-goal"
             [formControl]="input"
-            [attr.maxlength]="
-              assistantEnabled() && allowAssistance() ? 600 : 560
-            "
+            [attr.maxlength]="assistantEnabled() ? 600 : 560"
             autocomplete="off"
             enterkeyhint="go"
             [placeholder]="t()('workspaceGoalPlaceholder')"
@@ -183,17 +165,6 @@ function requestedArticleTerm(text: string) {
             [attr.title]="t()('workspaceGoalOpen')"
           >
             <svg lucideSearch aria-hidden="true"></svg>
-          </button>
-          <button
-            #toggle
-            type="button"
-            aria-controls="workspace-goal-entry"
-            [attr.aria-expanded]="expanded()"
-            [attr.aria-label]="t()('workspaceConversation')"
-            [attr.title]="t()('workspaceConversation')"
-            (click)="toggleEntry()"
-          >
-            <svg lucideSparkles aria-hidden="true"></svg>
           </button>
         </div>
         <span class="sr-only" id="workspace-goal-instructions">{{
@@ -286,30 +257,16 @@ function requestedArticleTerm(text: string) {
           [title]="t()('workspaceConversation')"
           [closeLabel]="t()('shellClose')"
           [hidden]="!expanded()"
-          (dismissed)="closeEntry(toggle)"
+          (dismissed)="closeEntry(goalInput)"
         >
           @if (articleEvidenceEnabled() && expanded()) {
             <erp-workspace-article-evidence [query]="evidenceQuery()" />
           }
           @if (assistantEnabled()) {
-            <label>
-              <input
-                type="checkbox"
-                [checked]="allowAssistance()"
-                (change)="setAssistance($event)"
-              />
-              {{ t()('assistantSessionConsent') }}
-            </label>
             <erp-workspace-assistant
               [open]="expanded()"
-              (example)="fillAssistantExample(goalInput)"
               (focusPrompt)="goalInput.focus()"
               (cleared)="input.reset(); startAssistance(); goalInput.focus()"
-            />
-          } @else if (expanded() && legacyPilotEnabled()) {
-            <erp-workspace-intent-pilot
-              [question]="question()"
-              (completed)="remember($event)"
             />
           }
           @if (history().length) {
@@ -325,32 +282,6 @@ function requestedArticleTerm(text: string) {
             </details>
           }
           <ng-content />
-          <erp-cost-forecast-proof />
-          <erp-capacity-proof />
-          @if (supplierQuotesEnabled()) {
-            <a class="button" [routerLink]="supplierQuotePath">
-              <svg lucideArrowRight aria-hidden="true"></svg>
-              {{ t()('supplierQuoteTitle') }}
-            </a>
-          }
-          @if (quoteEnabled()) {
-            <div class="quote-goal">
-              <button
-                type="button"
-                aria-controls="workspace-quote"
-                [attr.aria-expanded]="quoteOpened()"
-                (click)="quoteOpened.set(!quoteOpened())"
-              >
-                <svg lucideSearch aria-hidden="true"></svg>
-                {{ t()('quoteGoal') }}
-              </button>
-              <div id="workspace-quote" [hidden]="!quoteOpened()">
-                @if (quoteOpened()) {
-                  <erp-quote-entry-preview />
-                }
-              </div>
-            </div>
-          }
         </section>
       </div>
     </div>
@@ -511,21 +442,9 @@ export class WorkspaceGoalInput {
     () => this.identity.available()?.workspaceAssistant === true,
   );
   protected readonly assistant = viewChild(WorkspaceAssistant);
-  protected readonly allowAssistance = signal(false);
-  protected readonly legacyPilotEnabled = computed(() => {
-    const config = this.identity.available();
-    return (
-      !!config?.workspaceIntentFixture !== !!config?.workspaceIntentGateway
-    );
-  });
   protected readonly articleEvidenceEnabled = computed(
     () => this.identity.available()?.workspaceArticleEvidence === true,
   );
-  protected readonly quoteEnabled = computed(
-    () => this.identity.available()?.quantityPriceFixture === true,
-  );
-  protected readonly quoteOpened = signal(false);
-  protected readonly supplierQuotePath = supplierQuoteRoute;
   protected readonly stockRoute = stockThresholdRoute;
   protected readonly searchRoute = extendedSearchRoute;
   protected readonly nameSearch = this.navigation.onArticleNameSearch;
@@ -564,22 +483,6 @@ export class WorkspaceGoalInput {
   });
   protected readonly literalEvidenceCurrent = () =>
     this.literalAnswer() !== null && this.api.credentialStillCurrent();
-  protected readonly supplierQuotesEnabled = computed(() => {
-    const permissions = this.api.grant()?.permissions ?? [];
-    const config = this.identity.available();
-    return (
-      config?.supplierQuoteDrafts === true &&
-      this.api.freshCredential() &&
-      (permissions.includes(supplierQuoteRead) ||
-        supplierQuoteWrite.every((permission) =>
-          permissions.includes(permission),
-        ) ||
-        (config.supplierQuoteConfiguredUnits &&
-          configuredSupplierQuoteWrite.every((permission) =>
-            permissions.includes(permission),
-          )))
-    );
-  });
   readonly input = new FormControl('', { nonNullable: true });
   protected readonly question = toSignal(this.input.valueChanges, {
     initialValue: this.input.value,
@@ -630,14 +533,27 @@ export class WorkspaceGoalInput {
       this.clarification() !== null
     );
   });
-  readonly availableExamples = computed(() =>
-    examples.filter(
+  readonly availableExamples = computed(() => {
+    const t = this.t();
+    const allowed = examples.filter(
       ([kind]) =>
         this.navigation.allowsGoal(kind) &&
         (kind !== 'article-classes' ||
           !this.navigation.allowsGoal('classified-articles')),
-    ),
-  );
+    );
+    // Suggest only goals that share a word with the typed text.
+    const words = this.question()
+      .toLocaleLowerCase()
+      .split(/[^\p{L}\d]+/u)
+      .filter((word) => word.length >= 3);
+    if (!words.length) return allowed;
+    return allowed.filter(([, message]) => {
+      const label = t(message).toLocaleLowerCase();
+      return words.some(
+        (word) => label.includes(word) || label.includes(word.slice(0, 5)),
+      );
+    });
+  });
 
   constructor() {
     const activeSearch = toSignal(
@@ -674,9 +590,7 @@ export class WorkspaceGoalInput {
       this.api.scopedContext();
       this.input.reset();
       this.notice.set(null);
-      this.quoteOpened.set(false);
       this.history.set([]);
-      this.allowAssistance.set(false);
       this.expanded.set(false);
       this.interacting.set(false);
     });
@@ -723,32 +637,15 @@ export class WorkspaceGoalInput {
     this.navigation.editArticleQuery();
   }
 
-  protected toggleEntry() {
-    this.interacting.set(false);
-    this.expanded.update((open) => !open);
-  }
-
-  protected fillAssistantExample(field: HTMLInputElement) {
-    this.input.setValue(this.t()('assistantExample'));
-    this.editQuery();
-    field.focus();
-  }
-
   protected startAssistance() {
     this.notice.set(null);
     this.clearLiteralSearch();
   }
 
-  protected setAssistance(event: Event) {
-    const consent =
-      event.target instanceof HTMLInputElement && event.target.checked;
-    this.allowAssistance.set(consent);
-    if (!consent) this.assistant()?.cancel();
-  }
-
-  protected closeEntry(toggle: HTMLButtonElement) {
+  protected closeEntry(field: HTMLInputElement) {
+    this.assistant()?.cancel();
     this.expanded.set(false);
-    toggle.focus();
+    field.focus();
     this.interacting.set(false);
   }
 
@@ -762,11 +659,7 @@ export class WorkspaceGoalInput {
     this.interacting.set(false);
   }
 
-  protected dismiss(
-    event: Event,
-    input: HTMLInputElement,
-    toggle: HTMLButtonElement,
-  ) {
+  protected dismiss(event: Event, input: HTMLInputElement) {
     if (
       event.defaultPrevented ||
       (event instanceof KeyboardEvent && event.isComposing)
@@ -776,7 +669,7 @@ export class WorkspaceGoalInput {
       return;
     event.preventDefault();
     if (this.expanded()) {
-      this.closeEntry(toggle);
+      this.closeEntry(input);
     } else {
       input.focus();
     }
@@ -842,7 +735,6 @@ export class WorkspaceGoalInput {
         !missing &&
         !pilotQuote(text) &&
         this.assistantEnabled() &&
-        this.allowAssistance() &&
         validAssistantQuestion(text)
       ) {
         this.startAssistance();

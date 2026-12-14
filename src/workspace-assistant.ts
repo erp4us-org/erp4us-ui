@@ -10,12 +10,7 @@ import {
   untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {
-  LucideCornerDownLeft,
-  LucideSearch,
-  LucideTrash2,
-  LucideX,
-} from '@lucide/angular';
+import { LucideTrash2, LucideX } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -30,26 +25,11 @@ type Turn = { question: string; result: AssistantResult };
 
 @Component({
   selector: 'erp-workspace-assistant',
-  imports: [
-    LucideCornerDownLeft,
-    LucideSearch,
-    LucideTrash2,
-    LucideX,
-    RouterLink,
-  ],
+  imports: [LucideTrash2, LucideX, RouterLink],
   template: `
     @if (open()) {
-      @if (context().grant; as grant) {
-        <p>
-          <strong>{{ api.scopeLabel(grant) }}</strong>
-        </p>
+      @if (context().grant) {
         <div class="actions">
-          @if (!turns().length) {
-            <button type="button" (click)="example.emit()">
-              <svg lucideCornerDownLeft aria-hidden="true"></svg>
-              {{ t()('assistantExample') }}
-            </button>
-          }
           @if (pending()) {
             <button type="button" (click)="cancel(); focusPrompt.emit()">
               <svg lucideX aria-hidden="true"></svg>
@@ -124,12 +104,6 @@ type Turn = { question: string; result: AssistantResult };
             }
           </ol>
         }
-        @if (api.canSearchArticles()) {
-          <a class="button" routerLink="/products">
-            <svg lucideSearch aria-hidden="true"></svg>
-            {{ t()('assistantClassic') }}
-          </a>
-        }
       } @else {
         <p>{{ t()('workspaceAiUnavailable') }}</p>
       }
@@ -164,7 +138,6 @@ export class WorkspaceAssistant {
   protected readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
   readonly open = input.required<boolean>();
-  readonly example = output();
   readonly focusPrompt = output();
   readonly cleared = output();
 

@@ -1,4 +1,3 @@
-import { capacityDe, capacityEn } from './capacity-messages';
 import { bomExplorerDe, bomExplorerEn } from './bom-explorer-messages';
 import { stockRunDe, stockRunEn } from './stock-run-messages';
 import { pimDe, pimEn } from './article-pim-messages';
@@ -15,7 +14,6 @@ import {
   classificationHelpDe,
   classificationHelpEn,
 } from './classification-help-messages';
-import { costForecastDe, costForecastEn } from './cost-forecast-messages';
 import { plannedQuoteDe, plannedQuoteEn } from './planned-quote-messages';
 import {
   purchaseDirectoryDe,
@@ -125,8 +123,6 @@ const en = {
     'Manufacturing could not preview this revision and output quantity.',
   bomGrossOnly:
     'Gross requirements cover material demand only. They provide no stock, pricing, readiness or run release evidence.',
-  ...capacityEn,
-  ...costForecastEn,
   ...quoteEn,
   supplierQuoteGuide: 'Supplier quote guide',
   quoteGuideReview:
@@ -1413,8 +1409,6 @@ const de: typeof en = {
     'Die Fertigung konnte für diese Revision und Ausbringungsmenge keinen Bruttobedarf ermitteln.',
   bomGrossOnly:
     'Der Bruttobedarf zeigt nur den Materialbedarf. Er belegt weder Bestand noch Preise, Fertigungsbereitschaft oder Fertigungsfreigabe.',
-  ...capacityDe,
-  ...costForecastDe,
   ...quoteDe,
   supplierQuoteGuide: 'Hilfe zum Lieferantenangebot',
   quoteGuideReview:
