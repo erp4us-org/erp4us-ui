@@ -66,6 +66,35 @@ export function quotationPermission(method, path, body) {
 }
 
 const day = 24 * 60 * 60 * 1000;
+const money = (amount) => ({ amount, currency: 'EUR' });
+const multiLineOffer = (customer) => {
+  const line = (n, sku, pieces, price, net, discount) => {
+    const product = quotationProducts.find((row) => row.sku === sku);
+    return {
+      id: `51000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`,
+      sku,
+      product_revision: product.revision,
+      name: product.name,
+      quantity: { value: pieces, unit: 'EA' },
+      unit_price: { ...money(price), per: { value: '1', unit: 'EA' } },
+      ...(discount ? { discount_percent: discount } : {}),
+      net: money(net),
+    };
+  };
+  // Sales computes every amount; the figures below follow its rounding.
+  return {
+    customer: { ...customer, revision: 1, profile: { currency: 'EUR' } },
+    lines: [
+      line(1, 'NM-DRIVE', '2', '1290.00', '2580.00'),
+      line(2, 'NM-MOTOR-48', '8', '289.00', '2196.40', '5'),
+      line(3, 'NM-MOTOR-24', '4', '149.00', '596.00'),
+    ],
+    currency: 'EUR',
+    subtotal: money('5372.40'),
+    discount: { percent: '2', amount: money('107.45') },
+    total: money('5264.95'),
+  };
+};
 const iso = (time) => new Date(time).toISOString().replace('.000Z', 'Z');
 
 export function createQuotationScenario(actor, customer, linkedOrderId) {
@@ -151,6 +180,17 @@ export function createQuotationScenario(actor, customer, linkedOrderId) {
         ...issued('SQ-00000003', 2, now - 2 * day, now - 20 * day),
       },
       {
+        // Proposed Sales 3.0 multi-line offer (erp4us#653), for layout review
+        // only: the pinned contract still writes one line per quotation.
+        id: '50000000-0000-4000-8000-000000000006',
+        revision: 2,
+        status: 'issued',
+        created_at: created,
+        updated_at: iso(now - 2 * day),
+        offer: multiLineOffer(customer),
+        ...issued('SQ-00000005', 2, now + 21 * day, now - 2 * day),
+      },
+      {
         id: '50000000-0000-4000-8000-000000000005',
         revision: 3,
         status: 'declined',
@@ -163,7 +203,7 @@ export function createQuotationScenario(actor, customer, linkedOrderId) {
     ].map((row) => [row.id, row]),
   );
   const commands = new Map();
-  let numbers = 4;
+  let numbers = 5;
   // Sales derives expiry when it reads: an undecided offer past its cutoff.
   const view = (row) =>
     row.status === 'issued' && Date.parse(row.valid_until) <= Date.now()
@@ -298,7 +338,8 @@ export function createQuotationScenario(actor, customer, linkedOrderId) {
         row.status !== 'accepted' ||
         row.conversion ||
         !uuid.test(body.order_id ?? '') ||
-        !uuid.test(body.command_id ?? '')
+        !uuid.test(body.command_id ?? '') ||
+        row.offer.lines
       )
         return fail(409, 'not_convertible');
       row.conversion = {
