@@ -6,7 +6,7 @@ import { Preferences } from './preferences';
   selector: 'erp-supplier-quote-guide',
   imports: [MasterDataGlossary],
   template: `
-    <p>{{ t()('scopeMeaning') }}</p>
+    <p>{{ t()('supplierQuoteIntro') }}</p>
     <p>{{ t()('quoteGuideReview') }}</p>
     <p>{{ t()('quoteGuideSave') }}</p>
     <erp-master-data-glossary

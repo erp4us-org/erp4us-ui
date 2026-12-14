@@ -43,7 +43,7 @@ import {
   stockThresholdRoute,
 } from './stock-threshold-api';
 import { TableScroll } from './table-scroll';
-import { Feedback, ListPanel, PageHeading } from './ui';
+import { type Crumb, Feedback, ListPanel, PageHeading } from './ui';
 import {
   decodeJournal,
   decodeLocationDetails,
@@ -405,6 +405,17 @@ export class WarehouseWorkspace {
       this.stock()?.kind === 'ok',
   );
 
+  protected readonly crumbs = computed<Crumb[]>(() =>
+    this.warehouseId()
+      ? [
+          {
+            label: 'warehouseWorkspace',
+            route: warehouseRoute,
+            queryParams: this.scopeQuery(),
+          },
+        ]
+      : [],
+  );
   private readonly pageSearchContext: PageSearchContext = {
     label: 'warehouseCatalog',
     query: computed(() => this.nameFilter() ?? ''),

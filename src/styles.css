@@ -489,7 +489,7 @@ main:focus {
 .page-heading {
   display: flex;
   justify-content: space-between;
-  align-items: end;
+  align-items: start;
   gap: var(--space-4);
   flex-wrap: wrap;
   margin-block-end: var(--content-gap);
