@@ -40,6 +40,10 @@ import { partnerPageDe, partnerPageEn } from './partner-page-messages';
 import { supplyDe, supplyEn } from './supply-messages';
 import { stockCountDe, stockCountEn } from './stock-count-messages';
 import {
+  articleCommercialDe,
+  articleCommercialEn,
+} from './article-commercial-messages';
+import {
   partialFulfillmentDe,
   partialFulfillmentEn,
 } from './partial-fulfillment-messages';
@@ -58,6 +62,7 @@ const en = {
   ...partnerPageEn,
   ...supplyEn,
   ...stockCountEn,
+  ...articleCommercialEn,
   ...partialFulfillmentEn,
   ...classificationEn,
   ...classificationHelpEn,
@@ -1492,6 +1497,7 @@ const de: typeof en = {
   ...partnerPageDe,
   ...supplyDe,
   ...stockCountDe,
+  ...articleCommercialDe,
   ...partialFulfillmentDe,
   ...classificationDe,
   ...classificationHelpDe,
