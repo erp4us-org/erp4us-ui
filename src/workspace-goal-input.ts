@@ -1407,11 +1407,21 @@ export class WorkspaceGoalInput {
     this.scheduleLive();
   }
 
-  private scheduleLive() {
+  private stopLive() {
     clearTimeout(this.liveTimer);
     this.liveRequest?.abort();
+  }
+
+  // Goals and questions get no live lookups; only plain search terms do.
+  private scheduleLive() {
+    this.stopLive();
     const text = this.input.value.trim();
-    const query = catalogSearchTerm(text);
+    const query =
+      parseWorkspaceGoal(text) ||
+      missingWorkspaceField(text) ||
+      !this.isCatalogTerm(text)
+        ? null
+        : catalogSearchTerm(text);
     if (!query || query.length < 2 || this.expanded()) {
       this.live.set(null);
       return;
@@ -1475,6 +1485,7 @@ export class WorkspaceGoalInput {
 
   async submit() {
     if (this.busy() || this.assistant()?.working()) return;
+    this.stopLive();
     const preview = this.currentLiteralAttempt();
     const text = this.input.value;
     const requestedTerm = requestedArticleTerm(text);

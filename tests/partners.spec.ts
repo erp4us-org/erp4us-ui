@@ -5,7 +5,22 @@ import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
-import { openWorkspaceSearch, workspaceGoal } from './support/workspace-search';
+import {
+  closeWorkspaceSearch,
+  openPageFilters,
+  openWorkspaceSearch,
+  searchPage,
+  workspaceGoal,
+} from './support/workspace-search';
+
+// The applied role shows as a chip; the filter itself is in the central search.
+function roleChip(page: Page, role: string) {
+  return page.getByRole('main').getByRole('button', {
+    name: new RegExp(
+      `^(Remove filter|Filter entfernen): (Role|Rolle): ${role}$`,
+    ),
+  });
+}
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -130,7 +145,7 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
     const { searchParams } = new URL(request.url());
     expect(
       [...searchParams.keys()].every((key) =>
-        ['limit', 'role', 'after'].includes(key),
+        ['limit', 'role', 'after', 'sort', 'after_name'].includes(key),
       ),
     ).toBe(true);
     expect(searchParams.get('limit')).toBe('25');
@@ -179,9 +194,7 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
   await goal.fill('Browse customers');
   await goal.press('Enter');
   await expect(page).toHaveURL(customerCatalog);
-  await expect(page.getByLabel('Role', { exact: true })).toHaveValue(
-    'customer',
-  );
+  await expect(roleChip(page, 'Customer')).toBeVisible();
   await expect(page.getByRole('link', { name: 'C-001' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'C-026' })).toHaveCount(0);
   expect(requests).toEqual(['customer:null']);
@@ -255,17 +268,20 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
   await expect(catalogCrumb).toHaveAttribute('href', customerCatalog);
   await catalogCrumb.press('Enter');
   await expect(first).toBeVisible();
-  const role = page.getByLabel('Role', { exact: true });
-  await role.focus();
-  await role.selectOption('supplier');
+  // The role filter lives in the central search's page filters.
+  await (
+    await openPageFilters(page)
+  )
+    .getByLabel('Role', { exact: true })
+    .selectOption('supplier');
   await expect(page).toHaveURL(supplierCatalog);
-  await expect(role).toBeFocused();
+  await closeWorkspaceSearch(page);
   await expect(page.getByText('No partners match this filter.')).toBeVisible();
   await page.goBack();
-  await expect(role).toHaveValue('customer');
+  await expect(roleChip(page, 'Customer')).toBeVisible();
   await expect(first).toBeVisible();
   await page.goForward();
-  await expect(role).toHaveValue('supplier');
+  await expect(roleChip(page, 'Supplier')).toBeVisible();
   await expect(page.getByText('No partners match this filter.')).toBeVisible();
   expect(requests.slice(-3)).toEqual([
     'supplier:null',
@@ -298,11 +314,8 @@ test('fixture: German mobile catalog and detail support keyboard and axe', async
   const goal = await openWorkspaceSearch(page);
   await goal.fill('Lieferanten durchsuchen');
   await goal.press('Enter');
-  const role = page.getByLabel('Rolle', { exact: true });
-  await expect(role).toHaveValue('supplier');
-  await expect(role).toHaveAccessibleDescription(
-    /Ein Geschäftspartner kann beide Rollen haben/,
-  );
+  const role = roleChip(page, 'Lieferant');
+  await expect(role).toBeVisible();
   const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
   await help.press('Enter');
   const guide = page.getByRole('complementary', {
@@ -324,25 +337,17 @@ test('fixture: German mobile catalog and detail support keyboard and axe', async
   ).toBeLessThanOrEqual(320);
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();
-  await expect(role).toHaveValue('supplier');
-  const search = page.getByRole('searchbox', {
-    name: 'Partnernummer oder Name',
-  });
-  await expect(search).toHaveAccessibleDescription(
-    /Suche nach Partnernummer oder Name/,
-  );
+  await expect(role).toBeVisible();
   const link = page.getByRole('link', { name: last.code });
   await expect(link).toHaveAttribute('href', `${scopedDetail}&role=supplier`);
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
   ).toEqual([]);
-  await search.press('Tab');
-  const sort = page.getByLabel('Sortieren nach');
-  await expect(sort).toBeFocused();
-  await sort.press('Tab');
-  await expect(
-    page.getByRole('button', { name: 'Geschäftspartner suchen' }),
-  ).toBeFocused();
+  // From the role chip, the keyboard reaches the first result.
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: /^(Filter löschen|Alle Filter löschen)$/ })
+    .focus();
   await page.keyboard.press('Tab');
   const scrollport = page.locator('erp-table-scroll').getByRole('region');
   if (await scrollport.count()) {
@@ -431,17 +436,16 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   await expect(page.getByRole('link', { name: 'C-025' })).toBeVisible();
   await expect(page.getByRole('link', { name: last.code })).toHaveCount(0);
 
-  const field = page.getByRole('searchbox', { name: 'Partner code or name' });
+  // The catalog searches through the central search; compact terms stay in the link.
   const status = page.getByRole('main').getByRole('status');
-  await field.fill(' c-026 ');
-  await field.press('Enter');
+  await searchPage(page, ' c-026 ');
   await expect(status).toHaveText('Matching partners are shown below.');
   await expect(page.getByRole('link', { name: last.code })).toHaveAttribute(
     'href',
     customerDetail,
   );
   await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0);
-  await expect(page).toHaveURL(customerCatalog);
+  await expect(page).toHaveURL(`${customerCatalog}&q=c-026`);
 
   await openWorkspaceSearch(page);
 
@@ -457,30 +461,27 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   const resubmitted = page.waitForResponse(searchRoute);
   await goal.press('Enter');
   await resubmitted;
-  await expect(goal).toHaveValue('');
+  // The header then shows the page's own search text.
+  await expect(page.locator('#workspace-goal')).toHaveValue('c-026');
   await expect(status).toHaveText('Matching partners are shown below.');
   expect(queries).toEqual(['c-026', 'c-026']);
 
-  await field.fill('Synthetic');
-  await field.press('Enter');
+  await searchPage(page, 'Synthetic');
   await expect(status).toHaveText(/Results are incomplete/);
   await expect(page.getByRole('table').getByRole('link')).toHaveText([
     'C-026',
     'C-001',
   ]);
-  await field.fill('missing');
-  await field.press('Enter');
+  await searchPage(page, 'missing');
   await expect(status).toHaveText(
     'No matching partners for this filter in the selected organization.',
   );
   await expect(page.getByRole('table')).toHaveCount(0);
-  await field.fill('denied');
-  await field.press('Enter');
+  await searchPage(page, 'denied');
   await expect(status).toHaveText(
     'This organization does not grant access to business partners.',
   );
-  await field.fill('wrong role');
-  await field.press('Enter');
+  await searchPage(page, 'wrong role');
   await expect(status).toHaveText(
     /Master Data could not provide business partners/,
   );
@@ -494,18 +495,21 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
     'denied',
     'wrong role',
   ]);
-  await page.getByRole('button', { name: 'Back to browsing' }).click();
+  // Removing the search chip returns to browsing the role.
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: 'Remove filter: “wrong role”' })
+    .click();
   await expect(page.getByRole('link', { name: 'C-025' })).toBeVisible();
-  await field.fill('c-026');
-  await field.press('Enter');
+  await searchPage(page, 'c-026');
   await page.getByRole('link', { name: last.code }).press('Enter');
   await expect(page).toHaveURL(customerDetail);
   await expect(page.getByRole('heading', { name: last.name })).toBeVisible();
   await page.goBack();
-  await expect(page).toHaveURL(customerCatalog);
-  await expect(field).toHaveValue('');
-  await expect(page.getByRole('link', { name: 'C-025' })).toBeVisible();
-  expect(queries).toHaveLength(7);
+  // Back restores the search kept in the link.
+  await expect(page).toHaveURL(`${customerCatalog}&q=c-026`);
+  await expect(page.getByRole('link', { name: last.code })).toBeVisible();
+  await expect.poll(() => queries.length).toBe(8);
 });
 
 test('fixture: a scoped German supplier goal cancels its pending search on company change', async ({
@@ -561,27 +565,22 @@ test('fixture: a scoped German supplier goal cancels its pending search on compa
     await goal.press('Enter');
     await started;
     await expect(page).toHaveURL(supplierCatalog);
-    await expect(page.getByLabel('Rolle', { exact: true })).toHaveValue(
-      'supplier',
-    );
-    const field = page.getByRole('searchbox', {
-      name: 'Partnernummer oder Name',
-    });
+    await expect(roleChip(page, 'Lieferant')).toBeVisible();
+    // The header shows the page's search text while the dialog is closed.
+    const field = page.locator('#workspace-goal');
     await expect(field).toHaveValue('NM-SUP');
     await page
       .getByLabel('Mandant und Organisation')
       .selectOption({ index: 1 });
     await aborted;
-    await expect(field).toHaveCount(0);
+    await expect(field).toHaveValue('');
     await expect(page.getByRole('link', { name: last.code })).toHaveCount(0);
     expect(requests).toEqual([searchPath]);
     await page
       .getByLabel('Mandant und Organisation')
       .selectOption({ index: 0 });
     await expect(field).toHaveValue('');
-    await expect(page.getByLabel('Rolle', { exact: true })).toHaveValue(
-      'supplier',
-    );
+    await expect(roleChip(page, 'Lieferant')).toBeVisible();
     await expect.poll(() => browseScopes.length).toBeGreaterThan(0);
     expect(new Set(browseScopes)).toEqual(new Set([organization]));
   } finally {
@@ -624,7 +623,12 @@ test('fixture: empty, unavailable and denied list states; scope change cancels a
   await page.getByRole('button', { name: 'Retry partner list' }).click();
   await expect(status).toHaveText('No partners match this filter.');
   listStatus = 403;
-  await page.getByLabel('Role', { exact: true }).selectOption('supplier');
+  await (
+    await openPageFilters(page)
+  )
+    .getByLabel('Role', { exact: true })
+    .selectOption('supplier');
+  await closeWorkspaceSearch(page);
   await expect(status).toHaveText(
     'This organization does not grant access to business partners.',
   );
