@@ -277,6 +277,21 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
   await lookupResult.press('Enter');
   await expect(page).toHaveURL(`${origin}${bookmark}`);
   await expect(posted).toBeVisible();
+  // The sales flow leads back to the exact order; without the reservation
+  // read the line status stays unlinked. A shipped dispatch completes it.
+  const flow = page.getByRole('navigation', { name: 'Sales order navigation' });
+  const orderHref = `/sales/orders/${order}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
+  await expect(
+    flow.getByRole('link', { name: 'Saved customer order' }),
+  ).toHaveAttribute('href', orderHref);
+  await expect(flow.getByRole('link', { name: /Order/ })).toHaveAttribute(
+    'href',
+    orderHref,
+  );
+  await expect(flow.getByRole('link', { name: /Reservation/ })).toHaveCount(0);
+  await expect(flow.locator('[aria-current="step"]')).toHaveText(
+    /Shipment\s*·\s*recorded as done/,
+  );
   await page.goBack();
   await expect(page).toHaveURL(`${origin}${lookup}`);
   await expect(posted).toBeVisible();

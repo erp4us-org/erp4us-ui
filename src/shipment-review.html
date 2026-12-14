@@ -13,6 +13,12 @@
 } @else if (selection.message; as message) {
   <erp-feedback [message]="labels[message]" />
 } @else if (selection.ref; as ref) {
+  <erp-process-strip
+    [label]="t()('salesNavigation')"
+    [parent]="parent()"
+    [stages]="stages()"
+    current="shipment"
+  />
   <p>{{ scopeLabel() }}</p>
   @if (evidence?.dispatch; as saved) {
     <section class="card" aria-labelledby="shipment-state">
