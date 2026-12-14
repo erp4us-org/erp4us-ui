@@ -23,6 +23,10 @@ stay in erp4us; this file only orders the UI work. Update it when a slice ships.
 
 ## Slices
 
+The [December page review](ui-review-2026-12.md) lists what each page needs
+against the Workspace vision. Slices 3 and 3a build its shared blocks first
+(record header, facts grid, related records, process and task navigators).
+
 | #   | Slice                                                                                                                                                                                                                                                                                                               | Owner basis                         | State       |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ----------- |
 | 1   | **Central search foundation.** Per-page link mode and grant-gated page search; fix search on Warehouses, Kanban and Purchase orders; BOM navigation race; `Find purchase orders` / `Bestellungen finden` and bare `PO-…` numbers; consistent German goal prefixes; search state in links where the page accepts it. | existing                            | done        |
