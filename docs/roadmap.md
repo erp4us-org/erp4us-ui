@@ -58,6 +58,27 @@ against the Workspace vision. Slices 3 and 3a build its shared blocks first
 | 8   | **Smaller owner gaps.** Partial-delivery order create and confirm; supplier catalog import and browse; supplier mail evidence on purchase order documents; purchase line lifecycle; delivery reliability explanation.                                                                                                                    | erp4us#597, #525, #624, Procurement | planned     |
 | 9   | **Measured manufacturing.** _(after Goal 1)_ Measured definitions, planned yield, requirement preview, measured run completion and exact stock.                                                                                                                                                                                          | erp4us#605, #607, #609              | later       |
 
+## Central milestones
+
+The central roadmap maps work to 16 functional milestones and four workstreams
+([strategic tracker erp4us#322](https://github.com/erp4us-org/erp4us/issues/322),
+milestone map in [erp4us#515](https://github.com/erp4us-org/erp4us/pull/515)).
+Workspace work belongs to workstream **X03 – Workspace, UX & AI**; a UI issue
+carries the `roadmap:<code>` label of its primary milestone and links the
+owning requirement. The rows above map as follows:
+
+| Code | Central milestone                         | UI rows                              |
+| ---- | ----------------------------------------- | ------------------------------------ |
+| 01   | Quantities, Units, Prices & Currencies    | 9                                    |
+| 02   | Master Data, Articles & Business Partners | 3a, 6                                |
+| 03   | Inventory, Stock & Warehouse Management   | G3, 4                                |
+| 04   | Sales, Quotations & Orders                | G1, G4, 2, 3b                        |
+| 05   | Procurement & Supplier Management         | G3, 3b, 8                            |
+| 06   | Manufacturing, BOM & Production           | 9                                    |
+| 07   | Fulfillment, Shipping & Delivery          | G1, G3, 8                            |
+| X02  | Platform, Delivery & Operations           | 5, 7                                 |
+| X03  | Workspace, UX & AI                        | G2, G5, 1, 3 and every page standard |
+
 Not planned until owner contracts exist: AI and agent management beyond the
 existing model policy, Solution Designer and Change Management (#191, #189),
 invoices, delivery notes and service orders.
