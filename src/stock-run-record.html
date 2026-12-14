@@ -1,0 +1,140 @@
+<erp-page-heading
+  [title]="t()('stockRunRecord')"
+  [description]="bom()?.name"
+  [crumbs]="crumbs()"
+>
+  <a
+    [routerLink]="[bomRoute, pin().sku, pin().revision]"
+    [queryParams]="scope()"
+  >
+    {{ t()('bomRevision') }} · {{ pin().sku }}/{{ pin().revision }}
+  </a>
+</erp-page-heading>
+
+@if (bom(); as item) {
+  <p>{{ t()('stockRunRecordBoundary') }}</p>
+  <div [hidden]="!!review()">
+    <erp-section [title]="t()('stockRunRecord')">
+      <form class="run-form" (ngSubmit)="prepare()">
+        <erp-warehouse-bin-picker
+          [headers]="headers()"
+          warehouseLabel="stockRunWarehouse"
+          binLabel="stockRunBin"
+          [disabled]="!!review()"
+          (selected)="bin.set($event)"
+        />
+        <div class="run-quantities">
+          <label>
+            {{ t()('stockRunPlanned') }}
+            <input
+              #plannedField
+              [formControl]="planned"
+              inputmode="numeric"
+              maxlength="7"
+            />
+          </label>
+          <label>
+            {{ t()('stockRunGood') }}
+            <input [formControl]="good" inputmode="numeric" maxlength="7" />
+          </label>
+          <label>
+            {{ t()('stockRunShortfall') }}
+            <input
+              [formControl]="shortfall"
+              inputmode="numeric"
+              maxlength="6"
+              aria-describedby="stock-run-shortfall-hint"
+            />
+          </label>
+        </div>
+        <p id="stock-run-shortfall-hint">{{ t()('stockRunShortfallHint') }}</p>
+        <fieldset class="run-quantities">
+          <legend>{{ t()('stockRunMeasuredInputs') }}</legend>
+          @let controls = measured();
+          @for (line of item.lines; track line.position; let i = $index) {
+            <label>
+              <strong>{{ line.name }}</strong>
+              <span>
+                <bdi
+                  >{{ line.sku }}
+                  @if (line.revision) {
+                    / {{ line.revision }}
+                  }
+                </bdi>
+                @if (!line.revision) {
+                  · {{ t()('stockRunUnrevisioned') }}
+                }
+              </span>
+              @if (expected(line.pieces); as batch) {
+                <span>{{ t()('stockRunExpected') }}: {{ batch }} EA</span>
+              }
+              <span>{{ t()('stockRunMeasured') }}</span>
+              <input
+                [formControl]="controls[i]"
+                inputmode="numeric"
+                maxlength="7"
+              />
+            </label>
+          }
+        </fieldset>
+        <div class="actions">
+          <button type="submit">
+            <svg lucideClipboardCheck aria-hidden="true"></svg
+            >{{ t()('stockRunReview') }}
+          </button>
+        </div>
+      </form>
+    </erp-section>
+  </div>
+  @if (review(); as attempt) {
+    <section class="card">
+      <h2 tabindex="-1" #reviewTitle>{{ t()('stockRunReview') }}</h2>
+      <p>{{ attempt.label }}</p>
+      <erp-stock-run-actuals [actuals]="attempt.actuals" [bom]="item" />
+      <p>
+        {{ t()('stockRunId') }}:
+        <a [routerLink]="[runs, attempt.id]" [queryParams]="scope()">{{
+          attempt.id
+        }}</a>
+      </p>
+      @if (uncertain() && !different()) {
+        <erp-feedback [message]="t()('stockRunUncertain')" />
+      }
+      <div class="actions">
+        @if (!locked()) {
+          <button type="button" [disabled]="busy()" (click)="edit()">
+            <svg lucidePencil aria-hidden="true"></svg>{{ t()('stockRunEdit') }}
+          </button>
+        }
+        @if ((!locked() || uncertain()) && !different()) {
+          <button type="button" [disabled]="busy()" (click)="submit(true)">
+            <svg lucideCheck aria-hidden="true"></svg
+            >{{
+              t()(uncertain() ? 'stockRunReplay' : 'stockRunRecordReviewed')
+            }}
+          </button>
+        }
+        @if (notice() && !different()) {
+          <button type="button" [disabled]="busy()" (click)="submit(false)">
+            <svg lucideRefreshCw aria-hidden="true"></svg
+            >{{ t()('stockRunReadAgain') }}
+          </button>
+        }
+      </div>
+    </section>
+  }
+  @if (busy() || notice()) {
+    <erp-feedback
+      [message]="t()(busy() ? 'busy' : (notice() ?? 'stockRunReadFailed'))"
+    />
+  }
+} @else if (basis.isLoading()) {
+  <erp-feedback [message]="t()('busy')" />
+} @else if (basis.value(); as result) {
+  <erp-feedback
+    [message]="t()('message' in result ? result.message : 'stockRunIneligible')"
+  />
+  <button type="button" (click)="basis.reload()">
+    <svg lucideRefreshCw aria-hidden="true"></svg>{{ t()('bomReadAgain') }}
+  </button>
+}

@@ -2,7 +2,16 @@
   [title]="detail()?.name || t()('bomExplorer')"
   [description]="detail()?.identifier"
   [crumbs]="crumbs()"
-/>
+>
+  @if (!access.error() && canRecordRun() && detail(); as item) {
+    <a
+      [routerLink]="[stockRuns, 'new', item.sku, item.revision]"
+      [queryParams]="access.scopeQuery()"
+    >
+      {{ t()('stockRunRecord') }}
+    </a>
+  }
+</erp-page-heading>
 @if (notice(); as message) {
   <erp-feedback [message]="t()(message)" />
   @if (message === 'bomExplorerSignIn') {

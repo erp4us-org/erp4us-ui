@@ -1,0 +1,28 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.run-form,
+.run-evidence {
+  display: grid;
+  gap: var(--section-gap);
+}
+
+.run-quantities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.run-quantities label {
+  display: grid;
+  align-content: end;
+  gap: var(--space-1);
+}
+
+.run-quantities input {
+  inline-size: min(100%, 12ch);
+}

@@ -1,4 +1,4 @@
-import { bomItems, integer } from './bom-explorer-api';
+import { bomItems, integer, type BomDetailRecord } from './bom-explorer-api';
 import { validRevision } from './bom-revision-api';
 import { receiptId } from './purchase-receipt-api';
 import {
@@ -17,6 +17,16 @@ export const stockRunGrants = {
   posting: 'inventory.stock-run.read',
   post: 'inventory.stock-run.post',
 } as const;
+
+export function eligibleStockRunBom(bom: BomDetailRecord) {
+  return (
+    bom.status === 'released' &&
+    bom.source === 'authored' &&
+    bom.version >= 1 &&
+    bom.lines.length >= 1 &&
+    bom.lines.length <= 32
+  );
+}
 
 const skuPattern = /^[A-Z0-9-]{1,32}(?![\s\S])/;
 export const shortfallPattern = /^(?:0|[1-9][0-9]{0,5})(?![\s\S])/;
@@ -64,6 +74,31 @@ export interface StockRunPosting extends StockRunPosition {
   posted_by: string;
   posted_at: string;
   movements: StockRunMovement[];
+}
+
+export function sameStockRunActuals(
+  left: StockRunActuals,
+  right: StockRunActuals,
+) {
+  return (
+    left.sku === right.sku &&
+    left.revision === right.revision &&
+    left.bom_version === right.bom_version &&
+    left.warehouse_id === right.warehouse_id &&
+    left.location_id === right.location_id &&
+    left.planned_output === right.planned_output &&
+    left.good_output === right.good_output &&
+    left.unexplained_shortfall === right.unexplained_shortfall &&
+    left.inputs.length === right.inputs.length &&
+    left.inputs.every((item) =>
+      right.inputs.some(
+        (candidate) =>
+          item.sku === candidate.sku &&
+          item.revision === candidate.revision &&
+          item.quantity === candidate.quantity,
+      ),
+    )
+  );
 }
 
 function decodeItem(

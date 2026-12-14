@@ -1,5 +1,6 @@
 import { capacityDe, capacityEn } from './capacity-messages';
 import { bomExplorerDe, bomExplorerEn } from './bom-explorer-messages';
+import { stockRunDe, stockRunEn } from './stock-run-messages';
 import { pimDe, pimEn } from './article-pim-messages';
 import { documentsDe, documentsEn } from './article-documents-messages';
 import {
@@ -41,6 +42,7 @@ import {
 
 const en = {
   ...bomExplorerEn,
+  ...stockRunEn,
   ...aiModelsEn,
   ...notificationsEn,
   ...purchaseDirectoryEn,
@@ -1332,6 +1334,7 @@ const en = {
 };
 const de: typeof en = {
   ...bomExplorerDe,
+  ...stockRunDe,
   ...aiModelsDe,
   ...notificationsDe,
   ...purchaseDirectoryDe,
