@@ -87,3 +87,17 @@ export async function checkApplicationReadiness(page: Page) {
     ).toBeVisible();
   }
 }
+
+// Numbered list rows show the order number, not the technical ID. Find an
+// order by its exact technical ID the way a user would, then open its reservation.
+export async function openOrderReservation(page: Page, orderId: string) {
+  await page.getByRole('link', { name: 'Sales orders' }).click();
+  await page.getByLabel('Search orders by').selectOption('order_id');
+  await page.getByLabel('Exact reference').fill(orderId);
+  await page.getByRole('button', { name: 'Find orders' }).click();
+  const rows = page
+    .getByRole('table', { name: 'Saved orders' })
+    .getByRole('row');
+  await expect(rows).toHaveCount(2);
+  await rows.nth(1).getByRole('link', { name: 'Check reservation' }).click();
+}

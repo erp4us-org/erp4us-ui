@@ -17,6 +17,7 @@ import {
   checkApplicationReadiness,
   checkAuditorOwnerDenials,
   checkNovaMotionCalculation,
+  openOrderReservation,
   fillKeycloakLogin,
   novaMotion,
 } from './support/preview-browser';
@@ -350,14 +351,14 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   });
   await page.getByRole('link', { name: 'Manufacturing' }).click();
   await page.getByRole('link', { name: 'Sales orders' }).click();
-  const match = page
+  const draftRow = page
     .getByRole('row')
     .filter({ hasText: id })
     .filter({ hasText: 'Atlas Handling Technologies GmbH' })
     .filter({ hasText: 'NM-1000' })
     .filter({ hasText: 'EUR 24,900.00' });
-  await expect(match).toContainText('10 EA');
-  await match.getByRole('button', { name: 'Review confirmation' }).click();
+  await expect(draftRow).toContainText('10 EA');
+  await draftRow.getByRole('button', { name: 'Review confirmation' }).click();
   await expect(
     page.getByText('Confirmation commits the saved commercial terms.', {
       exact: false,
@@ -369,6 +370,15 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   await page.getByRole('button', { name: 'Confirm order' }).click();
   const confirmation = await committed;
   expect(confirmation.status()).toBe(200);
+  const number = confirmation.headers()['sales-order-number'];
+  expect(number).toMatch(/^SO-\d{8,19}$/);
+  // Once numbered, the row shows the order number instead of the technical ID.
+  const match = page
+    .getByRole('row')
+    .filter({ has: page.getByRole('link', { name: number, exact: true }) })
+    .filter({ hasText: 'Atlas Handling Technologies GmbH' })
+    .filter({ hasText: 'NM-1000' })
+    .filter({ hasText: 'EUR 24,900.00' });
   if (execution)
     expect(await confirmation.json()).toMatchObject({
       line: { id: line.id, shipment_terms: 'ship-complete' },
@@ -635,12 +645,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
       try {
         const approver = await context.newPage();
         await login(approver, user);
-        await approver.getByRole('link', { name: 'Sales orders' }).click();
-        await approver
-          .getByRole('row')
-          .filter({ hasText: id })
-          .getByRole('link', { name: 'Check reservation' })
-          .click();
+        await openOrderReservation(approver, id);
         await expect(
           approver.getByText(/Reviewed draft total: EUR 1882\.40/),
         ).toBeVisible();
@@ -687,17 +692,12 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     try {
       const issuer = await context.newPage();
       await login(issuer, 'purchase-issuer');
-      await issuer.getByRole('link', { name: 'Sales orders' }).click();
       const unissued = issuer.waitForResponse(
         (response) =>
           batchPath.test(response.url()) &&
           response.request().method() === 'GET',
       );
-      await issuer
-        .getByRole('row')
-        .filter({ hasText: id })
-        .getByRole('link', { name: 'Check reservation' })
-        .click();
+      await openOrderReservation(issuer, id);
       expect((await unissued).status()).toBe(404); // Neither approval issued anything.
       await expect(
         issuer.getByRole('button', { name: 'Save draft purchase terms' }),

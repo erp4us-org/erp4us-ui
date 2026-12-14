@@ -5,7 +5,7 @@ import {
   type Page,
   type Request,
 } from '@playwright/test';
-import { novaMotion } from './support/preview-browser';
+import { novaMotion, openOrderReservation } from './support/preview-browser';
 
 type Login = (page: Page, user: 'purchase-receiver') => Promise<void>;
 
@@ -35,12 +35,7 @@ async function withReceiver<T>(
   try {
     const page = await context.newPage();
     await login(page, 'purchase-receiver');
-    await page.getByRole('link', { name: 'Sales orders' }).click();
-    await page
-      .getByRole('row')
-      .filter({ hasText: orderId })
-      .getByRole('link', { name: 'Check reservation' })
-      .click();
+    await openOrderReservation(page, orderId);
     await expect(
       page.getByRole('heading', { name: 'Issued purchase orders' }),
     ).toHaveCount(0);
