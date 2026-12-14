@@ -15,6 +15,11 @@ export const navigatorEn = {
   stageReservation: 'Reservation',
   stageShipment: 'Shipment',
   stageProposal: 'Proposal',
+  stagePurchase: 'Purchase',
+  homeProcessTitle: 'Quotation to shipment',
+  homeExamples: 'Try asking',
+  homeTasksPending:
+    'Your tasks and favorites appear here once the services provide them.',
   stageReceipt: 'Receipt',
   purchaseFlow: 'Purchase order steps',
   purchaseSupplierAtIssuance: 'As recorded when the order was issued.',
@@ -42,6 +47,11 @@ export const navigatorDe: Record<keyof typeof navigatorEn, string> = {
   stageReservation: 'Reservierung',
   stageShipment: 'Versand',
   stageProposal: 'Vorschlag',
+  stagePurchase: 'Einkauf',
+  homeProcessTitle: 'Vom Angebot bis zum Versand',
+  homeExamples: 'Zum Beispiel',
+  homeTasksPending:
+    'Deine Aufgaben und Favoriten erscheinen hier, sobald die Dienste sie bereitstellen.',
   stageReceipt: 'Wareneingang',
   purchaseFlow: 'Bestellschritte',
   purchaseSupplierAtIssuance: 'Wie bei der Auslösung der Bestellung erfasst.',
