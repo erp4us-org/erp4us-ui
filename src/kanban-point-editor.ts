@@ -11,7 +11,10 @@ import {
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { LucideCheck, LucideX } from '@lucide/angular';
 import { decodeTerms, type KanbanPoint, type KanbanSetup } from './kanban-api';
-import { KanbanBinPicker, type KanbanBinChoice } from './kanban-bin-picker';
+import {
+  WarehouseBinPicker,
+  type WarehouseBinChoice,
+} from './warehouse-bin-picker';
 import { Preferences } from './preferences';
 import { Feedback } from './ui';
 
@@ -25,7 +28,7 @@ export interface PointReview {
   selector: 'erp-kanban-point-editor',
   imports: [
     Feedback,
-    KanbanBinPicker,
+    WarehouseBinPicker,
     LucideCheck,
     LucideX,
     ReactiveFormsModule,
@@ -65,7 +68,7 @@ export interface PointReview {
             @if (initialSource(); as bin) {
               <p>{{ t()('kanbanCurrentBin') }}: {{ bin.label }}</p>
             }
-            <erp-kanban-bin-picker
+            <erp-warehouse-bin-picker
               [headers]="headers()"
               warehouseLabel="kanbanSourceWarehouse"
               binLabel="kanbanSource"
@@ -77,7 +80,7 @@ export interface PointReview {
             @if (initialDestination(); as bin) {
               <p>{{ t()('kanbanCurrentBin') }}: {{ bin.label }}</p>
             }
-            <erp-kanban-bin-picker
+            <erp-warehouse-bin-picker
               [headers]="headers()"
               warehouseLabel="kanbanDestinationWarehouse"
               binLabel="kanbanDestination"
@@ -133,15 +136,15 @@ export interface PointReview {
 export class KanbanPointEditor implements OnInit {
   readonly headers = input.required<Record<string, string>>();
   readonly point = input<KanbanPoint>();
-  readonly initialSource = input<KanbanBinChoice>();
-  readonly initialDestination = input<KanbanBinChoice>();
+  readonly initialSource = input<WarehouseBinChoice>();
+  readonly initialDestination = input<WarehouseBinChoice>();
   readonly reviewed = output<PointReview>();
   readonly dismissed = output<void>();
   private readonly reviewTrigger =
     viewChild.required<ElementRef<HTMLButtonElement>>('reviewTrigger');
   protected readonly t = inject(Preferences).t;
-  protected readonly source = signal<KanbanBinChoice | null>(null);
-  protected readonly destination = signal<KanbanBinChoice | null>(null);
+  protected readonly source = signal<WarehouseBinChoice | null>(null);
+  protected readonly destination = signal<WarehouseBinChoice | null>(null);
   protected readonly invalid = signal(false);
   protected readonly form = new FormGroup({
     sku: new FormControl('', { nonNullable: true }),

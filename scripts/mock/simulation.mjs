@@ -39,10 +39,14 @@ import {
   partialOrder,
   partialPermission,
 } from './partial-fulfillment.mjs';
+import {
+  createStockRunScenario,
+  stockRunArticles,
+  stockRunPermission,
+  stockRunPermissions,
+} from './stock-runs.mjs';
 
-const origin = 'http://127.0.0.1:4200';
 const issuer = '/__mock/identity';
-const callback = `${origin}/auth/callback`;
 const clientId = 'erp4us-workspace';
 const modes = [
   'normal',
@@ -54,6 +58,7 @@ const modes = [
   'model-review',
   'partial-fulfillment',
   'kanban',
+  'stock-runs',
   'evidence-disabled',
   'evidence-partial',
   'evidence-outage',
@@ -121,14 +126,33 @@ function controls(response, mode) {
         ? `<p><a href="/sales/orders/${partialOrder.id}?tenant=${tenant}&amp;organization=${organization}">Open ${partialOrder.order_number}</a></p>`
         : mode === 'kanban'
           ? `<p><a href="/warehouses/kanban/points/${kanbanPoint}?tenant=${tenant}&amp;organization=${organization}">Open the ferrule replenishment point</a></p>`
-          : ''
+          : mode === 'stock-runs'
+            ? '<p><a href="/manufacturing/stock-runs">Open stockable production runs</a></p>'
+            : ''
     }</html>`);
 }
 
 function initialScenario(mode) {
+  const rehearsal = mode === 'stock-runs';
   return {
     mode,
-    catalog: structuredClone(articles),
+    catalog: structuredClone(
+      rehearsal ? [...articles, ...stockRunArticles] : articles,
+    ),
+    session: rehearsal
+      ? {
+          ...session,
+          grants: session.grants.map((grant) =>
+            grant.tenant_id === tenant
+              ? {
+                  ...grant,
+                  permissions: [...grant.permissions, ...stockRunPermissions],
+                }
+              : grant,
+          ),
+        }
+      : session,
+    stockRuns: rehearsal ? createStockRunScenario(session.actor_id) : null,
     notificationState: 'unread',
     modelPolicy: initialModelPolicy(mode),
     documents: newDocumentsScenario(),
@@ -137,7 +161,8 @@ function initialScenario(mode) {
   };
 }
 
-export function createSimulation() {
+export function createSimulation(origin = 'http://127.0.0.1:4200') {
+  const callback = `${origin}/auth/callback`;
   let scenario = initialScenario('normal');
   const token = randomUUID();
   const codes = new Map();
@@ -229,9 +254,9 @@ export function createSimulation() {
     if (!/^\/v\d+\//.test(path)) return unsupported();
     if (request.headers.authorization !== `Bearer ${token}`)
       return reject(401, 'simulation_sign_in_required');
-    if (get && path === '/v1/session') return reply(session);
+    if (get && path === '/v1/session') return reply(scenario.session);
 
-    const grant = session.grants.find(
+    const grant = scenario.session.grants.find(
       ({ tenant_id, organization_id }) =>
         tenant_id === request.headers['x-erp4us-tenant'] &&
         organization_id === request.headers['x-erp4us-organization'],
@@ -251,6 +276,18 @@ export function createSimulation() {
     };
     const records =
       activeMode === 'empty' || grant.tenant_id !== tenant ? [] : catalog;
+    const stockRunAccess =
+      activeMode === 'stock-runs' ? stockRunPermission(method, path) : null;
+    if (stockRunAccess)
+      return scoped(stockRunAccess, async () => {
+        const result = activeScenario.stockRuns(
+          method,
+          path,
+          query,
+          get ? undefined : await json(request),
+        );
+        return send(response, result.status, result.json);
+      });
     const kanban =
       activeMode === 'kanban' ? kanbanPermission(method, path) : null;
     if (kanban)

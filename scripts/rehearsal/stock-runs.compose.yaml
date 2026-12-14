@@ -1,0 +1,7 @@
+services:
+  manufacturing:
+    environment:
+      MANUFACTURING_MASTER_DATA_ADDR: master-data:8080
+  inventory:
+    environment:
+      INVENTORY_STOCK_RUN_MANUFACTURING_PEER: manufacturing:8090

@@ -17,6 +17,7 @@ import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import { supplierPricesRoute } from './supplier-prices-api';
 import { bomRevisionRoute } from './bom-revision-api';
 import { bomExplorerRoute } from './bom-explorer-api';
+import { stockRunGrants, stockRunsRoute } from './stock-run-api';
 import { supplierQuoteRoute } from './supplier-quote-api';
 import { issuedPurchaseRoute } from './purchase-batch-api';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
@@ -162,11 +163,22 @@ const registration: ShellRegistration = {
               id: 'bom-explorer',
               label: 'bomExplorer',
               route: bomExplorerRoute,
+              permissions: ['manufacturing.plan.read'],
+            },
+            {
+              id: 'stock-runs',
+              label: 'stockRuns',
+              route: stockRunsRoute,
+              anyPermission: [stockRunGrants.read, stockRunGrants.posting],
             },
           ],
         },
       ],
-      permissions: ['manufacturing.plan.read'],
+      anyPermission: [
+        'manufacturing.plan.read',
+        stockRunGrants.read,
+        stockRunGrants.posting,
+      ],
     },
     {
       schemaVersion: 1,
@@ -545,6 +557,24 @@ const routes: Routes = [
     path: `${partnersRoute.slice(1)}/:id`,
     component: PartnerDetail,
     data: { module: 'master-data', panel: 'partner-guide' },
+  },
+  {
+    path: stockRunsRoute.slice(1),
+    loadComponent: () =>
+      import('./stock-run-workspace').then((page) => page.StockRunWorkspace),
+    data: { module: 'manufacturing' },
+  },
+  {
+    path: `${stockRunsRoute.slice(1)}/new/:sku/:revision`,
+    loadComponent: () =>
+      import('./stock-run-workspace').then((page) => page.StockRunWorkspace),
+    data: { module: 'manufacturing', record: true },
+  },
+  {
+    path: `${stockRunsRoute.slice(1)}/:id`,
+    loadComponent: () =>
+      import('./stock-run-workspace').then((page) => page.StockRunWorkspace),
+    data: { module: 'manufacturing' },
   },
   {
     path: bomExplorerRoute.slice(1),

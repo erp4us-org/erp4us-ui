@@ -48,7 +48,7 @@ import {
   type KanbanStatus,
   type KanbanTerms,
 } from './kanban-api';
-import type { KanbanBinChoice } from './kanban-bin-picker';
+import type { WarehouseBinChoice } from './warehouse-bin-picker';
 import { kanbanReadNotice } from './kanban-messages';
 import { KanbanPointEditor, type PointReview } from './kanban-point-editor';
 import { FilterBar } from './filter-bar';
@@ -78,7 +78,7 @@ type Review =
   | { kind: 'fulfill'; request: KanbanRequest; body: KanbanFulfill };
 type Side = 'source' | 'destination';
 type BinStock = NonNullable<ReturnType<typeof decodeBinStock>>;
-type BinLayout = KanbanBinChoice & { active: boolean; revision: number };
+type BinLayout = WarehouseBinChoice & { active: boolean; revision: number };
 
 const field = () => new FormControl('', { nonNullable: true });
 
@@ -394,7 +394,7 @@ export class KanbanBoard implements OnInit {
     return layouts;
   }
 
-  protected binChoice(side: Side, terms: KanbanTerms): KanbanBinChoice {
+  protected binChoice(side: Side, terms: KanbanTerms): WarehouseBinChoice {
     const result = this.binLayouts()?.[side];
     return result?.kind === 'ok'
       ? result.value

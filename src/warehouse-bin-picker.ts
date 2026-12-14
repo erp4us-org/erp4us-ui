@@ -8,21 +8,19 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import type { KanbanBin } from './kanban-api';
-import { kanbanReadNotice } from './kanban-messages';
 import type { Message } from './messages';
 import { PartialWarehousePicker } from './partial-warehouse-picker';
 import { Preferences } from './preferences';
 import { Feedback } from './ui';
 import { readWarehouseLayout, type Warehouse } from './warehouse-api';
 
-export interface KanbanBinChoice {
-  bin: KanbanBin;
+export interface WarehouseBinChoice {
+  bin: { warehouse_id: string; location_id: string };
   label: string;
 }
 
 @Component({
-  selector: 'erp-kanban-bin-picker',
+  selector: 'erp-warehouse-bin-picker',
   imports: [Feedback, PartialWarehousePicker, ReactiveFormsModule],
   template: `
     <erp-partial-warehouse-picker
@@ -39,7 +37,11 @@ export interface KanbanBinChoice {
       ) {
         <label>
           {{ t()(binLabel()) }}
-          <select [formControl]="selection" (change)="chooseBin()">
+          <select
+            [value]="selection.value"
+            [disabled]="disabled()"
+            (change)="chooseBin($event)"
+          >
             <option value="">{{ t()('locatedChooseBin') }}</option>
             @for (bin of bins(); track bin.id) {
               <option [value]="bin.id">{{ bin.name }} · {{ bin.code }}</option>
@@ -67,14 +69,22 @@ export interface KanbanBinChoice {
     }
   `,
 })
-export class KanbanBinPicker {
+export class WarehouseBinPicker {
   readonly headers = input.required<Record<string, string>>();
   readonly warehouseLabel = input.required<Message>();
   readonly binLabel = input.required<Message>();
   readonly disabled = input(false);
-  readonly selected = output<KanbanBinChoice | null>();
+  readonly selected = output<WarehouseBinChoice | null>();
   protected readonly t = inject(Preferences).t;
-  protected readonly notices = kanbanReadNotice;
+  protected readonly notices = {
+    denied: 'stockDenied',
+    missing: 'warehouseReadFailed',
+    unavailable: 'stockOwnerUnavailable',
+    invalid: 'warehouseInvalid',
+    failed: 'warehouseReadFailed',
+    stale: 'warehouseStale',
+    conflict: 'warehouseStale',
+  } as const;
   protected readonly selection = new FormControl('', { nonNullable: true });
   private readonly warehouse = signal<Warehouse | null>(null);
   protected readonly layout = resource({
@@ -100,8 +110,9 @@ export class KanbanBinPicker {
     this.selected.emit(null);
   }
 
-  protected chooseBin() {
-    if (this.disabled()) return;
+  protected chooseBin(event: Event) {
+    if (this.disabled() || !(event.target instanceof HTMLSelectElement)) return;
+    this.selection.setValue(event.target.value);
     const result = this.layout.value();
     const location = this.bins().find(({ id }) => id === this.selection.value);
     if (result?.kind !== 'ok' || !result.value.warehouse.active || !location) {

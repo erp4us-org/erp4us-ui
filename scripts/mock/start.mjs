@@ -2,7 +2,12 @@ import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createSimulation, send } from './simulation.mjs';
 
-const simulation = createSimulation();
+const port = process.env.ERP4US_MOCK_UI_PORT ?? '4200';
+if (!/^[1-9]\d{3,4}$/.test(port) || Number(port) > 65535)
+  throw new Error(
+    'ERP4US_MOCK_UI_PORT must be a loopback port from 1000 to 65535',
+  );
+const simulation = createSimulation(`http://127.0.0.1:${port}`);
 const api = createServer((request, response) => {
   void simulation(request, response).catch(() => {
     if (!response.headersSent)
@@ -18,7 +23,7 @@ api.listen(0, '127.0.0.1', () => {
       'serve',
       '--build-target=workspace:build:mock',
       '--host=127.0.0.1',
-      '--port=4200',
+      `--port=${port}`,
       '--proxy-config=scripts/mock/proxy.cjs',
     ],
     {

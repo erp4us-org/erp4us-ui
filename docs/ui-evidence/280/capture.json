@@ -1,0 +1,66 @@
+[
+  {
+    "image": "released-boms.png",
+    "sourceSha": "aada7d4cd0e432e4cb0756da7b1ca2f6983a98af",
+    "trackedChanges": false,
+    "scenario": "stock-run-released-boms",
+    "route": "/manufacturing/boms",
+    "viewport": {
+      "width": 1280,
+      "height": 900
+    },
+    "locale": "en",
+    "theme": "system",
+    "colorScheme": "light",
+    "density": "comfortable",
+    "setup": "Running mock build: NovaMotion stock-runs scenario"
+  },
+  {
+    "image": "actuals-review.png",
+    "sourceSha": "aada7d4cd0e432e4cb0756da7b1ca2f6983a98af",
+    "trackedChanges": false,
+    "scenario": "stock-run-actuals-review",
+    "route": "/manufacturing/stock-runs/new/CUT-BLANK/A",
+    "viewport": {
+      "width": 1280,
+      "height": 900
+    },
+    "locale": "en",
+    "theme": "system",
+    "colorScheme": "light",
+    "density": "comfortable",
+    "setup": "Running mock build: NovaMotion stock-runs scenario"
+  },
+  {
+    "image": "blank-posted.png",
+    "sourceSha": "aada7d4cd0e432e4cb0756da7b1ca2f6983a98af",
+    "trackedChanges": false,
+    "scenario": "stock-run-blank-posted",
+    "route": "/manufacturing/stock-runs/0a969a22-71f6-41de-ae84-e752fb64aa44",
+    "viewport": {
+      "width": 1280,
+      "height": 900
+    },
+    "locale": "en",
+    "theme": "system",
+    "colorScheme": "light",
+    "density": "comfortable",
+    "setup": "Running mock build: NovaMotion stock-runs scenario"
+  },
+  {
+    "image": "shaft-posted-mobile.png",
+    "sourceSha": "aada7d4cd0e432e4cb0756da7b1ca2f6983a98af",
+    "trackedChanges": false,
+    "scenario": "stock-run-shaft-posted-mobile",
+    "route": "/manufacturing/stock-runs/c144d9c0-3b25-402a-848d-0fb1664a72d2",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "locale": "en",
+    "theme": "system",
+    "colorScheme": "light",
+    "density": "comfortable",
+    "setup": "Running mock build: NovaMotion stock-runs scenario"
+  }
+]

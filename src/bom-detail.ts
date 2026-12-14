@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideRefreshCw } from '@lucide/angular';
+import { ArticleApi } from './article-api';
 import { bomExplorerAccess } from './bom-explorer-access';
 import { BomProcess } from './bom-process';
 import { BomDraftCreate } from './bom-draft-create';
@@ -15,7 +16,13 @@ import {
 import { validRevision, validSku } from './bom-revision-api';
 import { Preferences } from './preferences';
 import { recordLinkScope, recordScopeQuery } from './record-links';
+import {
+  eligibleStockRunBom,
+  stockRunGrants,
+  stockRunsRoute,
+} from './stock-run-api';
 import { Feedback, PageHeading, Section, StatusLabel, type Crumb } from './ui';
+import { warehouseGrants } from './warehouse-api';
 
 @Component({
   imports: [
@@ -43,10 +50,26 @@ import { Feedback, PageHeading, Section, StatusLabel, type Crumb } from './ui';
   `,
 })
 export class BomDetail {
+  private readonly api = inject(ArticleApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly t = inject(Preferences).t;
   protected readonly base = bomExplorerRoute;
+  protected readonly stockRuns = stockRunsRoute;
+  protected readonly canRecordRun = computed(() => {
+    const bom = this.detail();
+    const permissions = this.api.grant()?.permissions;
+    return (
+      bom &&
+      eligibleStockRunBom(bom) &&
+      [
+        stockRunGrants.read,
+        stockRunGrants.complete,
+        stockRunGrants.unitRoles,
+        warehouseGrants.layout,
+      ].every((permission) => permissions?.includes(permission))
+    );
+  });
   private readonly path = toSignal(this.route.paramMap, { requireSync: true });
   private readonly query = toSignal(this.route.queryParamMap, {
     requireSync: true,

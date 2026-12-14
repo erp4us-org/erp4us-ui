@@ -1,0 +1,319 @@
+<erp-page-heading
+  [title]="bom()?.name ?? completion()?.sku ?? t()('stockRuns')"
+  [description]="
+    completion() ? completion()?.sku + '/' + completion()?.revision : undefined
+  "
+  [crumbs]="crumbs()"
+>
+  <button
+    type="button"
+    [disabled]="busy() || completionRead.isLoading() || postingRead.isLoading()"
+    (click)="refresh()"
+  >
+    <svg lucideRefreshCw aria-hidden="true"></svg>{{ t()('stockRunReadAgain') }}
+  </button>
+</erp-page-heading>
+
+<div class="run-evidence">
+  <div class="actions">
+    @if (completion()) {
+      <erp-status-label tone="success">{{
+        t()('stockRunRecorded')
+      }}</erp-status-label>
+    }
+    @if (posting()) {
+      <erp-status-label tone="success">{{
+        t()('stockRunPosted')
+      }}</erp-status-label>
+    }
+  </div>
+  @if (position()) {
+    <p>
+      <strong>{{ t()('stockRunBin') }}:</strong>
+      @if (binLabel(); as label) {
+        {{ label }}
+      } @else {
+        {{ t()(positionLoading() ? 'busy' : 'stockRunBinUnknown') }}
+      }
+    </p>
+  }
+  @if (mismatch()) {
+    <erp-feedback tone="error" [message]="t()('stockRunPostingMismatch')" />
+  }
+  <erp-section [title]="t()('stockRunCompletion')">
+    @if (completion(); as actuals) {
+      <erp-stock-run-actuals [actuals]="actuals" [bom]="bom()" />
+      <p>{{ t()('stockRunShortfallHint') }}</p>
+      @if (bom(); as item) {
+        <a
+          [routerLink]="[bomRoute, item.sku, item.revision]"
+          [queryParams]="scope()"
+          >{{ t()('bomRevision') }} · {{ item.identifier }}</a
+        >
+      }
+    } @else {
+      <erp-feedback
+        [message]="
+          t()(
+            completionRead.isLoading()
+              ? 'busy'
+              : allowed('manufacturing.stock-run.read')
+                ? readNotice(completionRead.value(), 'stockRunNoCompletion')
+                : 'stockRunDenied'
+          )
+        "
+      />
+    }
+  </erp-section>
+
+  <erp-section [title]="t()('stockRunPosting')">
+    @if (posting(); as saved) {
+      <p>
+        {{ t()('stockObservedAt') }}:
+        <time [attr.datetime]="saved.posted_at">{{ saved.posted_at }}</time>
+      </p>
+      <ul>
+        @for (movement of saved.movements; track movement.movement_id) {
+          <li>
+            <bdi
+              >{{ movement.sku }}
+              @if (movement.revision) {
+                / {{ movement.revision }}
+              }
+            </bdi>
+            ·
+            {{
+              t()(
+                movement.quantity.startsWith('-')
+                  ? 'stockRunDebit'
+                  : 'stockRunCredit'
+              )
+            }}
+            · {{ movement.quantity }} EA
+          </li>
+        }
+      </ul>
+      @if (!postingRead.isLoading() && postingRead.value()?.kind !== 'ok') {
+        <erp-feedback
+          [message]="t()(readNotice(postingRead.value(), 'stockRunNoPosting'))"
+        />
+      }
+    } @else {
+      <erp-feedback
+        [message]="
+          t()(
+            postingRead.isLoading()
+              ? 'busy'
+              : allowed('inventory.stock-run.read')
+                ? readNotice(postingRead.value(), 'stockRunNoPosting')
+                : 'stockRunDenied'
+          )
+        "
+      />
+      @if (uncertain()) {
+        <erp-feedback [message]="t()('stockRunUncertain')" />
+      }
+      @if (notice(); as message) {
+        <erp-feedback [message]="t()(message)" />
+      }
+      @if (review()) {
+        <h3 #reviewTitle tabindex="-1">{{ t()('stockRunPostReview') }}</h3>
+        <p>{{ t()('stockRunPostBoundary') }}</p>
+        <div class="actions">
+          <button
+            type="button"
+            [disabled]="
+              busy() ||
+              postingRead.isLoading() ||
+              (!uncertain() && !canReview())
+            "
+            (click)="post()"
+          >
+            <svg lucideCheck aria-hidden="true"></svg
+            >{{ t()(uncertain() ? 'stockRunReplay' : 'stockRunPost') }}
+          </button>
+          @if (!uncertain()) {
+            <button type="button" [disabled]="busy()" (click)="cancel()">
+              <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+            </button>
+          }
+        </div>
+        @if (busy()) {
+          <erp-feedback [message]="t()('busy')" />
+        }
+      } @else if (canReview()) {
+        <button #reviewButton type="button" (click)="prepare()">
+          <svg lucideClipboardCheck aria-hidden="true"></svg
+          >{{ t()('stockRunPostReview') }}
+        </button>
+      } @else if (completion() && !canPost()) {
+        <p>{{ t()('stockRunPostReadOnly') }}</p>
+      }
+    }
+  </erp-section>
+
+  @if (position()) {
+    <section
+      erpListPanel
+      headingId="run-stock"
+      [title]="t()('stockRunCurrentStock')"
+      aria-labelledby="run-stock"
+    >
+      <p>{{ t()('stockRunCurrentHint') }}</p>
+      @if (!allowed('inventory.warehouse-stock.read')) {
+        <erp-feedback [message]="t()('stockRunDenied')" />
+      } @else if (stock.isLoading()) {
+        <erp-feedback [message]="t()('busy')" />
+      } @else if (stock.value(); as balances) {
+        <erp-table-scroll labelledBy="run-stock">
+          <table class="workspace-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ t()('sku') }}</th>
+                <th scope="col">{{ t()('stockRevision') }}</th>
+                <th scope="col">{{ t()('stockPhysical') }} (EA)</th>
+                <th scope="col">{{ t()('warehouseFree') }} (EA)</th>
+                <th scope="col">{{ t()('stockHeld') }} (EA)</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of balances; track item.sku) {
+                <tr>
+                  <th scope="row">
+                    <bdi>{{ item.sku }}</bdi>
+                  </th>
+                  <td>{{ item.revision ?? t()('stockRunUnrevisioned') }}</td>
+                  @if (
+                    item.read.kind === 'ok' && item.read.value.total;
+                    as balance
+                  ) {
+                    <td>{{ balance.physical ?? t()('stockNotEvidenced') }}</td>
+                    <td>{{ balance.available }}</td>
+                    <td>{{ balance.reserved ?? t()('stockNotEvidenced') }}</td>
+                  } @else {
+                    <td colspan="3">
+                      {{
+                        t()(
+                          item.read.kind === 'ok'
+                            ? 'stockRunNoBalance'
+                            : readNotice(item.read, 'warehouseStockMissing')
+                        )
+                      }}
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </erp-table-scroll>
+      }
+    </section>
+  }
+
+  @if (posting(); as saved) {
+    <section
+      erpListPanel
+      headingId="run-journal"
+      [title]="t()('stockRunJournal')"
+      aria-labelledby="run-journal"
+    >
+      @if (allowed('inventory.warehouse-stock.journal.read')) {
+        <a
+          [routerLink]="[warehouseRoute, saved.warehouse_id]"
+          [queryParams]="scope()"
+          fragment="warehouse-journal"
+          >{{ t()('stockRunJournalLink') }}</a
+        >
+      }
+      @if (!allowed('inventory.warehouse-stock.journal.read')) {
+        <erp-feedback [message]="t()('stockRunDenied')" />
+      } @else if (journal.isLoading()) {
+        <erp-feedback [message]="t()('busy')" />
+      } @else if (journal.value(); as entries) {
+        @if (entries.kind === 'ok') {
+          @if (entries.value.length < saved.movements.length) {
+            <erp-feedback [message]="t()('stockRunJournalPending')" />
+          }
+          @if (entries.value.length) {
+            <erp-table-scroll labelledBy="run-journal">
+              <table class="workspace-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ t()('sku') }}</th>
+                    <th scope="col">{{ t()('stockRunDelta') }}</th>
+                    <th scope="col">{{ t()('stockRunMovement') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (
+                    entry of entries.value;
+                    track entry.references.movement_id
+                  ) {
+                    @if ('sku' in entry.item) {
+                      <tr>
+                        <th scope="row">
+                          <bdi
+                            >{{ entry.item.sku }}
+                            @if (entry.item.revision) {
+                              / {{ entry.item.revision }}
+                            }
+                          </bdi>
+                        </th>
+                        <td>{{ entry.warehouse_delta }}</td>
+                        <td>
+                          <bdi>{{ entry.references.movement_id }}</bdi>
+                        </td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            </erp-table-scroll>
+          }
+        } @else {
+          <erp-feedback
+            [message]="t()(readNotice(entries, 'stockRunReadFailed'))"
+          />
+        }
+      }
+    </section>
+  }
+
+  <details class="card">
+    <summary>{{ t()('stockRunReferences') }}</summary>
+    <p>
+      {{ t()('stockRunId') }}: <bdi>{{ id() }}</bdi>
+    </p>
+    @if (position(); as target) {
+      <p>
+        {{ t()('warehouseId') }}: <bdi>{{ target.warehouse_id }}</bdi>
+      </p>
+      <p>
+        {{ t()('warehouseLocation') }}: <bdi>{{ target.location_id }}</bdi>
+      </p>
+    }
+    @if (completion(); as actuals) {
+      <p>{{ t()('stockRunUnitPins') }}</p>
+      <ul>
+        @for (pin of actuals.unit_role_pins; track pin.sku) {
+          <li>
+            {{ pin.sku }} · {{ pin.unit_roles_revision }} ·
+            <bdi>{{ pin.article_id }}</bdi>
+          </li>
+        }
+      </ul>
+    }
+    @if (posting(); as saved) {
+      <p>
+        {{ t()('stockRunPosting') }}: <bdi>{{ saved.posting_id }}</bdi>
+      </p>
+      <ul>
+        @for (movement of saved.movements; track movement.movement_id) {
+          <li>
+            {{ movement.sku }} · <bdi>{{ movement.movement_id }}</bdi>
+          </li>
+        }
+      </ul>
+    }
+  </details>
+</div>

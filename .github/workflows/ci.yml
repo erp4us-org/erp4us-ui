@@ -441,3 +441,40 @@ jobs:
       - run: npm ci
       - uses: ./.github/actions/install-ci-chromium
       - run: bash scripts/rehearsal/receipt-timing.sh backend
+
+  pinned-stock-runs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: erp4us-ui-stock-runs-ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Checkout the exact standalone stock run owners
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: erp4us-org/erp4us
+          ref: 96a72d3513296801d413fc08d0e83414b1d00db9
+          path: backend
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci
+      - uses: ./.github/actions/install-ci-chromium
+      - name: Capture the running mock workspace
+        env:
+          ERP4US_STOCK_RUN_MOCK_E2E: '1'
+        run: npm run test:e2e -- tests/stock-run.spec.ts --grep 'mock profile:' --workers=1 --output=test-results/stock-run-mock
+      - run: bash scripts/rehearsal/stock-runs.sh backend
+        if: ${{ !cancelled() }}
+      - name: Save mock and real owner browser evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stock-run-browser-${{ github.run_attempt }}-${{ github.sha }}
+          path: |
+            test-results/stock-run-live/**/design-reference-stock-run-live-*
+            test-results/stock-run-mock/**/design-reference-stock-run-*
+          if-no-files-found: warn
