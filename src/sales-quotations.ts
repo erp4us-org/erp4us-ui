@@ -213,9 +213,16 @@ type Loaded =
                         <bdi>{{ item.offer.customer.name }}</bdi>
                       </td>
                       <td>
-                        <bdi>{{ item.offer.line.sku }}</bdi> ({{
-                          item.offer.line.product_revision
-                        }}) · {{ pieces(item.offer.line.pieces) }} EA
+                        @let first = item.offer.lines[0];
+                        <bdi>{{ first.sku }}</bdi> ({{
+                          first.product_revision
+                        }}) · {{ pieces(first.pieces) }} EA
+                        @if (item.offer.lines.length > 1) {
+                          <span class="more"
+                            >+ {{ item.offer.lines.length - 1 }}
+                            {{ t()('quotationMoreLines') }}</span
+                          >
+                        }
                       </td>
                       <td>
                         {{ item.offer.currency }} {{ money(item.offer.total) }}
@@ -322,8 +329,7 @@ export class SalesQuotations {
             item.issuance?.number ?? '',
             item.offer.customer.code,
             item.offer.customer.name,
-            item.offer.line.sku,
-            item.offer.line.name,
+            ...item.offer.lines.flatMap((line) => [line.sku, line.name]),
           ].some((value) => value.toLocaleLowerCase().includes(term))),
     );
   });

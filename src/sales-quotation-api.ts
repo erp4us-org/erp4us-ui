@@ -26,17 +26,27 @@ export const quotationStatuses = [
 ] as const;
 export type QuotationStatus = (typeof quotationStatuses)[number];
 
+export type QuotationLine = {
+  // Owner line id; Sales 2.x returns its single line without one.
+  id: string | null;
+  sku: string;
+  product_revision: string;
+  name: string;
+  unit: 'EA';
+  pieces: string;
+  // EUR per 1 EA as Sales reports it; may carry more than two decimals.
+  unit_price: string;
+  discount_percent: string | null;
+  // EUR line net after the line discount, as Sales computed it.
+  net: string;
+};
+
 export type QuotationOffer = {
   customer: { id: string; code: string; name: string };
-  line: {
-    sku: string;
-    product_revision: string;
-    name: string;
-    unit: 'EA';
-    pieces: string;
-    unit_price: string;
-  };
+  lines: QuotationLine[];
   currency: 'EUR';
+  subtotal: string;
+  discount: { percent: string; amount: string } | null;
   total: string;
 };
 
@@ -119,15 +129,116 @@ const revision = (value: unknown): value is number =>
   (value as number) <= 4294967295;
 const money = (value: unknown): value is string =>
   typeof value === 'string' && /^(?:0|[1-9]\d{0,9})\.\d{2}$/.test(value);
+const unitAmount = (value: unknown): value is string =>
+  typeof value === 'string' && /^(?:0|[1-9]\d{0,9})(?:\.\d{1,6})?$/.test(value);
+const percent = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  /^(?:100(?:\.0{1,2})?|[1-9]?\d(?:\.\d{1,2})?)$/.test(value);
+const eur = (value: unknown): string | null =>
+  object(value) && value.currency === 'EUR' && money(value.amount)
+    ? value.amount
+    : null;
+const maxQuotationLines = 50;
+
+function decodeCustomer(customer: unknown) {
+  return object(customer) &&
+    isDirectoryId(customer.id) &&
+    text(customer.code, 64) &&
+    text(customer.name)
+    ? // Keep only what the page shows; the captured profile stays with Sales.
+      {
+        id: customer.id.toLowerCase(),
+        code: customer.code,
+        name: customer.name,
+      }
+    : null;
+}
+
+// Sales 3.0 (erp4us#637): several lines with money objects, an optional
+// discount per line and per document, and the owner's subtotal and total.
+function decodeLine(line: unknown): QuotationLine | null {
+  if (
+    !object(line) ||
+    !isDirectoryId(line.id) ||
+    typeof line.sku !== 'string' ||
+    !isQuotationSku(line.sku) ||
+    typeof line.product_revision !== 'string' ||
+    !isQuotationRevision(line.product_revision) ||
+    !text(line.name) ||
+    !object(line.quantity) ||
+    line.quantity.unit !== 'EA' ||
+    typeof line.quantity.value !== 'string' ||
+    !/^[1-9]\d{0,9}$/.test(line.quantity.value) ||
+    !object(line.unit_price) ||
+    line.unit_price.currency !== 'EUR' ||
+    !unitAmount(line.unit_price.amount) ||
+    !object(line.unit_price.per) ||
+    line.unit_price.per.value !== '1' ||
+    line.unit_price.per.unit !== 'EA' ||
+    (line.discount_percent !== undefined && !percent(line.discount_percent))
+  )
+    return null;
+  const net = eur(line.net);
+  if (net === null) return null;
+  return {
+    id: line.id.toLowerCase(),
+    sku: line.sku,
+    product_revision: line.product_revision,
+    name: line.name,
+    unit: 'EA',
+    pieces: line.quantity.value,
+    unit_price: line.unit_price.amount,
+    discount_percent: (line.discount_percent as string | undefined) ?? null,
+    net,
+  };
+}
+
+function decodeLines(value: Record<string, unknown>): QuotationOffer | null {
+  const customer = decodeCustomer(value.customer);
+  const { lines, currency, discount } = value;
+  const subtotal = eur(value.subtotal);
+  const total = eur(value.total);
+  if (
+    !customer ||
+    !Array.isArray(lines) ||
+    !lines.length ||
+    lines.length > maxQuotationLines ||
+    currency !== 'EUR' ||
+    subtotal === null ||
+    total === null
+  )
+    return null;
+  const decoded = lines
+    .map(decodeLine)
+    .filter((line): line is QuotationLine => line !== null);
+  if (decoded.length !== lines.length) return null;
+  const ids = new Set(decoded.map((line) => line.id));
+  if (ids.size !== decoded.length) return null;
+  let documentDiscount: QuotationOffer['discount'] = null;
+  if (discount !== undefined) {
+    const amount = object(discount) ? eur(discount.amount) : null;
+    if (!object(discount) || !percent(discount.percent) || amount === null)
+      return null;
+    documentDiscount = { percent: discount.percent, amount };
+  }
+  return {
+    customer,
+    lines: decoded,
+    currency,
+    subtotal,
+    discount: documentDiscount,
+    total,
+  };
+}
 
 function decodeOffer(value: unknown): QuotationOffer | null {
   if (!object(value)) return null;
-  const { customer, line, currency, total } = value;
+  if (value.lines !== undefined) return decodeLines(value);
+  // Sales 2.x: one flat line whose net is the total.
+  const { line, currency, total } = value;
+  const customer = decodeCustomer(value.customer);
   if (
-    !object(customer) ||
-    !isDirectoryId(customer.id) ||
-    !text(customer.code, 64) ||
-    !text(customer.name) ||
+    !customer ||
     !object(line) ||
     typeof line.sku !== 'string' ||
     !isQuotationSku(line.sku) ||
@@ -142,22 +253,24 @@ function decodeOffer(value: unknown): QuotationOffer | null {
     !money(total)
   )
     return null;
-  // Keep only what the page shows; the captured customer profile stays with Sales.
   return {
-    customer: {
-      id: customer.id.toLowerCase(),
-      code: customer.code,
-      name: customer.name,
-    },
-    line: {
-      sku: line.sku,
-      product_revision: line.product_revision,
-      name: line.name,
-      unit: 'EA',
-      pieces: line.pieces,
-      unit_price: line.unit_price,
-    },
+    customer,
+    lines: [
+      {
+        id: null,
+        sku: line.sku,
+        product_revision: line.product_revision,
+        name: line.name,
+        unit: 'EA',
+        pieces: line.pieces,
+        unit_price: line.unit_price,
+        discount_percent: null,
+        net: total,
+      },
+    ],
     currency,
+    subtotal: total,
+    discount: null,
     total,
   };
 }
@@ -461,6 +574,17 @@ export async function convertQuotation(
   } catch {
     return { kind: 'unavailable' };
   }
+}
+
+/** Whether the offer fits one order line: a single line without discounts.
+ * Only such offers can be edited in the single-line form or converted while
+ * Sales orders hold one line (erp4us#638). */
+export function singleLineOffer(offer: QuotationOffer) {
+  return (
+    offer.lines.length === 1 &&
+    offer.lines[0].discount_percent === null &&
+    !offer.discount
+  );
 }
 
 /** Whether a decision can still be recorded: the owner decides expiry, the
