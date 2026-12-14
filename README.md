@@ -52,6 +52,10 @@ or enter `SO-00000272` in the shared Workspace search to find the partial order
 ([desktop and mobile lookup](docs/ui-evidence/276/README.md)). The
 [partial shipment walkthrough](docs/ui-evidence/272/README.md) starts with
 6 EA in the shipping warehouse for a 10 EA line and 3 EA for a second line.
+Select **kanban** to operate the managed ferrule replenishment point.
+Open its link in the scenario controls, sign in, and review an empty-container
+signal. Then select both current bin snapshots and post the reviewed refill.
+See the [Kanban walkthrough](docs/ui-evidence/278/README.md).
 Enter `motor` and open **Workspace conversation → Preview synthetic evidence**
 to check an Article reference. The `evidence-partial`, `evidence-disabled`
 and `evidence-outage` scenarios leave classic search available.
@@ -292,6 +296,42 @@ static compatibility and real HTTPS/OIDC lanes retain their existing profiles;
 this pilot still needs joined HTTPS/OIDC evidence before Alpha exposure.
 
 See the [cutover evidence](docs/ui-cutover.md) for the upstream reconciliation, pinned run history and rollback procedure.
+
+### Managed Kanban replenishment
+
+Open **Warehouses → Kanban replenishment** or enter **Open Kanban
+replenishment** in the shared Workspace goal (**Kanban-Nachschub öffnen** in
+German). With `inventory.kanban.read`, browse outstanding and completed
+requests in the selected company and organization. Apply the status and optional
+point filters before selecting a row. A request links to its current point and
+shows the terms frozen at the original signal. Inventory has no point directory;
+keep a scoped point bookmark when setting up a point with no requests.
+
+With layout read and `inventory.kanban.setup`, choose two distinct active bins,
+the exact SKU and material revision, and the whole-EA container size. Review
+before saving. Later edits and pauses use the saved point revision; they do not
+replace the item, bins or quantity on existing requests. `inventory.kanban.signal`
+records a single empty-container occurrence without affecting stock. Keep the
+original scoped request link if a reply is lost. Checking it only reads;
+explicit retry from the open review uses the same request ID, body, actor and
+scope. A missing or denied read does not resolve an uncertain write.
+
+Fulfillment needs `inventory.kanban.fulfill` and layout and stock read access.
+Select both current bin snapshots for the frozen request, then review and post
+one full refill. Inventory checks current layout and stock revisions, preserves
+other holds, and commits the transfer with completion. The current stock shown
+afterward is a fresh read. Journal access additionally requires
+`inventory.warehouse-stock.journal.read`. The UI reads the exact cross-warehouse
+posting; inside one warehouse it checks up to 250 recent journal entries and
+links to the full warehouse journal. A refill does not record consumption or
+make any claim about withdrawals.
+
+The [owner guide and rollout notes](https://github.com/erp4us-org/erp4us/blob/944cc33be3d5e45296bea782d0167e95354b8818/services/inventory/warehouses-v1.md#managed-kanban-from-warehouse-stock)
+describe provisioning (`provision-warehouse`), older owners and rollback.
+The existing development `pinned-article` lane exercises the UI against the
+real Inventory owner and MongoDB with synthetic signed identities. The frozen
+compatibility pins are separate; Kanban through real HTTPS/OIDC requires a
+compatible Inventory runtime and the corresponding scoped roles.
 
 ### Issued purchase orders
 
