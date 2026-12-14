@@ -6,6 +6,7 @@ import {
   openWorkspaceSearch,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
+import { closeWorkspaceSearch } from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -99,12 +100,18 @@ test('fixture: a missing stock threshold offers the scoped form without reading 
   const businessRequests: string[] = [];
   page.on('request', (request) => {
     const path = new URL(request.url()).pathname;
-    if (/^\/v[12]\//.test(path) && path !== '/v1/session')
+    // Typing runs read-only live lookups; the goal itself must not read stock.
+    if (
+      /^\/v[12]\//.test(path) &&
+      path !== '/v1/session' &&
+      path !== '/v1/articles:catalog' &&
+      !path.startsWith('/v1/partners')
+    )
       businessRequests.push(path);
   });
   await page.setViewportSize({ width: 320, height: 720 });
   await connect(page);
-  const input = page.getByRole('textbox', { name: 'What do you want to do?' });
+  const input = await openWorkspaceSearch(page);
   const notice = page.locator('#workspace-goal-notice');
   const form = page.getByRole('link', { name: 'Open stock threshold form' });
   const incomplete = englishGoal.replace('10 ', '');
@@ -115,22 +122,15 @@ test('fixture: a missing stock threshold offers the scoped form without reading 
     /Specify the threshold in whole pieces/,
   );
   await expect(form).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: englishGoal, exact: true }),
-  ).toBeVisible();
   await form.click();
   await expect(page).toHaveURL(/\/stock-threshold$/);
-  await expect(input).toHaveValue(incomplete);
   await expect(page.getByLabel('Warehouse', { exact: true })).toHaveValue('');
 
   await setWorkspaceLanguage(page, 'de');
-  const germanInput = page.getByRole('textbox', {
-    name: 'Was möchtest du tun?',
-  });
+  const germanInput = await openWorkspaceSearch(page);
   const germanForm = page.getByRole('link', {
     name: 'Formular zur Bestandsprüfung öffnen',
   });
-  const example = page.getByRole('button', { name: germanGoal, exact: true });
   await germanInput.fill(germanGoal.replace('10 ', ''));
   await germanInput.press('Enter');
   await expect(notice).toContainText('Gib die Grenze in ganzen Stückzahlen an');
@@ -139,31 +139,21 @@ test('fixture: a missing stock threshold offers the scoped form without reading 
     await page.locator('html').evaluate((element) => element.scrollWidth),
   ).toBe(320);
   const scan = await new AxeBuilder({ page })
-    .include('.workspace-entry')
+    .include('dialog.search-center')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
   expect(scan.violations).toEqual([]);
-  await example.click();
-  await expect(germanInput).toBeFocused();
-  await expect(germanInput).toHaveValue(germanGoal);
-  await expect(germanForm).toHaveCount(0);
-  await expect(notice).toBeEmpty();
   await expect(page.getByLabel('Lager', { exact: true })).toHaveValue('');
-
-  await germanInput.fill(germanGoal.replace('10 ', ''));
-  await germanInput.press('Enter');
-  await expect(germanForm).toBeVisible();
+  await closeWorkspaceSearch(page);
   await setWorkspaceLanguage(page, 'en');
   // The other organization has the read grant, but no configured warehouse.
   await page
     .getByLabel('Company and organization')
     .selectOption({ value: '1' });
+  await openWorkspaceSearch(page);
   await expect(input).toHaveValue('');
   await expect(notice).toBeEmpty();
   await expect(form).toHaveCount(0);
-  await expect(
-    page.getByRole('button', { name: englishGoal, exact: true }),
-  ).toHaveCount(0);
   await input.fill(incomplete);
   await input.press('Enter');
   await expect(notice).toContainText(

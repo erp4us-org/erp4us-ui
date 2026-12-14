@@ -420,7 +420,12 @@ test('fixture: page through published classes and open an exact revision from Pr
   await connect(page);
   const main = page.getByRole('main');
   await main.getByRole('link', { name: 'Open products' }).click();
-  await main
+  // Workflow links live on the start page of the central search; Backspace
+  // in the empty field leaves the Products page scope.
+  const goal = await openWorkspaceSearch(page);
+  await goal.press('Backspace');
+  await page
+    .getByRole('navigation', { name: 'Workspace workflows' })
     .getByRole('link', { name: 'Browse Article classes' })
     .press('Enter');
   await page
@@ -496,7 +501,7 @@ test('fixture: Workspace link and goal converge; the German definition catalog f
   });
   await page.goto('/local-access');
   await connect(page);
-  await page.getByRole('button', { name: 'Workspace conversation' }).click();
+  await openWorkspaceSearch(page);
   await page
     .getByRole('navigation', { name: 'Workspace workflows' })
     .getByRole('link', { name: 'Browse Article classes' })

@@ -232,12 +232,8 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
   await page.goto(`${origin}/local-access`);
   await signIn();
   await expect(scopeSelect).toBeVisible();
-  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
-  const example = page.getByRole('button', { name: 'Show saved shipment' });
+  const goal = await openWorkspaceSearch(page);
   const beforeLookup = reads.length;
-  await goal.focus();
-  await example.press('Enter');
-  await expect(goal).toBeFocused();
   for (const invalid of [
     `Show saved shipment ${dispatch}`,
     `Show saved shipment ${order} ${line} or ${foreign}`,
