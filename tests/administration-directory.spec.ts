@@ -123,6 +123,12 @@ test('fixture: the identity directory lists members and organizations read-only 
     },
     organizations,
   });
+  // Directory administrators reach Administration without platform grants.
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Modules' })
+      .getByRole('link', { name: 'Administration', exact: true }),
+  ).toBeVisible();
   const users = page.getByRole('table', { name: 'User directory' });
   const row = (name: RegExp) => users.getByRole('row', { name });
   await expect(row(/Robin Example/)).toContainText('Enabled');
