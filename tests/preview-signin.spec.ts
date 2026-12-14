@@ -1,3 +1,4 @@
+import { openAdministrationArea } from './support/administration';
 import { openWorkspaceAccess } from './support/workspace-preferences';
 import {
   test,
@@ -235,18 +236,20 @@ test('real OIDC: platform monitor sees actual application health', async ({
   );
   await login(page, 'platform-monitor');
   await checkApplicationReadiness(page);
+  await openAdministrationArea(page, 'NATS & JetStream');
   await expect(
     page.getByText('Stored messages', { exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: 'Sales orders to Inventory' }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: 'Material plans to Procurement' }),
-  ).toBeVisible();
-  await expect(
-    page.getByText('Awaiting acknowledgement', { exact: true }),
-  ).toHaveCount(3);
+  const consumers = page.getByRole('table', { name: 'Consumers' });
+  for (const name of [
+    /^Article receipts/,
+    /^Sales orders to Inventory/,
+    /^Material plans to Procurement/,
+  ])
+    await expect(consumers.getByRole('rowheader', { name })).toBeVisible();
+  // Every consumer reports its counters; none is unobserved.
+  await expect(consumers.getByRole('row')).toHaveCount(4);
+  await expect(consumers).not.toContainText('No current observation');
   await expect(
     page.getByRole('heading', { name: 'Article Relay heartbeat' }),
   ).toBeVisible();
