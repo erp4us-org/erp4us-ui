@@ -98,7 +98,7 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
     const url = new URL(response.url());
     return (
       response.request().method() === 'GET' &&
-      url.pathname === '/v1/sales/order-directory' &&
+      url.pathname === '/v1/sales/order-directory/combined' &&
       url.searchParams.get('order_number') === number
     );
   });
@@ -106,7 +106,9 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
   expect((await search).status(), 'Exact order number search').toBe(200);
   // The confirmation row already showed this number before the search.
   await expect(
-    page.getByText(`Order number: ${number}`, { exact: true }),
+    page.getByRole('button', {
+      name: `Remove filter: Order number: ${number}`,
+    }),
   ).toBeVisible();
   const numberLink = row.getByRole('link', { name: number, exact: true });
   await expect(numberLink).toBeVisible();
@@ -126,7 +128,7 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
   });
   await page.setViewportSize(desktop);
 
-  const bookmark = `/sales/orders/${id}?tenant=${tenant}&organization=${organization}`;
+  const bookmark = `/sales/orders/${id}?tenant=${tenant}&organization=${organization}&kind=legacy`;
   await expect(numberLink).toHaveAttribute('href', bookmark);
   const salesRequests: string[] = [];
   const recordSalesRequest = (request: Request) => {

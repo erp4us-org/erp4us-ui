@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
+import { customer } from './novamotion.mjs';
 
 const id = (number) =>
   `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
@@ -8,7 +9,9 @@ const warehouseRoot = '/v1/inventory/warehouses';
 export const partialOrder = {
   id: orderId,
   order_number: 'SO-00000272',
-  customer: { code: 'CUS-ATLAS', name: 'Atlas Handling' },
+  customer,
+  currency: 'EUR',
+  total: '26760.00',
   status: 'confirmed',
   revision: 2,
   shipment_terms: 'partial-delivery',

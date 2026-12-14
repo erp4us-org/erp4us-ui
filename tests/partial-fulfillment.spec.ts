@@ -5,6 +5,7 @@ import {
   partialOrder,
   partialPermission,
 } from '../scripts/mock/partial-fulfillment.mjs';
+import { recordReturnTarget } from '../src/record-links';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 import {
   allocateInitial,
@@ -89,7 +90,7 @@ test('operator ships six, receives and reallocates four, and reopens the origina
   await page.getByLabel('Exact reference').fill(partialOrder.id);
   await page.getByRole('button', { name: 'Find orders' }).click();
   await page.getByRole('link', { name: partialOrder.order_number }).click();
-  await expect(page).toHaveURL(bookmark);
+  await expect(page).toHaveURL(`${bookmark}&kind=partial-delivery`);
   await expect(fulfillmentRow(page, 'NM-1000')).toContainText('Unknown');
   expect(writes).toHaveLength(0);
 
@@ -113,6 +114,8 @@ test('operator ships six, receives and reallocates four, and reopens the origina
   const originalJournal = await page
     .getByRole('link', { name: /^Recorded dispatch/ })
     .getAttribute('href');
+  expect(originalJournal).toContain(`${bookmark}&kind=partial-delivery#`);
+  expect(recordReturnTarget(originalJournal)).toBe(originalJournal);
   await page.screenshot({
     path: testInfo.outputPath('catalog-partial-backorder.png'),
     fullPage: true,

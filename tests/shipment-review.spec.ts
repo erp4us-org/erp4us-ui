@@ -160,7 +160,10 @@ async function shipmentFixture(
           ],
         },
       });
-    if (pathname === '/v1/sales/order-directory')
+    if (
+      pathname === '/v1/sales/order-directory/combined' ||
+      pathname === '/v1/sales/order-directory'
+    )
       return route.fulfill({ status: 404 });
     if (pathname === '/v1/sales/orders')
       return route.fulfill({ json: { next_after: null, items: [confirmed] } });

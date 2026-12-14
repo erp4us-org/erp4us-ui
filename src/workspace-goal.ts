@@ -91,6 +91,8 @@ export function parseWorkspaceGoal(
   const bom =
     /^(?:Find BOMs|Stücklisten finden)(?: +([^\p{Cc}]{1,64}))?$/iu.exec(text);
   if (bom) return { kind: 'bom-explorer', query: bom[1] };
+  if (validSalesFilter({ field: 'order_number', value: text }))
+    return { kind: 'sales-orders', number: text };
   const sales =
     /^(?:Find sales orders|Kundenaufträge finden)(?: +(\S+))?$/iu.exec(text);
   if (sales) {

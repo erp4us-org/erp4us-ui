@@ -30,7 +30,9 @@ import {
 import {
   readSalesOrderDetail,
   salesAllocationSegment,
+  salesOrderKindParam,
   salesOrdersRoute,
+  type SalesOrderKind,
 } from './sales-api';
 import { Feedback, PageHeading, Section, StatusLabel } from './ui';
 
@@ -178,9 +180,15 @@ export class SalesOrderDetail {
   private readonly query = toSignal(this.route.queryParamMap, {
     requireSync: true,
   });
-  private readonly scope = computed(() =>
-    this.query().keys.length === 2 ? recordLinkScope(this.query()) : 'invalid',
+  private readonly orderKind = computed(() =>
+    salesOrderKindParam(this.query()),
   );
+  private readonly scope = computed(() => {
+    const kind = this.orderKind();
+    return kind !== 'invalid' && this.query().keys.length === (kind ? 3 : 2)
+      ? recordLinkScope(this.query())
+      : 'invalid';
+  });
   protected readonly scopeLabel = computed(() => {
     const scope = this.scope();
     return scope && scope !== 'invalid' ? this.api.scopeLabel(scope) : null;
@@ -188,11 +196,13 @@ export class SalesOrderDetail {
   private readonly access = computed(() => {
     const id = this.path()[2]?.path;
     const scope = this.scope();
+    const kind = this.orderKind();
     if (
       !id ||
       !isArticleId(id) ||
       !scope ||
       scope === 'invalid' ||
+      kind === 'invalid' ||
       this.path().some((segment) => Object.keys(segment.parameters).length > 0)
     )
       return { error: 'recordScopeDenied' } as const;
@@ -205,7 +215,7 @@ export class SalesOrderDetail {
       salesOrderRead,
     );
     if (error) return { error };
-    return { id: id.toLowerCase(), context: this.api.scopedContext() };
+    return { id: id.toLowerCase(), kind, context: this.api.scopedContext() };
   });
   private readonly retry = signal(0);
   private readonly result = linkedSignal<
@@ -298,10 +308,10 @@ export class SalesOrderDetail {
       this.result.set(null);
       const controller = new AbortController();
       onCleanup(() => controller.abort());
-      const { id } = access;
+      const { id, kind } = access;
       const headers = this.api.requestHeaders();
       const { signal } = controller;
-      void this.readOrder(id, headers, signal).then((result) => {
+      void this.readOrder(id, kind, headers, signal).then((result) => {
         if (
           !signal.aborted &&
           this.access() === access &&
@@ -314,17 +324,21 @@ export class SalesOrderDetail {
 
   private async readOrder(
     id: string,
+    kind: SalesOrderKind | null,
     headers: Record<string, string>,
     signal: AbortSignal,
   ): Promise<ReadResult> {
-    const legacy = await readSalesOrderDetail(id, headers, signal);
-    if (legacy.kind !== 'missing' || signal.aborted) return legacy;
+    if (kind !== 'partial-delivery') {
+      const legacy = await readSalesOrderDetail(id, headers, signal);
+      if (kind === 'legacy' || legacy.kind !== 'missing' || signal.aborted)
+        return legacy;
+    }
     const partial = await readPartialOrder(id, headers, signal);
     switch (partial.kind) {
       case 'ok':
         return { kind: 'partial', order: partial.value };
       case 'missing':
-        return legacy;
+        return { kind: 'missing' };
       case 'denied':
         return { kind: 'denied' };
       default:

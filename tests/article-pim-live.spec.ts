@@ -119,27 +119,34 @@ print(json.dumps({
   const policy = main.getByRole('region', {
     name: 'Lifecycle and company policy',
   });
+  const editPolicy = policy.getByRole('button', {
+    name: 'Edit company policy',
+  });
   const addPolicy = async () => {
-    await policy
-      .getByRole('button', { name: 'Edit company policy' })
-      .press('Enter');
+    await editPolicy.press('Enter');
     await policy.getByLabel('Part standard').selectOption('standard_part');
     await policy
       .getByLabel('Standard references (one per line)')
       .fill('DIN 933');
     await policy.getByLabel('Preferred part', { exact: true }).check();
     await policy.getByRole('button', { name: 'Review change' }).press('Enter');
+    // Both the editor and review have a Cancel button. Wait for the review to take focus.
+    await expect(
+      policy.getByRole('heading', { name: 'Edit company policy' }),
+    ).toBeFocused();
   };
   const confirmPolicy = policy.getByRole('button', { name: 'Confirm change' });
   await addPolicy();
   await policy.getByRole('button', { name: 'Cancel' }).press('Enter');
-  expect(
-    (
-      await (
-        await page.request.get(`${articlePath}/management`, { headers })
-      ).json()
-    ).article_revision,
-  ).toBe(1);
+  const unchangedPolicy = await page.request.get(`${articlePath}/management`, {
+    headers,
+  });
+  expect(unchangedPolicy.status()).toBe(200);
+  expect(await unchangedPolicy.json()).toMatchObject({
+    article_revision: 1,
+    preferred: false,
+  });
+  await expect(editPolicy).toBeVisible();
   await addPolicy();
   expect(
     (
