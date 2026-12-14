@@ -29,13 +29,29 @@ export async function fillSupplierQuote(
   terms = fixtureTerms,
   german = false,
 ) {
-  await page
-    .getByLabel(german ? 'Artikel-ID' : 'Article ID', { exact: true })
-    .fill(terms.article_id);
-  await page
-    .getByLabel(german ? 'Lieferanten-ID' : 'Supplier ID', { exact: true })
-    .fill(terms.supplier_id);
+  await fillTechnicalId(
+    page,
+    german ? 'Artikel-ID' : 'Article ID',
+    terms.article_id,
+  );
+  await fillTechnicalId(
+    page,
+    german ? 'Lieferanten-ID' : 'Supplier ID',
+    terms.supplier_id,
+  );
   await fillSupplierQuoteTerms(page, terms, german);
+}
+
+// Technical IDs sit in a closed disclosure until a value is entered.
+async function fillTechnicalId(page: Page, label: string, value: string) {
+  const field = page.getByLabel(label, { exact: true });
+  const entry = page.locator('details').filter({ has: field });
+  if (
+    (await entry.count()) &&
+    !(await entry.evaluate((node) => (node as HTMLDetailsElement).open))
+  )
+    await entry.locator('summary').click();
+  await field.fill(value);
 }
 
 export async function fillSupplierQuoteTerms(
