@@ -190,15 +190,14 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
   await expect(
     catalog.getByRole('link', { name: 'Main store · A-MAIN' }),
   ).toBeVisible();
-  await catalog
-    .getByRole('searchbox', { name: 'Filter this page by name or code' })
-    .fill('absent');
+  // Plain words in the central search filter the loaded catalog page.
+  const pageFilter = await openWorkspaceSearch(page);
+  await pageFilter.fill('absent');
+  await pageFilter.press('Enter');
   await expect(
     catalog.getByText('No matching warehouse on this page.'),
   ).toBeVisible();
-  await catalog
-    .getByRole('searchbox', { name: 'Filter this page by name or code' })
-    .clear();
+  await main.getByRole('button', { name: 'Remove filter: “absent”' }).click();
   await catalog.getByRole('button', { name: 'Next page' }).click();
   await expect(
     catalog.getByRole('link', { name: 'Depot · Z-DEPOT' }),
@@ -312,6 +311,10 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
     sku: 'NM-PROFILE',
     revision: 8,
   };
+  // An Article owner without the catalog read falls back to search-page.
+  await page.route('**/v1/articles:catalog', (route) =>
+    route.fulfill({ status: 404 }),
+  );
   await page.route('**/v1/articles:search-page', (route) => {
     expect(route.request().headers()['x-erp4us-organization']).toBe(
       organization,

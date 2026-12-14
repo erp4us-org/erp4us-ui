@@ -283,7 +283,7 @@ test('German keyboard entry reflows on a narrow viewport', async ({ page }) => {
   await fixtures(page);
   await connectBomPlanner(page, 'synthetic-bom-planner');
   await setWorkspaceLanguage(page, 'de');
-  const goal = page.getByLabel(/Was möchtest du/);
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Stücklistenrevision anlegen');
   await goal.press('Enter');
   await expect(
