@@ -28,7 +28,6 @@
         }}
       </a>
     }
-    <strong>{{ scopeLabel() }}</strong>
     @if (canReadKanban() && !reservationId()) {
       <a [routerLink]="kanbanRoute" [queryParams]="scopeQuery()">
         {{ t()('kanbanTitle') }}
@@ -860,10 +859,13 @@
           }}<input formControlName="name" maxlength="240" required
         /></label>
         @if (edit.kind === 'create') {
-          <label
-            >{{ t()('warehouseAdoptId')
-            }}<input formControlName="adopt" maxlength="36"
-          /></label>
+          <details class="record-provenance">
+            <summary>{{ t()('warehouseAdoptExisting') }}</summary>
+            <label
+              >{{ t()('warehouseAdoptId')
+              }}<input formControlName="adopt" maxlength="36"
+            /></label>
+          </details>
         }
         @if (edit.kind === 'location') {
           <label

@@ -163,6 +163,7 @@ export const warehouseEn = {
   warehouseActive: 'Active',
   warehouseInactive: 'Inactive',
   warehouseAdoptId: 'Existing warehouse UUID (optional)',
+  warehouseAdoptExisting: 'Link an existing Inventory warehouse',
   warehouseAdoptHint:
     'Leave the UUID blank to create a warehouse. Enter an existing scoped Inventory UUID to adopt it. GENERAL starts without stock; adoption does not place stock.',
   warehouseAdopted: 'Linked to existing Inventory warehouse',
@@ -407,6 +408,7 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseActive: 'Aktiv',
   warehouseInactive: 'Inaktiv',
   warehouseAdoptId: 'Vorhandene Lager-UUID (optional)',
+  warehouseAdoptExisting: 'Vorhandenes Inventory-Lager verknüpfen',
   warehouseAdoptHint:
     'Lassen Sie die UUID für ein neues Lager leer. Geben Sie zur Übernahme die vorhandene Inventory-UUID im gewählten Bereich an. GENERAL startet ohne Bestand; die Übernahme lagert nichts ein.',
   warehouseAdopted: 'Mit vorhandenem Inventory-Lager verknüpft',

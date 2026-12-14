@@ -66,11 +66,6 @@
     @if (result.legacy) {
       <p>{{ t()('catalogLegacySearch') }}</p>
     }
-    @if (!search() && scopeLabel(); as label) {
-      <div class="catalog-criteria">
-        <bdi>{{ label }}</bdi>
-      </div>
-    }
     @if (result.items.length) {
       <span class="sr-only" id="catalog-results">{{
         t()('catalogResults')

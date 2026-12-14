@@ -300,10 +300,11 @@
                 type="button"
                 aria-controls="secondary"
                 [attr.aria-expanded]="secondaryOpen()"
+                [attr.aria-label]="t()('navigation')"
+                [title]="t()('navigation')"
                 (click)="toggleNavigation()"
               >
-                <svg lucideListTree aria-hidden="true"></svg
-                >{{ t()('navigation') }}
+                <svg lucideListTree aria-hidden="true"></svg>
               </button>
             }
             @if (contextPanel()) {
@@ -312,9 +313,11 @@
                 type="button"
                 aria-controls="context-panel"
                 [attr.aria-expanded]="panelOpen()"
+                [attr.aria-label]="t()('help')"
+                [title]="t()('help')"
                 (click)="togglePanel()"
               >
-                <svg lucideCircleHelp aria-hidden="true"></svg>{{ t()('help') }}
+                <svg lucideCircleHelp aria-hidden="true"></svg>
               </button>
             }
           </div>

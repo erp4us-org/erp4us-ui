@@ -398,10 +398,22 @@ main:focus {
 }
 .page-controls {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-block-end: var(--space-4);
-  font-size: 0.83rem;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  float: inline-end;
+  margin-inline-start: var(--space-3);
+  position: relative;
+  z-index: 1;
+}
+.page-controls button {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: var(--control);
+  padding: 0;
+}
+.page-controls button[aria-expanded='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 .context {
   padding: var(--space-4);

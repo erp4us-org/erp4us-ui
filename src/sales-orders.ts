@@ -155,7 +155,13 @@ class SalesDirectoryHistory {
     <erp-page-heading
       [title]="t()('salesOrders')"
       [description]="t()('salesIntro')"
-    />
+    >
+      @if (canReadOrders() && api.canCreateSalesDraft() && !draftOpen()) {
+        <button type="button" class="primary" (click)="openDraft()">
+          <svg lucidePlus aria-hidden="true"></svg>{{ t()('salesNewDraft') }}
+        </button>
+      }
+    </erp-page-heading>
     @if (goals.savedOffersGoal()) {
       <erp-feedback [message]="t()('workspaceSavedOffersChooseReservation')" />
     }
@@ -277,6 +283,9 @@ class SalesDirectoryHistory {
           }
         </form>
       </ng-template>
+      @if (api.canCreateSalesDraft() && draftOpen()) {
+        <ng-container [ngTemplateOutlet]="draftForm" />
+      }
       <section
         erpListPanel
         headingId="sales-saved-orders"
@@ -645,9 +654,6 @@ class SalesDirectoryHistory {
           >
         }
       }
-      @if (api.canCreateSalesDraft()) {
-        <ng-container [ngTemplateOutlet]="draftForm" />
-      }
     }
   `,
   styles: [
@@ -812,6 +818,15 @@ export class SalesOrders {
   private command?: { identity: string; id: string };
   private confirmationId?: string;
   private after?: SalesDirectoryCursor;
+
+  protected readonly draftOpen = signal(false);
+
+  protected openDraft() {
+    this.draftOpen.set(true);
+    setTimeout(() =>
+      document.getElementById('sales-draft-customer-query')?.focus(),
+    );
+  }
 
   // Owner amounts are validated two-decimal strings; format for the active language.
   money(amount: string) {

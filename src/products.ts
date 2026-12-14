@@ -26,7 +26,6 @@ import {
 } from '@angular/forms';
 import {
   LucideCheck,
-  LucideListTree,
   LucidePencil,
   LucidePlus,
   LucideRefreshCw,
@@ -40,7 +39,6 @@ import {
   isLoopback,
   type Result,
 } from './article-api';
-import { classificationRoute } from './article-classification-api';
 import { ArticleCatalog } from './article-catalog';
 import { bomExplorerRoute } from './bom-explorer-api';
 import { validSku } from './bom-revision-api';
@@ -132,17 +130,7 @@ export class ProductGuide {
 export class ClassifiedProductGuide {}
 
 @Component({
-  imports: [
-    Feedback,
-    PageHeading,
-    Section,
-    ReactiveFormsModule,
-    RouterLink,
-    LucideListTree,
-    ArticleCatalog,
-    LucidePlus,
-    LucideSearch,
-  ],
+  imports: [PageHeading, RouterLink, ArticleCatalog, LucidePlus, LucideSearch],
   template: `
     <erp-page-heading
       [title]="t()('products')"
@@ -154,70 +142,20 @@ export class ClassifiedProductGuide {}
           ><svg lucidePlus aria-hidden="true"></svg>{{ t()('register') }}</a
         >
       }
-      @if (api.canReadClassification()) {
-        <a class="button" [routerLink]="classifications">
-          <svg lucideListTree aria-hidden="true"></svg
-          >{{ t()('browseArticleClasses') }}
-        </a>
-      }
-    </erp-page-heading>
-    <erp-article-catalog />
-    <erp-section [title]="t()('lookup')">
       @if (api.canSearchArticles()) {
         <a class="button" routerLink="/products/search-by-name">
           <svg lucideSearch aria-hidden="true"></svg
           >{{ t()('articleNameSearch') }}
         </a>
       }
-      <form
-        class="lookup-form"
-        novalidate
-        (submit)="$event.preventDefault(); lookup()"
-      >
-        <div>
-          <label for="id">{{ t()('id') }}</label>
-          <input
-            #idInput
-            id="id"
-            [formControl]="id"
-            required
-            spellcheck="false"
-            [attr.aria-invalid]="invalid()"
-            aria-describedby="lookup-feedback"
-          />
-        </div>
-        <button type="submit">
-          <svg lucideSearch aria-hidden="true"></svg>{{ t()('retrieve') }}
-        </button>
-      </form>
-      <erp-feedback
-        id="lookup-feedback"
-        tone="error"
-        [message]="invalid() ? t()('invalidId') : ''"
-      />
-    </erp-section>
+    </erp-page-heading>
+    <erp-article-catalog />
   `,
 })
 export class Products {
   readonly api = inject(ArticleApi);
-  protected readonly classifications = classificationRoute;
   readonly t = inject(Preferences).t;
   readonly crumbs = workspaceCrumb;
-  readonly id = new FormControl('', { nonNullable: true });
-  readonly idInput =
-    viewChild.required<ElementRef<HTMLInputElement>>('idInput');
-  readonly invalid = signal(false);
-  private readonly router = inject(Router);
-
-  lookup() {
-    const id = this.id.value.trim();
-    this.invalid.set(!isArticleId(id));
-    if (this.invalid()) this.idInput().nativeElement.focus();
-    else
-      void this.router.navigate(['/products', id], {
-        queryParams: recordScopeQuery(this.api.grant()),
-      });
-  }
 }
 
 @Component({
