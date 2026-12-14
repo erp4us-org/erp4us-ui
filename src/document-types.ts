@@ -174,13 +174,13 @@ export const documentSubjectTypes: readonly DocumentSubjectType[] = [
   { area: 'customer', label: 'documentSubjectCustomer', ...partnerType },
   { area: 'supplier', label: 'documentSubjectSupplier', ...partnerType },
   {
-    // No Workspace page reads a saved quotation yet.
     area: 'sales-quotation',
     label: 'documentSubjectSalesQuotation',
     kind: 'sales-quotation',
     status: 'available',
     read: ['sales.quotation.read'],
     attach: ['sales.quotation.read', 'sales.quotation.draft.write'],
+    route: (id) => ['/sales/quotations', id],
   },
   {
     // Single-line orders only; partial orders have no Documents mapping.
