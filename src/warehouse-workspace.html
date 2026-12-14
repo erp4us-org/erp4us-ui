@@ -326,7 +326,7 @@
           >
             <label
               >{{ t()('warehouseSku')
-              }}<input formControlName="sku" maxlength="64" required
+              }}<input formControlName="sku" maxlength="32" required
             /></label>
             <label
               >{{ t()('stockRevision')
@@ -782,6 +782,22 @@
             <erp-feedback [message]="t()(notices[result.kind])" />
           }
         }
+      </section>
+    }
+    @if (can('count') && warehouseId(); as id) {
+      <section
+        class="warehouse-section record-section"
+        id="warehouse-counts"
+        aria-labelledby="counts-heading"
+        tabindex="-1"
+      >
+        <h2 id="counts-heading">{{ t()('stockCounts') }}</h2>
+        <erp-stock-count
+          [warehouseId]="id"
+          [warehouse]="warehouse()"
+          [locations]="locations()"
+          (stockChanged)="refreshRecordedStock()"
+        />
       </section>
     }
     <details>

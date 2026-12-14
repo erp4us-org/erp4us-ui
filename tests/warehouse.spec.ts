@@ -238,6 +238,8 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
   const stock = main.getByRole('region', { name: 'Recorded stock' });
   const journal = main.getByRole('region', { name: 'Movement journal' });
   const sku = stock.getByLabel('Exact item SKU', { exact: true });
+  // Every owner accepts at most 32 SKU characters (erp4us#645).
+  await expect(sku).toHaveAttribute('maxlength', '32');
   await sku.fill('BOOK-1');
   await stock.getByRole('button', { name: 'Read stock' }).click();
   await expect(
