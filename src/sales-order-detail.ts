@@ -7,12 +7,13 @@ import {
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   LucideClipboardList,
-  LucideList,
+  LucideFileText,
   LucidePackageCheck,
   LucideRefreshCw,
+  LucideTruck,
 } from '@lucide/angular';
 import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
 import { MasterDataGlossary } from './master-data-glossary';
@@ -23,7 +24,9 @@ import { admissionRead } from './order-admission-api';
 import { PartialFulfillment } from './partial-fulfillment';
 import { readPartialOrder, type PartialOrder } from './partial-order-api';
 import { Preferences } from './preferences';
-import { ProcessNavigator, type ProcessDestination } from './process-navigator';
+import { partnerRead, partnersRoute } from './partner-api';
+import { ProcessStrip, type ProcessStage } from './process-strip';
+import { FactGrid } from './record-layout';
 import {
   recordLinkScope,
   recordScopeQuery,
@@ -46,10 +49,13 @@ type ReadResult =
   imports: [
     BusinessDocuments,
     Feedback,
+    LucidePackageCheck,
     LucideRefreshCw,
     PageHeading,
+    FactGrid,
     PartialFulfillment,
-    ProcessNavigator,
+    ProcessStrip,
+    RouterLink,
     Section,
     StatusLabel,
   ],
@@ -62,9 +68,10 @@ type ReadResult =
         t()('salesOrderDetailIntro')
       "
     />
-    <erp-process-navigator
+    <erp-process-strip
       [label]="t()('salesNavigation')"
-      [destinations]="destinations()"
+      [parent]="parent()"
+      [stages]="stages()"
       current="order"
     />
     @if (message(); as status) {
@@ -80,45 +87,75 @@ type ReadResult =
       }
     }
     @if (order(); as saved) {
-      <section class="card" aria-labelledby="sales-order-status">
-        <h2 id="sales-order-status">
-          {{ t()('salesOrderStatus') }}:
-          <erp-status-label
-            [tone]="saved.status === 'confirmed' ? 'success' : 'neutral'"
-          >
-            {{
-              t()(
-                saved.status === 'confirmed'
-                  ? 'salesStatusConfirmed'
-                  : 'salesStatusDraft'
-              )
-            }}
-          </erp-status-label>
-        </h2>
-        <dl class="entity-details">
-          <dt>{{ t()('customer') }}</dt>
-          <dd>{{ saved.customer.code }} · {{ saved.customer.name }}</dd>
-          <dt>{{ t()('sku') }} / {{ t()('revision') }}</dt>
-          <dd>
-            @if (saved.line.name) {
-              {{ saved.line.name }} ·
-            }
-            {{ saved.line.sku }} / {{ saved.line.product_revision }}
-          </dd>
-          <dt>{{ t()('planningPieces') }}</dt>
-          <dd>
-            {{ piecesFormat().format(+saved.line.pieces) }}
-            {{ saved.line.unit }}
-          </dd>
-          <dt>{{ t()('salesUnitPrice') }}</dt>
-          <dd>
-            {{ saved.currency }}
-            {{ priceFormat().format(+saved.line.unit_price) }}
-          </dd>
-          <dt>{{ t()('salesOrderTotal') }}</dt>
-          <dd>{{ saved.currency }} {{ priceFormat().format(+saved.total) }}</dd>
-        </dl>
-      </section>
+      <erp-fact-grid>
+        <section class="card" aria-labelledby="sales-order-status">
+          <h2 id="sales-order-status">
+            {{ t()('salesOrderStatus') }}:
+            <erp-status-label
+              [tone]="saved.status === 'confirmed' ? 'success' : 'neutral'"
+            >
+              {{
+                t()(
+                  saved.status === 'confirmed'
+                    ? 'salesStatusConfirmed'
+                    : 'salesStatusDraft'
+                )
+              }}
+            </erp-status-label>
+          </h2>
+          <dl class="entity-details">
+            <dt>{{ t()('customer') }}</dt>
+            <dd>
+              @let customerLink = partnerLink(saved.customer.id);
+              @if (customerLink) {
+                <a [routerLink]="customerLink" [queryParams]="partnerScope()">{{
+                  saved.customer.name
+                }}</a>
+              } @else {
+                {{ saved.customer.name }}
+              }
+              <span class="code">{{ saved.customer.code }}</span>
+            </dd>
+            <dt>{{ t()('salesOrderTotal') }}</dt>
+            <dd class="total">
+              {{ saved.currency }} {{ priceFormat().format(+saved.total) }}
+            </dd>
+          </dl>
+          @if (allocationLink(); as allocation) {
+            <p class="next-step">
+              <a [routerLink]="allocation" [queryParams]="allocationScope()"
+                ><svg lucidePackageCheck aria-hidden="true"></svg
+                >{{ t()('admissionTitle') }}</a
+              >
+            </p>
+          }
+        </section>
+        <section class="card" aria-labelledby="sales-order-line">
+          <h2 id="sales-order-line">{{ t()('salesOrderLine') }}</h2>
+          <dl class="entity-details">
+            <dt>{{ t()('planningProduct') }}</dt>
+            <dd>
+              @if (saved.line.name) {
+                {{ saved.line.name }}
+                <br />
+              }
+              <span class="code"
+                >{{ saved.line.sku }} / {{ saved.line.product_revision }}</span
+              >
+            </dd>
+            <dt>{{ t()('planningPieces') }}</dt>
+            <dd>
+              {{ piecesFormat().format(+saved.line.pieces) }}
+              {{ saved.line.unit }}
+            </dd>
+            <dt>{{ t()('salesUnitPrice') }}</dt>
+            <dd>
+              {{ saved.currency }}
+              {{ priceFormat().format(+saved.line.unit_price) }}
+            </dd>
+          </dl>
+        </section>
+      </erp-fact-grid>
       <details class="record-provenance">
         <summary>{{ t()('salesOrderId') }}</summary>
         <p>
@@ -160,6 +197,28 @@ type ReadResult =
   styles: `
     .card {
       overflow-wrap: anywhere;
+    }
+    .code {
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    dd .code {
+      margin-inline-start: var(--space-2);
+    }
+    dd br + .code {
+      margin-inline-start: 0;
+    }
+    .total {
+      font-weight: 600;
+    }
+    .next-step {
+      margin-block: var(--space-3) 0;
+    }
+    .next-step a {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-weight: 600;
     }
   `,
 })
@@ -248,38 +307,63 @@ export class SalesOrderDetail {
     const result = this.result();
     return result?.kind === 'partial' ? result.order : null;
   });
-  protected readonly destinations = computed(() => {
-    const t = this.t();
+  private readonly scopeQuery = computed(() => {
+    const scope = this.scope();
+    return scope && scope !== 'invalid'
+      ? recordScopeQuery(this.api.grant())
+      : undefined;
+  });
+  protected readonly partnerScope = computed(() =>
+    this.api.grant()?.permissions.includes(partnerRead)
+      ? this.scopeQuery()
+      : undefined,
+  );
+  protected partnerLink(id: string | undefined) {
+    return id && this.partnerScope() ? [partnersRoute, id] : null;
+  }
+  protected readonly allocationLink = computed(() => {
     const order = this.order();
-    const scope = this.allocationScope();
-    const steps: ProcessDestination[] = [
-      {
-        id: 'list',
-        label: t('salesOrders'),
-        icon: LucideList,
-        route: [salesOrdersRoute],
-      },
-      {
-        id: 'order',
-        label: t('salesOrderDetail'),
-        icon: LucideClipboardList,
-        route: [],
-      },
-    ];
-    if (order?.allocationSource && scope)
-      steps.push({
-        id: 'allocation',
-        label: t('admissionTitle'),
-        icon: LucidePackageCheck,
-        route: [
+    return order?.allocationSource && this.allocationScope()
+      ? [
           salesOrdersRoute,
           order.id,
           salesAllocationSegment,
           order.allocationSource.line,
-        ],
-        queryParams: scope,
-      });
-    return steps;
+        ]
+      : null;
+  });
+  protected readonly parent = computed(() => ({
+    label: this.t()('salesOrders'),
+    route: [salesOrdersRoute],
+  }));
+  // The sales flow around this order. Only Sales facts set a state: the
+  // order's own status. The quotation, reservation and shipment stay neutral
+  // because this read does not report them.
+  protected readonly stages = computed(() => {
+    const t = this.t();
+    const order = this.order();
+    const partial = this.partialOrder();
+    const status = order?.status ?? partial?.status;
+    const scope = this.allocationScope();
+    const stages: ProcessStage[] = [
+      { id: 'quotation', label: t('stageQuotation'), icon: LucideFileText },
+      {
+        id: 'order',
+        label: t('stageOrder'),
+        icon: LucideClipboardList,
+        state: status === 'confirmed' ? 'done' : status ? 'current' : undefined,
+      },
+      {
+        id: 'reservation',
+        label: t('stageReservation'),
+        icon: LucidePackageCheck,
+        ...(this.allocationLink() && scope
+          ? { route: this.allocationLink() ?? [], queryParams: scope }
+          : {}),
+      },
+      { id: 'shipment', label: t('stageShipment'), icon: LucideTruck },
+    ];
+    return stages;
   });
   protected readonly orderReference = computed(() => {
     const result = this.result();

@@ -359,7 +359,7 @@ class SalesDirectoryHistory {
               <thead>
                 <tr>
                   <th scope="col" class="customer-column">
-                    {{ t()('customer') }}
+                    {{ t()('salesOrderNumber') }} · {{ t()('customer') }}
                   </th>
                   <th scope="col" class="product-column">
                     {{ t()('planningProduct') }}

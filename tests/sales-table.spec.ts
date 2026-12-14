@@ -93,7 +93,7 @@ for (const scenario of [
     table: 'Saved orders',
     hint: 'Scroll sideways for more columns',
     headers: [
-      'Customer',
+      'Order number · Customer',
       'Product and revision',
       'Pieces',
       'Order total',
@@ -115,7 +115,7 @@ for (const scenario of [
     table: 'Gespeicherte Aufträge',
     hint: 'Seitlich scrollen für weitere Spalten',
     headers: [
-      'Kunde',
+      'Auftragsnummer · Kunde',
       'Produkt und Revision',
       'Stück',
       'Auftragssumme',
@@ -614,9 +614,11 @@ test('fixture: a saved result opens the exact live status through history and si
   await expect(
     navigator.getByRole('link', { name: 'Sales orders' }),
   ).toHaveAttribute('href', ordersPath);
-  await expect(navigator.locator('[aria-current="page"]')).toHaveText(
-    'Saved customer order',
+  await expect(navigator.locator('[aria-current="step"]')).toHaveText(
+    /Order\s*·\s*in progress/,
   );
+  // Sales reports no quotation, reservation or shipment for this draft.
+  await expect(navigator.getByRole('link')).toHaveCount(1);
   await expect(
     main.getByRole('heading', { name: 'Status: Draft' }),
   ).toBeVisible();
