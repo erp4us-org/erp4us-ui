@@ -2,7 +2,11 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { personalSettings } from './support/workspace-preferences';
 import { stubWorkspaceSignIn } from './support/stock-threshold-signin';
-import { openWorkspaceSearch } from './support/workspace-search';
+import {
+  closeWorkspaceSearch,
+  openWorkspaceSearch,
+  workspaceSearchTrigger,
+} from './support/workspace-search';
 
 test('keyboard navigation, focus, unsigned context and persistent preferences', async ({
   page,
@@ -547,7 +551,7 @@ test('the verified workspace goal is separate from header preferences', async ({
   await page.setViewportSize({ width: 1280, height: 800 });
   await openScopedWorkspace(page);
   const header = page.getByRole('banner');
-  const goal = header.getByRole('textbox', { name: 'What do you want to do?' });
+  const goal = workspaceSearchTrigger(page);
   await expect(goal).toBeInViewport();
   const preferences = personalSettings(page);
   await expect(preferences).toHaveAccessibleName(
@@ -588,14 +592,9 @@ test('mobile Workspace keeps verified scope, search and content usable in EN and
     name: /^(Status details|Statusdetails)$/,
   });
   const preferences = personalSettings(page);
-  const goal = page.getByRole('textbox', {
-    name: /^(What do you want to do\?|Was möchtest du tun\?)$/,
-  });
+  const goal = workspaceSearchTrigger(page);
   const scope = page.getByRole('combobox', {
     name: /^(Company and organization|Mandant und Organisation)$/,
-  });
-  const searchToggle = page.getByRole('button', {
-    name: /^(Workspace conversation|Arbeitsbereich-Konversation)$/,
   });
   for (const locale of ['en', 'de']) {
     await page.setViewportSize({ width: 320, height: 720 });
@@ -659,18 +658,11 @@ test('mobile Workspace keeps verified scope, search and content usable in EN and
       await scroller.evaluate((el) => (el.scrollTop = 0));
     }
 
-    await goal.fill('NM-1000');
-    await expect(goal).toHaveValue('NM-1000');
-    await searchToggle.press('Enter');
-    await goal.press('Escape');
-    await expect(searchToggle).toBeFocused();
-    await expect(searchToggle).toHaveAttribute('aria-expanded', 'false');
-    await searchToggle.press('Enter');
-    await expect(searchToggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(goal).toBeVisible();
+    const input = await openWorkspaceSearch(page);
+    await input.fill('NM-1000');
+    await expect(input).toHaveValue('NM-1000');
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    await searchToggle.press('Escape');
-    await expect(searchToggle).toBeFocused();
-    await expect(searchToggle).toHaveAttribute('aria-expanded', 'false');
+    await closeWorkspaceSearch(page);
+    await expect(goal).toBeFocused();
   }
 });
