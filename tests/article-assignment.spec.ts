@@ -10,6 +10,7 @@ import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
+import { openWorkspaceSearch } from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -479,7 +480,7 @@ test('fixture: Workspace leads to explicit review of typed values and scoped imm
   });
   await page.goto('/');
   await connect(page);
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Assign Article classification');
   await goal.press('Enter');
   await expect(

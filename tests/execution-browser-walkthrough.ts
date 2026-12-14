@@ -2,6 +2,7 @@ import { expect, type Browser, type Page } from '@playwright/test';
 import { openWorkspaceAccess } from './support/workspace-preferences';
 import { randomUUID } from 'node:crypto';
 import { forgetWorkspaceSignIn } from './support/preview-browser';
+import { openWorkspaceSearch } from './support/workspace-search';
 
 type Actor =
   'manufacturing-releaser' | 'manufacturing-completer' | 'sales-dispatcher';
@@ -211,7 +212,7 @@ export function executionWalkthrough(
     await verifyReopen(() =>
       page.getByRole('button', { name: 'Sign in with Keycloak' }).click(),
     );
-    const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+    const goal = await openWorkspaceSearch(page);
     await goal.fill(`Show saved production run ${order} ${line} ${sku}/A`);
     const release = ownerResponse(page, 'GET', releasePath);
     const completion = ownerResponse(page, 'GET', completionPath);
@@ -298,7 +299,7 @@ export function executionWalkthrough(
     await verifyReopen(() =>
       page.getByRole('button', { name: 'Sign in with Keycloak' }).click(),
     );
-    const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+    const goal = await openWorkspaceSearch(page);
     await goal.fill(`Show saved shipment ${order} ${line}`);
     const reading = ownerResponse(page, 'GET', dispatchPath);
     await goal.press('Enter');

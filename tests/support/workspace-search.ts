@@ -1,0 +1,81 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+
+const goalLabel = /^(What do you want to do\?|Was möchtest du tun\?)$/;
+
+export function workspaceSearchDialog(page: Page) {
+  return page.locator('dialog.search-center');
+}
+
+export function workspaceGoal(page: Page) {
+  return workspaceSearchDialog(page).getByRole('combobox', {
+    name: goalLabel,
+  });
+}
+
+// The header trigger, or the start page field where the header one is hidden.
+export function workspaceSearchTrigger(page: Page) {
+  return page
+    .locator(
+      'erp-workspace-goal .search-trigger:visible, .search-home-input:visible',
+    )
+    .first();
+}
+
+// The goal input lives in the central search dialog; open it from the header
+// trigger or the start page like a user would.
+export async function openWorkspaceSearch(page: Page): Promise<Locator> {
+  const goal = workspaceGoal(page);
+  if (await goal.isVisible()) return goal;
+  await workspaceSearchTrigger(page).click();
+  await expect(goal).toBeVisible();
+  await expect(goal).toBeFocused();
+  return goal;
+}
+
+// Escape steps back (conversation, then text) before it closes the dialog.
+export async function closeWorkspaceSearch(page: Page) {
+  const dialog = workspaceSearchDialog(page);
+  for (let step = 0; step < 3 && (await dialog.isVisible()); step++)
+    await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+}
+
+export async function enterWorkspaceGoal(page: Page, text: string) {
+  const goal = await openWorkspaceSearch(page);
+  await goal.fill(text);
+  await goal.press('Enter');
+  return goal;
+}
+
+// Searches the current list page through the central search dialog.
+export async function searchPage(page: Page, text: string) {
+  const goal = await openWorkspaceSearch(page);
+  await goal.fill(text);
+  await goal.press('Enter');
+  await expect(workspaceSearchDialog(page)).not.toBeVisible();
+}
+
+// Opens the page filters inside the central search dialog.
+export async function openPageFilters(page: Page) {
+  await openWorkspaceSearch(page);
+  const filters = workspaceSearchDialog(page).getByRole('form', {
+    name: /^(Filter this page by|Diese Seite filtern nach)$/,
+  });
+  await expect(filters).toBeVisible();
+  return filters;
+}
+
+export async function applyPageFilters(page: Page) {
+  await workspaceSearchDialog(page)
+    .getByRole('button', { name: /^(Apply filters|Filter anwenden)$/ })
+    .click();
+  await expect(workspaceSearchDialog(page)).not.toBeVisible();
+}
+
+export async function openArticleTab(page: Page, name: string | RegExp) {
+  const tab = page
+    .getByRole('navigation', { name: /^(Article sections|Artikelbereiche)$/ })
+    .getByRole('link', { name, exact: typeof name === 'string' });
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-current', 'location');
+}

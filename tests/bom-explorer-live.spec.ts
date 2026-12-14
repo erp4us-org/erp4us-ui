@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { connectBomPlanner } from './support/bom-revisions';
+import { enterWorkspaceGoal } from './support/workspace-search';
 
 const backend = process.env.ERP4US_BOM_BACKEND;
 const path = '/v1/manufacturing/boms';
@@ -188,8 +189,7 @@ print(json.dumps({
   await capture(page, info, 'where-used-mobile');
   await page.setViewportSize({ width: 1280, height: 720 });
 
-  await page.getByLabel('What do you want to do?').fill('Find BOMs');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await enterWorkspaceGoal(page, 'Find BOMs');
   const createDraft = page
     .getByRole('main')
     .locator('summary')

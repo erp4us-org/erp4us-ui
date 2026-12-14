@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { personalSettings } from './support/workspace-preferences';
 import { stubWorkspaceSignIn } from './support/stock-threshold-signin';
+import { openWorkspaceSearch } from './support/workspace-search';
 
 test('keyboard navigation, focus, unsigned context and persistent preferences', async ({
   page,
@@ -290,7 +291,7 @@ test('ordinary OIDC sign-in renews on activity and never treats access expiry as
   await expect(personalSettings(page)).toHaveAccessibleName(
     'Personal settings · Robin Example',
   );
-  const prompt = page.getByLabel('What do you want to do?');
+  const prompt = await openWorkspaceSearch(page);
   await prompt.fill('motor');
   const footer = page.getByRole('contentinfo');
   await page.clock.fastForward(70_000);

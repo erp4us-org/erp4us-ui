@@ -5,6 +5,7 @@ import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
+import { openWorkspaceSearch } from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -101,7 +102,7 @@ test('fixture: register both partner roles on mobile and open the scoped readbac
     'master-data.partner.read',
     'master-data.partner.register',
   ]);
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Browse suppliers');
   await goal.press('Enter');
   const main = page.getByRole('main');
@@ -174,7 +175,7 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
       modelRequests.push(request.method());
   });
   await connect(page);
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Browse customers');
   await goal.press('Enter');
   await expect(page).toHaveURL(customerCatalog);
@@ -294,7 +295,7 @@ test('fixture: German mobile catalog and detail support keyboard and axe', async
   );
   await connect(page);
   await setWorkspaceLanguage(page, 'de');
-  const goal = page.getByRole('textbox', { name: 'Was möchtest du tun?' });
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Lieferanten durchsuchen');
   await goal.press('Enter');
   const role = page.getByLabel('Rolle', { exact: true });
@@ -424,7 +425,7 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
     }
   });
   await connect(page);
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Browse customers');
   await goal.press('Enter');
   await expect(page.getByRole('link', { name: 'C-025' })).toBeVisible();

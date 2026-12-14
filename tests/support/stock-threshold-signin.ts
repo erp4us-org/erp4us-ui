@@ -66,9 +66,13 @@ export async function stubWorkspaceSignIn(
   );
   // Use the workspace's normal PKCE callback with a synthetic provider.
   await page.route(authorize, (route) => {
+    const request = new URL(route.request().url());
     const location = fixtureAuthorizationRedirect(
-      route.request().url(),
-      new URL('/auth/callback', origin).href,
+      request.href,
+      new URL(
+        '/auth/callback',
+        request.searchParams.get('redirect_uri') ?? origin,
+      ).href,
       'synthetic-stock-code',
       { providerSession },
     );
@@ -76,7 +80,10 @@ export async function stubWorkspaceSignIn(
   });
   await page.route(exchange, (route) =>
     route.fulfill({
-      headers: { 'Access-Control-Allow-Origin': origin },
+      headers: {
+        'Access-Control-Allow-Origin':
+          route.request().headers()['origin'] ?? origin,
+      },
       json: { access_token: token, token_type: 'Bearer' },
     }),
   );

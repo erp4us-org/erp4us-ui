@@ -2,10 +2,11 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { capture, test } from './support/ui-audit';
 import {
-  openWorkspaceConversation,
+  openWorkspaceSearch,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 import { fixtureAuthorizationRedirect } from './support/fixture-provider';
+import { workspaceSearchTrigger } from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -210,9 +211,7 @@ async function signIn(
     await page.getByLabel('Demo token').fill('synthetic-material-planner');
     await page.getByRole('button', { name: 'Use for this session' }).click();
   }
-  await expect(
-    page.getByRole('textbox', { name: 'What do you want to do?' }),
-  ).toBeVisible();
+  await expect(workspaceSearchTrigger(page)).toBeVisible();
 }
 
 async function mockCheckpointIssuance(
@@ -228,7 +227,7 @@ async function mockCheckpointIssuance(
 }
 
 async function usePlanForm(page: Page) {
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page.getByRole('link', { name: 'Explain material shortages' }).click();
   await page.getByLabel('Sales order ID').fill(order);
   await page.getByLabel('Sales line ID').fill(line);
@@ -263,7 +262,7 @@ test('fixture: the German workspace goal shows committed receipts by exact line 
     });
   });
   await signIn(page, false, true, receiptGrants);
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill(`Explain material shortages ${order} ${line} ${plan}`);
   await goal.press('Enter');
   await page.getByRole('button', { name: purchaseButton }).press('Enter');
@@ -480,7 +479,7 @@ test('fixture: a workspace goal reads shared historical demand once, with keyboa
     return route.fulfill({ json: { ...frozen, shortages: [shortage] } });
   });
   await signIn(page);
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Explain material shortages');
   await goal.press('Enter');
   await expect(page.getByLabel('Inventory plan ID')).toBeVisible();
@@ -783,7 +782,7 @@ test('fixture: a workspace read preserves the frozen quantities beside current a
     await route.fulfill({ json: observed });
   });
   await signIn(page, true);
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill(`Explain material shortages ${order} ${line} ${plan}`);
   await goal.press('Enter');
   const history = page.getByRole('region', { name: historicalHeading });
@@ -934,7 +933,7 @@ test('fixture: one keyboard read per shared shortage preserves both Inventory la
     await route.fulfill({ json: purchaseEvidence });
   });
   await signIn(page, true, true);
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Explain material shortages');
   await goal.press('Enter');
   await expect(page.getByLabel('Inventory plan ID')).toBeVisible();
@@ -1334,7 +1333,7 @@ test('fixture: material shortages reflow in German dark mode', async ({
     }),
   );
   await signIn(page);
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill(`Explain material shortages ${order} ${line} ${plan}`);
   await goal.press('Enter');
   await setWorkspaceLanguage(page, 'de');
@@ -1379,7 +1378,7 @@ test('fixture: capture material shortage comparison with issued supply', async (
     route.fulfill({ json: purchaseEvidence }),
   );
   await signIn(page, true, true);
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill(`Explain material shortages ${order} ${line} ${plan}`);
   await goal.press('Enter');
   const history = page.getByRole('region', { name: historicalHeading });

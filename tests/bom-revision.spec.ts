@@ -9,7 +9,7 @@ import {
   grossApi,
 } from './support/bom-revisions';
 import {
-  openWorkspaceConversation,
+  openWorkspaceSearch,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 
@@ -108,7 +108,7 @@ test('unavailable without the loopback opt-in and makes no BOM calls', async ({
     return route.abort();
   });
   await connectBomPlanner(page, 'synthetic-bom-planner', false);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page.getByRole('link', { name: bomTitle }).click();
   await expect(
     page.getByText('BOM revisions are unavailable in this runtime.', {
@@ -204,7 +204,7 @@ test('keeps duplicate, invalid structure, denied and unsupported owner outcomes 
     route.fulfill({ status: statuses.shift() ?? 500 }),
   );
   await connectBomPlanner(page, 'synthetic-bom-planner');
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page.getByRole('link', { name: bomTitle }).click();
   await draftBom(page, kit.sku, clip.sku, '4', 'CLIP-A');
   const save = page.getByRole('button', {
@@ -242,7 +242,7 @@ test('read-only scope ignores a delayed write response from the previous scope',
     return route.fulfill({ json: authored });
   });
   await connectBomPlanner(page, 'synthetic-bom-planner');
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page.getByRole('link', { name: bomTitle }).click();
   await draftBom(page, kit.sku, clip.sku, '4');
   const sent = page.waitForRequest(`**${bomApi}`);
@@ -272,7 +272,7 @@ test('expired session discards the draft and prevents submission', async ({
   const token = `synthetic.${Buffer.from(JSON.stringify({ exp: expiration })).toString('base64url')}.fixture`;
   await fixtures(page);
   await connectBomPlanner(page, token);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page.getByRole('link', { name: bomTitle }).click();
   await draftBom(page, kit.sku, clip.sku, '4');
   await page.clock.fastForward(61_000);

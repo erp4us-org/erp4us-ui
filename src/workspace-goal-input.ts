@@ -192,7 +192,7 @@ function requestedArticleTerm(text: string) {
       [attr.aria-label]="t()('shellWorkspaceGoal')"
       (cancel)="$event.preventDefault(); back()"
       (close)="closed()"
-      (click)="$event.target === center && closeCenter()"
+      (click)="closeOnBackdrop($event)"
     >
       <div class="center-head">
         @if (canGoBack()) {
@@ -275,11 +275,10 @@ function requestedArticleTerm(text: string) {
         <button
           type="button"
           class="icon"
-          [attr.aria-label]="t()('shellClose')"
           [title]="t()('shellClose')"
           (click)="closeCenter()"
         >
-          <kbd>Esc</kbd>
+          <span class="sr-only">{{ t()('shellClose') }}</span><kbd>Esc</kbd>
         </button>
       </div>
       <div class="center-body">
@@ -958,12 +957,11 @@ export class WorkspaceGoalInput {
         .slice(0, text ? 4 : 6)
         .map(([, message]) => ({ kind: 'action', title: t(message) })),
     );
-    if (
-      text &&
-      this.assistantEnabled() &&
-      validAssistantQuestion(text) &&
-      !parseWorkspaceGoal(text)
-    )
+    // The opt-in evidence preview shares the conversation view.
+    const askable = this.assistantEnabled()
+      ? validAssistantQuestion(text) && !parseWorkspaceGoal(text)
+      : this.articleEvidenceEnabled() && !!this.evidenceQuery();
+    if (text && askable)
       add('ask', t('searchAsk'), [
         { kind: 'ask', title: `${t('searchAskAssistant')} “${text}”` },
       ]);
@@ -1267,6 +1265,11 @@ export class WorkspaceGoalInput {
     this.focusInput();
   }
 
+  // Returns nothing: a false handler result would cancel every click inside.
+  protected closeOnBackdrop(event: MouseEvent) {
+    if (event.target === this.center().nativeElement) this.closeCenter();
+  }
+
   closeCenter() {
     const dialog = this.center().nativeElement;
     if (dialog.open) dialog.close();
@@ -1348,6 +1351,7 @@ export class WorkspaceGoalInput {
       this.startAssistance();
       this.expanded.set(true);
       this.active.set(-1);
+      if (!this.assistantEnabled()) return;
       await this.assistant()?.ask(text);
       this.input.reset();
       return;

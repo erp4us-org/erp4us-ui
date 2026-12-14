@@ -8,7 +8,7 @@ import {
   draftBom,
   grossApi,
 } from './support/bom-revisions';
-import { openWorkspaceConversation } from './support/workspace-preferences';
+import { openWorkspaceSearch } from './support/workspace-preferences';
 
 const backend = process.env.ERP4US_BOM_BACKEND;
 
@@ -41,7 +41,7 @@ print(json.dumps({
   await connectBomPlanner(page, token);
   const scope = page.getByLabel('Company and organization');
   await selectCompanyScope(scope, tenant, organization);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page.getByRole('link', { name: bomTitle }).click();
   await expect(page.getByRole('heading', { name: bomTitle })).toBeVisible();
 

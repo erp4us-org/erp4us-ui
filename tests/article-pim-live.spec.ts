@@ -89,7 +89,7 @@ print(json.dumps({
   };
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(steward);
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill(`Motor ${suffix}`);
   await goal.press('Enter');
   const main = page.getByRole('main');
@@ -392,3 +392,4 @@ import {
   selectCompanyScope,
   selectNovaMotion,
 } from './support/workspace-preferences';
+import { openWorkspaceSearch } from './support/workspace-search';

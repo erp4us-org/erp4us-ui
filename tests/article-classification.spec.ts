@@ -5,6 +5,7 @@ import {
   personalSettings,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
+import { openWorkspaceSearch } from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -207,7 +208,7 @@ test('fixture: localized discovery shows exact scoped candidates and reopens the
   });
   await page.goto('/local-access');
   await connect(page);
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Browse Article classes');
   await goal.press('Enter');
   const term = page.getByLabel('Exact term');
@@ -508,7 +509,7 @@ test('fixture: Workspace link and goal converge; the German definition catalog f
   await filter.fill('Screw');
   await filter.press('Enter');
   await expect(page.getByText('Filtered by exact name:')).toBeVisible();
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Browse Article classes');
   await goal.press('Enter');
   await expect(filter).toHaveValue('');
@@ -786,7 +787,7 @@ test('fixture: Workspace finds M8 with an exact predicate, pages by Article ID, 
   });
   await page.goto('/local-access');
   await connect(page);
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Find Articles by classification');
   await goal.press('Enter');
   await page
@@ -877,7 +878,7 @@ test('fixture: German Workspace combines exact decimal, integer, boolean and tex
   await connect(page);
   await setWorkspaceLanguage(page, 'de');
   await page.setViewportSize({ width: 360, height: 800 });
-  const goal = page.getByRole('textbox', { name: 'Was möchtest du tun?' });
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Artikel nach Klassifikation finden');
   await goal.press('Enter');
   await page

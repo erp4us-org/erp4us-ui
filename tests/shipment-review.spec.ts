@@ -8,6 +8,7 @@ import {
 } from './support/workspace-preferences';
 import { scope } from './walkthrough/fixture';
 import { fixtureAuthorizationRedirect } from './support/fixture-provider';
+import { openWorkspaceSearch } from './support/workspace-search';
 
 const origin = 'http://127.0.0.1:14200';
 const issuer = 'https://127.0.0.1:19443/realms/erp4us-execution';
@@ -498,7 +499,7 @@ test('Workspace opens the exact Automation posting with read-only Sales access',
   fixture.body = automationPending;
   await page.goto(`${origin}/local-access`);
   await signIn();
-  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+  const goal = await openWorkspaceSearch(page);
   await goal.fill(`Show saved shipment ${order} ${line}`);
   await goal.press('Enter');
   await expect(page).toHaveURL(`${origin}${automationLookup}`);
@@ -592,9 +593,7 @@ test('Workspace opens the exact Automation posting with read-only Sales access',
   fixture.body = automationShipped;
   await page.setViewportSize({ width: 390, height: 844 });
   await setWorkspaceLanguage(page, 'de');
-  const germanGoal = page.getByRole('textbox', {
-    name: 'Was möchtest du tun?',
-  });
+  const germanGoal = await openWorkspaceSearch(page);
   await germanGoal.fill(`Zeige gespeicherten Versand ${order} ${line}`);
   await germanGoal.press('Enter');
   await expect(page).toHaveURL(`${origin}${automationLookup}`);

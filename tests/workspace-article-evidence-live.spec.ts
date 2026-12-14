@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { captureDesignReference } from './support/design-reference';
 import { connectStockReader } from './support/stock-threshold-signin';
+import { selectCompanyScope } from './support/workspace-preferences';
 import {
-  selectCompanyScope,
-  workspaceConversation,
-} from './support/workspace-preferences';
+  openWorkspaceSearch,
+  workspaceGoal,
+  workspaceSearchDialog,
+} from './support/workspace-search';
 
 const path = '/v1/workspace/goals';
 
@@ -68,7 +70,7 @@ test('real API: pinned Registry verifies scoped Article evidence and the bookmar
   });
   const company = page.getByLabel('Company and organization');
   await selectCompanyScope(company, tenant, organization);
-  const prompt = page.getByLabel('What do you want to do?');
+  const prompt = workspaceGoal(page);
   const section = page.getByRole('region', {
     name: 'Article evidence preview',
   });
@@ -78,8 +80,13 @@ test('real API: pinned Registry verifies scoped Article evidence and the bookmar
   const status = section.getByRole('status');
   const link = section.getByRole('link', { name: `${sku} — ${query}` });
   const articlePath = `/products/${id}?tenant=${tenant}&organization=${organization}`;
+  // The preview shares the conversation view, opened from the search results.
   const previewRead = async () => {
+    await openWorkspaceSearch(page);
     await prompt.fill(query);
+    await page
+      .getByRole('option', { name: `Ask the assistant: “${query}”` })
+      .click();
     const response = page.waitForResponse(
       (reply) =>
         new URL(reply.url()).pathname === path &&
@@ -96,6 +103,7 @@ test('real API: pinned Registry verifies scoped Article evidence and the bookmar
     if (new URL(outgoing.url()).pathname === path)
       goalCalls.push(outgoing.method());
   });
+  await openWorkspaceSearch(page);
   await prompt.fill(query);
   await prompt.press('Enter');
   await expect(
@@ -105,7 +113,6 @@ test('real API: pinned Registry verifies scoped Article evidence and the bookmar
     page.getByRole('link', { name: sku, exact: true }),
   ).toHaveAttribute('href', articlePath);
   expect(goalCalls).toEqual([]);
-  await workspaceConversation(page).press('Enter');
   const result = await previewRead();
   expect(result.kind).toBe('article_evidence');
   expect(result.retrieval).toEqual({
@@ -141,7 +148,6 @@ test('real API: pinned Registry verifies scoped Article evidence and the bookmar
   await link.press('Enter');
   await expect(page).toHaveURL(articlePath);
   await expect(page.getByRole('heading', { name: currentName })).toBeVisible();
-  await workspaceConversation(page).press('Enter');
   expect((await previewRead()).retrieval).toEqual({
     coverage: 'incomplete',
     items: [],
@@ -159,9 +165,12 @@ test('real API: pinned Registry verifies scoped Article evidence and the bookmar
     setup,
   );
 
+  const dialog = workspaceSearchDialog(page);
+  for (let step = 0; step < 3 && (await dialog.isVisible()); step++)
+    await page.keyboard.press('Escape');
   await selectCompanyScope(company, tenant, otherOrganization);
   await expect(section).toBeHidden();
-  await workspaceConversation(page).press('Enter');
+  await openWorkspaceSearch(page);
   await expect(prompt).toHaveValue('');
   expect((await previewRead()).retrieval).toEqual({
     coverage: 'disabled',

@@ -646,7 +646,10 @@ export class ProductDetail {
     return all.filter((section) => section.shown);
   });
   protected readonly section = computed(() => {
-    const fragment = this.fragment();
+    // Exact assignment bookmarks predate the tabs and open their section.
+    const fragment =
+      this.fragment() ??
+      (this.query().has('assignment') ? 'classification' : null);
     return this.sections().some((section) => section.fragment === fragment)
       ? (fragment as string)
       : 'overview';

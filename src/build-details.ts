@@ -54,7 +54,7 @@ let dialogCount = 0;
       #dialog
       class="build-dialog"
       [attr.aria-labelledby]="titleId"
-      (click)="$event.target === dialog && dialog.close()"
+      (click)="closeOnBackdrop($event, dialog)"
     >
       <div class="dialog-head">
         <h2 [id]="titleId">{{ t()('buildDetails') }}</h2>
@@ -218,6 +218,11 @@ export class BuildDetails {
         this.info.set(info);
         this.state.set(info ? 'idle' : 'unknown');
       });
+  }
+
+  // Returns nothing: a false handler result would cancel every click inside.
+  protected closeOnBackdrop(event: MouseEvent, dialog: HTMLDialogElement) {
+    if (event.target === dialog) dialog.close();
   }
 
   protected formatTime(value: string) {

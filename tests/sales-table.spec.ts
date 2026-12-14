@@ -7,6 +7,7 @@ import {
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
+import { openWorkspaceSearch } from './support/workspace-search';
 
 const product = {
   sku: 'NM-1000',
@@ -358,7 +359,7 @@ test('fixture: Sales directory keeps exact filters across pages and separates de
       });
     },
   );
-  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Find sales orders SO-00000001');
   await goal.press('Enter');
   await expect(
@@ -525,7 +526,7 @@ test('fixture: combined Sales rows keep their kind, filter and owner page throug
   });
   expect(reads.slice(-2)).toEqual([`?${pageQuery}`, `?${pageQuery}`]);
 
-  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+  const goal = await openWorkspaceSearch(page);
   await goal.fill(partial.order_number);
   await goal.press('Enter');
   await expect(page.getByLabel('Exact reference')).toHaveValue(

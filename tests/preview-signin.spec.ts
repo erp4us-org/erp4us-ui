@@ -22,6 +22,7 @@ import {
   novaMotion,
   forgetWorkspaceSignIn,
 } from './support/preview-browser';
+import { openWorkspaceSearch } from './support/workspace-search';
 
 test.use({ ignoreHTTPSErrors: true }); // Only for the locally generated preview certificate.
 
@@ -205,7 +206,7 @@ test('real OIDC: the workspace goal reads an Article with assistance off', async
   await page.getByRole('button', { name: 'Save product' }).click();
   await expect(page.getByRole('status')).toHaveText('Article registered.');
 
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill(`Find article ${sku}`);
   await expect(
     page.getByRole('button', { name: 'Send this question for assistance' }),

@@ -5,6 +5,7 @@ import {
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 import type { ReserveStock } from '../src/warehouse-api';
+import { openWorkspaceSearch } from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const otherTenant = '2162664d-f630-48cb-845b-30aa730f4b60';
@@ -166,7 +167,7 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
     .click();
   const main = page.getByRole('main');
   const catalog = main.getByRole('region', { name: 'Warehouse catalog' });
-  const prompt = page.getByLabel('What do you want to do?');
+  const prompt = await openWorkspaceSearch(page);
   await prompt.fill('Find warehouses A-MA');
   const filtered = page.waitForRequest(
     (request) =>

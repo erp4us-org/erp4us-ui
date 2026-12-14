@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { parseArticleQuery } from '../src/article-query';
 import { capture, test } from './support/ui-audit';
+import { openWorkspaceSearch } from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -497,7 +498,7 @@ test('real API: global and Products Article search and exact-ID continuation', a
     expect(response.ok()).toBeTruthy();
   }
   await signIn(page, token);
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Find article ' + sku);
   await goal.press('Enter');
   const result = page.getByRole('link', { name: sku + ' — ' + name });

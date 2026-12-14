@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { parseWorkspaceGoal } from '../src/workspace-goal';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
-  openWorkspaceConversation,
+  openWorkspaceSearch,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 
@@ -188,7 +188,7 @@ test('fixture: a German goal requires warehouse selection and shows exact owner 
     await route.fulfill({ json: answer() });
   });
   await connect(page);
-  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+  const goal = await openWorkspaceSearch(page);
   await goal.fill(germanGoal.replace('10', '17'));
   await goal.press('Enter');
   await expect(page).toHaveURL(/\/stock-threshold$/);
@@ -241,7 +241,7 @@ test('fixture: direct form distinguishes empty, missing, denied, oversize, stale
   let respond = { status: 200, json: { ...answer(), rows: [] as typeof rows } };
   await page.route(stockPattern, (route) => route.fulfill(respond));
   await connect(page);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page
     .getByRole('link', { name: 'Check stock below a threshold' })
     .click();
@@ -281,7 +281,7 @@ test('fixture: an authorized snapshot expires while displayed', async ({
   await page.clock.install({ time: new Date() });
   await page.route(stockPattern, (route) => route.fulfill({ json: answer() }));
   await connect(page);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page
     .getByRole('link', { name: 'Check stock below a threshold' })
     .click();
@@ -307,7 +307,7 @@ test('fixture: a pending read cannot repopulate the answer after a scope round t
     await route.fulfill({ json: answer() });
   });
   await connect(page);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page
     .getByRole('link', { name: 'Check stock below a threshold' })
     .click();
@@ -346,13 +346,13 @@ test('fixture: no read without opt-in, permission or matching tenant and organiz
   });
   const scope = page.getByLabel('Company and organization');
   await connect(page, { optedIn: false });
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await expect(link).toHaveCount(0);
   await connect(page, { canRead: false });
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await expect(link).toHaveCount(0);
   await connect(page);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await link.click();
   const select = page.getByLabel('Warehouse', { exact: true });
   await select.selectOption(warehouse);
@@ -360,11 +360,11 @@ test('fixture: no read without opt-in, permission or matching tenant and organiz
   await expect(page.getByRole('table')).toBeVisible();
   for (const index of [1, 2]) {
     await scope.selectOption({ index });
-    await openWorkspaceConversation(page);
+    await openWorkspaceSearch(page);
     await expect(link).toHaveCount(0);
     await expect(select).toHaveCount(0);
     await expect(page.getByRole('table')).toHaveCount(0);
-    const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+    const goal = await openWorkspaceSearch(page);
     await goal.fill(englishGoal);
     await goal.press('Enter');
     await expect(
@@ -398,7 +398,7 @@ test('fixture: Article links are produced by an exact authorized SKU lookup', as
     });
   });
   await connect(page, { articles: true });
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page
     .getByRole('link', { name: 'Check stock below a threshold' })
     .click();

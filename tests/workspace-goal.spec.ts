@@ -12,8 +12,11 @@ import {
   openWorkspaceAccess,
   personalSettings,
   setWorkspaceLanguage,
-  workspaceConversation,
 } from './support/workspace-preferences';
+import {
+  openWorkspaceSearch,
+  workspaceSearchTrigger,
+} from './support/workspace-search';
 
 test('recognizes explicit English and German workspace goals', () => {
   expect(parseWorkspaceGoal('Find article NM-1000')).toEqual({
@@ -273,7 +276,7 @@ test('fixture: the model-off Workspace shows owner-ranked typo and prefix result
   await expect(page).toHaveURL(/\/$/);
 
   await setWorkspaceLanguage(page, 'de');
-  const de = page.getByRole('textbox', { name: 'Was möchtest du tun?' });
+  const de = await openWorkspaceSearch(page);
   await de.fill('Getribe');
   await de.press('Enter');
   await expect(notice).toHaveText('Passende Artikel');
@@ -298,7 +301,7 @@ test('fixture: the model-off Workspace shows owner-ranked typo and prefix result
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Weiter' })).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(workspaceConversation(page)).toBeFocused();
+  await expect(workspaceSearchTrigger(page)).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(links.first()).toBeFocused();
   const detail = `/products/${motor.id}?tenant=${tenant}&organization=${organization}`;
@@ -612,7 +615,7 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
   const submit = page.getByRole('button', { name: 'Continue' });
   await expect(submit).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(workspaceConversation(page)).toBeFocused();
+  await expect(workspaceSearchTrigger(page)).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(
     page.getByRole('button', { name: 'Find article NM-1000', exact: true }),
@@ -687,9 +690,7 @@ test('fixture: incomplete Article goals ask for missing details in the same fiel
   await expect(notice).toContainText('did not match a supported goal');
 
   await setWorkspaceLanguage(page, 'de');
-  const germanInput = page.getByRole('textbox', {
-    name: 'Was möchtest du tun?',
-  });
+  const germanInput = await openWorkspaceSearch(page);
   await germanInput.fill('Zeige Artikel namens');
   await germanInput.press('Enter');
   await expect(notice).toContainText('Ergänze die genaue Artikelbezeichnung');
@@ -721,7 +722,7 @@ test('fixture: the compact Workspace search keeps keyboard access while the conv
   await openWorkspace(page);
   await setWorkspaceLanguage(page, 'de');
   const input = page.getByRole('textbox', { name: 'Was möchtest du tun?' });
-  const toggle = workspaceConversation(page);
+  const toggle = workspaceSearchTrigger(page);
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await toggle.press('Enter');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -810,9 +811,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
 
   const prompt = 'Bestelle 20 Eingangsbuchsen';
   await setWorkspaceLanguage(page, 'de');
-  const germanInput = page.getByRole('textbox', {
-    name: 'Was möchtest du tun?',
-  });
+  const germanInput = await openWorkspaceSearch(page);
   await germanInput.focus();
   await page.getByRole('button', { name: prompt, exact: true }).click();
   await expect(germanInput).toHaveValue(prompt);

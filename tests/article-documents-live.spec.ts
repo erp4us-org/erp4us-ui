@@ -9,6 +9,7 @@ import {
   openWorkspaceAccess,
   selectCompanyScope,
 } from './support/workspace-preferences';
+import { openWorkspaceSearch } from './support/workspace-search';
 
 test('real API: from motor search to published PDF versions, exact reader downloads and foreign scope denial', async ({
   page,
@@ -90,7 +91,7 @@ print(json.dumps({
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await signIn(author);
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill(`Find article named "${article.name}"`);
   await goal.press('Enter');
   const main = page.getByRole('main');

@@ -1,9 +1,12 @@
 <erp-section [title]="t()('assignmentTitle')">
   <div #actionHeading tabindex="-1">
     @if (exact() && !invalidLink()) {
-      <a routerLink="." [queryParams]="scopeQuery()">{{
-        t()('assignmentLatest')
-      }}</a>
+      <a
+        routerLink="."
+        fragment="classification"
+        [queryParams]="scopeQuery()"
+        >{{ t()('assignmentLatest') }}</a
+      >
     }
     @if (editorOpen()) {
       <p>{{ t()('classifiedScope') }} {{ scopeLabel() }}</p>
@@ -16,9 +19,12 @@
       {{ t()('classifiedAssignmentRevision') }}: {{ record.revision }}
       @if (!exact()) {
         ·
-        <a routerLink="." [queryParams]="exactQuery(record.revision)">{{
-          t()('assignmentLink')
-        }}</a>
+        <a
+          routerLink="."
+          fragment="classification"
+          [queryParams]="exactQuery(record.revision)"
+          >{{ t()('assignmentLink') }}</a
+        >
       }
     </p>
     @if (savedReference(); as pin) {
@@ -400,6 +406,7 @@
             <erp-feedback tone="error" [message]="t()('assignmentDifferent')" />
             <a
               routerLink="."
+              fragment="classification"
               [queryParams]="exactQuery(state.reviewed.revision)"
               >{{ t()('assignmentLink') }}</a
             >
@@ -435,9 +442,12 @@
         @case ('complete') {
           <erp-feedback tone="success" [message]="t()(state.message)" />
           <p>{{ t()('classifiedAssignmentRevision') }}: {{ state.revision }}</p>
-          <a routerLink="." [queryParams]="exactQuery(state.revision)">{{
-            t()('assignmentLink')
-          }}</a>
+          <a
+            routerLink="."
+            fragment="classification"
+            [queryParams]="exactQuery(state.revision)"
+            >{{ t()('assignmentLink') }}</a
+          >
           <div class="actions">
             <button type="button" (click)="reload()">
               <svg lucideRotateCw aria-hidden="true"></svg

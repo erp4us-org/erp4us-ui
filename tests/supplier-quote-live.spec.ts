@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import policyFixture from './fixtures/supplier-quote-policy-versioned.json';
 import { connectStockReader } from './support/stock-threshold-signin';
-import { openWorkspaceConversation } from './support/workspace-preferences';
+import { openWorkspaceSearch } from './support/workspace-preferences';
 import {
   fillSupplierQuoteTerms,
   halfUpPreviewButton,
@@ -119,7 +119,7 @@ print(json.dumps({
   });
   const scope = page.getByLabel('Company and organization');
   await selectNovaMotion(scope);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page.getByRole('link', { name: quoteTitle }).click();
   const articleInput = page.getByRole('group', {
     name: 'Article',
@@ -285,7 +285,7 @@ master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
     supplierQuoteReviewedSave: true,
   });
   await selectNovaMotion(scope);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page.getByRole('link', { name: quoteTitle }).click();
   await page.getByLabel('Article ID', { exact: true }).fill(article.id);
   await page.getByLabel('Supplier ID', { exact: true }).fill(supplier.id);
@@ -442,7 +442,7 @@ master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
     supplierQuoteDrafts: true,
   });
   await selectNovaMotion(scope);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page.getByRole('link', { name: quoteTitle }).click();
   await expect(
     page.getByRole('button', { name: halfUpPreviewButton }),

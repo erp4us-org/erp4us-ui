@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   openWorkspaceAccess,
-  openWorkspaceConversation,
+  openWorkspaceSearch,
 } from './support/workspace-preferences';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -36,7 +36,7 @@ test('real API: workspace previews English and German requests, then saves and r
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill(token);
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
 
   const input = page.getByRole('textbox', {
@@ -50,7 +50,7 @@ test('real API: workspace previews English and German requests, then saves and r
     `Bestelle 20 ${name}`,
   ]) {
     if (prompt.startsWith('Bestelle 20 ')) {
-      const goal = page.getByLabel('What do you want to do?');
+      const goal = await openWorkspaceSearch(page);
       await goal.fill(prompt);
       await goal.press('Enter');
       await expect(input).toHaveValue(prompt);

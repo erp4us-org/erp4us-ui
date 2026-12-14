@@ -11,9 +11,12 @@ import {
   personalSettings,
   selectCompanyScope,
   selectNovaMotion,
-  workspaceConversation,
 } from './support/workspace-preferences';
 import { openAdministrationArea } from './support/administration';
+import {
+  openWorkspaceSearch,
+  workspaceSearchTrigger,
+} from './support/workspace-search';
 
 const workspace = process.env.ERP4US_HTTPS_WORKSPACE_ORIGIN ?? '';
 const issuer = process.env.ERP4US_HTTPS_ISSUER ?? '';
@@ -155,7 +158,7 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   const goal = page.getByLabel('What do you want to do?');
   let searchBookmark: string | undefined;
   if (!assistantEnabled) {
-    await workspaceConversation(page).press('Enter');
+    await workspaceSearchTrigger(page).press('Enter');
     await expect(
       page.getByRole('button', { name: 'Ask Workspace' }),
     ).toHaveCount(0);
@@ -482,7 +485,7 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
   );
   expect(seeded).toEqual({ index: 26, status: 201 });
 
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Browse customers');
   await goal.press('Enter');
   await expect(page.getByRole('link', { name: 'HTTPS-C-025' })).toBeVisible();
@@ -561,7 +564,7 @@ test('real HTTPS: browse classification catalogs and deny a foreign organization
   await openWorkspaceAccess(page, { hosted: true });
   const authorization = await login(page, 'production');
 
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Browse Article classes');
   await goal.press('Enter');
   const main = page.getByRole('main');
@@ -749,7 +752,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     sourceSha,
   );
 
-  await workspaceConversation(page).press('Enter');
+  await workspaceSearchTrigger(page).press('Enter');
   const panel = page.locator('#workspace-goal-entry');
   const consent = panel.getByRole('checkbox', {
     name: /Allow model assistance/,
@@ -903,7 +906,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   expect((await foreignPolicy).status()).toBe(403);
   await expect(main.getByText('Access denied to model status.')).toBeVisible();
   await expect(assistant).toHaveCount(0);
-  await workspaceConversation(page).press('Enter');
+  await workspaceSearchTrigger(page).press('Enter');
   await expect(evidence).toHaveCount(0);
   await expect(goal).toHaveValue('');
   await expect(consent).not.toBeChecked();

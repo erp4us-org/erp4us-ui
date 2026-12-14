@@ -234,18 +234,23 @@ test('administration areas show owner-backed evidence and name every missing own
     await expect(requirement(page, 'erp4us #154').first()).toBeVisible();
   });
 
-  await test.step('service cards link to the matching evidence', async () => {
+  await test.step('service rows open the matching service detail', async () => {
     await openAdministrationArea(page, 'Services & containers');
     await page
-      .getByRole('link', { name: 'View diagnostics: NATS JetStream' })
+      .getByRole('rowheader', { name: 'NATS JetStream', exact: true })
+      .getByRole('link', { name: 'NATS JetStream' })
       .press('Enter');
+    await expect(page).toHaveURL('/administration/services/jetstream');
     await expect(
-      page.getByRole('rowheader', { name: 'NATS JetStream', exact: true }),
-    ).toBeFocused();
-    await expect(administrationArea(page, 'Overview')).toHaveAttribute(
-      'aria-current',
-      'location',
-    );
+      page.getByRole('heading', { level: 1, name: 'NATS JetStream' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: 'Lifecycle and updates' }),
+    ).toContainText('Not permitted');
+    await page.goBack();
+    await expect(
+      administrationArea(page, 'Services & containers'),
+    ).toHaveAttribute('aria-current', 'location');
   });
 
   await test.step('German, dark and narrow layouts stay readable and accessible', async () => {

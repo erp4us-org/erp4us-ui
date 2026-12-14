@@ -4,9 +4,10 @@ import { connectStockReader } from './support/stock-threshold-signin';
 import { capture, test } from './support/ui-audit';
 import {
   openWorkspaceAccess,
-  openWorkspaceConversation,
+  openWorkspaceSearch,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
+import { workspaceSearchTrigger } from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -132,7 +133,7 @@ test('fixture: review by keyboard, retry the same save after a lost response and
   });
 
   await signIn(page);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
   const input = page.getByRole('textbox', {
     name: 'Describe what you need to buy',
@@ -268,7 +269,7 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
   const scope = page.getByLabel('Company and organization');
   await scope.selectOption('1');
   await expect(description).toBeVisible();
-  await expect(page.getByLabel('What do you want to do?')).toBeVisible();
+  await expect(workspaceSearchTrigger(page)).toBeVisible();
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
   await main
     .getByRole('link', { name: 'Prepare another draft' })
@@ -392,7 +393,7 @@ test('fixture: changing organization aborts a pending preview and clears a previ
     });
   });
   await signIn(page, [articleRead, write, read], [articleRead, write, read]);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
   const input = page.getByRole('textbox', {
     name: 'Describe what you need to buy',
@@ -452,7 +453,7 @@ test('fixture: separates unavailable, denied and ambiguous previews', async ({
     }
   });
   await signIn(page);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
   await page
     .getByRole('textbox', { name: 'Describe what you need to buy' })
@@ -475,7 +476,7 @@ test('fixture: separates unavailable, denied and ambiguous previews', async ({
     page.getByRole('button', { name: 'Save draft', exact: true }),
   ).toHaveCount(0);
   await page.getByLabel('Company and organization').selectOption('1');
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await expect(
     page.getByRole('link', { name: 'Prepare a purchase draft' }),
   ).toHaveCount(0);
@@ -518,7 +519,7 @@ test('fixture: a buyer without Article access can explicitly preview an unverifi
     });
   });
   await signIn(page, [write]);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
   await expect(
     page.getByRole('button', { name: 'Find article NM-1000', exact: true }),

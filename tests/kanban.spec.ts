@@ -10,6 +10,7 @@ import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
+import { openWorkspaceSearch } from './support/workspace-search';
 
 const inventory = '/v1/inventory';
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
@@ -119,7 +120,7 @@ test('fixture: set up and edit a point, signal once, review both bins and read b
 }) => {
   const fixture = await open(page);
   const { main, action } = kanbanActions(page);
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Open Kanban replenishment');
   await goal.press('Enter');
   await expect(page).toHaveURL(`/warehouses/kanban?${query}`);
@@ -241,7 +242,7 @@ test('fixture: scoped bookmarks, denied reads and a keyboard-readable mobile lis
   const fixture = await open(page, true);
   const { main, action } = kanbanActions(page);
   await page.setViewportSize({ width: 360, height: 800 });
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Open Kanban replenishment');
   await goal.press('Enter');
   await expect(

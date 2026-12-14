@@ -2,10 +2,12 @@ import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { captureDesignReference } from './support/design-reference';
 import { connectStockReader } from './support/stock-threshold-signin';
+import { selectCompanyScope } from './support/workspace-preferences';
 import {
-  selectCompanyScope,
-  workspaceConversation,
-} from './support/workspace-preferences';
+  openWorkspaceSearch,
+  workspaceGoal,
+  workspaceSearchDialog,
+} from './support/workspace-search';
 
 const goal = '/v1/workspace/goals';
 const sku = 'UI-ASSIST-MOTOR';
@@ -71,11 +73,10 @@ print(json.dumps({
     });
     await selectCompanyScope(company, tenant, organization);
   };
+  // A question (ending in "?") goes to the assistant on Enter.
   const ask = async (text: string, selectedTenant = tenant) => {
+    await openWorkspaceSearch(page);
     await prompt.fill(text);
-    await panel
-      .getByRole('checkbox', { name: /Allow model assistance/ })
-      .check();
     // A failed capability probe deliberately prevents the authenticated POST.
     const probe = page
       .waitForResponse(
@@ -112,10 +113,19 @@ print(json.dumps({
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(reader);
-  const prompt = page.getByLabel('What do you want to do?');
-  const panel = page.locator('#workspace-goal-entry');
+  const prompt = workspaceGoal(page);
+  const panel = workspaceSearchDialog(page).getByRole('region', {
+    name: 'Workspace conversation',
+  });
+  const close = async () => {
+    const dialog = workspaceSearchDialog(page);
+    for (let step = 0; step < 3 && (await dialog.isVisible()); step++)
+      await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  };
   // Other tests in this lane seed many motors in the same scope.
   const query = 'deskproof';
+  await openWorkspaceSearch(page);
   await prompt.fill(query);
   await prompt.press('Enter');
   const searchParams = new URLSearchParams({ tenant, organization, q: query });
@@ -131,7 +141,6 @@ print(json.dumps({
   ).toHaveAttribute('href', articlePath);
   expect(methods).toEqual([]);
 
-  await workspaceConversation(page).press('Enter');
   const assisted = await ask(question);
   expect(assisted.status()).toBe(200);
   expect(assisted.headers()['cache-control']).toBe('no-store');
@@ -157,9 +166,10 @@ print(json.dumps({
     setup,
   );
   await evidence.press('Escape');
-  await expect(workspaceConversation(page)).toBeFocused();
-  await workspaceConversation(page).press('Enter');
+  await expect(prompt).toBeFocused();
+  await close();
   await page.setViewportSize({ width: 390, height: 844 });
+  await ask(question);
   await evidence.focus();
   await expect(evidence).toBeInViewport();
   await captureDesignReference(
@@ -174,13 +184,9 @@ print(json.dumps({
     page.getByRole('main').getByRole('heading', { name }),
   ).toBeVisible();
 
-  await workspaceConversation(page).press('Enter');
-  await expect(
-    panel.getByText(`${sku} is ${name}.`, { exact: true }),
-  ).toBeVisible();
   await selectCompanyScope(company, otherTenant, organization);
   await expect(panel).toBeHidden();
-  await workspaceConversation(page).press('Enter');
+  await openWorkspaceSearch(page);
   await expect(prompt).toHaveValue('');
   await expect(evidence).toHaveCount(0);
   expect((await ask(question, otherTenant)).status()).toBe(200);
@@ -188,9 +194,10 @@ print(json.dumps({
     'Model assistance is disabled in this scope.',
   );
 
+  await close();
   await selectCompanyScope(company, tenant, organization);
   await expect(panel).toBeHidden();
-  await workspaceConversation(page).press('Enter');
+  await openWorkspaceSearch(page);
   await expect(prompt).toHaveValue('');
   const before = methods.length;
   await prompt.fill(`Find article with SKU ${sku}`);
@@ -201,7 +208,6 @@ print(json.dumps({
   expect(methods).toHaveLength(before);
 
   await signIn(denied);
-  await workspaceConversation(page).press('Enter');
   await expect(evidence).toHaveCount(0);
   expect((await ask(question)).status()).toBe(403);
   await expect(panel.getByRole('status')).toHaveText(/denied/i);

@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { connectStockReader } from './support/stock-threshold-signin';
+import { openWorkspaceSearch } from './support/workspace-search';
 
 const backend = process.env.ERP4US_PLANNED_QUOTE_BACKEND;
 
@@ -96,7 +97,7 @@ print(json.dumps({
     if (path.startsWith('/v1/procurement/') && request.method() !== 'GET')
       writes.push(path);
   });
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill(`Explain material shortages ${order} ${line} ${plan}`);
   await goal.press('Enter');
   await page

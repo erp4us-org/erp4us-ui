@@ -6,6 +6,10 @@ import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
+import {
+  openWorkspaceSearch,
+  workspaceSearchTrigger,
+} from './support/workspace-search';
 
 const uuid = (index: number) =>
   `a0000000-0000-4000-8000-${index.toString(16).padStart(12, '0')}`;
@@ -394,7 +398,7 @@ test('fixture: the issued result links to the read-only batch after history, ref
   );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await setWorkspaceLanguage(page, 'en');
-  await expect(page.getByLabel('What do you want to do?')).toBeVisible();
+  await expect(workspaceSearchTrigger(page)).toBeVisible();
   await expect(batchEvidence(page)).toBeVisible();
 
   await page.goBack();
@@ -1085,7 +1089,7 @@ test('fixture: the German Workspace saved-offer question guides the buyer from o
   await setWorkspaceLanguage(page, 'de');
   const question =
     'Zeige gespeicherte Lieferantenangebote für diese geplante Einkaufsposition';
-  const goal = page.getByRole('textbox', { name: 'Was möchtest du tun?' });
+  const goal = await openWorkspaceSearch(page);
   await goal.focus();
   await page.getByRole('button', { name: question, exact: true }).click();
   await expect(goal).toBeFocused();
@@ -1193,7 +1197,7 @@ test('fixture: the English Workspace question sends only the selected scoped fil
     });
   });
   await signInForQuoteSelection(page, 'issuer', true);
-  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+  const goal = await openWorkspaceSearch(page);
   await goal.fill(question);
   await goal.press('Enter');
   await expect(page).toHaveURL(new RegExp(`${pagePath}$`));
