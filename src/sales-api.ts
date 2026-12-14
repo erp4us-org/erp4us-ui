@@ -6,7 +6,7 @@ export const salesOrdersRoute = '/sales/orders';
 export const salesAllocationSegment = 'warehouse-allocation';
 const ordersPath = `/v1${salesOrdersRoute}`;
 const directoryPath = '/v1/sales/order-directory';
-const directoryPageSize = 25;
+export const salesDirectoryPageSize = 25;
 
 export const salesFilters = {
   order_number: 'salesOrderNumber',
@@ -16,8 +16,19 @@ export const salesFilters = {
   order_id: 'salesOrderId',
 } as const;
 export type SalesFilter = { field: keyof typeof salesFilters; value: string };
+export type SalesOrderKind = 'legacy' | 'partial-delivery';
 
-function isOrderNumber(value: unknown): value is string {
+export function salesOrderKindParam(params: {
+  getAll(name: string): string[];
+}): SalesOrderKind | 'invalid' | null {
+  const [kind, ...extra] = params.getAll('kind');
+  if (kind === undefined) return null;
+  return !extra.length && (kind === 'legacy' || kind === 'partial-delivery')
+    ? kind
+    : 'invalid';
+}
+
+export function isOrderNumber(value: unknown): value is string {
   return (
     typeof value === 'string' &&
     /^SO-(?!00000000(?![\s\S]))(?:[0-9]{8}|[1-9][0-9]{8,18})(?![\s\S])/.test(
@@ -26,7 +37,7 @@ function isOrderNumber(value: unknown): value is string {
   );
 }
 
-function isDirectoryId(value: unknown): value is string {
+export function isDirectoryId(value: unknown): value is string {
   return (
     typeof value === 'string' &&
     isArticleId(value) &&
@@ -70,7 +81,18 @@ async function salesResponse(
   signal: AbortSignal,
   body?: unknown,
 ): Promise<Response> {
-  const response = await fetch(path, {
+  const response = await requestSales(path, headers, signal, body);
+  if (!response.ok) throw new SalesHttpError(response.status);
+  return response;
+}
+
+export function requestSales(
+  path: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  body?: unknown,
+): Promise<Response> {
+  return fetch(path, {
     headers:
       body === undefined
         ? headers
@@ -81,8 +103,6 @@ async function salesResponse(
     cache: 'no-store',
     redirect: 'error',
   });
-  if (!response.ok) throw new SalesHttpError(response.status);
-  return response;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -161,7 +181,7 @@ function decodeOrder(value: unknown, orderNumber?: string | null) {
   };
 }
 
-function decodeSalesRow(
+export function decodeSalesRow(
   value: unknown,
   orderNumber: string | null | undefined,
 ) {
@@ -189,7 +209,10 @@ export type SalesDirectoryResult =
   | { kind: 'ready'; page: SalesPage }
   | { kind: 'unsupported' | 'denied' | 'unavailable' };
 
-function matchesFilter(order: SalesOrder, filter: SalesFilter | null) {
+export function matchesSalesFilter(
+  order: SalesOrder,
+  filter: SalesFilter | null,
+) {
   if (!filter) return true;
   const values = {
     order_number: order.orderNumber,
@@ -207,7 +230,7 @@ export async function listSalesOrders(
   filter: SalesFilter | null,
   after?: string,
 ): Promise<SalesDirectoryResult> {
-  const query = new URLSearchParams({ limit: String(directoryPageSize) });
+  const query = new URLSearchParams({ limit: String(salesDirectoryPageSize) });
   if (filter) query.set(filter.field, filter.value);
   if (after) query.set('after', after);
   try {
@@ -220,7 +243,7 @@ export async function listSalesOrders(
     if (
       !isObject(body) ||
       !Array.isArray(body['items']) ||
-      body['items'].length > directoryPageSize
+      body['items'].length > salesDirectoryPageSize
     )
       return { kind: 'unavailable' };
     const items: SalesOrder[] = [];
@@ -233,7 +256,7 @@ export async function listSalesOrders(
       if (
         !row ||
         row.id <= (items.at(-1)?.id ?? after ?? '') ||
-        !matchesFilter(row, filter)
+        !matchesSalesFilter(row, filter)
       )
         return { kind: 'unavailable' };
       items.push(row);

@@ -33,6 +33,10 @@ import {
 import { supplierPricesDe, supplierPricesEn } from './supplier-prices-messages';
 
 import { warehouseDe, warehouseEn } from './warehouse-messages';
+import {
+  partialFulfillmentDe,
+  partialFulfillmentEn,
+} from './partial-fulfillment-messages';
 
 const en = {
   ...bomExplorerEn,
@@ -40,6 +44,7 @@ const en = {
   ...notificationsEn,
   ...purchaseDirectoryEn,
   ...warehouseEn,
+  ...partialFulfillmentEn,
   ...classificationEn,
   ...classificationHelpEn,
   ...articleUnitRolesEn,
@@ -467,6 +472,11 @@ const en = {
     'Enter a valid exact reference for the selected search field.',
   salesNoMatches:
     'No orders match this reference in the selected organization.',
+  salesAmbiguousNumber:
+    'More than one order has this number in the selected organization. Search by another exact reference to identify the right order.',
+  salesCombinedUnavailable:
+    'Combined search is unavailable on this Sales owner. This directory covers ordinary orders; an exact order ID may still open a partial-delivery order.',
+  salesTotalUnavailable: 'Order total unavailable',
   salesLegacyBrowse:
     'This Sales owner supports browsing saved orders without order numbers.',
   salesSearchUnavailable:
@@ -1324,6 +1334,7 @@ const de: typeof en = {
   ...notificationsDe,
   ...purchaseDirectoryDe,
   ...warehouseDe,
+  ...partialFulfillmentDe,
   ...classificationDe,
   ...classificationHelpDe,
   ...articleUnitRolesDe,
@@ -1776,6 +1787,11 @@ const de: typeof en = {
     'Gib eine gültige exakte Referenz für das ausgewählte Suchfeld ein.',
   salesNoMatches:
     'In dieser Organisation entspricht kein Auftrag der Referenz.',
+  salesAmbiguousNumber:
+    'In dieser Organisation haben mehrere Aufträge diese Nummer. Suche nach einer anderen exakten Referenz, um den richtigen Auftrag zu finden.',
+  salesCombinedUnavailable:
+    'Die gemeinsame Suche ist bei diesem Vertriebsdienst nicht verfügbar. Dieses Verzeichnis enthält reguläre Aufträge. Ein Teillieferungsauftrag lässt sich gegebenenfalls per exakter Auftrags-ID öffnen.',
+  salesTotalUnavailable: 'Auftragssumme nicht verfügbar',
   salesLegacyBrowse:
     'Dieser Vertriebsdienst listet gespeicherte Aufträge ohne Auftragsnummern.',
   salesSearchUnavailable:

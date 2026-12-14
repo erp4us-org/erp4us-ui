@@ -1,0 +1,170 @@
+<section aria-labelledby="partial-receipt" class="decision">
+  <h3 id="partial-receipt" #receiptForm tabindex="-1">
+    {{ t()('partialReceive') }}
+  </h3>
+  <p>{{ t()('partialReceiptMeaning') }}</p>
+  @if (notice(); as message) {
+    <erp-feedback [message]="t()(message)" />
+  }
+  @if (busy() || layouts.isLoading()) {
+    <erp-feedback [message]="t()('busy')" />
+  }
+  @if (receipt(); as saved) {
+    <h4 #postedReceipt tabindex="-1">
+      {{ t()('partialReceiptPosted') }} · {{ saved.quantity }} {{ line().unit }}
+    </h4>
+    <p>{{ t()('partialReceiptNext') }}</p>
+    <p>
+      <a
+        [routerLink]="[]"
+        queryParamsHandling="preserve"
+        [fragment]="receiptFragment(line().id, saved.movement_id)"
+      >
+        {{ t()('partialReceiptEntry') }} · <code>{{ saved.movement_id }}</code>
+      </a>
+    </p>
+    <a
+      [routerLink]="[warehouseRoute, destinationId()]"
+      [queryParams]="scopeQuery()"
+      fragment="warehouse-journal"
+    >
+      {{ t()('partialReceiptJournal') }}
+    </a>
+  } @else if (review(); as pending) {
+    <h4 #receiptReview tabindex="-1">{{ t()('partialReviewReceipt') }}</h4>
+    <dl class="entity-details">
+      <dt>{{ t()('salesOrderNumber') }}</dt>
+      <dd>
+        {{ pending.command.business_reference }} · {{ pending.command.sku }} /
+        {{ pending.command.revision }}
+      </dd>
+      <dt>{{ t()('partialTransferQuantity') }}</dt>
+      <dd>{{ pending.command.quantity }} {{ line().unit }}</dd>
+      <dt>{{ t()('partialSourceBin') }}</dt>
+      <dd>
+        {{ pending.sourceLabel }} · {{ t()('partialLayoutRevision') }}
+        {{ pending.source.revision }}
+      </dd>
+      <dt>{{ t()('partialDestinationBin') }}</dt>
+      <dd>
+        {{ pending.destinationLabel }} · {{ t()('partialLayoutRevision') }}
+        {{ pending.destination.revision }}
+      </dd>
+    </dl>
+    @if (uncertain()) {
+      <p>
+        <a
+          [routerLink]="[]"
+          queryParamsHandling="preserve"
+          [fragment]="receiptFragment(line().id, pending.command.movement_id)"
+        >
+          {{ t()('partialReceiptEntry') }} ·
+          <code>{{ pending.command.movement_id }}</code>
+        </a>
+      </p>
+      <p>
+        <a
+          [routerLink]="[warehouseRoute, destinationId()]"
+          [queryParams]="scopeQuery()"
+          fragment="warehouse-journal"
+        >
+          {{ t()('partialReceiptJournal') }}
+        </a>
+      </p>
+    }
+    <div class="actions">
+      <button type="button" [disabled]="busy()" (click)="settle(true)">
+        <svg lucideCheck aria-hidden="true"></svg>
+        {{ t()(uncertain() ? 'partialRetryExact' : 'partialApplyReceipt') }}
+      </button>
+      @if (uncertain()) {
+        <button type="button" [disabled]="busy()" (click)="settle(false)">
+          <svg lucideRefreshCw aria-hidden="true"></svg
+          >{{ t()('partialCheckOutcome') }}
+        </button>
+      } @else {
+        <button type="button" [disabled]="busy()" (click)="cancelReview()">
+          <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+        </button>
+      }
+    </div>
+  } @else {
+    <erp-partial-warehouse-picker
+      [headers]="headers()"
+      [label]="t()('partialSourceWarehouse')"
+      [excluded]="destinationId()"
+      [disabled]="busy()"
+      (selected)="select($event)"
+    />
+    @if (layouts.value(); as evidence) {
+      @if (evidence.kind === 'ok' && !layouts.isLoading()) {
+        <form
+          class="filter-bar"
+          [formGroup]="transferForm"
+          (ngSubmit)="prepare()"
+        >
+          <label>
+            {{ t()('partialSourceBin') }}
+            <select formControlName="sourceBin" required>
+              <option value="">{{ t()('warehouseChooseLocation') }}</option>
+              @for (bin of evidence.source.locations; track bin.id) {
+                <option [value]="bin.id">
+                  {{ bin.code }} · {{ bin.name }}
+                </option>
+              }
+            </select>
+          </label>
+          <label>
+            {{ t()('partialDestinationBin') }} ·
+            {{ evidence.destination.warehouse.code }}
+            <select formControlName="destinationBin" required>
+              <option value="">{{ t()('warehouseChooseLocation') }}</option>
+              @for (bin of evidence.destination.locations; track bin.id) {
+                <option [value]="bin.id">
+                  {{ bin.code }} · {{ bin.name }}
+                </option>
+              }
+            </select>
+          </label>
+          <label>
+            {{ t()('partialTransferQuantity') }}
+            <input
+              formControlName="pieces"
+              inputmode="numeric"
+              maxlength="4"
+              required
+            />
+          </label>
+          <button type="submit" [disabled]="busy()">
+            <svg lucideClipboardCheck aria-hidden="true"></svg
+            >{{ t()('partialReviewReceipt') }}
+          </button>
+        </form>
+      } @else if (evidence.kind !== 'ok') {
+        <erp-feedback
+          [message]="
+            t()(
+              evidence.kind === 'denied'
+                ? 'stockDenied'
+                : evidence.kind === 'stale'
+                  ? 'partialStale'
+                  : 'warehouseReadFailed'
+            )
+          "
+        />
+        <button type="button" [disabled]="busy()" (click)="reloadLayouts()">
+          <svg lucideRefreshCw aria-hidden="true"></svg
+          >{{ t()('partialRefresh') }}
+        </button>
+      }
+    }
+  }
+  @if (!review()) {
+    <div class="actions">
+      <button type="button" [disabled]="busy()" (click)="close()">
+        <svg lucideArrowLeft aria-hidden="true"></svg
+        >{{ t()('partialReturnToLine') }}
+      </button>
+    </div>
+  }
+</section>

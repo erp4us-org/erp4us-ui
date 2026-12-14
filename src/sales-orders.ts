@@ -5,6 +5,7 @@ import {
   effect,
   ElementRef,
   inject,
+  Injectable,
   Injector,
   signal,
   untracked,
@@ -12,8 +13,8 @@ import {
 } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NgTemplateOutlet } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Location, NgTemplateOutlet } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
 import {
   LucideArrowRight,
   LucideCheck,
@@ -21,12 +22,12 @@ import {
   LucideListChecks,
   LucidePlus,
   LucideSave,
-  LucideSearch,
   LucideRefreshCw,
   LucideX,
 } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
 import { ExecutionPreview, isPreviewProduct } from './execution-preview-api';
+import { FilterBar } from './filter-bar';
 import type { Message } from './messages';
 import type { PartnerReference } from './partner-api';
 import { Preferences } from './preferences';
@@ -35,8 +36,6 @@ import { runPins } from './production-run-ref';
 import {
   confirmSalesOrder,
   fetchSalesJson,
-  listLegacySalesOrders,
-  listSalesOrders,
   saveSalesDraft,
   salesFilters,
   SalesHttpError,
@@ -44,9 +43,14 @@ import {
   validSalesFilter,
   type SalesFilter,
   type SalesOrder as Order,
-  type SalesPage,
 } from './sales-api';
 import { SalesCustomerSearch } from './sales-customer-search';
+import {
+  readSalesDirectory,
+  type SalesDirectoryCursor,
+  type SalesDirectoryPage,
+  type SalesDirectoryRow,
+} from './sales-directory-api';
 import { SalesDispatch } from './sales-dispatch';
 import { TableScroll } from './table-scroll';
 import { recordScopeQuery } from './record-links';
@@ -70,6 +74,59 @@ interface Page<T> {
   next_after: string | null;
 }
 
+// Browser Back rereads the same page. Keep criteria and owner cursors in memory,
+// tied to the verified session and the history entry that opened the order.
+@Injectable({ providedIn: 'root' })
+class SalesDirectoryHistory {
+  private readonly location = inject(Location);
+  private readonly router = inject(Router);
+  private readonly api = inject(ArticleApi);
+  private entry?: {
+    key: string;
+    scope: ReturnType<ArticleApi['scopedContext']>;
+    filter: SalesFilter | null;
+    customer: string | null;
+    cursor?: SalesDirectoryCursor;
+  };
+
+  constructor() {
+    effect(() => {
+      if (this.entry?.scope !== this.api.scopedContext())
+        this.entry = undefined;
+    });
+  }
+
+  remember(
+    filter: SalesFilter | null,
+    customer: string | null,
+    cursor?: SalesDirectoryCursor,
+  ) {
+    const key = crypto.randomUUID();
+    this.entry = {
+      key,
+      scope: this.api.scopedContext(),
+      filter,
+      customer,
+      cursor,
+    };
+    const state = this.location.getState();
+    this.location.replaceState(this.router.url, '', {
+      ...(state && typeof state === 'object' ? state : {}),
+      salesDirectory: key,
+    });
+  }
+
+  restore() {
+    const navigation = this.router.currentNavigation();
+    const entry = this.entry;
+    return navigation?.trigger === 'popstate' &&
+      entry?.key === navigation.extras.state?.['salesDirectory'] &&
+      entry?.scope === this.api.scopedContext()
+      ? entry
+      : undefined;
+  }
+}
+
 @Component({
   imports: [
     FormsModule,
@@ -82,10 +139,10 @@ interface Page<T> {
     LucideListChecks,
     LucidePlus,
     LucideSave,
-    LucideSearch,
     LucideRefreshCw,
     LucideX,
     Feedback,
+    FilterBar,
     ListPanel,
     PageHeading,
     StatusLabel,
@@ -225,8 +282,15 @@ interface Page<T> {
         [title]="t()('salesSavedOrders')"
       >
         <form (ngSubmit)="searchOrders()">
-          <div class="filter-bar">
-            <div>
+          <erp-filter-bar
+            applyLabel="salesFindOrders"
+            clearLabel="salesBrowseOrders"
+            [active]="activeFilters()"
+            [disabled]="confirmationPending()"
+            (cleared)="browseOrders()"
+            (removed)="browseOrders()"
+          >
+            <div primary-filters>
               <label for="sales-search-field">{{
                 t()('salesSearchField')
               }}</label>
@@ -238,7 +302,7 @@ interface Page<T> {
                 }
               </select>
             </div>
-            <div>
+            <div primary-filters>
               <label for="sales-search-value">{{
                 t()('salesExactValue')
               }}</label>
@@ -248,25 +312,7 @@ interface Page<T> {
                 aria-describedby="sales-search-help"
               />
             </div>
-            <div class="actions">
-              <button
-                type="submit"
-                class="primary"
-                [disabled]="confirmationPending()"
-              >
-                <svg lucideSearch aria-hidden="true"></svg
-                >{{ t()('salesFindOrders') }}
-              </button>
-              <button
-                type="button"
-                (click)="browseOrders()"
-                [disabled]="confirmationPending()"
-              >
-                <svg lucideX aria-hidden="true"></svg
-                >{{ t()('salesBrowseOrders') }}
-              </button>
-            </div>
-          </div>
+          </erp-filter-bar>
           <small id="sales-search-help">{{ t()('salesExactHelp') }}</small>
         </form>
         <erp-sales-customer-search
@@ -274,13 +320,8 @@ interface Page<T> {
           [disabled]="confirmationPending()"
           (selected)="findCustomerOrders($event)"
         />
-        @if (appliedFilter(); as filter) {
-          <p class="sales-reference">
-            {{ t()(filterLabels[filter.field]) }}: {{ filter.value }}
-            @if (appliedCustomer(); as name) {
-              · {{ name }}
-            }
-          </p>
+        @if (directorySource() === 'legacy-directory') {
+          <erp-feedback [message]="t()('salesCombinedUnavailable')" />
         }
         @if (legacyList()) {
           <erp-feedback [message]="t()('salesLegacyBrowse')" />
@@ -332,14 +373,20 @@ interface Page<T> {
                 </tr>
               </thead>
               <tbody>
-                @for (order of orders().items; track order.id) {
+                @for (
+                  row of orders().items;
+                  track row.kind + ':' + row.order.id
+                ) {
+                  @let order = row.order;
+                  @let scope = directoryOrderScope(row);
                   <tr>
                     <th scope="row">
-                      @if (order.orderNumber && orderScope(); as scope) {
+                      @if (order.orderNumber && scope) {
                         <a
                           class="order-number"
                           [routerLink]="[salesOrdersRoute, order.id]"
                           [queryParams]="scope"
+                          (click)="rememberDirectory()"
                           >{{ order.orderNumber }}</a
                         >
                       } @else {
@@ -353,11 +400,15 @@ interface Page<T> {
                           order.customer.code
                         }}</span>
                       </div>
+                      @if (row.kind === 'partial-delivery') {
+                        <small>{{ t()('partialDelivery') }}</small>
+                      }
                       <small class="technical-id">
-                        @if (!order.orderNumber && orderScope(); as scope) {
+                        @if (!order.orderNumber && scope) {
                           <a
                             [routerLink]="[salesOrdersRoute, order.id]"
                             [queryParams]="scope"
+                            (click)="rememberDirectory()"
                             >{{ order.id }}</a
                           >
                         } @else {
@@ -365,18 +416,40 @@ interface Page<T> {
                         }
                       </small>
                     </th>
-                    <td>
-                      @if (order.line.name) {
-                        {{ order.line.name }} ·
-                      }
-                      {{ order.line.sku }} ({{ order.line.product_revision }})
-                    </td>
-                    <td class="quantity">
-                      {{ order.line.pieces }} {{ order.line.unit }}
-                    </td>
-                    <td class="total">
-                      {{ order.currency }} {{ order.total }}
-                    </td>
+                    @if (row.kind === 'legacy') {
+                      <td>
+                        @if (row.order.line.name) {
+                          {{ row.order.line.name }} ·
+                        }
+                        {{ row.order.line.sku }} ({{
+                          row.order.line.product_revision
+                        }})
+                      </td>
+                      <td class="quantity">
+                        {{ row.order.line.pieces }} {{ row.order.line.unit }}
+                      </td>
+                      <td class="total">
+                        {{ row.order.currency }} {{ row.order.total }}
+                      </td>
+                    } @else {
+                      <td colspan="2">
+                        <ul class="partial-directory-lines">
+                          @for (line of row.order.lines; track line.id) {
+                            <li>
+                              {{ line.sku }} ({{ line.product_revision }}) ·
+                              {{ line.pieces }} {{ line.unit }}
+                            </li>
+                          }
+                        </ul>
+                      </td>
+                      <td class="total">
+                        @if (row.total; as total) {
+                          EUR {{ total }}
+                        } @else {
+                          {{ t()('salesTotalUnavailable') }}
+                        }
+                      </td>
+                    }
                     <td class="status" #statusCell>
                       <erp-status-label
                         [tone]="
@@ -394,54 +467,57 @@ interface Page<T> {
                     </td>
                     @if (showActions()) {
                       <td>
-                        @if (
-                          order.status === 'draft' && api.canConfirmSales()
-                        ) {
-                          <button
-                            type="button"
-                            #reviewButton
-                            (focus)="
-                              revealReviewStatus(reviewButton, statusCell)
-                            "
-                            (click)="review(order)"
-                            [disabled]="confirmationPending()"
-                          >
-                            <svg lucideClipboardCheck aria-hidden="true"></svg
-                            >{{ t()('salesReviewConfirmation') }}
-                          </button>
-                        }
-                        @if (
-                          order.status === 'confirmed' &&
-                          api.canReadReservation()
-                        ) {
-                          <a
-                            [routerLink]="[
-                              '/sales/orders',
-                              order.id,
-                              'reservations',
-                              order.line.id,
-                            ]"
-                            [queryParams]="orderScope()"
-                            >{{ t()('reservationLink') }}</a
-                          >
-                        }
-                        @if (canOpenExecution(order)) {
-                          <button
-                            type="button"
-                            data-testid="execution-details-open"
-                            [attr.aria-expanded]="
-                              executionOrder()?.id === order.id
-                            "
-                            [attr.aria-controls]="
-                              executionOrder()?.id === order.id
-                                ? 'sales-execution'
-                                : null
-                            "
-                            (click)="toggleExecution(order)"
-                          >
-                            <svg lucideListChecks aria-hidden="true"></svg
-                            >{{ preview.texts().details }}
-                          </button>
+                        @if (row.kind === 'legacy') {
+                          @let order = row.order;
+                          @if (
+                            order.status === 'draft' && api.canConfirmSales()
+                          ) {
+                            <button
+                              type="button"
+                              #reviewButton
+                              (focus)="
+                                revealReviewStatus(reviewButton, statusCell)
+                              "
+                              (click)="review(order)"
+                              [disabled]="confirmationPending()"
+                            >
+                              <svg lucideClipboardCheck aria-hidden="true"></svg
+                              >{{ t()('salesReviewConfirmation') }}
+                            </button>
+                          }
+                          @if (
+                            order.status === 'confirmed' &&
+                            api.canReadReservation()
+                          ) {
+                            <a
+                              [routerLink]="[
+                                '/sales/orders',
+                                order.id,
+                                'reservations',
+                                order.line.id,
+                              ]"
+                              [queryParams]="orderScope()"
+                              >{{ t()('reservationLink') }}</a
+                            >
+                          }
+                          @if (canOpenExecution(order)) {
+                            <button
+                              type="button"
+                              data-testid="execution-details-open"
+                              [attr.aria-expanded]="
+                                executionOrder()?.id === order.id
+                              "
+                              [attr.aria-controls]="
+                                executionOrder()?.id === order.id
+                                  ? 'sales-execution'
+                                  : null
+                              "
+                              (click)="toggleExecution(order)"
+                            >
+                              <svg lucideListChecks aria-hidden="true"></svg
+                              >{{ preview.texts().details }}
+                            </button>
+                          }
                         }
                       </td>
                     }
@@ -451,7 +527,7 @@ interface Page<T> {
             </table>
           </erp-table-scroll>
         }
-        @if (orders().next_after; as cursor) {
+        @if (orders().next; as cursor) {
           <div class="actions">
             <button
               type="button"
@@ -621,8 +697,9 @@ interface Page<T> {
       .technical-id {
         margin-block-start: 0;
       }
-      .sales-reference {
-        overflow-wrap: anywhere;
+      .partial-directory-lines {
+        margin: 0;
+        padding-inline-start: var(--space-4);
       }
       .shipment-terms {
         width: auto;
@@ -641,6 +718,7 @@ export class SalesOrders {
     recordScopeQuery(this.api.grant()),
   );
   protected readonly goals = inject(WorkspaceGoalNavigation);
+  private readonly history = inject(SalesDirectoryHistory);
   readonly preview = inject(ExecutionPreview);
   readonly runPins = runPins;
   readonly t = inject(Preferences).t;
@@ -648,7 +726,7 @@ export class SalesOrders {
   protected readonly discoveredCustomer = signal<PartnerReference | null>(null);
   readonly products = signal<Product[]>([]);
   readonly nextCustomer = signal<string | null>(null);
-  readonly orders = signal<SalesPage>({ items: [], next_after: null });
+  readonly orders = signal<SalesDirectoryPage>({ items: [], next: null });
   protected readonly filterLabels = salesFilters;
   protected readonly filterFields = Object.keys(
     salesFilters,
@@ -660,7 +738,24 @@ export class SalesOrders {
   protected readonly filterValue = new FormControl('', { nonNullable: true });
   protected readonly appliedFilter = signal<SalesFilter | null>(null);
   protected readonly appliedCustomer = signal<string | null>(null);
-  protected readonly legacyList = signal(false);
+  protected readonly activeFilters = computed(() => {
+    const filter = this.appliedFilter();
+    if (!filter) return [];
+    const customer = this.appliedCustomer();
+    const reference = `${this.t()(salesFilters[filter.field])}: ${filter.value}`;
+    return [
+      {
+        key: filter.field,
+        label: customer ? `${reference} · ${customer}` : reference,
+      },
+    ];
+  });
+  protected readonly directorySource = signal<
+    'combined' | 'legacy-directory' | 'legacy-list' | null
+  >(null);
+  protected readonly legacyList = computed(
+    () => this.directorySource() === 'legacy-list',
+  );
   readonly formMessage = signal<Message | null>(null);
   readonly termsInvalid = signal(false);
   readonly listMessage = signal<Message | null>(null);
@@ -687,7 +782,9 @@ export class SalesOrders {
     () =>
       this.api.canConfirmSales() ||
       this.api.canReadReservation() ||
-      this.orders().items.some((order) => this.canOpenExecution(order)),
+      this.orders().items.some(
+        (row) => row.kind === 'legacy' && this.canOpenExecution(row.order),
+      ),
   );
   customerIndex = 0;
   productIndex = 0;
@@ -702,9 +799,10 @@ export class SalesOrders {
   private customerLoad?: AbortController;
   private command?: { identity: string; id: string };
   private confirmationId?: string;
-  private after?: string;
+  private after?: SalesDirectoryCursor;
 
   constructor() {
+    let restored = this.history.restore();
     let pendingGoal:
       | { scope: ReturnType<ArticleApi['scopedContext']>; number?: string }
       | undefined;
@@ -726,7 +824,7 @@ export class SalesOrders {
       this.discoveredCustomer.set(null);
       this.products.set([]);
       this.nextCustomer.set(null);
-      this.orders.set({ items: [], next_after: null });
+      this.orders.set({ items: [], next: null });
       this.executionSelection.set(null);
       this.newDraft();
       this.cancelReview();
@@ -736,7 +834,7 @@ export class SalesOrders {
       this.appliedCustomer.set(null);
       this.filterField.reset();
       this.filterValue.reset();
-      this.legacyList.set(false);
+      this.directorySource.set(null);
       this.after = undefined;
       this.productIndex = 0;
       this.customerIndex = 0;
@@ -747,7 +845,17 @@ export class SalesOrders {
       onCleanup(() => active.abort());
       untracked(() => {
         if (pendingGoal?.scope === scope) this.openGoal(pendingGoal.number);
-        else void this.moreOrders();
+        else if (restored?.scope === scope) {
+          const { filter, customer, cursor } = restored;
+          if (filter) {
+            this.filterField.setValue(filter.field);
+            this.filterValue.setValue(filter.value);
+          }
+          this.appliedFilter.set(filter);
+          this.appliedCustomer.set(customer);
+          void this.moreOrders(cursor);
+        } else void this.moreOrders();
+        restored = undefined;
         pendingGoal = undefined;
         if (canCreate) {
           void this.moreCustomers();
@@ -777,7 +885,24 @@ export class SalesOrders {
       : undefined;
   }
 
-  protected orderReference(order: Order) {
+  protected directoryOrderScope(row: SalesDirectoryRow) {
+    const scope = this.orderScope();
+    return scope &&
+      (this.directorySource() === 'combined' || row.kind === 'partial-delivery')
+      ? { ...scope, kind: row.kind }
+      : scope;
+  }
+
+  protected rememberDirectory() {
+    if (this.currentAccess())
+      this.history.remember(
+        this.appliedFilter(),
+        this.appliedCustomer(),
+        this.after,
+      );
+  }
+
+  protected orderReference(order: Pick<Order, 'status' | 'orderNumber'>) {
     if (order.status === 'draft') return this.t()('salesUnnumberedDraft');
     return (
       order.orderNumber ??
@@ -802,10 +927,10 @@ export class SalesOrders {
       this.orderLoad?.abort();
       this.cancelReview();
       this.executionSelection.set(null);
-      this.orders.set({ items: [], next_after: null });
+      this.orders.set({ items: [], next: null });
       this.appliedFilter.set(null);
       this.appliedCustomer.set(null);
-      this.legacyList.set(false);
+      this.directorySource.set(null);
       this.listMessage.set('salesInvalidSearch');
       return;
     }
@@ -835,7 +960,7 @@ export class SalesOrders {
     void this.moreOrders(this.after);
   }
 
-  async moreOrders(cursor?: string) {
+  async moreOrders(cursor?: SalesDirectoryCursor) {
     const access = this.currentAccess();
     if (!access) return;
     this.orderLoad?.abort();
@@ -845,43 +970,32 @@ export class SalesOrders {
     this.after = cursor;
     this.cancelReview();
     this.executionSelection.set(null);
-    this.orders.set({ items: [], next_after: null });
-    this.legacyList.set(false);
+    this.orders.set({ items: [], next: null });
+    this.directorySource.set(null);
     this.listMessage.set('busy');
-    try {
-      const result = await listSalesOrders(
-        access.headers,
-        signal,
-        filter,
-        cursor,
-      );
-      if (signal.aborted || this.currentAccess() !== access) return;
-      if (result.kind === 'unsupported' && filter) {
-        this.listMessage.set('salesSearchUnavailable');
-        return;
-      }
-      if (result.kind === 'denied' || result.kind === 'unavailable') {
-        this.listMessage.set(
-          result.kind === 'denied' ? 'salesReadRequired' : 'unavailable',
-        );
-        return;
-      }
-      const page =
-        result.kind === 'ready'
-          ? result.page
-          : await listLegacySalesOrders(access.headers, signal, cursor);
-      if (signal.aborted || this.currentAccess() !== access) return;
-      this.legacyList.set(result.kind === 'unsupported');
-      this.orders.set(page);
-      this.listMessage.set(
-        page.items.length ? null : filter ? 'salesNoMatches' : 'salesNoOrders',
-      );
-    } catch (error) {
-      if (!signal.aborted && this.currentAccess() === access)
-        this.listMessage.set(
-          this.isDenied(error) ? 'salesReadRequired' : 'unavailable',
-        );
+    const result = await readSalesDirectory(
+      access.headers,
+      signal,
+      filter,
+      cursor,
+    );
+    if (signal.aborted || this.currentAccess() !== access) return;
+    if (result.kind !== 'ready') {
+      const messages = {
+        unsupported: 'salesSearchUnavailable',
+        denied: 'salesReadRequired',
+        unavailable: 'unavailable',
+        ambiguous: 'salesAmbiguousNumber',
+      } as const;
+      this.listMessage.set(messages[result.kind]);
+      return;
     }
+    const { page, source } = result;
+    this.directorySource.set(source);
+    this.orders.set(page);
+    this.listMessage.set(
+      page.items.length ? null : filter ? 'salesNoMatches' : 'salesNoOrders',
+    );
   }
 
   private isDenied(error: unknown) {
@@ -1133,7 +1247,9 @@ export class SalesOrders {
         this.orders.update((page) => ({
           ...page,
           items: page.items.map((item) =>
-            item.id === confirmed.id ? confirmed : item,
+            item.kind === 'legacy' && item.order.id === confirmed.id
+              ? { ...item, order: confirmed }
+              : item,
           ),
         }));
         this.listMessage.set(null);

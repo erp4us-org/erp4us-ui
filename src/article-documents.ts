@@ -1,9 +1,11 @@
 import {
+  afterNextRender,
   Component,
   computed,
   effect,
   ElementRef,
   inject,
+  Injector,
   input,
   linkedSignal,
   untracked,
@@ -110,6 +112,7 @@ export class ArticleDocuments {
   protected readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   private readonly api = inject(ArticleApi);
+  private readonly injector = inject(Injector);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly fragment = toSignal(this.route.fragment, {
@@ -279,10 +282,13 @@ export class ArticleDocuments {
       document,
       versions: versions.value.reverse(),
     });
-    requestAnimationFrame(() => {
-      if (this.current(selection, signal))
-        this.documentHeading()?.nativeElement.focus();
-    });
+    afterNextRender(
+      () => {
+        if (this.current(selection, signal))
+          this.documentHeading()?.nativeElement.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   protected async download(version: DocumentVersion) {

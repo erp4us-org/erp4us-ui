@@ -26,17 +26,17 @@ function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function positivePieces(value: unknown): value is string {
+export function positivePieces(value: unknown): value is string {
   return (
     typeof value === 'string' && /^(?:[1-9]\d{0,2}|1000)(?![\s\S])/.test(value)
   );
 }
 
-function pieces(value: unknown): value is string {
+export function pieces(value: unknown): value is string {
   return value === '0' || positivePieces(value);
 }
 
-function layoutRevision(value: unknown): value is number {
+export function layoutRevision(value: unknown): value is number {
   return (
     typeof value === 'number' &&
     Number.isInteger(value) &&
@@ -77,26 +77,11 @@ export function decodeAdmission(raw: unknown, key: AdmissionKey) {
     !positivePieces(requested) ||
     !pieces(allocated) ||
     !pieces(shortage) ||
-    Number(requested) !== Number(allocated) + Number(shortage) ||
-    !Array.isArray(commitments) ||
-    commitments.length > 256
+    Number(requested) !== Number(allocated) + Number(shortage)
   )
     return null;
-  const locations = new Map<string, string>();
-  let held = 0;
-  for (const commitment of commitments) {
-    if (!object(commitment)) return null;
-    const { location_id, quantity } = commitment;
-    if (
-      !receiptId(location_id) ||
-      !positivePieces(quantity) ||
-      locations.has(location_id)
-    )
-      return null;
-    locations.set(location_id, quantity);
-    held += Number(quantity);
-  }
-  if (held !== Number(allocated)) return null;
+  const locations = decodeCommitments(commitments, allocated);
+  if (!locations) return null;
   return {
     order_revision,
     confirmation_event_id,
@@ -110,6 +95,25 @@ export function decodeAdmission(raw: unknown, key: AdmissionKey) {
     shortage,
     locations,
   };
+}
+
+export function decodeCommitments(raw: unknown, held: string) {
+  if (!Array.isArray(raw) || raw.length > 256) return null;
+  const locations = new Map<string, string>();
+  let total = 0;
+  for (const commitment of raw) {
+    if (!object(commitment)) return null;
+    const { location_id, quantity } = commitment;
+    if (
+      !receiptId(location_id) ||
+      !positivePieces(quantity) ||
+      locations.has(location_id)
+    )
+      return null;
+    locations.set(location_id, quantity);
+    total += Number(quantity);
+  }
+  return total === Number(held) ? locations : null;
 }
 
 export type OrderAdmission = NonNullable<ReturnType<typeof decodeAdmission>>;

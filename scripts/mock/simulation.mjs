@@ -29,6 +29,11 @@ import {
   tenant,
   warehouse,
 } from './novamotion.mjs';
+import {
+  createPartialScenario,
+  partialOrder,
+  partialPermission,
+} from './partial-fulfillment.mjs';
 
 const origin = 'http://127.0.0.1:4200';
 const issuer = '/__mock/identity';
@@ -42,6 +47,7 @@ const modes = [
   'conflict',
   'unavailable',
   'model-review',
+  'partial-fulfillment',
   'evidence-disabled',
   'evidence-partial',
   'evidence-outage',
@@ -104,7 +110,11 @@ function controls(response, mode) {
         )
         .join('')}</select></label>
       <button>Apply and reset</button>
-    </form><p><a href="/">Return to Workspace</a></p></html>`);
+    </form><p><a href="/">Return to Workspace</a></p>${
+      mode === 'partial-fulfillment'
+        ? `<p><a href="/sales/orders/${partialOrder.id}?tenant=${tenant}&amp;organization=${organization}">Open ${partialOrder.order_number}</a></p>`
+        : ''
+    }</html>`);
 }
 
 function initialScenario(mode) {
@@ -114,6 +124,7 @@ function initialScenario(mode) {
     notificationState: 'unread',
     modelPolicy: initialModelPolicy(mode),
     documents: newDocumentsScenario(),
+    partialFulfillment: createPartialScenario(session.actor_id),
   };
 }
 
@@ -231,6 +242,23 @@ export function createSimulation() {
     };
     const records =
       activeMode === 'empty' || grant.tenant_id !== tenant ? [] : catalog;
+    if (
+      activeMode === 'partial-fulfillment' &&
+      grant.tenant_id === tenant &&
+      partialPermission(method, path)
+    ) {
+      const body = get ? undefined : await json(request);
+      const permission = partialPermission(method, path, body);
+      return scoped([permission], () => {
+        const result = activeScenario.partialFulfillment(
+          method,
+          path,
+          query,
+          body,
+        );
+        return send(response, result.status, result.json);
+      });
+    }
     if (path === '/v1/documents' || path.startsWith('/v1/documents/'))
       return simulateDocuments(activeScenario.documents, {
         request,
@@ -407,24 +435,59 @@ export function createSimulation() {
               : stock.filter(({ available }) => +available < +threshold),
         });
       });
-    if (get && path === '/v1/sales/order-directory')
+    if (
+      get &&
+      [
+        '/v1/sales/order-directory',
+        '/v1/sales/order-directory/combined',
+      ].includes(path)
+    )
       return scoped(['sales.order.read'], () => {
-        const fields = {
-          order_number: orderNumber,
-          order_id: salesOrder.id,
-          customer_code: customer.code,
-          customer_id: customer.id,
-          sku: salesOrder.line.sku,
-        };
-        const matched = Object.entries(fields).every(
-          ([key, value]) => !query.has(key) || query.get(key) === value,
-        );
+        const combined = path.endsWith('/combined');
+        const rows =
+          activeMode === 'empty'
+            ? []
+            : [
+                {
+                  kind: 'legacy',
+                  order_number: orderNumber,
+                  order: salesOrder,
+                },
+              ];
+        if (combined && activeMode === 'partial-fulfillment')
+          rows.push({
+            kind: 'partial-delivery',
+            order_number: partialOrder.order_number,
+            order: partialOrder,
+          });
+        const key = ({ kind, order }) =>
+          combined ? `${order.id}:${kind}` : order.id;
+        const after = query.get('after') ?? '';
+        const limit = Number(query.get('limit') ?? 25);
+        const matches = rows.filter((row) => {
+          const { order, order_number, kind } = row;
+          const fields = {
+            order_number,
+            order_id: order.id,
+            customer_code: order.customer.code,
+            customer_id: order.customer.id,
+          };
+          const lines = kind === 'legacy' ? [order.line] : order.lines;
+          return (
+            key(row) > after &&
+            Object.entries(fields).every(
+              ([name, value]) => !query.has(name) || query.get(name) === value,
+            ) &&
+            (!query.has('sku') ||
+              lines.some(({ sku }) => sku === query.get('sku')))
+          );
+        });
+        const page = matches.slice(0, limit);
         return reply({
-          items:
-            activeMode === 'empty' || !matched || query.has('after')
-              ? []
-              : [{ order_number: orderNumber, order: salesOrder }],
-          next_after: null,
+          items: combined
+            ? page
+            : page.map(({ order_number, order }) => ({ order_number, order })),
+          next_after: matches.length > page.length ? key(page.at(-1)) : null,
         });
       });
     if (get && path === '/v1/procurement/purchase-orders')

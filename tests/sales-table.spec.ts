@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { partialOrder } from '../scripts/mock/partial-fulfillment.mjs';
 import { captureDesignReference } from './support/design-reference';
 import {
   openWorkspaceAccess,
@@ -384,10 +385,12 @@ test('fixture: Sales directory keeps exact filters across pages and separates de
   await page
     .getByRole('button', { name: 'CUS-1 · VectorDrive Components GmbH' })
     .click();
+  await expect
+    .poll(() => queries.at(-1))
+    .toBe(`?limit=25&customer_id=${orders[1].customer.id}`);
   await expect(
     page.getByRole('link', { name: second.order_number }),
   ).toBeVisible();
-  expect(queries.at(-1)).toBe(`?limit=25&customer_id=${orders[1].customer.id}`);
 
   await page.getByLabel('Search orders by').selectOption('order_number');
   const reference = page.getByLabel('Exact reference');
@@ -424,6 +427,131 @@ const ordersPath = '/sales/orders';
 const salesApiPath = `/v1${ordersPath}`;
 const bookmark = (id: string) =>
   `${ordersPath}/${id}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
+
+test('fixture: combined Sales rows keep their kind, filter and owner page through Back', async ({
+  page,
+  baseURL,
+}) => {
+  const endpoint = '/v1/sales/order-directory/combined';
+  const legacy = {
+    kind: 'legacy',
+    order_number: 'SO-00000001',
+    order: orders[1],
+  };
+  const partial = {
+    kind: 'partial-delivery',
+    order_number: partialOrder.order_number,
+    order: { ...partialOrder, id: orders[1].id },
+  };
+  const cursor = `${legacy.order.id}:legacy`;
+  const respondWith = (
+    route: Route,
+    items: unknown[],
+    next_after: string | null = null,
+  ) => route.fulfill({ json: { items, next_after } });
+  let exactFailure: 'ambiguous' | 'unavailable' | undefined;
+  const reads: string[] = [];
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['sales.order.read'],
+    (route, url) => {
+      if (url.pathname === '/v1/sales/order-directory') {
+        expect(url.searchParams.get('order_id')).toBe(legacy.order.id);
+        return respondWith(route, [legacy]);
+      }
+      if (url.pathname === `/v1/sales/partial-orders/${partial.order.id}`)
+        return route.fulfill({ json: partial.order });
+      if (url.pathname !== endpoint) return;
+      reads.push(url.search);
+      if (url.searchParams.has('order_number')) {
+        expect(url.searchParams.has('after')).toBe(false);
+        if (exactFailure === 'ambiguous')
+          return route.fulfill({
+            status: 409,
+            json: { code: 'ambiguous_order_number' },
+          });
+        if (exactFailure === 'unavailable')
+          return route.fulfill({ status: 503 });
+        expect(url.searchParams.get('order_number')).toBe(partial.order_number);
+        return respondWith(route, [partial]);
+      }
+      if (url.searchParams.has('after')) {
+        expect(url.searchParams.get('after')).toBe(cursor);
+        expect(url.searchParams.get('sku')).toBe('NM-1000');
+        return respondWith(route, [partial]);
+      }
+      return respondWith(route, [legacy], cursor);
+    },
+  );
+  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  const legacyLink = page.getByRole('link', {
+    name: legacy.order_number,
+    exact: true,
+  });
+  await expect(legacyLink).toHaveAttribute(
+    'href',
+    `${bookmark(legacy.order.id)}&kind=legacy`,
+  );
+  await page.getByLabel('Search orders by').selectOption('sku');
+  await page.getByLabel('Exact reference').fill('NM-1000');
+  await page.getByRole('button', { name: 'Find orders' }).click();
+  await expect(legacyLink).toBeVisible();
+  await page.getByRole('button', { name: 'Next page' }).click();
+  const partialLink = page.getByRole('link', {
+    name: partial.order_number,
+    exact: true,
+  });
+  await expect(partialLink).toHaveAttribute(
+    'href',
+    `${bookmark(partial.order.id)}&kind=partial-delivery`,
+  );
+  const results = page.getByRole('table', { name: 'Saved orders' });
+  await expect(results).toContainText('Partial delivery');
+  await expect(results).toContainText('NM-2000 (A) · 3 EA');
+  await partialLink.press('Enter');
+  await expect(
+    page.getByRole('heading', { name: partial.order_number }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(partialLink).toBeVisible();
+  await expect(page.getByLabel('Exact reference')).toHaveValue('NM-1000');
+  const pageQuery = new URLSearchParams({
+    limit: '25',
+    sku: 'NM-1000',
+    after: cursor,
+  });
+  expect(reads.slice(-2)).toEqual([`?${pageQuery}`, `?${pageQuery}`]);
+
+  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+  await goal.fill(partial.order_number);
+  await goal.press('Enter');
+  await expect(page.getByLabel('Exact reference')).toHaveValue(
+    partial.order_number,
+  );
+  await expect(partialLink).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
+
+  exactFailure = 'ambiguous';
+  await page.getByRole('button', { name: 'Find orders' }).click();
+  await expect(
+    page.getByText('More than one order has this number', { exact: false }),
+  ).toBeVisible();
+  await expect(partialLink).toHaveCount(0);
+  exactFailure = 'unavailable';
+  await page.getByRole('button', { name: 'Find orders' }).click();
+  const retry = page.getByRole('button', { name: 'Retry order list' });
+  await expect(retry).toBeVisible();
+  exactFailure = undefined;
+  await retry.click();
+  await expect(partialLink).toBeVisible();
+  expect(unexpected).toEqual([]);
+});
 
 test('fixture: a saved result opens the exact live status through history and sign-in return', async ({
   page,
@@ -568,6 +696,11 @@ test('fixture: scoped order reads reject invalid identity, distinguish failures 
     baseURL,
     ['sales.order.read'],
     (route, url) => {
+      if (
+        url.pathname === `/v1/sales/partial-orders/${id}` &&
+        route.request().method() === 'GET'
+      )
+        return route.fulfill({ status: 404 });
       if (url.pathname !== endpoint || route.request().method() !== 'GET')
         return undefined;
       reads.push(url.search);
