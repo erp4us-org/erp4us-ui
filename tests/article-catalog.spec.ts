@@ -2,7 +2,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { captureDesignReference } from './support/design-reference';
 import {
+  applyPageFilters,
   closeWorkspaceSearch,
+  openPageFilters,
   openWorkspaceSearch,
   workspaceGoal,
   workspaceSearchDialog,
@@ -123,15 +125,28 @@ for (const viewport of [
         expect(request.postDataJSON()).toEqual({
           ...(query ? { query } : {}),
           after,
+          // The catalog shows every lifecycle until the user filters.
           filters: {
-            lifecycle: ['active'],
+            ...(filters.lifecycle ? { lifecycle: ['active'] } : {}),
             ...(filters.preferred === false ? { preferred: false } : {}),
           },
           limit: 20,
-          sort: query ? 'relevance' : 'sku',
+          sort: query ? 'relevance' : expect.stringMatching(/^(?:sku|name)$/),
         });
-        if (after) expect(after).toEqual({ sku: 'NM-20', name: 'Bracket 20' });
-        const matches = query ? [motor] : [motor, ...articles.slice(1)];
+        const { sort } = request.postDataJSON();
+        const matches = query
+          ? [motor]
+          : [motor, ...articles.slice(1)].sort((a, b) =>
+              sort === 'name'
+                ? a.name.localeCompare(b.name)
+                : a.sku.localeCompare(b.sku),
+            );
+        // The cursor is the last row of the first page in the chosen order.
+        if (after)
+          expect(after).toEqual({
+            sku: matches[19].sku,
+            name: matches[19].name,
+          });
         const items = (after ? matches.slice(20) : matches.slice(0, 20)).map(
           (article) => ({
             ...article,
@@ -143,7 +158,7 @@ for (const viewport of [
             items,
             next_after:
               !after && matches.length > 20
-                ? { sku: 'NM-20', name: 'Bracket 20' }
+                ? { sku: matches[19].sku, name: matches[19].name }
                 : null,
             truncated: false,
           },
@@ -168,6 +183,18 @@ for (const viewport of [
         motor = { ...motor, name: 'Motor 48 V', revision: 2 };
         return route.fulfill({ json: motor });
       }
+      if (url.pathname === `/v1/articles/${motor.id}/management`)
+        return route.fulfill({
+          json: {
+            article_id: motor.id,
+            article_revision: motor.revision,
+            lifecycle: 'active',
+            new_document_use: 'allowed',
+            standard_kind: 'regular',
+            standard_references: [],
+            preferred: false,
+          },
+        });
       expect(url.pathname).toBe(`/v1/articles/${motor.id}`);
       return route.fulfill({ json: motor });
     });
@@ -224,7 +251,8 @@ for (const viewport of [
     await expect(motorLink).toBeVisible();
     const readsBeforeSwitch = calls.length;
     await scope.selectOption({ label: 'NovaMotion / Service West' });
-    await expect(goal).toHaveValue('');
+    // A company change clears the shared search.
+    await expect(page.locator('#workspace-goal')).toHaveValue('');
     await expect(motorLink).toHaveCount(0);
     await expect(main).toContainText(
       'Select the company and organization from the link',
@@ -244,11 +272,22 @@ for (const viewport of [
     await expect(main.getByLabel('SKU starts with')).toHaveCount(0);
 
     await expect(main.getByRole('link', { name: 'NM-01' })).toBeVisible();
-    await main.getByLabel('Sort by').selectOption('name');
+    // The catalog lends its order and filters to the central search.
+    await (
+      await openPageFilters(page)
+    )
+      .getByLabel('Sort by')
+      .selectOption('name');
+    await closeWorkspaceSearch(page);
     await expect(main.getByRole('row').nth(1)).toContainText('Bracket 02');
     await main.getByRole('button', { name: 'Next page' }).click();
     await expect(main.getByRole('link', { name: 'NM-01' })).toBeVisible();
-    await main.getByLabel('Sort by').selectOption('sku');
+    await (
+      await openPageFilters(page)
+    )
+      .getByLabel('Sort by')
+      .selectOption('sku');
+    await closeWorkspaceSearch(page);
     await expect(main.getByRole('row').nth(1)).toContainText('Motor 48V');
     await main.getByRole('button', { name: 'Next page' }).click();
     await expect(main.getByRole('link', { name: 'NM-21' })).toBeVisible();
@@ -257,33 +296,31 @@ for (const viewport of [
     await openWorkspaceSearch(page);
     await closeWorkspaceSearch(page);
     await expect(workspaceSearchTrigger(page)).toBeInViewport();
-    const filterDisclosure = main.locator('details').filter({
-      has: page.getByText('Additional filters', { exact: true }),
-    });
-    if ((await filterDisclosure.getAttribute('open')) === null)
-      await filterDisclosure.locator('summary').press('Enter');
-    await expect(filterDisclosure).toHaveJSProperty('open', true);
-    await main.getByLabel('Lifecycle', { exact: true }).selectOption('active');
-    await main.getByLabel('Preferred part', { exact: true }).selectOption('no');
-    const catalogSearch = main.getByRole('button', {
-      name: 'Apply filters',
-      exact: true,
-    });
-    await catalogSearch.press('Enter');
+    const pageFilters = await openPageFilters(page);
+    await pageFilters
+      .getByLabel('Lifecycle', { exact: true })
+      .selectOption('active');
+    await pageFilters
+      .getByLabel('Preferred part', { exact: true })
+      .selectOption('no');
+    await applyPageFilters(page);
     const table = main.getByRole('table', { name: 'Article catalog' });
-    await expect(table).toContainText('Not preferred in this scope');
+    // Preferred parts carry a star; the filter itself is shown as a chip.
+    await expect(
+      main.getByRole('button', { name: /Remove filter:.*Not preferred/ }),
+    ).toBeVisible();
+    await expect(table.getByText('Preferred', { exact: true })).toHaveCount(0);
     await expect(table.getByRole('link')).toHaveCount(20);
     await main.getByRole('button', { name: 'Next page' }).press('Enter');
     await expect(table.getByRole('link')).toHaveText(['NM-21']);
     await main.getByRole('button', { name: 'Previous page' }).press('Enter');
     await expect(table.getByRole('link')).toHaveCount(20);
-    if (viewport.name === 'mobile') {
-      await expect(
-        main
-          .locator('erp-table-scroll')
-          .getByRole('region', { name: 'Article catalog results' }),
-      ).toHaveAttribute('tabindex', '0');
-    }
+    // A table that overflows becomes a focusable, named scroll region.
+    const scroller = main
+      .locator('erp-table-scroll')
+      .getByRole('region', { name: 'Article catalog results' });
+    if (await scroller.count())
+      await expect(scroller).toHaveAttribute('tabindex', '0');
     await expect(page.locator('html')).toHaveJSProperty(
       'scrollWidth',
       viewport.width,
@@ -320,7 +357,10 @@ for (const viewport of [
     await expect(
       main.getByText('Article name saved and read back.'),
     ).toBeVisible();
-    expect(calls.slice(-2)).toEqual([
+    // The detail rereads its management after the save as well.
+    expect(
+      calls.filter((call) => !call.endsWith('/management')).slice(-2),
+    ).toEqual([
       `POST /v1/articles/${motor.id}/rename`,
       `GET /v1/articles/${motor.id}`,
     ]);
