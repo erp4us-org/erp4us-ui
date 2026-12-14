@@ -29,6 +29,8 @@ import { ArticleApi } from './article-api';
 import { kanbanGrants, kanbanRoute } from './kanban-api';
 import type { Message } from './messages';
 import { PageTabs } from './page-tabs';
+import { FilterBar } from './filter-bar';
+import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
 import { receiptId } from './purchase-receipt-api';
 import {
@@ -154,6 +156,7 @@ interface MoveCommand {
 
 @Component({
   imports: [
+    FilterBar,
     NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,
@@ -402,7 +405,22 @@ export class WarehouseWorkspace {
       this.stock()?.kind === 'ok',
   );
 
+  private readonly pageSearchContext: PageSearchContext = {
+    label: 'warehouseCatalog',
+    query: computed(() => this.nameFilter() ?? ''),
+    search: (text) => this.name.setValue(text.slice(0, 120)),
+    clear: () => this.name.reset(),
+  };
+
   constructor() {
+    const pageSearch = inject(PageSearch);
+    effect(() => {
+      if (this.warehouseId()) pageSearch.release(this.pageSearchContext);
+      else pageSearch.claim(this.pageSearchContext);
+    });
+    inject(DestroyRef).onDestroy(() =>
+      pageSearch.release(this.pageSearchContext),
+    );
     afterRenderEffect(() => {
       const fragment = this.section();
       if (this.access() || !this.warehouseId() || this.reservationId()) return;

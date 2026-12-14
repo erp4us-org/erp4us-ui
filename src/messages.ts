@@ -1104,6 +1104,9 @@ const en = {
   stockNotEnabled:
     'Stock checking requires a configured warehouse and a verified Inventory grant in the selected organization.',
   materialShortages: 'Explain material shortages',
+  shortagesFromSales:
+    'Open the shortage explanation from a confirmed sales line:',
+  technicalIdsEntry: 'Enter technical IDs',
   shortagesIntro:
     'See which components were short in the frozen plan and what Inventory has since verified for this Sales line.',
   shortagesExactIds:
@@ -2470,6 +2473,9 @@ const de: typeof en = {
   stockNotEnabled:
     'Die Bestandsprüfung erfordert ein konfiguriertes Lager und eine bestätigte Bestandsberechtigung in der ausgewählten Organisation.',
   materialShortages: 'Materialengpässe erklären',
+  shortagesFromSales:
+    'Öffne die Engpasserklärung aus einer bestätigten Auftragsposition:',
+  technicalIdsEntry: 'Technische IDs eingeben',
   shortagesIntro:
     'Zeigt, welche Komponenten im festgeschriebenen Plan fehlten und was die Bestandsverwaltung seitdem für diese Auftragsposition bestätigt hat.',
   shortagesExactIds:

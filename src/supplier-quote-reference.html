@@ -91,14 +91,17 @@
       {{ t()('quoteLookupClear') }}
     </button>
   } @else if (allowManualId()) {
-    <label [for]="'quote-' + kind()">{{
-      t()(article() ? 'supplierQuoteArticle' : 'supplierQuoteSupplier')
-    }}</label>
-    <input
-      [id]="'quote-' + kind()"
-      [formControl]="idControl()"
-      (input)="clearResults()"
-      autocomplete="off"
-    />
+    <details [open]="!!idControl().value">
+      <summary>{{ t()('technicalIdsEntry') }}</summary>
+      <label [for]="'quote-' + kind()">{{
+        t()(article() ? 'supplierQuoteArticle' : 'supplierQuoteSupplier')
+      }}</label>
+      <input
+        [id]="'quote-' + kind()"
+        [formControl]="idControl()"
+        (input)="clearResults()"
+        autocomplete="off"
+      />
+    </details>
   }
 </fieldset>

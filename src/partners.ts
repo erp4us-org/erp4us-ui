@@ -94,11 +94,7 @@ type CatalogView = PartnerSelection & {
       <section
         erpListPanel
         headingId="partner-page"
-        [title]="
-          search()
-            ? t()('searchPartners')
-            : t()('partnerCatalog') + ' · ' + scopeLabel()
-        "
+        [title]="search() ? t()('searchPartners') : t()('partnerCatalog')"
         aria-labelledby="partner-page"
       >
         <ng-template #sorting>

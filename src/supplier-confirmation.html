@@ -2,11 +2,6 @@
   [title]="t()('supplierConfirmationTitle')"
   [description]="t()('supplierConfirmationIntro')"
 />
-@if (scope(); as organization) {
-  <p class="review-scope">
-    {{ t()('articleSearchScope') }}: {{ organization }}
-  </p>
-}
 <erp-feedback
   [message]="
     !canRead()

@@ -24,8 +24,15 @@ export class PageSearch {
 
   register(context: PageSearchContext, destroyRef = inject(DestroyRef)) {
     this.active.set(context);
-    destroyRef.onDestroy(() => {
-      if (this.active() === context) this.active.set(null);
-    });
+    destroyRef.onDestroy(() => this.release(context));
+  }
+
+  release(context: PageSearchContext) {
+    if (this.active() === context) this.active.set(null);
+  }
+
+  // For views that show a list only in some states (e.g. catalog vs. detail).
+  claim(context: PageSearchContext) {
+    this.active.set(context);
   }
 }

@@ -75,12 +75,14 @@
             </a>
           </div>
         }
-        <form class="filter-bar" (submit)="$event.preventDefault()">
-          <label
-            >{{ t()('warehouseFilter')
-            }}<input type="search" [formControl]="name" maxlength="120"
-          /></label>
-        </form>
+        @if (name.value) {
+          <erp-filter-bar
+            [chipsOnly]="true"
+            [active]="[{ key: 'name', label: '“' + name.value + '”' }]"
+            (cleared)="name.reset()"
+            (removed)="name.reset()"
+          />
+        }
         @if (catalog(); as result) {
           @if (result.kind === 'ok') {
             @if (rows().length) {
@@ -99,7 +101,10 @@
                           <a
                             [routerLink]="[warehouseRoute, row.id]"
                             [queryParams]="scopeQuery()"
-                            >{{ row.name }} · {{ row.code }}</a
+                            >{{ row.name
+                            }}{{
+                              row.code !== row.name ? ' · ' + row.code : ''
+                            }}</a
                           >
                         </th>
                         <td>
