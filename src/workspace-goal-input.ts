@@ -180,7 +180,6 @@ function requestedArticleTerm(text: string) {
       type="button"
       class="search-trigger"
       [hidden]="onHome()"
-      [attr.aria-label]="placeholder()"
       aria-haspopup="dialog"
       aria-keyshortcuts="Control+K"
       (click)="openCenter()"
@@ -1194,6 +1193,15 @@ export class WorkspaceGoalInput {
       this.history.set([]);
       this.expanded.set(false);
       this.interacting.set(false);
+    });
+    // A page can change its search itself (chips, Clear filters); show its
+    // current text whenever the dialog is closed.
+    effect(() => {
+      const query = this.pageSearch()?.query();
+      untracked(() => {
+        if (query !== undefined && !this.center().nativeElement.open)
+          this.input.setValue(query);
+      });
     });
     effect(() => {
       const context = this.pageSearch();
