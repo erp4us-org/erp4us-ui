@@ -23,6 +23,7 @@ async function open(page: Page, reader = false) {
   const simulator = createKanbanScenario(actor);
   const writes: { method: string; path: string; body: unknown }[] = [];
   let loseSignal = false;
+  let denyExactRequest = false;
   let rejectFulfillment = false;
   let denyRequests = false;
   const reads = [
@@ -72,6 +73,12 @@ async function open(page: Page, reader = false) {
       denyRequests
     )
       return route.fulfill({ status: 403 });
+    if (
+      path.startsWith(`${inventory}/kanban/requests/`) &&
+      method === 'GET' &&
+      denyExactRequest
+    )
+      return route.fulfill({ status: 403 });
     if (path.endsWith('/fulfillment') && rejectFulfillment) {
       rejectFulfillment = false;
       return route.fulfill({ status: 409 });
@@ -94,6 +101,9 @@ async function open(page: Page, reader = false) {
     writes,
     dropSignalReply: () => {
       loseSignal = true;
+    },
+    denyExactRead: (denied: boolean) => {
+      denyExactRequest = denied;
     },
     staleNextRefill: () => {
       rejectFulfillment = true;
@@ -135,11 +145,24 @@ test('fixture: set up and edit a point, signal once, review both bins and read b
   ).toBeVisible();
 
   await action('Review empty-container signal').press('Enter');
+  await expect(
+    main.getByRole('heading', { name: 'Review empty-container signal' }),
+  ).toBeFocused();
+  await action('Cancel').press('Enter');
+  await expect(action('Review empty-container signal')).toBeFocused();
+  await action('Review empty-container signal').press('Enter');
   expect(fixture.writes).toHaveLength(1);
   fixture.dropSignalReply();
   await action('Signal empty container').press('Enter');
   await expect(action('Check owner readback')).toBeVisible();
   expect(fixture.writes).toHaveLength(2);
+  fixture.denyExactRead(true);
+  await action('Check owner readback').press('Enter');
+  await expect(
+    main.getByText('Inventory denied access', { exact: false }),
+  ).toBeVisible();
+  expect(fixture.writes).toHaveLength(2);
+  fixture.denyExactRead(false);
   await action('Retry the exact reviewed command').click();
   await expect(
     main.getByRole('heading', { name: 'Replenishment request · NM-FERRULE' }),

@@ -207,7 +207,9 @@ export function createKanbanScenario(actor) {
           point_revision: point.revision,
           terms: point.terms,
           signaled_by: actor,
-          signaled_at: time,
+          signaled_at: new Date(
+            Date.parse(time) + requests.size * 60_000,
+          ).toISOString(),
           status: 'outstanding',
           completion: null,
         };
@@ -252,9 +254,7 @@ export function createKanbanScenario(actor) {
     if (segment === 'locations') {
       if (!ref)
         return ok({ rows: [bin], next_after: null, warehouse_revision: 1 });
-      return ref === bin.id
-        ? ok({ ...bin, warehouse_revision: 1 })
-        : missing();
+      return ref === bin.id ? ok({ ...bin, warehouse_revision: 1 }) : missing();
     }
     if (segment === 'stock') {
       const sku = query.get('sku');

@@ -34,3 +34,29 @@ code {
   align-items: center;
   gap: var(--space-2);
 }
+
+.actions {
+  align-items: center;
+}
+
+.snapshot-selection {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--control);
+}
+
+.snapshot-selection input {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  min-block-size: 0;
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+@media (max-width: 40rem) {
+  .entity-details {
+    grid-template-columns: minmax(0, 6rem) minmax(0, 1fr);
+  }
+}

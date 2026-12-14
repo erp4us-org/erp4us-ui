@@ -92,6 +92,7 @@
         <div class="actions">
           @if (canSignal && current.active) {
             <button
+              #signalTrigger
               type="button"
               [disabled]="busy()"
               (click)="prepareSignal(current)"
@@ -303,7 +304,7 @@
                     {{ t()('kanbanStockRevision') }}
                     {{ snapshot.stock_revision }}
                   </p>
-                  <label>
+                  <label class="snapshot-selection">
                     <input
                       #selectedSnapshot
                       type="checkbox"
@@ -336,6 +337,7 @@
         </div>
         @if (snapshots() && !review()) {
           <button
+            #refillTrigger
             type="button"
             [disabled]="busy() || !selection()"
             (click)="prepareFulfillment(current)"
@@ -427,7 +429,12 @@
             <svg lucideSearch aria-hidden="true"></svg>{{ t()('kanbanCheck') }}
           </button>
         }
-        <button type="button" [disabled]="busy()" (click)="submit()">
+        <button
+          type="button"
+          class="primary"
+          [disabled]="busy()"
+          (click)="submit()"
+        >
           <svg lucideCheck aria-hidden="true"></svg
           >{{
             t()(
@@ -518,7 +525,10 @@
       @if (result.kind === 'ok') {
         @if (result.value.rows.length) {
           <erp-table-scroll labelledBy="kanban-requests">
-            <table [attr.aria-label]="t()('kanbanRequests')">
+            <table
+              class="workspace-table"
+              [attr.aria-label]="t()('kanbanRequests')"
+            >
               <thead>
                 <tr>
                   <th scope="col">{{ t()('warehouseSku') }}</th>

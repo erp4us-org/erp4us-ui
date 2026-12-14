@@ -1,10 +1,12 @@
 import {
   Component,
+  ElementRef,
   inject,
   input,
   OnInit,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { LucideCheck, LucideX } from '@lucide/angular';
@@ -33,7 +35,7 @@ export interface PointReview {
       <h2>{{ t()(point() ? 'kanbanEdit' : 'kanbanNew') }}</h2>
       @if (point()) {
         <p>{{ t()('kanbanPointChange') }}</p>
-        <label
+        <label class="active-choice"
           ><input type="checkbox" formControlName="active" />
           {{ t()('kanbanPointActive') }}</label
         >
@@ -86,7 +88,7 @@ export interface PointReview {
         </div>
       </fieldset>
       <div class="actions">
-        <button type="submit">
+        <button type="submit" #reviewTrigger>
           <svg lucideCheck aria-hidden="true"></svg
           >{{ t()('kanbanReviewPoint') }}
         </button>
@@ -113,6 +115,19 @@ export interface PointReview {
     .bins {
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
     }
+    .active-choice {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-block-size: var(--control);
+    }
+    .active-choice input {
+      inline-size: 1.15rem;
+      block-size: 1.15rem;
+      min-block-size: 0;
+      margin: 0;
+      accent-color: var(--accent);
+    }
   `,
 })
 export class KanbanPointEditor implements OnInit {
@@ -122,6 +137,8 @@ export class KanbanPointEditor implements OnInit {
   readonly initialDestination = input<KanbanBinChoice>();
   readonly reviewed = output<PointReview>();
   readonly dismissed = output<void>();
+  private readonly reviewTrigger =
+    viewChild.required<ElementRef<HTMLButtonElement>>('reviewTrigger');
   protected readonly t = inject(Preferences).t;
   protected readonly source = signal<KanbanBinChoice | null>(null);
   protected readonly destination = signal<KanbanBinChoice | null>(null);
@@ -171,5 +188,9 @@ export class KanbanPointEditor implements OnInit {
         destinationLabel: destination.label,
       });
     }
+  }
+
+  focusReview() {
+    this.reviewTrigger().nativeElement.focus();
   }
 }

@@ -115,6 +115,11 @@ export class KanbanBoard implements OnInit {
   private readonly injector = inject(Injector);
   private readonly reviewHeading =
     viewChild<ElementRef<HTMLHeadingElement>>('reviewHeading');
+  private readonly signalTrigger =
+    viewChild<ElementRef<HTMLButtonElement>>('signalTrigger');
+  private readonly refillTrigger =
+    viewChild<ElementRef<HTMLButtonElement>>('refillTrigger');
+  private readonly pointEditor = viewChild(KanbanPointEditor);
   private readonly lifetime = new AbortController();
   private readonly scope = this.api.scopedContext();
   private readonly actor = this.api.actorId();
@@ -236,7 +241,7 @@ export class KanbanBoard implements OnInit {
   protected date(value: string) {
     return new Intl.DateTimeFormat(this.prefs.locale(), {
       dateStyle: 'medium',
-      timeStyle: 'short',
+      timeStyle: 'medium',
     }).format(new Date(value));
   }
 
@@ -591,7 +596,18 @@ export class KanbanBoard implements OnInit {
 
   protected cancelReview() {
     if (this.busy() || this.uncertain()) return;
+    const command = this.review();
     this.review.set(null);
+    afterNextRender(
+      () => {
+        if (command?.kind === 'setup') this.pointEditor()?.focusReview();
+        if (command?.kind === 'signal')
+          this.signalTrigger()?.nativeElement.focus();
+        if (command?.kind === 'fulfill')
+          this.refillTrigger()?.nativeElement.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   protected submit() {
@@ -678,6 +694,7 @@ export class KanbanBoard implements OnInit {
   ) {
     return (
       point.revision === review.body.expected_revision + 1 &&
+      point.configured_by === this.actor &&
       point.active === review.body.active &&
       sameTerms(point.terms, review.body.terms)
     );

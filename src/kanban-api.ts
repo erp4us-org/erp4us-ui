@@ -50,6 +50,7 @@ export interface KanbanPoint {
   point_id: string;
   revision: number;
   active: boolean;
+  configured_by: string;
   terms: KanbanTerms;
 }
 
@@ -151,7 +152,7 @@ export function decodePoint(raw: unknown, id: string): KanbanPoint | null {
     receiptId(configured_by) &&
     recordedTime(configured_at) &&
     terms
-    ? { point_id, revision, active, terms }
+    ? { point_id, revision, active, configured_by, terms }
     : null;
 }
 
