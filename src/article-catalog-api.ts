@@ -3,7 +3,12 @@ import type {
   ClassificationFilter,
   ClassificationReference,
 } from './article-classification-api';
-import { lifecycles, type Lifecycle } from './article-pim';
+import {
+  lifecycles,
+  type Lifecycle,
+  standardKinds,
+  type StandardKind,
+} from './article-pim';
 import { readBoundedJson } from './bounded-json';
 
 export type CatalogFilter =
@@ -13,7 +18,12 @@ export type CatalogFilter =
 
 export type PimFilters = { lifecycle?: Lifecycle; preferred?: boolean };
 export type CatalogArticle = Article & {
-  management?: { lifecycle: Lifecycle; preferred: boolean };
+  management?: {
+    lifecycle: Lifecycle;
+    preferred: boolean;
+    standardKind?: StandardKind;
+    images?: number;
+  };
 };
 
 export type ArticleSort = 'relevance' | 'sku' | 'name';
@@ -55,6 +65,16 @@ export async function readArticleCatalog(
       headers,
       signal,
     );
+  // Browsing uses the catalog read for Article traits when the owner offers it.
+  if (
+    filter.kind === 'search' ||
+    (filter.kind === 'browse' && !filter.skuPrefix && !filter.name)
+  ) {
+    const query = filter.kind === 'search' ? filter.query : '';
+    const rich = await readPimCatalog(query, {}, after, sort, headers, signal);
+    if (!('error' in rich) || rich.error !== 'pimCatalogUnsupported')
+      return rich;
+  }
   const search = filter.kind === 'search';
   const params = new URLSearchParams({ limit: String(pageSize) });
   if (filter.kind === 'browse') {
@@ -213,9 +233,25 @@ export async function readPimCatalog(
             filters.preferred !== management.preferred)
         )
           return null;
+        const standardKind = standardKinds.find(
+          (value) =>
+            'standard_kind' in management && management.standard_kind === value,
+        );
+        const images =
+          'image_count' in management &&
+          typeof management.image_count === 'number' &&
+          Number.isSafeInteger(management.image_count) &&
+          management.image_count >= 0
+            ? management.image_count
+            : undefined;
         return {
           ...article,
-          management: { lifecycle, preferred: management.preferred },
+          management: {
+            lifecycle,
+            preferred: management.preferred,
+            standardKind,
+            images,
+          },
         };
       },
       true,
