@@ -8,6 +8,13 @@ import {
 import { fixtureAuthorizationRedirect } from './support/fixture-provider';
 import { workspaceSearchTrigger } from './support/workspace-search';
 
+// Technical ID entry sits in a disclosure; the Sales line link comes first.
+async function openTechnicalIds(page: Page) {
+  const entry = page.locator('details:has(#shortages-plan)');
+  if (!(await entry.evaluate((node) => (node as HTMLDetailsElement).open)))
+    await entry.locator('summary').click();
+}
+
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
 const otherTenant = '7ce39b13-bd32-46be-8cf5-e2f2341dd853';
@@ -229,6 +236,7 @@ async function mockCheckpointIssuance(
 async function usePlanForm(page: Page) {
   await openWorkspaceSearch(page);
   await page.getByRole('link', { name: 'Explain material shortages' }).click();
+  await openTechnicalIds(page);
   await page.getByLabel('Sales order ID').fill(order);
   await page.getByLabel('Sales line ID').fill(line);
   await page.getByLabel('Inventory plan ID').fill(plan);
@@ -374,6 +382,7 @@ test('fixture: the classic shortage view keeps accepted quantity unknown for den
   });
   await signIn(page, false, true, receiptGrants);
   await usePlanForm(page);
+  await openTechnicalIds(page);
   await page.getByLabel('Inventory plan ID').press('Enter');
   await page.getByRole('button', { name: purchaseButton }).press('Enter');
   const read = purchase.getByRole('button', {
@@ -427,6 +436,7 @@ for (const gate of ['missing grant', 'no linked line', 'unmarked route']) {
       gate === 'missing grant' ? receiptGrants.slice(0, 1) : receiptGrants,
     );
     await usePlanForm(page);
+    await openTechnicalIds(page);
     await page.getByLabel('Inventory plan ID').press('Enter');
     await page.getByRole('button', { name: purchaseButton }).press('Enter');
     const read = page.getByRole('button', { name: /Check receipt fixture/ });
@@ -482,8 +492,10 @@ test('fixture: a workspace goal reads shared historical demand once, with keyboa
   const goal = await openWorkspaceSearch(page);
   await goal.fill('Explain material shortages');
   await goal.press('Enter');
-  await expect(page.getByLabel('Inventory plan ID')).toBeVisible();
+  await expect(page.getByLabel('Inventory plan ID')).toBeAttached();
   expect(methods).toEqual([]);
+  // The goal navigated and closed the search; the exact IDs go in again.
+  await openWorkspaceSearch(page);
   await goal.fill(`Explain material shortages ${order} ${line} ${plan}`);
   await goal.press('Enter');
   await expect(page).toHaveURL(/\/material-shortages$/);
@@ -584,6 +596,7 @@ test('fixture: a workspace goal reads shared historical demand once, with keyboa
   await expect(
     page.getByText('Access to shortage evidence is denied', { exact: false }),
   ).toBeVisible();
+  await openWorkspaceSearch(page);
   await goal.fill(`Explain material shortages ${order} ${line} ${plan}`);
   await goal.press('Enter');
   await expect(page.locator('#workspace-goal-notice')).toContainText(
@@ -646,6 +659,7 @@ test('fixture: classic navigation reads the exact saved plan and preserves parti
   });
   await signIn(page, true, true);
   await usePlanForm(page);
+  await openTechnicalIds(page);
   await page.getByLabel('Inventory plan ID').press('Enter');
   await expect(
     page.getByRole('heading', { name: historicalHeading }),
@@ -745,6 +759,7 @@ test('fixture: distinguishes denied, missing, stale and unavailable evidence and
   ).toBeVisible();
   await expect(page.getByLabel('Inventory plan ID')).toHaveValue(plan);
 
+  await openTechnicalIds(page);
   await page.getByLabel('Inventory plan ID').fill(order);
   await expect(
     page.getByRole('region', { name: 'Historical shortages at netting time' }),
@@ -810,6 +825,7 @@ test('fixture: a workspace read preserves the frozen quantities beside current a
   const pending = page.waitForRequest((request) =>
     request.url().endsWith(allocationPath),
   );
+  await openTechnicalIds(page);
   await page.getByRole('button', { name: 'Read frozen shortages' }).click();
   await pending;
   await expect(current.getByRole('status')).toContainText(
@@ -819,6 +835,7 @@ test('fixture: a workspace read preserves the frozen quantities beside current a
   await expect(current).toHaveCount(0);
   await expect(history).toHaveCount(0);
   releasePending();
+  await openWorkspaceSearch(page);
   await goal.fill(`Explain material shortages ${order} ${line} ${plan}`);
   await goal.press('Enter');
   await expect(history.getByText('8 EA', { exact: true })).toBeVisible();
@@ -936,13 +953,14 @@ test('fixture: one keyboard read per shared shortage preserves both Inventory la
   const goal = await openWorkspaceSearch(page);
   await goal.fill('Explain material shortages');
   await goal.press('Enter');
-  await expect(page.getByLabel('Inventory plan ID')).toBeVisible();
+  await expect(page.getByLabel('Inventory plan ID')).toBeAttached();
   await expect(page.getByRole('button', { name: purchaseButton })).toHaveCount(
     0,
   );
   expect(reads).toBe(0);
 
   const exactGoal = `Explain material shortages ${order} ${line} ${plan}`;
+  await openWorkspaceSearch(page);
   await goal.fill(exactGoal);
   await goal.press('Enter');
   const history = page.getByRole('region', { name: historicalHeading });
@@ -1019,6 +1037,7 @@ test('fixture: one keyboard read per shared shortage preserves both Inventory la
     page.getByText('Access to shortage evidence is denied', { exact: false }),
   ).toBeVisible();
   await page.getByLabel('Company and organization').selectOption({ index: 2 });
+  await openWorkspaceSearch(page);
   await goal.fill(exactGoal);
   await goal.press('Enter');
   await expect(
@@ -1111,6 +1130,7 @@ test('fixture: purchase evidence distinguishes empty, unknown-date, partial, den
   ).toBeVisible();
   await expect(expected.getByText('4 EA', { exact: true })).toBeVisible();
   expect(reads).toBe(responses.length);
+  await openTechnicalIds(page);
   await page.getByLabel('Inventory plan ID').fill(order);
   await expect(expected).toHaveCount(0);
 });
@@ -1144,6 +1164,7 @@ test('fixture: keyboard reads delivery dates for only the linked line and opens 
   });
   await signIn(page, false, true);
   await usePlanForm(page);
+  await openTechnicalIds(page);
   await page.getByLabel('Inventory plan ID').press('Enter');
   await page.getByRole('button', { name: purchaseButton }).press('Enter');
   await page.getByText('Issued line references · 1').press('Enter');
@@ -1257,6 +1278,7 @@ test('fixture: line-date failures clear dates, and a same-SKU ad hoc line is nev
   });
   await signIn(page, false, true);
   await usePlanForm(page);
+  await openTechnicalIds(page);
   await page.getByLabel('Inventory plan ID').press('Enter');
   const batch = page.getByRole('button', { name: purchaseButton });
   await batch.press('Enter');

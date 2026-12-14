@@ -1636,6 +1636,9 @@ export class WorkspaceGoalInput {
       this.remember({ text, message: 'workspaceHistoryOpened' });
       this.expanded.set(false);
       if (goal.kind !== 'article') this.input.reset();
+      // A goal for the page already open does not navigate, so the modal
+      // search would stay open over the page it just prepared.
+      this.closeCenter();
     }
   }
 
