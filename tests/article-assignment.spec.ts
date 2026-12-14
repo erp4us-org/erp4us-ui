@@ -386,6 +386,15 @@ async function openDetail(page: Page) {
     .getByRole('link', { name: 'Return to the requested view' })
     .click();
   await expect(page).toHaveURL(detail);
+  await openClassification(page);
+}
+
+// Classification is its own section of the Article record.
+async function openClassification(page: Page) {
+  await page
+    .getByRole('navigation', { name: 'Article sections' })
+    .getByRole('link', { name: 'Classification' })
+    .click();
 }
 
 async function draft(page: Page) {
@@ -486,12 +495,14 @@ test('fixture: Workspace leads to explicit review of typed values and scoped imm
   await expect(
     page.getByRole('heading', { name: 'Assign Article classification' }),
   ).toBeVisible();
+  await openWorkspaceSearch(page);
   await goal.fill('Find article PART-215');
   await goal.press('Enter');
   await page
     .getByRole('link', { name: 'PART-215 — Test screw' })
     .press('Enter');
   await expect(page).toHaveURL(detail);
+  await openClassification(page);
   await draft(page);
   const review = page.getByRole('button', { name: 'Review assignment' });
   await review.press('Enter');
@@ -552,7 +563,10 @@ test('fixture: Workspace leads to explicit review of typed values and scoped imm
   const exact = page.getByRole('link', {
     name: 'Open exact assignment revision',
   });
-  await expect(exact).toHaveAttribute('href', `${detail}&assignment=1`);
+  await expect(exact).toHaveAttribute(
+    'href',
+    `${detail}&assignment=1#classification`,
+  );
   await exact.press('Enter');
   await expect(
     page.getByRole('heading', { name: 'Machine screw' }),
@@ -589,7 +603,7 @@ test('fixture: readers see historical schema and values; foreign tenant and orga
     (response) => new URL(response.url()).pathname === exactPath,
   );
   await exact.press('Enter');
-  await expect(page).toHaveURL(`${detail}&assignment=1`);
+  await expect(page).toHaveURL(`${detail}&assignment=1#classification`);
   expect((await exactRead).status()).toBe(200);
   await expect(
     page.getByRole('link', { name: 'Back to current assignment' }),
