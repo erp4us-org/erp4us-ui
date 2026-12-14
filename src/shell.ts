@@ -21,6 +21,7 @@ import {
 import {
   LucideBuilding2,
   LucideCalendarCheck,
+  LucideFileCheck,
   LucideChevronDown,
   LucideCircleHelp,
   LucideCircleUserRound,
@@ -45,6 +46,12 @@ import { authCallbackPath, BrowserIdentity } from './browser-identity';
 import { manualDraftRoute } from './manual-purchase-api';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import { supplierPricesRoute } from './supplier-prices-api';
+import {
+  configuredSupplierQuoteWrite,
+  supplierQuoteRead,
+  supplierQuoteRoute,
+  supplierQuoteWrite,
+} from './supplier-quote-api';
 import { materialShortagesRoute } from './material-shortages-api';
 import { bomRevisionRoute } from './bom-revision-api';
 import { stockThresholdRoute } from './stock-threshold-api';
@@ -71,6 +78,7 @@ const narrowScreen = '(max-width: 760px)';
     NgTemplateOutlet,
     LucideBuilding2,
     LucideCalendarCheck,
+    LucideFileCheck,
     LucideChevronDown,
     LucideCircleHelp,
     LucideCircleUserRound,
@@ -103,6 +111,21 @@ export class Shell {
   readonly supplierConfirmationRoute = supplierConfirmationRoute;
   readonly supplierPricesRoute = supplierPricesRoute;
   readonly bomRevisionRoute = bomRevisionRoute;
+  readonly supplierQuoteRoute = supplierQuoteRoute;
+  // Opt-in quote review needs its read grant or a complete write grant.
+  readonly supplierQuotesEnabled = computed(() => {
+    const permissions = this.api.grant()?.permissions ?? [];
+    const config = this.identity.available();
+    const all = (required: readonly string[]) =>
+      required.every((permission) => permissions.includes(permission));
+    return (
+      config?.supplierQuoteDrafts === true &&
+      (permissions.includes(supplierQuoteRead) ||
+        all(supplierQuoteWrite) ||
+        (config.supplierQuoteConfiguredUnits &&
+          all(configuredSupplierQuoteWrite)))
+    );
+  });
   readonly materialShortagesRoute = materialShortagesRoute;
   readonly stockThresholdRoute = stockThresholdRoute;
   readonly visible = computed(() =>

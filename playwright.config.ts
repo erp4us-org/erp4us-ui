@@ -17,8 +17,12 @@ const stockRunMock = process.env.ERP4US_STOCK_RUN_MOCK_E2E === '1';
 
 export default defineConfig({
   testDir: './tests',
+  // CI prints each failure as it happens, so a timed-out job still reports it.
+  reporter: process.env.CI ? 'line' : 'list',
   use: {
     baseURL: url,
+    // Keep a trace of CI failures for diagnosis; locally tracing stays off.
+    trace: process.env.CI ? 'retain-on-failure' : 'off',
     locale: 'en-US',
     storageState: {
       cookies: [],

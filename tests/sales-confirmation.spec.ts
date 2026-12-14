@@ -24,6 +24,8 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
   await page.getByLabel('Demo token').fill(token);
   await page.getByRole('button', { name: 'Use for this session' }).click();
   await page.getByRole('link', { name: 'Sales orders' }).click();
+  // The draft form opens on demand from the page heading.
+  await page.getByRole('button', { name: 'New draft' }).click();
   await expect(page.getByRole('option', { name: /CUS-ATLAS/ })).toHaveCount(1);
   await page
     .getByLabel('Customer', { exact: true })
