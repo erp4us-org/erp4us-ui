@@ -178,6 +178,11 @@ test('fixture: missing wiring, denial, disabled, unavailable, budget and invalid
   await expect(status).toHaveText(
     'The workspace gateway route is unavailable.',
   );
+  const transcript = panel.getByRole('list').filter({
+    has: panel.getByRole('heading', { name: 'Which motor is recorded?' }),
+  });
+  const turns = transcript.locator(':scope > li');
+  await expect(turns).toHaveCount(1);
   await intercept(page, (route) => {
     const response = [
       { status: 403 },
@@ -205,15 +210,19 @@ test('fixture: missing wiring, denial, disabled, unavailable, budget and invalid
     ][posts++];
     return route.fulfill(response);
   });
-  for (const text of [
+  const notices = [
     /denied/i,
     'Model assistance is disabled in this scope.',
     'Model assistance is unavailable.',
     'The assistant reached a budget or usage limit.',
     'The assistant did not return usable owner evidence.',
     'The assistant did not return usable owner evidence.',
-  ]) {
+  ];
+  for (const [index, text] of notices.entries()) {
     await prompt.press('Enter');
+    // Both invalid replies have the same announcement. Wait for this turn,
+    // rather than allowing the previous turn's message to satisfy the check.
+    await expect(turns).toHaveCount(index + 2);
     await expect(status).toHaveText(text);
     await expect(panel.getByRole('link', { name: /FIX-MOTOR/ })).toHaveCount(0);
   }
