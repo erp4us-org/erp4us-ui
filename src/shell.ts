@@ -78,7 +78,7 @@ const narrowScreen = '(max-width: 760px)';
     NgTemplateOutlet,
     LucideBuilding2,
     LucideCalendarCheck,
-  LucideFileCheck,
+    LucideFileCheck,
     LucideChevronDown,
     LucideCircleHelp,
     LucideCircleUserRound,
