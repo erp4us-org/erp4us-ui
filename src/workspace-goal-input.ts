@@ -141,8 +141,10 @@ interface PreviewLink {
   query: Record<string, string>;
 }
 type LiteralResult = Awaited<ReturnType<typeof readArticleCatalog>>;
+// Verb-first goals in English and German, plus the German noun-first goals
+// ("Lager finden …"), so an invalid goal never becomes a page search.
 const goalPrefix =
-  /^(?:find|show|browse|compose|assign|record|explain|(?:re)?order|which|finde|zeige|durchsuche|erfasse|erkläre|bestell(?:e)?|welche|kundenaufträge finden)(?:\s|$)/iu;
+  /^(?:find|show|browse|compose|assign|record|explain|open|(?:re)?order|which|finde|zeige|durchsuche|erfasse|erkläre|bestell(?:e)?|welche|(?:kundenaufträge|bestellungen|lager|stücklisten|dokumente) finden|kanban-nachschub öffnen)(?:\s|$)/iu;
 
 function requestedArticleTerm(text: string) {
   const command = /^([\p{L}\d][\p{L}\d .-]{0,80}) suchen[.!]?$/iu.exec(
@@ -866,7 +868,11 @@ export class WorkspaceGoalInput {
   protected readonly history = signal<
     readonly { text: string; message: Message }[]
   >([]);
-  private readonly pageSearch = inject(PageSearch).context;
+  private readonly pageContext = inject(PageSearch).context;
+  private readonly pageSearch = computed(() => {
+    const context = this.pageContext();
+    return context && (context.available?.() ?? true) ? context : null;
+  });
   // The page scope can be left for one search; it returns with the next page.
   protected readonly pageScoped = linkedSignal(() => !!this.pageSearch());
   protected readonly pageLabel = computed(() => {
@@ -1196,7 +1202,7 @@ export class WorkspaceGoalInput {
         const q = this.router.parseUrl(this.router.url).queryParams['q'];
         // Reopening a shared link replays its keyword once the page has rendered.
         if (
-          context &&
+          context?.url === 'shared' &&
           typeof q === 'string' &&
           bookmarkSearchTerm(q) &&
           context.query() !== q
@@ -1372,6 +1378,7 @@ export class WorkspaceGoalInput {
     // Compact keywords become part of the link; phrases stay in memory.
     const term = text ? bookmarkSearchTerm(text) : null;
     if (
+      page.url === 'shared' &&
       (this.router.parseUrl(this.router.url).queryParams['q'] ?? null) !== term
     )
       void this.router.navigate([], {

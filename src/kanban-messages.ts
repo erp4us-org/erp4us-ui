@@ -7,6 +7,8 @@ export const kanbanEn = {
     'Signal an empty container and move one full container between managed bins. A refill does not record consumption.',
   kanbanRequests: 'Replenishment requests',
   kanbanPoint: 'Replenishment point',
+  kanbanSearchInvalid:
+    'Search Kanban by the ID of a replenishment point, or use the filters.',
   kanbanNew: 'Set up a replenishment point',
   kanbanEdit: 'Edit replenishment point',
   kanbanPointLink: 'Open replenishment point',
@@ -89,6 +91,8 @@ export const kanbanDe: Record<keyof typeof kanbanEn, string> = {
     'Einen leeren Behälter melden und einen vollen Behälter zwischen geführten Lagerplätzen umbuchen. Das Auffüllen bucht keinen Verbrauch.',
   kanbanRequests: 'Nachschubanforderungen',
   kanbanPoint: 'Nachschubpunkt',
+  kanbanSearchInvalid:
+    'Suchen Sie in Kanban nach der ID eines Nachschubpunkts oder verwenden Sie die Filter.',
   kanbanNew: 'Nachschubpunkt einrichten',
   kanbanEdit: 'Nachschubpunkt bearbeiten',
   kanbanPointLink: 'Nachschubpunkt öffnen',

@@ -407,6 +407,7 @@ export class AdminServices {
     viewChild<TemplateRef<unknown>>('searchFilters');
   private readonly pageSearchContext: PageSearchContext = {
     label: 'adminServices',
+    url: 'shared',
     query: this.query,
     filters: this.searchFilters,
     search: (text) => {

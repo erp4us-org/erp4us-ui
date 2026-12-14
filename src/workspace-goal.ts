@@ -10,6 +10,7 @@ import {
 } from './manual-purchase-input';
 import { receiptId } from './purchase-receipt-api';
 import { partnerSearchQuery, type PartnerRole } from './partner-api';
+import { isPurchaseOrderNumber } from './purchase-directory-api';
 import { runLookupRef } from './production-run-ref';
 import { dispatchLookupRef } from './record-links';
 import { validSalesFilter } from './sales-api';
@@ -26,6 +27,7 @@ export type WorkspaceGoal =
   | { kind: 'partners'; role: PartnerRole | ''; query?: never }
   | { kind: 'partners'; role: PartnerRole; query: string }
   | { kind: 'sales-orders'; number?: string }
+  | { kind: 'purchase-orders'; number?: string }
   | { kind: 'purchase'; text: string }
   | { kind: 'supplier-quote'; proposal: WorkspaceQuoteProposal }
   | { kind: 'stock'; threshold: string }
@@ -124,6 +126,16 @@ export function parseWorkspaceGoal(
     const number = sales[1];
     return !number || validSalesFilter({ field: 'order_number', value: number })
       ? { kind: 'sales-orders', number }
+      : null;
+  }
+  if (isPurchaseOrderNumber(text))
+    return { kind: 'purchase-orders', number: text };
+  const purchases =
+    /^(?:Find purchase orders|Bestellungen finden)(?: +(\S+))?$/iu.exec(text);
+  if (purchases) {
+    const number = purchases[1]?.toUpperCase();
+    return !number || isPurchaseOrderNumber(number)
+      ? { kind: 'purchase-orders', number }
       : null;
   }
   const shipment = shipmentLookup.exec(text);

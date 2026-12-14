@@ -481,6 +481,8 @@ export class Partners implements OnInit {
     this.pageSearch.register(
       {
         label: 'partners',
+        url: 'shared',
+        available: this.api.canReadPartners,
         query: computed(() => this.view().text),
         filters: this.searchFilters,
         search: (text) => {

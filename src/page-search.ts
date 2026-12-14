@@ -15,6 +15,13 @@ export interface PageSearchContext {
   search(text: string): void;
   filters?: Signal<TemplateRef<unknown> | undefined>;
   clear?(): void;
+  // Who keeps the search in the link: the shared search as `q` ('shared'),
+  // the page with its own parameters ('page'), or nobody ('memory', for
+  // pages whose links accept only their own keys).
+  url: 'shared' | 'page' | 'memory';
+  // False while the page cannot show its list, e.g. without the read grant;
+  // the header then offers no page search.
+  available?: Signal<boolean>;
 }
 
 @Injectable({ providedIn: 'root' })

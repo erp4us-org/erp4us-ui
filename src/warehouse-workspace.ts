@@ -418,6 +418,13 @@ export class WarehouseWorkspace {
   );
   private readonly pageSearchContext: PageSearchContext = {
     label: 'warehouseCatalog',
+    // Warehouse links accept only scope and `prefix`.
+    url: 'memory',
+    available: computed(
+      () =>
+        this.api.grant()?.permissions.includes('inventory.warehouse.read') ??
+        false,
+    ),
     query: computed(() => this.nameFilter() ?? ''),
     search: (text) => this.name.setValue(text.slice(0, 120)),
     clear: () => this.name.reset(),

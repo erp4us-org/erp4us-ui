@@ -63,6 +63,27 @@ test('recognizes explicit English and German workspace goals', () => {
   });
 });
 
+test('purchase order numbers open the directory from the global input in either language', () => {
+  expect(parseWorkspaceGoal('PO-00000001')).toEqual({
+    kind: 'purchase-orders',
+    number: 'PO-00000001',
+  });
+  for (const text of ['Find purchase orders', 'Bestellungen finden']) {
+    expect(parseWorkspaceGoal(text)).toEqual({
+      kind: 'purchase-orders',
+      number: undefined,
+    });
+    expect(parseWorkspaceGoal(`${text} po-00000042`)).toEqual({
+      kind: 'purchase-orders',
+      number: 'PO-00000042',
+    });
+    expect(parseWorkspaceGoal(`${text} PO-1`), text).toBeNull();
+    expect(parseWorkspaceGoal(`${text} VECTOR`), text).toBeNull();
+  }
+  expect(parseWorkspaceGoal('PO-1')).toBeNull();
+  expect(parseWorkspaceGoal('po-00000001')).toBeNull();
+});
+
 test('execution goals require one exact owner selector in either language', () => {
   for (const phrase of ['Show saved shipment', 'Zeige gespeicherten Versand']) {
     expect(parseWorkspaceGoal(`${phrase} ${order} ${line}`)).toEqual({

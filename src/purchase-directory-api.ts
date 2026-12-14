@@ -8,6 +8,8 @@ import {
 export const purchaseDirectoryRoute = '/purchase-orders';
 
 const purchaseOrderNumberPattern = /^PO-[0-9]{8,19}(?![\s\S])/;
+export const isPurchaseOrderNumber = (value: string) =>
+  purchaseOrderNumberPattern.test(value);
 export const purchaseSupplierCodePattern = /^[A-Z0-9-]{1,32}(?![\s\S])/;
 export const purchaseSkuPattern = /^[A-Z0-9-]{1,64}(?![\s\S])/;
 

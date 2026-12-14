@@ -1,7 +1,6 @@
 import {
   Component,
   computed,
-  DestroyRef,
   effect,
   inject,
   linkedSignal,
@@ -38,7 +37,7 @@ import {
 import { documentFailure, DocumentsContext } from './documents-context';
 import { FilterBar, type ActiveFilter } from './filter-bar';
 import type { Message } from './messages';
-import { PageSearch, type PageSearchContext } from './page-search';
+import { PageSearch } from './page-search';
 import { Preferences } from './preferences';
 import {
   recordLinkScope,
@@ -197,26 +196,18 @@ export class DocumentsDirectory {
   constructor() {
     // The header lends its search to this list only where the list is
     // readable; a denied or signed-out page keeps the global search.
-    const search = inject(PageSearch);
-    const listSearch: PageSearchContext = {
+    inject(PageSearch).register({
       label: 'documentsDirectory',
+      // The page keeps text, scope and filters in its own link.
+      url: 'page',
+      available: computed(
+        () => !this.access() && this.documents.can(documentGrants.directory),
+      ),
       query: computed(() => this.filters()?.q ?? ''),
       filters: this.searchFilters,
-      // The central search merges only `q` into the current link right after
-      // this call, which also resets the form from the link. Keep the chosen
-      // filters and navigate afterwards so scope and filters stay in the link.
-      search: (text) => {
-        const values = this.form.getRawValue();
-        setTimeout(() => this.apply(text, values));
-      },
+      search: (text) => this.apply(text),
       clear: () => this.clear(),
-    };
-    effect(() => {
-      if (!this.access() && this.documents.can(documentGrants.directory))
-        untracked(() => search.claim(listSearch));
-      else untracked(() => search.release(listSearch));
     });
-    inject(DestroyRef).onDestroy(() => search.release(listSearch));
     effect(() => {
       const filters = this.filters();
       untracked(() =>
@@ -280,10 +271,8 @@ export class DocumentsDirectory {
   }
 
   // Criteria live in the link so a result can be bookmarked and reopened.
-  protected apply(
-    text = this.filters()?.q ?? '',
-    values = this.form.getRawValue(),
-  ) {
+  protected apply(text = this.filters()?.q ?? '') {
+    const values = this.form.getRawValue();
     const q = text.trim();
     if (q && !validDocumentQuery(q)) {
       this.notice.set('documentsQueryInvalid');

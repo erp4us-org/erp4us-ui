@@ -13,6 +13,7 @@ import { BrowserIdentity } from './browser-identity';
 import { ExecutionPreview } from './execution-preview-api';
 import { kanbanGrants, kanbanRoute } from './kanban-api';
 import { manualDraftRoute, manualDraftWrite } from './manual-purchase-api';
+import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { materialShortagesRoute } from './material-shortages-api';
 import { SHELL_REGISTRATION } from './navigation';
 import { partnersRoute } from './partner-api';
@@ -59,6 +60,7 @@ const destinations = {
   },
   partners: { module: 'master-data', route: partnersRoute },
   'sales-orders': { module: 'sales', route: salesOrdersRoute },
+  'purchase-orders': { module: 'procurement', route: purchaseDirectoryRoute },
   purchase: { module: 'procurement', route: manualDraftRoute },
   'supplier-quote': { module: 'procurement', route: supplierQuoteRoute },
   confirmation: { module: 'procurement', route: supplierConfirmationRoute },
@@ -219,6 +221,7 @@ export class WorkspaceGoalNavigation {
     if (kind === 'confirmation') return this.api.canReadPurchaseOrders();
     if (kind === 'partners') return this.api.canReadPartners();
     if (kind === 'sales-orders') return this.api.canReadSales();
+    if (kind === 'purchase-orders') return this.api.canReadPurchaseOrders();
     if (kind === 'kanban')
       return this.api.grant()?.permissions.includes(kanbanGrants.read) ?? false;
     if (kind === 'article-classes') return this.api.canReadClassification();
@@ -310,6 +313,14 @@ export class WorkspaceGoalNavigation {
       return this.router.navigate([documentsRoute], {
         queryParams: { ...recordScopeQuery(this.api.grant()), q: goal.query },
       });
+    // The directory opens an exact number directly; its links carry only scope.
+    if (goal.kind === 'purchase-orders')
+      return this.router.navigate(
+        goal.number
+          ? [purchaseDirectoryRoute, goal.number]
+          : [purchaseDirectoryRoute],
+        { queryParams: recordScopeQuery(this.api.grant()) },
+      );
     if (goal.kind === 'compose-class')
       return this.router.navigate([createClassRoute], {
         queryParams: recordScopeQuery(this.api.grant()),

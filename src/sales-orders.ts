@@ -760,6 +760,8 @@ export class SalesOrders {
     viewChild<TemplateRef<unknown>>('searchFilters');
   private readonly pageSearchContext: PageSearchContext = {
     label: 'salesOrders',
+    url: 'shared',
+    available: this.api.canReadSales,
     query: computed(() =>
       this.appliedCustomer() ? '' : (this.appliedFilter()?.value ?? ''),
     ),
