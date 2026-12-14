@@ -21,8 +21,6 @@ interface Settings {
   deliveryReliabilityFixture: boolean;
   purchaseReceiptTiming: boolean;
   automationPurchaseReceiptStatus: boolean;
-  costForecastFixture: boolean;
-  capacityFixture: boolean;
   quantityPriceFixture: boolean;
   supplierQuoteDrafts: boolean;
   supplierQuoteReviewedSave: boolean;
@@ -238,11 +236,6 @@ export class BrowserIdentity {
           !executionPreview &&
           'automationPurchaseReceiptStatus' in config &&
           config.automationPurchaseReceiptStatus === true,
-        costForecastFixture:
-          'costForecastFixture' in config &&
-          config.costForecastFixture === true,
-        capacityFixture:
-          'capacityFixture' in config && config.capacityFixture === true,
         quantityPriceFixture:
           !executionPreview &&
           'quantityPriceFixture' in config &&

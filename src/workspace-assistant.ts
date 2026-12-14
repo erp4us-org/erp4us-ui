@@ -47,7 +47,9 @@ type Turn = { question: string; result: AssistantResult };
         <p
           class="feedback"
           [class.sr-only]="
-            !message || message === 'workspaceHistoryAssistAnswered'
+            !message ||
+            message === 'workspaceHistoryAssistAnswered' ||
+            message === lastNotice()
           "
           role="status"
           aria-atomic="true"
@@ -159,6 +161,11 @@ export class WorkspaceAssistant {
   protected readonly pending = signal<AbortController | null>(null);
   readonly working = computed(() => this.pending() !== null);
   private readonly announcement = signal<Message | null>(null);
+  // The latest turn already shows its notice; the status only announces it.
+  protected readonly lastNotice = computed(() => {
+    const result = this.turns().at(-1)?.result;
+    return result?.kind === 'notice' ? result.message : null;
+  });
   protected readonly status = computed(() =>
     this.pending() ? 'assistantLoading' : this.announcement(),
   );
