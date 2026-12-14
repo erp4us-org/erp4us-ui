@@ -73,6 +73,9 @@ See the [Kanban walkthrough](docs/ui-evidence/278/README.md).
 Select **stock-runs** to rehearse standalone production from released BOMs.
 Open **Manufacturing → Stockable production runs**, then record and separately
 post the two batches in the [stock run walkthrough](docs/ui-evidence/280/README.md).
+In the same scenario, open the **WORKSHOP** warehouse and use **Stock counts**
+to count `RAW-BAR` at `CELL-01`: the count records no stock, and a discrepancy
+is posted only as a separate, reviewed adjustment.
 Enter `motor` and open **Workspace conversation → Preview synthetic evidence**
 to check an Article reference. The `evidence-partial`, `evidence-disabled`
 and `evidence-outage` scenarios leave classic search available.

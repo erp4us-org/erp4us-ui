@@ -1,3 +1,4 @@
+import { StockCountPanel } from './stock-count';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   afterRenderEffect,
@@ -88,6 +89,7 @@ const warehouseSections = [
     fragment: 'warehouse-journal',
     label: 'warehouseJournal',
   },
+  { permission: 'count', fragment: 'warehouse-counts', label: 'stockCounts' },
 ] as const satisfies readonly {
   permission: Permission;
   fragment: string;
@@ -166,6 +168,7 @@ interface MoveCommand {
     PageTabs,
     TableScroll,
     WarehouseReservation,
+    StockCountPanel,
     LucideArrowLeft,
     LucideArrowRight,
     LucideCheck,

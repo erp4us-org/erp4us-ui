@@ -25,7 +25,13 @@ export const stockRunPermissions = [
   'master-data.article-unit-roles.read',
   'inventory.stock-run.read',
   'inventory.stock-run.post',
+  // Physical counts at the same bin (erp4us#574).
+  'inventory.warehouse-stock.count.read',
+  'inventory.warehouse-stock.count.record',
+  'inventory.warehouse-stock.count.reconcile',
 ];
+const counts = `${root}/stock-counts`;
+const reconciliation = new RegExp(`^${counts}/([a-f0-9-]{36})/reconciliation$`);
 
 export const stockRunArticles = [
   ['RAW-BAR', 'Steel bar'],
@@ -77,6 +83,18 @@ export function stockRunPermission(method, path) {
     return method === 'POST'
       ? [stockRunPermissions[3], stockRunPermissions[4], stockRunPermissions[0]]
       : [stockRunPermissions[3]];
+  if (path === counts)
+    return [
+      method === 'POST'
+        ? 'inventory.warehouse-stock.count.record'
+        : 'inventory.warehouse-stock.count.read',
+    ];
+  if (reconciliation.test(path))
+    return [
+      method === 'PUT'
+        ? 'inventory.warehouse-stock.count.reconcile'
+        : 'inventory.warehouse-stock.count.read',
+    ];
   if (method !== 'GET') return null;
   if (['/v1/inventory/warehouses', root, `${root}/locations`].includes(path))
     return ['inventory.warehouse.read'];
@@ -101,6 +119,109 @@ export function createStockRunScenario(actor) {
     ['Z-CAP/', 10],
   ]);
   const journal = [];
+  // Every stock change bumps the balance revision a count is taken against.
+  const revisions = new Map();
+  const change = (key, delta) => {
+    stock.set(key, (stock.get(key) ?? 0) + delta);
+    revisions.set(key, (revisions.get(key) ?? 1) + 1);
+  };
+  const countRecords = [];
+  const adjustments = new Map();
+
+  function recordCount(body) {
+    const known = countRecords.find(
+      ({ count_id }) => count_id === body?.count_id,
+    );
+    if (known)
+      return known.observed_physical === body.observed_physical &&
+        known.reason === body.reason
+        ? reply(known)
+        : reply({ code: 'replay_conflict' }, 409);
+    const key = itemKey(body ?? {});
+    if (
+      body?.unit !== 'EA' ||
+      body.location_id !== bin.id ||
+      !/^(?:0|[1-9]\d{0,9})$/.test(body.observed_physical) ||
+      typeof body.reason !== 'string' ||
+      !body.reason.trim()
+    )
+      return rejected(400);
+    if (!stock.has(key)) return missing();
+    if (
+      body.snapshot?.warehouse_revision !== warehouse.revision ||
+      body.snapshot?.stock_revision !== (revisions.get(key) ?? 1)
+    )
+      return reply({ code: 'stale_snapshot' }, 409);
+    const expected = stock.get(key);
+    const variance = Number(body.observed_physical) - expected;
+    const record = {
+      count_id: body.count_id,
+      warehouse_id: warehouse.id,
+      location_id: bin.id,
+      sku: body.sku,
+      revision: body.revision ?? null,
+      unit: 'EA',
+      snapshot: body.snapshot,
+      expected_physical: String(expected),
+      expected_reserved: '0',
+      observed_physical: body.observed_physical,
+      variance: String(variance),
+      reason: body.reason,
+      actor,
+      recorded_at: new Date().toISOString(),
+      status: variance ? 'discrepancy' : 'matched',
+      movement_id: null,
+    };
+    countRecords.push(record);
+    return reply(record, 201);
+  }
+
+  function reconcileCount(method, id, body) {
+    const record = countRecords.find(({ count_id }) => count_id === id);
+    if (!record) return missing();
+    const posted = adjustments.get(id);
+    if (method === 'GET') return posted ? reply(posted) : missing();
+    if (posted)
+      return posted.movement_id === body?.movement_id
+        ? reply(posted)
+        : reply({ code: 'replay_conflict' }, 409);
+    if (record.status === 'matched')
+      return reply({ code: 'no_discrepancy' }, 409);
+    const key = itemKey(record);
+    if ((revisions.get(key) ?? 1) !== record.snapshot.stock_revision)
+      return reply({ code: 'stale_snapshot' }, 409);
+    const before = stock.get(key);
+    change(key, Number(record.variance));
+    const quantities = (physical) => ({
+      physical: String(physical),
+      reserved: '0',
+      available: String(physical),
+    });
+    const recorded_at = new Date().toISOString();
+    const adjustment = {
+      kind: 'stock-count-adjustment',
+      movement_id: body.movement_id,
+      count_id: id,
+      warehouse_id: warehouse.id,
+      location_id: bin.id,
+      sku: record.sku,
+      revision: record.revision,
+      unit: 'EA',
+      snapshot: record.snapshot,
+      recorded_at,
+      actor,
+      reason: body.reason,
+      warehouse_delta: record.variance,
+      before: quantities(before),
+      after: quantities(stock.get(key)),
+    };
+    Object.assign(record, {
+      status: 'reconciled',
+      movement_id: body.movement_id,
+    });
+    adjustments.set(id, adjustment);
+    return reply(adjustment, 201);
+  }
 
   return (method, path, query, body) => {
     if (path === '/v1/inventory/warehouses')
@@ -129,12 +250,25 @@ export function createStockRunScenario(actor) {
         unit: 'EA',
         warehouse_id: warehouse.id,
         location_id: bin.id,
+        ...(total
+          ? {
+              count_snapshot: {
+                warehouse_revision: warehouse.revision,
+                stock_revision: revisions.get(itemKey(item)) ?? 1,
+              },
+            }
+          : {}),
         total,
         buckets: total ? [{ ...total, location_id: bin.id }] : [],
       });
     }
     if (path === `${root}/stock-movements`)
       return reply({ rows: journal, next_after: null });
+    if (path === counts && method === 'GET')
+      return reply({ rows: countRecords, next_after: null });
+    if (path === counts) return recordCount(body);
+    const adjusting = reconciliation.exec(path);
+    if (adjusting) return reconcileCount(method, adjusting[1], body);
 
     const [, , id, operation] = stockRuns.exec(path) ?? [];
     const saved = completions.get(id);
@@ -205,7 +339,7 @@ export function createStockRunScenario(actor) {
       const movement_id = randomUUID();
       const key = itemKey(item);
       const delta = Number(item.quantity);
-      stock.set(key, (stock.get(key) ?? 0) + delta);
+      change(key, delta);
       const endpoint = { location_id: bin.id };
       journal.unshift({
         kind: 'production-posting',

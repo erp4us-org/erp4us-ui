@@ -15,12 +15,14 @@ export const warehouseGrants = {
   reserve: 'inventory.warehouse-stock.reserve',
   reservation: 'inventory.warehouse-stock.reservation.read',
   settle: 'inventory.warehouse-stock.settle',
+  count: 'inventory.warehouse-stock.count.read',
 } as const;
 export const warehouseReaders = [
   warehouseGrants.layout,
   warehouseGrants.stock,
   warehouseGrants.journal,
   warehouseGrants.reservation,
+  warehouseGrants.count,
 ];
 
 export const warehouseCode = /^[A-Z0-9][A-Z0-9_-]{0,31}(?![\s\S])/;
