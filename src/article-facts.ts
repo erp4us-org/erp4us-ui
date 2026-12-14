@@ -195,6 +195,8 @@ type ManagementFacts = {
 export class ArticleFacts {
   readonly articleId = input.required<string>();
   readonly sku = input.required<string>();
+  // A new Article revision (rename, lifecycle or policy change) reloads the facts.
+  readonly revision = input<number>(0);
   protected readonly t = inject(Preferences).t;
   private readonly locale = inject(Preferences).locale;
   private readonly api = inject(ArticleApi);
@@ -226,6 +228,7 @@ export class ArticleFacts {
     effect((onCleanup) => {
       const id = this.articleId();
       const sku = this.sku();
+      this.revision();
       const stockAllowed = this.showStock();
       const ordersAllowed = this.showOrders();
       const context = this.api.scopedContext();

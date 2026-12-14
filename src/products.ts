@@ -44,6 +44,7 @@ import { validSku } from './bom-revision-api';
 import { ArticleManagement } from './article-management';
 import { ArticleDocuments } from './article-documents';
 import { ArticleFacts } from './article-facts';
+import { ArticleHistory } from './article-history';
 import { PageTabs } from './page-tabs';
 import { documentReadGrant } from './article-documents-api';
 import { Preferences } from './preferences';
@@ -327,6 +328,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
     ArticleManagement,
     ArticleDocuments,
     ArticleFacts,
+    ArticleHistory,
     PageTabs,
   ],
   template: `
@@ -372,7 +374,11 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
     </div>
     @if (resultArticle(); as record) {
       @if (record.id.toLowerCase() === id().toLowerCase()) {
-        <erp-article-facts [articleId]="record.id" [sku]="record.sku" />
+        <erp-article-facts
+          [articleId]="record.id"
+          [sku]="record.sku"
+          [revision]="record.revision"
+        />
       }
       <erp-page-tabs
         [label]="t()('articleSections')"
@@ -468,6 +474,13 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
             <erp-article-unit-roles [articleId]="article.id" />
           </div>
         }
+      }
+      @if (
+        canReadManagement() &&
+        section() === 'history' &&
+        record.id.toLowerCase() === id().toLowerCase()
+      ) {
+        <erp-article-history [articleId]="record.id" />
       }
       @if (
         canReadDocuments() && record.id.toLowerCase() === id().toLowerCase()
@@ -623,6 +636,11 @@ export class ProductDetail {
         fragment: 'documents',
         label: t('articleDocumentsTab'),
         shown: this.canReadDocuments(),
+      },
+      {
+        fragment: 'history',
+        label: t('articleHistory'),
+        shown: this.canReadManagement(),
       },
     ];
     return all.filter((section) => section.shown);
