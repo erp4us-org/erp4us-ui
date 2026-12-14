@@ -736,8 +736,15 @@ async function catalogFixture(
   page: Page,
   read: (route: Route, query: URLSearchParams) => Promise<void>,
   revision = screwRevision,
+  facets?: (route: Route, query: URLSearchParams) => Promise<void>,
 ) {
   await page.route(`**${owner}/**`, (route) => {
+    const url = new URL(route.request().url());
+    // Owners before erp4us#550 have no facet route.
+    if (url.pathname === `${owner}${exact}/facets`)
+      return facets
+        ? facets(route, url.searchParams)
+        : route.fulfill({ status: 404 });
     const { path, query } = ownerRead(route);
     if (path === exact) return route.fulfill({ json: revision });
     if (path.startsWith('/attributes/'))
@@ -841,6 +848,102 @@ test('fixture: Workspace finds M8 with an exact predicate, pages by Article ID, 
     `${prefix}M8`,
     `${prefix}M8&after=${uuid(225)}`,
   ]);
+});
+
+test('fixture: attribute counts follow the applied filters, not paging, and malformed counts stay unavailable', async ({
+  page,
+}) => {
+  await openSession(page, true, true);
+  const facetQueries: (string | null)[] = [];
+  let malformed = false;
+  await catalogFixture(
+    page,
+    (route) => route.fulfill({ json: { items: [matchingArticle] } }),
+    screwRevision,
+    (route, query) => {
+      const headers = route.request().headers();
+      expect(headers['x-erp4us-tenant']).toBe(tenant);
+      expect(headers['x-erp4us-classification-types']).toBe('boolean');
+      expect(headers['x-erp4us-classification-constraints']).toBe(
+        'numeric-range',
+      );
+      expect(headers['x-erp4us-classification-multi-select']).toBe('true');
+      facetQueries.push(query.get('criteria'));
+      return route.fulfill({
+        json: {
+          class_id: screw,
+          class_revision: 2,
+          articles: 3,
+          attributes: [
+            {
+              attribute_id: material,
+              name: 'Material',
+              type: 'enum',
+              required: true,
+              recorded: 3,
+              unknown: 0,
+              values: [
+                { value: 'Stainless steel', count: 3 },
+                { value: 'Brass', count: 0 },
+              ],
+            },
+            {
+              attribute_id: mass,
+              name: 'Nominal mass',
+              type: 'decimal',
+              required: false,
+              recorded: 2,
+              unknown: malformed ? 0 : 1,
+              unit: 'KG',
+              min: '0.004',
+              max: '0.012',
+            },
+            {
+              attribute_id: thread,
+              name: 'Thread designation',
+              type: 'text',
+              required: true,
+              recorded: 3,
+              unknown: 0,
+            },
+          ],
+        },
+      });
+    },
+  );
+  await connectToBookmark(page);
+  const results = page.getByRole('region', {
+    name: 'Find Articles by classification',
+  });
+  await results
+    .getByLabel('Attribute filter')
+    .selectOption({ label: 'Thread designation' });
+  await results.getByLabel('Exact value').fill('M8');
+  await results.getByLabel('Exact value').press('Enter');
+  const counts = results.getByRole('region', { name: 'Attribute counts' });
+  await expect(
+    counts.getByText(
+      '3 Articles of this class revision match the attribute filters.',
+    ),
+  ).toBeVisible();
+  await expect(counts.getByText('Stainless steel: 3')).toBeVisible();
+  await expect(counts.getByText('Brass: 0')).toBeVisible();
+  await expect(counts.getByText('0.004 – 0.012 KG')).toBeVisible();
+  await expect(
+    counts.getByText('With a value: 2 · Without a value: 1'),
+  ).toBeVisible();
+  expect(facetQueries).toEqual([
+    JSON.stringify([{ attribute_id: thread, type: 'text', value: 'M8' }]),
+  ]);
+
+  malformed = true;
+  await results.getByLabel('Exact value').fill('M10');
+  await results.getByLabel('Exact value').press('Enter');
+  await expect(
+    counts.getByText('Attribute counts are unavailable.'),
+  ).toBeVisible();
+  await expect(counts.getByText('Stainless steel: 3')).toHaveCount(0);
+  expect(facetQueries).toHaveLength(2);
 });
 
 test('fixture: German Workspace combines exact decimal, integer, boolean and text on mobile', async ({

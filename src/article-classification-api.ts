@@ -673,7 +673,8 @@ async function read<T>(
     | 'discovery'
     | 'article-page'
     | 'criteria-page'
-    | 'search-page' = 'record',
+    | 'search-page'
+    | 'facets' = 'record',
   body?: object,
 ): Promise<ClassificationRead<T>> {
   try {
@@ -698,7 +699,8 @@ async function read<T>(
     if (
       (kind === 'article-page' ||
         kind === 'criteria-page' ||
-        kind === 'search-page') &&
+        kind === 'search-page' ||
+        kind === 'facets') &&
       response.status === 422
     )
       return { kind: 'incompatible' };
@@ -721,6 +723,14 @@ async function read<T>(
     if (kind === 'search-page' && response.status === 404)
       return { kind: 'unsupported' };
     if (kind === 'search-page' && response.status === 400)
+      return { kind: 'incompatible' };
+    // Owners before erp4us#550 have no facet route.
+    if (
+      kind === 'facets' &&
+      (response.status === 404 || response.status === 405)
+    )
+      return { kind: 'unsupported' };
+    if (kind === 'facets' && response.status === 400)
       return { kind: 'incompatible' };
     if (response.status !== 200) return { kind: 'unavailable' };
     const value = decode(
@@ -1271,4 +1281,181 @@ export async function saveAssignment(
   } catch {
     return 'uncertain';
   }
+}
+
+// Facet summaries of one class revision (erp4us#550, #551).
+export type FacetValue = { value: string | boolean; count: number };
+
+export interface ClassificationFacet {
+  attributeId: string;
+  name: string;
+  type: Constraint['type'];
+  required: boolean;
+  recorded: number;
+  unknown: number;
+  unit: string | null;
+  range: { min: number | string; max: number | string } | null;
+  values: FacetValue[];
+}
+
+export interface ClassificationFacets {
+  articles: number;
+  attributes: ClassificationFacet[];
+}
+
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+
+const facetTypes = [
+  'text',
+  'integer',
+  'decimal',
+  'boolean',
+  'enum',
+  'multi_select',
+] as const;
+
+function decodeFacet(raw: unknown): ClassificationFacet | null {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw))
+    return null;
+  const value = raw as Record<string, unknown>;
+  const known = [
+    'attribute_id',
+    'name',
+    'type',
+    'required',
+    'recorded',
+    'unknown',
+    'unit',
+    'min',
+    'max',
+    'values',
+  ];
+  if (Object.keys(value).some((key) => !known.includes(key))) return null;
+  const { attribute_id, name, required, recorded, unknown, unit, min, max } =
+    value;
+  const type = facetTypes.find((candidate) => candidate === value['type']);
+  if (
+    !type ||
+    !isId(attribute_id) ||
+    !validClassificationName(name) ||
+    typeof required !== 'boolean' ||
+    !isCount(recorded) ||
+    !isCount(unknown) ||
+    'min' in value !== 'max' in value ||
+    'unit' in value !== (type === 'decimal') ||
+    (type === 'decimal' && !isUnit(unit))
+  )
+    return null;
+  let range: ClassificationFacet['range'] = null;
+  if ('min' in value) {
+    if (type === 'integer') {
+      if (!isInteger(min) || !isInteger(max) || min > max) return null;
+    } else if (type === 'decimal') {
+      if (
+        !isDecimal(min) ||
+        !isDecimal(max) ||
+        decimalAtMaxScale(min) > decimalAtMaxScale(max)
+      )
+        return null;
+    } else return null;
+    range = { min: min as number | string, max: max as number | string };
+  }
+  const listed =
+    type === 'enum' || type === 'boolean' || type === 'multi_select';
+  if ('values' in value !== listed) return null;
+  const values: FacetValue[] = [];
+  if (listed) {
+    const rows = value['values'];
+    if (!Array.isArray(rows) || rows.length > 16) return null;
+    for (const row of rows) {
+      if (!hasFields(row, 'value', 'count') || !isCount(row.count)) return null;
+      const choice = row.value;
+      if (
+        type === 'boolean'
+          ? typeof choice !== 'boolean'
+          : type === 'enum'
+            ? !validClassificationName(choice)
+            : typeof choice !== 'string' ||
+              !/^[a-z][a-z0-9_-]{0,31}(?![\s\S])/.test(choice)
+      )
+        return null;
+      if (values.some((seen) => seen.value === choice)) return null;
+      values.push({ value: choice as string | boolean, count: row.count });
+    }
+  }
+  return {
+    attributeId: attribute_id,
+    name,
+    type,
+    required,
+    recorded,
+    unknown,
+    unit: type === 'decimal' ? (unit as string) : null,
+    range,
+    values,
+  };
+}
+
+function decodeFacets(
+  raw: unknown,
+  { id, revision }: ClassificationReference,
+): ClassificationFacets | null {
+  if (!hasFields(raw, 'class_id', 'class_revision', 'articles', 'attributes'))
+    return null;
+  const { class_id, class_revision, articles, attributes } = raw;
+  if (
+    class_id !== id ||
+    class_revision !== revision ||
+    !isCount(articles) ||
+    !Array.isArray(attributes) ||
+    attributes.length > maxClassSlots
+  )
+    return null;
+  const decoded: ClassificationFacet[] = [];
+  for (const attribute of attributes) {
+    const facet = decodeFacet(attribute);
+    if (
+      !facet ||
+      decoded.some(({ attributeId }) => attributeId === facet.attributeId) ||
+      facet.recorded > articles ||
+      facet.recorded + facet.unknown !== articles
+    )
+      return null;
+    decoded.push(facet);
+  }
+  return { articles, attributes: decoded };
+}
+
+/**
+ * Reads exact counts and bounds for the attribute filters of one class
+ * revision. Text search and catalog filters are not part of the summary.
+ */
+export function readClassificationFacets(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  reference: ClassificationReference,
+  filters: readonly ClassificationFilter[],
+): Promise<ClassificationRead<ClassificationFacets>> {
+  if (filters.some(({ type }) => type === 'multi_select'))
+    return Promise.resolve({ kind: 'incompatible' });
+  const query = new URLSearchParams();
+  if (filters.length)
+    query.set(
+      'criteria',
+      JSON.stringify(
+        filters.map(({ attributeId, ...criterion }) => ({
+          attribute_id: attributeId,
+          ...criterion,
+        })),
+      ),
+    );
+  const search = query.size ? `?${query}` : '';
+  return read(
+    `${ownerPath}/classes/${reference.id}/revisions/${reference.revision}/facets${search}`,
+    { ...headers, ...attributeReadOptIns },
+    signal,
+    (value) => decodeFacets(value, reference),
+    'facets',
+  );
 }

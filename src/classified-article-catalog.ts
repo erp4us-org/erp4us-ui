@@ -36,7 +36,10 @@ import {
   listClassifiedArticles,
   maxClassificationFilters,
   nominalFromInput,
+  readClassificationFacets,
   searchClassifiedArticles,
+  type ClassificationFacet,
+  type ClassificationFacets,
   type ClassificationFilter,
   type ClassificationRead,
   type ClassificationReference,
@@ -124,6 +127,20 @@ function filterRow() {
     }
     .applied-filters {
       margin-block: var(--space-3);
+    }
+    .facets dl {
+      display: grid;
+      gap: var(--space-1) 0;
+    }
+    .facets dt {
+      font-weight: 600;
+      margin-block-start: var(--space-2);
+    }
+    .facets dd {
+      margin: 0;
+    }
+    .facets :is(ul, p) {
+      margin-block: 0;
     }
     button[aria-disabled='true'] {
       color: var(--muted);
@@ -266,7 +283,78 @@ export class ClassifiedArticleCatalog {
     }
   });
 
+  /** Facets depend on the class and attribute filters, not on paging. */
+  private readonly facetRequest = computed(
+    () => {
+      const selection = this.selection();
+      if (
+        !selection ||
+        !this.api.canSearchArticles() ||
+        !this.api.canReadClassification()
+      )
+        return null;
+      return {
+        context: this.context(),
+        filters: selection.filters,
+        attempt: this.attempt(),
+      };
+    },
+    {
+      equal: (left, right) =>
+        left === right ||
+        (!!left &&
+          !!right &&
+          left.context === right.context &&
+          left.filters === right.filters &&
+          left.attempt === right.attempt),
+    },
+  );
+  protected readonly facets =
+    signal<ClassificationRead<ClassificationFacets> | null>(null);
+  protected readonly facetNotice = computed<Message | null>(() => {
+    if (!this.facetRequest()) return null;
+    switch (this.facets()?.kind) {
+      case undefined:
+        return 'classifiedFacetsLoading';
+      case 'ready':
+        return null;
+      case 'denied':
+        return 'classifiedFacetsDenied';
+      case 'incompatible':
+        return this.selection()?.filters.some(
+          ({ type }) => type === 'multi_select',
+        )
+          ? 'classifiedFacetsMembership'
+          : 'classifiedFacetsUnavailable';
+      case 'unsupported':
+      case 'unknown':
+        return 'classifiedFacetsUnsupported';
+      default:
+        return 'classifiedFacetsUnavailable';
+    }
+  });
+
   constructor() {
+    effect((onCleanup) => {
+      const request = this.facetRequest();
+      this.facets.set(null);
+      if (!request || !this.api.credentialStillCurrent()) return;
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      void readClassificationFacets(
+        this.api.requestHeaders(),
+        controller.signal,
+        request.context.reference,
+        request.filters,
+      ).then((read) => {
+        if (
+          !controller.signal.aborted &&
+          this.facetRequest() === request &&
+          this.api.credentialStillCurrent()
+        )
+          this.facets.set(read);
+      });
+    });
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.invalid.set(null);
       this.selection.set(null);
@@ -328,6 +416,18 @@ export class ClassifiedArticleCatalog {
           this.loaded.set({ request, read });
       });
     });
+  }
+
+  protected facetName(facet: ClassificationFacet) {
+    return this.slotsById().has(facet.attributeId)
+      ? this.slotName(facet.attributeId)
+      : facet.name;
+  }
+
+  protected facetValue(value: string | boolean) {
+    return typeof value === 'boolean'
+      ? this.t()(value ? 'classificationTrue' : 'classificationFalse')
+      : value;
   }
 
   protected constraint(attribute: string) {
