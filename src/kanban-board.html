@@ -274,7 +274,13 @@
                       }}
                     </dd>
                     <dt>{{ t()('warehouseFree') }}</dt>
-                    <dd>{{ balance.available }} EA</dd>
+                    <dd>
+                      {{
+                        balance.physical === null
+                          ? t()('stockNotEvidenced')
+                          : balance.available + ' EA'
+                      }}
+                    </dd>
                   </dl>
                 } @else {
                   <p>
@@ -380,6 +386,10 @@
             [ngTemplateOutletContext]="{ $implicit: command.terms }"
           />
           <p>{{ t()('kanbanSignalHint') }}</p>
+          <details>
+            <summary>{{ t()('kanbanRequestId') }}</summary>
+            <code>{{ command.body.request_id }}</code>
+          </details>
         }
         @case ('fulfill') {
           <p>

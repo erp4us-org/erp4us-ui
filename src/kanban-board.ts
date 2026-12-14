@@ -504,12 +504,13 @@ export class KanbanBoard implements OnInit {
         layouts.source,
         positions.source,
       );
+      if (!source) return;
       const destination = this.snapshotFor(
         'destination',
         layouts.destination,
         positions.destination,
       );
-      if (!source || !destination) return;
+      if (!destination) return;
       if (
         terms.source.warehouse_id === terms.destination.warehouse_id &&
         source.warehouse_revision !== destination.warehouse_revision
@@ -608,7 +609,9 @@ export class KanbanBoard implements OnInit {
         this.uncertain()
       ) {
         this.uncertain.set(true);
-        this.notice.set('kanbanUncertain');
+        this.notice.set(
+          result.kind === 'denied' ? 'stockDenied' : 'kanbanUncertain',
+        );
       } else {
         this.review.set(null);
         this.clearSnapshots();
@@ -616,7 +619,8 @@ export class KanbanBoard implements OnInit {
         const view = this.view();
         if (view.kind === 'point') await this.loadPoint(view.id);
         if (view.kind === 'request') await this.loadRequest(view.id);
-        if (this.current()) this.notice.set(this.notices[result.kind]);
+        if (this.current() && !this.notice())
+          this.notice.set(this.notices[result.kind]);
       }
     });
   }
@@ -735,12 +739,18 @@ export class KanbanBoard implements OnInit {
         result.kind === 'ok' &&
         (review.kind === 'signal' || result.value.status === 'completed')
       ) {
-        await this.confirmed(
-          review,
-          review.kind === 'signal'
-            ? this.matchesSignal(review, result.value)
-            : Boolean(this.matchesFulfillment(review, result.value)),
-        );
+        if (
+          review.kind === 'signal' &&
+          !this.matchesSignal(review, result.value)
+        ) {
+          this.notice.set('kanbanAnotherPosting');
+        } else {
+          await this.confirmed(
+            review,
+            review.kind === 'signal' ||
+              Boolean(this.matchesFulfillment(review, result.value)),
+          );
+        }
       } else this.reportUnconfirmedRead(result);
     });
   }

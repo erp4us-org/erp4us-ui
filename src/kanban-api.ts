@@ -272,6 +272,16 @@ export function decodeBinStock(
   if (!stock || !object(raw)) return null;
   const snapshot = decodeSnapshot(raw['count_snapshot']);
   if (raw['count_snapshot'] !== undefined && !snapshot) return null;
+  const bucket = stock.buckets[0];
+  if (
+    stock.total &&
+    (!bucket ||
+      stock.total.physical !== bucket.physical ||
+      stock.total.reserved !== bucket.reserved ||
+      stock.total.available !== bucket.available)
+  )
+    return null;
+  if (!stock.total && snapshot) return null;
   return { balance: stock.total, snapshot };
 }
 
