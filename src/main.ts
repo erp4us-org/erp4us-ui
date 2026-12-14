@@ -60,7 +60,6 @@ import {
   SupplierConfirmationGuide,
   SupplierQuoteGuide,
 } from './purchasing-guide';
-import { ApplicationDiagnostics } from './application-diagnostics';
 import { SalesOrders } from './sales-orders';
 import { salesAllocationSegment, salesOrdersRoute } from './sales-api';
 import { SalesOrderDetail, SalesOrderGuide } from './sales-order-detail';
@@ -654,7 +653,8 @@ const routes: Routes = [
   },
   {
     path: 'administration',
-    component: ApplicationDiagnostics,
+    loadComponent: () =>
+      import('./administration').then((page) => page.Administration),
     data: { module: 'administration' },
   },
   { path: '**', redirectTo: '' },

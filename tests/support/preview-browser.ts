@@ -71,12 +71,17 @@ export async function checkApplicationReadiness(page: Page) {
   await expect(
     page.getByRole('heading', { name: 'Application health' }),
   ).toBeVisible();
-  for (const service of ['master-data', 'manufacturing', 'jetstream']) {
+  // Published images show owner IDs; current sources show readable names.
+  for (const service of [
+    /^(master-data|Master data)$/,
+    /^(manufacturing|Manufacturing)$/,
+    /^(jetstream|NATS JetStream)$/,
+  ]) {
     await expect(
       page
         .getByRole('row')
         .filter({
-          has: page.getByRole('rowheader', { name: service, exact: true }),
+          has: page.getByRole('rowheader', { name: service }),
         })
         .getByRole('cell', { name: 'Ready', exact: true }),
     ).toBeVisible();

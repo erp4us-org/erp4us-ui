@@ -258,6 +258,9 @@ export class ArticleApi {
       this.canPlan() &&
       (this.grant()?.permissions.includes('sales.order.draft.create') ?? false),
   );
+  readonly platformPermissions = computed(() =>
+    this.freshCredential() ? this.verifiedPlatform() : [],
+  );
   readonly diagnosticsPermissions = computed(() =>
     this.freshCredential()
       ? platformDiagnosticsPermissions.filter((permission) =>

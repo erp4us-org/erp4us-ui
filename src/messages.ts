@@ -23,6 +23,7 @@ import {
 } from './purchase-directory-messages';
 import { quoteDe, quoteEn } from './quote-messages';
 import { aiModelsDe, aiModelsEn } from './workspace-models-messages';
+import { administrationDe, administrationEn } from './administration-messages';
 import {
   notificationsDe,
   notificationsEn,
@@ -44,6 +45,7 @@ const en = {
   ...bomExplorerEn,
   ...stockRunEn,
   ...aiModelsEn,
+  ...administrationEn,
   ...notificationsEn,
   ...purchaseDirectoryEn,
   ...warehouseEn,
@@ -306,7 +308,6 @@ const en = {
   articleContinuationExpired: 'The search context expired. Search again.',
   administration: 'Administration',
   platformContext: 'Platform operations',
-  diagnosticsIntro: 'Read-only diagnostics for the configured preview.',
   healthIntro:
     'Observe the actual readiness of configured applications. These readings are not container states or logs.',
   platformGrantRequired: 'A platform diagnostics permission is required.',
@@ -1331,6 +1332,7 @@ const de: typeof en = {
   ...bomExplorerDe,
   ...stockRunDe,
   ...aiModelsDe,
+  ...administrationDe,
   ...notificationsDe,
   ...purchaseDirectoryDe,
   ...warehouseDe,
@@ -1607,8 +1609,6 @@ const de: typeof en = {
   articleContinuationExpired: 'Der Suchkontext ist abgelaufen. Suche erneut.',
   administration: 'Administration',
   platformContext: 'Plattformbetrieb',
-  diagnosticsIntro:
-    'Schreibgeschützte Diagnose für die konfigurierte Vorschau.',
   healthIntro:
     'Prüfe die Bereitschaft der konfigurierten Dienste. Das sind keine Containerzustände oder Logs.',
   platformGrantRequired:

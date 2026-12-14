@@ -4,6 +4,7 @@ import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
+import { openAdministrationArea } from './support/administration';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -89,6 +90,7 @@ test('announces independent capability results, legacy status, denial and recove
     await route.fulfill(response);
   });
   await openAdministration(page, [health]);
+  await openAdministrationArea(page, 'AI & Models');
   const panel = page.getByRole('region', {
     name: 'Optional model capabilities',
   });

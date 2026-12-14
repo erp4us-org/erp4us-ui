@@ -22,6 +22,19 @@ export const READINESS_LABELS: Record<Readiness, Message> = {
   unready: 'healthUnready',
   unreachable: 'healthUnreachable',
 };
+const CHECK_LABELS = {
+  'master-data': 'diagnosticsMasterData',
+  manufacturing: 'manufacturing',
+  jetstream: 'diagnosticsJetStream',
+  'article-relay': 'diagnosticsArticleRelay',
+} as const satisfies Record<string, Message>;
+
+// Unknown owner identifiers stay visible verbatim rather than being guessed.
+export function checkLabel(service: string): Message | undefined {
+  return Object.hasOwn(CHECK_LABELS, service)
+    ? CHECK_LABELS[service as keyof typeof CHECK_LABELS]
+    : undefined;
+}
 export type HeartbeatState =
   'waiting' | 'fresh' | 'stale' | 'disabled' | 'unavailable';
 

@@ -7,6 +7,7 @@ import {
   personalSettings,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
+import { openAdministrationArea } from './support/administration';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -141,7 +142,10 @@ test('fixture: a model operator reviews exact budgets and explicitly tests an el
   await page
     .getByRole('link', { name: 'Administration', exact: true })
     .press('Enter');
-  await main.getByRole('link', { name: 'AI & Models' }).press('Enter');
+  await openAdministrationArea(page, 'AI & Models');
+  await main
+    .getByRole('link', { name: 'Manage routing, status and budget' })
+    .press('Enter');
   await expect(page).toHaveURL(entry);
   for (const value of ['€16.000000', '€0.000001', '€3.999999', '2026-12'])
     await expect(main.getByText(value, { exact: true })).toBeVisible();
@@ -247,8 +251,11 @@ test('fixture: scope changes discard a pending read and distinguish denial and u
   });
   await signIn(page);
   await page.getByRole('link', { name: 'Administration', exact: true }).click();
+  await openAdministrationArea(page, 'AI & Models');
   const main = page.getByRole('main');
-  await main.getByRole('link', { name: 'AI & Models' }).click();
+  await main
+    .getByRole('link', { name: 'Manage routing, status and budget' })
+    .click();
   await started;
   const scope = page.getByLabel('Company and organization');
   await scope.selectOption({ index: 1 });
@@ -331,9 +338,10 @@ test('fixture: eligible routes are saved explicitly, reopened and disabled witho
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, true);
   await page.getByRole('link', { name: 'Administration', exact: true }).click();
+  await openAdministrationArea(page, 'AI & Models');
   await page
     .getByRole('main')
-    .getByRole('link', { name: 'AI & Models' })
+    .getByRole('link', { name: 'Manage routing, status and budget' })
     .press('Enter');
   await expect(page).toHaveURL(entry);
   const save = page.getByRole('button', { name: 'Save routing' });
@@ -436,9 +444,10 @@ test('fixture: conflict and uncertain writes require an explicit reread before a
   });
   await signIn(page, true);
   await page.getByRole('link', { name: 'Administration', exact: true }).click();
+  await openAdministrationArea(page, 'AI & Models');
   await page
     .getByRole('main')
-    .getByRole('link', { name: 'AI & Models' })
+    .getByRole('link', { name: 'Manage routing, status and budget' })
     .click();
   const save = page.getByRole('button', { name: 'Save routing' });
   const reload = page.getByRole('button', { name: 'Read current routing' });
@@ -536,9 +545,10 @@ test('fixture: switching scope discards a pending edit and keeps the new policy 
   });
   await signIn(page, true);
   await page.getByRole('link', { name: 'Administration', exact: true }).click();
+  await openAdministrationArea(page, 'AI & Models');
   await page
     .getByRole('main')
-    .getByRole('link', { name: 'AI & Models' })
+    .getByRole('link', { name: 'Manage routing, status and budget' })
     .click();
   const standard = page.getByRole('combobox', { name: 'Workspace assistant' });
   await standard.selectOption('local-assistant');
