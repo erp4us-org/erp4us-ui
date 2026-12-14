@@ -644,6 +644,14 @@ test('the confirmed order shows its supply from the line reservation', async ({
     'href',
     `/sales/orders/${order}/reservations/${line}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`,
   );
+  // The reservation stage leads to the same line status; without the
+  // execution preview the shipment stays a neutral step.
+  const flow = page.getByRole('navigation', { name: 'Sales order navigation' });
+  await expect(flow.getByRole('link', { name: /Reservation/ })).toHaveAttribute(
+    'href',
+    `/sales/orders/${order}/reservations/${line}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`,
+  );
+  await expect(flow.getByRole('link', { name: /Shipment/ })).toHaveCount(0);
   // Without the material plan grant no plan is read or claimed.
   await expect(supply).not.toContainText('materials');
   expect(
