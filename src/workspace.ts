@@ -6,14 +6,25 @@ import {
   LucideArrowUpRight,
   LucideCheck,
   LucideClipboardList,
+  LucideFileText,
   LucideHistory,
   LucideLogIn,
   LucideLogOut,
+  LucidePackageOpen,
   LucideSearch,
-  LucideStar,
+  LucideShoppingCart,
+  LucideSparkles,
   LucideTrash2,
+  LucideTruck,
 } from '@lucide/angular';
-import { ArticleApi } from './article-api';
+import { ArticleApi, purchaseOrderRead, salesOrderRead } from './article-api';
+import type { Message } from './messages';
+import { ProcessStrip, type ProcessStage } from './process-strip';
+import { purchaseDirectoryRoute } from './purchase-directory-api';
+import { recordScopeQuery } from './record-links';
+import { salesOrdersRoute } from './sales-api';
+import { quotationGrants, salesQuotationsRoute } from './sales-quotation-api';
+import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { BrowserIdentity } from './browser-identity';
 import { Preferences } from './preferences';
 import { SearchCenter } from './search-center';
@@ -24,12 +35,12 @@ import { recordReturnTarget } from './record-links';
 @Component({
   imports: [
     PageHeading,
+    ProcessStrip,
     RouterLink,
     LucideArrowUpRight,
-    LucideClipboardList,
     LucideHistory,
     LucideSearch,
-    LucideStar,
+    LucideSparkles,
   ],
   template: `
     @if (api.freshCredential() && api.grant()) {
@@ -71,18 +82,30 @@ import { recordReturnTarget } from './record-links';
         {{ t()('access') }}<svg lucideArrowUpRight aria-hidden="true"></svg>
       </a>
     }
-    <div class="widget-grid">
-      <section class="card widget">
-        <svg lucideClipboardList aria-hidden="true"></svg>
-        <h2>{{ t()('tasks') }}</h2>
-        <p>{{ t()('tasksUnavailable') }}</p>
+    @if (api.freshCredential() && api.grant()) {
+      <section class="goal-home" aria-labelledby="goal-home-title">
+        <h2 id="goal-home-title">{{ t()('homeProcessTitle') }}</h2>
+        <erp-process-strip
+          [label]="t()('homeProcessTitle')"
+          [stages]="stages()"
+          current=""
+        />
+        @if (examples().length) {
+          <h3 id="goal-home-examples">{{ t()('homeExamples') }}</h3>
+          <ul class="chips" aria-labelledby="goal-home-examples">
+            @for (example of examples(); track example) {
+              <li>
+                <button type="button" (click)="search.open(t()(example))">
+                  <svg lucideSparkles aria-hidden="true"></svg
+                  >{{ t()(example) }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+        <p class="pending">{{ t()('homeTasksPending') }}</p>
       </section>
-      <section class="card widget">
-        <svg lucideStar aria-hidden="true"></svg>
-        <h2>{{ t()('favorites') }}</h2>
-        <p>{{ t()('favoritesUnavailable') }}</p>
-      </section>
-    </div>
+    }
   `,
   styles: `
     .search-home {
@@ -149,9 +172,36 @@ import { recordReturnTarget } from './record-links';
       font-weight: 400;
     }
 
-    .widget-grid {
+    .goal-home {
+      display: grid;
+      gap: var(--space-3);
       max-inline-size: 52rem;
       margin-inline: auto;
+    }
+    .goal-home h2 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+    .goal-home h3 {
+      margin: var(--space-3) 0 0;
+      font-size: 1rem;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .chips button {
+      border-radius: 999px;
+      font-weight: 400;
+    }
+    .pending {
+      margin: var(--space-3) 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
     }
 
     @media (max-width: 760px) {
@@ -165,6 +215,54 @@ export class Workspace {
   readonly t = inject(Preferences).t;
   protected readonly api = inject(ArticleApi);
   protected readonly search = inject(SearchCenter);
+  private readonly navigation = inject(WorkspaceGoalNavigation);
+  private readonly has = (permission: string) =>
+    this.api.grant()?.permissions.includes(permission) ?? false;
+  // Goal 1 (#298): the process the company runs, linked where the verified
+  // grant allows the list. It reports no progress; states come from records.
+  protected readonly stages = computed(() => {
+    const t = this.t();
+    const scope = recordScopeQuery(this.api.grant());
+    const link = (route: string, permission: string) =>
+      this.has(permission) ? { route: [route], queryParams: scope } : {};
+    const stages: ProcessStage[] = [
+      {
+        id: 'quotation',
+        label: t('stageQuotation'),
+        icon: LucideFileText,
+        ...link(salesQuotationsRoute, quotationGrants.read),
+      },
+      {
+        id: 'order',
+        label: t('stageOrder'),
+        icon: LucideClipboardList,
+        ...link(salesOrdersRoute, salesOrderRead),
+      },
+      {
+        id: 'purchase',
+        label: t('stagePurchase'),
+        icon: LucideShoppingCart,
+        ...link(purchaseDirectoryRoute, purchaseOrderRead),
+      },
+      { id: 'receipt', label: t('stageReceipt'), icon: LucidePackageOpen },
+      { id: 'shipment', label: t('stageShipment'), icon: LucideTruck },
+    ];
+    return stages;
+  });
+  // Typed goals along the process, offered only where they can be opened.
+  protected readonly examples = computed(() =>
+    (
+      [
+        ['sales-quotations', 'quotationWorkspaceGoal'],
+        ['sales-orders', 'salesWorkspaceGoal'],
+        ['shortages', 'workspaceGoalShortagesExample'],
+        ['purchase', 'workspaceGoalPurchaseExample'],
+        ['partners', 'partnerCustomerGoal'],
+      ] as const
+    )
+      .filter(([kind]) => this.navigation.allowsGoal(kind))
+      .map(([, message]): Message => message),
+  );
 }
 
 @Component({
