@@ -76,7 +76,7 @@ test('real API: keyboard registration, duplicate recovery and retrieval after re
   ).toBeVisible();
 });
 
-test('lookup displays pending and API error states without inventing a record', async ({
+test('a direct Article link displays pending and API error states without inventing a record', async ({
   page,
 }) => {
   await page.goto('/');
@@ -89,13 +89,11 @@ test('lookup displays pending and API error states without inventing a record', 
     await response;
     await route.fulfill({ status: 503 });
   });
-  await page.getByRole('link', { name: 'Open products' }).click();
-  const lookupStatus = page.locator('#lookup-feedback').getByRole('status');
-  await page.getByRole('button', { name: 'Retrieve article' }).click();
-  await expect(page.getByLabel('Article ID')).toBeFocused();
-  await expect(lookupStatus).toHaveText(/valid article ID/);
-  await page.getByLabel('Article ID').fill(randomUUID());
-  await page.getByRole('button', { name: 'Retrieve article' }).click();
+  // Products has no ID lookup form; a direct record link reads the owner.
+  await page.evaluate((id) => {
+    window.history.pushState(null, '', `/products/${id}`);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, randomUUID());
   const detailStatus = page.locator('#article-status').getByRole('status');
   await expect(detailStatus).toHaveText('Request in progress …');
   release();
