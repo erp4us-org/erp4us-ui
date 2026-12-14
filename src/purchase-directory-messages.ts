@@ -33,8 +33,6 @@ export const purchaseDirectoryEn = {
   purchaseDirectoryObservedPieces: 'Observed quantity',
   purchaseDirectoryReceiptIntro:
     'Receipt observations are as of the projection time. They do not establish the outstanding quantity or whether an order is complete.',
-  purchaseDirectoryCapturedSupplier: 'Supplier at issuance',
-  purchaseDirectoryOpenSupplier: 'Open supplier profile',
   purchaseDirectoryOpenArticle: 'Open Article',
   purchaseDirectoryOpenBatch: 'Open issued batch',
   purchaseDirectoryProvenance: 'Order provenance',
@@ -76,8 +74,6 @@ export const purchaseDirectoryDe: typeof purchaseDirectoryEn = {
   purchaseDirectoryObservedPieces: 'Beobachtete Menge',
   purchaseDirectoryReceiptIntro:
     'Wareneingänge werden zum Stand der Projektion angezeigt. Daraus ergeben sich weder eine offene Menge noch ein Abschluss der Bestellung.',
-  purchaseDirectoryCapturedSupplier: 'Lieferant bei Auslösung',
-  purchaseDirectoryOpenSupplier: 'Lieferantenprofil öffnen',
   purchaseDirectoryOpenArticle: 'Artikel öffnen',
   purchaseDirectoryOpenBatch: 'Ausgelösten Bestellvorgang öffnen',
   purchaseDirectoryProvenance: 'Referenzen zur Bestellung',

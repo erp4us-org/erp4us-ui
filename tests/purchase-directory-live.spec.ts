@@ -166,9 +166,7 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
     setup,
   );
 
-  const openSupplier = page.getByRole('link', {
-    name: 'Open supplier profile',
-  });
+  const openSupplier = page.getByRole('link', { name: supplierName });
   await expect(openSupplier).toHaveAttribute(
     'href',
     `/partners/${supplierId}?${scopeQuery}&role=supplier`,

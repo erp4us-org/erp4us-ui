@@ -153,13 +153,22 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
     table.getByRole('row').filter({ hasText: 'FIX-B' }),
   ).toContainText('Receipt evidence unknown');
   await expect(
-    page.getByRole('link', { name: 'Open supplier profile' }),
+    page.getByRole('link', { name: 'Historic Supplier' }),
   ).toHaveAttribute(
     'href',
     `/partners/${supplierId}?tenant=${tenant}&organization=${organization}&role=supplier`,
   );
   await expect(page.getByRole('button', { name: /Open Article/ })).toHaveCount(
     0,
+  );
+  // The proposal stage leads to the issued batch, as does the provenance.
+  const flow = page.getByRole('navigation', { name: 'Purchase order steps' });
+  await expect(flow.getByRole('link')).toHaveAttribute(
+    'href',
+    `/issued-purchases/${plan}/${batch}?tenant=${tenant}&organization=${organization}`,
+  );
+  await expect(flow.locator('[aria-current="step"]')).toHaveText(
+    /Order\s*·\s*recorded as done/,
   );
   await page.getByText('Order provenance', { exact: true }).click();
   await expect(

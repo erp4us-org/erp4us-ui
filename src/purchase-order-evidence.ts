@@ -7,30 +7,39 @@ import {
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { LucideArrowUpRight, LucidePackage } from '@lucide/angular';
+import {
+  LucideArrowUpRight,
+  LucideClipboardList,
+  LucideListChecks,
+  LucidePackage,
+  LucidePackageOpen,
+} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { partnersRoute } from './partner-api';
 import { Preferences } from './preferences';
+import { ProcessStrip, type ProcessStage } from './process-strip';
 import { issuedPurchaseRoute } from './purchase-batch-api';
 import {
   purchaseSkuPattern,
   type DirectoryOrder,
 } from './purchase-directory-api';
+import { FactGrid } from './record-layout';
 import { partnerCatalogQuery, recordScopeQuery } from './record-links';
 import { lookupQuoteArticle } from './supplier-quote-references-api';
 import { TableScroll } from './table-scroll';
-import { Feedback, ListPanel, Section, StatusLabel } from './ui';
+import { Feedback, ListPanel, StatusLabel } from './ui';
 
 @Component({
   selector: 'erp-purchase-order-evidence',
   imports: [
+    FactGrid,
     Feedback,
     ListPanel,
     LucideArrowUpRight,
     LucidePackage,
+    ProcessStrip,
     RouterLink,
-    Section,
     StatusLabel,
     TableScroll,
   ],
@@ -57,6 +66,22 @@ import { Feedback, ListPanel, Section, StatusLabel } from './ui';
     summary {
       cursor: pointer;
     }
+    .supplier {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    .code {
+      margin-inline-start: var(--space-2);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .hint {
+      margin-block: var(--space-2) 0;
+      color: var(--muted);
+    }
+    .total {
+      font-weight: 600;
+    }
   `,
 })
 export class PurchaseOrderEvidence {
@@ -75,6 +100,36 @@ export class PurchaseOrderEvidence {
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
+  // Procurement reports the order as issued from a reviewed proposal; the
+  // receipt stage stays neutral because receipt evidence does not establish
+  // whether the order is complete.
+  protected readonly stages = computed(() => {
+    const t = this.t();
+    const saved = this.entry();
+    const scope = this.scopeQuery();
+    const stages: ProcessStage[] = [
+      {
+        id: 'proposal',
+        label: t('stageProposal'),
+        icon: LucideListChecks,
+        state: 'done',
+        ...(scope
+          ? {
+              route: [this.batchRoute, saved.planId, saved.batchId],
+              queryParams: scope,
+            }
+          : {}),
+      },
+      {
+        id: 'order',
+        label: t('stageOrder'),
+        icon: LucideClipboardList,
+        state: 'done',
+      },
+      { id: 'receipt', label: t('stageReceipt'), icon: LucidePackageOpen },
+    ];
+    return stages;
+  });
   protected readonly articleStatus = signal<{
     sku: string;
     message: Message;
