@@ -408,6 +408,15 @@ test('fixture: a committed receipt opens a scoped read-only checkpoint through h
     .locator('+ dd');
   await expect(page).toHaveURL(checkpointBookmark);
   await expect(accepted).toHaveText('6 EA');
+  // The Goal 1 flow marks the receipt without claiming other states and
+  // leads back to the exact sales order; shipment needs the preview's read.
+  const flow = page.getByRole('navigation', { name: 'Quotation to shipment' });
+  await expect(flow.locator('[aria-current="step"]')).toHaveText(/Receipt/);
+  await expect(flow.getByRole('link', { name: 'Order' })).toHaveAttribute(
+    'href',
+    new RegExp(`^/sales/orders/${order}\\?tenant=`),
+  );
+  await expect(flow.getByRole('link', { name: 'Shipment' })).toHaveCount(0);
   await expect(main.locator('time')).toHaveAttribute(
     'datetime',
     '2026-11-20T12:05:00Z',
