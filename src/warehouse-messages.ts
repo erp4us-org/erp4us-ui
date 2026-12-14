@@ -482,6 +482,7 @@ export const movementLabel = {
   'dispatch-posting': 'warehouseDispatch',
   'location-placement': 'warehousePlacement',
   'location-transfer': 'warehouseTransfer',
+  'location-transfer-receipt': 'warehouseTransfer',
   'location-transfer-reversal': 'warehouseReverse',
 } as const satisfies Record<Movement['kind'], keyof typeof warehouseEn>;
 

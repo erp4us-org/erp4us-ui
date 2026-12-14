@@ -669,6 +669,7 @@
                   </details>
                   @if (
                     row.kind === 'location-transfer' &&
+                    row.warehouse_delta === '0' &&
                     warehouse()?.active &&
                     can('reverse') &&
                     can('stock')

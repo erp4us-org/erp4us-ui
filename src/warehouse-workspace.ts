@@ -818,6 +818,7 @@ export class WarehouseWorkspace {
       !this.can('reverse') ||
       !this.can('stock') ||
       row.kind !== 'location-transfer' ||
+      row.warehouse_delta !== '0' ||
       !row.references.movement_id ||
       !('sku' in row.item)
     )
