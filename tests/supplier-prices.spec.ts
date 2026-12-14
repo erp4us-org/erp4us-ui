@@ -112,6 +112,9 @@ async function connect(page: Page, supplierPricePreview = true) {
     const headers = route.request().headers();
     const org = headers['x-erp4us-organization'];
     const query = new URL(route.request().url()).searchParams;
+    // The central search looks up partners live while the goal is typed.
+    if (!query.has('role'))
+      return route.fulfill({ json: { items: [], next_after: null } });
     expect(query.get('role')).toBe('supplier');
     const items = org === organization ? suppliers : [suppliers[1]];
     return route.fulfill({
@@ -177,12 +180,18 @@ test('keyboard goal and scoped read-only query preserve exact source, proposals 
     route.fulfill({ json: { supplierId: supplierA, rows: previewRows } }),
   );
   await connect(page);
+  // Typed words bring up the example; Enter on the chosen option opens it.
   const goal = await openWorkspaceSearch(page);
-  await goal.focus();
-  await page
-    .getByRole('button', { name: 'Preview supplier prices', exact: true })
-    .press('Enter');
-  await expect(goal).toBeFocused();
+  await goal.fill('supplier prices');
+  const option = page.getByRole('option', { name: 'Preview supplier prices' });
+  await expect(option).toBeVisible();
+  for (
+    let step = 0;
+    step < 8 && (await option.getAttribute('aria-selected')) !== 'true';
+    step++
+  )
+    await goal.press('ArrowDown');
+  await expect(option).toHaveAttribute('aria-selected', 'true');
   await goal.press('Enter');
   await expect(page).toHaveURL(new RegExp(`${supplierPricesRoute}$`));
   const { supplier, input, preview, rows } = controls(page);

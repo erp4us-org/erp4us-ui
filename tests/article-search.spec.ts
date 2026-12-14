@@ -385,14 +385,20 @@ test('query edits, verified scope changes and leaving search discard the context
   await searchByName(page);
   await page.locator('#organization-scope').selectOption('1');
   await expect(followUpInput).toHaveCount(0);
+  // The scope change closes the search; reopened, it starts empty.
+  await expect(input).toBeHidden();
+  await openWorkspaceSearch(page);
   await expect(input).toHaveValue('');
+  await input.press('Escape');
+  await expect(input).toBeHidden();
   await page.locator('#organization-scope').selectOption('0');
   await expect(followUpInput).toHaveCount(0);
 
   await searchByName(page);
   await page.getByRole('link', { name: 'NM-1 — Gearbox' }).click();
   await page.goBack();
-  await expect(input).toBeVisible();
+  // Back does not reopen the search dialog or its follow-up context.
+  await expect(input).toBeHidden();
   await expect(followUpInput).toHaveCount(0);
 });
 
@@ -440,9 +446,12 @@ test('Products search uses the exact name in the selected scope', async ({
   );
   await signIn(page, 'synthetic-reader');
   await page.getByRole('link', { name: 'Master data', exact: true }).click();
-  await page
-    .getByRole('link', { name: 'Find Articles by name' })
-    .press('Enter');
+  // The name search has no page link since list searches moved into the
+  // central search; its route stays directly reachable.
+  await page.evaluate(() => {
+    history.pushState(null, '', '/products/search-by-name');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
   await enterWorkspaceGoal(page, name);
   const link = page.getByRole('link', { name: /NM-1 — Gear Box/ });
   const detailUrl = `/products/${first.id}?tenant=${tenant}&organization=${organization}`;
@@ -503,9 +512,12 @@ test('real API: global and Products Article search and exact-ID continuation', a
   const other = page.getByRole('link', { name: otherSku + ' — ' + name });
   await expect(other).toBeVisible();
   await page.getByRole('link', { name: 'Master data', exact: true }).click();
-  await page
-    .getByRole('link', { name: 'Find Articles by name' })
-    .press('Enter');
+  // The name search has no page link since list searches moved into the
+  // central search; its route stays directly reachable.
+  await page.evaluate(() => {
+    history.pushState(null, '', '/products/search-by-name');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
   await enterWorkspaceGoal(page, name);
   await expect(result).toBeVisible();
   await expect(other).toBeVisible();
