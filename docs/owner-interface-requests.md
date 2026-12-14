@@ -80,3 +80,13 @@ Common rules for every request:
 - Response: `{ "filters": [{ "key": "status", "value": "confirmed" }, { "key": "customer", "query": "Blue" }], "unmatched": "above 5,000 euros", "source": "model" | "deterministic" }`. Values outside the offered facets are rejected by the gateway, not by the UI. `unmatched` lists the prose that could not become a filter, so the UI can say so instead of silently dropping it.
 - Same error semantics as `assistant_v1` (`model_disabled`, `model_unavailable`, `model_budget`, …); the UI then falls back to the literal page search.
 - List owners: add the facets the gateway may emit to their list reads, starting with `total_min`/`total_max` on the sales and purchase directories. Today the UI offers only filters the owners already support (status, customer, SKU, order reference, sort).
+
+## 11. Service metadata, runtime inventory and update candidates (erp4us#617, Platform#243)
+
+**Decision:** "Which version of each service runs, is it healthy, how much does it use, and is a compatible update available?" The Services & containers table and detail view already show these columns and say *Not reported* until an owner provides them. `GET /v1/admin/services` supplies rows, readiness and an optional version today.
+
+- **Service metadata (SDK helper, Backend):** extend each `GET /v1/admin/services` row, or add `GET /v1/admin/services/{id}`, with `build: { git_sha, built_at_unix_ms | null }`, `started_at_unix_ms`, `api_versions: { rest: ["v1"], nats: ["v1"] }` and `sdk: [{ crate, version, git_revision }]` resolved from `Cargo.lock`. Unknown values are `null`; never derived from the latest SDK.
+- **Runtime inventory (Platform observer):** per catalog `id`: `container: { state: running | exited | restarting | absent | unknown, started_at_unix_ms, restart_count, image: { reference, digest } }` and `resources: { cpu_percent, memory_bytes, memory_limit_bytes } | null`, with `observed_at_unix_ms`/`expires_at_unix_ms`. Use the same service `id` as the catalog so the UI can join rows without a list of its own.
+- **Update candidates (Platform manifests):** `update: { state: current | available | unknown, candidate_version, candidate_digest, source }` only from trusted build/manifest evidence. The UI's *Update available* filter matches only `available`.
+- **Product release:** expose the installed ERP4US release (`GET /v1/admin/release` or a field in the catalog response) so *About this Workspace* can show it next to the UI version.
+- Permissions: reuse `platform.services.read` for metadata and inventory; lifecycle actions (#154) need their own grants and stay out of these reads.

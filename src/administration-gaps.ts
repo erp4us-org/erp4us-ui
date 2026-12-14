@@ -52,7 +52,7 @@ export const OWNER_GAPS = {
     {
       capability: 'adminGapRuntimeInventory',
       detail: 'adminGapRuntimeInventoryDetail',
-      requirements: [central(122), central(154)],
+      requirements: [central(122), central(154), central(617), platform(243)],
     },
   ],
   models: [

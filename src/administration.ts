@@ -11,6 +11,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideCpu } from '@lucide/angular';
 import { version } from '../package.json';
+import { AdminDatabases, AdminNats } from './admin-data';
 import { AdminServices } from './admin-services';
 import { ADMINISTRATION_DETAILS_STYLE } from './administration-format';
 import { AdministrationGaps, OWNER_GAPS } from './administration-gaps';
@@ -68,6 +69,8 @@ export function administrationArea(
 
 @Component({
   imports: [
+    AdminDatabases,
+    AdminNats,
     AdminServices,
     AdministrationGaps,
     AdministrationMessaging,
@@ -184,7 +187,12 @@ export function administrationArea(
           [attr.aria-label]="t()('adminMongo')"
           [hidden]="area() !== 'mongodb'"
         >
-          <section class="card" aria-labelledby="database-evidence-title">
+          <erp-admin-databases [active]="area() === 'mongodb'" />
+          <section
+            class="card"
+            aria-labelledby="database-evidence-title"
+            [hidden]="canRead('platform.database.read')"
+          >
             <h2 id="database-evidence-title">
               {{ t()('adminDatabaseEvidence') }}
             </h2>
@@ -216,6 +224,7 @@ export function administrationArea(
           [attr.aria-label]="t()('adminMessaging')"
           [hidden]="area() !== 'messaging'"
         >
+          <erp-admin-nats [active]="area() === 'messaging'" />
           <erp-administration-messaging />
         </section>
         <section
@@ -313,6 +322,9 @@ export class Administration {
   readonly tabs = computed(() =>
     AREAS.map(({ fragment, label }) => ({ fragment, label: this.t()(label) })),
   );
+  canRead(permission: string) {
+    return this.api.platformPermissions().includes(permission);
+  }
   readonly canManageModels = computed(
     () =>
       this.api.signedIn() &&
