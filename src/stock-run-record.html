@@ -15,7 +15,7 @@
   <p>{{ t()('stockRunRecordBoundary') }}</p>
   <div [hidden]="!!review()">
     <erp-section [title]="t()('stockRunRecord')">
-      <form class="run-form" (ngSubmit)="prepare()">
+      <form class="run-form" (submit)="$event.preventDefault(); prepare()">
         <erp-warehouse-bin-picker
           [headers]="headers()"
           warehouseLabel="stockRunWarehouse"

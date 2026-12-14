@@ -61,7 +61,10 @@ async function openFixture(page: Page) {
     const { pathname: path, searchParams } = new URL(request.url());
     if (path.startsWith('/v1/manufacturing/boms')) {
       const json = simulateBom(path, searchParams, method, 'stock-runs');
-      return route.fulfill({ status: json.status ?? 200, json });
+      return route.fulfill({
+        status: typeof json.status === 'number' ? json.status : 200,
+        json,
+      });
     }
     if (!stockRunPermission(method, path))
       return route.fulfill({ status: 404 });
@@ -89,16 +92,18 @@ async function openFixture(page: Page) {
       return route.abort();
     return route.fulfill(reply);
   });
-  await page.goto('/');
+  await page.goto(
+    `/manufacturing/boms?tenant=${tenant}&organization=${organization}`,
+  );
   await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill('synthetic-stock-run-fixture');
   await page.getByRole('button', { name: 'Use for this session' }).click();
   await page
     .getByLabel('Company and organization')
     .selectOption({ label: 'NovaMotion / Operations' });
-  await page.goto(
-    `/manufacturing/boms?tenant=${tenant}&organization=${organization}`,
-  );
+  await page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .click();
   return { writes, faults };
 }
 
@@ -201,7 +206,9 @@ test('mock profile: capture the running two-stage stock run', async ({
     'Run with npm run start:mock.',
   );
   await page.goto('/__mock');
-  await page.getByLabel('Scenario', { exact: true }).selectOption('stock-runs');
+  await page
+    .getByRole('combobox', { name: 'Scenario', exact: true })
+    .selectOption('stock-runs');
   await page.getByRole('button', { name: 'Apply and reset' }).click();
   await page
     .getByRole('link', { name: 'Open stockable production runs' })
@@ -218,6 +225,7 @@ test('mock profile: capture the running two-stage stock run', async ({
       testInfo,
       `stock-run-${name}`,
       'Running mock build: NovaMotion stock-runs scenario',
+      process.env.GITHUB_SHA,
     );
   await main.getByRole('link', { name: 'BOM Explorer' }).click();
   await expect(main.getByRole('link', { name: /CUT-BLANK/ })).toBeVisible();

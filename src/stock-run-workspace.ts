@@ -74,7 +74,10 @@ type View =
             }
             <details class="card">
               <summary>{{ t()('stockRunLookup') }}</summary>
-              <form class="actions" (ngSubmit)="openRun()">
+              <form
+                class="actions"
+                (submit)="$event.preventDefault(); openRun()"
+              >
                 <label for="stock-run-id">{{ t()('stockRunId') }}</label>
                 <input
                   id="stock-run-id"

@@ -41,8 +41,8 @@ test('real API: record ten bars and caps, recover and post seven blanks, then st
   };
   const scope = `tenant=${fixture.tenant}&organization=${fixture.organization}`;
   const poster = await context.newPage();
-  const signIn = async (target: Page, token: string) => {
-    await target.goto('/');
+  const signIn = async (target: Page, token: string, path = '/') => {
+    await target.goto(path);
     await openWorkspaceAccess(target);
     await target.getByLabel('Demo token').fill(token);
     await target.getByRole('button', { name: 'Use for this session' }).click();
@@ -51,9 +51,12 @@ test('real API: record ten bars and caps, recover and post seven blanks, then st
       fixture.tenant,
       fixture.organization,
     );
+    if (path !== '/')
+      await target
+        .getByRole('link', { name: 'Return to the requested view' })
+        .click();
   };
   await signIn(page, fixture.supervisor);
-  await signIn(poster, fixture.poster);
   const headers = {
     Authorization: `Bearer ${fixture.poster}`,
     'X-Erp4us-Tenant': fixture.tenant,
@@ -119,7 +122,7 @@ test('real API: record ten bars and caps, recover and post seven blanks, then st
 
   const main = poster.getByRole('main');
   const firstLink = `/manufacturing/stock-runs/${first}?${scope}`;
-  await poster.goto(firstLink);
+  await signIn(poster, fixture.poster, firstLink);
   await expect(main.getByText('Recorded by Manufacturing')).toBeVisible();
   await expect(main.getByText('Posted by Inventory')).toHaveCount(0);
   await reviewStockPosting(poster);
@@ -171,7 +174,11 @@ test('real API: record ten bars and caps, recover and post seven blanks, then st
     .click();
   await reviewStockRun(page, 'FINISHED-SHAFT', ['CUT-BLANK']);
   const second = await recordStockRun(page);
-  await poster.goto(`/manufacturing/stock-runs/${second}?${scope}`);
+  await signIn(
+    poster,
+    fixture.poster,
+    `/manufacturing/stock-runs/${second}?${scope}`,
+  );
   await reviewStockPosting(poster);
   await main.getByRole('button', { name: 'Post reviewed stock' }).click();
   await expect(main.getByText('Posted by Inventory')).toBeVisible();
@@ -196,7 +203,7 @@ test('real API: record ten bars and caps, recover and post seven blanks, then st
   ).toEqual(['-10', '-10', '-7', '7', '7']);
   await poster.setViewportSize({ width: 390, height: 844 });
   await capture(poster, 'shaft-posted-mobile');
-  await poster.goto(firstLink);
+  await signIn(poster, fixture.poster, firstLink);
   await expect(journal.getByRole('row')).toHaveCount(4);
   await expect(
     main.getByRole('row', { name: /CUT-BLANK A 0 0 0/ }),

@@ -56,6 +56,9 @@ Select **kanban** to operate the managed ferrule replenishment point.
 Open its link in the scenario controls, sign in, and review an empty-container
 signal. Then select both current bin snapshots and post the reviewed refill.
 See the [Kanban walkthrough](docs/ui-evidence/278/README.md).
+Select **stock-runs** to rehearse standalone production from released BOMs.
+Open **Manufacturing → Stockable production runs**, then record and separately
+post the two batches in the [stock run walkthrough](docs/ui-evidence/280/README.md).
 Enter `motor` and open **Workspace conversation → Preview synthetic evidence**
 to check an Article reference. The `evidence-partial`, `evidence-disabled`
 and `evidence-outage` scenarios leave classic search available.
@@ -231,9 +234,9 @@ path to see its per-parent and extended quantities. The unpinned effectivity
 lookup asks for a revision choice when several released revisions apply.
 **Where used** shows direct parents, maximal transitive paths or grouped
 top-level usage and reports the owner's pagination and incomplete search
-separately. These are design and gross planning reads. For actual production
-evidence, open the existing saved production-run workflow with its Sales and
-Manufacturing references.
+separately. These are design and gross planning reads. For standalone measured
+actuals, start from an eligible released revision as described below. The
+Sales-linked production workflow retains its existing routes and references.
 
 With the scoped draft and Article grants, create a draft from an Article or
 copy the lines of an exact released revision into a new draft. Edit validity,
@@ -249,6 +252,43 @@ Manufacturing, Master Data and MongoDB. Its `bom-explorer-browser-*` artifact
 records the running UI revision, backend SHA, locale, viewport and route
 alongside the screenshots. The frozen compatibility lanes retain their own
 owner pin; BOM Explorer on an older owner reports the directory unavailable.
+
+### Standalone stockable production runs
+
+Open **Manufacturing → Stockable production runs** and choose a released,
+authored revision in **BOM Explorer**. You can also find it by SKU or name in
+the shared Workspace goal. **Record production actuals** opens the exact BOM
+revision. Choose an active warehouse bin, enter the planned batch, measured
+consumption, measured good output and the unexplained shortfall (including
+zero), then review and record the completion. All counts are whole EA. Every
+input must match the pinned batch requirements; Manufacturing verifies and
+freezes the Articles' explicit EA stock-unit configuration with increment 1.
+The shortfall has no stock movement or disposition.
+
+Share the scoped run link with the stock poster. **Recorded by Manufacturing**
+means the measurements are saved. **Posted by Inventory** means Inventory
+debited free stock and credited the good output in the chosen bin. Review and
+confirm posting separately. The detail shows the immutable posting, fresh
+bin balances and matching movement IDs from up to 250 recent warehouse journal
+entries. Older entries can be inspected via the full journal link. The
+pinned owners expose exact run reads by UUID; keep the run link to reopen it.
+
+After an uncertain write, check the exact run evidence before proceeding.
+A missing or denied read does not resolve an uncertain write. An explicit
+retry from the same open review reuses the run ID, request, actor and scope.
+Reviews are in memory; reopening a link only reads. After an Inventory
+conflict, refresh before reviewing another post.
+
+Recording uses `manufacturing.stock-run.read`, `manufacturing.stock-run.complete`,
+`manufacturing.plan.read`, `master-data.article-unit-roles.read` and warehouse
+layout read. Posting uses `inventory.stock-run.read`, `inventory.stock-run.post`
+and Manufacturing run read. Bin balances and journal readback use the existing
+Inventory warehouse-stock read and journal grants. Configure the trusted
+Manufacturing peer and preserve both owner histories with the stock ledger
+as described in the [pinned Backend #605 owner guide](https://github.com/erp4us-org/erp4us/blob/96a72d3513296801d413fc08d0e83414b1d00db9/docs/development/standalone-stock-runs.md).
+The `pinned-stock-runs` CI lane uses disposable owner services with synthetic
+signed identities. The frozen compatibility lanes retain their existing pin;
+joined HTTPS/OIDC qualification of the new grants and owner pair is separate.
 
 ### Sales order links
 
