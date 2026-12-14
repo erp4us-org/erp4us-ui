@@ -237,10 +237,12 @@ test('real OIDC: platform monitor sees actual application health', async ({
   await login(page, 'platform-monitor');
   await checkApplicationReadiness(page);
   await openAdministrationArea(page, 'NATS & JetStream');
+  // The overview repeats the heartbeat summary in a hidden tab; read this area only.
+  const messaging = page.getByRole('region', { name: 'NATS & JetStream' });
   await expect(
-    page.getByText('Stored messages', { exact: true }),
+    messaging.getByText('Stored messages', { exact: true }),
   ).toBeVisible();
-  const consumers = page.getByRole('table', { name: 'Consumers' });
+  const consumers = messaging.getByRole('table', { name: 'Consumers' });
   for (const name of [
     /^Article receipts/,
     /^Sales orders to Inventory/,
@@ -251,13 +253,13 @@ test('real OIDC: platform monitor sees actual application health', async ({
   await expect(consumers.getByRole('row')).toHaveCount(4);
   await expect(consumers).not.toContainText('No current observation');
   await expect(
-    page.getByRole('heading', { name: 'Article Relay heartbeat' }),
+    messaging.getByRole('heading', { name: 'Article Relay heartbeat' }),
   ).toBeVisible();
   await expect(
-    page.getByText('Heartbeat received recently', { exact: true }),
+    messaging.getByText('Heartbeat received recently', { exact: true }),
   ).toBeVisible({ timeout: 20000 });
   await expect(
-    page.getByText('Seconds since last receipt', { exact: true }),
+    messaging.getByText('Seconds since last receipt', { exact: true }),
   ).toBeVisible();
 });
 
