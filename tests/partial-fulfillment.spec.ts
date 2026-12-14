@@ -7,6 +7,7 @@ import {
 } from '../scripts/mock/partial-fulfillment.mjs';
 import { recordReturnTarget } from '../src/record-links';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
+import { openWorkspaceSearch } from './support/workspace-search';
 import {
   allocateInitial,
   assertPosition,
@@ -25,6 +26,14 @@ const stockGrants = [
   'inventory.warehouse-stock.settle',
   'inventory.warehouse-stock.transfer',
 ];
+
+// Order searches live in the central Workspace search (no ID lookup form).
+async function findOrderNumber(page: Page, number: string) {
+  const goal = await openWorkspaceSearch(page);
+  await page.locator('#sales-search-field').selectOption('order_number');
+  await goal.fill(number);
+  await goal.press('Enter');
+}
 
 type Override = (
   route: Route,
@@ -49,6 +58,25 @@ async function setup(
         method === 'GET' ? undefined : route.request().postDataJSON();
       if (target.pathname === '/v1/sales/order-directory')
         return route.fulfill({ json: { items: [], next_after: null } });
+      // The combined Sales directory finds the partial order by its number.
+      if (target.pathname === '/v1/sales/order-directory/combined') {
+        const number = target.searchParams.get('order_number');
+        return route.fulfill({
+          json: {
+            items:
+              !number || number === partialOrder.order_number
+                ? [
+                    {
+                      kind: 'partial-delivery',
+                      order_number: partialOrder.order_number,
+                      order: partialOrder,
+                    },
+                  ]
+                : [],
+            next_after: null,
+          },
+        });
+      }
       if (!partialPermission(method, target.pathname, body)) return;
       if (method !== 'GET') writes.push(target.pathname);
       const reply = () =>
@@ -86,9 +114,7 @@ test('operator ships six, receives and reallocates four, and reopens the origina
   });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
-  await page.getByLabel('Search orders by').selectOption('order_id');
-  await page.getByLabel('Exact reference').fill(partialOrder.id);
-  await page.getByRole('button', { name: 'Find orders' }).click();
+  await findOrderNumber(page, partialOrder.order_number);
   await page.getByRole('link', { name: partialOrder.order_number }).click();
   await expect(page).toHaveURL(`${bookmark}&kind=partial-delivery`);
   await expect(fulfillmentRow(page, 'NM-1000')).toContainText('Unknown');
@@ -175,9 +201,7 @@ test('stale reviews require a fresh read and owner denial is shown without a zer
       return route.fulfill({ status: 409 });
   });
   await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
-  await page.getByLabel('Search orders by').selectOption('order_id');
-  await page.getByLabel('Exact reference').fill(partialOrder.id);
-  await page.getByRole('button', { name: 'Find orders' }).click();
+  await findOrderNumber(page, partialOrder.order_number);
   await page.getByRole('link', { name: partialOrder.order_number }).click();
   await expect(fulfillmentRow(page, 'NM-2000').getByRole('cell')).toHaveText([
     '3 EA',
