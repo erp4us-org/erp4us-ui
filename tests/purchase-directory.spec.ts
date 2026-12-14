@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { captureDesignReference } from './support/design-reference';
+import { openWorkspaceSearch } from './support/workspace-search';
 import {
   personalSettings,
   selectCompanyScope,
@@ -112,19 +113,24 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
     .getByRole('link', { name: 'Purchase orders' })
     .press('Enter');
   await expect(page.getByRole('link', { name: number })).toBeVisible();
-  await page.getByLabel('Supplier code or ID').fill('FIX-SUP');
-  await page.getByLabel('SKU', { exact: true }).fill('FIX-A');
-  await page.getByRole('button', { name: 'Find orders' }).press('Enter');
+  // The directory lends the central search its "search by" field.
+  const goal = await openWorkspaceSearch(page);
+  await page.locator('#directory-search-by').selectOption('supplier');
+  await goal.fill('FIX-SUP');
+  await goal.press('Enter');
   await expect(
-    page.getByText('Applied filters:', { exact: false }),
-  ).toContainText('FIX-SUP · FIX-A');
+    page
+      .getByRole('list', { name: 'Active filters' })
+      .getByRole('button', { name: 'Remove filter: “FIX-SUP”' }),
+  ).toBeVisible();
   await expect(page.getByRole('link', { name: number })).toBeVisible();
-  expect(Object.fromEntries(reads[1])).toEqual({
-    supplier_code: 'FIX-SUP',
-    sku: 'FIX-A',
-    state: 'issued',
-    limit: '10',
-  });
+  await expect
+    .poll(() => reads.length > 1 && Object.fromEntries(reads[1]))
+    .toEqual({
+      supplier_code: 'FIX-SUP',
+      state: 'issued',
+      limit: '10',
+    });
   await captureDesignReference(
     page,
     testInfo,
@@ -226,7 +232,8 @@ test('Purchase directory distinguishes old owner, denied, empty and stale contex
     page.getByText('No issued orders match these filters in this scope.'),
   ).toBeVisible();
   response = 403;
-  await page.getByRole('button', { name: 'Find orders' }).click();
+  const goal = await openWorkspaceSearch(page);
+  await goal.press('Enter');
   await expect(
     page.getByText('Purchase order access was denied or your session expired.'),
   ).toBeVisible();

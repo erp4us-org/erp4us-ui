@@ -300,9 +300,14 @@ export class Partners implements OnInit {
       ) ?? (this.api.canReadPartners() ? null : 'partnerGrantRequired')
     );
   });
+  // Only the role in the link selects the list; other keys such as the
+  // shared search's `q` must not restart it.
+  private readonly roleParam = computed(
+    () => partnerRoleParam(this.query()) ?? '',
+  );
   private readonly listContext = computed(() => ({
     scope: this.api.scopedContext(),
-    role: this.search()?.role ?? partnerRoleParam(this.query()) ?? '',
+    role: this.search()?.role ?? this.roleParam(),
     search: this.search(),
   }));
   protected readonly localPhrase = computed(() => {
@@ -481,6 +486,8 @@ export class Partners implements OnInit {
     this.pageSearch.register(
       {
         label: 'partners',
+        url: 'shared',
+        available: this.api.canReadPartners,
         query: computed(() => this.view().text),
         filters: this.searchFilters,
         search: (text) => {

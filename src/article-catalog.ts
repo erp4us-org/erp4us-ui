@@ -484,6 +484,8 @@ export class ArticleCatalog implements OnInit {
     this.pageSearch.register(
       {
         label: 'products',
+        url: 'shared',
+        available: this.api.canSearchArticles,
         query: this.query,
         filters: this.searchFilters,
         search: (text) =>

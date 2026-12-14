@@ -1,7 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { connectBomPlanner } from './support/bom-revisions';
-import { enterWorkspaceGoal } from './support/workspace-search';
+import {
+  applyPageFilters,
+  enterWorkspaceGoal,
+  openPageFilters,
+  openWorkspaceSearch,
+  searchPage,
+} from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -58,10 +64,12 @@ test('shared BOM filters preserve the global search and reset owner pagination',
   await enterWorkspaceGoal(page, 'Find BOMs frame');
   const directory = page.getByRole('region', { name: 'BOM directory' });
   await expect(directory.getByRole('link', { name: 'FRAME/A' })).toBeVisible();
-  await directory.getByLabel('Revision status').selectOption('draft');
-  await directory.getByLabel('Effectivity date').fill('2030-01-02');
-  await directory.getByLabel('Sort by').selectOption('name');
-  await directory.getByRole('button', { name: 'Apply filters' }).press('Enter');
+  // The directory lends its filters to the central search.
+  const filters = await openPageFilters(page);
+  await filters.getByLabel('Revision status').selectOption('draft');
+  await filters.getByLabel('Effectivity date').fill('2030-01-02');
+  await filters.getByLabel('Sort by').selectOption('name');
+  await applyPageFilters(page);
 
   const defaults = { q: 'frame', limit: '10', status: 'released', sort: 'sku' };
   const filtered = {
@@ -87,19 +95,19 @@ test('shared BOM filters preserve the global search and reset owner pagination',
   expect(reads.at(-1)).toEqual({ ...filtered, status: 'released' });
   const clear = directory.getByRole('button', { name: 'Clear filters' });
   await expect(clear).toBeFocused();
+  // The search text is a chip too, so clearing starts the directory afresh.
   await clear.press('Enter');
-  await expect.poll(() => reads.at(-1)).toEqual(defaults);
+  const { q: _cleared, ...unfiltered } = defaults;
+  await expect.poll(() => reads.at(-1)).toEqual(unfiltered);
   await expect(
     directory.getByRole('list', { name: 'Active filters' }),
   ).toHaveCount(0);
 
-  const search = directory.getByLabel('SKU, name or revision');
-  await expect(search).toHaveValue('frame');
-  await search.fill('gear');
-  await search.press('Enter');
+  await expect(await openWorkspaceSearch(page)).toHaveValue('');
+  await searchPage(page, 'gear');
   await expect(page).toHaveURL(/[?&]q=gear(?:&|$)/);
   await expect.poll(() => reads.at(-1)).toEqual({ ...defaults, q: 'gear' });
-  await expect(search).toHaveValue('gear');
+  await expect(await openWorkspaceSearch(page)).toHaveValue('gear');
 });
 
 test('BOM navigation respects scope and shows incomplete usage separately from an empty result', async ({

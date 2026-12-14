@@ -166,6 +166,8 @@ export class BomDirectory {
     });
     inject(PageSearch).register({
       label: 'bomExplorer',
+      url: 'page',
+      available: computed(() => !!this.access.context()),
       query: computed(() => this.criteria().q ?? ''),
       filters: this.searchFilters,
       search: (text) => {

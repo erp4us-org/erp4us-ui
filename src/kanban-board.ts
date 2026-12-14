@@ -211,12 +211,18 @@ export class KanbanBoard implements OnInit {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
     inject(PageSearch).register({
       label: 'kanbanRequests',
-      query: signal(''),
+      url: 'memory',
+      available: computed(
+        () =>
+          this.api.grant()?.permissions.includes('inventory.kanban.read') ??
+          false,
+      ),
+      query: computed(() => this.applied().point),
       filters: this.searchFilters,
       search: (text) => {
         if (!text) this.applyFilters();
         else if (receiptId(text)) this.open('points', text);
-        else this.notice.set('warehouseInvalid');
+        else this.notice.set('kanbanSearchInvalid');
       },
       clear: () => this.clearFilters(),
     });

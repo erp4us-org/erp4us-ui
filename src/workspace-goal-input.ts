@@ -141,8 +141,10 @@ interface PreviewLink {
   query: Record<string, string>;
 }
 type LiteralResult = Awaited<ReturnType<typeof readArticleCatalog>>;
+// Verb-first goals in English and German, plus the German noun-first goals
+// ("Lager finden …"), so an invalid goal never becomes a page search.
 const goalPrefix =
-  /^(?:find|show|browse|compose|assign|record|explain|(?:re)?order|which|finde|zeige|durchsuche|erfasse|erkläre|bestell(?:e)?|welche|kundenaufträge finden)(?:\s|$)/iu;
+  /^(?:find|show|browse|compose|assign|record|explain|open|(?:re)?order|which|finde|zeige|durchsuche|erfasse|erkläre|bestell(?:e)?|welche|(?:kundenaufträge|bestellungen|lager|stücklisten|dokumente) finden|kanban-nachschub öffnen)(?:\s|$)/iu;
 
 function requestedArticleTerm(text: string) {
   const command = /^([\p{L}\d][\p{L}\d .-]{0,80}) suchen[.!]?$/iu.exec(
@@ -178,7 +180,6 @@ function requestedArticleTerm(text: string) {
       type="button"
       class="search-trigger"
       [hidden]="onHome()"
-      [attr.aria-label]="placeholder()"
       aria-haspopup="dialog"
       aria-keyshortcuts="Control+K"
       (click)="openCenter()"
@@ -866,7 +867,11 @@ export class WorkspaceGoalInput {
   protected readonly history = signal<
     readonly { text: string; message: Message }[]
   >([]);
-  private readonly pageSearch = inject(PageSearch).context;
+  private readonly pageContext = inject(PageSearch).context;
+  private readonly pageSearch = computed(() => {
+    const context = this.pageContext();
+    return context && (context.available?.() ?? true) ? context : null;
+  });
   // The page scope can be left for one search; it returns with the next page.
   protected readonly pageScoped = linkedSignal(() => !!this.pageSearch());
   protected readonly pageLabel = computed(() => {
@@ -1189,6 +1194,15 @@ export class WorkspaceGoalInput {
       this.expanded.set(false);
       this.interacting.set(false);
     });
+    // A page can change its search itself (chips, Clear filters); show its
+    // current text whenever the dialog is closed.
+    effect(() => {
+      const query = this.pageSearch()?.query();
+      untracked(() => {
+        if (query !== undefined && !this.center().nativeElement.open)
+          this.input.setValue(query);
+      });
+    });
     effect(() => {
       const context = this.pageSearch();
       untracked(() => {
@@ -1196,7 +1210,7 @@ export class WorkspaceGoalInput {
         const q = this.router.parseUrl(this.router.url).queryParams['q'];
         // Reopening a shared link replays its keyword once the page has rendered.
         if (
-          context &&
+          context?.url === 'shared' &&
           typeof q === 'string' &&
           bookmarkSearchTerm(q) &&
           context.query() !== q
@@ -1372,6 +1386,7 @@ export class WorkspaceGoalInput {
     // Compact keywords become part of the link; phrases stay in memory.
     const term = text ? bookmarkSearchTerm(text) : null;
     if (
+      page.url === 'shared' &&
       (this.router.parseUrl(this.router.url).queryParams['q'] ?? null) !== term
     )
       void this.router.navigate([], {
@@ -1392,11 +1407,21 @@ export class WorkspaceGoalInput {
     this.scheduleLive();
   }
 
-  private scheduleLive() {
+  private stopLive() {
     clearTimeout(this.liveTimer);
     this.liveRequest?.abort();
+  }
+
+  // Goals and questions get no live lookups; only plain search terms do.
+  private scheduleLive() {
+    this.stopLive();
     const text = this.input.value.trim();
-    const query = catalogSearchTerm(text);
+    const query =
+      parseWorkspaceGoal(text) ||
+      missingWorkspaceField(text) ||
+      !this.isCatalogTerm(text)
+        ? null
+        : catalogSearchTerm(text);
     if (!query || query.length < 2 || this.expanded()) {
       this.live.set(null);
       return;
@@ -1460,6 +1485,7 @@ export class WorkspaceGoalInput {
 
   async submit() {
     if (this.busy() || this.assistant()?.working()) return;
+    this.stopLive();
     const preview = this.currentLiteralAttempt();
     const text = this.input.value;
     const requestedTerm = requestedArticleTerm(text);
