@@ -71,3 +71,12 @@ Common rules for every request:
 
 - A reviewed same-origin route and Workspace permission for the existing Registry observer reads (`GET /v1/registry/observer`, `…/registration`).
 - Proposal: `GET /v1/admin/integrations` listing installed connectors and APIs with `{id, kind, owner_service, version, state, last_success_unix_ms|null}`.
+
+## 10. Search filters from prose (Registry Workspace gateway, erp4us#235, #248)
+
+**Decision:** "Show me what I described" — the user types prose into the central search ("confirmed orders from Blue customers above 5,000 euros"); the connected model turns it into filters of the open list instead of a free-text answer. The UI shows the derived filters as removable chips and applies nothing the user cannot see.
+
+- Proposal: a new mode of the existing `POST /v1/workspace/goals`: `{ "mode": "search_filters_v1", "text": "…", "target": "sales.orders", "facets": [{ "key": "status", "values": ["draft", "confirmed"] }, { "key": "customer", "kind": "partner" }, { "key": "sku", "kind": "article" }, { "key": "total", "kind": "amount", "operators": [">", "<"] }] }`. The UI sends only the facets the open page can apply.
+- Response: `{ "filters": [{ "key": "status", "value": "confirmed" }, { "key": "customer", "query": "Blue" }], "unmatched": "above 5,000 euros", "source": "model" | "deterministic" }`. Values outside the offered facets are rejected by the gateway, not by the UI. `unmatched` lists the prose that could not become a filter, so the UI can say so instead of silently dropping it.
+- Same error semantics as `assistant_v1` (`model_disabled`, `model_unavailable`, `model_budget`, …); the UI then falls back to the literal page search.
+- List owners: add the facets the gateway may emit to their list reads, starting with `total_min`/`total_max` on the sales and purchase directories. Today the UI offers only filters the owners already support (status, customer, SKU, order reference, sort).

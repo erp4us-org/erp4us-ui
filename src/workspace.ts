@@ -4,17 +4,19 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideArrowUpRight,
-  LucideBoxes,
   LucideCheck,
   LucideClipboardList,
+  LucideHistory,
   LucideLogIn,
   LucideLogOut,
+  LucideSearch,
   LucideStar,
   LucideTrash2,
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
 import { Preferences } from './preferences';
+import { SearchCenter } from './search-center';
 import { Feedback, PageHeading } from './ui';
 import { browserFixtureAccess } from './browser-fixture-profile';
 import { recordReturnTarget } from './record-links';
@@ -24,28 +26,51 @@ import { recordReturnTarget } from './record-links';
     PageHeading,
     RouterLink,
     LucideArrowUpRight,
-    LucideBoxes,
     LucideClipboardList,
+    LucideHistory,
+    LucideSearch,
     LucideStar,
   ],
   template: `
-    <p class="eyebrow">{{ t()('workspaceLabel') }}</p>
-    <erp-page-heading
-      [title]="t()('workspace')"
-      [description]="t()('workspaceIntro')"
-    />
-    <section class="feature">
-      <div class="feature-icon"><svg lucideBoxes aria-hidden="true"></svg></div>
-      <div>
-        <p class="eyebrow">{{ t()('masterData') }}</p>
-        <h2>{{ t()('products') }}</h2>
-        <p>{{ t()('productIntro') }}</p>
-      </div>
-      <a class="button primary" routerLink="/products">
-        {{ t()('openProducts')
-        }}<svg lucideArrowUpRight aria-hidden="true"></svg>
+    @if (api.freshCredential() && api.grant()) {
+      <section class="search-home" aria-labelledby="search-home-title">
+        <h1 id="search-home-title">{{ t()('searchHomeTitle') }}</h1>
+        <p>{{ t()('searchHomeIntro') }}</p>
+        <button
+          type="button"
+          class="search-home-input"
+          aria-haspopup="dialog"
+          (click)="search.open()"
+        >
+          <svg lucideSearch aria-hidden="true"></svg>
+          <span>{{ t()('workspaceGoalPlaceholder') }}</span>
+          <kbd>/</kbd>
+        </button>
+        @if (search.recent().length) {
+          <ul
+            class="search-home-recent"
+            [attr.aria-label]="t()('searchHomeRecent')"
+          >
+            @for (entry of search.recent(); track entry) {
+              <li>
+                <button type="button" (click)="search.open(entry)">
+                  <svg lucideHistory aria-hidden="true"></svg
+                  ><bdi>{{ entry }}</bdi>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    } @else {
+      <erp-page-heading
+        [title]="t()('workspace')"
+        [description]="t()('workspaceIntro')"
+      />
+      <a class="button primary" routerLink="/local-access">
+        {{ t()('access') }}<svg lucideArrowUpRight aria-hidden="true"></svg>
       </a>
-    </section>
+    }
     <div class="widget-grid">
       <section class="card widget">
         <svg lucideClipboardList aria-hidden="true"></svg>
@@ -59,9 +84,87 @@ import { recordReturnTarget } from './record-links';
       </section>
     </div>
   `,
+  styles: `
+    .search-home {
+      display: grid;
+      justify-items: center;
+      padding-block: clamp(2rem, 10vh, 6rem) var(--space-6);
+      text-align: center;
+    }
+
+    .search-home h1 {
+      margin: 0 0 var(--space-2);
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      letter-spacing: -0.02em;
+    }
+
+    .search-home p {
+      margin: 0 0 var(--space-5);
+      color: var(--muted);
+    }
+
+    .search-home-input {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      inline-size: min(52rem, 100%);
+      min-block-size: 4.2rem;
+      padding-inline: var(--space-5) var(--space-4);
+      border: 2px solid var(--accent);
+      border-radius: calc(var(--radius-lg) * 1.4);
+      color: var(--muted);
+      background: var(--surface);
+      box-shadow: 0 10px 30px rgb(33 111 118 / 14%);
+      font-size: 1.25rem;
+      font-weight: 400;
+      text-align: start;
+      cursor: text;
+    }
+
+    .search-home-input span {
+      flex: 1;
+    }
+
+    .search-home-input kbd {
+      font: 0.8rem var(--font-mono);
+      padding: 0 0.45em;
+      border: var(--border-width) solid var(--edge);
+      border-block-end-width: 2px;
+      border-radius: var(--radius-sm);
+    }
+
+    .search-home-recent {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--space-2);
+      inline-size: min(52rem, 100%);
+      margin: var(--space-4) 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .search-home-recent button {
+      border-radius: 999px;
+      font-weight: 400;
+    }
+
+    .widget-grid {
+      max-inline-size: 52rem;
+      margin-inline: auto;
+    }
+
+    @media (max-width: 760px) {
+      .search-home-input kbd {
+        display: none;
+      }
+    }
+  `,
 })
 export class Workspace {
   readonly t = inject(Preferences).t;
+  protected readonly api = inject(ArticleApi);
+  protected readonly search = inject(SearchCenter);
 }
 
 @Component({
