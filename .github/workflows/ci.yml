@@ -463,11 +463,18 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - uses: ./.github/actions/install-ci-chromium
+      - name: Capture the running mock workspace
+        env:
+          ERP4US_STOCK_RUN_MOCK_E2E: '1'
+        run: npm run test:e2e -- tests/stock-run.spec.ts --grep 'mock profile:' --workers=1 --output=test-results/stock-run-mock
       - run: bash scripts/rehearsal/stock-runs.sh backend
-      - name: Save real owner browser evidence
+        if: ${{ !cancelled() }}
+      - name: Save mock and real owner browser evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: stock-run-browser-${{ github.run_attempt }}-${{ github.sha }}
-          path: test-results/stock-run-live-*/design-reference-stock-run-live-*
+          path: |
+            test-results/stock-run-live/**/design-reference-stock-run-live-*
+            test-results/stock-run-mock/**/design-reference-stock-run-*
           if-no-files-found: warn

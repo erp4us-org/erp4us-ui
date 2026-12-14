@@ -13,6 +13,7 @@ const fixturePort =
     : undefined;
 const port = execution ? '14200' : fixturePort;
 const url = `http://127.0.0.1:${port || '4200'}`;
+const stockRunMock = process.env.ERP4US_STOCK_RUN_MOCK_E2E === '1';
 
 export default defineConfig({
   testDir: './tests',
@@ -21,11 +22,13 @@ export default defineConfig({
     process.env.ERP4US_E2E_STATIC_RUNTIME === '1'
       ? undefined
       : {
-          command: execution
-            ? 'npm start -- --port 14200 --live-reload=false --hmr=false'
-            : port
-              ? `npm start -- --port ${port}`
-              : 'npm start',
+          command: stockRunMock
+            ? `ERP4US_MOCK_UI_PORT=${port || '4200'} npm run start:mock`
+            : execution
+              ? 'npm start -- --port 14200 --live-reload=false --hmr=false'
+              : port
+                ? `npm start -- --port ${port}`
+                : 'npm start',
           url,
           reuseExistingServer: !execution && !process.env.CI,
         },

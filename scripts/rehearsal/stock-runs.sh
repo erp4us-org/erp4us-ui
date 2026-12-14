@@ -18,7 +18,7 @@ export COMPOSE_PARALLEL_LIMIT="${COMPOSE_PARALLEL_LIMIT:-1}"
 export ERP4US_IDENTITY_DIR=./.dev-auth ERP4US_TEST_IDENTITY_DIR=./.dev-auth
 export ERP4US_TEST_ENV_FILE=.env
 export ERP4US_STOCK_RUN_BACKEND="$PWD"
-export COMPOSE_FILE="compose.yaml:compose.manufacturing.yaml:compose.inventory.yaml:$ui/scripts/rehearsal/stock-runs.compose.yaml"
+export COMPOSE_FILE="compose.yaml:compose.delivery.yaml:compose.manufacturing.yaml:compose.inventory.yaml:$ui/scripts/rehearsal/stock-runs.compose.yaml"
 unset ERP4US_PLAYWRIGHT_FIXTURE_PORT ERP4US_E2E_STATIC_RUNTIME
 unset ERP4US_REAL_OIDC_E2E ERP4US_EXECUTION_E2E ERP4US_MASTER_DATA_IMAGE
 
@@ -40,4 +40,4 @@ docker compose up --no-build --wait --wait-timeout 90 master-data manufacturing 
 docker compose run --rm --no-deps -T inventory provision-warehouse
 python3 "$ui/tests/support/stock-run-live.py" ready
 
-(cd -- "$ui" && npm run test:e2e -- tests/stock-run-live.spec.ts --workers=1)
+(cd -- "$ui" && npm run test:e2e -- tests/stock-run-live.spec.ts --workers=1 --output=test-results/stock-run-live)
