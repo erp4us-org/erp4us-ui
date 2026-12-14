@@ -11,6 +11,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideCpu } from '@lucide/angular';
 import { version } from '../package.json';
+import { AdminServices } from './admin-services';
 import { ADMINISTRATION_DETAILS_STYLE } from './administration-format';
 import { AdministrationGaps, OWNER_GAPS } from './administration-gaps';
 import {
@@ -27,11 +28,7 @@ import type { Message } from './messages';
 import { ModelCapabilityStatus } from './model-capability-status';
 import { PageTabs } from './page-tabs';
 import { Preferences } from './preferences';
-import {
-  RuntimeDiagnostics,
-  RuntimeObservation,
-  ServiceLifecycle,
-} from './runtime-diagnostics';
+import { RuntimeObservation, ServiceLifecycle } from './runtime-diagnostics';
 import { PageHeading, StatusLabel } from './ui';
 import {
   workspaceModelsGrant,
@@ -71,6 +68,7 @@ export function administrationArea(
 
 @Component({
   imports: [
+    AdminServices,
     AdministrationGaps,
     AdministrationMessaging,
     AdministrationOrganizations,
@@ -82,7 +80,6 @@ export function administrationArea(
     PageHeading,
     PageTabs,
     RouterLink,
-    RuntimeDiagnostics,
     ServiceLifecycle,
     StatusLabel,
   ],
@@ -137,7 +134,10 @@ export function administrationArea(
           [hidden]="area() !== 'services'"
         >
           @if (api.diagnosticsPermissions().length) {
-            <erp-service-evidence (viewLogs)="openLogs($event)" />
+            <erp-admin-services
+              [active]="area() === 'services'"
+              (viewLogs)="openLogs($event)"
+            />
           } @else {
             <p class="card">{{ t()('platformGrantRequired') }}</p>
           }

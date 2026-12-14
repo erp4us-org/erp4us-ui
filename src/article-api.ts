@@ -50,6 +50,9 @@ export const platformDiagnosticsPermissions = [
   'platform.runtime.read',
   'platform.logs.read',
   'platform.service.restart',
+  'platform.services.read',
+  'platform.database.read',
+  'platform.nats.read',
 ] as const;
 
 interface Grant {

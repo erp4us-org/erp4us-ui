@@ -695,6 +695,12 @@ const routes: Routes = [
       import('./administration').then((page) => page.Administration),
     data: { module: 'administration' },
   },
+  {
+    path: 'administration/services/:id',
+    loadComponent: () =>
+      import('./admin-services').then((page) => page.AdminServiceDetail),
+    data: { module: 'administration' },
+  },
   { path: '**', redirectTo: '' },
 ];
 
