@@ -878,6 +878,9 @@ const en = {
   recordScopeDenied:
     'This link does not identify a company and organization where you have permission to open this record.',
   shellSettings: 'Personal settings',
+  accountAccess: 'Your access here',
+  accountAccessView: 'View',
+  accountAccessChange: 'View and change',
   shellSimulation: 'NovaMotion simulation · Scenario settings (new tab)',
   shellSignedIn: 'Signed in',
   shellAccessExpiring: 'Sign-in access needs renewal soon.',
@@ -2231,6 +2234,9 @@ const de: typeof en = {
   recordScopeDenied:
     'Der Link verweist nicht auf ein Unternehmen und eine Organisation, in denen Sie diesen Datensatz öffnen dürfen.',
   shellSettings: 'Persönliche Einstellungen',
+  accountAccess: 'Dein Zugriff hier',
+  accountAccessView: 'Ansehen',
+  accountAccessChange: 'Ansehen und ändern',
   shellSimulation: 'NovaMotion-Simulation · Szenarien (neuer Tab)',
   shellSignedIn: 'Angemeldet',
   shellAccessExpiring: 'Der Zugang muss bald erneuert werden.',

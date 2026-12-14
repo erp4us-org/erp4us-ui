@@ -232,9 +232,49 @@ fieldset:disabled button {
   overflow-wrap: anywhere;
 }
 .settings-user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   margin: 0 0 var(--space-3);
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+.settings-user small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  flex: none;
+  border-radius: 50%;
+  color: var(--on-accent);
+  background: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.settings-user .avatar {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  font-size: 0.95rem;
+}
+.settings-access {
+  margin-block-end: var(--space-3);
+  padding-block-end: var(--space-3);
+  border-block-end: var(--border-width) solid var(--edge);
+}
+.settings-access dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+.settings-access dd {
+  margin: 0;
+  color: var(--muted);
 }
 .workspace-settings {
   inset: 3.75rem var(--space-3) auto auto;
