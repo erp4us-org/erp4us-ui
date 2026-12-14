@@ -43,6 +43,8 @@ import { bomExplorerRoute } from './bom-explorer-api';
 import { validSku } from './bom-revision-api';
 import { ArticleManagement } from './article-management';
 import { ArticleDocuments } from './article-documents';
+import { ArticleFacts } from './article-facts';
+import { PageTabs } from './page-tabs';
 import { documentReadGrant } from './article-documents-api';
 import { Preferences } from './preferences';
 import { BrowserIdentity } from './browser-identity';
@@ -324,84 +326,22 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
     ArticleAssignmentSection,
     ArticleManagement,
     ArticleDocuments,
+    ArticleFacts,
+    PageTabs,
   ],
   template: `
     <erp-page-heading
       [title]="resultArticle()?.name ?? t()('details')"
       [description]="resultArticle()?.sku"
       [crumbs]="crumbs"
-    />
-    <div #statusArea id="article-status" tabindex="-1">
-      <erp-feedback
-        [tone]="tone()"
-        [message]="status() === 'loaded' ? '' : t()(status())"
-      />
-      @if (status() === 'recordScopeSelect' && selectionLabel(); as label) {
-        <p>{{ label }}</p>
-      }
-    </div>
-    @if (resultArticle(); as record) {
-      <erp-section [title]="t()('general')" [divided]="true">
-        <dl class="entity-details">
-          <dt><erp-term term="sku" /></dt>
-          <dd>{{ record.sku }}</dd>
-          <dt><erp-term term="revision" /></dt>
-          <dd>
-            {{ formatRevision(record.revision) }}
-          </dd>
-        </dl>
+    >
+      @if (resultArticle(); as record) {
         @if (canRename() && !editing()) {
           <button type="button" (click)="startRename(record)">
             <svg lucidePencil aria-hidden="true"></svg>{{ t()('articleEdit') }}
           </button>
         }
-        @if (canRename() && editing()) {
-          <form
-            class="form-width"
-            (submit)="$event.preventDefault(); saveName(record)"
-          >
-            <label for="article-rename">{{ t()('name') }}</label>
-            <input
-              id="article-rename"
-              #renameInput
-              [formControl]="name"
-              [readOnly]="renameBusy() || renameRequiresRead()"
-              required
-            />
-            <div class="actions">
-              @if (renameRequiresRead()) {
-                <button type="button" (click)="reloadRecord()">
-                  <svg lucideRefreshCw aria-hidden="true"></svg
-                  >{{ t()('retryArticle') }}
-                </button>
-              } @else {
-                <button type="submit" class="primary" [disabled]="renameBusy()">
-                  <svg lucideCheck aria-hidden="true"></svg>{{ t()('save') }}
-                </button>
-                <button
-                  type="button"
-                  [disabled]="renameBusy()"
-                  (click)="editing.set(false)"
-                >
-                  <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
-                </button>
-              }
-            </div>
-            @if (renameStatus(); as message) {
-              <erp-feedback [message]="t()(message)" />
-            }
-          </form>
-        }
-      </erp-section>
-      @if (
-        canReadDocuments() && record.id.toLowerCase() === id().toLowerCase()
-      ) {
-        @for (article of [record]; track article.id) {
-          <erp-article-documents [articleId]="article.id.toLowerCase()" />
-        }
-      }
-      @if (bomScope(record.sku); as scope) {
-        <div class="actions">
+        @if (bomScope(record.sku); as scope) {
           <a
             class="button"
             [routerLink]="bomExplorer"
@@ -418,35 +358,124 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
             [queryParams]="scope"
             >{{ t()('bomWhereUsed') }}</a
           >
-        </div>
+        }
       }
-      <details class="record-provenance">
-        <summary>{{ t()('id') }}</summary>
-        <p>
-          <code>{{ record.id }}</code>
-        </p>
-        <p>{{ t()('articleIdMeaning') }}</p>
-      </details>
+    </erp-page-heading>
+    <div #statusArea id="article-status" tabindex="-1">
+      <erp-feedback
+        [tone]="tone()"
+        [message]="status() === 'loaded' ? '' : t()(status())"
+      />
+      @if (status() === 'recordScopeSelect' && selectionLabel(); as label) {
+        <p>{{ label }}</p>
+      }
+    </div>
+    @if (resultArticle(); as record) {
+      @if (record.id.toLowerCase() === id().toLowerCase()) {
+        <erp-article-facts [articleId]="record.id" [sku]="record.sku" />
+      }
+      <erp-page-tabs
+        [label]="t()('articleSections')"
+        [route]="['/products', record.id]"
+        [queryParams]="tabQuery()"
+        [sections]="sections()"
+        [current]="section()"
+      />
+      <div [hidden]="section() !== 'overview'">
+        <erp-section [title]="t()('general')" [divided]="true">
+          <dl class="entity-details">
+            <dt><erp-term term="sku" /></dt>
+            <dd>{{ record.sku }}</dd>
+            <dt><erp-term term="revision" /></dt>
+            <dd>
+              {{ formatRevision(record.revision) }}
+            </dd>
+          </dl>
+          @if (canRename() && editing()) {
+            <form
+              class="form-width"
+              (submit)="$event.preventDefault(); saveName(record)"
+            >
+              <label for="article-rename">{{ t()('name') }}</label>
+              <input
+                id="article-rename"
+                #renameInput
+                [formControl]="name"
+                [readOnly]="renameBusy() || renameRequiresRead()"
+                required
+              />
+              <div class="actions">
+                @if (renameRequiresRead()) {
+                  <button type="button" (click)="reloadRecord()">
+                    <svg lucideRefreshCw aria-hidden="true"></svg
+                    >{{ t()('retryArticle') }}
+                  </button>
+                } @else {
+                  <button
+                    type="submit"
+                    class="primary"
+                    [disabled]="renameBusy()"
+                  >
+                    <svg lucideCheck aria-hidden="true"></svg>{{ t()('save') }}
+                  </button>
+                  <button
+                    type="button"
+                    [disabled]="renameBusy()"
+                    (click)="editing.set(false)"
+                  >
+                    <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+                  </button>
+                }
+              </div>
+              @if (renameStatus(); as message) {
+                <erp-feedback [message]="t()(message)" />
+              }
+            </form>
+          }
+        </erp-section>
+        <details class="record-provenance">
+          <summary>{{ t()('id') }}</summary>
+          <p>
+            <code>{{ record.id }}</code>
+          </p>
+          <p>{{ t()('articleIdMeaning') }}</p>
+        </details>
+      </div>
       @if (
         canReadManagement() && record.id.toLowerCase() === id().toLowerCase()
       ) {
-        <erp-article-management
-          [article]="record"
-          (reloadArticle)="reloadRecord()"
-          (refreshedArticle)="acceptManagementReadback($event)"
-        />
+        <div [hidden]="section() !== 'management'">
+          <erp-article-management
+            [article]="record"
+            (reloadArticle)="reloadRecord()"
+            (refreshedArticle)="acceptManagementReadback($event)"
+          />
+        </div>
       }
       @if (
         canReadClassification() &&
         record.id.toLowerCase() === id().toLowerCase()
       ) {
         @for (article of [record]; track article.id) {
-          <erp-article-assignment [articleId]="article.id" />
+          <div [hidden]="section() !== 'classification'">
+            <erp-article-assignment [articleId]="article.id" />
+          </div>
         }
       }
       @if (identity.available()?.articleUnitRoles) {
         @for (article of [record]; track article.id) {
-          <erp-article-unit-roles [articleId]="article.id" />
+          <div [hidden]="section() !== 'units'">
+            <erp-article-unit-roles [articleId]="article.id" />
+          </div>
+        }
+      }
+      @if (
+        canReadDocuments() && record.id.toLowerCase() === id().toLowerCase()
+      ) {
+        @for (article of [record]; track article.id) {
+          <div [hidden]="section() !== 'documents'">
+            <erp-article-documents [articleId]="article.id.toLowerCase()" />
+          </div>
         }
       }
     } @else if (tone() === 'error') {
@@ -563,6 +592,47 @@ export class ProductDetail {
       this.canReadManagement() &&
       !!this.api.grant()?.permissions.includes(documentReadGrant),
   );
+  private readonly fragment = toSignal(this.route.fragment, {
+    requireSync: true,
+  });
+  protected readonly tabQuery = computed(() =>
+    Object.fromEntries(
+      this.query().keys.map((key) => [key, this.query().get(key)]),
+    ),
+  );
+  protected readonly sections = computed(() => {
+    const t = this.t();
+    const all: { fragment: string; label: string; shown: boolean }[] = [
+      { fragment: 'overview', label: t('articleOverview'), shown: true },
+      {
+        fragment: 'management',
+        label: t('articleManagementTab'),
+        shown: this.canReadManagement(),
+      },
+      {
+        fragment: 'classification',
+        label: t('articleClassificationTab'),
+        shown: this.canReadClassification(),
+      },
+      {
+        fragment: 'units',
+        label: t('articleUnitsTab'),
+        shown: this.identity.available()?.articleUnitRoles === true,
+      },
+      {
+        fragment: 'documents',
+        label: t('articleDocumentsTab'),
+        shown: this.canReadDocuments(),
+      },
+    ];
+    return all.filter((section) => section.shown);
+  });
+  protected readonly section = computed(() => {
+    const fragment = this.fragment();
+    return this.sections().some((section) => section.fragment === fragment)
+      ? (fragment as string)
+      : 'overview';
+  });
   private active?: AbortController;
 
   constructor() {
