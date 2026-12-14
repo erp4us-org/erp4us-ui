@@ -1,0 +1,221 @@
+@let document = target();
+<div class="form-width">
+  @if (document) {
+    <h3>{{ t()('documentsNewVersion') }} · {{ document.title }}</h3>
+    <p>
+      {{ t()('documentsBaseVersion') }} {{ document.current.version }} ·
+      {{ document.current.file_name }}
+    </p>
+  } @else {
+    <h3>{{ t()('documentsNew') }}</h3>
+  }
+  <div #status tabindex="-1">
+    @if (message(); as notice) {
+      <erp-feedback tone="error" [message]="t()(notice)" />
+    }
+  </div>
+  @if (!started()) {
+    <erp-document-drop-zone
+      fieldId="document-upload-files"
+      [multiple]="!document"
+      [hint]="document ? 'documentsDropVersionHint' : 'documentsDropHint'"
+      [action]="document ? 'documentsChooseFile' : 'documentsChooseFiles'"
+      (files)="add($event)"
+    />
+  }
+  <form novalidate (submit)="$event.preventDefault(); start()">
+    @if (items().length) {
+      <ul
+        class="upload-files"
+        [attr.aria-label]="t()('documentsSelectedFiles')"
+      >
+        @for (item of items(); track item.key) {
+          @let state = item.task.state();
+          @let sent = progress(item);
+          <li>
+            <div class="file-line">
+              <strong>{{ item.task.file.name }}</strong>
+              <small
+                >{{ formatLabel(item) }} ·
+                {{ documents.size(item.task.file.size) }}</small
+              >
+            </div>
+            @if (item.unsupported; as reason) {
+              <erp-feedback tone="error" [message]="t()(reason)" />
+            } @else if (!document && state.kind === 'ready') {
+              <label [for]="'upload-title-' + item.key">{{
+                t()('documentsTitle')
+              }}</label>
+              <input
+                [id]="'upload-title-' + item.key"
+                [formControl]="item.title"
+                [readOnly]="started()"
+                maxlength="200"
+                required
+              />
+            } @else if (!document) {
+              <span>{{ item.title.value }}</span>
+            }
+            @if (state.kind === 'busy') {
+              @if (sent !== null) {
+                <progress
+                  max="1"
+                  [value]="sent"
+                  [attr.aria-label]="t()(state.message)"
+                ></progress>
+              } @else {
+                <progress [attr.aria-label]="t()(state.message)"></progress>
+              }
+              <erp-feedback [message]="t()(state.message)" />
+            } @else if (state.kind === 'done') {
+              <erp-feedback
+                tone="success"
+                [message]="
+                  t()('documentsPublished') +
+                  ' ' +
+                  t()('documentsVersion') +
+                  ' ' +
+                  state.version +
+                  '.'
+                "
+              />
+            } @else if (state.kind !== 'ready') {
+              <erp-feedback
+                [tone]="state.kind === 'stopped' ? 'error' : 'neutral'"
+                [message]="t()(state.message)"
+              />
+              @if (
+                state.kind === 'check' ||
+                state.kind === 'send' ||
+                state.kind === 'publish'
+              ) {
+                <small
+                  >{{ t()('documentsUploadExpires') }}
+                  {{ expiry(state.tracked.receipt.expiresAt) }}</small
+                >
+              }
+              <div class="actions">
+                @switch (state.kind) {
+                  @case ('replay') {
+                    <button
+                      type="button"
+                      class="primary"
+                      (click)="run(item.task.retryStage())"
+                    >
+                      <svg lucideRefreshCw aria-hidden="true"></svg
+                      >{{ t()('documentsRetryStage') }}
+                    </button>
+                  }
+                  @case ('send') {
+                    <button
+                      type="button"
+                      class="primary"
+                      (click)="run(item.task.resume())"
+                    >
+                      <svg lucideUpload aria-hidden="true"></svg
+                      >{{ t()('documentsResume') }}
+                    </button>
+                  }
+                  @case ('check') {
+                    <button
+                      type="button"
+                      class="primary"
+                      (click)="run(item.task.check())"
+                    >
+                      <svg lucideRefreshCw aria-hidden="true"></svg
+                      >{{ t()('documentsCheck') }}
+                    </button>
+                  }
+                  @case ('publish') {
+                    <button
+                      type="button"
+                      class="primary"
+                      (click)="run(item.task.publishStored())"
+                    >
+                      <svg lucideCheck aria-hidden="true"></svg
+                      >{{ t()('documentsPublish') }}
+                    </button>
+                  }
+                }
+              </div>
+            }
+            @if (!started()) {
+              <div class="actions">
+                <button
+                  type="button"
+                  (click)="remove(item)"
+                  [attr.aria-label]="
+                    t()('documentsRemoveFile') + ' · ' + item.task.file.name
+                  "
+                >
+                  <svg lucideTrash2 aria-hidden="true"></svg
+                  >{{ t()('documentsRemoveFile') }}
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+    @if (!document && !started() && items().length) {
+      <details>
+        <summary>{{ t()('documentsMoreDetails') }}</summary>
+        <label for="document-upload-category">{{
+          t()('documentsCategory')
+        }}</label>
+        @let categories = documents.categories();
+        <select id="document-upload-category" [formControl]="category">
+          <option value="">{{ t()('documentsNoCategory') }}</option>
+          @if (categories.kind === 'ready') {
+            @for (option of categories.items; track option.code) {
+              <option [value]="option.code">{{ option.name }}</option>
+            }
+          }
+        </select>
+        @if (categories.kind === 'unavailable') {
+          <small>{{ t()('documentsCategoriesUnavailable') }}</small>
+        }
+        <label for="document-upload-description">{{
+          t()('documentsDescription')
+        }}</label>
+        <textarea
+          id="document-upload-description"
+          [formControl]="description"
+          maxlength="2000"
+        ></textarea>
+      </details>
+    }
+    <p>{{ t()('documentsFileHelp') }}</p>
+    <div class="actions">
+      @if (!started()) {
+        <button type="submit" class="primary" [disabled]="!uploadable()">
+          <svg lucideUpload aria-hidden="true"></svg
+          >{{
+            t()(
+              document
+                ? 'documentsUploadVersion'
+                : uploadable() > 1
+                  ? 'documentsUploadMany'
+                  : 'documentsUpload'
+            )
+          }}
+        </button>
+      }
+      <button type="button" [disabled]="busy()" (click)="finish()">
+        <svg lucideX aria-hidden="true"></svg
+        >{{
+          t()(
+            !started()
+              ? 'cancel'
+              : finished()
+                ? 'documentsDone'
+                : 'documentsCloseUpload'
+          )
+        }}
+      </button>
+    </div>
+    @if (started() && !finished()) {
+      <p>{{ t()('documentsUnpublished') }}</p>
+    }
+  </form>
+</div>

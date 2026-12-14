@@ -7,6 +7,7 @@ import {
   LucideFactory,
   LucideLayoutDashboard,
   LucideShoppingCart,
+  LucideFiles,
 } from '@lucide/angular';
 import { Shell } from './shell';
 import { Workspace, WorkspaceAccess } from './workspace';
@@ -21,6 +22,8 @@ import { stockRunGrants, stockRunsRoute } from './stock-run-api';
 import { supplierQuoteRoute } from './supplier-quote-api';
 import { issuedPurchaseRoute } from './purchase-batch-api';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
+import { documentsRoute } from './document-types';
+import { documentGrants } from './documents-api';
 import {
   classificationRead,
   isLoopback,
@@ -209,6 +212,15 @@ const registration: ShellRegistration = {
     },
     {
       schemaVersion: 1,
+      id: 'documents',
+      label: 'documentsDirectory',
+      icon: LucideFiles,
+      route: documentsRoute,
+      groups: [],
+      permissions: [documentGrants.read, documentGrants.directory],
+    },
+    {
+      schemaVersion: 1,
       id: 'administration',
       label: 'administration',
       icon: LucideActivity,
@@ -331,6 +343,7 @@ const registration: ShellRegistration = {
       'manufacturing',
       'administration',
       'sales',
+      'documents',
     ]),
     enabled: new Set([
       'workspace',
@@ -340,6 +353,7 @@ const registration: ShellRegistration = {
       'manufacturing',
       'administration',
       'sales',
+      'documents',
     ]),
     permissions: new Set(),
   },
@@ -356,6 +370,8 @@ const loadKanban = () =>
   import('./kanban-workspace').then((page) => page.KanbanWorkspace);
 const loadPurchaseDirectory = () =>
   import('./purchase-directory').then((page) => page.PurchaseDirectory);
+const loadDocuments = () =>
+  import('./documents-directory').then((page) => page.DocumentsDirectory);
 const loadBomAnalysis = () =>
   import('./bom-analysis').then((page) => page.BomAnalysis);
 
@@ -370,6 +386,16 @@ const routes: Routes = [
     path: `${purchaseDirectoryRoute.slice(1)}/:reference`,
     loadComponent: loadPurchaseDirectory,
     data: { module: 'procurement', panel: 'purchase-directory-guide' },
+  },
+  {
+    path: documentsRoute.slice(1),
+    loadComponent: loadDocuments,
+    data: { module: 'documents' },
+  },
+  {
+    path: `${documentsRoute.slice(1)}/:id`,
+    loadComponent: loadDocuments,
+    data: { module: 'documents' },
   },
   {
     path: warehouseRoute.slice(1),

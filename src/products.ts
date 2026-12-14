@@ -42,11 +42,11 @@ import { ArticleCatalog } from './article-catalog';
 import { bomExplorerRoute } from './bom-explorer-api';
 import { validSku } from './bom-revision-api';
 import { ArticleManagement } from './article-management';
-import { ArticleDocuments } from './article-documents';
+import { BusinessDocuments, documentFragment } from './business-documents';
 import { ArticleFacts } from './article-facts';
 import { ArticleHistory } from './article-history';
 import { PageTabs } from './page-tabs';
-import { documentReadGrant } from './article-documents-api';
+import { documentReadGrant } from './documents-api';
 import { Preferences } from './preferences';
 import { BrowserIdentity } from './browser-identity';
 import { ArticleUnitRolesSection } from './article-unit-roles';
@@ -326,7 +326,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
     ArticleUnitRolesSection,
     ArticleAssignmentSection,
     ArticleManagement,
-    ArticleDocuments,
+    BusinessDocuments,
     ArticleFacts,
     ArticleHistory,
     PageTabs,
@@ -487,7 +487,11 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
       ) {
         @for (article of [record]; track article.id) {
           <div [hidden]="section() !== 'documents'">
-            <erp-article-documents [articleId]="article.id.toLowerCase()" />
+            <erp-business-documents
+              kind="article"
+              [entityId]="article.id"
+              [scope]="api.grant()"
+            />
           </div>
         }
       }
@@ -532,7 +536,7 @@ export class ProductDetail {
   readonly tone = signal<'neutral' | 'success' | 'error'>('neutral');
   readonly statusArea =
     viewChild.required<ElementRef<HTMLDivElement>>('statusArea');
-  private readonly api = inject(ArticleApi);
+  protected readonly api = inject(ArticleApi);
   protected bomScope(sku: string) {
     return validSku(sku) &&
       this.api.canPlan() &&
@@ -647,9 +651,11 @@ export class ProductDetail {
   });
   protected readonly section = computed(() => {
     // Exact assignment bookmarks predate the tabs and open their section.
-    const fragment =
-      this.fragment() ??
-      (this.query().has('assignment') ? 'classification' : null);
+    // Document bookmarks (#document-<id>) open inside the documents tab.
+    const fragment = documentFragment(this.fragment())
+      ? 'documents'
+      : (this.fragment() ??
+        (this.query().has('assignment') ? 'classification' : null));
     return this.sections().some((section) => section.fragment === fragment)
       ? (fragment as string)
       : 'overview';

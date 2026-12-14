@@ -1,0 +1,120 @@
+@let shown = view();
+@let subjectValue = subject();
+<erp-section [title]="t()('articleDocuments')">
+  <div #status tabindex="-1">
+    @if (blocked(); as reason) {
+      <erp-feedback tone="error" [message]="t()(reason)" />
+    } @else {
+      @if (published(); as count) {
+        <erp-feedback
+          tone="success"
+          [message]="
+            t()(
+              count === 1 ? 'documentsPublishedOne' : 'documentsPublishedMany'
+            )
+          "
+        />
+      }
+      @if (
+        !selected() && (shown.kind === 'loading' || shown.kind === 'error')
+      ) {
+        <erp-feedback
+          [tone]="shown.kind === 'error' ? 'error' : 'neutral'"
+          [message]="
+            t()(shown.kind === 'error' ? shown.message : 'documentsLoading')
+          "
+        />
+      }
+      @if (notice(); as message) {
+        <erp-feedback
+          [tone]="message === 'documentsDownloading' ? 'neutral' : 'error'"
+          [message]="t()(message)"
+        />
+      }
+    }
+  </div>
+  @if (!blocked() && subjectValue) {
+    @if (selected(); as documentId) {
+      <a
+        class="button"
+        [routerLink]="[]"
+        [queryParams]="scopeQuery()"
+        queryParamsHandling="merge"
+        fragment="documents"
+      >
+        <svg lucideArrowLeft aria-hidden="true"></svg>{{ t()('documentsBack') }}
+      </a>
+      <erp-document-detail
+        [documentId]="documentId"
+        [subject]="subjectValue"
+        (detached)="detached()"
+      />
+    } @else {
+      @if (uploading(); as files) {
+        <erp-document-upload
+          [subject]="subjectValue"
+          [initialFiles]="files"
+          (closed)="closeUpload()"
+          (published)="showPublished($event)"
+        />
+      } @else if (canUpload() && shown.kind === 'list') {
+        <erp-document-drop-zone
+          fieldId="record-document-files"
+          (files)="openUpload($event)"
+        />
+      }
+      @if (shown.kind === 'list') {
+        @if (shown.page.items.length) {
+          <h3 id="record-documents" class="sr-only">
+            {{ t()('articleDocuments') }}
+          </h3>
+          <erp-document-table
+            labelledBy="record-documents"
+            [rows]="shown.page.items"
+            [link]="link"
+            [canDownload]="canDownload()"
+            [busy]="downloading()"
+            (download)="downloadLatest($event)"
+          />
+        } @else {
+          <p>
+            {{
+              t()(
+                shown.page.nextCursor ? 'documentsEmptyPage' : 'documentsEmpty'
+              )
+            }}
+          </p>
+        }
+      }
+      @if (shown.kind === 'list' || shown.kind === 'error') {
+        <div class="actions">
+          @if (shown.kind === 'list' && shown.page.nextCursor; as cursor) {
+            <button
+              type="button"
+              (click)="refresh(cursor)"
+              [disabled]="!!uploading()"
+            >
+              <svg lucideArrowRight aria-hidden="true"></svg
+              >{{ t()('documentsNext') }}
+            </button>
+          }
+          @if (canUpload() && !uploading() && shown.kind === 'list') {
+            <button type="button" class="primary" (click)="openUpload()">
+              <svg lucidePlus aria-hidden="true"></svg>{{ t()('documentsNew') }}
+            </button>
+          }
+          @if (!uploading()) {
+            <button
+              type="button"
+              (click)="refresh()"
+              [disabled]="downloading() !== null"
+            >
+              <svg lucideRefreshCw aria-hidden="true"></svg
+              >{{ t()('documentsRefresh') }}
+            </button>
+          }
+        </div>
+      }
+    }
+  }
+</erp-section>

@@ -40,6 +40,7 @@ export type WorkspaceGoal =
   | { kind: 'saved-run'; ref: NonNullable<ReturnType<typeof runLookupRef>> }
   | { kind: 'bom-revision' }
   | { kind: 'bom-explorer'; query?: string }
+  | { kind: 'documents'; query?: string }
   | {
       kind: 'confirmation';
       selection: { plan: string; order: string; line: string } | null;
@@ -105,6 +106,16 @@ export function parseWorkspaceGoal(
   const bom =
     /^(?:Find BOMs|Stücklisten finden)(?: +([^\p{Cc}]{1,64}))?$/iu.exec(text);
   if (bom) return { kind: 'bom-explorer', query: bom[1] };
+  const documents =
+    /^(?:Find documents|Dokumente finden)(?: +([^\p{Cc}]{1,200}))?$/iu.exec(
+      text,
+    );
+  if (documents) {
+    const query = documents[1]?.trim();
+    return !query || /[\p{L}\p{N}]/u.test(query)
+      ? { kind: 'documents', query }
+      : null;
+  }
   if (validSalesFilter({ field: 'order_number', value: text }))
     return { kind: 'sales-orders', number: text };
   const sales =

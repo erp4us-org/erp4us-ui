@@ -1,0 +1,403 @@
+@let shown = view();
+<div #status tabindex="-1">
+  @if (shown.kind === 'loading' || shown.kind === 'error') {
+    <erp-feedback
+      [tone]="shown.kind === 'error' ? 'error' : 'neutral'"
+      [message]="
+        t()(shown.kind === 'error' ? shown.message : 'documentsLoading')
+      "
+    />
+  }
+  @if (notice(); as current) {
+    <erp-feedback [tone]="current.tone" [message]="t()(current.message)" />
+  }
+</div>
+@if (shown.kind === 'error') {
+  <div class="actions">
+    <button type="button" (click)="refresh()">
+      <svg lucideRefreshCw aria-hidden="true"></svg
+      >{{ t()('documentsRefresh') }}
+    </button>
+  </div>
+}
+@if (shown.kind === 'ready') {
+  @let document = shown.document;
+  @let format = formatOf(document);
+  @if (embedded()) {
+    <h3 #heading tabindex="-1">
+      <ng-container *ngComponentOutlet="format.icon" />{{ document.title }}
+    </h3>
+  } @else {
+    <span #heading tabindex="-1" class="sr-only">{{ document.title }}</span>
+  }
+  @if (mode() === 'edit') {
+    <form
+      class="form-width"
+      novalidate
+      [formGroup]="form"
+      (submit)="$event.preventDefault(); saveEdit(document)"
+    >
+      <label for="document-edit-title">{{ t()('documentsTitle') }}</label>
+      <input
+        id="document-edit-title"
+        formControlName="title"
+        maxlength="200"
+        required
+      />
+      <label for="document-edit-category">{{ t()('documentsCategory') }}</label>
+      @let categories = documents.categories();
+      <select id="document-edit-category" formControlName="category">
+        <option value="">{{ t()('documentsNoCategory') }}</option>
+        @if (categories.kind === 'ready') {
+          @for (option of categories.items; track option.code) {
+            <option [value]="option.code">{{ option.name }}</option>
+          }
+        }
+        @if (
+          document.category &&
+          (categories.kind !== 'ready' ||
+            !categories.items.some(
+              (option) => option.code === document.category
+            ))
+        ) {
+          <option [value]="document.category">
+            {{ documents.categoryName(document.category) }}
+          </option>
+        }
+      </select>
+      <label for="document-edit-description">{{
+        t()('documentsDescription')
+      }}</label>
+      <textarea
+        id="document-edit-description"
+        formControlName="description"
+        maxlength="2000"
+      ></textarea>
+      <div class="actions">
+        <button type="submit" class="primary" [disabled]="working()">
+          <svg lucideCheck aria-hidden="true"></svg>{{ t()('save') }}
+        </button>
+        <button type="button" [disabled]="working()" (click)="mode.set('view')">
+          <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    @if (document.description) {
+      <p class="description">{{ document.description }}</p>
+    }
+    <dl class="entity-details">
+      <dt>{{ t()('documentsCategory') }}</dt>
+      <dd>
+        {{
+          document.category
+            ? documents.categoryName(document.category)
+            : t()('documentsNoCategory')
+        }}
+      </dd>
+      <dt>{{ t()('documentsFileType') }}</dt>
+      <dd>{{ t()(format.label) }}</dd>
+      <dt>{{ t()('documentsFileName') }}</dt>
+      <dd>{{ document.current.file_name }}</dd>
+      <dt>{{ t()('documentsSize') }}</dt>
+      <dd>{{ documents.size(document.current.size_bytes) }}</dd>
+      <dt>{{ t()('documentsCurrentVersion') }}</dt>
+      <dd>{{ document.current.version }}</dd>
+      <dt>{{ t()('documentsCreated') }}</dt>
+      <dd>
+        <time [attr.datetime]="document.created_at">{{
+          documents.date(document.created_at)
+        }}</time>
+      </dd>
+      <dt>{{ t()('documentsUpdated') }}</dt>
+      <dd>
+        <time [attr.datetime]="document.updated_at">{{
+          documents.date(document.updated_at)
+        }}</time>
+      </dd>
+    </dl>
+    @if (format.mail) {
+      <p>{{ t()('documentsMailDownloadOnly') }}</p>
+    } @else if (!format.preview) {
+      <p>{{ t()('documentsNoPreview') }}</p>
+    }
+    @if (mode() === 'view') {
+      <div class="actions">
+        @if (canDownload()) {
+          <button
+            type="button"
+            class="primary"
+            [attr.aria-disabled]="downloading() !== null"
+            (click)="download(shown.versions[0])"
+          >
+            <svg lucideDownload aria-hidden="true"></svg
+            >{{ t()('documentsDownloadLatest') }}
+          </button>
+        }
+        @if (previewable(document)) {
+          <button type="button" (click)="showPreview(shown.versions[0])">
+            <svg lucideEye aria-hidden="true"></svg
+            >{{ t()('documentsPreview') }}
+          </button>
+        }
+        @if (canEdit()) {
+          <button type="button" (click)="startEdit(document)">
+            <svg lucidePencil aria-hidden="true"></svg
+            >{{ t()('documentsEdit') }}
+          </button>
+        }
+        @if (canAddVersion()) {
+          <button type="button" (click)="mode.set('version')">
+            <svg lucidePlus aria-hidden="true"></svg
+            >{{ t()('documentsNewVersion') }}
+          </button>
+        }
+        <button
+          type="button"
+          [disabled]="working() || downloading() !== null"
+          (click)="refresh()"
+        >
+          <svg lucideRefreshCw aria-hidden="true"></svg
+          >{{ t()('documentsRefresh') }}
+        </button>
+      </div>
+    }
+  }
+  @if (preview(); as current) {
+    <section class="preview" [attr.aria-label]="t()('documentsPreview')">
+      @switch (current.kind) {
+        @case ('loading') {
+          <erp-feedback [message]="t()('documentsPreviewLoading')" />
+        }
+        @case ('unavailable') {
+          <erp-feedback
+            tone="error"
+            [message]="t()('documentsPreviewUnavailable')"
+          />
+        }
+        @case ('image') {
+          <img [src]="current.url" [alt]="document.title" />
+        }
+        @case ('text') {
+          <pre>{{ current.text }}</pre>
+        }
+      }
+      <button type="button" (click)="closePreview()">
+        <svg lucideX aria-hidden="true"></svg>{{ t()('documentsClosePreview') }}
+      </button>
+    </section>
+  }
+  @if (mode() === 'version') {
+    <erp-document-upload
+      [subject]="subject()"
+      [target]="document"
+      (closed)="closeVersion()"
+      (published)="versionPublished($event)"
+    />
+  }
+
+  <h4 id="document-history">{{ t()('documentsHistory') }}</h4>
+  @if (document.current.version > historyLimit) {
+    <p>{{ t()('documentsHistoryLimit') }}</p>
+  }
+  <ul class="rows" role="list" aria-labelledby="document-history">
+    @for (version of shown.versions; track version.version) {
+      @let label = t()('documentsVersion') + ' ' + version.version;
+      <li>
+        <div>
+          <strong>{{ label }}</strong>
+          @if (version.version === document.current.version) {
+            <erp-status-label>{{ t()('documentsLatest') }}</erp-status-label>
+          }
+          <small
+            >{{ version.file_name }} ·
+            {{ documents.size(version.size_bytes) }}</small
+          >
+          <small
+            >{{ t()('documentsReleasedAt') }}
+            <time [attr.datetime]="version.released_at">{{
+              documents.date(version.released_at)
+            }}</time>
+            @if (version.released_by) {
+              · {{ actor(version.released_by) }}
+            }
+          </small>
+        </div>
+        @if (canDownload()) {
+          <button
+            type="button"
+            (click)="download(version)"
+            [attr.aria-disabled]="downloading() !== null"
+            [attr.aria-label]="
+              t()('documentsDownload') +
+              ' · ' +
+              label +
+              ' · ' +
+              version.file_name
+            "
+          >
+            <svg lucideDownload aria-hidden="true"></svg
+            >{{ t()('documentsDownload') }}
+          </button>
+        }
+      </li>
+    }
+  </ul>
+
+  <h4 id="document-links">{{ t()('documentsLinkedRecords') }}</h4>
+  <ul class="rows" role="list" aria-labelledby="document-links">
+    @for (entry of linked(); track entry.kind + entry.id) {
+      @let kind = kindLabel(entry.kind);
+      <li>
+        <div>
+          @if (entry.route) {
+            <a [routerLink]="entry.route" [queryParams]="scopeQuery()">{{
+              entry.name ?? kind
+            }}</a>
+          } @else {
+            <span>{{ entry.name ?? kind }}</span>
+          }
+          <small
+            >{{ kind }} · {{ t()('documentsLinkedAt') }}
+            <time [attr.datetime]="entry.linked_at">{{
+              documents.date(entry.linked_at)
+            }}</time></small
+          >
+        </div>
+        @if (canLink() && linked().length > 1) {
+          @if (confirmUnlink() === entry) {
+            <div class="actions">
+              <button
+                type="button"
+                class="danger"
+                [disabled]="working()"
+                (click)="unlink(document, entry)"
+              >
+                <svg lucideUnlink aria-hidden="true"></svg
+                >{{ t()('documentsConfirmUnlink') }}
+              </button>
+              <button type="button" (click)="confirmUnlink.set(null)">
+                <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+              </button>
+            </div>
+          } @else {
+            <button
+              type="button"
+              [disabled]="working()"
+              [attr.aria-label]="
+                t()('documentsUnlink') + ' · ' + (entry.name ?? kind)
+              "
+              (click)="confirmUnlink.set(entry)"
+            >
+              <svg lucideUnlink aria-hidden="true"></svg
+              >{{ t()('documentsUnlink') }}
+            </button>
+          }
+        }
+      </li>
+    }
+  </ul>
+  @if (canLinkArticle()) {
+    @if (mode() === 'link') {
+      <div class="form-width">
+        <p>{{ t()('documentsLinkHelp') }}</p>
+        <erp-bom-article-picker
+          fieldId="document-link-article"
+          [connect]="articleOwner"
+          [disabled]="working()"
+          (selected)="chooseArticle($event)"
+        />
+        <div class="actions">
+          @if (linkCandidate(); as article) {
+            <button
+              type="button"
+              class="primary"
+              [disabled]="working()"
+              (click)="link(document, article)"
+            >
+              <svg lucideLink aria-hidden="true"></svg
+              >{{ t()('documentsLinkTo') }} {{ article.sku }}
+            </button>
+          }
+          <button
+            type="button"
+            [disabled]="working()"
+            (click)="mode.set('view')"
+          >
+            <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+          </button>
+        </div>
+      </div>
+    } @else if (mode() === 'view') {
+      <div class="actions">
+        <button type="button" (click)="mode.set('link')">
+          <svg lucideLink aria-hidden="true"></svg
+          >{{ t()('documentsLinkArticle') }}
+        </button>
+      </div>
+    }
+  }
+
+  @if (canAudit()) {
+    <h4 id="document-activity">{{ t()('documentsActivity') }}</h4>
+    @let log = activity();
+    @switch (log.kind) {
+      @case ('closed') {
+        <button type="button" (click)="openActivity()">
+          <svg lucideHistory aria-hidden="true"></svg
+          >{{ t()('documentsShowActivity') }}
+        </button>
+      }
+      @case ('loading') {
+        <erp-feedback [message]="t()('documentsActivityLoading')" />
+      }
+      @case ('unavailable') {
+        <erp-feedback
+          tone="error"
+          [message]="t()('documentsActivityUnavailable')"
+        />
+        <button type="button" (click)="openActivity()">
+          <svg lucideRefreshCw aria-hidden="true"></svg
+          >{{ t()('documentsShowActivity') }}
+        </button>
+      }
+      @case ('ready') {
+        @if (log.page.items.length) {
+          <ul class="rows" role="list" aria-labelledby="document-activity">
+            @for (entry of log.page.items; track $index) {
+              <li>
+                <div>
+                  <strong>{{ auditLabel(entry.action) }}</strong>
+                  @if (entry.version) {
+                    · {{ t()('documentsVersion') }} {{ entry.version }}
+                  }
+                  <small
+                    ><time [attr.datetime]="entry.at">{{
+                      documents.date(entry.at)
+                    }}</time>
+                    · {{ actor(entry.actor_id) }}
+                    @if (entry.reason) {
+                      · {{ entry.reason }}
+                    }
+                  </small>
+                </div>
+                <erp-status-label
+                  [tone]="entry.outcome === 'denied' ? 'warning' : 'neutral'"
+                  >{{ auditLabel(entry.outcome, true) }}</erp-status-label
+                >
+              </li>
+            }
+          </ul>
+        } @else {
+          <p>{{ t()('documentsActivityEmpty') }}</p>
+        }
+        @if (log.page.nextCursor; as cursor) {
+          <button type="button" (click)="openActivity(cursor)">
+            <svg lucideHistory aria-hidden="true"></svg
+            >{{ t()('documentsMoreActivity') }}
+          </button>
+        }
+      }
+    }
+  }
+}

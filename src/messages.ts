@@ -1,7 +1,7 @@
 import { bomExplorerDe, bomExplorerEn } from './bom-explorer-messages';
 import { stockRunDe, stockRunEn } from './stock-run-messages';
 import { pimDe, pimEn } from './article-pim-messages';
-import { documentsDe, documentsEn } from './article-documents-messages';
+import { documentsDe, documentsEn } from './documents-messages';
 import {
   classificationDe,
   classificationEn,

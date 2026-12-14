@@ -89,6 +89,7 @@ const examples = [
   ['saved-run', 'workspaceSavedRunExample'],
   ['bom-revision', 'bomGoal'],
   ['bom-explorer', 'bomFindGoal'],
+  ['documents', 'documentsGoal'],
   ['stock', 'workspaceGoalStockExample'],
   ['kanban', 'kanbanGoal'],
   ['warehouses', 'warehouseGoalExample'],
