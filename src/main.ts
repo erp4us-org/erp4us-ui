@@ -2,12 +2,13 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, type Routes } from '@angular/router';
 import {
   LucideActivity,
-  LucideBoxes,
+  LucideDatabase,
   LucideClipboardList,
   LucideFactory,
   LucideLayoutDashboard,
   LucideShoppingCart,
   LucideFiles,
+  LucideWarehouse,
 } from '@lucide/angular';
 import { Shell } from './shell';
 import { Workspace, WorkspaceAccess } from './workspace';
@@ -129,7 +130,7 @@ const registration: ShellRegistration = {
       schemaVersion: 1,
       id: 'master-data',
       label: 'masterData',
-      icon: LucideBoxes,
+      icon: LucideDatabase,
       route: '/products',
       groups: [
         {
@@ -157,7 +158,7 @@ const registration: ShellRegistration = {
       schemaVersion: 1,
       id: 'inventory',
       label: 'warehouseWorkspace',
-      icon: LucideBoxes,
+      icon: LucideWarehouse,
       route: warehouseRoute,
       groups: [],
       anyPermission: [...warehouseReaders, kanbanGrants.read],
