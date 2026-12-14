@@ -763,7 +763,7 @@ test('lost prepare and confirm replies recover by line after reload and a fresh 
 
   await page
     .getByRole('main')
-    .getByRole('link', { name: 'Sales orders', exact: true })
+    .getByRole('link', { name: 'Saved customer order', exact: true })
     .click();
   await page.goBack();
   await choosePlate(page);

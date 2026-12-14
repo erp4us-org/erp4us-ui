@@ -1,8 +1,15 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideListChecks, LucideRefreshCw } from '@lucide/angular';
-import { ArticleApi, isArticleId } from './article-api';
+import {
+  LucideClipboardList,
+  LucideFileText,
+  LucideListChecks,
+  LucidePackageCheck,
+  LucideRefreshCw,
+  LucideTruck,
+} from '@lucide/angular';
+import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
 import { ExecutionPreview, isPreviewProduct } from './execution-preview-api';
 import { runPins } from './production-run-ref';
 import type { Message } from './messages';
@@ -14,11 +21,15 @@ import { ProcurementHandoffPanel } from './procurement-handoff';
 import { ProductionExecution } from './production-execution';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { PurchaseReceiptPanel } from './purchase-receipt';
-import { Feedback, PageHeading } from './ui';
+import { ProcessStrip, type ProcessStage } from './process-strip';
+import { FactGrid } from './record-layout';
+import { salesOrdersRoute } from './sales-api';
+import { Feedback, PageHeading, StatusLabel } from './ui';
 import {
   recordLinkScope,
   recordScopeQuery,
   recordScopeStatus,
+  shipmentLookupRoute,
 } from './record-links';
 
 interface Reservation {
@@ -48,7 +59,10 @@ interface Access {
     LucideListChecks,
     LucideRefreshCw,
     Feedback,
+    FactGrid,
     PageHeading,
+    ProcessStrip,
+    StatusLabel,
     ProcurementHandoffPanel,
     PurchaseReceiptPanel,
     ProductionExecution,
@@ -59,39 +73,68 @@ interface Access {
       [title]="t()('reservationLink')"
       [description]="t()('reservationIntro')"
     />
-    <a routerLink="/sales/orders">{{ t()('salesOrders') }}</a>
+    <erp-process-strip
+      [label]="t()('salesNavigation')"
+      [parent]="parent()"
+      [stages]="stages()"
+      current="reservation"
+    />
     @if (accessError(); as error) {
       <erp-feedback tone="error" [message]="t()(error)" />
       @if (error === 'recordScopeSelect' && selectionLabel(); as label) {
         <p>{{ label }}</p>
       }
     } @else {
-      <section class="card">
-        <erp-feedback [message]="message() ? t()(message()!) : ''" />
-        @if (reservation(); as row) {
-          <h2>{{ row.sku }} · {{ row.product_revision }}</h2>
-          <dl>
-            <dt>{{ t()('reservationRequested') }}</dt>
-            <dd>{{ row.requested }} {{ row.unit }}</dd>
-            <dt>{{ t()('reservationReserved') }}</dt>
-            <dd>{{ row.reserved }} {{ row.unit }}</dd>
-            <dt>{{ t()('reservationOutstanding') }}</dt>
-            <dd>{{ row.outstanding }} {{ row.unit }}</dd>
-            <dt>{{ t()('reservationWarehouse') }}</dt>
-            <dd>{{ row.warehouse_id }}</dd>
-            <dt>{{ t()('reservationEvent') }}</dt>
-            <dd>{{ row.source_event_id }}</dd>
-          </dl>
-        }
-        <button
-          type="button"
-          (click)="refresh.update((n) => n + 1)"
-          [disabled]="message() === 'busy'"
-        >
-          <svg lucideRefreshCw aria-hidden="true"></svg
-          >{{ t()('reservationRefresh') }}
-        </button>
-      </section>
+      <erp-fact-grid>
+        <section class="card" aria-labelledby="reservation-heading">
+          <erp-feedback [message]="message() ? t()(message()!) : ''" />
+          @if (reservation(); as row) {
+            <h2 id="reservation-heading">
+              {{ row.sku }} · {{ row.product_revision }}
+            </h2>
+            <p>
+              @if (row.outstanding === '0') {
+                <erp-status-label tone="success">{{
+                  t()('supplyReserved')
+                }}</erp-status-label>
+              } @else {
+                <erp-status-label tone="warning"
+                  >{{ number(row.outstanding) }} {{ row.unit }}
+                  {{ t()('supplyMissing') }}</erp-status-label
+                >
+              }
+            </p>
+            <dl class="entity-details">
+              <dt>{{ t()('reservationRequested') }}</dt>
+              <dd>{{ number(row.requested) }} {{ row.unit }}</dd>
+              <dt>{{ t()('reservationReserved') }}</dt>
+              <dd>{{ number(row.reserved) }} {{ row.unit }}</dd>
+              <dt>{{ t()('reservationOutstanding') }}</dt>
+              <dd>{{ number(row.outstanding) }} {{ row.unit }}</dd>
+            </dl>
+            <details>
+              <summary>{{ t()('reservationTrace') }}</summary>
+              <dl class="entity-details">
+                <dt>{{ t()('reservationWarehouse') }}</dt>
+                <dd class="code">{{ row.warehouse_id }}</dd>
+                <dt>{{ t()('reservationEvent') }}</dt>
+                <dd class="code">{{ row.source_event_id }}</dd>
+              </dl>
+            </details>
+          } @else {
+            <h2 id="reservation-heading">{{ t()('stageReservation') }}</h2>
+          }
+          <button
+            type="button"
+            class="tertiary"
+            (click)="refresh.update((n) => n + 1)"
+            [disabled]="message() === 'busy'"
+          >
+            <svg lucideRefreshCw aria-hidden="true"></svg
+            >{{ t()('reservationRefresh') }}
+          </button>
+        </section>
+      </erp-fact-grid>
       @if (reservation() && api.canReadMaterialPlan()) {
         <section class="card material-plan">
           <h2>{{ t()('materialPlan') }}</h2>
@@ -183,7 +226,11 @@ export class OrderReservation {
   readonly api = inject(ArticleApi);
   readonly preview = inject(ExecutionPreview);
   protected readonly goals = inject(WorkspaceGoalNavigation);
-  readonly t = inject(Preferences).t;
+  private readonly preferences = inject(Preferences);
+  readonly t = this.preferences.t;
+  private readonly numberFormat = computed(
+    () => new Intl.NumberFormat(this.preferences.locale()),
+  );
   readonly shortagesRoute = materialShortagesRoute;
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   private readonly reference = computed(() => {
@@ -264,6 +311,70 @@ export class OrderReservation {
     };
   });
   private access?: Access;
+  // Links only where the target owner's read is granted in this scope.
+  private readonly orderScope = computed(() => {
+    const grant = this.api.grant();
+    return grant?.permissions.includes(salesOrderRead)
+      ? recordScopeQuery(grant)
+      : undefined;
+  });
+  protected readonly parent = computed(() => {
+    const reference = this.reference();
+    const scope = this.orderScope();
+    return reference && scope
+      ? {
+          label: this.t()('salesOrderDetail'),
+          route: [salesOrdersRoute, reference.order],
+          queryParams: scope,
+        }
+      : { label: this.t()('salesOrders'), route: [salesOrdersRoute] };
+  });
+  // The sales flow around this line. Only the reservation read sets a state;
+  // quotation and shipment stay neutral because this page does not read them.
+  protected readonly stages = computed(() => {
+    const t = this.t();
+    const reference = this.reference();
+    const row = this.reservation();
+    const scope = this.orderScope();
+    const shipment =
+      reference && this.preview.access()?.salesRead
+        ? recordScopeQuery(this.api.grant())
+        : undefined;
+    const stages: ProcessStage[] = [
+      { id: 'quotation', label: t('stageQuotation'), icon: LucideFileText },
+      {
+        id: 'order',
+        label: t('stageOrder'),
+        icon: LucideClipboardList,
+        ...(reference && scope
+          ? { route: [salesOrdersRoute, reference.order], queryParams: scope }
+          : {}),
+      },
+      {
+        id: 'reservation',
+        label: t('stageReservation'),
+        icon: LucidePackageCheck,
+        state: row ? (row.outstanding === '0' ? 'done' : 'current') : undefined,
+      },
+      {
+        id: 'shipment',
+        label: t('stageShipment'),
+        icon: LucideTruck,
+        ...(reference && shipment
+          ? {
+              route: [shipmentLookupRoute, reference.order, reference.line],
+              queryParams: shipment,
+            }
+          : {}),
+      },
+    ];
+    return stages;
+  });
+
+  protected number(value: string) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? this.numberFormat().format(parsed) : value;
+  }
 
   constructor() {
     effect((onCleanup) => {
