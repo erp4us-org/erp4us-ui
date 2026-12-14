@@ -99,6 +99,7 @@
           @if (!uploading()) {
             <button
               type="button"
+              class="tertiary"
               (click)="refresh()"
               [disabled]="downloading() !== null"
             >
