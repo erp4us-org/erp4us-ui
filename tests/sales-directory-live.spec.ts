@@ -115,7 +115,7 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
   await expect(row).toContainText(
     'Atlas Handling Technologies GmbH · CUS-ATLAS',
   );
-  await expect(row).toContainText('EUR 4980.00');
+  await expect(row).toContainText('EUR 4,980.00');
   await numberLink.scrollIntoViewIfNeeded();
   await page.screenshot({
     path: testInfo.outputPath('catalog-sales-search.png'),

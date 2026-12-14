@@ -105,6 +105,7 @@ for (const scenario of [
     review: 'Review confirmation',
     reservation: 'Check reservation',
     confirm: 'Confirm order',
+    amount: 'EUR 24,900.00',
   },
   {
     width: 720,
@@ -126,6 +127,7 @@ for (const scenario of [
     review: 'Bestätigung prüfen',
     reservation: 'Reservierung prüfen',
     confirm: 'Auftrag bestätigen',
+    amount: 'EUR 24.900,00',
   },
 ] as const) {
   test.describe(`${scenario.width}px Sales workspace`, () => {
@@ -178,7 +180,7 @@ for (const scenario of [
         name: /Northstar Precision Motion Systems GmbH/,
       });
       const amount = draftRow.getByRole('cell', {
-        name: 'EUR 24900.00',
+        name: scenario.amount,
         exact: true,
       });
       const status = draftRow.getByRole('cell', {
@@ -261,7 +263,7 @@ for (const scenario of [
       await page.keyboard.press('Enter');
       const review = page.getByRole('region', { name: scenario.review });
       await expect(review).toContainText(
-        'Northstar Precision Motion Systems GmbH · 10 EA × NM-1000 · EUR 24900.00',
+        `Northstar Precision Motion Systems GmbH · 10 EA × NM-1000 · ${scenario.amount}`,
       );
       await expect(
         review.getByRole('button', { name: scenario.confirm }),
@@ -290,7 +292,7 @@ test('only adds a scroll stop when the read-only Sales table needs it', async ({
   await expect(table.getByRole('button')).toHaveCount(0);
   await expect(table.getByRole('link')).toHaveCount(orders.length);
   await expect(region).toHaveCount(0);
-  const amount = table.getByRole('cell', { name: 'EUR 24900.00' });
+  const amount = table.getByRole('cell', { name: 'EUR 24,900.00' });
   await amount.scrollIntoViewIfNeeded();
   await expect(amount).toBeInViewport({ ratio: 1 });
   await captureDesignReference(page, testInfo, 'sales-desktop');

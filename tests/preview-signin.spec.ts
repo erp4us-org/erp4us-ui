@@ -324,7 +324,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
       shipment_terms: 'ship-complete',
     });
   }
-  await expect(page.getByText('Draft saved: EUR 24900.00')).toBeVisible();
+  await expect(page.getByText('Draft saved: EUR 24,900.00')).toBeVisible();
   const orderPath = `/v1/sales/orders/${id}`;
   const directoryPath = `/v1/sales/order-directory?limit=25&order_id=${id}`;
   const orderBookmark = `/sales/orders/${id}?tenant=${novaMotion['x-erp4us-tenant']}&organization=${novaMotion['x-erp4us-organization']}`;
@@ -355,7 +355,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     .filter({ hasText: id })
     .filter({ hasText: 'Atlas Handling Technologies GmbH' })
     .filter({ hasText: 'NM-1000' })
-    .filter({ hasText: 'EUR 24900.00' });
+    .filter({ hasText: 'EUR 24,900.00' });
   await expect(match).toContainText('10 EA');
   await match.getByRole('button', { name: 'Review confirmation' }).click();
   await expect(

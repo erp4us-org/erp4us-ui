@@ -245,7 +245,8 @@ class SalesDirectoryHistory {
           <div class="actions">
             @if (saved(); as order) {
               <p>
-                {{ t()('salesSaved') }}: {{ order.currency }} {{ order.total }}
+                {{ t()('salesSaved') }}: {{ order.currency }}
+                {{ money(order.total) }}
               </p>
               @if (isArticleId(order.id) && orderScope(); as scope) {
                 <a
@@ -403,18 +404,21 @@ class SalesDirectoryHistory {
                       @if (row.kind === 'partial-delivery') {
                         <small>{{ t()('partialDelivery') }}</small>
                       }
-                      <small class="technical-id">
-                        @if (!order.orderNumber && scope) {
-                          <a
-                            [routerLink]="[salesOrdersRoute, order.id]"
-                            [queryParams]="scope"
-                            (click)="rememberDirectory()"
-                            >{{ order.id }}</a
-                          >
-                        } @else {
-                          {{ order.id }}
-                        }
-                      </small>
+                      @if (!order.orderNumber) {
+                        <!-- Without an order number the ID is the only reference. -->
+                        <small class="technical-id">
+                          @if (scope) {
+                            <a
+                              [routerLink]="[salesOrdersRoute, order.id]"
+                              [queryParams]="scope"
+                              (click)="rememberDirectory()"
+                              >{{ order.id }}</a
+                            >
+                          } @else {
+                            {{ order.id }}
+                          }
+                        </small>
+                      }
                     </th>
                     @if (row.kind === 'legacy') {
                       <td>
@@ -429,7 +433,7 @@ class SalesDirectoryHistory {
                         {{ row.order.line.pieces }} {{ row.order.line.unit }}
                       </td>
                       <td class="total">
-                        {{ row.order.currency }} {{ row.order.total }}
+                        {{ row.order.currency }} {{ money(row.order.total) }}
                       </td>
                     } @else {
                       <td colspan="2">
@@ -444,7 +448,7 @@ class SalesDirectoryHistory {
                       </td>
                       <td class="total">
                         @if (row.total; as total) {
-                          EUR {{ total }}
+                          EUR {{ money(total) }}
                         } @else {
                           {{ t()('salesTotalUnavailable') }}
                         }
@@ -588,7 +592,7 @@ class SalesDirectoryHistory {
           <p>
             {{ order.customer.name }} · {{ order.line.pieces }}
             {{ order.line.unit }} × {{ order.line.sku }} · {{ order.currency }}
-            {{ order.total }}
+            {{ money(order.total) }}
           </p>
           <p>
             @if (order.line.name; as name) {
@@ -721,7 +725,15 @@ export class SalesOrders {
   private readonly history = inject(SalesDirectoryHistory);
   readonly preview = inject(ExecutionPreview);
   readonly runPins = runPins;
-  readonly t = inject(Preferences).t;
+  private readonly preferences = inject(Preferences);
+  readonly t = this.preferences.t;
+  private readonly moneyFormat = computed(
+    () =>
+      new Intl.NumberFormat(this.preferences.locale(), {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+  );
   readonly customers = signal<Customer[]>([]);
   protected readonly discoveredCustomer = signal<PartnerReference | null>(null);
   readonly products = signal<Product[]>([]);
@@ -800,6 +812,11 @@ export class SalesOrders {
   private command?: { identity: string; id: string };
   private confirmationId?: string;
   private after?: SalesDirectoryCursor;
+
+  // Owner amounts are validated two-decimal strings; format for the active language.
+  money(amount: string) {
+    return this.moneyFormat().format(Number(amount));
+  }
 
   constructor() {
     let restored = this.history.restore();
