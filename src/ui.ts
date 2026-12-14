@@ -133,6 +133,11 @@ export class StatusLabel {
       </button>
     </div>
     <ng-content />`,
+  styles: `
+    .panel-heading > button {
+      flex-shrink: 0;
+    }
+  `,
 })
 export class ContextPanel {
   readonly headingId = input.required<string>();

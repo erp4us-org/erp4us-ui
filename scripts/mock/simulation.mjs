@@ -48,6 +48,9 @@ const modes = [
   'unavailable',
   'model-review',
   'partial-fulfillment',
+  'evidence-disabled',
+  'evidence-partial',
+  'evidence-outage',
 ];
 const articleRead = 'master-data.article.read';
 const partnerRead = 'master-data.partner.read';
@@ -159,6 +162,7 @@ export function createSimulation() {
         clientId,
         workspaceAssistant: true,
         workspaceArticleSearch: true,
+        workspaceArticleEvidence: true,
         workspaceNotifications: true,
         stockThresholdWarehouse: {
           tenant_id: tenant,
@@ -211,6 +215,7 @@ export function createSimulation() {
     if (method === 'HEAD' && path === '/v1/workspace/goals')
       return send(response, 204, undefined, {
         'X-Erp4us-Workspace-Assistant-Contract': 'assistant-v1',
+        'X-Erp4us-Workspace-Article-Evidence-Contract': 'article-evidence-v1',
       });
     if (!/^\/v\d+\//.test(path)) return unsupported();
     if (request.headers.authorization !== `Bearer ${token}`)
@@ -649,6 +654,66 @@ export function createSimulation() {
     if (method === 'POST' && path === '/v1/workspace/goals')
       return scoped([articleRead], async () => {
         const body = await json(request);
+        if (body?.mode === 'article_evidence_v1') {
+          if (
+            body.allow_model !== false ||
+            typeof body.text !== 'string' ||
+            !body.text.trim() ||
+            /\p{Cc}/u.test(body.text) ||
+            [...body.text.trim()].length > 120
+          )
+            return reject(422, 'invalid_article_evidence_query');
+          const matches = search(body.text);
+          const classical = {
+            kind: matches.length ? 'answer' : 'no_match',
+            source: 'deterministic',
+            evidence: '/v1/articles:search',
+            ...(matches.length
+              ? {
+                  data: {
+                    matches: matches.slice(0, 10),
+                    truncated: matches.length > 10,
+                  },
+                }
+              : {}),
+          };
+          const disabled =
+            activeMode === 'evidence-disabled' ||
+            grant.tenant_id !== tenant ||
+            grant.organization_id !== organization;
+          const outage = activeMode === 'evidence-outage';
+          const motor = records.find(({ sku }) => sku === 'NM-MOTOR-24');
+          const candidate =
+            !disabled &&
+            !outage &&
+            body.text.trim().toLowerCase() === 'motor' &&
+            motor;
+          const items =
+            candidate && motor.revision === 1
+              ? [
+                  {
+                    profile: 'catalog',
+                    article_id: motor.id,
+                    revision: motor.revision,
+                    source: `/v1/articles/${motor.id}`,
+                    observed_at_unix_seconds: Math.floor(Date.now() / 1000),
+                  },
+                ]
+              : [];
+          const coverage = disabled
+            ? 'disabled'
+            : outage
+              ? 'unavailable'
+              : activeMode === 'evidence-partial' ||
+                  (candidate && !items.length)
+                ? 'incomplete'
+                : 'complete';
+          return reply({
+            kind: 'article_evidence',
+            classical,
+            retrieval: { coverage, items },
+          });
+        }
         if (
           body?.mode !== 'assistant_v1' ||
           body.allow_model !== true ||
