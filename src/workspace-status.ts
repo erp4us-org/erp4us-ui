@@ -35,7 +35,6 @@ import { WorkspaceNotifications } from './workspace-notifications';
   ],
   template: `
     <ng-template #metadata>
-      <span>{{ t()('shellEnvironmentUnknown') }}</span>
       <span
         >{{ t()('shellUiVersion') }} <b>{{ version }}</b></span
       >
@@ -59,10 +58,7 @@ import { WorkspaceNotifications } from './workspace-notifications';
             {{ t()('shellRelayWarning') }}
           </span>
         }
-      } @else {
-        <span>{{ t()('shellHealthRestricted') }}</span>
       }
-      <span class="desktop-status">{{ t()('shellActivityUnavailable') }}</span>
       <div class="session-status">
         <span aria-live="polite" aria-atomic="true">
           @if (api.accessExpired()) {
@@ -124,7 +120,6 @@ import { WorkspaceNotifications } from './workspace-notifications';
       <div class="status-metadata">
         <ng-container *ngTemplateOutlet="metadata" />
       </div>
-      <span>{{ t()('shellActivityUnavailable') }}</span>
       <span>{{ t()('shellNotifications') }}: {{ countLabel() }}</span>
     </div>
     <div class="notifications-control">

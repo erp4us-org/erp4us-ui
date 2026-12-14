@@ -106,20 +106,20 @@ For local development, follow the [backend synthetic quickstart](https://github.
 
 Two required CI checks cover different scopes:
 
-| Check | Evidence |
-| --- | --- |
-| `quality-gate` | Standalone lint, formatter ratchet, typecheck, audit, build and fixture browser tests; real Article, partner and Inventory workspace proof, plus opt-in receipt timing, BOM revisions and supplier quotes against their exact backend pins. |
+| Check                        | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `quality-gate`               | Standalone lint, formatter ratchet, typecheck, audit, build and fixture browser tests; real Article, partner and Inventory workspace proof, plus opt-in receipt timing, BOM revisions and supplier quotes against their exact backend pins.                                                                                                                                                                              |
 | `backend-compatibility-gate` | Builds the seven standard service images from the same pin once per complete attempt. Runs the Manufacturing/Sales/Procurement and real OIDC browser lanes with both the source server and the same-attempt static UI image. The real OIDC lanes separately verify and pull the pinned identity artifact. The exact static UI image also runs the two HTTPS profiles, routing smoke, browser fixtures and advisory scan. |
 
 The standard compatibility lanes build Backend `4112be9042d7c22f4c669965d150d5b07f636cfd` for Alpha.3 ([canonical main CI, attempt 1](https://github.com/erp4us-org/erp4us/actions/runs/48636991501/attempts/1), [GHCR publication receipt `16457760726`](https://github.com/erp4us-org/erp4us/actions/runs/48648688387/artifacts/16457760726)). The Article browser lane builds a separate development pin for the classified catalog below. The receipt-timing lane qualifies a separate opt-in proof build. The catalog still contains seven standard images and lists Registry separately as optional. For Alpha.3 intake, see [Backend #471](https://github.com/erp4us-org/erp4us/issues/471) and [Platform #167](https://github.com/erp4us-org/erp4us-platform/issues/167). The earlier published selections below remain bound to their original evidence for `ca5dd67427c47979666f21918966fcad0c78661d` ([canonical main CI, attempt 1](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/attempts/1)):
 
-| Runtime evidence | Reviewed source and artifact |
-| --- | --- |
-| Standard backend OCI bundle | [Artifact `16068847094`](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/artifacts/16068847094), backend main attempt 1. This is separate from the images built and reused within each UI CI attempt. |
-| Optional Registry OCI candidate | [Artifact `16066669325`](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/artifacts/16066669325), same backend main attempt, Linux amd64 manifest `sha256:de3d22f4d7a9dc7d6e40b1c39c5f512d3399cad31f66410a768ab06cfe007094`. |
-| Published backend images | [Owner receipt `16081301031`](https://github.com/erp4us-org/erp4us/actions/runs/47866696370/artifacts/16081301031) records digest readback for the seven standard roles and optional Registry from `ca5dd674`. |
-| Keycloak OCI image | Unchanged source `014ce2eae7cfba52aae415027e45597f6591be14`, `ghcr.io/erp4us-org/preview-keycloak@sha256:6516ee25d7eb95cc6eaf222eace815333314d8f52ddae74fcbcaf7d6d1cd9520`. |
-| Published static Workspace UI | [Publication receipt `16094225425`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47893645198/artifacts/16094225425) binds [candidate `16087910818`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47877205226/artifacts/16087910818) at UI main `06f97616fc6333ec05444855abc4345b6cb1e088` to the immutable image qualified with `ca5dd67427c47979666f21918966fcad0c78661d`. See the [restricted demo checklist](docs/ui-evidence/87/restricted-acceptance.md) for product smoke prerequisites. |
+| Runtime evidence                | Reviewed source and artifact                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Standard backend OCI bundle     | [Artifact `16068847094`](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/artifacts/16068847094), backend main attempt 1. This is separate from the images built and reused within each UI CI attempt.                                                                                                                                                                                                                                                                                            |
+| Optional Registry OCI candidate | [Artifact `16066669325`](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/artifacts/16066669325), same backend main attempt, Linux amd64 manifest `sha256:de3d22f4d7a9dc7d6e40b1c39c5f512d3399cad31f66410a768ab06cfe007094`.                                                                                                                                                                                                                                                                      |
+| Published backend images        | [Owner receipt `16081301031`](https://github.com/erp4us-org/erp4us/actions/runs/47866696370/artifacts/16081301031) records digest readback for the seven standard roles and optional Registry from `ca5dd674`.                                                                                                                                                                                                                                                                                                 |
+| Keycloak OCI image              | Unchanged source `014ce2eae7cfba52aae415027e45597f6591be14`, `ghcr.io/erp4us-org/preview-keycloak@sha256:6516ee25d7eb95cc6eaf222eace815333314d8f52ddae74fcbcaf7d6d1cd9520`.                                                                                                                                                                                                                                                                                                                                    |
+| Published static Workspace UI   | [Publication receipt `16094225425`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47893645198/artifacts/16094225425) binds [candidate `16087910818`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47877205226/artifacts/16087910818) at UI main `06f97616fc6333ec05444855abc4345b6cb1e088` to the immutable image qualified with `ca5dd67427c47979666f21918966fcad0c78661d`. See the [restricted demo checklist](docs/ui-evidence/87/restricted-acceptance.md) for product smoke prerequisites. |
 
 See [UI CI](.github/workflows/ci.yml), [backend compatibility](.github/workflows/backend-compatibility.yml), and the [rehearsal script](scripts/rehearsal/backend-compatibility.sh). The earlier [UI CI](https://github.com/erp4us-org/erp4us-ui/actions/runs/47409312309) and [compatibility](https://github.com/erp4us-org/erp4us-ui/actions/runs/47409312329) runs passed on UI main `ca21e197a13809173344dc2e898d57275990e5b6` with the source pins in those runs, including the locked external SDK adoption. The separate [Platform live rehearsal](https://github.com/erp4us-org/erp4us-platform/actions/runs/47418376464) passed against this UI main revision and backend main `1c05ca999d63525412cbae7235f829e21c14c5ac`. The fixture-only job does not build backend services; the current live gates still build pinned backend source. Artifact-only integration against independently published business service images and the final distribution remain open under [#144](https://github.com/erp4us-org/erp4us/issues/144). This does not block development in the standalone UI.
 
@@ -127,14 +127,14 @@ See [UI CI](.github/workflows/ci.yml), [backend compatibility](.github/workflows
 
 The [Dockerfile](Dockerfile) builds Angular with the Node pin and `npm ci`; only browser build output and the nginx configuration are added to the non-root runtime. `/healthz` checks the UI listener; check each backend owner separately. The [Compose service](runtime/compose.yaml) publishes HTTP on `127.0.0.1:4200`, uses a read-only filesystem with temporary scratch space, and expects these owner DNS names and ports on its Compose network:
 
-| Same-origin API | Upstream |
-| --- | --- |
-| `/v1/admin/**` | `diagnostics:8091` |
-| `/v1/sales/**` | `sales:8092` |
-| `/v1/inventory/**` | `inventory:8093` |
-| `/v1/procurement/**`, `/v2/procurement/**` | `procurement:8094` |
-| `/v1/manufacturing/**` | `manufacturing:8090` |
-| Other `/v1/**`, including `/v1/session` and `/v1/classification/**` | `master-data:8080` |
+| Same-origin API                                                     | Upstream             |
+| ------------------------------------------------------------------- | -------------------- |
+| `/v1/admin/**`                                                      | `diagnostics:8091`   |
+| `/v1/sales/**`                                                      | `sales:8092`         |
+| `/v1/inventory/**`                                                  | `inventory:8093`     |
+| `/v1/procurement/**`, `/v2/procurement/**`                          | `procurement:8094`   |
+| `/v1/manufacturing/**`                                              | `manufacturing:8090` |
+| Other `/v1/**`, including `/v1/session` and `/v1/classification/**` | `master-data:8080`   |
 
 Methods, paths, query strings and bearer headers go to the owners. Other versioned API paths return 404. Deep links and `/auth/callback` load the Angular shell; missing assets and owner errors retain their HTTP status.
 
@@ -205,11 +205,11 @@ signed identities. The frozen static compatibility path is separate.
 For a joined installation, **Platform ingress** must route these same-origin
 paths to Documents ahead of the generic `/v1` Master Data upstream:
 
-| Method | Path |
-| --- | --- |
-| GET | `/v1/documents`, `/v1/documents/{id}`, `/v1/documents/{id}/versions`, `/v1/documents/{id}/versions/{version}`, `/v1/documents/uploads/{id}` |
-| POST | `/v1/documents/uploads`, `/v1/documents/uploads/{id}/finalize`, `/v1/documents/{id}/versions/{version}/download-grants`, `/v1/documents/downloads/{id}` |
-| PUT | `/v1/documents/uploads/{id}/content` |
+| Method | Path                                                                                                                                                    |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/documents`, `/v1/documents/{id}`, `/v1/documents/{id}/versions`, `/v1/documents/{id}/versions/{version}`, `/v1/documents/uploads/{id}`             |
+| POST   | `/v1/documents/uploads`, `/v1/documents/uploads/{id}/finalize`, `/v1/documents/{id}/versions/{version}/download-grants`, `/v1/documents/downloads/{id}` |
+| PUT    | `/v1/documents/uploads/{id}/content`                                                                                                                    |
 
 Preserve the query, bearer and scope headers, and binary request/response
 bodies with the owner's limits and checksum header. Keep the
@@ -441,7 +441,7 @@ The existing `GET /v1/session` supplies grants and, where available, an optional
 
 Collapse the module rail to icons without losing the translated link names or tooltips; **Module navigation** opens or closes the current module's links. Escape closes that navigation and returns focus to its toggle.
 
-The permanent footer shows the UI package version and explicitly marks the deployment environment unknown. The [Platform distribution work](https://github.com/erp4us-org/erp4us-platform/issues/68) tracks versioned runtime composition; the UI has no public deployment environment projection. The application health link uses the [existing platform diagnostics contract](https://github.com/erp4us-org/erp4us/blob/8a4e0c15dfb205e547fd6530769a40a1453aed0b/contracts/openapi/diagnostics-v1.yaml) and shares its read with Administration. Only a verified `platform.health.read` grant enables that read. The summary describes application probes; it surfaces failed probes and an observed stale Article Relay heartbeat. The footer treats observations older than two six-second polling periods as stale and reports denied or unavailable reads separately.
+The permanent footer shows the UI package version. It shows no deployment environment or background activity because no owner projects them; the [Platform distribution work](https://github.com/erp4us-org/erp4us-platform/issues/68) tracks versioned runtime composition. The application health link uses the [existing platform diagnostics contract](https://github.com/erp4us-org/erp4us/blob/8a4e0c15dfb205e547fd6530769a40a1453aed0b/contracts/openapi/diagnostics-v1.yaml) and shares its read with Administration. Only a verified `platform.health.read` grant enables that read; without it the footer shows no health entry. The summary describes application probes; it surfaces failed probes and an observed stale Article Relay heartbeat. The footer treats observations older than two six-second polling periods as stale and reports denied or unavailable reads separately.
 
 On narrow screens, the footer keeps health and relay warnings visible beside the **Status details** and **Notifications** icons. **Status details** expands below the status without covering the page. It shows deployment metadata, background activity and the full inbox status; Escape closes it and returns focus. User-facing background activity still needs an owner projection ([Workspace RFC #191](https://github.com/erp4us-org/erp4us/issues/191)).
 
@@ -453,11 +453,11 @@ The [Registry OpenAPI from Backend #560](https://github.com/erp4us-org/erp4us/bl
 
 A joined installation needs the [reviewed Registry, Inventory and broker opt-ins](https://github.com/erp4us-org/erp4us/blob/151c6af6b83309039ddabef34b4cb0245cc50cf9/docs/development/workspace-shortage-inbox.md), verified actor bindings through OIDC, and exact same-origin ingress routes ahead of the generic UI/API upstream:
 
-| Method and path | Owner |
-| --- | --- |
-| `GET /v1/workspace/notifications` (preserve `limit` and `cursor`) | Registry |
-| `GET /v1/workspace/notifications/count` | Registry |
-| `PUT /v1/workspace/notifications/{notificationId}/state` | Registry |
+| Method and path                                                                      | Owner                      |
+| ------------------------------------------------------------------------------------ | -------------------------- |
+| `GET /v1/workspace/notifications` (preserve `limit` and `cursor`)                    | Registry                   |
+| `GET /v1/workspace/notifications/count`                                              | Registry                   |
+| `PUT /v1/workspace/notifications/{notificationId}/state`                             | Registry                   |
 | `GET /v1/inventory/reservations/{orderId}/{lineId}/material-plan/{planId}/shortages` | Inventory (existing route) |
 
 Preserve bearer and scope headers and non-cacheable responses. The stock static UI runtime returns 404 for Registry notification paths until installation ingress opts in. Set `"workspaceNotifications": true` in the [administrator-owned HTTPS public configuration](docs/workspace-https-runtime.md) only after Platform has validated the joined grants and routes. The flag grants no access; removing it disables the inbox without changing owner data. Browser fixtures (`npm run test:e2e -- tests/workspace-notifications.spec.ts`) cover UI behavior. [Backend CI at the contract pin](https://github.com/erp4us-org/erp4us/actions/runs/49040605241/job/150845834287) exercises live Registry, Inventory, MongoDB and JetStream with synthetic signed actors; the existing UI compatibility profile does not qualify this opt-in through real HTTPS/OIDC.
@@ -505,19 +505,19 @@ Registry's loopback port. The flag grants no access. Disable the flag to hide
 the action; remove the owner fixture and restart Registry to disable
 retrieval. See the [walkthrough and exact-owner rehearsal](docs/ui-evidence/274/README.md).
 
-| Goal | Example and next step |
-| --- | --- |
-| Article lookup | `motor` searches the Article catalog by SKU or name. `Find article NM-1000`, `Finde Artikel NM-1000`, and `Find article named "Input socket"` open exact lookup. Results link to scoped Article records. |
-| Business partners | `Browse customers`, `Browse suppliers`, `Kunden durchsuchen` or `Lieferanten durchsuchen` opens the same catalog as **Master data → Business partners**, with the requested role selected. |
-| Manual purchase draft | `Order 20 input sockets` or `Bestelle 20 Eingangsbuchsen` prefills an exact Article name and whole-piece quantity for preview. The full machine phrases below are also supported. |
-| Supplier confirmation | `Record supplier confirmation` or `Lieferantenbestätigung erfassen` opens the issued-line evidence form. If the references are already known, append the plan, purchase order and line IDs in that order to prefill the direct form. Enter the remaining evidence and preview explicitly. |
-| Supplier prices | `Preview supplier prices` or `Lieferantenpreise prüfen` opens the scoped supplier and CSV form when the preview is enabled. |
-| Frozen material shortages | `Explain material shortages` or `Materialengpässe erklären` opens the exact-plan form. Append the order, line and plan IDs in that order to read the plan directly. |
-| Saved supplier offers | `Show saved supplier quotes for this planned purchase line` or `Zeige gespeicherte Lieferantenangebote für diese geplante Einkaufsposition` opens the existing reservation workflow when planned quote selection is enabled. |
-| Saved shipment | Enter `Show saved shipment ORDER-ID LINE-ID` or `Zeige gespeicherten Versand AUFTRAGS-ID POSITIONS-ID` with the exact IDs in the selected company and organization. |
-| Saved production run | Enter `Show saved production run ORDER-ID LINE-ID NM-1200/A` or `Zeige gespeicherten Fertigungslauf AUFTRAGS-ID POSITIONS-ID NM-1200/A` with the exact IDs and assembly pin. The execution proof also supports `NM-1100/A`, `NM-1000/A` and, in the Automation proof scope, `NM2-AUT-00002/A`. |
-| BOM revision | `Define a BOM revision` or `Stücklistenrevision anlegen` opens the authoring and exact-read form. Current alpha runtimes report it unavailable. |
-| Stock below a threshold | `Which items have fewer than 10 pieces available?` or `Welche Artikel haben weniger als 10 Stück auf Lager?` prefills an exclusive threshold for an explicit warehouse selection. |
+| Goal                      | Example and next step                                                                                                                                                                                                                                                                          |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Article lookup            | `motor` searches the Article catalog by SKU or name. `Find article NM-1000`, `Finde Artikel NM-1000`, and `Find article named "Input socket"` open exact lookup. Results link to scoped Article records.                                                                                       |
+| Business partners         | `Browse customers`, `Browse suppliers`, `Kunden durchsuchen` or `Lieferanten durchsuchen` opens the same catalog as **Master data → Business partners**, with the requested role selected.                                                                                                     |
+| Manual purchase draft     | `Order 20 input sockets` or `Bestelle 20 Eingangsbuchsen` prefills an exact Article name and whole-piece quantity for preview. The full machine phrases below are also supported.                                                                                                              |
+| Supplier confirmation     | `Record supplier confirmation` or `Lieferantenbestätigung erfassen` opens the issued-line evidence form. If the references are already known, append the plan, purchase order and line IDs in that order to prefill the direct form. Enter the remaining evidence and preview explicitly.      |
+| Supplier prices           | `Preview supplier prices` or `Lieferantenpreise prüfen` opens the scoped supplier and CSV form when the preview is enabled.                                                                                                                                                                    |
+| Frozen material shortages | `Explain material shortages` or `Materialengpässe erklären` opens the exact-plan form. Append the order, line and plan IDs in that order to read the plan directly.                                                                                                                            |
+| Saved supplier offers     | `Show saved supplier quotes for this planned purchase line` or `Zeige gespeicherte Lieferantenangebote für diese geplante Einkaufsposition` opens the existing reservation workflow when planned quote selection is enabled.                                                                   |
+| Saved shipment            | Enter `Show saved shipment ORDER-ID LINE-ID` or `Zeige gespeicherten Versand AUFTRAGS-ID POSITIONS-ID` with the exact IDs in the selected company and organization.                                                                                                                            |
+| Saved production run      | Enter `Show saved production run ORDER-ID LINE-ID NM-1200/A` or `Zeige gespeicherten Fertigungslauf AUFTRAGS-ID POSITIONS-ID NM-1200/A` with the exact IDs and assembly pin. The execution proof also supports `NM-1100/A`, `NM-1000/A` and, in the Automation proof scope, `NM2-AUT-00002/A`. |
+| BOM revision              | `Define a BOM revision` or `Stücklistenrevision anlegen` opens the authoring and exact-read form. Current alpha runtimes report it unavailable.                                                                                                                                                |
+| Stock below a threshold   | `Which items have fewer than 10 pieces available?` or `Welche Artikel haben weniger als 10 Stück auf Lager?` prefills an exclusive threshold for an explicit warehouse selection.                                                                                                              |
 
 Focus the search field to see examples for the selected grant and enabled modules. Choosing an example fills and focuses the field. Submit it separately with **Continue**. An incomplete Article request keeps your text and asks for the missing SKU or name below the field. An incomplete stock request can also link to the authorized warehouse form; opening it does not select a warehouse or run a search. Escape closes the conversation and returns focus to its toggle. Closing the conversation cancels pending assistance; changing scope also clears the question and its session history. Routing keeps prefills in memory and clears them when the access scope changes. A purchase preview, draft save and confirmation apply are separate actions in their existing forms.
 
@@ -882,15 +882,15 @@ Only a reviewed, isolated preview runtime with both owners qualified may set `pu
 
 ## UI patterns
 
-| Pattern | Example | Usage |
-|---|---|---|
-| Page frame | `/products` | Use `erp-page-heading` with translated title, summary and typed breadcrumb keys. Project toolbar links and buttons. |
-| Buttons, controls and fields | `/products/new` | Use native buttons, selects and inputs. Use `.button` for action links, `.primary` for the one primary action, and give decorative Lucide icons `aria-hidden`. Pair inputs with labels, required state and error descriptions. |
-| Forms and sections | `/products/new` | Use typed Reactive Forms, explicit fieldsets and legends. `erp-feedback` provides a text status; return focus to the invalid field and preserve form data on service errors. |
-| Lookup, empty and error states | `/products` and `/products/:id` | Use `erp-section` and `erp-feedback`. Treat unsupported lists differently from real empty results. `ListQuery` and `ListPage` are extension contracts, not an implemented data grid. |
-| Dense tables | `/sales/orders` | Project a native table into `erp-table-scroll`. Use the visible heading to label the table and its scroll region, preserve row and column headers, and set minimum widths where values need room. The scroll hint and extra tab stop appear only when the table overflows. |
-| Entity details | `/products/:id` | Use the page frame and an `erp-section` with a definition list for read-only properties. Keep revision separate from the business identifier. Do not invent lifecycle or tabs when no service data supports them. |
-| Contextual panel | **View help** in the Products area | Register an ID, localized title and approved component; choose it through route metadata. Add permission requirements when the service/session interface exists. The panel stacks instead of overlaying small screens. |
+| Pattern                        | Example                            | Usage                                                                                                                                                                                                                                                                      |
+| ------------------------------ | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Page frame                     | `/products`                        | Use `erp-page-heading` with translated title, summary and typed breadcrumb keys. Project toolbar links and buttons.                                                                                                                                                        |
+| Buttons, controls and fields   | `/products/new`                    | Use native buttons, selects and inputs. Use `.button` for action links, `.primary` for the one primary action, and give decorative Lucide icons `aria-hidden`. Pair inputs with labels, required state and error descriptions.                                             |
+| Forms and sections             | `/products/new`                    | Use typed Reactive Forms, explicit fieldsets and legends. `erp-feedback` provides a text status; return focus to the invalid field and preserve form data on service errors.                                                                                               |
+| Lookup, empty and error states | `/products` and `/products/:id`    | Use `erp-section` and `erp-feedback`. Treat unsupported lists differently from real empty results. `ListQuery` and `ListPage` are extension contracts, not an implemented data grid.                                                                                       |
+| Dense tables                   | `/sales/orders`                    | Project a native table into `erp-table-scroll`. Use the visible heading to label the table and its scroll region, preserve row and column headers, and set minimum widths where values need room. The scroll hint and extra tab stop appear only when the table overflows. |
+| Entity details                 | `/products/:id`                    | Use the page frame and an `erp-section` with a definition list for read-only properties. Keep revision separate from the business identifier. Do not invent lifecycle or tabs when no service data supports them.                                                          |
+| Contextual panel               | **View help** in the Products area | Register an ID, localized title and approved component; choose it through route metadata. Add permission requirements when the service/session interface exists. The panel stacks instead of overlaying small screens.                                                     |
 
 ## Design and locale
 

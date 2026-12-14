@@ -171,8 +171,8 @@ for (const design of designs) {
       await details.press('Enter');
       await expect(details).toHaveAttribute('aria-expanded', 'true');
       await expect(status).toBeVisible();
-      await expect(status).toContainText('Environment: unknown');
-      await expect(status).toContainText('Background activity: unavailable');
+      await expect(status).toContainText('UI version');
+      await expect(status).not.toContainText(/Environment|Background activity/);
       const notifications = footer.getByRole('button', {
         name: 'Notifications',
       });

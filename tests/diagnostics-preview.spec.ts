@@ -871,8 +871,8 @@ test('service evidence stays separate and old reads cannot survive a scope chang
     Math.max(0, expiry * 1000 - (await page.evaluate(() => Date.now()))) + 10,
   );
   await expect(services.or(logsPanel)).toHaveCount(0);
-  await expect(page.getByRole('contentinfo')).toContainText(
-    'Health: platform access required',
+  await expect(page.getByRole('contentinfo')).not.toContainText(
+    /Application checks/,
   );
   const expiredCounts = [runtimeReads, logReads];
   await page.clock.fastForward(6100);
