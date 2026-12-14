@@ -14,7 +14,10 @@ import {
 } from './support/workspace-preferences';
 import { openAdministrationArea } from './support/administration';
 import {
+  closeWorkspaceSearch,
   openWorkspaceSearch,
+  workspaceGoal,
+  workspaceSearchDialog,
   workspaceSearchTrigger,
 } from './support/workspace-search';
 
@@ -155,14 +158,15 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
     'Article registered.',
   );
 
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = workspaceGoal(page);
   let searchBookmark: string | undefined;
   if (!assistantEnabled) {
     await workspaceSearchTrigger(page).press('Enter');
+    await goal.fill('Which parts mention DeskProof motor?');
     await expect(
-      page.getByRole('button', { name: 'Ask Workspace' }),
+      page.getByRole('option', { name: /^Ask the assistant/ }),
     ).toHaveCount(0);
-    await page.keyboard.press('Escape');
+    await closeWorkspaceSearch(page);
   }
   if (partnerSearchEnabled) {
     const browseRead = page.waitForResponse(
@@ -184,6 +188,9 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
         response.request().method() === 'POST' &&
         response.status() === 200,
     );
+    await openWorkspaceSearch(page);
+    // Backspace in the empty field leaves the Products page scope.
+    await goal.press('Backspace');
     await goal.fill('https');
     await goal.press('Enter');
     const searchScope = (await searchRead).request().headers();
@@ -213,6 +220,7 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   const ownerRead = page.waitForResponse(
     `${workspace}/v1/articles:find-by-sku?sku=HTTPS-PROOF`,
   );
+  await openWorkspaceSearch(page);
   await goal.fill('Find article HTTPS-PROOF');
   await goal.press('Enter');
   expect((await ownerRead).status()).toBe(200);
@@ -258,7 +266,9 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
         response.request().method() === 'GET'
       );
     }),
-    goal.fill('Browse suppliers').then(() => goal.press('Enter')),
+    openWorkspaceSearch(page)
+      .then(() => goal.fill('Browse suppliers'))
+      .then(() => goal.press('Enter')),
   ]);
   expect(partnerPage.status()).toBe(200);
   expect(partnerPage.request().headers()['x-erp4us-organization']).toBe(
@@ -497,6 +507,7 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
   await expect(status).toHaveText(/Results are incomplete/);
 
   const response = page.waitForResponse(`${workspace}/v1/partners:search`);
+  await openWorkspaceSearch(page);
   await goal.fill('Find customer https-c-026');
   await goal.press('Enter');
   const lookup = await response;
@@ -534,6 +545,7 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
     page.getByRole('heading', { name: 'Synthetic HTTPS Partner 026' }),
   ).toBeVisible();
 
+  await openWorkspaceSearch(page);
   await goal.fill('Find supplier HTTPS-C-025');
   const [supplierLookup] = await Promise.all([
     page.waitForResponse(`${workspace}/v1/partners:search`),
@@ -648,6 +660,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     if (new URL(request.url()).pathname === goalPath)
       methods.push(request.method());
   });
+  await openWorkspaceSearch(page);
   await goal.fill('Find article HTTPS-MODEL-MOTOR');
   await goal.press('Enter');
   await expect(
@@ -752,12 +765,12 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     sourceSha,
   );
 
-  await workspaceSearchTrigger(page).press('Enter');
-  const panel = page.locator('#workspace-goal-entry');
-  const consent = panel.getByRole('checkbox', {
-    name: /Allow model assistance/,
+  await openWorkspaceSearch(page);
+  const panel = workspaceSearchDialog(page).getByRole('region', {
+    name: 'Workspace conversation',
   });
-  await consent.check();
+  // A question (ending in "?") goes to the assistant on Enter.
+  await openWorkspaceSearch(page);
   await goal.fill('Which parts mention DeskProof motor?');
   const probeReply = page.waitForResponse(
     (response) =>
@@ -880,6 +893,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   await expect(
     assistant.getByRole('button', { name: 'Test mock connection' }),
   ).toHaveCount(0);
+  await openWorkspaceSearch(page);
   await goal.fill('Find article HTTPS-MODEL-MOTOR');
   await goal.press('Enter');
   await expect(
@@ -906,11 +920,10 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   expect((await foreignPolicy).status()).toBe(403);
   await expect(main.getByText('Access denied to model status.')).toBeVisible();
   await expect(assistant).toHaveCount(0);
-  await workspaceSearchTrigger(page).press('Enter');
+  await openWorkspaceSearch(page);
   await expect(evidence).toHaveCount(0);
   await expect(goal).toHaveValue('');
-  await expect(consent).not.toBeChecked();
-  await consent.check();
+  await openWorkspaceSearch(page);
   await goal.fill('Which parts mention DeskProof motor?');
   await goal.press('Enter');
   await expect(panel.getByRole('status')).toHaveText(

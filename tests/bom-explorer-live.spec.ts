@@ -126,10 +126,7 @@ print(json.dumps({
   await seed('MACHINE-B', secondMachine);
 
   await connectBomPlanner(page, identity.author, false);
-  await page.getByLabel('What do you want to do?').fill('Find BOMs machine');
-  await page
-    .getByRole('button', { name: 'Continue', exact: true })
-    .press('Enter');
+  await enterWorkspaceGoal(page, 'Find BOMs machine');
   await expect(
     page.getByRole('row').filter({ hasText: 'MACHINE-A/A' }),
   ).toBeVisible();
@@ -246,10 +243,7 @@ print(json.dumps({
   ).toHaveCount(0);
 
   await seed('MACHINE-B', secondMachine, 'B');
-  await page
-    .getByLabel('What do you want to do?')
-    .fill('Find BOMs MACHINE-B/A');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await enterWorkspaceGoal(page, 'Find BOMs MACHINE-B/A');
   await page.getByRole('link', { name: 'MACHINE-B/A', exact: true }).click();
   await page
     .getByRole('link', { name: 'Resolve a released revision by effectivity' })

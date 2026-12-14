@@ -12,6 +12,7 @@ import {
   openWorkspaceSearch,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
+import { enterWorkspaceGoal } from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -153,12 +154,7 @@ test('recovers a lost write result through the exact pin without repeating the w
     return route.fulfill({ json: preview });
   });
   await connectBomPlanner(page, 'synthetic-bom-planner');
-  await page
-    .getByLabel('What do you want to do?')
-    .fill('Define a BOM revision');
-  await page
-    .getByRole('button', { name: 'Continue', exact: true })
-    .press('Enter');
+  await enterWorkspaceGoal(page, 'Define a BOM revision');
   await draftBom(page, kit.sku, clip.sku, '4');
   await page
     .getByRole('region', { name: 'Define a BOM revision' })

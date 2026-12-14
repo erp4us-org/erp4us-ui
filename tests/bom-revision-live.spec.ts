@@ -100,12 +100,7 @@ print(json.dumps({
   ).toContainText('2 EA · FIELD-TRAY');
 
   await page.getByRole('link', { name: 'erp4us', exact: true }).click();
-  await page
-    .getByLabel('What do you want to do?')
-    .fill('Define a BOM revision');
-  await page
-    .getByRole('button', { name: 'Continue', exact: true })
-    .press('Enter');
+  await enterWorkspaceGoal(page, 'Define a BOM revision');
   const exact = page.getByRole('region', {
     name: 'Read an exact saved revision',
   });
@@ -149,3 +144,4 @@ import {
   selectCompanyScope,
   selectNovaMotion,
 } from './support/workspace-preferences';
+import { enterWorkspaceGoal } from './support/workspace-search';
