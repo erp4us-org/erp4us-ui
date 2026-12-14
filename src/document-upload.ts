@@ -138,6 +138,16 @@ export class DocumentUpload {
       })
     );
   });
+  protected readonly allDone = computed(() => {
+    const items = this.items().filter((item) => !item.unsupported);
+    return (
+      this.started() &&
+      items.length > 0 &&
+      items.every((item) => {
+        return item.task.state().kind === 'done';
+      })
+    );
+  });
   protected readonly uploadable = computed(
     () => this.items().filter((item) => !item.unsupported).length,
   );

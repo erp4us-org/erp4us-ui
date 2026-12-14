@@ -12,28 +12,76 @@ export function motorDatasheet(revision: string) {
   };
 }
 
+// Opens an Article from the Products catalog and selects its Documents tab.
+// The catalog page shows exactly this Article with an active policy; its other
+// reads stay with the calling fixture.
+export async function openArticleDocuments(
+  page: Page,
+  article: { id: string; sku: string; name: string; revision: number },
+) {
+  await page.route(`**/v1/articles/${article.id}/management`, (route) =>
+    route.fulfill({
+      json: {
+        article_id: article.id,
+        article_revision: article.revision,
+        lifecycle: 'active',
+        lifecycle_reason: null,
+        new_document_use: 'allowed',
+        standard_kind: null,
+        standard_references: [],
+        preferred: false,
+      },
+    }),
+  );
+  await page.route('**/v1/articles:catalog', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            ...article,
+            management: { lifecycle: 'active', preferred: false },
+          },
+        ],
+        next_after: null,
+        truncated: false,
+      },
+    }),
+  );
+  await page
+    .getByRole('navigation', { name: 'Modules' })
+    .getByRole('link', { name: 'Master data' })
+    .click();
+  await page
+    .getByRole('link', { name: article.sku, exact: true })
+    .press('Enter');
+  await page
+    .getByRole('navigation', { name: 'Article sections' })
+    .getByRole('link', { name: 'Documents', exact: true })
+    .click();
+}
+
+// New documents use the record's drop zone; a version uses the detail action.
 export async function uploadDatasheet(
   page: Page,
   revision: string,
   title?: string,
 ) {
-  await page
-    .getByRole('button', {
-      name: title ? 'Add PDF datasheet' : 'Add PDF version',
-    })
-    .press('Enter');
+  const file = motorDatasheet(revision);
   if (title) {
-    await expect(page.getByLabel('Document title')).toBeFocused();
-    await page.getByLabel('Document title').fill(title);
+    await page.locator('#record-document-files').setInputFiles(file);
+    const field = page.getByLabel('Title', { exact: true });
+    await expect(field).toHaveValue(`motor-${revision}`);
+    await field.fill(title);
+    await page
+      .getByRole('button', { name: 'Upload and publish', exact: true })
+      .press('Enter');
   } else {
-    await expect(page.getByLabel('PDF file', { exact: true })).toBeFocused();
+    await page.getByRole('button', { name: 'Add new version' }).press('Enter');
+    await page.locator('#document-upload-files').setInputFiles(file);
+    await page
+      .getByRole('button', { name: 'Upload and publish version' })
+      .press('Enter');
   }
-  await page
-    .getByLabel('PDF file', { exact: true })
-    .setInputFiles(motorDatasheet(revision));
-  await page
-    .getByRole('button', { name: 'Upload PDF', exact: true })
-    .press('Enter');
 }
 
 export async function expectDatasheetDownload(

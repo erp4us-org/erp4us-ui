@@ -1,6 +1,11 @@
-import { isArticleId } from './article-api';
+import { isArticleId, type Article } from './article-api';
 import { pimRequest } from './article-pim-editor';
+import {
+  articleSearchEvidence,
+  decodeArticleMatches,
+} from './article-search-api';
 import { readBoundedJson } from './bounded-json';
+import type { Message } from './messages';
 
 // Client for the Documents owner contract (documents-v1.yaml). Every call
 // carries the verified scope headers; Documents checks each reference with
@@ -867,4 +872,71 @@ export async function sha256(bytes: BufferSource): Promise<string> {
   return Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join(
     '',
   );
+}
+
+// Parses the bookmarkable list criteria; anything else makes the link invalid.
+export function documentCriteria(
+  params: Pick<URLSearchParams, 'getAll'> & { keys: readonly string[] },
+): DocumentFilters | null {
+  if (
+    params.keys.some(
+      (key) =>
+        !['tenant', 'organization', 'q', 'category', 'type', 'sort'].includes(
+          key,
+        ) || params.getAll(key).length !== 1,
+    )
+  )
+    return null;
+  const [q] = params.getAll('q');
+  const [category] = params.getAll('category');
+  const [mediaType] = params.getAll('type');
+  const [sort] = params.getAll('sort');
+  const matchedSort = documentSorts.find((choice) => choice === sort);
+  if (
+    (q !== undefined && !validDocumentQuery(q)) ||
+    (category !== undefined && !validCategoryCode(category)) ||
+    (mediaType !== undefined && !validMediaType(mediaType)) ||
+    (sort !== undefined && !matchedSort)
+  )
+    return null;
+  return {
+    q: q?.trim(),
+    category,
+    mediaType,
+    sort: matchedSort,
+  };
+}
+
+// Reads one Article by exact SKU from its owner, to link a document to it.
+export async function findLinkArticle(
+  owner: {
+    headers: Record<string, string>;
+    signal: AbortSignal;
+  },
+  sku: string,
+): Promise<{ value: Article } | { message: Message }> {
+  const filter = { kind: 'sku', value: sku } as const;
+  try {
+    const response = await fetch(
+      articleSearchEvidence(filter),
+      pimRequest(owner.headers, owner.signal),
+    );
+    if (response.status === 401 || response.status === 403)
+      return { message: 'denied' };
+    if (response.status === 404) return { message: 'articleSearchEmpty' };
+    if (response.status !== 200) return { message: 'unavailable' };
+    const value = await readBoundedJson(response, 16 * 1024);
+    const row =
+      value && typeof value === 'object'
+        ? (value as Record<string, unknown>)
+        : null;
+    const match =
+      row?.['tenant_id'] === owner.headers['X-Erp4us-Tenant'] &&
+      row?.['organization_id'] === owner.headers['X-Erp4us-Organization']
+        ? decodeArticleMatches(value, filter)?.matches[0]
+        : undefined;
+    return match ? { value: match } : { message: 'unavailable' };
+  } catch {
+    return { message: 'unavailable' };
+  }
 }

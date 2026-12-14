@@ -304,6 +304,7 @@
         <erp-bom-article-picker
           fieldId="document-link-article"
           [connect]="articleOwner"
+          [read]="findArticle"
           [disabled]="working()"
           (selected)="chooseArticle($event)"
         />

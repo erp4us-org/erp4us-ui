@@ -155,7 +155,13 @@ function initialScenario(mode) {
     stockRuns: rehearsal ? createStockRunScenario(session.actor_id) : null,
     notificationState: 'unread',
     modelPolicy: initialModelPolicy(mode),
-    documents: newDocumentsScenario(),
+    documents: newDocumentsScenario(
+      `${tenant}/${organization}`,
+      session.actor_id,
+      ['NM-MOTOR-24', 'NM-MOTOR-48'].map(
+        (sku) => articles.find((article) => article.sku === sku)?.id,
+      ),
+    ),
     partialFulfillment: createPartialScenario(session.actor_id),
     kanban: createKanbanScenario(session.actor_id),
   };

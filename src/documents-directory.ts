@@ -26,13 +26,12 @@ import {
   documentsRoute,
 } from './document-types';
 import {
+  documentCriteria,
   documentGrants,
   documentSorts,
   listDocuments,
   readDocumentVersion,
-  validCategoryCode,
   validDocumentQuery,
-  validMediaType,
   type DocumentFilters,
   type DocumentPage,
   type DocumentRecord,
@@ -50,44 +49,10 @@ import {
 } from './record-links';
 import { Feedback, ListPanel, PageHeading, type Crumb } from './ui';
 
-const filterKeys = ['q', 'category', 'type', 'sort'] as const;
-
 type Result =
   | { kind: 'loading' }
   | { kind: 'error'; message: Message }
   | { kind: 'ready'; page: DocumentPage };
-
-// Parses the bookmarkable list criteria; anything else makes the link invalid.
-function criteria(
-  params: Pick<URLSearchParams, 'getAll'> & { keys: readonly string[] },
-): DocumentFilters | null {
-  if (
-    params.keys.some(
-      (key) =>
-        !['tenant', 'organization', ...filterKeys].includes(key) ||
-        params.getAll(key).length !== 1,
-    )
-  )
-    return null;
-  const [q] = params.getAll('q');
-  const [category] = params.getAll('category');
-  const [mediaType] = params.getAll('type');
-  const [sort] = params.getAll('sort');
-  const matchedSort = documentSorts.find((choice) => choice === sort);
-  if (
-    (q !== undefined && !validDocumentQuery(q)) ||
-    (category !== undefined && !validCategoryCode(category)) ||
-    (mediaType !== undefined && !validMediaType(mediaType)) ||
-    (sort !== undefined && !matchedSort)
-  )
-    return null;
-  return {
-    q: q?.trim(),
-    category,
-    mediaType,
-    sort: matchedSort,
-  };
-}
 
 // The central document list: every document of the selected scope that
 // the owners let this user read, found through the Workspace search and the
@@ -131,7 +96,7 @@ export class DocumentsDirectory {
   });
   private readonly scope = computed(() => recordLinkScope(this.params()));
   protected readonly filters = computed(() =>
-    this.documentId() ? {} : criteria(this.params()),
+    this.documentId() ? {} : documentCriteria(this.params()),
   );
   protected readonly access = computed((): Message | null => {
     const scope = this.scope();

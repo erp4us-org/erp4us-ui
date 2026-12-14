@@ -34,6 +34,7 @@ import { Preferences } from './preferences';
         type="file"
         tabindex="-1"
         [id]="fieldId()"
+        [attr.aria-label]="t()(action())"
         [accept]="accept"
         [multiple]="multiple()"
         [disabled]="disabled()"

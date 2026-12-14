@@ -55,6 +55,7 @@ import {
   type DocumentSubject,
   type DocumentVersion,
   type MetadataChange,
+  findLinkArticle,
 } from './documents-api';
 import { documentFailure, DocumentsContext } from './documents-context';
 import type { Message } from './messages';
@@ -344,6 +345,7 @@ export class DocumentDetail {
     return message ? this.t()(message) : code;
   }
 
+  protected readonly findArticle = findLinkArticle;
   protected readonly articleOwner = (signal: AbortSignal) => {
     const context = this.documents.context();
     return {
