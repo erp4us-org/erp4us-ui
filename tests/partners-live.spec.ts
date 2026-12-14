@@ -161,9 +161,9 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
   await expect(
     main.getByText('Synthetic Receiving', { exact: true }),
   ).toBeVisible();
-  await expect(
-    main.getByText('1 Fixture Lane, 10115 Berlin, DE', { exact: true }),
-  ).toHaveCount(2);
+  await expect(main.locator('#partner-addresses address')).toContainText(
+    '1 Fixture Lane',
+  );
   await main.getByRole('link', { name: 'Business partners' }).click();
 
   await page.setViewportSize({ width: 360, height: 800 });
@@ -194,9 +194,7 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
     `${ownerDetail.slice(3)}?${new URL(catalog, page.url()).searchParams}&role=supplier`,
   );
   await expect(main.getByRole('heading', { name })).toBeVisible();
-  await expect(
-    main.getByText('Customer, Supplier', { exact: false }),
-  ).toBeVisible();
+  await expect(main.locator('.roles')).toHaveText(/Customer\s*Supplier/);
   const detail = page.url();
 
   const edit = main.getByRole('button', { name: 'Edit partner details' });

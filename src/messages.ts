@@ -36,6 +36,7 @@ import { warehouseDe, warehouseEn } from './warehouse-messages';
 import { kanbanDe, kanbanEn } from './kanban-messages';
 import { quotationDe, quotationEn } from './quotation-messages';
 import { navigatorDe, navigatorEn } from './navigator-messages';
+import { partnerPageDe, partnerPageEn } from './partner-page-messages';
 import {
   partialFulfillmentDe,
   partialFulfillmentEn,
@@ -52,6 +53,7 @@ const en = {
   ...kanbanEn,
   ...quotationEn,
   ...navigatorEn,
+  ...partnerPageEn,
   ...partialFulfillmentEn,
   ...classificationEn,
   ...classificationHelpEn,
@@ -1481,6 +1483,7 @@ const de: typeof en = {
   ...kanbanDe,
   ...quotationDe,
   ...navigatorDe,
+  ...partnerPageDe,
   ...partialFulfillmentDe,
   ...classificationDe,
   ...classificationHelpDe,
