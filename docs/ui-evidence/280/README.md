@@ -30,6 +30,17 @@ values.
 
 ## Evidence
 
+These captures are from the running Angular mock build and the `stock-runs`
+scenario. See [capture metadata](capture.json) for the UI revision, routes,
+viewports and locale.
+
+| Running view | What to check |
+| --- | --- |
+| [Released BOMs](released-boms.png) | The existing directory filters the released revisions, with search in the shared Workspace goal. |
+| [Completion review](actuals-review.png) | The bin, BOM pin, measured inputs, 7 good pieces and 3 unexplained are visible before recording. |
+| [Posted blank stock and journal](blank-posted.png) | Separate stock and movement tables show 7 free blanks, two input debits and one output credit. |
+| [Posted shaft on mobile](shaft-posted-mobile.png) | The two owner statuses, pinned revision and readable bin appear in a 390 px viewport. |
+
 `ERP4US_STOCK_RUN_MOCK_E2E=1 npm run test:e2e -- tests/stock-run.spec.ts --grep 'mock profile:' --workers=1`
 runs the sandbox walkthrough and captures the released BOM directory,
 completion review, posted blanks and a 390 px posted-shaft detail.
