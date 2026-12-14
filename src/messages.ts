@@ -509,6 +509,7 @@ const en = {
   tableScrollHint:
     'Scroll sideways for more columns. Use the arrow keys when the table region is focused.',
   salesOrderTotal: 'Order total',
+  salesOrderLine: 'Order line',
   salesNoOrders: 'No orders in this organization.',
   salesOrderStatus: 'Status',
   salesActions: 'Actions',
@@ -1966,6 +1967,7 @@ const de: typeof en = {
   tableScrollHint:
     'Seitlich scrollen für weitere Spalten. Im fokussierten Tabellenbereich die Pfeiltasten verwenden.',
   salesOrderTotal: 'Auftragssumme',
+  salesOrderLine: 'Auftragsposition',
   salesNoOrders: 'Keine Aufträge in dieser Organisation.',
   salesOrderStatus: 'Status',
   salesActions: 'Aktionen',
