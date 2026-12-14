@@ -213,7 +213,14 @@ test('fixture: missing wiring, denial, disabled, unavailable, budget and invalid
     'The assistant did not return usable owner evidence.',
     'The assistant did not return usable owner evidence.',
   ]) {
+    // Consecutive identical notices must not let the next request start early.
+    const answered = page.waitForResponse(
+      (response) =>
+        response.url().endsWith(goal) &&
+        response.request().method() === 'POST',
+    );
     await prompt.press('Enter');
+    await answered;
     await expect(status).toHaveText(text);
     await expect(panel.getByRole('link', { name: /FIX-MOTOR/ })).toHaveCount(0);
   }
