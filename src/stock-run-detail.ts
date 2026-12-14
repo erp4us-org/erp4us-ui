@@ -24,6 +24,8 @@ import {
   bomReadGrant,
   readBomDetail,
 } from './bom-explorer-api';
+import { BusinessDocuments } from './business-documents';
+import { documentReadGrant } from './documents-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
@@ -52,6 +54,7 @@ import {
 @Component({
   selector: 'erp-stock-run-detail',
   imports: [
+    BusinessDocuments,
     PageHeading,
     Feedback,
     Section,
@@ -71,6 +74,11 @@ import {
 export class StockRunDetail {
   readonly id = input.required<string>();
   private readonly api = inject(ArticleApi);
+  // Documents check the owner read again; the grant only hides the section.
+  protected readonly documentScope = computed(() => this.api.grant());
+  protected readonly canReadDocuments = computed(
+    () => this.api.grant()?.permissions.includes(documentReadGrant) ?? false,
+  );
   private readonly injector = inject(Injector);
   private readonly lifetime = new AbortController();
   private readonly context = this.api.scopedContext();

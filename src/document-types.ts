@@ -17,6 +17,8 @@ export interface DocumentFormat {
   readonly extensions: readonly string[];
   readonly icon: Type<unknown>;
   readonly upload: boolean;
+  // A stricter owner limit than the general per-file limit, in bytes.
+  readonly maxBytes?: number;
   // Rendering an owner-verified copy is safe only for inert formats.
   readonly preview: 'image' | 'text' | null;
   readonly mail?: true;
@@ -71,15 +73,14 @@ export const documentFormats: readonly DocumentFormat[] = [
     upload: true,
     preview: 'text',
   },
-  // Native mail is accepted by Documents only from Backend erp4us#621
-  // (PR #622). Enable upload when the pinned owner contract includes it.
+  // Native mail is stored as evidence (Documents 1.2.0, Backend erp4us#622).
   // Mail is never previewed: its content is untrusted and may be active.
   {
     mediaType: 'message/rfc822',
     label: 'documentTypeEml',
     extensions: ['.eml'],
     icon: LucideMail,
-    upload: false,
+    upload: true,
     preview: null,
     mail: true,
   },
@@ -88,7 +89,8 @@ export const documentFormats: readonly DocumentFormat[] = [
     label: 'documentTypeMsg',
     extensions: ['.msg'],
     icon: LucideMail,
-    upload: false,
+    upload: true,
+    maxBytes: 4 * 1024 * 1024,
     preview: null,
     mail: true,
   },
@@ -127,11 +129,10 @@ export const uploadAccept = documentFormats
   .join(',');
 
 // Business records that can carry documents. `available` kinds have a
-// shipped owner read and attach decision in the pinned Documents contract
-// and an integrated view in this Workspace. `owner-pending` kinds are named
-// by Backend erp4us#621 (PR #622) but not yet part of the pinned contract.
-// `no-owner` records have no Documents reference kind at all.
-export type DocumentSubjectStatus = 'available' | 'owner-pending' | 'no-owner';
+// scoped owner read and attach decision in Documents 1.2.0 (Backend
+// erp4us#622); `route` names the Workspace page that reads the same record,
+// where one exists. `no-owner` records have no Documents reference kind yet.
+export type DocumentSubjectStatus = 'available' | 'no-owner';
 export interface DocumentSubjectType {
   readonly area: string;
   readonly label: Message;
@@ -143,6 +144,22 @@ export interface DocumentSubjectType {
   readonly route?: (id: string) => readonly string[];
 }
 
+const partnerType = {
+  kind: 'partner',
+  status: 'available',
+  read: ['master-data.partner.read'],
+  attach: ['master-data.partner.read', 'master-data.partner.details.write'],
+  route: (id: string) => ['/partners', id],
+} as const;
+const supplierQuoteType = {
+  status: 'available',
+  read: ['procurement.supplier-quote-draft.read'],
+  attach: [
+    'procurement.supplier-quote-draft.read',
+    'procurement.supplier-quote-draft.write',
+  ],
+} as const;
+
 export const documentSubjectTypes: readonly DocumentSubjectType[] = [
   {
     area: 'article',
@@ -153,59 +170,67 @@ export const documentSubjectTypes: readonly DocumentSubjectType[] = [
     attach: ['master-data.article.read', 'master-data.article.rename'],
     route: (id) => ['/products', id],
   },
+  // Customers and suppliers are both partners in Master Data.
+  { area: 'customer', label: 'documentSubjectCustomer', ...partnerType },
+  { area: 'supplier', label: 'documentSubjectSupplier', ...partnerType },
   {
-    area: 'customer',
-    label: 'documentSubjectCustomer',
-    kind: 'partner',
-    status: 'owner-pending',
-    read: ['master-data.partner.read'],
-    attach: ['master-data.partner.read', 'master-data.partner.details.write'],
-  },
-  {
-    area: 'supplier',
-    label: 'documentSubjectSupplier',
-    kind: 'partner',
-    status: 'owner-pending',
-    read: ['master-data.partner.read'],
-    attach: ['master-data.partner.read', 'master-data.partner.details.write'],
-  },
-  {
+    // No Workspace page reads a saved quotation yet.
     area: 'sales-quotation',
     label: 'documentSubjectSalesQuotation',
     kind: 'sales-quotation',
-    status: 'owner-pending',
+    status: 'available',
     read: ['sales.quotation.read'],
     attach: ['sales.quotation.read', 'sales.quotation.draft.write'],
   },
   {
+    // Single-line orders only; partial orders have no Documents mapping.
     area: 'sales-order',
     label: 'documentSubjectSalesOrder',
     kind: 'sales-order',
-    status: 'owner-pending',
+    status: 'available',
     read: ['sales.order.read'],
     attach: ['sales.order.read', 'sales.order.draft.create'],
+    route: (id) => ['/sales/orders', id],
   },
   {
     area: 'supplier-quotation',
     label: 'documentSubjectSupplierQuotation',
     kind: 'supplier-quotation',
-    status: 'owner-pending',
-    read: ['procurement.supplier-quote-draft.read'],
-    attach: [
-      'procurement.supplier-quote-draft.read',
-      'procurement.supplier-quote-draft.write',
-    ],
+    ...supplierQuoteType,
+    route: (id) => ['/supplier-quote-drafts', id],
   },
   {
+    // A separate owner namespace, even for the same draft UUID.
+    area: 'configured-supplier-quotation',
+    label: 'documentSubjectSupplierQuotation',
+    kind: 'configured-supplier-quotation',
+    ...supplierQuoteType,
+  },
+  {
+    // v1 issued orders; exact-v2 orders have no Documents mapping.
     area: 'purchase-order',
     label: 'documentSubjectPurchaseOrder',
     kind: 'purchase-order',
-    status: 'owner-pending',
+    status: 'available',
     read: ['procurement.purchase-order.read'],
     attach: [
       'procurement.purchase-order.read',
       'procurement.purchase-order.issue',
     ],
+    route: (id) => ['/purchase-orders', id],
+  },
+  {
+    // Completed standalone whole-EA runs; measured runs have no mapping.
+    area: 'stock-run',
+    label: 'documentSubjectStockRun',
+    kind: 'stock-run-completion',
+    status: 'available',
+    read: ['manufacturing.stock-run.read'],
+    attach: [
+      'manufacturing.stock-run.read',
+      'manufacturing.stock-run.complete',
+    ],
+    route: (id) => ['/manufacturing/stock-runs', id],
   },
   {
     area: 'manufacturing-order',
@@ -241,11 +266,9 @@ export const documentSubjectTypes: readonly DocumentSubjectType[] = [
   },
 ];
 
-// Owner kinds without a single business area above, named by Documents.
+// A partner reference does not say whether it is a customer or a supplier.
 const otherKinds: Record<string, Message> = {
   partner: 'documentSubjectPartner',
-  'configured-supplier-quotation': 'documentSubjectSupplierQuotation',
-  'stock-run-completion': 'documentSubjectStockRun',
 };
 
 export function subjectType(kind: string): DocumentSubjectType | undefined {

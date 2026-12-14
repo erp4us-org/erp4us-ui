@@ -176,14 +176,14 @@ export class DocumentUpload {
       const format = formatForFile(file.name);
       const unsupported: Message | null = !format
         ? 'documentsTypeUnsupported'
-        : format.mail && !format.upload
-          ? 'documentsMailPending'
-          : !format.upload
-            ? 'documentsTypeUnsupported'
-            : !validFileName(file.name.trim())
-              ? 'documentsFileNameInvalid'
-              : file.size < 1 || file.size > documentByteLimit
-                ? 'documentsFileSizeInvalid'
+        : !format.upload
+          ? 'documentsTypeUnsupported'
+          : !validFileName(file.name.trim())
+            ? 'documentsFileNameInvalid'
+            : file.size < 1 || file.size > documentByteLimit
+              ? 'documentsFileSizeInvalid'
+              : format.maxBytes && file.size > format.maxBytes
+                ? 'documentsMailSizeInvalid'
                 : null;
       return {
         key: this.nextKey++,

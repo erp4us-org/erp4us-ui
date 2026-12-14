@@ -376,11 +376,14 @@ test('fixture: an editor changes details after a conflict and links the same fil
   expect(unexpected).toEqual([]);
 });
 
-test('fixture: several dropped files upload one by one; e-mail and unknown types stay local', async ({
+test('fixture: several dropped files upload one by one; oversized Outlook mail and unknown types stay local', async ({
   page,
   baseURL,
 }) => {
   const staged: Record<string, unknown>[] = [];
+  const eml = Buffer.from(
+    'From: buyer@example.invalid\r\nDate: Thu, 10 Dec 2026 10:12:00 +0100\r\n\r\nOK\r\n',
+  );
   const uploads = new Map<
     string,
     { receipt: Record<string, unknown>; declaration: Record<string, unknown> }
@@ -474,7 +477,16 @@ test('fixture: several dropped files upload one by one; e-mail and unknown types
     {
       name: 'supplier-confirmation.eml',
       mimeType: 'message/rfc822',
-      buffer: Buffer.from('From: buyer@example.invalid\nDate: x\n\nOK\n'),
+      buffer: eml,
+    },
+    {
+      // Documents caps Outlook mail at 4 MiB below the general limit.
+      name: 'large-thread.msg',
+      mimeType: 'application/vnd.ms-outlook',
+      buffer: Buffer.concat([
+        Buffer.from('d0cf11e0a1b11ae1', 'hex'),
+        Buffer.alloc(4 * 1024 * 1024),
+      ]),
     },
     {
       name: 'drawing.dwg',
@@ -483,8 +495,10 @@ test('fixture: several dropped files upload one by one; e-mail and unknown types
     },
   ]);
   const files = page.getByRole('list', { name: 'Selected files' });
-  await expect(files.getByRole('listitem')).toHaveCount(4);
-  await expect(files).toContainText('E-mail files (.eml, .msg) are recognized');
+  await expect(files.getByRole('listitem')).toHaveCount(5);
+  await expect(files).toContainText(
+    'Outlook e-mail files (.msg) can be at most 4 MiB.',
+  );
   await expect(files).toContainText('This file type is not supported.');
   await page.getByText('Category and description (optional)').click();
   await page.getByLabel('Category').selectOption('test-report');
@@ -508,6 +522,138 @@ test('fixture: several dropped files upload one by one; e-mail and unknown types
       media_type: 'text/csv',
       document: expect.objectContaining({ title: 'winding' }),
     }),
+    expect.objectContaining({
+      file_name: 'supplier-confirmation.eml',
+      media_type: 'message/rfc822',
+      sha256: sha(eml),
+      document: expect.objectContaining({ title: 'supplier-confirmation' }),
+    }),
   ]);
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: an issued purchase order lists its supplier mail; the mail is offered only as a download', async ({
+  page,
+  baseURL,
+}) => {
+  const orderId = '00000002-0000-4000-8000-000000000001';
+  const supplierId = '00000004-0000-4000-8000-000000000001';
+  const number = 'PO-00000001';
+  const mail = Buffer.from(
+    'From: orders@fix-sup.example\r\nDate: Thu, 10 Dec 2026 10:12:00 +0100\r\nContent-Type: text/html\r\n\r\n<script>alert(1)</script>\r\n',
+  );
+  const confirmation: DocumentFixture = {
+    ...documentRecord(
+      '7a3c1b52-0d4e-4f1a-9b6c-5e2f8d1a0c34',
+      'Supplier order confirmation',
+      {
+        name: 'supplier-confirmation.eml',
+        type: 'message/rfc822',
+        size: mail.length,
+      },
+      [],
+      { category: 'test-report' },
+    ),
+    references: [
+      { kind: 'purchase-order', id: orderId, linked_at: date },
+      { kind: 'partner', id: supplierId, linked_at: date },
+    ],
+  };
+  const lists: Record<string, string>[] = [];
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    [...reader, 'procurement.purchase-order.read', 'master-data.partner.read'],
+    async (route, url) => {
+      const key = `${route.request().method()} ${url.pathname}`;
+      if (key === 'GET /v1/procurement/purchase-orders')
+        return route.fulfill({
+          json: {
+            items: [
+              {
+                plan_id: '00000001-0000-4000-8000-000000000001',
+                batch_id: '00000005-0000-4000-8000-000000000001',
+                issued_at: '2026-12-10T09:46:40Z',
+                state: 'issued',
+                currency: 'EUR',
+                purchase_order_number: number,
+                order: {
+                  purchase_order_id: orderId,
+                  supplier: {
+                    id: supplierId,
+                    code: 'FIX-SUP',
+                    name: 'Reference Supplier',
+                  },
+                  total: '8.00',
+                  lines: [
+                    {
+                      purchase_line_id: '00000003-0000-4000-8000-000000000001',
+                      sku: 'FIX-A',
+                      revision: 'A',
+                      unit: 'EA',
+                      pieces: '4',
+                      unit_price: '2.00',
+                      line_total: '8.00',
+                    },
+                  ],
+                },
+                receipt_evidence: [
+                  {
+                    purchase_line_id: '00000003-0000-4000-8000-000000000001',
+                    state: 'unknown',
+                    received_pieces: null,
+                    through_receipt_sequence: null,
+                    projected_at: null,
+                  },
+                ],
+              },
+            ],
+            next_cursor: null,
+          },
+        });
+      if (key === `GET ${root}/categories`)
+        return route.fulfill({ json: categories });
+      if (key === `GET ${root}`) {
+        lists.push(Object.fromEntries(url.searchParams));
+        return route.fulfill({
+          json: { items: [confirmation], next_cursor: null },
+        });
+      }
+      if (key === `GET ${root}/${confirmation.document_id}`)
+        return route.fulfill({ json: confirmation });
+      if (key === `GET ${root}/${confirmation.document_id}/versions`)
+        return route.fulfill({ json: [version(confirmation, sha(mail))] });
+      return undefined;
+    },
+  );
+  await page
+    .getByRole('navigation', { name: 'Modules' })
+    .getByRole('link', { name: 'Purchase orders' })
+    .click();
+  await page.getByRole('link', { name: number }).click();
+  await expect(page.getByRole('heading', { name: number })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Supplier order confirmation' }),
+  ).toBeVisible();
+  expect(lists[0]).toEqual({
+    entity_kind: 'purchase-order',
+    entity_id: orderId,
+    limit: '25',
+  });
+  // Without the owner's attach grant the page offers no upload.
+  await expect(page.locator('#record-document-files')).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Supplier order confirmation' }).click();
+  await expect(
+    page.getByText('E-mail file: download it to open it in your mail program.'),
+  ).toBeVisible();
+  await expect(page.locator('main iframe, main script')).toHaveCount(0);
+  await expect(page.getByText('alert(1)')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Partner' })).toBeVisible();
+  const audit = await new AxeBuilder({ page })
+    .include('main')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze();
+  expect(audit.violations).toEqual([]);
   expect(unexpected).toEqual([]);
 });

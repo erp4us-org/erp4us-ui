@@ -1,8 +1,8 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
-// In-memory Documents owner for `start:mock`, following documents-v1.yaml at
-// the UI's pinned Backend. Article is the only reference kind with an owner
-// here; native mail is not accepted, as on the pinned owner.
+// In-memory Documents owner for `start:mock`, following documents-v1.yaml
+// 1.2.0 (Backend erp4us#622). The simulation passes the owner records it
+// serves per reference kind, with the read and attach grants of that owner.
 const root = '/v1/documents';
 const read = 'documents.document.read';
 const directory = 'documents.directory.read';
@@ -11,9 +11,8 @@ const download = 'documents.version.read';
 const metadata = 'documents.metadata.write';
 const linkWrite = 'documents.link.write';
 const audit = 'documents.audit.read';
-const articleRead = 'master-data.article.read';
-const articleAttach = 'master-data.article.rename';
 const limit = 10 * 1024 * 1024;
+const msgLimit = 4 * 1024 * 1024;
 const now = () => new Date().toISOString();
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const deadline = (seconds) =>
@@ -33,6 +32,17 @@ const formats = {
       return false;
     }
   },
+  // Header block with From and Date; the body is never interpreted.
+  'message/rfc822': (bytes) => {
+    const text = bytes.subarray(0, 64 * 1024).toString('latin1');
+    const end = text.search(/\r?\n\r?\n/);
+    const head = end < 0 ? '' : text.slice(0, end);
+    return /^From:\s*\S/im.test(head) && /^Date:\s*\S/im.test(head);
+  },
+  // A compound file container only; the mock does not check IPM.Note.
+  'application/vnd.ms-outlook': (bytes) =>
+    bytes.length <= msgLimit &&
+    bytes.subarray(0, 8).equals(Buffer.from('d0cf11e0a1b11ae1', 'hex')),
 };
 const categories = [
   { code: 'datasheet', name: 'Datasheet', description: null },
@@ -58,10 +68,16 @@ function syntheticPdf(title) {
 }
 
 // Synthetic records so the overview and detail are not empty on start.
-export function newDocumentsScenario(scope, actor, articleIds = []) {
+export function newDocumentsScenario(
+  scope,
+  actor,
+  articleIds = [],
+  purchase = null,
+) {
   const documents = new Map();
   const auditLog = new Map();
   const [motor24, motor48] = articleIds;
+  const article = (id) => ({ kind: 'article', id });
   const seed = (title, category, fileName, mediaType, bytes, refs, at) => {
     const id = randomUUID();
     documents.set(id, {
@@ -73,11 +89,7 @@ export function newDocumentsScenario(scope, actor, articleIds = []) {
       revision: 1,
       createdAt: at,
       updatedAt: at,
-      references: refs.map((ref) => ({
-        kind: 'article',
-        id: ref,
-        linked_at: at,
-      })),
+      references: refs.map((ref) => ({ ...ref, linked_at: at })),
       versions: [
         {
           document_id: id,
@@ -110,7 +122,7 @@ export function newDocumentsScenario(scope, actor, articleIds = []) {
       'nm-motor-48-datasheet.pdf',
       'application/pdf',
       syntheticPdf('Synthetic servo motor datasheet'),
-      [motor48],
+      [article(motor48)],
       '2026-12-02T09:15:00Z',
     );
     if (motor24)
@@ -120,10 +132,34 @@ export function newDocumentsScenario(scope, actor, articleIds = []) {
         'winding-test.csv',
         'text/csv',
         Buffer.from('sku,ohm\nNM-MOTOR-24,1.82\nNM-MOTOR-48,0.94\n'),
-        [motor24, motor48],
+        [article(motor24), article(motor48)],
         '2026-12-03T14:40:00Z',
       );
   }
+  if (purchase)
+    seed(
+      'Supplier order confirmation',
+      'correspondence',
+      'supplier-confirmation.eml',
+      'message/rfc822',
+      Buffer.from(
+        [
+          `From: orders@${purchase.supplierCode.toLowerCase()}.example`,
+          'To: purchasing@novamotion.example',
+          'Date: Thu, 10 Dec 2026 10:12:00 +0100',
+          `Subject: Confirmation ${purchase.number}`,
+          'Content-Type: text/plain; charset=utf-8',
+          '',
+          `We confirm ${purchase.number} as ordered. Synthetic example.`,
+          '',
+        ].join('\r\n'),
+      ),
+      [
+        { kind: 'purchase-order', id: purchase.id },
+        { kind: 'partner', id: purchase.supplierId },
+      ],
+      '2026-12-10T09:20:00Z',
+    );
   return { documents, uploads: new Map(), grants: new Map(), audit: auditLog };
 }
 
@@ -178,21 +214,32 @@ export async function simulateDocuments(
     response,
     path,
     query,
-    records,
     json,
     send,
     scoped,
     reject,
     actor,
+    owners,
+    allowed,
   },
 ) {
   const { documents, uploads, grants } = state;
   const { method } = request;
   const scope = `${request.headers['x-erp4us-tenant']}/${request.headers['x-erp4us-organization']}`;
-  const matches = (id) => records.some((article) => article.id === id);
+  // Every referenced owner must still allow the read, as in Documents.
+  const owned = (ref) => {
+    const owner = Object.hasOwn(owners, ref?.kind) ? owners[ref.kind] : null;
+    return owner && allowed(...owner.read) && owner.ids.includes(ref.id)
+      ? owner
+      : null;
+  };
   const canRead = (item) =>
-    item?.scope === scope &&
-    item.references.every((ref) => ref.kind === 'article' && matches(ref.id));
+    item?.scope === scope && item.references.every((ref) => owned(ref));
+  const canAttach = (references) =>
+    references.every((ref) => {
+      const owner = owned(ref);
+      return owner && allowed(...owner.attach);
+    });
   const missing = () => reject(404, 'document_not_found');
   const reply = (value, status = 200) => send(response, status, value);
   const record = (item, action, outcome, version = null) => {
@@ -216,9 +263,10 @@ export async function simulateDocuments(
     const entity = query.get('entity_id');
     if (!kind !== !entity)
       return reject(400, 'entity_kind and entity_id must be used together');
-    const grants = entity ? [read, articleRead] : [read, directory];
-    return scoped(grants, () => {
-      if (entity && (kind !== 'article' || !matches(entity))) return missing();
+    if (entity && !Object.hasOwn(owners, kind))
+      return reject(400, 'unsupported_entity_kind');
+    return scoped(entity ? [read] : [read, directory], () => {
+      if (entity && !owned({ kind, id: entity })) return missing();
       const terms = query.has('q') ? words(query.get('q')) : [];
       if (query.has('q') && !terms.length)
         return reject(400, 'q needs at least one letter or digit');
@@ -234,7 +282,10 @@ export async function simulateDocuments(
         .filter(
           (item) =>
             canRead(item) &&
-            (!entity || item.references.some((ref) => ref.id === entity)) &&
+            (!entity ||
+              item.references.some(
+                (ref) => ref.kind === kind && ref.id === entity,
+              )) &&
             (!query.has('category') ||
               item.category === query.get('category')) &&
             (!query.has('media_type') ||
@@ -258,7 +309,7 @@ export async function simulateDocuments(
   if (method === 'GET' && id === 'categories' && !action)
     return scoped([read], () => reply(categories));
   if (id === 'uploads')
-    return scoped([upload, articleRead, articleAttach], async () => {
+    return scoped([upload], async () => {
       if (method === 'POST' && !action) {
         const declaration = await json(request);
         if (
@@ -269,7 +320,13 @@ export async function simulateDocuments(
           declaration.size_bytes < 1
         )
           return reject(422, 'invalid_declaration');
-        if (declaration.size_bytes > limit) return reject(413, 'file_limit');
+        if (
+          declaration.size_bytes >
+          (declaration.media_type === 'application/vnd.ms-outlook'
+            ? msgLimit
+            : limit)
+        )
+          return reject(413, 'file_limit');
         const original = [...uploads.values()].find(
           (item) =>
             item.scope === scope &&
@@ -285,6 +342,7 @@ export async function simulateDocuments(
           existing?.references ?? declaration.document?.references;
         if (!references?.length || !canRead({ scope, references }))
           return missing();
+        if (!canAttach(references)) return reject(403, 'attach_denied');
         if (
           declaration.document?.category &&
           !categories.some(({ code }) => code === declaration.document.category)
@@ -387,7 +445,7 @@ export async function simulateDocuments(
       return missing();
     });
   if (id === 'downloads' && method === 'POST' && !version)
-    return scoped([download, articleRead], async () => {
+    return scoped([download], async () => {
       const grant = grants.get(action);
       const body = await json(request);
       if (!grant || grant.secret !== body?.grant || !canRead(grant.document))
@@ -412,7 +470,7 @@ export async function simulateDocuments(
     });
   const item = documents.get(id);
   if (method === 'GET' && action === 'audit' && !version)
-    return scoped([audit, read, articleRead], () => {
+    return scoped([audit, read], () => {
       if (!canRead(item)) return missing();
       const entries = state.audit.get(item.id) ?? [];
       const start = Number(query.get('cursor') ?? 0);
@@ -423,7 +481,7 @@ export async function simulateDocuments(
       });
     });
   if (method === 'GET')
-    return scoped([read, articleRead], () => {
+    return scoped([read], () => {
       if (!canRead(item)) return missing();
       if (!action) return reply(documentView(item));
       if (action !== 'versions' || operation) return missing();
@@ -432,7 +490,7 @@ export async function simulateDocuments(
       return entry ? reply(versionView(entry)) : missing();
     });
   if (method === 'PATCH' && !action)
-    return scoped([metadata, read, articleRead], async () => {
+    return scoped([metadata, read], async () => {
       if (!canRead(item)) return missing();
       const body = await json(request);
       if (!body || body.expected_revision !== item.revision)
@@ -454,14 +512,20 @@ export async function simulateDocuments(
       return reply(documentView(item));
     });
   if (action === 'links')
-    return scoped([linkWrite, articleRead, articleAttach], async () => {
+    return scoped([linkWrite], async () => {
       if (!canRead(item)) return missing();
       if (method === 'POST' && !version) {
         const body = await json(request);
         const target = body?.reference;
-        if (target?.kind !== 'article') return reject(422, 'unknown_kind');
-        if (!matches(target.id)) return missing();
-        if (item.references.some((ref) => ref.id === target.id))
+        if (!Object.hasOwn(owners, target?.kind))
+          return reject(422, 'unknown_kind');
+        if (!owned(target)) return missing();
+        if (!canAttach([target])) return reject(403, 'attach_denied');
+        if (
+          item.references.some(
+            (ref) => ref.kind === target.kind && ref.id === target.id,
+          )
+        )
           return reply(documentView(item));
         if (body.expected_revision !== item.revision)
           return reject(409, 'stale_revision');
@@ -472,13 +536,15 @@ export async function simulateDocuments(
         record(item, 'link.add', 'added');
         return reply(documentView(item));
       }
-      if (method === 'DELETE' && version === 'article' && operation) {
+      if (method === 'DELETE' && Object.hasOwn(owners, version) && operation) {
         if (Number(query.get('expected_revision')) !== item.revision)
           return reject(409, 'stale_revision');
         if (item.references.length < 2) return reject(409, 'last_reference');
-        if (!item.references.some((ref) => ref.id === operation))
-          return missing();
-        item.references = item.references.filter((ref) => ref.id !== operation);
+        const same = (ref) => ref.kind === version && ref.id === operation;
+        if (!item.references.some(same)) return missing();
+        if (!canAttach(item.references.filter(same)))
+          return reject(403, 'attach_denied');
+        item.references = item.references.filter((ref) => !same(ref));
         item.revision += 1;
         item.updatedAt = now();
         record(item, 'link.remove', 'removed');
@@ -491,7 +557,7 @@ export async function simulateDocuments(
     action === 'versions' &&
     operation === 'download-grants'
   )
-    return scoped([download, articleRead], () => {
+    return scoped([download], () => {
       if (!canRead(item) || !item.versions[Number(version) - 1])
         return missing();
       const grantId = randomUUID();

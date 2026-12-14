@@ -107,7 +107,7 @@ export const documentsEn = {
   documentsNew: 'Add documents',
   documentsNewVersion: 'Add new version',
   documentsDropHint:
-    'Drop files here, or choose them. PDF, PNG, JPEG, text, CSV and JSON.',
+    'Drop files here, or choose them. PDF, PNG, JPEG, text, CSV, JSON and e-mail (.eml, .msg).',
   documentsDropVersionHint:
     'Drop the new file here, or choose it. The earlier versions stay unchanged.',
   documentsChooseFiles: 'Choose files',
@@ -118,9 +118,9 @@ export const documentsEn = {
   documentsNoFiles: 'Choose at least one supported file.',
   documentsTitleInvalid: 'Enter a title of 1–200 printable characters.',
   documentsTypeUnsupported:
-    'This file type is not supported. Use PDF, PNG, JPEG, text, CSV or JSON.',
-  documentsMailPending:
-    'E-mail files (.eml, .msg) are recognized but cannot be uploaded yet. Save the message as PDF, or wait until the Documents service supports native mail.',
+    'This file type is not supported. Use PDF, PNG, JPEG, text, CSV, JSON or e-mail (.eml, .msg).',
+  documentsMailSizeInvalid:
+    'Outlook e-mail files (.msg) can be at most 4 MiB. Save the message as .eml or PDF instead.',
   documentsFileNameInvalid:
     'Rename the file: up to 120 printable characters without slashes or quotation marks.',
   documentsFileSizeInvalid: 'The file is empty or larger than 64 MiB.',
@@ -329,7 +329,7 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentsNew: 'Dokumente hinzufügen',
   documentsNewVersion: 'Neue Version hinzufügen',
   documentsDropHint:
-    'Dateien hier ablegen oder auswählen. PDF, PNG, JPEG, Text, CSV und JSON.',
+    'Dateien hier ablegen oder auswählen. PDF, PNG, JPEG, Text, CSV, JSON und E-Mail (.eml, .msg).',
   documentsDropVersionHint:
     'Neue Datei hier ablegen oder auswählen. Frühere Versionen bleiben unverändert.',
   documentsChooseFiles: 'Dateien auswählen',
@@ -341,9 +341,9 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentsTitleInvalid:
     'Geben Sie einen Titel mit 1–200 druckbaren Zeichen ein.',
   documentsTypeUnsupported:
-    'Dieser Dateityp wird nicht unterstützt. Verwenden Sie PDF, PNG, JPEG, Text, CSV oder JSON.',
-  documentsMailPending:
-    'E-Mail-Dateien (.eml, .msg) werden erkannt, können aber noch nicht hochgeladen werden. Speichern Sie die Nachricht als PDF oder warten Sie, bis der Dokumentendienst E-Mail-Dateien unterstützt.',
+    'Dieser Dateityp wird nicht unterstützt. Verwenden Sie PDF, PNG, JPEG, Text, CSV, JSON oder E-Mail (.eml, .msg).',
+  documentsMailSizeInvalid:
+    'Outlook-E-Mail-Dateien (.msg) dürfen höchstens 4 MiB groß sein. Speichern Sie die Nachricht stattdessen als .eml oder PDF.',
   documentsFileNameInvalid:
     'Benennen Sie die Datei um: höchstens 120 druckbare Zeichen ohne Schrägstriche oder Anführungszeichen.',
   documentsFileSizeInvalid: 'Die Datei ist leer oder größer als 64 MiB.',
