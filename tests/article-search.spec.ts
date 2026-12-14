@@ -4,10 +4,13 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { parseArticleQuery } from '../src/article-query';
 import { capture, test } from './support/ui-audit';
+import {
+  enterWorkspaceGoal,
+  openWorkspaceSearch,
+} from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
-const workspaceInput = /^(What do you want to do\?|Was möchtest du tun\?)$/;
 
 async function signIn(page: Page, token: string) {
   await page.goto('/local-access');
@@ -80,10 +83,8 @@ test('distinguishes matches, denial and empty results', async ({ page }) => {
     'verified read permission',
   );
   await signIn(page, 'synthetic-reader');
-  const input = page.getByRole('textbox', { name: workspaceInput });
-  await input.fill('NM-1');
-  const search = page.getByRole('button', { name: 'Continue', exact: true });
-  await input.press('Enter');
+  await enterWorkspaceGoal(page, 'NM-1');
+  const search = () => enterWorkspaceGoal(page, 'NM-1');
   const result = page.getByRole('link', { name: 'NM-1 — Gearbox' });
   await expect(result).toBeVisible();
   await expect(page.getByRole('main')).toBeFocused();
@@ -92,12 +93,12 @@ test('distinguishes matches, denial and empty results', async ({ page }) => {
   await page.keyboard.press('Tab');
   await expect(result).toBeFocused();
   status = 404;
-  await search.click();
+  await search();
   await expect(page.getByRole('status')).toContainText('No matching Articles');
   await expect(result).toHaveCount(0);
   await capture(page, 'search-empty');
   status = 403;
-  await search.click();
+  await search();
   await expect(page.getByRole('status')).toContainText(
     'verified read permission',
   );
@@ -157,9 +158,7 @@ async function openNameAnswer(
 }
 
 async function searchByName(page: Page) {
-  const search = page.getByRole('textbox', { name: workspaceInput });
-  await search.fill('Find article named "Gearbox"');
-  await search.press('Enter');
+  await enterWorkspaceGoal(page, 'Find article named "Gearbox"');
   await expect(
     page.getByRole('link', { name: 'NM-5 — Gearbox' }),
   ).toBeVisible();
@@ -372,10 +371,10 @@ test('query edits, verified scope changes and leaving search discard the context
   await openNameAnswer(page, (route) => {
     delayed = route;
   });
-  const input = page.getByRole('textbox', { name: workspaceInput });
   const followUpInput = page.getByLabel('Follow-up', { exact: true });
   await followUp(page, 'Only SKU NM-1');
   await expect.poll(() => delayed).toBeDefined();
+  const input = await openWorkspaceSearch(page);
   await input.fill('Find article named "Other"');
   await expect(followUpInput).toHaveCount(0);
   await delayed?.fulfill({ json: first });
@@ -444,10 +443,7 @@ test('Products search uses the exact name in the selected scope', async ({
   await page
     .getByRole('link', { name: 'Find Articles by name' })
     .press('Enter');
-  const input = page.getByRole('textbox', { name: workspaceInput });
-  await expect(page.getByRole('textbox')).toHaveCount(1);
-  await input.fill(name);
-  await input.press('Enter');
+  await enterWorkspaceGoal(page, name);
   const link = page.getByRole('link', { name: /NM-1 — Gear Box/ });
   const detailUrl = `/products/${first.id}?tenant=${tenant}&organization=${organization}`;
   await expect(link).toHaveAttribute('href', detailUrl);
@@ -497,14 +493,12 @@ test('real API: global and Products Article search and exact-ID continuation', a
     expect(response.ok()).toBeTruthy();
   }
   await signIn(page, token);
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Find article ' + sku);
   await goal.press('Enter');
   const result = page.getByRole('link', { name: sku + ' — ' + name });
   await expect(result).toBeVisible();
-  const button = page.getByRole('button', { name: 'Continue', exact: true });
-  await goal.fill('Find article named "' + name + '"');
-  await button.click();
+  await enterWorkspaceGoal(page, 'Find article named "' + name + '"');
   await expect(result).toBeVisible();
   const other = page.getByRole('link', { name: otherSku + ' — ' + name });
   await expect(other).toBeVisible();
@@ -512,8 +506,7 @@ test('real API: global and Products Article search and exact-ID continuation', a
   await page
     .getByRole('link', { name: 'Find Articles by name' })
     .press('Enter');
-  await goal.fill(name);
-  await goal.press('Enter');
+  await enterWorkspaceGoal(page, name);
   await expect(result).toBeVisible();
   await expect(other).toBeVisible();
   const recordUrl = new URL(
@@ -539,7 +532,6 @@ test('real API: global and Products Article search and exact-ID continuation', a
   await expect(page.getByRole('status')).toHaveText(confirmation);
   await expect(other).toBeVisible();
   await expect(result).toHaveCount(0);
-  await goal.fill('missing ' + sku);
-  await button.click();
+  await enterWorkspaceGoal(page, 'missing ' + sku);
   await expect(page.getByRole('status')).toContainText('No matching Articles');
 });

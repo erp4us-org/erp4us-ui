@@ -1,6 +1,5 @@
 <erp-section [title]="t()(authorized() ? 'supplierQuoteTerms' : 'quoteTitle')">
   @if (authorized()) {
-    <p>{{ t()('supplierQuoteIntro') }}</p>
     @if (proposal(); as suggested) {
       <p>{{ t()('supplierQuoteAssistTransferred') }}</p>
       @if (suggested.reportedPackSize; as size) {

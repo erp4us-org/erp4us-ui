@@ -8,7 +8,7 @@ import {
   draftBom,
   grossApi,
 } from './support/bom-revisions';
-import { openWorkspaceConversation } from './support/workspace-preferences';
+import { openWorkspaceSearch } from './support/workspace-preferences';
 
 const backend = process.env.ERP4US_BOM_BACKEND;
 
@@ -16,6 +16,8 @@ test('pinned owners: planner saves and reopens exact BOM revisions and previews 
   page,
 }) => {
   test.skip(!backend, 'Requires the isolated Backend #349 BOM rehearsal.');
+  // Seeding and the exact readbacks use real owners in one long journey.
+  test.slow();
 
   // Only public opt-in metadata is intercepted. Session, Articles, saved
   // definitions and quantities all come from the disposable owners.
@@ -41,7 +43,7 @@ print(json.dumps({
   await connectBomPlanner(page, token);
   const scope = page.getByLabel('Company and organization');
   await selectCompanyScope(scope, tenant, organization);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page.getByRole('link', { name: bomTitle }).click();
   await expect(page.getByRole('heading', { name: bomTitle })).toBeVisible();
 
@@ -100,12 +102,7 @@ print(json.dumps({
   ).toContainText('2 EA · FIELD-TRAY');
 
   await page.getByRole('link', { name: 'erp4us', exact: true }).click();
-  await page
-    .getByLabel('What do you want to do?')
-    .fill('Define a BOM revision');
-  await page
-    .getByRole('button', { name: 'Continue', exact: true })
-    .press('Enter');
+  await enterWorkspaceGoal(page, 'Define a BOM revision');
   const exact = page.getByRole('region', {
     name: 'Read an exact saved revision',
   });
@@ -149,3 +146,4 @@ import {
   selectCompanyScope,
   selectNovaMotion,
 } from './support/workspace-preferences';
+import { enterWorkspaceGoal } from './support/workspace-search';

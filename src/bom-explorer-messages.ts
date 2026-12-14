@@ -6,9 +6,8 @@ export const bomExplorerEn = {
     'Sign in to browse BOMs in your verified company and organization.',
   bomDirectory: 'BOM directory',
   bomFindGoal: 'Find BOMs',
-  bomFindTip:
-    'To search by SKU, name or revision, enter “Find BOMs” followed by your search in the Workspace goal.',
   bomSearchApplied: 'BOM search',
+  bomSearchLabel: 'SKU, name or revision',
   bomOwnerUnavailable: 'Manufacturing could not provide BOM Explorer evidence.',
   bomNoRevisions: 'No BOM revisions match these criteria.',
   bomStatusFilter: 'Revision status',
@@ -99,9 +98,8 @@ export const bomExplorerDe: typeof bomExplorerEn = {
     'Melden Sie sich an, um Stücklisten im bestätigten Unternehmen und in der bestätigten Organisation zu durchsuchen.',
   bomDirectory: 'Stücklistenverzeichnis',
   bomFindGoal: 'Stücklisten finden',
-  bomFindTip:
-    'Suchen Sie nach SKU, Name oder Revision: Geben Sie „Stücklisten finden“ und Ihren Suchbegriff im Arbeitsbereich ein.',
   bomSearchApplied: 'Stücklistensuche',
+  bomSearchLabel: 'SKU, Name oder Revision',
   bomOwnerUnavailable:
     'Die Fertigung konnte keine Stücklistendaten bereitstellen.',
   bomNoRevisions: 'Keine Stücklistenrevision entspricht diesen Kriterien.',

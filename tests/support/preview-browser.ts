@@ -71,14 +71,41 @@ export async function checkApplicationReadiness(page: Page) {
   await expect(
     page.getByRole('heading', { name: 'Application health' }),
   ).toBeVisible();
-  for (const service of ['master-data', 'manufacturing', 'jetstream']) {
+  // Published images show owner IDs; current sources show readable names.
+  for (const service of [
+    /^(master-data|Master data)$/,
+    /^(manufacturing|Manufacturing)$/,
+    /^(jetstream|NATS JetStream)$/,
+  ]) {
     await expect(
       page
         .getByRole('row')
         .filter({
-          has: page.getByRole('rowheader', { name: service, exact: true }),
+          has: page.getByRole('rowheader', { name: service }),
         })
         .getByRole('cell', { name: 'Ready', exact: true }),
     ).toBeVisible();
   }
+}
+
+// Numbered list rows show the order number, not the technical ID. Find an
+// order by its exact technical ID the way a user would, then open its reservation.
+export async function openOrderReservation(page: Page, orderId: string) {
+  await page.getByRole('link', { name: 'Sales orders' }).click();
+  await page.getByLabel('Search orders by').selectOption('order_id');
+  await page.getByLabel('Exact reference').fill(orderId);
+  await page.getByRole('button', { name: 'Find orders' }).click();
+  const rows = page
+    .getByRole('table', { name: 'Saved orders' })
+    .getByRole('row');
+  await expect(rows).toHaveCount(2);
+  await rows.nth(1).getByRole('link', { name: 'Check reservation' }).click();
+}
+
+// Opening a bookmark in a new tab has no tab-scoped sign-in hint, so the
+// Workspace does not attempt a silent provider sign-in. Model that here.
+export async function forgetWorkspaceSignIn(page: Page) {
+  await page.evaluate(() =>
+    sessionStorage.removeItem('erp4us.workspace-signed-in'),
+  );
 }

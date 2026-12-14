@@ -10,7 +10,7 @@ import {
 import { parseWorkspaceGoal } from '../src/workspace-goal';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
-  openWorkspaceConversation,
+  openWorkspaceSearch,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 
@@ -177,7 +177,7 @@ test('keyboard goal and scoped read-only query preserve exact source, proposals 
     route.fulfill({ json: { supplierId: supplierA, rows: previewRows } }),
   );
   await connect(page);
-  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+  const goal = await openWorkspaceSearch(page);
   await goal.focus();
   await page
     .getByRole('button', { name: 'Preview supplier prices', exact: true })
@@ -274,7 +274,7 @@ test('loading, transport failure, denial, wrong-supplier evidence and unavailabl
     await route.fulfill(reply ?? { status: 500 });
   });
   await connect(page);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page.getByRole('link', { name: 'Supplier price-list preview' }).click();
   const { supplier, input, preview, rows } = controls(page);
   await supplier.selectOption(supplierA);
@@ -316,7 +316,7 @@ test('scope changes cancel a pending preview, clear inputs and require both gran
     await route.fulfill({ json: { supplierId: supplierA, rows: previewRows } });
   });
   await connect(page);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page.getByRole('link', { name: 'Supplier price-list preview' }).click();
   const { supplier, input, preview, rows } = controls(page);
   const scope = page.getByLabel('Company and organization');
@@ -349,7 +349,7 @@ test('scope changes cancel a pending preview, clear inputs and require both gran
     ),
   ).toBeVisible();
   await expect(supplier).toHaveCount(0);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await expect(
     page.getByRole('link', { name: 'Supplier price-list preview' }),
   ).toHaveCount(0);
@@ -372,7 +372,7 @@ test('the default runtime does not advertise or call the preview', async ({
     page.getByText('Supplier price-list preview is not enabled.'),
   ).toBeVisible();
   await connect(page, false);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await expect(
     page.getByRole('link', { name: 'Supplier price-list preview' }),
   ).toHaveCount(0);
@@ -412,7 +412,7 @@ test('supplier paging preserves CSV and rejects a foreign supplier page', async 
       json: { items: [scopedSupplier(suppliers[0])], next_after: 'SUP-A' },
     });
   });
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page.getByRole('link', { name: 'Supplier price-list preview' }).click();
   const { supplier, input, preview } = controls(page);
   await supplier.selectOption(supplierA);

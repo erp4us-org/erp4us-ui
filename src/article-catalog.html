@@ -4,51 +4,89 @@
   [title]="t()(search() ? 'searchArticles' : 'articleCatalog')"
   aria-labelledby="catalog-heading"
 >
+  <ng-template #searchFilters>
+    <erp-article-pim-filters field="lifecycle" [form]="form" />
+    <erp-article-pim-filters field="preferred" [form]="form" />
+    <div>
+      <label for="catalog-sort">{{ t()('catalogSort') }}</label>
+      <select
+        id="catalog-sort"
+        #sortSelect
+        [disabled]="!!page()?.legacy"
+        (change)="changeSort(sortSelect.value)"
+      >
+        @if (page()?.legacy) {
+          <option value="legacy">{{ t()('catalogLegacyOrder') }}</option>
+        } @else {
+          @if (query()) {
+            <option value="relevance" [selected]="sort() === 'relevance'">
+              {{ t()('catalogRelevance') }}
+            </option>
+          }
+          <option value="sku" [selected]="sort() === 'sku'">
+            {{ t()('sku') }}
+          </option>
+          <option value="name" [selected]="sort() === 'name'">
+            {{ t()('name') }}
+          </option>
+        }
+      </select>
+    </div>
+  </ng-template>
   @if (canRead()) {
-    <form (submit)="$event.preventDefault(); apply()">
+    @if (search()) {
+      <form (submit)="$event.preventDefault(); apply()">
+        <erp-filter-bar
+          [additional]="true"
+          [active]="activeFilters()"
+          (cleared)="clear()"
+          (removed)="remove($event)"
+        >
+          <erp-article-pim-filters
+            primary-filters
+            field="lifecycle"
+            [form]="form"
+          />
+          <erp-article-pim-filters
+            additional-filters
+            field="preferred"
+            [form]="form"
+          />
+          <div list-options>
+            <label for="catalog-sort">{{ t()('catalogSort') }}</label>
+            <select
+              id="catalog-sort"
+              #sortSelect
+              [disabled]="!!page()?.legacy"
+              (change)="changeSort(sortSelect.value)"
+            >
+              @if (page()?.legacy) {
+                <option value="legacy">{{ t()('catalogLegacyOrder') }}</option>
+              } @else {
+                @if (query()) {
+                  <option value="relevance" [selected]="sort() === 'relevance'">
+                    {{ t()('catalogRelevance') }}
+                  </option>
+                }
+                <option value="sku" [selected]="sort() === 'sku'">
+                  {{ t()('sku') }}
+                </option>
+                <option value="name" [selected]="sort() === 'name'">
+                  {{ t()('name') }}
+                </option>
+              }
+            </select>
+          </div>
+        </erp-filter-bar>
+      </form>
+    } @else {
       <erp-filter-bar
-        [additional]="true"
+        [chipsOnly]="true"
         [active]="activeFilters()"
         (cleared)="clear()"
         (removed)="remove($event)"
-      >
-        <erp-article-pim-filters
-          primary-filters
-          field="lifecycle"
-          [form]="form"
-        />
-        <erp-article-pim-filters
-          additional-filters
-          field="preferred"
-          [form]="form"
-        />
-        <div list-options>
-          <label for="catalog-sort">{{ t()('catalogSort') }}</label>
-          <select
-            id="catalog-sort"
-            #sortSelect
-            [disabled]="!!page()?.legacy"
-            (change)="changeSort(sortSelect.value)"
-          >
-            @if (page()?.legacy) {
-              <option value="legacy">{{ t()('catalogLegacyOrder') }}</option>
-            } @else {
-              @if (query()) {
-                <option value="relevance" [selected]="sort() === 'relevance'">
-                  {{ t()('catalogRelevance') }}
-                </option>
-              }
-              <option value="sku" [selected]="sort() === 'sku'">
-                {{ t()('sku') }}
-              </option>
-              <option value="name" [selected]="sort() === 'name'">
-                {{ t()('name') }}
-              </option>
-            }
-          </select>
-        </div>
-      </erp-filter-bar>
-    </form>
+      />
+    }
   }
   @let message = status();
   <div>
@@ -66,54 +104,242 @@
     @if (result.legacy) {
       <p>{{ t()('catalogLegacySearch') }}</p>
     }
-    @if (!search() && scopeLabel(); as label) {
-      <div class="catalog-criteria">
-        <bdi>{{ label }}</bdi>
-      </div>
-    }
     @if (result.items.length) {
-      <span class="sr-only" id="catalog-results">{{
-        t()('catalogResults')
-      }}</span>
+      <div class="table-tools">
+        <span class="sr-only" id="catalog-results">{{
+          t()('catalogResults')
+        }}</span>
+        <details class="columns-menu">
+          <summary [title]="t()('catalogColumns')">
+            <svg lucideColumns3 aria-hidden="true"></svg
+            >{{ t()('catalogColumns') }}
+          </summary>
+          <div
+            class="columns-panel"
+            role="group"
+            [attr.aria-label]="t()('catalogColumns')"
+          >
+            @for (column of columnChoices(); track column.id) {
+              <label class="check">
+                <input
+                  type="checkbox"
+                  [checked]="columns.shows(column.id)"
+                  (change)="
+                    columns.toggle(column.id, $any($event.target).checked)
+                  "
+                />
+                {{ t()(column.label) }}
+              </label>
+            }
+            <button type="button" class="tertiary" (click)="columns.reset()">
+              {{ t()('catalogColumnsReset') }}
+            </button>
+          </div>
+        </details>
+      </div>
       <erp-table-scroll labelledBy="catalog-results">
-        <table
-          class="workspace-table"
-          [class.pim-results]="applied().kind === 'pim'"
-          aria-labelledby="catalog-heading"
-        >
+        <table class="workspace-table" aria-labelledby="catalog-heading">
           <thead>
             <tr>
-              <th scope="col">{{ t()('sku') }}</th>
-              <th scope="col">{{ t()('name') }}</th>
-              @if (applied().kind === 'pim') {
-                <th scope="col">{{ t()('pimLifecycle') }}</th>
-                <th scope="col">{{ t()('pimPreferred') }}</th>
+              <th scope="col"><erp-term term="sku" /> · {{ t()('name') }}</th>
+              @if (columns.shows('traits')) {
+                <th scope="col">{{ t()('catalogTraits') }}</th>
+              }
+              @if (situationColumn()) {
+                <th scope="col">{{ t()('catalogSituation') }}</th>
+              }
+              @if (columns.shows('stock') && showStock()) {
+                <th scope="col" class="numeric">
+                  {{ t()('insightAvailable') }}
+                </th>
+              }
+              @if (columns.shows('ordered') && showOrders()) {
+                <th scope="col" class="numeric">{{ t()('insightOrdered') }}</th>
+              }
+              @if (columns.shows('price') && showOrders()) {
+                <th scope="col" class="numeric">
+                  {{ t()('insightLastPrice') }}
+                </th>
               }
             </tr>
           </thead>
           <tbody>
             @for (article of result.items; track article.id) {
+              @let stockPart = stock().get(article.sku);
+              @let orderPart = orders().get(article.sku);
               <tr>
                 <th scope="row">
-                  <a
-                    [routerLink]="['/products', article.id]"
-                    [queryParams]="scope()"
-                    >{{ article.sku }}</a
-                  >
+                  <span class="article-cell">
+                    <a
+                      [routerLink]="['/products', article.id]"
+                      [queryParams]="scope()"
+                      >{{ article.sku }}</a
+                    >
+                    <bdi>{{ article.name }}</bdi>
+                  </span>
                 </th>
-                <td>
-                  <bdi>{{ article.name }}</bdi>
-                </td>
-                @if (article.management; as management) {
-                  <td>{{ t()(lifecycleLabels[management.lifecycle]) }}</td>
+                @if (columns.shows('traits')) {
                   <td>
-                    {{
-                      t()(
-                        management.preferred
-                          ? 'pimPreferredYes'
-                          : 'pimPreferredNo'
-                      )
-                    }}
+                    <span class="symbols">
+                      @if (article.management; as management) {
+                        <erp-status-label
+                          [tone]="lifecycleTone(management.lifecycle)"
+                          >{{
+                            t()(lifecycleLabels[management.lifecycle])
+                          }}</erp-status-label
+                        >
+                        @if (management.preferred) {
+                          <span class="symbol" [title]="t()('pimPreferred')">
+                            <svg lucideStar aria-hidden="true"></svg>
+                            <span class="sr-only">{{
+                              t()('pimPreferred')
+                            }}</span>
+                          </span>
+                        }
+                        @if (
+                          management.standardKind &&
+                          management.standardKind !== 'regular'
+                        ) {
+                          <span
+                            class="symbol"
+                            [title]="
+                              t()(standardLabels[management.standardKind])
+                            "
+                          >
+                            <svg lucideBadgeCheck aria-hidden="true"></svg>
+                            <span class="sr-only">{{
+                              t()(standardLabels[management.standardKind])
+                            }}</span>
+                          </span>
+                        }
+                        @if (management.images) {
+                          <span
+                            class="symbol"
+                            [title]="t()('catalogHasImages')"
+                          >
+                            <svg lucideImage aria-hidden="true"></svg>
+                            <span class="sr-only">{{
+                              t()('catalogHasImages')
+                            }}</span>
+                          </span>
+                        }
+                      } @else {
+                        <span class="unknown">{{ t()('svcUnknown') }}</span>
+                      }
+                    </span>
+                  </td>
+                }
+                @if (situationColumn()) {
+                  <td>
+                    <span class="symbols">
+                      @if (showStock()) {
+                        <span
+                          class="chip"
+                          [class.empty]="
+                            stockPart?.state === 'known' &&
+                            stockPart.value.available === 0
+                          "
+                          [title]="t()('insightAvailable')"
+                        >
+                          <svg lucidePackage aria-hidden="true"></svg>
+                          <span class="sr-only"
+                            >{{ t()('insightAvailable') }}:</span
+                          >
+                          @if (stockPart?.state === 'known') {
+                            {{ count(stockPart.value.available) }}
+                          } @else if (stockPart?.state === 'loading') {
+                            …
+                          } @else {
+                            ?
+                          }
+                        </span>
+                      }
+                      @if (showOrders()) {
+                        @if (orderPart?.state === 'known') {
+                          @if (!orderPart.value.orders) {
+                            <span
+                              class="chip empty"
+                              [title]="t()('insightOrdered')"
+                            >
+                              <svg lucideTruck aria-hidden="true"></svg>
+                              <span class="sr-only"
+                                >{{ t()('insightOrdered') }}:</span
+                              >0
+                            </span>
+                          } @else {
+                            <a
+                              class="chip"
+                              [routerLink]="purchaseRoute"
+                              [queryParams]="scope()"
+                              [title]="t()('insightOrdered')"
+                            >
+                              <svg lucideTruck aria-hidden="true"></svg>
+                              <span class="sr-only"
+                                >{{ t()('insightOrdered') }}:</span
+                              >
+                              {{ count(orderPart.value.pieces)
+                              }}{{ orderPart.value.more ? '+' : '' }}
+                            </a>
+                          }
+                          @if (orderPart.value.lastPrice; as price) {
+                            <span
+                              class="chip"
+                              [title]="t()('insightLastPrice')"
+                            >
+                              <svg lucideTag aria-hidden="true"></svg>
+                              <span class="sr-only"
+                                >{{ t()('insightLastPrice') }}:</span
+                              >
+                              {{ money(price.amount, price.currency) }}
+                            </span>
+                          }
+                        } @else if (orderPart?.state !== 'loading') {
+                          <span
+                            class="chip empty"
+                            [title]="t()('insightOrdered')"
+                          >
+                            <svg lucideTruck aria-hidden="true"></svg>?
+                          </span>
+                        }
+                      }
+                    </span>
+                  </td>
+                }
+                @if (columns.shows('stock') && showStock()) {
+                  <td class="numeric">
+                    @if (stockPart?.state === 'known') {
+                      <span [class.unknown]="stockPart.value.available === 0"
+                        >{{ count(stockPart.value.available) }} EA</span
+                      >
+                    } @else if (stockPart?.state === 'loading') {
+                      <span class="unknown">…</span>
+                    } @else {
+                      <span class="unknown">{{ t()('svcUnknown') }}</span>
+                    }
+                  </td>
+                }
+                @if (columns.shows('ordered') && showOrders()) {
+                  <td class="numeric">
+                    @if (orderPart?.state === 'known') {
+                      {{ count(orderPart.value.pieces)
+                      }}{{ orderPart.value.more ? '+' : '' }} EA
+                    } @else {
+                      <span class="unknown">{{
+                        orderPart?.state === 'loading' ? '…' : t()('svcUnknown')
+                      }}</span>
+                    }
+                  </td>
+                }
+                @if (columns.shows('price') && showOrders()) {
+                  <td class="numeric">
+                    @if (
+                      orderPart?.state === 'known' && orderPart.value.lastPrice;
+                      as price
+                    ) {
+                      {{ money(price.amount, price.currency) }}
+                    } @else {
+                      <span class="unknown">—</span>
+                    }
                   </td>
                 }
               </tr>

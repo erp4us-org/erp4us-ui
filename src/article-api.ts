@@ -50,6 +50,9 @@ export const platformDiagnosticsPermissions = [
   'platform.runtime.read',
   'platform.logs.read',
   'platform.service.restart',
+  'platform.services.read',
+  'platform.database.read',
+  'platform.nats.read',
 ] as const;
 
 interface Grant {
@@ -257,6 +260,9 @@ export class ArticleApi {
       this.canReadPartners() &&
       this.canPlan() &&
       (this.grant()?.permissions.includes('sales.order.draft.create') ?? false),
+  );
+  readonly platformPermissions = computed(() =>
+    this.freshCredential() ? this.verifiedPlatform() : [],
   );
   readonly diagnosticsPermissions = computed(() =>
     this.freshCredential()

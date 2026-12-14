@@ -31,6 +31,9 @@ a {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: var(--focus-offset);
 }
+.nowrap {
+  white-space: nowrap;
+}
 .skip,
 .sr-only {
   position: absolute;
@@ -229,9 +232,49 @@ fieldset:disabled button {
   overflow-wrap: anywhere;
 }
 .settings-user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   margin: 0 0 var(--space-3);
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+.settings-user small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  flex: none;
+  border-radius: 50%;
+  color: var(--on-accent);
+  background: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.settings-user .avatar {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  font-size: 0.95rem;
+}
+.settings-access {
+  margin-block-end: var(--space-3);
+  padding-block-end: var(--space-3);
+  border-block-end: var(--border-width) solid var(--edge);
+}
+.settings-access dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+.settings-access dd {
+  margin: 0;
+  color: var(--muted);
 }
 .workspace-settings {
   inset: 3.75rem var(--space-3) auto auto;
@@ -393,15 +436,35 @@ main {
   padding: clamp(1.1rem, 3vw, 3rem);
   overflow-wrap: anywhere;
 }
+main th,
+main erp-status-label {
+  overflow-wrap: normal;
+  hyphens: auto;
+}
+main erp-status-label {
+  white-space: nowrap;
+}
 main:focus {
-  outline-offset: -3px;
+  outline: none;
 }
 .page-controls {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-block-end: var(--space-4);
-  font-size: 0.83rem;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  float: inline-end;
+  margin-inline-start: var(--space-3);
+  position: relative;
+  z-index: 1;
+}
+.page-controls button {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: var(--control);
+  padding: 0;
+}
+.page-controls button[aria-expanded='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 .context {
   padding: var(--space-4);
@@ -426,7 +489,7 @@ main:focus {
 .page-heading {
   display: flex;
   justify-content: space-between;
-  align-items: end;
+  align-items: start;
   gap: var(--space-4);
   flex-wrap: wrap;
   margin-block-end: var(--content-gap);

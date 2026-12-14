@@ -1,17 +1,28 @@
 import {
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   input,
+  type OnInit,
   output,
   signal,
+  type TemplateRef,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   LucideArrowLeft,
   LucideArrowRight,
+  LucideBadgeCheck,
+  LucideColumns3,
+  LucideImage,
+  LucidePackage,
   LucideRotateCcw,
+  LucideStar,
+  LucideTag,
+  LucideTruck,
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
@@ -21,19 +32,36 @@ import {
   type PimFilters,
   readArticleCatalog,
 } from './article-catalog-api';
-import { lifecycleLabels } from './article-pim';
+import { type Lifecycle, lifecycleLabels, standardLabels } from './article-pim';
 import {
   ArticlePimFilters,
   pimFilterForm,
   selectedPimFilters,
 } from './article-pim-filters';
+import {
+  type OrderFigure,
+  type Part,
+  pooled,
+  purchaseOrderRead,
+  readOrders,
+  readStock,
+  type StockFigure,
+  stockDirectoryRead,
+} from './article-insights-api';
 import { type ActiveFilter, FilterBar } from './filter-bar';
+import { purchaseDirectoryRoute } from './purchase-directory-api';
 import type { Message } from './messages';
+import { PageSearch } from './page-search';
+import { Term } from './master-data-glossary';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { TableScroll } from './table-scroll';
-import { Feedback, ListPanel } from './ui';
-import type { ArticleSearchSelection } from './workspace-search-state';
+import { Feedback, ListPanel, StatusLabel } from './ui';
+import { type CatalogColumn, CatalogColumns } from './catalog-columns';
+import {
+  type ArticleSearchSelection,
+  catalogSearchTerm,
+} from './workspace-search-state';
 
 const browse: CatalogFilter = { kind: 'browse', skuPrefix: '', name: '' };
 type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
@@ -41,6 +69,15 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
 @Component({
   selector: 'erp-article-catalog',
   imports: [
+    Term,
+    StatusLabel,
+    LucideBadgeCheck,
+    LucideColumns3,
+    LucideImage,
+    LucidePackage,
+    LucideStar,
+    LucideTag,
+    LucideTruck,
     Feedback,
     FilterBar,
     ArticlePimFilters,
@@ -86,14 +123,139 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
       white-space: nowrap;
     }
 
+    .numeric {
+      text-align: end;
+      white-space: nowrap;
+    }
+
+    .table-tools {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .columns-menu {
+      position: relative;
+    }
+
+    .columns-menu summary {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      padding: var(--space-1) var(--space-2);
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .columns-menu summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .columns-panel {
+      position: absolute;
+      inset-inline-end: 0;
+      z-index: 2;
+      display: grid;
+      gap: var(--space-2);
+      min-inline-size: 15rem;
+      margin-block-start: var(--space-1);
+      padding: var(--space-3) var(--space-4);
+      border: var(--border-width) solid var(--edge-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--elevation);
+    }
+
+    .check {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      margin: 0;
+      font-weight: 400;
+      white-space: nowrap;
+    }
+
+    .check input {
+      inline-size: 1rem;
+      block-size: 1rem;
+      min-block-size: 0;
+      margin: 0;
+    }
+
+    .article-cell {
+      display: grid;
+      gap: 0.1rem;
+      font-weight: 400;
+    }
+
+    .article-cell a {
+      font-weight: 600;
+    }
+
+    .article-cell bdi {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .symbols {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-1) var(--space-2);
+    }
+
+    .symbol {
+      display: inline-grid;
+      place-items: center;
+      color: var(--accent);
+    }
+
+    .symbol svg,
+    .chip svg {
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      padding: 0.1rem var(--space-2);
+      border: var(--border-width) solid var(--edge);
+      border-radius: 999px;
+      color: var(--ink);
+      background: var(--nav);
+      font-size: 0.85rem;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    a.chip:hover {
+      border-color: var(--accent);
+    }
+
+    .chip.empty {
+      color: var(--muted);
+    }
+
+    .unknown,
+    .zero {
+      color: var(--muted);
+    }
+
     button[aria-disabled='true'] {
       color: var(--muted);
       cursor: default;
     }
   `,
 })
-export class ArticleCatalog {
+export class ArticleCatalog implements OnInit {
   readonly search = input<ArticleSearchSelection>();
+  private readonly pageSearch = inject(PageSearch);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly searchFilters =
+    viewChild<TemplateRef<unknown>>('searchFilters');
   readonly selectionChanged = output<ArticleSearchSelection>();
   private readonly api = inject(ArticleApi);
   private readonly prefs = inject(Preferences);
@@ -124,6 +286,8 @@ export class ArticleCatalog {
   protected readonly activeFilters = computed(() => {
     const filter = this.applied();
     const active: ActiveFilter[] = [];
+    if (filter.kind !== 'browse' && filter.query && !this.search())
+      active.push({ key: 'query', label: `“${filter.query}”` });
     if (filter.kind !== 'pim') return active;
     const t = this.t();
     const { lifecycle, preferred } = filter.filters;
@@ -176,6 +340,50 @@ export class ArticleCatalog {
     const result = this.currentResult();
     return result && 'page' in result ? result.page : null;
   });
+  protected readonly purchaseRoute = purchaseDirectoryRoute;
+  protected readonly columns = inject(CatalogColumns);
+  protected readonly standardLabels = standardLabels;
+  protected readonly columnChoices = computed(() => {
+    const choices: { id: CatalogColumn; label: Message }[] = [
+      { id: 'traits', label: 'catalogTraits' },
+    ];
+    if (this.showStock() || this.showOrders())
+      choices.push({ id: 'situation', label: 'catalogSituation' });
+    if (this.showStock())
+      choices.push({ id: 'stock', label: 'insightAvailable' });
+    if (this.showOrders())
+      choices.push(
+        { id: 'ordered', label: 'insightOrdered' },
+        { id: 'price', label: 'insightLastPrice' },
+      );
+    return choices;
+  });
+  protected readonly situationColumn = computed(
+    () =>
+      this.columns.visible().includes('situation') &&
+      (this.showStock() || this.showOrders()),
+  );
+  protected lifecycleTone(lifecycle: Lifecycle) {
+    return lifecycle === 'active'
+      ? ('success' as const)
+      : lifecycle === 'blocked' || lifecycle === 'obsolete'
+        ? ('error' as const)
+        : lifecycle === 'phase_out'
+          ? ('warning' as const)
+          : ('neutral' as const);
+  }
+  protected readonly showStock = computed(
+    () => this.api.grant()?.permissions.includes(stockDirectoryRead) ?? false,
+  );
+  protected readonly showOrders = computed(
+    () => this.api.grant()?.permissions.includes(purchaseOrderRead) ?? false,
+  );
+  protected readonly stock = signal<ReadonlyMap<string, Part<StockFigure>>>(
+    new Map(),
+  );
+  protected readonly orders = signal<ReadonlyMap<string, Part<OrderFigure>>>(
+    new Map(),
+  );
   readonly incomplete = computed(() => {
     const result = this.currentResult();
     return (
@@ -230,18 +438,93 @@ export class ArticleCatalog {
           this.response.set({ request, result });
       });
     });
+    effect((onCleanup) => {
+      const skus = this.page()?.items.map((article) => article.sku) ?? [];
+      const stockAllowed = this.showStock();
+      const ordersAllowed = this.showOrders();
+      this.stock.set(new Map());
+      this.orders.set(new Map());
+      if (!skus.length || !this.api.credentialStillCurrent()) return;
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      const headers = this.api.requestHeaders();
+      const context = this.api.scopedContext();
+      const current = () =>
+        !controller.signal.aborted &&
+        context === this.api.scopedContext() &&
+        this.api.credentialStillCurrent();
+      if (stockAllowed) {
+        this.stock.set(new Map(skus.map((sku) => [sku, { state: 'loading' }])));
+        void readStock(skus, headers, controller.signal).then((result) => {
+          if (current()) this.stock.set(result);
+        });
+      }
+      if (ordersAllowed) {
+        this.orders.set(
+          new Map(skus.map((sku) => [sku, { state: 'loading' }])),
+        );
+        void pooled(
+          skus,
+          4,
+          (sku) =>
+            readOrders(sku, headers, controller.signal).catch(
+              () => ({ state: 'unavailable' }) as const,
+            ),
+          (sku, value) => {
+            if (current())
+              this.orders.update((map) => new Map(map).set(sku, value));
+          },
+        );
+      }
+    });
+  }
+
+  ngOnInit() {
+    if (this.search()) return;
+    this.pageSearch.register(
+      {
+        label: 'products',
+        query: this.query,
+        filters: this.searchFilters,
+        search: (text) =>
+          this.applyFilters(
+            selectedPimFilters(this.form) ?? {},
+            catalogSearchTerm(text) ?? '',
+          ),
+        clear: () => this.applyFilters({}, ''),
+      },
+      this.destroyRef,
+    );
   }
 
   protected apply() {
     this.applyFilters(selectedPimFilters(this.form) ?? {});
   }
 
+  protected count(value: number) {
+    return new Intl.NumberFormat(this.prefs.locale()).format(value);
+  }
+
+  protected money(amount: string, currency: string) {
+    const value = Number(amount);
+    return Number.isFinite(value)
+      ? new Intl.NumberFormat(this.prefs.locale(), {
+          style: 'currency',
+          currency,
+        }).format(value)
+      : `${currency} ${amount}`;
+  }
+
   protected clear() {
-    this.applyFilters({});
+    this.applyFilters({}, '');
   }
 
   protected remove(key: string) {
     const filter = this.applied();
+    if (key === 'query') {
+      this.applyFilters(filter.kind === 'pim' ? filter.filters : {}, '');
+      return;
+    }
     if (filter.kind !== 'pim') return;
     const filters = { ...filter.filters };
     if (key === 'lifecycle' || key === 'preferred') delete filters[key];
@@ -287,7 +570,7 @@ export class ArticleCatalog {
     });
   }
 
-  private applyFilters(filters: PimFilters) {
+  private applyFilters(filters: PimFilters, query = this.query()) {
     const current = this.request();
     if (
       !current ||
@@ -301,7 +584,7 @@ export class ArticleCatalog {
     else
       this.request.set({
         ...current,
-        filter: this.catalogFilter('', filters),
+        filter: this.catalogFilter(query, filters),
         cursors: [null],
       });
   }

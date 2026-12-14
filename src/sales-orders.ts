@@ -8,6 +8,7 @@ import {
   Injectable,
   Injector,
   signal,
+  type TemplateRef,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -30,6 +31,7 @@ import { ExecutionPreview, isPreviewProduct } from './execution-preview-api';
 import { FilterBar } from './filter-bar';
 import type { Message } from './messages';
 import type { PartnerReference } from './partner-api';
+import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
 import { ProductionExecution } from './production-execution';
 import { runPins } from './production-run-ref';
@@ -155,7 +157,13 @@ class SalesDirectoryHistory {
     <erp-page-heading
       [title]="t()('salesOrders')"
       [description]="t()('salesIntro')"
-    />
+    >
+      @if (canReadOrders() && api.canCreateSalesDraft() && !draftOpen()) {
+        <button type="button" class="primary" (click)="openDraft()">
+          <svg lucidePlus aria-hidden="true"></svg>{{ t()('salesNewDraft') }}
+        </button>
+      }
+    </erp-page-heading>
     @if (goals.savedOffersGoal()) {
       <erp-feedback [message]="t()('workspaceSavedOffersChooseReservation')" />
     }
@@ -245,7 +253,8 @@ class SalesDirectoryHistory {
           <div class="actions">
             @if (saved(); as order) {
               <p>
-                {{ t()('salesSaved') }}: {{ order.currency }} {{ order.total }}
+                {{ t()('salesSaved') }}: {{ order.currency }}
+                {{ money(order.total) }}
               </p>
               @if (isArticleId(order.id) && orderScope(); as scope) {
                 <a
@@ -276,47 +285,46 @@ class SalesDirectoryHistory {
           }
         </form>
       </ng-template>
+      @if (api.canCreateSalesDraft() && draftOpen()) {
+        <ng-container [ngTemplateOutlet]="draftForm" />
+      }
       <section
         erpListPanel
         headingId="sales-saved-orders"
         [title]="t()('salesSavedOrders')"
       >
-        <form (ngSubmit)="searchOrders()">
-          <erp-filter-bar
-            applyLabel="salesFindOrders"
-            clearLabel="salesBrowseOrders"
-            [active]="activeFilters()"
-            [disabled]="confirmationPending()"
-            (cleared)="browseOrders()"
-            (removed)="browseOrders()"
-          >
-            <div primary-filters>
-              <label for="sales-search-field">{{
-                t()('salesSearchField')
-              }}</label>
-              <select id="sales-search-field" [formControl]="filterField">
-                @for (field of filterFields; track field) {
-                  <option [value]="field">
-                    {{ t()(filterLabels[field]) }}
-                  </option>
-                }
-              </select>
-            </div>
-            <div primary-filters>
-              <label for="sales-search-value">{{
-                t()('salesExactValue')
-              }}</label>
-              <input
-                id="sales-search-value"
-                [formControl]="filterValue"
-                aria-describedby="sales-search-help"
-              />
-            </div>
-          </erp-filter-bar>
-          <small id="sales-search-help">{{ t()('salesExactHelp') }}</small>
-        </form>
+        <ng-template #searchFilters>
+          <div>
+            <label for="sales-search-field">{{
+              t()('salesSearchField')
+            }}</label>
+            <select id="sales-search-field" [formControl]="searchBy">
+              @for (field of searchFields; track field) {
+                <option [value]="field">
+                  {{
+                    t()(
+                      field === 'customer'
+                        ? 'salesCustomerDiscovery'
+                        : filterLabels[field]
+                    )
+                  }}
+                </option>
+              }
+            </select>
+          </div>
+        </ng-template>
+        <erp-filter-bar
+          [chipsOnly]="true"
+          clearLabel="salesBrowseOrders"
+          [active]="activeFilters()"
+          [disabled]="confirmationPending()"
+          (cleared)="browseOrders()"
+          (removed)="browseOrders()"
+        />
         <erp-sales-customer-search
+          #customerSearch
           fieldId="sales-directory-customer-query"
+          [external]="true"
           [disabled]="confirmationPending()"
           (selected)="findCustomerOrders($event)"
         />
@@ -403,18 +411,21 @@ class SalesDirectoryHistory {
                       @if (row.kind === 'partial-delivery') {
                         <small>{{ t()('partialDelivery') }}</small>
                       }
-                      <small class="technical-id">
-                        @if (!order.orderNumber && scope) {
-                          <a
-                            [routerLink]="[salesOrdersRoute, order.id]"
-                            [queryParams]="scope"
-                            (click)="rememberDirectory()"
-                            >{{ order.id }}</a
-                          >
-                        } @else {
-                          {{ order.id }}
-                        }
-                      </small>
+                      @if (!order.orderNumber) {
+                        <!-- Without an order number the ID is the only reference. -->
+                        <small class="technical-id">
+                          @if (scope) {
+                            <a
+                              [routerLink]="[salesOrdersRoute, order.id]"
+                              [queryParams]="scope"
+                              (click)="rememberDirectory()"
+                              >{{ order.id }}</a
+                            >
+                          } @else {
+                            {{ order.id }}
+                          }
+                        </small>
+                      }
                     </th>
                     @if (row.kind === 'legacy') {
                       <td>
@@ -429,7 +440,7 @@ class SalesDirectoryHistory {
                         {{ row.order.line.pieces }} {{ row.order.line.unit }}
                       </td>
                       <td class="total">
-                        {{ row.order.currency }} {{ row.order.total }}
+                        {{ row.order.currency }} {{ money(row.order.total) }}
                       </td>
                     } @else {
                       <td colspan="2">
@@ -444,7 +455,7 @@ class SalesDirectoryHistory {
                       </td>
                       <td class="total">
                         @if (row.total; as total) {
-                          EUR {{ total }}
+                          EUR {{ money(total) }}
                         } @else {
                           {{ t()('salesTotalUnavailable') }}
                         }
@@ -588,7 +599,7 @@ class SalesDirectoryHistory {
           <p>
             {{ order.customer.name }} · {{ order.line.pieces }}
             {{ order.line.unit }} × {{ order.line.sku }} · {{ order.currency }}
-            {{ order.total }}
+            {{ money(order.total) }}
           </p>
           <p>
             @if (order.line.name; as name) {
@@ -640,9 +651,6 @@ class SalesDirectoryHistory {
             >{{ t()('salesOpenConfirmedOrder') }}</a
           >
         }
-      }
-      @if (api.canCreateSalesDraft()) {
-        <ng-container [ngTemplateOutlet]="draftForm" />
       }
     }
   `,
@@ -721,16 +729,59 @@ export class SalesOrders {
   private readonly history = inject(SalesDirectoryHistory);
   readonly preview = inject(ExecutionPreview);
   readonly runPins = runPins;
-  readonly t = inject(Preferences).t;
+  private readonly preferences = inject(Preferences);
+  readonly t = this.preferences.t;
+  private readonly moneyFormat = computed(
+    () =>
+      new Intl.NumberFormat(this.preferences.locale(), {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+  );
   readonly customers = signal<Customer[]>([]);
   protected readonly discoveredCustomer = signal<PartnerReference | null>(null);
   readonly products = signal<Product[]>([]);
   readonly nextCustomer = signal<string | null>(null);
   readonly orders = signal<SalesDirectoryPage>({ items: [], next: null });
   protected readonly filterLabels = salesFilters;
-  protected readonly filterFields = Object.keys(
-    salesFilters,
-  ) as SalesFilter['field'][];
+  // Technical IDs stay reachable through links and direct routes, not the business picker.
+  protected readonly searchFields = [
+    'customer',
+    'order_number',
+    'customer_code',
+    'sku',
+  ] as const;
+  protected readonly searchBy = new FormControl<
+    (typeof this.searchFields)[number]
+  >('customer', { nonNullable: true });
+  private readonly customerSearch =
+    viewChild<SalesCustomerSearch>('customerSearch');
+  private readonly searchFilters =
+    viewChild<TemplateRef<unknown>>('searchFilters');
+  private readonly pageSearchContext: PageSearchContext = {
+    label: 'salesOrders',
+    query: computed(() =>
+      this.appliedCustomer() ? '' : (this.appliedFilter()?.value ?? ''),
+    ),
+    filters: this.searchFilters,
+    search: (text) => this.searchFromWorkspace(text),
+    clear: () => this.browseOrders(),
+  };
+
+  private searchFromWorkspace(text: string) {
+    if (!text) {
+      this.browseOrders();
+      return;
+    }
+    const field = this.searchBy.value;
+    if (field === 'customer') {
+      this.customerSearch()?.find(text);
+      return;
+    }
+    this.filterField.setValue(field);
+    this.filterValue.setValue(text);
+    this.searchOrders();
+  }
   protected readonly filterField = new FormControl<SalesFilter['field']>(
     'order_number',
     { nonNullable: true },
@@ -742,11 +793,12 @@ export class SalesOrders {
     const filter = this.appliedFilter();
     if (!filter) return [];
     const customer = this.appliedCustomer();
-    const reference = `${this.t()(salesFilters[filter.field])}: ${filter.value}`;
     return [
       {
         key: filter.field,
-        label: customer ? `${reference} · ${customer}` : reference,
+        label: customer
+          ? `${this.t()('customer')}: ${customer}`
+          : `${this.t()(salesFilters[filter.field])}: ${filter.value}`,
       },
     ];
   });
@@ -801,7 +853,22 @@ export class SalesOrders {
   private confirmationId?: string;
   private after?: SalesDirectoryCursor;
 
+  protected readonly draftOpen = signal(false);
+
+  protected openDraft() {
+    this.draftOpen.set(true);
+    setTimeout(() =>
+      document.getElementById('sales-draft-customer-query')?.focus(),
+    );
+  }
+
+  // Owner amounts are validated two-decimal strings; format for the active language.
+  money(amount: string) {
+    return this.moneyFormat().format(Number(amount));
+  }
+
   constructor() {
+    inject(PageSearch).register(this.pageSearchContext);
     let restored = this.history.restore();
     let pendingGoal:
       | { scope: ReturnType<ArticleApi['scopedContext']>; number?: string }

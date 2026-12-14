@@ -211,6 +211,7 @@ export class MaterialPlanDetail {
 }
 
 @Component({
+  selector: 'erp-material-plan-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('scopeMeaning') }}</p>

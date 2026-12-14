@@ -98,7 +98,11 @@
       popovertarget="workspace-settings"
       [attr.title]="accountName ?? t()('shellSettings')"
     >
-      <svg lucideCircleUserRound aria-hidden="true"></svg>
+      @if (initials(); as letters) {
+        <span class="avatar" aria-hidden="true">{{ letters }}</span>
+      } @else {
+        <svg lucideCircleUserRound aria-hidden="true"></svg>
+      }
       <span [class.sr-only]="accountName">{{ t()('shellSettings') }}</span>
       @if (accountName) {
         <span class="sr-only"> · </span>
@@ -115,9 +119,36 @@
       aria-labelledby="workspace-settings-heading"
     >
       @if (accountName) {
-        <p class="settings-user">
-          <bdi>{{ accountName }}</bdi>
-        </p>
+        <div class="settings-user">
+          @if (initials(); as letters) {
+            <span class="avatar" aria-hidden="true">{{ letters }}</span>
+          }
+          <div>
+            <bdi>{{ accountName }}</bdi>
+            @if (api.grant(); as grant) {
+              <small
+                ><bdi>{{ api.scopeLabel(grant) }}</bdi></small
+              >
+            }
+          </div>
+        </div>
+        @if (accessSummary().length) {
+          <section class="settings-access" aria-labelledby="settings-access">
+            <h2 id="settings-access">{{ t()('accountAccess') }}</h2>
+            <dl>
+              @for (entry of accessSummary(); track entry.area) {
+                <dt>{{ t()(entry.label) }}</dt>
+                <dd>
+                  {{
+                    t()(
+                      entry.change ? 'accountAccessChange' : 'accountAccessView'
+                    )
+                  }}
+                </dd>
+              }
+            </dl>
+          </section>
+        }
       }
       <h2 id="workspace-settings-heading">{{ t()('shellSettings') }}</h2>
       <label for="language">{{ t()('language') }}</label>
@@ -300,10 +331,11 @@
                 type="button"
                 aria-controls="secondary"
                 [attr.aria-expanded]="secondaryOpen()"
+                [attr.aria-label]="t()('navigation')"
+                [title]="t()('navigation')"
                 (click)="toggleNavigation()"
               >
-                <svg lucideListTree aria-hidden="true"></svg
-                >{{ t()('navigation') }}
+                <svg lucideListTree aria-hidden="true"></svg>
               </button>
             }
             @if (contextPanel()) {
@@ -312,9 +344,11 @@
                 type="button"
                 aria-controls="context-panel"
                 [attr.aria-expanded]="panelOpen()"
+                [attr.aria-label]="t()('help')"
+                [title]="t()('help')"
                 (click)="togglePanel()"
               >
-                <svg lucideCircleHelp aria-hidden="true"></svg>{{ t()('help') }}
+                <svg lucideCircleHelp aria-hidden="true"></svg>
               </button>
             }
           </div>

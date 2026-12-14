@@ -66,7 +66,7 @@ test('footer shares authorized diagnostics and keeps failed or stale evidence di
   await signIn('shell-tenant');
   await tick();
   expect(requests).toBe(0);
-  await expect(footer).toContainText('Health: platform access required');
+  await expect(footer).not.toContainText(/Health|Application checks/);
   await expect(
     page.getByRole('link', { name: 'Administration', exact: true }),
   ).toHaveCount(0);
@@ -115,6 +115,6 @@ test('footer shares authorized diagnostics and keeps failed or stale evidence di
 
   await openWorkspaceAccess(page);
   await page.getByRole('button', { name: 'Clear session credential' }).click();
-  await expect(footer).toContainText('Health: platform access required');
+  await expect(footer).not.toContainText(/Health|Application checks/);
   await expect(footer.getByRole('link')).toHaveCount(0);
 });

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import {
-  openWorkspaceConversation,
+  openWorkspaceSearch,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 import {
@@ -77,7 +77,7 @@ test('fixture: keyboard preview is read-only and an uncertain apply replays the 
     });
   });
   await signIn(page);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page
     .getByRole('link', { name: 'Supplier confirmation date' })
     .press('Enter');
@@ -553,7 +553,7 @@ test('fixture: a denied write clears the approval even when the session advertis
     return route.fulfill({ status: 403 });
   });
   await signIn(page);
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page.getByRole('link', { name: 'Supplier confirmation date' }).click();
   await enterEvidence(page);
   await page.getByRole('button', { name: applyName }).click();

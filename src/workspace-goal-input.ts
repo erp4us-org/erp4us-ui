@@ -3,12 +3,16 @@ import {
   computed,
   DestroyRef,
   effect,
+  ElementRef,
+  HostListener,
   inject,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import {
   NavigationEnd,
@@ -17,31 +21,37 @@ import {
   RouterLink,
 } from '@angular/router';
 import {
+  LucideArrowLeft,
   LucideArrowRight,
+  LucideBuilding,
   LucideCornerDownLeft,
+  LucideFilter,
+  LucidePackage,
+  LucideRotateCcw,
   LucideSearch,
   LucideSparkles,
+  LucideX,
 } from '@lucide/angular';
 import { filter, map, startWith } from 'rxjs';
 import { ArticleApi } from './article-api';
-import { readArticleCatalog } from './article-catalog-api';
+import { type CatalogArticle, readArticleCatalog } from './article-catalog-api';
+import { lifecycleLabels } from './article-pim';
+import { bomExplorerRoute } from './bom-explorer-api';
+import {
+  listPartners,
+  partnerSearchQuery,
+  partnersRoute,
+  type PartnerReference,
+} from './partner-api';
+import { SearchCenter } from './search-center';
 import { exactArticleName } from './article-query';
 import { ArticleSearchEvidence } from './article-search-evidence';
 import { BrowserIdentity } from './browser-identity';
-import { CapacityProof } from './capacity-proof';
-import { CostForecastProof } from './cost-forecast-proof';
 import type { Message } from './messages';
+import { PageSearch } from './page-search';
 import { Preferences } from './preferences';
-import { QuoteEntryPreview } from './quote-entry-preview';
 import { recordLinkScope, recordScopeQuery } from './record-links';
 import { stockThresholdRoute } from './stock-threshold-api';
-import {
-  configuredSupplierQuoteWrite,
-  supplierQuoteRead,
-  supplierQuoteRoute,
-  supplierQuoteWrite,
-} from './supplier-quote-api';
-import { ContextPanel } from './ui';
 import { WorkspaceArticleEvidence } from './workspace-article-evidence';
 import { WorkspaceAssistant } from './workspace-assistant';
 import { validAssistantQuestion } from './workspace-assistant-api';
@@ -53,8 +63,8 @@ import {
 import type { MissingWorkspaceField } from './workspace-goal';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { pilotQuote, pilotRead } from './workspace-intent-api';
-import { WorkspaceIntentPilot } from './workspace-intent-pilot';
 import {
+  bookmarkSearchTerm,
   catalogSearchTerm,
   extendedSearchRoute,
   parseSearchOptions,
@@ -108,6 +118,27 @@ const clarifications = {
   }
 >;
 type Clarification = (typeof clarifications)[MissingWorkspaceField];
+interface SearchItem {
+  index: number;
+  kind: 'page' | 'article' | 'partner' | 'action' | 'ask';
+  title: string;
+  detail?: string;
+  article?: CatalogArticle;
+  partner?: PartnerReference;
+  route?: unknown[];
+  query?: Record<string, string>;
+}
+interface SearchGroup {
+  key: string;
+  title: string;
+  more: boolean;
+  items: SearchItem[];
+}
+interface PreviewLink {
+  label: Message;
+  route: unknown[];
+  query: Record<string, string>;
+}
 type LiteralResult = Awaited<ReturnType<typeof readArticleCatalog>>;
 const goalPrefix =
   /^(?:find|show|browse|compose|assign|record|explain|(?:re)?order|which|finde|zeige|durchsuche|erfasse|erkläre|bestell(?:e)?|welche|kundenaufträge finden)(?:\s|$)/iu;
@@ -125,45 +156,104 @@ function requestedArticleTerm(text: string) {
   selector: 'erp-workspace-goal',
   imports: [
     ReactiveFormsModule,
+    NgTemplateOutlet,
     RouterLink,
+    LucideArrowLeft,
     LucideArrowRight,
+    LucideBuilding,
     LucideCornerDownLeft,
+    LucideFilter,
+    LucidePackage,
+    LucideRotateCcw,
     LucideSearch,
     LucideSparkles,
+    LucideX,
     ArticleSearchEvidence,
     WorkspaceAssistant,
     WorkspaceArticleEvidence,
-    WorkspaceIntentPilot,
-    CostForecastProof,
-    CapacityProof,
-    QuoteEntryPreview,
-    ContextPanel,
   ],
   template: `
-    <div
-      class="goal-entry"
-      (keydown.escape)="dismiss($event, goalInput, toggle)"
-      (focusout)="leaveSearch($event)"
+    <button
+      type="button"
+      class="search-trigger"
+      [hidden]="onHome()"
+      [attr.aria-label]="placeholder()"
+      aria-haspopup="dialog"
+      (click)="openCenter()"
     >
-      <form
-        role="search"
-        [attr.aria-label]="t()('shellWorkspaceGoal')"
-        (submit)="$event.preventDefault(); submit()"
-      >
-        <label class="sr-only" for="workspace-goal">{{
-          t()('workspaceGoalLabel')
-        }}</label>
-        <div class="goal-controls">
+      <svg lucideSearch aria-hidden="true"></svg>
+      <span class="trigger-text">{{ placeholder() }}</span>
+      <kbd>Ctrl K</kbd>
+    </button>
+    <dialog
+      #center
+      class="search-center"
+      [class.wide]="!!preview()"
+      [attr.aria-label]="t()('shellWorkspaceGoal')"
+      (cancel)="$event.preventDefault(); back()"
+      (close)="closed()"
+      (click)="closeOnBackdrop($event)"
+    >
+      <div class="center-head">
+        @if (canGoBack()) {
+          <button
+            type="button"
+            class="icon"
+            [attr.aria-label]="t()('searchBack')"
+            [title]="t()('searchBack')"
+            (click)="back()"
+          >
+            <svg lucideArrowLeft aria-hidden="true"></svg>
+          </button>
+        } @else {
+          <svg class="lead" lucideSearch aria-hidden="true"></svg>
+        }
+        @if (expanded()) {
+          <span class="scope-chip"
+            ><svg lucideSparkles aria-hidden="true"></svg
+            >{{ t()('workspaceConversation') }}</span
+          >
+        } @else if (pageScoped()) {
+          <span class="scope-chip">
+            {{ pageLabel() }}
+            <button
+              type="button"
+              [attr.aria-label]="t()('searchLeaveScope')"
+              [title]="t()('searchLeaveScope')"
+              (click)="leaveScope()"
+            >
+              <svg lucideX aria-hidden="true"></svg>
+            </button>
+          </span>
+        }
+        <form
+          role="search"
+          [attr.aria-label]="t()('shellWorkspaceGoal')"
+          (submit)="$event.preventDefault(); enter()"
+        >
+          <label class="sr-only" for="workspace-goal">{{
+            t()('workspaceGoalLabel')
+          }}</label>
           <input
             #goalInput
             id="workspace-goal"
             [formControl]="input"
-            [attr.maxlength]="
-              assistantEnabled() && allowAssistance() ? 600 : 560
-            "
+            [attr.maxlength]="assistantEnabled() ? 600 : 560"
             autocomplete="off"
             enterkeyhint="go"
-            [placeholder]="t()('workspaceGoalPlaceholder')"
+            role="combobox"
+            aria-controls="search-results"
+            [attr.aria-expanded]="items().length > 0"
+            [attr.aria-activedescendant]="
+              active() >= 0 ? 'search-item-' + active() : null
+            "
+            [placeholder]="
+              expanded()
+                ? t()('searchFollowUp')
+                : pageScoped()
+                  ? t()('searchPagePlaceholder')
+                  : t()('workspaceGoalPlaceholder')
+            "
             [readOnly]="busy()"
             [attr.aria-describedby]="
               noticeMessage()
@@ -171,189 +261,235 @@ function requestedArticleTerm(text: string) {
                 : 'workspace-goal-instructions'
             "
             [attr.aria-invalid]="invalidInput() || null"
-            (focus)="interacting.set(true)"
-            (click)="interacting.set(true)"
+            (keydown)="navigate($event)"
             (input)="editQuery()"
           />
-          <button
-            type="submit"
-            class="primary"
-            [disabled]="busy() || assistant()?.working()"
-            [attr.aria-label]="t()('workspaceGoalOpen')"
-            [attr.title]="t()('workspaceGoalOpen')"
-          >
-            <svg lucideSearch aria-hidden="true"></svg>
-          </button>
-          <button
-            #toggle
-            type="button"
-            aria-controls="workspace-goal-entry"
-            [attr.aria-expanded]="expanded()"
-            [attr.aria-label]="t()('workspaceConversation')"
-            [attr.title]="t()('workspaceConversation')"
-            (click)="toggleEntry()"
-          >
-            <svg lucideSparkles aria-hidden="true"></svg>
-          </button>
-        </div>
-        <span class="sr-only" id="workspace-goal-instructions">{{
-          t()(
-            literalSearchEnabled() ? 'articleSearchLiteralHint' : 'catalogQuery'
-          )
-        }}</span>
-      </form>
-      <div
-        class="search-popup"
-        [class.assistant-open]="
-          (assistantEnabled() || articleEvidenceEnabled()) && expanded()
-        "
-        [class.populated]="
-          expanded() ||
-          noticeMessage() ||
-          currentLiteralAttempt() ||
-          showExamples()
-        "
-      >
-        <p
-          id="workspace-goal-notice"
-          class="feedback"
-          [class.error]="invalidInput()"
-          aria-live="polite"
-          aria-atomic="true"
+          <span class="sr-only" id="workspace-goal-instructions">{{
+            t()(
+              literalSearchEnabled()
+                ? 'articleSearchLiteralHint'
+                : 'catalogQuery'
+            )
+          }}</span>
+        </form>
+        <button
+          type="button"
+          class="icon"
+          [title]="t()('shellClose')"
+          (click)="closeCenter()"
         >
-          @if (noticeMessage(); as message) {
-            {{ t()(message) }}
-          }
-        </p>
-        @if (literalAnswer(); as answer) {
-          <section aria-labelledby="workspace-article-results">
-            <h2 id="workspace-article-results">
-              {{ t()('articleSearchResults') }}
+          <span class="sr-only">{{ t()('shellClose') }}</span><kbd>Esc</kbd>
+        </button>
+      </div>
+      <div class="center-body">
+        <div class="results" id="search-results">
+          <p
+            id="workspace-goal-notice"
+            class="feedback"
+            [class.error]="invalidInput()"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            @if (noticeMessage(); as message) {
+              {{ t()(message) }}
+            }
+          </p>
+          <section
+            class="conversation"
+            aria-labelledby="workspace-conversation-heading"
+            [hidden]="!expanded()"
+          >
+            <h2 id="workspace-conversation-heading" class="sr-only">
+              {{ t()('workspaceConversation') }}
             </h2>
-            <erp-article-search-evidence
-              [matches]="answer.matches"
-              [hasMore]="false"
-              [filter]="null"
-              [literalQuery]="answer.query"
-              [scopeLabel]="answer.scopeLabel"
-              [evidenceCurrent]="literalEvidenceCurrent"
-            />
-            @if (answer.legacy) {
-              <p>{{ t()('catalogLegacySearch') }}</p>
+            @if (articleEvidenceEnabled() && expanded()) {
+              <erp-workspace-article-evidence [query]="evidenceQuery()" />
+            }
+            @if (assistantEnabled()) {
+              <erp-workspace-assistant
+                [open]="expanded()"
+                (focusPrompt)="focusInput()"
+                (cleared)="input.reset(); startAssistance(); focusInput()"
+              />
             }
           </section>
-        }
-        @if (currentLiteralAttempt(); as attempt) {
-          <a
-            class="button full-search"
-            [routerLink]="searchRoute"
-            [queryParams]="navigation.searchParams(attempt.query)"
-            [info]="navigation.searchInfo(attempt.query)"
-          >
-            <svg lucideArrowRight aria-hidden="true"></svg>
-            {{ t()('showAllSearchResults') }}
-          </a>
-        }
-        @if (clarification()?.kind === 'stock') {
-          <a class="button" [routerLink]="stockRoute">
-            <svg lucideSearch aria-hidden="true"></svg>
-            {{ t()('workspaceGoalStockForm') }}
-          </a>
-        }
-        @if (showExamples()) {
-          <div class="goal-hint">
-            <span>{{ t()('workspaceGoalExamples') }}</span>
-            <ul role="list">
-              @for (example of availableExamples(); track example) {
-                <li>
-                  <button
-                    type="button"
-                    [disabled]="busy()"
-                    (click)="useExample(example, goalInput)"
-                  >
-                    <svg lucideCornerDownLeft aria-hidden="true"></svg>
-                    {{ t()(example[1]) }}
-                  </button>
-                </li>
-              }
-            </ul>
-          </div>
-        }
-        <section
-          erpContextPanel
-          id="workspace-goal-entry"
-          headingId="workspace-conversation-heading"
-          [title]="t()('workspaceConversation')"
-          [closeLabel]="t()('shellClose')"
-          [hidden]="!expanded()"
-          (dismissed)="closeEntry(toggle)"
-        >
-          @if (articleEvidenceEnabled() && expanded()) {
-            <erp-workspace-article-evidence [query]="evidenceQuery()" />
-          }
-          @if (assistantEnabled()) {
-            <label>
-              <input
-                type="checkbox"
-                [checked]="allowAssistance()"
-                (change)="setAssistance($event)"
-              />
-              {{ t()('assistantSessionConsent') }}
-            </label>
-            <erp-workspace-assistant
-              [open]="expanded()"
-              (example)="fillAssistantExample(goalInput)"
-              (focusPrompt)="goalInput.focus()"
-              (cleared)="input.reset(); startAssistance(); goalInput.focus()"
-            />
-          } @else if (expanded() && legacyPilotEnabled()) {
-            <erp-workspace-intent-pilot
-              [question]="question()"
-              (completed)="remember($event)"
-            />
-          }
-          @if (history().length) {
-            <details>
-              <summary>{{ t()('assistantRecentGoals') }}</summary>
-              <ol class="history">
-                @for (entry of history(); track entry) {
-                  <li>
-                    <bdi>{{ entry.text }}</bdi> — {{ t()(entry.message) }}
-                  </li>
-                }
-              </ol>
-            </details>
-          }
-          <ng-content />
-          <erp-cost-forecast-proof />
-          <erp-capacity-proof />
-          @if (supplierQuotesEnabled()) {
-            <a class="button" [routerLink]="supplierQuotePath">
-              <svg lucideArrowRight aria-hidden="true"></svg>
-              {{ t()('supplierQuoteTitle') }}
-            </a>
-          }
-          @if (quoteEnabled()) {
-            <div class="quote-goal">
-              <button
-                type="button"
-                aria-controls="workspace-quote"
-                [attr.aria-expanded]="quoteOpened()"
-                (click)="quoteOpened.set(!quoteOpened())"
+          @if (!expanded()) {
+            @if (literalAnswer(); as answer) {
+              <section aria-labelledby="workspace-article-results">
+                <h3 id="workspace-article-results">
+                  {{ t()('articleSearchResults') }}
+                </h3>
+                <erp-article-search-evidence
+                  [matches]="answer.matches"
+                  [hasMore]="false"
+                  [filter]="null"
+                  [literalQuery]="answer.query"
+                  [scopeLabel]="answer.scopeLabel"
+                  [evidenceCurrent]="literalEvidenceCurrent"
+                />
+              </section>
+            }
+            @if (currentLiteralAttempt(); as attempt) {
+              <a
+                class="button full-search"
+                [routerLink]="searchRoute"
+                [queryParams]="navigation.searchParams(attempt.query)"
+                [info]="navigation.searchInfo(attempt.query)"
               >
+                <svg lucideArrowRight aria-hidden="true"></svg>
+                {{ t()('showAllSearchResults') }}
+              </a>
+            }
+            @if (clarification()?.kind === 'stock') {
+              <a class="button" [routerLink]="stockRoute">
                 <svg lucideSearch aria-hidden="true"></svg>
-                {{ t()('quoteGoal') }}
-              </button>
-              <div id="workspace-quote" [hidden]="!quoteOpened()">
-                @if (quoteOpened()) {
-                  <erp-quote-entry-preview />
-                }
-              </div>
-            </div>
+                {{ t()('workspaceGoalStockForm') }}
+              </a>
+            }
+            @if (pageScoped() && pageFilters(); as filters) {
+              <form
+                class="group page-filters"
+                [attr.aria-label]="t()('searchFilterPage')"
+                (submit)="$event.preventDefault(); applyPage()"
+              >
+                <h3>{{ t()('searchFilterPage') }}</h3>
+                <div class="filter-fields">
+                  <ng-container [ngTemplateOutlet]="filters" />
+                  <div class="actions">
+                    <button type="submit" [disabled]="busy()">
+                      <svg lucideFilter aria-hidden="true"></svg
+                      >{{ t()('applyFilters') }}
+                    </button>
+                    <button
+                      type="button"
+                      [disabled]="busy()"
+                      (click)="clearPage()"
+                    >
+                      <svg lucideRotateCcw aria-hidden="true"></svg
+                      >{{ t()('catalogClear') }}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            }
+            @for (group of groups(); track group.key) {
+              <section
+                class="group"
+                [attr.aria-labelledby]="'group-' + group.key"
+              >
+                <h3 [id]="'group-' + group.key">
+                  {{ group.title }}
+                  @if (group.more) {
+                    · {{ t()('searchMore') }}
+                  }
+                </h3>
+                <ul
+                  role="listbox"
+                  [attr.aria-labelledby]="'group-' + group.key"
+                >
+                  @for (item of group.items; track item.index) {
+                    <li
+                      role="option"
+                      [id]="'search-item-' + item.index"
+                      [attr.aria-selected]="active() === item.index"
+                      [class.selected]="active() === item.index"
+                      (mousemove)="active.set(item.index)"
+                      (mousedown)="$event.preventDefault()"
+                      (click)="run(item)"
+                    >
+                      <span class="item-icon" aria-hidden="true">
+                        @switch (item.kind) {
+                          @case ('article') {
+                            <svg lucidePackage></svg>
+                          }
+                          @case ('partner') {
+                            <svg lucideBuilding></svg>
+                          }
+                          @case ('ask') {
+                            <svg lucideSparkles></svg>
+                          }
+                          @case ('page') {
+                            <svg lucideFilter></svg>
+                          }
+                          @default {
+                            <svg lucideCornerDownLeft></svg>
+                          }
+                        }
+                      </span>
+                      <span class="item-text">
+                        <bdi>{{ item.title }}</bdi>
+                        @if (item.detail) {
+                          <small
+                            ><bdi>{{ item.detail }}</bdi></small
+                          >
+                        }
+                      </span>
+                      @if (active() === item.index) {
+                        <span class="item-hint" aria-hidden="true">↵</span>
+                      }
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+            @if (!input.value.trim() && !pageScoped()) {
+              <div class="group shortcuts"><ng-content /></div>
+            }
+            @if (history().length) {
+              <details class="group">
+                <summary>{{ t()('assistantRecentGoals') }}</summary>
+                <ol class="history">
+                  @for (entry of history(); track entry) {
+                    <li>
+                      <bdi>{{ entry.text }}</bdi> — {{ t()(entry.message) }}
+                    </li>
+                  }
+                </ol>
+              </details>
+            }
           }
-        </section>
+        </div>
+        @if (preview(); as item) {
+          <aside class="preview" aria-live="polite">
+            <p class="eyebrow">
+              {{ t()(item.kind === 'article' ? 'searchArticle' : 'partners') }}
+            </p>
+            <h2>
+              <bdi>{{ item.name }}</bdi>
+            </h2>
+            <p class="code">
+              <bdi>{{ item.code }}</bdi>
+            </p>
+            @if (item.facts.length) {
+              <dl>
+                @for (fact of item.facts; track fact.label) {
+                  <dt>{{ t()(fact.label) }}</dt>
+                  <dd>{{ fact.value }}</dd>
+                }
+              </dl>
+            }
+            <div class="actions">
+              @for (link of item.links; track link.label; let first = $first) {
+                <a
+                  class="button"
+                  [class.primary]="first"
+                  [routerLink]="link.route"
+                  [queryParams]="link.query"
+                  (click)="closeCenter()"
+                  >{{ t()(link.label) }}</a
+                >
+              }
+            </div>
+          </aside>
+        }
       </div>
-    </div>
+      <div class="center-foot">
+        <span><kbd>↑</kbd> <kbd>↓</kbd> {{ t()('searchKeysSelect') }}</span>
+        <span><kbd>↵</kbd> {{ t()('searchKeysOpen') }}</span>
+        <span><kbd>Esc</kbd> {{ t()('searchBack') }}</span>
+        <span class="foot-scope">{{ t()('searchVerifiedScope') }}</span>
+      </div>
+    </dialog>
   `,
   styles: `
     :host {
@@ -361,129 +497,343 @@ function requestedArticleTerm(text: string) {
       min-inline-size: 0;
     }
 
-    .goal-entry {
-      position: relative;
-    }
-
-    .search-popup.populated {
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
-      inset-block-start: 100%;
-      inline-size: min(42rem, calc(100vw - 2 * var(--shell-inline)));
-      max-block-size: min(60dvb, 30rem);
-      overflow: auto;
-      overflow-wrap: anywhere;
-      z-index: 3;
-      margin-block-start: var(--space-2);
-      padding: var(--content-gap);
-      border: var(--border-width) solid var(--edge-strong);
-      border-radius: var(--radius);
+    kbd {
+      font: 0.75rem var(--font-mono);
+      padding: 0 0.4em;
+      border: var(--border-width) solid var(--edge);
+      border-block-end-width: 2px;
+      border-radius: var(--radius-sm);
+      color: var(--muted);
       background: var(--surface);
-      box-shadow: var(--elevation);
     }
 
-    .search-popup:not(.populated) {
-      position: absolute;
-      inline-size: 0;
-      block-size: 0;
-      overflow: hidden;
-    }
-
-    .search-popup.assistant-open {
-      max-block-size: min(66dvb, 36rem);
-    }
-
-    .search-popup .feedback:empty {
-      display: none;
-    }
-
-    .full-search {
-      margin-block-start: var(--space-2);
-    }
-
-    .history {
-      padding-inline-start: var(--space-5);
-    }
-
-    .quote-goal {
-      max-inline-size: 52rem;
-      margin: var(--space-3) auto 0;
-    }
-
-    .quote-goal button {
-      max-inline-size: 100%;
-      text-align: start;
-    }
-
-    .goal-controls {
+    .search-trigger {
       display: flex;
       align-items: center;
-      gap: var(--space-1);
-      padding: var(--space-1);
+      gap: var(--space-2);
+      inline-size: 100%;
+      min-block-size: 2.9rem;
+      padding-inline: var(--space-4) var(--space-2);
       border: var(--border-width) solid var(--edge-strong);
       border-radius: var(--radius-lg);
+      color: var(--muted);
       background: var(--nav);
+      font-weight: 400;
+      text-align: start;
+      cursor: text;
     }
 
-    .goal-controls > button {
-      padding-inline: var(--space-2);
-    }
-
-    .goal-controls > button:last-child {
-      border-color: transparent;
-      color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .goal-controls > button[aria-expanded='true'] {
+    .search-trigger:hover {
       border-color: var(--accent);
     }
 
-    input {
+    .trigger-text {
       flex: 1;
       min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .search-center {
+      inline-size: min(48rem, calc(100vw - 2rem));
+      max-block-size: calc(100dvh - 8rem);
+      margin: 6rem auto auto;
+      padding: 0;
+      border: 0;
+      border-radius: calc(var(--radius-lg) * 1.4);
+      color: var(--ink);
+      background: var(--surface);
+      box-shadow:
+        0 24px 64px rgb(16 24 40 / 30%),
+        0 0 0 1px var(--edge);
+      overflow: hidden;
+    }
+
+    .search-center[open] {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .search-center.wide {
+      inline-size: min(68rem, calc(100vw - 2rem));
+    }
+
+    .search-center::backdrop {
+      background: rgb(17 21 27 / 40%);
+      backdrop-filter: blur(3px);
+    }
+
+    .center-head {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-3) var(--space-4);
+      border-block-end: var(--border-width) solid var(--edge);
+    }
+
+    .center-head form {
+      flex: 1;
+      min-inline-size: 0;
+    }
+
+    .center-head input {
+      inline-size: 100%;
+      border: 0;
+      background: transparent;
+      font-size: 1.3rem;
+      padding-inline: 0;
+    }
+
+    .center-head input:focus-visible {
+      outline: none;
+    }
+
+    .lead {
+      color: var(--muted);
+      margin-inline: var(--space-2);
+    }
+
+    .icon {
+      display: inline-grid;
+      place-items: center;
+      min-inline-size: var(--control);
+      padding: 0 var(--space-2);
       border-color: transparent;
       background: transparent;
     }
 
-    .goal-hint,
-    ul {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: var(--space-1) var(--space-2);
-    }
-
-    .goal-hint {
-      margin-block-start: var(--space-2);
-      color: var(--muted);
+    .scope-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+      border-radius: 999px;
+      color: var(--accent);
+      background: var(--accent-soft);
       font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .scope-chip:not(:has(button)) {
+      padding-inline-end: var(--space-3);
+    }
+
+    .scope-chip button {
+      min-block-size: 1.6rem;
+      padding: 0 var(--space-1);
+      border: 0;
+      color: inherit;
+      background: transparent;
+    }
+
+    .scope-chip svg {
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
+
+    .center-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-block-size: 0;
+      overflow: hidden;
+    }
+
+    .wide .center-body {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .results {
+      overflow: auto;
+      padding: var(--space-2) var(--space-3) var(--space-3);
+      overflow-wrap: anywhere;
+    }
+
+    .results .feedback {
+      margin: var(--space-2);
+    }
+
+    .results .feedback:empty {
+      display: none;
+    }
+
+    .group {
+      padding-block: var(--space-2) 0;
+    }
+
+    .group h3,
+    .group summary,
+    .preview .eyebrow {
+      margin: var(--space-1) var(--space-3) var(--space-1);
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
 
     ul {
-      min-inline-size: 0;
       margin: 0;
       padding: 0;
       list-style: none;
     }
 
-    li {
-      max-inline-size: 100%;
+    li[role='option'] {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius);
+      cursor: pointer;
     }
 
-    .goal-hint button {
-      text-align: start;
+    li.selected {
+      background: var(--accent-soft);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .item-icon {
+      display: grid;
+      place-items: center;
+      inline-size: 2rem;
+      block-size: 2rem;
+      flex: none;
+      border: var(--border-width) solid var(--edge);
+      border-radius: var(--radius-sm);
+      color: var(--accent);
+      background: var(--nav);
+    }
+
+    .item-icon svg {
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
+
+    .item-text {
+      flex: 1;
+      min-inline-size: 0;
+    }
+
+    .item-text small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .item-hint {
+      color: var(--muted);
+    }
+
+    .page-filters .filter-fields {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-2) var(--space-3);
+      padding-inline: var(--space-3);
+    }
+
+    .page-filters .actions {
+      display: flex;
+      gap: var(--space-2);
+    }
+
+    .shortcuts {
+      padding-inline: var(--space-3);
+    }
+
+    .conversation {
+      padding: var(--space-2);
+    }
+
+    .full-search {
+      margin: var(--space-2);
+    }
+
+    .history {
+      padding-inline-start: var(--space-6);
+    }
+
+    .preview {
+      overflow: auto;
+      padding: var(--space-5);
+      border-inline-start: var(--border-width) solid var(--edge);
+      background: var(--nav);
+    }
+
+    .preview .eyebrow {
+      margin-inline: 0;
+    }
+
+    .preview h2 {
+      margin: var(--space-1) 0 0;
+      font-size: 1.35rem;
+      line-height: 1.3;
+    }
+
+    .preview .code {
+      margin: var(--space-1) 0 var(--space-4);
+      color: var(--muted);
+    }
+
+    .preview dl {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: var(--space-1) var(--space-4);
+      margin: 0 0 var(--space-4);
+    }
+
+    .preview dt {
+      color: var(--muted);
+    }
+
+    .preview dd {
+      margin: 0;
+    }
+
+    .preview .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+
+    .center-foot {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2) var(--space-4);
+      padding: var(--space-2) var(--space-4);
+      border-block-start: var(--border-width) solid var(--edge);
+      color: var(--muted);
+      background: var(--nav);
+      font-size: 0.78rem;
+    }
+
+    .foot-scope {
+      margin-inline-start: auto;
     }
 
     @media (max-width: 760px) {
-      .search-popup.populated {
-        padding: var(--space-3);
-        max-block-size: min(58dvb, 30rem);
+      .search-trigger kbd,
+      .center-foot {
+        display: none;
       }
 
-      .goal-controls > * {
-        min-block-size: max(var(--control), 3rem);
+      .search-center,
+      .search-center.wide {
+        inline-size: 100vw;
+        max-inline-size: 100vw;
+        block-size: 100dvh;
+        max-block-size: 100dvh;
+        margin: 0;
+        border-radius: 0;
+      }
+
+      .wide .center-body {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .preview {
+        display: none;
       }
     }
   `,
@@ -496,36 +846,198 @@ export class WorkspaceGoalInput {
   readonly t = this.preferences.t;
   protected readonly expanded = signal(false);
   protected readonly interacting = signal(false);
+  private readonly center =
+    viewChild.required<ElementRef<HTMLDialogElement>>('center');
+  private readonly goalInput =
+    viewChild.required<ElementRef<HTMLInputElement>>('goalInput');
+  private readonly searchCenter = inject(SearchCenter);
+  protected readonly active = signal(-1);
+  private readonly live = signal<{
+    query: string;
+    articles: CatalogArticle[];
+    articlesMore: boolean;
+    partners: PartnerReference[];
+    partnersMore: boolean;
+  } | null>(null);
+  private liveTimer?: ReturnType<typeof setTimeout>;
+  private liveRequest?: AbortController;
   protected readonly history = signal<
     readonly { text: string; message: Message }[]
   >([]);
-  protected readonly showExamples = computed(
-    () =>
-      this.interacting() &&
-      !this.expanded() &&
-      !this.currentLiteralAttempt() &&
-      this.availableExamples().length > 0,
+  private readonly pageSearch = inject(PageSearch).context;
+  // The page scope can be left for one search; it returns with the next page.
+  protected readonly pageScoped = linkedSignal(() => !!this.pageSearch());
+  protected readonly pageLabel = computed(() => {
+    const context = this.pageSearch();
+    return context ? this.t()(context.label) : '';
+  });
+  protected readonly placeholder = computed(() =>
+    this.pageLabel()
+      ? `${this.t()('pageSearchIn')} ${this.pageLabel()}`
+      : this.t()('workspaceGoalPlaceholder'),
   );
+  protected readonly pageFilters = computed(() =>
+    this.pageSearch()?.filters?.(),
+  );
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => this.router.url),
+      startWith(this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+  protected readonly onHome = computed(
+    () => this.url().split(/[?#]/u)[0] === '/',
+  );
+  protected readonly canGoBack = computed(
+    () => this.expanded() || this.question().trim() !== '',
+  );
+  protected readonly groups = computed(() => {
+    const t = this.t();
+    const text = this.question().trim();
+    const live = this.live();
+    const scope = recordScopeQuery(this.api.grant()) ?? {};
+    let index = 0;
+    const groups: SearchGroup[] = [];
+    const add = (
+      key: string,
+      title: string,
+      items: Omit<SearchItem, 'index'>[],
+      more = false,
+    ) => {
+      if (items.length)
+        groups.push({
+          key,
+          title,
+          more,
+          items: items.map((item) => ({ ...item, index: index++ })),
+        });
+    };
+    if (this.pageScoped() && text && this.isPageQuery(text))
+      add('page', t('searchOnThisPage'), [
+        {
+          kind: 'page',
+          title: `${t('searchPageFor')} “${text}”`,
+          detail: this.pageLabel(),
+        },
+      ]);
+    if (live && live.query === text) {
+      add(
+        'articles',
+        t('products'),
+        live.articles.map((article) => ({
+          kind: 'article',
+          title: article.sku,
+          detail: article.name,
+          article,
+          route: ['/products', article.id],
+          query: scope,
+        })),
+        live.articlesMore,
+      );
+      add(
+        'partners',
+        t('partners'),
+        live.partners.map((partner) => ({
+          kind: 'partner',
+          title: partner.name,
+          detail: partner.code,
+          partner,
+          route: [partnersRoute, partner.id],
+          query: scope,
+        })),
+        live.partnersMore,
+      );
+    }
+    add(
+      'actions',
+      t('searchActions'),
+      (this.pageScoped() && !text ? [] : this.availableExamples())
+        .slice(0, text ? 4 : 6)
+        .map(([, message]) => ({ kind: 'action', title: t(message) })),
+    );
+    // The opt-in evidence preview shares the conversation view.
+    const askable = this.assistantEnabled()
+      ? validAssistantQuestion(text) && !parseWorkspaceGoal(text)
+      : this.articleEvidenceEnabled() && !!this.evidenceQuery();
+    if (text && askable)
+      add('ask', t('searchAsk'), [
+        { kind: 'ask', title: `${t('searchAskAssistant')} “${text}”` },
+      ]);
+    return groups;
+  });
+  protected readonly items = computed(() =>
+    this.groups().flatMap((group) => group.items),
+  );
+  protected readonly preview = computed(() => {
+    const item = this.items()[this.active()];
+    const scope = recordScopeQuery(this.api.grant()) ?? {};
+    if (item?.article) {
+      const { article } = item;
+      const facts: { label: Message; value: string }[] = [];
+      if (article.management)
+        facts.push({
+          label: 'pimLifecycle',
+          value: this.t()(lifecycleLabels[article.management.lifecycle]),
+        });
+      const links: PreviewLink[] = [
+        { label: 'searchOpen', route: ['/products', article.id], query: scope },
+      ];
+      if (this.navigation.allowsGoal('bom-explorer'))
+        links.push(
+          {
+            label: 'bomDirectory',
+            route: [bomExplorerRoute],
+            query: { ...scope, sku: article.sku },
+          },
+          {
+            label: 'bomWhereUsed',
+            route: [bomExplorerRoute, 'where-used', article.sku],
+            query: scope,
+          },
+        );
+      return {
+        kind: 'article' as const,
+        name: article.name,
+        code: article.sku,
+        facts,
+        links,
+      };
+    }
+    if (item?.partner) {
+      const { partner } = item;
+      return {
+        kind: 'partner' as const,
+        name: partner.name,
+        code: partner.code,
+        facts: partner.roles.length
+          ? [
+              {
+                label: 'partnerRole' as Message,
+                value: partner.roles.map((role) => this.t()(role)).join(', '),
+              },
+            ]
+          : [],
+        links: [
+          {
+            label: 'searchOpen' as Message,
+            route: [partnersRoute, partner.id],
+            query: scope,
+          },
+        ],
+      };
+    }
+    return null;
+  });
   private readonly identity = inject(BrowserIdentity);
   protected readonly assistantEnabled = computed(
     () => this.identity.available()?.workspaceAssistant === true,
   );
   protected readonly assistant = viewChild(WorkspaceAssistant);
-  protected readonly allowAssistance = signal(false);
-  protected readonly legacyPilotEnabled = computed(() => {
-    const config = this.identity.available();
-    return (
-      !!config?.workspaceIntentFixture !== !!config?.workspaceIntentGateway
-    );
-  });
   protected readonly articleEvidenceEnabled = computed(
     () => this.identity.available()?.workspaceArticleEvidence === true,
   );
-  protected readonly quoteEnabled = computed(
-    () => this.identity.available()?.quantityPriceFixture === true,
-  );
-  protected readonly quoteOpened = signal(false);
-  protected readonly supplierQuotePath = supplierQuoteRoute;
   protected readonly stockRoute = stockThresholdRoute;
   protected readonly searchRoute = extendedSearchRoute;
   protected readonly nameSearch = this.navigation.onArticleNameSearch;
@@ -564,22 +1076,6 @@ export class WorkspaceGoalInput {
   });
   protected readonly literalEvidenceCurrent = () =>
     this.literalAnswer() !== null && this.api.credentialStillCurrent();
-  protected readonly supplierQuotesEnabled = computed(() => {
-    const permissions = this.api.grant()?.permissions ?? [];
-    const config = this.identity.available();
-    return (
-      config?.supplierQuoteDrafts === true &&
-      this.api.freshCredential() &&
-      (permissions.includes(supplierQuoteRead) ||
-        supplierQuoteWrite.every((permission) =>
-          permissions.includes(permission),
-        ) ||
-        (config.supplierQuoteConfiguredUnits &&
-          configuredSupplierQuoteWrite.every((permission) =>
-            permissions.includes(permission),
-          )))
-    );
-  });
   readonly input = new FormControl('', { nonNullable: true });
   protected readonly question = toSignal(this.input.valueChanges, {
     initialValue: this.input.value,
@@ -630,14 +1126,27 @@ export class WorkspaceGoalInput {
       this.clarification() !== null
     );
   });
-  readonly availableExamples = computed(() =>
-    examples.filter(
+  readonly availableExamples = computed(() => {
+    const t = this.t();
+    const allowed = examples.filter(
       ([kind]) =>
         this.navigation.allowsGoal(kind) &&
         (kind !== 'article-classes' ||
           !this.navigation.allowsGoal('classified-articles')),
-    ),
-  );
+    );
+    // Suggest only goals that share a word with the typed text.
+    const words = this.question()
+      .toLocaleLowerCase()
+      .split(/[^\p{L}\d]+/u)
+      .filter((word) => word.length >= 3);
+    if (!words.length) return allowed;
+    return allowed.filter(([, message]) => {
+      const label = t(message).toLocaleLowerCase();
+      return words.some(
+        (word) => label.includes(word) || label.includes(word.slice(0, 5)),
+      );
+    });
+  });
 
   constructor() {
     const activeSearch = toSignal(
@@ -674,11 +1183,26 @@ export class WorkspaceGoalInput {
       this.api.scopedContext();
       this.input.reset();
       this.notice.set(null);
-      this.quoteOpened.set(false);
       this.history.set([]);
-      this.allowAssistance.set(false);
       this.expanded.set(false);
       this.interacting.set(false);
+    });
+    effect(() => {
+      const context = this.pageSearch();
+      untracked(() => {
+        this.input.setValue(context?.query() ?? '');
+        const q = this.router.parseUrl(this.router.url).queryParams['q'];
+        // Reopening a shared link replays its keyword once the page has rendered.
+        if (
+          context &&
+          typeof q === 'string' &&
+          bookmarkSearchTerm(q) &&
+          context.query() !== q
+        )
+          setTimeout(() => {
+            if (this.pageSearch() === context) context.search(q);
+          });
+      });
     });
     effect(() => {
       const term = bookmark();
@@ -700,38 +1224,225 @@ export class WorkspaceGoalInput {
         this.notice.set(null);
         this.interacting.set(false);
         this.expanded.set(false);
+        this.closeCenter();
       }
     });
-    inject(DestroyRef).onDestroy(() => this.literalRequest?.abort());
+    effect(() => {
+      const request = this.searchCenter.openRequest();
+      if (request) untracked(() => this.openCenter(request.text || undefined));
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.literalRequest?.abort();
+      this.liveRequest?.abort();
+      clearTimeout(this.liveTimer);
+    });
   }
 
-  useExample(
-    [kind, message]: (typeof examples)[number],
-    field: HTMLInputElement,
-  ) {
-    if (this.busy() || !this.navigation.allowsGoal(kind)) return;
-    this.input.setValue(this.t()(message));
+  @HostListener('document:keydown', ['$event'])
+  protected shortcut(event: KeyboardEvent) {
+    const target = event.target;
+    const typing =
+      target instanceof HTMLElement &&
+      (target.isContentEditable ||
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+    if (
+      ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') ||
+      (event.key === '/' && !typing && !event.ctrlKey && !event.metaKey)
+    ) {
+      event.preventDefault();
+      this.openCenter();
+    }
+  }
+
+  openCenter(text?: string) {
+    const dialog = this.center().nativeElement;
+    if (text !== undefined) {
+      this.input.setValue(text);
+      this.editQuery();
+    }
+    if (!dialog.open) dialog.showModal();
+    this.interacting.set(true);
+    this.focusInput();
+  }
+
+  // Returns nothing: a false handler result would cancel every click inside.
+  protected closeOnBackdrop(event: MouseEvent) {
+    if (event.target === this.center().nativeElement) this.closeCenter();
+  }
+
+  closeCenter() {
+    const dialog = this.center().nativeElement;
+    if (dialog.open) dialog.close();
+  }
+
+  protected closed() {
+    this.assistant()?.cancel();
+    this.expanded.set(false);
+    this.interacting.set(false);
+    this.active.set(-1);
+    this.notice.set(null);
+    this.clearLiteralSearch();
+    this.pageScoped.set(!!this.pageSearch());
+    const page = this.pageSearch();
+    this.input.setValue(page?.query() ?? '');
+  }
+
+  // Back steps out of the conversation, then clears the text, then closes.
+  protected back() {
+    if (this.expanded()) {
+      this.assistant()?.cancel();
+      this.expanded.set(false);
+      this.focusInput();
+    } else if (this.input.value.trim()) {
+      this.input.reset();
+      this.editQuery();
+      this.focusInput();
+    } else this.closeCenter();
+  }
+
+  protected focusInput() {
+    setTimeout(() => this.goalInput().nativeElement.focus());
+  }
+
+  protected leaveScope() {
+    this.pageScoped.set(false);
     this.editQuery();
-    field.focus();
-    field.setSelectionRange(field.value.length, field.value.length);
+    this.focusInput();
+  }
+
+  protected navigate(event: KeyboardEvent) {
+    const count = this.items().length;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (!count) return;
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      this.active.update((index) => (index + step + count + 1) % (count + 1));
+      if (this.active() === count) this.active.set(-1);
+    } else if (
+      event.key === 'Backspace' &&
+      !this.input.value &&
+      this.pageScoped()
+    ) {
+      event.preventDefault();
+      this.leaveScope();
+    }
+  }
+
+  protected enter() {
+    const item = this.items()[this.active()];
+    if (item) void this.run(item);
+    else void this.submit();
+  }
+
+  protected async run(item: SearchItem) {
+    if (this.busy()) return;
+    if (item.route) {
+      this.searchCenter.remember(this.input.value);
+      this.closeCenter();
+      await this.router.navigate(item.route, { queryParams: item.query });
+      return;
+    }
+    if (item.kind === 'page') {
+      this.applyPage();
+      return;
+    }
+    if (item.kind === 'ask') {
+      const text = this.input.value;
+      this.startAssistance();
+      this.expanded.set(true);
+      this.active.set(-1);
+      if (!this.assistantEnabled()) return;
+      await this.assistant()?.ask(text);
+      this.input.reset();
+      return;
+    }
+    this.input.setValue(item.title);
+    this.active.set(-1);
+    await this.submit();
+  }
+
+  protected applyPage() {
+    const page = this.pageSearch();
+    if (!page) return;
+    const text = this.input.value.trim();
+    page.search(text);
+    this.searchCenter.remember(text);
+    // Compact keywords become part of the link; phrases stay in memory.
+    const term = text ? bookmarkSearchTerm(text) : null;
+    if (
+      (this.router.parseUrl(this.router.url).queryParams['q'] ?? null) !== term
+    )
+      void this.router.navigate([], {
+        queryParams: { q: term },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    this.notice.set(null);
+    this.closeCenter();
   }
 
   editQuery() {
     this.interacting.set(true);
+    this.active.set(-1);
     this.clearLiteralSearch();
     this.notice.set(null);
     this.navigation.editArticleQuery();
+    this.scheduleLive();
   }
 
-  protected toggleEntry() {
-    this.interacting.set(false);
-    this.expanded.update((open) => !open);
+  private scheduleLive() {
+    clearTimeout(this.liveTimer);
+    this.liveRequest?.abort();
+    const text = this.input.value.trim();
+    const query = catalogSearchTerm(text);
+    if (!query || query.length < 2 || this.expanded()) {
+      this.live.set(null);
+      return;
+    }
+    this.liveTimer = setTimeout(() => void this.readLive(query), 220);
   }
 
-  protected fillAssistantExample(field: HTMLInputElement) {
-    this.input.setValue(this.t()('assistantExample'));
-    this.editQuery();
-    field.focus();
+  // Quick, read-only lookups in the modules this session may read.
+  private async readLive(query: string) {
+    const request = new AbortController();
+    this.liveRequest = request;
+    const context = this.api.scopedContext();
+    const headers = this.api.requestHeaders();
+    const [articles, partners] = await Promise.all([
+      this.api.canSearchArticles()
+        ? readArticleCatalog(
+            { kind: 'search', query },
+            null,
+            'relevance',
+            headers,
+            request.signal,
+          ).catch(() => null)
+        : null,
+      this.api.canReadPartners() && partnerSearchQuery(query)
+        ? listPartners(
+            headers,
+            request.signal,
+            { role: '', text: query, sort: 'code' },
+            null,
+          ).catch(() => null)
+        : null,
+    ]);
+    if (
+      request.signal.aborted ||
+      context !== this.api.scopedContext() ||
+      !this.api.credentialStillCurrent()
+    )
+      return;
+    const articleItems =
+      articles && 'page' in articles ? articles.page.items : [];
+    const partnerItems = partners?.kind === 'ready' ? partners.items : [];
+    this.live.set({
+      query,
+      articles: articleItems.slice(0, 4),
+      articlesMore: articleItems.length > 4,
+      partners: partnerItems.slice(0, 4),
+      partnersMore: partnerItems.length > 4,
+    });
   }
 
   protected startAssistance() {
@@ -739,55 +1450,10 @@ export class WorkspaceGoalInput {
     this.clearLiteralSearch();
   }
 
-  protected setAssistance(event: Event) {
-    const consent =
-      event.target instanceof HTMLInputElement && event.target.checked;
-    this.allowAssistance.set(consent);
-    if (!consent) this.assistant()?.cancel();
-  }
-
-  protected closeEntry(toggle: HTMLButtonElement) {
-    this.expanded.set(false);
-    toggle.focus();
-    this.interacting.set(false);
-  }
-
-  protected leaveSearch(event: FocusEvent) {
-    if (
-      event.currentTarget instanceof HTMLElement &&
-      event.relatedTarget instanceof Node &&
-      event.currentTarget.contains(event.relatedTarget)
-    )
-      return;
-    this.interacting.set(false);
-  }
-
-  protected dismiss(
-    event: Event,
-    input: HTMLInputElement,
-    toggle: HTMLButtonElement,
-  ) {
-    if (
-      event.defaultPrevented ||
-      (event instanceof KeyboardEvent && event.isComposing)
-    )
-      return;
-    if (!this.expanded() && !this.interacting() && !this.noticeMessage())
-      return;
-    event.preventDefault();
-    if (this.expanded()) {
-      this.closeEntry(toggle);
-    } else {
-      input.focus();
-    }
-    this.interacting.set(false);
-    this.notice.set(null);
-    this.clearLiteralSearch();
-  }
-
   protected remember(entry: { text: string; message: Message }) {
-    if (this.api.credentialStillCurrent())
-      this.history.update((history) => [entry, ...history].slice(0, 10));
+    if (!this.api.credentialStillCurrent()) return;
+    this.history.update((history) => [entry, ...history].slice(0, 10));
+    this.searchCenter.remember(entry.text);
   }
 
   async submit() {
@@ -800,6 +1466,10 @@ export class WorkspaceGoalInput {
       return;
     }
     if (this.literalRequest) return;
+    if (this.pageSearch() && this.pageScoped() && this.isPageQuery(text)) {
+      this.applyPage();
+      return;
+    }
     if (!text.trim()) {
       this.notice.set('workspaceGoalEmpty');
       return;
@@ -842,12 +1512,13 @@ export class WorkspaceGoalInput {
         !missing &&
         !pilotQuote(text) &&
         this.assistantEnabled() &&
-        this.allowAssistance() &&
         validAssistantQuestion(text)
       ) {
         this.startAssistance();
         this.expanded.set(true);
+        this.live.set(null);
         await this.assistant()?.ask(text);
+        this.input.reset();
         return;
       }
       this.notice.set(
@@ -856,6 +1527,27 @@ export class WorkspaceGoalInput {
       return;
     }
     await this.openGoal(goal, text);
+  }
+
+  // Plain words search the open page; goals and questions keep the Workspace flow.
+  private isPageQuery(text: string) {
+    const trimmed = text.trim();
+    return (
+      !trimmed ||
+      (!parseWorkspaceGoal(trimmed) &&
+        !missingWorkspaceField(trimmed) &&
+        !goalPrefix.test(trimmed) &&
+        !trimmed.endsWith('?') &&
+        trimmed.split(/\s+/u).length <= 4)
+    );
+  }
+
+  protected clearPage() {
+    const page = this.pageSearch();
+    this.input.reset();
+    if (page?.clear) page.clear();
+    else page?.search('');
+    this.closeCenter();
   }
 
   private isCatalogTerm(text: string) {

@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { connectBomPlanner } from './support/bom-revisions';
+import { enterWorkspaceGoal } from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -54,10 +55,7 @@ test('shared BOM filters preserve the global search and reset owner pagination',
   });
 
   await connectBomPlanner(page, 'synthetic-bom-fixture', false);
-  await page.getByLabel('What do you want to do?').fill('Find BOMs frame');
-  await page
-    .getByRole('button', { name: 'Continue', exact: true })
-    .press('Enter');
+  await enterWorkspaceGoal(page, 'Find BOMs frame');
   const directory = page.getByRole('region', { name: 'BOM directory' });
   await expect(directory.getByRole('link', { name: 'FRAME/A' })).toBeVisible();
   await directory.getByLabel('Revision status').selectOption('draft');
@@ -94,6 +92,14 @@ test('shared BOM filters preserve the global search and reset owner pagination',
   await expect(
     directory.getByRole('list', { name: 'Active filters' }),
   ).toHaveCount(0);
+
+  const search = directory.getByLabel('SKU, name or revision');
+  await expect(search).toHaveValue('frame');
+  await search.fill('gear');
+  await search.press('Enter');
+  await expect(page).toHaveURL(/[?&]q=gear(?:&|$)/);
+  await expect.poll(() => reads.at(-1)).toEqual({ ...defaults, q: 'gear' });
+  await expect(search).toHaveValue('gear');
 });
 
 test('BOM navigation respects scope and shows incomplete usage separately from an empty result', async ({
@@ -178,10 +184,7 @@ test('BOM navigation respects scope and shows incomplete usage separately from a
   });
 
   await connectBomPlanner(page, 'synthetic-bom-fixture', false);
-  await page.getByLabel('What do you want to do?').fill('Find BOMs frame');
-  await page
-    .getByRole('button', { name: 'Continue', exact: true })
-    .press('Enter');
+  await enterWorkspaceGoal(page, 'Find BOMs frame');
   await page.getByRole('link', { name: 'FRAME/A', exact: true }).press('Enter');
   await expect(
     page.getByRole('heading', { name: 'Frame', exact: true }),

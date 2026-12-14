@@ -9,7 +9,6 @@
   }
 } @else {
   @let reviewStatus = preview()?.status;
-  <p class="review-scope">{{ t()('articleSearchScope') }}: {{ scope() }}</p>
   <erp-feedback [message]="t()(notice() ?? 'manualPurchaseEmpty')" />
   @if (preview(); as result) {
     <section class="card form-width review-card" aria-labelledby="draft-review">

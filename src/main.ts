@@ -60,10 +60,19 @@ import {
   SupplierConfirmationGuide,
   SupplierQuoteGuide,
 } from './purchasing-guide';
-import { ApplicationDiagnostics } from './application-diagnostics';
 import { SalesOrders } from './sales-orders';
 import { salesAllocationSegment, salesOrdersRoute } from './sales-api';
 import { SalesOrderDetail, SalesOrderGuide } from './sales-order-detail';
+import {
+  BomGuide,
+  KanbanGuide,
+  ManufacturingGuide,
+  PurchaseDirectoryGuide,
+  SalesListGuide,
+  StockGuide,
+  SupplierPricesGuide,
+  WarehouseGuide,
+} from './workspace-guides';
 import { OrderReservation } from './order-reservation';
 import { materialPlansRoute } from './material-plan-api';
 import { MaterialPlanDetail, MaterialPlanGuide } from './material-plan-detail';
@@ -223,6 +232,34 @@ const registration: ShellRegistration = {
   ],
   panels: [
     {
+      id: 'warehouse-guide',
+      title: 'warehouseGuide',
+      component: WarehouseGuide,
+    },
+    { id: 'kanban-guide', title: 'kanbanGuide', component: KanbanGuide },
+    { id: 'bom-guide', title: 'bomGuide', component: BomGuide },
+    {
+      id: 'manufacturing-guide',
+      title: 'manufacturingGuide',
+      component: ManufacturingGuide,
+    },
+    {
+      id: 'purchase-directory-guide',
+      title: 'purchaseDirectoryGuide',
+      component: PurchaseDirectoryGuide,
+    },
+    {
+      id: 'sales-list-guide',
+      title: 'salesListGuide',
+      component: SalesListGuide,
+    },
+    { id: 'stock-guide', title: 'stockGuide', component: StockGuide },
+    {
+      id: 'supplier-prices-guide',
+      title: 'supplierPricesGuide',
+      component: SupplierPricesGuide,
+    },
+    {
       id: 'sales-order-guide',
       title: 'salesOrderGuide',
       component: SalesOrderGuide,
@@ -327,22 +364,22 @@ const routes: Routes = [
   {
     path: purchaseDirectoryRoute.slice(1),
     loadComponent: loadPurchaseDirectory,
-    data: { module: 'procurement' },
+    data: { module: 'procurement', panel: 'purchase-directory-guide' },
   },
   {
     path: `${purchaseDirectoryRoute.slice(1)}/:reference`,
     loadComponent: loadPurchaseDirectory,
-    data: { module: 'procurement' },
+    data: { module: 'procurement', panel: 'purchase-directory-guide' },
   },
   {
     path: warehouseRoute.slice(1),
     loadComponent: loadWarehouse,
-    data: { module: 'inventory' },
+    data: { module: 'inventory', panel: 'warehouse-guide' },
   },
   {
     path: kanbanRoute.slice(1),
     loadComponent: loadKanban,
-    data: { module: 'inventory' },
+    data: { module: 'inventory', panel: 'kanban-guide' },
   },
   {
     path: `${kanbanRoute.slice(1)}/new`,
@@ -352,27 +389,27 @@ const routes: Routes = [
   {
     path: `${kanbanRoute.slice(1)}/points/:point`,
     loadComponent: loadKanban,
-    data: { module: 'inventory' },
+    data: { module: 'inventory', panel: 'kanban-guide' },
   },
   {
     path: `${kanbanRoute.slice(1)}/requests/:request`,
     loadComponent: loadKanban,
-    data: { module: 'inventory' },
+    data: { module: 'inventory', panel: 'kanban-guide' },
   },
   {
     path: `${warehouseRoute.slice(1)}/:id`,
     loadComponent: loadWarehouse,
-    data: { module: 'inventory' },
+    data: { module: 'inventory', panel: 'warehouse-guide' },
   },
   {
     path: `${warehouseRoute.slice(1)}/:id/reservations/:reservation`,
     loadComponent: loadWarehouse,
-    data: { module: 'inventory' },
+    data: { module: 'inventory', panel: 'warehouse-guide' },
   },
   {
     path: stockThresholdRoute.slice(1),
     component: StockThreshold,
-    data: { module: 'workspace' },
+    data: { module: 'workspace', panel: 'stock-guide' },
   },
   {
     path: articleSearchRoute.slice(1),
@@ -457,7 +494,7 @@ const routes: Routes = [
     path: supplierPricesRoute.slice(1),
     loadComponent: () =>
       import('./supplier-prices').then((page) => page.SupplierPrices),
-    data: { module: 'workspace' },
+    data: { module: 'workspace', panel: 'supplier-prices-guide' },
   },
   {
     path: materialShortagesRoute.slice(1),
@@ -580,7 +617,7 @@ const routes: Routes = [
     path: bomExplorerRoute.slice(1),
     loadComponent: () =>
       import('./bom-directory').then((page) => page.BomDirectory),
-    data: { module: 'manufacturing' },
+    data: { module: 'manufacturing', panel: 'bom-guide' },
   },
   {
     path: `${bomExplorerRoute.slice(1)}/article/:sku`,
@@ -591,7 +628,7 @@ const routes: Routes = [
   {
     path: `${bomExplorerRoute.slice(1)}/explosion/:sku`,
     loadComponent: loadBomAnalysis,
-    data: { module: 'manufacturing' },
+    data: { module: 'manufacturing', panel: 'bom-guide' },
   },
   {
     path: `${bomExplorerRoute.slice(1)}/where-used/:sku`,
@@ -606,22 +643,22 @@ const routes: Routes = [
   {
     path: `${bomExplorerRoute.slice(1)}/:sku/:revision/structure`,
     loadComponent: loadBomAnalysis,
-    data: { module: 'manufacturing' },
+    data: { module: 'manufacturing', panel: 'bom-guide' },
   },
   {
     path: `${bomExplorerRoute.slice(1)}/:sku/:revision`,
     loadComponent: () => import('./bom-detail').then((page) => page.BomDetail),
-    data: { module: 'manufacturing' },
+    data: { module: 'manufacturing', panel: 'bom-guide' },
   },
   {
     path: 'manufacturing',
     component: Manufacturing,
-    data: { module: 'manufacturing' },
+    data: { module: 'manufacturing', panel: 'manufacturing-guide' },
   },
   {
     path: salesOrdersRoute.slice(1),
     component: SalesOrders,
-    data: { module: 'sales' },
+    data: { module: 'sales', panel: 'sales-list-guide' },
   },
   {
     path: `${materialPlansRoute.slice(1)}/:orderId/:lineId/:planId`,
@@ -654,7 +691,14 @@ const routes: Routes = [
   },
   {
     path: 'administration',
-    component: ApplicationDiagnostics,
+    loadComponent: () =>
+      import('./administration').then((page) => page.Administration),
+    data: { module: 'administration' },
+  },
+  {
+    path: 'administration/services/:id',
+    loadComponent: () =>
+      import('./admin-services').then((page) => page.AdminServiceDetail),
     data: { module: 'administration' },
   },
   { path: '**', redirectTo: '' },

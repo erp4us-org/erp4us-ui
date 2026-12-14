@@ -31,22 +31,6 @@
       </div>
     }
     <ng-container [ngTemplateOutlet]="requestList" />
-    <details>
-      <summary>{{ t()('kanbanLookup') }}</summary>
-      <form
-        class="filter-bar"
-        (submit)="$event.preventDefault(); selectPoint()"
-      >
-        <label
-          >{{ t()('kanbanPointId')
-          }}<input [formControl]="pointLookup" maxlength="36" required
-        /></label>
-        <button type="submit" class="secondary">
-          <svg lucideSearch aria-hidden="true"></svg
-          >{{ t()('kanbanPointLink') }}
-        </button>
-      </form>
-    </details>
   }
   @if (view().kind === 'create') {
     @if (canSetup) {
@@ -499,28 +483,23 @@
     [title]="t()('kanbanRequests')"
     aria-labelledby="kanban-requests"
   >
-    <form [formGroup]="filter" (ngSubmit)="applyFilters()">
-      <erp-filter-bar
-        [additional]="view().kind === 'list'"
-        [active]="chips()"
-        [disabled]="busy()"
-        (cleared)="clearFilters()"
-        (removed)="applyFilters($event)"
-      >
-        <label primary-filters>
-          {{ t()('kanbanStatus') }}
-          <select formControlName="status">
-            <option value="">{{ t()('kanbanAllStatuses') }}</option>
-            <option value="outstanding">{{ t()('kanbanOutstanding') }}</option>
-            <option value="completed">{{ t()('kanbanCompleted') }}</option>
-          </select>
-        </label>
-        <label additional-filters>
-          {{ t()('kanbanPointId')
-          }}<input formControlName="point" maxlength="36" />
-        </label>
-      </erp-filter-bar>
-    </form>
+    <ng-template #searchFilters>
+      <label [formGroup]="filter">
+        {{ t()('kanbanStatus') }}
+        <select formControlName="status">
+          <option value="">{{ t()('kanbanAllStatuses') }}</option>
+          <option value="outstanding">{{ t()('kanbanOutstanding') }}</option>
+          <option value="completed">{{ t()('kanbanCompleted') }}</option>
+        </select>
+      </label>
+    </ng-template>
+    <erp-filter-bar
+      [chipsOnly]="true"
+      [active]="chips()"
+      [disabled]="busy()"
+      (cleared)="clearFilters()"
+      (removed)="applyFilters($event)"
+    />
     @if (page(); as result) {
       @if (result.kind === 'ok') {
         @if (result.value.rows.length) {

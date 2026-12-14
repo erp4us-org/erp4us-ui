@@ -8,6 +8,7 @@ export interface Crumb {
   readonly label: Message;
   readonly route: string;
   readonly queryParams?: Params;
+  readonly fragment?: string;
 }
 
 // The service owns filtering, ordering and page boundaries. Do not fetch a full collection to paginate it.
@@ -29,21 +30,23 @@ export interface ListPage<Row> {
   selector: 'erp-page-heading',
   imports: [RouterLink],
   template: `
-    @if (crumbs().length) {
-      <nav class="crumbs" [attr.aria-label]="t()('breadcrumbs')">
-        <ol>
-          @for (item of crumbs(); track item.route) {
-            <li>
-              <a [routerLink]="item.route" [queryParams]="item.queryParams">{{
-                t()(item.label)
-              }}</a><span aria-hidden="true"> /</span>
-            </li>
-          }
-        </ol>
-      </nav>
-    }
     <div class="page-heading">
       <div>
+        @if (crumbs().length) {
+          <nav class="crumbs" [attr.aria-label]="t()('breadcrumbs')">
+            <ol>
+              @for (item of crumbs(); track $index) {
+                <li>
+                  <a
+                    [routerLink]="item.route"
+                    [queryParams]="item.queryParams"
+                    [fragment]="item.fragment"
+                    >{{ t()(item.label) }}</a><span aria-hidden="true"> /</span>
+                </li>
+              }
+            </ol>
+          </nav>
+        }
         <h1>{{ title() }}</h1>
         @if (description()) {
           <p>{{ description() }}</p>

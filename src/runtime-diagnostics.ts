@@ -1,13 +1,24 @@
 import {
   Component,
   computed,
-  DestroyRef,
+  effect,
   inject,
+  Injectable,
   output,
   signal,
+  untracked,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { LucideScrollText } from '@lucide/angular';
-import { ApplicationHealth, READINESS_LABELS } from './application-health';
+import {
+  ADMINISTRATION_DETAILS_STYLE,
+  observedTime,
+} from './administration-format';
+import {
+  ApplicationHealth,
+  checkLabel,
+  READINESS_LABELS,
+} from './application-health';
 import { ArticleApi } from './article-api';
 import {
   isLogService,
@@ -31,9 +42,69 @@ const RUNTIME_STATUS: Record<RuntimeReport['state'], Message> = {
   unknown: 'runtimeUnknown',
 };
 
+// One runtime observation per administration view, shared by its summaries.
+// A scope or credential transition aborts the read and discards the report.
+@Injectable()
+export class RuntimeObservation {
+  private readonly api = inject(ArticleApi);
+  readonly allowed = this.api.canReadRuntime;
+  readonly report = signal<RuntimeReport | null>(null);
+  readonly notice = computed<Message>(() => {
+    if (!this.allowed()) return 'runtimeRestricted';
+    const report = this.report();
+    return report ? RUNTIME_STATUS[report.state] : 'runtimeLoading';
+  });
+
+  constructor() {
+    effect((onCleanup) => {
+      if (!this.allowed()) return;
+      const lifetime = new AbortController();
+      const signal = AbortSignal.any([
+        this.api.diagnosticsContext(),
+        lifetime.signal,
+      ]);
+      let poll: number | undefined;
+      let expiry: number | undefined;
+      const refresh = async () => {
+        const reply = await readPreview(
+          '/v1/admin/runtime',
+          untracked(() => this.api.bearerHeaders()),
+          signal,
+        );
+        if (signal.aborted) return;
+        const now = Date.now();
+        const report: RuntimeReport =
+          reply.kind === 'ok'
+            ? runtimeReport(reply.body, now)
+            : { state: reply.kind === 'denied' ? 'denied' : 'unavailable' };
+        window.clearTimeout(expiry);
+        this.report.set(report);
+        if (report.state === 'fresh') {
+          expiry = window.setTimeout(() => {
+            this.report.set({ state: 'stale', observedAt: report.observedAt });
+          }, report.expiresAt - now);
+        }
+        if (reply.kind !== 'denied')
+          poll = window.setTimeout(() => void refresh(), POLL_MS);
+      };
+      signal.addEventListener(
+        'abort',
+        () => {
+          window.clearTimeout(poll);
+          window.clearTimeout(expiry);
+          this.report.set(null);
+        },
+        { once: true },
+      );
+      untracked(() => void refresh());
+      onCleanup(() => lifetime.abort());
+    });
+  }
+}
+
 @Component({
   selector: 'erp-service-evidence',
-  imports: [LucideScrollText],
+  imports: [LucideScrollText, RouterLink],
   template: `
     <section class="card" aria-labelledby="services-title">
       <h2 id="services-title">{{ t()('serviceAdministration') }}</h2>
@@ -46,7 +117,7 @@ const RUNTIME_STATUS: Record<RuntimeReport['state'], Message> = {
         }
       </p>
       <p>
-        <span role="status">{{ t()(runtimeNotice()) }}.</span>
+        <span role="status">{{ t()(runtime.notice()) }}.</span>
         @if (runtimeTime(); as time) {
           {{ t()('runtimeObservedAt') }}:
           <time [attr.datetime]="time.iso">{{ time.label }}</time>
@@ -68,10 +139,7 @@ const RUNTIME_STATUS: Record<RuntimeReport['state'], Message> = {
             </dl>
             <div class="actions">
               @if (service.diagnostics; as target) {
-                <a
-                  [attr.href]="'/administration#' + target"
-                  (click)="focusDiagnostics($event, target)"
-                >
+                <a routerLink="/administration" [fragment]="target">
                   {{ t()('serviceDiagnostics') }}: {{ service.label }}
                 </a>
               }
@@ -87,40 +155,6 @@ const RUNTIME_STATUS: Record<RuntimeReport['state'], Message> = {
           </li>
         }
       </ul>
-      <section aria-labelledby="lifecycle-title">
-        <h3 id="lifecycle-title">{{ t()('serviceLifecycle') }}</h3>
-        <dl>
-          <dt>{{ t()('serviceDeploymentEvidence') }}</dt>
-          <dd>{{ t()('serviceDeploymentUnavailable') }}</dd>
-          <dt>{{ t()('serviceRestart') }}</dt>
-          <dd>
-            <span role="status">{{
-              t()(
-                hasRestartGrant()
-                  ? 'serviceRestartUnavailable'
-                  : 'serviceRestartDenied'
-              )
-            }}</span>
-          </dd>
-          <dt>{{ t()('serviceSelectiveUpdate') }}</dt>
-          <dd>{{ t()('serviceSelectiveUpdateUnavailable') }}</dd>
-          <dt>{{ t()('serviceReset') }}</dt>
-          <dd>{{ t()('serviceResetUnavailable') }}</dd>
-        </dl>
-        <div class="actions">
-          <a href="https://github.com/erp4us-org/erp4us/issues/154">{{
-            t()('serviceLifecycleIssue')
-          }}</a>
-          @if (hasRestartGrant()) {
-            <a href="https://github.com/erp4us-org/erp4us/issues/324">{{
-              t()('serviceRestartProofIssue')
-            }}</a>
-          }
-          <a href="https://github.com/erp4us-org/erp4us-platform/issues/74">{{
-            t()('servicePlanIssue')
-          }}</a>
-        </div>
-      </section>
     </section>
   `,
   styles: `
@@ -143,45 +177,36 @@ const RUNTIME_STATUS: Record<RuntimeReport['state'], Message> = {
 export class RuntimeDiagnostics {
   private readonly api = inject(ArticleApi);
   private readonly health = inject(ApplicationHealth);
-  private readonly context = this.api.diagnosticsContext();
   private readonly preferences = inject(Preferences);
-  private readonly lifetime = new AbortController();
-  private readonly requestSignal = AbortSignal.any([
-    this.context,
-    this.lifetime.signal,
-  ]);
-  private pollTimer?: number;
-  private expiryTimer?: number;
-  private readonly report = signal<RuntimeReport | null>(null);
+  readonly runtime = inject(RuntimeObservation);
 
   readonly t = this.preferences.t;
-  readonly hasRestartGrant = this.api.hasRestartGrant;
   readonly viewLogs = output<LogService>();
   readonly probeNotice = this.health.label;
   readonly probeTime = computed(() => {
     const state = this.health.state();
     return 'report' in state
-      ? this.time(state.report.observed_at_unix_ms)
+      ? observedTime(
+          this.preferences.locale(),
+          state.report.observed_at_unix_ms,
+        )
       : null;
   });
   readonly runtimeTime = computed(() => {
-    const report = this.report();
+    const report = this.runtime.report();
     return report && 'observedAt' in report
-      ? this.time(report.observedAt)
+      ? observedTime(this.preferences.locale(), report.observedAt)
       : null;
   });
   readonly runtimeExpiry = computed(() => {
-    const report = this.report();
-    return report?.state === 'fresh' ? this.time(report.expiresAt) : null;
-  });
-  readonly runtimeNotice = computed<Message>(() => {
-    if (!this.api.canReadRuntime()) return 'runtimeRestricted';
-    const report = this.report();
-    return report ? RUNTIME_STATUS[report.state] : 'runtimeLoading';
+    const report = this.runtime.report();
+    return report?.state === 'fresh'
+      ? observedTime(this.preferences.locale(), report.expiresAt)
+      : null;
   });
   readonly services = computed(() => {
     const health = this.health.state();
-    const runtime = this.report();
+    const runtime = this.runtime.report();
     const checks =
       health.kind === 'observed' ? health.report.application_checks : [];
     const relay =
@@ -190,7 +215,7 @@ export class RuntimeDiagnostics {
       checks.map((check, index) => [check.service, { ...check, index }]),
     );
     const ids = new Set(
-      this.api.canReadRuntime() ? Object.keys(PREVIEW_SERVICES) : [],
+      this.runtime.allowed() ? Object.keys(PREVIEW_SERVICES) : [],
     );
     for (const id of probes.keys()) ids.add(id);
     if (relay) ids.add('article-relay');
@@ -199,10 +224,11 @@ export class RuntimeDiagnostics {
 
     return Array.from(ids, (id) => {
       const key = serviceLabel(id);
+      const label = checkLabel(id);
       const probe = probes.get(id);
       return {
         id,
-        label: key ? this.t()(key) : id,
+        label: label ? this.t()(label) : id,
         probe: probe
           ? READINESS_LABELS[probe.readiness]
           : health.kind === 'observed'
@@ -212,7 +238,7 @@ export class RuntimeDiagnostics {
           ? 'serviceNotObserved'
           : runtime?.state === 'fresh'
             ? (runtime.rows.get(id) ?? 'serviceNotObserved')
-            : this.runtimeNotice(),
+            : this.runtime.notice(),
         diagnostics: probe
           ? `probe-${probe.index}`
           : id === 'article-relay' && relay
@@ -223,59 +249,49 @@ export class RuntimeDiagnostics {
       } as const;
     });
   });
+}
 
-  constructor() {
-    this.requestSignal.addEventListener(
-      'abort',
-      () => {
-        window.clearTimeout(this.pollTimer);
-        window.clearTimeout(this.expiryTimer);
-        this.report.set(null);
-      },
-      { once: true },
-    );
-    inject(DestroyRef).onDestroy(() => this.lifetime.abort());
-    if (this.api.canReadRuntime()) void this.refresh();
-  }
-
-  focusDiagnostics(event: MouseEvent, target: string) {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
-      return;
-    event.preventDefault();
-    document.getElementById(target)?.focus();
-  }
-
-  private time(ms: number) {
-    return {
-      iso: new Date(ms).toISOString(),
-      label: new Intl.DateTimeFormat(this.preferences.locale(), {
-        dateStyle: 'medium',
-        timeStyle: 'long',
-        timeZone: 'UTC',
-      }).format(ms),
-    };
-  }
-
-  private async refresh() {
-    const reply = await readPreview(
-      '/v1/admin/runtime',
-      this.api.bearerHeaders(),
-      this.requestSignal,
-    );
-    if (this.requestSignal.aborted) return;
-    const now = Date.now();
-    const report: RuntimeReport =
-      reply.kind === 'ok'
-        ? runtimeReport(reply.body, now)
-        : { state: reply.kind === 'denied' ? 'denied' : 'unavailable' };
-    window.clearTimeout(this.expiryTimer);
-    this.report.set(report);
-    if (report.state === 'fresh') {
-      this.expiryTimer = window.setTimeout(() => {
-        this.report.set({ state: 'stale', observedAt: report.observedAt });
-      }, report.expiresAt - now);
-    }
-    if (reply.kind !== 'denied')
-      this.pollTimer = window.setTimeout(() => void this.refresh(), POLL_MS);
-  }
+@Component({
+  selector: 'erp-service-lifecycle',
+  styles: [ADMINISTRATION_DETAILS_STYLE],
+  template: `
+    <section class="card" aria-labelledby="lifecycle-title">
+      <h2 id="lifecycle-title">{{ t()('serviceLifecycle') }}</h2>
+      <dl class="entity-details">
+        <dt>{{ t()('serviceDeploymentEvidence') }}</dt>
+        <dd>{{ t()('serviceDeploymentUnavailable') }}</dd>
+        <dt>{{ t()('serviceRestart') }}</dt>
+        <dd>
+          <span role="status">{{
+            t()(
+              hasRestartGrant()
+                ? 'serviceRestartUnavailable'
+                : 'serviceRestartDenied'
+            )
+          }}</span>
+        </dd>
+        <dt>{{ t()('serviceSelectiveUpdate') }}</dt>
+        <dd>{{ t()('serviceSelectiveUpdateUnavailable') }}</dd>
+        <dt>{{ t()('serviceReset') }}</dt>
+        <dd>{{ t()('serviceResetUnavailable') }}</dd>
+      </dl>
+      <div class="actions">
+        <a href="https://github.com/erp4us-org/erp4us/issues/154">{{
+          t()('serviceLifecycleIssue')
+        }}</a>
+        @if (hasRestartGrant()) {
+          <a href="https://github.com/erp4us-org/erp4us/issues/324">{{
+            t()('serviceRestartProofIssue')
+          }}</a>
+        }
+        <a href="https://github.com/erp4us-org/erp4us-platform/issues/74">{{
+          t()('servicePlanIssue')
+        }}</a>
+      </div>
+    </section>
+  `,
+})
+export class ServiceLifecycle {
+  readonly t = inject(Preferences).t;
+  readonly hasRestartGrant = inject(ArticleApi).hasRestartGrant;
 }

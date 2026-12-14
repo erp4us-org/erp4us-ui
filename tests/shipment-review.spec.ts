@@ -7,6 +7,8 @@ import {
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 import { scope } from './walkthrough/fixture';
+import { fixtureAuthorizationRedirect } from './support/fixture-provider';
+import { openWorkspaceSearch } from './support/workspace-search';
 
 const origin = 'http://127.0.0.1:14200';
 const issuer = 'https://127.0.0.1:19443/realms/erp4us-execution';
@@ -190,16 +192,14 @@ async function shipmentFixture(
     await route.fulfill({ response });
   });
   await page.route(`${issuer}/protocol/openid-connect/auth?**`, (route) => {
-    const state =
-      new URL(route.request().url()).searchParams.get('state') ?? '';
-    const callback = new URL('/auth/callback', origin);
-    callback.search = new URLSearchParams({
-      state,
-      code: 'dispatch-fixture',
-    }).toString();
+    const callback = fixtureAuthorizationRedirect(
+      route.request().url(),
+      new URL('/auth/callback', origin).href,
+      'dispatch-fixture',
+    );
     return route.fulfill({
       contentType: 'text/html',
-      body: `<script>location.replace(${JSON.stringify(callback.href)})</script>`,
+      body: `<script>location.replace(${JSON.stringify(callback)})</script>`,
     });
   });
   await page.route(`${issuer}/protocol/openid-connect/token`, (route) =>
@@ -232,12 +232,8 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
   await page.goto(`${origin}/local-access`);
   await signIn();
   await expect(scopeSelect).toBeVisible();
-  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
-  const example = page.getByRole('button', { name: 'Show saved shipment' });
+  const goal = await openWorkspaceSearch(page);
   const beforeLookup = reads.length;
-  await goal.focus();
-  await example.press('Enter');
-  await expect(goal).toBeFocused();
   for (const invalid of [
     `Show saved shipment ${dispatch}`,
     `Show saved shipment ${order} ${line} or ${foreign}`,
@@ -499,7 +495,7 @@ test('Workspace opens the exact Automation posting with read-only Sales access',
   fixture.body = automationPending;
   await page.goto(`${origin}/local-access`);
   await signIn();
-  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+  const goal = await openWorkspaceSearch(page);
   await goal.fill(`Show saved shipment ${order} ${line}`);
   await goal.press('Enter');
   await expect(page).toHaveURL(`${origin}${automationLookup}`);
@@ -593,9 +589,7 @@ test('Workspace opens the exact Automation posting with read-only Sales access',
   fixture.body = automationShipped;
   await page.setViewportSize({ width: 390, height: 844 });
   await setWorkspaceLanguage(page, 'de');
-  const germanGoal = page.getByRole('textbox', {
-    name: 'Was möchtest du tun?',
-  });
+  const germanGoal = await openWorkspaceSearch(page);
   await germanGoal.fill(`Zeige gespeicherten Versand ${order} ${line}`);
   await germanGoal.press('Enter');
   await expect(page).toHaveURL(`${origin}${automationLookup}`);

@@ -82,7 +82,7 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
 
   const catalog = `/partners?tenant=${tenant}&organization=${organization}`;
   const main = page.getByRole('main');
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('avenue');
   await goal.press('Enter');
   await main
@@ -271,3 +271,4 @@ import {
   selectCompanyScope,
   selectNovaMotion,
 } from './support/workspace-preferences';
+import { openWorkspaceSearch } from './support/workspace-search';

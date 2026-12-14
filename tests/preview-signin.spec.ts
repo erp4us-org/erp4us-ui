@@ -1,3 +1,4 @@
+import { openAdministrationArea } from './support/administration';
 import { openWorkspaceAccess } from './support/workspace-preferences';
 import {
   test,
@@ -16,9 +17,12 @@ import {
   checkApplicationReadiness,
   checkAuditorOwnerDenials,
   checkNovaMotionCalculation,
+  openOrderReservation,
   fillKeycloakLogin,
   novaMotion,
+  forgetWorkspaceSignIn,
 } from './support/preview-browser';
+import { openWorkspaceSearch } from './support/workspace-search';
 
 test.use({ ignoreHTTPSErrors: true }); // Only for the locally generated preview certificate.
 
@@ -202,7 +206,7 @@ test('real OIDC: the workspace goal reads an Article with assistance off', async
   await page.getByRole('button', { name: 'Save product' }).click();
   await expect(page.getByRole('status')).toHaveText('Article registered.');
 
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill(`Find article ${sku}`);
   await expect(
     page.getByRole('button', { name: 'Send this question for assistance' }),
@@ -235,26 +239,30 @@ test('real OIDC: platform monitor sees actual application health', async ({
   );
   await login(page, 'platform-monitor');
   await checkApplicationReadiness(page);
+  await openAdministrationArea(page, 'NATS & JetStream');
+  // The overview repeats the heartbeat summary in a hidden tab; read this area only.
+  const messaging = page.getByRole('region', { name: 'NATS & JetStream' });
   await expect(
-    page.getByText('Stored messages', { exact: true }),
+    messaging.getByText('Stored messages', { exact: true }),
+  ).toBeVisible();
+  const consumers = messaging.getByRole('table', { name: 'Consumers' });
+  for (const name of [
+    /^Article receipts/,
+    /^Sales orders to Inventory/,
+    /^Material plans to Procurement/,
+  ])
+    await expect(consumers.getByRole('rowheader', { name })).toBeVisible();
+  // Every consumer reports its counters; none is unobserved.
+  await expect(consumers.getByRole('row')).toHaveCount(4);
+  await expect(consumers).not.toContainText('No current observation');
+  await expect(
+    messaging.getByRole('heading', { name: 'Article Relay heartbeat' }),
   ).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'Sales orders to Inventory' }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: 'Material plans to Procurement' }),
-  ).toBeVisible();
-  await expect(
-    page.getByText('Awaiting acknowledgement', { exact: true }),
-  ).toHaveCount(3);
-  await expect(
-    page.getByRole('heading', { name: 'Article Relay heartbeat' }),
-  ).toBeVisible();
-  await expect(
-    page.getByText('Heartbeat received recently', { exact: true }),
+    messaging.getByText('Heartbeat received recently', { exact: true }),
   ).toBeVisible({ timeout: 20000 });
   await expect(
-    page.getByText('Seconds since last receipt', { exact: true }),
+    messaging.getByText('Seconds since last receipt', { exact: true }),
   ).toBeVisible();
 });
 
@@ -319,7 +327,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
       shipment_terms: 'ship-complete',
     });
   }
-  await expect(page.getByText('Draft saved: EUR 24900.00')).toBeVisible();
+  await expect(page.getByText('Draft saved: EUR 24,900.00')).toBeVisible();
   const orderPath = `/v1/sales/orders/${id}`;
   const directoryPath = `/v1/sales/order-directory?limit=25&order_id=${id}`;
   const orderBookmark = `/sales/orders/${id}?tenant=${novaMotion['x-erp4us-tenant']}&organization=${novaMotion['x-erp4us-organization']}`;
@@ -345,14 +353,14 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   });
   await page.getByRole('link', { name: 'Manufacturing' }).click();
   await page.getByRole('link', { name: 'Sales orders' }).click();
-  const match = page
+  const draftRow = page
     .getByRole('row')
     .filter({ hasText: id })
     .filter({ hasText: 'Atlas Handling Technologies GmbH' })
     .filter({ hasText: 'NM-1000' })
-    .filter({ hasText: 'EUR 24900.00' });
-  await expect(match).toContainText('10 EA');
-  await match.getByRole('button', { name: 'Review confirmation' }).click();
+    .filter({ hasText: 'EUR 24,900.00' });
+  await expect(draftRow).toContainText('10 EA');
+  await draftRow.getByRole('button', { name: 'Review confirmation' }).click();
   await expect(
     page.getByText('Confirmation commits the saved commercial terms.', {
       exact: false,
@@ -364,6 +372,15 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   await page.getByRole('button', { name: 'Confirm order' }).click();
   const confirmation = await committed;
   expect(confirmation.status()).toBe(200);
+  const number = confirmation.headers()['sales-order-number'];
+  expect(number).toMatch(/^SO-\d{8,19}$/);
+  // Once numbered, the row shows the order number instead of the technical ID.
+  const match = page
+    .getByRole('row')
+    .filter({ has: page.getByRole('link', { name: number, exact: true }) })
+    .filter({ hasText: 'Atlas Handling Technologies GmbH' })
+    .filter({ hasText: 'NM-1000' })
+    .filter({ hasText: 'EUR 24,900.00' });
   if (execution)
     expect(await confirmation.json()).toMatchObject({
       line: { id: line.id, shipment_terms: 'ship-complete' },
@@ -389,6 +406,16 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
         main.getByRole('heading', { name: 'Status: Confirmed' }),
       ).toBeVisible();
 
+      // The provider session survives a reload: the same tab reopens the
+      // order through a silent sign-in, without a login form or stored token.
+      const [restored] = await Promise.all([orderRead(), page.reload()]);
+      expect(restored.status()).toBe(200);
+      await expect(page).toHaveURL(orderBookmark);
+      await expect(
+        main.getByRole('heading', { name: 'Status: Confirmed' }),
+      ).toBeVisible();
+      // A bookmark opened in a new tab still needs an explicit sign-in.
+      await forgetWorkspaceSignIn(page);
       await page.reload();
       await expect(main).toContainText('Sign in through Workspace access');
       await expect(main).not.toContainText(id);
@@ -408,6 +435,8 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
       // The frozen owner does not expose the directory. Both opens first
       // try the exact projection, then fall back to the scoped v1 order.
       expect(requests).toEqual([
+        `GET ${directoryPath}`,
+        `GET ${orderPath}`,
         `GET ${directoryPath}`,
         `GET ${orderPath}`,
         `GET ${directoryPath}`,
@@ -512,6 +541,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     try {
       const [opened] = await Promise.all([planRead(), link.press('Enter')]);
       await verifyPlan(opened);
+      await forgetWorkspaceSignIn(page);
       await page.reload();
       await expect(main).toContainText('Sign in through Workspace access');
       await expect(main).not.toContainText(planId);
@@ -630,12 +660,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
       try {
         const approver = await context.newPage();
         await login(approver, user);
-        await approver.getByRole('link', { name: 'Sales orders' }).click();
-        await approver
-          .getByRole('row')
-          .filter({ hasText: id })
-          .getByRole('link', { name: 'Check reservation' })
-          .click();
+        await openOrderReservation(approver, id);
         await expect(
           approver.getByText(/Reviewed draft total: EUR 1882\.40/),
         ).toBeVisible();
@@ -682,17 +707,12 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     try {
       const issuer = await context.newPage();
       await login(issuer, 'purchase-issuer');
-      await issuer.getByRole('link', { name: 'Sales orders' }).click();
       const unissued = issuer.waitForResponse(
         (response) =>
           batchPath.test(response.url()) &&
           response.request().method() === 'GET',
       );
-      await issuer
-        .getByRole('row')
-        .filter({ hasText: id })
-        .getByRole('link', { name: 'Check reservation' })
-        .click();
+      await openOrderReservation(issuer, id);
       expect((await unissued).status()).toBe(404); // Neither approval issued anything.
       await expect(
         issuer.getByRole('button', { name: 'Save draft purchase terms' }),
@@ -785,6 +805,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
         const main = page.getByRole('main');
         await expect(main).toContainText(batch.batch_id);
 
+        await forgetWorkspaceSignIn(page);
         await page.reload();
         await expect(main).toContainText(
           'Sign in to open this issued purchase review.',

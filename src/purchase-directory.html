@@ -13,53 +13,9 @@
   [crumbs]="crumbs()"
 />
 
-@if (!detail && allowed()) {
-  <section class="card" aria-labelledby="purchase-directory-filters">
-    <h2 id="purchase-directory-filters">
-      {{ t()('purchaseDirectoryFilters') }}
-    </h2>
-    <form class="filter-bar" [formGroup]="form" (ngSubmit)="apply()">
-      <div>
-        <label for="directory-reference">{{
-          t()('purchaseDirectoryReference')
-        }}</label>
-        <input
-          id="directory-reference"
-          formControlName="order"
-          maxlength="36"
-        />
-      </div>
-      <div>
-        <label for="directory-supplier">{{
-          t()('purchaseDirectorySupplier')
-        }}</label>
-        <input
-          id="directory-supplier"
-          formControlName="supplier"
-          maxlength="36"
-        />
-      </div>
-      <div>
-        <label for="directory-sku">{{ t()('sku') }}</label>
-        <input id="directory-sku" formControlName="sku" maxlength="64" />
-      </div>
-      <div class="actions">
-        <button type="submit">
-          <svg lucideSearch aria-hidden="true"></svg
-          >{{ t()('purchaseDirectoryApply') }}
-        </button>
-        <button type="button" (click)="clear()">
-          <svg lucideX aria-hidden="true"></svg>{{ t()('catalogClear') }}
-        </button>
-      </div>
-    </form>
-    @if (invalid()) {
-      <erp-feedback tone="error" [message]="t()('purchaseDirectoryInvalid')" />
-    }
-  </section>
+@if (detail || !allowed()) {
+  <erp-feedback [message]="notice ? t()(notice) : ''" />
 }
-
-<erp-feedback [message]="notice ? t()(notice) : ''" />
 @if (notice === 'recordScopeSelect' && scopeLabel(); as label) {
   <p>{{ label }}</p>
 }
@@ -78,13 +34,31 @@
     headingId="purchase-directory-results"
     [title]="t()('purchaseIssued')"
   >
-    <p class="applied">
-      @if (applied(); as criteria) {
-        {{ t()('purchaseDirectoryApplied') }}: <bdi>{{ criteria }}</bdi>
-      } @else {
-        {{ t()('purchaseDirectoryAll') }}
-      }
-    </p>
+    <ng-template #searchFilters>
+      <div>
+        <label for="directory-search-by">{{ t()('salesSearchField') }}</label>
+        <select id="directory-search-by" [formControl]="searchBy">
+          <option value="auto">{{ t()('pageSearchAnyReference') }}</option>
+          <option value="order">
+            {{ t()('purchaseDirectoryReference') }}
+          </option>
+          <option value="supplier">
+            {{ t()('purchaseDirectorySupplier') }}
+          </option>
+          <option value="sku">{{ t()('sku') }}</option>
+        </select>
+      </div>
+    </ng-template>
+    <erp-filter-bar
+      [chipsOnly]="true"
+      [active]="activeFilters()"
+      (cleared)="clear()"
+      (removed)="clear()"
+    />
+    @if (invalid()) {
+      <erp-feedback tone="error" [message]="t()('purchaseDirectoryInvalid')" />
+    }
+    <erp-feedback [message]="notice ? t()(notice) : ''" />
     @if (page(); as result) {
       @if (result.items.length) {
         <erp-table-scroll labelledBy="purchase-directory-results">

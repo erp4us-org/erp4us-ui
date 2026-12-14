@@ -3,10 +3,6 @@
   [description]="t()('shortagesIntro')"
 />
 
-@if (allowed()) {
-  <p>{{ t()('selectScope') }}: {{ scope() }}</p>
-}
-
 @if (notice(); as message) {
   <erp-feedback [message]="t()(message)" />
   @if (message === 'recordScopeSelect' && linkedScopeLabel(); as label) {
@@ -184,35 +180,44 @@
 }
 
 @if (allowed()) {
-  <form
-    #planForm
-    class="card"
-    [formGroup]="form"
-    ngNativeValidate
-    (submit)="$event.preventDefault(); submit(planForm)"
-  >
-    <p id="exact-plan-hint">{{ t()('shortagesExactIds') }}</p>
-    @for (field of fields; track field.key) {
-      <p>
-        <label [for]="'shortages-' + field.key">{{ t()(field.label) }}</label>
-        <input
-          [id]="'shortages-' + field.key"
-          [formControlName]="field.key"
-          [pattern]="idPattern"
-          aria-describedby="exact-plan-hint"
-          maxlength="36"
-          autocomplete="off"
-          spellcheck="false"
-          required
-        />
-      </p>
-    }
-    <button
-      type="submit"
-      class="primary"
-      [attr.aria-disabled]="active()?.state?.kind === 'busy' || null"
+  @if (!active()) {
+    <p class="card">
+      {{ t()('shortagesFromSales') }}
+      <a [routerLink]="salesRoute">{{ t()('salesOrders') }}</a>
+    </p>
+  }
+  <details class="card">
+    <summary>{{ t()('technicalIdsEntry') }}</summary>
+    <form
+      #planForm
+      [formGroup]="form"
+      ngNativeValidate
+      (submit)="$event.preventDefault(); submit(planForm)"
     >
-      <svg lucideListChecks aria-hidden="true"></svg>{{ t()('shortagesRead') }}
-    </button>
-  </form>
+      <p id="exact-plan-hint">{{ t()('shortagesExactIds') }}</p>
+      @for (field of fields; track field.key) {
+        <p>
+          <label [for]="'shortages-' + field.key">{{ t()(field.label) }}</label>
+          <input
+            [id]="'shortages-' + field.key"
+            [formControlName]="field.key"
+            [pattern]="idPattern"
+            aria-describedby="exact-plan-hint"
+            maxlength="36"
+            autocomplete="off"
+            spellcheck="false"
+            required
+          />
+        </p>
+      }
+      <button
+        type="submit"
+        class="primary"
+        [attr.aria-disabled]="active()?.state?.kind === 'busy' || null"
+      >
+        <svg lucideListChecks aria-hidden="true"></svg
+        >{{ t()('shortagesRead') }}
+      </button>
+    </form>
+  </details>
 }

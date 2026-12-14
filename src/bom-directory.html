@@ -8,11 +8,6 @@
       t()('access')
     }}</a>
   }
-  @if (scopedLabel(); as target) {
-    <p>
-      <bdi>{{ target.tenant_id }} / {{ target.organization_id }}</bdi>
-    </p>
-  }
   @if (notice(); as message) {
     <erp-feedback [message]="t()(message)" />
   }
@@ -34,11 +29,11 @@
     [title]="t()('bomDirectory')"
     aria-labelledby="bom-directory-heading"
   >
-    @if (search(); as query) {
+    @if (exactSku(); as sku) {
       <p>
         {{ t()('bomSearchApplied') }}:
         <strong
-          ><bdi>{{ query }}</bdi></strong
+          ><bdi>{{ sku }}</bdi></strong
         >
         ·
         <a [routerLink]="base" [queryParams]="access.scopeQuery()">{{
@@ -46,36 +41,35 @@
         }}</a>
       </p>
     }
-    <p>{{ t()('bomFindTip') }}</p>
-    <form (submit)="$event.preventDefault(); apply()">
-      <erp-filter-bar
-        [active]="activeFilters()"
-        (cleared)="clearFilters()"
-        (removed)="removeFilter($event)"
-      >
-        @if (access.canDraft()) {
-          <div primary-filters>
-            <label for="bom-status">{{ t()('bomStatusFilter') }}</label>
-            <select id="bom-status" [formControl]="status">
-              <option value="released">{{ t()('bomReleasedStatus') }}</option>
-              <option value="draft">{{ t()('bomDraftStatus') }}</option>
-              <option value="all">{{ t()('bomAllStatuses') }}</option>
-            </select>
-          </div>
-        }
-        <div primary-filters>
-          <label for="bom-effective">{{ t()('bomEffectiveOn') }}</label>
-          <input id="bom-effective" type="date" [formControl]="asOf" />
-        </div>
-        <div list-options>
-          <label for="bom-order">{{ t()('bomOrderBy') }}</label>
-          <select id="bom-order" [formControl]="sort">
-            <option value="sku">{{ t()('sku') }}</option>
-            <option value="name">{{ t()('name') }}</option>
+    <ng-template #searchFilters>
+      @if (access.canDraft()) {
+        <div>
+          <label for="bom-status">{{ t()('bomStatusFilter') }}</label>
+          <select id="bom-status" [formControl]="status">
+            <option value="released">{{ t()('bomReleasedStatus') }}</option>
+            <option value="draft">{{ t()('bomDraftStatus') }}</option>
+            <option value="all">{{ t()('bomAllStatuses') }}</option>
           </select>
         </div>
-      </erp-filter-bar>
-    </form>
+      }
+      <div>
+        <label for="bom-effective">{{ t()('bomEffectiveOn') }}</label>
+        <input id="bom-effective" type="date" [formControl]="asOf" />
+      </div>
+      <div>
+        <label for="bom-order">{{ t()('bomOrderBy') }}</label>
+        <select id="bom-order" [formControl]="sort">
+          <option value="sku">{{ t()('sku') }}</option>
+          <option value="name">{{ t()('name') }}</option>
+        </select>
+      </div>
+    </ng-template>
+    <erp-filter-bar
+      [chipsOnly]="true"
+      [active]="activeFilters()"
+      (cleared)="clearFilters()"
+      (removed)="removeFilter($event)"
+    />
     @if (notice(); as message) {
       <erp-feedback [message]="t()(message)" />
       @if (message !== 'busy' && message !== 'bomNoRevisions') {
@@ -95,13 +89,13 @@
                 <th scope="col">{{ t()('name') }}</th>
                 <th scope="col">{{ t()('bomStatusFilter') }}</th>
                 <th scope="col">{{ t()('bomUsage') }}</th>
-                <th scope="col">{{ t()('bomEffectiveOn') }}</th>
+                <th scope="col"><erp-term term="effectivity" /></th>
               </tr>
             </thead>
             <tbody>
               @for (row of current.items; track row.identifier) {
                 <tr>
-                  <th scope="row">
+                  <th scope="row" class="nowrap">
                     <a
                       [routerLink]="[base, row.sku, row.revision]"
                       [queryParams]="access.scopeQuery()"
@@ -145,6 +139,13 @@
                           )
                         }}
                       </div>
+                    }
+                    @if (
+                      !row.valid_from &&
+                      !row.valid_to &&
+                      row.effective === undefined
+                    ) {
+                      <span aria-hidden="true">—</span>
                     }
                   </td>
                 </tr>

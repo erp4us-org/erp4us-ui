@@ -222,6 +222,7 @@ export class ReceiptCheckpointDetail {
 }
 
 @Component({
+  selector: 'erp-receipt-checkpoint-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('scopeMeaning') }}</p>

@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { personalSettings } from './support/workspace-preferences';
+import { openWorkspaceSearch } from './support/workspace-search';
 
 const classes = '/products/classifications';
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
@@ -175,7 +176,7 @@ test('mobile keyboard composition reviews exact scope and posts once before open
     });
   });
   await signIn(page, '/products');
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Compose an Article class');
   await goal.press('Enter');
   await expect(page).toHaveURL(`${classes}/new?${scope}`);

@@ -21,8 +21,6 @@ interface Settings {
   deliveryReliabilityFixture: boolean;
   purchaseReceiptTiming: boolean;
   automationPurchaseReceiptStatus: boolean;
-  costForecastFixture: boolean;
-  capacityFixture: boolean;
   quantityPriceFixture: boolean;
   supplierQuoteDrafts: boolean;
   supplierQuoteReviewedSave: boolean;
@@ -47,11 +45,29 @@ interface Pending {
   state: string;
   created: number;
   returnTarget: string | null;
+  silent?: boolean;
 }
 const PENDING = 'erp4us.preview-pkce';
+// Non-secret, tab-scoped hints. Tokens stay in memory only.
+const SIGNED_IN = 'erp4us.workspace-signed-in';
+const SILENT_ATTEMPT = 'erp4us.workspace-silent-sign-in';
+const SILENT_RETRY_MS = 60_000;
+
 const CLIENT_ID = 'erp4us-workspace';
 export const authCallbackPath = '/auth/callback';
 const LOGOUT_RETURN = '/local-access';
+// A silent attempt returns to the app's own current location, which was never
+// supplied through a returnTo link. Keep it a same-origin path.
+function currentLocation(value: unknown): string | null {
+  return typeof value === 'string' &&
+    value.length <= 2048 &&
+    value.startsWith('/') &&
+    !value.startsWith('//') &&
+    !value.includes('\\') &&
+    !value.startsWith(authCallbackPath)
+    ? value
+    : null;
+}
 const DNS_LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
 const HTTPS_ORIGIN = new RegExp(
   `^https://(?:${DNS_LABEL}\\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::[0-9]+)?$`,
@@ -220,11 +236,6 @@ export class BrowserIdentity {
           !executionPreview &&
           'automationPurchaseReceiptStatus' in config &&
           config.automationPurchaseReceiptStatus === true,
-        costForecastFixture:
-          'costForecastFixture' in config &&
-          config.costForecastFixture === true,
-        capacityFixture:
-          'capacityFixture' in config && config.capacityFixture === true,
         quantityPriceFixture:
           !executionPreview &&
           'quantityPriceFixture' in config &&
@@ -299,7 +310,10 @@ export class BrowserIdentity {
     }
   }
 
-  async start(returnTarget: string | null): Promise<boolean> {
+  async start(
+    returnTarget: string | null,
+    { silent = false } = {},
+  ): Promise<boolean> {
     const config = this.configuration();
     if (!config) return false;
     try {
@@ -321,7 +335,10 @@ export class BrowserIdentity {
           created: Date.now(),
           issuer: config.issuer,
           workspaceOrigin: config.workspaceOrigin,
-          returnTarget: recordReturnTarget(returnTarget),
+          returnTarget: silent
+            ? currentLocation(returnTarget)
+            : recordReturnTarget(returnTarget),
+          silent,
         } satisfies Pending),
       );
       const url = new URL(config.issuer + '/protocol/openid-connect/auth');
@@ -333,8 +350,11 @@ export class BrowserIdentity {
         state,
         code_challenge: challenge,
         code_challenge_method: 'S256',
+        ...(silent ? { prompt: 'none' } : {}),
       }).toString();
-      location.assign(url);
+      // A silent attempt replaces the reloaded page so Back keeps its history.
+      if (silent) location.replace(url);
+      else location.assign(url);
       return true;
     } catch {
       return false;
@@ -345,8 +365,14 @@ export class BrowserIdentity {
     try {
       const saved = sessionStorage.getItem(PENDING);
       sessionStorage.removeItem(PENDING);
-      if (!saved || params.has('error')) return null;
+      if (!saved) return null;
       const pending: Pending = JSON.parse(saved);
+      if (params.has('error')) {
+        if (pending.silent !== true) return null;
+        // The provider session ended: return signed out, without an error page.
+        sessionStorage.removeItem(SIGNED_IN);
+        return currentLocation(pending.returnTarget) ?? '/';
+      }
       const code = params.get('code');
       const age = Date.now() - pending.created;
       if (
@@ -386,7 +412,13 @@ export class BrowserIdentity {
       )
         return null;
       this.rememberRenewal(config, result.refreshToken);
-      return recordReturnTarget(pending.returnTarget) ?? '/';
+      sessionStorage.setItem(SIGNED_IN, '1');
+      sessionStorage.removeItem(SILENT_ATTEMPT);
+      return (
+        (pending.silent === true
+          ? currentLocation(pending.returnTarget)
+          : recordReturnTarget(pending.returnTarget)) ?? '/'
+      );
     } catch {
       return null;
     }
@@ -506,7 +538,27 @@ export class BrowserIdentity {
     }
   }
 
+  // After a reload the in-memory credential is gone. While the provider's SSO
+  // session lasts, a prompt=none request restores access without a login form.
+  async restore(returnTarget: string): Promise<void> {
+    if (
+      // The access page is where a user deliberately signs in or switches accounts.
+      returnTarget.split(/[?#]/)[0] === LOGOUT_RETURN ||
+      this.api.hasCredential() ||
+      sessionStorage.getItem(SIGNED_IN) !== '1' ||
+      !(await this.configure())
+    )
+      return;
+    const last = Number(sessionStorage.getItem(SILENT_ATTEMPT));
+    if (Number.isFinite(last) && Math.abs(Date.now() - last) < SILENT_RETRY_MS)
+      return;
+    sessionStorage.setItem(SILENT_ATTEMPT, String(Date.now()));
+    await this.start(returnTarget, { silent: true });
+  }
+
   signOut() {
+    sessionStorage.removeItem(SIGNED_IN);
+    sessionStorage.removeItem(SILENT_ATTEMPT);
     this.renewing?.abort();
     this.renewal = null;
     this.refreshAvailable.set(false);

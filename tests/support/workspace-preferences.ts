@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
+export { openWorkspaceSearch } from './workspace-search';
+
 export async function selectCompanyScope(
   picker: Locator,
   tenant: string,
@@ -25,19 +27,6 @@ export function personalSettings(page: Page) {
   return page.getByRole('banner').getByRole('button', {
     name: /^(Personal settings|Persönliche Einstellungen)( · |$)/,
   });
-}
-
-export function workspaceConversation(page: Page) {
-  return page.getByRole('button', {
-    name: /^(Workspace conversation|Arbeitsbereich-Konversation)$/,
-  });
-}
-
-export async function openWorkspaceConversation(page: Page) {
-  const toggle = workspaceConversation(page);
-  await toggle.waitFor();
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true')
-    await toggle.click();
 }
 
 export async function openWorkspaceAccess(

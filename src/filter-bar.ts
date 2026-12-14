@@ -1,4 +1,11 @@
-import { Component, inject, input, output } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import { LucideFilter, LucideRotateCcw, LucideX } from '@lucide/angular';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -12,29 +19,32 @@ export interface ActiveFilter {
   selector: 'erp-filter-bar',
   imports: [LucideFilter, LucideRotateCcw, LucideX],
   template: `
-    <div class="filter-bar">
-      <ng-content select="[primary-filters]" />
-      @if (additional()) {
-        <details>
-          <summary>{{ t()('additionalFilters') }}</summary>
-          <ng-content select="[additional-filters]" />
-        </details>
-      }
-      <ng-content select="[list-options]" />
-      <div class="actions">
-        <button type="submit" [disabled]="disabled()">
-          <svg lucideFilter aria-hidden="true"></svg>{{ t()(applyLabel()) }}
-        </button>
-        <button
-          #reset
-          type="button"
-          [disabled]="disabled()"
-          (click)="cleared.emit()"
-        >
-          <svg lucideRotateCcw aria-hidden="true"></svg>{{ t()(clearLabel()) }}
-        </button>
+    @if (!chipsOnly()) {
+      <div class="filter-bar">
+        <ng-content select="[primary-filters]" />
+        @if (additional()) {
+          <details>
+            <summary>{{ t()('additionalFilters') }}</summary>
+            <ng-content select="[additional-filters]" />
+          </details>
+        }
+        <ng-content select="[list-options]" />
+        <div class="actions">
+          <button type="submit" [disabled]="disabled()">
+            <svg lucideFilter aria-hidden="true"></svg>{{ t()(applyLabel()) }}
+          </button>
+          <button
+            #reset
+            type="button"
+            [disabled]="disabled()"
+            (click)="cleared.emit()"
+          >
+            <svg lucideRotateCcw aria-hidden="true"></svg
+            >{{ t()(clearLabel()) }}
+          </button>
+        </div>
       </div>
-    </div>
+    }
     @if (active().length) {
       <ul
         class="filter-chips"
@@ -46,11 +56,24 @@ export interface ActiveFilter {
             <button
               type="button"
               [disabled]="disabled()"
-              (click)="reset.focus(); removed.emit(filter.key)"
+              (click)="remove(filter.key)"
             >
               <svg lucideX aria-hidden="true"></svg>
               <span class="sr-only">{{ t()('removeFilter') }}:</span>
               {{ filter.label }}
+            </button>
+          </li>
+        }
+        @if (chipsOnly()) {
+          <li>
+            <button
+              #reset
+              type="button"
+              class="link"
+              [disabled]="disabled()"
+              (click)="cleared.emit()"
+            >
+              {{ t()(clearLabel()) }}
             </button>
           </li>
         }
@@ -87,10 +110,18 @@ export interface ActiveFilter {
 export class FilterBar {
   protected readonly t = inject(Preferences).t;
   readonly additional = input(false);
+  // The central Workspace search owns the query and variables; the page lists what is applied.
+  readonly chipsOnly = input(false);
   readonly disabled = input(false);
   readonly applyLabel = input<Message>('applyFilters');
   readonly clearLabel = input<Message>('catalogClear');
   readonly active = input<readonly ActiveFilter[]>([]);
   readonly cleared = output<void>();
   readonly removed = output<string>();
+  private readonly reset = viewChild<ElementRef<HTMLButtonElement>>('reset');
+
+  protected remove(key: string) {
+    this.reset()?.nativeElement.focus();
+    this.removed.emit(key);
+  }
 }

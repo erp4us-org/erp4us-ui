@@ -194,6 +194,7 @@ export class ProductionRunDetail {
 }
 
 @Component({
+  selector: 'erp-production-run-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('scopeMeaning') }}</p>

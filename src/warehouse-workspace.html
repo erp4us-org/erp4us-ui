@@ -1,7 +1,29 @@
 <erp-page-heading
   [title]="warehouse()?.name ?? t()('warehouseWorkspace')"
-  [description]="warehouse()?.code"
-/>
+  [description]="
+    warehouse()?.code !== warehouse()?.name ? warehouse()?.code : undefined
+  "
+  [crumbs]="crumbs()"
+>
+  @if (!access() && canReadKanban() && !reservationId()) {
+    <a class="button" [routerLink]="kanbanRoute" [queryParams]="scopeQuery()">
+      {{ t()('kanbanTitle') }}
+    </a>
+  }
+  @if (!access() && !reservationId()) {
+    <button
+      type="button"
+      class="secondary icon-button"
+      [attr.aria-label]="t()('warehouseRefresh')"
+      [title]="t()('warehouseRefresh')"
+      [attr.aria-busy]="busy() || null"
+      [disabled]="busy() || !!editor() || !!command()"
+      (click)="refresh()"
+    >
+      <svg lucideRotateCw aria-hidden="true"></svg>
+    </button>
+  }
+</erp-page-heading>
 @if (access(); as error) {
   <erp-feedback [message]="t()(error)" />
   @if (error === 'recordScopeSelect') {
@@ -13,39 +35,14 @@
   }
 } @else {
   <div class="warehouse-toolbar">
-    @if (warehouseId()) {
+    @if (reservationId()) {
       <a
-        [routerLink]="
-          reservationId() ? [warehouseRoute, warehouseId()] : warehouseRoute
-        "
+        [routerLink]="[warehouseRoute, warehouseId()]"
         [queryParams]="scopeQuery()"
       >
         <svg lucideArrowLeft aria-hidden="true"></svg>
-        {{
-          t()(
-            reservationId() ? 'warehouseBackToWarehouse' : 'warehouseWorkspace'
-          )
-        }}
+        {{ t()('warehouseBackToWarehouse') }}
       </a>
-    }
-    <strong>{{ scopeLabel() }}</strong>
-    @if (canReadKanban() && !reservationId()) {
-      <a [routerLink]="kanbanRoute" [queryParams]="scopeQuery()">
-        {{ t()('kanbanTitle') }}
-      </a>
-    }
-    @if (!reservationId()) {
-      <button
-        type="button"
-        class="secondary icon-button"
-        [attr.aria-label]="t()('warehouseRefresh')"
-        [title]="t()('warehouseRefresh')"
-        [attr.aria-busy]="busy() || null"
-        [disabled]="busy() || !!editor() || !!command()"
-        (click)="refresh()"
-      >
-        <svg lucideRotateCw aria-hidden="true"></svg>
-      </button>
     }
   </div>
   <div class="warehouse-notice" role="status">
@@ -76,12 +73,14 @@
             </a>
           </div>
         }
-        <form class="filter-bar" (submit)="$event.preventDefault()">
-          <label
-            >{{ t()('warehouseFilter')
-            }}<input type="search" [formControl]="name" maxlength="120"
-          /></label>
-        </form>
+        @if (name.value) {
+          <erp-filter-bar
+            [chipsOnly]="true"
+            [active]="[{ key: 'name', label: '“' + name.value + '”' }]"
+            (cleared)="name.reset()"
+            (removed)="name.reset()"
+          />
+        }
         @if (catalog(); as result) {
           @if (result.kind === 'ok') {
             @if (rows().length) {
@@ -100,7 +99,10 @@
                           <a
                             [routerLink]="[warehouseRoute, row.id]"
                             [queryParams]="scopeQuery()"
-                            >{{ row.name }} · {{ row.code }}</a
+                            >{{ row.name
+                            }}{{
+                              row.code !== row.name ? ' · ' + row.code : ''
+                            }}</a
                           >
                         </th>
                         <td>
@@ -860,10 +862,13 @@
           }}<input formControlName="name" maxlength="240" required
         /></label>
         @if (edit.kind === 'create') {
-          <label
-            >{{ t()('warehouseAdoptId')
-            }}<input formControlName="adopt" maxlength="36"
-          /></label>
+          <details class="record-provenance">
+            <summary>{{ t()('warehouseAdoptExisting') }}</summary>
+            <label
+              >{{ t()('warehouseAdoptId')
+              }}<input formControlName="adopt" maxlength="36"
+            /></label>
+          </details>
         }
         @if (edit.kind === 'location') {
           <label

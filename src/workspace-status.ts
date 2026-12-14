@@ -10,10 +10,10 @@ import {
   LucideTriangleAlert,
   LucideX,
 } from '@lucide/angular';
-import { version } from '../package.json';
 import { ApplicationHealth } from './application-health';
 import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
+import { BuildDetails } from './build-details';
 import { Preferences } from './preferences';
 import { recordReturnTarget } from './record-links';
 import { WorkspaceNotificationInbox } from './workspace-notification-inbox';
@@ -32,13 +32,11 @@ import { WorkspaceNotifications } from './workspace-notifications';
     LucideTriangleAlert,
     LucideX,
     WorkspaceNotificationInbox,
+    BuildDetails,
   ],
   template: `
     <ng-template #metadata>
-      <span>{{ t()('shellEnvironmentUnknown') }}</span>
-      <span
-        >{{ t()('shellUiVersion') }} <b>{{ version }}</b></span
-      >
+      <erp-build-details />
     </ng-template>
     <div class="status-metadata desktop-status">
       <ng-container *ngTemplateOutlet="metadata" />
@@ -59,10 +57,7 @@ import { WorkspaceNotifications } from './workspace-notifications';
             {{ t()('shellRelayWarning') }}
           </span>
         }
-      } @else {
-        <span>{{ t()('shellHealthRestricted') }}</span>
       }
-      <span class="desktop-status">{{ t()('shellActivityUnavailable') }}</span>
       <div class="session-status">
         <span aria-live="polite" aria-atomic="true">
           @if (api.accessExpired()) {
@@ -124,7 +119,6 @@ import { WorkspaceNotifications } from './workspace-notifications';
       <div class="status-metadata">
         <ng-container *ngTemplateOutlet="metadata" />
       </div>
-      <span>{{ t()('shellActivityUnavailable') }}</span>
       <span>{{ t()('shellNotifications') }}: {{ countLabel() }}</span>
     </div>
     <div class="notifications-control">
@@ -331,7 +325,6 @@ export class WorkspaceStatus {
         return t('notificationsUnavailable');
     }
   });
-  readonly version = version;
   readonly detailsOpen = signal(false);
   protected readonly inboxOpen = signal(false);
   readonly healthLabel = this.health.label;

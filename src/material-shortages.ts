@@ -14,6 +14,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { salesOrdersRoute } from './sales-api';
 import {
   LucideArrowLeft,
   LucideListChecks,
@@ -148,6 +149,7 @@ const partialNotices: Record<
   `,
 })
 export class MaterialShortages {
+  protected readonly salesRoute = salesOrdersRoute;
   private readonly api = inject(ArticleApi);
   private readonly route = inject(ActivatedRoute);
   private readonly routeParams = toSignal(this.route.paramMap, {

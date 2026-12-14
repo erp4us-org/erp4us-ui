@@ -53,7 +53,7 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
   await expect(
     row.getByRole('cell', { name: 'Confirmed', exact: true }),
   ).toBeVisible();
-  await expect(row).toContainText('EUR 24900.00');
+  await expect(row).toContainText('EUR 24,900.00');
   await row.getByRole('link', { name: 'Check reservation' }).click();
   await expect(
     page.getByRole('heading', { name: 'NM-1000 · A' }),

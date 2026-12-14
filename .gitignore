@@ -3,3 +3,4 @@ dist/
 .angular/
 test-results/
 playwright-report/
+public/build-info.json

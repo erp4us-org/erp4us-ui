@@ -220,6 +220,14 @@ export function recordReturnTarget(value: unknown): string | null {
     ].includes(value)
   )
     return value;
+  // Administration areas are fragments of one route (see src/administration.ts).
+  if (
+    value === '/manufacturing' ||
+    /^\/administration(?:#(?:overview|users|organizations|services|models|mongodb|messaging|interfaces|logs|maintenance))?$/.test(
+      value,
+    )
+  )
+    return value;
   const [target, fragment, ...extraFragments] = value.split('#');
   const [path, query, ...extra] = target.split('?');
   if (extra.length || extraFragments.length) return null;

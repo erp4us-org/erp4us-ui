@@ -4,6 +4,7 @@ import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
+import { fixtureAuthorizationRedirect } from './support/fixture-provider';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = 'feb9ba8d-4caa-458d-9f07-fa3aa38e2ea1';
@@ -124,11 +125,12 @@ async function fixture(page: Page, enabled: boolean) {
 
 async function openBookmark(page: Page, actor: string) {
   await page.route(`${issuer}/protocol/openid-connect/auth?**`, (route) => {
-    const request = new URL(route.request().url());
-    const callback = new URL('/auth/callback', origin);
-    callback.searchParams.set('state', request.searchParams.get('state') ?? '');
-    callback.searchParams.set('code', 'automation-receipt-fixture');
-    return route.fulfill({ status: 302, headers: { location: callback.href } });
+    const location = fixtureAuthorizationRedirect(
+      route.request().url(),
+      new URL('/auth/callback', origin).href,
+      'automation-receipt-fixture',
+    );
+    return route.fulfill({ status: 302, headers: { location } });
   });
   await page.route(`${issuer}/protocol/openid-connect/token`, (route) =>
     route.fulfill({

@@ -13,6 +13,7 @@ import {
   selectCompanyScope,
   selectNovaMotion,
 } from './support/workspace-preferences';
+import { openWorkspaceSearch, workspaceGoal } from './support/workspace-search';
 
 const directory = '/v1/sales/order-directory/combined';
 
@@ -180,7 +181,7 @@ print(json.dumps(dict(order=order, legacyNumber=headers["Sales-Order-Number"],
   expect(opened.has(partialBookmark)).toBe(true);
 
   const scope = page.getByLabel('Company and organization');
-  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+  const goal = workspaceGoal(page);
   const field = page.getByLabel('Exact reference');
   const search = page.getByRole('button', { name: 'Find orders' });
   const partialLink = results.getByRole('link', {
@@ -201,6 +202,7 @@ print(json.dumps(dict(order=order, legacyNumber=headers["Sales-Order-Number"],
       );
     });
     if (viaGoal) {
+      await openWorkspaceSearch(page);
       await goal.fill(number);
       await goal.press('Enter');
     } else {

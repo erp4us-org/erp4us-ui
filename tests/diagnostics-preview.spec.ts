@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type Route } from '@playwright/test';
+import { openAdministrationArea } from './support/administration';
 import { capture, test } from './support/ui-audit';
 import {
   openWorkspaceAccess,
@@ -226,9 +227,20 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
     await expect(
       page.getByRole('cell', { name: 'Not responding' }),
     ).toBeVisible();
-    await expect(page.getByText('Heartbeats disabled')).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: 'System state' }),
+    ).toContainText('Heartbeats disabled');
     await capture(page, 'diagnostics-health');
+    await openAdministrationArea(page, 'NATS & JetStream');
+    const messaging = page.getByRole('region', { name: 'JetStream counters' });
+    await expect(messaging).toContainText('Heartbeats disabled');
+    await expect(messaging).toContainText('No current observation');
+    await openAdministrationArea(page, 'Services & containers');
     await expect(services).toContainText('Runtime: platform access required');
+    await openAdministrationArea(page, 'Diagnostics & logs');
+    await expect(page.getByRole('main')).toContainText(
+      'Logs: platform access required',
+    );
     await expect(diagnosticLogs).toHaveCount(0);
     await tick();
     expect(
@@ -242,6 +254,7 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
   await test.step('runtime distinguishes current observations, expiry and no usable scan', async () => {
     await useCredential(page, 'runtime');
     await admin.click();
+    await openAdministrationArea(page, 'Services & containers');
     await expect(services).toContainText('Runtime unknown — no usable scan');
     await expect(diagnosticLogs).toHaveCount(0);
     const fresh = async () => {
@@ -287,9 +300,11 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
   await test.step('logs distinguish null from empty, sanitize rows, page history and recover from a cursor gap', async () => {
     await useCredential(page, 'logs');
     await admin.click();
+    await openAdministrationArea(page, 'Services & containers');
     await expect(services).toContainText('Runtime: platform access required');
     await tick();
     expect(requests.filter((r) => r.principal === 'logs')).toHaveLength(0);
+    await openAdministrationArea(page, 'Diagnostics & logs');
     await open();
     await expect(diagnosticLogs).toContainText(
       'Diagnostic logs unknown — no usable source',
@@ -420,6 +435,7 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
       route.fulfill({ json: logWindow([relay], 'scope_tail') });
     await useCredential(page, 'operator');
     await admin.click();
+    await openAdministrationArea(page, 'Diagnostics & logs');
     await open();
     await expect(diagnosticLogs).toContainText('Relay connected');
     await page.clock.fastForward(4500);
@@ -529,6 +545,7 @@ test('restart availability requires a verified platform grant and never calls Di
 
   await useCredential(page, operatorToken);
   await admin.press('Enter');
+  await openAdministrationArea(page, 'Updates & maintenance');
   await expect(lifecycle).toContainText('Manufacturing restart preview');
   await expect(lifecycle.getByRole('status')).toContainText(
     'Unavailable — this workspace has no verified restart preview',
@@ -689,6 +706,7 @@ test('service evidence stays separate and old reads cannot survive a scope chang
   );
   await useCredential(page, `fixture.${payload}.fixture`);
   await page.getByRole('link', { name: 'Administration', exact: true }).click();
+  await openAdministrationArea(page, 'Services & containers');
   const services = page.getByRole('region', { name: 'Service administration' });
   const logsPanel = page.getByRole('region', {
     name: 'Diagnostic logs (preview)',
@@ -700,7 +718,8 @@ test('service evidence stays separate and old reads cannot survive a scope chang
   await expect(manufacturing).toContainText('Present, running');
   await expect(services.locator('time[datetime]')).toHaveCount(3);
   await expect(services).toContainText('Runtime scan expires at');
-  const lifecycle = services.getByRole('region', {
+  await openAdministrationArea(page, 'Updates & maintenance');
+  const lifecycle = page.getByRole('region', {
     name: 'Deployment and lifecycle',
   });
   await expect(lifecycle).toContainText(
@@ -721,25 +740,30 @@ test('service evidence stays separate and old reads cannot survive a scope chang
   ).toHaveCount(2);
   await expect(lifecycle.getByRole('button')).toHaveCount(0);
   await expect(
-    services.getByRole('link', { name: /Platform #74/ }),
+    lifecycle.getByRole('link', { name: /Platform #74/ }),
   ).toHaveAttribute(
     'href',
     'https://github.com/erp4us-org/erp4us-platform/issues/74',
   );
+  await openAdministrationArea(page, 'Services & containers');
   const probe = manufacturing.getByRole('link', {
     name: 'View diagnostics: Manufacturing',
   });
   await probe.press('Enter');
+  await expect(page).toHaveURL(/\/administration#probe-0$/);
   await expect(
-    page.getByRole('rowheader', { name: 'manufacturing', exact: true }),
+    page.getByRole('rowheader', { name: 'Manufacturing', exact: true }),
   ).toBeFocused();
   await expect(page.getByRole('contentinfo')).toContainText(
     'Application checks: warning',
   );
 
+  await page.goBack();
+  await expect(manufacturing).toContainText('Present, running');
   await manufacturing
     .getByRole('button', { name: 'View diagnostic logs: Manufacturing' })
     .press('Enter');
+  await expect(page).toHaveURL(/\/administration#logs$/);
   await expect(logsPanel.getByRole('heading')).toBeFocused();
   await expect(logsPanel).toContainText('Planning read unavailable');
   await expect(logsPanel).not.toContainText('Relay connected');
@@ -747,6 +771,10 @@ test('service evidence stays separate and old reads cannot survive a scope chang
   await expect(logsPanel).toContainText('Relay connected');
   await capture(page, 'diagnostics-operator');
 
+  const servicesArea = () =>
+    openAdministrationArea(page, 'Services & containers');
+  const logsArea = () => openAdministrationArea(page, 'Diagnostics & logs');
+  await servicesArea();
   await page.setViewportSize({ width: 360, height: 800 });
   await setWorkspaceLanguage(page, 'de');
   await expect(
@@ -757,6 +785,8 @@ test('service evidence stays separate and old reads cannot survive a scope chang
   );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await setWorkspaceLanguage(page, 'en');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await logsArea();
 
   const refresh = logsPanel.getByRole('button', { name: 'Refresh logs' });
   try {
@@ -780,13 +810,15 @@ test('service evidence stays separate and old reads cannot survive a scope chang
         `${paths.logs}?limit=100&cursor=diagnostics_tail`,
         paths.runtime,
       ]);
+    await expect(logsPanel).not.toContainText('Relay connected');
+    await servicesArea();
     await expect(services).toContainText('Runtime observation: access denied');
     await expect(services).not.toContainText(/Present,|Absent from/);
-    await expect(logsPanel).not.toContainText('Relay connected');
   } finally {
     held.resolve();
   }
   await Promise.all([runtimeReleased.promise, logsReleased.promise]);
+  await logsArea();
   const newWindow = page.waitForRequest((request) =>
     request.url().endsWith('diagnostic-logs?limit=100'),
   );
@@ -804,17 +836,20 @@ test('service evidence stays separate and old reads cannot survive a scope chang
   delayRuntime = false;
   delayLogs = false;
   await page.getByLabel('Company and organization').selectOption('0');
-  await expect(manufacturing).toContainText('Present, running');
   await logsPanel.getByRole('button', { name: 'Show diagnostic logs' }).click();
   await expect(logsPanel).toContainText('Relay connected');
+  await servicesArea();
+  await expect(manufacturing).toContainText('Present, running');
   ownerStatus = 503;
   await page.clock.fastForward(6100);
   await expect(manufacturing).toContainText('Runtime observation unavailable');
+  await logsArea();
   await expect(logsPanel).toContainText('Diagnostic logs unavailable');
   ownerStatus = 200;
   await page.clock.fastForward(6100);
-  await expect(manufacturing).toContainText('Present, running');
   await expect(logsPanel).toContainText('Relay connected');
+  await servicesArea();
+  await expect(manufacturing).toContainText('Present, running');
 
   ownerStatus = 403;
   await page.clock.fastForward(6100);
@@ -822,20 +857,22 @@ test('service evidence stays separate and old reads cannot survive a scope chang
     'Runtime observation: access denied',
   );
   await expect(manufacturing).not.toContainText('Present, running');
+  await logsArea();
   await expect(logsPanel).toContainText('Diagnostic logs: access denied');
   await expect(logsPanel).not.toContainText('Relay connected');
 
   ownerStatus = 200;
   await page.getByLabel('Company and organization').selectOption('1');
-  await expect(manufacturing).toContainText('Present, running');
   await logsPanel.getByRole('button', { name: 'Show diagnostic logs' }).click();
   await expect(logsPanel).toContainText('Relay connected');
+  await servicesArea();
+  await expect(manufacturing).toContainText('Present, running');
   await page.clock.fastForward(
     Math.max(0, expiry * 1000 - (await page.evaluate(() => Date.now()))) + 10,
   );
   await expect(services.or(logsPanel)).toHaveCount(0);
-  await expect(page.getByRole('contentinfo')).toContainText(
-    'Health: platform access required',
+  await expect(page.getByRole('contentinfo')).not.toContainText(
+    /Application checks/,
   );
   const expiredCounts = [runtimeReads, logReads];
   await page.clock.fastForward(6100);

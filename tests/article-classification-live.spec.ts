@@ -4,6 +4,7 @@ import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
+import { openWorkspaceSearch } from './support/workspace-search';
 
 test('real API: Workspace resolves localized classifications and opens the exact scoped records', async ({
   page,
@@ -89,7 +90,7 @@ print(json.dumps({
     .getByRole('button', { name: 'Use for this session' })
     .press('Enter');
   await expect(page.getByLabel('Company and organization')).toBeVisible();
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Browse Article classes');
   await goal.press('Enter');
   const scope = `tenant=${tenant}&organization=${organization}`;
@@ -239,7 +240,7 @@ print(json.dumps({
     .getByRole('button', { name: 'Use for this session' })
     .press('Enter');
   await expect(page.getByLabel('Company and organization')).toBeVisible();
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Find Articles by classification');
   await goal.press('Enter');
   const term = page.getByLabel('Exact term');

@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import {
   openWorkspaceAccess,
-  openWorkspaceConversation,
+  openWorkspaceSearch,
 } from './support/workspace-preferences';
 import { expect, test } from '@playwright/test';
 
@@ -93,7 +93,7 @@ print(json.dumps({
     page.getByRole('button', { name: 'Sign in with Keycloak' }),
   ).toBeVisible();
   await page.getByRole('link', { name: 'erp4us', exact: true }).click();
-  await openWorkspaceConversation(page);
+  await openWorkspaceSearch(page);
   await page.getByRole('link', { name: 'Supplier confirmation date' }).click();
 
   const section = page.getByRole('region', {

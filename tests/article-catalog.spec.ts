@@ -1,7 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { captureDesignReference } from './support/design-reference';
-import { workspaceConversation } from './support/workspace-preferences';
+import {
+  closeWorkspaceSearch,
+  openWorkspaceSearch,
+  workspaceGoal,
+  workspaceSearchDialog,
+  workspaceSearchTrigger,
+} from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -174,9 +180,7 @@ for (const viewport of [
     await scope.selectOption({ label: 'NovaMotion / Main Works' });
     const header = page.getByRole('banner');
     await expect(header).toContainText('Alex Meyer');
-    const goal = header.getByRole('textbox', {
-      name: 'What do you want to do?',
-    });
+    const goal = workspaceGoal(page);
     const main = page.getByRole('main');
     const articlesTab = main.getByRole('link', {
       name: 'Articles',
@@ -187,12 +191,12 @@ for (const viewport of [
       exact: true,
     });
 
+    await openWorkspaceSearch(page);
     await goal.fill('motor');
     await goal.press('Enter');
     await expect(
       main.getByRole('heading', { name: 'Extended Search' }),
     ).toBeVisible();
-    await expect(goal).toHaveValue('motor');
     await expect(main.getByRole('link', { name: 'MOTOR-SUP' })).toBeVisible();
     await articlesTab.press('Enter');
     await expect(articlesTab).toHaveAttribute('aria-current', 'page');
@@ -250,15 +254,9 @@ for (const viewport of [
     await expect(main.getByRole('link', { name: 'NM-21' })).toBeVisible();
     await main.getByRole('button', { name: 'Previous page' }).click();
     await expect(main.getByRole('link', { name: 'NM-01' })).toBeVisible();
-    const suggestion = header.getByRole('button', {
-      name: 'Find article NM-1000',
-    });
-    await expect(suggestion).toHaveCount(0);
-    await goal.focus();
-    await expect(suggestion).toBeVisible();
-    await goal.press('Escape');
-    await expect(suggestion).toHaveCount(0);
-    await expect(header.getByRole('search')).toBeInViewport();
+    await openWorkspaceSearch(page);
+    await closeWorkspaceSearch(page);
+    await expect(workspaceSearchTrigger(page)).toBeInViewport();
     const filterDisclosure = main.locator('details').filter({
       has: page.getByText('Additional filters', { exact: true }),
     });
@@ -297,21 +295,18 @@ for (const viewport of [
     await captureDesignReference(page, testInfo, `catalog-${viewport.name}`);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
-    const conversation = workspaceConversation(page);
-    await conversation.click();
+    const trigger = workspaceSearchTrigger(page);
+    await openWorkspaceSearch(page);
     await expect(
       header.getByText('AI assistance is unavailable', { exact: false }),
     ).toHaveCount(0);
-    await conversation.press('Escape');
-    await expect(conversation).toBeFocused();
-    await expect(conversation).toHaveAttribute('aria-expanded', 'false');
-    await expect(header.getByText('Session history')).toBeHidden();
-    await conversation.press('Enter');
-    await header
-      .getByRole('region', { name: 'Workspace conversation' })
-      .getByRole('button', { name: 'Close', exact: true })
+    await closeWorkspaceSearch(page);
+    await expect(trigger).toBeFocused();
+    await trigger.press('Enter');
+    await workspaceSearchDialog(page)
+      .getByRole('button', { name: 'Close Esc', exact: true })
       .press('Enter');
-    await expect(conversation).toBeFocused();
+    await expect(trigger).toBeFocused();
 
     const detail = main.getByRole('link', { name: 'NM-01' });
     const href = await detail.getAttribute('href');
@@ -344,11 +339,11 @@ for (const viewport of [
     await expect(main.getByRole('heading', { name: 'Motor 48 V' })).toHaveCount(
       0,
     );
-    await conversation.click();
+    await openWorkspaceSearch(page);
     await expect(
       header.getByText('Recent searches and goals', { exact: true }),
     ).toHaveCount(0);
-    await conversation.click();
+    await closeWorkspaceSearch(page);
     await main.getByRole('link', { name: 'Back to products' }).click();
     await expect(
       main.getByRole('link', { name: 'Register product' }),

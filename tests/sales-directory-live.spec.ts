@@ -80,12 +80,16 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
   expect(confirmed.ok()).toBeTruthy();
   const number = confirmed.headers()['sales-order-number'];
   expect(number).toMatch(/^SO-\d{8,19}$/);
+  // A numbered row shows the order number instead of the technical ID.
+  const numberedRow = page.getByRole('row').filter({
+    has: page.getByRole('link', { name: number, exact: true }),
+  });
   const confirmedLink = page.getByRole('link', {
     name: 'Open confirmed order',
   });
   await expect(confirmedLink).toBeVisible();
   await expect(
-    row.getByRole('link', { name: number, exact: true }),
+    numberedRow.getByRole('link', { name: number, exact: true }),
   ).toBeVisible();
   await confirmedLink.scrollIntoViewIfNeeded();
   await page.screenshot({
@@ -110,12 +114,15 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
       name: `Remove filter: Order number: ${number}`,
     }),
   ).toBeVisible();
-  const numberLink = row.getByRole('link', { name: number, exact: true });
+  const numberLink = numberedRow.getByRole('link', {
+    name: number,
+    exact: true,
+  });
   await expect(numberLink).toBeVisible();
-  await expect(row).toContainText(
+  await expect(numberedRow).toContainText(
     'Atlas Handling Technologies GmbH · CUS-ATLAS',
   );
-  await expect(row).toContainText('EUR 4980.00');
+  await expect(numberedRow).toContainText('EUR 4,980.00');
   await numberLink.scrollIntoViewIfNeeded();
   await page.screenshot({
     path: testInfo.outputPath('catalog-sales-search.png'),

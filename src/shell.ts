@@ -37,6 +37,7 @@ import {
 } from '@lucide/angular';
 import { map } from 'rxjs';
 import { SHELL_REGISTRATION, permits, visibleModules } from './navigation';
+import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { ArticleApi } from './article-api';
 import { classificationRoute } from './article-classification-api';
@@ -115,6 +116,41 @@ export class Shell {
       ]),
     }),
   );
+  readonly initials = computed(() => {
+    const name = this.api.signedIn() ? this.api.displayName() : null;
+    const words = name?.trim().split(/\s+/u).filter(Boolean) ?? [];
+    const [first, ...rest] = words;
+    return first
+      ? (first[0] + (rest.at(-1)?.[0] ?? '')).toLocaleUpperCase()
+      : null;
+  });
+  // Summarizes the verified grant per business area; no role names are inferred.
+  readonly accessSummary = computed(() => {
+    const areas: Record<string, Message> = {
+      'master-data': 'masterData',
+      inventory: 'warehouseWorkspace',
+      manufacturing: 'manufacturing',
+      procurement: 'purchaseDirectory',
+      sales: 'salesOrders',
+      platform: 'administration',
+    };
+    const summary = new Map<string, boolean>();
+    const permissions = [
+      ...(this.api.grant()?.permissions ?? []),
+      ...this.api.diagnosticsPermissions(),
+    ];
+    for (const permission of permissions) {
+      const area = permission.split('.')[0];
+      if (!(area in areas)) continue;
+      const change = !/\.(read|list|search|preview)$/u.test(permission);
+      summary.set(area, (summary.get(area) ?? false) || change);
+    }
+    return [...summary].map(([area, change]) => ({
+      area,
+      label: areas[area],
+      change,
+    }));
+  });
   readonly routeData = signal<Record<string, unknown>>({});
   private readonly breakpoints = inject(BreakpointObserver);
   private readonly mobileNav = signal(false);
@@ -156,7 +192,10 @@ export class Shell {
 
   constructor() {
     // Let the callback remove the authorization code before loading config.
-    if (location.pathname !== authCallbackPath) void this.identity.configure();
+    if (location.pathname !== authCallbackPath)
+      void this.identity.restore(
+        location.pathname + location.search + location.hash,
+      );
     this.router.events
       .pipe(takeUntilDestroyed(inject(DestroyRef)))
       .subscribe((event) => {

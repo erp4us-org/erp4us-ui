@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import {
-  openWorkspaceConversation,
+  openWorkspaceSearch,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 import {
@@ -26,6 +26,7 @@ import {
   tenant,
   write,
 } from './support/supplier-confirmation-fixture';
+import { workspaceGoal } from './support/workspace-search';
 
 const current = state(1, '2027-03-15', requested);
 const matched = preview();
@@ -307,7 +308,8 @@ for (const scenario of scenarios) {
     const prefilled =
       entry === 'workspace-en' || german || entry === 'issued-link';
     if (entry === 'workspace-en' || german) {
-      const input = page.getByRole('textbox', { name: text.goal });
+      const input = workspaceGoal(page);
+      await openWorkspaceSearch(page);
       await input.fill(`${text.phrase} ${plan} ${order} ${line}`);
       await input.press('Enter');
       await expect(page).toHaveURL(/\/supplier-confirmations$/);
@@ -316,7 +318,7 @@ for (const scenario of scenarios) {
         await page.evaluate(() => JSON.stringify(history.state)),
       ).not.toContain(plan);
     } else if (!issuedLink) {
-      await openWorkspaceConversation(page);
+      await openWorkspaceSearch(page);
       await page
         .getByRole('link', { name: 'Supplier confirmation date' })
         .press('Enter');

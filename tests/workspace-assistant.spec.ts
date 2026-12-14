@@ -1,13 +1,22 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type Route } from '@playwright/test';
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type Route,
+} from '@playwright/test';
 import { articleAnswer } from './fixtures/assistant-evidence.mjs';
 import { captureDesignReference } from './support/design-reference';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
   personalSettings,
   setWorkspaceLanguage,
-  workspaceConversation,
 } from './support/workspace-preferences';
+import {
+  openWorkspaceSearch,
+  workspaceSearchDialog,
+} from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -46,15 +55,19 @@ async function open(page: Page) {
   await connectStockReader(page, token, undefined, {
     workspaceAssistant: true,
   });
-  await workspaceConversation(page).press('Enter');
-  const consent = page.getByRole('checkbox', {
-    name: /Allow model assistance/,
+  return { prompt: await openWorkspaceSearch(page), panel: conversation(page) };
+}
+
+function conversation(page: Page) {
+  return workspaceSearchDialog(page).getByRole('region', {
+    name: /^(Workspace conversation|Arbeitsbereich-Konversation)$/,
   });
-  return {
-    prompt: page.getByLabel('What do you want to do?'),
-    panel: page.locator('#workspace-goal-entry'),
-    consent,
-  };
+}
+
+// A question (ending in "?") goes to the assistant on Enter.
+async function ask(prompt: Locator, text: string) {
+  await prompt.fill(text);
+  await prompt.press('Enter');
 }
 
 async function intercept(page: Page, reply: (route: Route) => Promise<void>) {
@@ -80,7 +93,7 @@ async function intercept(page: Page, reply: (route: Route) => Promise<void>) {
   });
 }
 
-test('fixture: the shared prompt opens and restores scoped owner evidence by keyboard', async ({
+test('fixture: a question in the central search opens scoped owner evidence by keyboard', async ({
   page,
 }, testInfo) => {
   const methods: string[] = [];
@@ -98,18 +111,12 @@ test('fixture: the shared prompt opens and restores scoped owner evidence by key
     return route.fulfill({ json: answer });
   });
   await page.setViewportSize({ width: 1440, height: 900 });
-  const { prompt, panel, consent } = await open(page);
+  const { prompt, panel } = await open(page);
+  await prompt.fill(example);
   await expect(
-    panel.getByText('Scope name unavailable (1)', {
-      exact: true,
-    }),
+    page.getByRole('option', { name: `Ask the assistant: “${example}”` }),
   ).toBeVisible();
-  await panel.getByRole('button', { name: example }).press('Enter');
-  await expect(prompt).toBeFocused();
-  await expect(prompt).toHaveValue(example);
-  await prompt.press('Enter');
   expect(methods).toEqual([]);
-  await consent.press('Space');
   await prompt.press('Enter');
   const evidence = panel.getByRole('link', {
     name: 'FIX-MOTOR — Synthetic motor',
@@ -118,6 +125,7 @@ test('fixture: the shared prompt opens and restores scoped owner evidence by key
   await expect(evidence).toHaveAttribute('href', href);
   await expect(evidence).toBeInViewport();
   await expect(panel.getByText(answer.answer, { exact: true })).toBeVisible();
+  await expect(prompt).toHaveValue('');
   expect(methods).toEqual(['HEAD', 'POST']);
   await captureDesignReference(
     page,
@@ -125,22 +133,25 @@ test('fixture: the shared prompt opens and restores scoped owner evidence by key
     'workspace-assistant-fixture-desktop',
   );
   const violations = await new AxeBuilder({ page })
-    .include('#workspace-goal-entry')
+    .include('dialog.search-center')
     .analyze();
   expect(violations.violations).toEqual([]);
 
-  await evidence.press('Escape');
-  await expect(workspaceConversation(page)).toBeFocused();
-  await expect(evidence).toBeHidden();
-  await workspaceConversation(page).press('Enter');
-  await expect(evidence).toBeVisible();
+  // Back leaves the conversation first, then closes the search.
+  await prompt.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(prompt).toBeFocused();
+  await prompt.press('Escape');
+  await expect(workspaceSearchDialog(page)).toBeHidden();
+
   await page.setViewportSize({ width: 360, height: 800 });
   const settings = personalSettings(page);
   await settings.click();
   await page.getByLabel('Theme').selectOption('dark');
   await settings.click();
   await setWorkspaceLanguage(page, 'de');
-  await evidence.focus();
+  const germanPrompt = await openWorkspaceSearch(page);
+  await ask(germanPrompt, example);
   await expect(evidence).toBeInViewport();
   expect(
     await page.locator('body').evaluate((body) => body.scrollWidth),
@@ -153,7 +164,6 @@ test('fixture: the shared prompt opens and restores scoped owner evidence by key
   await panel
     .getByRole('button', { name: 'Konversation leeren' })
     .press('Enter');
-  const germanPrompt = page.getByLabel('Was möchtest du tun?');
   await expect(germanPrompt).toBeFocused();
   await expect(germanPrompt).toHaveValue('');
   await expect(evidence).toHaveCount(0);
@@ -163,9 +173,8 @@ test('fixture: missing wiring, denial, disabled, unavailable, budget and invalid
   page,
 }) => {
   let posts = 0;
-  const { prompt, panel, consent } = await open(page);
-  await consent.check();
-  await prompt.fill('Which motor is recorded?');
+  const question = 'Which motor is recorded?';
+  const { prompt, panel } = await open(page);
   await page.route(`**${goal}`, (route) => {
     expect(route.request().method()).toBe('HEAD');
     return route.fulfill({
@@ -173,15 +182,12 @@ test('fixture: missing wiring, denial, disabled, unavailable, budget and invalid
       headers: { 'X-Erp4us-Workspace-Intent-Contract': 'read-v1' },
     });
   });
-  await prompt.press('Enter');
+  await ask(prompt, question);
   const status = panel.getByRole('status');
   await expect(status).toHaveText(
     'The workspace gateway route is unavailable.',
   );
-  const turns = panel.getByRole('heading', {
-    name: 'Which motor is recorded?',
-    exact: true,
-  });
+  const turns = panel.getByRole('heading', { name: question, exact: true });
   await expect(turns).toHaveCount(1);
   await intercept(page, (route) => {
     const response = [
@@ -219,24 +225,27 @@ test('fixture: missing wiring, denial, disabled, unavailable, budget and invalid
     'The assistant did not return usable owner evidence.',
   ];
   for (const [index, text] of notices.entries()) {
-    await prompt.press('Enter');
+    // Consecutive identical notices must not let the next request start early.
+    const answered = page.waitForResponse(
+      (response) =>
+        response.url().endsWith(goal) && response.request().method() === 'POST',
+    );
+    await ask(prompt, question);
+    await answered;
     // Both invalid replies have the same announcement. Wait for this turn,
     // rather than allowing the previous turn's message to satisfy the check.
     await expect(turns).toHaveCount(index + 2);
     await expect(status).toHaveText(text);
     await expect(panel.getByRole('link', { name: /FIX-MOTOR/ })).toHaveCount(0);
   }
-  await prompt.press('Enter');
+  await ask(prompt, question);
   await expect(panel.getByText(/answer was withheld/)).toBeVisible();
   await expect(panel.getByRole('link', { name: /FIX-MOTOR/ })).toBeVisible();
   await expect(panel.getByText(answer.answer, { exact: true })).toHaveCount(0);
-  await expect(
-    panel.getByRole('link', { name: 'Browse Articles without AI' }),
-  ).toHaveAttribute('href', '/products');
   expect(posts).toBe(7);
 });
 
-test('fixture: cancel and company switch discard pending work, and the next scope starts empty', async ({
+test('fixture: cancel keeps the question retryable and a company switch starts empty', async ({
   page,
 }) => {
   let release = () => {};
@@ -247,36 +256,29 @@ test('fixture: cancel and company switch discard pending work, and the next scop
     // The browser may have already aborted the request.
     await route.fulfill({ json: answer }).catch(() => undefined);
   });
-  const { prompt, panel, consent } = await open(page);
-  await consent.check();
+  const { prompt, panel } = await open(page);
   const status = panel.getByRole('status');
-  await prompt.fill('Which parts have motor in their description?');
-  for (const action of ['cancel', 'scope'] as const) {
-    const sent = page.waitForRequest(
-      (request) =>
-        new URL(request.url()).pathname === goal && request.method() === 'POST',
-    );
-    await prompt.press('Enter');
-    await sent;
-    await expect(status).toHaveText(/Checking for an answer/);
-    if (action === 'cancel') {
-      await panel
-        .getByRole('button', { name: 'Cancel question' })
-        .press('Enter');
-      await expect(status).toHaveText('Question cancelled.');
-      await expect(prompt).toBeFocused();
-    } else {
-      await page
-        .getByLabel('Company and organization')
-        .selectOption({ label: 'Other company / Service' });
-      await expect(panel).toBeHidden();
-    }
-    release();
-  }
-  await workspaceConversation(page).press('Enter');
+  const sent = page.waitForRequest(
+    (request) =>
+      new URL(request.url()).pathname === goal && request.method() === 'POST',
+  );
+  await ask(prompt, 'Which parts have motor in their description?');
+  await sent;
+  await expect(status).toHaveText(/Checking for an answer/);
+  await panel.getByRole('button', { name: 'Cancel question' }).press('Enter');
+  await expect(status).toHaveText('Question cancelled.');
+  await expect(prompt).toBeFocused();
+  release();
+  await expect(panel.getByRole('link', { name: /FIX-MOTOR/ })).toHaveCount(0);
+
+  await prompt.press('Escape');
+  await prompt.press('Escape');
+  await expect(workspaceSearchDialog(page)).toBeHidden();
+  await page
+    .getByLabel('Company and organization')
+    .selectOption({ label: 'Other company / Service' });
+  await openWorkspaceSearch(page);
   await expect(prompt).toHaveValue('');
-  await expect(
-    panel.getByText('Other company / Service', { exact: true }),
-  ).toBeVisible();
+  await expect(panel).toBeHidden();
   await expect(panel.getByRole('link', { name: /FIX-MOTOR/ })).toHaveCount(0);
 });

@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { connectBomPlanner } from './support/bom-revisions';
+import { enterWorkspaceGoal } from './support/workspace-search';
 
 const backend = process.env.ERP4US_BOM_BACKEND;
 const path = '/v1/manufacturing/boms';
@@ -125,10 +126,7 @@ print(json.dumps({
   await seed('MACHINE-B', secondMachine);
 
   await connectBomPlanner(page, identity.author, false);
-  await page.getByLabel('What do you want to do?').fill('Find BOMs machine');
-  await page
-    .getByRole('button', { name: 'Continue', exact: true })
-    .press('Enter');
+  await enterWorkspaceGoal(page, 'Find BOMs machine');
   await expect(
     page.getByRole('row').filter({ hasText: 'MACHINE-A/A' }),
   ).toBeVisible();
@@ -188,8 +186,7 @@ print(json.dumps({
   await capture(page, info, 'where-used-mobile');
   await page.setViewportSize({ width: 1280, height: 720 });
 
-  await page.getByLabel('What do you want to do?').fill('Find BOMs');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await enterWorkspaceGoal(page, 'Find BOMs');
   const createDraft = page
     .getByRole('main')
     .locator('summary')
@@ -246,10 +243,7 @@ print(json.dumps({
   ).toHaveCount(0);
 
   await seed('MACHINE-B', secondMachine, 'B');
-  await page
-    .getByLabel('What do you want to do?')
-    .fill('Find BOMs MACHINE-B/A');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await enterWorkspaceGoal(page, 'Find BOMs MACHINE-B/A');
   await page.getByRole('link', { name: 'MACHINE-B/A', exact: true }).click();
   await page
     .getByRole('link', { name: 'Resolve a released revision by effectivity' })

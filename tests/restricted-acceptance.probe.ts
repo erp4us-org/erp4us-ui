@@ -27,6 +27,7 @@ import {
   foreignScope,
   restrictBrowserTraffic,
 } from './support/restricted-traffic';
+import { openWorkspaceSearch } from './support/workspace-search';
 
 const access = '/local-access';
 const scope = 'Company and organization';
@@ -205,7 +206,7 @@ test('restricted published-pair acceptance', async () => {
       });
 
       await test.step('production: classic goal, authorized detail and direct SKU search', async () => {
-        const goal = page.getByLabel('What do you want to do?');
+        const goal = await openWorkspaceSearch(page);
         await goal.fill(`Find article ${sku}`);
         await expect(
           page.getByRole('button', {

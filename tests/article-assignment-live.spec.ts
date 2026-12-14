@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { openWorkspaceAccess } from './support/workspace-preferences';
+import { openWorkspaceSearch } from './support/workspace-search';
 
 test('real API: a scoped Workspace steward saves typed nominal values and finds them by exact mixed criteria', async ({
   page,
@@ -119,7 +120,7 @@ print(json.dumps({
     .getByRole('button', { name: 'Use for this session' })
     .press('Enter');
   await expect(page.getByLabel('Company and organization')).toBeVisible();
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = await openWorkspaceSearch(page);
   await goal.fill('Assign Article classification');
   await goal.press('Enter');
   await expect(
