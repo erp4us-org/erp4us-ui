@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page } from '@playwright/test';
+import { openCatalogArticle } from './article-navigation';
 
 export function motorDatasheet(revision: string) {
   const body = `%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Title (Synthetic motor datasheet ${revision}) >>\nendobj\n`;
@@ -13,8 +14,8 @@ export function motorDatasheet(revision: string) {
 }
 
 // Opens an Article from the Products catalog and selects its Documents tab.
-// The catalog page shows exactly this Article with an active policy; its other
-// reads stay with the calling fixture.
+// The Article management read answers with an active policy; its other reads
+// stay with the calling fixture.
 export async function openArticleDocuments(
   page: Page,
   article: { id: string; sku: string; name: string; revision: number },
@@ -32,27 +33,7 @@ export async function openArticleDocuments(
       },
     }),
   );
-  await page.route('**/v1/articles:catalog', (route) =>
-    route.fulfill({
-      json: {
-        items: [
-          {
-            ...article,
-            management: { lifecycle: 'active', preferred: false },
-          },
-        ],
-        next_after: null,
-        truncated: false,
-      },
-    }),
-  );
-  await page
-    .getByRole('navigation', { name: 'Modules' })
-    .getByRole('link', { name: 'Master data' })
-    .click();
-  await page
-    .getByRole('link', { name: article.sku, exact: true })
-    .press('Enter');
+  await openCatalogArticle(page, article);
   await page
     .getByRole('navigation', { name: 'Article sections' })
     .getByRole('link', { name: 'Documents', exact: true })
