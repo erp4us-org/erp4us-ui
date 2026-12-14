@@ -416,7 +416,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bom-explorer-browser-${{ github.run_attempt }}-${{ github.sha }}
-          path: test-results/bom-explorer-*/bom-*
+          path: |
+            test-results/bom-explorer-*/bom-*
+            test-results/*/error-context.md
           if-no-files-found: warn
 
   pinned-receipt-timing:

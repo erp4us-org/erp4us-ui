@@ -74,6 +74,12 @@
             >{{ t()('supplierConfirmationEntry') }}
           </a>
         }
+        @if (supplierQuotesEnabled()) {
+          <a class="button" [routerLink]="supplierQuoteRoute">
+            <svg lucideFileCheck aria-hidden="true"></svg
+            >{{ t()('supplierQuoteTitle') }}
+          </a>
+        }
         @if (goalNavigation.hasDestination('supplier-prices')) {
           <a class="button" [routerLink]="supplierPricesRoute">
             <svg lucideTag aria-hidden="true"></svg
