@@ -125,15 +125,20 @@ export const salesOrder = {
   status: 'confirmed',
   revision: 2,
   currency: 'EUR',
-  total: '1490.00',
+  // Exact values on the wire since erp4us#648.
+  total: { amount: '1490.00', currency: 'EUR' },
   line: {
     id: id(21),
     name: articles[1].name,
     sku: articles[1].sku,
     product_revision: 'A',
-    pieces: '10',
-    unit_price: '149.00',
-    unit: 'EA',
+    quantity: { value: '10', unit: 'EA' },
+    unit_price: {
+      amount: '149',
+      currency: 'EUR',
+      per: { value: '1', unit: 'EA' },
+    },
+    net: { amount: '1490.00', currency: 'EUR' },
   },
 };
 

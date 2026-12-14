@@ -577,8 +577,9 @@ test('fixture: a saved result opens the exact live status through history and si
   page,
   baseURL,
 }) => {
-  let saved: (typeof orders)[number] | undefined;
+  let saved: Record<string, unknown> | undefined;
   const writes: string[] = [];
+  const bodies: unknown[] = [];
   const unexpected = await openFixtureWorkspace(
     page,
     baseURL,
@@ -593,9 +594,28 @@ test('fixture: a saved result opens the exact live status through history and si
         url.pathname === salesApiPath &&
         route.request().method() === 'POST'
       ) {
-        const { id } = route.request().postDataJSON();
-        writes.push(id);
-        saved = { ...orders[0], id };
+        const body = route.request().postDataJSON();
+        writes.push(body.id);
+        bodies.push(body);
+        // Sales since erp4us#648 answers with exact values on the line.
+        const { line, total, ...rest } = orders[0];
+        saved = {
+          ...rest,
+          id: body.id,
+          line: {
+            id: line.id,
+            sku: line.sku,
+            product_revision: line.product_revision,
+            quantity: { value: line.pieces, unit: 'EA' },
+            unit_price: {
+              amount: '2490',
+              currency: 'EUR',
+              per: { value: '1', unit: 'EA' },
+            },
+            net: { amount: total, currency: 'EUR' },
+          },
+          total: { amount: total, currency: 'EUR' },
+        };
         return route.fulfill({ status: 201, json: saved });
       }
       if (route.request().method() !== 'GET') return undefined;
@@ -621,6 +641,15 @@ test('fixture: a saved result opens the exact live status through history and si
   await page.getByRole('button', { name: 'Save draft' }).click();
   const link = page.getByRole('link', { name: 'Open saved order' });
   await expect(link).toBeVisible();
+  expect(bodies).toEqual([
+    {
+      id: writes[0],
+      customer_id: orders[0].customer.id,
+      sku: product.sku,
+      product_revision: product.revision,
+      quantity: { value: '1', unit: 'EA' },
+    },
+  ]);
   const target = bookmark(writes[0]);
   await expect(link).toHaveAttribute('href', target);
   await link.press('Enter');

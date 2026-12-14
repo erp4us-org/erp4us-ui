@@ -606,7 +606,7 @@ class SalesDirectoryHistory {
               {{ name }} ·
             }
             {{ t()('salesUnitPrice') }}: {{ order.currency }}
-            {{ order.line.unit_price }}
+            {{ unitPrice(order.line.unit_price) }}
           </p>
           <p>{{ t()('salesConfirmationHelp') }}</p>
           @if (
@@ -867,6 +867,14 @@ export class SalesOrders {
   // Owner amounts are validated two-decimal strings; format for the active language.
   money(amount: string) {
     return this.moneyFormat().format(Number(amount));
+  }
+
+  // Exact unit prices keep up to six decimals (erp4us#648).
+  protected unitPrice(amount: string) {
+    return new Intl.NumberFormat(this.preferences.locale(), {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 6,
+    }).format(Number(amount));
   }
 
   constructor() {

@@ -113,11 +113,69 @@ function isMoney(value: unknown): value is string {
   return typeof value === 'string' && /^(?:0|[1-9]\d{0,9})\.\d{2}$/.test(value);
 }
 
+/** EUR money as Sales reports it: two-decimal text before erp4us#648, a
+ * `{amount, currency}` value since. */
+export function salesMoney(value: unknown): string | null {
+  const amount = (text: unknown): text is string =>
+    typeof text === 'string' && /^(?:0|[1-9]\d{0,17})\.\d{2}$/.test(text);
+  if (amount(value)) return value;
+  return isObject(value) &&
+    value['currency'] === 'EUR' &&
+    amount(value['amount'])
+    ? value['amount']
+    : null;
+}
+
+const exactPrice = (value: unknown): value is string =>
+  typeof value === 'string' && /^(?:0|[1-9]\d{0,9})(?:\.\d{1,6})?$/.test(value);
+
+/** A Sales line's quantity and unit price in either wire shape: `unit` +
+ * `pieces` + EUR text (Sales 2.x), or exact `quantity`, `unit_price` per
+ * 1 EA and `net` values (erp4us#648). Whole EA from 1 through 1000. */
+export function salesLineValues(line: Record<string, unknown>): {
+  pieces: string;
+  unit: 'EA';
+  unit_price: string;
+  net: string | null;
+} | null {
+  const pieces = /^(?:[1-9]\d{0,2}|1000)$/;
+  const { quantity, unit_price: price } = line;
+  if (quantity === undefined)
+    return typeof line['pieces'] === 'string' &&
+      pieces.test(line['pieces']) &&
+      line['unit'] === 'EA' &&
+      isMoney(price)
+      ? { pieces: line['pieces'], unit: 'EA', unit_price: price, net: null }
+      : null;
+  const per = isObject(price) ? price['per'] : null;
+  const net = salesMoney(line['net']);
+  return isObject(quantity) &&
+    quantity['unit'] === 'EA' &&
+    typeof quantity['value'] === 'string' &&
+    pieces.test(quantity['value']) &&
+    isObject(price) &&
+    price['currency'] === 'EUR' &&
+    exactPrice(price['amount']) &&
+    isObject(per) &&
+    per['value'] === '1' &&
+    per['unit'] === 'EA' &&
+    net !== null
+    ? {
+        pieces: quantity['value'],
+        unit: 'EA',
+        unit_price: price['amount'],
+        net,
+      }
+    : null;
+}
+
 // Decode the displayed subset of the owner's snapshot. Do not retain the
 // customer profile or turn an unknown state into a draft.
 function decodeOrder(value: unknown, orderNumber?: string | null) {
   if (!isObject(value)) return null;
-  const { id, status, customer, line, currency, total, revision } = value;
+  const { id, status, customer, line, currency, revision } = value;
+  const total = salesMoney(value['total']);
+  const values = isObject(line) ? salesLineValues(line) : null;
   if (
     typeof id !== 'string' ||
     !isArticleId(id) ||
@@ -128,12 +186,9 @@ function decodeOrder(value: unknown, orderNumber?: string | null) {
     !isObject(line) ||
     typeof line.sku !== 'string' ||
     typeof line.product_revision !== 'string' ||
-    typeof line.pieces !== 'string' ||
-    !/^(?:[1-9]\d{0,2}|1000)$/.test(line.pieces) ||
-    line.unit !== 'EA' ||
-    !isMoney(line.unit_price) ||
+    !values ||
     currency !== 'EUR' ||
-    !isMoney(total)
+    total === null
   )
     return null;
   return {
@@ -158,9 +213,9 @@ function decodeOrder(value: unknown, orderNumber?: string | null) {
       name: typeof line.name === 'string' ? line.name : null,
       sku: line.sku,
       product_revision: line.product_revision,
-      pieces: line.pieces,
-      unit: line.unit,
-      unit_price: line.unit_price,
+      pieces: values.pieces,
+      unit: values.unit,
+      unit_price: values.unit_price,
       shipment_terms:
         line['shipment_terms'] === 'ship-complete'
           ? 'ship-complete'
@@ -310,7 +365,12 @@ export async function saveSalesDraft(
     shipment_terms?: 'ship-complete';
   },
 ): Promise<SalesOrder> {
-  const response = await salesResponse(ordersPath, headers, signal, command);
+  // Exact quantity on the wire (erp4us#648): whole EA as a Quantity value.
+  const { pieces, ...rest } = command;
+  const response = await salesResponse(ordersPath, headers, signal, {
+    ...rest,
+    quantity: { value: pieces, unit: 'EA' },
+  });
   const row = decodeSalesRow(await readBoundedJson(response, 16 * 1024), null);
   if (row?.id !== command.id || row.status !== 'draft')
     throw new Error('Unverified Sales draft');

@@ -1,6 +1,6 @@
 import { positivePieces } from './order-admission-api';
 import { receiptId } from './purchase-receipt-api';
-import { isDirectoryId, isOrderNumber } from './sales-api';
+import { isDirectoryId, isOrderNumber, salesLineValues } from './sales-api';
 import {
   warehouseItemRevision,
   warehouseRequest,
@@ -17,7 +17,11 @@ function object(value: unknown): value is Record<string, unknown> {
 
 function decodeLine(raw: unknown) {
   if (!object(raw)) return null;
-  const { id, sku, product_revision, name, pieces, unit } = raw;
+  const { id, sku, product_revision, name } = raw;
+  // Either `unit` + `pieces` or an exact `quantity` (erp4us#648).
+  const values = salesLineValues(raw);
+  const pieces = values?.pieces;
+  const unit = values?.unit;
   return receiptId(id) &&
     typeof sku === 'string' &&
     warehouseSku.test(sku) &&
