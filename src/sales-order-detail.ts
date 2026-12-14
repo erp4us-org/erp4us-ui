@@ -32,7 +32,9 @@ import {
   recordLinkScope,
   recordScopeQuery,
   recordScopeStatus,
+  shipmentLookupRoute,
 } from './record-links';
+import { ExecutionPreview } from './execution-preview-api';
 import {
   readSalesOrderDetail,
   salesAllocationSegment,
@@ -235,6 +237,7 @@ export class SalesOrderDetail {
     () => this.api.grant()?.permissions.includes(documentReadGrant) ?? false,
   );
   private readonly route = inject(ActivatedRoute);
+  private readonly execution = inject(ExecutionPreview);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly piecesFormat = computed(
@@ -363,11 +366,33 @@ export class SalesOrderDetail {
         id: 'reservation',
         label: t('stageReservation'),
         icon: LucidePackageCheck,
-        ...(this.allocationLink() && scope
-          ? { route: this.allocationLink() ?? [], queryParams: scope }
+        // The line status holds reservation, plan, purchasing and receipts.
+        ...(order?.status === 'confirmed' && order.line.id && scope
+          ? {
+              route: [
+                salesOrdersRoute,
+                order.id,
+                'reservations',
+                order.line.id,
+              ],
+              queryParams: scope,
+            }
           : {}),
       },
-      { id: 'shipment', label: t('stageShipment'), icon: LucideTruck },
+      {
+        id: 'shipment',
+        label: t('stageShipment'),
+        icon: LucideTruck,
+        // The saved dispatch is found by exact order and line.
+        ...(order?.status === 'confirmed' &&
+        order.line.id &&
+        this.execution.access()?.salesRead
+          ? {
+              route: [shipmentLookupRoute, order.id, order.line.id],
+              queryParams: this.scopeQuery(),
+            }
+          : {}),
+      },
     ];
     return stages;
   });
