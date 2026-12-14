@@ -397,6 +397,16 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             .filter(({ roles }) => roles.includes('customer'))
             .map(({ id }) => id),
         });
+        if (result.pdf) {
+          response.writeHead(200, {
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+            'X-Erp4us-Simulation': 'novamotion',
+            'Content-Type': 'application/pdf',
+            'Content-Disposition': `inline; filename="${result.name}.pdf"`,
+          });
+          return response.end(result.pdf);
+        }
         return send(response, result.status, result.json);
       });
     if (path === '/v1/documents' || path.startsWith('/v1/documents/'))

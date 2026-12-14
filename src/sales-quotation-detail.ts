@@ -43,6 +43,7 @@ import {
   decideQuotation,
   issueQuotation,
   quotationGrants,
+  readQuotationPdf,
   quotationOpen,
   readQuotation,
   salesQuotationsRoute,
@@ -67,6 +68,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
     BusinessDocuments,
     Feedback,
     LucideCheck,
+    LucideFileText,
     LucidePencil,
     LucideRefreshCw,
     LucideSend,
@@ -153,13 +155,26 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
           @if (saved.status === 'expired') {
             <p>{{ t()('quotationExpiredNote') }}</p>
           }
-          @if (!single(saved)) {
-            @if (saved.status === 'draft') {
-              <p>{{ t()('quotationMultiLineEdit') }}</p>
-            }
-            @if (saved.status === 'accepted' && !saved.conversion) {
-              <p>{{ t()('quotationMultiLineConvert') }}</p>
-            }
+          @if (
+            !single(saved) && saved.status === 'accepted' && !saved.conversion
+          ) {
+            <p>{{ t()('quotationMultiLineConvert') }}</p>
+          }
+          @if (saved.issuance) {
+            <div class="actions">
+              <button
+                type="button"
+                (click)="openPdf(saved)"
+                [disabled]="pdfBusy()"
+              >
+                <svg lucideFileText aria-hidden="true"></svg
+                >{{ t()('quotationOpenPdf') }}
+              </button>
+            </div>
+            <erp-feedback
+              [tone]="pdfMessage() === 'busy' ? 'neutral' : 'error'"
+              [message]="pdfMessage() ? t()(pdfMessage()!) : ''"
+            />
           }
         </section>
         <section class="card" aria-labelledby="quotation-lines">
@@ -513,7 +528,12 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
       text-align: end;
       white-space: nowrap;
     }
+    /* Lines scroll inside their region instead of breaking codes. */
+    .card table {
+      overflow-wrap: normal;
+    }
     th .code {
+      white-space: nowrap;
       display: block;
       color: var(--muted);
       font-weight: normal;
@@ -593,6 +613,8 @@ export class SalesQuotationDetail {
   protected readonly busy = signal(false);
   protected readonly actionMessage = signal<Message | null>(null);
   protected readonly formMessage = signal<Message | null>(null);
+  protected readonly pdfBusy = signal(false);
+  protected readonly pdfMessage = signal<Message | null>(null);
   protected readonly issueForm = new FormGroup({
     validThrough: new FormControl('', { nonNullable: true }),
   });
@@ -609,7 +631,7 @@ export class SalesQuotationDetail {
     const actions: ('edit' | NonNullable<Pending>)[] = [];
     const single = singleLineOffer(saved.offer);
     if (saved.status === 'draft') {
-      if (writeDraft && single) actions.push('edit');
+      if (writeDraft) actions.push('edit');
       if (this.has(quotationGrants.issue)) actions.push('issue');
     }
     if (quotationOpen(saved, this.now()) && this.has(quotationGrants.decide))
@@ -973,6 +995,46 @@ export class SalesQuotationDetail {
       return;
     }
     if (result.kind === 'conflict') this.conversionIds = undefined;
-    this.actionMessage.set(this.failure(result.kind));
+    this.actionMessage.set(
+      result.kind === 'invalid'
+        ? 'quotationMultiLineConvert'
+        : this.failure(result.kind),
+    );
+  }
+
+  // The PDF is read with the session's credentials and shown from memory;
+  // the Workspace neither stores it nor attaches it to Documents.
+  protected async openPdf(saved: Quotation) {
+    const controller = this.controller;
+    if (!controller || this.pdfBusy()) return;
+    this.pdfBusy.set(true);
+    this.pdfMessage.set('busy');
+    const result = await readQuotationPdf(
+      saved,
+      this.api.requestHeaders(),
+      controller.signal,
+    );
+    if (controller.signal.aborted) return;
+    this.pdfBusy.set(false);
+    if (result.kind !== 'ready') {
+      this.pdfMessage.set(
+        result.kind === 'denied'
+          ? 'quotationReadRequired'
+          : result.kind === 'draft'
+            ? 'quotationPdfDraft'
+            : result.kind === 'missing'
+              ? 'quotationMissing'
+              : 'quotationPdfUnavailable',
+      );
+      return;
+    }
+    this.pdfMessage.set(null);
+    const url = URL.createObjectURL(result.pdf);
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 }

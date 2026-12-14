@@ -43,7 +43,7 @@ export function quotationPermission(method, path, body) {
     return method === 'GET' ? ['manufacturing.plan.read'] : null;
   if (path !== root && !path.startsWith(`${root}/`)) return null;
   const action = path.slice(root.length + 1).split('/')[1];
-  if (method === 'GET' && !action) return [grants.read];
+  if (method === 'GET' && (!action || action === 'pdf')) return [grants.read];
   if (method === 'POST' && path === root)
     return [
       grants.draft,
@@ -66,58 +66,84 @@ export function quotationPermission(method, path, body) {
 }
 
 const day = 24 * 60 * 60 * 1000;
-const money = (amount) => ({ amount, currency: 'EUR' });
-const multiLineOffer = (customer) => {
-  const line = (n, sku, pieces, price, net, discount) => {
-    const product = quotationProducts.find((row) => row.sku === sku);
+const money = (cents) => ({ amount: centsText(cents), currency: 'EUR' });
+const centsText = (cents) =>
+  `${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`;
+// Canonical decimal text (sales-v1.yaml 3.0.0): no insignificant zeros.
+const canonical = (text) =>
+  text.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+const scaled = (text, digits) => {
+  const [whole, fraction = ''] = text.split('.');
+  return BigInt(whole + fraction.padEnd(digits, '0'));
+};
+// Exact division rounded once, half to even, as Sales rounds amounts.
+const halfEven = (numerator, denominator) => {
+  const quotient = numerator / denominator;
+  const twice = 2n * (numerator % denominator);
+  if (twice > denominator || (twice === denominator && quotient % 2n === 1n))
+    return quotient + 1n;
+  return quotient;
+};
+const pricePattern =
+  /^(?:0|[1-9][0-9]{0,17}(?:\.[0-9]{0,5}[1-9])?|0\.[0-9]{0,5}[1-9])$/;
+const percentPattern = /^(?:100|[1-9]?[0-9](?:\.[0-9]?[1-9])?)$/;
+const piecesPattern = /^(?:[1-9][0-9]{0,2}|1000)$/;
+
+/** A Sales 3.0 offer: each line net and the document discount are rounded
+ * once, half-even; subtotal is the sum of the nets. */
+export function priceOffer(customer, lines, documentDiscount) {
+  const priced = lines.map((line, index) => {
+    const price = scaled(line.price, 6);
+    const off = scaled(line.discount ?? '0', 2);
+    const net = halfEven(
+      BigInt(line.pieces) * price * (10000n - off),
+      100000000n,
+    );
     return {
-      id: `51000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`,
-      sku,
-      product_revision: product.revision,
-      name: product.name,
-      quantity: { value: pieces, unit: 'EA' },
-      unit_price: { ...money(price), per: { value: '1', unit: 'EA' } },
-      ...(discount ? { discount_percent: discount } : {}),
-      net: money(net),
+      id: `51000000-0000-4000-8000-${String(line.key ?? index + 1).padStart(12, '0')}`,
+      sku: line.product.sku,
+      product_revision: line.product.revision,
+      name: line.product.name,
+      quantity: { value: line.pieces, unit: 'EA' },
+      unit_price: {
+        amount: canonical(line.price),
+        currency: 'EUR',
+        per: { value: '1', unit: 'EA' },
+      },
+      ...(line.discount ? { discount_percent: line.discount } : {}),
+      net,
     };
-  };
-  // Sales computes every amount; the figures below follow its rounding.
+  });
+  const subtotal = priced.reduce((sum, line) => sum + line.net, 0n);
+  const off = documentDiscount
+    ? halfEven(subtotal * scaled(documentDiscount, 2), 10000n)
+    : 0n;
   return {
     customer: { ...customer, revision: 1, profile: { currency: 'EUR' } },
-    lines: [
-      line(1, 'NM-DRIVE', '2', '1290.00', '2580.00'),
-      line(2, 'NM-MOTOR-48', '8', '289.00', '2196.40', '5'),
-      line(3, 'NM-MOTOR-24', '4', '149.00', '596.00'),
-    ],
+    lines: priced.map((line) => ({ ...line, net: money(line.net) })),
     currency: 'EUR',
-    subtotal: money('5372.40'),
-    discount: { percent: '2', amount: money('107.45') },
-    total: money('5264.95'),
+    subtotal: money(subtotal),
+    ...(documentDiscount
+      ? { discount: { percent: documentDiscount, amount: money(off) } }
+      : {}),
+    total: money(subtotal - off),
   };
-};
+}
+const product = (sku) => quotationProducts.find((row) => row.sku === sku);
+const catalogLine = (sku, pieces, extra = {}) => ({
+  product: product(sku),
+  pieces,
+  price: product(sku).price_eur,
+  ...extra,
+});
 const iso = (time) => new Date(time).toISOString().replace('.000Z', 'Z');
 
 export function createQuotationScenario(actor, customer, linkedOrderId) {
   const now = Date.now();
   const other = '6a1c3f2e-5b7d-4e8f-9a0b-1c2d3e4f5a6b';
-  const snapshot = (sku, pieces) => {
-    const product = quotationProducts.find((row) => row.sku === sku);
-    const unit = Math.round(Number(product.price_eur) * 100);
-    return {
-      customer: { ...customer, revision: 1, profile: { currency: 'EUR' } },
-      line: {
-        id: `51000000-0000-4000-8000-${sku.length.toString().padStart(12, '0')}`,
-        sku,
-        product_revision: product.revision,
-        name: product.name,
-        unit: 'EA',
-        pieces,
-        unit_price: product.price_eur,
-      },
-      currency: 'EUR',
-      total: ((unit * Number(pieces)) / 100).toFixed(2),
-    };
-  };
+  // Sales 3.0 reads single-line quotations in the multi-line shape too.
+  const snapshot = (sku, pieces) =>
+    priceOffer(customer, [catalogLine(sku, pieces)]);
   const issued = (number, revision, validUntil, at = now - 3 * day) => ({
     quotation_number: number,
     issued_at: iso(at),
@@ -180,14 +206,21 @@ export function createQuotationScenario(actor, customer, linkedOrderId) {
         ...issued('SQ-00000003', 2, now - 2 * day, now - 20 * day),
       },
       {
-        // Proposed Sales 3.0 multi-line offer (erp4us#653), for layout review
-        // only: the pinned contract still writes one line per quotation.
+        // Several lines with line and document discounts (erp4us#637).
         id: '50000000-0000-4000-8000-000000000006',
         revision: 2,
         status: 'issued',
         created_at: created,
         updated_at: iso(now - 2 * day),
-        offer: multiLineOffer(customer),
+        offer: priceOffer(
+          customer,
+          [
+            catalogLine('NM-DRIVE', '2', { key: 101 }),
+            catalogLine('NM-MOTOR-48', '8', { key: 102, discount: '5' }),
+            catalogLine('NM-MOTOR-24', '4', { key: 103 }),
+          ],
+          '2',
+        ),
         ...issued('SQ-00000005', 2, now + 21 * day, now - 2 * day),
       },
       {
@@ -209,29 +242,68 @@ export function createQuotationScenario(actor, customer, linkedOrderId) {
     row.status === 'issued' && Date.parse(row.valid_until) <= Date.now()
       ? { ...row, status: 'expired' }
       : row;
+  // Sales 3.0 write shape: null is malformed (400), undefined is a
+  // well-formed offer Sales cannot price (422).
+  const keysWithin = (value, required, optional = []) =>
+    value &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    required.every((key) => key in value) &&
+    Object.keys(value).every(
+      (key) => required.includes(key) || optional.includes(key),
+    );
   const offerFrom = (input, customers) => {
     if (
-      !input ||
-      typeof input !== 'object' ||
-      !isDeepStrictEqual(Object.keys(input).sort(), [
-        'customer_id',
-        'pieces',
-        'product_revision',
-        'sku',
-      ])
+      !keysWithin(input, ['customer_id', 'lines'], ['discount_percent']) ||
+      !Array.isArray(input.lines) ||
+      input.lines.length < 1 ||
+      input.lines.length > 50 ||
+      (input.discount_percent !== undefined &&
+        !percentPattern.test(input.discount_percent))
     )
       return null;
-    const product = quotationProducts.find(
-      (row) => row.sku === input.sku && row.revision === input.product_revision,
-    );
-    if (
-      !customers.includes(input.customer_id) ||
-      !product ||
-      !/^(?:[1-9][0-9]{0,2}|1000)$/.test(input.pieces)
-    )
-      return undefined;
-    return snapshot(product.sku, input.pieces);
+    const lines = [];
+    for (const [index, line] of input.lines.entries()) {
+      const price = line?.unit_price;
+      if (
+        !keysWithin(
+          line,
+          ['sku', 'product_revision', 'quantity'],
+          ['unit_price', 'discount_percent'],
+        ) ||
+        !keysWithin(line.quantity, ['value', 'unit']) ||
+        line.quantity.unit !== 'EA' ||
+        !/^[1-9][0-9]*$/.test(line.quantity.value) ||
+        (price !== undefined &&
+          (!keysWithin(price, ['amount', 'currency', 'per']) ||
+            price.currency !== 'EUR' ||
+            !pricePattern.test(price.amount) ||
+            !isDeepStrictEqual(price.per, { value: '1', unit: 'EA' }))) ||
+        (line.discount_percent !== undefined &&
+          !percentPattern.test(line.discount_percent))
+      )
+        return null;
+      const item = quotationProducts.find(
+        (row) => row.sku === line.sku && row.revision === line.product_revision,
+      );
+      if (!item || !piecesPattern.test(line.quantity.value)) return undefined;
+      lines.push({
+        product: item,
+        pieces: line.quantity.value,
+        price: price?.amount ?? item.price_eur,
+        discount: line.discount_percent,
+        key: index + 1,
+      });
+    }
+    if (!customers.includes(input.customer_id)) return undefined;
+    return priceOffer(customer, lines, input.discount_percent);
   };
+  const convertible = (offer) =>
+    offer.lines.length === 1 &&
+    !Number(offer.lines[0].discount_percent ?? 0) &&
+    !Number(offer.discount?.percent ?? 0);
+  // A one-page synthetic A4 document; Sales renders the real one.
+  const pdf = (row) => quotationPdf(row);
 
   const handle = (
     method,
@@ -283,6 +355,10 @@ export function createQuotationScenario(actor, customer, linkedOrderId) {
     const row = empty ? undefined : records.get(id?.toLowerCase());
     if (!row) return fail(404, 'quotation_missing');
     if (method === 'GET' && !action) return ok(view(row));
+    if (method === 'GET' && action === 'pdf')
+      return row.status === 'draft'
+        ? fail(409, 'quotation_draft')
+        : { status: 200, pdf: pdf(view(row)), name: row.quotation_number };
     if (body?.expected_revision !== row.revision)
       return fail(409, 'stale_revision');
     const current = view(row);
@@ -338,25 +414,70 @@ export function createQuotationScenario(actor, customer, linkedOrderId) {
         row.status !== 'accepted' ||
         row.conversion ||
         !uuid.test(body.order_id ?? '') ||
-        !uuid.test(body.command_id ?? '') ||
-        row.offer.lines
+        !uuid.test(body.command_id ?? '')
       )
         return fail(409, 'not_convertible');
+      if (!convertible(row.offer))
+        return fail(422, 'several_lines_or_discount');
       row.conversion = {
         order_id: body.order_id,
         converted_at: time,
         converted_by: actor,
       };
-      return result(201, {
-        id: body.order_id,
-        status: 'draft',
-        revision: 1,
-        ...row.offer,
-      });
+      return result(201, { id: body.order_id, status: 'draft', revision: 1 });
     }
     return fail(501, 'simulation_endpoint_not_implemented');
   };
   // Documents checks the owner record before it links a file.
   handle.ids = () => [...records.keys()];
   return handle;
+}
+
+// Minimal PDF 1.4 with one Helvetica page listing the issued offer.
+function quotationPdf(row) {
+  const escape = (text) => text.replace(/[\\()]/g, (char) => `\\${char}`);
+  const rows = [
+    `Quotation ${row.quotation_number} (synthetic)`,
+    `${row.offer.customer.code} - ${row.offer.customer.name}`,
+    `Valid until ${row.valid_until}`,
+    '',
+    ...row.offer.lines.map(
+      (line) =>
+        `${line.sku}/${line.product_revision}  ${line.quantity.value} EA x EUR ${line.unit_price.amount}` +
+        `${line.discount_percent ? ` -${line.discount_percent} %` : ''} = EUR ${line.net.amount}`,
+    ),
+    '',
+    `Subtotal EUR ${row.offer.subtotal.amount}`,
+    ...(row.offer.discount
+      ? [
+          `Document discount ${row.offer.discount.percent} % - EUR ${row.offer.discount.amount.amount}`,
+        ]
+      : []),
+    `Total EUR ${row.offer.total.amount}`,
+  ];
+  const content = [
+    'BT /F1 11 Tf 56 780 Td 15 TL',
+    ...rows.map((text) => `(${escape(text)}) '`),
+    'ET',
+  ].join('\n');
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    `<< /Length ${Buffer.byteLength(content)} >>\nstream\n${content}\nendstream`,
+  ];
+  let body = '%PDF-1.4\n';
+  const offsets = objects.map((object, index) => {
+    const offset = Buffer.byteLength(body);
+    body += `${index + 1} 0 obj\n${object}\nendobj\n`;
+    return offset;
+  });
+  const xref = Buffer.byteLength(body);
+  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  body += offsets
+    .map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`)
+    .join('');
+  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(body, 'latin1');
 }

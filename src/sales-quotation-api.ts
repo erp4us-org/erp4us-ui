@@ -77,11 +77,24 @@ export type Quotation = {
   } | null;
 };
 
-export type QuotationOfferInput = {
-  customer_id: string;
+// Sales 3.0 write shape: the actor's lines in order. A line without a unit
+// price takes the catalog price when Sales saves the draft.
+export type QuotationLineInput = {
   sku: string;
   product_revision: string;
-  pieces: string;
+  quantity: { value: string; unit: 'EA' };
+  unit_price?: {
+    amount: string;
+    currency: 'EUR';
+    per: { value: '1'; unit: 'EA' };
+  };
+  discount_percent?: string;
+};
+
+export type QuotationOfferInput = {
+  customer_id: string;
+  lines: QuotationLineInput[];
+  discount_percent?: string;
 };
 
 export type QuotationRead =
@@ -95,7 +108,10 @@ export type QuotationCommand =
   | { kind: 'missing' | 'conflict' | 'invalid' | 'denied' | 'unavailable' };
 export type QuotationConversion =
   | { kind: 'converted'; orderId: string }
-  | { kind: 'missing' | 'conflict' | 'denied' | 'unavailable' };
+  | { kind: 'missing' | 'conflict' | 'invalid' | 'denied' | 'unavailable' };
+export type QuotationPdf =
+  | { kind: 'ready'; pdf: Blob }
+  | { kind: 'draft' | 'missing' | 'denied' | 'unavailable' };
 
 export function isQuotationNumber(value: unknown): boolean {
   return (
@@ -108,6 +124,28 @@ export function isQuotationNumber(value: unknown): boolean {
 
 export const isQuotationSku = (value: string) =>
   /^[A-Z0-9-]{1,64}(?![\s\S])/.test(value);
+
+/** The actor's EUR price per 1 EA as Sales' canonical decimal text (no
+ * insignificant zeros, at most six decimals, not negative), or null. */
+export function canonicalUnitPrice(value: string): string | null {
+  return canonicalDecimal(value, 6, 18);
+}
+
+/** A discount percentage from 0 to 100 with at most two decimals, as
+ * canonical text, or null. */
+export function canonicalPercent(value: string): string | null {
+  const text = canonicalDecimal(value, 2, 3);
+  return text !== null && Number(text) <= 100 ? text : null;
+}
+
+function canonicalDecimal(value: string, decimals: number, digits: number) {
+  const match = /^0*(\d+)(?:[.,](\d+))?$/.exec(value.trim());
+  if (!match) return null;
+  const whole = match[1].replace(/^0+(?=\d)/, '');
+  const fraction = (match[2] ?? '').replace(/0+$/, '');
+  if (fraction.length > decimals || whole.length > digits) return null;
+  return fraction ? `${whole}.${fraction}` : whole;
+}
 export const isQuotationRevision = (value: string) =>
   /^[A-Za-z0-9._-]{1,32}(?![\s\S])/.test(value);
 export const isQuotationPieces = (value: string) =>
@@ -138,7 +176,7 @@ const eur = (value: unknown): string | null =>
   object(value) && value.currency === 'EUR' && money(value.amount)
     ? value.amount
     : null;
-const maxQuotationLines = 50;
+export const maxQuotationLines = 50;
 
 function decodeCustomer(customer: unknown) {
   return object(customer) &&
@@ -399,7 +437,8 @@ export async function listQuotations(
     );
     if (denied(response.status)) return { kind: 'denied' };
     if (!response.ok) return { kind: 'unavailable' };
-    const body = await readBoundedJson(response, 512 * 1024);
+    // Up to 25 quotations of up to 50 lines each.
+    const body = await readBoundedJson(response, 2 * 1024 * 1024);
     if (
       !object(body) ||
       !Array.isArray(body.items) ||
@@ -564,6 +603,8 @@ export async function convertQuotation(
     if (denied(response.status)) return { kind: 'denied' };
     if (response.status === 404) return { kind: 'missing' };
     if (response.status === 409) return { kind: 'conflict' };
+    // Several lines or a discount: a single-line order cannot hold it.
+    if (response.status === 422) return { kind: 'invalid' };
     if (!response.ok) return { kind: 'unavailable' };
     const body = await readBoundedJson(response, 64 * 1024);
     return object(body) &&
@@ -580,11 +621,50 @@ export async function convertQuotation(
  * Only such offers can be edited in the single-line form or converted while
  * Sales orders hold one line (erp4us#638). */
 export function singleLineOffer(offer: QuotationOffer) {
+  const none = (percent: string | null | undefined) => !percent || !+percent;
   return (
     offer.lines.length === 1 &&
-    offer.lines[0].discount_percent === null &&
-    !offer.discount
+    none(offer.lines[0].discount_percent) &&
+    none(offer.discount?.percent)
   );
+}
+
+const maxPdfBytes = 10 * 1024 * 1024;
+
+/** The printable A4 quotation Sales renders from the issued snapshot. Drafts
+ * have no document (409). The bytes stay in the browser; nothing is stored. */
+export async function readQuotationPdf(
+  quotation: Quotation,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<QuotationPdf> {
+  try {
+    const response = await fetch(
+      `${quotationsPath}/${encodeURIComponent(quotation.id)}/pdf`,
+      {
+        headers: { ...headers, Accept: 'application/pdf' },
+        signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+        cache: 'no-store',
+        redirect: 'error',
+      },
+    );
+    if (denied(response.status)) return { kind: 'denied' };
+    if (response.status === 404) return { kind: 'missing' };
+    if (response.status === 409) return { kind: 'draft' };
+    const type = response.headers.get('Content-Type') ?? '';
+    const length = Number(response.headers.get('Content-Length') ?? 0);
+    if (
+      !response.ok ||
+      !/^application\/pdf(?:;|$)/i.test(type) ||
+      length > maxPdfBytes
+    )
+      return { kind: 'unavailable' };
+    const pdf = await response.blob();
+    if (!pdf.size || pdf.size > maxPdfBytes) return { kind: 'unavailable' };
+    return { kind: 'ready', pdf: new Blob([pdf], { type: 'application/pdf' }) };
+  } catch {
+    return { kind: 'unavailable' };
+  }
 }
 
 /** Whether a decision can still be recorded: the owner decides expiry, the
