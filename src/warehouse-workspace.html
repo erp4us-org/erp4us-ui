@@ -784,6 +784,22 @@
         }
       </section>
     }
+    @if (can('count') && warehouseId(); as id) {
+      <section
+        class="warehouse-section record-section"
+        id="warehouse-counts"
+        aria-labelledby="counts-heading"
+        tabindex="-1"
+      >
+        <h2 id="counts-heading">{{ t()('stockCounts') }}</h2>
+        <erp-stock-count
+          [warehouseId]="id"
+          [warehouse]="warehouse()"
+          [locations]="locations()"
+          (stockChanged)="refreshRecordedStock()"
+        />
+      </section>
+    }
     <details>
       <summary>{{ t()('warehouseRecordDetails') }}</summary>
       <dl class="entity-details">
