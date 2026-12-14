@@ -84,6 +84,30 @@ test('purchase order numbers open the directory from the global input in either 
   expect(parseWorkspaceGoal('po-00000001')).toBeNull();
 });
 
+test('quotation numbers and phrases open Sales quotations in either language', () => {
+  expect(parseWorkspaceGoal('SQ-00000001')).toEqual({
+    kind: 'sales-quotations',
+    number: 'SQ-00000001',
+  });
+  for (const text of [
+    'Find quotations',
+    'Find sales quotations',
+    'Angebote finden',
+  ]) {
+    expect(parseWorkspaceGoal(text)).toEqual({
+      kind: 'sales-quotations',
+      number: undefined,
+    });
+    expect(parseWorkspaceGoal(`${text} sq-00000042`)).toEqual({
+      kind: 'sales-quotations',
+      number: 'SQ-00000042',
+    });
+    expect(parseWorkspaceGoal(`${text} SQ-00000000`), text).toBeNull();
+    expect(parseWorkspaceGoal(`${text} ATLAS`), text).toBeNull();
+  }
+  expect(parseWorkspaceGoal('SQ-1')).toBeNull();
+});
+
 test('execution goals require one exact owner selector in either language', () => {
   for (const phrase of ['Show saved shipment', 'Zeige gespeicherten Versand']) {
     expect(parseWorkspaceGoal(`${phrase} ${order} ${line}`)).toEqual({

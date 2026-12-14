@@ -14,6 +14,7 @@ import { isPurchaseOrderNumber } from './purchase-directory-api';
 import { runLookupRef } from './production-run-ref';
 import { dispatchLookupRef } from './record-links';
 import { validSalesFilter } from './sales-api';
+import { isQuotationNumber } from './sales-quotation-api';
 import { stockThresholdValue } from './stock-threshold-api';
 import { warehouseCode } from './warehouse-api';
 import type { WorkspaceQuoteProposal } from './workspace-quote-proposal';
@@ -28,6 +29,7 @@ export type WorkspaceGoal =
   | { kind: 'partners'; role: PartnerRole; query: string }
   | { kind: 'sales-orders'; number?: string }
   | { kind: 'purchase-orders'; number?: string }
+  | { kind: 'sales-quotations'; number?: string }
   | { kind: 'purchase'; text: string }
   | { kind: 'supplier-quote'; proposal: WorkspaceQuoteProposal }
   | { kind: 'stock'; threshold: string }
@@ -126,6 +128,16 @@ export function parseWorkspaceGoal(
     const number = sales[1];
     return !number || validSalesFilter({ field: 'order_number', value: number })
       ? { kind: 'sales-orders', number }
+      : null;
+  }
+  if (isQuotationNumber(text))
+    return { kind: 'sales-quotations', number: text };
+  const quotations =
+    /^(?:Find (?:sales )?quotations|Angebote finden)(?: +(\S+))?$/iu.exec(text);
+  if (quotations) {
+    const number = quotations[1]?.toUpperCase();
+    return !number || isQuotationNumber(number)
+      ? { kind: 'sales-quotations', number }
       : null;
   }
   if (isPurchaseOrderNumber(text))
