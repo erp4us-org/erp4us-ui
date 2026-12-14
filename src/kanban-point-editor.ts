@@ -48,7 +48,7 @@ export interface PointReview {
         <div class="filter-bar">
           <label
             >{{ t()('warehouseSku')
-            }}<input formControlName="sku" maxlength="64" required
+            }}<input formControlName="sku" maxlength="32" required
           /></label>
           <label
             >{{ t()('stockRevision')
