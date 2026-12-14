@@ -62,6 +62,7 @@ async function setup(
     started?: number;
     zero?: boolean;
     settlement?: 'open' | 'lost' | 'stale' | 'legacy' | 'denied' | 'invalid';
+    reservation?: { requested: string; reserved: string; outstanding: string };
   } = {},
 ) {
   const writes: unknown[] = [];
@@ -203,6 +204,24 @@ async function setup(
           return writes.length === 1
             ? route.abort('connectionreset')
             : route.fulfill({ json: admitted });
+        // The order's supply card reads the line reservation.
+        case `/v1/inventory/reservations/${order}/${line}`:
+          return route.fulfill(
+            options.reservation
+              ? {
+                  json: {
+                    order_id: order,
+                    line_id: line,
+                    warehouse_id: warehouse,
+                    sku: sales.line.sku,
+                    product_revision: 'A',
+                    unit: 'EA',
+                    source_event_id: event,
+                    ...options.reservation,
+                  },
+                }
+              : { status: 404 },
+          );
         default:
           return undefined;
       }
@@ -604,3 +623,31 @@ for (const scenario of [
     expect(fixture.unexpected).toEqual([]);
   });
 }
+
+test('the confirmed order shows its supply from the line reservation', async ({
+  page,
+  baseURL,
+}) => {
+  const fixture = await setup(page, baseURL, {
+    readOnly: true,
+    reservation: { requested: '10', reserved: '6', outstanding: '4' },
+  });
+  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  await page.getByRole('link', { name: order }).click();
+  const supply = page.getByRole('region', { name: 'Supply' });
+  await expect(supply.getByText('4 EA missing')).toBeVisible();
+  await expect(supply).toContainText('Ordered by the customer');
+  await expect(supply).toContainText('6 EA');
+  await expect(
+    supply.getByRole('link', { name: /Open line status/ }),
+  ).toHaveAttribute(
+    'href',
+    `/sales/orders/${order}/reservations/${line}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`,
+  );
+  // Without the material plan grant no plan is read or claimed.
+  await expect(supply).not.toContainText('materials');
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
+  expect(fixture.unexpected).toEqual([]);
+});

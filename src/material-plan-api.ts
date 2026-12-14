@@ -62,8 +62,9 @@ function decodeRows(value: unknown, limit: number): PlanRow[] {
   });
 }
 
+// Without a plan id the line's current plan is read, as for a summary.
 export async function readSavedMaterialPlan(
-  selection: PlanSelection,
+  selection: Omit<PlanSelection, 'plan'> & { plan?: string },
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<PlanResult> {
@@ -110,7 +111,7 @@ export async function readSavedMaterialPlan(
       unit !== 'EA'
     )
       return { kind: 'unavailable' };
-    if (id !== plan) return { kind: 'stale' };
+    if (plan !== undefined && id !== plan) return { kind: 'stale' };
     const production = decodeRows(body['production'], 257);
     const materials = decodeRows(body['materials'], 256);
     return {
