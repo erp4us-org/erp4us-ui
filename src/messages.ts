@@ -536,6 +536,7 @@ const en = {
   reservationOutstanding: 'Outstanding',
   reservationWarehouse: 'Warehouse ID',
   reservationEvent: 'Source event ID',
+  reservationTrace: 'Inventory trace',
   reservationMissing: 'No reservation has been recorded for this line yet.',
   reservationRefresh: 'Refresh reservation',
   materialPlan: 'Material plan',
@@ -1995,6 +1996,7 @@ const de: typeof en = {
   reservationOutstanding: 'Offen',
   reservationWarehouse: 'Lager-ID',
   reservationEvent: 'Quellereignis-ID',
+  reservationTrace: 'Bestandsnachweis',
   reservationMissing:
     'Für diese Position wurde noch keine Reservierung erfasst.',
   reservationRefresh: 'Reservierung aktualisieren',

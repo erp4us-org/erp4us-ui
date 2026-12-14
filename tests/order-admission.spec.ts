@@ -657,5 +657,23 @@ test('the confirmed order shows its supply from the line reservation', async ({
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
   ).toEqual([]);
+  // The line status keeps the same flow and leads back to the exact order.
+  await flow.getByRole('link', { name: /Reservation/ }).click();
+  const orderHref = `/sales/orders/${order}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
+  const lineFlow = page.getByRole('navigation', {
+    name: 'Sales order navigation',
+  });
+  await expect(
+    lineFlow.getByRole('link', { name: 'Saved customer order' }),
+  ).toHaveAttribute('href', orderHref);
+  await expect(lineFlow.getByRole('link', { name: /Order/ })).toHaveAttribute(
+    'href',
+    orderHref,
+  );
+  await expect(lineFlow.getByRole('link', { name: /Shipment/ })).toHaveCount(0);
+  await expect(page.getByRole('main').getByText('4 EA missing')).toBeVisible();
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
   expect(fixture.unexpected).toEqual([]);
 });
