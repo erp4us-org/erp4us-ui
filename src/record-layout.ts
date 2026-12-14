@@ -24,6 +24,8 @@ import { Component } from '@angular/core';
     }
     .work {
       display: grid;
+      /* An auto track would grow to a card's widest content on phones. */
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--section-gap);
       min-inline-size: 0;
       align-content: start;
