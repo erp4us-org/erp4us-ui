@@ -1,7 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { captureDesignReference } from './support/design-reference';
-import { fillKeycloakLogin, novaMotion } from './support/preview-browser';
+import {
+  fillKeycloakLogin,
+  novaMotion,
+  forgetWorkspaceSignIn,
+} from './support/preview-browser';
 import {
   openWorkspaceAccess,
   personalSettings,
@@ -195,6 +199,7 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
     await expect(main.getByRole('textbox')).toHaveCount(0);
     searchBookmark = page.url();
     expect(new URL(searchBookmark).searchParams.get('q')).toBe('https');
+    await forgetWorkspaceSignIn(page);
     await page.reload();
     await expect(result).toHaveCount(0);
     await openWorkspaceAccess(page, { hosted: true });
@@ -217,6 +222,7 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   });
   await expect(article).toBeVisible();
   const detail = page.url();
+  await forgetWorkspaceSignIn(page);
   await page.reload();
   await expect(article).toHaveCount(0);
   await expect(settings).toHaveAccessibleName('Personal settings');
@@ -403,6 +409,7 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
       )
         searchRequests.push(pathname);
     });
+    await forgetWorkspaceSignIn(page);
     await page.goto(searchBookmark);
     await openWorkspaceAccess(page, { hosted: true });
     await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
@@ -515,6 +522,7 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
   await expect(link).toHaveCount(0);
   await page.goForward();
   await expect(page).toHaveURL(detail);
+  await forgetWorkspaceSignIn(page);
   await page.reload();
   await openWorkspaceAccess(page, { hosted: true });
   await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();

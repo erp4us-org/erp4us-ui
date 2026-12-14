@@ -25,7 +25,13 @@ Open `http://127.0.0.1:4200/local-access` and choose **Sign in with Keycloak**.
 The simulated provider completes the existing callback without an account or
 password. The **NovaMotion simulation** link opens the scenario controls. Select
 a scenario and choose **Apply and reset** to reseed records; then repeat the
-read or reopen the page and sign in again. Stop the server with Ctrl+C.
+read or reload the page. Stop the server with Ctrl+C.
+
+Access tokens stay in memory. After a reload in the same tab, the Workspace
+asks the provider for a silent sign-in (`prompt=none`) and returns to the same
+page while the provider session lasts; otherwise it returns signed out. Only a
+non-secret, tab-scoped hint is kept in `sessionStorage`. Signing out, the access
+page and a bookmark opened in a new tab never sign in silently.
 
 Try `motor`, `Find sales orders SO-00000001`, `Which items have fewer than 10
 pieces available?`, **Purchase orders**, switching companies and opening and

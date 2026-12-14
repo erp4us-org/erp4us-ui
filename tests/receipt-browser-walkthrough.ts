@@ -5,7 +5,11 @@ import {
   type Page,
   type Request,
 } from '@playwright/test';
-import { novaMotion, openOrderReservation } from './support/preview-browser';
+import {
+  novaMotion,
+  openOrderReservation,
+  forgetWorkspaceSignIn,
+} from './support/preview-browser';
 
 type Login = (page: Page, user: 'purchase-receiver') => Promise<void>;
 
@@ -192,6 +196,7 @@ async function verifyCheckpointBookmark(page: Page, receiptPath: string) {
     await expect(main).toContainText('Inventory snapshot read (UTC)');
     await expect(main).not.toContainText('Open on purchase line:');
 
+    await forgetWorkspaceSignIn(page);
     await page.reload();
     await expect(main).toContainText(
       'Sign in to open this receipt checkpoint.',

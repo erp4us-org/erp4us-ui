@@ -8,6 +8,7 @@ import {
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 import { scope } from './walkthrough/fixture';
+import { fixtureAuthorizationRedirect } from './support/fixture-provider';
 
 const origin = 'http://127.0.0.1:14200';
 const issuer = 'https://127.0.0.1:19443/realms/erp4us-execution';
@@ -213,17 +214,15 @@ async function runFixture(
     await route.fulfill({ response });
   });
   await page.route(`${issuer}/protocol/openid-connect/auth?**`, (route) => {
-    const state =
-      new URL(route.request().url()).searchParams.get('state') ?? '';
-    const result = new URL('/auth/callback', origin);
-    result.search = new URLSearchParams({
-      state,
-      code: 'run-fixture',
-    }).toString();
+    const result = fixtureAuthorizationRedirect(
+      route.request().url(),
+      new URL('/auth/callback', origin).href,
+      'run-fixture',
+    );
     // Start a new navigation so Playwright routes the callback at the virtual origin.
     return route.fulfill({
       contentType: 'text/html',
-      body: `<script>location.replace(${JSON.stringify(result.href)})</script>`,
+      body: `<script>location.replace(${JSON.stringify(result)})</script>`,
     });
   });
   await page.route(`${issuer}/protocol/openid-connect/token`, (route) =>

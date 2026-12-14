@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { fixtureAuthorizationRedirect } from './fixture-provider';
 
 const origin = 'http://127.0.0.1:4200';
 const issuer = 'https://127.0.0.1:9443/realms/erp4us-preview';
@@ -29,6 +30,7 @@ export async function stubWorkspaceSignIn(
     supplierQuoteConfiguredUnits = false,
     supplierQuoteModelAssistance = false,
     plannedQuoteSelection = false,
+    providerSession = false,
   } = {},
 ) {
   await page.unroute('**/demo-oidc.json');
@@ -64,11 +66,13 @@ export async function stubWorkspaceSignIn(
   );
   // Use the workspace's normal PKCE callback with a synthetic provider.
   await page.route(authorize, (route) => {
-    const request = new URL(route.request().url());
-    const callback = new URL('/auth/callback', origin);
-    callback.searchParams.set('state', request.searchParams.get('state') ?? '');
-    callback.searchParams.set('code', 'synthetic-stock-code');
-    return route.fulfill({ status: 302, headers: { location: callback.href } });
+    const location = fixtureAuthorizationRedirect(
+      route.request().url(),
+      new URL('/auth/callback', origin).href,
+      'synthetic-stock-code',
+      { providerSession },
+    );
+    return route.fulfill({ status: 302, headers: { location } });
   });
   await page.route(exchange, (route) =>
     route.fulfill({

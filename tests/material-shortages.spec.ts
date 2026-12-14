@@ -5,6 +5,7 @@ import {
   openWorkspaceConversation,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
+import { fixtureAuthorizationRedirect } from './support/fixture-provider';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -180,16 +181,12 @@ async function signIn(
     );
     await page.route(`${issuer}/protocol/openid-connect/auth?**`, (route) => {
       const request = new URL(route.request().url());
-      const callback = new URL(request.searchParams.get('redirect_uri') ?? '');
-      callback.searchParams.set(
-        'state',
-        request.searchParams.get('state') ?? '',
+      const location = fixtureAuthorizationRedirect(
+        request.href,
+        request.searchParams.get('redirect_uri') ?? '',
+        'synthetic-code',
       );
-      callback.searchParams.set('code', 'synthetic-code');
-      return route.fulfill({
-        status: 302,
-        headers: { location: callback.href },
-      });
+      return route.fulfill({ status: 302, headers: { location } });
     });
     await page.route(`${issuer}/protocol/openid-connect/token`, (route) =>
       route.fulfill({

@@ -20,6 +20,7 @@ import {
   openOrderReservation,
   fillKeycloakLogin,
   novaMotion,
+  forgetWorkspaceSignIn,
 } from './support/preview-browser';
 
 test.use({ ignoreHTTPSErrors: true }); // Only for the locally generated preview certificate.
@@ -404,6 +405,16 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
         main.getByRole('heading', { name: 'Status: Confirmed' }),
       ).toBeVisible();
 
+      // The provider session survives a reload: the same tab reopens the
+      // order through a silent sign-in, without a login form or stored token.
+      const [restored] = await Promise.all([orderRead(), page.reload()]);
+      expect(restored.status()).toBe(200);
+      await expect(page).toHaveURL(orderBookmark);
+      await expect(
+        main.getByRole('heading', { name: 'Status: Confirmed' }),
+      ).toBeVisible();
+      // A bookmark opened in a new tab still needs an explicit sign-in.
+      await forgetWorkspaceSignIn(page);
       await page.reload();
       await expect(main).toContainText('Sign in through Workspace access');
       await expect(main).not.toContainText(id);
@@ -423,6 +434,8 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
       // The frozen owner does not expose the directory. Both opens first
       // try the exact projection, then fall back to the scoped v1 order.
       expect(requests).toEqual([
+        `GET ${directoryPath}`,
+        `GET ${orderPath}`,
         `GET ${directoryPath}`,
         `GET ${orderPath}`,
         `GET ${directoryPath}`,
@@ -527,6 +540,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     try {
       const [opened] = await Promise.all([planRead(), link.press('Enter')]);
       await verifyPlan(opened);
+      await forgetWorkspaceSignIn(page);
       await page.reload();
       await expect(main).toContainText('Sign in through Workspace access');
       await expect(main).not.toContainText(planId);
@@ -790,6 +804,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
         const main = page.getByRole('main');
         await expect(main).toContainText(batch.batch_id);
 
+        await forgetWorkspaceSignIn(page);
         await page.reload();
         await expect(main).toContainText(
           'Sign in to open this issued purchase review.',

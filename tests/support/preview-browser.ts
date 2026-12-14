@@ -101,3 +101,11 @@ export async function openOrderReservation(page: Page, orderId: string) {
   await expect(rows).toHaveCount(2);
   await rows.nth(1).getByRole('link', { name: 'Check reservation' }).click();
 }
+
+// Opening a bookmark in a new tab has no tab-scoped sign-in hint, so the
+// Workspace does not attempt a silent provider sign-in. Model that here.
+export async function forgetWorkspaceSignIn(page: Page) {
+  await page.evaluate(() =>
+    sessionStorage.removeItem('erp4us.workspace-signed-in'),
+  );
+}

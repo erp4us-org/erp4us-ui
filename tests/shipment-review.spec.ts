@@ -7,6 +7,7 @@ import {
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 import { scope } from './walkthrough/fixture';
+import { fixtureAuthorizationRedirect } from './support/fixture-provider';
 
 const origin = 'http://127.0.0.1:14200';
 const issuer = 'https://127.0.0.1:19443/realms/erp4us-execution';
@@ -190,16 +191,14 @@ async function shipmentFixture(
     await route.fulfill({ response });
   });
   await page.route(`${issuer}/protocol/openid-connect/auth?**`, (route) => {
-    const state =
-      new URL(route.request().url()).searchParams.get('state') ?? '';
-    const callback = new URL('/auth/callback', origin);
-    callback.search = new URLSearchParams({
-      state,
-      code: 'dispatch-fixture',
-    }).toString();
+    const callback = fixtureAuthorizationRedirect(
+      route.request().url(),
+      new URL('/auth/callback', origin).href,
+      'dispatch-fixture',
+    );
     return route.fulfill({
       contentType: 'text/html',
-      body: `<script>location.replace(${JSON.stringify(callback.href)})</script>`,
+      body: `<script>location.replace(${JSON.stringify(callback)})</script>`,
     });
   });
   await page.route(`${issuer}/protocol/openid-connect/token`, (route) =>

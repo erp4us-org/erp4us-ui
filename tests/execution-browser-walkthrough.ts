@@ -1,6 +1,7 @@
 import { expect, type Browser, type Page } from '@playwright/test';
 import { openWorkspaceAccess } from './support/workspace-preferences';
 import { randomUUID } from 'node:crypto';
+import { forgetWorkspaceSignIn } from './support/preview-browser';
 
 type Actor =
   'manufacturing-releaser' | 'manufacturing-completer' | 'sales-dispatcher';
@@ -198,6 +199,7 @@ export function executionWalkthrough(
     await page.goBack();
     await expect(page).toHaveURL(`${origin}/sales/orders`);
     await verifyReopen(() => page.goForward());
+    await forgetWorkspaceSignIn(page);
     await page.reload();
     await expect(
       page.getByText(
@@ -285,6 +287,7 @@ export function executionWalkthrough(
     await page.goBack();
     await expect(page).toHaveURL(`${origin}/sales/orders`);
     await verifyReopen(() => page.goForward());
+    await forgetWorkspaceSignIn(page);
     await page.goto(`${origin}${bookmark}`);
     await expect(
       page.getByText(
