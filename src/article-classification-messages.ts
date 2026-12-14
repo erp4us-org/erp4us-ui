@@ -254,6 +254,21 @@ export const classificationEn = {
   classifiedIncompatible:
     'Master Data rejected this attribute or value for the class revision. Choose another filter.',
   classifiedRetry: 'Retry Article catalog read',
+  classifiedFacets: 'Attribute counts',
+  classifiedFacetsIntro:
+    '{count} Articles of this class revision match the attribute filters.',
+  classifiedFacetsPartial:
+    'Text search and catalog filters are not part of these counts.',
+  classifiedFacetsLoading: 'Loading attribute counts…',
+  classifiedFacetsUnsupported:
+    'Master Data does not provide attribute counts for this class.',
+  classifiedFacetsDenied: 'Master Data denied the attribute counts.',
+  classifiedFacetsUnavailable: 'Attribute counts are unavailable.',
+  classifiedFacetsMembership:
+    'Attribute counts are not available with a contains filter.',
+  classifiedFacetNoValues: 'No value recorded',
+  classifiedFacetRecorded: 'With a value',
+  classifiedFacetUnknown: 'Without a value',
   classifiedAssignmentRevision: 'Assignment revision',
   assignmentTitle: 'Nominal classification',
   assignmentGoal: 'Assign Article classification',
@@ -559,6 +574,21 @@ export const classificationDe: typeof classificationEn = {
   classifiedIncompatible:
     'Die Stammdaten haben das Attribut oder den Wert für diese Klassenrevision abgelehnt. Wählen Sie einen anderen Filter.',
   classifiedRetry: 'Artikelkatalog erneut abrufen',
+  classifiedFacets: 'Merkmalszählung',
+  classifiedFacetsIntro:
+    '{count} Artikel dieser Klassenrevision erfüllen die Merkmalsfilter.',
+  classifiedFacetsPartial:
+    'Textsuche und Katalogfilter sind in dieser Zählung nicht enthalten.',
+  classifiedFacetsLoading: 'Merkmalszählung wird geladen …',
+  classifiedFacetsUnsupported:
+    'Die Stammdaten stellen für diese Klasse keine Merkmalszählung bereit.',
+  classifiedFacetsDenied: 'Die Stammdaten verweigern die Merkmalszählung.',
+  classifiedFacetsUnavailable: 'Die Merkmalszählung ist nicht verfügbar.',
+  classifiedFacetsMembership:
+    'Mit einem Enthält-Filter ist keine Merkmalszählung möglich.',
+  classifiedFacetNoValues: 'Kein Wert erfasst',
+  classifiedFacetRecorded: 'Mit Wert',
+  classifiedFacetUnknown: 'Ohne Wert',
   classifiedAssignmentRevision: 'Zuordnungsrevision',
   assignmentTitle: 'Nennwerte der Klassifikation',
   assignmentGoal: 'Artikelklassifikation zuordnen',
