@@ -209,21 +209,24 @@ for (const scenario of [
         await status.evaluate((cell) => cell.clientWidth),
       ).toBeGreaterThanOrEqual(90);
 
+      // The draft form opens on request from the page heading.
+      await page
+        .getByRole('button', { name: /^(New draft|Neuer Entwurf)$/ })
+        .click();
       const save = page.getByRole('button', { name: scenario.save });
       await expect(save).toBeEnabled();
+      // The table scroll region follows the draft form in keyboard order.
       await page
-        .getByRole('button', {
-          name: /Browse all orders|Alle Aufträge durchsuchen/,
-        })
+        .getByLabel(/Customer name or code|Kundenname oder Kundencode/)
+        .first()
         .focus();
-      await page.keyboard.press('Tab');
-      await expect(
-        page
-          .getByLabel(/Customer name or code|Kundenname oder Kundencode/)
-          .first(),
-      ).toBeFocused();
-      await page.keyboard.press('Tab');
-      await page.keyboard.press('Tab');
+      for (
+        let step = 0;
+        step < 12 &&
+        !(await region.evaluate((el) => el === document.activeElement));
+        step++
+      )
+        await page.keyboard.press('Tab');
       await expect(region).toBeFocused();
       await expect(region).toHaveCSS('outline-style', 'solid');
       await page.keyboard.press('ArrowRight');
@@ -365,13 +368,13 @@ test('fixture: Sales directory keeps exact filters across pages and separates de
   await expect(
     page.getByRole('link', { name: second.order_number }),
   ).toBeVisible();
-  await expect(page.getByLabel('Exact reference')).toHaveValue(
-    second.order_number,
-  );
+  await expect(
+    page.getByRole('button', {
+      name: `Remove filter: Order number: ${second.order_number}`,
+    }),
+  ).toBeVisible();
 
-  await page.getByLabel('Search orders by').selectOption('sku');
-  await page.getByLabel('Exact reference').fill('NM-1000');
-  await page.getByRole('button', { name: 'Find orders' }).click();
+  await searchOrdersBy(page, 'sku', 'NM-1000');
   await expect(
     page.getByText('Draft · number assigned on confirmation'),
   ).toBeVisible();
@@ -383,11 +386,13 @@ test('fixture: Sales directory keeps exact filters across pages and separates de
     '?limit=25&sku=NM-1000',
     `?limit=25&sku=NM-1000&after=${orders[0].id}`,
   ]);
-  await page.getByLabel('Customer name or code').fill('Vector');
-  await page.getByRole('button', { name: 'Find customer' }).click();
-  await page
-    .getByRole('button', { name: 'CUS-1 · VectorDrive Components GmbH' })
-    .click();
+  // A single customer match is applied directly as the filter.
+  await searchOrdersBy(page, 'customer', 'Vector');
+  await expect(
+    page.getByRole('button', {
+      name: 'Remove filter: Customer: VectorDrive Components GmbH',
+    }),
+  ).toBeVisible();
   await expect
     .poll(() => queries.at(-1))
     .toBe(`?limit=25&customer_id=${orders[1].customer.id}`);
@@ -395,21 +400,18 @@ test('fixture: Sales directory keeps exact filters across pages and separates de
     page.getByRole('link', { name: second.order_number }),
   ).toBeVisible();
 
-  await page.getByLabel('Search orders by').selectOption('order_number');
-  const reference = page.getByLabel('Exact reference');
-  const search = page.getByRole('button', { name: 'Find orders' });
-  await reference.fill('SO-99999999');
-  await search.click();
+  const search = () => searchOrdersBy(page, 'order_number', 'SO-99999999');
+  await search();
   await expect(
     page.getByText('No orders match this reference', { exact: false }),
   ).toBeVisible();
   failure = 403;
-  await search.click();
+  await search();
   await expect(
     page.getByText('does not grant access to sales orders', { exact: false }),
   ).toBeVisible();
   failure = 404;
-  await search.click();
+  await search();
   await expect(
     page.getByText('does not support exact search', { exact: false }),
   ).toBeVisible();
@@ -425,6 +427,19 @@ test('fixture: Sales directory keeps exact filters across pages and separates de
   expect(legacyReads).toBe(1);
   expect(unexpected).toEqual([]);
 });
+
+// Sales list filters live in the central search: choose the field, then
+// search the open page with the typed text.
+async function searchOrdersBy(
+  page: Page,
+  field: 'order_number' | 'customer_code' | 'sku' | 'customer',
+  text: string,
+) {
+  const goal = await openWorkspaceSearch(page);
+  await page.locator('#sales-search-field').selectOption(field);
+  await goal.fill(text);
+  await goal.press('Enter');
+}
 
 const ordersPath = '/sales/orders';
 const salesApiPath = `/v1${ordersPath}`;
@@ -496,9 +511,7 @@ test('fixture: combined Sales rows keep their kind, filter and owner page throug
     'href',
     `${bookmark(legacy.order.id)}&kind=legacy`,
   );
-  await page.getByLabel('Search orders by').selectOption('sku');
-  await page.getByLabel('Exact reference').fill('NM-1000');
-  await page.getByRole('button', { name: 'Find orders' }).click();
+  await searchOrdersBy(page, 'sku', 'NM-1000');
   await expect(legacyLink).toBeVisible();
   await page.getByRole('button', { name: 'Next page' }).click();
   const partialLink = page.getByRole('link', {
@@ -518,7 +531,9 @@ test('fixture: combined Sales rows keep their kind, filter and owner page throug
   ).toBeVisible();
   await page.goBack();
   await expect(partialLink).toBeVisible();
-  await expect(page.getByLabel('Exact reference')).toHaveValue('NM-1000');
+  await expect(
+    page.getByRole('button', { name: 'Remove filter: SKU: NM-1000' }),
+  ).toBeVisible();
   const pageQuery = new URLSearchParams({
     limit: '25',
     sku: 'NM-1000',
@@ -526,12 +541,14 @@ test('fixture: combined Sales rows keep their kind, filter and owner page throug
   });
   expect(reads.slice(-2)).toEqual([`?${pageQuery}`, `?${pageQuery}`]);
 
-  const goal = await openWorkspaceSearch(page);
-  await goal.fill(partial.order_number);
-  await goal.press('Enter');
-  await expect(page.getByLabel('Exact reference')).toHaveValue(
-    partial.order_number,
-  );
+  const findPartial = () =>
+    searchOrdersBy(page, 'order_number', partial.order_number);
+  await findPartial();
+  await expect(
+    page.getByRole('button', {
+      name: `Remove filter: Order number: ${partial.order_number}`,
+    }),
+  ).toBeVisible();
   await expect(partialLink).toBeVisible();
   await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -541,13 +558,13 @@ test('fixture: combined Sales rows keep their kind, filter and owner page throug
   ).toEqual([]);
 
   exactFailure = 'ambiguous';
-  await page.getByRole('button', { name: 'Find orders' }).click();
+  await findPartial();
   await expect(
     page.getByText('More than one order has this number', { exact: false }),
   ).toBeVisible();
   await expect(partialLink).toHaveCount(0);
   exactFailure = 'unavailable';
-  await page.getByRole('button', { name: 'Find orders' }).click();
+  await findPartial();
   const retry = page.getByRole('button', { name: 'Retry order list' });
   await expect(retry).toBeVisible();
   exactFailure = undefined;
@@ -598,6 +615,7 @@ test('fixture: a saved result opens the exact live status through history and si
     },
   );
   await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  await page.getByRole('button', { name: 'New draft' }).click();
   await expect(page.getByRole('option', { name: /CUS-0/ })).toHaveCount(1);
   await page.getByLabel('Pieces', { exact: true }).fill('1');
   await page.getByRole('button', { name: 'Save draft' }).click();
