@@ -10,6 +10,7 @@ export const company =
 const permissions = [
   'master-data.article.read',
   'master-data.article.rename',
+  'master-data.article-commercial.write',
   'documents.document.read',
   'documents.version.read',
   'documents.upload',
@@ -68,6 +69,25 @@ export const session = {
 
 const id = (number) =>
   `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
+const eurPerEach = (amount) => ({
+  amount,
+  currency: 'EUR',
+  per: { value: '1', unit: 'EA' },
+});
+const commercialFacts = {
+  'NM-MOTOR-48': {
+    kind: 'bought_in_part',
+    sales_price: eurPerEach('289'),
+    purchase_price: eurPerEach('171.4'),
+    preferred_supplier: { partner_id: id(11), lead_time_days: 14 },
+    updated_at: '2026-12-01T09:00:00Z',
+  },
+  'NM-PACKER': {
+    kind: 'machine',
+    sales_price: eurPerEach('48900'),
+    updated_at: '2026-12-01T09:00:00Z',
+  },
+};
 export const articles = [
   ['NM-ENDPLATE', 'Motor mounting end plate'],
   ['NM-MOTOR-24', 'Drive motor 24 V, 250 W'],
@@ -85,6 +105,8 @@ export const articles = [
     lifecycle: index === 2 ? 'phase_out' : 'active',
     preferred: index === 1,
   },
+  // Commercial facts (erp4us#647) for a bought-in motor and a machine.
+  ...(commercialFacts[sku] ? { commercial: commercialFacts[sku] } : {}),
 }));
 
 export const stock = [

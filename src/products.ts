@@ -38,6 +38,7 @@ import {
   isLoopback,
   type Result,
 } from './article-api';
+import { ArticleCommercialFacts } from './article-commercial';
 import { ArticleCatalog } from './article-catalog';
 import { bomExplorerRoute } from './bom-explorer-api';
 import { validSku } from './bom-revision-api';
@@ -314,6 +315,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
 
 @Component({
   imports: [
+    ArticleCommercialFacts,
     Term,
     Feedback,
     PageHeading,
@@ -444,6 +446,12 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
               </form>
             }
           </erp-section>
+          @if (record.id.toLowerCase() === id().toLowerCase()) {
+            <erp-article-commercial
+              [article]="record"
+              (refreshedArticle)="acceptManagementReadback($event)"
+            />
+          }
           <details class="record-provenance">
             <summary>{{ t()('id') }}</summary>
             <p>

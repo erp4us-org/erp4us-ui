@@ -71,7 +71,9 @@ const notificationPath = '/v1/workspace/notifications';
 const authPath = `${issuer}/protocol/openid-connect`;
 const pkceValue = /^[A-Za-z0-9_-]{43}$/;
 const uuid = '[a-f0-9-]{36}';
-const articlePath = new RegExp(`^/v1/articles/(${uuid})(/rename)?$`);
+const articlePath = new RegExp(
+  `^/v1/articles/(${uuid})(/rename|/set-commercial)?$`,
+);
 const articleManagementPath = new RegExp(`^/v1/articles/(${uuid})/management$`);
 const stockPath = `/v1/inventory/warehouses/${warehouse}/stock-threshold`;
 
@@ -599,7 +601,55 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         const found = records.find(({ id }) => id === article[1]);
         return found ? reply(found) : missing();
       });
-    if (method === 'POST' && article?.[2])
+    if (method === 'POST' && article?.[2] === '/set-commercial')
+      return scoped(['master-data.article-commercial.write'], async () => {
+        const body = await json(request);
+        const found = records.find(({ id }) => id === article[1]);
+        if (!found) return missing();
+        const price = (value) =>
+          value === undefined ||
+          (value &&
+            /^(?:0|[1-9]\d{0,17}(?:\.\d{0,5}[1-9])?|0\.\d{0,5}[1-9])$/.test(
+              value.amount,
+            ) &&
+            /^[A-Z]{3}$/.test(value.currency) &&
+            value.per?.value &&
+            value.per?.unit);
+        const supplier = body?.preferred_supplier;
+        if (
+          !Number.isSafeInteger(body?.expected_revision) ||
+          !['machine', 'spare_part', 'bought_in_part'].includes(body.kind) ||
+          !price(body.sales_price) ||
+          !price(body.purchase_price) ||
+          (supplier !== undefined &&
+            (!Number.isInteger(supplier?.lead_time_days) ||
+              supplier.lead_time_days < 0 ||
+              supplier.lead_time_days > 365))
+        )
+          return reject(400, 'invalid_commercial_facts');
+        if (
+          activeMode === 'conflict' ||
+          found.revision !== body.expected_revision
+        )
+          return reject(409, 'simulation_revision_conflict');
+        if (
+          supplier &&
+          !activeScenario.partners.some(
+            ({ id, roles }) =>
+              id === supplier.partner_id && roles.includes('supplier'),
+          )
+        )
+          return reject(422, 'preferred_supplier_not_a_supplier');
+        const { expected_revision: _expected, ...facts } = body;
+        void _expected;
+        found.commercial = {
+          ...facts,
+          updated_at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+        };
+        found.revision++;
+        return reply(found);
+      });
+    if (method === 'POST' && article?.[2] === '/rename')
       return scoped(['master-data.article.rename'], async () => {
         const body = await json(request);
         const found = records.find(({ id }) => id === article[1]);

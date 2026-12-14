@@ -39,6 +39,10 @@ import { navigatorDe, navigatorEn } from './navigator-messages';
 import { partnerPageDe, partnerPageEn } from './partner-page-messages';
 import { supplyDe, supplyEn } from './supply-messages';
 import {
+  articleCommercialDe,
+  articleCommercialEn,
+} from './article-commercial-messages';
+import {
   partialFulfillmentDe,
   partialFulfillmentEn,
 } from './partial-fulfillment-messages';
@@ -56,6 +60,7 @@ const en = {
   ...navigatorEn,
   ...partnerPageEn,
   ...supplyEn,
+  ...articleCommercialEn,
   ...partialFulfillmentEn,
   ...classificationEn,
   ...classificationHelpEn,
@@ -1489,6 +1494,7 @@ const de: typeof en = {
   ...navigatorDe,
   ...partnerPageDe,
   ...supplyDe,
+  ...articleCommercialDe,
   ...partialFulfillmentDe,
   ...classificationDe,
   ...classificationHelpDe,
