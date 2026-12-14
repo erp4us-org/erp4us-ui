@@ -94,6 +94,14 @@ test('shared BOM filters preserve the global search and reset owner pagination',
   await expect(
     directory.getByRole('list', { name: 'Active filters' }),
   ).toHaveCount(0);
+
+  const search = directory.getByLabel('SKU, name or revision');
+  await expect(search).toHaveValue('frame');
+  await search.fill('gear');
+  await search.press('Enter');
+  await expect(page).toHaveURL(/[?&]q=gear(?:&|$)/);
+  await expect.poll(() => reads.at(-1)).toEqual({ ...defaults, q: 'gear' });
+  await expect(search).toHaveValue('gear');
 });
 
 test('BOM navigation respects scope and shows incomplete usage separately from an empty result', async ({

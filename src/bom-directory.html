@@ -34,11 +34,11 @@
     [title]="t()('bomDirectory')"
     aria-labelledby="bom-directory-heading"
   >
-    @if (search(); as query) {
+    @if (exactSku(); as sku) {
       <p>
         {{ t()('bomSearchApplied') }}:
         <strong
-          ><bdi>{{ query }}</bdi></strong
+          ><bdi>{{ sku }}</bdi></strong
         >
         ·
         <a [routerLink]="base" [queryParams]="access.scopeQuery()">{{
@@ -46,13 +46,21 @@
         }}</a>
       </p>
     }
-    <p>{{ t()('bomFindTip') }}</p>
     <form (submit)="$event.preventDefault(); apply()">
       <erp-filter-bar
         [active]="activeFilters()"
         (cleared)="clearFilters()"
         (removed)="removeFilter($event)"
       >
+        <div primary-filters>
+          <label for="bom-search">{{ t()('bomSearchLabel') }}</label>
+          <input
+            id="bom-search"
+            type="search"
+            maxlength="64"
+            [formControl]="query"
+          />
+        </div>
         @if (access.canDraft()) {
           <div primary-filters>
             <label for="bom-status">{{ t()('bomStatusFilter') }}</label>

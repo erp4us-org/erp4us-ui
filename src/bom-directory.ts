@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideChevronLeft,
   LucideChevronRight,
@@ -64,6 +64,7 @@ import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
 })
 export class BomDirectory {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   protected readonly t = inject(Preferences).t;
   protected readonly base = bomExplorerRoute;
   private readonly params = toSignal(this.route.queryParamMap, {
@@ -85,9 +86,8 @@ export class BomDirectory {
       : scope;
   });
   protected readonly access = bomExplorerAccess(this.scope);
-  protected readonly search = computed(
-    () => this.params().get('q') ?? this.params().get('sku'),
-  );
+  protected readonly exactSku = computed(() => this.params().get('sku'));
+  protected readonly query = new FormControl('', { nonNullable: true });
   protected readonly status = new FormControl<BomFilters['status']>(
     'released',
     { nonNullable: true },
@@ -150,6 +150,7 @@ export class BomDirectory {
         this.status.reset();
         this.sort.reset();
         this.asOf.reset();
+        this.query.reset(this.params().get('q') ?? '');
       });
     });
     effect((onCleanup) => {
@@ -169,6 +170,14 @@ export class BomDirectory {
   }
 
   protected apply() {
+    const term = this.query.value.trim();
+    if (term !== (this.params().get('q') ?? '')) {
+      // The keyword stays in the link so the result can be bookmarked and reopened.
+      void this.router.navigate([this.base], {
+        queryParams: { ...this.access.scopeQuery(), q: term || undefined },
+      });
+      return;
+    }
     this.criteria.update((value) => ({
       ...value,
       status: this.access.canDraft() ? this.status.value : 'released',
