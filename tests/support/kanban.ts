@@ -51,5 +51,6 @@ export async function selectKanbanSnapshots(main: Locator) {
   await expect(review).toBeDisabled();
   await destination.press('Space');
   await expect(destination).toBeChecked();
+  await expect(review).toBeEnabled();
   await review.press('Enter');
 }
