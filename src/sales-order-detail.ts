@@ -21,6 +21,7 @@ import { BusinessDocuments } from './business-documents';
 import { documentReadGrant } from './documents-api';
 import type { Message } from './messages';
 import { admissionRead } from './order-admission-api';
+import { OrderSupply } from './order-supply';
 import { PartialFulfillment } from './partial-fulfillment';
 import { readPartialOrder, type PartialOrder } from './partial-order-api';
 import { Preferences } from './preferences';
@@ -53,6 +54,7 @@ type ReadResult =
     LucideRefreshCw,
     PageHeading,
     FactGrid,
+    OrderSupply,
     PartialFulfillment,
     ProcessStrip,
     RouterLink,
@@ -156,6 +158,9 @@ type ReadResult =
           </dl>
         </section>
       </erp-fact-grid>
+      @if (saved.status === 'confirmed' && saved.line.id && canReadSupply()) {
+        <erp-order-supply [orderId]="saved.id" [lineId]="saved.line.id" />
+      }
       <details class="record-provenance">
         <summary>{{ t()('salesOrderId') }}</summary>
         <p>
@@ -321,6 +326,7 @@ export class SalesOrderDetail {
   protected partnerLink(id: string | undefined) {
     return id && this.partnerScope() ? [partnersRoute, id] : null;
   }
+  protected readonly canReadSupply = this.api.canReadReservation;
   protected readonly allocationLink = computed(() => {
     const order = this.order();
     return order?.allocationSource && this.allocationScope()

@@ -797,7 +797,22 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
       });
     }
     if (get && path === reservationPath)
-      return scoped(['inventory.reservation.read'], missing);
+      return scoped(['inventory.reservation.read'], () =>
+        activeMode === 'empty'
+          ? missing()
+          : reply({
+              order_id: salesOrder.id,
+              line_id: salesOrder.line.id,
+              warehouse_id: warehouse,
+              sku: salesOrder.line.sku,
+              product_revision: salesOrder.line.product_revision,
+              unit: 'EA',
+              requested: '10',
+              reserved: '6',
+              outstanding: '4',
+              source_event_id: frozen.source_event_id,
+            }),
+      );
     if (get && path === planPath)
       return scoped([planRead], () => {
         if (activeMode === 'empty') return missing();
