@@ -18,6 +18,8 @@ const otherLineId = '00000003-0000-4000-8000-000000000002';
 const supplierId = '00000004-0000-4000-8000-000000000001';
 const batch = '00000005-0000-4000-8000-000000000001';
 const number = 'PO-00000001';
+const salesOrder = '00000006-0000-4000-8000-000000000001';
+const salesLine = '00000007-0000-4000-8000-000000000001';
 const order = {
   plan_id: plan,
   batch_id: batch,
@@ -103,10 +105,36 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
     reads.push(new URL(route.request().url()).searchParams);
     return route.fulfill({ json: { items: [order], next_cursor: null } });
   });
+  // Procurement's issued batch names the sales order line it was planned for.
+  await page.route(
+    `**/v1/procurement/proposals/by-plan/${plan}/purchase-orders`,
+    (route) => {
+      expect(route.request().method()).toBe('GET');
+      return route.fulfill({
+        json: {
+          batch_id: batch,
+          plan_id: plan,
+          proposal_id: '00000008-0000-4000-8000-000000000001',
+          order_id: salesOrder,
+          line_id: salesLine,
+          terms_revision: 1,
+          policy_id: '00000009-0000-4000-8000-000000000001',
+          policy_revision: 1,
+          state: 'issued',
+          currency: 'EUR',
+          total: '12.00',
+          issued_at: order.issued_at,
+          purchase_orders: [order.order],
+        },
+      });
+    },
+  );
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, [
     'procurement.purchase-order.read',
     'master-data.partner.read',
+    'sales.order.read',
+    'inventory.reservation.read',
   ]);
   await page
     .getByRole('navigation', { name: 'Modules' })
@@ -163,9 +191,20 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
   );
   // The proposal stage leads to the issued batch, as does the provenance.
   const flow = page.getByRole('navigation', { name: 'Purchase order steps' });
-  await expect(flow.getByRole('link')).toHaveAttribute(
+  await expect(flow.getByRole('link', { name: /Proposal/ })).toHaveAttribute(
     'href',
     `/issued-purchases/${plan}/${batch}?tenant=${tenant}&organization=${organization}`,
+  );
+  // The receipt stage and the facts lead to the planned sales order line.
+  await expect(flow.getByRole('link', { name: /Receipt/ })).toHaveAttribute(
+    'href',
+    `/sales/orders/${salesOrder}/reservations/${salesLine}?tenant=${tenant}&organization=${organization}`,
+  );
+  await expect(
+    page.getByRole('link', { name: 'Saved customer order' }),
+  ).toHaveAttribute(
+    'href',
+    `/sales/orders/${salesOrder}?tenant=${tenant}&organization=${organization}`,
   );
   await expect(flow.locator('[aria-current="step"]')).toHaveText(
     /Order\s*·\s*recorded as done/,
