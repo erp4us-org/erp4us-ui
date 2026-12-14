@@ -10,3 +10,5 @@
 !public/brand/**
 !runtime/
 !runtime/nginx.conf
+!scripts/
+!scripts/build-info.mjs
