@@ -1,0 +1,73 @@
+# Owner interface requests from the Workspace UI
+
+The Workspace UI needs these owner interfaces to finish screens without inventing data. Everything below is a **proposal from the UI**; owners decide paths, names and permissions in their contracts. Each request states the actor's decision, the minimum data, the permission and the error semantics the UI handles. Existing interfaces are listed in [the administration gap register](administration-backend-gaps.md).
+
+Common rules for every request:
+
+- Same-origin `GET` reads with `Cache-Control: no-store`; JSON bodies bounded in size; opaque cursors for paging.
+- `401` without a valid token, `403` without the permission, `503` when the owner cannot observe; the UI shows denied and unavailable separately.
+- Observations carry `observed_at_unix_ms`; when freshness is bounded, also `expires_at_unix_ms`. The UI never extrapolates an expired observation.
+- Platform permissions (`platform.*`) take no tenant headers; tenant-scoped reads require `x-erp4us-tenant` and `x-erp4us-organization`.
+- No secrets, payloads or raw log text in any response.
+
+## 1. Session lifetime (Identity / Master Data, Platform realm policy)
+
+**Decision:** "How long can I keep working before I must sign in again?" (erp4us#191 14 Dec, UI #282). The footer may only show a countdown from an authoritative deadline.
+
+- Proposal: extend `GET /v1/session` with `session_expires_at_unix_ms` (absolute SSO maximum) and `idle_expires_at_unix_ms` (idle deadline at the time of the read), both nullable when the realm does not enforce them.
+- Platform: document the realm's SSO idle and maximum lifespans and confirm that a `prompt=none` authorization request returns a code while the SSO session is alive. The UI uses this to restore a session after a reload without storing tokens.
+
+## 2. Assistant routing policy (Registry Workspace gateway)
+
+**Decision:** "Can my question be answered by the assistant, or only by classic search?" One input and one submit action; routing is automatic (erp4us#191 14 Dec, #235, #248).
+
+- Proposal: `GET /v1/workspace/assistant-policy` in the selected scope, permission: any Workspace reader. Response: `state: available | disabled | budget_exhausted | unavailable`, `consent: not_required | required | granted`, `reason` (coded), `observed_at_unix_ms`.
+- The UI routes deterministic intents first and calls the assistant only when `state = available` and consent is satisfied. It never shows provider, model or cost details to business users.
+
+## 3. Users, roles and sessions (erp4us#389)
+
+**Decision:** "Who has access to this company and organization, with which role, and can I change it?"
+
+- Proposal: `GET /v1/admin/users?cursor=&q=` (scoped, permission e.g. `identity.user.read`): `items[{actor_id, display_name, status: active|disabled, roles[], organizations[{tenant_id, organization_id}]}]`, `next_cursor`.
+- Writes with explicit intent and revision: `POST /v1/admin/users` (create/invite), `POST /v1/admin/users/{actor_id}:deactivate`, `PUT /v1/admin/users/{actor_id}/roles` with `expected_revision`; `409` on revision conflict, `422` for an unknown role.
+- `POST /v1/admin/users/{actor_id}/sessions:revoke`.
+- Impersonation: `POST /v1/admin/impersonations` with `target_actor_id`, `reason`; response `impersonation_id`, `expires_at_unix_ms`, read-only scope. `/v1/session` then reports `impersonated_by` so the UI shows a persistent banner and exit. Denied for higher-privileged targets and the public demo.
+
+## 4. Service accounts and API access (erp4us#390)
+
+**Decision:** "Which machines and integrations can call ERP4US, since when, and with which scope?"
+
+- Proposal: `GET /v1/admin/service-accounts` (scoped): `items[{id, name, scopes[], permissions[], created_at, expires_at, last_used_at|null, status}]`.
+- `POST …` creates and returns the secret **once**; `POST …/{id}:rotate`, `POST …/{id}:revoke`. Self-escalation and cross-tenant grants are rejected with `403`.
+
+## 5. MongoDB health and collections (erp4us#391)
+
+**Decision:** "Is a database unhealthy or growing unexpectedly?" Platform operator only.
+
+- Proposal: `GET /v1/admin/databases` (permission e.g. `platform.database.read`): `observed_at_unix_ms`, `server{state, version}`, `databases[{name, owner_service, size_bytes, collections[{name, documents, size_bytes, indexes[{name, keys}]}]}]`.
+- Document view stays a separate, audited permission with redaction, bounded pages and allowlisted filters.
+
+## 6. NATS and JetStream (erp4us#392)
+
+**Decision:** "Is a message flow stuck, and where?"
+
+- Proposal: `GET /v1/admin/messaging` (`platform.health.read` or a dedicated read permission): `observed_at_unix_ms`, `expires_at_unix_ms`, `server{state, version, connections}`, `streams[{name, subjects_count, messages, bytes, max_bytes|null, consumers[{durable, pending, ack_pending, redelivered, last_active_unix_ms|null}]}]`.
+- Subject names only when they carry no business data; no payloads, no publish, replay or delete.
+
+## 7. Runtime, versions and lifecycle (erp4us#122, #154, Platform #74)
+
+**Decision:** "What is installed, is it running, and can I update or restart it safely?"
+
+- Proposal: extend `GET /v1/admin/runtime` beyond the three observed services with `services[{id, state, image_digest, version, started_at_unix_ms}]`.
+- `GET /v1/admin/releases`: `installed{version, manifest_digest}`, `available[{version, notes_url, compatible}]`, `checked_at_unix_ms`, `state: current|update_available|unknown`.
+- Lifecycle operations as typed plans: `POST /v1/admin/operations:plan` with `{kind: restart|update|backup, target}` returns a plan with expiry; `POST /v1/admin/operations/{plan_id}:execute` with `confirm: true`; `GET /v1/admin/operations/{id}` for progress. No shell, image or Compose parameters.
+
+## 8. Directories and names (erp4us#191, #458, #583)
+
+- Company and organization names for every grant in `/v1/session` (already optional; needs configured owner projections in installations).
+- Proposal: `GET /v1/admin/organizations` (scoped admin permission) listing companies and organizations the administrator manages, with membership counts.
+
+## 9. Interfaces and observer (erp4us#191, #390)
+
+- A reviewed same-origin route and Workspace permission for the existing Registry observer reads (`GET /v1/registry/observer`, `…/registration`).
+- Proposal: `GET /v1/admin/integrations` listing installed connectors and APIs with `{id, kind, owner_service, version, state, last_success_unix_ms|null}`.

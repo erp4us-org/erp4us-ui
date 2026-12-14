@@ -1,6 +1,6 @@
 # Administration: missing backend interfaces
 
-This register lists the owner interfaces the [administration workspace](administration-workspace.md) needs but cannot use. It is based on Backend `96a72d3` and Platform `1533bcb`. The UI shows each gap as **Unavailable** with the linked requirement and never substitutes values. Update the `OWNER_GAPS` list in `src/administration-gaps.ts` together with this file.
+This register lists the owner interfaces the [administration workspace](administration-workspace.md) needs but cannot use. It is based on Backend `96a72d3` and Platform `1533bcb`. Concrete interface proposals for the owners are in [owner interface requests](owner-interface-requests.md). The UI shows each gap as **Unavailable** with the linked requirement and never substitutes values. Update the `OWNER_GAPS` list in `src/administration-gaps.ts` together with this file.
 
 ## Available today
 
