@@ -53,7 +53,6 @@ export const stockRunEn = {
     'The saved completion differs from the reviewed attempt. Open the saved run to inspect its evidence.',
   stockRunReplay: 'Retry the same reviewed command',
   stockRunReadAgain: 'Read run evidence again',
-  stockRunBookmark: 'Open exact run link',
   stockRunPostReview: 'Review stock posting',
   stockRunPost: 'Post reviewed stock',
   stockRunPostBoundary:
@@ -142,7 +141,6 @@ export const stockRunDe: typeof stockRunEn = {
     'Die gespeicherte Fertigmeldung weicht vom geprüften Versuch ab. Öffnen Sie den gespeicherten Lauf zur Prüfung.',
   stockRunReplay: 'Denselben geprüften Auftrag wiederholen',
   stockRunReadAgain: 'Laufdaten erneut abrufen',
-  stockRunBookmark: 'Genauen Lauf-Link öffnen',
   stockRunPostReview: 'Lagerbuchung prüfen',
   stockRunPost: 'Geprüfte Lagerbuchung ausführen',
   stockRunPostBoundary:

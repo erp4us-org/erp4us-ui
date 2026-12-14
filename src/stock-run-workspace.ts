@@ -72,7 +72,8 @@ type View =
             } @else {
               <erp-feedback [message]="t()('stockRunReadOnly')" />
             }
-            <erp-section [title]="t()('stockRunLookup')">
+            <details class="card">
+              <summary>{{ t()('stockRunLookup') }}</summary>
               <form class="actions" (ngSubmit)="openRun()">
                 <label for="stock-run-id">{{ t()('stockRunId') }}</label>
                 <input
@@ -87,15 +88,14 @@ type View =
                   >{{ t()('stockRunOpen') }}
                 </button>
               </form>
-            </erp-section>
+            </details>
           }
         }
       }
     }
   `,
   styles: `
-    erp-section + erp-section {
-      display: block;
+    details {
       margin-block-start: var(--section-gap);
     }
     input {

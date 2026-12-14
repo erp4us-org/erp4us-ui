@@ -1,3 +1,5 @@
+import { stockRunBoms } from './stock-runs.mjs';
+
 const unit = 'EA';
 const released = 'released';
 const source = 'authored';
@@ -44,9 +46,8 @@ const motorLine = {
   unit,
   kind: 'component',
 };
-const records = [drive, parent, draft];
-
 export function simulateBom(path, query, method, mode) {
+  const records = mode === 'stock-runs' ? stockRunBoms : [drive, parent, draft];
   const missing = {
     status: 404,
     code: 'not_found',
@@ -102,6 +103,12 @@ export function simulateBom(path, query, method, mode) {
     );
     if (empty || !root) return missing;
     const quantity = query.get('quantity') ?? '1';
+    if (mode === 'stock-runs')
+      return {
+        status: 501,
+        code: 'unsupported',
+        detail: 'The stock run rehearsal uses exact released revisions.',
+      };
     const fromParent = root === parent;
     const partQuantity = fromParent ? String(BigInt(quantity) * 2n) : quantity;
     const drivePath = fromParent
@@ -184,7 +191,7 @@ export function simulateBom(path, query, method, mode) {
     ? missing
     : {
         ...record,
-        lines: [record === drive ? motorLine : driveLine],
+        lines: record.lines ?? [record === drive ? motorLine : driveLine],
         revisions: records.filter((row) => row.sku === record.sku),
       };
 }
