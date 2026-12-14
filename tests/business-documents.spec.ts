@@ -657,3 +657,65 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is off
   expect(audit.violations).toEqual([]);
   expect(unexpected).toEqual([]);
 });
+
+test('fixture: a 404 problem without detail is an unreachable route, not a missing document', async ({
+  page,
+  baseURL,
+}) => {
+  const missing = '5d6e7f80-1a2b-4c3d-8e9f-0a1b2c3d4e5f';
+  const routeless = '6e7f8091-2b3c-4d4e-9f0a-1b2c3d4e5f60';
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    [...reader, 'documents.directory.read'],
+    async (route, url) => {
+      const key = `${route.request().method()} ${url.pathname}`;
+      if (key === `GET ${root}/categories`)
+        return route.fulfill({ json: categories });
+      if (key === `GET ${root}`)
+        return route.fulfill({ json: { items: [], next_cursor: null } });
+      // Documents names a missing record; its error layer gives an unknown
+      // route the bare problem members only (erp4us#646).
+      if (key === `GET ${root}/${missing}`)
+        return route.fulfill({
+          status: 404,
+          contentType: 'application/problem+json',
+          json: {
+            type: 'about:blank',
+            title: 'Not Found',
+            status: 404,
+            detail: 'Resource not found',
+          },
+        });
+      if (key === `GET ${root}/${routeless}`)
+        return route.fulfill({
+          status: 404,
+          contentType: 'application/problem+json',
+          json: { type: 'about:blank', title: 'Not Found', status: 404 },
+        });
+      return undefined;
+    },
+  );
+  const query = `tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
+  const visit = (id: string) =>
+    page.evaluate((path) => {
+      window.history.pushState(null, '', path);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }, `/documents/${id}?${query}`);
+  await visit(missing);
+  await expect(
+    page.getByText('The document or its record link is unavailable', {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await visit(routeless);
+  await expect(
+    page.getByText('Documents could not be read.', { exact: false }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('The document or its record link is unavailable', {
+      exact: false,
+    }),
+  ).toHaveCount(0);
+  expect(unexpected).toEqual([]);
+});

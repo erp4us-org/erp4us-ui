@@ -399,16 +399,36 @@ function uploadReceipt(
   };
 }
 
-function failed(status: number, contentType: string | null) {
-  // A missing route (no problem document) means the owner is not reachable
-  // here, not that the record is missing.
+function failed(status: number, contentType: string | null, body: unknown) {
+  // Documents describes a missing record with a problem detail. A 404 without
+  // one is a missing route: the owner is not reachable here, not that the
+  // record is missing. Since every owner error is problem+json (erp4us#646),
+  // the media type alone no longer tells the two apart.
+  const missingRecord =
+    contentType?.split(';')[0]?.trim() === 'application/problem+json' &&
+    typeof body === 'object' &&
+    body !== null &&
+    typeof (body as { detail?: unknown }).detail === 'string';
   return {
     ok: false as const,
-    status:
-      status === 404 && !contentType?.startsWith('application/problem+json')
-        ? 0
-        : status,
+    status: status === 404 && !missingRecord ? 0 : status,
   };
+}
+
+async function problemBody(response: Response): Promise<unknown> {
+  if (response.status !== 404) {
+    void response.body?.cancel().catch(() => undefined);
+    return null;
+  }
+  return readBoundedJson(response, 1024).catch(() => null);
+}
+
+function parsedProblem(text: string): unknown {
+  try {
+    return text.length <= 1024 ? JSON.parse(text) : null;
+  } catch {
+    return null;
+  }
 }
 
 async function json<T>(
@@ -420,10 +440,12 @@ async function json<T>(
 ): Promise<DocumentsResult<T>> {
   try {
     const response = await fetch(path, options);
-    if (!statuses.includes(response.status)) {
-      void response.body?.cancel().catch(() => undefined);
-      return failed(response.status, response.headers.get('Content-Type'));
-    }
+    if (!statuses.includes(response.status))
+      return failed(
+        response.status,
+        response.headers.get('Content-Type'),
+        await problemBody(response),
+      );
     return { ok: true, value: decode(await readBoundedJson(response, limit)) };
   } catch {
     return { ok: false, status: 0 };
@@ -736,7 +758,11 @@ export function storeUpload(
         return finish({ ok: false, status: 0 });
       if (request.status !== 200)
         return finish(
-          failed(request.status, request.getResponseHeader('Content-Type')),
+          failed(
+            request.status,
+            request.getResponseHeader('Content-Type'),
+            parsedProblem(request.responseText),
+          ),
         );
       const text = request.responseText;
       try {
