@@ -210,17 +210,19 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
   await link.press('Enter');
   await expect(page).toHaveURL(customerDetail);
   await expect(page.getByRole('heading', { name: last.name })).toBeVisible();
-  await expect(
-    page.getByText('Example Road 10, 10115 Berlin, DE'),
-  ).toBeVisible();
-  await expect(
-    page.getByText('Delivery Road 20, 10115 Berlin, DE'),
-  ).toBeVisible();
-  await expect(
-    page
-      .getByRole('main')
-      .locator('dd', { hasText: 'The payment period recorded' }),
-  ).toHaveText(/^\s*0\s*The payment period recorded/);
+  const main = page.getByRole('main');
+  const addresses = main.locator('#partner-addresses address');
+  await expect(addresses.first()).toHaveText(
+    /Example Road 10\s*10115 Berlin\s*Germany/,
+  );
+  await expect(addresses.nth(1)).toHaveText(
+    /Delivery Road 20\s*10115 Berlin\s*Germany/,
+  );
+  const terms = main.locator('#partner-terms dd');
+  await expect(terms.nth(2)).toHaveText('German');
+  await expect(terms.nth(3)).toHaveText('0 days');
+  // Explanations live in the help panel, not between the record facts.
+  await expect(main.getByText('The payment period recorded')).toHaveCount(0);
   await capture(page, 'partner-profile');
   const help = page.getByRole('button', { name: 'View help' });
   await help.press('Enter');
@@ -357,7 +359,12 @@ test('fixture: German mobile catalog and detail support keyboard and axe', async
   await expect(link).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: last.name })).toBeVisible();
-  await expect(page.getByText('Rechnungsanschrift')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Rechnungsanschrift' }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('An die Rechnungsanschrift liefern'),
+  ).toBeVisible();
   await expect(
     page.getByText('Es sind keine weiteren Profilangaben hinterlegt.'),
   ).toBeVisible();
@@ -367,6 +374,131 @@ test('fixture: German mobile catalog and detail support keyboard and axe', async
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
+});
+
+test('fixture: record addresses and add a missing role at the reviewed revision', async ({
+  page,
+}) => {
+  let record: Record<string, unknown> = {
+    ...last,
+    roles: ['supplier'],
+  };
+  const commands: unknown[] = [];
+  let staleRole = true;
+  await page.route(`**${ownerDetail}`, (route) =>
+    route.fulfill({ json: record }),
+  );
+  await page.route(`**${ownerDetail}/set-addresses`, (route) => {
+    const request = route.request();
+    expect(request.method()).toBe('POST');
+    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    const body = request.postDataJSON();
+    commands.push(body);
+    record = {
+      ...record,
+      revision: (record['revision'] as number) + 1,
+      addresses: body.addresses,
+    };
+    return route.fulfill({ status: 204 });
+  });
+  await page.route(`**${ownerDetail}/assign-role`, (route) => {
+    const body = route.request().postDataJSON();
+    commands.push(body);
+    // Another user changed the partner first; the readback shows their revision.
+    if (staleRole) {
+      staleRole = false;
+      record = { ...record, revision: (record['revision'] as number) + 1 };
+      return route.fulfill({
+        status: 409,
+        json: { error: 'stale_partner_revision' },
+      });
+    }
+    record = {
+      ...record,
+      revision: (record['revision'] as number) + 1,
+      roles: ['customer', 'supplier'],
+    };
+    return route.fulfill({ status: 204 });
+  });
+  await connect(page, [
+    'master-data.partner.read',
+    'master-data.partner.addresses.write',
+    'master-data.partner.roles.assign',
+  ]);
+  await page.evaluate((path) => {
+    history.pushState(null, '', path);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, scopedDetail);
+  const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { name: last.name })).toBeVisible();
+  const tasks = main.getByRole('navigation', { name: 'Tasks' });
+  await expect(tasks.getByRole('listitem')).toHaveText([
+    /Partner.*Done/,
+    /Terms.*Optional/,
+    /Addresses.*Open/,
+    /Orders.*Optional/,
+  ]);
+  await expect(
+    main.getByText('No order list is available for this partner'),
+  ).toBeVisible();
+
+  await main.getByRole('button', { name: 'Record addresses' }).click();
+  await expect(main.getByLabel('Street and number')).toBeFocused();
+  await main.getByLabel('Street and number').fill(' Harbor Street 3 ');
+  await main.getByLabel('Postal code').fill('28195');
+  await main.getByLabel('City').fill('Bremen');
+  await main.getByLabel('Country code').fill('d');
+  await main.getByRole('button', { name: 'Save addresses' }).click();
+  await expect(
+    main.getByText('two-letter country code', { exact: false }),
+  ).toBeVisible();
+  expect(commands).toEqual([]);
+  await main.getByLabel('Country code').fill('de');
+  await main.getByRole('button', { name: 'Save addresses' }).click();
+  await expect(main.getByText('Addresses saved and read back.')).toBeVisible();
+  const billing = {
+    street: 'Harbor Street 3',
+    postal_code: '28195',
+    city: 'Bremen',
+    country: 'DE',
+  };
+  expect(commands).toEqual([
+    { expected_revision: 1, addresses: { billing, delivery: billing } },
+  ]);
+  await expect(main.locator('#partner-addresses address')).toHaveText(
+    /Harbor Street 3\s*28195 Bremen\s*Germany/,
+  );
+  await expect(main.getByText('Deliver to the billing address')).toBeVisible();
+  await expect(
+    main.getByRole('button', { name: 'Edit addresses' }),
+  ).toBeFocused();
+
+  const assign = main.getByRole('button', {
+    name: 'Also sell to this partner',
+  });
+  await assign.click();
+  await expect(main.getByText('Add the customer role?')).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Add role' })).toBeFocused();
+  await main.getByRole('button', { name: 'Cancel' }).click();
+  expect(commands).toHaveLength(1);
+  await assign.click();
+  await main.getByRole('button', { name: 'Add role' }).click();
+  await expect(
+    main.getByText('The partner changed before this edit could be saved.'),
+  ).toBeVisible();
+  await expect(main.locator('dd').nth(2)).toHaveText('3');
+  await assign.click();
+  await main.getByRole('button', { name: 'Add role' }).click();
+  await expect(main.getByText('Role added and read back.')).toBeVisible();
+  expect(commands.slice(1)).toEqual([
+    { expected_revision: 2, role: 'customer' },
+    { expected_revision: 3, role: 'customer' },
+  ]);
+  await expect(main.locator('.roles')).toHaveText(/Customer\s*Supplier/);
+  await expect(assign).toHaveCount(0);
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
 });
 
 test('fixture: search beyond the browsed page, keep ranked results, and distinguish incomplete, empty and denied reads', async ({

@@ -5,6 +5,8 @@ export const partnersRoute = '/partners';
 export const partnerRead = 'master-data.partner.read';
 export const partnerRegister = 'master-data.partner.register';
 export const partnerDetailsWrite = 'master-data.partner.details.write';
+export const partnerAddressesWrite = 'master-data.partner.addresses.write';
+export const partnerRolesAssign = 'master-data.partner.roles.assign';
 export type PartnerRole = 'customer' | 'supplier';
 export interface PartnerReference {
   id: string;
@@ -201,7 +203,7 @@ export async function listPartners(
   }
 }
 
-interface Address {
+export interface Address {
   street: string;
   postalCode: string;
   city: string;
@@ -215,7 +217,7 @@ export interface PartnerProfile {
   paymentDays: number;
 }
 
-interface Addresses {
+export interface Addresses {
   billing: Address;
   delivery: Address;
 }
@@ -438,6 +440,76 @@ export async function updatePartnerDetails(
             }
           : {}),
       },
+      headers,
+      signal,
+    );
+    return response.status === 204
+      ? { kind: 'acknowledged' }
+      : partnerWriteFailure(response.status);
+  } catch {
+    return { kind: 'uncertain' };
+  }
+}
+
+const wireAddress = (address: Address) => ({
+  street: address.street.trim(),
+  postal_code: address.postalCode.trim(),
+  city: address.city.trim(),
+  country: address.country.trim().toUpperCase(),
+});
+
+export function validAddress(address: Address) {
+  const wire = wireAddress(address);
+  return (
+    label(wire.street) &&
+    label(wire.postal_code) &&
+    label(wire.city) &&
+    /^[A-Z]{2}(?![\s\S])/.test(wire.country)
+  );
+}
+
+// Replaces billing and delivery together at the reviewed revision (#525).
+export async function setPartnerAddresses(
+  partner: PartnerRecord,
+  addresses: Addresses,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<{ kind: 'acknowledged' } | PartnerWriteFailure> {
+  if (!validAddress(addresses.billing) || !validAddress(addresses.delivery))
+    return { kind: 'invalid' };
+  try {
+    const response = await writePartner(
+      `/v1/partners/${partner.id}/set-addresses`,
+      {
+        expected_revision: partner.revision,
+        addresses: {
+          billing: wireAddress(addresses.billing),
+          delivery: wireAddress(addresses.delivery),
+        },
+      },
+      headers,
+      signal,
+    );
+    return response.status === 204
+      ? { kind: 'acknowledged' }
+      : partnerWriteFailure(response.status);
+  } catch {
+    return { kind: 'uncertain' };
+  }
+}
+
+// Adds the missing customer or supplier role at the reviewed revision (#525).
+export async function assignPartnerRole(
+  partner: PartnerRecord,
+  role: PartnerRole,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<{ kind: 'acknowledged' } | PartnerWriteFailure> {
+  if (partner.roles.includes(role)) return { kind: 'conflict' };
+  try {
+    const response = await writePartner(
+      `/v1/partners/${partner.id}/assign-role`,
+      { expected_revision: partner.revision, role },
       headers,
       signal,
     );

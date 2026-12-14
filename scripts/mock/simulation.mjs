@@ -96,6 +96,60 @@ async function readBody(request) {
   return length <= 4096 ? Buffer.concat(chunks).toString('utf8') : '';
 }
 
+// Partner records with the owner's revision; the customer carries a profile
+// and addresses, the supplier starts without them (#525).
+function partnerRecords() {
+  const customerAddress = {
+    street: 'Werkstraße 12',
+    postal_code: '70173',
+    city: 'Stuttgart',
+    country: 'DE',
+  };
+  const customerDelivery = {
+    street: 'Lagerweg 4',
+    postal_code: '70565',
+    city: 'Stuttgart',
+    country: 'DE',
+  };
+  return structuredClone(partners).map((partner) =>
+    partner.roles.includes('customer')
+      ? {
+          ...partner,
+          revision: 1,
+          profile: {
+            contact: 'Mara Lind',
+            currency: 'EUR',
+            language: 'de',
+            payment_days: 30,
+            address: customerAddress,
+            delivery_address: customerDelivery,
+          },
+          addresses: { billing: customerAddress, delivery: customerDelivery },
+        }
+      : { ...partner, revision: 1 },
+  );
+}
+
+const partnerAddress = (value) =>
+  value &&
+  typeof value === 'object' &&
+  ['street', 'postal_code', 'city'].every(
+    (key) =>
+      typeof value[key] === 'string' &&
+      value[key].trim() === value[key] &&
+      value[key].length > 0 &&
+      value[key].length <= 120,
+  ) &&
+  typeof value.country === 'string' &&
+  /^[A-Z]{2}$/.test(value.country)
+    ? {
+        street: value.street,
+        postal_code: value.postal_code,
+        city: value.city,
+        country: value.country,
+      }
+    : null;
+
 async function json(request) {
   try {
     return JSON.parse(await readBody(request));
@@ -170,6 +224,7 @@ function initialScenario(mode) {
         supplierCode: purchaseOrder.order.supplier.code,
       },
     ),
+    partners: partnerRecords(),
     partialFulfillment: createPartialScenario(session.actor_id),
     kanban: createKanbanScenario(session.actor_id),
     quotations: createQuotationScenario(
@@ -338,7 +393,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         const body = get ? undefined : await json(request);
         const result = activeScenario.quotations(method, path, query, body, {
           empty: activeMode === 'empty' || grant.tenant_id !== tenant,
-          customers: partners
+          customers: activeScenario.partners
             .filter(({ roles }) => roles.includes('customer'))
             .map(({ id }) => id),
         });
@@ -365,7 +420,10 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             attach: [articleRead, 'master-data.article.rename'],
           },
           partner: {
-            ids: activeMode === 'empty' ? [] : partners.map(({ id }) => id),
+            ids:
+              activeMode === 'empty'
+                ? []
+                : activeScenario.partners.map(({ id }) => id),
             read: [partnerRead],
             attach: [partnerRead, 'master-data.partner.details.write'],
           },
@@ -395,7 +453,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
     const references = (term, role) =>
       activeMode === 'empty'
         ? []
-        : partners.filter(
+        : activeScenario.partners.filter(
             ({ code, name, roles }) =>
               (!role || roles.includes(role)) &&
               `${code} ${name}`.toLowerCase().includes(term.toLowerCase()),
@@ -680,17 +738,64 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           truncated: false,
         });
       });
-    const partner = partners.find(({ id }) => path === `/v1/partners/${id}`);
+    const partner = activeScenario.partners.find(
+      ({ id }) => path === `/v1/partners/${id}`,
+    );
     if (get && partner)
       return scoped([partnerRead], () =>
         activeMode === 'empty'
           ? missing()
-          : reply({
-              ...scopedPartner(partner),
-              schema_version: 1,
-              revision: 1,
-            }),
+          : reply({ ...scopedPartner(partner), schema_version: 1 }),
       );
+    const partnerCommand = activeScenario.partners
+      .map((record) => ({
+        record,
+        command: ['set-addresses', 'assign-role'].find(
+          (name) => path === `/v1/partners/${record.id}/${name}`,
+        ),
+      }))
+      .find(({ command }) => command);
+    if (method === 'POST' && partnerCommand) {
+      const { record, command } = partnerCommand;
+      const permission =
+        command === 'set-addresses'
+          ? 'master-data.partner.addresses.write'
+          : 'master-data.partner.roles.assign';
+      return scoped([permission], async () => {
+        if (activeMode === 'empty') return missing();
+        const body = await json(request);
+        if (!Number.isSafeInteger(body?.expected_revision))
+          return reject(400, 'invalid_partner_command');
+        if (command === 'set-addresses') {
+          const billing = partnerAddress(body.addresses?.billing);
+          const delivery = partnerAddress(body.addresses?.delivery);
+          if (!billing || !delivery)
+            return reject(400, 'invalid_partner_addresses');
+          if (body.expected_revision !== record.revision)
+            return reject(409, 'stale_partner_revision');
+          record.addresses = { billing, delivery };
+          if (record.profile)
+            record.profile = {
+              ...record.profile,
+              address: billing,
+              delivery_address: delivery,
+            };
+        } else {
+          if (!['customer', 'supplier'].includes(body.role))
+            return reject(400, 'invalid_partner_role');
+          if (
+            body.expected_revision !== record.revision ||
+            record.roles.includes(body.role)
+          )
+            return reject(409, 'stale_partner_revision');
+          record.roles = ['customer', 'supplier'].filter(
+            (role) => role === body.role || record.roles.includes(role),
+          );
+        }
+        record.revision += 1;
+        return send(response, 204);
+      });
+    }
     if (get && path === reservationPath)
       return scoped(['inventory.reservation.read'], missing);
     if (get && path === planPath)
