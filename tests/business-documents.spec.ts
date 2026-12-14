@@ -538,6 +538,7 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is off
 }) => {
   const orderId = '00000002-0000-4000-8000-000000000001';
   const supplierId = '00000004-0000-4000-8000-000000000001';
+  const quotationId = '00000006-0000-4000-8000-000000000001';
   const number = 'PO-00000001';
   const mail = Buffer.from(
     'From: orders@fix-sup.example\r\nDate: Thu, 10 Dec 2026 10:12:00 +0100\r\nContent-Type: text/html\r\n\r\n<script>alert(1)</script>\r\n',
@@ -557,6 +558,7 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is off
     references: [
       { kind: 'purchase-order', id: orderId, linked_at: date },
       { kind: 'partner', id: supplierId, linked_at: date },
+      { kind: 'sales-quotation', id: quotationId, linked_at: date },
     ],
   };
   const lists: Record<string, string>[] = [];
@@ -650,6 +652,15 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is off
   await expect(page.locator('main iframe, main script')).toHaveCount(0);
   await expect(page.getByText('alert(1)')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Partner' })).toBeVisible();
+  // A linked quotation opens its Sales record in the same verified scope.
+  await expect(
+    page.getByRole('link', { name: 'Sales quotation' }),
+  ).toHaveAttribute(
+    'href',
+    new RegExp(
+      `^/sales/quotations/${quotationId}\\?tenant=.+&organization=.+$`,
+    ),
+  );
   const audit = await new AxeBuilder({ page })
     .include('main')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
