@@ -8,11 +8,6 @@
       t()('access')
     }}</a>
   }
-  @if (scopedLabel(); as target) {
-    <p>
-      <bdi>{{ target.tenant_id }} / {{ target.organization_id }}</bdi>
-    </p>
-  }
   @if (notice(); as message) {
     <erp-feedback [message]="t()(message)" />
   }
@@ -109,7 +104,7 @@
             <tbody>
               @for (row of current.items; track row.identifier) {
                 <tr>
-                  <th scope="row">
+                  <th scope="row" class="nowrap">
                     <a
                       [routerLink]="[base, row.sku, row.revision]"
                       [queryParams]="access.scopeQuery()"
@@ -153,6 +148,13 @@
                           )
                         }}
                       </div>
+                    }
+                    @if (
+                      !row.valid_from &&
+                      !row.valid_to &&
+                      row.effective === undefined
+                    ) {
+                      <span aria-hidden="true">—</span>
                     }
                   </td>
                 </tr>

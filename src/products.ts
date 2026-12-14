@@ -337,7 +337,10 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
       [crumbs]="crumbs"
     />
     <div #statusArea id="article-status" tabindex="-1">
-      <erp-feedback [tone]="tone()" [message]="t()(status())" />
+      <erp-feedback
+        [tone]="tone()"
+        [message]="status() === 'loaded' ? '' : t()(status())"
+      />
       @if (status() === 'recordScopeSelect' && selectionLabel(); as label) {
         <p>{{ label }}</p>
       }
@@ -350,7 +353,6 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           <dt>{{ t()('revision') }}</dt>
           <dd>
             {{ formatRevision(record.revision) }}
-            <small>{{ t()('revisionMeaning') }}</small>
           </dd>
         </dl>
         @if (canRename() && !editing()) {

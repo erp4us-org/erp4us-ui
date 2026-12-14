@@ -139,7 +139,6 @@ export class BomDirectory {
         ? null
         : 'bomNoRevisions';
   });
-  protected readonly scopedLabel = computed(() => this.access.typedScope());
   private readonly refresh = signal(0);
 
   constructor() {

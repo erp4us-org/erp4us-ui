@@ -31,6 +31,9 @@ a {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: var(--focus-offset);
 }
+.nowrap {
+  white-space: nowrap;
+}
 .skip,
 .sr-only {
   position: absolute;
@@ -394,7 +397,7 @@ main {
   overflow-wrap: anywhere;
 }
 main:focus {
-  outline-offset: -3px;
+  outline: none;
 }
 .page-controls {
   display: flex;

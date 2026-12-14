@@ -305,7 +305,7 @@ class SalesDirectoryHistory {
                 t()('salesSearchField')
               }}</label>
               <select id="sales-search-field" [formControl]="filterField">
-                @for (field of filterFields; track field) {
+                @for (field of visibleFilterFields(); track field) {
                   <option [value]="field">
                     {{ t()(filterLabels[field]) }}
                   </option>
@@ -746,9 +746,16 @@ export class SalesOrders {
   readonly nextCustomer = signal<string | null>(null);
   readonly orders = signal<SalesDirectoryPage>({ items: [], next: null });
   protected readonly filterLabels = salesFilters;
-  protected readonly filterFields = Object.keys(
-    salesFilters,
-  ) as SalesFilter['field'][];
+  // Technical IDs stay reachable through links and direct routes, not the business picker.
+  protected visibleFilterFields(): SalesFilter['field'][] {
+    const fields: SalesFilter['field'][] = [
+      'order_number',
+      'customer_code',
+      'sku',
+    ];
+    const current = this.filterField.value;
+    return fields.includes(current) ? fields : [...fields, current];
+  }
   protected readonly filterField = new FormControl<SalesFilter['field']>(
     'order_number',
     { nonNullable: true },
