@@ -45,7 +45,8 @@ import { ArticleManagement } from './article-management';
 import { BusinessDocuments, documentFragment } from './business-documents';
 import { ArticleFacts } from './article-facts';
 import { ArticleHistory } from './article-history';
-import { PageTabs } from './page-tabs';
+import { RecordLayout } from './record-layout';
+import { TaskNavigator, type WorkTask } from './task-navigator';
 import { documentReadGrant } from './documents-api';
 import { Preferences } from './preferences';
 import { BrowserIdentity } from './browser-identity';
@@ -329,7 +330,8 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
     BusinessDocuments,
     ArticleFacts,
     ArticleHistory,
-    PageTabs,
+    RecordLayout,
+    TaskNavigator,
   ],
   template: `
     <erp-page-heading
@@ -380,121 +382,134 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           [revision]="record.revision"
         />
       }
-      <erp-page-tabs
-        [label]="t()('articleSections')"
-        [route]="['/products', record.id]"
-        [queryParams]="tabQuery()"
-        [sections]="sections()"
-        [current]="section()"
-      />
-      <div [hidden]="section() !== 'overview'">
-        <erp-section [title]="t()('general')" [divided]="true">
-          <dl class="entity-details">
-            <dt><erp-term term="sku" /></dt>
-            <dd>{{ record.sku }}</dd>
-            <dt><erp-term term="revision" /></dt>
-            <dd>
-              {{ formatRevision(record.revision) }}
-            </dd>
-          </dl>
-          @if (canRename() && editing()) {
-            <form
-              class="form-width"
-              (submit)="$event.preventDefault(); saveName(record)"
-            >
-              <label for="article-rename">{{ t()('name') }}</label>
-              <input
-                id="article-rename"
-                #renameInput
-                [formControl]="name"
-                [readOnly]="renameBusy() || renameRequiresRead()"
-                required
-              />
-              <div class="actions">
-                @if (renameRequiresRead()) {
-                  <button type="button" (click)="reloadRecord()">
-                    <svg lucideRefreshCw aria-hidden="true"></svg
-                    >{{ t()('retryArticle') }}
-                  </button>
-                } @else {
-                  <button
-                    type="submit"
-                    class="primary"
-                    [disabled]="renameBusy()"
-                  >
-                    <svg lucideCheck aria-hidden="true"></svg>{{ t()('save') }}
-                  </button>
-                  <button
-                    type="button"
-                    [disabled]="renameBusy()"
-                    (click)="editing.set(false)"
-                  >
-                    <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
-                  </button>
+      <erp-record-layout>
+        <erp-task-navigator
+          aside
+          id="article-tasks"
+          [label]="t()('articleSections')"
+          [tasks]="tasks()"
+          [current]="section()"
+          [expanded]="wide()"
+        />
+        <div [id]="'article-' + 'overview'" [hidden]="section() !== 'overview'">
+          <erp-section [title]="t()('general')" [divided]="true">
+            <dl class="entity-details">
+              <dt><erp-term term="sku" /></dt>
+              <dd>{{ record.sku }}</dd>
+              <dt><erp-term term="revision" /></dt>
+              <dd>
+                {{ formatRevision(record.revision) }}
+              </dd>
+            </dl>
+            @if (canRename() && editing()) {
+              <form
+                class="form-width"
+                (submit)="$event.preventDefault(); saveName(record)"
+              >
+                <label for="article-rename">{{ t()('name') }}</label>
+                <input
+                  id="article-rename"
+                  #renameInput
+                  [formControl]="name"
+                  [readOnly]="renameBusy() || renameRequiresRead()"
+                  required
+                />
+                <div class="actions">
+                  @if (renameRequiresRead()) {
+                    <button type="button" (click)="reloadRecord()">
+                      <svg lucideRefreshCw aria-hidden="true"></svg
+                      >{{ t()('retryArticle') }}
+                    </button>
+                  } @else {
+                    <button
+                      type="submit"
+                      class="primary"
+                      [disabled]="renameBusy()"
+                    >
+                      <svg lucideCheck aria-hidden="true"></svg
+                      >{{ t()('save') }}
+                    </button>
+                    <button
+                      type="button"
+                      [disabled]="renameBusy()"
+                      (click)="editing.set(false)"
+                    >
+                      <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+                    </button>
+                  }
+                </div>
+                @if (renameStatus(); as message) {
+                  <erp-feedback [message]="t()(message)" />
                 }
-              </div>
-              @if (renameStatus(); as message) {
-                <erp-feedback [message]="t()(message)" />
-              }
-            </form>
-          }
-        </erp-section>
-        <details class="record-provenance">
-          <summary>{{ t()('id') }}</summary>
-          <p>
-            <code>{{ record.id }}</code>
-          </p>
-          <p>{{ t()('articleIdMeaning') }}</p>
-        </details>
-      </div>
-      @if (
-        canReadManagement() && record.id.toLowerCase() === id().toLowerCase()
-      ) {
-        <div [hidden]="section() !== 'management'">
-          <erp-article-management
-            [article]="record"
-            (reloadArticle)="reloadRecord()"
-            (refreshedArticle)="acceptManagementReadback($event)"
-          />
+              </form>
+            }
+          </erp-section>
+          <details class="record-provenance">
+            <summary>{{ t()('id') }}</summary>
+            <p>
+              <code>{{ record.id }}</code>
+            </p>
+            <p>{{ t()('articleIdMeaning') }}</p>
+          </details>
         </div>
-      }
-      @if (
-        canReadClassification() &&
-        record.id.toLowerCase() === id().toLowerCase()
-      ) {
-        @for (article of [record]; track article.id) {
-          <div [hidden]="section() !== 'classification'">
-            <erp-article-assignment [articleId]="article.id" />
-          </div>
-        }
-      }
-      @if (identity.available()?.articleUnitRoles) {
-        @for (article of [record]; track article.id) {
-          <div [hidden]="section() !== 'units'">
-            <erp-article-unit-roles [articleId]="article.id" />
-          </div>
-        }
-      }
-      @if (
-        canReadManagement() &&
-        section() === 'history' &&
-        record.id.toLowerCase() === id().toLowerCase()
-      ) {
-        <erp-article-history [articleId]="record.id" />
-      }
-      @if (
-        canReadDocuments() && record.id.toLowerCase() === id().toLowerCase()
-      ) {
-        @for (article of [record]; track article.id) {
-          <div [hidden]="section() !== 'documents'">
-            <erp-business-documents
-              kind="article"
-              [entityId]="article.id"
-              [scope]="api.grant()"
+        @if (
+          canReadManagement() && record.id.toLowerCase() === id().toLowerCase()
+        ) {
+          <div
+            [id]="'article-' + 'management'"
+            [hidden]="section() !== 'management'"
+          >
+            <erp-article-management
+              [article]="record"
+              (reloadArticle)="reloadRecord()"
+              (refreshedArticle)="acceptManagementReadback($event)"
             />
           </div>
         }
-      }
+        @if (
+          canReadClassification() &&
+          record.id.toLowerCase() === id().toLowerCase()
+        ) {
+          @for (article of [record]; track article.id) {
+            <div
+              [id]="'article-' + 'classification'"
+              [hidden]="section() !== 'classification'"
+            >
+              <erp-article-assignment [articleId]="article.id" />
+            </div>
+          }
+        }
+        @if (identity.available()?.articleUnitRoles) {
+          @for (article of [record]; track article.id) {
+            <div [id]="'article-' + 'units'" [hidden]="section() !== 'units'">
+              <erp-article-unit-roles [articleId]="article.id" />
+            </div>
+          }
+        }
+        @if (
+          canReadManagement() &&
+          section() === 'history' &&
+          record.id.toLowerCase() === id().toLowerCase()
+        ) {
+          <erp-article-history id="history" [articleId]="record.id" />
+        }
+        @if (
+          canReadDocuments() && record.id.toLowerCase() === id().toLowerCase()
+        ) {
+          @for (article of [record]; track article.id) {
+            <div
+              [id]="'article-' + 'documents'"
+              [hidden]="section() !== 'documents'"
+            >
+              <erp-business-documents
+                kind="article"
+                [entityId]="article.id"
+                [scope]="api.grant()"
+              />
+            </div>
+          }
+        }
+      </erp-record-layout>
     } @else if (tone() === 'error') {
       <div class="actions">
         @if (
@@ -612,11 +627,6 @@ export class ProductDetail {
   private readonly fragment = toSignal(this.route.fragment, {
     requireSync: true,
   });
-  protected readonly tabQuery = computed(() =>
-    Object.fromEntries(
-      this.query().keys.map((key) => [key, this.query().get(key)]),
-    ),
-  );
   protected readonly sections = computed(() => {
     const t = this.t();
     const all: { fragment: string; label: string; shown: boolean }[] = [
@@ -649,6 +659,21 @@ export class ProductDetail {
     ];
     return all.filter((section) => section.shown);
   });
+  // Sections stay bookmarkable by fragment; the vertical navigator replaces
+  // the tab row (erp4us#512). It reports no completion the owners do not.
+  protected readonly tasks = computed((): WorkTask[] =>
+    this.sections().map((section) => ({
+      id: section.fragment,
+      label: section.label,
+      fragment: section.fragment,
+    })),
+  );
+  // The task list starts open beside the work and collapsed on phones.
+  protected readonly wide = signal(
+    typeof matchMedia === 'function'
+      ? matchMedia('(min-width: 64rem)').matches
+      : true,
+  );
   protected readonly section = computed(() => {
     // Exact assignment bookmarks predate the tabs and open their section.
     // Document bookmarks (#document-<id>) open inside the documents tab.
