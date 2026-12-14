@@ -178,10 +178,10 @@ test('fixture: missing wiring, denial, disabled, unavailable, budget and invalid
   await expect(status).toHaveText(
     'The workspace gateway route is unavailable.',
   );
-  const transcript = panel.getByRole('list').filter({
-    has: panel.getByRole('heading', { name: 'Which motor is recorded?' }),
+  const turns = panel.getByRole('heading', {
+    name: 'Which motor is recorded?',
+    exact: true,
   });
-  const turns = transcript.locator(':scope > li');
   await expect(turns).toHaveCount(1);
   await intercept(page, (route) => {
     const response = [
