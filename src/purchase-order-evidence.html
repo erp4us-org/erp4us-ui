@@ -18,6 +18,14 @@
       </dd>
       <dt>{{ t()('purchaseOrderTotal') }}</dt>
       <dd class="total">{{ saved.currency }} {{ order.total }}</dd>
+      @if (salesOrderLink(); as link) {
+        <dt>{{ t()('purchaseForSalesOrder') }}</dt>
+        <dd>
+          <a [routerLink]="link.route" [queryParams]="link.queryParams">{{
+            t()('salesOrderDetail')
+          }}</a>
+        </dd>
+      }
     </dl>
   </section>
   <section class="card" aria-labelledby="purchase-order-supplier">

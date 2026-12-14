@@ -2,6 +2,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   input,
   signal,
@@ -14,17 +15,22 @@ import {
   LucidePackage,
   LucidePackageOpen,
 } from '@lucide/angular';
-import { ArticleApi } from './article-api';
+import { ArticleApi, salesOrderRead } from './article-api';
 import type { Message } from './messages';
 import { partnersRoute } from './partner-api';
 import { Preferences } from './preferences';
 import { ProcessStrip, type ProcessStage } from './process-strip';
-import { issuedPurchaseRoute } from './purchase-batch-api';
+import {
+  decodePurchaseBatch,
+  issuedPurchaseRoute,
+  requestPurchaseBatch,
+} from './purchase-batch-api';
 import {
   purchaseSkuPattern,
   type DirectoryOrder,
 } from './purchase-directory-api';
 import { FactGrid } from './record-layout';
+import { salesOrdersRoute } from './sales-api';
 import { partnerCatalogQuery, recordScopeQuery } from './record-links';
 import { lookupQuoteArticle } from './supplier-quote-references-api';
 import { TableScroll } from './table-scroll';
@@ -100,13 +106,37 @@ export class PurchaseOrderEvidence {
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
+  // The sales order line this purchase was planned for, from Procurement's own
+  // issued batch (same purchase order read). Unknown until that read matches.
+  protected readonly salesLine = signal<{
+    order: string;
+    line: string;
+  } | null>(null);
+  protected readonly salesOrderLink = computed(() => {
+    const line = this.salesLine();
+    const scope = this.scopeQuery();
+    return line &&
+      scope &&
+      this.api.grant()?.permissions.includes(salesOrderRead)
+      ? { route: [salesOrdersRoute, line.order], queryParams: scope }
+      : null;
+  });
   // Procurement reports the order as issued from a reviewed proposal; the
   // receipt stage stays neutral because receipt evidence does not establish
-  // whether the order is complete.
+  // whether the order is complete. It leads to the sales line status, which
+  // holds the receipt checkpoint, when Inventory's reservation read exists.
   protected readonly stages = computed(() => {
     const t = this.t();
     const saved = this.entry();
     const scope = this.scopeQuery();
+    const line = this.salesLine();
+    const receipt =
+      line && scope && this.api.canReadReservation()
+        ? {
+            route: [salesOrdersRoute, line.order, 'reservations', line.line],
+            queryParams: scope,
+          }
+        : {};
     const stages: ProcessStage[] = [
       {
         id: 'proposal',
@@ -126,7 +156,12 @@ export class PurchaseOrderEvidence {
         icon: LucideClipboardList,
         state: 'done',
       },
-      { id: 'receipt', label: t('stageReceipt'), icon: LucidePackageOpen },
+      {
+        id: 'receipt',
+        label: t('stageReceipt'),
+        icon: LucidePackageOpen,
+        ...receipt,
+      },
     ];
     return stages;
   });
@@ -138,6 +173,50 @@ export class PurchaseOrderEvidence {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+    effect((onCleanup) => {
+      const entry = this.entry();
+      const context = this.api.scopedContext();
+      const headers = this.api.requestHeaders();
+      this.salesLine.set(null);
+      if (!this.api.credentialStillCurrent()) return;
+      const control = new AbortController();
+      onCleanup(() => control.abort());
+      const signal = AbortSignal.any([control.signal, this.lifetime.signal]);
+      void this.readSalesLine(entry, context, headers, signal);
+    });
+  }
+
+  private async readSalesLine(
+    entry: DirectoryOrder,
+    context: unknown,
+    headers: Record<string, string>,
+    signal: AbortSignal,
+  ) {
+    try {
+      const response = await requestPurchaseBatch({
+        plan: entry.planId,
+        headers,
+        signal,
+      });
+      if (!response.ok) {
+        void response.body?.cancel().catch(() => undefined);
+        return;
+      }
+      const batch = await decodePurchaseBatch(response, entry.planId);
+      if (
+        signal.aborted ||
+        this.entry() !== entry ||
+        this.api.scopedContext() !== context ||
+        batch.batch_id !== entry.batchId ||
+        !batch.purchase_orders.some(
+          (order) => order.purchase_order_id === entry.order.purchase_order_id,
+        )
+      )
+        return;
+      this.salesLine.set({ order: batch.order_id, line: batch.line_id });
+    } catch {
+      // Without the batch the sales line stays unknown; nothing is claimed.
+    }
   }
 
   protected date(value: string) {
