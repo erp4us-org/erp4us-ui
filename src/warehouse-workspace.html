@@ -1,6 +1,6 @@
 <erp-page-heading
   [title]="warehouse()?.name ?? t()('warehouseWorkspace')"
-  [description]="t()('warehouseIntro')"
+  [description]="warehouse()?.code"
 />
 @if (access(); as error) {
   <erp-feedback [message]="t()(error)" />
@@ -33,12 +33,13 @@
     @if (!reservationId()) {
       <button
         type="button"
-        class="secondary"
+        class="secondary icon-button"
+        [attr.aria-label]="t()('warehouseRefresh')"
+        [title]="t()('warehouseRefresh')"
         [disabled]="busy()"
         (click)="refresh()"
       >
         <svg lucideRotateCw aria-hidden="true"></svg>
-        {{ t()('warehouseRefresh') }}
       </button>
     }
   </div>
@@ -169,9 +170,6 @@
   } @else if (reservationId()) {
     <ng-container [ngTemplateOutlet]="locatedReservation" />
   } @else {
-    <p>
-      {{ t()('warehouseId') }}: <code>{{ warehouseId() }}</code>
-    </p>
     @if (showLocatedStock()) {
       <ng-container [ngTemplateOutlet]="locatedReservation" />
     }
@@ -199,7 +197,6 @@
         @if (layout(); as result) {
           @if (result.kind === 'ok') {
             <p>
-              <strong>{{ result.value.warehouse.code }}</strong> ·
               {{
                 t()(
                   result.value.warehouse.active
@@ -207,11 +204,6 @@
                     : 'warehouseInactive'
                 )
               }}
-              · {{ t()('warehouseLayoutRevision') }}
-              {{ result.value.warehouse.revision }}
-              @if (result.value.warehouse.linked_existing) {
-                · {{ t()('warehouseAdopted') }}
-              }
             </p>
             @if (can('edit') && !editor()) {
               <div class="warehouse-toolbar">
@@ -724,6 +716,21 @@
         }
       </section>
     }
+    <details>
+      <summary>{{ t()('warehouseJournalDetails') }}</summary>
+      <dl class="entity-details">
+        <dt>{{ t()('warehouseId') }}</dt>
+        <dd><code>{{ warehouseId() }}</code></dd>
+        @if (warehouse(); as row) {
+          <dt>{{ t()('warehouseLayoutRevision') }}</dt>
+          <dd>{{ row.revision }}</dd>
+          @if (row.linked_existing) {
+            <dt>{{ t()('warehouseAdopted') }}</dt>
+            <dd>{{ row.code }}</dd>
+          }
+        }
+      </dl>
+    </details>
   }
 }
 
