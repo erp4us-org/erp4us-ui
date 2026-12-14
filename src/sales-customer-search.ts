@@ -1,5 +1,6 @@
 import {
   Component,
+  computed,
   effect,
   inject,
   input,
@@ -16,6 +17,7 @@ import {
   partnerSearchQuery,
   searchPartners,
   type PartnerReference,
+  type PartnerRole,
 } from './partner-api';
 import { Preferences } from './preferences';
 import { Feedback } from './ui';
@@ -34,9 +36,7 @@ import { Feedback } from './ui';
         @if (!external()) {
           <div class="filter-bar">
             <div>
-              <label [for]="fieldId()">{{
-                t()('salesCustomerDiscovery')
-              }}</label>
+              <label [for]="fieldId()">{{ t()(labels().discovery) }}</label>
               <input
                 [id]="fieldId()"
                 [formControl]="query"
@@ -46,7 +46,7 @@ import { Feedback } from './ui';
             </div>
             <button type="button" (click)="search()" [disabled]="disabled()">
               <svg lucideSearch aria-hidden="true"></svg>
-              {{ t()('salesFindCustomer') }}
+              {{ t()(labels().find) }}
             </button>
           </div>
         }
@@ -65,7 +65,26 @@ export class SalesCustomerSearch {
   readonly disabled = input(false);
   // When the central Workspace search supplies the text, no second input is shown.
   readonly external = input(false);
+  // Customers by default; Article commercial facts look up suppliers.
+  readonly role = input<PartnerRole>('customer');
   readonly selected = output<PartnerReference>();
+  protected readonly labels = computed(() =>
+    this.role() === 'supplier'
+      ? ({
+          discovery: 'supplierDiscovery',
+          find: 'supplierFind',
+          refine: 'supplierRefine',
+          none: 'supplierNone',
+          denied: 'supplierDenied',
+        } as const)
+      : ({
+          discovery: 'salesCustomerDiscovery',
+          find: 'salesFindCustomer',
+          refine: 'salesCustomerRefine',
+          none: 'salesNoCustomers',
+          denied: 'salesCustomerDenied',
+        } as const),
+  );
   protected readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
   protected readonly query = new FormControl('', { nonNullable: true });
@@ -122,12 +141,12 @@ export class SalesCustomerSearch {
     const page = await listPartners(
       headers,
       request.signal,
-      { role: 'customer', sort: 'code', text },
+      { role: this.role(), sort: 'code', text },
       null,
     );
     const result =
       page.kind === 'unsupported' && !request.signal.aborted
-        ? await searchPartners(headers, request.signal, 'customer', text)
+        ? await searchPartners(headers, request.signal, this.role(), text)
         : page;
     if (
       request.signal.aborted ||
@@ -146,14 +165,14 @@ export class SalesCustomerSearch {
       }
       this.message.set(
         ('truncated' in result ? result.truncated : result.next !== null)
-          ? 'salesCustomerRefine'
+          ? this.labels().refine
           : result.items.length
             ? null
-            : 'salesNoCustomers',
+            : this.labels().none,
       );
     } else {
       this.message.set(
-        result.kind === 'denied' ? 'salesCustomerDenied' : 'unavailable',
+        result.kind === 'denied' ? this.labels().denied : 'unavailable',
       );
     }
   }
