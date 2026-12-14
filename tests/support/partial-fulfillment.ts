@@ -54,6 +54,7 @@ export async function reviewDispatch(page: Page, quantity: string) {
 }
 
 export async function replenish(page: Page, source: string) {
+  const orderUrl = page.url();
   await page
     .getByRole('button', { name: 'Receive stock from another warehouse' })
     .click();
@@ -91,6 +92,7 @@ export async function replenish(page: Page, source: string) {
   await expect(receipt).toContainText('Inventory receipt recorded · 4 EA');
   await expect(receipt.getByRole('heading', { level: 2 })).toBeFocused();
   await receipt.getByRole('link', { name: 'Saved customer order' }).click();
+  await expect(page).toHaveURL(orderUrl);
   await page.getByRole('button', { name: 'Return to this order line' }).click();
   await assertPosition(page, 'NM-1000', [10, 0, 6, 4, 4]);
   await page

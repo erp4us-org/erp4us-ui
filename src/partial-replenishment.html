@@ -17,7 +17,7 @@
     <p>
       <a
         [routerLink]="[]"
-        [queryParams]="scopeQuery()"
+        queryParamsHandling="preserve"
         [fragment]="receiptFragment(line().id, saved.movement_id)"
       >
         {{ t()('partialReceiptEntry') }} · <code>{{ saved.movement_id }}</code>
@@ -55,7 +55,7 @@
       <p>
         <a
           [routerLink]="[]"
-          [queryParams]="scopeQuery()"
+          queryParamsHandling="preserve"
           [fragment]="receiptFragment(line().id, pending.command.movement_id)"
         >
           {{ t()('partialReceiptEntry') }} ·

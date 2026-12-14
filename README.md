@@ -48,7 +48,8 @@ in **Linked documents**. Use only a synthetic PDF; publishing and downloads
 use in-memory data in this simulator. See the [desktop and mobile walkthrough](docs/ui-evidence/270/README.md).
 Select **partial-fulfillment** in **NovaMotion simulation**, apply the reset,
 return to Workspace and sign in. Browse **Sales orders** for both order kinds
-or enter `SO-00000272` in the shared Workspace search to find the partial order. The
+or enter `SO-00000272` in the shared Workspace search to find the partial order
+([desktop and mobile lookup](docs/ui-evidence/276/README.md)). The
 [partial shipment walkthrough](docs/ui-evidence/272/README.md) starts with
 6 EA in the shipping warehouse for a 10 EA line and 3 EA for a second line.
 
