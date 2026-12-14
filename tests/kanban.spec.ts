@@ -10,7 +10,12 @@ import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
-import { openWorkspaceSearch } from './support/workspace-search';
+import {
+  applyPageFilters,
+  openPageFilters,
+  openWorkspaceSearch,
+  searchPage,
+} from './support/workspace-search';
 
 const inventory = '/v1/inventory';
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
@@ -218,21 +223,25 @@ test('fixture: set up and edit a point, signal once, review both bins and read b
   await expect(balances.getByText('600 EA', { exact: true })).toBeVisible();
   await expect(balances.getByText('200 EA', { exact: true })).toBeVisible();
   await main.getByRole('link', { name: 'Replenishment requests' }).click();
-  await main
+  await (
+    await openPageFilters(page)
+  )
     .getByRole('combobox', { name: 'Status', exact: true })
     .selectOption('outstanding');
-  await action('Apply filters').click();
+  await applyPageFilters(page);
   await expect(
     main.getByText('No requests match these filters.'),
   ).toBeVisible();
-  await main
+  await (
+    await openPageFilters(page)
+  )
     .getByRole('combobox', { name: 'Status', exact: true })
     .selectOption('completed');
-  await action('Apply filters').click();
+  await applyPageFilters(page);
   await expect(
     main.getByRole('row', { name: /NM-FERRULE.*Completed/ }),
   ).toBeVisible();
-  await expect(goal).toHaveCount(1);
+  await expect(page.locator('#workspace-goal')).toHaveCount(1);
   expect(fixture.writes).toHaveLength(6);
 });
 
@@ -254,13 +263,8 @@ test('fixture: scoped bookmarks, denied reads and a keyboard-readable mobile lis
     0,
   );
   await expect(main.getByText(/permission|access/i)).toBeVisible();
-  await main
-    .getByText('Open a point by reference', { exact: true })
-    .press('Enter');
-  await main
-    .getByRole('textbox', { name: 'Point ID', exact: true })
-    .fill(kanbanPoint);
-  await action('Open replenishment point').press('Enter');
+  // A point ID entered in the central search opens that point.
+  await searchPage(page, kanbanPoint);
   await expect(page).toHaveURL(pointLink);
   await expect(
     main.getByRole('heading', { name: 'Replenishment point · NM-FERRULE' }),
