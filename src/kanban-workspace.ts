@@ -80,7 +80,9 @@ export class KanbanWorkspace {
       kanbanGrants.read,
     );
     if (scopeError) return scopeError;
-    return grant.permissions.includes(kanbanGrants.read) ? null : 'stockDenied';
+    return grant.permissions.includes(kanbanGrants.read)
+      ? null
+      : 'kanbanDenied';
   });
 
   private readonly view = computed<KanbanView>(() => {

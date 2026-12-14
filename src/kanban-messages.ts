@@ -60,6 +60,8 @@ export const kanbanEn = {
   kanbanCheck: 'Check owner readback',
   kanbanReplay: 'Retry the exact reviewed command',
   kanbanReadAgain: 'Read again',
+  kanbanDenied:
+    'Inventory denied access to this operation in the selected scope.',
   kanbanMissing:
     'Inventory did not return this record or operation in the selected scope. The owner may be older.',
   kanbanJournalMissing: 'The matching journal entry could not be read.',
@@ -141,6 +143,8 @@ export const kanbanDe: Record<keyof typeof kanbanEn, string> = {
   kanbanCheck: 'Gespeicherten Stand prüfen',
   kanbanReplay: 'Exakt geprüften Auftrag wiederholen',
   kanbanReadAgain: 'Erneut lesen',
+  kanbanDenied:
+    'Inventory hat den Zugriff auf diesen Vorgang im gewählten Bereich verweigert.',
   kanbanMissing:
     'Inventory hat diesen Datensatz oder Vorgang im gewählten Bereich nicht geliefert. Der Dienst kann älter sein.',
   kanbanJournalMissing:
@@ -163,7 +167,7 @@ export const kanbanDe: Record<keyof typeof kanbanEn, string> = {
 };
 
 export const kanbanReadNotice = {
-  denied: 'stockDenied',
+  denied: 'kanbanDenied',
   missing: 'kanbanMissing',
   unavailable: 'stockOwnerUnavailable',
   invalid: 'warehouseInvalid',

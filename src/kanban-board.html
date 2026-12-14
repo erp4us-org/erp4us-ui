@@ -33,7 +33,10 @@
     <ng-container [ngTemplateOutlet]="requestList" />
     <details>
       <summary>{{ t()('kanbanLookup') }}</summary>
-      <form class="filter-bar" (ngSubmit)="selectPoint()">
+      <form
+        class="filter-bar"
+        (submit)="$event.preventDefault(); selectPoint()"
+      >
         <label
           >{{ t()('kanbanPointId')
           }}<input [formControl]="pointLookup" maxlength="36" required
@@ -55,7 +58,7 @@
       </section>
     } @else {
       <erp-feedback
-        [message]="t()(canLayout ? 'stockDenied' : 'kanbanNoLayout')"
+        [message]="t()(canLayout ? 'kanbanDenied' : 'kanbanNoLayout')"
       />
     }
   }
@@ -345,7 +348,7 @@
     } @else if (current.status === 'completed' && !canStock) {
       <section class="card">
         <h2>{{ t()('kanbanCurrentBalances') }}</h2>
-        <erp-feedback [message]="t()('stockDenied')" />
+        <erp-feedback [message]="t()('kanbanDenied')" />
       </section>
     }
   }

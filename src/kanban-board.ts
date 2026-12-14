@@ -610,7 +610,7 @@ export class KanbanBoard implements OnInit {
       ) {
         this.uncertain.set(true);
         this.notice.set(
-          result.kind === 'denied' ? 'stockDenied' : 'kanbanUncertain',
+          result.kind === 'denied' ? 'kanbanDenied' : 'kanbanUncertain',
         );
       } else {
         this.review.set(null);

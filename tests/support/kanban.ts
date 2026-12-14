@@ -27,10 +27,10 @@ export async function reviewKanbanSetup(
     .getByLabel('Destination warehouse')
     .selectOption({ label: destination.warehouse });
   await main
-    .getByLabel('Source bin', { exact: true })
+    .getByRole('combobox', { name: 'Source bin', exact: true })
     .selectOption({ label: source.bin });
   await main
-    .getByLabel('Destination bin', { exact: true })
+    .getByRole('combobox', { name: 'Destination bin', exact: true })
     .selectOption({ label: destination.bin });
   await action('Review point settings').press('Enter');
 }

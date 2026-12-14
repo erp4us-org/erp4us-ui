@@ -194,12 +194,16 @@ test('fixture: set up and edit a point, signal once, review both bins and read b
   await expect(balances.getByText('600 EA', { exact: true })).toBeVisible();
   await expect(balances.getByText('200 EA', { exact: true })).toBeVisible();
   await main.getByRole('link', { name: 'Replenishment requests' }).click();
-  await main.getByLabel('Status', { exact: true }).selectOption('outstanding');
+  await main
+    .getByRole('combobox', { name: 'Status', exact: true })
+    .selectOption('outstanding');
   await action('Apply filters').click();
   await expect(
     main.getByText('No requests match these filters.'),
   ).toBeVisible();
-  await main.getByLabel('Status', { exact: true }).selectOption('completed');
+  await main
+    .getByRole('combobox', { name: 'Status', exact: true })
+    .selectOption('completed');
   await action('Apply filters').click();
   await expect(
     main.getByRole('row', { name: /NM-FERRULE.*Completed/ }),
