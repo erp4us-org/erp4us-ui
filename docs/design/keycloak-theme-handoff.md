@@ -43,7 +43,7 @@ folder mount, the same symbol) and adds:
 | `footer.ftl` | replaces the empty `keycloak.v2` footer hook | Help hint on the first sign-in step. |
 | `erp4us-brand.ftl` | new | Branding settings, allowlists, brand panel and inline illustration. |
 | `messages/messages_{en,de}.properties` | new | ERP4US wording; all other keys stay Keycloak's. |
-| `resources/css/erp4us.css` | new | Tokens, accents, layout and component styles. |
+| `resources/css/erp4us.css` | new | Workspace light/dark tokens, layout and component styles. There is deliberately no accent setting: the sign-in uses the Workspace teal in light and dark. |
 | `resources/img/erp4us-symbol.svg`, `favicon.svg` | copies of `public/brand/symbol.svg` and `favicon.svg` at UI `22dd1d3c` (unchanged since `dc079c44`); identical to `erp4us-v1/…/erp4us-symbol.svg` | Logo and favicon. |
 | `resources/fonts/*.woff2`, `LICENSE-*.txt` | `@fontsource/inter` 5.3.0 (latin 400/600/700) and `@fontsource/jetbrains-mono` 5.3.0 (latin 400), the Workspace's own subsets; SIL OFL 1.1 | Self-hosted fonts. |
 
@@ -63,12 +63,11 @@ script input.
 | Key (realm attribute and theme property) | Environment variable | Default | Allowed values |
 | --- | --- | --- | --- |
 | `erp4usInstallationName` | `ERP4US_LOGIN_INSTALLATION_NAME` | empty (no line shown) | Plain text, whitespace collapsed, cut at 64 characters. |
-| `erp4usAccent` | `ERP4US_LOGIN_ACCENT` | `teal` | `teal`, `blue`, `indigo`, `slate`, `plum`; light and dark values each reach at least 5:1 for links, button text and brand-panel text. |
 | `erp4usLogo` | `ERP4US_LOGIN_LOGO` | `erp4us` | `erp4us`, `installation-logo.svg`, `installation-logo.png`, `installation-logo.webp` from the active theme's `img/`. |
 
 - **Installation-wide:** set the variables on the Keycloak container.
 - **Per realm:** set realm attributes, e.g.
-  `kcadm.sh update realms/<realm> -s 'attributes.erp4usAccent=blue'` or the
+  `kcadm.sh update realms/<realm> -s 'attributes.erp4usInstallationName=Example GmbH'` or the
   `attributes` map of a realm import. The admin console does not list these
   attributes.
 - **Logo:** add a small child theme with `parent=erp4us`, the file in

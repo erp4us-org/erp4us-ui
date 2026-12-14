@@ -13,9 +13,8 @@ users; no real realm, account or credential was used. Design references:
   768 MiB memory limit, `--cap-drop ALL`, theme and example child theme
   mounted read-only, removed after the run.
 - Realms imported from generated JSON with a random password: `erp4us-theme`
-  (defaults), `erp4us-branded` (realm attributes `Nordwerk Fertigung GmbH`,
-  `blue`), `erp4us-child` (example child theme: logo, `indigo`) and
-  `erp4us-hostile` (markup in the name, invalid accent and logo path).
+  (defaults), `erp4us-branded` (realm attribute `Nordwerk Fertigung GmbH`), `erp4us-child` (example child theme: logo) and
+  `erp4us-hostile` (markup in the name, invalid logo path).
   Internationalization `en`/`de`, reset password allowed, public S256 client.
   Users carry the `UPDATE_PASSWORD`, `UPDATE_PROFILE`, `VERIFY_EMAIL` and
   `CONFIGURE_TOTP` required actions. Mail went to a local sink that
@@ -35,7 +34,7 @@ users; no real realm, account or credential was used. Design references:
 - Reset request: neutral notice, no hint whether the account exists.
 - Branding: realm attributes, a child theme and environment variables applied
   in that precedence; markup in the name rendered as text, cut at 64
-  characters; invalid accent and logo fell back to the defaults.
+  characters; an invalid logo fell back to the default.
 - Keyboard: username → password → show password → forgot password → sign in,
   each with a visible focus ring; the language selector precedes the form.
 - Not covered: the Workspace callback, screen readers, real mail delivery,
@@ -67,8 +66,7 @@ desktop and phone, in light and dark, and in English and German.
 | Page expired | [desktop · light · EN](page-expired--desktop-light-en.webp) |
 | Sign-out confirmation | [phone · dark · EN](logout-confirm--mobile-dark-en.webp) |
 | Signed out (information page) | [desktop · light · EN](logged-out-info--desktop-light-en.webp) |
-| Realm attributes: name and `blue` | [desktop · light · EN](branded-realm-attributes--desktop-light-en.webp) · [phone · dark · EN](branded-realm-attributes--mobile-dark-en.webp) |
-| Child theme: logo, name and `indigo` | [desktop · light · EN](branded-child-theme--desktop-light-en.webp) · [phone · dark · EN](branded-child-theme--mobile-dark-en.webp) |
+<!-- The realm-attribute and child-theme captures used the removed accent setting and were deleted; recapture name and logo branding at the next local run. -->
 | Invalid branding values | [desktop · light · EN](hostile-branding--desktop-light-en.webp) |
 
 ## Compared with the proposal

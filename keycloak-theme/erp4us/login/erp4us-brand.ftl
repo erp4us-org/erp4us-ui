@@ -1,7 +1,6 @@
 <#-- ERP4US branding for the shared page frame. Values come only from realm
      attributes and theme properties, are limited to allowlists and are
      rendered with FreeMarker's HTML escaping. -->
-<#assign accents = ["teal", "blue", "indigo", "slate", "plum"]>
 <#assign logos = ["erp4us", "installation-logo.svg", "installation-logo.png", "installation-logo.webp"]>
 
 <#-- A realm attribute overrides the theme property of the same name. -->
@@ -11,11 +10,6 @@
         <#local value = properties[key]!"">
     </#if>
     <#return value?replace("\\s+", " ", "r")?trim>
-</#function>
-
-<#function accent>
-    <#local value = setting("erp4usAccent")?lower_case>
-    <#return accents?seq_contains(value)?then(value, "teal")>
 </#function>
 
 <#function installationName>
