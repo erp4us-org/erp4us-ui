@@ -25,6 +25,11 @@
       </a>
     }
     <strong>{{ scopeLabel() }}</strong>
+    @if (canReadKanban() && !reservationId()) {
+      <a [routerLink]="kanbanRoute" [queryParams]="scopeQuery()">
+        {{ t()('kanbanTitle') }}
+      </a>
+    }
     @if (!reservationId()) {
       <button
         type="button"

@@ -154,18 +154,21 @@ jobs:
                       "inventory.warehouse.write", "inventory.warehouse-stock.place",
                       "inventory.warehouse-stock.transfer", "inventory.warehouse-stock.reverse",
                       "master-data.article.read", "inventory.warehouse-stock.reserve",
-                      "inventory.warehouse-stock.reservation.read", "inventory.warehouse-stock.settle",
+                       "inventory.warehouse-stock.reservation.read", "inventory.warehouse-stock.settle",
+                       "inventory.kanban.read", "inventory.kanban.setup",
+                       "inventory.kanban.signal", "inventory.kanban.fulfill",
                   ],
               }, {
                   "tenant_id": TENANT,
                   "organization_id": OTHER_ORGANIZATION,
-                  "permissions": readers + ["inventory.warehouse-stock.reservation.read"],
+                   "permissions": readers + ["inventory.warehouse-stock.reservation.read", "inventory.kanban.read"],
               }],
           }
           policy["principals"]["synthetic-ui-warehouse-reader"] = {
               "actor_id": "05156a05-815a-4048-ada0-c77f71462e12",
               "grants": [{
-                  "tenant_id": TENANT, "organization_id": ORGANIZATION, "permissions": readers,
+                   "tenant_id": TENANT, "organization_id": ORGANIZATION,
+                   "permissions": readers + ["inventory.kanban.read"],
               }],
           }
           path.write_text(json.dumps(policy) + "\n", encoding="utf-8")

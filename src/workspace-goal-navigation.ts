@@ -11,6 +11,7 @@ import { bomRevisionRoute } from './bom-revision-api';
 import { bomExplorerRoute } from './bom-explorer-api';
 import { BrowserIdentity } from './browser-identity';
 import { ExecutionPreview } from './execution-preview-api';
+import { kanbanGrants, kanbanRoute } from './kanban-api';
 import { manualDraftRoute, manualDraftWrite } from './manual-purchase-api';
 import { materialShortagesRoute } from './material-shortages-api';
 import { SHELL_REGISTRATION } from './navigation';
@@ -64,6 +65,7 @@ const destinations = {
   'bom-revision': { module: 'manufacturing', route: bomRevisionRoute },
   'bom-explorer': { module: 'manufacturing', route: bomExplorerRoute },
   stock: { module: 'workspace', route: stockThresholdRoute },
+  kanban: { module: 'inventory', route: kanbanRoute },
   'saved-offers': { module: 'sales', route: '/sales/orders' },
   'saved-shipment': { module: 'sales', route: shipmentLookupRoute },
   'saved-run': { module: 'manufacturing', route: productionRunLookupRoute },
@@ -213,6 +215,8 @@ export class WorkspaceGoalNavigation {
     if (kind === 'confirmation') return this.api.canReadPurchaseOrders();
     if (kind === 'partners') return this.api.canReadPartners();
     if (kind === 'sales-orders') return this.api.canReadSales();
+    if (kind === 'kanban')
+      return this.api.grant()?.permissions.includes(kanbanGrants.read) ?? false;
     if (kind === 'article-classes') return this.api.canReadClassification();
     if (kind === 'compose-class') return this.api.canDefineClassification();
     if (kind === 'classified-articles')
@@ -289,6 +293,10 @@ export class WorkspaceGoalNavigation {
       });
     if (goal.kind === 'compose-class')
       return this.router.navigate([createClassRoute], {
+        queryParams: recordScopeQuery(this.api.grant()),
+      });
+    if (goal.kind === 'kanban')
+      return this.router.navigate([kanbanRoute], {
         queryParams: recordScopeQuery(this.api.grant()),
       });
     if (goal.kind === 'saved-shipment' || goal.kind === 'saved-run') {

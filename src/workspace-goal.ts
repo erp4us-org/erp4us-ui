@@ -28,6 +28,7 @@ export type WorkspaceGoal =
   | { kind: 'purchase'; text: string }
   | { kind: 'supplier-quote'; proposal: WorkspaceQuoteProposal }
   | { kind: 'stock'; threshold: string }
+  | { kind: 'kanban' }
   | { kind: 'supplier-prices' }
   | { kind: 'saved-offers'; text: string }
   | {
@@ -88,6 +89,8 @@ export function parseWorkspaceGoal(
 ): WorkspaceGoal | null {
   if (!boundedManualPurchaseText(input)) return null;
   const text = input.trim();
+  if (/^(?:Open Kanban replenishment|Kanban-Nachschub öffnen)$/iu.test(text))
+    return { kind: 'kanban' };
   const bom =
     /^(?:Find BOMs|Stücklisten finden)(?: +([^\p{Cc}]{1,64}))?$/iu.exec(text);
   if (bom) return { kind: 'bom-explorer', query: bom[1] };

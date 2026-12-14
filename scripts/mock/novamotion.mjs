@@ -22,6 +22,10 @@ const permissions = [
   'inventory.warehouse-stock.settle',
   'inventory.warehouse-stock.transfer',
   'inventory.warehouse-stock.journal.read',
+  'inventory.kanban.read',
+  'inventory.kanban.setup',
+  'inventory.kanban.signal',
+  'inventory.kanban.fulfill',
   'inventory.material-plan.read',
   'manufacturing.plan.read',
   'manufacturing.bom-revision.draft',
@@ -61,6 +65,7 @@ export const articles = [
   ['NM-SENSOR', 'Inductive sensor M12'],
   ['NM-PACKER', 'Packaging station'],
   ['NM-DRIVE', 'Drive module'],
+  ['NM-FERRULE', 'Cable ferrule'],
 ].map(([sku, name], index) => ({
   id: id(index + 1),
   sku,

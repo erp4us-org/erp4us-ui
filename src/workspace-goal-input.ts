@@ -78,6 +78,7 @@ const examples = [
   ['bom-revision', 'bomGoal'],
   ['bom-explorer', 'bomFindGoal'],
   ['stock', 'workspaceGoalStockExample'],
+  ['kanban', 'kanbanGoal'],
 ] as const satisfies readonly (readonly [WorkspaceGoal['kind'], Message])[];
 
 const clarifications = {

@@ -33,6 +33,7 @@ import {
 import { supplierPricesDe, supplierPricesEn } from './supplier-prices-messages';
 
 import { warehouseDe, warehouseEn } from './warehouse-messages';
+import { kanbanDe, kanbanEn } from './kanban-messages';
 import {
   partialFulfillmentDe,
   partialFulfillmentEn,
@@ -44,6 +45,7 @@ const en = {
   ...notificationsEn,
   ...purchaseDirectoryEn,
   ...warehouseEn,
+  ...kanbanEn,
   ...partialFulfillmentEn,
   ...classificationEn,
   ...classificationHelpEn,
@@ -1334,6 +1336,7 @@ const de: typeof en = {
   ...notificationsDe,
   ...purchaseDirectoryDe,
   ...warehouseDe,
+  ...kanbanDe,
   ...partialFulfillmentDe,
   ...classificationDe,
   ...classificationHelpDe,

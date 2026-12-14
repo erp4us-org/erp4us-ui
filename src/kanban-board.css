@@ -1,0 +1,36 @@
+.kanban-board,
+.bin-grid,
+section.card:not([hidden]) {
+  display: grid;
+  gap: var(--section-gap);
+  min-inline-size: 0;
+}
+
+.bin-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.bin {
+  border: var(--border-width) solid var(--edge);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+}
+
+section > :is(h2, h3, p, dl),
+.bin > :is(h3, p, dl) {
+  margin: 0;
+}
+
+section > :is(a, button, erp-status-label) {
+  justify-self: start;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
+
+.actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}

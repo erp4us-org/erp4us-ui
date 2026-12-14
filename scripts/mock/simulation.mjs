@@ -4,6 +4,11 @@ import { articleAnswer } from '../../tests/fixtures/assistant-evidence.mjs';
 import { simulateBom } from './bom.mjs';
 import { newDocumentsScenario, simulateDocuments } from './documents.mjs';
 import {
+  createKanbanScenario,
+  kanbanPermission,
+  kanbanPoint,
+} from './kanban.mjs';
+import {
   effectiveModelStatus,
   initialModelPolicy,
   modelAdmin,
@@ -48,6 +53,7 @@ const modes = [
   'unavailable',
   'model-review',
   'partial-fulfillment',
+  'kanban',
   'evidence-disabled',
   'evidence-partial',
   'evidence-outage',
@@ -113,7 +119,9 @@ function controls(response, mode) {
     </form><p><a href="/">Return to Workspace</a></p>${
       mode === 'partial-fulfillment'
         ? `<p><a href="/sales/orders/${partialOrder.id}?tenant=${tenant}&amp;organization=${organization}">Open ${partialOrder.order_number}</a></p>`
-        : ''
+        : mode === 'kanban'
+          ? `<p><a href="/warehouses/kanban/points/${kanbanPoint}?tenant=${tenant}&amp;organization=${organization}">Open the ferrule replenishment point</a></p>`
+          : ''
     }</html>`);
 }
 
@@ -125,6 +133,7 @@ function initialScenario(mode) {
     modelPolicy: initialModelPolicy(mode),
     documents: newDocumentsScenario(),
     partialFulfillment: createPartialScenario(session.actor_id),
+    kanban: createKanbanScenario(session.actor_id),
   };
 }
 
@@ -242,6 +251,14 @@ export function createSimulation() {
     };
     const records =
       activeMode === 'empty' || grant.tenant_id !== tenant ? [] : catalog;
+    const kanban =
+      activeMode === 'kanban' ? kanbanPermission(method, path) : null;
+    if (kanban)
+      return scoped([kanban], async () => {
+        const body = get ? undefined : await json(request);
+        const result = activeScenario.kanban(method, path, query, body);
+        return send(response, result.status, result.json);
+      });
     if (
       activeMode === 'partial-fulfillment' &&
       grant.tenant_id === tenant &&
