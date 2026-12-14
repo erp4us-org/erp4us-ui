@@ -117,7 +117,11 @@ docker compose "${compose_files[@]}" stop owner-fixture
 # A stopped owner may be unreachable immediately or after a connection timeout.
 [[ "$(fetch -o /dev/null -w '%{http_code}' "$origin/v1/articles")" =~ ^50[24]$ ]]
 
-CI=1 ERP4US_E2E_STATIC_RUNTIME=1 npm run test:e2e -- --grep-invert 'real API:'
+# ERP4US_STATIC_RUNTIME_SPECS limits the fixtures to a space-separated smoke
+# set (pull requests); unset runs every fixture (nightly and manual runs).
+read -r -a static_specs <<< "${ERP4US_STATIC_RUNTIME_SPECS:-}"
+CI=1 ERP4US_E2E_STATIC_RUNTIME=1 npm run test:e2e -- --grep-invert 'real API:' \
+    "${static_specs[@]}"
 
 export ERP4US_UI_PUBLIC_OIDC_FILE="$scratch/demo-oidc.json"
 printf '%s\n' '{"issuer":"https://127.0.0.1:9443/realms/erp4us-preview","clientId":"erp4us-workspace"}' \

@@ -1,11 +1,16 @@
 name: Pinned backend compatibility
 
+# Pull requests build and scan the static runtime and run a browser smoke set
+# on it. Backend images, the pinned owner matrix and the runtime candidate for
+# promotion run nightly and on demand (workflow_dispatch).
 on:
   push:
     branches: [main]
   pull_request:
   merge_group:
   workflow_dispatch:
+  schedule:
+    - cron: '47 2 * * *'
 
 permissions:
   contents: read
@@ -121,6 +126,7 @@ jobs:
       - name: Verify routes and browser fixtures on the loaded image
         env:
           ERP4US_UI_RUNTIME_IMAGE: ${{ env.UI_RUNTIME_TAG }}
+          ERP4US_STATIC_RUNTIME_SPECS: ${{ (github.event_name != 'schedule' && github.event_name != 'workflow_dispatch') && 'tests/shell-health.spec.ts tests/business-documents.spec.ts tests/administration-workspace.spec.ts' || '' }}
         run: bash scripts/rehearsal/static-runtime.sh
       - name: Scan HIGH and CRITICAL findings on the loaded runtime
         if: ${{ !cancelled() && steps.load.outcome == 'success' }}
@@ -149,13 +155,23 @@ jobs:
 
   backend-images:
     name: Backend image (${{ matrix.service }})
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       max-parallel: 4
       matrix:
-        service: [master-data, article-delivery, manufacturing, diagnostics, sales, inventory, procurement]
+        service:
+          [
+            master-data,
+            article-delivery,
+            manufacturing,
+            diagnostics,
+            sales,
+            inventory,
+            procurement,
+          ]
     steps:
       - name: Checkout pinned public backend
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -202,7 +218,7 @@ jobs:
   compatibility:
     needs: [backend-images, runtime-image]
     name: ${{ matrix.lane }} (${{ matrix.ui }})
-    if: ${{ !cancelled() && needs.backend-images.result == 'success' }}
+    if: ${{ !cancelled() && needs.backend-images.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     strategy:
@@ -372,20 +388,26 @@ jobs:
     outputs:
       qualified-attempt: ${{ steps.attempt.outputs.qualified-attempt }}
     steps:
-      - name: Require all pinned backend compatibility lanes
+      - name: Require the runtime lanes, and every lane on nightly or manual runs
         env:
+          FULL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
           BUILD_RESULT: ${{ needs.backend-images.result }}
           COMPATIBILITY_RESULT: ${{ needs.compatibility.result }}
           RUNTIME_BUILD_RESULT: ${{ needs.runtime-image.result }}
           RUNTIME_RESULT: ${{ needs.runtime-verification.result }}
         run: |
-          test "$BUILD_RESULT" = success && test "$COMPATIBILITY_RESULT" = success \
-            && test "$RUNTIME_BUILD_RESULT" = success && test "$RUNTIME_RESULT" = success
+          test "$RUNTIME_BUILD_RESULT" = success && test "$RUNTIME_RESULT" = success
+          if [ "$FULL" = true ]; then
+            test "$BUILD_RESULT" = success && test "$COMPATIBILITY_RESULT" = success
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         with:
           persist-credentials: false
       - run: python3 scripts/quality/test_verify_compatibility_attempt.py
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
       - name: Require successful producer and browser jobs from this attempt
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         id: attempt
         env:
           GH_TOKEN: ${{ github.token }}
@@ -399,7 +421,7 @@ jobs:
           printf 'qualified-attempt=%s/%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
 
   main-runtime-candidate:
-    if: github.repository == 'erp4us-org/erp4us-ui' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.repository == 'erp4us-org/erp4us-ui' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     needs: [backend-compatibility-gate, runtime-image, runtime-verification]
     runs-on: ubuntu-24.04
     timeout-minutes: 5

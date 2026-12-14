@@ -110,6 +110,16 @@ npm run test:e2e -- --grep-invert 'real API:'
 
 The last command runs browser fixtures; opt-in Manufacturing, Sales, real OIDC and live receipt-timing tests remain skipped when their environment flags are absent. The real Article registration test is deliberately excluded from this **fixture-only** command, not deleted. The unfiltered `npm run test:e2e` continues to require a running backend. Use `npm start` for the local UI; the development proxy targets loopback only.
 
+### CI scope during development
+
+Pull requests run the fast gate: `quality-gate` (static checks, build and a
+browser smoke set) and `backend-compatibility-gate` (static runtime image,
+smoke fixtures on that image and a vulnerability scan). The complete fixture
+suite, the pinned-owner lanes (`pinned-*`), the backend image matrix with real
+OIDC and the runtime candidate for promotion run nightly and on demand through
+**Run workflow**. Nightly failures do not block merges; fix or retire them when
+the related screen changes.
+
 ## Pinned backend integration (transition)
 
 For local development, follow the [backend synthetic quickstart](https://github.com/erp4us-org/erp4us#run-the-first-slice), then run `npm start` from this repository with the loopback proxy targeting the disposable backend. The legacy integration helpers expect backend fixtures next to the UI; use a separate disposable checkout of the matching pinned backend rather than modifying the original source tree.
