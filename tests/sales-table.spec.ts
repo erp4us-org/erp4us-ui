@@ -385,10 +385,12 @@ test('fixture: Sales directory keeps exact filters across pages and separates de
   await page
     .getByRole('button', { name: 'CUS-1 · VectorDrive Components GmbH' })
     .click();
+  await expect
+    .poll(() => queries.at(-1))
+    .toBe(`?limit=25&customer_id=${orders[1].customer.id}`);
   await expect(
     page.getByRole('link', { name: second.order_number }),
   ).toBeVisible();
-  expect(queries.at(-1)).toBe(`?limit=25&customer_id=${orders[1].customer.id}`);
 
   await page.getByLabel('Search orders by').selectOption('order_number');
   const reference = page.getByLabel('Exact reference');
