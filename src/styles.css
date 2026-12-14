@@ -436,6 +436,14 @@ main {
   padding: clamp(1.1rem, 3vw, 3rem);
   overflow-wrap: anywhere;
 }
+main th,
+main erp-status-label {
+  overflow-wrap: normal;
+  hyphens: auto;
+}
+main erp-status-label {
+  white-space: nowrap;
+}
 main:focus {
   outline: none;
 }

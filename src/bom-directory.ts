@@ -30,6 +30,7 @@ import {
 import { validSku } from './bom-revision-api';
 import { FilterBar, type ActiveFilter } from './filter-bar';
 import { PageSearch } from './page-search';
+import { Term } from './master-data-glossary';
 import { Preferences } from './preferences';
 import { recordLinkScope } from './record-links';
 import { TableScroll } from './table-scroll';
@@ -37,6 +38,7 @@ import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
 
 @Component({
   imports: [
+    Term,
     BomDraftCreate,
     Feedback,
     FilterBar,

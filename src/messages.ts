@@ -879,6 +879,81 @@ const en = {
     'This link does not identify a company and organization where you have permission to open this record.',
   shellSettings: 'Personal settings',
   accountAccess: 'Your access here',
+  termExplain: 'Explain term',
+  termBom: 'BOM (bill of materials)',
+  termBomMeaning:
+    'The list of components and quantities needed to build one assembly.',
+  termBomExample:
+    'Example: one lift column needs 1 motor, 2 guide rails and 8 screws.',
+  termEffectivityMeaning:
+    'The period in which a BOM revision is valid for planning.',
+  termEffectivityExample:
+    'Example: revision B is valid from 1 March; earlier dates still use revision A.',
+  termGross: 'Gross requirement',
+  termGrossMeaning:
+    'All components needed for a quantity, before stock and open orders are taken into account.',
+  termGrossExample:
+    'Example: 10 lift columns need 80 screws, even if 50 are in stock.',
+  termReservation: 'Reservation',
+  termReservationMeaning:
+    'Stock that Inventory holds for a confirmed order line so it is not used elsewhere.',
+  termReservationExample:
+    'Example: 4 of 6 pieces are reserved; 2 pieces are still missing.',
+  termKanban: 'Kanban',
+  termKanbanMeaning:
+    'Refilling a bin when a container becomes empty, instead of planning each movement.',
+  termKanbanExample:
+    'Example: the empty screw box at the line triggers moving one full box from the store.',
+  termLocation: 'Location (bin)',
+  termLocationMeaning: 'A place inside a warehouse where stock is kept.',
+  termLocationExample: 'Example: shelf A-03 in the central store.',
+  termIssuedOrder: 'Issued purchase order',
+  termIssuedOrderMeaning:
+    'An order that was sent to a supplier; drafts are not issued orders.',
+  termIssuedOrderExample:
+    'Example: PO-00000012 for 500 screws, confirmed for delivery on 20 March.',
+  termShortage: 'Shortage',
+  termShortageMeaning:
+    'The part of a requirement that stock and reservations could not cover.',
+  termShortageExample: 'Example: 80 screws needed, 50 reserved, 30 short.',
+  warehouseGuidePurpose:
+    'Warehouses show where stock is kept and what is reserved for orders.',
+  warehouseGuideWork:
+    'Open a warehouse to see its locations, stock and movements. Changes are only offered where your access allows them.',
+  kanbanGuidePurpose:
+    'Kanban signals that a container is empty and moves one full container to the managed bin.',
+  kanbanGuideWork:
+    'A refill moves stock between bins; it does not record consumption.',
+  bomGuidePurpose:
+    'The BOM Explorer shows what an assembly is made of and where a component is used.',
+  bomGuideWork:
+    'Search by SKU or name in the central search. Open a revision for its structure, or use Where used to see affected assemblies.',
+  manufacturingGuidePurpose:
+    'Calculate which components a quantity of a product needs, based on its released BOM.',
+  manufacturingGuideWork:
+    'The calculation is read-only: stock and purchase orders are not changed.',
+  purchaseDirectoryGuidePurpose:
+    'Purchase orders lists orders that were issued to suppliers in this organization.',
+  purchaseDirectoryGuideWork:
+    'Search by order number, supplier or SKU in the central search. Drafts remain in their own workflows.',
+  salesListGuidePurpose:
+    'Sales orders lists saved and confirmed orders; a new draft starts from the page action.',
+  salesListGuideWork:
+    'Search by customer, order number or SKU in the central search. Confirmed lines are reserved separately by Inventory.',
+  stockGuidePurpose:
+    'Check which articles in a warehouse are below a quantity you choose. Articles without a recorded balance are not counted as zero.',
+  supplierPricesGuidePurpose:
+    'Preview a supplier price list before taking it into account.',
+  supplierPricesGuideWork:
+    'The preview does not save or approve prices; it only shows what would change.',
+  warehouseGuide: 'About warehouses',
+  kanbanGuide: 'About Kanban',
+  bomGuide: 'About BOMs',
+  manufacturingGuide: 'About gross requirements',
+  purchaseDirectoryGuide: 'About purchase orders',
+  salesListGuide: 'About sales orders',
+  stockGuide: 'About stock checks',
+  supplierPricesGuide: 'About supplier prices',
   accountAccessView: 'View',
   accountAccessChange: 'View and change',
   shellSimulation: 'NovaMotion simulation · Scenario settings (new tab)',
@@ -1254,7 +1329,7 @@ const en = {
   scopeMeaning:
     'The company and organization selected in the header set the scope for these records. If a saved link asks for a different scope, select the named company and organization if you have access.',
   guideLookup:
-    'Retrieve a known record by Article ID. If you only know the SKU or name, use Workspace search when available.',
+    'Type a SKU or part of a name into the central search (Ctrl K). On this page it filters the catalog; elsewhere it shows matching Articles with a preview.',
   guideArticleSearchLimit:
     'An exact name search shows up to 5 matches, with no next page. If more matches exist, search by exact SKU to identify the Article.',
   guideArticleApproximateSearch:
@@ -2235,6 +2310,82 @@ const de: typeof en = {
     'Der Link verweist nicht auf ein Unternehmen und eine Organisation, in denen Sie diesen Datensatz öffnen dürfen.',
   shellSettings: 'Persönliche Einstellungen',
   accountAccess: 'Dein Zugriff hier',
+  termExplain: 'Begriff erklären',
+  termBom: 'Stückliste (BOM)',
+  termBomMeaning:
+    'Die Liste der Komponenten und Mengen, die für eine Baugruppe benötigt werden.',
+  termBomExample:
+    'Beispiel: Eine Hubsäule braucht 1 Motor, 2 Führungsschienen und 8 Schrauben.',
+  termEffectivityMeaning:
+    'Der Zeitraum, in dem eine Stücklisten-Revision für die Planung gilt.',
+  termEffectivityExample:
+    'Beispiel: Revision B gilt ab 1. März; frühere Termine nutzen noch Revision A.',
+  termGross: 'Bruttobedarf',
+  termGrossMeaning:
+    'Alle Komponenten für eine Menge, bevor Bestand und offene Bestellungen berücksichtigt werden.',
+  termGrossExample:
+    'Beispiel: 10 Hubsäulen brauchen 80 Schrauben, auch wenn 50 auf Lager sind.',
+  termReservation: 'Reservierung',
+  termReservationMeaning:
+    'Bestand, den das Lager für eine bestätigte Auftragsposition zurückhält.',
+  termReservationExample:
+    'Beispiel: 4 von 6 Stück sind reserviert; 2 Stück fehlen noch.',
+  termKanban: 'Kanban',
+  termKanbanMeaning:
+    'Nachfüllen eines Lagerplatzes, sobald ein Behälter leer ist, statt jede Bewegung zu planen.',
+  termKanbanExample:
+    'Beispiel: Die leere Schraubenkiste an der Linie löst den Transport einer vollen Kiste aus dem Lager aus.',
+  termLocation: 'Lagerplatz',
+  termLocationMeaning: 'Ein Ort im Lager, an dem Bestand liegt.',
+  termLocationExample: 'Beispiel: Regal A-03 im Zentrallager.',
+  termIssuedOrder: 'Erteilte Bestellung',
+  termIssuedOrderMeaning:
+    'Eine an den Lieferanten gesendete Bestellung; Entwürfe sind keine erteilten Bestellungen.',
+  termIssuedOrderExample:
+    'Beispiel: PO-00000012 über 500 Schrauben, Lieferung bestätigt zum 20. März.',
+  termShortage: 'Fehlmenge',
+  termShortageMeaning:
+    'Der Teil eines Bedarfs, den Bestand und Reservierungen nicht decken konnten.',
+  termShortageExample:
+    'Beispiel: 80 Schrauben benötigt, 50 reserviert, 30 fehlen.',
+  warehouseGuidePurpose:
+    'Lager zeigen, wo Bestand liegt und was für Aufträge reserviert ist.',
+  warehouseGuideWork:
+    'Öffne ein Lager für Lagerplätze, Bestand und Bewegungen. Änderungen werden nur angeboten, wo dein Zugriff sie erlaubt.',
+  kanbanGuidePurpose:
+    'Kanban meldet einen leeren Behälter und bewegt einen vollen Behälter zum verwalteten Lagerplatz.',
+  kanbanGuideWork:
+    'Ein Nachfüllen bewegt Bestand zwischen Lagerplätzen; es bucht keinen Verbrauch.',
+  bomGuidePurpose:
+    'Der Stücklisten-Explorer zeigt, woraus eine Baugruppe besteht und wo eine Komponente verwendet wird.',
+  bomGuideWork:
+    'Suche über die zentrale Suche nach Artikelnummer oder Name. Öffne eine Revision für ihre Struktur oder nutze den Verwendungsnachweis für betroffene Baugruppen.',
+  manufacturingGuidePurpose:
+    'Berechne, welche Komponenten eine Menge eines Produkts laut freigegebener Stückliste braucht.',
+  manufacturingGuideWork:
+    'Die Berechnung liest nur: Bestand und Bestellungen bleiben unverändert.',
+  purchaseDirectoryGuidePurpose:
+    'Die Bestellübersicht listet an Lieferanten erteilte Bestellungen dieser Organisation.',
+  purchaseDirectoryGuideWork:
+    'Suche über die zentrale Suche nach Bestellnummer, Lieferant oder Artikelnummer. Entwürfe bleiben in ihren eigenen Abläufen.',
+  salesListGuidePurpose:
+    'Kundenaufträge listet gespeicherte und bestätigte Aufträge; ein neuer Entwurf beginnt über die Seitenaktion.',
+  salesListGuideWork:
+    'Suche über die zentrale Suche nach Kunde, Auftragsnummer oder Artikelnummer. Bestätigte Positionen reserviert das Lager separat.',
+  stockGuidePurpose:
+    'Prüfe, welche Artikel eines Lagers unter einer gewählten Menge liegen. Artikel ohne erfassten Bestand zählen nicht als null.',
+  supplierPricesGuidePurpose:
+    'Prüfe eine Preisliste eines Lieferanten, bevor sie berücksichtigt wird.',
+  supplierPricesGuideWork:
+    'Die Vorschau speichert oder genehmigt keine Preise; sie zeigt nur, was sich ändern würde.',
+  warehouseGuide: 'Über Lager',
+  kanbanGuide: 'Über Kanban',
+  bomGuide: 'Über Stücklisten',
+  manufacturingGuide: 'Über Bruttobedarf',
+  purchaseDirectoryGuide: 'Über Bestellungen',
+  salesListGuide: 'Über Kundenaufträge',
+  stockGuide: 'Über Bestandsprüfungen',
+  supplierPricesGuide: 'Über Lieferantenpreise',
   accountAccessView: 'Ansehen',
   accountAccessChange: 'Ansehen und ändern',
   shellSimulation: 'NovaMotion-Simulation · Szenarien (neuer Tab)',
@@ -2636,7 +2787,7 @@ const de: typeof en = {
   scopeMeaning:
     'Das in der Kopfzeile ausgewählte Unternehmen und die Organisation bestimmen den Bereich für diese Datensätze. Verlangt ein gespeicherter Link einen anderen Bereich, wähle das genannte Unternehmen und die Organisation aus, sofern du darauf Zugriff hast.',
   guideLookup:
-    'Rufe einen bekannten Datensatz über die Artikel-ID ab. Wenn du nur die SKU oder die Bezeichnung kennst, nutze die Workspace-Suche, sofern sie verfügbar ist.',
+    'Gib eine SKU oder einen Teil der Bezeichnung in die zentrale Suche ein (Strg K). Auf dieser Seite filtert sie den Katalog, sonst zeigt sie passende Artikel mit Vorschau.',
   guideArticleSearchLimit:
     'Die Suche nach der genauen Bezeichnung zeigt bis zu 5 Treffer und hat keine Folgeseite. Gibt es weitere Treffer, suche mit der genauen SKU nach dem Artikel.',
   guideArticleApproximateSearch:

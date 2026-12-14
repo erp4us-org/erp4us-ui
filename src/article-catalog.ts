@@ -34,6 +34,7 @@ import {
 import { type ActiveFilter, FilterBar } from './filter-bar';
 import type { Message } from './messages';
 import { PageSearch } from './page-search';
+import { Term } from './master-data-glossary';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { TableScroll } from './table-scroll';
@@ -49,6 +50,7 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
 @Component({
   selector: 'erp-article-catalog',
   imports: [
+    Term,
     Feedback,
     FilterBar,
     ArticlePimFilters,

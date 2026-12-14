@@ -119,10 +119,9 @@ export class Shell {
   readonly initials = computed(() => {
     const name = this.api.signedIn() ? this.api.displayName() : null;
     const words = name?.trim().split(/\s+/u).filter(Boolean) ?? [];
-    return words.length
-      ? (
-          words[0][0] + (words.length > 1 ? words.at(-1)![0] : '')
-        ).toLocaleUpperCase()
+    const [first, ...rest] = words;
+    return first
+      ? (first[0] + (rest.at(-1)?.[0] ?? '')).toLocaleUpperCase()
       : null;
   });
   // Summarizes the verified grant per business area; no role names are inferred.

@@ -51,6 +51,7 @@ import { ArticleAssignmentSection } from './article-assignment';
 import {
   classificationGlossary,
   MasterDataGlossary,
+  Term,
 } from './master-data-glossary';
 import { Feedback, PageHeading, Section, type Crumb } from './ui';
 import type { Message } from './messages';
@@ -309,6 +310,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
 
 @Component({
   imports: [
+    Term,
     Feedback,
     PageHeading,
     Section,
@@ -341,9 +343,9 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
     @if (resultArticle(); as record) {
       <erp-section [title]="t()('general')" [divided]="true">
         <dl class="entity-details">
-          <dt>{{ t()('sku') }}</dt>
+          <dt><erp-term term="sku" /></dt>
           <dd>{{ record.sku }}</dd>
-          <dt>{{ t()('revision') }}</dt>
+          <dt><erp-term term="revision" /></dt>
           <dd>
             {{ formatRevision(record.revision) }}
           </dd>
