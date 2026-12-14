@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  afterRenderEffect,
   Component,
   computed,
   DestroyRef,
@@ -17,6 +18,7 @@ import {
   LucideArrowLeft,
   LucideArrowRight,
   LucideCheck,
+  LucideLogIn,
   LucidePencil,
   LucidePlus,
   LucideRotateCw,
@@ -26,14 +28,20 @@ import {
 import { ArticleApi } from './article-api';
 import { kanbanGrants, kanbanRoute } from './kanban-api';
 import type { Message } from './messages';
+import { PageTabs } from './page-tabs';
 import { Preferences } from './preferences';
 import { receiptId } from './purchase-receipt-api';
-import { recordLinkScope, recordScopeQuery } from './record-links';
+import {
+  recordLinkScope,
+  recordReturnTarget,
+  recordScopeQuery,
+} from './record-links';
 import {
   stockThresholdPermission,
   stockThresholdRoute,
 } from './stock-threshold-api';
-import { Feedback, PageHeading } from './ui';
+import { TableScroll } from './table-scroll';
+import { Feedback, ListPanel, PageHeading } from './ui';
 import {
   decodeJournal,
   decodeLocationDetails,
@@ -46,6 +54,7 @@ import {
   warehouseGrants,
   warehouseItemRevision,
   warehousePieces,
+  warehousePrefixParam,
   warehouseReaders,
   warehouseRequest,
   warehouseRoute,
@@ -65,6 +74,23 @@ import { movementLabel, referenceLabels } from './warehouse-messages';
 import { WarehouseReservation } from './warehouse-reservation';
 
 type Permission = keyof typeof warehouseGrants;
+const warehouseSections = [
+  {
+    permission: 'layout',
+    fragment: 'warehouse-layout',
+    label: 'warehouseLayout',
+  },
+  { permission: 'stock', fragment: 'warehouse-stock', label: 'warehouseStock' },
+  {
+    permission: 'journal',
+    fragment: 'warehouse-journal',
+    label: 'warehouseJournal',
+  },
+] as const satisfies readonly {
+  permission: Permission;
+  fragment: string;
+  label: Message;
+}[];
 type Read<T> = WarehouseResult<T> | { kind: 'loading' };
 const notices = {
   loading: 'stockLoading',
@@ -132,11 +158,15 @@ interface MoveCommand {
     ReactiveFormsModule,
     RouterLink,
     Feedback,
+    ListPanel,
     PageHeading,
+    PageTabs,
+    TableScroll,
     WarehouseReservation,
     LucideArrowLeft,
     LucideArrowRight,
     LucideCheck,
+    LucideLogIn,
     LucidePencil,
     LucidePlus,
     LucideRotateCw,
@@ -156,6 +186,10 @@ export class WarehouseWorkspace {
   private readonly search = toSignal(this.route.queryParamMap, {
     requireSync: true,
   });
+  protected readonly section = toSignal(this.route.fragment, {
+    requireSync: true,
+  });
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private lifetime = new AbortController();
   protected readonly t = inject(Preferences).t;
   protected readonly warehouseRoute = warehouseRoute;
@@ -174,7 +208,24 @@ export class WarehouseWorkspace {
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.scope()),
   );
+  protected readonly sectionLinks = computed(() =>
+    warehouseSections
+      .filter(({ permission }) => this.can(permission))
+      .map(({ fragment, label }) => ({ fragment, label: this.t()(label) })),
+  );
+  protected readonly sectionDenied = computed(() =>
+    warehouseSections.some(
+      ({ fragment, permission }) =>
+        fragment === this.section() && !this.can(permission),
+    ),
+  );
+  protected readonly signInQuery = computed(() => ({
+    returnTo: recordReturnTarget(this.router.url) ?? undefined,
+  }));
   private readonly linkScope = computed(() => recordLinkScope(this.search()));
+  protected readonly catalogPrefix = computed(() =>
+    warehousePrefixParam(this.search()),
+  );
   protected readonly linkedScopeLabel = computed(() => {
     const scope = this.linkScope();
     return scope && scope !== 'invalid' ? this.api.scopeLabel(scope) : '';
@@ -187,6 +238,7 @@ export class WarehouseWorkspace {
     const linked = this.linkScope();
     const id = this.warehouseId();
     const reservation = this.reservationId();
+    const prefix = this.catalogPrefix();
     const readers = reservation
       ? [warehouseGrants.reservation]
       : id
@@ -196,8 +248,10 @@ export class WarehouseWorkspace {
       (id !== null && !receiptId(id)) ||
       (reservation !== null && (!receiptId(reservation) || !linked)) ||
       linked === 'invalid' ||
+      prefix === 'invalid' ||
+      (prefix !== null && (id !== null || !linked)) ||
       this.search().keys.some(
-        (key) => key !== 'tenant' && key !== 'organization',
+        (key) => key !== 'tenant' && key !== 'organization' && key !== 'prefix',
       )
     )
       return 'recordScopeDenied';
@@ -221,7 +275,9 @@ export class WarehouseWorkspace {
         ? 'recordScopeSelect'
         : 'recordScopeDenied';
     }
-    return readers.some((permission) => scope.permissions.includes(permission))
+    return (prefix ? [warehouseGrants.layout] : readers).some((permission) =>
+      scope.permissions.includes(permission),
+    )
       ? null
       : 'stockDenied';
   });
@@ -256,13 +312,22 @@ export class WarehouseWorkspace {
   private readonly locationsById = computed(
     () => new Map(this.locations().map((location) => [location.id, location])),
   );
-  protected readonly warehouseLookup = field();
-  protected readonly prefix = field();
   protected readonly name = field();
   private readonly nameFilter = toSignal(this.name.valueChanges, {
     initialValue: '',
   });
-  private appliedPrefix = '';
+  private readonly recentWarehouse = signal<Warehouse | undefined>(undefined);
+  protected readonly savedWarehouseLink = computed(() => {
+    const saved = this.recentWarehouse();
+    const catalog = this.catalog();
+    return saved &&
+      !(
+        catalog?.kind === 'ok' &&
+        catalog.value.rows.some((row) => row.id === saved.id)
+      )
+      ? saved
+      : undefined;
+  });
   private readonly catalogStarts = signal<(string | null)[]>([]);
   private catalogAfter: string | null = null;
   protected readonly journalStarts = signal<(string | null)[]>([]);
@@ -337,6 +402,17 @@ export class WarehouseWorkspace {
   );
 
   constructor() {
+    afterRenderEffect(() => {
+      const fragment = this.section();
+      if (this.access() || !this.warehouseId() || this.reservationId()) return;
+      if (!warehouseSections.some((section) => section.fragment === fragment))
+        return;
+      const section = this.host.nativeElement.querySelector<HTMLElement>(
+        `#${fragment}`,
+      );
+      section?.focus({ preventScroll: true });
+      section?.scrollIntoView({ block: 'start' });
+    });
     effect(() => {
       const context = this.context();
       untracked(() => this.enter(context));
@@ -396,10 +472,8 @@ export class WarehouseWorkspace {
     this.uncertain.set(false);
     this.acknowledgment.set(null);
     this.reversal.set(null);
-    this.prefix.reset();
     this.name.reset();
-    this.warehouseLookup.reset();
-    this.appliedPrefix = '';
+    this.recentWarehouse.set(undefined);
     this.catalogStarts.set([]);
     this.journalStarts.set([]);
     this.catalogAfter = null;
@@ -464,31 +538,6 @@ export class WarehouseWorkspace {
     });
   }
 
-  protected openExact() {
-    const id = this.warehouseLookup.value.trim().toLowerCase();
-    if (!receiptId(id)) {
-      this.notice.set('warehouseInvalid');
-      return;
-    }
-    void this.router.navigate([warehouseRoute, id], {
-      queryParams: this.scopeQuery(),
-    });
-  }
-
-  protected async browse() {
-    const prefix = this.prefix.value.trim().toUpperCase();
-    if (prefix && !warehouseCode.test(prefix)) {
-      this.notice.set('warehouseInvalid');
-      return;
-    }
-    await this.run(async (signal) => {
-      this.notice.set(null);
-      this.appliedPrefix = prefix;
-      this.catalogStarts.set([]);
-      await this.loadCatalog(signal, null);
-    });
-  }
-
   protected async catalogPage(next: boolean) {
     const current = this.catalog();
     if (current?.kind !== 'ok') return;
@@ -507,7 +556,8 @@ export class WarehouseWorkspace {
 
   private async loadCatalog(signal: AbortSignal, after: string | null) {
     const params = new URLSearchParams({ limit: '25' });
-    if (this.appliedPrefix) params.set('prefix', this.appliedPrefix);
+    const prefix = this.catalogPrefix();
+    if (prefix) params.set('prefix', prefix);
     if (after) params.set('after', after);
     this.catalog.set({ kind: 'loading' });
     const result = await this.read(
@@ -734,24 +784,22 @@ export class WarehouseWorkspace {
       found.kind === 'ok'
         ? found.value.rows.find((entry) => entry.code === input.code)
         : undefined;
-    this.appliedPrefix = input.code;
-    this.prefix.setValue(input.code);
     this.name.reset();
     this.catalogStarts.set([]);
     await this.loadCatalog(signal, null);
     if (!this.valid(signal)) return;
-    this.finishLayout(
-      result,
-      !!row &&
-        result.kind === 'ok' &&
-        result.status === 201 &&
-        row.id === result.value.id &&
-        row.revision === 1 &&
-        row.name === input.name &&
-        row.active &&
-        row.linked_existing === !!input.adopt &&
-        (!input.adopt || row.id === input.adopt),
-    );
+    const confirmed =
+      row &&
+      result.kind === 'ok' &&
+      result.status === 201 &&
+      row.id === result.value.id &&
+      row.revision === 1 &&
+      row.name === input.name &&
+      row.active &&
+      row.linked_existing === !!input.adopt &&
+      (!input.adopt || row.id === input.adopt);
+    this.recentWarehouse.set(confirmed ? row : undefined);
+    this.finishLayout(result, !!confirmed);
   }
 
   private async saveLocation(

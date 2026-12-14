@@ -36,7 +36,7 @@ import {
 } from './sales-api';
 import { fulfillmentJournalRef } from './partial-fulfillment-api';
 import { supplierQuoteId, supplierQuoteRoute } from './supplier-quote-api';
-import { warehouseRoute } from './warehouse-api';
+import { warehousePrefixParam, warehouseRoute } from './warehouse-api';
 import { kanbanRoute } from './kanban-api';
 import { stockRunsRoute } from './stock-run-api';
 import {
@@ -447,12 +447,21 @@ export function recordReturnTarget(value: unknown): string | null {
   const canonical =
     classificationRecord && view === 'canonical' && !otherViews.length;
   const orderKind = salesOrder ? salesOrderKindParam(params) : null;
+  const warehousePrefix = warehouseCatalog
+    ? warehousePrefixParam(params)
+    : null;
   if (
     !scope ||
     scope === 'invalid' ||
     orderKind === 'invalid' ||
+    warehousePrefix === 'invalid' ||
     params.size !==
-      (role || exactAssignment || canonical || scopedBomSearch || orderKind
+      (role ||
+      exactAssignment ||
+      canonical ||
+      scopedBomSearch ||
+      orderKind ||
+      warehousePrefix
         ? 3
         : 2)
   )
@@ -461,6 +470,7 @@ export function recordReturnTarget(value: unknown): string | null {
   if (exactAssignment) verified.set('assignment', String(exactAssignment));
   if (canonical) verified.set('view', 'canonical');
   if (orderKind) verified.set('kind', orderKind);
+  if (warehousePrefix) verified.set('prefix', warehousePrefix);
   if (scopedBomSearch) {
     if (bomSearch) verified.set('q', bomSearch);
     if (bomSku) verified.set('sku', bomSku);

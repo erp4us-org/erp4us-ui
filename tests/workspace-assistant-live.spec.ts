@@ -73,8 +73,9 @@ print(json.dumps({
   };
   const ask = async (text: string, selectedTenant = tenant) => {
     await prompt.fill(text);
-    const askButton = panel.getByRole('button', { name: 'Ask Workspace' });
-    await expect(askButton).toBeEnabled();
+    await panel
+      .getByRole('checkbox', { name: /Allow model assistance/ })
+      .check();
     // A failed capability probe deliberately prevents the authenticated POST.
     const probe = page
       .waitForResponse(
@@ -96,7 +97,7 @@ print(json.dumps({
           new URL(response.url()).pathname === goal &&
           response.request().method() === 'POST',
       ),
-      askButton.press('Enter'),
+      prompt.press('Enter'),
     ]);
     const sent = reply.request().headers();
     expect(sent['x-erp4us-tenant']).toBe(selectedTenant);
@@ -191,9 +192,13 @@ print(json.dumps({
   await expect(panel).toBeHidden();
   await workspaceConversation(page).press('Enter');
   await expect(prompt).toHaveValue('');
-  expect((await ask(`Find article ${sku}`)).status()).toBe(200);
-  await expect(panel.getByText('Interpretation: deterministic')).toBeVisible();
-  await expect(evidence).toHaveAttribute('href', articlePath);
+  const before = methods.length;
+  await prompt.fill(`Find article with SKU ${sku}`);
+  await prompt.press('Enter');
+  await expect(
+    main.getByRole('link', { name: new RegExp(sku) }),
+  ).toHaveAttribute('href', articlePath);
+  expect(methods).toHaveLength(before);
 
   await signIn(denied);
   await workspaceConversation(page).press('Enter');

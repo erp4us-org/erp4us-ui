@@ -301,7 +301,7 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
     await navigate();
     await expect(
       page.getByText(
-        /Sign in through Local demo access to review this saved run/,
+        /Sign in through Workspace access to review this saved run/,
       ),
     ).toBeVisible();
     expect(reads).toHaveLength(before);
@@ -371,7 +371,7 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
     await navigate();
     await expect(
       page.getByText(
-        'Sign in through Local demo access to review this saved run.',
+        'Sign in through Workspace access to review this saved run.',
       ),
     ).toBeVisible();
     await expect(verified).toHaveCount(0);
@@ -550,7 +550,7 @@ test('Workspace reopens the Automation run with only scoped Manufacturing read a
   const beforeReload = reads.length;
   await page.reload();
   await expect(
-    page.getByText(/Sign in through Local demo access/),
+    page.getByText(/Sign in through Workspace access/),
   ).toBeVisible();
   expect(reads).toHaveLength(beforeReload);
   await openWorkspaceAccess(page);

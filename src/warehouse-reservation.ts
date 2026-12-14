@@ -245,7 +245,9 @@ export class WarehouseReservation {
     if (context.reservation) void this.readCommitment();
   }
 
-  protected allowed(permission: 'reserve' | 'reservation' | 'settle') {
+  protected allowed(
+    permission: 'reserve' | 'reservation' | 'settle' | 'stock',
+  ) {
     return (
       this.api.grant()?.permissions.includes(warehouseGrants[permission]) ??
       false

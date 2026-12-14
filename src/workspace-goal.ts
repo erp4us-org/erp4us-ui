@@ -14,6 +14,7 @@ import { runLookupRef } from './production-run-ref';
 import { dispatchLookupRef } from './record-links';
 import { validSalesFilter } from './sales-api';
 import { stockThresholdValue } from './stock-threshold-api';
+import { warehouseCode } from './warehouse-api';
 import type { WorkspaceQuoteProposal } from './workspace-quote-proposal';
 
 export type WorkspaceGoal =
@@ -29,6 +30,7 @@ export type WorkspaceGoal =
   | { kind: 'supplier-quote'; proposal: WorkspaceQuoteProposal }
   | { kind: 'stock'; threshold: string }
   | { kind: 'kanban' }
+  | { kind: 'warehouses'; prefix?: string }
   | { kind: 'supplier-prices' }
   | { kind: 'saved-offers'; text: string }
   | {
@@ -91,6 +93,15 @@ export function parseWorkspaceGoal(
   const text = input.trim();
   if (/^(?:Open Kanban replenishment|Kanban-Nachschub öffnen)$/iu.test(text))
     return { kind: 'kanban' };
+  const warehouse = /^(?:Find warehouses|Lager finden)(?: +(\S+))?$/iu.exec(
+    text,
+  );
+  if (warehouse) {
+    const prefix = warehouse[1]?.toUpperCase();
+    return !prefix || warehouseCode.test(prefix)
+      ? { kind: 'warehouses', prefix }
+      : null;
+  }
   const bom =
     /^(?:Find BOMs|Stücklisten finden)(?: +([^\p{Cc}]{1,64}))?$/iu.exec(text);
   if (bom) return { kind: 'bom-explorer', query: bom[1] };

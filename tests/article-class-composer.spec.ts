@@ -47,7 +47,7 @@ async function signIn(page: Page, destination: string, canDefine = true) {
   await page.goto(destination);
   await personalSettings(page).click();
   const access = page.getByRole('banner').getByRole('link', {
-    name: 'Local demo access',
+    name: 'Workspace access',
   });
   await expect(access).toHaveAttribute(
     'href',

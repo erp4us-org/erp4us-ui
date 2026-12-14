@@ -47,10 +47,13 @@ async function open(page: Page) {
     workspaceAssistant: true,
   });
   await workspaceConversation(page).press('Enter');
+  const consent = page.getByRole('checkbox', {
+    name: /Allow model assistance/,
+  });
   return {
     prompt: page.getByLabel('What do you want to do?'),
     panel: page.locator('#workspace-goal-entry'),
-    ask: page.getByRole('button', { name: 'Ask Workspace' }),
+    consent,
   };
 }
 
@@ -95,14 +98,19 @@ test('fixture: the shared prompt opens and restores scoped owner evidence by key
     return route.fulfill({ json: answer });
   });
   await page.setViewportSize({ width: 1440, height: 900 });
-  const { prompt, panel, ask } = await open(page);
-  await expect(panel.getByText('Scope 1', { exact: true })).toBeVisible();
+  const { prompt, panel, consent } = await open(page);
+  await expect(
+    panel.getByText('Company and organization name unavailable (1)', {
+      exact: true,
+    }),
+  ).toBeVisible();
   await panel.getByRole('button', { name: example }).press('Enter');
   await expect(prompt).toBeFocused();
   await expect(prompt).toHaveValue(example);
   await prompt.press('Enter');
   expect(methods).toEqual([]);
-  await ask.press('Enter');
+  await consent.press('Space');
+  await prompt.press('Enter');
   const evidence = panel.getByRole('link', {
     name: 'FIX-MOTOR — Synthetic motor',
   });
@@ -155,7 +163,8 @@ test('fixture: missing wiring, denial, disabled, unavailable, budget and invalid
   page,
 }) => {
   let posts = 0;
-  const { prompt, panel, ask } = await open(page);
+  const { prompt, panel, consent } = await open(page);
+  await consent.check();
   await prompt.fill('Which motor is recorded?');
   await page.route(`**${goal}`, (route) => {
     expect(route.request().method()).toBe('HEAD');
@@ -164,7 +173,7 @@ test('fixture: missing wiring, denial, disabled, unavailable, budget and invalid
       headers: { 'X-Erp4us-Workspace-Intent-Contract': 'read-v1' },
     });
   });
-  await ask.click();
+  await prompt.press('Enter');
   const status = panel.getByRole('status');
   await expect(status).toHaveText(
     'The workspace gateway route is unavailable.',
@@ -204,11 +213,11 @@ test('fixture: missing wiring, denial, disabled, unavailable, budget and invalid
     'The assistant did not return usable owner evidence.',
     'The assistant did not return usable owner evidence.',
   ]) {
-    await ask.click();
+    await prompt.press('Enter');
     await expect(status).toHaveText(text);
     await expect(panel.getByRole('link', { name: /FIX-MOTOR/ })).toHaveCount(0);
   }
-  await ask.click();
+  await prompt.press('Enter');
   await expect(panel.getByText(/answer was withheld/)).toBeVisible();
   await expect(panel.getByRole('link', { name: /FIX-MOTOR/ })).toBeVisible();
   await expect(panel.getByText(answer.answer, { exact: true })).toHaveCount(0);
@@ -229,7 +238,8 @@ test('fixture: cancel and company switch discard pending work, and the next scop
     // The browser may have already aborted the request.
     await route.fulfill({ json: answer }).catch(() => undefined);
   });
-  const { prompt, panel, ask } = await open(page);
+  const { prompt, panel, consent } = await open(page);
+  await consent.check();
   const status = panel.getByRole('status');
   await prompt.fill('Which parts have motor in their description?');
   for (const action of ['cancel', 'scope'] as const) {
@@ -237,7 +247,7 @@ test('fixture: cancel and company switch discard pending work, and the next scop
       (request) =>
         new URL(request.url()).pathname === goal && request.method() === 'POST',
     );
-    await ask.press('Enter');
+    await prompt.press('Enter');
     await sent;
     await expect(status).toHaveText(/Checking for an answer/);
     if (action === 'cancel') {

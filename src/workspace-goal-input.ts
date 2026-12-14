@@ -6,6 +6,7 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -43,6 +44,7 @@ import {
 import { ContextPanel } from './ui';
 import { WorkspaceArticleEvidence } from './workspace-article-evidence';
 import { WorkspaceAssistant } from './workspace-assistant';
+import { validAssistantQuestion } from './workspace-assistant-api';
 import {
   missingWorkspaceField,
   parseWorkspaceGoal,
@@ -79,6 +81,7 @@ const examples = [
   ['bom-explorer', 'bomFindGoal'],
   ['stock', 'workspaceGoalStockExample'],
   ['kanban', 'kanbanGoal'],
+  ['warehouses', 'warehouseGoalExample'],
 ] as const satisfies readonly (readonly [WorkspaceGoal['kind'], Message])[];
 
 const clarifications = {
@@ -108,6 +111,15 @@ type Clarification = (typeof clarifications)[MissingWorkspaceField];
 type LiteralResult = Awaited<ReturnType<typeof readArticleCatalog>>;
 const goalPrefix =
   /^(?:find|show|browse|compose|assign|record|explain|(?:re)?order|which|finde|zeige|durchsuche|erfasse|erkläre|bestell(?:e)?|welche|kundenaufträge finden)(?:\s|$)/iu;
+
+function requestedArticleTerm(text: string) {
+  const command = /^([\p{L}\d][\p{L}\d .-]{0,80}) suchen[.!]?$/iu.exec(
+    text.trim(),
+  );
+  if (!command) return null;
+  const term = command[1].trim();
+  return catalogSearchTerm(/^motoren$/iu.test(term) ? 'motor' : term);
+}
 
 @Component({
   selector: 'erp-workspace-goal',
@@ -146,7 +158,9 @@ const goalPrefix =
             #goalInput
             id="workspace-goal"
             [formControl]="input"
-            [attr.maxlength]="assistantEnabled() && expanded() ? 600 : 560"
+            [attr.maxlength]="
+              assistantEnabled() && allowAssistance() ? 600 : 560
+            "
             autocomplete="off"
             enterkeyhint="go"
             [placeholder]="t()('workspaceGoalPlaceholder')"
@@ -164,7 +178,7 @@ const goalPrefix =
           <button
             type="submit"
             class="primary"
-            [disabled]="busy()"
+            [disabled]="busy() || assistant()?.working()"
             [attr.aria-label]="t()('workspaceGoalOpen')"
             [attr.title]="t()('workspaceGoalOpen')"
           >
@@ -278,31 +292,29 @@ const goalPrefix =
             <erp-workspace-article-evidence [query]="evidenceQuery()" />
           }
           @if (assistantEnabled()) {
+            <label>
+              <input
+                type="checkbox"
+                [checked]="allowAssistance()"
+                (change)="setAssistance($event)"
+              />
+              {{ t()('assistantSessionConsent') }}
+            </label>
             <erp-workspace-assistant
               [open]="expanded()"
-              [question]="question()"
               (example)="fillAssistantExample(goalInput)"
-              (asked)="startAssistance()"
               (focusPrompt)="goalInput.focus()"
               (cleared)="input.reset(); startAssistance(); goalInput.focus()"
             />
-          } @else if (expanded()) {
+          } @else if (expanded() && legacyPilotEnabled()) {
             <erp-workspace-intent-pilot
               [question]="question()"
               (completed)="remember($event)"
             />
           }
-          @if (!assistantEnabled() || history().length) {
-            <h3>
-              {{
-                t()(
-                  assistantEnabled()
-                    ? 'assistantRecentGoals'
-                    : 'workspaceHistory'
-                )
-              }}
-            </h3>
-            @if (history().length) {
+          @if (history().length) {
+            <details>
+              <summary>{{ t()('assistantRecentGoals') }}</summary>
               <ol class="history">
                 @for (entry of history(); track entry) {
                   <li>
@@ -310,9 +322,7 @@ const goalPrefix =
                   </li>
                 }
               </ol>
-            } @else {
-              <p>{{ t()('workspaceHistoryEmpty') }}</p>
-            }
+            </details>
           }
           <ng-content />
           <erp-cost-forecast-proof />
@@ -500,6 +510,12 @@ export class WorkspaceGoalInput {
   protected readonly assistantEnabled = computed(
     () => this.identity.available()?.workspaceAssistant === true,
   );
+  protected readonly assistant = viewChild(WorkspaceAssistant);
+  protected readonly allowAssistance = signal(false);
+  protected readonly legacyPilotEnabled = computed(() => {
+    const config = this.identity.available();
+    return config?.workspaceIntentFixture || config?.workspaceIntentGateway;
+  });
   protected readonly articleEvidenceEnabled = computed(
     () => this.identity.available()?.workspaceArticleEvidence === true,
   );
@@ -658,6 +674,7 @@ export class WorkspaceGoalInput {
       this.notice.set(null);
       this.quoteOpened.set(false);
       this.history.set([]);
+      this.allowAssistance.set(false);
       this.expanded.set(false);
       this.interacting.set(false);
     });
@@ -720,6 +737,13 @@ export class WorkspaceGoalInput {
     this.clearLiteralSearch();
   }
 
+  protected setAssistance(event: Event) {
+    const consent =
+      event.target instanceof HTMLInputElement && event.target.checked;
+    this.allowAssistance.set(consent);
+    if (!consent) this.assistant()?.cancel();
+  }
+
   protected closeEntry(toggle: HTMLButtonElement) {
     this.expanded.set(false);
     toggle.focus();
@@ -765,14 +789,15 @@ export class WorkspaceGoalInput {
   }
 
   async submit() {
-    if (this.busy()) return;
+    if (this.busy() || this.assistant()?.working()) return;
     const preview = this.currentLiteralAttempt();
-    if (preview && preview.query === this.input.value.trim()) {
+    const text = this.input.value;
+    const requestedTerm = requestedArticleTerm(text);
+    if (preview && preview.query === (requestedTerm ?? text.trim())) {
       await this.openSearch(preview.query);
       return;
     }
     if (this.literalRequest) return;
-    const text = this.input.value;
     if (!text.trim()) {
       this.notice.set('workspaceGoalEmpty');
       return;
@@ -786,6 +811,10 @@ export class WorkspaceGoalInput {
         /^(?=.*\d)[a-z\d]+-[a-z\d-]+$/i.test(text.trim()),
     });
     const missing = goal ? null : missingWorkspaceField(text);
+    if (!goal && !missing && requestedTerm) {
+      await this.searchLiteral(requestedTerm);
+      return;
+    }
     const catalogTerm = !goal && !missing && this.isCatalogTerm(text);
     if (
       literal &&
@@ -807,6 +836,18 @@ export class WorkspaceGoalInput {
       }
     }
     if (!goal) {
+      if (
+        !missing &&
+        !pilotQuote(text) &&
+        this.assistantEnabled() &&
+        this.allowAssistance() &&
+        validAssistantQuestion(text)
+      ) {
+        this.startAssistance();
+        this.expanded.set(true);
+        await this.assistant()?.ask(text);
+        return;
+      }
       this.notice.set(
         missing ? clarifications[missing] : 'workspaceGoalClarify',
       );

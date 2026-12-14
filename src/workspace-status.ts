@@ -1,16 +1,21 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   LucideActivity,
   LucideBell,
   LucideInfo,
+  LucideLogIn,
+  LucideRotateCw,
   LucideTriangleAlert,
   LucideX,
 } from '@lucide/angular';
 import { version } from '../package.json';
 import { ApplicationHealth } from './application-health';
+import { ArticleApi } from './article-api';
+import { BrowserIdentity } from './browser-identity';
 import { Preferences } from './preferences';
+import { recordReturnTarget } from './record-links';
 import { WorkspaceNotificationInbox } from './workspace-notification-inbox';
 import { WorkspaceNotifications } from './workspace-notifications';
 
@@ -22,6 +27,8 @@ import { WorkspaceNotifications } from './workspace-notifications';
     LucideActivity,
     LucideBell,
     LucideInfo,
+    LucideLogIn,
+    LucideRotateCw,
     LucideTriangleAlert,
     LucideX,
     WorkspaceNotificationInbox,
@@ -56,6 +63,38 @@ import { WorkspaceNotifications } from './workspace-notifications';
         <span>{{ t()('shellHealthRestricted') }}</span>
       }
       <span class="desktop-status">{{ t()('shellActivityUnavailable') }}</span>
+      <div class="session-status">
+        <span role="status">
+          @if (api.accessExpired()) {
+            {{ t()('shellAccessExpired') }}
+          } @else if (api.accessExpiring()) {
+            {{ t()('shellAccessExpiring') }}
+          }
+        </span>
+        @if (api.accessExpired() || api.accessExpiring()) {
+          @if (identity.canRenew() && !api.accessExpired()) {
+            <button
+              type="button"
+              class="tertiary icon-button"
+              [title]="t()('shellRenewAccess')"
+              [attr.aria-label]="t()('shellRenewAccess')"
+              (click)="identity.renew()"
+            >
+              <svg lucideRotateCw aria-hidden="true"></svg>
+            </button>
+          } @else {
+            <a
+              class="button tertiary icon-button"
+              routerLink="/local-access"
+              [queryParams]="accessQuery()"
+              [title]="t()('workspaceAccess')"
+              [attr.aria-label]="t()('workspaceAccess')"
+            >
+              <svg lucideLogIn aria-hidden="true"></svg>
+            </a>
+          }
+        }
+      </div>
     </div>
     <button
       #detailsToggle
@@ -124,7 +163,8 @@ import { WorkspaceNotifications } from './workspace-notifications';
   `,
   styles: `
     .status-metadata,
-    .status-observations {
+    .status-observations,
+    .session-status {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
@@ -133,6 +173,14 @@ import { WorkspaceNotifications } from './workspace-notifications';
 
     .status-observations {
       flex: 1;
+    }
+
+    .session-status:not(:has(a, button)) {
+      display: contents;
+    }
+
+    .session-status > span:empty {
+      position: absolute;
     }
 
     .health-link,
@@ -236,6 +284,12 @@ import { WorkspaceNotifications } from './workspace-notifications';
   `,
 })
 export class WorkspaceStatus {
+  protected readonly api = inject(ArticleApi);
+  protected readonly identity = inject(BrowserIdentity);
+  private readonly router = inject(Router);
+  protected accessQuery() {
+    return { returnTo: recordReturnTarget(this.router.url) ?? undefined };
+  }
   readonly health = inject(ApplicationHealth);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;

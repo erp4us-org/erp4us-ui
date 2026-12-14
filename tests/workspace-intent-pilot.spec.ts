@@ -206,7 +206,11 @@ test('fixture: only the separate English send action transmits a complete questi
   await expect(
     pilot.getByRole('link', { name: 'NM-1000 — Eingangsbuchsen' }),
   ).toHaveAttribute('href', articleDetail);
-  await expect(pilot.getByText('Scope 1', { exact: true })).toBeVisible();
+  await expect(
+    pilot.getByText('Company and organization name unavailable (1)', {
+      exact: true,
+    }),
+  ).toBeVisible();
   expect(apiRequests).toEqual([`HEAD ${goalPath}`, `POST ${goalPath}`]);
 });
 
@@ -603,8 +607,8 @@ test('fixture: changing organization or closing the conversation clears assistan
   await openWorkspaceConversation(page);
   await expect(link).toHaveCount(0);
   await expect(
-    page.getByText('No completed requests in this scope yet.'),
-  ).toBeVisible();
+    page.getByText('Recent searches and goals', { exact: true }),
+  ).toHaveCount(0);
 });
 
 test('gateway profile: credential expiry prevents drill-down before the expiry timer redraws evidence', async ({

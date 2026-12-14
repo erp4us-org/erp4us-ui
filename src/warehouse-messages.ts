@@ -123,6 +123,10 @@ export const warehouseEn = {
   warehouseSignIn:
     'Sign in through Workspace access to read warehouses in your verified scope.',
   warehouseCatalog: 'Warehouse catalog',
+  warehouseGoalExample: 'Find warehouses CENTRAL',
+  warehouseStatus: 'Status',
+  warehouseRecordDetails: 'Warehouse record details',
+  warehouseStockFilters: 'Stock filters and exact reference',
   warehousePrefix: 'Start of warehouse code',
   warehouseSearch: 'Find by code prefix',
   warehouseFilter: 'Filter this page by name or code',
@@ -363,6 +367,10 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseSignIn:
     'Melden Sie sich über den Workspace-Zugang an, um Lager im bestätigten Bereich zu lesen.',
   warehouseCatalog: 'Lagerverzeichnis',
+  warehouseGoalExample: 'Lager finden CENTRAL',
+  warehouseStatus: 'Status',
+  warehouseRecordDetails: 'Details zum Lagerdatensatz',
+  warehouseStockFilters: 'Bestandsfilter und genaue Artikelreferenz',
   warehousePrefix: 'Anfang des Lagercodes',
   warehouseSearch: 'Nach Codeanfang suchen',
   warehouseFilter: 'Diese Seite nach Name oder Code filtern',

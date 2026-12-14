@@ -1,4 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { browserFixtureAccess } from './browser-fixture-profile';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { receiptRead, receiptSourceRead } from './purchase-receipt-api';
@@ -14,8 +15,7 @@ export interface Article extends Registration {
 export type Result = { article: Article } | { error: Message };
 export const isArticleId = (id: string) =>
   /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id);
-export const isLoopback = () =>
-  ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+export { isLoopback } from './browser-fixture-profile';
 export const validSku = (sku: string) => /^[A-Z0-9-]{1,32}$/.test(sku);
 
 export function decodeArticle(value: unknown): Article | null {
@@ -56,8 +56,14 @@ interface Grant {
   tenant_id: string;
   organization_id: string;
   permissions: string[];
-  tenant_name?: unknown;
-  organization_name?: unknown;
+  tenant_name?: string;
+  organization_name?: string;
+}
+interface VerifiedSession {
+  actorId?: string;
+  displayName?: string;
+  grants: Grant[];
+  platform: string[];
 }
 const fixtureScope = {
   tenant_id: 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
@@ -85,6 +91,22 @@ function sessionDisplayName(value: unknown): string | undefined {
   return name;
 }
 
+function accessTokenDeadline(token: string): number | undefined {
+  // Used for browser expiry only. The owner verifies the token and its grants.
+  try {
+    const part = token.split('.')[1];
+    if (!part) return undefined;
+    const { exp } = JSON.parse(
+      atob(part.replace(/-/g, '+').replace(/_/g, '/')),
+    );
+    if (typeof exp === 'number' && Number.isSafeInteger(exp * 1000))
+      return exp * 1000;
+  } catch {
+    // Opaque fixture tokens have no local deadline.
+  }
+  return undefined;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ArticleApi {
   private readonly preferences = inject(Preferences);
@@ -99,11 +121,17 @@ export class ArticleApi {
   >(undefined);
   private readonly manualCredential = signal(false);
   readonly usingManualCredential = this.manualCredential.asReadonly();
-  private expiresAt = Infinity;
+  private readonly deadline = signal<number | undefined>(undefined);
+  readonly accessExpiresAt = this.deadline.asReadonly();
+  readonly accessExpired = this.credentialExpired.asReadonly();
+  private readonly nearingExpiry = signal(false);
+  readonly accessExpiring = this.nearingExpiry.asReadonly();
   private expiryTimer?: ReturnType<typeof setTimeout>;
   private pending?: AbortController;
   readonly hasCredential = computed(() => Boolean(this.credential()));
-  readonly grants = this.verifiedGrants.asReadonly();
+  readonly grants = computed(() =>
+    this.freshCredential() ? this.verifiedGrants() : [],
+  );
   readonly grant = computed(() => this.grants()[this.selected()]);
   readonly selectedIndex = this.selected.asReadonly();
   readonly canPlan = computed(
@@ -252,7 +280,12 @@ export class ArticleApi {
   );
   readonly credentialGeneration = this.sessionVersion.asReadonly();
   readonly scopedContext = computed(
-    () => [this.sessionVersion(), this.selected()] as const,
+    () =>
+      [
+        this.sessionVersion(),
+        this.selected(),
+        this.credentialExpired(),
+      ] as const,
   );
   private readonly diagnosticsLifetime = signal(new AbortController());
   readonly diagnosticsContext = computed(
@@ -267,7 +300,7 @@ export class ArticleApi {
   }
 
   setCredential(value: string) {
-    if (!isLoopback() || !value.trim()) return false;
+    if (!browserFixtureAccess() || !value.trim()) return false;
     this.clearCredential();
     this.manualCredential.set(true);
     this.setSessionToken(value.trim());
@@ -285,11 +318,60 @@ export class ArticleApi {
     return false;
   }
 
+  async renewAccessToken(
+    token: string,
+    generation: number,
+    signal: AbortSignal,
+  ) {
+    const previous = this.verifiedSession();
+    const expiry = accessTokenDeadline(token);
+    if (generation !== this.credentialGeneration() || !previous || !expiry)
+      return false;
+    const next = await this.verifySession(token, signal);
+    if (
+      signal.aborted ||
+      generation !== this.credentialGeneration() ||
+      Date.now() >= expiry
+    )
+      return false;
+    if (!next || next.actorId !== previous.actorId) return false;
+    const selected = this.verifiedGrants()[this.selected()];
+    const selectedIndex = selected
+      ? next.grants.findIndex(
+          (grant) =>
+            grant.tenant_id === selected.tenant_id &&
+            grant.organization_id === selected.organization_id,
+        )
+      : 0;
+    if (selectedIndex === -1) {
+      // Do not redirect in-progress work into a different scope.
+      this.clearCredential();
+      return false;
+    }
+    if (
+      JSON.stringify(next.grants) !== JSON.stringify(this.verifiedGrants()) ||
+      JSON.stringify(next.platform) !== JSON.stringify(this.verifiedPlatform())
+    ) {
+      this.invalidateDiagnostics();
+      this.sessionVersion.update((version) => version + 1);
+      this.verifiedGrants.set(next.grants);
+      this.verifiedPlatform.set(next.platform);
+      this.selected.set(selectedIndex);
+    }
+    this.verifiedSession.set({
+      actorId: next.actorId,
+      displayName: next.displayName,
+    });
+    this.setSessionToken(token);
+    return true;
+  }
+
   clearCredential() {
     this.invalidateDiagnostics();
     this.pending?.abort();
     clearTimeout(this.expiryTimer);
-    this.expiresAt = Infinity;
+    this.deadline.set(undefined);
+    this.nearingExpiry.set(false);
     this.credentialExpired.set(false);
     this.manualCredential.set(false);
     this.sessionVersion.update((version) => version + 1);
@@ -300,42 +382,37 @@ export class ArticleApi {
     this.selected.set(0);
   }
   credentialStillCurrent() {
-    return this.hasCredential() && Date.now() < this.expiresAt;
+    return this.hasCredential() && Date.now() < (this.deadline() ?? Infinity);
   }
 
   private setSessionToken(token: string) {
+    clearTimeout(this.expiryTimer);
     this.credential.set(token);
-    // Only suppress expired-token UI. The server still verifies the token and
-    // grants; claims read here never grant access. Opaque fixture tokens work too.
-    try {
-      const part = token.split('.')[1];
-      const { exp } = JSON.parse(
-        atob(part.replace(/-/g, '+').replace(/_/g, '/')),
-      );
-      if (
-        typeof exp !== 'number' ||
-        !Number.isSafeInteger(exp) ||
-        !Number.isSafeInteger(exp * 1000)
-      )
-        return;
-      this.expiresAt = exp * 1000;
-      this.watchExpiry();
-    } catch {
-      /* No local expiry information. */
-    }
+    this.deadline.set(accessTokenDeadline(token));
+    this.credentialExpired.set(false);
+    this.nearingExpiry.set(false);
+    this.watchExpiry();
   }
 
   private watchExpiry() {
-    const delay = this.expiresAt - Date.now();
+    const deadline = this.deadline();
+    if (deadline === undefined) return;
+    const delay = deadline - Date.now();
+    const noticeWindow = 60_000;
     if (delay <= 0) {
       this.credentialExpired.set(true);
-      this.verifiedSession.set(undefined);
+      this.nearingExpiry.set(false);
       this.invalidateDiagnostics();
-    } else
+    } else {
+      this.nearingExpiry.set(delay <= noticeWindow);
       this.expiryTimer = setTimeout(
         () => this.watchExpiry(),
-        Math.min(delay, 2_147_483_647),
+        Math.min(
+          delay > noticeWindow ? delay - noticeWindow : delay,
+          2_147_483_647,
+        ),
       );
+    }
   }
   selectGrant(index: number) {
     if (this.grants()[index] && index !== this.selected()) {
@@ -358,12 +435,14 @@ export class ArticleApi {
     const company = sessionDisplayName(verified.tenant_name);
     const organization = sessionDisplayName(verified.organization_name);
     if (company && organization) return `${company} / ${organization}`;
-    const numbered = `${this.preferences.t()('shellScopeNumber')} ${index + 1}`;
-    const name = company ?? organization;
-    return name ? `${name} · ${numbered}` : numbered;
+    // The ordinal only distinguishes unnamed options in this session.
+    const unnamed = `${fallback} (${index + 1})`;
+    return company ?? organization ?? unnamed;
   }
   requestHeaders(): Record<string, string> {
-    const scope = this.grant() ?? fixtureScope;
+    const scope =
+      this.grant() ?? (this.usingManualCredential() ? fixtureScope : undefined);
+    if (!scope) return this.bearerHeaders();
     return {
       ...this.bearerHeaders(),
       'X-Erp4us-Tenant': scope.tenant_id,
@@ -371,12 +450,32 @@ export class ArticleApi {
     };
   }
   bearerHeaders() {
-    return { Authorization: `Bearer ${this.credential()}` };
+    return {
+      Authorization: this.credentialStillCurrent()
+        ? `Bearer ${this.credential()}`
+        : '',
+    };
   }
   private async readGrants(token: string): Promise<boolean> {
     const pending = new AbortController();
     this.pending = pending;
-    const signal = AbortSignal.any([pending.signal, AbortSignal.timeout(5000)]);
+    const session = await this.verifySession(token, pending.signal);
+    if (!session || pending.signal.aborted) return false;
+    this.verifiedGrants.set(session.grants);
+    this.verifiedPlatform.set(session.platform);
+    if (session.actorId && this.credentialStillCurrent())
+      this.verifiedSession.set({
+        actorId: session.actorId,
+        displayName: session.displayName,
+      });
+    return session.grants.length > 0 || session.platform.length > 0;
+  }
+
+  private async verifySession(
+    token: string,
+    lifetime: AbortSignal,
+  ): Promise<VerifiedSession | null> {
+    const signal = AbortSignal.any([lifetime, AbortSignal.timeout(5000)]);
     try {
       const response = await fetch('/v1/session', {
         headers: { Authorization: `Bearer ${token}` },
@@ -384,7 +483,7 @@ export class ArticleApi {
         redirect: 'error',
         signal,
       });
-      if (!response.ok) return false;
+      if (!response.ok) return null;
       const principal: {
         actor_id?: unknown;
         display_name?: unknown;
@@ -392,44 +491,43 @@ export class ArticleApi {
         platform_permissions?: string[];
       } = await response.json();
       if (!signal.aborted && principal && Array.isArray(principal.grants)) {
-        this.verifiedGrants.set(
-          principal.grants.filter(
-            (grant) =>
-              grant &&
-              isArticleId(grant.tenant_id) &&
-              isArticleId(grant.organization_id) &&
-              Array.isArray(grant.permissions) &&
-              grant.permissions.every(
-                (permission) => typeof permission === 'string',
-              ),
-          ),
-        );
-        if (Array.isArray(principal.platform_permissions)) {
-          this.verifiedPlatform.set(
-            principal.platform_permissions.filter(
-              (permission) => typeof permission === 'string',
-            ),
-          );
-        }
-        this.verifiedSession.set(
-          this.credentialStillCurrent() &&
+        return {
+          grants: principal.grants
+            .filter(
+              (grant) =>
+                grant &&
+                isArticleId(grant.tenant_id) &&
+                isArticleId(grant.organization_id) &&
+                Array.isArray(grant.permissions) &&
+                grant.permissions.every(
+                  (permission) => typeof permission === 'string',
+                ),
+            )
+            .map((grant) => ({
+              tenant_id: grant.tenant_id,
+              organization_id: grant.organization_id,
+              permissions: [...grant.permissions].sort(),
+              tenant_name: sessionDisplayName(grant.tenant_name),
+              organization_name: sessionDisplayName(grant.organization_name),
+            })),
+          platform: Array.isArray(principal.platform_permissions)
+            ? principal.platform_permissions
+                .filter((permission) => typeof permission === 'string')
+                .sort()
+            : [],
+          actorId:
             typeof principal.actor_id === 'string' &&
             isArticleId(principal.actor_id)
-            ? {
-                actorId: principal.actor_id.toLowerCase(),
-                displayName: sessionDisplayName(principal.display_name),
-              }
-            : undefined,
-        );
-        return (
-          this.verifiedGrants().length > 0 || this.verifiedPlatform().length > 0
-        );
+              ? principal.actor_id.toLowerCase()
+              : undefined,
+          displayName: sessionDisplayName(principal.display_name),
+        };
       }
     } catch {
       // No verified grants are exposed on failure. The original local fixture
       // flow may still display a request error from the owning service.
     }
-    return false;
+    return null;
   }
   register(article: Registration) {
     if (!this.canRegisterArticles())

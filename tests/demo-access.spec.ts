@@ -6,23 +6,26 @@ for (const scenario of [
     locale: 'en',
     width: 1280,
     action: 'Sign in with Keycloak',
-    guidance: /Sign out before trying another account\./,
+    guidance: /Sign out before switching accounts\./,
+    unavailable: 'Sign-in is unavailable. Contact your administrator.',
   },
   {
     locale: 'de',
     width: 360,
     action: 'Mit Keycloak anmelden',
-    guidance: /Melde dich ab, bevor du ein anderes Konto verwendest\./,
+    guidance: /Melde dich vor einem Kontowechsel ab\./,
+    unavailable:
+      'Die Anmeldung ist nicht verfügbar. Wende dich an deine Administration.',
   },
 ]) {
-  test(`preview sign-in guidance describes the action in ${scenario.locale}`, async ({
+  test(`ordinary sign-in never offers a pasted credential in ${scenario.locale}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: scenario.width, height: 800 });
-    await page.addInitScript(
-      (locale) => localStorage.setItem('erp4us.ui.locale', locale),
-      scenario.locale,
-    );
+    await page.addInitScript((locale) => {
+      localStorage.setItem('erp4us.ui.locale', locale);
+      localStorage.removeItem('erp4us.browser-fixture-access');
+    }, scenario.locale);
     await page.route('**/demo-oidc.json', (route) =>
       route.fulfill({
         json: {
@@ -48,7 +51,8 @@ for (const scenario of [
       route.fulfill({ status: 404 }),
     );
     await page.reload();
-    await expect(page.locator('#credential')).toBeVisible();
+    await expect(page.getByText(scenario.unavailable)).toBeVisible();
+    await expect(page.locator('#credential')).toHaveCount(0);
     await expect(signIn).toHaveCount(0);
     await expect(page.getByText(scenario.guidance)).toHaveCount(0);
   });

@@ -165,15 +165,17 @@
       </select>
       @if (loopback || identity.available()) {
         <div class="workspace-account-actions">
-          <a
-            class="button"
-            routerLink="/local-access"
-            [queryParams]="accessQuery()"
-            (click)="settings.hidePopover()"
-          >
-            <svg lucideLogIn aria-hidden="true"></svg
-            >{{ t()(loopback ? 'access' : 'workspaceAccess') }}
-          </a>
+          @if (!api.signedIn() || api.usingManualCredential()) {
+            <a
+              class="button"
+              routerLink="/local-access"
+              [queryParams]="accessQuery()"
+              (click)="settings.hidePopover()"
+            >
+              <svg lucideLogIn aria-hidden="true"></svg
+              >{{ t()('workspaceAccess') }}
+            </a>
+          }
           @if (identity.available() && api.hasCredential()) {
             <button
               type="button"
@@ -227,7 +229,7 @@
       @if (module.groups.length) {
         <nav
           #secondaryNav
-          class="secondary"
+          class="secondary-nav"
           id="secondary"
           [hidden]="!secondaryOpen()"
           [attr.aria-label]="t()(module.label)"

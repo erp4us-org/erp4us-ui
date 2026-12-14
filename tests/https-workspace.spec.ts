@@ -41,6 +41,7 @@ async function login(
   page: Page,
   user: 'production' | 'auditor' | 'model-operator' | 'model-reader',
   target = `${workspace}/`,
+  beforeEntry?: () => Promise<void>,
 ) {
   const accounts: Record<typeof user, string> = JSON.parse(
     readFileSync(accountsPath, 'utf8'),
@@ -51,7 +52,7 @@ async function login(
       new URL(request.url()).pathname ===
       '/realms/erp4us-preview/protocol/openid-connect/auth',
   );
-  await fillKeycloakLogin(page, issuer, user, accounts[user]);
+  await fillKeycloakLogin(page, issuer, user, accounts[user], beforeEntry);
   const params = new URL((await authorizationRequest).url()).searchParams;
   expect(params.get('redirect_uri')).toBe(`${workspace}/auth/callback`);
   expect(params.get('code_challenge_method')).toBe('S256');
@@ -90,7 +91,7 @@ test('real HTTPS: sign-in returns to a scoped attribute authoring link and still
 
 test('real HTTPS: sign in, register and find an Article, sign out, switch account and enforce scope', async ({
   page,
-}) => {
+}, testInfo) => {
   test.setTimeout(60_000);
   const configResponse = page.waitForResponse(`${workspace}/demo-oidc.json`);
   await page.goto(workspace);
@@ -99,7 +100,30 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   await expect(settings).toHaveAccessibleName('Personal settings');
   await openWorkspaceAccess(page, { hosted: true });
   await expect(page.locator('#credential')).toHaveCount(0);
-  await login(page, 'production');
+  await login(page, 'production', undefined, async () => {
+    const sourceSha = process.env.ERP4US_HTTPS_UI_SHA;
+    const setup =
+      'Pinned Keycloak in the disposable HTTPS profile, before entering any account data';
+    await expect(page.locator('#username')).toBeEmpty();
+    await expect(page.locator('#password')).toBeEmpty();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await captureDesignReference(
+      page,
+      testInfo,
+      'workspace-https-keycloak-desktop',
+      setup,
+      sourceSha,
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    await captureDesignReference(
+      page,
+      testInfo,
+      'workspace-https-keycloak-mobile',
+      setup,
+      sourceSha,
+    );
+    await page.setViewportSize({ width: 1280, height: 720 });
+  });
   await expect(settings).toHaveAccessibleName('Personal settings · Signed in');
   const selectedScope = page
     .getByLabel('Company and organization')
@@ -717,7 +741,10 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
 
   await workspaceConversation(page).press('Enter');
   const panel = page.locator('#workspace-goal-entry');
-  const ask = panel.getByRole('button', { name: 'Ask Workspace' });
+  const consent = panel.getByRole('checkbox', {
+    name: /Allow model assistance/,
+  });
+  await consent.check();
   await goal.fill('Which parts mention DeskProof motor?');
   const probeReply = page.waitForResponse(
     (response) =>
@@ -729,7 +756,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
       response.url() === workspace + goalPath &&
       response.request().method() === 'POST',
   );
-  await ask.press('Enter');
+  await goal.press('Enter');
   const probe = await probeReply;
   expect(probe.status()).toBe(204);
   expect(probe.headers()['x-erp4us-workspace-assistant-contract']).toBe(
@@ -867,8 +894,10 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   await workspaceConversation(page).press('Enter');
   await expect(evidence).toHaveCount(0);
   await expect(goal).toHaveValue('');
+  await expect(consent).not.toBeChecked();
+  await consent.check();
   await goal.fill('Which parts mention DeskProof motor?');
-  await ask.press('Enter');
+  await goal.press('Enter');
   await expect(panel.getByRole('status')).toHaveText(
     'Model assistance is disabled in this scope.',
   );

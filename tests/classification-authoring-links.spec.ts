@@ -52,7 +52,7 @@ const editors = [
 async function signInFromEditor(page: Page, target: string) {
   await personalSettings(page).press('Enter');
   const access = page.getByRole('banner').getByRole('link', {
-    name: /^(Local demo access|Lokaler Demo-Zugang)$/,
+    name: /^(Workspace access|Arbeitsbereich-Zugang)$/,
   });
   await expect(access).toHaveAttribute(
     'href',

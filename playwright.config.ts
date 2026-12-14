@@ -17,7 +17,21 @@ const stockRunMock = process.env.ERP4US_STOCK_RUN_MOCK_E2E === '1';
 
 export default defineConfig({
   testDir: './tests',
-  use: { baseURL: url, locale: 'en-US' },
+  use: {
+    baseURL: url,
+    locale: 'en-US',
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: url,
+          localStorage: [
+            { name: 'erp4us.browser-fixture-access', value: 'enabled' },
+          ],
+        },
+      ],
+    },
+  },
   webServer:
     process.env.ERP4US_E2E_STATIC_RUNTIME === '1'
       ? undefined

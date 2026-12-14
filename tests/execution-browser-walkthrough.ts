@@ -201,7 +201,7 @@ export function executionWalkthrough(
     await page.reload();
     await expect(
       page.getByText(
-        'Sign in through Local demo access to review this saved run.',
+        'Sign in through Workspace access to review this saved run.',
       ),
     ).toBeVisible();
     await openWorkspaceAccess(page);
@@ -288,7 +288,7 @@ export function executionWalkthrough(
     await page.goto(`${origin}${bookmark}`);
     await expect(
       page.getByText(
-        /Sign in through Local demo access to review this saved dispatch/,
+        /Sign in through Workspace access to review this saved dispatch/,
       ),
     ).toBeVisible();
     await openWorkspaceAccess(page);

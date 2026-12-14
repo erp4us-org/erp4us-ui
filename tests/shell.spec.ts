@@ -1,8 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { personalSettings } from './support/workspace-preferences';
+import { stubWorkspaceSignIn } from './support/stock-threshold-signin';
 
-test('keyboard navigation, focus, fixed demo context and persistent preferences', async ({
+test('keyboard navigation, focus, unsigned context and persistent preferences', async ({
   page,
 }) => {
   await page.goto('/');
@@ -12,7 +13,7 @@ test('keyboard navigation, focus, fixed demo context and persistent preferences'
   ).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
-  await expect(page.getByRole('banner')).toContainText('Fixed demo scope');
+  await expect(page.getByRole('banner')).toContainText('No company selected');
   await expect(page.getByLabel('Demo token')).toHaveCount(0);
   await page.getByRole('link', { name: 'Open products' }).press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
@@ -69,7 +70,9 @@ test('keyboard navigation, focus, fixed demo context and persistent preferences'
   }
   await page.keyboard.press('Tab');
   await expect(
-    page.getByRole('banner').getByRole('link', { name: 'Lokaler Demo-Zugang' }),
+    page
+      .getByRole('banner')
+      .getByRole('link', { name: 'Arbeitsbereich-Zugang' }),
   ).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(
@@ -226,6 +229,86 @@ async function openScopedWorkspace(page: Page) {
   await expect(page.getByLabel('Company and organization')).toBeVisible();
   await page.getByRole('link', { name: 'erp4us' }).click();
 }
+
+test('ordinary OIDC sign-in renews on activity and never treats access expiry as idle timeout', async ({
+  page,
+}) => {
+  const now = new Date('2026-01-01T12:00:00Z');
+  await page.clock.install({ time: now });
+  const accessToken = (seconds: number) =>
+    `fixture.${Buffer.from(JSON.stringify({ exp: now.valueOf() / 1000 + seconds })).toString('base64url')}.unsigned`;
+  const first = accessToken(120);
+  const renewed = accessToken(240);
+  await stubWorkspaceSignIn(page, first);
+  const sessionReads: string[] = [];
+  await page.route('**/v1/session', (route) => {
+    const bearer = route.request().headers()['authorization'];
+    sessionReads.push(
+      bearer === `Bearer ${first}`
+        ? 'initial'
+        : bearer === `Bearer ${renewed}`
+          ? 'renewed'
+          : 'unexpected',
+    );
+    return route.fulfill({
+      json: {
+        actor_id: actorId,
+        display_name: 'Robin Example',
+        grants: workspaceGrants,
+      },
+    });
+  });
+  let renewals = 0;
+  await page.route('**/protocol/openid-connect/token', (route) => {
+    const request = new URLSearchParams(route.request().postData() ?? '');
+    const refreshing = request.get('grant_type') === 'refresh_token';
+    const headers = { 'Access-Control-Allow-Origin': 'http://127.0.0.1:4200' };
+    if (refreshing && ++renewals > 1)
+      return route.fulfill({
+        status: 400,
+        headers,
+        json: { error: 'invalid_grant' },
+      });
+    return route.fulfill({
+      headers,
+      json: {
+        access_token: refreshing ? renewed : first,
+        refresh_token: refreshing
+          ? 'rotated-fixture-refresh'
+          : 'fixture-refresh',
+        token_type: 'Bearer',
+      },
+    });
+  });
+  await page.goto('/local-access');
+  await expect(page.getByLabel('Demo token')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
+  await expect(page).toHaveURL('/');
+  await expect(personalSettings(page)).toHaveAccessibleName(
+    'Personal settings · Robin Example',
+  );
+  const prompt = page.getByLabel('What do you want to do?');
+  await prompt.fill('motor');
+  const footer = page.getByRole('contentinfo');
+  await page.clock.fastForward(70_000);
+  await expect(
+    footer.getByText('Sign-in access needs renewal soon.'),
+  ).toBeVisible();
+  expect(renewals).toBe(0);
+  await prompt.press('ArrowLeft');
+  await expect.poll(() => sessionReads).toEqual(['initial', 'renewed']);
+  await expect(
+    footer.getByText('Sign-in access needs renewal soon.'),
+  ).toHaveCount(0);
+  await expect(prompt).toHaveValue('motor');
+  await page.clock.fastForward(120_000);
+  await footer.getByRole('button', { name: 'Renew sign-in access' }).click();
+  await expect.poll(() => renewals).toBe(2);
+  await page.clock.fastForward(60_000);
+  await expect(footer.getByText('Sign in again to continue.')).toBeVisible();
+  await expect(prompt).toHaveCount(0);
+  await expect(page).toHaveURL('/');
+});
 
 test('personal settings show only a current owner-verified session', async ({
   page,
@@ -388,7 +471,9 @@ test('a long verified display name stays plain text and usable in the mobile set
   await expect(scope.locator('option').first()).toHaveText(
     `${company} / Assembly and Distribution`,
   );
-  await expect(scope.locator('option').last()).toHaveText('Scope 2');
+  await expect(scope.locator('option').last()).toHaveText(
+    'Company and organization name unavailable (2)',
+  );
   const search = header.getByRole('search');
   await expect(search).toHaveCount(1);
   for (const viewport of [320, 390, 901, 1440]) {
@@ -461,7 +546,7 @@ test('the verified workspace goal is separate from header preferences', async ({
   await expect(
     header
       .getByRole('region', { name: 'Personal settings' })
-      .getByRole('link', { name: 'Local demo access' }),
+      .getByRole('link', { name: 'Workspace access' }),
   ).toBeVisible();
   await expect(goal).toBeVisible();
   await expect(
@@ -504,7 +589,7 @@ test('mobile Workspace keeps verified scope, search and content usable in EN and
     await expect(settings).toBeInViewport({ ratio: 1 });
     await expect(
       settings.getByRole('link', {
-        name: locale === 'en' ? 'Local demo access' : 'Lokaler Demo-Zugang',
+        name: locale === 'en' ? 'Workspace access' : 'Arbeitsbereich-Zugang',
       }),
     ).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('Escape');

@@ -122,9 +122,14 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
     .getByRole('link', { name: `NovaMotion inbound · ${code}` })
     .click();
   await expect(page).toHaveURL(bookmark);
+  const recordDetails = main.getByText('Warehouse record details', {
+    exact: true,
+  });
+  await recordDetails.click();
   await expect(
     main.getByText('Linked to existing Inventory warehouse', { exact: false }),
   ).toBeVisible();
+  await recordDetails.click();
   await expect(main.getByText('General', { exact: true })).toBeVisible();
   async function createBin(binCode: string, name: string) {
     await action('Add location').click();
@@ -168,9 +173,11 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   await expect(
     main.getByRole('heading', { name: 'NovaMotion main warehouse' }),
   ).toBeVisible();
+  await recordDetails.click();
   await expect(
-    main.getByText('Layout revision 5', { exact: false }),
+    recordDetails.locator('..').getByText('5', { exact: true }),
   ).toBeVisible();
+  await recordDetails.click();
 
   const stock = main.getByRole('region', { name: 'Recorded stock' });
   const location = stock.getByRole('combobox', {

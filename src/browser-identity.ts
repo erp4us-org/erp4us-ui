@@ -95,6 +95,15 @@ export class BrowserIdentity {
   private readonly api = inject(ArticleApi);
   private readonly configuration = signal<Settings | null>(null);
   private loading: Promise<Settings | null> | null = null;
+  private renewal: {
+    token: string;
+    settings: Settings;
+    generation: number;
+  } | null = null;
+  private renewing?: AbortController;
+  private retryRenewalAt = 0;
+  private readonly refreshAvailable = signal(false);
+  readonly canRenew = this.refreshAvailable.asReadonly();
   readonly available = this.configuration.asReadonly();
   readonly executionPreview = computed(
     () => this.configuration()?.executionPreview === true,
@@ -360,41 +369,130 @@ export class BrowserIdentity {
           params.get('iss') !== config.issuer)
       )
         return null;
-      const response = await fetch(
-        `${config.issuer}/protocol/openid-connect/token`,
-        {
-          method: 'POST',
-          credentials: 'omit',
-          cache: 'no-store',
-          redirect: 'error',
-          signal: AbortSignal.timeout(15000),
-          body: new URLSearchParams({
-            grant_type: 'authorization_code',
-            client_id: CLIENT_ID,
-            code,
-            code_verifier: pending.verifier,
-            redirect_uri: config.workspaceOrigin + authCallbackPath,
-          }),
-        },
+      const result = await this.requestToken(
+        config,
+        new URLSearchParams({
+          grant_type: 'authorization_code',
+          client_id: CLIENT_ID,
+          code,
+          code_verifier: pending.verifier,
+          redirect_uri: config.workspaceOrigin + authCallbackPath,
+        }),
+        AbortSignal.timeout(15000),
       );
-      if (!response.ok) return null;
-      const result: { access_token?: string; token_type?: string } =
-        await response.json();
-      if (
-        !result ||
-        typeof result.access_token !== 'string' ||
-        result.access_token.length > 8192 ||
-        result.token_type?.toLowerCase() !== 'bearer'
-      )
+      if (!result || !(await this.api.acceptAccessToken(result.accessToken)))
         return null;
-      if (!(await this.api.acceptAccessToken(result.access_token))) return null;
+      this.rememberRenewal(config, result.refreshToken);
       return recordReturnTarget(pending.returnTarget) ?? '/';
     } catch {
       return null;
     }
   }
 
+  private async requestToken(
+    settings: Settings,
+    body: URLSearchParams,
+    signal: AbortSignal,
+  ) {
+    const response = await fetch(
+      `${settings.issuer}/protocol/openid-connect/token`,
+      {
+        method: 'POST',
+        credentials: 'omit',
+        cache: 'no-store',
+        redirect: 'error',
+        signal,
+        body,
+      },
+    );
+    if (!response.ok) return null;
+    const result = await readBoundedJson(response, 32768);
+    if (
+      !result ||
+      typeof result !== 'object' ||
+      !('access_token' in result) ||
+      typeof result.access_token !== 'string' ||
+      !result.access_token ||
+      result.access_token.length > 8192 ||
+      !('token_type' in result) ||
+      typeof result.token_type !== 'string' ||
+      result.token_type.toLowerCase() !== 'bearer'
+    )
+      return null;
+    const refresh =
+      'refresh_token' in result ? result.refresh_token : undefined;
+    return {
+      accessToken: result.access_token,
+      refreshToken:
+        typeof refresh === 'string' && refresh.length <= 8192
+          ? refresh
+          : undefined,
+    };
+  }
+
+  private rememberRenewal(settings: Settings, token?: string) {
+    this.renewal = token
+      ? { token, settings, generation: this.api.credentialGeneration() }
+      : null;
+    this.refreshAvailable.set(!!this.renewal);
+  }
+
+  onActivity(event: Event) {
+    if (event.isTrusted && !document.hidden && this.api.accessExpiring())
+      void this.renew();
+  }
+
+  async renew(): Promise<void> {
+    const renewal = this.renewal;
+    if (
+      !renewal ||
+      renewal.generation !== this.api.credentialGeneration() ||
+      this.renewing ||
+      Date.now() < this.retryRenewalAt
+    )
+      return;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([
+      controller.signal,
+      AbortSignal.timeout(15000),
+    ]);
+    this.renewing = controller;
+    this.retryRenewalAt = Date.now() + 10_000;
+    try {
+      const result = await this.requestToken(
+        renewal.settings,
+        new URLSearchParams({
+          grant_type: 'refresh_token',
+          client_id: CLIENT_ID,
+          refresh_token: renewal.token,
+        }),
+        signal,
+      );
+      if (!result) {
+        if (this.renewal === renewal) this.rememberRenewal(renewal.settings);
+        return;
+      }
+      const renewed = await this.api.renewAccessToken(
+        result.accessToken,
+        renewal.generation,
+        signal,
+      );
+      if (this.renewal === renewal)
+        this.rememberRenewal(
+          renewal.settings,
+          renewed ? (result.refreshToken ?? renewal.token) : undefined,
+        );
+    } catch {
+      // Transport failures leave the existing access credential on its own expiry.
+    } finally {
+      if (this.renewing === controller) this.renewing = undefined;
+    }
+  }
+
   signOut() {
+    this.renewing?.abort();
+    this.renewal = null;
+    this.refreshAvailable.set(false);
     this.api.clearCredential();
     sessionStorage.removeItem(PENDING);
     const config = this.configuration();

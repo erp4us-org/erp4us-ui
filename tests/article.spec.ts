@@ -60,9 +60,7 @@ test('real API: keyboard registration, duplicate recovery and retrieval after re
   await expect(nameInput).toHaveValue('Steel bracket');
 
   await page.goto(detailUrl);
-  await expect(page.getByRole('status')).toHaveText(
-    'Set a local demo credential first.',
-  );
+  await expect(page.getByRole('status')).toHaveText('Sign in to continue.');
   await openWorkspaceAccess(page);
   await expect(page.getByLabel('Demo token')).toBeEmpty();
   await page.getByLabel('Demo token').fill(token);
