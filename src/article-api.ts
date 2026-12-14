@@ -122,7 +122,6 @@ export class ArticleApi {
   private readonly manualCredential = signal(false);
   readonly usingManualCredential = this.manualCredential.asReadonly();
   private readonly deadline = signal<number | undefined>(undefined);
-  readonly accessExpiresAt = this.deadline.asReadonly();
   readonly accessExpired = this.credentialExpired.asReadonly();
   private readonly nearingExpiry = signal(false);
   readonly accessExpiring = this.nearingExpiry.asReadonly();

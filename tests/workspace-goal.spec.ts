@@ -641,7 +641,7 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
   ).toBeVisible();
   await expect(
     page.locator('main dd', {
-      hasText: /^Company and organization name unavailable \(1\)$/,
+      hasText: /^Scope name unavailable \(1\)$/,
     }),
   ).toBeVisible();
   await capture(page, 'search-from-global-prompt');

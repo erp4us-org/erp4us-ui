@@ -100,7 +100,7 @@ test('fixture: the shared prompt opens and restores scoped owner evidence by key
   await page.setViewportSize({ width: 1440, height: 900 });
   const { prompt, panel, consent } = await open(page);
   await expect(
-    panel.getByText('Company and organization name unavailable (1)', {
+    panel.getByText('Scope name unavailable (1)', {
       exact: true,
     }),
   ).toBeVisible();

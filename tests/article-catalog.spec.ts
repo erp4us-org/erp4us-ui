@@ -301,7 +301,7 @@ for (const viewport of [
     await conversation.click();
     await expect(
       header.getByText('AI assistance is unavailable', { exact: false }),
-    ).toBeVisible();
+    ).toHaveCount(0);
     await conversation.press('Escape');
     await expect(conversation).toBeFocused();
     await expect(conversation).toHaveAttribute('aria-expanded', 'false');

@@ -135,7 +135,7 @@ for (const mode of ['off', 'both'] as const) {
       page.getByText('AI assistance is unavailable in this scope.', {
         exact: false,
       }),
-    ).toBeVisible();
+    ).toHaveCount(0);
     await workspaceConversation(page).press('Escape');
     await question.fill(english);
     await question.press('Enter');
@@ -207,7 +207,7 @@ test('fixture: only the separate English send action transmits a complete questi
     pilot.getByRole('link', { name: 'NM-1000 — Eingangsbuchsen' }),
   ).toHaveAttribute('href', articleDetail);
   await expect(
-    pilot.getByText('Company and organization name unavailable (1)', {
+    pilot.getByText('Scope name unavailable (1)', {
       exact: true,
     }),
   ).toBeVisible();
@@ -235,6 +235,7 @@ test('fixture: a missing route marker prevents any POST even after opt-in', asyn
       hasText: 'The workspace fixture route is unavailable.',
     }),
   ).toBeVisible();
+  await page.getByText('Recent searches and goals', { exact: true }).click();
   await expect(
     page.getByText('Assistance did not return a result.', {
       exact: false,

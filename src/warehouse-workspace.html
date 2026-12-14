@@ -514,15 +514,35 @@
               }
             </div>
           </section>
-        } @else if ((canPrepare() || reversal()) && !editor()) {
+        } @else if (!editor()) {
+          @if (reversal()) {
+            <ng-container [ngTemplateOutlet]="movementForm" />
+          } @else if (canPrepare()) {
+            <button
+              type="button"
+              class="secondary"
+              [disabled]="busy()"
+              [attr.aria-expanded]="movementFormOpen()"
+              aria-controls="warehouse-movement-form"
+              (click)="movementFormOpen.update((open) => !open)"
+            >
+              <svg lucidePencil aria-hidden="true"></svg>
+              {{ t()('warehousePrepare') }}
+            </button>
+            <div id="warehouse-movement-form" [hidden]="!movementFormOpen()">
+              <ng-container [ngTemplateOutlet]="movementForm" />
+            </div>
+          }
+        }
+        <ng-template #movementForm>
           <form
             class="warehouse-review"
             [formGroup]="moveForm"
             (ngSubmit)="reviewMove()"
           >
-            <h3>
-              {{ t()(reversal() ? 'warehouseReverse' : 'warehousePrepare') }}
-            </h3>
+            @if (reversal()) {
+              <h3>{{ t()('warehouseReverse') }}</h3>
+            }
             <p>{{ t()('warehouseMoveHint') }}</p>
             <div class="warehouse-fields warehouse-move-fields">
               @if (reversal(); as reverse) {
@@ -620,7 +640,7 @@
               }
             </div>
           </form>
-        }
+        </ng-template>
       </section>
     }
     @if (can('journal')) {

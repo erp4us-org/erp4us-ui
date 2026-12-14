@@ -239,6 +239,7 @@ test('ordinary OIDC sign-in renews on activity and never treats access expiry as
     `fixture.${Buffer.from(JSON.stringify({ exp: now.valueOf() / 1000 + seconds })).toString('base64url')}.unsigned`;
   const first = accessToken(120);
   const renewed = accessToken(240);
+  const resumed = accessToken(480);
   await stubWorkspaceSignIn(page, first);
   const sessionReads: string[] = [];
   await page.route('**/v1/session', (route) => {
@@ -248,7 +249,9 @@ test('ordinary OIDC sign-in renews on activity and never treats access expiry as
         ? 'initial'
         : bearer === `Bearer ${renewed}`
           ? 'renewed'
-          : 'unexpected',
+          : bearer === `Bearer ${resumed}`
+            ? 'resumed'
+            : 'unexpected',
     );
     return route.fulfill({
       json: {
@@ -261,9 +264,11 @@ test('ordinary OIDC sign-in renews on activity and never treats access expiry as
   let renewals = 0;
   await page.route('**/protocol/openid-connect/token', (route) => {
     const request = new URLSearchParams(route.request().postData() ?? '');
-    const refreshing = request.get('grant_type') === 'refresh_token';
+    const attempt =
+      request.get('grant_type') === 'refresh_token' ? ++renewals : 0;
     const headers = { 'Access-Control-Allow-Origin': 'http://127.0.0.1:4200' };
-    if (refreshing && ++renewals > 1)
+    if (attempt === 2) return route.fulfill({ status: 503, headers });
+    if (attempt === 4)
       return route.fulfill({
         status: 400,
         headers,
@@ -272,10 +277,8 @@ test('ordinary OIDC sign-in renews on activity and never treats access expiry as
     return route.fulfill({
       headers,
       json: {
-        access_token: refreshing ? renewed : first,
-        refresh_token: refreshing
-          ? 'rotated-fixture-refresh'
-          : 'fixture-refresh',
+        access_token: attempt === 0 ? first : attempt === 1 ? renewed : resumed,
+        refresh_token: `fixture-refresh-${attempt}`,
         token_type: 'Bearer',
       },
     });
@@ -301,10 +304,25 @@ test('ordinary OIDC sign-in renews on activity and never treats access expiry as
     footer.getByText('Sign-in access needs renewal soon.'),
   ).toHaveCount(0);
   await expect(prompt).toHaveValue('motor');
-  await page.clock.fastForward(120_000);
-  await footer.getByRole('button', { name: 'Renew sign-in access' }).click();
+  await page.clock.fastForward(180_000);
+  const renew = footer.getByRole('button', { name: 'Renew sign-in access' });
+  await expect(prompt).toHaveCount(0);
+  await expect(
+    footer.getByText('Renew sign-in access to continue.'),
+  ).toBeVisible();
+  expect(renewals).toBe(1);
+  await renew.click();
   await expect.poll(() => renewals).toBe(2);
-  await page.clock.fastForward(60_000);
+  await expect(renew).toBeVisible();
+  await page.clock.fastForward(11_000);
+  await renew.click();
+  await expect
+    .poll(() => sessionReads)
+    .toEqual(['initial', 'renewed', 'resumed']);
+  await expect(prompt).toBeVisible();
+  await page.clock.fastForward(220_000);
+  await renew.click();
+  await expect.poll(() => renewals).toBe(4);
   await expect(footer.getByText('Sign in again to continue.')).toBeVisible();
   await expect(prompt).toHaveCount(0);
   await expect(page).toHaveURL('/');
@@ -472,7 +490,7 @@ test('a long verified display name stays plain text and usable in the mobile set
     `${company} / Assembly and Distribution`,
   );
   await expect(scope.locator('option').last()).toHaveText(
-    'Company and organization name unavailable (2)',
+    'Scope name unavailable (2)',
   );
   const search = header.getByRole('search');
   await expect(search).toHaveCount(1);

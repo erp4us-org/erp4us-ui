@@ -2,7 +2,7 @@
 
 [Desktop and mobile proposal](references/keycloak-sign-in.svg) ·
 [UI #152](https://github.com/erp4us-org/erp4us-ui/issues/152) ·
-[Platform's opt-in theme candidate](https://github.com/erp4us-org/erp4us-platform/pull/42)
+[Platform #41 and its opt-in theme candidate](https://github.com/erp4us-org/erp4us-platform/issues/41)
 
 The Angular Workspace entry offers **Sign in with Keycloak**. Keycloak owns the form and credentials. Use the existing ERP4US symbol and palette; the desktop option adds a quiet brand area with an original geometric illustration. The mobile option keeps the same labels and one action in a single column. Use public installation or realm branding only; a visitor's allowed companies and personal preferences are unknown before sign-in.
 

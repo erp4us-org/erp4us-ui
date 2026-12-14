@@ -380,7 +380,10 @@ export class BrowserIdentity {
         }),
         AbortSignal.timeout(15000),
       );
-      if (!result || !(await this.api.acceptAccessToken(result.accessToken)))
+      if (
+        result.kind !== 'ok' ||
+        !(await this.api.acceptAccessToken(result.accessToken))
+      )
         return null;
       this.rememberRenewal(config, result.refreshToken);
       return recordReturnTarget(pending.returnTarget) ?? '/';
@@ -405,7 +408,19 @@ export class BrowserIdentity {
         body,
       },
     );
-    if (!response.ok) return null;
+    if (!response.ok) {
+      if (response.status === 400) {
+        const error = await readBoundedJson(response, 4096);
+        if (
+          error &&
+          typeof error === 'object' &&
+          'error' in error &&
+          error.error === 'invalid_grant'
+        )
+          return { kind: 'invalid-grant' } as const;
+      }
+      return { kind: 'unavailable' } as const;
+    }
     const result = await readBoundedJson(response, 32768);
     if (
       !result ||
@@ -418,16 +433,17 @@ export class BrowserIdentity {
       typeof result.token_type !== 'string' ||
       result.token_type.toLowerCase() !== 'bearer'
     )
-      return null;
+      return { kind: 'unavailable' } as const;
     const refresh =
       'refresh_token' in result ? result.refresh_token : undefined;
     return {
+      kind: 'ok',
       accessToken: result.access_token,
       refreshToken:
         typeof refresh === 'string' && refresh.length <= 8192
           ? refresh
           : undefined,
-    };
+    } as const;
   }
 
   private rememberRenewal(settings: Settings, token?: string) {
@@ -468,7 +484,8 @@ export class BrowserIdentity {
         }),
         signal,
       );
-      if (!result) {
+      if (result.kind === 'unavailable') return;
+      if (result.kind === 'invalid-grant') {
         if (this.renewal === renewal) this.rememberRenewal(renewal.settings);
         return;
       }

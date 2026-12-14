@@ -373,6 +373,7 @@ export class WarehouseWorkspace {
     { initialValue: 'put_away' },
   );
   protected readonly reversal = signal<Movement | null>(null);
+  protected readonly movementFormOpen = signal(false);
   protected readonly command = signal<MoveCommand | null>(null);
   protected readonly uncertain = signal(false);
   protected readonly acknowledgment = signal<string | null>(null);
@@ -472,6 +473,7 @@ export class WarehouseWorkspace {
     this.uncertain.set(false);
     this.acknowledgment.set(null);
     this.reversal.set(null);
+    this.movementFormOpen.set(false);
     this.name.reset();
     this.recentWarehouse.set(undefined);
     this.catalogStarts.set([]);

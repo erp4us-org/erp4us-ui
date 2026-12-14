@@ -178,7 +178,17 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
   await expect(
     catalog.getByRole('link', { name: 'Main store · A-MAIN' }),
   ).toBeVisible();
-  await catalog.getByRole('link', { name: 'Clear filters' }).click();
+  await Promise.all([
+    page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return url.pathname === root && !url.searchParams.has('prefix');
+    }),
+    catalog.getByRole('link', { name: 'Clear filters' }).click(),
+  ]);
+  await expect(page).not.toHaveURL(/[?&]prefix=/);
+  await expect(
+    catalog.getByRole('link', { name: 'Main store · A-MAIN' }),
+  ).toBeVisible();
   await catalog
     .getByRole('searchbox', { name: 'Filter this page by name or code' })
     .fill('absent');

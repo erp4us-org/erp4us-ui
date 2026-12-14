@@ -64,15 +64,21 @@ import { WorkspaceNotifications } from './workspace-notifications';
       }
       <span class="desktop-status">{{ t()('shellActivityUnavailable') }}</span>
       <div class="session-status">
-        <span role="status">
+        <span aria-live="polite" aria-atomic="true">
           @if (api.accessExpired()) {
-            {{ t()('shellAccessExpired') }}
+            {{
+              t()(
+                identity.canRenew()
+                  ? 'shellAccessRenewalRequired'
+                  : 'shellAccessExpired'
+              )
+            }}
           } @else if (api.accessExpiring()) {
             {{ t()('shellAccessExpiring') }}
           }
         </span>
         @if (api.accessExpired() || api.accessExpiring()) {
-          @if (identity.canRenew() && !api.accessExpired()) {
+          @if (identity.canRenew()) {
             <button
               type="button"
               class="tertiary icon-button"

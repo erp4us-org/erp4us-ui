@@ -514,7 +514,9 @@ export class WorkspaceGoalInput {
   protected readonly allowAssistance = signal(false);
   protected readonly legacyPilotEnabled = computed(() => {
     const config = this.identity.available();
-    return config?.workspaceIntentFixture || config?.workspaceIntentGateway;
+    return (
+      !!config?.workspaceIntentFixture !== !!config?.workspaceIntentGateway
+    );
   });
   protected readonly articleEvidenceEnabled = computed(
     () => this.identity.available()?.workspaceArticleEvidence === true,
