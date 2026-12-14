@@ -491,15 +491,15 @@ export async function warehouseRequest<T>(
   headers: Record<string, string>,
   signal: AbortSignal,
   decode: Decoder<T>,
-  write?: { method: 'PUT' | 'POST'; body: object },
+  write?: { method: 'PUT' | 'POST'; body?: object },
 ): Promise<WarehouseResult<T>> {
   try {
     const response = await fetch(path, {
-      headers: write
+      headers: write?.body
         ? { ...headers, 'Content-Type': 'application/json' }
         : headers,
       method: write?.method ?? 'GET',
-      body: write ? JSON.stringify(write.body) : undefined,
+      body: write?.body ? JSON.stringify(write.body) : undefined,
       signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
       cache: 'no-store',
       redirect: 'error',
@@ -524,6 +524,7 @@ export async function warehouseRequest<T>(
       case 400:
       case 413:
       case 415:
+      case 422:
         return { kind: 'invalid' };
       case 503:
         return { kind: 'unavailable' };
