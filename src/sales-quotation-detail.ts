@@ -14,6 +14,8 @@ import {
   LucideClipboardList,
   LucideFileText,
   LucideList,
+  LucidePackageCheck,
+  LucideTruck,
   LucidePencil,
   LucideRefreshCw,
   LucideSend,
@@ -25,7 +27,9 @@ import { BusinessDocuments } from './business-documents';
 import { documentReadGrant } from './documents-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { ProcessNavigator, type ProcessDestination } from './process-navigator';
+import { ProcessStrip, type ProcessStage } from './process-strip';
+import { RecordLayout } from './record-layout';
+import { TaskNavigator, type WorkTask } from './task-navigator';
 import { QuotationOfferForm } from './quotation-offer-form';
 import {
   recordLinkScope,
@@ -67,12 +71,14 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
     LucideShoppingCart,
     LucideX,
     PageHeading,
-    ProcessNavigator,
+    ProcessStrip,
     QuotationOfferForm,
     ReactiveFormsModule,
+    RecordLayout,
     RouterLink,
     Section,
     StatusLabel,
+    TaskNavigator,
   ],
   template: `
     <erp-page-heading
@@ -81,9 +87,10 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
         quotation()?.offer?.customer?.name ?? t()('quotationDetailIntro')
       "
     />
-    <erp-process-navigator
+    <erp-process-strip
       [label]="t()('quotationNavigation')"
-      [destinations]="destinations()"
+      [parent]="parent()"
+      [stages]="stages()"
       current="quotation"
     />
     @if (message(); as status) {
@@ -99,105 +106,141 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
       }
     }
     @if (quotation(); as saved) {
-      <section class="card" aria-labelledby="quotation-status">
-        <h2 id="quotation-status">
-          {{ t()('salesOrderStatus') }}:
-          <erp-status-label [tone]="tones[saved.status]">{{
-            t()(statusLabels[saved.status])
-          }}</erp-status-label>
-        </h2>
-        <dl class="entity-details">
-          <dt>{{ t()('customer') }}</dt>
-          <dd>
-            <bdi>{{ saved.offer.customer.code }}</bdi> ·
-            <bdi>{{ saved.offer.customer.name }}</bdi>
-          </dd>
-          <dt>{{ t()('sku') }} / {{ t()('revision') }}</dt>
-          <dd>
-            {{ saved.offer.line.name }} · {{ saved.offer.line.sku }} /
-            {{ saved.offer.line.product_revision }}
-          </dd>
-          <dt>{{ t()('planningPieces') }}</dt>
-          <dd>
-            {{ pieces(saved.offer.line.pieces) }} {{ saved.offer.line.unit }}
-          </dd>
-          <dt>{{ t()('salesUnitPrice') }}</dt>
-          <dd>
-            {{ saved.offer.currency }} {{ money(saved.offer.line.unit_price) }}
-          </dd>
-          <dt>{{ t()('quotationTotal') }}</dt>
-          <dd>{{ saved.offer.currency }} {{ money(saved.offer.total) }}</dd>
-          <dt>{{ t()('quotationValidUntil') }}</dt>
-          <dd>
-            @if (saved.issuance) {
-              <time [attr.datetime]="saved.issuance.validUntil">{{
-                validity(saved.issuance.validUntil)
-              }}</time>
-            } @else {
-              {{ t()('quotationValidityOnIssue') }}
-            }
-          </dd>
-        </dl>
-        @if (saved.status === 'draft') {
-          <p>{{ t()('quotationDraftNote') }}</p>
-        }
-        @if (saved.status === 'expired') {
-          <p>{{ t()('quotationExpiredNote') }}</p>
-        }
-      </section>
-
-      @if (actionMessage(); as notice) {
-        <erp-feedback
-          [tone]="notice === 'busy' ? 'neutral' : 'error'"
-          [message]="t()(notice)"
+      <erp-record-layout>
+        <erp-task-navigator
+          aside
+          id="quotation-tasks"
+          [label]="t()('recordTasks')"
+          [tasks]="tasks()"
+          [expanded]="wide()"
         />
-        @if (notice === 'quotationStale') {
-          <button type="button" (click)="retryRead()">
-            <svg lucideRefreshCw aria-hidden="true"></svg>
-            {{ t()('quotationReload') }}
-          </button>
-        }
-      }
+        <section
+          class="card"
+          id="quotation-offer"
+          aria-labelledby="quotation-status"
+        >
+          <h2 id="quotation-status">
+            {{ t()('salesOrderStatus') }}:
+            <erp-status-label [tone]="tones[saved.status]">{{
+              t()(statusLabels[saved.status])
+            }}</erp-status-label>
+          </h2>
+          <dl class="entity-details">
+            <dt>{{ t()('customer') }}</dt>
+            <dd>
+              <bdi>{{ saved.offer.customer.code }}</bdi> ·
+              <bdi>{{ saved.offer.customer.name }}</bdi>
+            </dd>
+            <dt>{{ t()('sku') }} / {{ t()('revision') }}</dt>
+            <dd>
+              {{ saved.offer.line.name }} · {{ saved.offer.line.sku }} /
+              {{ saved.offer.line.product_revision }}
+            </dd>
+            <dt>{{ t()('planningPieces') }}</dt>
+            <dd>
+              {{ pieces(saved.offer.line.pieces) }} {{ saved.offer.line.unit }}
+            </dd>
+            <dt>{{ t()('salesUnitPrice') }}</dt>
+            <dd>
+              {{ saved.offer.currency }}
+              {{ money(saved.offer.line.unit_price) }}
+            </dd>
+            <dt>{{ t()('quotationTotal') }}</dt>
+            <dd>{{ saved.offer.currency }} {{ money(saved.offer.total) }}</dd>
+            <dt>{{ t()('quotationValidUntil') }}</dt>
+            <dd>
+              @if (saved.issuance) {
+                <time [attr.datetime]="saved.issuance.validUntil">{{
+                  validity(saved.issuance.validUntil)
+                }}</time>
+              } @else {
+                {{ t()('quotationValidityOnIssue') }}
+              }
+            </dd>
+          </dl>
+          @if (saved.status === 'draft') {
+            <p>{{ t()('quotationDraftNote') }}</p>
+          }
+          @if (saved.status === 'expired') {
+            <p>{{ t()('quotationExpiredNote') }}</p>
+          }
+        </section>
 
-      @if (editing()) {
-        <erp-quotation-offer-form
-          headingId="quotation-edit"
-          [title]="t()('quotationEdit')"
-          [submitLabel]="t()('quotationSaveChanges')"
-          [initial]="saved.offer"
-          [busy]="busy()"
-          [status]="formMessage()"
-          (submitted)="update(saved, $event)"
-          (cancelled)="editing.set(false)"
-        />
-      } @else if (actions(); as allowed) {
-        @if (allowed.length) {
-          <erp-section [title]="t()('quotationNextStep')">
-            @switch (pending()) {
-              @case ('issue') {
-                <form
-                  class="form-width"
-                  [formGroup]="issueForm"
-                  (ngSubmit)="issue(saved)"
-                >
-                  <label for="quotation-valid-through">{{
-                    t()('quotationValidThrough')
-                  }}</label>
-                  <input
-                    id="quotation-valid-through"
-                    type="date"
-                    formControlName="validThrough"
-                    [min]="today()"
-                    aria-describedby="quotation-valid-through-help"
-                  />
-                  <small id="quotation-valid-through-help">{{
-                    t()('quotationValidThroughHelp')
-                  }}</small>
-                  <p>{{ t()('quotationIssueNote') }}</p>
+        @if (actionMessage(); as notice) {
+          <erp-feedback
+            [tone]="notice === 'busy' ? 'neutral' : 'error'"
+            [message]="t()(notice)"
+          />
+          @if (notice === 'quotationStale') {
+            <button type="button" (click)="retryRead()">
+              <svg lucideRefreshCw aria-hidden="true"></svg>
+              {{ t()('quotationReload') }}
+            </button>
+          }
+        }
+
+        @if (editing()) {
+          <erp-quotation-offer-form
+            headingId="quotation-edit"
+            [title]="t()('quotationEdit')"
+            [submitLabel]="t()('quotationSaveChanges')"
+            [initial]="saved.offer"
+            [busy]="busy()"
+            [status]="formMessage()"
+            (submitted)="update(saved, $event)"
+            (cancelled)="editing.set(false)"
+          />
+        } @else if (actions(); as allowed) {
+          @if (allowed.length) {
+            <erp-section id="quotation-next" [title]="t()('quotationNextStep')">
+              @switch (pending()) {
+                @case ('issue') {
+                  <form
+                    class="form-width"
+                    [formGroup]="issueForm"
+                    (ngSubmit)="issue(saved)"
+                  >
+                    <label for="quotation-valid-through">{{
+                      t()('quotationValidThrough')
+                    }}</label>
+                    <input
+                      id="quotation-valid-through"
+                      type="date"
+                      formControlName="validThrough"
+                      [min]="today()"
+                      aria-describedby="quotation-valid-through-help"
+                    />
+                    <small id="quotation-valid-through-help">{{
+                      t()('quotationValidThroughHelp')
+                    }}</small>
+                    <p>{{ t()('quotationIssueNote') }}</p>
+                    <div class="actions">
+                      <button type="submit" class="primary" [disabled]="busy()">
+                        <svg lucideSend aria-hidden="true"></svg
+                        >{{ t()('quotationIssueConfirm') }}
+                      </button>
+                      <button
+                        type="button"
+                        (click)="pending.set(null)"
+                        [disabled]="busy()"
+                      >
+                        <svg lucideX aria-hidden="true"></svg
+                        >{{ t()('cancel') }}
+                      </button>
+                    </div>
+                  </form>
+                }
+                @case ('accept') {
+                  <p>{{ t()('quotationAcceptNote') }}</p>
                   <div class="actions">
-                    <button type="submit" class="primary" [disabled]="busy()">
-                      <svg lucideSend aria-hidden="true"></svg
-                      >{{ t()('quotationIssueConfirm') }}
+                    <button
+                      type="button"
+                      class="primary"
+                      (click)="decide(saved, 'accept')"
+                      [disabled]="busy()"
+                    >
+                      <svg lucideCheck aria-hidden="true"></svg
+                      >{{ t()('quotationAcceptConfirm') }}
                     </button>
                     <button
                       type="button"
@@ -207,203 +250,186 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                       <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
                     </button>
                   </div>
-                </form>
-              }
-              @case ('accept') {
-                <p>{{ t()('quotationAcceptNote') }}</p>
-                <div class="actions">
-                  <button
-                    type="button"
-                    class="primary"
-                    (click)="decide(saved, 'accept')"
-                    [disabled]="busy()"
-                  >
-                    <svg lucideCheck aria-hidden="true"></svg
-                    >{{ t()('quotationAcceptConfirm') }}
-                  </button>
-                  <button
-                    type="button"
-                    (click)="pending.set(null)"
-                    [disabled]="busy()"
-                  >
-                    <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
-                  </button>
-                </div>
-              }
-              @case ('decline') {
-                <p>{{ t()('quotationDeclineNote') }}</p>
-                <div class="actions">
-                  <button
-                    type="button"
-                    class="primary"
-                    (click)="decide(saved, 'decline')"
-                    [disabled]="busy()"
-                  >
-                    <svg lucideX aria-hidden="true"></svg
-                    >{{ t()('quotationDeclineConfirm') }}
-                  </button>
-                  <button
-                    type="button"
-                    (click)="pending.set(null)"
-                    [disabled]="busy()"
-                  >
-                    {{ t()('cancel') }}
-                  </button>
-                </div>
-              }
-              @case ('convert') {
-                <p>{{ t()('quotationConvertNote') }}</p>
-                <div class="actions">
-                  <button
-                    type="button"
-                    class="primary"
-                    (click)="convert(saved)"
-                    [disabled]="busy()"
-                  >
-                    <svg lucideShoppingCart aria-hidden="true"></svg
-                    >{{ t()('quotationConvertConfirm') }}
-                  </button>
-                  <button
-                    type="button"
-                    (click)="pending.set(null)"
-                    [disabled]="busy()"
-                  >
-                    <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
-                  </button>
-                </div>
-              }
-              @default {
-                <div class="actions">
-                  @for (action of allowed; track action) {
-                    @switch (action) {
-                      @case ('edit') {
-                        <button type="button" (click)="startEdit()">
-                          <svg lucidePencil aria-hidden="true"></svg
-                          >{{ t()('quotationEdit') }}
-                        </button>
-                      }
-                      @case ('issue') {
-                        <button
-                          type="button"
-                          class="primary"
-                          (click)="pending.set('issue')"
-                        >
-                          <svg lucideSend aria-hidden="true"></svg
-                          >{{ t()('quotationIssue') }}
-                        </button>
-                      }
-                      @case ('accept') {
-                        <button
-                          type="button"
-                          class="primary"
-                          (click)="pending.set('accept')"
-                        >
-                          <svg lucideCheck aria-hidden="true"></svg
-                          >{{ t()('quotationAccept') }}
-                        </button>
-                      }
-                      @case ('decline') {
-                        <button type="button" (click)="pending.set('decline')">
-                          <svg lucideX aria-hidden="true"></svg
-                          >{{ t()('quotationDecline') }}
-                        </button>
-                      }
-                      @case ('convert') {
-                        <button
-                          type="button"
-                          class="primary"
-                          (click)="pending.set('convert')"
-                        >
-                          <svg lucideShoppingCart aria-hidden="true"></svg
-                          >{{ t()('quotationConvert') }}
-                        </button>
+                }
+                @case ('decline') {
+                  <p>{{ t()('quotationDeclineNote') }}</p>
+                  <div class="actions">
+                    <button
+                      type="button"
+                      class="primary"
+                      (click)="decide(saved, 'decline')"
+                      [disabled]="busy()"
+                    >
+                      <svg lucideX aria-hidden="true"></svg
+                      >{{ t()('quotationDeclineConfirm') }}
+                    </button>
+                    <button
+                      type="button"
+                      (click)="pending.set(null)"
+                      [disabled]="busy()"
+                    >
+                      {{ t()('cancel') }}
+                    </button>
+                  </div>
+                }
+                @case ('convert') {
+                  <p>{{ t()('quotationConvertNote') }}</p>
+                  <div class="actions">
+                    <button
+                      type="button"
+                      class="primary"
+                      (click)="convert(saved)"
+                      [disabled]="busy()"
+                    >
+                      <svg lucideShoppingCart aria-hidden="true"></svg
+                      >{{ t()('quotationConvertConfirm') }}
+                    </button>
+                    <button
+                      type="button"
+                      (click)="pending.set(null)"
+                      [disabled]="busy()"
+                    >
+                      <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+                    </button>
+                  </div>
+                }
+                @default {
+                  <div class="actions">
+                    @for (action of allowed; track action) {
+                      @switch (action) {
+                        @case ('edit') {
+                          <button type="button" (click)="startEdit()">
+                            <svg lucidePencil aria-hidden="true"></svg
+                            >{{ t()('quotationEdit') }}
+                          </button>
+                        }
+                        @case ('issue') {
+                          <button
+                            type="button"
+                            class="primary"
+                            (click)="pending.set('issue')"
+                          >
+                            <svg lucideSend aria-hidden="true"></svg
+                            >{{ t()('quotationIssue') }}
+                          </button>
+                        }
+                        @case ('accept') {
+                          <button
+                            type="button"
+                            class="primary"
+                            (click)="pending.set('accept')"
+                          >
+                            <svg lucideCheck aria-hidden="true"></svg
+                            >{{ t()('quotationAccept') }}
+                          </button>
+                        }
+                        @case ('decline') {
+                          <button
+                            type="button"
+                            (click)="pending.set('decline')"
+                          >
+                            <svg lucideX aria-hidden="true"></svg
+                            >{{ t()('quotationDecline') }}
+                          </button>
+                        }
+                        @case ('convert') {
+                          <button
+                            type="button"
+                            class="primary"
+                            (click)="pending.set('convert')"
+                          >
+                            <svg lucideShoppingCart aria-hidden="true"></svg
+                            >{{ t()('quotationConvert') }}
+                          </button>
+                        }
                       }
                     }
-                  }
-                </div>
+                  </div>
+                }
               }
-            }
-          </erp-section>
+            </erp-section>
+          }
         }
-      }
 
-      <erp-section [title]="t()('quotationEvidence')">
-        <dl class="entity-details">
-          <dt>{{ t()('quotationRevision') }}</dt>
-          <dd>{{ saved.revision }}</dd>
-          <dt>{{ t()('quotationCreated') }}</dt>
-          <dd>
-            <time [attr.datetime]="saved.createdAt">{{
-              date(saved.createdAt)
-            }}</time>
-          </dd>
-          <dt>{{ t()('quotationUpdated') }}</dt>
-          <dd>
-            <time [attr.datetime]="saved.updatedAt">{{
-              date(saved.updatedAt)
-            }}</time>
-          </dd>
-          @if (saved.issuance; as issued) {
-            <dt>{{ t()('quotationIssued') }}</dt>
+        <erp-section id="quotation-evidence" [title]="t()('quotationEvidence')">
+          <dl class="entity-details">
+            <dt>{{ t()('quotationRevision') }}</dt>
+            <dd>{{ saved.revision }}</dd>
+            <dt>{{ t()('quotationCreated') }}</dt>
             <dd>
-              <time [attr.datetime]="issued.issuedAt">{{
-                date(issued.issuedAt)
+              <time [attr.datetime]="saved.createdAt">{{
+                date(saved.createdAt)
               }}</time>
-              · {{ t()('quotationRevision') }} {{ issued.revision }} ·
-              {{ actor(issued.issuedBy) }}
             </dd>
-          }
-          @if (saved.decision; as decision) {
-            <dt>
-              {{
-                t()(
-                  decision.outcome === 'accepted'
-                    ? 'quotationAcceptedAt'
-                    : 'quotationDeclinedAt'
-                )
-              }}
-            </dt>
+            <dt>{{ t()('quotationUpdated') }}</dt>
             <dd>
-              <time [attr.datetime]="decision.decidedAt">{{
-                date(decision.decidedAt)
+              <time [attr.datetime]="saved.updatedAt">{{
+                date(saved.updatedAt)
               }}</time>
-              · {{ t()('quotationRevision') }} {{ decision.revision }} ·
-              {{ actor(decision.recordedBy) }}
             </dd>
-          }
-          @if (saved.conversion; as conversion) {
-            <dt>{{ t()('quotationConvertedAt') }}</dt>
-            <dd>
-              <time [attr.datetime]="conversion.convertedAt">{{
-                date(conversion.convertedAt)
-              }}</time>
-              · {{ actor(conversion.convertedBy) }}
-              @if (canReadOrders()) {
-                ·
-                <a
-                  [routerLink]="[ordersRoute, conversion.orderId]"
-                  [queryParams]="scopeQuery()"
-                  >{{ t()('quotationOpenOrder') }}</a
-                >
-              }
-            </dd>
-          }
-        </dl>
-        <p>{{ t()('quotationNoDelivery') }}</p>
-      </erp-section>
-      <details class="record-provenance">
-        <summary>{{ t()('quotationId') }}</summary>
-        <p>
-          <code>{{ saved.id }}</code>
-        </p>
-      </details>
-      @if (canReadDocuments()) {
-        <erp-business-documents
-          kind="sales-quotation"
-          [entityId]="saved.id"
-          [scope]="documentScope()"
-        />
-      }
+            @if (saved.issuance; as issued) {
+              <dt>{{ t()('quotationIssued') }}</dt>
+              <dd>
+                <time [attr.datetime]="issued.issuedAt">{{
+                  date(issued.issuedAt)
+                }}</time>
+                · {{ t()('quotationRevision') }} {{ issued.revision }} ·
+                {{ actor(issued.issuedBy) }}
+              </dd>
+            }
+            @if (saved.decision; as decision) {
+              <dt>
+                {{
+                  t()(
+                    decision.outcome === 'accepted'
+                      ? 'quotationAcceptedAt'
+                      : 'quotationDeclinedAt'
+                  )
+                }}
+              </dt>
+              <dd>
+                <time [attr.datetime]="decision.decidedAt">{{
+                  date(decision.decidedAt)
+                }}</time>
+                · {{ t()('quotationRevision') }} {{ decision.revision }} ·
+                {{ actor(decision.recordedBy) }}
+              </dd>
+            }
+            @if (saved.conversion; as conversion) {
+              <dt>{{ t()('quotationConvertedAt') }}</dt>
+              <dd>
+                <time [attr.datetime]="conversion.convertedAt">{{
+                  date(conversion.convertedAt)
+                }}</time>
+                · {{ actor(conversion.convertedBy) }}
+                @if (canReadOrders()) {
+                  ·
+                  <a
+                    [routerLink]="[ordersRoute, conversion.orderId]"
+                    [queryParams]="scopeQuery()"
+                    >{{ t()('quotationOpenOrder') }}</a
+                  >
+                }
+              </dd>
+            }
+          </dl>
+          <p>{{ t()('quotationNoDelivery') }}</p>
+        </erp-section>
+        <details class="record-provenance">
+          <summary>{{ t()('quotationId') }}</summary>
+          <p>
+            <code>{{ saved.id }}</code>
+          </p>
+        </details>
+        @if (canReadDocuments()) {
+          <erp-business-documents
+            id="quotation-documents"
+            kind="sales-quotation"
+            [entityId]="saved.id"
+            [scope]="documentScope()"
+          />
+        }
+      </erp-record-layout>
     }
   `,
   styles: `
@@ -507,34 +533,111 @@ export class SalesQuotationDetail {
       actions.push('convert');
     return actions;
   });
-  protected readonly destinations = computed(() => {
+  protected readonly parent = computed(() => ({
+    label: this.t()('salesQuotations'),
+    route: [salesQuotationsRoute],
+    queryParams: this.scopeQuery(),
+  }));
+  // The sales flow this quotation starts. Progress comes from Sales: the
+  // quotation's status and its recorded conversion, never from page visits.
+  protected readonly stages = computed(() => {
     const t = this.t();
     const saved = this.quotation();
-    const steps: ProcessDestination[] = [
-      {
-        id: 'list',
-        label: t('salesQuotations'),
-        icon: LucideList,
-        route: [salesQuotationsRoute],
-      },
+    const scope = this.scopeQuery();
+    const order = saved?.conversion;
+    const stages: ProcessStage[] = [
       {
         id: 'quotation',
-        label: t('quotation'),
+        label: t('stageQuotation'),
         icon: LucideFileText,
-        route: [],
+        state:
+          saved?.status === 'accepted'
+            ? 'done'
+            : saved?.status === 'declined' || saved?.status === 'expired'
+              ? 'blocked'
+              : saved
+                ? 'current'
+                : undefined,
+      },
+      {
+        id: 'order',
+        label: t('stageOrder'),
+        icon: LucideClipboardList,
+        ...(order && scope && this.canReadOrders()
+          ? {
+              route: [salesOrdersRoute, order.orderId],
+              queryParams: scope,
+            }
+          : {}),
+        state: order ? 'current' : saved ? 'unavailable' : undefined,
+      },
+      {
+        id: 'reservation',
+        label: t('stageReservation'),
+        icon: LucidePackageCheck,
+      },
+      { id: 'shipment', label: t('stageShipment'), icon: LucideTruck },
+    ];
+    return stages;
+  });
+  protected readonly tasks = computed(() => {
+    const t = this.t();
+    const saved = this.quotation();
+    if (!saved) return [];
+    const issued = !!saved.issuance;
+    const open = quotationOpen(saved, this.now());
+    const tasks: WorkTask[] = [
+      {
+        id: 'offer',
+        label: t('taskOffer'),
+        fragment: 'quotation-offer',
+        state: issued ? 'complete' : 'open',
+      },
+      {
+        id: 'issue',
+        label: t('taskIssue'),
+        fragment: issued ? 'quotation-evidence' : 'quotation-next',
+        state: issued ? 'complete' : 'open',
+      },
+      {
+        id: 'decision',
+        label: t('taskDecision'),
+        fragment:
+          saved.decision || !open ? 'quotation-evidence' : 'quotation-next',
+        state: saved.decision
+          ? 'complete'
+          : open
+            ? 'open'
+            : saved.status === 'expired'
+              ? 'blocked'
+              : 'unavailable',
+      },
+      {
+        id: 'order',
+        label: t('taskOrderDraft'),
+        fragment: saved.conversion ? 'quotation-evidence' : 'quotation-next',
+        state: saved.conversion
+          ? 'complete'
+          : saved.status === 'accepted'
+            ? 'open'
+            : 'unavailable',
       },
     ];
-    const scope = this.scopeQuery();
-    if (saved?.conversion && scope && this.canReadOrders())
-      steps.push({
-        id: 'order',
-        label: t('salesOrderDetail'),
-        icon: LucideClipboardList,
-        route: [salesOrdersRoute, saved.conversion.orderId],
-        queryParams: scope,
+    if (this.canReadDocuments())
+      tasks.push({
+        id: 'documents',
+        label: t('taskDocuments'),
+        fragment: 'quotation-documents',
+        state: 'optional',
       });
-    return steps;
+    return tasks;
   });
+  // The task list starts open beside the work and collapsed on phones.
+  protected readonly wide = signal(
+    typeof matchMedia === 'function'
+      ? matchMedia('(min-width: 64rem)').matches
+      : true,
+  );
   protected readonly reference = computed(() => {
     const saved = this.quotation();
     if (!saved) return this.t()('quotation');

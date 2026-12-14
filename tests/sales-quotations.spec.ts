@@ -473,3 +473,65 @@ test('Without the quotation read grant the directory explains the missing permis
     ),
   ).toBeVisible();
 });
+
+test('The quotation shows its sales flow and owner-backed tasks without implying progress', async ({
+  page,
+}) => {
+  await serveQuotations(page);
+  await signIn(page, allGrants);
+  const main = page.getByRole('main');
+  await visit(page, `/sales/quotations/${ids.issued}?${scope}`);
+  const flow = main.getByRole('navigation', { name: 'Quotation steps' });
+  await expect(
+    flow.getByRole('link', { name: 'Sales quotations' }),
+  ).toHaveAttribute('href', `/sales/quotations?${scope}`);
+  await expect(flow.locator('[aria-current="step"]')).toHaveText(
+    /Quotation\s*·\s*in progress/,
+  );
+  // No conversion is recorded: the order stage is neither a link nor done.
+  await expect(flow.getByRole('link', { name: /Order/ })).toHaveCount(0);
+  await expect(flow.getByText('Order', { exact: true })).toBeVisible();
+  await expect(flow).toContainText('not available for this record');
+
+  const tasks = main.getByRole('navigation', { name: 'Tasks' });
+  await expect(tasks.getByRole('listitem')).toHaveText([
+    /Offer\s*Done/,
+    /Issue\s*Done/,
+    /Customer decision\s*Open/,
+    /Order draft\s*Not available/,
+  ]);
+  await expect(tasks.getByRole('link', { name: 'Order draft' })).toHaveCount(0);
+  await tasks.getByRole('link', { name: 'Customer decision' }).click();
+  await expect(page.locator('#quotation-next')).toBeFocused();
+  await expect(
+    main.getByRole('button', { name: 'Record acceptance' }),
+  ).toBeInViewport();
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
+
+  // The accepted, converted quotation links its order draft from the flow.
+  await visit(page, `/sales/quotations/${ids.accepted}?${scope}`);
+  await expect(flow.locator('[aria-current="step"]')).toHaveText(
+    /Quotation\s*·\s*recorded as done/,
+  );
+  await expect(tasks.getByRole('listitem').nth(3)).toHaveText(
+    /Order draft\s*Open/,
+  );
+});
+
+test('On a phone the task list starts collapsed and keeps an accessible toggle', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await serveQuotations(page);
+  await signIn(page, allGrants);
+  const main = page.getByRole('main');
+  await visit(page, `/sales/quotations/${ids.draft}?${scope}`);
+  const toggle = main.getByRole('button', { name: 'Tasks' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(main.getByRole('link', { name: 'Offer' })).toBeHidden();
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(main.getByRole('link', { name: 'Offer' })).toBeVisible();
+});
