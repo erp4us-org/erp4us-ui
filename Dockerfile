@@ -5,7 +5,12 @@ RUN npm ci --no-audit --no-fund
 COPY angular.json tsconfig.json ./
 COPY src/ src/
 COPY public/ public/
-RUN npm run build -- --output-hashing=all \
+COPY scripts/build-info.mjs scripts/
+# CI passes the exact source revision; a build without it reports the commit as unknown.
+ARG ERP4US_UI_GIT_SHA=
+ARG ERP4US_UI_BUILT_AT=
+RUN ERP4US_UI_GIT_SHA="$ERP4US_UI_GIT_SHA" ERP4US_UI_BUILT_AT="$ERP4US_UI_BUILT_AT" \
+    npm run build -- --output-hashing=all \
     && chmod -R a+rX /workspace/dist/workspace/browser
 
 FROM nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e

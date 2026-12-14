@@ -10,10 +10,10 @@ import {
   LucideTriangleAlert,
   LucideX,
 } from '@lucide/angular';
-import { version } from '../package.json';
 import { ApplicationHealth } from './application-health';
 import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
+import { BuildDetails } from './build-details';
 import { Preferences } from './preferences';
 import { recordReturnTarget } from './record-links';
 import { WorkspaceNotificationInbox } from './workspace-notification-inbox';
@@ -32,12 +32,11 @@ import { WorkspaceNotifications } from './workspace-notifications';
     LucideTriangleAlert,
     LucideX,
     WorkspaceNotificationInbox,
+    BuildDetails,
   ],
   template: `
     <ng-template #metadata>
-      <span
-        >{{ t()('shellUiVersion') }} <b>{{ version }}</b></span
-      >
+      <erp-build-details />
     </ng-template>
     <div class="status-metadata desktop-status">
       <ng-container *ngTemplateOutlet="metadata" />
@@ -326,7 +325,6 @@ export class WorkspaceStatus {
         return t('notificationsUnavailable');
     }
   });
-  readonly version = version;
   readonly detailsOpen = signal(false);
   protected readonly inboxOpen = signal(false);
   readonly healthLabel = this.health.label;

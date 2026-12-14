@@ -1,11 +1,13 @@
 {
   "name": "erp4us-local-ui",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "Apache-2.0",
   "scripts": {
+    "prestart": "node scripts/build-info.mjs",
     "start": "ng serve",
     "start:mock": "node scripts/mock/start.mjs",
+    "prebuild": "node scripts/build-info.mjs",
     "build": "ng build",
     "test:e2e": "playwright test",
     "lint": "eslint --max-warnings 0 --no-error-on-unmatched-pattern \"src/**/*.{ts,html}\" \"tests/**/*.ts\" \"identity-tests/**/*.ts\" \"playwright*.ts\"",
