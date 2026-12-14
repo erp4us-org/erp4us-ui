@@ -64,6 +64,7 @@ import type { MissingWorkspaceField } from './workspace-goal';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { pilotQuote, pilotRead } from './workspace-intent-api';
 import {
+  bookmarkSearchTerm,
   catalogSearchTerm,
   extendedSearchRoute,
   parseSearchOptions,
@@ -1190,7 +1191,20 @@ export class WorkspaceGoalInput {
     });
     effect(() => {
       const context = this.pageSearch();
-      untracked(() => this.input.setValue(context?.query() ?? ''));
+      untracked(() => {
+        this.input.setValue(context?.query() ?? '');
+        const q = this.router.parseUrl(this.router.url).queryParams['q'];
+        // Reopening a shared link replays its keyword once the page has rendered.
+        if (
+          context &&
+          typeof q === 'string' &&
+          bookmarkSearchTerm(q) &&
+          context.query() !== q
+        )
+          setTimeout(() => {
+            if (this.pageSearch() === context) context.search(q);
+          });
+      });
     });
     effect(() => {
       const term = bookmark();
@@ -1349,6 +1363,16 @@ export class WorkspaceGoalInput {
     const text = this.input.value.trim();
     page.search(text);
     this.searchCenter.remember(text);
+    // Compact keywords become part of the link; phrases stay in memory.
+    const term = text ? bookmarkSearchTerm(text) : null;
+    if (
+      (this.router.parseUrl(this.router.url).queryParams['q'] ?? null) !== term
+    )
+      void this.router.navigate([], {
+        queryParams: { q: term },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
     this.notice.set(null);
     this.closeCenter();
   }
