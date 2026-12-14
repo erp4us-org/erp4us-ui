@@ -11,6 +11,10 @@ import {
   sku,
 } from './novamotion';
 import { recordWalkthrough } from './recording';
+import {
+  openWorkspaceSearch,
+  workspaceGoal,
+} from '../support/workspace-search';
 
 const root = { sku, revision };
 const reservationPath = `/v1/inventory/reservations/${order}/${line}`;
@@ -195,7 +199,7 @@ test('review a shortage, the issued purchase and recorded partial receipt', asyn
       },
     },
   );
-  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+  const goal = workspaceGoal(page);
   const checkPurchase = page.getByRole('button', {
     name: `Check purchase evidence · ${component}`,
   });
@@ -212,6 +216,7 @@ test('review a shortage, the issued purchase and recorded partial receipt', asyn
     'novamotion-purchasing-v1',
     'NovaMotion shortage and purchase review',
     async (caption) => {
+      await openWorkspaceSearch(page);
       await goal.fill(`Explain material shortages ${order} ${line} ${plan}`);
       await caption(
         'Start from a saved plan for three NovaMotion Automation units.',

@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test';
 import { recordScopeQuery } from '../../src/record-links';
 import { openFixtureWorkspace, scope } from './fixture';
 import { recordWalkthrough } from './recording';
+import {
+  openWorkspaceSearch,
+  workspaceGoal,
+} from '../support/workspace-search';
 
 const motor = {
   id: '242a290f-4bbc-438e-aefe-e3697a8bcd16',
@@ -53,7 +57,7 @@ test('find an Article with a typo and reopen its scoped detail', async ({
     [],
     { settings: { workspaceArticleSearch: true } },
   );
-  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+  const goal = workspaceGoal(page);
   const result = page.getByRole('link', { name: 'NM-1010 — Motor 48V' });
   const detail = `/products/${motor.id}?${new URLSearchParams(recordScopeQuery(scope))}`;
 

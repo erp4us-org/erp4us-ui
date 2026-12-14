@@ -5,6 +5,7 @@ import {
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 import { openAdministrationArea } from './support/administration';
+import { openWorkspaceSearch, workspaceGoal } from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -246,7 +247,8 @@ test('a scoped business reader cannot read model status and can still search cla
   await expect(
     page.getByRole('region', { name: 'Optional model capabilities' }),
   ).toHaveCount(0);
-  const input = page.getByLabel('What do you want to do?', { exact: true });
+  const input = workspaceGoal(page);
+  await openWorkspaceSearch(page);
   await input.fill('NM-1');
   await input.press('Enter');
   await expect(

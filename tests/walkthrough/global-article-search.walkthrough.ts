@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test';
 import type { Article } from '../../src/article-api';
 import { openFixtureWorkspace, scope } from './fixture';
 import { recordWalkthrough } from './recording';
+import {
+  openWorkspaceSearch,
+  workspaceGoal,
+} from '../support/workspace-search';
 
 const article: Article = {
   id: '242a290f-4bbc-438e-aefe-e3697a8bcd16',
@@ -39,7 +43,7 @@ test('find an Article from the workspace and open its details', async ({
       return undefined;
     },
   );
-  const input = page.getByLabel('What do you want to do?', { exact: true });
+  const input = workspaceGoal(page);
   await expect(input).toBeVisible();
 
   await recordWalkthrough(

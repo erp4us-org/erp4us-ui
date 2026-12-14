@@ -39,6 +39,10 @@ import {
   openWorkspaceSearch,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
+import {
+  workspaceGoal,
+  workspaceSearchTrigger,
+} from './support/workspace-search';
 
 const calculation = fixture.saved_draft.calculation;
 const { tenant_id, organization_id } = calculation.pack_rule;
@@ -437,9 +441,10 @@ test('fixture: assisted quote failures and stale scope cannot open buyer review'
   let response: unknown;
   await interceptQuoteGoal(page, (route) => route.fulfill({ json: response }));
   await openQuote(page, modelOptions);
-  const input = page.getByLabel('What do you want to do?');
+  const input = workspaceGoal(page);
   const send = page.getByRole('button', { name: assistSend });
   const transfer = page.getByRole('button', { name: useProposal });
+  await openWorkspaceSearch(page);
   await input.fill(explicitQuote);
   for (const { json, banner } of unexpected) {
     response = json;
@@ -926,7 +931,7 @@ test('fixture: configured review requires correction when the reported model pac
     configuredUnits: true,
     grants: [...permissions, 'master-data.article-unit-roles.read'],
   });
-  await page.getByLabel('What do you want to do?').fill(explicitQuote);
+  await (await openWorkspaceSearch(page)).fill(explicitQuote);
   await page.getByRole('button', { name: assistSend }).press('Enter');
   await page.getByRole('button', { name: useProposal }).press('Enter');
   await expect(page).toHaveURL(new RegExp(`${quotePage}$`));
@@ -1433,9 +1438,7 @@ for (const language of ['en', 'de'] as const) {
     await expect(
       page.getByRole('complementary').getByRole('heading', { level: 2 }),
     ).toBeFocused();
-    await expect(
-      page.getByLabel(de ? 'Was möchtest du tun?' : 'What do you want to do?'),
-    ).toBeVisible();
+    await expect(workspaceSearchTrigger(page)).toBeVisible();
     await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     expect(calls).toEqual([...formCalls, `GET ${policyRead(halfUp.draft_id)}`]);

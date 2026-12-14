@@ -5,7 +5,7 @@ import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
-import { openWorkspaceSearch } from './support/workspace-search';
+import { openWorkspaceSearch, workspaceGoal } from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -443,12 +443,15 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0);
   await expect(page).toHaveURL(customerCatalog);
 
+  await openWorkspaceSearch(page);
+
   await goal.fill('Find customer');
   await goal.press('Enter');
   await expect(
     page.getByText('Enter a partner code or name (1–120 characters).'),
   ).toBeVisible();
   expect(queries).toEqual(['c-026']);
+  await openWorkspaceSearch(page);
   await goal.fill('Find customer c-026');
   // The previous search can still show the same success message.
   const resubmitted = page.waitForResponse(searchRoute);
@@ -546,13 +549,14 @@ test('fixture: a scoped German supplier goal cancels its pending search on compa
   });
   await connect(page);
   await setWorkspaceLanguage(page, 'de');
-  const goal = page.getByRole('textbox', { name: 'Was möchtest du tun?' });
+  const goal = workspaceGoal(page);
   const started = page.waitForRequest(searchRoute);
   const aborted = page.waitForEvent(
     'requestfailed',
     (request) => new URL(request.url()).pathname === searchPath,
   );
   try {
+    await openWorkspaceSearch(page);
     await goal.fill('Finde Lieferant NM-SUP');
     await goal.press('Enter');
     await started;

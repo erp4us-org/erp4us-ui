@@ -162,6 +162,7 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   let searchBookmark: string | undefined;
   if (!assistantEnabled) {
     await workspaceSearchTrigger(page).press('Enter');
+    await openWorkspaceSearch(page);
     await goal.fill('Which parts mention DeskProof motor?');
     await expect(
       page.getByRole('option', { name: /^Ask the assistant/ }),
@@ -191,6 +192,7 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
     await openWorkspaceSearch(page);
     // Backspace in the empty field leaves the Products page scope.
     await goal.press('Backspace');
+    await openWorkspaceSearch(page);
     await goal.fill('https');
     await goal.press('Enter');
     const searchScope = (await searchRead).request().headers();
@@ -654,7 +656,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     'Article registered.',
   );
 
-  const goal = page.getByLabel('What do you want to do?');
+  const goal = workspaceGoal(page);
   const methods: string[] = [];
   page.on('request', (request) => {
     if (new URL(request.url()).pathname === goalPath)

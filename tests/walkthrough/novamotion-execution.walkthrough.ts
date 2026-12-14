@@ -11,6 +11,10 @@ import {
   sku,
 } from './novamotion';
 import { recordWalkthrough } from './recording';
+import {
+  openWorkspaceSearch,
+  workspaceGoal,
+} from '../support/workspace-search';
 
 const savedRun = {
   order_id: order,
@@ -76,7 +80,7 @@ test('open saved Automation production and dispatch outcomes', async ({
     [],
     { selectedScope: automationScope, settings: { executionPreview: true } },
   );
-  const goal = page.getByRole('textbox', { name: 'What do you want to do?' });
+  const goal = workspaceGoal(page);
   const submit = page.getByRole('button', { name: 'Continue', exact: true });
   const instructions = page.getByRole('region', {
     name: `Released instructions · ${sku}/${revision}`,
@@ -93,6 +97,7 @@ test('open saved Automation production and dispatch outcomes', async ({
     'novamotion-execution-v1',
     'NovaMotion saved production and dispatch',
     async (caption) => {
+      await openWorkspaceSearch(page);
       await goal.fill(
         `Show saved production run ${order} ${line} ${sku}/${revision}`,
       );
@@ -122,6 +127,7 @@ test('open saved Automation production and dispatch outcomes', async ({
         6600,
         'poster.png',
       );
+      await openWorkspaceSearch(page);
       await goal.fill(`Show saved shipment ${order} ${line}`);
       await caption(
         'Use the same order and line to find the saved dispatch.',
