@@ -181,6 +181,10 @@ test('fixture: review whole pieces, replay original actuals, and recover a stock
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
     .toBe(390);
+  const bomValue = main.locator('erp-stock-run-actuals dd').first();
+  await expect
+    .poll(async () => (await bomValue.boundingBox())?.width ?? 0)
+    .toBeGreaterThan(140);
   expect(
     (
       await new AxeBuilder({ page })
@@ -192,7 +196,7 @@ test('fixture: review whole pieces, replay original actuals, and recover a stock
   await setWorkspaceLanguage(page, 'de');
   await expect(main.getByText('Im Lager gebucht')).toBeVisible();
   await page
-    .getByLabel('Unternehmen und Organisation')
+    .getByLabel('Mandant und Organisation')
     .selectOption({ label: 'NovaMotion / Service' });
   await expect(main.getByText('Im Lager gebucht')).toHaveCount(0);
   await expect(main.getByText('NovaMotion / Operations')).toBeVisible();
@@ -205,6 +209,7 @@ test('mock profile: capture the running two-stage stock run', async ({
     process.env.ERP4US_STOCK_RUN_MOCK_E2E !== '1',
     'Run with npm run start:mock.',
   );
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/__mock');
   await page
     .getByRole('combobox', { name: 'Scenario', exact: true })
@@ -238,6 +243,12 @@ test('mock profile: capture the running two-stage stock run', async ({
   await expect(
     main.getByRole('row', { name: /CUT-BLANK A 7 7 0/ }),
   ).toBeVisible();
+  await expect(
+    main.getByRole('row', { name: /CUT-BLANK \/ A 7 [a-f0-9-]{36}/ }),
+  ).toBeVisible();
+  await main
+    .getByRole('heading', { name: 'Warehouse journal readback' })
+    .evaluate((heading) => heading.scrollIntoView({ block: 'center' }));
   await capture('blank-posted');
   await main.getByRole('link', { name: 'Stockable production runs' }).click();
   await main.getByRole('link', { name: 'BOM Explorer' }).click();
@@ -249,5 +260,8 @@ test('mock profile: capture the running two-stage stock run', async ({
     main.getByRole('row', { name: /FINISHED-SHAFT B 7 7 0/ }),
   ).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
+  await main
+    .getByRole('heading', { name: 'Finished shaft', exact: true })
+    .evaluate((heading) => heading.scrollIntoView({ block: 'center' }));
   await capture('shaft-posted-mobile');
 });

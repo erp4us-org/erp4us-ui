@@ -24,8 +24,9 @@ the separate recorded and posted states, business references above the
 technical IDs, and the shared stock and journal tables. The start view points
 to the existing BOM directory and has a disclosed exact-ID recovery control:
 the pinned owner has no standalone run directory. On narrow screens the
-shared table scroll control keeps the native headers and the actuals fields
-wrap within the page.
+shared table scroll control keeps the native headers, the actuals fields
+wrap within the page and the shortfall label wraps before squeezing other
+values.
 
 ## Evidence
 

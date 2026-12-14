@@ -5,6 +5,13 @@ import type { StockRunActuals } from './stock-run-api';
 
 @Component({
   selector: 'erp-stock-run-actuals',
+  styles: `
+    @media (max-width: 40rem) {
+      .entity-details {
+        grid-template-columns: minmax(0, 6rem) minmax(0, 1fr);
+      }
+    }
+  `,
   template: `
     @let batch = actuals();
     <dl class="entity-details">
