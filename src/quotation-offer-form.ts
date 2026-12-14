@@ -139,9 +139,9 @@ export class QuotationOfferForm {
         this.customer.set(offer?.customer ?? null);
         this.form.reset({
           product: offer
-            ? `${offer.line.sku}@${offer.line.product_revision}`
+            ? `${offer.lines[0].sku}@${offer.lines[0].product_revision}`
             : '',
-          pieces: offer?.line.pieces ?? '',
+          pieces: offer?.lines[0].pieces ?? '',
         });
       });
     });

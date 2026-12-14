@@ -29,6 +29,7 @@ import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { ProcessStrip, type ProcessStage } from './process-strip';
 import { RecordLayout } from './record-layout';
+import { TableScroll } from './table-scroll';
 import { TaskNavigator, type WorkTask } from './task-navigator';
 import { QuotationOfferForm } from './quotation-offer-form';
 import {
@@ -45,6 +46,7 @@ import {
   quotationOpen,
   readQuotation,
   salesQuotationsRoute,
+  singleLineOffer,
   updateQuotation,
   type Quotation,
   type QuotationCommand,
@@ -78,6 +80,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
     RouterLink,
     Section,
     StatusLabel,
+    TableScroll,
     TaskNavigator,
   ],
   template: `
@@ -131,20 +134,6 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               <bdi>{{ saved.offer.customer.code }}</bdi> ·
               <bdi>{{ saved.offer.customer.name }}</bdi>
             </dd>
-            <dt>{{ t()('sku') }} / {{ t()('revision') }}</dt>
-            <dd>
-              {{ saved.offer.line.name }} · {{ saved.offer.line.sku }} /
-              {{ saved.offer.line.product_revision }}
-            </dd>
-            <dt>{{ t()('planningPieces') }}</dt>
-            <dd>
-              {{ pieces(saved.offer.line.pieces) }} {{ saved.offer.line.unit }}
-            </dd>
-            <dt>{{ t()('salesUnitPrice') }}</dt>
-            <dd>
-              {{ saved.offer.currency }}
-              {{ money(saved.offer.line.unit_price) }}
-            </dd>
             <dt>{{ t()('quotationTotal') }}</dt>
             <dd>{{ saved.offer.currency }} {{ money(saved.offer.total) }}</dd>
             <dt>{{ t()('quotationValidUntil') }}</dt>
@@ -164,6 +153,90 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
           @if (saved.status === 'expired') {
             <p>{{ t()('quotationExpiredNote') }}</p>
           }
+          @if (!single(saved)) {
+            @if (saved.status === 'draft') {
+              <p>{{ t()('quotationMultiLineEdit') }}</p>
+            }
+            @if (saved.status === 'accepted' && !saved.conversion) {
+              <p>{{ t()('quotationMultiLineConvert') }}</p>
+            }
+          }
+        </section>
+        <section class="card" aria-labelledby="quotation-lines">
+          <h2 id="quotation-lines">{{ t()('quotationLines') }}</h2>
+          <erp-table-scroll labelledBy="quotation-lines">
+            <table class="workspace-table" aria-labelledby="quotation-lines">
+              <thead>
+                <tr>
+                  <th scope="col">{{ t()('quotationLineProduct') }}</th>
+                  <th scope="col" class="number">
+                    {{ t()('planningPieces') }}
+                  </th>
+                  <th scope="col" class="number">
+                    {{ t()('salesUnitPrice') }}
+                  </th>
+                  @if (hasLineDiscount(saved)) {
+                    <th scope="col" class="number">
+                      {{ t()('quotationLineDiscount') }}
+                    </th>
+                  }
+                  <th scope="col" class="number">
+                    {{ t()('quotationLineNet') }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of saved.offer.lines; track $index) {
+                  <tr>
+                    <th scope="row">
+                      {{ line.name }}
+                      <span class="code"
+                        >{{ line.sku }} / {{ line.product_revision }}</span
+                      >
+                    </th>
+                    <td class="number">
+                      {{ pieces(line.pieces) }} {{ line.unit }}
+                    </td>
+                    <td class="number">
+                      {{ saved.offer.currency }}
+                      {{ unitPrice(line.unit_price) }}
+                    </td>
+                    @if (hasLineDiscount(saved)) {
+                      <td class="number">
+                        {{
+                          line.discount_percent === null
+                            ? '–'
+                            : percent(line.discount_percent)
+                        }}
+                      </td>
+                    }
+                    <td class="number">
+                      {{ saved.offer.currency }} {{ money(line.net) }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </erp-table-scroll>
+          <dl class="entity-details totals">
+            @if (saved.offer.discount || saved.offer.lines.length > 1) {
+              <dt>{{ t()('quotationSubtotal') }}</dt>
+              <dd>
+                {{ saved.offer.currency }} {{ money(saved.offer.subtotal) }}
+              </dd>
+            }
+            @if (saved.offer.discount; as discount) {
+              <dt>
+                {{ t()('quotationDocumentDiscount') }}
+                ({{ percent(discount.percent) }})
+              </dt>
+              <dd>− {{ saved.offer.currency }} {{ money(discount.amount) }}</dd>
+            }
+            <dt>{{ t()('quotationTotal') }}</dt>
+            <dd class="total">
+              {{ saved.offer.currency }} {{ money(saved.offer.total) }}
+            </dd>
+          </dl>
         </section>
 
         @if (actionMessage(); as notice) {
@@ -436,6 +509,22 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
     .card {
       overflow-wrap: anywhere;
     }
+    .number {
+      text-align: end;
+      white-space: nowrap;
+    }
+    th .code {
+      display: block;
+      color: var(--muted);
+      font-weight: normal;
+    }
+    .totals {
+      justify-content: end;
+      margin-block-start: var(--space-3);
+    }
+    .totals .total {
+      font-weight: 600;
+    }
   `,
 })
 export class SalesQuotationDetail {
@@ -518,8 +607,9 @@ export class SalesQuotationDetail {
       this.api.canReadPartners() &&
       this.api.canPlan();
     const actions: ('edit' | NonNullable<Pending>)[] = [];
+    const single = singleLineOffer(saved.offer);
     if (saved.status === 'draft') {
-      if (writeDraft) actions.push('edit');
+      if (writeDraft && single) actions.push('edit');
       if (this.has(quotationGrants.issue)) actions.push('issue');
     }
     if (quotationOpen(saved, this.now()) && this.has(quotationGrants.decide))
@@ -527,6 +617,7 @@ export class SalesQuotationDetail {
     if (
       saved.status === 'accepted' &&
       !saved.conversion &&
+      single &&
       this.has(quotationGrants.convert) &&
       this.has(quotationGrants.orderDraft)
     )
@@ -708,6 +799,30 @@ export class SalesQuotationDetail {
 
   protected pieces(value: string) {
     return this.numberFormat().format(+value);
+  }
+
+  // Unit prices keep the precision Sales reports, at least two decimals.
+  protected unitPrice(value: string) {
+    const decimals = Math.max(2, value.split('.')[1]?.length ?? 0);
+    return new Intl.NumberFormat(this.preferences.locale(), {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: decimals,
+    }).format(+value);
+  }
+
+  protected percent(value: string) {
+    return new Intl.NumberFormat(this.preferences.locale(), {
+      style: 'percent',
+      maximumFractionDigits: 4,
+    }).format(+value / 100);
+  }
+
+  protected single(quotation: Quotation) {
+    return singleLineOffer(quotation.offer);
+  }
+
+  protected hasLineDiscount(quotation: Quotation) {
+    return quotation.offer.lines.some((line) => line.discount_percent !== null);
   }
 
   protected date(value: string) {

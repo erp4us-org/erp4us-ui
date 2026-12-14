@@ -50,6 +50,58 @@ const offer = (sku: string, pieces: string, total: string) => ({
   currency: 'EUR',
   total,
 });
+// The Sales 3.0 multi-line offer shape from the contract example.
+const money = (amount: string) => ({ amount, currency: 'EUR' });
+const multiLineOffer = {
+  customer: { ...customer, revision: 1, profile: { currency: 'EUR' } },
+  lines: [
+    [
+      '51000000-0000-4000-8000-000000000011',
+      'NM-1000',
+      'Synthetic module',
+      '3',
+      '2490.5',
+      null,
+      '7471.50',
+    ],
+    [
+      '51000000-0000-4000-8000-000000000012',
+      'NM-2000',
+      'Synthetic frame kit',
+      '7',
+      '890',
+      '12.5',
+      '5451.25',
+    ],
+    [
+      '51000000-0000-4000-8000-000000000013',
+      'NM-2000',
+      'Synthetic frame kit',
+      '1',
+      '0.105',
+      null,
+      '0.10',
+    ],
+  ].map(([id, sku, name, pieces, price, discount, net]) => ({
+    id,
+    sku,
+    product_revision: 'A',
+    name,
+    quantity: { value: pieces, unit: 'EA' },
+    unit_price: { ...money(price!), per: { value: '1', unit: 'EA' } },
+    ...(discount ? { discount_percent: discount } : {}),
+    net: money(net!),
+  })),
+  currency: 'EUR',
+  subtotal: money('12922.85'),
+  discount: { percent: '2.5', amount: money('323.07') },
+  total: money('12599.78'),
+};
+const multiLine = {
+  draft: '50000000-0000-4000-8000-000000000011',
+  accepted: '50000000-0000-4000-8000-000000000012',
+};
+
 const issuance = (number: string, revision: number, validUntil = future) => ({
   quotation_number: number,
   issued_at: '2026-12-01T09:00:00Z',
@@ -111,9 +163,38 @@ type Call = { method: string; path: string; body: unknown };
 // A Sales stand-in that follows the quotation contract for the routes used.
 async function serveQuotations(
   page: Page,
-  options: { failConversion?: number; staleDecision?: boolean } = {},
+  options: {
+    failConversion?: number;
+    staleDecision?: boolean;
+    multiLine?: boolean;
+  } = {},
 ) {
   const records = seed();
+  if (options.multiLine) {
+    records.set(multiLine.draft, {
+      id: multiLine.draft,
+      revision: 1,
+      status: 'draft',
+      created_at: '2026-12-01T08:00:00Z',
+      updated_at: '2026-12-01T08:00:00Z',
+      offer: multiLineOffer,
+    });
+    records.set(multiLine.accepted, {
+      id: multiLine.accepted,
+      revision: 3,
+      status: 'accepted',
+      created_at: '2026-12-01T08:00:00Z',
+      updated_at: '2026-12-02T09:00:00Z',
+      offer: multiLineOffer,
+      ...issuance('SQ-00000011', 2),
+      decision: {
+        outcome: 'accepted',
+        decided_at: '2026-12-02T09:00:00Z',
+        recorded_by: otherActor,
+        revision: 3,
+      },
+    });
+  }
   const calls: Call[] = [];
   let failures = options.failConversion ?? 0;
   await page.route('**/v1/sales/quotations**', async (route: Route) => {
@@ -397,6 +478,46 @@ test('Conversion retries with the same command and links the order draft', async
   await expect(
     main.getByRole('link', { name: 'Open order draft' }),
   ).toHaveAttribute('href', `/sales/orders/${sent[0].order_id}?${scope}`);
+});
+
+test('Multi-line quotations show lines and totals without one-line commands', async ({
+  page,
+}) => {
+  await serveQuotations(page, { multiLine: true });
+  await signIn(page, allGrants);
+  const main = page.getByRole('main');
+  await visit(page, `/sales/quotations?${scope}`);
+  const directory = main.getByRole('table', { name: 'Sales quotations' });
+  await expect(
+    directory.getByRole('row', { name: /SQ-00000011/ }),
+  ).toContainText('NM-1000 (A) · 3 EA + 2 more lines');
+
+  await visit(page, `/sales/quotations/${multiLine.draft}?${scope}`);
+  const lines = main.getByRole('table', { name: 'Lines' });
+  await expect(lines.getByRole('row')).toHaveCount(4);
+  await expect(lines.getByRole('row').nth(2)).toContainText('NM-2000');
+  await expect(lines.getByRole('row').nth(2)).toContainText('12.5');
+  await expect(lines.getByRole('row').nth(2)).toContainText('5,451.25');
+  // The totals follow the owner's figures, not a browser recalculation.
+  const totals = main.locator('dl.totals');
+  await expect(totals).toHaveText(
+    /^Subtotal\s*EUR 12,922\.85\s*Document discount \(2\.5%\)\s*− EUR 323\.07\s*Offer total\s*EUR 12,599\.78\s*$/,
+  );
+  await expect(
+    main.getByText('This draft has several lines or discounts.'),
+  ).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Edit draft' })).toHaveCount(0);
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
+
+  await visit(page, `/sales/quotations/${multiLine.accepted}?${scope}`);
+  await expect(
+    main.getByText('Sales orders hold one line, so Sales cannot convert'),
+  ).toBeVisible();
+  await expect(
+    main.getByRole('button', { name: 'Create order draft' }),
+  ).toHaveCount(0);
 });
 
 test('New quotations are created once from the actor’s explicit offer', async ({
