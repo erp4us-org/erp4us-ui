@@ -215,17 +215,37 @@ async function serveQuotations(
         status: 'draft',
         created_at: '2026-12-14T08:00:00Z',
         updated_at: '2026-12-14T08:00:00Z',
-        offer: offer(body.offer.sku, body.offer.pieces, '20.00'),
+        offer: offer(
+          body.offer.lines[0].sku,
+          body.offer.lines[0].quantity.value,
+          '20.00',
+        ),
       };
       records.set(row.id, row);
       return route.fulfill({ status: 201, json: row });
     }
     const row = records.get(id);
     if (!row) return route.fulfill({ status: 404, json: {} });
+    if (request.method() === 'GET' && action === 'pdf')
+      return row.status === 'draft'
+        ? route.fulfill({ status: 409, json: {} })
+        : route.fulfill({
+            contentType: 'application/pdf',
+            body: '%PDF-1.7\n% synthetic quotation\n%%EOF\n',
+          });
     if (request.method() === 'GET') return route.fulfill({ json: row });
     if (body.expected_revision !== row.revision)
       return route.fulfill({ status: 409, json: {} });
     const revision = (row.revision as number) + 1;
+    if (request.method() === 'PUT' && !action) {
+      // Sales re-prices the draft; the stand-in keeps its first line only.
+      const [first] = body.offer.lines;
+      Object.assign(row, {
+        revision,
+        offer: offer(first.sku, first.quantity.value, '30.00'),
+      });
+      return route.fulfill({ json: row });
+    }
     if (action === 'issue') {
       Object.assign(row, {
         status: 'issued',
@@ -503,10 +523,6 @@ test('Multi-line quotations show lines and totals without one-line commands', as
   await expect(totals).toHaveText(
     /^Subtotal\s*EUR 12,922\.85\s*Document discount \(2\.5%\)\s*− EUR 323\.07\s*Offer total\s*EUR 12,599\.78\s*$/,
   );
-  await expect(
-    main.getByText('This draft has several lines or discounts.'),
-  ).toBeVisible();
-  await expect(main.getByRole('button', { name: 'Edit draft' })).toHaveCount(0);
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
   ).toEqual([]);
@@ -518,6 +534,95 @@ test('Multi-line quotations show lines and totals without one-line commands', as
   await expect(
     main.getByRole('button', { name: 'Create order draft' }),
   ).toHaveCount(0);
+});
+
+test('A multi-line draft is edited line by line without copying saved prices', async ({
+  page,
+}) => {
+  const calls = await serveQuotations(page, { multiLine: true });
+  await signIn(page, allGrants);
+  const main = page.getByRole('main');
+  await visit(page, `/sales/quotations/${multiLine.draft}?${scope}`);
+  await main.getByRole('button', { name: 'Edit draft' }).click();
+  const form = main.locator('form', {
+    has: page.getByRole('heading', { name: 'Edit draft' }),
+  });
+  await expect(form.getByRole('group')).toHaveCount(3);
+  const second = form.getByRole('group', { name: 'Line 2' });
+  await expect(second.getByLabel('Pieces')).toHaveValue('7');
+  await expect(second.getByLabel('Line discount in % (optional)')).toHaveValue(
+    '12.5',
+  );
+  // The saved price is a reference, not an override the actor did not enter.
+  await expect(second.getByLabel('Unit price in EUR (optional)')).toHaveValue(
+    '',
+  );
+  await expect(
+    second.getByLabel('Unit price in EUR (optional)'),
+  ).toHaveAccessibleDescription(/Saved price: EUR 890/);
+  await expect(
+    form.getByLabel('Document discount in % (optional)'),
+  ).toHaveValue('2.5');
+  await form.getByRole('button', { name: 'Remove line 3' }).click();
+  await expect(form.getByRole('group')).toHaveCount(2);
+  await second.getByLabel('Unit price in EUR (optional)').fill('1.1234567');
+  await form.getByRole('button', { name: 'Save changes' }).click();
+  await expect(
+    form.getByText('Sales did not accept this offer.'),
+  ).toBeVisible();
+  expect(calls.filter(({ method }) => method === 'PUT')).toEqual([]);
+  await second.getByLabel('Unit price in EUR (optional)').fill('875,50');
+  await form.getByLabel('Document discount in % (optional)').fill('');
+  await form.getByRole('button', { name: 'Save changes' }).click();
+  await expect(form).toHaveCount(0);
+  const put = calls.find(({ method }) => method === 'PUT');
+  expect(put?.body).toEqual({
+    expected_revision: 1,
+    offer: {
+      customer_id: customer.id,
+      lines: [
+        {
+          sku: 'NM-1000',
+          product_revision: 'A',
+          quantity: { value: '3', unit: 'EA' },
+        },
+        {
+          sku: 'NM-2000',
+          product_revision: 'A',
+          quantity: { value: '7', unit: 'EA' },
+          unit_price: {
+            amount: '875.5',
+            currency: 'EUR',
+            per: { value: '1', unit: 'EA' },
+          },
+          discount_percent: '12.5',
+        },
+      ],
+    },
+  });
+});
+
+test('An issued quotation opens the owner PDF from memory', async ({
+  page,
+}) => {
+  const calls = await serveQuotations(page);
+  await signIn(page, allGrants);
+  const main = page.getByRole('main');
+  await visit(page, `/sales/quotations/${ids.draft}?${scope}`);
+  await expect(
+    page.getByRole('heading', { name: 'Draft quotation', level: 1 }),
+  ).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Open PDF' })).toHaveCount(0);
+  await visit(page, `/sales/quotations/${ids.issued}?${scope}`);
+  const popup = page.waitForEvent('popup');
+  await main.getByRole('button', { name: 'Open PDF' }).click();
+  // Headless Chromium has no PDF viewer; a new tab is what the actor gets.
+  await popup;
+  expect(
+    calls
+      .filter(({ path }) => path.endsWith('/pdf'))
+      .map(({ method }) => method),
+  ).toEqual(['GET']);
 });
 
 test('New quotations are created once from the actor’s explicit offer', async ({
@@ -535,8 +640,19 @@ test('New quotations are created once from the actor’s explicit offer', async 
   await main.getByLabel('Customer name or code').fill('FIX');
   await main.getByRole('button', { name: 'Find customer' }).click();
   await main.getByRole('button', { name: /FIX-CUS/ }).click();
-  await main.getByLabel('Product and revision').selectOption('FIX-B@A');
-  await main.getByLabel('Pieces').fill('2');
+  const first = main.getByRole('group', { name: 'Line 1' });
+  await first.getByLabel('Product and revision').selectOption('FIX-B@A');
+  await first.getByLabel('Pieces').fill('2');
+  await expect(first.getByRole('button', { name: /Remove line/ })).toHaveCount(
+    0,
+  );
+  await main.getByRole('button', { name: 'Add line' }).click();
+  const second = main.getByRole('group', { name: 'Line 2' });
+  await second.getByLabel('Product and revision').selectOption('FIX-A@A');
+  await second.getByLabel('Pieces').fill('3');
+  await second.getByLabel('Unit price in EUR (optional)').fill('12,50');
+  await second.getByLabel('Line discount in % (optional)').fill('5.0');
+  await main.getByLabel('Document discount in % (optional)').fill('2.50');
   await main.getByRole('button', { name: 'Save quotation draft' }).click();
   await expect(
     page.getByRole('heading', { name: 'Draft quotation', level: 1 }),
@@ -549,9 +665,25 @@ test('New quotations are created once from the actor’s explicit offer', async 
     id: expect.stringMatching(/^[0-9a-f-]{36}$/),
     offer: {
       customer_id: customer.id,
-      sku: 'FIX-B',
-      product_revision: 'A',
-      pieces: '2',
+      lines: [
+        {
+          sku: 'FIX-B',
+          product_revision: 'A',
+          quantity: { value: '2', unit: 'EA' },
+        },
+        {
+          sku: 'FIX-A',
+          product_revision: 'A',
+          quantity: { value: '3', unit: 'EA' },
+          unit_price: {
+            amount: '12.5',
+            currency: 'EUR',
+            per: { value: '1', unit: 'EA' },
+          },
+          discount_percent: '5',
+        },
+      ],
+      discount_percent: '2.5',
     },
   });
   await expect(page).toHaveURL(

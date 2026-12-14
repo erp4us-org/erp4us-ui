@@ -17,14 +17,28 @@ export const quotationEn = {
   quotationChooseProduct: 'Choose a product',
   quotationPiecesHelp: 'Whole pieces from 1 to 1,000.',
   quotationPriceByOwner:
-    'Sales takes the customer details and the price from their owners when it saves the draft.',
+    'Sales takes the customer details and catalog prices from their owners and computes every net amount and total when it saves the draft.',
+  quotationLine: 'Line',
+  quotationAddLine: 'Add line',
+  quotationRemoveLine: 'Remove line',
+  quotationLineLimit: 'A quotation holds at most 50 lines.',
+  quotationUnitPriceInput: 'Unit price in EUR (optional)',
+  quotationUnitPriceHelp:
+    'Empty uses the catalog price when Sales saves the draft. Up to six decimals.',
+  quotationSavedPrice: 'Saved price',
+  quotationLineDiscountInput: 'Line discount in % (optional)',
+  quotationDocumentDiscountInput: 'Document discount in % (optional)',
+  quotationDiscountHelp: 'From 0 to 100 with at most two decimals.',
+  quotationOpenPdf: 'Open PDF',
+  quotationPdfDraft: 'Sales provides the PDF once the quotation is issued.',
+  quotationPdfUnavailable: 'The quotation PDF could not be read.',
   quotationReadRequired:
     'Reading quotations requires the sales quotation read permission in the selected company.',
   quotationSignIn: 'Sign in to read sales quotations.',
   quotationWriteDenied:
     'Sales refused the change. Your permissions for quotations, customers or products may have changed.',
   quotationInvalid:
-    'Sales did not accept this offer. Check customer, product revision and quantity.',
+    'Sales did not accept this offer. Check customer, product revisions, quantities, prices and discounts.',
   quotationIdConflict:
     'Sales already holds a different quotation with this ID. Save again to use a new one.',
   quotationAnyStatus: 'Any status',
@@ -42,8 +56,6 @@ export const quotationEn = {
   quotationLineNet: 'Net',
   quotationSubtotal: 'Subtotal',
   quotationDocumentDiscount: 'Document discount',
-  quotationMultiLineEdit:
-    'This draft has several lines or discounts. They cannot be edited here yet.',
   quotationMultiLineConvert:
     'Sales orders hold one line, so Sales cannot convert this quotation yet.',
   quotationMoreLines: 'more lines',
@@ -125,14 +137,29 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationChooseProduct: 'Produkt auswählen',
   quotationPiecesHelp: 'Ganze Stück von 1 bis 1.000.',
   quotationPriceByOwner:
-    'Sales übernimmt Kundendaten und Preis beim Speichern von den zuständigen Stammdaten.',
+    'Sales übernimmt Kundendaten und Katalogpreise beim Speichern von den zuständigen Stammdaten und berechnet alle Nettobeträge und Summen.',
+  quotationLine: 'Position',
+  quotationAddLine: 'Position hinzufügen',
+  quotationRemoveLine: 'Position entfernen',
+  quotationLineLimit: 'Ein Angebot hat höchstens 50 Positionen.',
+  quotationUnitPriceInput: 'Preis pro Einheit in EUR (optional)',
+  quotationUnitPriceHelp:
+    'Leer übernimmt Sales beim Speichern den Katalogpreis. Bis zu sechs Nachkommastellen.',
+  quotationSavedPrice: 'Gespeicherter Preis',
+  quotationLineDiscountInput: 'Positionsrabatt in % (optional)',
+  quotationDocumentDiscountInput: 'Belegrabatt in % (optional)',
+  quotationDiscountHelp: 'Von 0 bis 100 mit höchstens zwei Nachkommastellen.',
+  quotationOpenPdf: 'PDF öffnen',
+  quotationPdfDraft:
+    'Sales stellt das PDF bereit, sobald das Angebot ausgegeben ist.',
+  quotationPdfUnavailable: 'Das Angebots-PDF konnte nicht gelesen werden.',
   quotationReadRequired:
     'Zum Lesen von Angeboten ist die Leseberechtigung für Angebote in der gewählten Firma nötig.',
   quotationSignIn: 'Anmelden, um Angebote zu lesen.',
   quotationWriteDenied:
     'Sales hat die Änderung abgelehnt. Ihre Berechtigungen für Angebote, Kunden oder Produkte haben sich möglicherweise geändert.',
   quotationInvalid:
-    'Sales hat dieses Angebot nicht angenommen. Kunde, Produktrevision und Menge prüfen.',
+    'Sales hat dieses Angebot nicht angenommen. Kunde, Produktrevisionen, Mengen, Preise und Rabatte prüfen.',
   quotationIdConflict:
     'Sales führt bereits ein anderes Angebot mit dieser ID. Erneut speichern, um eine neue zu verwenden.',
   quotationAnyStatus: 'Alle Status',
@@ -150,8 +177,6 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationLineNet: 'Netto',
   quotationSubtotal: 'Zwischensumme',
   quotationDocumentDiscount: 'Belegrabatt',
-  quotationMultiLineEdit:
-    'Dieser Entwurf hat mehrere Positionen oder Rabatte. Sie lassen sich hier noch nicht bearbeiten.',
   quotationMultiLineConvert:
     'Kundenaufträge haben eine Position, daher kann Sales dieses Angebot noch nicht umwandeln.',
   quotationMoreLines: 'weitere Positionen',
