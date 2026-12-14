@@ -99,22 +99,26 @@ print(json.dumps({
     .getByRole('link', { name: `${article.sku} — ${article.name}` })
     .press('Enter');
   await expect(page).toHaveURL(linked);
-  await expect(main.getByText('No linked documents.')).toBeVisible();
+  await page
+    .getByRole('navigation', { name: 'Article sections' })
+    .getByRole('link', { name: 'Documents', exact: true })
+    .press('Enter');
+  await expect(
+    main.getByText('No documents for this record yet.'),
+  ).toBeVisible();
   const title = 'Servo motor PDF datasheet';
   await uploadDatasheet(page, 'A', title);
-  await expect(main.getByText('PDF stored.', { exact: false })).toBeVisible();
-  await capture('ready-to-publish');
-  await main.getByRole('button', { name: 'Publish version' }).press('Enter');
   await expect(
-    main.getByText('Documents confirmed publication: Version 1.'),
+    main.getByText('Documents confirmed the publication.'),
   ).toBeVisible();
+  await expect(main.getByRole('heading', { name: title })).toBeVisible();
+  await capture('published');
   const bookmark = page.url();
   const documentId = new URL(bookmark).hash.slice('#document-'.length);
   expect(documentId).toMatch(/^[a-f0-9-]{36}$/);
   await uploadDatasheet(page, 'B');
-  await main.getByRole('button', { name: 'Publish version' }).press('Enter');
   await expect(
-    main.getByText('Documents confirmed publication: Version 2.'),
+    main.getByText('Documents confirmed the new version.'),
   ).toBeVisible();
   await expect(
     main.getByRole('list', { name: 'Version history' }).getByRole('listitem'),
@@ -152,7 +156,7 @@ print(json.dumps({
   await expect(page).toHaveURL(bookmark);
   await expect(main.getByRole('heading', { name: title })).toBeVisible();
   await expect(
-    main.getByRole('button', { name: /Add PDF|Publish version/ }),
+    main.getByRole('button', { name: /Add new version|Edit details/ }),
   ).toHaveCount(0);
   await expectDatasheetDownload(page, 1, 'A');
   await expectDatasheetDownload(page, 2, 'B');

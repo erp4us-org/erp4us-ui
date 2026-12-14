@@ -72,7 +72,7 @@ export interface DocumentLink {
                 }}</time>
               </td>
               @if (canDownload()) {
-                <td>
+                <td class="action">
                   <button
                     type="button"
                     [attr.aria-disabled]="busy() !== null"
@@ -119,6 +119,14 @@ export interface DocumentLink {
 
     .numeric {
       text-align: end;
+      white-space: nowrap;
+    }
+
+    .action {
+      text-align: end;
+    }
+
+    .action button {
       white-space: nowrap;
     }
   `,

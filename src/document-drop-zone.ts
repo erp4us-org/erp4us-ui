@@ -51,6 +51,11 @@ import { Preferences } from './preferences';
     </div>
   `,
   styles: `
+    :host {
+      display: block;
+      margin-block-end: var(--space-3);
+    }
+
     .drop-zone {
       display: flex;
       align-items: center;

@@ -1,6 +1,7 @@
 import {
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   linkedSignal,
@@ -40,7 +41,7 @@ import {
 import { documentFailure, DocumentsContext } from './documents-context';
 import { FilterBar, type ActiveFilter } from './filter-bar';
 import type { Message } from './messages';
-import { PageSearch } from './page-search';
+import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
 import {
   recordLinkScope,
@@ -197,13 +198,22 @@ export class DocumentsDirectory {
   private controller?: AbortController;
 
   constructor() {
-    inject(PageSearch).register({
+    // The header lends its search to this list only where the list is
+    // readable; a denied or signed-out page keeps the global search.
+    const search = inject(PageSearch);
+    const listSearch: PageSearchContext = {
       label: 'documentsDirectory',
       query: computed(() => this.filters()?.q ?? ''),
       filters: this.searchFilters,
       search: (text) => this.apply(text),
       clear: () => this.clear(),
+    };
+    effect(() => {
+      if (!this.access() && this.documents.can(documentGrants.directory))
+        untracked(() => search.claim(listSearch));
+      else untracked(() => search.release(listSearch));
     });
+    inject(DestroyRef).onDestroy(() => search.release(listSearch));
     effect(() => {
       const filters = this.filters();
       untracked(() =>
