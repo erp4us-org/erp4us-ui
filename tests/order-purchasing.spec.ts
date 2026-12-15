@@ -64,7 +64,8 @@ const purchaseLine = {
   product_revision: 'A',
   name: 'Linear module',
   quantity: ea('2'),
-  unit_price: { ...eur('2400'), per: ea('1') },
+  // Priced per 100 EA; Procurement computes the net.
+  unit_price: { ...eur('240000'), per: ea('100') },
   net: eur('4800.00'),
   lead_time_days: 21,
 };
@@ -234,7 +235,7 @@ test('fixture: what is missing, proposal, drafts with retry, issue and a stale c
   await expect(proposal).toContainText('Expected: Jan 5, 2027');
   await expect(proposal).toContainText('Total: EUR 4,800.00');
   await expect(proposal).toContainText(
-    '2 EA × NM-1000 · Linear module · Unit price EUR 2,400.00',
+    '2 EA × NM-1000 · Linear module · Unit price EUR 240,000.00 / 100 EA ·',
   );
   await expect(proposal).toContainText('Lead time 21 days');
   await expect(main).toContainText(

@@ -190,7 +190,8 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     <li>
                       {{ pieces(line.quantity) }} EA × {{ line.sku }} ·
                       {{ line.name }} · {{ t()('orderPurchasingUnitPrice') }}
-                      {{ order.currency }} {{ unit(line.unitPrice) }} ·
+                      {{ order.currency }} {{ unit(line.unitPrice)
+                      }}{{ priceBasis(line.pricePer) }} ·
                       {{ t()('orderPurchasingNet') }} {{ order.currency }}
                       {{ amount(line.net) }} ·
                       {{ t()('orderPurchasingLeadTime') }}
@@ -930,6 +931,11 @@ export class OrderPurchasing {
       minimumFractionDigits: 2,
       maximumFractionDigits: 3,
     }).format(+value);
+  }
+
+  // " / 100 EA" after a price per a basis other than 1 EA.
+  protected priceBasis(per: string) {
+    return per === '1' ? '' : ` / ${per} EA`;
   }
 
   protected unit(value: string) {

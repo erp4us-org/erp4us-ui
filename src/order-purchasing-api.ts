@@ -55,16 +55,22 @@ function money(value: unknown, code: string): string | null {
     : null;
 }
 
-function unitPrice(value: unknown, code: string): string | null {
+// The price applies per `per` EA: 1, or a larger whole basis such as
+// 100 EA when the supplier quotes it that way.
+function unitPrice(
+  value: unknown,
+  code: string,
+): { amount: string; per: string } | null {
   const per = object(value) ? value['per'] : null;
   return object(value) &&
     value['currency'] === code &&
     typeof value['amount'] === 'string' &&
     /^(?:0|[1-9]\d{0,17})(?:\.\d{1,18})?$/.test(value['amount']) &&
     object(per) &&
-    per['value'] === '1' &&
+    typeof per['value'] === 'string' &&
+    /^[1-9]\d{0,17}$/.test(per['value']) &&
     per['unit'] === 'EA'
-    ? value['amount']
+    ? { amount: value['amount'], per: per['value'] }
     : null;
 }
 
@@ -196,7 +202,8 @@ function decodeLine(value: unknown, code: string) {
         ...key,
         name: value['name'] as string,
         quantity,
-        unitPrice: price,
+        unitPrice: price.amount,
+        pricePer: price.per,
         net,
         leadTimeDays: lead as number,
       }
