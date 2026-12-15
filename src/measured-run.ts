@@ -23,6 +23,7 @@ import {
   type MeasuredDefinition,
 } from './measured-definition-api';
 import type { Message } from './messages';
+import { MeasuredPostingPanel } from './measured-posting';
 import { PartialWarehousePicker } from './partial-warehouse-picker';
 import { Preferences } from './preferences';
 import { TableScroll } from './table-scroll';
@@ -61,6 +62,7 @@ const readMessages = {
     LucidePlus,
     LucideSave,
     LucideSearch,
+    MeasuredPostingPanel,
     PartialWarehousePicker,
     ReactiveFormsModule,
     TableScroll,
@@ -193,6 +195,7 @@ const readMessages = {
           </tbody>
         </table>
       </erp-table-scroll>
+      <erp-measured-posting [completion]="run" />
     }
   `,
   styles: `

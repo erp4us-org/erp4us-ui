@@ -81,6 +81,31 @@ export const measuredEn = {
   measuredRunRead: 'Read recorded run',
   measuredRunMaterials: 'Recorded measurements',
   measuredRunNew: 'Record another run',
+  measuredPosting: 'Stock posting',
+  measuredPostingRefresh: 'Read the posting again',
+  measuredPostingNone: 'This run is not posted to stock yet.',
+  measuredPostingLoading: 'Reading the stock posting…',
+  measuredPostingDone: 'Posted to stock at',
+  measuredPostingPost: 'Post to stock',
+  measuredPostingMeaning:
+    'Inventory debits the inputs from free stock and credits the good output and residues in the run’s warehouse, using only the recorded measurements. If free stock is insufficient, nothing is posted.',
+  measuredPostingPosting: 'Posting to stock…',
+  measuredPostingConflict:
+    'Inventory rejected the posting: insufficient free stock, an inactive warehouse, incompatible stock, or another person posted this run.',
+  measuredPostingDenied: 'Inventory denied the stock posting.',
+  measuredPostingUnverified:
+    'The posting does not match the recorded run and is not shown.',
+  measuredPostingUnknown:
+    'The posting outcome is unknown. Read it again before retrying.',
+  measuredPostingMovements: 'Posted movements',
+  measuredDirection: 'Direction',
+  measuredDebit: 'Debit',
+  measuredCredit: 'Credit',
+  measuredBalances: 'Exact stock in the run warehouse',
+  measuredOnHand: 'On hand',
+  measuredAvailable: 'Available',
+  measuredBalanceAbsent: 'No exact balance',
+  measuredBalanceUnavailable: 'Not readable',
 };
 
 export const measuredDe: Record<keyof typeof measuredEn, string> = {
@@ -169,4 +194,29 @@ export const measuredDe: Record<keyof typeof measuredEn, string> = {
   measuredRunRead: 'Gespeicherten Lauf lesen',
   measuredRunMaterials: 'Gespeicherte Messwerte',
   measuredRunNew: 'Weiteren Lauf erfassen',
+  measuredPosting: 'Bestandsbuchung',
+  measuredPostingRefresh: 'Buchung erneut lesen',
+  measuredPostingNone: 'Dieser Lauf ist noch nicht in den Bestand gebucht.',
+  measuredPostingLoading: 'Bestandsbuchung wird gelesen…',
+  measuredPostingDone: 'In den Bestand gebucht am',
+  measuredPostingPost: 'In den Bestand buchen',
+  measuredPostingMeaning:
+    'Das Lager bucht die Einsätze aus dem freien Bestand ab und Gutmenge sowie Reste im Lager des Laufs zu – ausschließlich mit den gespeicherten Messwerten. Reicht der freie Bestand nicht, wird nichts gebucht.',
+  measuredPostingPosting: 'Wird in den Bestand gebucht…',
+  measuredPostingConflict:
+    'Das Lager hat die Buchung abgelehnt: zu wenig freier Bestand, ein inaktives Lager, unverträglicher Bestand oder eine andere Person hat den Lauf gebucht.',
+  measuredPostingDenied: 'Das Lager hat die Bestandsbuchung verweigert.',
+  measuredPostingUnverified:
+    'Die Buchung passt nicht zum gespeicherten Lauf und wird nicht angezeigt.',
+  measuredPostingUnknown:
+    'Das Ergebnis der Buchung ist unbekannt. Lesen Sie sie erneut, bevor Sie es wiederholen.',
+  measuredPostingMovements: 'Gebuchte Bewegungen',
+  measuredDirection: 'Richtung',
+  measuredDebit: 'Abgang',
+  measuredCredit: 'Zugang',
+  measuredBalances: 'Exakter Bestand im Lager des Laufs',
+  measuredOnHand: 'Physisch',
+  measuredAvailable: 'Verfügbar',
+  measuredBalanceAbsent: 'Kein exakter Bestand',
+  measuredBalanceUnavailable: 'Nicht lesbar',
 };

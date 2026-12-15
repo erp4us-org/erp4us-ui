@@ -437,3 +437,118 @@ async function openWithWarehouses(
         : undefined,
   );
 }
+
+test('fixture: a recorded run is posted to stock only on request and shows exact balances', async ({
+  page,
+  baseURL,
+}) => {
+  const runId = '00000000-0000-4000-8000-000000000801';
+  const recorded = completion(runId, {
+    warehouse_id: warehouse.id,
+    inputs: [
+      { item: { sku: 'NM-PELLETS' }, quantity: { value: '100', unit: 'KG' } },
+    ],
+    good_output: { value: '70', unit: 'KG' },
+    stockable_residues: [
+      { item: { sku: 'NM-FINES' }, quantity: { value: '25.5', unit: 'KG' } },
+    ],
+    unexplained_variance: { value: '4.5', unit: 'KG' },
+  });
+  const postingPath = `/v2/inventory/measured-runs/${runId}/posting`;
+  const posts: string[] = [];
+  let posted = false;
+  const { panel } = await openWithWarehouses(
+    page,
+    baseURL,
+    [
+      'manufacturing.measured-run.read',
+      'inventory.measured-run.read',
+      'inventory.measured-run.post',
+    ],
+    (route, url) =>
+      url.pathname === path
+        ? route.fulfill({ json: definition })
+        : route.fulfill({ json: recorded }),
+  );
+  await page.route(`**${postingPath}`, (route) => {
+    const method = route.request().method();
+    if (method === 'POST') {
+      posts.push(route.request().postData() ?? '');
+      if (posts.length === 1) return route.fulfill({ status: 409 });
+      posted = true;
+    }
+    return posted
+      ? route.fulfill({
+          status: method === 'POST' ? 201 : 200,
+          json: {
+            run_id: runId,
+            posting_id: '00000000-0000-4000-8000-000000000802',
+            warehouse_id: warehouse.id,
+            posted_at: '2026-12-15T10:00:00Z',
+            posted_by: actor,
+            definition_sku: 'NM-GRANULATE',
+            definition_revision: 'R1',
+            movements: recorded.materials.map((material, index) => ({
+              movement_id: `00000000-0000-4000-8000-00000000090${index}`,
+              material,
+            })),
+            unexplained_variance: recorded.unexplained_variance,
+          },
+        })
+      : route.fulfill({ status: 404 });
+  });
+  await page.route('**/v2/inventory/warehouses/*/exact-stock?*', (route) => {
+    const sku = new URL(route.request().url()).searchParams.get('sku');
+    if (sku === 'NM-FINES' && !posted) return route.fulfill({ status: 404 });
+    const increment = definition.materials.find(
+      (pin) => pin.item.sku === sku,
+    )?.stock_increment;
+    return route.fulfill({
+      json: {
+        on_hand: { value: posted ? '150' : '250', unit: 'KG' },
+        available: { value: posted ? '140' : '240', unit: 'KG' },
+        increment,
+      },
+    });
+  });
+  await panel.getByLabel('Good output SKU').fill('NM-GRANULATE');
+  await panel.getByLabel('Definition revision').fill('R1');
+  await panel.getByRole('button', { name: 'Read definition' }).click();
+  await panel.getByLabel('Run ID').fill(runId);
+  await panel.getByRole('button', { name: 'Read recorded run' }).click();
+
+  const posting = panel.getByRole('region', { name: 'Stock posting' });
+  await expect(posting).toContainText('not posted to stock yet');
+  const balances = posting.getByRole('table', {
+    name: 'Exact stock in the run warehouse',
+  });
+  await expect(balances.getByRole('row', { name: /NM-FINES/ })).toContainText(
+    'No exact balance',
+  );
+  await expect(balances.getByRole('row', { name: /NM-PELLETS/ })).toContainText(
+    '240 kg',
+  );
+  const post = posting.getByRole('button', { name: 'Post to stock' });
+  await expect(post).toHaveAccessibleDescription(/nothing is posted/);
+  await post.click();
+  await expect(posting).toContainText('insufficient free stock');
+  expect(posts).toEqual(['']);
+
+  await page.getByRole('button', { name: 'Read recorded run' }).click();
+  await expect(posting).toContainText('not posted to stock yet');
+  await posting.getByRole('button', { name: 'Post to stock' }).click();
+  await expect(posting).toContainText('Posted to stock at');
+  const movements = posting.getByRole('table', { name: 'Posted movements' });
+  await expect(
+    movements.getByRole('row', { name: /NM-PELLETS/ }),
+  ).toContainText('Debit');
+  await expect(movements.getByRole('row', { name: /NM-FINES/ })).toContainText(
+    'Credit',
+  );
+  await expect(balances.getByRole('row', { name: /NM-PELLETS/ })).toContainText(
+    '140 kg',
+  );
+  await expect(
+    posting.getByRole('button', { name: 'Post to stock' }),
+  ).toHaveCount(0);
+});
