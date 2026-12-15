@@ -1,4 +1,38 @@
 export const partialFulfillmentEn = {
+  partialOrderNew: 'New partial-delivery order',
+  partialOrderIntro:
+    'Two to eight lines with partial delivery allowed. After confirmation, Inventory allocates and dispatches each line separately.',
+  partialOrderNoCustomer: 'Find and select a customer first.',
+  partialOrderLine: 'Line',
+  partialOrderChooseProduct: 'Choose an article',
+  partialOrderPieces: 'Quantity (EA)',
+  partialOrderAddLine: 'Add line',
+  partialOrderRemoveLine: 'Remove line',
+  partialOrderClose: 'Close',
+  partialOrderSaving: 'Saving the draft…',
+  partialOrderSaved: 'Draft saved. It is not confirmed yet.',
+  partialOrderSavedLines: 'Lines as saved by Sales',
+  partialOrderConfirm: 'Confirm order',
+  partialOrderConfirmHint:
+    'Confirmation assigns the order number and freezes the lines. It cannot be undone here.',
+  partialOrderConfirming: 'Confirming the order…',
+  partialOrderConfirmed: 'Order confirmed',
+  partialOrderNoConfirmGrant:
+    'Confirming requires the Sales order confirmation permission.',
+  partialOrderInvalid:
+    'Choose an article for every line and enter whole EA from 1 to 1000.',
+  partialOrderRejected:
+    'Sales rejected the order: the customer or a line is not eligible.',
+  partialOrderDenied: 'Sales denied this action.',
+  partialOrderDisabled:
+    'Partial-delivery orders are not enabled for this installation.',
+  partialOrderConflict:
+    'The order changed meanwhile. Open it to see its current state.',
+  partialOrderUnavailable:
+    'Sales could not be reached. Try again; the same command is reused.',
+  partialOrderUnverified:
+    'Sales returned a response that does not match the request; it is not shown.',
+  partialOrderNoProducts: 'No orderable articles could be loaded.',
   partialDelivery: 'Partial delivery',
   partialDraft:
     'This order is unconfirmed. Confirmation is required before allocating or dispatching stock.',
@@ -67,6 +101,41 @@ export const partialFulfillmentEn = {
 };
 
 export const partialFulfillmentDe = {
+  partialOrderNew: 'Neuer Auftrag mit Teillieferung',
+  partialOrderIntro:
+    'Zwei bis acht Positionen, Teillieferung erlaubt. Nach der Bestätigung reserviert und versendet das Lager jede Position einzeln.',
+  partialOrderNoCustomer: 'Suchen und wählen Sie zuerst einen Kunden.',
+  partialOrderLine: 'Position',
+  partialOrderChooseProduct: 'Artikel wählen',
+  partialOrderPieces: 'Menge (EA)',
+  partialOrderAddLine: 'Position hinzufügen',
+  partialOrderRemoveLine: 'Position entfernen',
+  partialOrderClose: 'Schließen',
+  partialOrderSaving: 'Entwurf wird gespeichert…',
+  partialOrderSaved: 'Entwurf gespeichert. Er ist noch nicht bestätigt.',
+  partialOrderSavedLines: 'Positionen, wie Sales sie gespeichert hat',
+  partialOrderConfirm: 'Auftrag bestätigen',
+  partialOrderConfirmHint:
+    'Die Bestätigung vergibt die Auftragsnummer und friert die Positionen ein. Sie kann hier nicht rückgängig gemacht werden.',
+  partialOrderConfirming: 'Auftrag wird bestätigt…',
+  partialOrderConfirmed: 'Auftrag bestätigt',
+  partialOrderNoConfirmGrant:
+    'Zum Bestätigen ist die Berechtigung zur Auftragsbestätigung in Sales nötig.',
+  partialOrderInvalid:
+    'Wählen Sie für jede Position einen Artikel und geben Sie ganze EA von 1 bis 1000 ein.',
+  partialOrderRejected:
+    'Sales hat den Auftrag abgelehnt: Kunde oder eine Position ist nicht zulässig.',
+  partialOrderDenied: 'Sales hat diese Aktion verweigert.',
+  partialOrderDisabled:
+    'Aufträge mit Teillieferung sind in dieser Installation nicht aktiviert.',
+  partialOrderConflict:
+    'Der Auftrag wurde inzwischen geändert. Öffnen Sie ihn, um den aktuellen Stand zu sehen.',
+  partialOrderUnavailable:
+    'Sales ist nicht erreichbar. Versuchen Sie es erneut; derselbe Befehl wird wiederverwendet.',
+  partialOrderUnverified:
+    'Die Antwort von Sales passt nicht zur Anfrage und wird nicht angezeigt.',
+  partialOrderNoProducts:
+    'Es konnten keine bestellbaren Artikel geladen werden.',
   partialDelivery: 'Teillieferung',
   partialDraft:
     'Dieser Auftrag ist unbestätigt. Bestand kann erst nach Bestätigung zugeteilt oder versandt werden.',
