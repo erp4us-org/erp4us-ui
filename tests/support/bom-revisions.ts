@@ -1,3 +1,4 @@
+import { searchPage } from './workspace-search';
 import { expect, type Page } from '@playwright/test';
 import { openWorkspaceAccess } from './workspace-preferences';
 
@@ -39,10 +40,9 @@ export async function connectBomPlanner(
   ).toBeVisible();
 }
 
+// Articles for a BOM are found through the central search.
 export async function findBomArticle(page: Page, sku: string) {
-  const input = page.getByLabel('Find an Article by SKU');
-  await input.fill(sku);
-  await input.press('Enter');
+  await searchPage(page, sku);
   await expect(
     page.getByRole('button', { name: 'Use as output' }),
   ).toBeVisible();
@@ -72,7 +72,10 @@ export async function draftBom(
   await quantity.fill(pieces);
   await expect(quantity).toHaveValue(pieces);
   await page.getByRole('button', { name: 'Add component' }).press('Enter');
-  await expect(page.getByLabel('Find an Article by SKU')).toBeFocused();
+  // Focus returns to the authoring heading for the next search.
+  await expect(
+    page.getByRole('heading', { name: 'Define a BOM revision' }),
+  ).toBeFocused();
   await expect(
     author
       .getByRole('listitem')

@@ -60,41 +60,43 @@
         <h3 #editorHeading tabindex="-1">{{ t()('unitRolesEdit') }}</h3>
         <p>{{ t()('unitRolesHelp') }}</p>
         <p>{{ t()('unitRolesExamples') }} {{ t()('purchaseUnitExample') }}</p>
-        <fieldset [disabled]="saving()">
-          <legend>{{ t()('unitLookupAction') }}</legend>
-          @if (api.allowed('unit')) {
-            <label for="article-unit-id">{{ t()('unitLookupLabel') }}</label>
-            <input
-              id="article-unit-id"
-              [formControl]="unitId"
-              maxlength="36"
-              spellcheck="false"
-              aria-describedby="unit-lookup-help"
-            />
-            <small id="unit-lookup-help">{{ t()('unitLookupHelp') }}</small>
-            <div class="actions">
-              <button
-                type="button"
-                (click)="findUnit()"
-                [disabled]="lookup() === 'unitLookupPending'"
-              >
-                <svg lucideSearch aria-hidden="true"></svg
-                >{{ t()('unitLookupAction') }}
-              </button>
-            </div>
-            @if (lookup(); as message) {
-              <erp-feedback
-                [message]="
-                  message === 'unitLookupVerified'
-                    ? t()(message) + ' ' + foundUnit()
-                    : t()(message)
-                "
+        <details>
+          <summary>{{ t()('technicalIds') }}</summary>
+          <fieldset [disabled]="saving()">
+            <legend>{{ t()('unitLookupAction') }}</legend>
+            @if (api.allowed('unit')) {
+              <label for="article-unit-id">{{ t()('unitLookupLabel') }}</label>
+              <input
+                id="article-unit-id"
+                [formControl]="unitId"
+                maxlength="36"
+                spellcheck="false"
+                aria-describedby="unit-lookup-help"
               />
+              <small id="unit-lookup-help">{{ t()('unitLookupHelp') }}</small>
+              <div class="actions">
+                <button
+                  type="button"
+                  (click)="findUnit()"
+                  [disabled]="lookup() === 'unitLookupPending'"
+                >
+                  {{ t()('unitLookupAction') }}
+                </button>
+              </div>
+              @if (lookup(); as message) {
+                <erp-feedback
+                  [message]="
+                    message === 'unitLookupVerified'
+                      ? t()(message) + ' ' + foundUnit()
+                      : t()(message)
+                  "
+                />
+              }
+            } @else {
+              <p>{{ t()('unitLookupDenied') }}</p>
             }
-          } @else {
-            <p>{{ t()('unitLookupDenied') }}</p>
-          }
-        </fieldset>
+          </fieldset>
+        </details>
         <div [formGroup]="form" [attr.aria-busy]="saving()">
           <small id="unit-decimal-help">{{ t()('unitDecimalHelp') }}</small>
           <fieldset [disabled]="saving()">

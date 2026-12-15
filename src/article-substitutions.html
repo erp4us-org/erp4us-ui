@@ -192,29 +192,17 @@
           </div>
         </form>
       } @else if (adding()) {
-        <form
-          (submit)="$event.preventDefault(); find()"
-          (input)="clearLookup()"
-        >
-          <label for="pim-replacement-sku">{{
-            t()('pimReplacementSku')
-          }}</label>
-          <input
-            #lookupField
-            id="pim-replacement-sku"
-            [formControl]="sku"
-            maxlength="32"
-          />
-          <div class="actions">
-            <button type="submit">
-              <svg lucideSearch aria-hidden="true"></svg
-              >{{ t()('pimFindReplacement') }}
-            </button>
-            <button type="button" (click)="cancel(heading)">
-              <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
-            </button>
-          </div>
-        </form>
+        <p #lookupField tabindex="-1">{{ t()('pimReplacementHint') }}</p>
+        @if (searched(); as text) {
+          <p>
+            {{ t()('pimReplacementSearched') }} <bdi>{{ text }}</bdi>
+          </p>
+        }
+        <div class="actions">
+          <button type="button" (click)="cancel(heading)">
+            <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+          </button>
+        </div>
       } @else {
         <button type="button" (click)="add()">
           <svg lucidePlus aria-hidden="true"></svg

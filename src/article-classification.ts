@@ -12,11 +12,9 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   LucideArrowLeft,
   LucideArrowRight,
-  LucideFilter,
   LucideList,
   LucidePlus,
   LucideRotateCw,
-  LucideSearch,
 } from '@lucide/angular';
 import { ArticleApi, classificationRead } from './article-api';
 import {
@@ -50,6 +48,7 @@ import {
 } from './record-links';
 import { TableScroll } from './table-scroll';
 import { Feedback, PageHeading } from './ui';
+import { PageSearch, type PageSearchContext } from './page-search';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
 interface PageSelection {
@@ -78,11 +77,9 @@ type ViewRead = ClassificationRead<
     ReactiveFormsModule,
     LucideArrowLeft,
     LucideArrowRight,
-    LucideFilter,
     LucideList,
     LucidePlus,
     LucideRotateCw,
-    LucideSearch,
     ClassifiedArticleCatalog,
     TableScroll,
     Feedback,
@@ -205,10 +202,6 @@ export class ArticleClassification {
     source: this.context,
     computation: (): PageSelection => ({ name: '', after: null, previous: [] }),
   });
-  protected readonly legacy = linkedSignal({
-    source: this.context,
-    computation: () => false,
-  });
   private readonly term = linkedSignal({
     source: () => ({
       context: this.context(),
@@ -218,8 +211,18 @@ export class ArticleClassification {
       null,
   });
   protected readonly appliedTerm = computed(() => this.term()?.text);
-  protected readonly name = new FormControl('', { nonNullable: true });
   protected readonly invalidName = signal(false);
+  // The central search finds classes by canonical name or synonym; without a
+  // term the page lists the canonical names.
+  private readonly pageSearchContext: PageSearchContext = {
+    label:
+      this.catalog === 'classes' ? 'articleClasses' : 'attributeDefinitions',
+    url: 'memory',
+    available: computed(() => !this.accessError()),
+    query: computed(() => this.term()?.text ?? ''),
+    search: (text) => this.filter(text),
+    clear: () => this.filter(''),
+  };
   private readonly attempt = signal(0);
   private readonly request = computed(() => {
     const context = this.context();
@@ -237,10 +240,8 @@ export class ArticleClassification {
           }
         : null;
     }
-    if (!this.legacy()) {
-      const term = this.term();
-      return term ? { kind: 'resolve' as const, context, attempt, term } : null;
-    }
+    const term = this.term();
+    if (term) return { kind: 'resolve' as const, context, attempt, term };
     return {
       kind: 'catalog' as const,
       context,
@@ -380,9 +381,7 @@ export class ArticleClassification {
   >;
 
   constructor() {
-    this.name.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => this.invalidName.set(false));
+    if (!this.exact) inject(PageSearch).register(this.pageSearchContext);
     if (!this.exact && this.catalog === 'classes')
       inject(WorkspaceGoalNavigation)
         .incoming.pipe(takeUntilDestroyed())
@@ -392,7 +391,7 @@ export class ArticleClassification {
             goal?.kind !== 'classified-articles'
           )
             return;
-          this.name.reset();
+          this.invalidName.set(false);
           this.term.set(null);
           const { name, after } = this.selection();
           if (name || after)
@@ -400,7 +399,7 @@ export class ArticleClassification {
         });
     effect(() => {
       this.context();
-      this.name.reset();
+      this.invalidName.set(false);
     });
     effect((onCleanup) => {
       const request = this.request();
@@ -436,12 +435,28 @@ export class ArticleClassification {
                   );
           break;
         case 'resolve':
+          // Names and synonyms in the language first; without a match the
+          // canonical name, so one search finds both.
           read = resolveClassification(
             headers,
             signal,
             this.catalog,
             request.term.locale,
             request.term.text,
+          ).then((resolved) =>
+            resolved.kind === 'ready' && resolved.value.outcome === 'none'
+              ? listClassification(
+                  headers,
+                  signal,
+                  this.catalog,
+                  request.term.text,
+                  null,
+                ).then((listed) =>
+                  listed.kind === 'ready' && listed.value.items.length
+                    ? listed
+                    : resolved,
+                )
+              : resolved,
           );
           break;
         case 'catalog':
@@ -465,22 +480,14 @@ export class ArticleClassification {
     });
   }
 
-  protected filter(input: HTMLInputElement) {
-    const name = this.name.value;
-    if ((!this.legacy() || name !== '') && !validClassificationName(name)) {
-      this.invalidName.set(true);
-      input.focus();
-      return;
-    }
-    if (this.legacy()) this.selection.set({ name, after: null, previous: [] });
-    else this.term.set({ text: name, locale: this.preferences.locale() });
-  }
-
-  protected toggleLegacy() {
-    this.legacy.update((legacy) => !legacy);
-    this.term.set(null);
+  private filter(text: string) {
+    const name = text.trim();
+    this.invalidName.set(name !== '' && !validClassificationName(name));
+    if (this.invalidName()) return;
     this.selection.set({ name: '', after: null, previous: [] });
-    this.name.reset();
+    this.term.set(
+      name ? { text: name, locale: this.preferences.locale() } : null,
+    );
   }
 
   protected previousPage() {

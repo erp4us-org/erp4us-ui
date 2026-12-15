@@ -121,8 +121,9 @@ const en = {
     'To create a revision, the same scope also requires manufacturing.bom-revision.create and master-data.article.read.',
   bomFind: 'Find an Article by SKU',
   bomFindHelp:
-    'Search for an existing output or component Article in the selected company and organization.',
-  bomArticleSelected: 'Article selected. You can look up another SKU.',
+    'Type the SKU of the output or a component in the search at the top.',
+  bomSearched: 'Search:',
+  bomArticleSelected: 'Article selected. You can search for the next SKU.',
   bomSkuInvalid:
     'Enter the exact Article SKU (1–32 uppercase letters, digits or hyphens).',
   bomOutput: 'Output Article',
@@ -1562,9 +1563,10 @@ const de: typeof en = {
     'Zum Anlegen sind im selben Bereich zusätzlich manufacturing.bom-revision.create und master-data.article.read erforderlich.',
   bomFind: 'Artikel anhand der Artikelnummer finden',
   bomFindHelp:
-    'Einen vorhandenen Artikel für die Baugruppe oder eine Komponente im gewählten Unternehmen und in der gewählten Organisation suchen.',
+    'Geben Sie die Artikelnummer der Baugruppe oder einer Komponente oben in der Suche ein.',
+  bomSearched: 'Suche:',
   bomArticleSelected:
-    'Artikel ausgewählt. Eine weitere Artikelnummer kann gesucht werden.',
+    'Artikel ausgewählt. Sie können die nächste Artikelnummer suchen.',
   bomSkuInvalid:
     'Die genaue Artikelnummer eingeben (1–32 Großbuchstaben, Ziffern oder Bindestriche).',
   bomOutput: 'Artikel der Baugruppe',

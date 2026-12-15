@@ -14,7 +14,6 @@ import {
   LucidePencil,
   LucideRefreshCw,
   LucideSave,
-  LucideSearch,
   LucideX,
 } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
@@ -50,7 +49,6 @@ const field = () => new FormControl('', { nonNullable: true });
     LucidePencil,
     LucideRefreshCw,
     LucideSave,
-    LucideSearch,
     LucideX,
   ],
   templateUrl: './article-unit-roles.html',

@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   ElementRef,
+  forwardRef,
   inject,
   linkedSignal,
   viewChild,
@@ -14,6 +15,7 @@ import { LucideCpu } from '@lucide/angular';
 import { version } from '../package.json';
 import { AdminDatabases, AdminNats } from './admin-data';
 import { AdminServices } from './admin-services';
+import { ShownAdministrationArea } from './administration-directory';
 import { ADMINISTRATION_DETAILS_STYLE } from './administration-format';
 import { AdministrationGaps, OWNER_GAPS } from './administration-gaps';
 import {
@@ -89,7 +91,13 @@ export function administrationArea(
     ServiceLifecycle,
     StatusLabel,
   ],
-  providers: [RuntimeObservation],
+  providers: [
+    RuntimeObservation,
+    {
+      provide: ShownAdministrationArea,
+      useExisting: forwardRef(() => Administration),
+    },
+  ],
   template: `
     <erp-page-heading
       [title]="t()('administration')"

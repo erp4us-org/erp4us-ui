@@ -5,6 +5,7 @@ import {
   openWorkspaceAccess,
   selectNovaMotion,
 } from './support/workspace-preferences';
+import { searchPage } from './support/workspace-search';
 
 const warehouse = '49e7372b-0b8d-4363-b610-99ce38348825';
 const owner = `/v1/inventory/warehouses/${warehouse}`;
@@ -80,8 +81,6 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   const product = items.find((item) => item.sku === sku);
   if (!product)
     throw new Error('Article for the seeded Inventory SKU is missing');
-  const articleName = product.name;
-  const partialName = articleName.split(/\s+/)[0];
   const bookmark = `/warehouses/${warehouse}?tenant=${tenant}&organization=${organization}`;
   const main = page.getByRole('main');
   const locations = main
@@ -183,37 +182,17 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   await recordDetails.click();
 
   const stock = main.getByRole('region', { name: 'Recorded stock' });
-  const location = stock.getByRole('combobox', {
-    name: 'Location',
-    exact: true,
-  });
-  const readStock = stock.getByRole('button', { name: 'Read stock' });
   const located = main.getByRole('region', { name: 'Reserve stock in a bin' });
-  async function chooseArticle(query: string) {
-    await located.getByRole('searchbox').fill(query);
-    await located.getByRole('button', { name: 'Find Articles' }).click();
-    await located
-      .getByRole('button', { name: `${articleName} · ${sku}`, exact: true })
-      .click();
-  }
-  await chooseArticle(partialName);
-  await located
-    .getByRole('button', { name: 'Open stock and movements for this Article' })
+  // The central search narrows the warehouse stock list to the article.
+  await searchPage(page, sku);
+  const stockRow = (place: string) =>
+    stock.getByRole('row').filter({ hasText: sku }).filter({ hasText: place });
+  await stockRow('Unlocated warehouse pool')
+    .getByRole('button', { name: 'Show', exact: true })
     .click();
   await expect(
     stock.getByRole('heading', { name: 'Recorded stock' }),
   ).toBeFocused();
-  await expect(stock.getByLabel('Exact item SKU', { exact: true })).toHaveValue(
-    sku,
-  );
-  await expect(location).toBeVisible();
-  await location.selectOption({ label: 'GENERAL / BIN-1 · Receiving bin' });
-  await readStock.click();
-  await expect(
-    stock.getByText(/No balance evidence for this selection/),
-  ).toBeVisible();
-  await location.selectOption('');
-  await readStock.click();
   const balances = stock.getByRole('table', { name: 'Recorded stock · EA' });
   const movementType = stock.getByRole('combobox', {
     name: 'Movement type',
@@ -322,16 +301,10 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   ).toBeVisible();
 
   const collection = `${owner}/stock-reservations`;
-  async function reviewReservation(
-    query: string,
-    quantity: string,
-    reference: string,
-  ) {
-    await chooseArticle(query);
-    await located
-      .getByRole('combobox', { name: 'Stock bin' })
-      .selectOption({ label: 'BIN-1 · Receiving bin' });
-    await located.getByRole('button', { name: 'Read bin stock' }).click();
+  async function reviewReservation(quantity: string, reference: string) {
+    await stockRow('BIN-1')
+      .getByRole('button', { name: 'Reserve', exact: true })
+      .click();
     await located.getByLabel('Requested quantity (whole EA)').fill(quantity);
     await located.getByLabel('Business reference').fill(reference);
     await located
@@ -350,7 +323,7 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
     if (reservations.length === 1) await route.abort();
     else await route.fulfill({ response });
   });
-  await reviewReservation(partialName, '5', 'PICK-14');
+  await reviewReservation('5', 'PICK-14');
   expect(reservations).toHaveLength(0);
   await located
     .getByRole('button', { name: 'Submit reviewed reservation' })
@@ -442,7 +415,7 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   }
   await expectBin('3', '0', '3');
   await main.getByRole('link', { name: 'Back to warehouse' }).click();
-  await reviewReservation(sku, '2', 'PICK-15');
+  await reviewReservation('2', 'PICK-15');
   await located
     .getByRole('button', { name: 'Submit reviewed reservation' })
     .click();

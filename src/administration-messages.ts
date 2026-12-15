@@ -7,9 +7,7 @@ export const administrationEn = {
     'Organizations of the selected company in which you may read the identity directory, as Master Data reports them.',
   adminDirectoryNoGrant:
     'Your verified session has no identity directory permission in this organization.',
-  adminDirectorySearchUsers: 'Name or user reference',
-  adminDirectorySearchOrganizations: 'Name or organization reference',
-  adminDirectorySearch: 'Search directory',
+  adminDirectorySearched: 'Search:',
   adminDirectoryFirst: 'First page',
   adminDirectoryEmpty: 'No entries match.',
   adminDirectoryMore:
@@ -268,9 +266,7 @@ export const administrationDe: typeof administrationEn = {
     'Organisationen des gewählten Mandanten, in denen Sie das Identitätsverzeichnis lesen dürfen, laut Stammdaten.',
   adminDirectoryNoGrant:
     'Ihre geprüfte Sitzung hat in dieser Organisation keine Berechtigung für das Identitätsverzeichnis.',
-  adminDirectorySearchUsers: 'Name oder Benutzerkennung',
-  adminDirectorySearchOrganizations: 'Name oder Organisationskennung',
-  adminDirectorySearch: 'Verzeichnis durchsuchen',
+  adminDirectorySearched: 'Suche:',
   adminDirectoryFirst: 'Erste Seite',
   adminDirectoryEmpty: 'Keine passenden Einträge.',
   adminDirectoryMore:

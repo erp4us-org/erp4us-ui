@@ -55,29 +55,7 @@
         <h2 #editorHeading id="class-find" tabindex="-1">
           {{ t()('classFindDefinitions') }}
         </h2>
-        <form
-          [formGroup]="definitionSearch"
-          autocomplete="off"
-          (ngSubmit)="search()"
-        >
-          <label for="class-term">{{ t()('classificationTerm') }}</label>
-          <input
-            id="class-term"
-            formControlName="term"
-            (input)="clearSearch()"
-            [readOnly]="discovering()"
-            aria-describedby="class-find-hint"
-          />
-          <small id="class-find-hint">{{
-            t()('classificationTermHint')
-          }}</small>
-          <div>
-            <button type="submit" [attr.aria-disabled]="discovering() || null">
-              <svg lucideSearch aria-hidden="true"></svg
-              >{{ t()('classSearchDefinitions') }}
-            </button>
-          </div>
-        </form>
+        <p>{{ t()('classFindDefinitionsHint') }}</p>
         @if (discovery(); as message) {
           <erp-feedback [message]="t()(message)" />
         }

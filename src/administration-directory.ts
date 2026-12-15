@@ -4,16 +4,13 @@ import {
   DestroyRef,
   effect,
   inject,
+  InjectionToken,
   input,
   signal,
   untracked,
+  type Signal,
 } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import {
-  LucideArrowLeft,
-  LucideArrowRight,
-  LucideSearch,
-} from '@lucide/angular';
+import { LucideArrowLeft, LucideArrowRight } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
   directorySearch,
@@ -27,6 +24,7 @@ import {
   type DirectoryUser,
 } from './identity-directory-api';
 import type { Message } from './messages';
+import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
 import { TableScroll } from './table-scroll';
 import { Feedback, ListPanel, StatusLabel } from './ui';
@@ -62,17 +60,21 @@ const statusLabels = {
   unknown: 'adminAccountUnknown',
 } as const satisfies Record<AccountStatus, Message>;
 
+/** The Administration area on screen; only its directory lends the central
+ * search its context. */
+export const ShownAdministrationArea = new InjectionToken<{
+  readonly area: Signal<string>;
+}>('ShownAdministrationArea');
+
 @Component({
   selector: 'erp-administration-directory',
   imports: [
     Feedback,
     ListPanel,
-    ReactiveFormsModule,
     StatusLabel,
     TableScroll,
     LucideArrowLeft,
     LucideArrowRight,
-    LucideSearch,
   ],
   template: `
     <section
@@ -99,28 +101,11 @@ const statusLabels = {
       @if (!granted()) {
         <p>{{ t()('adminDirectoryNoGrant') }}</p>
       } @else {
-        <form
-          class="directory-search"
-          (submit)="$event.preventDefault(); search()"
-        >
-          <label [for]="kind() + '-directory-search'">{{
-            t()(
-              kind() === 'users'
-                ? 'adminDirectorySearchUsers'
-                : 'adminDirectorySearchOrganizations'
-            )
-          }}</label>
-          <input
-            [id]="kind() + '-directory-search'"
-            [formControl]="term"
-            maxlength="120"
-            autocomplete="off"
-          />
-          <button type="submit" [disabled]="busy()">
-            <svg lucideSearch aria-hidden="true"></svg
-            >{{ t()('adminDirectorySearch') }}
-          </button>
-        </form>
+        @if (searched(); as text) {
+          <p>
+            {{ t()('adminDirectorySearched') }} <bdi>{{ text }}</bdi>
+          </p>
+        }
         @if (rows(); as result) {
           @if (result.kind === 'users' && result.page.items.length) {
             <erp-table-scroll [labelledBy]="kind() + '-directory-title'">
@@ -254,19 +239,11 @@ const statusLabels = {
     </section>
   `,
   styles: `
-    .directory-search,
     .directory-pages {
       display: flex;
       flex-wrap: wrap;
       align-items: end;
       gap: var(--space-2);
-    }
-    .directory-search label {
-      flex-basis: 100%;
-    }
-    .directory-search input {
-      flex: 1 1 14rem;
-      min-inline-size: 0;
     }
     th small {
       display: block;
@@ -292,7 +269,7 @@ export class AdministrationDirectory {
   private readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
   protected readonly statusLabels = statusLabels;
-  protected readonly term = new FormControl('', { nonNullable: true });
+  protected readonly searched = signal('');
   protected readonly granted = computed(
     () =>
       this.api.grant()?.permissions.includes(identityDirectoryGrant) ?? false,
@@ -309,8 +286,33 @@ export class AdministrationDirectory {
   protected readonly rows = signal<Rows | null>(null);
   protected readonly cursor = signal<string | null>(null);
   private submitted = '';
+  // The central search narrows the directory.
+  private readonly pageSearchContext: PageSearchContext = {
+    label: 'adminUserDirectory',
+    url: 'memory',
+    available: this.granted,
+    query: this.searched.asReadonly(),
+    search: (text) => this.search(text),
+    clear: () => this.search(''),
+  };
 
   constructor() {
+    const pageSearch = inject(PageSearch);
+    const shown = inject(ShownAdministrationArea, { optional: true });
+    effect(() => {
+      if (shown && shown.area() !== this.kind()) {
+        pageSearch.release(this.pageSearchContext);
+        return;
+      }
+      this.pageSearchContext.label =
+        this.kind() === 'users'
+          ? 'adminUserDirectory'
+          : 'adminOrganizationDirectory';
+      pageSearch.claim(this.pageSearchContext);
+    });
+    inject(DestroyRef).onDestroy(() =>
+      pageSearch.release(this.pageSearchContext),
+    );
     effect(() => {
       const context = this.context();
       untracked(() => this.enter(context));
@@ -327,18 +329,19 @@ export class AdministrationDirectory {
     this.notice.set(null);
     this.cursor.set(null);
     this.submitted = '';
-    this.term.reset();
+    this.searched.set('');
     if (context.scope && context.granted) void this.load(null);
   }
 
-  protected search() {
-    const text = this.term.value.trim();
+  private search(value: string) {
+    const text = value.trim();
     const q = text ? directorySearch(text) : '';
     if (q === null) {
       this.notice.set('adminDirectoryInvalid');
       return;
     }
     this.submitted = q;
+    this.searched.set(text);
     void this.load(null);
   }
 

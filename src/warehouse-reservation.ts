@@ -22,11 +22,6 @@ import {
   LucideX,
 } from '@lucide/angular';
 import { ArticleApi, type Article } from './article-api';
-import {
-  readArticleCatalog,
-  type ArticlePosition,
-  type CatalogPage,
-} from './article-catalog-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
@@ -68,8 +63,11 @@ const errors = {
   Message
 >;
 
+// What a stock row knows of its article.
+type StockArticle = Pick<Article, 'sku'> & { name: string | null };
+
 interface StockEvidence {
-  article: Article;
+  article: StockArticle;
   layoutRevision: number;
   value: Stock;
 }
@@ -128,10 +126,8 @@ export class WarehouseReservation {
   readonly locations = input.required<Location[]>();
   readonly reservationId = input.required<string | null>();
   readonly scopeLabel = input.required<string>();
-  readonly stockUseDisabled = input.required<boolean>();
   readonly stockChanged = output<void>();
   readonly layoutChanged = output<void>();
-  readonly useArticleForStock = output<Article>();
   protected readonly warehouseRoute = warehouseRoute;
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
@@ -148,14 +144,12 @@ export class WarehouseReservation {
   private lifetime = new AbortController();
   protected readonly busy = signal(false);
   protected readonly notice = signal<Message | null>(null);
-  protected readonly term = field();
-  protected readonly catalog = signal<CatalogPage | null>(null);
-  private submittedTerm = '';
-  protected readonly article = signal<Article | null>(null);
-  protected readonly selection = new FormGroup({
-    bin: field(),
-    revision: field(),
-  });
+  protected readonly article = signal<StockArticle | null>(null);
+  // The bin and revision of the stock row the person chose to reserve from.
+  protected readonly selection = signal<{
+    bin: string;
+    revision: string | null;
+  } | null>(null);
   protected readonly request = new FormGroup({
     quantity: field(),
     reference: field(),
@@ -205,8 +199,6 @@ export class WarehouseReservation {
     viewChild<ElementRef<HTMLElement>>('reviewHeading');
   private readonly resultHeading =
     viewChild<ElementRef<HTMLElement>>('resultHeading');
-  private readonly binField =
-    viewChild<ElementRef<HTMLSelectElement>>('binField');
 
   constructor() {
     effect(() => {
@@ -215,15 +207,6 @@ export class WarehouseReservation {
     });
     effect(() => this.reviewHeading()?.nativeElement.focus());
     effect(() => this.resultHeading()?.nativeElement.focus());
-    effect(() => this.binField()?.nativeElement.focus());
-    this.selection.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => this.evidence.set(null));
-    this.term.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
-      this.catalog.set(null);
-      this.article.set(null);
-      this.evidence.set(null);
-    });
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
   }
 
@@ -233,8 +216,8 @@ export class WarehouseReservation {
     this.currentContext = context;
     this.busy.set(false);
     this.notice.set(null);
-    this.term.reset();
-    this.selection.reset();
+    this.article.set(null);
+    this.selection.set(null);
     this.request.reset();
     this.reason.reset();
     this.command.set(null);
@@ -282,69 +265,33 @@ export class WarehouseReservation {
     return `${warehousesPath}/${this.warehouseId()}/stock-reservations`;
   }
 
-  protected async searchArticles(after: ArticlePosition | null = null) {
-    if (this.command() || !this.api.canSearchArticles()) return;
-    const query = this.term.value.trim();
-    if (!query || [...query].length > 120 || /\p{Cc}/u.test(query)) {
-      this.notice.set('catalogInvalid');
-      return;
-    }
-    if (after && query !== this.submittedTerm) return;
-    await this.run(async (signal) => {
-      this.notice.set('stockLoading');
-      this.catalog.set(null);
-      this.article.set(null);
-      this.evidence.set(null);
-      const result = await readArticleCatalog(
-        { kind: 'search', query },
-        after,
-        'relevance',
-        this.api.requestHeaders(),
-        signal,
-      );
-      if (!this.valid(signal) || query !== this.term.value.trim()) return;
-      this.submittedTerm = query;
-      if ('error' in result) {
-        this.notice.set(
-          result.error === 'denied'
-            ? 'catalogDenied'
-            : result.error === 'invalid'
-              ? 'catalogInvalid'
-              : 'catalogUnavailable',
-        );
-        return;
-      }
-      this.catalog.set(result.page);
-      this.notice.set(
-        !result.page.items.length
-          ? 'catalogEmpty'
-          : result.page.truncated
-            ? 'catalogTruncated'
-            : null,
-      );
-    });
-  }
-
-  protected selectArticle(article: Article) {
-    this.article.set(article);
-    this.catalog.set(null);
-    this.notice.set(null);
-    this.evidence.set(null);
-    this.selection.controls.revision.reset();
-  }
-
-  protected async readStock() {
-    const article = this.article();
+  /** Start a reservation from one row of the warehouse stock list. */
+  async reserveFrom(row: {
+    sku: string;
+    revision: string | null;
+    locationId: string;
+  }) {
     const warehouse = this.warehouse();
-    const { bin, revision } = this.selection.getRawValue();
-    if (this.command() || !article || !warehouse?.active) return;
     if (
-      !this.activeLocations().some((row) => row.id === bin) ||
-      (revision && !warehouseItemRevision.test(revision))
-    ) {
-      this.notice.set('warehouseInvalid');
+      this.command() ||
+      this.busy() ||
+      !warehouse?.active ||
+      !this.activeLocations().some((bin) => bin.id === row.locationId)
+    )
       return;
-    }
+    const article = { sku: row.sku, name: null };
+    const chosen = this.selection();
+    // Choosing the same row again keeps the typed quantity and reference.
+    if (
+      this.article()?.sku !== row.sku ||
+      chosen?.bin !== row.locationId ||
+      chosen.revision !== row.revision
+    )
+      this.request.reset();
+    this.article.set(article);
+    this.selection.set({ bin: row.locationId, revision: row.revision });
+    this.allocation.set(null);
+    this.settlement.set(null);
     await this.run(async (signal) => {
       this.notice.set('stockLoading');
       this.evidence.set(null);
@@ -352,8 +299,8 @@ export class WarehouseReservation {
         signal,
         article,
         warehouse.revision,
-        bin,
-        revision || null,
+        row.locationId,
+        row.revision,
       );
       if (evidence) this.notice.set(null);
     });
@@ -361,7 +308,7 @@ export class WarehouseReservation {
 
   private async loadStock(
     signal: AbortSignal,
-    article: Article,
+    article: StockArticle,
     layoutRevision: number,
     bin: string,
     revision: string | null,

@@ -3,6 +3,7 @@ import {
   afterNextRender,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   Injector,
@@ -10,6 +11,7 @@ import {
   linkedSignal,
   viewChild,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -17,7 +19,6 @@ import {
   LucidePencil,
   LucidePlus,
   LucideRefreshCw,
-  LucideSearch,
   LucideX,
 } from '@lucide/angular';
 import { ArticleApi, validSku, type Article } from './article-api';
@@ -32,6 +33,7 @@ import {
   type Substitution,
 } from './article-substitutions-api';
 import type { Message } from './messages';
+import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { Feedback, StatusLabel } from './ui';
@@ -48,7 +50,6 @@ import { Feedback, StatusLabel } from './ui';
     LucidePencil,
     LucidePlus,
     LucideRefreshCw,
-    LucideSearch,
     LucideX,
   ],
   templateUrl: './article-substitutions.html',
@@ -71,7 +72,7 @@ export class ArticleSubstitutions {
   private readonly api = inject(ArticleApi);
   private readonly injector = inject(Injector);
   private readonly lookupField =
-    viewChild<ElementRef<HTMLInputElement>>('lookupField');
+    viewChild<ElementRef<HTMLElement>>('lookupField');
   private readonly statusField =
     viewChild<ElementRef<HTMLSelectElement>>('status');
   // The owner's recommendations depend on the source Article lifecycle.
@@ -115,9 +116,35 @@ export class ArticleSubstitutions {
     until: new FormControl('', { nonNullable: true }),
   });
   private lookup?: AbortController;
+  protected readonly searched = toSignal(this.sku.valueChanges, {
+    initialValue: '',
+  });
+  // While adding, the central search looks up the replacement by SKU.
+  private readonly pageSearchContext: PageSearchContext = {
+    label: 'pimReplacementSku',
+    url: 'memory',
+    query: this.searched,
+    search: (text) => {
+      this.clearLookup();
+      this.sku.setValue(text.trim());
+      void this.find();
+    },
+    clear: () => {
+      this.clearLookup();
+      this.sku.reset();
+    },
+  };
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.lookup?.abort());
+    const pageSearch = inject(PageSearch);
+    effect(() => {
+      if (this.adding()) pageSearch.claim(this.pageSearchContext);
+      else pageSearch.release(this.pageSearchContext);
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.lookup?.abort();
+      pageSearch.release(this.pageSearchContext);
+    });
   }
 
   protected add() {

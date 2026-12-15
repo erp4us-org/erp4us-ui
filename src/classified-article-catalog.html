@@ -10,28 +10,20 @@
     novalidate
     (ngSubmit)="search(searchForm)"
   >
-    <fieldset>
-      <legend>{{ t()('classifiedTextSearch') }}</legend>
-      <div>
-        <label for="classified-query">{{ t()('catalogQuery') }}</label>
-        <input
-          id="classified-query"
-          formControlName="query"
-          autocomplete="off"
-          [attr.aria-invalid]="invalid()?.index === -1 || null"
-          aria-describedby="classified-validation"
-        />
-      </div>
-      <div>
-        <label for="classified-sort">{{ t()('catalogSort') }}</label>
-        <select id="classified-sort" formControlName="sort">
-          <option value="relevance">{{ t()('catalogRelevance') }}</option>
-          <option value="name">{{ t()('name') }}</option>
-          <option value="sku">{{ t()('sku') }}</option>
-        </select>
-        <small>{{ t()('classifiedSortHint') }}</small>
-      </div>
-    </fieldset>
+    @if (selection()?.query; as text) {
+      <p>
+        {{ t()('classifiedTextApplied') }} <bdi>{{ text }}</bdi>
+      </p>
+    }
+    <div>
+      <label for="classified-sort">{{ t()('catalogSort') }}</label>
+      <select id="classified-sort" formControlName="sort">
+        <option value="relevance">{{ t()('catalogRelevance') }}</option>
+        <option value="name">{{ t()('name') }}</option>
+        <option value="sku">{{ t()('sku') }}</option>
+      </select>
+      <small>{{ t()('classifiedSortHint') }}</small>
+    </div>
     <erp-article-pim-filters [form]="form.controls.pim" />
     @for (row of filters.controls; track row; let index = $index) {
       @let attribute = attributes()[index] ?? '';
@@ -188,7 +180,7 @@
     }
     <div class="catalog-actions">
       <button type="submit" [disabled]="hasUnsupported()">
-        <svg lucideFilter aria-hidden="true"></svg>{{ t()('classifiedSearch') }}
+        {{ t()('classifiedApply') }}
       </button>
       <button
         type="button"

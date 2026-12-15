@@ -478,6 +478,7 @@ export class SalesQuotationDetail {
       .filter((line) => line.unit === 'EA')
       .map((line) => ({
         sku: line.sku,
+        name: line.name,
         revision: line.product_revision,
         quantity: line.pieces,
       }));

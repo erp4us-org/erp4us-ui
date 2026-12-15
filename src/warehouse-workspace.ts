@@ -25,7 +25,6 @@ import {
   LucidePencil,
   LucidePlus,
   LucideRotateCw,
-  LucideSearch,
   LucideX,
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
@@ -54,6 +53,7 @@ import {
   decodeStock,
   decodeWarehouse,
   decodeWarehousePage,
+  listWarehouseStock,
   readWarehouseLayout,
   warehouseCode,
   warehouseGrants,
@@ -74,9 +74,12 @@ import {
   type StockQuery,
   type Warehouse,
   type WarehouseResult,
+  type WarehouseStockRow,
 } from './warehouse-api';
 import { movementLabel, referenceLabels } from './warehouse-messages';
 import { WarehouseReservation } from './warehouse-reservation';
+import { RecordCell, RecordList, type RecordColumn } from './record-list';
+import { HlmButton } from '@spartan-ng/helm/button';
 
 type Permission = keyof typeof warehouseGrants;
 const warehouseSections = [
@@ -170,6 +173,9 @@ interface MoveCommand {
     PageTabs,
     TableScroll,
     WarehouseReservation,
+    RecordList,
+    RecordCell,
+    HlmButton,
     StockCountPanel,
     LucideArrowLeft,
     LucideArrowRight,
@@ -178,7 +184,6 @@ interface MoveCommand {
     LucidePencil,
     LucidePlus,
     LucideRotateCw,
-    LucideSearch,
     LucideX,
   ],
   templateUrl: './warehouse-workspace.html',
@@ -374,6 +379,61 @@ export class WarehouseWorkspace {
     location: field(),
   });
   private stockQuery: StockQuery | null = null;
+  // The warehouse's stock, one row per article and bin; the central search
+  // narrows it by SKU.
+  protected readonly stockRows = signal<Read<{
+    rows: WarehouseStockRow[];
+    next: string | null;
+  }> | null>(null);
+  protected readonly stockPrefix = signal('');
+  private readonly reservation = viewChild(WarehouseReservation);
+  protected readonly stockKey = (row: WarehouseStockRow) =>
+    `${row.sku}|${row.revision ?? ''}|${row.locationId ?? ''}`;
+  protected readonly stockColumns = computed<RecordColumn<WarehouseStockRow>[]>(
+    () => {
+      const t = this.t();
+      return [
+        {
+          key: 'sku',
+          label: t('warehouseStockArticle'),
+          header: true,
+          value: (row) =>
+            `${row.sku} · ${row.revision ?? t('stockNoRevision')}`,
+          sort: (row) => row.sku,
+        },
+        {
+          key: 'location',
+          label: t('warehouseLocation'),
+          value: (row) => this.locationName(row.locationId),
+          sort: (row) => this.locationName(row.locationId),
+        },
+        {
+          key: 'physical',
+          label: t('stockPhysical'),
+          numeric: true,
+          value: (row) => row.physical ?? t('stockNotEvidenced'),
+        },
+        {
+          key: 'reserved',
+          label: t('stockHeld'),
+          numeric: true,
+          value: (row) => row.reserved ?? t('stockNotEvidenced'),
+        },
+        {
+          key: 'available',
+          label: t('warehouseFree'),
+          numeric: true,
+          value: (row) => row.available,
+          sort: (row) => Number(row.available),
+        },
+        {
+          key: 'actions',
+          label: t('warehouseStockActions'),
+          hiddenLabel: true,
+        },
+      ];
+    },
+  );
   protected readonly moveForm = new FormGroup({
     mode: new FormControl<MoveChoice>('put_away', { nonNullable: true }),
     source: field(),
@@ -439,16 +499,26 @@ export class WarehouseWorkspace {
     search: (text) => this.name.setValue(text.slice(0, 120)),
     clear: () => this.name.reset(),
   };
+  private readonly stockSearchContext: PageSearchContext = {
+    label: 'warehouseStock',
+    url: 'memory',
+    available: computed(() => this.can('directory')),
+    query: this.stockPrefix.asReadonly(),
+    search: (text) => this.filterStock(text),
+    clear: () => this.filterStock(''),
+  };
 
   constructor() {
     const pageSearch = inject(PageSearch);
     effect(() => {
-      if (this.warehouseId()) pageSearch.release(this.pageSearchContext);
-      else pageSearch.claim(this.pageSearchContext);
+      pageSearch.claim(
+        this.warehouseId() ? this.stockSearchContext : this.pageSearchContext,
+      );
     });
-    inject(DestroyRef).onDestroy(() =>
-      pageSearch.release(this.pageSearchContext),
-    );
+    inject(DestroyRef).onDestroy(() => {
+      pageSearch.release(this.pageSearchContext);
+      pageSearch.release(this.stockSearchContext);
+    });
     afterRenderEffect(() => {
       const fragment = this.section();
       if (this.access() || !this.warehouseId() || this.reservationId()) return;
@@ -481,8 +551,7 @@ export class WarehouseWorkspace {
   }
 
   protected readonly showLocatedStock = computed(
-    () =>
-      this.can('layout') && this.can('stock') && this.api.canSearchArticles(),
+    () => this.can('layout') && this.can('stock'),
   );
 
   protected locationName(id: string | null) {
@@ -528,6 +597,8 @@ export class WarehouseWorkspace {
     this.journalAfter = null;
     this.stockForm.reset();
     this.stockQuery = null;
+    this.stockRows.set(null);
+    this.stockPrefix.set('');
     this.moveForm.reset({
       mode: this.can('place') ? 'put_away' : 'transfer',
     });
@@ -577,6 +648,7 @@ export class WarehouseWorkspace {
         await Promise.all([
           this.loadLayout(signal),
           this.loadStock(signal, this.stockQuery),
+          this.loadStockRows(signal, null),
           this.firstJournal(signal),
         ]);
       } else if (this.can('layout')) {
@@ -657,15 +729,73 @@ export class WarehouseWorkspace {
     });
   }
 
-  protected openArticleStock(sku: string) {
+  /** Show one stock row's balances, the start for moving it. */
+  protected openStockRow(row: WarehouseStockRow) {
     if (this.busy() || this.command() || this.editor()) return;
-    this.stockForm.reset({ sku });
+    this.stockForm.reset({
+      sku: row.sku,
+      revision: row.revision ?? '',
+      location: row.locationId ?? '',
+    });
     this.stockHeading()?.nativeElement.focus();
     void this.readStock();
   }
 
+  protected reserveStockRow(row: WarehouseStockRow) {
+    if (!row.locationId || this.busy() || this.command() || this.editor())
+      return;
+    void this.reservation()?.reserveFrom({
+      ...row,
+      locationId: row.locationId,
+    });
+  }
+
+  private filterStock(text: string) {
+    const prefix = text.trim().toUpperCase().slice(0, 32);
+    if (prefix === this.stockPrefix()) return;
+    this.stockPrefix.set(prefix);
+    void this.run((signal) => this.loadStockRows(signal, null));
+  }
+
+  protected async moreStockRows() {
+    const current = this.stockRows();
+    if (current?.kind !== 'ok' || !current.value.next) return;
+    const after = current.value.next;
+    await this.run((signal) => this.loadStockRows(signal, after));
+  }
+
+  private async loadStockRows(signal: AbortSignal, after: string | null) {
+    const id = this.warehouseId();
+    if (!id || !this.can('directory')) return;
+    const earlier = this.stockRows();
+    if (!after) this.stockRows.set({ kind: 'loading' });
+    const result = await listWarehouseStock(
+      id,
+      { skuPrefix: this.stockPrefix() || null, after },
+      this.api.requestHeaders(),
+      signal,
+    );
+    if (!this.valid(signal)) return;
+    this.stockRows.set(
+      after && earlier?.kind === 'ok' && result.kind === 'ok'
+        ? {
+            ...result,
+            value: {
+              rows: [...earlier.value.rows, ...result.value.rows],
+              next: result.value.next,
+            },
+          }
+        : result,
+    );
+  }
+
   protected async refreshRecordedStock() {
-    await this.run((signal) => this.loadStock(signal, this.stockQuery));
+    await this.run(async (signal) => {
+      await Promise.all([
+        this.loadStock(signal, this.stockQuery),
+        this.loadStockRows(signal, null),
+      ]);
+    });
   }
 
   protected async refreshLayout() {
@@ -1082,6 +1212,7 @@ export class WarehouseWorkspace {
       await Promise.all([
         this.loadLayout(signal),
         this.loadStock(signal, command.query),
+        this.loadStockRows(signal, null),
         this.firstJournal(signal),
       ]);
     });

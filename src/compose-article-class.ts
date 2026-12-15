@@ -17,7 +17,6 @@ import {
   LucideFileCheck,
   LucidePlus,
   LucideRotateCw,
-  LucideSearch,
   LucideTrash2,
 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
@@ -41,6 +40,7 @@ import {
 } from './article-classification-api';
 import { classificationAuthoringAccess } from './classification-authoring-access';
 import type { Message } from './messages';
+import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { Feedback, PageHeading } from './ui';
@@ -81,7 +81,6 @@ const translationFields = () =>
     LucideFileCheck,
     LucidePlus,
     LucideRotateCw,
-    LucideSearch,
     LucideTrash2,
   ],
   templateUrl: './compose-article-class.html',
@@ -159,7 +158,8 @@ export class ComposeArticleClass {
     context: ReturnType<ComposeArticleClass['context']>;
     signal: AbortSignal;
   } | null = null;
-  protected readonly definitionSearch = new FormGroup({ term: field() });
+  private readonly definitionSearch = new FormGroup({ term: field() });
+  private readonly searchedTerm = signal('');
   protected readonly form = new FormGroup({
     name: field(),
     de: translationFields(),
@@ -189,7 +189,24 @@ export class ComposeArticleClass {
     viewChild<ElementRef<HTMLElement>>('editorHeading');
   private readonly focusTarget = signal<'editor' | 'review' | null>(null);
 
+  // Reusable definitions are found through the central search.
+  private readonly pageSearchContext: PageSearchContext = {
+    label: 'classFindDefinitions',
+    url: 'memory',
+    available: computed(() => !this.review() && !this.sourceError()),
+    query: computed(() => this.searchedTerm()),
+    search: (text) => {
+      this.definitionSearch.controls.term.setValue(text.trim());
+      void this.search();
+    },
+    clear: () => {
+      this.definitionSearch.reset();
+      this.clearSearch();
+    },
+  };
+
   constructor() {
+    inject(PageSearch).register(this.pageSearchContext);
     effect((onCleanup) => {
       const context = this.context();
       this.draftCleared.set(
@@ -202,6 +219,7 @@ export class ComposeArticleClass {
       );
       this.form.reset();
       this.definitionSearch.reset();
+      this.searchedTerm.set('');
       this.slots.set([]);
       this.found.set([]);
       this.discovery.set(null);
@@ -284,6 +302,7 @@ export class ComposeArticleClass {
     if (!operation || this.discovering() || this.review()) return;
     this.found.set([]);
     const term = this.definitionSearch.controls.term.value;
+    this.searchedTerm.set(term);
     if (!validClassificationName(term)) {
       this.discovery.set('classificationInvalidName');
       return;
@@ -313,6 +332,7 @@ export class ComposeArticleClass {
   }
 
   protected clearSearch() {
+    this.searchedTerm.set('');
     this.found.set([]);
     this.discovery.set(null);
   }
