@@ -1,0 +1,365 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page, type Route } from '@playwright/test';
+import { openFixtureWorkspace, scope } from './walkthrough/fixture';
+
+// Shipping a confirmed Sales order with delivery notes (erp4us#641,
+// erp4us-ui#360). Synthetic data only.
+const orderId = '00000000-0000-4000-8000-000000000601';
+const lineIds = [
+  '00000000-0000-4000-8000-000000000611',
+  '00000000-0000-4000-8000-000000000612',
+];
+const firstShipment = '00000000-0000-4000-8000-000000000621';
+const ea = (value: string) => ({ value, unit: 'EA' });
+const eur = (amount: string) => ({ amount, currency: 'EUR' });
+const salesLine = (id: string, sku: string, name: string, pieces: string) => ({
+  id,
+  sku,
+  product_revision: 'A',
+  name,
+  quantity: ea(pieces),
+  unit_price: { ...eur('100'), per: ea('1') },
+  net: eur(`${+pieces * 100}.00`),
+});
+const shipmentLine = (
+  line: string,
+  sku: string,
+  now: string,
+  total: string,
+) => ({
+  line_id: line,
+  sku,
+  product_revision: 'A',
+  quantity: ea(now),
+  shipped_total: ea(total),
+});
+const partly = {
+  status: 'partly_shipped',
+  lines: [
+    { line_id: lineIds[0], ordered: ea('4'), shipped: ea('1'), open: ea('3') },
+    { line_id: lineIds[1], ordered: ea('2'), shipped: ea('0'), open: ea('2') },
+  ],
+  shipments: [
+    {
+      shipment_id: firstShipment,
+      delivery_note_number: 'DN-00000007',
+      shipped_at: '2026-12-14T10:30:00Z',
+      lines: [shipmentLine(lineIds[0], 'NM-1000', '1', '1')],
+    },
+  ],
+};
+const baseOrder = {
+  id: orderId,
+  status: 'confirmed',
+  revision: 2,
+  customer: {
+    id: '00000000-0000-4000-8000-000000000631',
+    revision: 1,
+    name: 'Atlas Handling Technologies GmbH',
+    code: 'CUS-ATLAS',
+    profile: {},
+  },
+  currency: 'EUR',
+  lines: [
+    salesLine(lineIds[0], 'NM-1000', 'Linear module', '4'),
+    salesLine(lineIds[1], 'NM-2000', 'Frame kit', '2'),
+  ],
+  subtotal: eur('600.00'),
+  total: eur('600.00'),
+};
+const inventoryView = (ready: [string, string], shipped: [string, string]) => ({
+  sales_order_id: orderId,
+  lines: [
+    {
+      line_id: lineIds[0],
+      sku: 'NM-1000',
+      product_revision: 'A',
+      ordered: ea('4'),
+      shipped: ea(shipped[0]),
+      ready: ea(ready[0]),
+      outstanding: ea(String(4 - +shipped[0] - +ready[0])),
+    },
+    {
+      line_id: lineIds[1],
+      sku: 'NM-2000',
+      product_revision: 'A',
+      ordered: ea('2'),
+      shipped: ea(shipped[1]),
+      ready: ea(ready[1]),
+      outstanding: ea(String(2 - +shipped[1] - +ready[1])),
+    },
+  ],
+  shipments: [],
+});
+const reader = ['sales.order.read'];
+const shipper = [
+  'sales.order.read',
+  'sales.order.change',
+  'sales.order.cancel',
+  'inventory.reservation.read',
+  'inventory.shipment.write',
+];
+const detail = `/sales/orders/${orderId}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
+const visit = (page: Page, path: string) =>
+  page.evaluate((target) => {
+    history.pushState(null, '', target);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, path);
+
+async function serve(
+  page: Page,
+  baseURL: string | undefined,
+  grants: string[],
+  options: { fulfillment?: unknown } = {},
+) {
+  const state = {
+    fulfillment: options.fulfillment,
+    orderReads: 0,
+    inventoryReads: 0,
+    ready: ['2', '0'] as [string, string],
+    posts: [] as Record<string, unknown>[],
+    answers: [] as ((route: Route) => Promise<void>)[],
+    notes: [] as ((route: Route) => Promise<void>)[],
+  };
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    grants,
+    (route, url) => {
+      const method = route.request().method();
+      const path = url.pathname;
+      if (method === 'GET' && path === '/v1/sales/order-directory') {
+        state.orderReads += 1;
+        const order =
+          state.fulfillment === undefined
+            ? baseOrder
+            : { ...baseOrder, fulfillment: state.fulfillment };
+        return route.fulfill({
+          json: {
+            items: [{ order_number: 'SO-00000601', order }],
+            next_after: null,
+          },
+        });
+      }
+      const shipments = `/v1/inventory/sales-orders/${orderId}/shipments`;
+      if (method === 'GET' && path === shipments) {
+        state.inventoryReads += 1;
+        return route.fulfill({ json: inventoryView(state.ready, ['1', '0']) });
+      }
+      if (method === 'POST' && path === shipments) {
+        state.posts.push(route.request().postDataJSON());
+        const answer = state.answers.shift();
+        return answer ? answer(route) : route.fulfill({ status: 500 });
+      }
+      if (
+        method === 'GET' &&
+        path.startsWith(`/v1/sales/orders/${orderId}/shipments/`) &&
+        path.endsWith('/delivery-note')
+      ) {
+        const answer = state.notes.shift();
+        return answer ? answer(route) : route.fulfill({ status: 503 });
+      }
+      return undefined;
+    },
+  );
+  return { state, unexpected };
+}
+
+test('fixture: Sales shows shipped and open quantities and opens each delivery note', async ({
+  page,
+  baseURL,
+}) => {
+  const { state, unexpected } = await serve(page, baseURL, shipper, {
+    fulfillment: partly,
+  });
+  await visit(page, detail);
+  const section = page.getByRole('region', { name: /^Shipping/ });
+  await expect(section.getByText('Partly shipped')).toBeVisible();
+  const table = section.getByRole('table', { name: /Shipping/ });
+  await expect(table.getByRole('row', { name: /Linear module/ })).toHaveText(
+    /Linear module \(NM-1000 \/ A\)\s*4\s*1\s*3/,
+  );
+  await expect(section).toContainText('Delivery note DN-00000007');
+  // Sales takes no change or cancellation once something shipped.
+  await expect(page.getByRole('button', { name: 'Change order' })).toHaveCount(
+    0,
+  );
+
+  // The delivery note arrives after Sales learned the shipment.
+  state.notes.push((route) => route.fulfill({ status: 404 }));
+  const open = section.getByRole('button', {
+    name: 'Open delivery note DN-00000007',
+  });
+  await open.click();
+  await expect(section).toContainText(
+    'Sales has not received this shipment yet.',
+  );
+  let noteRequests = 0;
+  state.notes.push((route) => {
+    noteRequests += 1;
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/pdf',
+      headers: {
+        'Content-Disposition': 'inline; filename="DN-00000007.pdf"',
+        'Cache-Control': 'no-store',
+      },
+      body: '%PDF-1.4\n% synthetic\n',
+    });
+  });
+  const popup = page.waitForEvent('popup');
+  await open.click();
+  await (await popup).close();
+  expect(noteRequests).toBe(1);
+  await expect(section).not.toContainText('Sales has not received');
+  expect(
+    (await new AxeBuilder({ page }).include('erp-order-shipping').analyze())
+      .violations,
+  ).toEqual([]);
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: a shipment sends the confirmed quantities, repeats the same command after a lost answer and reads Sales again', async ({
+  page,
+  baseURL,
+}) => {
+  const { state, unexpected } = await serve(page, baseURL, shipper, {
+    fulfillment: {
+      status: 'not_shipped',
+      lines: partly.lines.map((line) => ({
+        ...line,
+        shipped: ea('0'),
+        open: line.ordered,
+      })),
+      shipments: [],
+    },
+  });
+  await visit(page, detail);
+  const section = page.getByRole('region', { name: /^Shipping/ });
+  await expect(section.getByText('Not shipped')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Change order' }),
+  ).toBeVisible();
+  await section.getByRole('button', { name: 'Ship…' }).click();
+  const panel = section.getByRole('group', {
+    name: 'Ship from reserved stock',
+  });
+  const first = panel.getByLabel('Quantity for Linear module (NM-1000 / A)');
+  const second = panel.getByLabel('Quantity for Frame kit (NM-2000 / A)');
+  // Prefilled with what Inventory reports as ready; nothing ready is locked.
+  await expect(first).toHaveValue('2');
+  await expect(second).toHaveValue('0');
+  await expect(second).toHaveAttribute('readonly', '');
+
+  await first.fill('3');
+  await panel.getByRole('button', { name: /^Ship now \(\d+ EA\)$/ }).click();
+  await expect(panel).toContainText('at least one piece in total');
+  expect(state.posts).toEqual([]);
+
+  await first.fill('1');
+  state.answers.push((route) => route.abort('connectionreset'));
+  await panel.getByRole('button', { name: 'Ship now (1 EA)' }).click();
+  await expect(panel).toContainText('The answer from Inventory was lost.');
+  const commandId = state.posts[0]?.['command_id'];
+  expect(state.posts[0]).toEqual({
+    command_id: commandId,
+    lines: [{ line_id: lineIds[0], quantity: ea('1') }],
+  });
+
+  const readsBefore = state.orderReads;
+  state.answers.push((route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        shipment_id: commandId,
+        sales_order_id: orderId,
+        delivery_note_number: 'DN-00000008',
+        shipped_at: '2026-12-15T09:00:00Z',
+        lines: [
+          {
+            ...shipmentLine(lineIds[0], 'NM-1000', '1', '2'),
+            ordered: ea('4'),
+          },
+        ],
+      },
+    }),
+  );
+  await panel.getByRole('button', { name: 'Ship now (1 EA)' }).click();
+  await expect(section).toContainText(
+    'Inventory recorded delivery note DN-00000008.',
+  );
+  expect(state.posts[1]).toEqual(state.posts[0]);
+  await expect.poll(() => state.orderReads).toBeGreaterThan(readsBefore);
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: a refused shipment reads Inventory again and names the reason', async ({
+  page,
+  baseURL,
+}) => {
+  const { state, unexpected } = await serve(page, baseURL, shipper);
+  await visit(page, detail);
+  const section = page.getByRole('region', { name: /^Shipping/ });
+  await expect(section).toContainText(
+    'Sales reports no shipped quantities for this order yet.',
+  );
+  await section.getByRole('button', { name: 'Ship…' }).click();
+  const panel = section.getByRole('group', {
+    name: 'Ship from reserved stock',
+  });
+  await expect(
+    panel.getByLabel('Quantity for Linear module (NM-1000 / A)'),
+  ).toHaveValue('2');
+  const reads = state.inventoryReads;
+  state.ready = ['1', '0'];
+  state.answers.push((route) => route.fulfill({ status: 422 }));
+  await panel.getByRole('button', { name: 'Ship now (2 EA)' }).click();
+  await expect(panel).toContainText('Inventory refused these quantities');
+  expect(state.inventoryReads).toBe(reads + 1);
+  await expect(
+    panel.getByLabel('Quantity for Linear module (NM-1000 / A)'),
+  ).toHaveValue('1');
+  // A new attempt gets a new command ID.
+  state.answers.push((route) => route.fulfill({ status: 409 }));
+  await panel.getByRole('button', { name: 'Ship now (1 EA)' }).click();
+  await expect(panel).toContainText(
+    'Inventory refused: the order is cancelled',
+  );
+  expect(state.posts[1]?.['command_id']).not.toBe(
+    state.posts[0]?.['command_id'],
+  );
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: readers see shipping and delivery notes without the ship command', async ({
+  page,
+  baseURL,
+}) => {
+  const { state, unexpected } = await serve(page, baseURL, reader, {
+    fulfillment: partly,
+  });
+  await visit(page, detail);
+  const section = page.getByRole('region', { name: /^Shipping/ });
+  await expect(section).toContainText('Delivery note DN-00000007');
+  await expect(
+    section.getByRole('button', { name: 'Open delivery note DN-00000007' }),
+  ).toBeVisible();
+  await expect(section.getByRole('button', { name: 'Ship…' })).toHaveCount(0);
+  expect(state.inventoryReads).toBe(0);
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: a fulfillment that contradicts its quantities is not shown', async ({
+  page,
+  baseURL,
+}) => {
+  // "Shipped" while lines are still open.
+  const { unexpected } = await serve(page, baseURL, reader, {
+    fulfillment: { ...partly, status: 'shipped' },
+  });
+  await visit(page, detail);
+  const main = page.getByRole('main');
+  await expect(main).toContainText('Sales could not verify this order');
+  await expect(main).not.toContainText('DN-00000007');
+  expect(unexpected).toEqual([]);
+});

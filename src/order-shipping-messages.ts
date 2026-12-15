@@ -1,0 +1,109 @@
+// Shipping a confirmed Sales order with delivery notes (erp4us#641,
+// erp4us-ui#360).
+export const orderShippingEn = {
+  orderShipping: 'Shipping',
+  orderShippingIntro:
+    'Sales shows what was shipped and what is still open. Inventory ships from the stock reserved for the order; each shipment gets a delivery note.',
+  orderShippingNotShipped: 'Not shipped',
+  orderShippingPartlyShipped: 'Partly shipped',
+  orderShippingShipped: 'Shipped',
+  orderShippingNoFulfillment:
+    'Sales reports no shipped quantities for this order yet.',
+  orderShippingLine: 'Line',
+  orderShippingOrdered: 'Ordered',
+  orderShippingDone: 'Shipped',
+  orderShippingOpen: 'Open',
+  orderShippingReady: 'Ready to ship',
+  orderShippingWaiting: 'Waiting for stock',
+  orderShippingNow: 'Ship now',
+  orderShippingShipments: 'Shipments',
+  orderShippingNoShipments: 'Nothing has shipped yet.',
+  orderShippingNote: 'Delivery note {note}',
+  orderShippingShippedAt: 'shipped {date}',
+  orderShippingOpenNote: 'Open delivery note {note}',
+  orderShippingNoteMissing:
+    'Sales has not received this shipment yet. Try again in a moment.',
+  orderShippingNoteDenied: 'You may not read delivery notes of this order.',
+  orderShippingNoteUnavailable: 'Sales could not provide the delivery note.',
+  orderShippingStart: 'Ship…',
+  orderShippingPanel: 'Ship from reserved stock',
+  orderShippingPanelIntro:
+    'Enter what leaves the warehouse now. Inventory allows at most what is reserved for each line; lines left at 0 do not ship.',
+  orderShippingQuantity: 'Quantity for {line}',
+  orderShippingNothingReady: 'No reserved stock is ready to ship.',
+  orderShippingInvalidQuantity:
+    'Enter whole pieces from 0 up to the ready quantity, and at least one piece in total.',
+  orderShippingConfirm: 'Ship now ({count} EA)',
+  orderShippingCancel: 'Close',
+  orderShippingSending: 'Inventory is recording the shipment…',
+  orderShippingRecorded:
+    'Inventory recorded delivery note {note}. Sales shows it shortly.',
+  orderShippingReadDenied: 'You may not read the reserved stock of this order.',
+  orderShippingReadMissing: 'Inventory has no open lines of this order.',
+  orderShippingReadUnavailable:
+    'Inventory could not report what is ready to ship.',
+  orderShippingWriteDenied: 'You may not ship this order.',
+  orderShippingConflict:
+    'Inventory refused: the order is cancelled, waits for a change, or a line is held by other warehouse work. The figures were read again.',
+  orderShippingInvalid:
+    'Inventory refused these quantities: more than is reserved, or a line no longer on the order. The figures were read again.',
+  orderShippingUnknown:
+    'The answer from Inventory was lost. Ship again: the same shipment is not recorded twice.',
+  orderShippingRetry: 'Read shipping again',
+};
+
+export const orderShippingDe: Record<keyof typeof orderShippingEn, string> = {
+  orderShipping: 'Versand',
+  orderShippingIntro:
+    'Sales zeigt, was versandt wurde und was noch offen ist. Inventory versendet aus dem für den Auftrag reservierten Bestand; jede Sendung bekommt einen Lieferschein.',
+  orderShippingNotShipped: 'Nicht versandt',
+  orderShippingPartlyShipped: 'Teilweise versandt',
+  orderShippingShipped: 'Versandt',
+  orderShippingNoFulfillment:
+    'Sales meldet für diesen Auftrag noch keine versandten Mengen.',
+  orderShippingLine: 'Position',
+  orderShippingOrdered: 'Bestellt',
+  orderShippingDone: 'Versandt',
+  orderShippingOpen: 'Offen',
+  orderShippingReady: 'Versandbereit',
+  orderShippingWaiting: 'Wartet auf Bestand',
+  orderShippingNow: 'Jetzt versenden',
+  orderShippingShipments: 'Sendungen',
+  orderShippingNoShipments: 'Noch nichts versandt.',
+  orderShippingNote: 'Lieferschein {note}',
+  orderShippingShippedAt: 'versandt {date}',
+  orderShippingOpenNote: 'Lieferschein {note} öffnen',
+  orderShippingNoteMissing:
+    'Sales kennt diese Sendung noch nicht. Versuch es gleich noch einmal.',
+  orderShippingNoteDenied:
+    'Du darfst Lieferscheine dieses Auftrags nicht lesen.',
+  orderShippingNoteUnavailable:
+    'Sales konnte den Lieferschein nicht bereitstellen.',
+  orderShippingStart: 'Versenden…',
+  orderShippingPanel: 'Aus reserviertem Bestand versenden',
+  orderShippingPanelIntro:
+    'Gib ein, was jetzt das Lager verlässt. Inventory erlaubt je Position höchstens die reservierte Menge; Positionen mit 0 werden nicht versandt.',
+  orderShippingQuantity: 'Menge für {line}',
+  orderShippingNothingReady: 'Kein reservierter Bestand ist versandbereit.',
+  orderShippingInvalidQuantity:
+    'Gib ganze Stück von 0 bis zur versandbereiten Menge ein, insgesamt mindestens ein Stück.',
+  orderShippingConfirm: 'Jetzt versenden ({count} EA)',
+  orderShippingCancel: 'Schließen',
+  orderShippingSending: 'Inventory erfasst die Sendung …',
+  orderShippingRecorded:
+    'Inventory hat Lieferschein {note} erfasst. Sales zeigt ihn in Kürze.',
+  orderShippingReadDenied:
+    'Du darfst den reservierten Bestand dieses Auftrags nicht lesen.',
+  orderShippingReadMissing:
+    'Inventory hat keine offenen Positionen dieses Auftrags.',
+  orderShippingReadUnavailable:
+    'Inventory konnte nicht melden, was versandbereit ist.',
+  orderShippingWriteDenied: 'Du darfst diesen Auftrag nicht versenden.',
+  orderShippingConflict:
+    'Inventory hat abgelehnt: Der Auftrag ist storniert, wartet auf eine Änderung oder eine Position ist durch andere Lagerarbeit gebunden. Die Zahlen wurden neu gelesen.',
+  orderShippingInvalid:
+    'Inventory hat diese Mengen abgelehnt: mehr als reserviert oder eine Position, die nicht mehr im Auftrag steht. Die Zahlen wurden neu gelesen.',
+  orderShippingUnknown:
+    'Die Antwort von Inventory ging verloren. Versende erneut: Dieselbe Sendung wird nicht doppelt erfasst.',
+  orderShippingRetry: 'Versand neu lesen',
+};

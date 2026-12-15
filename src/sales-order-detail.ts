@@ -1,4 +1,5 @@
 import {
+  DestroyRef,
   Component,
   computed,
   effect,
@@ -47,6 +48,8 @@ import {
 import { openPdfBlob } from './owner-pdf';
 import { SalesOrderActions, type ActionOrder } from './sales-order-actions';
 import { OrderPurchasing } from './order-purchasing';
+import { OrderShipping } from './order-shipping';
+import { orderShippingGrants, type Shipment } from './order-shipping-api';
 import { orderPurchasingGrants } from './order-purchasing-api';
 import { TableScroll } from './table-scroll';
 import { Feedback, PageHeading, Section, StatusLabel } from './ui';
@@ -71,6 +74,7 @@ type ReadResult =
     Section,
     StatusLabel,
     OrderPurchasing,
+    OrderShipping,
     SalesOrderActions,
     TableScroll,
   ],
@@ -338,6 +342,15 @@ type ReadResult =
           <p>{{ t()('salesOrderMultiLineStages') }}</p>
         </section>
       }
+      @if (
+        saved.status !== 'draft' && (saved.fulfillment || canReadShipping())
+      ) {
+        <erp-order-shipping
+          [order]="saved"
+          [recorded]="lastShipment()"
+          (shipped)="afterShipment($event)"
+        />
+      }
       @if (saved.status === 'confirmed' && canReadPurchasing()) {
         <erp-order-purchasing [orderId]="saved.id" />
       }
@@ -588,6 +601,29 @@ export class SalesOrderDetail {
         ]
       : null;
   });
+  // Inventory checks both grants again; they only show the section.
+  protected readonly canReadShipping = computed(() => {
+    const held = this.api.grant()?.permissions ?? [];
+    return (
+      held.includes(orderShippingGrants.read) &&
+      held.includes(orderShippingGrants.ship)
+    );
+  });
+  // Sales learns a shipment from Inventory's event: read now and once more.
+  private shipmentReread: ReturnType<typeof setTimeout> | undefined;
+  private readonly stopReread = inject(DestroyRef).onDestroy(() =>
+    clearTimeout(this.shipmentReread),
+  );
+  // Kept here: the re-read rebuilds the shipping section.
+  protected readonly lastShipment = signal<Shipment | null>(null);
+  private lastShipmentOrder: string | null = null;
+  protected afterShipment(shipment: Shipment) {
+    this.lastShipmentOrder = this.order()?.id ?? null;
+    this.lastShipment.set(shipment);
+    this.retryRead();
+    clearTimeout(this.shipmentReread);
+    this.shipmentReread = setTimeout(() => this.retryRead(), 2500);
+  }
   // Per-line reservation and shipment for multi-line orders: both owner reads
   // are keyed by order and line, so each line opens its own record.
   protected readonly lineLinks = computed(() => {
@@ -606,6 +642,9 @@ export class SalesOrderDetail {
     if (
       !order ||
       order.status === 'cancelled' ||
+      // Sales takes no change or cancellation once something shipped.
+      (order.fulfillment !== null &&
+        order.fulfillment.status !== 'not_shipped') ||
       order.revision === undefined ||
       !this.scopeQuery()
     )
@@ -721,6 +760,8 @@ export class SalesOrderDetail {
       this.pdfController?.abort();
       this.pdfBusy.set(false);
       this.pdfMessage.set(null);
+      // A shipment confirmation belongs to the order it was recorded for.
+      if (this.lastShipmentOrder !== access.id) this.lastShipment.set(null);
       if (!access.id || !this.api.credentialStillCurrent()) return;
       this.result.set(null);
       const controller = new AbortController();

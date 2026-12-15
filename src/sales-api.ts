@@ -1,5 +1,6 @@
 import { isArticleId } from './article-api';
 import { readBoundedJson } from './bounded-json';
+import { decodeFulfillment } from './order-shipping-api';
 import { readOwnerPdf } from './owner-pdf';
 import { receiptId } from './purchase-receipt-api';
 
@@ -253,7 +254,15 @@ function decodeOrder(value: unknown, orderNumber?: string | null) {
     : null;
   const cancellation = value['cancellation'];
   const delivery = value['delivery_date'];
+  // Shipped and open quantities (Sales 4.1); a malformed one fails the read.
+  const lineIds = decoded.flatMap((line) => (line.id ? [line.id] : []));
+  const fulfillment =
+    value['fulfillment'] === undefined
+      ? null
+      : decodeFulfillment(value['fulfillment'], lineIds);
   if (
+    (value['fulfillment'] !== undefined &&
+      (fulfillment === null || status === 'draft')) ||
     typeof id !== 'string' ||
     !isArticleId(id) ||
     (status !== 'draft' && status !== 'confirmed' && status !== 'cancelled') ||
@@ -289,6 +298,7 @@ function decodeOrder(value: unknown, orderNumber?: string | null) {
         ? { percent: discount['percent'] as string, amount: discountAmount }
         : null,
     deliveryDate: isDate(delivery) ? delivery : null,
+    fulfillment,
     cancellation: isObject(cancellation)
       ? {
           reason: cancellation['reason'] as string,
