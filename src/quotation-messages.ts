@@ -24,8 +24,20 @@ export const quotationEn = {
   quotationLineLimit: 'A quotation holds at most 50 lines.',
   quotationUnitPriceInput: 'Unit price in EUR (optional)',
   quotationUnitPriceHelp:
-    'Empty uses the catalog price when Sales saves the draft. Up to six decimals.',
+    'Empty uses the catalog price when Sales saves the draft. An entered price is per 1 EA, with up to six decimals.',
   quotationSavedPrice: 'Saved price',
+  quotationArticleHeading: 'Master Data article',
+  quotationArticleHelp:
+    'Articles sold as they are, without a product revision, are priced from their Master Data sales price.',
+  quotationArticleSku: 'Article SKU',
+  quotationArticleAdd: 'Add article',
+  quotationArticleAdded: 'Article added as a line.',
+  quotationArticleMissing: 'Master Data has no article with this SKU.',
+  quotationArticleUnpriced:
+    'This article has no EUR sales price per EA in Master Data, so Sales cannot price it.',
+  quotationArticleInvalid: 'Enter the exact SKU, for example MCH-1001.',
+  quotationArticleDenied: 'You may not read Master Data articles.',
+  quotationArticleUnavailable: 'Master Data did not answer. Try again.',
   quotationLineDiscountInput: 'Line discount in % (optional)',
   quotationDocumentDiscountInput: 'Document discount in % (optional)',
   quotationDiscountHelp: 'From 0 to 100 with at most two decimals.',
@@ -145,8 +157,22 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationLineLimit: 'Ein Angebot hat höchstens 50 Positionen.',
   quotationUnitPriceInput: 'Preis pro Einheit in EUR (optional)',
   quotationUnitPriceHelp:
-    'Leer übernimmt Sales beim Speichern den Katalogpreis. Bis zu sechs Nachkommastellen.',
+    'Leer übernimmt Sales beim Speichern den Katalogpreis. Ein eingegebener Preis gilt pro 1 EA, mit bis zu sechs Nachkommastellen.',
   quotationSavedPrice: 'Gespeicherter Preis',
+  quotationArticleHeading: 'Stammdaten-Artikel',
+  quotationArticleHelp:
+    'Artikel, die ohne Produktrevision verkauft werden, erhalten ihren Verkaufspreis aus den Stammdaten.',
+  quotationArticleSku: 'Artikel-SKU',
+  quotationArticleAdd: 'Artikel hinzufügen',
+  quotationArticleAdded: 'Artikel als Position hinzugefügt.',
+  quotationArticleMissing:
+    'Die Stammdaten kennen keinen Artikel mit dieser SKU.',
+  quotationArticleUnpriced:
+    'Dieser Artikel hat in den Stammdaten keinen Verkaufspreis in EUR pro EA, daher kann Sales ihn nicht bepreisen.',
+  quotationArticleInvalid: 'Genaue SKU eingeben, zum Beispiel MCH-1001.',
+  quotationArticleDenied: 'Sie dürfen keine Stammdaten-Artikel lesen.',
+  quotationArticleUnavailable:
+    'Die Stammdaten haben nicht geantwortet. Bitte erneut versuchen.',
   quotationLineDiscountInput: 'Positionsrabatt in % (optional)',
   quotationDocumentDiscountInput: 'Belegrabatt in % (optional)',
   quotationDiscountHelp: 'Von 0 bis 100 mit höchstens zwei Nachkommastellen.',

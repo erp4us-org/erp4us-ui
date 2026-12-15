@@ -7,6 +7,13 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import {
+  purchaseProcess,
+  salesProcess,
+  type PurchaseStep,
+  type SalesStep,
+} from './process-stages';
+import { ProcessStrip } from './process-strip';
 import { LucideArrowRight, LucideCheck, LucideX } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
@@ -53,12 +60,20 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
  * Nothing is written until Confirm; the owner then checks its own grants. */
 @Component({
   selector: 'erp-workspace-proposal',
-  imports: [LucideArrowRight, LucideCheck, LucideX, RouterLink],
+  imports: [LucideArrowRight, LucideCheck, LucideX, ProcessStrip, RouterLink],
   template: `
     @let item = proposal();
     @let current = state();
     <section class="proposal" [attr.aria-labelledby]="headingId">
       <h4 [id]="headingId">{{ t()(commandTitles[item.command]) }}</h4>
+      @if (process(); as bar) {
+        <erp-process-strip
+          [label]="bar.label"
+          [parent]="bar.parent"
+          [stages]="bar.stages"
+          [current]="bar.current"
+        />
+      }
       @if (item.summary !== answer()) {
         <p dir="auto">{{ item.summary }}</p>
       }
@@ -258,6 +273,51 @@ export class WorkspaceProposal {
   protected readonly state = signal<State>({ kind: 'open', notice: null });
   private readonly grant = this.api.grant();
   protected readonly scopeQuery = computed(() => recordScopeQuery(this.grant));
+  // The step this proposal prepares, on the same bar as the process pages.
+  // A confirmed record links its own page from the button below; the bar
+  // links the Sales order it belongs to.
+  protected readonly process = computed(() => {
+    const t = this.t();
+    const command = this.proposal().command;
+    const current = this.state();
+    const link = current.kind === 'confirmed' ? current.outcome.link : null;
+    const scope = this.scopeQuery();
+    const order =
+      link && link[0] === '/sales/orders' && scope
+        ? { route: [...link], queryParams: scope }
+        : null;
+    const sales = (step: SalesStep) => ({
+      label: t('salesNavigation'),
+      parent: undefined,
+      current: step,
+      stages: salesProcess(t, {
+        [step]: { state: current.kind === 'confirmed' ? 'done' : 'current' },
+        ...(step === 'order' ? {} : { order: { link: order } }),
+      }),
+    });
+    const purchase = (step: PurchaseStep) => ({
+      label: t('purchaseFlow'),
+      parent: order ? { label: t('processBackToOrder'), ...order } : undefined,
+      current: step,
+      stages: purchaseProcess(t, {
+        [step]: { state: current.kind === 'confirmed' ? 'done' : 'current' },
+      }),
+    });
+    switch (command) {
+      case 'sales_quotation':
+        return sales('quotation');
+      case 'sales_order_from_quotation':
+        return sales('order');
+      case 'shipment':
+        return sales('shipment');
+      case 'purchase_order_drafts':
+        return purchase('purchase-order');
+      case 'goods_receipt':
+        return purchase('receipt');
+      default:
+        return null;
+    }
+  });
   protected readonly expiresIso = computed(() =>
     new Date(this.proposal().expiresAt).toISOString(),
   );

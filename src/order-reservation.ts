@@ -1,14 +1,7 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import {
-  LucideClipboardList,
-  LucideFileText,
-  LucideListChecks,
-  LucidePackageCheck,
-  LucideRefreshCw,
-  LucideTruck,
-} from '@lucide/angular';
+import { LucideListChecks, LucideRefreshCw } from '@lucide/angular';
 import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
 import { ExecutionPreview, isPreviewProduct } from './execution-preview-api';
 import { runPins } from './production-run-ref';
@@ -21,7 +14,8 @@ import { ProcurementHandoffPanel } from './procurement-handoff';
 import { ProductionExecution } from './production-execution';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { PurchaseReceiptPanel } from './purchase-receipt';
-import { ProcessStrip, type ProcessStage } from './process-strip';
+import { ProcessStrip } from './process-strip';
+import { salesProcess } from './process-stages';
 import { FactGrid } from './record-layout';
 import { salesOrdersRoute } from './sales-api';
 import { Feedback, PageHeading, StatusLabel } from './ui';
@@ -342,35 +336,26 @@ export class OrderReservation {
       reference && this.preview.access()?.salesRead
         ? recordScopeQuery(this.api.grant())
         : undefined;
-    const stages: ProcessStage[] = [
-      { id: 'quotation', label: t('stageQuotation'), icon: LucideFileText },
-      {
-        id: 'order',
-        label: t('stageOrder'),
-        icon: LucideClipboardList,
-        ...(reference && scope
-          ? { route: [salesOrdersRoute, reference.order], queryParams: scope }
-          : {}),
+    return salesProcess(t, {
+      order: {
+        link:
+          reference && scope
+            ? { route: [salesOrdersRoute, reference.order], queryParams: scope }
+            : null,
       },
-      {
-        id: 'reservation',
-        label: t('stageReservation'),
-        icon: LucidePackageCheck,
+      reservation: {
         state: row ? (row.outstanding === '0' ? 'done' : 'current') : undefined,
       },
-      {
-        id: 'shipment',
-        label: t('stageShipment'),
-        icon: LucideTruck,
-        ...(reference && shipment
-          ? {
-              route: [shipmentLookupRoute, reference.order, reference.line],
-              queryParams: shipment,
-            }
-          : {}),
+      shipment: {
+        link:
+          reference && shipment
+            ? {
+                route: [shipmentLookupRoute, reference.order, reference.line],
+                queryParams: shipment,
+              }
+            : null,
       },
-    ];
-    return stages;
+    });
   });
 
   protected number(value: string) {

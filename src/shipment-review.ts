@@ -8,14 +8,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import {
-  LucideArrowRight,
-  LucideClipboardList,
-  LucideFileText,
-  LucidePackageCheck,
-  LucideRefreshCw,
-  LucideTruck,
-} from '@lucide/angular';
+import { LucideArrowRight, LucideRefreshCw } from '@lucide/angular';
 import { ArticleApi, salesOrderRead } from './article-api';
 import { BrowserIdentity } from './browser-identity';
 import {
@@ -24,7 +17,8 @@ import {
   ownerRequest,
 } from './execution-preview-api';
 import { Preferences } from './preferences';
-import { ProcessStrip, type ProcessStage } from './process-strip';
+import { ProcessStrip } from './process-strip';
+import { salesProcess } from './process-stages';
 import {
   dispatchLookupRef,
   recordLinkScope,
@@ -141,35 +135,24 @@ export class ShipmentReview {
     const ref = this.access().ref;
     const query = this.flowQuery();
     const shipped = this.review()?.dispatch?.state === 'shipped';
-    const stages: ProcessStage[] = [
-      { id: 'quotation', label: t('stageQuotation'), icon: LucideFileText },
-      {
-        id: 'order',
-        label: t('stageOrder'),
-        icon: LucideClipboardList,
-        ...(ref && query
-          ? { route: [salesOrdersRoute, ref.order], queryParams: query }
-          : {}),
+    return salesProcess(t, {
+      order: {
+        link:
+          ref && query
+            ? { route: [salesOrdersRoute, ref.order], queryParams: query }
+            : null,
       },
-      {
-        id: 'reservation',
-        label: t('stageReservation'),
-        icon: LucidePackageCheck,
-        ...(ref && query && this.api.canReadReservation()
-          ? {
-              route: [salesOrdersRoute, ref.order, 'reservations', ref.line],
-              queryParams: query,
-            }
-          : {}),
+      reservation: {
+        link:
+          ref && query && this.api.canReadReservation()
+            ? {
+                route: [salesOrdersRoute, ref.order, 'reservations', ref.line],
+                queryParams: query,
+              }
+            : null,
       },
-      {
-        id: 'shipment',
-        label: t('stageShipment'),
-        icon: LucideTruck,
-        ...(shipped ? { state: 'done' as const } : {}),
-      },
-    ];
-    return stages;
+      shipment: { state: shipped ? 'done' : undefined },
+    });
   });
   private readonly retry = signal(0);
   protected readonly review = linkedSignal<

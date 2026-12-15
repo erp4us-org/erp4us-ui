@@ -4,6 +4,7 @@ import {
   DestroyRef,
   effect,
   inject,
+  input,
   signal,
   untracked,
 } from '@angular/core';
@@ -21,9 +22,10 @@ import {
   type OrderPurchaseOrder,
 } from './order-purchasing-api';
 import { Preferences } from './preferences';
+import { status, Values } from './values';
 import { recordScopeQuery } from './record-links';
 import { salesOrdersRoute } from './sales-api';
-import { TableScroll } from './table-scroll';
+import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { Feedback, StatusLabel } from './ui';
 
 // Purchase orders raised for Sales orders (erp4us#660), optionally only the
@@ -35,138 +37,88 @@ import { Feedback, StatusLabel } from './ui';
     LucideChevronLeft,
     LucideChevronRight,
     LucideRefreshCw,
+    RecordCell,
+    RecordList,
     RouterLink,
     StatusLabel,
-    TableScroll,
   ],
   template: `
-    <section class="card" aria-labelledby="order-purchase-list">
-      <h2 id="order-purchase-list">{{ t()('orderPurchaseList') }}</h2>
-      <p>{{ t()('orderPurchaseListIntro') }}</p>
-      <div class="actions">
-        <button
-          type="button"
-          [attr.aria-pressed]="overdue()"
-          (click)="toggleOverdue()"
+    @if (items(); as list) {
+      @if (!list.length) {
+        <p>
+          {{
+            t()(
+              overdue()
+                ? 'orderPurchaseListNoOverdue'
+                : 'orderPurchaseListEmpty'
+            )
+          }}
+        </p>
+      } @else {
+        <erp-record-list
+          [caption]="caption()"
+          [hideCaption]="true"
+          [columns]="columns()"
+          [rows]="list"
+          [key]="orderKey"
         >
-          {{ t()('orderPurchaseListOverdueOnly') }}
-        </button>
-      </div>
-      @if (items(); as list) {
-        @if (!list.length) {
-          <p>
-            {{
-              t()(
-                overdue()
-                  ? 'orderPurchaseListNoOverdue'
-                  : 'orderPurchaseListEmpty'
-              )
-            }}
-          </p>
-        } @else {
-          <erp-table-scroll labelledBy="order-purchase-list">
-            <table
-              class="workspace-table"
-              aria-labelledby="order-purchase-list"
-            >
-              <thead>
-                <tr>
-                  <th scope="col">{{ t()('orderPurchaseListOrder') }}</th>
-                  <th scope="col">{{ t()('orderPurchaseListSupplier') }}</th>
-                  <th scope="col">{{ t()('orderPurchasingExpected') }}</th>
-                  <th scope="col" class="number">
-                    {{ t()('orderPurchasingTotal') }}
-                  </th>
-                  <th scope="col">{{ t()('salesOrderStatus') }}</th>
-                  <th scope="col">{{ t()('orderPurchaseListSalesOrder') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (order of list; track order.id) {
-                  <tr>
-                    <th scope="row">
-                      {{ order.number ?? t()('orderPurchasingDraft') }}
-                    </th>
-                    <td>
-                      {{ order.supplier.name }}
-                      <span class="code">{{ order.supplier.code }}</span>
-                    </td>
-                    <td>{{ date(order.expectedDate) }}</td>
-                    <td class="number">
-                      {{ order.currency }} {{ amount(order.total) }}
-                    </td>
-                    <td>
-                      <erp-status-label [tone]="tone(order)">{{
-                        t()(stateLabel(order))
-                      }}</erp-status-label>
-                      @if (order.overdue) {
-                        <erp-status-label tone="error">{{
-                          t()('orderPurchasingOverdue')
-                        }}</erp-status-label>
-                      }
-                    </td>
-                    <td>
-                      @if (salesScope(); as scope) {
-                        <a
-                          [routerLink]="[salesOrdersRoute, order.salesOrderId]"
-                          [queryParams]="scope"
-                          >{{ t()('orderPurchaseListOpenSalesOrder') }}</a
-                        >
-                      } @else {
-                        <code>{{ order.salesOrderId }}</code>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </erp-table-scroll>
-        }
-        @if (cursors().length || next()) {
-          <div class="actions">
-            <button
-              type="button"
-              [disabled]="!cursors().length"
-              (click)="previous()"
-            >
-              <svg lucideChevronLeft aria-hidden="true"></svg
-              >{{ t()('purchaseDirectoryPrevious') }}
-            </button>
-            <button type="button" [disabled]="!next()" (click)="forward()">
-              <svg lucideChevronRight aria-hidden="true"></svg
-              >{{ t()('purchaseDirectoryNext') }}
-            </button>
-          </div>
-        }
-      } @else if (message(); as notice) {
-        <erp-feedback
-          [tone]="notice === 'busy' ? 'neutral' : 'error'"
-          [message]="t()(notice)"
-        />
-        @if (notice === 'orderPurchasingUnavailable') {
-          <button type="button" (click)="reload()">
-            <svg lucideRefreshCw aria-hidden="true"></svg
-            >{{ t()('orderPurchaseListRetry') }}
-          </button>
-        }
+          <ng-template erpCell="state" let-order>
+            @let state = purchaseStatus(order.state);
+            <erp-status-label [tone]="state.tone">{{
+              t()(state.label)
+            }}</erp-status-label>
+            @if (order.overdue) {
+              <erp-status-label tone="error">{{
+                t()('orderPurchasingOverdue')
+              }}</erp-status-label>
+            }
+          </ng-template>
+          <ng-template erpCell="sales" let-order>
+            @if (salesScope(); as scope) {
+              <a
+                [routerLink]="[salesOrdersRoute, order.salesOrderId]"
+                [queryParams]="scope"
+                >{{ t()('orderPurchaseListOpenSalesOrder') }}</a
+              >
+            } @else {
+              <code>{{ order.salesOrderId }}</code>
+            }
+          </ng-template>
+        </erp-record-list>
       }
-    </section>
+      @if (cursors().length || next()) {
+        <div class="actions">
+          <button
+            type="button"
+            [disabled]="!cursors().length"
+            (click)="previous()"
+          >
+            <svg lucideChevronLeft aria-hidden="true"></svg
+            >{{ t()('purchaseDirectoryPrevious') }}
+          </button>
+          <button type="button" [disabled]="!next()" (click)="forward()">
+            <svg lucideChevronRight aria-hidden="true"></svg
+            >{{ t()('purchaseDirectoryNext') }}
+          </button>
+        </div>
+      }
+    } @else if (message(); as notice) {
+      <erp-feedback
+        [tone]="notice === 'busy' ? 'neutral' : 'error'"
+        [message]="t()(notice)"
+      />
+      @if (notice === 'orderPurchasingUnavailable') {
+        <button type="button" (click)="reload()">
+          <svg lucideRefreshCw aria-hidden="true"></svg
+          >{{ t()('orderPurchaseListRetry') }}
+        </button>
+      }
+    }
   `,
   styles: `
-    .card {
+    :host {
+      display: block;
       overflow-wrap: anywhere;
-    }
-    .number {
-      text-align: end;
-      white-space: nowrap;
-    }
-    .code {
-      color: var(--muted);
-      margin-inline-start: var(--space-2);
-    }
-    button[aria-pressed='true'] {
-      border-color: var(--accent);
-      font-weight: 600;
     }
   `,
 })
@@ -175,7 +127,10 @@ export class OrderPurchaseList {
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly salesOrdersRoute = salesOrdersRoute;
-  protected readonly overdue = signal(false);
+  /** Only issued orders past their expected date and not fully received. */
+  readonly overdue = input(false);
+  /** The list's name, the heading it is shown under. */
+  readonly caption = input.required<string>();
   // Cursors of the pages before the current one; the owner's cursor ahead.
   protected readonly cursors = signal<(string | undefined)[]>([]);
   private readonly after = signal<string | undefined>(undefined);
@@ -192,6 +147,14 @@ export class OrderPurchaseList {
   private lifetime = new AbortController();
 
   constructor() {
+    // A new filter starts again at the first page.
+    effect(() => {
+      this.overdue();
+      untracked(() => {
+        this.cursors.set([]);
+        this.after.set(undefined);
+      });
+    });
     effect(() => {
       const overdue = this.overdue();
       const after = this.after();
@@ -238,12 +201,6 @@ export class OrderPurchaseList {
       );
   }
 
-  protected toggleOverdue() {
-    this.cursors.set([]);
-    this.after.set(undefined);
-    this.overdue.update((value) => !value);
-  }
-
   protected forward() {
     const next = this.next();
     if (!next) return;
@@ -262,33 +219,40 @@ export class OrderPurchaseList {
     this.attempt.update((value) => value + 1);
   }
 
-  protected stateLabel(order: OrderPurchaseOrder): Message {
-    return order.state === 'draft'
-      ? 'orderPurchasingDraft'
-      : order.state === 'issued'
-        ? 'orderPurchasingIssued'
-        : 'orderPurchasingCancelledState';
-  }
-
-  protected tone(order: OrderPurchaseOrder) {
-    return order.state === 'issued'
-      ? 'success'
-      : order.state === 'cancelled'
-        ? 'warning'
-        : 'neutral';
-  }
-
-  protected amount(value: string) {
-    return new Intl.NumberFormat(this.preferences.locale(), {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 3,
-    }).format(+value);
-  }
-
-  protected date(value: string) {
-    return new Intl.DateTimeFormat(this.preferences.locale(), {
-      dateStyle: 'medium',
-      timeZone: 'UTC',
-    }).format(new Date(`${value}T00:00:00Z`));
-  }
+  protected readonly purchaseStatus = (state: string) =>
+    status('purchaseOrder', state);
+  protected readonly orderKey = (order: OrderPurchaseOrder) => order.id;
+  private readonly format = inject(Values).format;
+  protected readonly columns = computed(
+    (): RecordColumn<OrderPurchaseOrder>[] => {
+      const t = this.t();
+      const format = this.format();
+      return [
+        {
+          key: 'number',
+          label: t('orderPurchaseListOrder'),
+          header: true,
+          value: (order) => order.number ?? t('orderPurchasingDraft'),
+        },
+        {
+          key: 'supplier',
+          label: t('orderPurchaseListSupplier'),
+          value: (order) => `${order.supplier.name} · ${order.supplier.code}`,
+        },
+        {
+          key: 'expected',
+          label: t('orderPurchasingExpected'),
+          value: (order) => format.date(order.expectedDate),
+        },
+        {
+          key: 'total',
+          label: t('orderPurchasingTotal'),
+          numeric: true,
+          value: (order) => format.money(order.total, order.currency),
+        },
+        { key: 'state', label: t('salesOrderStatus') },
+        { key: 'sales', label: t('orderPurchaseListSalesOrder') },
+      ];
+    },
+  );
 }

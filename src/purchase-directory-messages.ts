@@ -1,7 +1,11 @@
 export const purchaseDirectoryEn = {
   purchaseDirectory: 'Purchase orders',
   purchaseDirectoryIntro:
-    'Browse issued orders and find them by exact reference. Drafts remain in their existing workflows.',
+    'Find a purchase order by number, supplier or article.',
+  purchaseDirectoryShow: 'Show',
+  purchaseDirectoryAllIssued: 'All issued',
+  purchaseDirectoryForSales: 'For Sales orders',
+  purchaseDirectoryOverdueTitle: 'Overdue purchase orders',
   purchaseDirectoryFilters: 'Find issued orders',
   purchaseDirectoryReference: 'Order number or ID',
   purchaseDirectorySupplier: 'Supplier code or ID',
@@ -41,7 +45,11 @@ export const purchaseDirectoryEn = {
 export const purchaseDirectoryDe: typeof purchaseDirectoryEn = {
   purchaseDirectory: 'Bestellungen',
   purchaseDirectoryIntro:
-    'Ausgelöste Bestellungen durchsuchen oder über eine exakte Referenz finden. Entwürfe bleiben in ihren bisherigen Abläufen.',
+    'Eine Bestellung über Nummer, Lieferant oder Artikel finden.',
+  purchaseDirectoryShow: 'Anzeigen',
+  purchaseDirectoryAllIssued: 'Alle ausgelösten',
+  purchaseDirectoryForSales: 'Zu Kundenaufträgen',
+  purchaseDirectoryOverdueTitle: 'Überfällige Bestellungen',
   purchaseDirectoryFilters: 'Ausgelöste Bestellungen finden',
   purchaseDirectoryReference: 'Bestellnummer oder ID',
   purchaseDirectorySupplier: 'Lieferantencode oder ID',

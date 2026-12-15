@@ -1,6 +1,20 @@
 // Assistant answers with their owner sources (erp4us#642, erp4us-ui#361).
 export const workspaceAssistantEn = {
   assistantSources: 'Sources',
+  assistantDocuments: 'Documents',
+  assistantDocumentUntitled: 'Document',
+  assistantDocumentPage: 'p. {page}',
+  assistantDocumentVersion: 'v{version}',
+  assistantDocumentNoSnippet:
+    'The answer cites this passage, but the search did not return its text.',
+  assistantDocumentOpen: 'Open file',
+  assistantDocumentDetails: 'Document details',
+  assistantDocumentOpening: 'Opening the file …',
+  assistantDocumentDenied: 'You may not open this document.',
+  assistantDocumentFailed:
+    'The file could not be opened. Try again or open the document details.',
+  assistantDocumentsIncomplete:
+    'Some documents could not be checked and are not included.',
   assistantMissingPermissions:
     'Part of this answer needs more permissions: {permissions}',
   assistantSourceSalesOrder: 'Sales order',
@@ -60,6 +74,20 @@ export const workspaceAssistantDe: Record<
   string
 > = {
   assistantSources: 'Quellen',
+  assistantDocuments: 'Dokumente',
+  assistantDocumentUntitled: 'Dokument',
+  assistantDocumentPage: 'S. {page}',
+  assistantDocumentVersion: 'V{version}',
+  assistantDocumentNoSnippet:
+    'Die Antwort zitiert diese Stelle, die Suche hat ihren Text aber nicht geliefert.',
+  assistantDocumentOpen: 'Datei öffnen',
+  assistantDocumentDetails: 'Dokumentdetails',
+  assistantDocumentOpening: 'Datei wird geöffnet …',
+  assistantDocumentDenied: 'Sie dürfen dieses Dokument nicht öffnen.',
+  assistantDocumentFailed:
+    'Die Datei konnte nicht geöffnet werden. Erneut versuchen oder die Dokumentdetails öffnen.',
+  assistantDocumentsIncomplete:
+    'Einige Dokumente konnten nicht geprüft werden und fehlen hier.',
   assistantMissingPermissions:
     'Für einen Teil dieser Antwort fehlen Berechtigungen: {permissions}',
   assistantSourceSalesOrder: 'Kundenauftrag',

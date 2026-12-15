@@ -38,7 +38,8 @@ import {
   recordScopeQuery,
   recordScopeStatus,
 } from './record-links';
-import { TableScroll } from './table-scroll';
+import { RecordCell, RecordList, type RecordColumn } from './record-list';
+import { Values } from './values';
 import {
   Feedback,
   ListPanel,
@@ -50,6 +51,11 @@ import { OrderPurchaseList } from './order-purchase-list';
 import { orderPurchasingGrants } from './order-purchasing-api';
 
 type DirectoryResult = Awaited<ReturnType<typeof readPurchaseDirectory>>;
+type DirectoryOrder = Extract<
+  DirectoryResult,
+  { kind: 'ready' }
+>['items'][number];
+type PurchaseListMode = 'issued' | 'sales' | 'overdue';
 const pageSize = 10;
 
 @Component({
@@ -66,8 +72,9 @@ const pageSize = 10;
     PurchaseOrderEvidence,
     ReactiveFormsModule,
     RouterLink,
+    RecordCell,
+    RecordList,
     StatusLabel,
-    TableScroll,
   ],
   templateUrl: './purchase-directory.html',
   styles: `
@@ -76,11 +83,16 @@ const pageSize = 10;
       min-inline-size: 0;
       overflow-wrap: anywhere;
     }
-    .workspace-table {
-      min-inline-size: 34rem;
+    .modes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      margin-block-end: var(--space-3);
     }
-    .reference {
-      white-space: nowrap;
+    .modes [aria-pressed='true'] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 600;
     }
     .filter-bar input {
       inline-size: 14rem;
@@ -226,6 +238,60 @@ export class PurchaseDirectory {
       this.api.grant()?.permissions.includes(orderPurchasingGrants.read) ??
       false,
   );
+  // One list of purchase orders: every issued order, or those raised for
+  // Sales orders, or the overdue ones among them.
+  protected readonly modes = computed(() => [
+    ...(this.allowed() ? (['issued'] as const) : []),
+    ...(this.canReadOrderPurchases() ? (['sales', 'overdue'] as const) : []),
+  ]);
+  protected readonly mode = linkedSignal<PurchaseListMode>(
+    () => this.modes()[0] ?? 'issued',
+  );
+  protected readonly modeLabels = {
+    issued: 'purchaseDirectoryAllIssued',
+    sales: 'purchaseDirectoryForSales',
+    overdue: 'orderPurchasingOverdue',
+  } as const satisfies Record<PurchaseListMode, Message>;
+  protected readonly listTitles = {
+    issued: 'purchaseIssued',
+    sales: 'orderPurchaseList',
+    overdue: 'purchaseDirectoryOverdueTitle',
+  } as const satisfies Record<PurchaseListMode, Message>;
+  private readonly format = inject(Values).format;
+  protected readonly orderKey = (item: DirectoryOrder) =>
+    item.order.purchase_order_id;
+  protected readonly columns = computed((): RecordColumn<DirectoryOrder>[] => {
+    const t = this.t();
+    const format = this.format();
+    const scope = this.scopeQuery();
+    return [
+      {
+        key: 'number',
+        label: t('purchaseDirectoryDetail'),
+        header: true,
+        value: (item) => item.number ?? t('purchaseDirectoryUnnumbered'),
+        link: (item) => ({
+          route: [
+            purchaseDirectoryRoute,
+            item.number ?? item.order.purchase_order_id,
+          ],
+          queryParams: scope,
+        }),
+      },
+      {
+        key: 'supplier',
+        label: t('supplier'),
+        value: (item) =>
+          `${item.order.supplier.name} · ${item.order.supplier.code}`,
+      },
+      {
+        key: 'issued',
+        label: t('purchaseIssuedAt'),
+        value: (item) => format.instant(item.issuedAt),
+      },
+      { key: 'state', label: t('salesOrderStatus') },
+    ];
+  });
   private readonly reload = signal(0);
   private readonly request = computed(() => ({
     access: this.access(),
@@ -361,9 +427,5 @@ export class PurchaseDirectory {
         filters,
         cursors: [...cursors, after],
       }));
-  }
-
-  protected issuedDate(value: string) {
-    return this.dateFormat().format(Date.parse(value)) + ' UTC';
   }
 }

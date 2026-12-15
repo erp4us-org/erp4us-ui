@@ -64,7 +64,8 @@ const purchaseLine = {
   product_revision: 'A',
   name: 'Linear module',
   quantity: ea('2'),
-  unit_price: { ...eur('2400'), per: ea('1') },
+  // Priced per 100 EA; Procurement computes the net.
+  unit_price: { ...eur('240000'), per: ea('100') },
   net: eur('4800.00'),
   lead_time_days: 21,
 };
@@ -234,7 +235,7 @@ test('fixture: what is missing, proposal, drafts with retry, issue and a stale c
   await expect(proposal).toContainText('Expected: Jan 5, 2027');
   await expect(proposal).toContainText('Total: EUR 4,800.00');
   await expect(proposal).toContainText(
-    '2 EA × NM-1000 · Linear module · Unit price EUR 2,400.00',
+    '2 EA × NM-1000 · Linear module · Unit price EUR 240,000.00 / 100 EA ·',
   );
   await expect(proposal).toContainText('Lead time 21 days');
   await expect(main).toContainText(
@@ -316,6 +317,197 @@ test('fixture: what is missing, proposal, drafts with retry, issue and a stale c
   expect(unexpected).toEqual([]);
 });
 
+test('fixture: a supplier confirmation and a partial goods receipt serve the waiting order', async ({
+  page,
+  baseURL,
+}) => {
+  const lineId = '00000000-0000-4000-8000-000000000542';
+  const receiptLines = (received: string) => [
+    {
+      line_id: lineId,
+      sku: 'NM-1000',
+      product_revision: 'A',
+      ordered: ea('2'),
+      received: ea(received),
+      open: ea(`${2 - +received}`),
+    },
+  ];
+  const open = {
+    ...issued,
+    overdue: false,
+    lines: [{ ...purchaseLine, line_id: lineId, received: ea('0') }],
+    confirmation: null,
+  };
+  const confirmed = {
+    ...open,
+    revision: 3,
+    confirmation: {
+      delivery_date: '2027-01-12',
+      supplier_reference: 'AB-7781',
+      lines: [],
+      confirmed_at: '2026-12-17T09:00:00Z',
+    },
+  };
+  const partly = {
+    ...confirmed,
+    revision: 4,
+    state: 'partly_received',
+    lines: [{ ...purchaseLine, line_id: lineId, received: ea('1') }],
+  };
+  const receiptsPath = `/v1/inventory/purchase-orders/${open.purchase_order_id}/receipts`;
+  const posts: { path: string; body: Record<string, unknown> }[] = [];
+  const answers: ((route: Route) => Promise<void>)[] = [];
+  let orders: unknown[] = [open];
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    [
+      ...all,
+      'procurement.purchase-order.confirmation.write',
+      'inventory.purchase-receipt.write',
+    ],
+    (route, url) => {
+      const method = route.request().method();
+      const path = url.pathname;
+      if (method === 'GET' && path === '/v1/sales/order-directory')
+        return route.fulfill({
+          json: {
+            items: [{ order_number: 'SO-00000501', order }],
+            next_after: null,
+          },
+        });
+      if (
+        method === 'GET' &&
+        path === `/v1/procurement/sales-orders/${orderId}/availability`
+      )
+        return route.fulfill({
+          json: {
+            sales_order_id: orderId,
+            order_state: 'active',
+            sales_revision: 2,
+            blocked: false,
+            parts: [],
+          },
+        });
+      if (method === 'GET' && path === '/v1/procurement/order-purchase-orders')
+        return route.fulfill({ json: { items: orders, next_cursor: null } });
+      if (method === 'GET' && path === receiptsPath)
+        return route.fulfill({
+          json: {
+            purchase_order_id: open.purchase_order_id,
+            purchase_order_number: 'PO-00000042',
+            sales_order_id: orderId,
+            state: 'open',
+            expected_date: '2027-01-06',
+            lines: receiptLines('0'),
+            receipts: [],
+          },
+        });
+      if (method === 'POST') {
+        posts.push({ path, body: route.request().postDataJSON() });
+        const answer = answers.shift();
+        return answer ? answer(route) : route.fulfill({ status: 500 });
+      }
+      return undefined;
+    },
+  );
+  await visit(page, detail);
+  const main = page.getByRole('main');
+  const list = main.getByRole('list', {
+    name: 'Purchase orders for this order',
+  });
+  await expect(list).toContainText('NM-1000: received 0 of 2 EA');
+
+  await list.getByRole('button', { name: 'Supplier confirmation' }).click();
+  await list.getByLabel('Confirmed delivery date').fill('2027-01-12');
+  await list.getByLabel('Supplier reference').fill('AB-7781');
+  answers.push((route) => {
+    orders = [confirmed];
+    return route.fulfill({ json: confirmed });
+  });
+  await list
+    .getByRole('button', { name: 'Save supplier confirmation' })
+    .click();
+  await expect(list).toContainText(
+    'Confirmed delivery date Jan 12, 2027 · Supplier reference: AB-7781',
+  );
+  expect(posts[0]).toEqual({
+    path: `/v1/procurement/order-purchase-orders/${open.purchase_order_id}/supplier-confirmation`,
+    body: {
+      command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      expected_revision: 2,
+      delivery_date: '2027-01-12',
+      supplier_reference: 'AB-7781',
+    },
+  });
+
+  await list.getByRole('button', { name: 'Receive goods' }).click();
+  const received = list.getByRole('textbox', {
+    name: /NM-1000 \/ A · 2 of 2 EA open/,
+  });
+  await expect(received).toHaveValue('2');
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
+  await received.fill('1');
+  const book = list.getByRole('button', { name: 'Book goods receipt' });
+  answers.push((route) => route.fulfill({ status: 503 }));
+  await book.click();
+  await expect(main).toContainText('Inventory did not confirm the receipt.');
+  answers.push((route) => {
+    orders = [partly];
+    return route.fulfill({
+      status: 201,
+      json: {
+        receipt_id: posts[2].body['command_id'],
+        purchase_order_id: open.purchase_order_id,
+        purchase_order_number: 'PO-00000042',
+        recorded_at: '2026-12-18T07:30:00Z',
+        lines: [
+          {
+            line_id: lineId,
+            sku: 'NM-1000',
+            product_revision: 'A',
+            quantity: ea('1'),
+            received_total: ea('1'),
+            ordered: ea('2'),
+          },
+        ],
+        allocations: [
+          {
+            sales_order_id: orderId,
+            line_id: lineIds[0],
+            sku: 'NM-1000',
+            product_revision: 'A',
+            quantity: ea('1'),
+            delivery_date: '2027-01-20',
+          },
+        ],
+      },
+    });
+  });
+  await book.click();
+  const booked = main.getByRole('region', { name: 'Goods receipt booked' });
+  await expect(booked).toContainText('NM-1000: 1 EA · received 1 of 2 EA');
+  await expect(booked).toContainText(
+    'NM-1000: 1 EA · delivery date Jan 20, 2027',
+  );
+  await expect(
+    booked.getByRole('link', { name: 'Open Sales order' }),
+  ).toHaveAttribute('href', new RegExp(`/sales/orders/${orderId}\\?`));
+  await expect(list).toContainText('Partly received');
+  expect(posts.slice(1).map(({ path }) => path)).toEqual([
+    receiptsPath,
+    receiptsPath,
+  ]);
+  expect(posts[2].body).toEqual(posts[1].body);
+  expect(posts[1].body).toEqual({
+    command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    lines: [{ line_id: lineId, quantity: ea('1') }],
+  });
+  expect(unexpected).toEqual([]);
+});
+
 test('fixture: without draft, issue and lookup grants the section stays read-only', async ({
   page,
   baseURL,
@@ -374,6 +566,9 @@ test('fixture: purchase orders for Sales orders page by cursor and filter overdu
   );
   await visit(page, '/purchase-orders');
   const main = page.getByRole('main');
+  // One list of purchase orders; Sales order purchases are one of its views.
+  const show = main.getByRole('group', { name: 'Show' });
+  await show.getByRole('button', { name: 'For Sales orders' }).click();
   const table = main.getByRole('table', {
     name: 'Purchase orders for Sales orders',
   });
@@ -388,11 +583,12 @@ test('fixture: purchase orders for Sales orders page by cursor and filter overdu
   await main.getByRole('button', { name: 'Previous page' }).last().click();
   await expect(table.getByRole('row', { name: /Draft/ })).toBeVisible();
 
-  const overdue = main.getByRole('button', { name: 'Overdue only' });
+  const overdue = show.getByRole('button', { name: 'Overdue' });
   await overdue.click();
   await expect(overdue).toHaveAttribute('aria-pressed', 'true');
-  await expect(table).toContainText('PO-00000042');
-  await expect(table).toContainText('Overdue');
+  const late = main.getByRole('table', { name: 'Overdue purchase orders' });
+  await expect(late).toContainText('PO-00000042');
+  await expect(late).toContainText('Overdue');
   expect(reads).toEqual([
     '?limit=50',
     `?limit=50&after=${draft.purchase_order_id}`,

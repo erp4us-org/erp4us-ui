@@ -1,4 +1,5 @@
 import { readBoundedJson } from './bounded-json';
+import { ownerRead } from './owner-client';
 import { timestamp, type PlanSelection } from './material-shortages-api';
 import {
   decodeReceiptItem,
@@ -76,40 +77,8 @@ function decodeCheckpointSnapshot(
   } as const;
 }
 
-type SavedCheckpointResult =
-  | ReturnType<typeof decodeCheckpointSnapshot>
-  | { kind: 'denied' | 'missing' | 'unavailable' };
-
 function checkpointPath({ plan, line }: ReceiptIdentity) {
   return `/v1/inventory/reservations/${plan.order}/${plan.line}/material-plan/purchase-orders/${line.purchase_order_id}/lines/${line.purchase_line_id}/receipts/checkpoint`;
-}
-
-export async function readSavedReceiptCheckpoint(
-  selection: ReceiptIdentity,
-  headers: Record<string, string>,
-  lifetime: AbortSignal,
-): Promise<SavedCheckpointResult> {
-  try {
-    const response = await fetch(checkpointPath(selection), {
-      method: 'GET',
-      headers,
-      signal: AbortSignal.any([lifetime, AbortSignal.timeout(10_000)]),
-      cache: 'no-store',
-      redirect: 'error',
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer',
-    });
-    if (response.status === 401 || response.status === 403)
-      return { kind: 'denied' };
-    if (response.status === 404) return { kind: 'missing' };
-    if (response.status !== 200) return { kind: 'unavailable' };
-    return decodeCheckpointSnapshot(
-      await readBoundedJson(response, 4 * 1024),
-      selection,
-    );
-  } catch {
-    return { kind: 'unavailable' };
-  }
 }
 
 const fixtureMarker = 'X-Erp4us-Purchase-Receipt-Checkpoint-Fixture';
@@ -177,4 +146,82 @@ export async function readFixtureCheckpoint(
     default:
       return { kind: 'unavailable' };
   }
+}
+
+/** One booked receipt: when the goods arrived (the receiver's attested time,
+ * else the booking time) and how many. */
+export interface ReceivedLot {
+  receivedAt: string;
+  pieces: string;
+}
+
+type SavedTimingResult =
+  | { kind: 'mismatch' | 'incomplete' }
+  | {
+      kind: 'verified';
+      checkpoint: ReturnType<typeof decodeCheckpointSnapshot> extends infer R
+        ? R extends { kind: 'verified'; checkpoint: infer C }
+          ? C & { lots: ReceivedLot[] }
+          : never
+        : never;
+    };
+
+function decodeSavedTiming(
+  body: unknown,
+  selection: ReceiptIdentity,
+): SavedTimingResult {
+  if (
+    typeof body !== 'object' ||
+    body === null ||
+    Array.isArray(body) ||
+    Object.keys(body).length !== 6
+  )
+    return { kind: 'incomplete' };
+  const timing = body as Record<string, unknown>;
+  const snapshot = decodeCheckpointSnapshot(timing['checkpoint'], selection);
+  if (snapshot.kind !== 'verified') return snapshot;
+  const receipts = timing['receipts'];
+  if (
+    timing['record_completeness'] !== 'complete' ||
+    !Array.isArray(receipts) ||
+    receipts.length !== snapshot.checkpoint.sequence
+  )
+    return { kind: 'incomplete' };
+  const lots: ReceivedLot[] = [];
+  let total = 0n;
+  for (const [index, value] of receipts.entries()) {
+    if (typeof value !== 'object' || value === null)
+      return { kind: 'incomplete' };
+    const lot = value as Record<string, unknown>;
+    const { pieces, posted_at: posted, effective_accepted_at: accepted } = lot;
+    if (
+      lot['sequence'] !== index + 1 ||
+      !receiptPieces(pieces) ||
+      !timestamp(posted) ||
+      (accepted !== null && !timestamp(accepted))
+    )
+      return { kind: 'incomplete' };
+    total += BigInt(pieces);
+    lots.push({ receivedAt: (accepted as string | null) ?? posted, pieces });
+  }
+  return String(total) === snapshot.checkpoint.acceptedPieces
+    ? { kind: 'verified', checkpoint: { ...snapshot.checkpoint, lots } }
+    : { kind: 'incomplete' };
+}
+
+/** The receipts Inventory booked for one purchase line, with their times
+ * (`/receipts/timing`). */
+export async function readSavedReceiptTiming(
+  selection: ReceiptIdentity,
+  headers: Record<string, string>,
+  lifetime: AbortSignal,
+) {
+  const read = await ownerRead(
+    checkpointPath(selection).replace(/\/checkpoint$/, '/timing'),
+    { headers, signal: lifetime, limit: 64 * 1024 },
+    (body) => body,
+  );
+  return read.kind === 'ok'
+    ? decodeSavedTiming(read.value, selection)
+    : { kind: read.kind };
 }

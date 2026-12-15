@@ -78,7 +78,7 @@ const multiLineOffer = {
       'NM-2000',
       'Synthetic frame kit',
       '1',
-      '0.105',
+      '10.5',
       null,
       '0.10',
     ],
@@ -91,7 +91,14 @@ const multiLineOffer = {
       : { product_revision: 'A' }),
     name,
     quantity: { value: pieces, unit: 'EA' },
-    unit_price: { ...money(price!), per: { value: '1', unit: 'EA' } },
+    // Line 3 is priced per 100 EA (erp4us#673); Sales computes its net.
+    unit_price: {
+      ...money(price!),
+      per: {
+        value: id === '51000000-0000-4000-8000-000000000013' ? '100' : '1',
+        unit: 'EA',
+      },
+    },
     ...(discount ? { discount_percent: discount } : {}),
     net: money(net!),
   })),
@@ -548,6 +555,11 @@ test('Multi-line quotations show lines and totals and convert as a whole', async
   await expect(lines.getByRole('row').nth(2)).not.toContainText('NM-2000 /');
   await expect(lines.getByRole('row').nth(2)).toContainText('12.5');
   await expect(lines.getByRole('row').nth(2)).toContainText('5,451.25');
+  await expect(lines.getByRole('row').nth(2)).not.toContainText(' / 1 EA');
+  await expect(lines.getByRole('row').nth(3)).toContainText(
+    'EUR 10.50 / 100 EA',
+  );
+  await expect(lines.getByRole('row').nth(3)).toContainText('0.10');
   // The totals follow the owner's figures, not a browser recalculation.
   const totals = main.locator('dl.totals');
   await expect(totals).toHaveText(
@@ -575,7 +587,7 @@ test('A multi-line draft is edited line by line without copying saved prices', a
   const form = main.locator('form', {
     has: page.getByRole('heading', { name: 'Edit draft' }),
   });
-  await expect(form.getByRole('group')).toHaveCount(3);
+  await expect(form.getByRole('group', { name: /^Line \d+$/ })).toHaveCount(3);
   const second = form.getByRole('group', { name: 'Line 2' });
   await expect(second.getByLabel('Pieces')).toHaveValue('7');
   await expect(second.getByLabel('Line discount in % (optional)')).toHaveValue(
@@ -592,7 +604,7 @@ test('A multi-line draft is edited line by line without copying saved prices', a
     form.getByLabel('Document discount in % (optional)'),
   ).toHaveValue('2.5');
   await form.getByRole('button', { name: 'Remove line 3' }).click();
-  await expect(form.getByRole('group')).toHaveCount(2);
+  await expect(form.getByRole('group', { name: /^Line \d+$/ })).toHaveCount(2);
   await second.getByLabel('Unit price in EUR (optional)').fill('1.1234567');
   await form.getByRole('button', { name: 'Save changes' }).click();
   await expect(
@@ -720,6 +732,90 @@ test('New quotations are created once from the actor’s explicit offer', async 
   );
 });
 
+test('A Master Data article is quoted by SKU without a product revision', async ({
+  page,
+}) => {
+  const calls = await serveQuotations(page);
+  const lookups: string[] = [];
+  await page.route('**/v1/articles:find-by-sku?*', (route) => {
+    const sku = new URL(route.request().url()).searchParams.get('sku') ?? '';
+    lookups.push(sku);
+    if (sku === 'PRT-3028')
+      return route.fulfill({
+        json: {
+          id: '52000000-0000-4000-8000-000000003028',
+          sku,
+          name: 'Synthetic cable tie',
+          revision: 2,
+          commercial: {
+            kind: 'bought_in_part',
+            sales_price: {
+              amount: '23.78',
+              currency: 'EUR',
+              per: { value: '100', unit: 'EA' },
+            },
+          },
+        },
+      });
+    if (sku === 'MCH-0001')
+      return route.fulfill({
+        json: {
+          id: '52000000-0000-4000-8000-000000000001',
+          sku,
+          name: 'Synthetic machine',
+          revision: 1,
+        },
+      });
+    return route.fulfill({ status: 404, json: {} });
+  });
+  await signIn(page, allGrants);
+  const main = page.getByRole('main');
+  await visit(page, `/sales/quotations?${scope}`);
+  await main.getByRole('button', { name: 'New quotation' }).click();
+  await main.getByLabel('Customer name or code').fill('FIX');
+  await main.getByRole('button', { name: 'Find customer' }).click();
+  await main.getByRole('button', { name: /FIX-CUS/ }).click();
+  const article = main.getByRole('group', { name: 'Master Data article' });
+  const sku = article.getByRole('textbox', { name: 'Article SKU' });
+  const add = article.getByRole('button', { name: 'Add article' });
+  await sku.fill('PRT-9999');
+  await add.click();
+  await expect(article).toContainText(
+    'Master Data has no article with this SKU.',
+  );
+  await sku.fill('MCH-0001');
+  await sku.press('Enter');
+  await expect(article).toContainText(
+    'This article has no EUR sales price per EA in Master Data',
+  );
+  await sku.fill('PRT-3028');
+  await add.click();
+  await expect(article).toContainText('Article added as a line.');
+  const first = main.getByRole('group', { name: 'Line 1' });
+  const product = first.getByLabel('Product and revision');
+  await expect(product).toHaveValue('PRT-3028@');
+  await expect(product.locator('option:checked')).toHaveText(
+    /^\s*PRT-3028 · Synthetic cable tie\s*· EUR 23\.78 \/ 100 EA\s*$/,
+  );
+  await first.getByLabel('Pieces').fill('250');
+  expect(lookups).toEqual(['PRT-9999', 'MCH-0001', 'PRT-3028']);
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
+  await main.getByRole('button', { name: 'Save quotation draft' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Draft quotation', level: 1 }),
+  ).toBeVisible();
+  const created = calls.filter(
+    ({ method, path }) => method === 'POST' && path === '/v1/sales/quotations',
+  );
+  expect(created).toHaveLength(1);
+  // No product revision: Sales prices the article from Master Data.
+  expect(
+    (created[0].body as { offer: { lines: unknown[] } }).offer.lines,
+  ).toEqual([{ sku: 'PRT-3028', quantity: { value: '250', unit: 'EA' } }]);
+});
+
 test('Read-only and missing grants show no quotation commands', async ({
   page,
 }) => {
@@ -816,6 +912,18 @@ test('On a phone the task list starts collapsed and keeps an accessible toggle',
   await toggle.press('Enter');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(main.getByRole('link', { name: 'Offer' })).toBeVisible();
+
+  // The process bar collapses to its location and opens all steps.
+  const steps = main.getByRole('button', { name: /^Step 1 of 4: Quotation/ });
+  await expect(steps).toHaveAttribute('aria-expanded', 'false');
+  await expect(main.getByText('Reservation', { exact: true })).toBeHidden();
+  await steps.click();
+  await expect(steps).toHaveAttribute('aria-expanded', 'true');
+  await expect(
+    main
+      .getByRole('navigation', { name: 'Quotation steps' })
+      .getByRole('listitem'),
+  ).toHaveCount(4);
 
   // Wide lines scroll inside their table; the page itself never overflows.
   await visit(page, `/sales/quotations/${multiLine.accepted}?${scope}`);

@@ -128,12 +128,22 @@ export function salesMoney(value: unknown): string | null {
     : null;
 }
 
+/** A whole number of EA a unit price applies to (Sales `per.value`). */
+export const isPriceBasis = (value: unknown): value is string =>
+  typeof value === 'string' && /^[1-9]\d{0,17}$/.test(value);
+
+/** " / 100 EA" after a unit price per a basis other than 1 EA, else "". */
+export const priceBasis = (per: string, unit = 'EA') =>
+  per === '1' ? '' : ` / ${per} ${unit}`;
+
 const exactPrice = (value: unknown): value is string =>
   typeof value === 'string' && /^(?:0|[1-9]\d{0,9})(?:\.\d{1,6})?$/.test(value);
 
 /** A Sales line's quantity and unit price in either wire shape: `unit` +
- * `pieces` + EUR text (Sales 2.x), or exact `quantity`, `unit_price` per
- * 1 EA and `net` values (erp4us#648). Whole EA from 1 through 1000. */
+ * `pieces` + EUR text (Sales 2.x), or exact `quantity`, `unit_price` and
+ * `net` values (erp4us#648). Whole EA from 1 through 1000. The price is per
+ * `price_per` EA: 1 unless Master Data or the actor priced the article per a
+ * larger basis, e.g. EUR 23.78 per 100 EA (erp4us#673). */
 export function salesLineValues(
   line: Record<string, unknown>,
   // Order lines converted from a quotation hold up to ten digits (erp4us#657).
@@ -142,6 +152,7 @@ export function salesLineValues(
   pieces: string;
   unit: 'EA';
   unit_price: string;
+  price_per: string;
   net: string | null;
 } | null {
   const pieces = wide ? /^[1-9]\d{0,9}$/ : /^(?:[1-9]\d{0,2}|1000)$/;
@@ -151,7 +162,13 @@ export function salesLineValues(
       pieces.test(line['pieces']) &&
       line['unit'] === 'EA' &&
       isMoney(price)
-      ? { pieces: line['pieces'], unit: 'EA', unit_price: price, net: null }
+      ? {
+          pieces: line['pieces'],
+          unit: 'EA',
+          unit_price: price,
+          price_per: '1',
+          net: null,
+        }
       : null;
   const per = isObject(price) ? price['per'] : null;
   const net = salesMoney(line['net']);
@@ -163,13 +180,14 @@ export function salesLineValues(
     price['currency'] === 'EUR' &&
     exactPrice(price['amount']) &&
     isObject(per) &&
-    per['value'] === '1' &&
+    isPriceBasis(per['value']) &&
     per['unit'] === 'EA' &&
     net !== null
     ? {
         pieces: quantity['value'],
         unit: 'EA',
         unit_price: price['amount'],
+        price_per: per['value'],
         net,
       }
     : null;
@@ -214,6 +232,7 @@ function decodeLine(line: unknown, many: boolean) {
     pieces: values.pieces,
     unit: values.unit,
     unit_price: values.unit_price,
+    price_per: values.price_per,
     discount_percent:
       typeof line['discount_percent'] === 'string'
         ? line['discount_percent']
@@ -362,15 +381,6 @@ export function decodeSalesRow(
     lines: identified,
     line: identified.length === 1 ? identified[0] : null,
   };
-}
-
-// Every decoder admits only draft, confirmed and cancelled.
-export function salesStatusMessage(status: string) {
-  return status === 'confirmed'
-    ? 'salesStatusConfirmed'
-    : status === 'cancelled'
-      ? 'salesStatusCancelled'
-      : 'salesStatusDraft';
 }
 
 /** The order confirmation Sales renders at the current revision (confirmed

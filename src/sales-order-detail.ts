@@ -10,11 +10,9 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
-  LucideClipboardList,
   LucideFileText,
   LucidePackageCheck,
   LucideRefreshCw,
-  LucideTruck,
 } from '@lucide/angular';
 import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
 import { MasterDataGlossary } from './master-data-glossary';
@@ -26,8 +24,10 @@ import { OrderSupply } from './order-supply';
 import { PartialFulfillment } from './partial-fulfillment';
 import { readPartialOrder, type PartialOrder } from './partial-order-api';
 import { Preferences } from './preferences';
+import { status } from './values';
 import { partnerRead, partnersRoute } from './partner-api';
-import { ProcessStrip, type ProcessStage } from './process-strip';
+import { ProcessStrip } from './process-strip';
+import { salesProcess } from './process-stages';
 import { FactGrid } from './record-layout';
 import {
   recordLinkScope,
@@ -42,8 +42,8 @@ import {
   salesOrderKindParam,
   salesOrdersRoute,
   readSalesOrderPdf,
-  salesStatusMessage,
   type SalesOrderKind,
+  priceBasis,
 } from './sales-api';
 import { openPdfBlob } from './owner-pdf';
 import { SalesOrderActions, type ActionOrder } from './sales-order-actions';
@@ -119,7 +119,7 @@ type ReadResult =
                     : 'neutral'
               "
             >
-              {{ t()(salesStatusMessage(saved.status)) }}
+              {{ t()(salesStatus('salesOrder', saved.status).label) }}
             </erp-status-label>
           </h2>
           <dl class="entity-details">
@@ -228,7 +228,8 @@ type ReadResult =
               <dt>{{ t()('salesUnitPrice') }}</dt>
               <dd>
                 {{ saved.currency }}
-                {{ unitPriceFormat().format(+line.unit_price) }}
+                {{ unitPriceFormat().format(+line.unit_price)
+                }}{{ priceBasis(line.price_per) }}
               </dd>
               @if (line.discount_percent; as discount) {
                 <dt>{{ t()('quotationLineDiscount') }}</dt>
@@ -285,7 +286,8 @@ type ReadResult =
                     </td>
                     <td class="number">
                       {{ saved.currency }}
-                      {{ unitPriceFormat().format(+line.unit_price) }}
+                      {{ unitPriceFormat().format(+line.unit_price)
+                      }}{{ priceBasis(line.price_per) }}
                     </td>
                     <td class="number">
                       {{
@@ -454,6 +456,7 @@ export class SalesOrderDetail {
   protected readonly piecesFormat = computed(
     () => new Intl.NumberFormat(this.preferences.locale()),
   );
+  protected readonly priceBasis = priceBasis;
   // The Sales wire format bounds values to ten euro digits plus two cents
   // digits. Formatting back to cents preserves every supported amount.
   // Exact unit prices keep up to six decimals (erp4us#648).
@@ -498,7 +501,7 @@ export class SalesOrderDetail {
   protected timeValue(instant: string) {
     return new Date(instant);
   }
-  protected readonly salesStatusMessage = salesStatusMessage;
+  protected readonly salesStatus = status;
   protected readonly salesOrdersRoute = salesOrdersRoute;
   protected readonly shipmentLookupRoute = shipmentLookupRoute;
   protected readonly pdfBusy = signal(false);
@@ -677,47 +680,32 @@ export class SalesOrderDetail {
     const partial = this.partialOrder();
     const status = order?.status ?? partial?.status;
     const scope = this.allocationScope();
-    const stages: ProcessStage[] = [
-      { id: 'quotation', label: t('stageQuotation'), icon: LucideFileText },
-      {
-        id: 'order',
-        label: t('stageOrder'),
-        icon: LucideClipboardList,
+    const line = order?.status === 'confirmed' ? order.line?.id : undefined;
+    return salesProcess(t, {
+      order: {
         state: status === 'confirmed' ? 'done' : status ? 'current' : undefined,
       },
-      {
-        id: 'reservation',
-        label: t('stageReservation'),
-        icon: LucidePackageCheck,
-        // The line status holds reservation, plan, purchasing and receipts.
-        ...(order?.status === 'confirmed' && order.line?.id && scope
-          ? {
-              route: [
-                salesOrdersRoute,
-                order.id,
-                'reservations',
-                order.line.id,
-              ],
-              queryParams: scope,
-            }
-          : {}),
+      // The line status holds reservation, plan, purchasing and receipts.
+      reservation: {
+        link:
+          order && line && scope
+            ? {
+                route: [salesOrdersRoute, order.id, 'reservations', line],
+                queryParams: scope,
+              }
+            : null,
       },
-      {
-        id: 'shipment',
-        label: t('stageShipment'),
-        icon: LucideTruck,
-        // The saved dispatch is found by exact order and line.
-        ...(order?.status === 'confirmed' &&
-        order.line?.id &&
-        this.execution.access()?.salesRead
-          ? {
-              route: [shipmentLookupRoute, order.id, order.line.id],
-              queryParams: this.scopeQuery(),
-            }
-          : {}),
+      // The saved dispatch is found by exact order and line.
+      shipment: {
+        link:
+          order && line && this.execution.access()?.salesRead
+            ? {
+                route: [shipmentLookupRoute, order.id, line],
+                queryParams: this.scopeQuery(),
+              }
+            : null,
       },
-    ];
-    return stages;
+    });
   });
   protected readonly orderReference = computed(() => {
     const result = this.result();
