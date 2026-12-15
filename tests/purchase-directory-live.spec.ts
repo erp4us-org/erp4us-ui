@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { captureDesignReference } from './support/design-reference';
+import { openWorkspaceSearch } from './support/workspace-search';
 import {
   firstPurchaseNumber,
   historicalPurchaseId,
@@ -125,16 +126,20 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
     .getByRole('navigation', { name: 'Breadcrumbs' })
     .getByRole('link', { name: 'Purchase orders' })
     .click();
-  const apply = page.getByRole('button', { name: 'Find orders' });
-  await page.getByLabel('Supplier code or ID').fill(supplierCode);
-  await page.getByLabel('SKU', { exact: true }).fill('NO-MATCH');
-  await apply.click();
+  // The directory filters through the central search, one field at a time.
+  const find = async (field: 'order' | 'supplier' | 'sku', text: string) => {
+    const goal = await openWorkspaceSearch(page);
+    await page.locator('#directory-search-by').selectOption(field);
+    await goal.fill(text);
+    await goal.press('Enter');
+  };
+  await find('sku', 'NO-MATCH');
   await expect(
     page.getByText('No issued orders match these filters in this scope.'),
   ).toBeVisible();
-  await page.getByLabel('SKU', { exact: true }).fill(directorySku);
-  await page.getByLabel('Order number or ID').fill(firstPurchaseNumber);
-  await apply.click();
+  await find('supplier', supplierCode);
+  await expect(first).toBeVisible();
+  await find('order', firstPurchaseNumber);
   await expect(table.getByRole('row')).toHaveCount(2);
   await captureDesignReference(
     page,
