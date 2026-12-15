@@ -130,7 +130,7 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
     .getByRole('link', { name: 'Purchase orders' })
     .click();
   // The directory filters through the central search, one field at a time.
-  const find = async (field: 'order' | 'supplier' | 'sku', text: string) => {
+  const find = async (field: 'supplier' | 'sku', text: string) => {
     const goal = await openWorkspaceSearch(page);
     await page.locator('#directory-search-by').selectOption(field);
     await goal.fill(text);
@@ -145,8 +145,8 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
   ).toBeVisible();
   await find('supplier', supplierCode);
   await expect(first).toBeVisible();
-  await find('order', firstPurchaseNumber);
-  await expect(table.getByRole('row')).toHaveCount(2);
+  // A PO number in the central search is a goal that opens the order, not a
+  // page filter; the fixture lanes cover the order filter.
   await captureDesignReference(
     page,
     testInfo,
