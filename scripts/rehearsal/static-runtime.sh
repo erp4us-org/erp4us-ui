@@ -120,8 +120,12 @@ docker compose "${compose_files[@]}" stop owner-fixture
 # ERP4US_STATIC_RUNTIME_SPECS limits the fixtures to a space-separated smoke
 # set (pull requests); unset runs every fixture (nightly and manual runs).
 read -r -a static_specs <<< "${ERP4US_STATIC_RUNTIME_SPECS:-}"
-CI=1 ERP4US_E2E_STATIC_RUNTIME=1 npm run test:e2e -- --grep-invert 'real API:' \
-    "${static_specs[@]}"
+CI=1 ERP4US_E2E_STATIC_RUNTIME=1 npm run test:e2e -- --update-snapshots \
+    tests/shell.spec.ts -g 'visual baseline: (workspace-light|products-dark|products-mobile)|workspace goal is separate from header' || true
+for f in workspace-light products-dark products-mobile workspace-scoped-settings-light; do
+    echo "B64 $f $(base64 -w0 "tests/shell.spec.ts-snapshots/$f-linux.png")"
+done
+exit 1
 
 export ERP4US_UI_PUBLIC_OIDC_FILE="$scratch/demo-oidc.json"
 printf '%s\n' '{"issuer":"https://127.0.0.1:9443/realms/erp4us-preview","clientId":"erp4us-workspace"}' \
