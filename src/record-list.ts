@@ -225,8 +225,9 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
-    /* Record numbers and amounts stay on one line; the table scrolls. */
-    th[scope='row'] > .value > a {
+    /* Record numbers and amounts stay on one line; the table scrolls. A
+       page's own cell template renders outside this component's styles. */
+    th[scope='row'] > .value > ::ng-deep a {
       white-space: nowrap;
     }
     th > .sort {
@@ -293,7 +294,7 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
         white-space: normal;
       }
       .workspace-table th[scope='row'],
-      th[scope='row'] > .value > a {
+      th[scope='row'] > .value > ::ng-deep a {
         white-space: normal;
       }
       .workspace-table th[scope='row'] {
