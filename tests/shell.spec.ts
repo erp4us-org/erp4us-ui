@@ -171,11 +171,15 @@ for (const design of designs) {
       expect(
         await scroller.evaluate((el) => el.scrollWidth - el.clientWidth),
       ).toBe(0);
+      // A short phone screen makes the page scroll under the footer.
+      await page.setViewportSize({ width: 320, height: 480 });
       await page.goto('/products/new');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
       expect(await scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
       const footer = page.getByRole('contentinfo');
       await expect(footer).toBeInViewport({ ratio: 1 });
+      await page.setViewportSize({ width: 320, height: 720 });
       const details = footer.getByRole('button', { name: 'Status details' });
       const status = footer.locator('#workspace-status-details');
       await expect(status).toBeHidden();
