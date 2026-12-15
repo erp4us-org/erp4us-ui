@@ -23,7 +23,7 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill(token);
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await page.getByRole('link', { name: 'Sales orders' }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
   // The draft form opens on demand from the page heading.
   await page.getByRole('button', { name: 'New draft' }).click();
   await expect(page.getByRole('option', { name: /CUS-ATLAS/ })).toHaveCount(1);
@@ -175,7 +175,7 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
     // Back to the order list through the module navigation.
     await page
       .getByRole('navigation', { name: 'Modules' })
-      .getByRole('link', { name: 'Sales orders', exact: true })
+      .getByRole('link', { name: 'Sales', exact: true })
       .click();
     await row.getByRole('link', { name: 'Check reservation' }).click();
     await expect(proposalRef).toHaveText(stableRef);

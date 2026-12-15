@@ -147,7 +147,7 @@ print(json.dumps(dict(order=order, legacyNumber=headers["Sales-Order-Number"],
         response.request().method() === 'GET',
     );
   const browse = readDirectory();
-  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
   let response = await browse;
   const opened = new Set<string>();
   const next = page.getByRole('button', { name: 'Next page' });

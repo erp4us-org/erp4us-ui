@@ -81,7 +81,7 @@ test('UI inventory: Sales list and confirmation review with synthetic orders', a
       return undefined;
     },
   );
-  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
   const table = page.getByRole('table');
   await expect(table.getByRole('row')).toHaveCount(items.length + 1);
   await capture(page, 'sales-dense-table');

@@ -1,6 +1,8 @@
 export const quotationEn = {
-  salesArea: 'Sales',
+  salesModule: 'Sales',
+  salesArea: 'Quotations and orders',
   salesOrderList: 'Orders',
+  salesQuotationList: 'Quotations',
   quotationWorkspaceGoal: 'Find quotations',
   quotationThrough: 'through',
   salesQuotations: 'Sales quotations',
@@ -86,7 +88,6 @@ export const quotationEn = {
   quotationStale:
     'Sales rejected the step because the quotation changed or is no longer in that state. Read it again before you continue.',
   quotationReload: 'Read current quotation',
-  quotationNextStep: 'Next step',
   quotationIssue: 'Issue quotation',
   quotationIssueNote:
     'Issuing freezes this offer and assigns its number. It does not send anything to the customer.',
@@ -107,19 +108,10 @@ export const quotationEn = {
   quotationConvertNote:
     'Sales stores one order draft from the accepted offer. The order still needs its own confirmation.',
   quotationConvertConfirm: 'Create the order draft',
-  quotationEvidence: 'Lifecycle evidence',
   quotationRevision: 'Revision',
-  quotationCreated: 'Created',
   quotationUpdated: 'Last changed',
-  quotationIssued: 'Issued',
-  quotationAcceptedAt: 'Accepted',
-  quotationDeclinedAt: 'Declined',
-  quotationConvertedAt: 'Order draft created',
-  quotationOpenOrder: 'Open order draft',
   quotationByYou: 'by you',
   quotationByOtherActor: 'by another user',
-  quotationNoDelivery:
-    'Sales records these steps. Sending the offer to the customer happens outside this workspace.',
   quotationGuideLifecycle:
     'A quotation moves from draft to issued. The customer’s answer makes it accepted or declined; without an answer it expires after its validity date. Only an accepted quotation becomes an order draft.',
   quotationGuideSearch:
@@ -127,8 +119,10 @@ export const quotationEn = {
 };
 
 export const quotationDe: Record<keyof typeof quotationEn, string> = {
-  salesArea: 'Vertrieb',
+  salesModule: 'Vertrieb',
+  salesArea: 'Angebote und Aufträge',
   salesOrderList: 'Aufträge',
+  salesQuotationList: 'Angebote',
   quotationWorkspaceGoal: 'Angebote finden',
   quotationThrough: 'bis einschließlich',
   salesQuotations: 'Angebote',
@@ -217,7 +211,6 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationStale:
     'Sales hat den Schritt abgelehnt, weil sich das Angebot geändert hat oder nicht mehr in diesem Status ist. Vor dem Weitermachen neu lesen.',
   quotationReload: 'Aktuelles Angebot lesen',
-  quotationNextStep: 'Nächster Schritt',
   quotationIssue: 'Angebot ausgeben',
   quotationIssueNote:
     'Die Ausgabe friert das Angebot ein und vergibt die Nummer. Es wird nichts an den Kunden gesendet.',
@@ -238,19 +231,10 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationConvertNote:
     'Sales legt aus dem angenommenen Angebot einen Auftragsentwurf an. Der Auftrag muss weiterhin eigens bestätigt werden.',
   quotationConvertConfirm: 'Auftragsentwurf jetzt anlegen',
-  quotationEvidence: 'Nachweise',
   quotationRevision: 'Revision',
-  quotationCreated: 'Angelegt',
   quotationUpdated: 'Zuletzt geändert',
-  quotationIssued: 'Ausgegeben',
-  quotationAcceptedAt: 'Angenommen',
-  quotationDeclinedAt: 'Abgelehnt',
-  quotationConvertedAt: 'Auftragsentwurf angelegt',
-  quotationOpenOrder: 'Auftragsentwurf öffnen',
   quotationByYou: 'von Ihnen',
   quotationByOtherActor: 'von einer anderen Person',
-  quotationNoDelivery:
-    'Sales hält diese Schritte fest. Der Versand an den Kunden geschieht außerhalb dieses Arbeitsbereichs.',
   quotationGuideLifecycle:
     'Ein Angebot geht vom Entwurf in die Ausgabe. Die Antwort des Kunden macht es angenommen oder abgelehnt; ohne Antwort läuft es nach dem Gültigkeitsdatum ab. Nur ein angenommenes Angebot wird zum Auftragsentwurf.',
   quotationGuideSearch:

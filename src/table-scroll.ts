@@ -25,9 +25,10 @@ import { Preferences } from './preferences';
       #scrollport
       class="scrollport"
       [attr.role]="overflowing() ? 'region' : null"
-      [attr.aria-labelledby]="overflowing() ? labelledBy() : null"
-      [attr.aria-describedby]="
-        overflowing() ? labelledBy() + '-scroll-hint' : null
+      [attr.aria-labelledby]="
+        overflowing()
+          ? labelledBy() + ' ' + labelledBy() + '-scroll-hint'
+          : null
       "
       [attr.tabindex]="overflowing() ? 0 : null"
       (focusin)="revealFocusedControl($event)"

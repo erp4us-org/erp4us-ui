@@ -154,7 +154,7 @@ export class Shell {
       inventory: 'warehouseWorkspace',
       manufacturing: 'manufacturing',
       procurement: 'purchaseDirectory',
-      sales: 'salesOrders',
+      sales: 'salesModule',
       platform: 'administration',
     };
     const summary = new Map<string, boolean>();

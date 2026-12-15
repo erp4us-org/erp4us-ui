@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LucideListChecks, LucideRefreshCw } from '@lucide/angular';
@@ -50,6 +51,7 @@ interface Access {
 
 @Component({
   imports: [
+    HlmButtonImports,
     RouterLink,
     LucideListChecks,
     LucideRefreshCw,
@@ -81,7 +83,10 @@ interface Access {
       }
     } @else {
       <erp-fact-grid>
-        <section class="card" aria-labelledby="reservation-heading">
+        <section
+          class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
+          aria-labelledby="reservation-heading"
+        >
           <erp-feedback [message]="message() ? t()(message()!) : ''" />
           @if (reservation(); as row) {
             <h2 id="reservation-heading">
@@ -100,7 +105,9 @@ interface Access {
                 >
               }
             </p>
-            <dl class="entity-details">
+            <dl
+              class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
+            >
               <dt>{{ t()('reservationRequested') }}</dt>
               <dd>{{ number(row.requested) }} {{ row.unit }}</dd>
               <dt>{{ t()('reservationReserved') }}</dt>
@@ -110,19 +117,26 @@ interface Access {
             </dl>
             <details>
               <summary>{{ t()('reservationTrace') }}</summary>
-              <dl class="entity-details">
+              <dl
+                class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
+              >
                 <dt>{{ t()('reservationWarehouse') }}</dt>
-                <dd class="code">{{ row.warehouse_id }}</dd>
+                <dd class="font-mono text-muted-foreground">
+                  {{ row.warehouse_id }}
+                </dd>
                 <dt>{{ t()('reservationEvent') }}</dt>
-                <dd class="code">{{ row.source_event_id }}</dd>
+                <dd class="font-mono text-muted-foreground">
+                  {{ row.source_event_id }}
+                </dd>
               </dl>
             </details>
           } @else {
             <h2 id="reservation-heading">{{ t()('stageReservation') }}</h2>
           }
           <button
+            hlmBtn
+            variant="ghost"
             type="button"
-            class="tertiary"
             (click)="refresh.update((n) => n + 1)"
             [disabled]="message() === 'busy'"
           >
@@ -132,8 +146,12 @@ interface Access {
         </section>
       </erp-fact-grid>
       @if (reservation() && api.canReadMaterialPlan()) {
-        <section class="card material-plan">
-          <h2>{{ t()('materialPlan') }}</h2>
+        <section
+          class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] material-plan"
+        >
+          <h2 class="mt-0 mb-3 text-base font-semibold">
+            {{ t()('materialPlan') }}
+          </h2>
           <p>{{ t()('materialPlanIntro') }}</p>
           <erp-feedback [message]="planMessage() ? t()(planMessage()!) : ''" />
           @if (
@@ -144,7 +162,8 @@ interface Access {
           @if (plan(); as stored) {
             @if (savedPlanLink(); as link) {
               <a
-                class="button"
+                hlmBtn
+                variant="outline"
                 [routerLink]="link.path"
                 [queryParams]="link.scope"
               >
@@ -154,7 +173,8 @@ interface Access {
             }
             @if (shortageSelection(); as selection) {
               <a
-                class="button"
+                hlmBtn
+                variant="outline"
                 [routerLink]="[
                   shortagesRoute,
                   selection.order,
@@ -197,8 +217,8 @@ interface Access {
             api.canCreateMaterialPlan() && reservation()?.outstanding !== '0'
           ) {
             <button
+              hlmBtn
               type="button"
-              class="primary"
               (click)="planMaterials()"
               [disabled]="planBusy()"
             >
