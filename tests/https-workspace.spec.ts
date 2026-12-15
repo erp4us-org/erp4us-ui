@@ -11,12 +11,14 @@ import {
   openWorkspaceAccess,
   personalSettings,
   selectCompanyScope,
+  openProductsPage,
   selectNovaMotion,
 } from './support/workspace-preferences';
 import { openAdministrationArea } from './support/administration';
 import {
   closeWorkspaceSearch,
   openWorkspaceSearch,
+  searchPage,
   workspaceGoal,
   workspaceSearchDialog,
   workspaceSearchTrigger,
@@ -174,10 +176,7 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
     const browseRead = page.waitForResponse(
       (response) => new URL(response.url()).pathname === '/v1/articles',
     );
-    await page
-      .getByRole('main')
-      .getByRole('link', { name: 'Products', exact: true })
-      .click();
+    await openProductsPage(page);
     expect((await browseRead).status()).toBe(200);
     await expect(
       page.getByRole('table', { name: 'Article catalog' }),
@@ -507,10 +506,9 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
   await goal.press('Enter');
   await expect(page.getByRole('link', { name: 'HTTPS-C-025' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'HTTPS-C-026' })).toHaveCount(0);
-  const field = page.getByRole('searchbox', { name: 'Partner code or name' });
+  // The partner catalog searches through the central search.
   const status = page.getByRole('main').getByRole('status');
-  await field.fill('HTTPS-C');
-  await field.press('Enter');
+  await searchPage(page, 'HTTPS-C');
   await expect(status).toHaveText(/Results are incomplete/);
 
   const response = page.waitForResponse(`${workspace}/v1/partners:search`);
@@ -525,7 +523,11 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
     limit: 10,
   });
   const catalog = `${workspace}/partners?tenant=${novaMotion['x-erp4us-tenant']}&organization=${novaMotion['x-erp4us-organization']}&role=customer`;
-  await expect(page).toHaveURL(catalog);
+  // The catalog keeps the found text in its link.
+  const catalogWithQuery = new RegExp(
+    `^${catalog.replace(/[.?]/g, '\\$&')}(&q=[^&]*)?$`,
+  );
+  await expect(page).toHaveURL(catalogWithQuery);
   await expect(status).toHaveText('Matching partners are shown below.');
   const link = page.getByRole('link', { name: 'HTTPS-C-026' });
   await link.press('Enter');
@@ -537,8 +539,7 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
   ).toBeVisible();
   const detail = page.url();
   await page.goBack();
-  await expect(page).toHaveURL(catalog);
-  await expect(field).toHaveValue('');
+  await expect(page).toHaveURL(catalogWithQuery);
   await expect(page.getByRole('link', { name: 'HTTPS-C-025' })).toBeVisible();
   await expect(link).toHaveCount(0);
   await page.goForward();
@@ -567,8 +568,7 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
   await expect(status).toHaveText(
     'No matching partners for this filter in the selected organization.',
   );
-  await field.fill('HTTPS-C-026');
-  await field.press('Enter');
+  await searchPage(page, 'HTTPS-C-026');
   await expect(link).toBeVisible();
 });
 
