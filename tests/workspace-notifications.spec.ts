@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { forgetWorkspaceSignIn } from './support/preview-browser';
 import { captureDesignReference } from './support/design-reference';
 import {
   connectStockReader,
@@ -221,6 +222,8 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
     await second.close();
   }
 
+  // A reload in a signed-in tab would first try a silent provider sign-in.
+  await forgetWorkspaceSignIn(page);
   await page.reload();
   await openWorkspaceAccess(page);
   await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();

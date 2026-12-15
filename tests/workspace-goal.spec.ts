@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type Route } from '@playwright/test';
+import { forgetWorkspaceSignIn } from './support/preview-browser';
 import { shortPurchaseInput } from '../src/manual-purchase-input';
 import {
   missingWorkspaceField,
@@ -365,14 +366,17 @@ test('fixture: the model-off Workspace shows owner-ranked typo and prefix result
   await page.goForward();
   await expect(page).toHaveURL(detail);
   await expect(heading).toBeVisible();
+  // A reload in a signed-in tab would first try a silent provider sign-in.
+  await forgetWorkspaceSignIn(page);
   await page.reload();
   await expect(heading).toHaveCount(0);
-  expect(detailReads).toBe(2);
+  // Each visit reads the article for the page and its commercial section.
+  expect(detailReads).toBe(4);
   await openWorkspaceAccess(page);
   await page.getByRole('button', { name: /Keycloak/ }).click();
   await expect(page).toHaveURL(detail);
   await expect(heading).toBeVisible();
-  expect(detailReads).toBe(3);
+  await expect.poll(() => detailReads).toBe(6);
   // The live lookup while typing may read a term once more.
   expect([...new Set(queries)]).toEqual(['Motro 48V', 'Getribe', 'nm-10']);
 });

@@ -58,15 +58,10 @@ async function signInFromEditor(page: Page, target: string) {
     'href',
     `/local-access?returnTo=${encodeURIComponent(target)}`,
   );
-  await access.press('Enter');
-  await expect(page).toHaveURL(
-    (url) =>
-      url.pathname === '/local-access' &&
-      url.searchParams.get('returnTo') === target,
-  );
+  // Workspace access forwards straight to the provider and back.
   const [session] = await Promise.all([
     page.waitForResponse('**/v1/session'),
-    page.getByRole('button', { name: /Keycloak/ }).press('Enter'),
+    access.press('Enter'),
   ]);
   expect(session.status()).toBe(200);
   await expect(page).toHaveURL(target);

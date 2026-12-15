@@ -1,6 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { personalSettings } from './support/workspace-preferences';
+import {
+  openProductsPage,
+  personalSettings,
+} from './support/workspace-preferences';
 import { stubWorkspaceSignIn } from './support/stock-threshold-signin';
 import {
   closeWorkspaceSearch,
@@ -499,7 +502,9 @@ test('a long verified display name stays plain text and usable in the mobile set
   await expect(scope.locator('option').last()).toHaveText(
     'Scope name unavailable (2)',
   );
-  const search = header.getByRole('search');
+  // The start page has its own search field; other pages use the header's.
+  await openProductsPage(page);
+  const search = header.locator('erp-workspace-goal .search-trigger');
   await expect(search).toHaveCount(1);
   for (const viewport of [320, 390, 901, 1440]) {
     await page.setViewportSize({ width: viewport, height: 720 });
@@ -543,7 +548,12 @@ test('a long verified display name stays plain text and usable in the mobile set
   await page.keyboard.press('Escape');
   await expect(settings).toBeHidden();
   await expect(preferences).toBeFocused();
-  expect(ownerRequests).toEqual(['GET /v1/session']);
+  // Besides the session, only the Products page read its catalog.
+  expect(
+    ownerRequests.filter(
+      (request) => !/^(GET|POST) \/v1\/articles(:catalog)?$/.test(request),
+    ),
+  ).toEqual(['GET /v1/session']);
 });
 
 test('the verified workspace goal is separate from header preferences', async ({
