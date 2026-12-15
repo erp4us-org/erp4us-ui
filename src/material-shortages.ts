@@ -14,6 +14,9 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { salesOrdersRoute } from './sales-api';
 import {
   LucideArrowLeft,
@@ -81,6 +84,9 @@ const partialNotices: Record<
 @Component({
   imports: [
     Feedback,
+    HlmButtonImports,
+    HlmInputImports,
+    HlmLabelImports,
     LucideArrowLeft,
     LucideListChecks,
     LucideSearch,
@@ -92,65 +98,6 @@ const partialNotices: Record<
     ShortagePaths,
   ],
   templateUrl: './material-shortages.html',
-  styles: `
-    form,
-    .source {
-      max-inline-size: 42rem;
-      margin-block: var(--content-gap);
-    }
-    form label {
-      display: block;
-    }
-    form input {
-      inline-size: min(100%, 28rem);
-    }
-    .evidence-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-      gap: var(--content-gap);
-      align-items: start;
-      max-inline-size: 64rem;
-      margin-block: var(--content-gap);
-    }
-    .evidence-grid > section,
-    .source {
-      overflow-wrap: anywhere;
-    }
-    .current {
-      border-block-start: 3px solid var(--info);
-    }
-    .evidence-row {
-      border-block-start: 1px solid var(--edge);
-      margin-block: var(--space-4);
-    }
-    .evidence-row h3 {
-      margin-block: var(--space-3);
-    }
-    .quantities {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-3) var(--space-5);
-      margin-block: var(--space-3);
-    }
-    .quantities dd {
-      margin: 0;
-      font-weight: 700;
-      font-size: 1.15rem;
-    }
-    summary {
-      cursor: pointer;
-      padding-block: var(--space-2);
-      font-weight: 600;
-    }
-    .source dd {
-      margin-inline-start: 0;
-      margin-block-end: var(--space-2);
-    }
-    erp-purchase-supply {
-      display: block;
-      margin-block: var(--space-3);
-    }
-  `,
 })
 export class MaterialShortages {
   protected readonly salesRoute = salesOrdersRoute;
