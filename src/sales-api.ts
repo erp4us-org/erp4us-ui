@@ -1,5 +1,6 @@
 import { isArticleId } from './article-api';
 import { readBoundedJson } from './bounded-json';
+import { readOwnerPdf } from './owner-pdf';
 import { receiptId } from './purchase-receipt-api';
 
 export const salesOrdersRoute = '/sales/orders';
@@ -132,13 +133,17 @@ const exactPrice = (value: unknown): value is string =>
 /** A Sales line's quantity and unit price in either wire shape: `unit` +
  * `pieces` + EUR text (Sales 2.x), or exact `quantity`, `unit_price` per
  * 1 EA and `net` values (erp4us#648). Whole EA from 1 through 1000. */
-export function salesLineValues(line: Record<string, unknown>): {
+export function salesLineValues(
+  line: Record<string, unknown>,
+  // Order lines converted from a quotation hold up to ten digits (erp4us#657).
+  wide = false,
+): {
   pieces: string;
   unit: 'EA';
   unit_price: string;
   net: string | null;
 } | null {
-  const pieces = /^(?:[1-9]\d{0,2}|1000)$/;
+  const pieces = wide ? /^[1-9]\d{0,9}$/ : /^(?:[1-9]\d{0,2}|1000)$/;
   const { quantity, unit_price: price } = line;
   if (quantity === undefined)
     return typeof line['pieces'] === 'string' &&
@@ -169,33 +174,124 @@ export function salesLineValues(line: Record<string, unknown>): {
     : null;
 }
 
-// Decode the displayed subset of the owner's snapshot. Do not retain the
-// customer profile or turn an unknown state into a draft.
-function decodeOrder(value: unknown, orderNumber?: string | null) {
-  if (!isObject(value)) return null;
-  const { id, status, customer, line, currency, revision } = value;
-  const total = salesMoney(value['total']);
-  const values = isObject(line) ? salesLineValues(line) : null;
+const percentText = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  /^(?:100(?:\.0{1,2})?|[1-9]?\d(?:\.\d{1,2})?)$/.test(value);
+const isDate = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+const isInstant = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.length <= 40 &&
+  /^\d{4}-\d{2}-\d{2}T/.test(value) &&
+  !Number.isNaN(Date.parse(value));
+export const maxSalesOrderLines = 50;
+
+/** One order line. Lines converted from a quotation may hold more than
+ * 1000 EA and carry a line discount (erp4us#657). */
+function decodeLine(line: unknown, many: boolean) {
   if (
-    typeof id !== 'string' ||
-    !isArticleId(id) ||
-    (status !== 'draft' && status !== 'confirmed') ||
-    !isObject(customer) ||
-    typeof customer.name !== 'string' ||
-    typeof customer.code !== 'string' ||
     !isObject(line) ||
     typeof line.sku !== 'string' ||
     typeof line.product_revision !== 'string' ||
-    !values ||
-    currency !== 'EUR' ||
-    total === null
+    (line['discount_percent'] !== undefined &&
+      !percentText(line['discount_percent']))
   )
     return null;
+  // Order lines share the quotation line shape: whole EA up to ten digits.
+  const values = salesLineValues(line, many);
+  if (!values) return null;
+  return {
+    id: isDirectoryId(line.id) ? line.id : undefined,
+    name: typeof line.name === 'string' ? line.name : null,
+    sku: line.sku,
+    product_revision: line.product_revision,
+    pieces: values.pieces,
+    unit: values.unit,
+    unit_price: values.unit_price,
+    discount_percent:
+      typeof line['discount_percent'] === 'string'
+        ? line['discount_percent']
+        : null,
+    net: values.net,
+    shipment_terms:
+      line['shipment_terms'] === 'ship-complete'
+        ? ('ship-complete' as const)
+        : undefined,
+  };
+}
+export type SalesLine = NonNullable<ReturnType<typeof decodeLine>>;
+
+// Decode the displayed subset of the owner's snapshot. Do not retain the
+// customer profile or turn an unknown state into a draft. Sales reports
+// `lines` since erp4us#657 and earlier versions one `line`; `line` stays set
+// only for an order with exactly one line, so single-line work (allocation,
+// reservation, execution) never acts on one line of several.
+function decodeOrder(value: unknown, orderNumber?: string | null) {
+  if (!isObject(value)) return null;
+  const { id, status, customer, currency, revision } = value;
+  const total = salesMoney(value['total']);
+  const wire = value['lines'];
+  const many = wire !== undefined;
+  const raw = many ? wire : [value['line']];
+  if (!Array.isArray(raw) || !raw.length || raw.length > maxSalesOrderLines)
+    return null;
+  const lines = raw.map((line: unknown) => decodeLine(line, many));
+  const ids = lines.map((line) => line?.id).filter(Boolean);
+  if (lines.some((line) => !line) || new Set(ids).size !== ids.length)
+    return null;
+  const decoded = lines as SalesLine[];
+  const subtotal =
+    value['subtotal'] === undefined ? total : salesMoney(value['subtotal']);
+  const discount = value['discount'];
+  const discountAmount = isObject(discount)
+    ? salesMoney(discount['amount'])
+    : null;
+  const cancellation = value['cancellation'];
+  const delivery = value['delivery_date'];
+  if (
+    typeof id !== 'string' ||
+    !isArticleId(id) ||
+    (status !== 'draft' && status !== 'confirmed' && status !== 'cancelled') ||
+    !isObject(customer) ||
+    typeof customer.name !== 'string' ||
+    typeof customer.code !== 'string' ||
+    currency !== 'EUR' ||
+    total === null ||
+    subtotal === null ||
+    (discount !== undefined &&
+      (!isObject(discount) ||
+        !percentText(discount['percent']) ||
+        discountAmount === null)) ||
+    (delivery !== undefined && !isDate(delivery)) ||
+    (status === 'cancelled') !== (cancellation !== undefined) ||
+    (cancellation !== undefined &&
+      (!isObject(cancellation) ||
+        typeof cancellation['reason'] !== 'string' ||
+        !cancellation['reason'] ||
+        cancellation['reason'].length > 500 ||
+        !isInstant(cancellation['cancelled_at'])))
+  )
+    return null;
+  const line = decoded.length === 1 ? decoded[0] : null;
   return {
     id,
-    status,
+    status: status as 'draft' | 'confirmed' | 'cancelled',
     currency,
     total,
+    subtotal,
+    discount:
+      isObject(discount) && discountAmount !== null
+        ? { percent: discount['percent'] as string, amount: discountAmount }
+        : null,
+    deliveryDate: isDate(delivery) ? delivery : null,
+    cancellation: isObject(cancellation)
+      ? {
+          reason: cancellation['reason'] as string,
+          cancelledAt: cancellation['cancelled_at'] as string,
+        }
+      : null,
     orderNumber,
     revision:
       typeof revision === 'number' &&
@@ -208,25 +304,15 @@ function decodeOrder(value: unknown, orderNumber?: string | null) {
       name: customer.name,
       code: customer.code,
     },
-    line: {
-      id: isDirectoryId(line.id) ? line.id : undefined,
-      name: typeof line.name === 'string' ? line.name : null,
-      sku: line.sku,
-      product_revision: line.product_revision,
-      pieces: values.pieces,
-      unit: values.unit,
-      unit_price: values.unit_price,
-      shipment_terms:
-        line['shipment_terms'] === 'ship-complete'
-          ? 'ship-complete'
-          : undefined,
-    },
+    lines: decoded,
+    line,
     allocationSource:
       status === 'confirmed' &&
       revision === 2 &&
+      line &&
       receiptId(line.id) &&
       receiptId(value['confirmation_event_id']) &&
-      !('shipment_terms' in line)
+      !line.shipment_terms
         ? {
             line: line.id,
             revision,
@@ -242,20 +328,47 @@ export function decodeSalesRow(
 ) {
   const order = decodeOrder(value, orderNumber);
   if (!order) return null;
-  const { customer, line, revision } = order;
+  const { customer, revision } = order;
+  const identified = order.lines.flatMap(({ id, ...line }) =>
+    id ? [{ ...line, id }] : [],
+  );
   if (
     !customer.id ||
-    !line.id ||
+    identified.length !== order.lines.length ||
     revision === undefined ||
-    (orderNumber && order.status !== 'confirmed')
+    (orderNumber && order.status === 'draft')
   )
     return null;
   return {
     ...order,
     revision,
     customer: { ...customer, id: customer.id },
-    line: { ...line, id: line.id },
+    lines: identified,
+    line: identified.length === 1 ? identified[0] : null,
   };
+}
+
+// Every decoder admits only draft, confirmed and cancelled.
+export function salesStatusMessage(status: string) {
+  return status === 'confirmed'
+    ? 'salesStatusConfirmed'
+    : status === 'cancelled'
+      ? 'salesStatusCancelled'
+      : 'salesStatusDraft';
+}
+
+/** The order confirmation Sales renders at the current revision (confirmed
+ * or cancelled orders; drafts answer 409). */
+export function readSalesOrderPdf(
+  id: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return readOwnerPdf(
+    `${ordersPath}/${encodeURIComponent(id)}/pdf`,
+    headers,
+    signal,
+  );
 }
 
 export type SalesOrder = NonNullable<ReturnType<typeof decodeSalesRow>>;
@@ -274,8 +387,9 @@ export function matchesSalesFilter(
     order_id: order.id.toLowerCase(),
     customer_id: order.customer.id.toLowerCase(),
     customer_code: order.customer.code,
-    sku: order.line.sku,
   };
+  if (filter.field === 'sku')
+    return order.lines.some((line) => line.sku === filter.value);
   return values[filter.field] === filter.value;
 }
 

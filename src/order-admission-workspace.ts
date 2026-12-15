@@ -242,7 +242,10 @@ export class OrderAdmissionWorkspace {
   );
   protected readonly order = computed(() => {
     const sales = this.state().sales;
-    return sales?.kind === 'found' ? sales.order : null;
+    // Allocation admits a single-line order only (allocationSource is set
+    // only then); an order with several lines shows the wrong-line notice.
+    const line = sales?.kind === 'found' ? sales.order.line : null;
+    return sales?.kind === 'found' && line ? { ...sales.order, line } : null;
   });
   protected readonly salesMessage = computed<Message | null>(() => {
     switch (this.state().sales?.kind) {
