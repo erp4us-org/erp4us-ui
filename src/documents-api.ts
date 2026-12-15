@@ -969,3 +969,112 @@ export async function findLinkArticle(
     return { message: 'unavailable' };
   }
 }
+
+// Untrusted supplier text from one released mail or PDF version of a document
+// linked to an issued purchase order. Read-only; never rendered as markup.
+export const evidenceMediaTypes = {
+  'message/rfc822': 'mail',
+  'application/pdf': 'pdf',
+} as const;
+export type EvidenceKind =
+  (typeof evidenceMediaTypes)[keyof typeof evidenceMediaTypes];
+const evidenceStatuses = {
+  mail: [
+    'text_available',
+    'ambiguous_plain_text',
+    'malformed_mail',
+    'mail_too_large',
+    'text_too_large',
+    'unsupported_msg',
+    'unsupported_media_type',
+    'no_plain_text',
+    'unsupported_encoding',
+    'binary_text',
+  ],
+  pdf: [
+    'text_available',
+    'ambiguous_text',
+    'malformed_pdf',
+    'encrypted_pdf',
+    'scan_or_no_text',
+    'unsupported_pdf',
+    'unsupported_media_type',
+    'pdf_limit_exceeded',
+  ],
+} as const;
+export type EvidenceStatus =
+  | (typeof evidenceStatuses.mail)[number]
+  | (typeof evidenceStatuses.pdf)[number];
+export interface PurchaseOrderEvidence {
+  kind: EvidenceKind;
+  status: EvidenceStatus;
+  // MIME part for mail, page for PDF; only with text.
+  location: number | null;
+  text: string | null;
+}
+
+export function decodePurchaseOrderEvidence(
+  body: unknown,
+  kind: EvidenceKind,
+  version: DocumentVersion,
+  purchaseOrderId: string,
+): PurchaseOrderEvidence {
+  const value = object(body);
+  const locationKey = kind === 'mail' ? 'mime_part' : 'page';
+  const allowed = new Set([
+    'document_id',
+    'version',
+    'purchase_order_id',
+    'sha256',
+    'media_type',
+    'status',
+    locationKey,
+    'text',
+  ]);
+  const status = evidenceStatuses[kind].find(
+    (known: string) => known === value['status'],
+  );
+  const location = value[locationKey];
+  const text = value['text'];
+  const withText = status === 'text_available';
+  if (
+    Object.keys(value).some((key) => !allowed.has(key)) ||
+    value['document_id'] !== version.document_id ||
+    value['version'] !== version.version ||
+    value['purchase_order_id'] !== purchaseOrderId ||
+    value['sha256'] !== version.sha256 ||
+    typeof value['media_type'] !== 'string' ||
+    !status ||
+    (withText
+      ? !Number.isInteger(location) ||
+        (location as number) < 1 ||
+        (location as number) > (kind === 'mail' ? 32 : 8) ||
+        typeof text !== 'string' ||
+        text.length < 1 ||
+        new TextEncoder().encode(text).length > 4096 ||
+        text.split('\n').length > 32
+      : location !== undefined || text !== undefined)
+  )
+    throw new Error('Invalid purchase-order evidence');
+  return {
+    kind,
+    status,
+    location: withText ? (location as number) : null,
+    text: withText ? (text as string) : null,
+  };
+}
+
+export function readPurchaseOrderEvidence(
+  kind: EvidenceKind,
+  version: DocumentVersion,
+  purchaseOrderId: string,
+  headers: Headers,
+  signal: AbortSignal,
+) {
+  return json(
+    `${documentsRoot}/${version.document_id}/versions/${version.version}/purchase-orders/${purchaseOrderId}/${kind}-evidence`,
+    pimRequest(headers, signal, 15_000),
+    [200],
+    (body) => decodePurchaseOrderEvidence(body, kind, version, purchaseOrderId),
+  );
+}

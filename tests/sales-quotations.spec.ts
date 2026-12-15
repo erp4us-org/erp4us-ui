@@ -400,6 +400,10 @@ test('Quotation directory lists owner states, searches loaded rows and opens rec
   await expect(
     page.getByRole('heading', { name: 'SQ-00000001', level: 1 }),
   ).toBeVisible();
+  // Partner readers open the customer as its partner record in this scope.
+  await expect(
+    page.getByRole('main').getByRole('link', { name: customer.name }),
+  ).toHaveAttribute('href', `/partners/${customer.id}?${scope}`);
 });
 
 test('Quotation lifecycle sends reviewed revisions and keeps stale decisions explicit', async ({
@@ -711,6 +715,8 @@ test('Read-only and missing grants show no quotation commands', async ({
     page.getByRole('heading', { name: 'Draft quotation', level: 1 }),
   ).toBeVisible();
   await expect(main.getByRole('heading', { name: 'Next step' })).toHaveCount(0);
+  await expect(main.getByText(customer.name).first()).toBeVisible();
+  await expect(main.getByRole('link', { name: customer.name })).toHaveCount(0);
 });
 
 test('Without the quotation read grant the directory explains the missing permission', async ({
