@@ -3,6 +3,7 @@
 @layer theme, base, legacy, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
+@import 'tw-animate-css';
 @import '@spartan-ng/brain/hlm-tailwind-preset.css';
 @import './legacy.css' layer(legacy);
 @import '@fontsource/inter/latin-400.css';
@@ -62,12 +63,21 @@
 }
 
 /* What spartan expects from Tailwind's preflight, without resetting the
-   legacy pages: borders are solid and take the border colour. */
+   legacy pages: borders are solid and take the border colour, and helm
+   controls start without browser colours. */
 @layer base {
   :where(*:not(input, select, textarea, button, hr, dialog)),
   ::before,
   ::after {
     border: 0 solid var(--color-border);
+  }
+  :where(button, input, select, textarea)[data-slot] {
+    font: inherit;
+    color: inherit;
+    background-color: transparent;
+  }
+  table[data-slot] {
+    border-collapse: collapse;
   }
   /* Compact controls on desktop; touch keeps 44px tap targets. */
   @media (pointer: coarse) {

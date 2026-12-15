@@ -326,6 +326,9 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
         content: attr(data-label);
         color: var(--muted);
       }
+      .numeric {
+        text-align: start;
+      }
     }
   `,
 })

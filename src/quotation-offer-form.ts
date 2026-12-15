@@ -108,7 +108,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
   ],
   template: `
     <form
-      class="grid min-w-0 max-w-3xl gap-4 rounded-lg border bg-card p-4 text-card-foreground"
+      class="grid min-w-0 gap-4 rounded-lg border bg-card p-4 text-card-foreground"
       [formGroup]="form"
       (ngSubmit)="submit()"
     >
@@ -140,8 +140,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
               <div hlmComboboxList>
                 @for (item of customers(); track item.id) {
                   <hlm-combobox-item [value]="item"
-                    ><bdi>{{ item.code }}</bdi> ·
-                    <bdi>{{ item.name }}</bdi></hlm-combobox-item
+                    ><bdi>{{ customerLabel(item) }}</bdi></hlm-combobox-item
                   >
                 }
               </div>
@@ -162,13 +161,13 @@ const lineForm = (line?: QuotationLine): LineForm =>
         @for (line of lines.controls; track line; let i = $index) {
           @let id = headingId() + '-line-' + i;
           <fieldset
-            class="m-0 grid min-w-0 grid-cols-1 gap-3 rounded-md border p-3 @md:grid-cols-3"
+            class="m-0 grid min-w-0 grid-cols-1 gap-x-3 gap-y-2 rounded-md border border-border p-3 @md:grid-cols-3"
             [formGroupName]="i"
           >
             <legend class="px-1 text-sm font-semibold">
               {{ t()('quotationLine') }} {{ i + 1 }}
             </legend>
-            <div class="grid min-w-0 gap-2 @md:col-span-3">
+            <div class="mb-2 grid min-w-0 gap-2 @md:col-span-3">
               <label hlmLabel [for]="id + '-product'">{{
                 t()('planningProduct')
               }}</label>
@@ -199,7 +198,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
                 </hlm-combobox-content>
               </hlm-combobox>
             </div>
-            <div class="grid content-start gap-2">
+            <div class="grid gap-2 @md:row-span-3 @md:grid-rows-subgrid">
               <label hlmLabel [for]="id + '-pieces'">{{
                 t()('planningPieces')
               }}</label>
@@ -212,7 +211,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
                 [aria-describedby]="headingId() + '-pieces-help'"
               />
             </div>
-            <div class="grid content-start gap-2">
+            <div class="grid gap-2 @md:row-span-3 @md:grid-rows-subgrid">
               <label hlmLabel [for]="id + '-price'">{{
                 t()('quotationUnitPriceInput')
               }}</label>
@@ -236,7 +235,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
                 >
               }
             </div>
-            <div class="grid content-start gap-2">
+            <div class="grid gap-2 @md:row-span-3 @md:grid-rows-subgrid">
               <label hlmLabel [for]="id + '-discount'">{{
                 t()('quotationLineDiscountInput')
               }}</label>

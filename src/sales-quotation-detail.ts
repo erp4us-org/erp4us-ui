@@ -325,7 +325,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   </form>
                 }
                 @case ('accept') {
-                  <p class="mt-0">{{ t()('quotationAcceptNote') }}</p>
+                  <p class="mt-0 mb-3">{{ t()('quotationAcceptNote') }}</p>
                   <div class="flex flex-wrap gap-2">
                     <button
                       hlmBtn
@@ -348,7 +348,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   </div>
                 }
                 @case ('decline') {
-                  <p class="mt-0">{{ t()('quotationDeclineNote') }}</p>
+                  <p class="mt-0 mb-3">{{ t()('quotationDeclineNote') }}</p>
                   <div class="flex flex-wrap gap-2">
                     <button
                       hlmBtn
@@ -371,7 +371,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   </div>
                 }
                 @case ('convert') {
-                  <p class="mt-0">{{ t()('quotationConvertNote') }}</p>
+                  <p class="mt-0 mb-3">{{ t()('quotationConvertNote') }}</p>
                   <label hlmLabel class="mb-3 grid justify-items-start gap-2">
                     {{ t()('quotationConvertDeliveryDate') }}
                     <input
