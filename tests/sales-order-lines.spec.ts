@@ -405,3 +405,92 @@ test('mock profile: multi-line and cancelled orders in the NovaMotion sandbox', 
   await main.getByRole('button', { name: 'Open order confirmation' }).click();
   await popup;
 });
+
+test('fixture: a change adds a new line from the catalog with an optional price and discount', async ({
+  page,
+  baseURL,
+}) => {
+  const bodies: Record<string, unknown>[] = [];
+  let productReads = 0;
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['sales.order.read', 'sales.order.change', 'manufacturing.plan.read'],
+    (route, url) => {
+      const method = route.request().method();
+      if (method === 'GET' && url.pathname === '/v1/sales/order-directory')
+        return route.fulfill({
+          json: {
+            items: [{ order_number: 'SO-00000101', order: multi }],
+            next_after: null,
+          },
+        });
+      if (method === 'GET' && url.pathname === '/v1/manufacturing/products') {
+        productReads += 1;
+        return route.fulfill({
+          json: [
+            {
+              sku: 'NM-3000',
+              revision: 'B',
+              name: 'Linear axis',
+              price_eur: '980.00',
+            },
+          ],
+        });
+      }
+      if (
+        method === 'POST' &&
+        url.pathname === `/v1/sales/orders/${multi.id}/change`
+      ) {
+        bodies.push(route.request().postDataJSON());
+        return route.fulfill({ status: 422 });
+      }
+      return undefined;
+    },
+  );
+  await visit(page, detail(multi.id));
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Change order' }).click();
+  const change = main.getByRole('form', { name: 'Change order' });
+  await change.getByRole('button', { name: 'Add line' }).click();
+  const added = change.getByRole('group', { name: 'New line 1' });
+  await expect(added.getByLabel('Product')).toContainText(
+    'NM-3000 · Linear axis (B) · EUR 980.00',
+  );
+  const save = change.getByRole('button', { name: 'Save change' });
+  await save.click();
+  await expect(main).toContainText('Choose a product for every new line');
+  await added.getByLabel('Product').selectOption('NM-3000@B');
+  await added.getByLabel('Pieces').fill('3');
+  await added.getByLabel('Unit price in EUR (optional)').fill('950,5');
+  await added.getByLabel('Line discount in % (optional)').fill('5');
+  // Sales changes kept lines only within 1–1000 EA.
+  await save.click();
+  await expect(main).toContainText('Enter whole pieces from 1 to 1000');
+  await change.getByLabel('Pieces · Gripper module').fill('1000');
+  await save.click();
+  await expect(main).toContainText('Sales refused the command');
+  expect(productReads).toBe(1);
+  expect(bodies).toEqual([
+    {
+      command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      expected_revision: 3,
+      lines: [
+        { id: multi.lines[0].id, quantity: { value: '2', unit: 'EA' } },
+        { id: multi.lines[1].id, quantity: { value: '1000', unit: 'EA' } },
+        {
+          sku: 'NM-3000',
+          product_revision: 'B',
+          quantity: { value: '3', unit: 'EA' },
+          unit_price: {
+            amount: '950.5',
+            currency: 'EUR',
+            per: { value: '1', unit: 'EA' },
+          },
+          discount_percent: '5',
+        },
+      ],
+    },
+  ]);
+  expect(unexpected).toEqual([]);
+});
