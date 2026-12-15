@@ -7,8 +7,17 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { RouterLink } from '@angular/router';
-import { LucideArrowUpRight, LucideCalendarCheck } from '@lucide/angular';
+import {
+  LucideArrowUpRight,
+  LucideCalendarCheck,
+  LucideClipboardCheck,
+  LucideFiles,
+  LucideListChecks,
+  LucidePackageOpen,
+  LucideShoppingCart,
+} from '@lucide/angular';
 import { ArticleApi, salesOrderRead } from './article-api';
 import { partnersRoute } from './partner-api';
 import { Preferences } from './preferences';
@@ -23,7 +32,11 @@ import {
   purchaseSkuPattern,
   type DirectoryOrder,
 } from './purchase-directory-api';
-import { FactGrid } from './record-layout';
+import { RecordLayout } from './record-layout';
+import { TaskNavigator, type WorkTask } from './task-navigator';
+import { BusinessDocuments } from './business-documents';
+import { documentReadGrant } from './documents-api';
+import { HlmTableImports } from '@spartan-ng/helm/table';
 import { salesOrdersRoute } from './sales-api';
 import { partnerCatalogQuery, recordScopeQuery } from './record-links';
 import { lookupQuoteArticle } from './supplier-quote-references-api';
@@ -35,7 +48,11 @@ import { supplierConfirmationRoute } from './supplier-confirmation-api';
 @Component({
   selector: 'erp-purchase-order-evidence',
   imports: [
-    FactGrid,
+    HlmButtonImports,
+    BusinessDocuments,
+    HlmTableImports,
+    RecordLayout,
+    TaskNavigator,
     ListPanel,
     LucideArrowUpRight,
     LucideCalendarCheck,
@@ -45,52 +62,7 @@ import { supplierConfirmationRoute } from './supplier-confirmation-api';
     TableScroll,
   ],
   templateUrl: './purchase-order-evidence.html',
-  styles: `
-    :host {
-      display: grid;
-      gap: var(--section-gap);
-      min-inline-size: 0;
-    }
-    .workspace-table {
-      min-inline-size: 44rem;
-    }
-    .workspace-table td,
-    .workspace-table th {
-      vertical-align: top;
-    }
-    th .article,
-    th .code {
-      display: block;
-      margin-inline-start: 0;
-    }
-    .received {
-      display: block;
-      font-weight: 600;
-    }
-    td small,
-    .muted {
-      display: block;
-      color: var(--muted);
-    }
-    td .button {
-      margin-block-start: var(--space-2);
-    }
-    summary {
-      cursor: pointer;
-    }
-    .supplier {
-      margin: 0;
-      overflow-wrap: anywhere;
-    }
-    .code {
-      margin-inline-start: var(--space-2);
-      color: var(--muted);
-      white-space: nowrap;
-    }
-    .total {
-      font-weight: 600;
-    }
-  `,
+  host: { class: 'grid min-w-0 gap-(--section-gap)' },
 })
 export class PurchaseOrderEvidence {
   private readonly api = inject(ArticleApi);
@@ -152,6 +124,79 @@ export class PurchaseOrderEvidence {
       'purchase-order': { state: 'done' },
       receipt: { link: receipt },
     });
+  });
+  // Documents check the owner read again; the grant only hides the section.
+  protected readonly documentScope = computed(() => this.api.grant());
+  protected readonly canReadDocuments = computed(
+    () => this.api.grant()?.permissions.includes(documentReadGrant) ?? false,
+  );
+  // The task list starts open beside the work and collapsed on phones.
+  protected readonly wide = signal(
+    typeof matchMedia === 'function'
+      ? matchMedia('(min-width: 64rem)').matches
+      : true,
+  );
+  // This order's own work steps. Procurement reports it as issued; the
+  // confirmation and receipt reads do not establish completion, so those
+  // steps stay neutral and lead to their records.
+  protected readonly tasks = computed((): WorkTask[] => {
+    const t = this.t();
+    const saved = this.entry();
+    const scope = this.scopeQuery();
+    const lines = saved.order.lines;
+    const receipt = this.stages().find((stage) => stage.id === 'receipt');
+    const tasks: WorkTask[] = [
+      {
+        id: 'need',
+        label: t('stageNeed'),
+        icon: LucideListChecks,
+        route: scope
+          ? [this.batchRoute, saved.planId, saved.batchId]
+          : undefined,
+        queryParams: scope,
+        state: 'done',
+      },
+      {
+        id: 'order',
+        label: t('stagePurchaseOrder'),
+        icon: LucideShoppingCart,
+        fragment: 'purchase-order-facts',
+        state: 'done',
+        done: { at: saved.issuedAt },
+      },
+      {
+        id: 'confirmation',
+        label: t('stageConfirmation'),
+        icon: LucideClipboardCheck,
+        ...(lines.length === 1
+          ? {
+              route: [this.confirmationRoute],
+              queryParams: {
+                plan: saved.planId,
+                order: saved.order.purchase_order_id,
+                line: lines[0].purchase_line_id,
+              },
+            }
+          : { fragment: 'purchase-order-lines' }),
+      },
+      {
+        id: 'receipt',
+        label: t('stageGoodsReceipt'),
+        icon: LucidePackageOpen,
+        route: receipt?.route,
+        queryParams: receipt?.queryParams,
+        fragment: receipt?.route ? undefined : 'purchase-order-lines',
+      },
+    ];
+    if (this.canReadDocuments())
+      tasks.push({
+        id: 'documents',
+        label: t('taskDocuments'),
+        icon: LucideFiles,
+        fragment: 'purchase-order-documents',
+        state: 'optional',
+      });
+    return tasks;
   });
   protected readonly salesOrder = computed(() => {
     const link = this.salesOrderLink();

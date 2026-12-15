@@ -17,6 +17,8 @@ export interface ActiveFilter {
 
 @Component({
   selector: 'erp-filter-bar',
+  // A chip row without chips takes no room (and no grid gap).
+  host: { '[class.hidden]': 'chipsOnly() && !active().length' },
   imports: [LucideFilter, LucideRotateCcw, LucideX],
   template: `
     @if (!chipsOnly()) {

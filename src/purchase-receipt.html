@@ -17,7 +17,13 @@
 
     @if (!state.denied) {
       @if (!state.lines.length) {
-        <button type="button" (click)="discover()" [disabled]="!!state.busy">
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          (click)="discover()"
+          [disabled]="!!state.busy"
+        >
           <svg lucideSearch aria-hidden="true"></svg
           >{{ t()('receiptDiscover') }}
         </button>
@@ -78,7 +84,8 @@
         }
         @if (checkpointLink(); as link) {
           <a
-            class="button"
+            hlmBtn
+            variant="outline"
             [routerLink]="link"
             [queryParams]="checkpointScope()"
           >
@@ -108,6 +115,8 @@
                     }}
                   </p>
                   <button
+                    hlmBtn
+                    variant="outline"
                     type="button"
                     (click)="retry()"
                     [disabled]="!!state.busy"
@@ -140,9 +149,9 @@
               <p>{{ t()('receiptId') }}: {{ intent.lot.receipt_id }}</p>
               <p>{{ rt()('receiptPreparedHelp') }}</p>
               <button
+                hlmBtn
                 #confirmButton
                 type="button"
-                class="primary"
                 (click)="confirm()"
                 [disabled]="!!state.busy"
               >
@@ -166,6 +175,7 @@
             <p id="receipt-pieces-limit">{{ t()('receiptPiecesLimit') }}</p>
             <p id="receipt-partial-hint">{{ t()('receiptPartialHint') }}</p>
             <input
+              hlmInput
               id="receipt-pieces"
               type="text"
               inputmode="numeric"
@@ -176,6 +186,8 @@
               [disabled]="!!state.busy"
             />
             <button
+              hlmBtn
+              variant="outline"
               type="button"
               (click)="prepare()"
               [disabled]="!!state.busy || !validPieces(state.draft)"
@@ -190,7 +202,13 @@
               }}
             </button>
           }
-          <button type="button" (click)="reopen()" [disabled]="!!state.busy">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            (click)="reopen()"
+            [disabled]="!!state.busy"
+          >
             <svg lucideRefreshCw aria-hidden="true"></svg
             >{{ rt()('receiptCheckIntent') }}
           </button>
@@ -203,7 +221,13 @@
             @if (state.current; as current) {
               <erp-receipt-allocation [allocation]="current" />
             }
-            <button type="button" (click)="read()" [disabled]="!!state.busy">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              (click)="read()"
+              [disabled]="!!state.busy"
+            >
               <svg lucideRefreshCw aria-hidden="true"></svg
               >{{ t()('receiptRefresh') }}
             </button>

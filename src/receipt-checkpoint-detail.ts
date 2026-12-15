@@ -7,6 +7,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LucideListChecks, LucideRefreshCw } from '@lucide/angular';
@@ -39,6 +40,7 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptTiming>>;
 
 @Component({
   imports: [
+    HlmButtonImports,
     Feedback,
     LucideListChecks,
     LucideRefreshCw,
@@ -64,11 +66,19 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptTiming>>;
     }
     @if (checkpoint(); as saved) {
       @if (access().selection; as identity) {
-        <section class="card" aria-labelledby="receipt-checkpoint-item">
-          <h2 id="receipt-checkpoint-item">
+        <section
+          class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
+          aria-labelledby="receipt-checkpoint-item"
+        >
+          <h2
+            class="mt-0 mb-3 text-base font-semibold"
+            id="receipt-checkpoint-item"
+          >
             {{ saved.sku }}{{ saved.revision ? ' · ' + saved.revision : '' }}
           </h2>
-          <dl class="entity-details">
+          <dl
+            class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
+          >
             <dt>{{ t()('receiptCheckpointAccepted') }}</dt>
             <dd>{{ format().quantity(saved.acceptedPieces, saved.unit) }}</dd>
             @if (saved.lots.length) {
@@ -96,10 +106,11 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptTiming>>;
               </dd>
             }
           </dl>
-          <div class="actions">
+          <div class="mt-3 flex flex-wrap items-center gap-2">
             @if (api.canReadReservation()) {
               <a
-                class="button"
+                hlmBtn
+                variant="outline"
                 [routerLink]="[
                   '/sales/orders',
                   identity.plan.order,
@@ -113,7 +124,12 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptTiming>>;
               </a>
             }
             @if (message() !== 'busy') {
-              <button type="button" (click)="retryRead()">
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                (click)="retryRead()"
+              >
                 <svg lucideRefreshCw aria-hidden="true"></svg>
                 {{ t()('receiptCheckpointRefresh') }}
               </button>
@@ -122,7 +138,9 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptTiming>>;
         </section>
         <details class="record-provenance">
           <summary>{{ t()('technicalIds') }}</summary>
-          <dl class="entity-details">
+          <dl
+            class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
+          >
             <dt>{{ t()('purchaseOrderId') }}</dt>
             <dd>
               <code>{{ identity.line.purchase_order_id }}</code>
@@ -139,7 +157,7 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptTiming>>;
         </details>
       }
     } @else if (access().selection && result()) {
-      <button type="button" (click)="retryRead()">
+      <button hlmBtn variant="outline" type="button" (click)="retryRead()">
         <svg lucideRefreshCw aria-hidden="true"></svg>
         {{ t()('receiptCheckpointRefresh') }}
       </button>

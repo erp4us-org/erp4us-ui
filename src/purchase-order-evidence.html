@@ -6,19 +6,53 @@
   [stages]="stages()"
   current="purchase-order"
 />
-<erp-fact-grid>
-  <section class="card" aria-labelledby="purchase-order-facts">
-    <h2 id="purchase-order-facts">
+<erp-record-layout>
+  <erp-task-navigator
+    aside
+    id="purchase-order-tasks"
+    [label]="t()('recordTasks')"
+    [tasks]="tasks()"
+    [expanded]="wide()"
+  />
+  <section
+    id="purchase-order-facts"
+    class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
+    aria-labelledby="purchase-order-facts-heading"
+  >
+    <h2
+      class="mt-0 mb-3 flex items-center gap-2 text-base font-semibold"
+      id="purchase-order-facts-heading"
+    >
       {{ t()('salesOrderStatus') }}:
       <erp-status-label>{{ t()('purchaseDirectoryIssued') }}</erp-status-label>
     </h2>
-    <dl class="entity-details">
+    <dl
+      class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
+    >
+      <dt>{{ t()('supplier') }}</dt>
+      <dd>
+        @if (canOpenSupplier()) {
+          <a
+            [routerLink]="[supplierRoute, order.supplier.id]"
+            [queryParams]="supplierQuery()"
+            ><bdi>{{ order.supplier.name }}</bdi></a
+          >
+        } @else {
+          <bdi>{{ order.supplier.name }}</bdi>
+        }
+        ·
+        <bdi class="font-mono text-muted-foreground">{{
+          order.supplier.code
+        }}</bdi>
+      </dd>
       <dt>{{ t()('purchaseIssuedAt') }}</dt>
       <dd>
         <time [attr.datetime]="saved.issuedAt">{{ date(saved.issuedAt) }}</time>
       </dd>
       <dt>{{ t()('purchaseOrderTotal') }}</dt>
-      <dd class="total">{{ format().money(order.total, saved.currency) }}</dd>
+      <dd class="font-semibold">
+        {{ format().money(order.total, saved.currency) }}
+      </dd>
       @if (salesOrderLink(); as link) {
         <dt>{{ t()('purchaseForSalesOrder') }}</dt>
         <dd>
@@ -29,126 +63,138 @@
       }
     </dl>
   </section>
-  <section class="card" aria-labelledby="purchase-order-supplier">
-    <h2 id="purchase-order-supplier">{{ t()('supplier') }}</h2>
-    <p class="supplier">
-      @if (canOpenSupplier()) {
-        <a
-          [routerLink]="[supplierRoute, order.supplier.id]"
-          [queryParams]="supplierQuery()"
-          ><bdi>{{ order.supplier.name }}</bdi></a
-        >
-      } @else {
-        <bdi>{{ order.supplier.name }}</bdi>
-      }
-      <bdi class="code">{{ order.supplier.code }}</bdi>
-    </p>
-  </section>
-</erp-fact-grid>
 
-<section
-  erpListPanel
-  headingId="purchase-directory-lines"
-  [title]="t()('purchaseDirectoryLines')"
->
-  <erp-table-scroll labelledBy="purchase-directory-lines">
-    <table class="workspace-table" aria-labelledby="purchase-directory-lines">
-      <thead>
-        <tr>
-          <th scope="col">{{ t()('purchaseDirectoryArticle') }}</th>
-          <th scope="col">{{ t()('purchaseOrderedQuantity') }}</th>
-          <th scope="col">{{ t()('orderPurchasingUnitPrice') }}</th>
-          <th scope="col">{{ t()('purchaseTermsLineTotal') }}</th>
-          <th scope="col">{{ t()('purchaseDirectoryReceived') }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (line of order.lines; track line.purchase_line_id) {
-          @let receipt = saved.evidence.get(line.purchase_line_id);
-          @let article = articles().get(line.sku);
-          <tr>
-            <th scope="row">
-              @if (article) {
-                <a
-                  class="article"
-                  [routerLink]="['/products', article.id]"
-                  [queryParams]="scopeQuery()"
-                  ><bdi>{{ article.name }}</bdi></a
-                >
-              }
-              <span class="code"
-                ><bdi>{{ line.sku }}</bdi>
-                @if (line.revision) {
-                  · <bdi>{{ line.revision }}</bdi>
-                }
-              </span>
-            </th>
-            <td>{{ format().quantity(line.pieces, line.unit) }}</td>
-            <td>{{ format().money(line.unit_price, saved.currency) }}</td>
-            <td>{{ format().money(line.line_total, saved.currency) }}</td>
-            <td>
-              @if (receipt?.state === 'observed') {
-                <span class="received">{{
-                  t()('purchaseDirectoryReceivedOf')
-                    .replace(
-                      '{received}',
-                      format().decimal(receipt.receivedPieces)
-                    )
-                    .replace(
-                      '{ordered}',
-                      format().quantity(line.pieces, line.unit)
-                    )
-                }}</span>
-                <small>{{
-                  t()('purchaseDirectoryLastReceipt').replace(
-                    '{date}',
-                    date(receipt.projectedAt)
-                  )
-                }}</small>
-              } @else {
-                <span class="muted">{{
-                  t()('purchaseDirectoryNothingReceived')
-                }}</span>
-              }
-              <a
-                class="button tertiary"
-                [routerLink]="confirmationRoute"
-                [queryParams]="{
-                  plan: saved.planId,
-                  order: order.purchase_order_id,
-                  line: line.purchase_line_id,
-                }"
-                [attr.aria-label]="
-                  t()('supplierConfirmationLineEntry') + ': ' + line.sku
-                "
-              >
-                <svg lucideCalendarCheck aria-hidden="true"></svg
-                >{{ t()('supplierConfirmationLineEntry') }}
-              </a>
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  </erp-table-scroll>
-</section>
-
-<details class="card">
-  <summary>{{ t()('technicalIds') }}</summary>
-  <dl class="entity-details">
-    <dt>{{ t()('purchaseOrderId') }}</dt>
-    <dd class="technical">{{ order.purchase_order_id }}</dd>
-    <dt>{{ t()('shortagesPlanId') }}</dt>
-    <dd class="technical">{{ saved.planId }}</dd>
-    <dt>{{ t()('purchaseBatchId') }}</dt>
-    <dd class="technical">{{ saved.batchId }}</dd>
-  </dl>
-  <a
-    class="button"
-    [routerLink]="[batchRoute, saved.planId, saved.batchId]"
-    [queryParams]="scopeQuery()"
+  <section
+    id="purchase-order-lines"
+    erpListPanel
+    headingId="purchase-directory-lines"
+    [title]="t()('purchaseDirectoryLines')"
   >
-    <svg lucideArrowUpRight aria-hidden="true"></svg
-    >{{ t()('purchaseDirectoryOpenBatch') }}
-  </a>
-</details>
+    <erp-table-scroll labelledBy="purchase-directory-lines">
+      <table
+        hlmTable
+        class="min-w-[40rem]"
+        aria-labelledby="purchase-directory-lines"
+      >
+        <thead hlmTHead>
+          <tr hlmTr>
+            <th hlmTh scope="col">{{ t()('purchaseDirectoryArticle') }}</th>
+            <th hlmTh scope="col">{{ t()('purchaseOrderedQuantity') }}</th>
+            <th hlmTh scope="col">{{ t()('orderPurchasingUnitPrice') }}</th>
+            <th hlmTh scope="col">{{ t()('purchaseTermsLineTotal') }}</th>
+            <th hlmTh scope="col">{{ t()('purchaseDirectoryReceived') }}</th>
+          </tr>
+        </thead>
+        <tbody hlmTBody>
+          @for (line of order.lines; track line.purchase_line_id) {
+            @let receipt = saved.evidence.get(line.purchase_line_id);
+            @let article = articles().get(line.sku);
+            <tr hlmTr>
+              <th hlmTd scope="row" class="text-start align-top font-normal">
+                @if (article) {
+                  <a
+                    class="block font-medium"
+                    [routerLink]="['/products', article.id]"
+                    [queryParams]="scopeQuery()"
+                    ><bdi>{{ article.name }}</bdi></a
+                  >
+                }
+                <span class="block font-mono text-xs text-muted-foreground"
+                  ><bdi>{{ line.sku }}</bdi>
+                  @if (line.revision) {
+                    · <bdi>{{ line.revision }}</bdi>
+                  }
+                </span>
+              </th>
+              <td hlmTd class="align-top">
+                {{ format().quantity(line.pieces, line.unit) }}
+              </td>
+              <td hlmTd class="align-top">
+                {{ format().money(line.unit_price, saved.currency) }}
+              </td>
+              <td hlmTd class="align-top">
+                {{ format().money(line.line_total, saved.currency) }}
+              </td>
+              <td hlmTd class="align-top">
+                @if (receipt?.state === 'observed') {
+                  <span class="block font-semibold">{{
+                    t()('purchaseDirectoryReceivedOf')
+                      .replace(
+                        '{received}',
+                        format().decimal(receipt.receivedPieces)
+                      )
+                      .replace(
+                        '{ordered}',
+                        format().quantity(line.pieces, line.unit)
+                      )
+                  }}</span>
+                  <small class="block text-muted-foreground">{{
+                    t()('purchaseDirectoryLastReceipt').replace(
+                      '{date}',
+                      date(receipt.projectedAt)
+                    )
+                  }}</small>
+                } @else {
+                  <span class="block text-muted-foreground">{{
+                    t()('purchaseDirectoryNothingReceived')
+                  }}</span>
+                }
+                <a
+                  hlmBtn
+                  variant="ghost"
+                  size="sm"
+                  class="-ms-2 mt-1"
+                  [routerLink]="confirmationRoute"
+                  [queryParams]="{
+                    plan: saved.planId,
+                    order: order.purchase_order_id,
+                    line: line.purchase_line_id,
+                  }"
+                  [attr.aria-label]="
+                    t()('supplierConfirmationLineEntry') + ': ' + line.sku
+                  "
+                >
+                  <svg lucideCalendarCheck aria-hidden="true"></svg
+                  >{{ t()('supplierConfirmationLineEntry') }}
+                </a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </erp-table-scroll>
+  </section>
+
+  <details class="text-sm [overflow-wrap:anywhere]">
+    <summary class="w-fit cursor-pointer text-muted-foreground">
+      {{ t()('technicalIds') }}
+    </summary>
+    <dl
+      class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
+    >
+      <dt>{{ t()('purchaseOrderId') }}</dt>
+      <dd class="font-mono">{{ order.purchase_order_id }}</dd>
+      <dt>{{ t()('shortagesPlanId') }}</dt>
+      <dd class="font-mono">{{ saved.planId }}</dd>
+      <dt>{{ t()('purchaseBatchId') }}</dt>
+      <dd class="font-mono">{{ saved.batchId }}</dd>
+    </dl>
+    <a
+      hlmBtn
+      variant="outline"
+      [routerLink]="[batchRoute, saved.planId, saved.batchId]"
+      [queryParams]="scopeQuery()"
+    >
+      <svg lucideArrowUpRight aria-hidden="true"></svg
+      >{{ t()('purchaseDirectoryOpenBatch') }}
+    </a>
+  </details>
+  @if (canReadDocuments()) {
+    <erp-business-documents
+      id="purchase-order-documents"
+      kind="purchase-order"
+      [entityId]="order.purchase_order_id"
+      [scope]="documentScope()"
+    />
+  }
+</erp-record-layout>

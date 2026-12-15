@@ -20,7 +20,7 @@
   <p>{{ label }}</p>
 }
 @if (notice === 'purchaseDirectoryUnavailable') {
-  <button type="button" (click)="retry()">
+  <button hlmBtn variant="outline" type="button" (click)="retry()">
     <svg lucideRefreshCw aria-hidden="true"></svg
     >{{ t()('purchaseDirectoryRetry') }}
   </button>
@@ -28,13 +28,6 @@
 
 @if (saved) {
   <erp-purchase-order-evidence [entry]="saved" />
-  @if (canReadDocuments()) {
-    <erp-business-documents
-      kind="purchase-order"
-      [entityId]="saved.order.purchase_order_id"
-      [scope]="documentScope()"
-    />
-  }
 } @else if (!detail && (allowed() || canReadOrderPurchases())) {
   <section
     erpListPanel
@@ -64,6 +57,8 @@
       >
         @for (option of modes(); track option) {
           <button
+            hlmBtn
+            variant="outline"
             type="button"
             [attr.aria-pressed]="mode() === option"
             (click)="mode.set(option)"
@@ -105,8 +100,10 @@
         </erp-record-list>
       }
       @if (hasPrevious() || page()?.nextCursor) {
-        <div class="actions">
+        <div class="mt-3 flex flex-wrap items-center gap-2">
           <button
+            hlmBtn
+            variant="outline"
             type="button"
             (click)="previous()"
             [disabled]="!hasPrevious()"
@@ -115,6 +112,8 @@
             >{{ t()('purchaseDirectoryPrevious') }}
           </button>
           <button
+            hlmBtn
+            variant="outline"
             type="button"
             (click)="next()"
             [disabled]="!page()?.nextCursor"

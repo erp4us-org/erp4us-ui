@@ -11,6 +11,8 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -52,6 +54,8 @@ type Review = Extract<Preview, { proposal: unknown }>;
 
 @Component({
   imports: [
+    HlmInputImports,
+    HlmButtonImports,
     PageHeading,
     Feedback,
     RouterLink,

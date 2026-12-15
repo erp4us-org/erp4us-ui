@@ -151,7 +151,7 @@ test('fixture: review by keyboard, retry the same save after a lost response and
     page.getByText('Supplier and unit price are unresolved.'),
   ).toBeVisible();
   expect(writes).toBe(0);
-  await expect(review.locator('button.primary')).toHaveText('Save draft');
+  await expect(review.locator('button.bg-primary')).toHaveText('Save draft');
   await expect(
     page.getByRole('button', { name: 'Preview request' }),
   ).not.toHaveClass('primary');

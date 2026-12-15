@@ -92,7 +92,7 @@ test('fixture: keyboard preview is read-only and an uncertain apply replays the 
   await expect(review).toContainText('Quantity in excerpt 20 EA', {
     useInnerText: true,
   });
-  await expect(review.locator('button.primary')).toHaveText(applyName);
+  await expect(review.locator('button.bg-primary')).toHaveText(applyName);
   const details = review.getByText('Issued line details and source excerpt', {
     exact: true,
   });

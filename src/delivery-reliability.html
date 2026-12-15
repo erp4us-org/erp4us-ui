@@ -3,7 +3,13 @@
   @if (mode() === 'fixture') {
     <p>{{ t()('deliveryReliabilityFixture') }}</p>
   }
-  <button type="button" [attr.aria-disabled]="busy()" (click)="read()">
+  <button
+    hlmBtn
+    variant="outline"
+    type="button"
+    [attr.aria-disabled]="busy()"
+    (click)="read()"
+  >
     <svg lucideSearch aria-hidden="true"></svg>
     {{
       t()(

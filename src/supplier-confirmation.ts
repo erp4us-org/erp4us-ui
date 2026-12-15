@@ -11,6 +11,9 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
+import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -72,6 +75,9 @@ interface PendingCommand {
 
 @Component({
   imports: [
+    HlmTextareaImports,
+    HlmInputImports,
+    HlmButtonImports,
     PageHeading,
     Feedback,
     DeliveryReliability,
