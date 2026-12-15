@@ -34,6 +34,7 @@ import {
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { TableScroll } from './table-scroll';
+import { MeasuredRun } from './measured-run';
 import { Feedback } from './ui';
 
 const failures = {
@@ -62,6 +63,7 @@ const roles = {
     LucideCalculator,
     LucideSave,
     LucideSearch,
+    MeasuredRun,
     ReactiveFormsModule,
     TableScroll,
   ],
@@ -205,6 +207,7 @@ const roles = {
           "
           [message]="text(yieldMessage())"
         />
+        <erp-measured-run [definition]="found" />
       }
     </section>
   `,

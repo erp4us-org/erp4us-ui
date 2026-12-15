@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { openFixtureWorkspace } from './walkthrough/fixture';
+import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 
 const actor = '00000000-0000-4000-8000-000000000501';
 const pin = (
@@ -32,6 +32,7 @@ async function open(
   baseURL: string | undefined,
   permissions: string[],
   respond: (route: Route, url: URL) => Promise<void> | undefined,
+  other?: (route: Route, url: URL) => Promise<void> | undefined,
 ) {
   const unexpected = await openFixtureWorkspace(
     page,
@@ -40,6 +41,8 @@ async function open(
     (route, url) => {
       if (url.pathname.startsWith('/v2/manufacturing/'))
         return respond(route, url);
+      const handled = other?.(route, url);
+      if (handled) return handled;
       if (url.pathname === '/v1/manufacturing/products')
         return route.fulfill({ json: [] });
       return undefined;
@@ -265,3 +268,172 @@ test('fixture: without the release grant no planned yield is offered', async ({
     panel.getByRole('button', { name: 'Set planned yield' }),
   ).toHaveCount(0);
 });
+
+const warehouse = {
+  id: '00000000-0000-4000-8000-000000000701',
+  code: 'MILL',
+  name: 'Mill warehouse',
+  active: true,
+  revision: 1,
+  linked_existing: false,
+};
+
+test('fixture: a measured run records exact actuals once and reads back by run ID', async ({
+  page,
+  baseURL,
+}) => {
+  const posts: { path: string; body: Record<string, unknown> }[] = [];
+  let saved: Record<string, unknown> | null = null;
+  const { panel } = await openWithWarehouses(
+    page,
+    baseURL,
+    ['manufacturing.measured-run.read', 'manufacturing.measured-run.complete'],
+    (route, url) => {
+      const method = route.request().method();
+      if (method === 'GET' && url.pathname === path)
+        return route.fulfill({ json: definition });
+      const runPath =
+        /^\/v2\/manufacturing\/measured-runs\/([^/]+)\/completion$/.exec(
+          url.pathname,
+        );
+      if (runPath && method === 'POST') {
+        const body = route.request().postDataJSON();
+        posts.push({ path: url.pathname, body });
+        if (posts.length === 1) return route.fulfill({ status: 503 });
+        saved = completion(runPath[1] ?? '', body);
+        return route.fulfill({ status: 201, json: saved });
+      }
+      if (runPath && method === 'GET')
+        return saved && url.pathname === posts.at(-1)?.path
+          ? route.fulfill({ json: saved })
+          : route.fulfill({ status: 404 });
+      return route.fulfill({ status: 409 });
+    },
+  );
+  await panel.getByLabel('Good output SKU').fill('NM-GRANULATE');
+  await panel.getByLabel('Definition revision').fill('R1');
+  await panel.getByRole('button', { name: 'Read definition' }).click();
+  const run = panel.getByRole('form', { name: 'Record measured run' });
+  await run.getByLabel('Warehouse for the run').selectOption(warehouse.id);
+  await run.getByLabel(/NM-PELLETS/).fill('100.1');
+  await run.getByLabel(/NM-GRANULATE/).fill('70');
+  await run.getByLabel(/NM-FINES/).fill('25.5');
+  // 100.1 is not a multiple of the 0.125 kg pellet increment.
+  await expect(run).toContainText('Not a multiple of the stock increment');
+  await run.getByLabel(/NM-PELLETS/).fill('100.125');
+  await expect(run).not.toContainText('Not a multiple');
+  await expect(run).toContainText('Unexplained variance: 4.625 kg');
+
+  const record = run.getByRole('button', { name: 'Record measurements' });
+  await record.click();
+  await expect(run).toContainText('The outcome is unknown');
+  await record.click();
+  await expect(
+    panel
+      .getByRole('status')
+      .filter({ hasText: 'Measurements recorded for run' }),
+  ).toBeVisible();
+  expect(posts).toHaveLength(2);
+  expect(posts[0]?.path).toBe(posts[1]?.path);
+  expect(posts[1]?.body).toEqual({
+    definition_sku: 'NM-GRANULATE',
+    definition_revision: 'R1',
+    warehouse_id: warehouse.id,
+    inputs: [
+      {
+        item: { sku: 'NM-PELLETS', revision: null },
+        quantity: { value: '100.125', unit: 'KG' },
+      },
+    ],
+    good_output: { value: '70', unit: 'KG' },
+    stockable_residues: [
+      {
+        item: { sku: 'NM-FINES', revision: null },
+        quantity: { value: '25.5', unit: 'KG' },
+      },
+    ],
+    unexplained_variance: { value: '4.625', unit: 'KG' },
+  });
+  const actuals = panel.getByRole('table', { name: /Recorded measurements/ });
+  await expect(actuals).toContainText('100.125');
+  await expect(actuals).toContainText('4.625');
+
+  // The recorded run reads back by its ID.
+  await panel.getByRole('button', { name: 'Record another run' }).click();
+  await expect(actuals).toHaveCount(0);
+  const runId = posts[1]?.path.split('/')[4] ?? '';
+  await panel.getByLabel('Run ID').fill(runId);
+  await panel.getByRole('button', { name: 'Read recorded run' }).click();
+  await expect(actuals).toContainText('25.5');
+  await panel.getByLabel('Run ID').fill('not-a-run');
+  await panel.getByRole('button', { name: 'Read recorded run' }).click();
+  await expect(panel).toContainText('Enter the run ID as a UUID.');
+});
+
+test('fixture: without the completion grant no measured run is recorded', async ({
+  page,
+  baseURL,
+}) => {
+  const { panel } = await openWithWarehouses(
+    page,
+    baseURL,
+    ['manufacturing.measured-run.read'],
+    (route) => route.fulfill({ json: definition }),
+  );
+  await panel.getByLabel('Good output SKU').fill('NM-GRANULATE');
+  await panel.getByLabel('Definition revision').fill('R1');
+  await panel.getByRole('button', { name: 'Read definition' }).click();
+  await expect(panel.getByRole('table').first()).toBeVisible();
+  await expect(
+    panel.getByRole('form', { name: 'Record measured run' }),
+  ).toHaveCount(0);
+  await expect(
+    panel.getByRole('button', { name: 'Read recorded run' }),
+  ).toBeVisible();
+});
+
+function completion(runId: string, body: Record<string, unknown>) {
+  const quantity = (sku: string) => {
+    if (sku === 'NM-GRANULATE') return body['good_output'];
+    const entries = [
+      ...(body['inputs'] as { item: { sku: string }; quantity: unknown }[]),
+      ...(body['stockable_residues'] as {
+        item: { sku: string };
+        quantity: unknown;
+      }[]),
+    ];
+    return entries.find((entry) => entry.item.sku === sku)?.quantity;
+  };
+  return {
+    run_id: runId,
+    tenant_id: scope.tenant_id,
+    organization_id: scope.organization_id,
+    warehouse_id: body['warehouse_id'],
+    recorded_by: actor,
+    definition_sku: 'NM-GRANULATE',
+    definition_revision: 'R1',
+    materials: definition.materials.map((pin) => ({
+      pin,
+      quantity: quantity(pin.item.sku),
+    })),
+    unexplained_variance: body['unexplained_variance'],
+  };
+}
+
+async function openWithWarehouses(
+  page: Page,
+  baseURL: string | undefined,
+  permissions: string[],
+  respond: (route: Route, url: URL) => Promise<void> | undefined,
+) {
+  return open(
+    page,
+    baseURL,
+    ['inventory.warehouse.read', ...permissions],
+    respond,
+    (route, url) =>
+      url.pathname === '/v1/inventory/warehouses'
+        ? route.fulfill({ json: { rows: [warehouse], next_after: null } })
+        : undefined,
+  );
+}

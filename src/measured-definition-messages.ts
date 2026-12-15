@@ -50,6 +50,37 @@ export const measuredEn = {
     'Manufacturing rejected the yield: the definition needs exactly one direct input.',
   measuredYieldDenied:
     'Setting the planned yield requires the release permission.',
+  measuredRun: 'Record measured run',
+  measuredRunIntro:
+    'Enter the weighed actuals of one finished run. Each quantity must be a multiple of the material’s stock increment. Manufacturing records the measurements; it does not post stock.',
+  measuredRunWarehouse: 'Warehouse for the run',
+  measuredRunQuantity: 'Measured quantity (kg)',
+  measuredRunVariance: 'Unexplained variance',
+  measuredRunVarianceHint: 'Total input minus good output and residues.',
+  measuredRunRecord: 'Record measurements',
+  measuredRunPermanent: 'Recorded measurements are permanent for this run ID.',
+  measuredRunRecording: 'Recording the measurements…',
+  measuredRunRecorded: 'Measurements recorded for run',
+  measuredRunMissingValue:
+    'Enter a positive measured quantity for every material.',
+  measuredRunIncrement: 'Not a multiple of the stock increment',
+  measuredRunNegative:
+    'The outputs exceed the total input; check the measurements.',
+  measuredRunNoWarehouse: 'Choose the warehouse for the run.',
+  measuredRunConflict:
+    'This run ID is already used with other measurements or by another person.',
+  measuredRunRejected:
+    'Manufacturing rejected the measurements: check increments, materials and variance.',
+  measuredRunMissing: 'The definition is no longer released at this revision.',
+  measuredRunDenied:
+    'Recording measured runs requires the completion permission.',
+  measuredRunUnknown:
+    'The outcome is unknown. Retry the same measurements or read the run by its ID.',
+  measuredRunReadId: 'Run ID',
+  measuredRunIdInvalid: 'Enter the run ID as a UUID.',
+  measuredRunRead: 'Read recorded run',
+  measuredRunMaterials: 'Recorded measurements',
+  measuredRunNew: 'Record another run',
 };
 
 export const measuredDe: Record<keyof typeof measuredEn, string> = {
@@ -105,4 +136,37 @@ export const measuredDe: Record<keyof typeof measuredEn, string> = {
     'Die Fertigung hat die Ausbeute abgelehnt: Die Definition braucht genau einen direkten Einsatz.',
   measuredYieldDenied:
     'Zum Festlegen der geplanten Ausbeute ist die Freigabeberechtigung nötig.',
+  measuredRun: 'Gemessenen Lauf erfassen',
+  measuredRunIntro:
+    'Erfassen Sie die gewogenen Istmengen eines abgeschlossenen Laufs. Jede Menge muss ein Vielfaches des Bestandsinkrements des Materials sein. Die Fertigung speichert die Messwerte; Bestand wird nicht gebucht.',
+  measuredRunWarehouse: 'Lager des Laufs',
+  measuredRunQuantity: 'Gemessene Menge (kg)',
+  measuredRunVariance: 'Ungeklärte Abweichung',
+  measuredRunVarianceHint: 'Gesamteinsatz abzüglich Gutmenge und Reste.',
+  measuredRunRecord: 'Messwerte speichern',
+  measuredRunPermanent:
+    'Gespeicherte Messwerte sind für diese Lauf-ID dauerhaft.',
+  measuredRunRecording: 'Messwerte werden gespeichert…',
+  measuredRunRecorded: 'Messwerte gespeichert für Lauf',
+  measuredRunMissingValue:
+    'Geben Sie für jedes Material eine positive gemessene Menge ein.',
+  measuredRunIncrement: 'Kein Vielfaches des Bestandsinkrements',
+  measuredRunNegative:
+    'Die Ausbringung übersteigt den Gesamteinsatz; prüfen Sie die Messwerte.',
+  measuredRunNoWarehouse: 'Wählen Sie das Lager des Laufs.',
+  measuredRunConflict:
+    'Diese Lauf-ID ist bereits mit anderen Messwerten oder von einer anderen Person belegt.',
+  measuredRunRejected:
+    'Die Fertigung hat die Messwerte abgelehnt: Prüfen Sie Inkremente, Materialien und Abweichung.',
+  measuredRunMissing:
+    'Die Definition ist in dieser Revision nicht mehr freigegeben.',
+  measuredRunDenied:
+    'Zum Erfassen gemessener Läufe ist die Abschlussberechtigung nötig.',
+  measuredRunUnknown:
+    'Das Ergebnis ist unbekannt. Wiederholen Sie dieselben Messwerte oder lesen Sie den Lauf über seine ID.',
+  measuredRunReadId: 'Lauf-ID',
+  measuredRunIdInvalid: 'Geben Sie die Lauf-ID als UUID ein.',
+  measuredRunRead: 'Gespeicherten Lauf lesen',
+  measuredRunMaterials: 'Gespeicherte Messwerte',
+  measuredRunNew: 'Weiteren Lauf erfassen',
 };
