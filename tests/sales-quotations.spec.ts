@@ -913,6 +913,18 @@ test('On a phone the task list starts collapsed and keeps an accessible toggle',
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(main.getByRole('link', { name: 'Offer' })).toBeVisible();
 
+  // The process bar collapses to its location and opens all steps.
+  const steps = main.getByRole('button', { name: /^Step 1 of 4: Quotation/ });
+  await expect(steps).toHaveAttribute('aria-expanded', 'false');
+  await expect(main.getByText('Reservation', { exact: true })).toBeHidden();
+  await steps.click();
+  await expect(steps).toHaveAttribute('aria-expanded', 'true');
+  await expect(
+    main
+      .getByRole('navigation', { name: 'Quotation steps' })
+      .getByRole('listitem'),
+  ).toHaveCount(4);
+
   // Wide lines scroll inside their table; the page itself never overflows.
   await visit(page, `/sales/quotations/${multiLine.accepted}?${scope}`);
   const lines = main.getByRole('table', { name: 'Lines' });

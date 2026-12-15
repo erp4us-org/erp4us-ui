@@ -2,8 +2,9 @@
 @let order = saved.order;
 <erp-process-strip
   [label]="t()('purchaseFlow')"
+  [parent]="salesOrder()"
   [stages]="stages()"
-  current="order"
+  current="purchase-order"
 />
 <erp-fact-grid>
   <section class="card" aria-labelledby="purchase-order-facts">

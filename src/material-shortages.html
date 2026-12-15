@@ -2,6 +2,12 @@
   [title]="t()('materialShortages')"
   [description]="t()('shortagesIntro')"
 />
+<erp-process-strip
+  [label]="t()('purchaseFlow')"
+  [parent]="salesOrder()"
+  [stages]="stages()"
+  current="need"
+/>
 
 @if (notice(); as message) {
   <erp-feedback [message]="t()(message)" />

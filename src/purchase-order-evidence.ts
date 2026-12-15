@@ -8,18 +8,13 @@ import {
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import {
-  LucideArrowUpRight,
-  LucideClipboardList,
-  LucideListChecks,
-  LucidePackage,
-  LucidePackageOpen,
-} from '@lucide/angular';
+import { LucideArrowUpRight, LucidePackage } from '@lucide/angular';
 import { ArticleApi, salesOrderRead } from './article-api';
 import type { Message } from './messages';
 import { partnersRoute } from './partner-api';
 import { Preferences } from './preferences';
-import { ProcessStrip, type ProcessStage } from './process-strip';
+import { purchaseProcess } from './process-stages';
+import { ProcessStrip } from './process-strip';
 import {
   decodePurchaseBatch,
   issuedPurchaseRoute,
@@ -136,34 +131,26 @@ export class PurchaseOrderEvidence {
             route: [salesOrdersRoute, line.order, 'reservations', line.line],
             queryParams: scope,
           }
-        : {};
-    const stages: ProcessStage[] = [
-      {
-        id: 'proposal',
-        label: t('stageProposal'),
-        icon: LucideListChecks,
-        state: 'done',
-        ...(scope
+        : null;
+    return purchaseProcess(t, {
+      need: {
+        link: scope
           ? {
               route: [this.batchRoute, saved.planId, saved.batchId],
               queryParams: scope,
             }
-          : {}),
-      },
-      {
-        id: 'order',
-        label: t('stageOrder'),
-        icon: LucideClipboardList,
+          : null,
         state: 'done',
       },
-      {
-        id: 'receipt',
-        label: t('stageReceipt'),
-        icon: LucidePackageOpen,
-        ...receipt,
-      },
-    ];
-    return stages;
+      'purchase-order': { state: 'done' },
+      receipt: { link: receipt },
+    });
+  });
+  protected readonly salesOrder = computed(() => {
+    const link = this.salesOrderLink();
+    return link
+      ? { label: this.t()('processBackToOrder'), ...link }
+      : undefined;
   });
   protected readonly articleStatus = signal<{
     sku: string;

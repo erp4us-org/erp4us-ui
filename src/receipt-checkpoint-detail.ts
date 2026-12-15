@@ -8,21 +8,16 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import {
-  LucideClipboardList,
-  LucideFileText,
-  LucideListChecks,
-  LucidePackageOpen,
-  LucideRefreshCw,
-  LucideShoppingCart,
-  LucideTruck,
-} from '@lucide/angular';
+import { LucideListChecks, LucideRefreshCw } from '@lucide/angular';
 import { ArticleApi, salesOrderRead } from './article-api';
 import { ExecutionPreview } from './execution-preview-api';
 import { MasterDataGlossary } from './master-data-glossary';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { ProcessStrip, type ProcessStage } from './process-strip';
+import { purchaseProcess } from './process-stages';
+import { ProcessStrip } from './process-strip';
+import { materialShortagesRoute } from './material-shortages-api';
+import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { receiptRead, receiptSourceRead } from './purchase-receipt-api';
 import { readSavedReceiptCheckpoint } from './purchase-receipt-checkpoint';
 import {
@@ -53,7 +48,8 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptCheckpoint>>;
     />
     @if (access().selection) {
       <erp-process-strip
-        [label]="t()('homeProcessTitle')"
+        [label]="t()('purchaseFlow')"
+        [parent]="salesOrder()"
         [stages]="stages()"
         current="receipt"
       />
@@ -163,37 +159,51 @@ export class ReceiptCheckpointDetail {
   // owner's read is granted; no stage claims a state this read does not prove.
   protected readonly stages = computed(() => {
     const t = this.t();
+    const selection = this.access().selection;
+    const plan = selection?.plan;
+    const query = this.scopeQuery();
+    return purchaseProcess(t, {
+      need: {
+        link:
+          plan && query
+            ? {
+                route: [
+                  materialShortagesRoute,
+                  plan.order,
+                  plan.line,
+                  plan.plan,
+                ],
+                queryParams: query,
+              }
+            : null,
+      },
+      'purchase-order': {
+        link:
+          selection && query && this.api.canReadPurchaseOrders()
+            ? {
+                route: [
+                  purchaseDirectoryRoute,
+                  selection.line.purchase_order_id,
+                ],
+                queryParams: query,
+              }
+            : null,
+      },
+    });
+  });
+  // The purchase serves this Sales order; the bar leads back to it.
+  protected readonly salesOrder = computed(() => {
     const plan = this.access().selection?.plan;
     const query = this.scopeQuery();
-    const order =
-      plan && query && this.api.grant()?.permissions.includes(salesOrderRead)
-        ? { route: [salesOrdersRoute, plan.order], queryParams: query }
-        : {};
-    const shipment =
-      plan && query && this.preview.access()?.salesRead
-        ? {
-            route: [shipmentLookupRoute, plan.order, plan.line],
-            queryParams: query,
-          }
-        : {};
-    const stages: ProcessStage[] = [
-      { id: 'quotation', label: t('stageQuotation'), icon: LucideFileText },
-      {
-        id: 'order',
-        label: t('stageOrder'),
-        icon: LucideClipboardList,
-        ...order,
-      },
-      { id: 'purchase', label: t('stagePurchase'), icon: LucideShoppingCart },
-      { id: 'receipt', label: t('stageReceipt'), icon: LucidePackageOpen },
-      {
-        id: 'shipment',
-        label: t('stageShipment'),
-        icon: LucideTruck,
-        ...shipment,
-      },
-    ];
-    return stages;
+    return plan &&
+      query &&
+      this.api.grant()?.permissions.includes(salesOrderRead)
+      ? {
+          label: this.t()('processBackToOrder'),
+          route: [salesOrdersRoute, plan.order],
+          queryParams: query,
+        }
+      : undefined;
   });
   protected readonly access = computed(() => {
     const [, ...ids] = this.path();

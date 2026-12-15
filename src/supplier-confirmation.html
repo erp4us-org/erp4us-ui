@@ -2,6 +2,11 @@
   [title]="t()('supplierConfirmationTitle')"
   [description]="t()('supplierConfirmationIntro')"
 />
+<erp-process-strip
+  [label]="t()('purchaseFlow')"
+  [stages]="stages()"
+  current="confirmation"
+/>
 <erp-feedback
   [message]="
     !canRead()

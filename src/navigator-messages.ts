@@ -29,6 +29,13 @@ export const navigatorEn = {
   taskDecision: 'Customer decision',
   taskOrderDraft: 'Order draft',
   taskDocuments: 'Documents',
+  stageNeed: 'Need',
+  stagePurchaseOrder: 'Purchase order',
+  stageConfirmation: 'Confirmation',
+  stageGoodsReceipt: 'Goods receipt',
+  processStepOf: 'Step {step} of {count}: {label}',
+  processShowSteps: 'Show all steps',
+  processBackToOrder: 'Sales order',
 };
 
 export const navigatorDe: Record<keyof typeof navigatorEn, string> = {
@@ -62,4 +69,11 @@ export const navigatorDe: Record<keyof typeof navigatorEn, string> = {
   taskDecision: 'Kundenentscheidung',
   taskOrderDraft: 'Auftragsentwurf',
   taskDocuments: 'Dokumente',
+  stageNeed: 'Bedarf',
+  stagePurchaseOrder: 'Bestellung',
+  stageConfirmation: 'Bestätigung',
+  stageGoodsReceipt: 'Wareneingang',
+  processStepOf: 'Schritt {step} von {count}: {label}',
+  processShowSteps: 'Alle Schritte zeigen',
+  processBackToOrder: 'Kundenauftrag',
 };

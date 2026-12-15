@@ -189,14 +189,16 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
   await expect(page.getByRole('button', { name: /Open Article/ })).toHaveCount(
     0,
   );
-  // The proposal stage leads to the issued batch, as does the provenance.
+  // The need stage leads to the issued batch, as does the provenance.
   const flow = page.getByRole('navigation', { name: 'Purchase order steps' });
-  await expect(flow.getByRole('link', { name: /Proposal/ })).toHaveAttribute(
+  await expect(flow.getByRole('link', { name: /Need/ })).toHaveAttribute(
     'href',
     `/issued-purchases/${plan}/${batch}?tenant=${tenant}&organization=${organization}`,
   );
   // The receipt stage and the facts lead to the planned sales order line.
-  await expect(flow.getByRole('link', { name: /Receipt/ })).toHaveAttribute(
+  await expect(
+    flow.getByRole('link', { name: /Goods receipt/ }),
+  ).toHaveAttribute(
     'href',
     `/sales/orders/${salesOrder}/reservations/${salesLine}?tenant=${tenant}&organization=${organization}`,
   );
@@ -207,7 +209,7 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
     `/sales/orders/${salesOrder}?tenant=${tenant}&organization=${organization}`,
   );
   await expect(flow.locator('[aria-current="step"]')).toHaveText(
-    /Order\s*·\s*recorded as done/,
+    /Purchase order\s*·\s*recorded as done/,
   );
   await page.getByText('Order provenance', { exact: true }).click();
   await expect(

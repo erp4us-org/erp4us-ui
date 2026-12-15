@@ -45,6 +45,9 @@ import {
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { priceBasis, salesOrdersRoute } from './sales-api';
+import { purchaseProcess } from './process-stages';
+import { ProcessStrip } from './process-strip';
+import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { TableScroll } from './table-scroll';
 import { Feedback, StatusLabel } from './ui';
 
@@ -83,12 +86,18 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
     LucideShoppingCart,
     ReactiveFormsModule,
     RouterLink,
+    ProcessStrip,
     StatusLabel,
     TableScroll,
   ],
   template: `
     <section class="card" aria-labelledby="order-purchasing">
       <h2 id="order-purchasing">{{ t()('orderPurchasing') }}</h2>
+      <erp-process-strip
+        [label]="t()('purchaseFlow')"
+        [stages]="stages()"
+        current="need"
+      />
       <p>{{ t()('orderPurchasingIntro') }}</p>
       @if (availability(); as current) {
         @if (current.blocked) {
@@ -613,6 +622,43 @@ export class OrderPurchasing {
   protected readonly proposalOpen = signal(false);
   protected readonly proposal = signal<Proposal | null>(null);
   protected readonly orders = signal<OrderPurchaseOrder[] | null>(null);
+  // The purchase this order needs, as Procurement reports its orders.
+  protected readonly stages = computed(() => {
+    const live = (this.orders() ?? []).filter(
+      (order) => order.state !== 'cancelled' && order.state !== 'draft',
+    );
+    const scope = this.scopeQuery();
+    const first = live[0];
+    return purchaseProcess(this.t(), {
+      need: { state: live.length ? 'done' : 'current' },
+      'purchase-order': {
+        link:
+          first && scope && this.api.canReadPurchaseOrders()
+            ? {
+                route: [purchaseDirectoryRoute, first.number ?? first.id],
+                queryParams: scope,
+              }
+            : null,
+        state: live.length ? 'done' : undefined,
+      },
+      confirmation: {
+        state: !live.length
+          ? undefined
+          : live.every((order) => order.confirmation)
+            ? 'done'
+            : 'current',
+      },
+      receipt: {
+        state: !live.length
+          ? undefined
+          : live.every((order) => order.state === 'received')
+            ? 'done'
+            : live.some((order) => order.state === 'partly_received')
+              ? 'current'
+              : undefined,
+      },
+    });
+  });
   protected readonly ordersMessage = signal<Message | null>(null);
   protected readonly writeMessage = signal<Message | null>(null);
   protected readonly busy = signal(false);
