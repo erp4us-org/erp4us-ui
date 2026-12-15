@@ -30,8 +30,12 @@ export interface DocumentLink {
             @if (showLinks()) {
               <th scope="col">{{ t()('documentsLinkedTo') }}</th>
             }
-            <th scope="col" class="numeric">{{ t()('documentsSize') }}</th>
-            <th scope="col" class="numeric">{{ t()('documentsVersion') }}</th>
+            <th scope="col" class="numeric minor">
+              {{ t()('documentsSize') }}
+            </th>
+            <th scope="col" class="numeric minor">
+              {{ t()('documentsVersion') }}
+            </th>
             <th scope="col">{{ t()('documentsUpdated') }}</th>
             @if (canDownload()) {
               <th scope="col">
@@ -57,16 +61,18 @@ export interface DocumentLink {
                 </a>
                 <small>{{ document.current.file_name }}</small>
               </th>
-              <td>{{ t()(format.label) }}</td>
-              <td>{{ documents.categoryName(document.category) }}</td>
+              <td class="word">{{ t()(format.label) }}</td>
+              <td class="word">
+                {{ documents.categoryName(document.category) }}
+              </td>
               @if (showLinks()) {
                 <td>{{ linkedKinds(document) }}</td>
               }
-              <td class="numeric">
+              <td class="numeric minor">
                 {{ documents.size(document.current.size_bytes) }}
               </td>
-              <td class="numeric">{{ document.current.version }}</td>
-              <td>
+              <td class="numeric minor">{{ document.current.version }}</td>
+              <td class="word">
                 <time [attr.datetime]="document.updated_at">{{
                   documents.date(document.updated_at)
                 }}</time>
@@ -97,6 +103,18 @@ export interface DocumentLink {
     :host {
       display: block;
       min-inline-size: 0;
+      container: document-table / inline-size;
+    }
+
+    tbody th {
+      min-inline-size: 12rem;
+    }
+
+    /* Beside a task list, size and version give way to the title. */
+    @container document-table (inline-size < 60rem) {
+      .minor {
+        display: none;
+      }
     }
     .workspace-table {
       min-inline-size: 40rem;
@@ -125,6 +143,12 @@ export interface DocumentLink {
     .numeric {
       text-align: end;
       white-space: nowrap;
+    }
+
+    /* Short labels and dates keep whole words; the table scrolls instead. */
+    .word {
+      white-space: nowrap;
+      overflow-wrap: normal;
     }
 
     .action {

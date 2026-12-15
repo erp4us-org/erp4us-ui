@@ -12,7 +12,9 @@
     id="purchase-order-tasks"
     [label]="t()('recordTasks')"
     [tasks]="tasks()"
+    [current]="currentTask()"
     [expanded]="wide()"
+    (act)="reviewDates()"
   />
   <section
     id="purchase-order-facts"
@@ -90,7 +92,7 @@
             @let receipt = saved.evidence.get(line.purchase_line_id);
             @let article = articles().get(line.sku);
             <tr hlmTr>
-              <th hlmTd scope="row" class="text-start align-top font-normal">
+              <th scope="row" class="p-2 text-start align-top font-normal">
                 @if (article) {
                   <a
                     class="block font-medium"

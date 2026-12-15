@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   LucideArrowUpRight,
   LucideCalendarCheck,
@@ -67,6 +67,7 @@ import { supplierConfirmationRoute } from './supplier-confirmation-api';
 export class PurchaseOrderEvidence {
   private readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
+  private readonly router = inject(Router);
   readonly entry = input.required<DirectoryOrder>();
   protected readonly format = inject(Values).format;
   protected readonly confirmationRoute = supplierConfirmationRoute;
@@ -168,6 +169,16 @@ export class PurchaseOrderEvidence {
         id: 'confirmation',
         label: t('stageConfirmation'),
         icon: LucideClipboardCheck,
+        actions: this.awaitingConfirmation()
+          ? [
+              {
+                id: 'confirmation',
+                label: t('supplierConfirmationLineEntry'),
+                icon: LucideClipboardCheck,
+                primary: true,
+              },
+            ]
+          : undefined,
         ...(lines.length === 1
           ? {
               route: [this.confirmationRoute],
@@ -198,6 +209,29 @@ export class PurchaseOrderEvidence {
       });
     return tasks;
   });
+  // Until goods arrive, the supplier's delivery dates are the next work.
+  private readonly awaitingConfirmation = computed(
+    () =>
+      ![...this.entry().evidence.values()].some(
+        (receipt) => receipt.state === 'observed',
+      ),
+  );
+  protected readonly currentTask = computed(() =>
+    this.awaitingConfirmation() ? 'confirmation' : undefined,
+  );
+  protected reviewDates() {
+    const task = this.tasks().find(({ id }) => id === 'confirmation');
+    if (task?.route) {
+      void this.router.navigate([...task.route], {
+        queryParams: task.queryParams,
+      });
+      return;
+    }
+    const lines = document.getElementById('purchase-order-lines');
+    lines?.scrollIntoView({ block: 'start' });
+    lines?.setAttribute('tabindex', '-1');
+    lines?.focus({ preventScroll: true });
+  }
   protected readonly salesOrder = computed(() => {
     const link = this.salesOrderLink();
     return link
