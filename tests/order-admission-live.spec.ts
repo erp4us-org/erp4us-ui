@@ -87,7 +87,10 @@ print(json.dumps(dict(code=code, bins=bins, command=command, order=order,
     history.pushState(null, '', path);
     dispatchEvent(new PopStateEvent('popstate'));
   }, `/sales/orders/${order.id}?tenant=${fixture.tenant}&organization=${fixture.organization}`);
-  await expect(page.getByText(order.line.name, { exact: false })).toBeVisible();
+  // The line name shows in the line list and in the line summary.
+  await expect(
+    page.getByText(order.line.name, { exact: false }).first(),
+  ).toBeVisible();
   await page
     .getByRole('link', { name: 'Allocate confirmed line in a warehouse' })
     .click();

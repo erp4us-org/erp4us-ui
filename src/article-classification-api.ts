@@ -711,11 +711,7 @@ async function read<T>(
         'application/problem+json'
     ) {
       const problem = await readBoundedJson(response, 1024);
-      if (
-        hasFields(problem, 'status', 'detail') &&
-        problem.status === 404 &&
-        problem.detail === 'Classification resource not found'
-      )
+      if (problemDetail(problem, 404) === 'Classification resource not found')
         return { kind: 'unknown' };
     }
     if (kind === 'localized' && response.status === 404)
@@ -954,10 +950,17 @@ async function validationDetail(response: Response): Promise<string | null> {
   )
     return null;
   const problem = await readBoundedJson(response, 1024).catch(() => null);
-  return hasFields(problem, 'status', 'detail') &&
-    problem.status === 422 &&
-    typeof problem.detail === 'string'
-    ? problem.detail
+  return problemDetail(problem, 422);
+}
+
+// RFC 9457 problems (erp4us#632) also carry type and title; only status and
+// detail decide here.
+function problemDetail(value: unknown, status: number): string | null {
+  if (value === null || typeof value !== 'object' || Array.isArray(value))
+    return null;
+  const problem = value as Record<string, unknown>;
+  return problem['status'] === status && typeof problem['detail'] === 'string'
+    ? problem['detail']
     : null;
 }
 

@@ -289,6 +289,14 @@ master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
   await selectNovaMotion(scope);
   await openWorkspaceSearch(page);
   await page.getByRole('link', { name: quoteTitle }).click();
+  // Exact IDs live under each reference's collapsed Technical IDs.
+  for (const name of ['Article', 'Supplier'])
+    await page
+      .getByRole('group', { name, exact: true })
+      .locator('details')
+      .evaluate((details: HTMLDetailsElement) => {
+        details.open = true;
+      });
   await page.getByLabel('Article ID', { exact: true }).fill(article.id);
   await page.getByLabel('Supplier ID', { exact: true }).fill(supplier.id);
   await fillSupplierQuoteTerms(page, terms);

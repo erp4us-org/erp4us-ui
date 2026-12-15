@@ -78,14 +78,14 @@ customer_id = next(row["id"] for row in customers["items"] if row["code"] == "CU
 order_id = str(uuid4())
 draft = sales(PARTIAL, 201, {
     "id": order_id, "customer_id": customer_id, "shipment_terms": "partial-delivery",
-    "lines": [{"sku": sku, "product_revision": "A", "pieces": amount}
+    "lines": [{"sku": sku, "product_revision": "A", "quantity": {"value": amount, "unit": "EA"}}
               for sku, amount in (("NM-1000", "10"), ("NM-2000", "3"))],
 })
 order = sales(f"{PARTIAL}/{order_id}/confirmation", 200,
               {"command_id": str(uuid4()), "expected_revision": draft["revision"]})
 # The two stores may legitimately share one client-generated UUID. Fill more
 # than one real page, keeping the legitimate business numbers distinct.
-legacy = {"customer_id": customer_id, "sku": "NM-1000", "product_revision": "A", "pieces": "1"}
+legacy = {"customer_id": customer_id, "sku": "NM-1000", "product_revision": "A", "quantity": {"value": "1", "unit": "EA"}}
 for _ in range(25):
     sales(ORDERS, 201, legacy | {"id": str(uuid4())})
 sales(ORDERS, 201, legacy | {"id": order_id})
