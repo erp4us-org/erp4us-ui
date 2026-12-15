@@ -33,13 +33,15 @@ export interface OwnerCall {
   /** Largest JSON answer read (default 512 KiB). */
   limit?: number;
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  /** `omit` where the owner must not see cookies. */
+  credentials?: RequestCredentials;
 }
 
 /** One request to an owner API: same-origin path, JSON, no cache, no
  * redirects, bounded in time. */
 export function ownerRequest(
   path: string,
-  { headers, signal, timeout = 10000, method }: OwnerCall,
+  { headers, signal, timeout = 10000, method, credentials }: OwnerCall,
   body?: unknown,
 ): Promise<Response> {
   return fetch(path, {
@@ -56,6 +58,7 @@ export function ownerRequest(
     signal: AbortSignal.any([signal, AbortSignal.timeout(timeout)]),
     cache: 'no-store',
     redirect: 'error',
+    ...(credentials ? { credentials } : {}),
   });
 }
 

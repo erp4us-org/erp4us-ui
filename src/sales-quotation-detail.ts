@@ -25,11 +25,11 @@ import { BusinessDocuments } from './business-documents';
 import { documentReadGrant } from './documents-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { statuses } from './values';
+import { statuses, Values } from './values';
 import { ProcessStrip } from './process-strip';
 import { salesProcess } from './process-stages';
 import { RecordLayout } from './record-layout';
-import { TableScroll } from './table-scroll';
+import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { TaskNavigator, type WorkTask } from './task-navigator';
 import { QuotationOfferForm } from './quotation-offer-form';
 import {
@@ -37,7 +37,7 @@ import {
   recordScopeQuery,
   recordScopeStatus,
 } from './record-links';
-import { salesOrdersRoute, priceBasis } from './sales-api';
+import { salesOrdersRoute } from './sales-api';
 import {
   convertQuotation,
   decideQuotation,
@@ -50,6 +50,7 @@ import {
   updateQuotation,
   type Quotation,
   type QuotationCommand,
+  type QuotationLine,
   type QuotationOfferInput,
   type QuotationRead,
 } from './sales-quotation-api';
@@ -78,7 +79,8 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
     RouterLink,
     Section,
     StatusLabel,
-    TableScroll,
+    RecordCell,
+    RecordList,
     TaskNavigator,
   ],
   template: `
@@ -141,7 +143,9 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               · <bdi class="code">{{ saved.offer.customer.code }}</bdi>
             </dd>
             <dt>{{ t()('quotationTotal') }}</dt>
-            <dd>{{ saved.offer.currency }} {{ money(saved.offer.total) }}</dd>
+            <dd>
+              {{ format().money(saved.offer.total, saved.offer.currency) }}
+            </dd>
             <dt>{{ t()('quotationValidUntil') }}</dt>
             <dd>
               @if (saved.issuance) {
@@ -178,83 +182,42 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
         </section>
         <section class="card" aria-labelledby="quotation-lines">
           <h2 id="quotation-lines">{{ t()('quotationLines') }}</h2>
-          <erp-table-scroll labelledBy="quotation-lines">
-            <table class="workspace-table" aria-labelledby="quotation-lines">
-              <thead>
-                <tr>
-                  <th scope="col">{{ t()('quotationLineProduct') }}</th>
-                  <th scope="col" class="number">
-                    {{ t()('planningPieces') }}
-                  </th>
-                  <th scope="col" class="number">
-                    {{ t()('salesUnitPrice') }}
-                  </th>
-                  @if (hasLineDiscount(saved)) {
-                    <th scope="col" class="number">
-                      {{ t()('quotationLineDiscount') }}
-                    </th>
-                  }
-                  <th scope="col" class="number">
-                    {{ t()('quotationLineNet') }}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (line of saved.offer.lines; track $index) {
-                  <tr>
-                    <th scope="row">
-                      {{ line.name }}
-                      <span class="code"
-                        >{{ line.sku
-                        }}{{
-                          line.product_revision
-                            ? ' / ' + line.product_revision
-                            : ''
-                        }}</span
-                      >
-                    </th>
-                    <td class="number">
-                      {{ pieces(line.pieces) }} {{ line.unit }}
-                    </td>
-                    <td class="number">
-                      {{ saved.offer.currency }}
-                      {{ unitPrice(line.unit_price)
-                      }}{{ priceBasis(line.price_per) }}
-                    </td>
-                    @if (hasLineDiscount(saved)) {
-                      <td class="number">
-                        {{
-                          line.discount_percent === null
-                            ? '–'
-                            : percent(line.discount_percent)
-                        }}
-                      </td>
-                    }
-                    <td class="number">
-                      {{ saved.offer.currency }} {{ money(line.net) }}
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </erp-table-scroll>
+          <erp-record-list
+            [caption]="t()('quotationLines')"
+            [hideCaption]="true"
+            [columns]="lineColumns()"
+            [rows]="saved.offer.lines"
+            [key]="lineKey"
+          >
+            <ng-template erpCell="product" let-line>
+              {{ line.name }}
+              <span class="code"
+                >{{ line.sku
+                }}{{
+                  line.product_revision ? ' / ' + line.product_revision : ''
+                }}</span
+              >
+            </ng-template>
+          </erp-record-list>
           <dl class="entity-details totals">
             @if (saved.offer.discount || saved.offer.lines.length > 1) {
               <dt>{{ t()('quotationSubtotal') }}</dt>
               <dd>
-                {{ saved.offer.currency }} {{ money(saved.offer.subtotal) }}
+                {{ format().money(saved.offer.subtotal, saved.offer.currency) }}
               </dd>
             }
             @if (saved.offer.discount; as discount) {
               <dt>
                 {{ t()('quotationDocumentDiscount') }}
-                ({{ percent(discount.percent) }})
+                ({{ format().percent(discount.percent) }})
               </dt>
-              <dd>− {{ saved.offer.currency }} {{ money(discount.amount) }}</dd>
+              <dd>
+                − {{ format().money(discount.amount, saved.offer.currency) }}
+              </dd>
             }
             <dt>{{ t()('quotationTotal') }}</dt>
             <dd class="total">
-              {{ saved.offer.currency }} {{ money(saved.offer.total) }}
+              {{ format().money(saved.offer.total, saved.offer.currency) }}
             </dd>
           </dl>
         </section>
@@ -459,20 +422,20 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
             <dt>{{ t()('quotationCreated') }}</dt>
             <dd>
               <time [attr.datetime]="saved.createdAt">{{
-                date(saved.createdAt)
+                format().instant(saved.createdAt)
               }}</time>
             </dd>
             <dt>{{ t()('quotationUpdated') }}</dt>
             <dd>
               <time [attr.datetime]="saved.updatedAt">{{
-                date(saved.updatedAt)
+                format().instant(saved.updatedAt)
               }}</time>
             </dd>
             @if (saved.issuance; as issued) {
               <dt>{{ t()('quotationIssued') }}</dt>
               <dd>
                 <time [attr.datetime]="issued.issuedAt">{{
-                  date(issued.issuedAt)
+                  format().instant(issued.issuedAt)
                 }}</time>
                 · {{ t()('quotationRevision') }} {{ issued.revision }} ·
                 {{ actor(issued.issuedBy) }}
@@ -490,7 +453,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               </dt>
               <dd>
                 <time [attr.datetime]="decision.decidedAt">{{
-                  date(decision.decidedAt)
+                  format().instant(decision.decidedAt)
                 }}</time>
                 · {{ t()('quotationRevision') }} {{ decision.revision }} ·
                 {{ actor(decision.recordedBy) }}
@@ -500,7 +463,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               <dt>{{ t()('quotationConvertedAt') }}</dt>
               <dd>
                 <time [attr.datetime]="conversion.convertedAt">{{
-                  date(conversion.convertedAt)
+                  format().instant(conversion.convertedAt)
                 }}</time>
                 · {{ actor(conversion.convertedBy) }}
                 @if (canReadOrders()) {
@@ -782,22 +745,51 @@ export class SalesQuotationDetail {
         return 'busy';
     }
   });
-  private readonly numberFormat = computed(
-    () => new Intl.NumberFormat(this.preferences.locale()),
-  );
-  private readonly moneyFormat = computed(
-    () =>
-      new Intl.NumberFormat(this.preferences.locale(), {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }),
-  );
-  private readonly dateFormat = computed(
-    () =>
-      new Intl.DateTimeFormat(this.preferences.locale(), {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      }),
+  protected readonly format = inject(Values).format;
+  protected readonly lineKey = (line: QuotationLine) =>
+    String(this.quotation()?.offer.lines.indexOf(line));
+  protected readonly lineColumns = computed(
+    (): RecordColumn<QuotationLine>[] => {
+      const t = this.t();
+      const format = this.format();
+      const saved = this.quotation();
+      const currency = saved?.offer.currency;
+      return [
+        { key: 'product', label: t('quotationLineProduct'), header: true },
+        {
+          key: 'pieces',
+          label: t('planningPieces'),
+          numeric: true,
+          value: (line) => format.quantity(line.pieces, line.unit),
+        },
+        {
+          key: 'price',
+          label: t('salesUnitPrice'),
+          numeric: true,
+          value: (line) =>
+            format.unitPrice(line.unit_price, line.price_per, 'EA', currency),
+        },
+        ...(saved && this.hasLineDiscount(saved)
+          ? [
+              {
+                key: 'discount',
+                label: t('quotationLineDiscount'),
+                numeric: true,
+                value: (line: QuotationLine) =>
+                  line.discount_percent === null
+                    ? '–'
+                    : format.percent(line.discount_percent),
+              },
+            ]
+          : []),
+        {
+          key: 'net',
+          label: t('quotationLineNet'),
+          numeric: true,
+          value: (line) => format.money(line.net, currency),
+        },
+      ];
+    },
   );
 
   constructor() {
@@ -825,37 +817,8 @@ export class SalesQuotationDetail {
     });
   }
 
-  protected money(value: string) {
-    return this.moneyFormat().format(+value);
-  }
-
-  protected pieces(value: string) {
-    return this.numberFormat().format(+value);
-  }
-
-  // Unit prices keep the precision Sales reports, at least two decimals.
-  protected readonly priceBasis = priceBasis;
-  protected unitPrice(value: string) {
-    const decimals = Math.max(2, value.split('.')[1]?.length ?? 0);
-    return new Intl.NumberFormat(this.preferences.locale(), {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: decimals,
-    }).format(+value);
-  }
-
-  protected percent(value: string) {
-    return new Intl.NumberFormat(this.preferences.locale(), {
-      style: 'percent',
-      maximumFractionDigits: 4,
-    }).format(+value / 100);
-  }
-
   protected hasLineDiscount(quotation: Quotation) {
     return quotation.offer.lines.some((line) => line.discount_percent !== null);
-  }
-
-  protected date(value: string) {
-    return this.dateFormat().format(new Date(value));
   }
 
   protected validity(value: string) {
