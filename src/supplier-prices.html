@@ -179,5 +179,15 @@
         </table>
       </erp-table-scroll>
     </section>
+    @if (bindingRecorded()) {
+      <erp-feedback [message]="t()('supplierBindingReread')" />
+    }
+    @if (canBind() && unbound(); as open) {
+      <erp-supplier-catalog-binding
+        [supplierId]="open.supplier"
+        [items]="open.items"
+        (recorded)="rerun()"
+      />
+    }
   }
 }
