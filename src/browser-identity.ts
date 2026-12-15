@@ -563,8 +563,10 @@ export class BrowserIdentity {
       // The access page is where a user deliberately signs in or switches accounts.
       returnTarget.split(/[?#]/)[0] === LOGOUT_RETURN ||
       this.api.hasCredential() ||
-      sessionStorage.getItem(SIGNED_IN) !== '1' ||
-      !(await this.configure())
+      // Load the provider first: a signed-out visitor needs it for the
+      // header's Workspace access link on a hosted Workspace.
+      !(await this.configure()) ||
+      sessionStorage.getItem(SIGNED_IN) !== '1'
     )
       return;
     const last = Number(sessionStorage.getItem(SILENT_ATTEMPT));
