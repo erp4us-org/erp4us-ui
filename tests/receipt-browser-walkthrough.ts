@@ -158,7 +158,7 @@ async function confirm(
 }
 
 async function verifyCheckpointBookmark(page: Page, receiptPath: string) {
-  const checkpointPath = `${receiptPath}/checkpoint`;
+  const timingPath = `${receiptPath}/timing`;
   const link = panel(page).getByRole('link', {
     name: 'Open receipt checkpoint',
   });
@@ -172,7 +172,7 @@ async function verifyCheckpointBookmark(page: Page, receiptPath: string) {
   };
   const ownerRead = () =>
     page.waitForResponse(
-      (response) => new URL(response.url()).pathname === checkpointPath,
+      (response) => new URL(response.url()).pathname === timingPath,
     );
   const main = page.getByRole('main');
   const accepted = main.getByText('12 EA', { exact: true });
@@ -183,17 +183,23 @@ async function verifyCheckpointBookmark(page: Page, receiptPath: string) {
     for (const [header, value] of Object.entries(novaMotion))
       expect(opened.request().headers()[header]).toBe(value);
     expect(await opened.json()).toMatchObject({
-      sku: 'NM-ENDPLATE',
-      unit: 'EA',
-      accepted_pieces: '12',
-      through_receipt_sequence: 2,
-      completeness: 'complete',
+      checkpoint: {
+        sku: 'NM-ENDPLATE',
+        unit: 'EA',
+        accepted_pieces: '12',
+        through_receipt_sequence: 2,
+        completeness: 'complete',
+      },
+      record_completeness: 'complete',
     });
     await expect(
       main.getByRole('heading', { name: 'NM-ENDPLATE' }),
     ).toBeVisible();
     await expect(accepted).toBeVisible();
-    await expect(main).toContainText('Last checked');
+    // Two booked receipts: one row each, with the time the goods arrived.
+    await expect(
+      main.getByRole('list', { name: 'Receipts' }).getByRole('listitem'),
+    ).toHaveCount(2);
     await expect(main).not.toContainText('Open on purchase line:');
 
     await forgetWorkspaceSignIn(page);
@@ -214,7 +220,7 @@ async function verifyCheckpointBookmark(page: Page, receiptPath: string) {
       bookmark,
     );
     await expect(accepted).toBeVisible();
-    expect(calls).toEqual([`GET ${checkpointPath}`, `GET ${checkpointPath}`]);
+    expect(calls).toEqual([`GET ${timingPath}`, `GET ${timingPath}`]);
   } finally {
     page.off('request', record);
   }

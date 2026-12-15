@@ -748,7 +748,8 @@ const en = {
   receiptCheckpointFor: 'Goods receipt for {number}',
   technicalIds: 'Technical IDs',
   receiptCheckpointAccepted: 'Received so far',
-  receiptCheckpointObserved: 'Last checked',
+  receiptReceivedOn: 'Received on',
+  receiptLots: 'Receipts',
   receiptCheckpointBoundary:
     'The snapshot can change after the observation time. It does not establish the current remaining purchase quantity, stock on hand, or planned supply.',
   receiptCheckpointHelp:
@@ -2229,7 +2230,8 @@ const de: typeof en = {
   receiptCheckpointFor: 'Wareneingang zu {number}',
   technicalIds: 'Technische IDs',
   receiptCheckpointAccepted: 'Bisher eingegangen',
-  receiptCheckpointObserved: 'Zuletzt geprüft',
+  receiptReceivedOn: 'Eingegangen am',
+  receiptLots: 'Wareneingänge',
   receiptCheckpointBoundary:
     'Nach dem Lesezeitpunkt können weitere Buchungen hinzukommen. Dieser Stand belegt weder die aktuell offene Bestellmenge noch den Lagerbestand oder geplante Zugänge.',
   receiptCheckpointHelp:

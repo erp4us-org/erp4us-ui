@@ -23,7 +23,7 @@ import {
   readPurchaseDirectory,
 } from './purchase-directory-api';
 import { receiptRead, receiptSourceRead } from './purchase-receipt-api';
-import { readSavedReceiptCheckpoint } from './purchase-receipt-checkpoint';
+import { readSavedReceiptTiming } from './purchase-receipt-checkpoint';
 import {
   receiptCheckpointSelection,
   recordLinkScope,
@@ -35,7 +35,7 @@ import { salesOrdersRoute } from './sales-api';
 import { Feedback, PageHeading } from './ui';
 import { Values } from './values';
 
-type ReadResult = Awaited<ReturnType<typeof readSavedReceiptCheckpoint>>;
+type ReadResult = Awaited<ReturnType<typeof readSavedReceiptTiming>>;
 
 @Component({
   imports: [
@@ -71,12 +71,30 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptCheckpoint>>;
           <dl class="entity-details">
             <dt>{{ t()('receiptCheckpointAccepted') }}</dt>
             <dd>{{ format().quantity(saved.acceptedPieces, saved.unit) }}</dd>
-            <dt>{{ t()('receiptCheckpointObserved') }}</dt>
-            <dd>
-              <time [attr.datetime]="saved.observedAt">{{
-                format().instant(saved.observedAt)
-              }}</time>
-            </dd>
+            @if (saved.lots.length) {
+              <dt>{{ t()('receiptReceivedOn') }}</dt>
+              <dd>
+                @if (saved.lots.length === 1) {
+                  <time [attr.datetime]="saved.lots[0].receivedAt">{{
+                    format().instant(saved.lots[0].receivedAt)
+                  }}</time>
+                } @else {
+                  <ul class="lots" [attr.aria-label]="t()('receiptLots')">
+                    @for (lot of saved.lots; track $index) {
+                      <li>
+                        <time [attr.datetime]="lot.receivedAt">{{
+                          format().instant(lot.receivedAt)
+                        }}</time>
+                        <span class="pieces"
+                          >·
+                          {{ format().quantity(lot.pieces, saved.unit) }}</span
+                        >
+                      </li>
+                    }
+                  </ul>
+                }
+              </dd>
+            }
           </dl>
           <div class="actions">
             @if (api.canReadReservation()) {
@@ -133,6 +151,24 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptCheckpoint>>;
     }
     dd {
       margin: 0;
+    }
+    .lots {
+      display: grid;
+      gap: var(--space-1);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .lots li {
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: 0.35em;
+    }
+    .lots .pieces {
+      white-space: nowrap;
+    }
+    .actions {
+      margin-block-start: var(--space-4);
     }
   `,
 })
@@ -289,7 +325,7 @@ export class ReceiptCheckpointDetail {
           access.selection.line.purchase_order_id,
           controller.signal,
         );
-      void readSavedReceiptCheckpoint(
+      void readSavedReceiptTiming(
         { ...access.selection, scope: access.scope },
         this.api.requestHeaders(),
         controller.signal,
