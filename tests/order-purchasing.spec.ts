@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 
@@ -240,6 +241,9 @@ test('fixture: what is missing, proposal, drafts with retry, issue and a stale c
     'NM-2000 · Frame kit · 2 EA: No preferred supplier on the article',
   );
   expect(state.posts).toHaveLength(0);
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
 
   const create = main.getByRole('button', {
     name: 'Create draft purchase orders',
