@@ -11,7 +11,7 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import {
@@ -42,6 +42,10 @@ import {
   verifySupplierConfirmation,
 } from './supplier-confirmation-api';
 import { Feedback, PageHeading } from './ui';
+import { purchaseProcess } from './process-stages';
+import { ProcessStrip } from './process-strip';
+import { purchaseDirectoryRoute } from './purchase-directory-api';
+import { recordScopeQuery } from './record-links';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
 type EvidenceMode = 'paste' | 'direct';
@@ -66,6 +70,7 @@ interface PendingCommand {
     PageHeading,
     Feedback,
     DeliveryReliability,
+    ProcessStrip,
     ReactiveFormsModule,
     LucideCalendarCheck,
     LucideClipboardCheck,
@@ -119,6 +124,23 @@ export class SupplierConfirmation {
       proposed_pieces: new FormControl('', { nonNullable: true }),
       proposed_delivery_date: new FormControl('', { nonNullable: true }),
     }),
+  });
+  private readonly formValue = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
+  // Need → Purchase order → Confirmation → Goods receipt; the purchase order
+  // links once this form names an exact one.
+  readonly stages = computed(() => {
+    const order = this.formValue().direct?.purchase_order_id?.trim() ?? '';
+    const scope = recordScopeQuery(this.context().grant);
+    return purchaseProcess(this.t(), {
+      'purchase-order': {
+        link:
+          receiptId(order) && scope && this.api.canReadPurchaseOrders()
+            ? { route: [purchaseDirectoryRoute, order], queryParams: scope }
+            : null,
+      },
+    });
   });
   private readonly context = computed(() => ({
     scope: this.api.scopedContext(),

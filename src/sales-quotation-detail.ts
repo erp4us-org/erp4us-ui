@@ -12,11 +12,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { partnerRead, partnersRoute } from './partner-api';
 import {
   LucideCheck,
-  LucideClipboardList,
   LucideFileText,
   LucideList,
-  LucidePackageCheck,
-  LucideTruck,
   LucidePencil,
   LucideRefreshCw,
   LucideSend,
@@ -29,7 +26,8 @@ import { documentReadGrant } from './documents-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { statuses } from './values';
-import { ProcessStrip, type ProcessStage } from './process-strip';
+import { ProcessStrip } from './process-strip';
+import { salesProcess } from './process-stages';
 import { RecordLayout } from './record-layout';
 import { TableScroll } from './table-scroll';
 import { TaskNavigator, type WorkTask } from './task-navigator';
@@ -685,11 +683,8 @@ export class SalesQuotationDetail {
     const saved = this.quotation();
     const scope = this.scopeQuery();
     const order = saved?.conversion;
-    const stages: ProcessStage[] = [
-      {
-        id: 'quotation',
-        label: t('stageQuotation'),
-        icon: LucideFileText,
+    return salesProcess(t, {
+      quotation: {
         state:
           saved?.status === 'accepted'
             ? 'done'
@@ -699,26 +694,14 @@ export class SalesQuotationDetail {
                 ? 'current'
                 : undefined,
       },
-      {
-        id: 'order',
-        label: t('stageOrder'),
-        icon: LucideClipboardList,
-        ...(order && scope && this.canReadOrders()
-          ? {
-              route: [salesOrdersRoute, order.orderId],
-              queryParams: scope,
-            }
-          : {}),
+      order: {
+        link:
+          order && scope && this.canReadOrders()
+            ? { route: [salesOrdersRoute, order.orderId], queryParams: scope }
+            : null,
         state: order ? 'current' : saved ? 'unavailable' : undefined,
       },
-      {
-        id: 'reservation',
-        label: t('stageReservation'),
-        icon: LucidePackageCheck,
-      },
-      { id: 'shipment', label: t('stageShipment'), icon: LucideTruck },
-    ];
-    return stages;
+    });
   });
   protected readonly tasks = computed(() => {
     const t = this.t();

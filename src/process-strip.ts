@@ -1,9 +1,17 @@
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, input, type Type } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  input,
+  signal,
+  type Type,
+} from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
 import {
   LucideArrowUpLeft,
   LucideCheck,
+  LucideChevronDown,
   LucideLock,
   LucideMinus,
 } from '@lucide/angular';
@@ -30,6 +38,8 @@ export interface ProcessParent {
   readonly queryParams?: Params;
 }
 
+let strips = 0;
+
 const stateText: Record<StageState, Message> = {
   done: 'processStageDone',
   current: 'processStageCurrent',
@@ -47,6 +57,7 @@ const stateText: Record<StageState, Message> = {
   imports: [
     LucideArrowUpLeft,
     LucideCheck,
+    LucideChevronDown,
     LucideLock,
     LucideMinus,
     NgComponentOutlet,
@@ -64,7 +75,19 @@ const stateText: Record<StageState, Message> = {
           <svg lucideArrowUpLeft aria-hidden="true"></svg>{{ up.label }}
         </a>
       }
-      <ol role="list">
+      <!-- On a phone the bar collapses to "Step 2 of 4" with a toggle. -->
+      <button
+        type="button"
+        class="steps-toggle"
+        [attr.aria-expanded]="expanded()"
+        [attr.aria-controls]="listId"
+        [attr.aria-label]="summary() + ' · ' + t()('processShowSteps')"
+        (click)="expanded.set(!expanded())"
+      >
+        <span>{{ summary() }}</span>
+        <svg lucideChevronDown aria-hidden="true"></svg>
+      </button>
+      <ol role="list" [id]="listId" [class.collapsed]="!expanded()">
         @for (stage of stages(); track stage.id) {
           @let here = stage.id === current();
           <li [class.here]="here" [attr.data-state]="stage.state ?? null">
@@ -123,7 +146,7 @@ const stateText: Record<StageState, Message> = {
     }
     nav {
       display: grid;
-      gap: var(--space-1);
+      gap: var(--space-2);
     }
     .parent {
       display: inline-flex;
@@ -135,6 +158,23 @@ const stateText: Record<StageState, Message> = {
     .parent svg {
       inline-size: 1rem;
       block-size: 1rem;
+    }
+    .steps-toggle {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      inline-size: 100%;
+      text-align: start;
+    }
+    .steps-toggle svg {
+      flex: none;
+      inline-size: 1rem;
+      block-size: 1rem;
+      transition: transform 0.15s;
+    }
+    .steps-toggle[aria-expanded='true'] svg {
+      transform: rotate(180deg);
     }
     ol {
       display: flex;
@@ -225,16 +265,40 @@ const stateText: Record<StageState, Message> = {
       font-weight: 600;
       color: var(--accent);
     }
-    /* Narrow: only the location keeps a visible caption; the others stay
-       named for assistive technology and in their tooltip. */
+    /* Narrow: the bar collapses to "Step 2 of 4" and opens as a list. */
     @container (max-width: 34rem) {
-      li:not(.here) .caption {
-        position: absolute;
-        inline-size: 1px;
-        block-size: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
+      .steps-toggle {
+        display: inline-flex;
+      }
+      ol.collapsed {
+        display: none;
+      }
+      /* Opened on a phone: one step per row with its name. */
+      ol {
+        flex-direction: column;
+        gap: var(--space-3);
+        padding: var(--space-3);
+        border: var(--border-width) solid var(--edge);
+        border-radius: var(--radius);
+        background: var(--surface);
+      }
+      li {
+        justify-content: flex-start;
+      }
+      li + li::before {
+        inset-block: calc(-1 * var(--space-3)) 100%;
+        inset-inline: calc(var(--space-1) + 1rem) auto;
+        border-block-start: 0;
+        border-inline-start: var(--border-width) solid var(--edge-strong);
+      }
+      .node {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+      }
+      .caption {
+        text-align: start;
+        max-inline-size: none;
       }
     }
   `,
@@ -244,7 +308,20 @@ export class ProcessStrip {
   readonly stages = input.required<readonly ProcessStage[]>();
   readonly current = input.required<string>();
   readonly parent = input<ProcessParent>();
-  private readonly t = inject(Preferences).t;
+  protected readonly t = inject(Preferences).t;
+  protected readonly listId = `process-steps-${++strips}`;
+  protected readonly expanded = signal(false);
+  // "Step 2 of 4: Order", or the bar's name where no step is the location.
+  protected readonly summary = computed(() => {
+    const stages = this.stages();
+    const at = stages.findIndex((stage) => stage.id === this.current());
+    return at < 0
+      ? this.label()
+      : this.t()('processStepOf')
+          .replace('{step}', `${at + 1}`)
+          .replace('{count}', `${stages.length}`)
+          .replace('{label}', stages[at].label);
+  });
   private readonly texts = computed(() => {
     const t = this.t();
     return {
