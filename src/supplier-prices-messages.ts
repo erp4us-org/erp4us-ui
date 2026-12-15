@@ -42,6 +42,33 @@ export const supplierPricesEn = {
   supplierPricesCurrency: 'Invalid currency code',
   supplierPricesUnit: 'Invalid unit code',
   supplierPricesDate: 'Invalid effective date',
+  supplierBinding: 'Bind supplier items to Articles',
+  supplierBindingIntro:
+    'Enter the Article SKU for each unmapped supplier item and check it. Recording a binding is permanent: it cannot be changed or removed here.',
+  supplierBindingLimit:
+    'Only the first 20 unmapped items are shown; bind them first.',
+  supplierBindingCaption: 'Unmapped supplier items',
+  supplierBindingItem: 'Supplier item',
+  supplierBindingSku: 'Article SKU',
+  supplierBindingArticle: 'Article',
+  supplierBindingCheck: 'Check Articles',
+  supplierBindingRecord: 'Record bindings',
+  supplierBindingNoSku: 'Enter at least one Article SKU.',
+  supplierBindingNoArticle: 'No Article with this SKU',
+  supplierBindingArticleDenied: 'Article read denied',
+  supplierBindingSkuInvalid: 'Invalid SKU',
+  supplierBindingArticleUnavailable: 'Article could not be read',
+  supplierBindingRecorded: 'Bindings recorded.',
+  supplierBindingReread:
+    'Bindings recorded. The preview was read again with the current bindings.',
+  supplierBindingConflict:
+    'Master data rejected the batch: an item or Article is already bound differently. Nothing was recorded.',
+  supplierBindingRejected: 'Master data rejected the bindings as invalid.',
+  supplierBindingNotFound:
+    'The supplier or an Article is not available in this organization.',
+  supplierBindingDenied: 'You may not record supplier catalogue bindings here.',
+  supplierBindingUnavailable:
+    'Master data could not be reached. Check again; identical retries do not write twice.',
 };
 
 export const supplierPricesDe: typeof supplierPricesEn = {
@@ -92,4 +119,33 @@ export const supplierPricesDe: typeof supplierPricesEn = {
   supplierPricesCurrency: 'Ungültiger Währungscode',
   supplierPricesUnit: 'Ungültiger Einheitencode',
   supplierPricesDate: 'Ungültiges Gültigkeitsdatum',
+  supplierBinding: 'Lieferantenartikel Artikeln zuordnen',
+  supplierBindingIntro:
+    'Gib für jeden nicht zugeordneten Lieferantenartikel die Artikel-SKU ein und prüfe sie. Eine Zuordnung ist dauerhaft: Sie kann hier weder geändert noch entfernt werden.',
+  supplierBindingLimit:
+    'Es werden nur die ersten 20 nicht zugeordneten Artikel gezeigt; ordne sie zuerst zu.',
+  supplierBindingCaption: 'Nicht zugeordnete Lieferantenartikel',
+  supplierBindingItem: 'Lieferantenartikel',
+  supplierBindingSku: 'Artikel-SKU',
+  supplierBindingArticle: 'Artikel',
+  supplierBindingCheck: 'Artikel prüfen',
+  supplierBindingRecord: 'Zuordnungen speichern',
+  supplierBindingNoSku: 'Gib mindestens eine Artikel-SKU ein.',
+  supplierBindingNoArticle: 'Kein Artikel mit dieser SKU',
+  supplierBindingArticleDenied: 'Lesen des Artikels verweigert',
+  supplierBindingSkuInvalid: 'Ungültige SKU',
+  supplierBindingArticleUnavailable: 'Artikel konnte nicht gelesen werden',
+  supplierBindingRecorded: 'Zuordnungen gespeichert.',
+  supplierBindingReread:
+    'Zuordnungen gespeichert. Die Vorschau wurde mit den aktuellen Zuordnungen neu gelesen.',
+  supplierBindingConflict:
+    'Die Stammdaten haben den Stapel abgelehnt: Ein Artikel ist bereits anders zugeordnet. Es wurde nichts gespeichert.',
+  supplierBindingRejected:
+    'Die Stammdaten haben die Zuordnungen als ungültig abgelehnt.',
+  supplierBindingNotFound:
+    'Der Lieferant oder ein Artikel ist in dieser Organisation nicht verfügbar.',
+  supplierBindingDenied:
+    'Du darfst hier keine Lieferantenkatalog-Zuordnungen speichern.',
+  supplierBindingUnavailable:
+    'Die Stammdaten sind nicht erreichbar. Prüfe erneut; identische Wiederholungen schreiben nicht doppelt.',
 };

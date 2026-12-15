@@ -93,7 +93,11 @@ function scopedSupplier(
   };
 }
 
-async function connect(page: Page, supplierPricePreview = true) {
+async function connect(
+  page: Page,
+  supplierPricePreview = true,
+  extra: string[] = [],
+) {
   await page.route('**/v1/session', (route) =>
     route.fulfill({
       json: {
@@ -102,7 +106,7 @@ async function connect(page: Page, supplierPricePreview = true) {
           organization_id: id,
           permissions: [
             'master-data.partner.read',
-            ...(id === denied ? [] : [supplierPricePermission]),
+            ...(id === denied ? [] : [supplierPricePermission, ...extra]),
           ],
         })),
       },
@@ -440,4 +444,92 @@ test('supplier paging preserves CSV and rejects a foreign supplier page', async 
   );
   await expect(supplier).toHaveValue('');
   await expect(input).toHaveValue(csv);
+});
+
+test('unmapped supplier items are bound to checked Articles only on explicit request', async ({
+  page,
+}) => {
+  const boundArticle = '00000000-0000-4000-8000-000000000104';
+  const imports: unknown[] = [];
+  let bound = false;
+  await page.route(endpoint, (route) =>
+    route.fulfill({
+      json: {
+        supplierId: supplierA,
+        rows: previewRows.map((row) =>
+          bound && row.proposed?.supplierItemId === 'M-50'
+            ? {
+                ...row,
+                outcome: {
+                  status: 'currentPriceUnknown',
+                  articleId: boundArticle,
+                  mappingSource: 'master-data.supplier-catalog',
+                },
+              }
+            : row,
+        ),
+      },
+    }),
+  );
+  await page.route('**/v1/articles:find-by-sku?*', (route) => {
+    const sku = new URL(route.request().url()).searchParams.get('sku');
+    return sku === 'NM-MOTOR-48'
+      ? route.fulfill({
+          json: { id: boundArticle, sku, name: 'Servo motor 48 V, 750 W' },
+        })
+      : route.fulfill({ status: 404, json: {} });
+  });
+  const replies = [409, 204];
+  await page.route('**/v1/supplier-catalog:import', (route) => {
+    imports.push(route.request().postDataJSON());
+    const status = replies.shift() ?? 503;
+    bound = status === 204;
+    return route.fulfill({ status });
+  });
+  await connect(page, true, [
+    'master-data.supplier-catalog.import',
+    'master-data.article.read',
+  ]);
+  await openWorkspaceSearch(page);
+  await page.getByRole('link', { name: 'Supplier price-list preview' }).click();
+  const { supplier, input, preview } = controls(page);
+  await supplier.selectOption(supplierA);
+  await input.fill(csv);
+  await preview.click();
+
+  const panel = page.getByRole('region', {
+    name: 'Bind supplier items to Articles',
+  });
+  const items = panel.getByRole('table', { name: 'Unmapped supplier items' });
+  await expect(items.getByRole('row')).toHaveCount(2);
+  const sku = panel.getByLabel('Article SKU M-50');
+  await sku.fill('NOPE');
+  await panel.getByRole('button', { name: 'Check Articles' }).click();
+  await expect(items).toContainText('No Article with this SKU');
+  await expect(
+    panel.getByRole('button', { name: /Record bindings/ }),
+  ).toHaveCount(0);
+
+  await sku.fill('NM-MOTOR-48');
+  await panel.getByRole('button', { name: 'Check Articles' }).click();
+  await expect(items).toContainText('Servo motor 48 V, 750 W');
+  expect(imports).toEqual([]);
+
+  const record = panel.getByRole('button', { name: 'Record bindings (1)' });
+  await record.click();
+  await expect(panel).toContainText('already bound differently');
+  await record.click();
+  const binding = {
+    bindings: [
+      { supplierId: supplierA, value: 'M-50', articleId: boundArticle },
+    ],
+  };
+  expect(imports).toEqual([binding, binding]);
+  await expect(
+    page.getByText('Bindings recorded. The preview was read again'),
+  ).toBeVisible();
+  await expect(panel).toHaveCount(0);
+  await expect(
+    controls(page).rows.getByText('No supplier item mapping'),
+  ).toHaveCount(0);
 });
