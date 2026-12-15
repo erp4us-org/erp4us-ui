@@ -9,8 +9,20 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { FormControl, FormRecord, ReactiveFormsModule } from '@angular/forms';
-import { LucideBan, LucidePencilLine, LucideSave } from '@lucide/angular';
+import {
+  FormArray,
+  FormControl,
+  FormGroup,
+  FormRecord,
+  ReactiveFormsModule,
+} from '@angular/forms';
+import {
+  LucideBan,
+  LucidePencilLine,
+  LucidePlus,
+  LucideSave,
+  LucideTrash2,
+} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -21,7 +33,17 @@ import {
   salesOrderChangeGrant,
   type OrderChange,
   type OrderCommandResult,
+  type OrderLineChange,
 } from './sales-order-command-api';
+import { fetchSalesJson, maxSalesOrderLines } from './sales-api';
+import {
+  canonicalPercent,
+  canonicalUnitPrice,
+  isQuotationPieces,
+  isQuotationRevision,
+  isQuotationSku,
+  type QuotationLineInput,
+} from './sales-quotation-api';
 import { Feedback } from './ui';
 
 export type ActionOrder = {
@@ -44,6 +66,19 @@ const failures = {
   Message
 >;
 const piecesPattern = /^(?:[1-9]\d{0,2}|1000)$/;
+type Product = {
+  sku: string;
+  revision: string;
+  name: string;
+  price_eur: string | null;
+};
+const newLine = () =>
+  new FormGroup({
+    product: new FormControl('', { nonNullable: true }),
+    pieces: new FormControl('', { nonNullable: true }),
+    price: new FormControl('', { nonNullable: true }),
+    discount: new FormControl('', { nonNullable: true }),
+  });
 const maxReason = 500;
 
 // Change (delivery date, quantities, removed lines) or cancel a draft or
@@ -55,7 +90,9 @@ const maxReason = 500;
     Feedback,
     LucideBan,
     LucidePencilLine,
+    LucidePlus,
     LucideSave,
+    LucideTrash2,
     ReactiveFormsModule,
   ],
   template: `
@@ -124,6 +161,85 @@ const maxReason = 500;
                 </label>
               }
             </div>
+          }
+          @for (added of added.controls; track added; let i = $index) {
+            @let id = 'sales-order-new-line-' + i;
+            <fieldset class="new-line" [formGroup]="added">
+              <legend>{{ t()('salesOrderNewLine') }} {{ i + 1 }}</legend>
+              <label [for]="id + '-product'">{{
+                t()('planningProduct')
+              }}</label>
+              <select [id]="id + '-product'" formControlName="product">
+                <option value="">{{ t()('quotationChooseProduct') }}</option>
+                @for (
+                  item of products();
+                  track item.sku + '@' + item.revision
+                ) {
+                  <option [value]="item.sku + '@' + item.revision">
+                    {{ item.sku }} · {{ item.name }} ({{ item.revision }})
+                    @if (item.price_eur) {
+                      · EUR {{ item.price_eur }}
+                    }
+                  </option>
+                }
+              </select>
+              <label [for]="id + '-pieces'">{{ t()('planningPieces') }}</label>
+              <input
+                [id]="id + '-pieces'"
+                formControlName="pieces"
+                inputmode="numeric"
+                autocomplete="off"
+              />
+              <label [for]="id + '-price'">{{
+                t()('quotationUnitPriceInput')
+              }}</label>
+              <input
+                [id]="id + '-price'"
+                formControlName="price"
+                inputmode="decimal"
+                autocomplete="off"
+                aria-describedby="sales-order-new-line-help"
+              />
+              <label [for]="id + '-discount'">{{
+                t()('quotationLineDiscountInput')
+              }}</label>
+              <input
+                [id]="id + '-discount'"
+                formControlName="discount"
+                inputmode="decimal"
+                autocomplete="off"
+              />
+              <button
+                type="button"
+                [disabled]="busy()"
+                (click)="removeNew(i)"
+                [attr.aria-label]="
+                  t()('quotationRemoveLine') +
+                  ' · ' +
+                  t()('salesOrderNewLine') +
+                  ' ' +
+                  (i + 1)
+                "
+              >
+                <svg lucideTrash2 aria-hidden="true"></svg
+                >{{ t()('quotationRemoveLine') }}
+              </button>
+            </fieldset>
+          }
+          @if (canAddLines()) {
+            <small id="sales-order-new-line-help">{{
+              t()('salesOrderNewLineHelp')
+            }}</small>
+            <button
+              type="button"
+              [disabled]="
+                busy() || order().lines.length + added.length >= maxLines
+              "
+              (click)="addNew()"
+            >
+              <svg lucidePlus aria-hidden="true"></svg
+              >{{ t()('quotationAddLine') }}
+            </button>
           }
         </fieldset>
         <button
@@ -219,6 +335,12 @@ export class SalesOrderActions {
   /** A command was saved, or the order is stale: read it again. */
   readonly saved = output();
   protected readonly maxReason = maxReason;
+  protected readonly maxLines = maxSalesOrderLines;
+  // New lines need the product catalog the quotation editor uses.
+  protected readonly canAddLines = this.api.canPlan;
+  protected readonly products = signal<Product[]>([]);
+  protected readonly added = new FormArray<ReturnType<typeof newLine>>([]);
+  private catalog: AbortController | null = null;
   private readonly permissions = computed(
     () => this.api.grant()?.permissions ?? [],
   );
@@ -251,6 +373,7 @@ export class SalesOrderActions {
         this.lifetime.abort();
         this.lifetime = new AbortController();
         this.retry = null;
+        this.catalog = null;
         this.mode.set(null);
         this.message.set(null);
         this.reset(order);
@@ -276,6 +399,77 @@ export class SalesOrderActions {
       );
     }
     this.reason.setValue('');
+    this.added.clear();
+  }
+
+  protected addNew() {
+    if (this.order().lines.length + this.added.length >= maxSalesOrderLines)
+      return;
+    this.added.push(newLine());
+    if (this.catalog) return;
+    // Read the catalog once per order view, when the first line is added.
+    const controller = new AbortController();
+    this.catalog = controller;
+    const lifetime = this.lifetime.signal;
+    lifetime.addEventListener('abort', () => controller.abort());
+    fetchSalesJson<Product[]>(
+      '/v1/manufacturing/products',
+      this.api.requestHeaders(),
+      controller.signal,
+    ).then(
+      (products) => {
+        if (!controller.signal.aborted)
+          this.products.set(
+            Array.isArray(products) ? products.slice(0, 500) : [],
+          );
+      },
+      () => {
+        if (!controller.signal.aborted) {
+          this.catalog = null;
+          this.message.set('unavailable');
+        }
+      },
+    );
+  }
+
+  protected removeNew(index: number) {
+    this.added.removeAt(index);
+  }
+
+  private newLines(): QuotationLineInput[] | null {
+    const lines: QuotationLineInput[] = [];
+    for (const value of this.added.getRawValue()) {
+      const [sku = '', revision = ''] = value.product.split('@');
+      const pieces = value.pieces.trim();
+      const priceText = value.price.trim();
+      const discountText = value.discount.trim();
+      const price = priceText ? canonicalUnitPrice(priceText) : null;
+      const discount = discountText ? canonicalPercent(discountText) : null;
+      if (
+        !isQuotationSku(sku) ||
+        !isQuotationRevision(revision) ||
+        !isQuotationPieces(pieces) ||
+        (priceText && price === null) ||
+        (discountText && discount === null)
+      )
+        return null;
+      lines.push({
+        sku,
+        product_revision: revision,
+        quantity: { value: pieces, unit: 'EA' },
+        ...(price !== null
+          ? {
+              unit_price: {
+                amount: price,
+                currency: 'EUR' as const,
+                per: { value: '1' as const, unit: 'EA' as const },
+              },
+            }
+          : {}),
+        ...(discount !== null ? { discount_percent: discount } : {}),
+      });
+    }
+    return lines;
   }
 
   protected open(mode: 'change' | 'cancel') {
@@ -300,7 +494,13 @@ export class SalesOrderActions {
         id: line.id,
         pieces: (quantities[line.id] ?? '').trim(),
       }));
+    const added = this.newLines();
+    if (!added) {
+      this.message.set('salesOrderNewLineInvalid');
+      return;
+    }
     const linesChanged =
+      added.length > 0 ||
       kept.length !== order.lines.length ||
       kept.some(
         (line) =>
@@ -309,9 +509,11 @@ export class SalesOrderActions {
       );
     // Sales takes the whole line set, so every kept line must be in range
     // once lines are sent; a date-only change leaves the lines untouched.
+    const count = kept.length + added.length;
     if (
       (linesChanged &&
-        (!kept.length ||
+        (count === 0 ||
+          count > maxSalesOrderLines ||
           !kept.every((line) => piecesPattern.test(line.pieces)))) ||
       (date !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(date))
     ) {
@@ -320,7 +522,9 @@ export class SalesOrderActions {
     }
     const change: OrderChange = {
       ...(date && date !== order.deliveryDate ? { deliveryDate: date } : {}),
-      ...(linesChanged ? { lines: kept } : {}),
+      ...(linesChanged
+        ? { lines: [...kept, ...added] as OrderLineChange[] }
+        : {}),
     };
     if (!change.deliveryDate && !change.lines) {
       this.message.set('salesOrderChangeNothing');

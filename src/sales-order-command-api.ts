@@ -1,10 +1,14 @@
 import { readBoundedJson } from './bounded-json';
 import { decodeSalesOrder, requestSales } from './sales-api';
+import type { QuotationLineInput } from './sales-quotation-api';
 
 export const salesOrderChangeGrant = 'sales.order.change';
 export const salesOrderCancelGrant = 'sales.order.cancel';
 
-export type OrderLineChange = { id: string; pieces: string };
+// A kept line by ID with its new quantity, or a new line priced like a
+// quotation line (catalog price unless overridden).
+export type OrderLineChange =
+  { id: string; pieces: string } | QuotationLineInput;
 export type OrderChange = {
   deliveryDate?: string;
   // The complete line set to keep; lines left out are removed by Sales.
@@ -72,10 +76,11 @@ export function changeSalesOrder(
       ...(change.deliveryDate ? { delivery_date: change.deliveryDate } : {}),
       ...(change.lines
         ? {
-            lines: change.lines.map((line) => ({
-              id: line.id,
-              quantity: { value: line.pieces, unit: 'EA' },
-            })),
+            lines: change.lines.map((line) =>
+              'id' in line
+                ? { id: line.id, quantity: { value: line.pieces, unit: 'EA' } }
+                : line,
+            ),
           }
         : {}),
     },
