@@ -257,7 +257,7 @@ test('real API: a failed read can be retried for the registered article', async 
   if (!id) throw new Error('Registration did not navigate to the article.');
 
   let attempts = 0;
-  await page.route('**/v1/articles/*', (route) => {
+  await page.route(`**/v1/articles/${id}`, (route) => {
     attempts += 1;
     return attempts === 1 ? route.fulfill({ status: 503 }) : route.continue();
   });

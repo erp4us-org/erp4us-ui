@@ -112,12 +112,13 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
   await goal.fill('Browse customers');
   await goal.press('Enter');
   await expect(page).toHaveURL(`${catalog}&role=customer`);
-  const role = main.getByLabel('Role', { exact: true });
-  const query = main.getByRole('searchbox', { name: 'Partner code or name' });
+  // Search, role and sort for this page live in the central search.
   const table = main.getByRole('table');
-  await query.fill(partnerName);
-  await query.press('Enter');
-  await main.getByLabel('Sort by').selectOption({ label: 'Name' });
+  await searchPage(page, partnerName);
+  await (await openPageFilters(page))
+    .getByLabel('Sort by')
+    .selectOption({ label: 'Name' });
+  await closeWorkspaceSearch(page);
   await expect(table.getByRole('link')).toHaveText([
     partnerCode(27),
     ...Array.from({ length: 24 }, (_, index) => partnerCode(index + 1)),
@@ -142,10 +143,12 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
     path: testInfo.outputPath('catalog-customers-desktop.png'),
   });
 
-  await role.selectOption('supplier');
-  await expect(page).toHaveURL(`${catalog}&role=supplier`);
-  await query.fill(codePrefix.toLowerCase());
-  await query.press('Enter');
+  await (await openPageFilters(page))
+    .getByLabel('Role', { exact: true })
+    .selectOption('supplier');
+  await expect(page).toHaveURL(/[?&]role=supplier(?:&|$)/);
+  await closeWorkspaceSearch(page);
+  await searchPage(page, codePrefix.toLowerCase());
   await expect(table.getByRole('link')).toHaveText([partnerCode(27)]);
   await table.getByRole('link').click();
   await expect(
@@ -270,4 +273,9 @@ import {
   selectCompanyScope,
   selectNovaMotion,
 } from './support/workspace-preferences';
-import { openWorkspaceSearch } from './support/workspace-search';
+import {
+  closeWorkspaceSearch,
+  openPageFilters,
+  openWorkspaceSearch,
+  searchPage,
+} from './support/workspace-search';

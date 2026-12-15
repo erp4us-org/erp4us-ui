@@ -76,12 +76,13 @@ test('real API: keyboard registration, duplicate recovery and retrieval after re
   await page
     .getByRole('button', { name: 'Use for this session' })
     .press('Enter');
+  // After sign-in the same Article link reads the record again.
   await openProductsPage(page);
-  await page.getByLabel('Article ID').fill(id);
-  await page.getByRole('button', { name: 'Retrieve article' }).press('Enter');
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Article retrieved.' }),
-  ).toBeVisible();
+  await page.evaluate((path) => {
+    history.pushState(null, '', path);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, new URL(detailUrl).pathname + new URL(detailUrl).search);
+  await expect(page).toHaveURL((url) => url.pathname.endsWith(id));
   await expect(
     page.getByRole('definition').filter({ hasText: sku }),
   ).toBeVisible();

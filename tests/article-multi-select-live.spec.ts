@@ -5,6 +5,7 @@ import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
+import { openArticleTab } from './support/workspace-search';
 
 const optIn = { 'X-Erp4us-Classification-Multi-Select': 'true' };
 const classes = '/products/classifications';
@@ -221,6 +222,7 @@ print(json.dumps({
   });
   const writer = await context.newPage();
   await signIn(writer, detail, assigner);
+  await openArticleTab(writer, 'Classification');
   await writer
     .getByRole('button', { name: 'Edit nominal assignment' })
     .press('Enter');

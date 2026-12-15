@@ -110,11 +110,13 @@ print(json.dumps({
   await table.getByRole('link', { name: source.sku }).press('Enter');
   const detail = `/products/${source.id}?${scopeQuery}`;
   await expect(page).toHaveURL(detail);
-  const openManagement = () =>
-    main
+  const openManagement = async () => {
+    await openArticleTab(page, 'Management and images');
+    await main
       .locator('summary')
       .getByText('Article management and image', { exact: true })
       .press('Enter');
+  };
   await openManagement();
   const policy = main.getByRole('region', {
     name: 'Lifecycle and company policy',
@@ -392,4 +394,4 @@ import {
   selectCompanyScope,
   selectNovaMotion,
 } from './support/workspace-preferences';
-import { openWorkspaceSearch } from './support/workspace-search';
+import { openArticleTab, openWorkspaceSearch } from './support/workspace-search';

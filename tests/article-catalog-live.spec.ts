@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { connectStockReader } from './support/stock-threshold-signin';
+import { enterWorkspaceGoal } from './support/workspace-search';
 import {
   openProductsPage,
   selectCompanyScope,
@@ -88,10 +89,11 @@ print(json.dumps({
   });
   expect(rival.status()).toBe(201);
 
+  // Browsing reads the Article catalog with its traits.
   const listRead = page.waitForResponse(
     (response) =>
-      new URL(response.url()).pathname === '/v1/articles' &&
-      response.request().method() === 'GET',
+      new URL(response.url()).pathname === '/v1/articles:catalog' &&
+      response.request().method() === 'POST',
   );
   await page
     .getByRole('link', { name: 'Products', exact: true })
@@ -101,7 +103,9 @@ print(json.dumps({
   await expect(
     main.getByRole('table', { name: 'Article catalog' }),
   ).toBeVisible();
-  const goal = page.getByRole('banner').getByRole('textbox');
+  // On the catalog page the search filters that page; search from the record.
+  await page.goBack();
+  await expect(page).toHaveURL(detail);
   const allResults = page.getByRole('link', { name: 'Show all results' });
   const articleType = main.getByRole('link', { name: 'Articles', exact: true });
   const articleResults = main.getByRole('region', {
@@ -125,7 +129,7 @@ print(json.dumps({
       page.waitForResponse((response) => {
         const request = response.request();
         return (
-          new URL(response.url()).pathname === '/v1/articles:search-page' &&
+          new URL(response.url()).pathname === '/v1/articles:catalog' &&
           request.method() === 'POST' &&
           request.postDataJSON().query === query &&
           request.postDataJSON().sort === 'name'
@@ -136,21 +140,20 @@ print(json.dumps({
     expect(response.status(), 'Master Data name-sorted search').toBe(200);
     expect(response.request().postDataJSON()).toEqual({
       query,
+      filters: {},
+      after: null,
       sort: 'name',
       limit: pageSize,
-      after: null,
     });
     await expect(page).toHaveURL(/[?&]articleSort=name(?:&|$)/);
   };
-  await goal.fill('motor');
-  await goal.press('Enter');
+  await enterWorkspaceGoal(page, 'motor');
   await showArticles();
   await expect(table).toContainText(/motor/i);
   await page.screenshot({ path: testInfo.outputPath('catalog-motor.png') });
 
   const exactQuery = sku.toLowerCase();
-  await goal.fill(exactQuery);
-  await goal.press('Enter');
+  await enterWorkspaceGoal(page, exactQuery);
   await showArticles();
   await sortByName(exactQuery);
   // An eligible exact SKU precedes even a match with an earlier binary name.
@@ -174,8 +177,7 @@ print(json.dumps({
   await selectNovaMotion(scope);
   await expect(rows.first()).toHaveText(sku);
 
-  await goal.fill(motorQuery);
-  await goal.press('Enter');
+  await enterWorkspaceGoal(page, motorQuery);
   await showArticles();
   await expect(main.getByText(motorQuery, { exact: true })).toBeVisible();
   // A fresh search starts in relevance order. Select name for this query too.

@@ -76,9 +76,16 @@ export async function applyPageFilters(page: Page) {
 }
 
 export async function openArticleTab(page: Page, name: string | RegExp) {
-  const tab = page
-    .getByRole('navigation', { name: /^(Article sections|Artikelbereiche)$/ })
-    .getByRole('link', { name, exact: typeof name === 'string' });
+  const sections = page.getByRole('navigation', {
+    name: /^(Article sections|Artikelbereiche)$/,
+  });
+  // Narrow viewports start with the section list collapsed.
+  const toggle = sections.locator('button[aria-expanded="false"]');
+  if (await toggle.count()) await toggle.click();
+  const tab = sections.getByRole('link', {
+    name,
+    exact: typeof name === 'string',
+  });
   await tab.click();
   await expect(tab).toHaveAttribute('aria-current', 'location');
 }
