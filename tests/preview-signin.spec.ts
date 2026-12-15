@@ -25,6 +25,8 @@ import {
 import { openWorkspaceSearch } from './support/workspace-search';
 
 test.use({ ignoreHTTPSErrors: true }); // Only for the locally generated preview certificate.
+// A stuck action fails with its locator instead of the whole test timing out.
+test.use({ actionTimeout: 30000 });
 
 const execution = process.env.ERP4US_EXECUTION_E2E === '1';
 const origin = execution ? 'http://127.0.0.1:14200' : 'http://127.0.0.1:4200';
