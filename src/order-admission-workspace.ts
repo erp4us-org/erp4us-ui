@@ -117,11 +117,6 @@ type Snapshot = {
     dt {
       font-weight: 600;
     }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2);
-    }
     select {
       display: block;
       max-width: 100%;

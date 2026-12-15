@@ -101,11 +101,6 @@ import {
       display: block;
       max-inline-size: 100%;
     }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2);
-    }
   `,
 })
 export class PartialWarehousePicker {

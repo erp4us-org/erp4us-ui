@@ -287,12 +287,6 @@ const writeFailures = {
       margin-block-start: var(--space-3);
       padding-block-start: var(--space-2);
     }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2);
-      margin-block: var(--space-2);
-    }
   `,
 })
 export class OrderShipping {

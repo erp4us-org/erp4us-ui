@@ -295,12 +295,6 @@ const newLine = () =>
     .partial-line button {
       justify-self: start;
     }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--space-2);
-    }
   `,
 })
 export class PartialOrderDraft {

@@ -347,9 +347,6 @@ const maxReason = 500;
       align-items: center;
       gap: var(--space-1);
     }
-    .code {
-      color: var(--muted);
-    }
     textarea {
       inline-size: min(100%, 40rem);
     }
