@@ -1,0 +1,337 @@
+import { expect, test, type Page, type Route } from '@playwright/test';
+import { openFixtureWorkspace, scope } from './walkthrough/fixture';
+
+// Purchasing for a confirmed Sales order (erp4us#660). Synthetic data only.
+const orderId = '00000000-0000-4000-8000-000000000501';
+const lineIds = [
+  '00000000-0000-4000-8000-000000000511',
+  '00000000-0000-4000-8000-000000000512',
+];
+const supplier = {
+  id: '00000000-0000-4000-8000-000000000521',
+  code: 'SUP-DRIVES',
+  name: 'Synthetic Drive Works',
+};
+const ea = (value: string) => ({ value, unit: 'EA' });
+const eur = (amount: string) => ({ amount, currency: 'EUR' });
+const salesLine = (id: string, sku: string, pieces: string) => ({
+  id,
+  sku,
+  product_revision: 'A',
+  name: sku === 'NM-1000' ? 'Linear module' : 'Frame kit',
+  quantity: ea(pieces),
+  unit_price: { ...eur('100'), per: ea('1') },
+  net: eur(`${+pieces * 100}.00`),
+});
+const order = {
+  id: orderId,
+  status: 'confirmed',
+  revision: 2,
+  customer: {
+    id: '00000000-0000-4000-8000-000000000531',
+    revision: 1,
+    name: 'Atlas Handling Technologies GmbH',
+    code: 'CUS-ATLAS',
+    profile: {},
+  },
+  currency: 'EUR',
+  lines: [
+    salesLine(lineIds[0], 'NM-1000', '2'),
+    salesLine(lineIds[1], 'NM-2000', '3'),
+  ],
+  subtotal: eur('500.00'),
+  total: eur('500.00'),
+};
+const part = (
+  sku: string,
+  line: string,
+  counts: Record<string, string | null>,
+) => ({
+  sku,
+  product_revision: 'A',
+  line_ids: [line],
+  needed: ea(counts.needed!),
+  in_stock: counts.in_stock === null ? null : ea(counts.in_stock!),
+  available: ea(counts.available!),
+  reserved: ea(counts.reserved!),
+  drafted: ea(counts.drafted!),
+  ordered: ea(counts.ordered!),
+  missing: ea(counts.missing!),
+});
+const purchaseLine = {
+  sku: 'NM-1000',
+  product_revision: 'A',
+  name: 'Linear module',
+  quantity: ea('2'),
+  unit_price: { ...eur('2400'), per: ea('1') },
+  net: eur('4800.00'),
+  lead_time_days: 21,
+};
+const draft = {
+  purchase_order_id: '00000000-0000-4000-8000-000000000541',
+  purchase_order_number: null,
+  sales_order_id: orderId,
+  revision: 1,
+  state: 'draft',
+  supplier,
+  currency: 'EUR',
+  total: eur('4800.00'),
+  expected_date: '2027-01-05',
+  overdue: false,
+  lines: [{ ...purchaseLine, line_id: '00000000-0000-4000-8000-000000000542' }],
+  created_at: '2026-12-15T09:30:00Z',
+  issued_at: null,
+  cancellation: null,
+};
+const issued = {
+  ...draft,
+  purchase_order_number: 'PO-00000042',
+  revision: 2,
+  state: 'issued',
+  expected_date: '2027-01-06',
+  overdue: true,
+  issued_at: '2026-12-16T08:00:00Z',
+};
+const all = [
+  'sales.order.read',
+  'procurement.purchase-order.read',
+  'inventory.reservation.read',
+  'master-data.article.read',
+  'master-data.partner.read',
+  'procurement.purchase-order.draft.write',
+  'procurement.purchase-order.issue',
+];
+const detail = `/sales/orders/${orderId}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
+const visit = (page: Page, path: string) =>
+  page.evaluate((target) => {
+    history.pushState(null, '', target);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, path);
+
+async function serve(page: Page, baseURL: string | undefined, grants = all) {
+  const state = {
+    drafted: false,
+    orders: [] as unknown[],
+    posts: [] as { path: string; body: Record<string, unknown> }[],
+    answers: [] as ((route: Route) => Promise<void>)[],
+    proposalReads: 0,
+  };
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    grants,
+    (route, url) => {
+      const method = route.request().method();
+      const path = url.pathname;
+      if (method === 'GET' && path === '/v1/sales/order-directory')
+        return route.fulfill({
+          json: {
+            items: [{ order_number: 'SO-00000501', order }],
+            next_after: null,
+          },
+        });
+      if (
+        method === 'GET' &&
+        path === `/v1/procurement/sales-orders/${orderId}/availability`
+      )
+        return route.fulfill({
+          json: {
+            sales_order_id: orderId,
+            order_state: 'active',
+            sales_revision: 2,
+            blocked: false,
+            parts: [
+              part('NM-1000', lineIds[0], {
+                needed: '2',
+                in_stock: null,
+                available: '0',
+                reserved: '0',
+                drafted: state.drafted ? '2' : '0',
+                ordered: '0',
+                missing: state.drafted ? '0' : '2',
+              }),
+              part('NM-2000', lineIds[1], {
+                needed: '3',
+                in_stock: '4',
+                available: '0',
+                reserved: '1',
+                drafted: '0',
+                ordered: '0',
+                missing: '2',
+              }),
+            ],
+          },
+        });
+      if (
+        method === 'GET' &&
+        path === `/v1/procurement/sales-orders/${orderId}/purchase-proposal`
+      ) {
+        state.proposalReads += 1;
+        return route.fulfill({
+          json: {
+            sales_order_id: orderId,
+            sales_revision: 2,
+            purchase_orders: [
+              {
+                supplier,
+                currency: 'EUR',
+                expected_date: '2027-01-05',
+                total: eur('4800.00'),
+                lines: [purchaseLine],
+              },
+            ],
+            unresolved: [
+              {
+                sku: 'NM-2000',
+                product_revision: 'A',
+                name: 'Frame kit',
+                missing: ea('2'),
+                reason: 'no_preferred_supplier',
+              },
+            ],
+          },
+        });
+      }
+      if (
+        method === 'GET' &&
+        path === '/v1/procurement/order-purchase-orders'
+      ) {
+        expect(url.searchParams.get('sales_order_id')).toBe(orderId);
+        return route.fulfill({
+          json: { items: state.orders, next_cursor: null },
+        });
+      }
+      if (method === 'POST' && path.startsWith('/v1/procurement/')) {
+        state.posts.push({ path, body: route.request().postDataJSON() });
+        const answer = state.answers.shift();
+        return answer ? answer(route) : route.fulfill({ status: 500 });
+      }
+      return undefined;
+    },
+  );
+  return { state, unexpected };
+}
+
+test('fixture: what is missing, proposal, drafts with retry, issue and a stale cancellation', async ({
+  page,
+  baseURL,
+}) => {
+  const { state, unexpected } = await serve(page, baseURL);
+  await visit(page, detail);
+  const main = page.getByRole('main');
+  const missing = main.getByRole('table', { name: 'What is missing' });
+  await expect(missing.getByRole('row')).toHaveCount(3);
+  const first = missing.getByRole('row', { name: /NM-1000/ });
+  await expect(first).toContainText('not tracked');
+  await expect(first.getByRole('cell').last()).toHaveText('2');
+  await expect(main).toContainText(
+    'No purchase orders were raised for this order.',
+  );
+
+  await main.getByRole('button', { name: 'Order the missing parts' }).click();
+  const proposal = main.getByRole('article', { name: 'Synthetic Drive Works' });
+  await expect(proposal).toContainText('Expected: Jan 5, 2027');
+  await expect(proposal).toContainText('Total: EUR 4,800.00');
+  await expect(proposal).toContainText(
+    '2 EA × NM-1000 · Linear module · Unit price EUR 2,400.00',
+  );
+  await expect(proposal).toContainText('Lead time 21 days');
+  await expect(main).toContainText(
+    'NM-2000 · Frame kit · 2 EA: No preferred supplier on the article',
+  );
+  expect(state.posts).toHaveLength(0);
+
+  const create = main.getByRole('button', {
+    name: 'Create draft purchase orders',
+  });
+  state.answers.push((route) => route.fulfill({ status: 503 }));
+  await create.click();
+  await expect(main).toContainText('Procurement did not confirm the result.');
+  state.answers.push((route) => {
+    state.drafted = true;
+    state.orders = [draft];
+    return route.fulfill({
+      status: 201,
+      json: {
+        sales_order_id: orderId,
+        command_id: state.posts[1].body['command_id'],
+        purchase_orders: [draft],
+        unresolved: [],
+      },
+    });
+  });
+  await create.click();
+  await expect(create).toHaveCount(0);
+  await expect(first.getByRole('cell').last()).toHaveText('0');
+  expect(state.posts.map(({ path }) => path)).toEqual([
+    `/v1/procurement/sales-orders/${orderId}/purchase-orders`,
+    `/v1/procurement/sales-orders/${orderId}/purchase-orders`,
+  ]);
+  expect(state.posts[1].body).toEqual(state.posts[0].body);
+  expect(state.posts[0].body).toEqual({
+    command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+  });
+
+  const list = main.getByRole('list', {
+    name: 'Purchase orders for this order',
+  });
+  await expect(list).toContainText('Draft · Synthetic Drive Works');
+  await list.getByRole('button', { name: 'Issue' }).click();
+  state.answers.push((route) => {
+    state.orders = [issued];
+    return route.fulfill({ json: issued });
+  });
+  await list.getByRole('button', { name: 'Issue this purchase order' }).click();
+  await expect(list).toContainText('PO-00000042');
+  await expect(list).toContainText('Overdue');
+  expect(state.posts[2]).toEqual({
+    path: `/v1/procurement/order-purchase-orders/${draft.purchase_order_id}/issue`,
+    body: {
+      command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      expected_revision: 1,
+    },
+  });
+
+  await list.getByRole('button', { name: 'Cancel', exact: true }).click();
+  const cancel = list.getByRole('button', {
+    name: 'Cancel this purchase order',
+  });
+  await cancel.click();
+  await expect(main).toContainText('Enter a reason of at most 500 characters');
+  await list.getByLabel('Reason').fill('Supplier cannot deliver');
+  state.answers.push((route) => route.fulfill({ status: 409 }));
+  await cancel.click();
+  await expect(main).toContainText(
+    'The purchase order changed in the meantime.',
+  );
+  expect(state.posts[3].body).toEqual({
+    command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    expected_revision: 2,
+    reason: 'Supplier cannot deliver',
+  });
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: without draft, issue and lookup grants the section stays read-only', async ({
+  page,
+  baseURL,
+}) => {
+  const { state, unexpected } = await serve(page, baseURL, [
+    'sales.order.read',
+    'procurement.purchase-order.read',
+    'inventory.reservation.read',
+  ]);
+  await visit(page, detail);
+  const main = page.getByRole('main');
+  await expect(
+    main.getByRole('table', { name: 'What is missing' }).getByRole('row'),
+  ).toHaveCount(3);
+  await expect(
+    main.getByRole('button', { name: 'Order the missing parts' }),
+  ).toHaveCount(0);
+  await expect(main).toContainText(
+    'Proposing purchase orders also needs article and partner read access.',
+  );
+  expect(state.proposalReads).toBe(0);
+  expect(unexpected).toEqual([]);
+});
