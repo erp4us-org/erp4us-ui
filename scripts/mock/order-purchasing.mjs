@@ -1,0 +1,249 @@
+// Purchasing for a confirmed Sales order (erp4us#660) in the NovaMotion
+// simulation: availability, the proposal per preferred supplier, drafts,
+// and issue or cancellation of the order purchase orders. Synthetic only.
+const root = '/v1/procurement';
+const id = (number) =>
+  `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
+const ea = (value) => ({ value: String(value), unit: 'EA' });
+const eur = (amount) => ({ amount, currency: 'EUR' });
+
+export const orderPurchasingPermissions = [
+  'procurement.purchase-order.draft.write',
+  'procurement.purchase-order.issue',
+];
+
+export function orderPurchasingPermission(method, path) {
+  if (
+    !path.startsWith(`${root}/sales-orders/`) &&
+    !path.startsWith(`${root}/order-purchase-orders`)
+  )
+    return null;
+  const read = ['procurement.purchase-order.read'];
+  if (method === 'GET') {
+    if (path.endsWith('/availability'))
+      return [...read, 'inventory.reservation.read'];
+    if (path.endsWith('/purchase-proposal'))
+      return [
+        ...read,
+        'inventory.reservation.read',
+        'master-data.article.read',
+        'master-data.partner.read',
+      ];
+    return read;
+  }
+  if (path.endsWith('/purchase-orders'))
+    return [
+      ...read,
+      'inventory.reservation.read',
+      'master-data.article.read',
+      'master-data.partner.read',
+      'procurement.purchase-order.draft.write',
+    ];
+  return [...read, 'procurement.purchase-order.issue'];
+}
+
+/** `order` is the confirmed multi-line Sales order of the scenario; the
+ * first line has a preferred supplier and price, the second has none. */
+export function createOrderPurchasingScenario(order, supplier, today) {
+  const [bought, unpriced] = order.lines;
+  const reserved = 2;
+  const price = '92';
+  const lead = 14;
+  const purchaseOrders = [];
+  const commands = new Map();
+  let sequence = 900;
+  const addDays = (days) =>
+    new Date(Date.parse(`${today}T00:00:00Z`) + days * 864e5)
+      .toISOString()
+      .slice(0, 10);
+  const counted = (state) =>
+    purchaseOrders
+      .filter((entry) => entry.state === state)
+      .reduce((sum, entry) => sum + Number(entry.lines[0].quantity.value), 0);
+  const missingBought = () =>
+    Math.max(
+      0,
+      Number(bought.quantity.value) -
+        reserved -
+        counted('draft') -
+        counted('issued'),
+    );
+  const availability = () => ({
+    sales_order_id: order.id,
+    order_state: 'active',
+    sales_revision: order.revision,
+    blocked: false,
+    parts: [
+      {
+        sku: bought.sku,
+        product_revision: bought.product_revision,
+        line_ids: [bought.id],
+        needed: ea(bought.quantity.value),
+        in_stock: ea(12),
+        available: ea(4),
+        reserved: ea(reserved),
+        drafted: ea(counted('draft')),
+        ordered: ea(counted('issued')),
+        missing: ea(missingBought()),
+      },
+      {
+        sku: unpriced.sku,
+        product_revision: unpriced.product_revision,
+        line_ids: [unpriced.id],
+        needed: ea(unpriced.quantity.value),
+        in_stock: null,
+        available: ea(0),
+        reserved: ea(0),
+        drafted: ea(0),
+        ordered: ea(0),
+        missing: ea(unpriced.quantity.value),
+      },
+    ],
+  });
+  const line = (pieces) => ({
+    sku: bought.sku,
+    product_revision: bought.product_revision,
+    name: bought.name,
+    quantity: ea(pieces),
+    unit_price: { ...eur(price), per: ea(1) },
+    net: eur((pieces * Number(price)).toFixed(2)),
+    lead_time_days: lead,
+  });
+  const proposal = () => {
+    const pieces = missingBought();
+    return {
+      sales_order_id: order.id,
+      sales_revision: order.revision,
+      purchase_orders: pieces
+        ? [
+            {
+              supplier,
+              currency: 'EUR',
+              expected_date: addDays(lead),
+              total: eur((pieces * Number(price)).toFixed(2)),
+              lines: [line(pieces)],
+            },
+          ]
+        : [],
+      unresolved: [
+        {
+          sku: unpriced.sku,
+          product_revision: unpriced.product_revision,
+          name: unpriced.name,
+          missing: ea(unpriced.quantity.value),
+          reason: 'no_purchase_price',
+        },
+      ],
+    };
+  };
+  const view = (entry) => ({
+    ...entry,
+    overdue: entry.state === 'issued' && entry.expected_date < today,
+  });
+  const find = (path) =>
+    purchaseOrders.find((entry) =>
+      path.startsWith(
+        `${root}/order-purchase-orders/${entry.purchase_order_id}`,
+      ),
+    );
+
+  return (method, path, query, body) => {
+    const own = path.startsWith(`${root}/sales-orders/${order.id}/`);
+    if (path.startsWith(`${root}/sales-orders/`) && !own)
+      return {
+        status: 404,
+        json: { type: 'about:blank', title: 'Not Found', status: 404 },
+      };
+    if (method === 'GET' && path.endsWith('/availability'))
+      return { status: 200, json: availability() };
+    if (method === 'GET' && path.endsWith('/purchase-proposal'))
+      return { status: 200, json: proposal() };
+    if (method === 'POST' && own && path.endsWith('/purchase-orders')) {
+      const saved = commands.get(body?.command_id);
+      if (saved) return { status: 200, json: saved };
+      const created = proposal().purchase_orders.map((proposed) => {
+        sequence += 1;
+        const entry = {
+          purchase_order_id: id(sequence),
+          purchase_order_number: null,
+          sales_order_id: order.id,
+          revision: 1,
+          state: 'draft',
+          supplier: proposed.supplier,
+          currency: 'EUR',
+          total: proposed.total,
+          expected_date: proposed.expected_date,
+          lines: proposed.lines.map((entryLine, index) => ({
+            ...entryLine,
+            line_id: id(sequence * 10 + index),
+          })),
+          created_at: `${today}T09:00:00Z`,
+          issued_at: null,
+          cancellation: null,
+        };
+        purchaseOrders.push(entry);
+        return view(entry);
+      });
+      const result = {
+        sales_order_id: order.id,
+        command_id: body?.command_id,
+        purchase_orders: created,
+        unresolved: proposal().unresolved,
+      };
+      commands.set(body?.command_id, result);
+      return { status: 201, json: result };
+    }
+    if (method === 'GET' && path === `${root}/order-purchase-orders`) {
+      const overdue = query.get('overdue') === 'true';
+      const salesOrder = query.get('sales_order_id');
+      const after = query.get('after') ?? '';
+      const items = purchaseOrders
+        .map(view)
+        .filter(
+          (entry) =>
+            entry.purchase_order_id > after &&
+            (!overdue || entry.overdue) &&
+            (!salesOrder || entry.sales_order_id === salesOrder),
+        );
+      return { status: 200, json: { items, next_cursor: null } };
+    }
+    const entry = find(path);
+    if (!entry)
+      return {
+        status: 404,
+        json: { type: 'about:blank', title: 'Not Found', status: 404 },
+      };
+    if (method === 'GET') return { status: 200, json: view(entry) };
+    if (body?.expected_revision !== entry.revision)
+      return {
+        status: 409,
+        json: { type: 'about:blank', title: 'Conflict', status: 409 },
+      };
+    if (path.endsWith('/issue') && entry.state === 'draft') {
+      sequence += 1;
+      Object.assign(entry, {
+        state: 'issued',
+        revision: entry.revision + 1,
+        purchase_order_number: `PO-${String(sequence).padStart(8, '0')}`,
+        expected_date: addDays(lead),
+        issued_at: `${today}T10:00:00Z`,
+      });
+      return { status: 200, json: view(entry) };
+    }
+    if (path.endsWith('/cancellation') && entry.state !== 'cancelled') {
+      Object.assign(entry, {
+        state: 'cancelled',
+        revision: entry.revision + 1,
+        cancellation: {
+          reason: String(body?.reason ?? ''),
+          cancelled_at: `${today}T11:00:00Z`,
+        },
+      });
+      return { status: 200, json: view(entry) };
+    }
+    return {
+      status: 409,
+      json: { type: 'about:blank', title: 'Conflict', status: 409 },
+    };
+  };
+}

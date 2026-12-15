@@ -380,6 +380,12 @@ Sales orders hold 1–50 lines since [Backend #657](https://github.com/erp4us-or
 - **Per-line work:** reservation and shipment open per line from the lines table. Allocation and execution stay limited to single-line orders.
 - **Change and cancel:** with `sales.order.change`, **Change order** sends the delivery date, the quantities and removed lines. With `sales.order.cancel`, **Cancel order** sends a reason. Both use the loaded revision and a command ID that only a retry of the same command reuses; the page then reads the order again.
 - **Mock sandbox:** the `normal` scenario adds the synthetic orders `SO-00000002` (several lines) and `SO-00000003` (cancelled).
+- **What is missing:** with `procurement.purchase-order.read` and `inventory.reservation.read`, a confirmed order shows Procurement's availability per part ([Backend #660](https://github.com/erp4us-org/erp4us/pull/660)).
+  - **Order the missing parts** reads the proposal per preferred supplier and lists unresolved parts with their reason.
+  - **Create draft purchase orders** saves it by command ID.
+  - The order's purchase orders can be issued or cancelled on their revision.
+  - **Purchase orders** lists the purchase orders raised for Sales orders, with **Overdue only**.
+  - The mock scenario `order-purchasing` adds the draft and issue grants and walks `SO-00000002` through the flow; other scenarios show it read-only.
 
 The [combined Sales directory contract from Backend #597](https://github.com/erp4us-org/erp4us/blob/23f001dcd93d58f73486540f0842e2a88fd8648f/contracts/sales-order-directory-v1.md) supports one exact reference at a time: order number, captured customer code, customer ID, line SKU or technical order ID. Browse both order kinds and continue with the owner's cursor. With `master-data.partner.read`, use **Find customer** and choose a current catalog match by code and name. The resulting order search uses that customer's exact ID; the orders still show their saved customer and product snapshots. The same discovery works when choosing a customer for a draft. Enter the exact number `SO-00000001` or the explicit goal `Find sales orders SO-00000001` (`Kundenaufträge finden` in German) in Workspace to open that same search. If Sales reports an ambiguous number, no record is selected; refine by another known reference or browse and open the intended order. Browser Back from a result rereads the same criteria and page in the unchanged session and scope.
 

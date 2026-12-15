@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 
@@ -240,6 +241,9 @@ test('fixture: what is missing, proposal, drafts with retry, issue and a stale c
     'NM-2000 · Frame kit · 2 EA: No preferred supplier on the article',
   );
   expect(state.posts).toHaveLength(0);
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
 
   const create = main.getByRole('button', {
     name: 'Create draft purchase orders',
@@ -396,4 +400,57 @@ test('fixture: purchase orders for Sales orders page by cursor and filter overdu
     '?limit=50&overdue=true',
   ]);
   expect(unexpected).toEqual([]);
+});
+
+test('mock profile: order the missing parts of SO-00000002 in the sandbox', async ({
+  page,
+}) => {
+  test.skip(
+    process.env.ERP4US_STOCK_RUN_MOCK_E2E !== '1',
+    'Run with npm run start:mock.',
+  );
+  await page.goto('/__mock');
+  await page
+    .getByRole('combobox', { name: 'Scenario', exact: true })
+    .selectOption('order-purchasing');
+  await page.getByRole('button', { name: 'Apply and reset' }).click();
+  await expect(
+    page.getByRole('link', {
+      name: 'Open SO-00000002 and order the missing parts',
+    }),
+  ).toBeVisible();
+  await page.goto('/sales/orders');
+  const main = page.getByRole('main');
+  await main.getByRole('link', { name: 'Workspace access' }).click();
+  await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
+  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  await main.getByRole('link', { name: 'SO-00000002' }).click();
+  const missing = main.getByRole('table', { name: 'What is missing' });
+  await expect(
+    missing
+      .getByRole('row', { name: /NM-MOTOR-24/ })
+      .getByRole('cell')
+      .last(),
+  ).toHaveText('4');
+  await main.getByRole('button', { name: 'Order the missing parts' }).click();
+  await expect(
+    main.getByRole('article', { name: 'VectorDrive Components GmbH' }),
+  ).toContainText('4 EA × NM-MOTOR-24');
+  await expect(main).toContainText('No purchase price on the article');
+  await main
+    .getByRole('button', { name: 'Create draft purchase orders' })
+    .click();
+  await expect(
+    missing
+      .getByRole('row', { name: /NM-MOTOR-24/ })
+      .getByRole('cell')
+      .last(),
+  ).toHaveText('0');
+  const list = main.getByRole('list', {
+    name: 'Purchase orders for this order',
+  });
+  await list.getByRole('button', { name: 'Issue' }).click();
+  await list.getByRole('button', { name: 'Issue this purchase order' }).click();
+  await expect(list).toContainText(/PO-\d{8}/);
+  await expect(list).toContainText('Issued');
 });

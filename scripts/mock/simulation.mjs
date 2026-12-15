@@ -21,6 +21,7 @@ import {
   customer,
   extraOrders,
   frozen,
+  multiLineOrder,
   notification,
   orderNumber,
   organization,
@@ -32,6 +33,7 @@ import {
   session,
   shortagePath,
   stock,
+  supplier,
   tenant,
   warehouse,
 } from './novamotion.mjs';
@@ -40,6 +42,11 @@ import {
   partialOrder,
   partialPermission,
 } from './partial-fulfillment.mjs';
+import {
+  createOrderPurchasingScenario,
+  orderPurchasingPermission,
+  orderPurchasingPermissions,
+} from './order-purchasing.mjs';
 import {
   createQuotationScenario,
   quotationPermission,
@@ -65,6 +72,7 @@ const modes = [
   'partial-fulfillment',
   'kanban',
   'stock-runs',
+  'order-purchasing',
   'evidence-disabled',
   'evidence-partial',
   'evidence-outage',
@@ -191,8 +199,21 @@ function controls(response, mode) {
           ? `<p><a href="/warehouses/kanban/points/${kanbanPoint}?tenant=${tenant}&amp;organization=${organization}">Open the ferrule replenishment point</a></p>`
           : mode === 'stock-runs'
             ? '<p><a href="/manufacturing/stock-runs">Open stockable production runs</a></p>'
-            : ''
+            : mode === 'order-purchasing'
+              ? `<p><a href="/sales/orders/${multiLineOrder.id}?tenant=${tenant}&amp;organization=${organization}">Open SO-00000002 and order the missing parts</a></p>`
+              : ''
     }</html>`);
+}
+
+function withPermissions(extra) {
+  return {
+    ...session,
+    grants: session.grants.map((grant) =>
+      grant.tenant_id === tenant
+        ? { ...grant, permissions: [...grant.permissions, ...extra] }
+        : grant,
+    ),
+  };
 }
 
 function initialScenario(mode) {
@@ -202,19 +223,17 @@ function initialScenario(mode) {
     catalog: structuredClone(
       rehearsal ? [...articles, ...stockRunArticles] : articles,
     ),
+    // Order purchasing writes only in its own scenario; reads everywhere.
     session: rehearsal
-      ? {
-          ...session,
-          grants: session.grants.map((grant) =>
-            grant.tenant_id === tenant
-              ? {
-                  ...grant,
-                  permissions: [...grant.permissions, ...stockRunPermissions],
-                }
-              : grant,
-          ),
-        }
-      : session,
+      ? withPermissions(stockRunPermissions)
+      : mode === 'order-purchasing'
+        ? withPermissions(orderPurchasingPermissions)
+        : session,
+    orderPurchasing: createOrderPurchasingScenario(
+      multiLineOrder,
+      supplier,
+      new Date().toISOString().slice(0, 10),
+    ),
     stockRuns: rehearsal ? createStockRunScenario(session.actor_id) : null,
     notificationState: 'unread',
     modelPolicy: initialModelPolicy(mode),
@@ -752,6 +771,22 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             : page.map(({ order_number, order }) => ({ order_number, order })),
           next_after: matches.length > page.length ? key(page.at(-1)) : null,
         });
+      });
+    const purchasingAccess = orderPurchasingPermission(method, path);
+    if (
+      purchasingAccess &&
+      activeMode !== 'empty' &&
+      grant.tenant_id === tenant
+    )
+      return scoped(purchasingAccess, async () => {
+        const body = get ? undefined : await json(request);
+        const result = activeScenario.orderPurchasing(
+          method,
+          path,
+          query,
+          body,
+        );
+        return send(response, result.status, result.json);
       });
     const orderPdf = /^\/v1\/sales\/orders\/([^/]+)\/pdf$/.exec(path);
     if (get && orderPdf && activeMode !== 'empty' && grant.tenant_id === tenant)
