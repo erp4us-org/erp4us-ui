@@ -1,6 +1,7 @@
 import { isArticleId } from './article-api';
 import { readBoundedJson } from './bounded-json';
-import { importRoute } from './master-data-import-api';
+import { importRoute, stockImportRoute } from './master-data-import-api';
+import { stockCorrectionRoute, stockSku } from './stock-correction-api';
 
 // Commands the assistant prepared for confirmation (erp4us#643,
 // contracts/openapi/registry-workspace-proposals-v1.yaml). Nothing is written
@@ -11,7 +12,9 @@ export type ProposalCommand =
   | 'purchase_order_drafts'
   | 'goods_receipt'
   | 'shipment'
-  | 'master_data_import';
+  | 'master_data_import'
+  | 'stock_correction'
+  | 'stock_import';
 export type ProposalStatus =
   'pending' | 'expired' | 'confirming' | 'confirmed' | 'rejected' | 'cancelled';
 export type ProposalFact =
@@ -69,6 +72,8 @@ const commands: readonly ProposalCommand[] = [
   'goods_receipt',
   'shipment',
   'master_data_import',
+  'stock_correction',
+  'stock_import',
 ];
 const statuses: readonly ProposalStatus[] = [
   'pending',
@@ -270,6 +275,19 @@ function outcome(command: ProposalCommand, body: unknown): ProposalOutcome {
       };
     case 'master_data_import':
       return { text: null, link: page(importRoute, value['id']) };
+    case 'stock_import':
+      return { text: null, link: page(stockImportRoute, value['id']) };
+    case 'stock_correction': {
+      // Corrections are listed per article.
+      const sku = value['sku'];
+      return {
+        text: null,
+        link:
+          typeof sku === 'string' && stockSku.test(sku)
+            ? [stockCorrectionRoute, sku]
+            : null,
+      };
+    }
     default:
       return { text: null, link: null };
   }

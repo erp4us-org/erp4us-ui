@@ -1,5 +1,11 @@
 import { companyProfileRead, companyProfileRoute } from './company-profile-api';
-import { importGrants, importRoute } from './master-data-import-api';
+import {
+  importGrants,
+  importRoute,
+  stockCorrectionGrants,
+  stockImportRoute,
+} from './master-data-import-api';
+import { stockCorrectionRoute } from './stock-correction-api';
 import { identityDirectoryGrant } from './identity-directory-api';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, Router, type Routes } from '@angular/router';
@@ -170,8 +176,38 @@ const registration: ShellRegistration = {
       label: 'warehouseWorkspace',
       icon: LucideWarehouse,
       route: warehouseRoute,
-      groups: [],
-      anyPermission: [...warehouseReaders, kanbanGrants.read],
+      groups: [
+        {
+          id: 'inventory-stock',
+          label: 'stockGroup',
+          entries: [
+            {
+              id: 'warehouse',
+              label: 'warehouseWorkspace',
+              route: warehouseRoute,
+              anyPermission: [...warehouseReaders, kanbanGrants.read],
+            },
+            {
+              id: 'stock-correction',
+              label: 'stockCorrectionTitle',
+              route: stockCorrectionRoute,
+              permissions: [stockCorrectionGrants.read],
+            },
+            {
+              id: 'stock-import',
+              label: 'stockImportTitle',
+              route: stockImportRoute,
+              permissions: [stockCorrectionGrants.write],
+            },
+          ],
+        },
+      ],
+      anyPermission: [
+        ...warehouseReaders,
+        kanbanGrants.read,
+        stockCorrectionGrants.read,
+        stockCorrectionGrants.write,
+      ],
     },
     {
       schemaVersion: 1,
@@ -780,6 +816,33 @@ const routes: Routes = [
     loadComponent: () =>
       import('./master-data-import').then((page) => page.MasterDataImportPage),
     data: { module: 'master-data' },
+  },
+  {
+    path: `${stockImportRoute.slice(1)}/:importId`,
+    redirectTo: ({ params }) =>
+      inject(Router).createUrlTree([stockImportRoute], {
+        queryParams: { import: params['importId'] },
+      }),
+  },
+  {
+    path: stockImportRoute.slice(1),
+    loadComponent: () =>
+      import('./master-data-import').then((page) => page.MasterDataImportPage),
+    data: { module: 'inventory', source: 'stock' },
+  },
+  {
+    // The assistant links a booked correction by its article.
+    path: `${stockCorrectionRoute.slice(1)}/:sku`,
+    redirectTo: ({ params }) =>
+      inject(Router).createUrlTree([stockCorrectionRoute], {
+        queryParams: { sku: params['sku'] },
+      }),
+  },
+  {
+    path: stockCorrectionRoute.slice(1),
+    loadComponent: () =>
+      import('./stock-correction').then((page) => page.StockCorrectionPage),
+    data: { module: 'inventory', panel: 'warehouse-guide' },
   },
   {
     path: companyProfileRoute.slice(1),

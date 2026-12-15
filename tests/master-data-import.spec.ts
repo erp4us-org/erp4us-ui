@@ -41,7 +41,7 @@ const checked = {
         row: 6,
         key: '',
         status: 'error',
-        errors: ['code is required'],
+        errors: ['code: 1-32 letters, digits or hyphens'],
       },
     ],
   },
@@ -64,7 +64,12 @@ const applied = {
         changes: ['address', 'payment_days'],
       },
       { row: 5, key: 'CUS-DELTA', status: 'unchanged' },
-      { row: 6, key: '', status: 'error', errors: ['code is required'] },
+      {
+        row: 6,
+        key: '',
+        status: 'error',
+        errors: ['code: 1-32 letters, digits or hyphens'],
+      },
     ],
   },
 };
@@ -169,7 +174,7 @@ test('A spreadsheet is checked row by row and imported only on confirmation', as
 
   await main.getByRole('button', { name: /^Error/ }).click();
   await expect(table.getByRole('row')).toHaveCount(2);
-  await expect(table).toContainText('code is required');
+  await expect(table).toContainText('Customer/supplier number missing');
   await expect(table).toContainText('6');
 
   expect(applies).toBe(0);

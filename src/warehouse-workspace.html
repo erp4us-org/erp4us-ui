@@ -419,6 +419,20 @@
             } @else {
               <p role="status">{{ t()('warehouseNoBalance') }}</p>
             }
+            @if (canCorrect()) {
+              <p>
+                <a
+                  [routerLink]="stockCorrectionRoute"
+                  [queryParams]="{
+                    sku: result.value.sku,
+                    revision: result.value.revision ?? undefined,
+                    tenant: scopeQuery()?.tenant,
+                    organization: scopeQuery()?.organization,
+                  }"
+                  >{{ t()('stockCorrect') }}</a
+                >
+              </p>
+            }
           } @else {
             <erp-feedback
               [message]="

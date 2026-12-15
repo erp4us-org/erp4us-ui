@@ -7,21 +7,27 @@ import {
   type OwnerWrite,
 } from './owner-client';
 
-// Client for Master Data imports (erp4us#682): one spreadsheet of partners or
-// Articles is checked first; nothing is written before it is applied.
+// Spreadsheet imports: Master Data partners and Articles (erp4us#682) and
+// Inventory opening or counted stock (erp4us#683). A file is checked first;
+// nothing is written before the import is applied.
 export const importRoute = '/master-data/import';
+export const stockImportRoute = '/stock/import';
 export const importGrants = {
   check: 'master-data.import.check',
   apply: 'master-data.import.apply',
 } as const;
+export const stockCorrectionGrants = {
+  read: 'inventory.reservation.read',
+  write: 'inventory.stock-correction.write',
+} as const;
 export const importLimit = 1024 * 1024;
-const path = '/v1/imports';
 
 export const xlsxType =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 export const importAccept = `.csv,text/csv,.xlsx,${xlsxType}`;
 
-// The column templates the owner reads (master-data-v1.yaml, checkImport).
+// The column templates the owners read (master-data-v1.yaml checkImport,
+// inventory-v1.yaml checkStockImport).
 export const importTemplates = {
   partners: [
     'code',
@@ -48,9 +54,11 @@ export const importTemplates = {
     'supplier_code',
     'lead_time_days',
   ],
+  stock: ['sku', 'quantity', 'product_revision', 'reason'],
 } as const;
 
 export type ImportKind = keyof typeof importTemplates;
+export type ImportSource = 'master' | 'stock';
 export const rowStatuses = [
   'new',
   'changed',
@@ -58,6 +66,7 @@ export const rowStatuses = [
   'error',
   'created',
   'updated',
+  'booked',
 ] as const;
 export type RowStatus = (typeof rowStatuses)[number];
 export const changeFields = [
@@ -75,122 +84,187 @@ export const changeFields = [
 ] as const;
 export type ChangeField = (typeof changeFields)[number];
 
+/** A Sales order that gives reserved pieces back, with the whole pieces. */
+export interface Withdrawal {
+  orderId: string;
+  quantity: number;
+}
 export interface ImportRow {
   row: number;
   key: string;
   status: RowStatus;
   changes: ChangeField[];
   errors: string[];
+  // Stock rows: the revision and whole pieces expected and counted.
+  revision?: string;
+  expected?: number;
+  counted?: number;
 }
-export type ImportCounts = Record<RowStatus, number>;
+export type ImportCounts = Partial<Record<RowStatus, number>>;
 export interface ImportReport {
   counts: ImportCounts;
   rows: ImportRow[];
 }
-export interface MasterDataImport {
+export interface SpreadsheetImport {
   id: string;
   kind: ImportKind;
-  status: 'checked' | 'applying' | 'applied';
   created_at: string;
   ignored_columns: string[];
   check: ImportReport;
+  // Stock: the orders that give reserved pieces back when it is applied.
+  withdrawals: Withdrawal[];
   result: (ImportReport & { applied_at: string }) | null;
 }
 
 /** An upload the owner could not read: too large, not CSV/XLSX, or a file
  * whose header or rows it rejects (`detail` is the owner's reason). */
 export type ImportUpload =
-  | { kind: 'ok'; value: MasterDataImport }
-  | { kind: 'too-large' | 'type' | 'denied' | 'unavailable' }
+  | { kind: 'ok'; value: SpreadsheetImport }
+  | { kind: 'too-large' | 'type' | 'denied' | 'unavailable' | 'conflict' }
   | { kind: 'unreadable'; detail: string };
 
 const record = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
-const count = (value: unknown) =>
+const count = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 const instant = (value: unknown): value is string =>
   typeof value === 'string' && !Number.isNaN(Date.parse(value));
 const strings = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((entry) => typeof entry === 'string');
 
-function decodeRow(value: unknown): ImportRow | null {
+function decodeWithdrawals(value: unknown): Withdrawal[] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > 500) return null;
+  const decoded = value.map((entry) =>
+    record(entry) &&
+    typeof entry['sales_order_id'] === 'string' &&
+    isArticleId(entry['sales_order_id']) &&
+    count(entry['quantity']) &&
+    entry['quantity'] > 0
+      ? {
+          orderId: entry['sales_order_id'].toLowerCase(),
+          quantity: entry['quantity'],
+        }
+      : null,
+  );
+  return decoded.every(Boolean) ? (decoded as Withdrawal[]) : null;
+}
+
+function decodeRow(
+  value: unknown,
+  statuses: readonly RowStatus[],
+): ImportRow | null {
   if (!record(value)) return null;
   const { row, key, status, changes = [], errors = [] } = value;
+  const { product_revision: revision, expected, counted } = value;
   if (
     !count(row) ||
     typeof key !== 'string' ||
-    !rowStatuses.includes(status as RowStatus) ||
+    !statuses.includes(status as RowStatus) ||
     !strings(changes) ||
     !changes.every((change) => changeFields.includes(change as ChangeField)) ||
-    !strings(errors)
+    !strings(errors) ||
+    (revision !== undefined &&
+      revision !== null &&
+      typeof revision !== 'string') ||
+    (expected !== undefined && !count(expected)) ||
+    (counted !== undefined && !count(counted))
   )
     return null;
   return {
-    row: row as number,
+    row,
     key,
     status: status as RowStatus,
     changes: changes as ChangeField[],
     errors,
+    ...(typeof revision === 'string' && revision ? { revision } : {}),
+    ...(count(expected) ? { expected } : {}),
+    ...(count(counted) ? { counted } : {}),
   };
 }
 
-function decodeReport(value: unknown): ImportReport | null {
+function decodeReport(
+  value: unknown,
+  statuses: readonly RowStatus[],
+): ImportReport | null {
   if (!record(value) || !record(value['counts'])) return null;
   const counts = value['counts'];
-  if (!rowStatuses.every((status) => count(counts[status]))) return null;
+  if (!statuses.every((status) => count(counts[status]))) return null;
   const rows = value['rows'];
   if (!Array.isArray(rows)) return null;
-  const decoded = rows.map(decodeRow);
+  const decoded = rows.map((row) => decodeRow(row, statuses));
   if (decoded.some((row) => row === null)) return null;
   return {
     counts: Object.fromEntries(
-      rowStatuses.map((status) => [status, counts[status]]),
+      statuses.map((status) => [status, counts[status]]),
     ) as ImportCounts,
     rows: decoded as ImportRow[],
   };
 }
 
-export function decodeImport(value: unknown): MasterDataImport | null {
+const checkStatuses: Record<ImportSource, readonly RowStatus[]> = {
+  master: ['new', 'changed', 'unchanged', 'error', 'created', 'updated'],
+  stock: ['new', 'changed', 'unchanged', 'error'],
+};
+const resultStatuses: Record<ImportSource, readonly RowStatus[]> = {
+  master: checkStatuses.master,
+  stock: ['booked', 'unchanged', 'error'],
+};
+
+export function decodeImport(
+  value: unknown,
+  source: ImportSource,
+): SpreadsheetImport | null {
   if (!record(value)) return null;
-  const { id, kind, status, created_at, ignored_columns, result } = value;
-  const check = decodeReport(value['check']);
+  const { id, kind, created_at, ignored_columns, result } = value;
+  const check = decodeReport(value['check'], checkStatuses[source]);
+  const withdrawals =
+    source === 'stock' && record(value['check'])
+      ? decodeWithdrawals(value['check']['withdrawals'])
+      : [];
   if (
     typeof id !== 'string' ||
     !isArticleId(id) ||
-    (kind !== 'partners' && kind !== 'articles') ||
-    (status !== 'checked' && status !== 'applying' && status !== 'applied') ||
+    (source === 'master'
+      ? kind !== 'partners' && kind !== 'articles'
+      : kind !== 'stock') ||
     !instant(created_at) ||
     !strings(ignored_columns) ||
-    !check
+    !check ||
+    !withdrawals
   )
     return null;
-  let applied: MasterDataImport['result'] = null;
+  let applied: SpreadsheetImport['result'] = null;
   if (result !== null) {
-    const report = decodeReport(result);
+    const report = decodeReport(result, resultStatuses[source]);
     if (!report || !record(result) || !instant(result['applied_at']))
       return null;
     applied = { ...report, applied_at: result['applied_at'] };
   }
   return {
     id: id.toLowerCase(),
-    kind,
-    status,
+    kind: kind as ImportKind,
     created_at,
     ignored_columns,
     check,
+    withdrawals,
     result: applied,
   };
 }
 
 // 2000 rows with changes and reasons stay well below this.
 const answerLimit = 2 * 1024 * 1024;
+const paths: Record<ImportSource, string> = {
+  master: '/v1/imports',
+  stock: '/v1/inventory/stock-imports',
+};
 const call = (headers: Record<string, string>, signal: AbortSignal) => ({
   headers,
   signal,
   limit: answerLimit,
 });
 
-/** The media type the owner reads for this file, or null. */
+/** The media type the owners read for this file, or null. */
 export function importType(file: File) {
   const name = file.name.toLowerCase();
   if (name.endsWith('.xlsx') || file.type === xlsxType) return xlsxType;
@@ -198,17 +272,18 @@ export function importType(file: File) {
   return null;
 }
 
-/** Upload one file and get its dry run; nothing is written yet. */
+/** Upload one file and get its check; nothing is written yet. */
 export async function checkImport(
   file: File,
   headers: Record<string, string>,
   signal: AbortSignal,
+  source: ImportSource = 'master',
 ): Promise<ImportUpload> {
   const type = importType(file);
   if (!type) return { kind: 'type' };
   if (file.size > importLimit) return { kind: 'too-large' };
   try {
-    const response = await fetch(path, {
+    const response = await fetch(paths[source], {
       method: 'POST',
       headers: { ...headers, Accept: 'application/json', 'Content-Type': type },
       body: file,
@@ -217,11 +292,15 @@ export async function checkImport(
       redirect: 'error',
     });
     if (response.ok) {
-      const value = decodeImport(await readBoundedJson(response, answerLimit));
+      const value = decodeImport(
+        await readBoundedJson(response, answerLimit),
+        source,
+      );
       return value ? { kind: 'ok', value } : { kind: 'unavailable' };
     }
     if (response.status === 401 || response.status === 403)
       return { kind: 'denied' };
+    if (response.status === 409) return { kind: 'conflict' };
     if (response.status === 413) return { kind: 'too-large' };
     if (response.status === 415) return { kind: 'type' };
     if (response.status === 422) {
@@ -229,7 +308,7 @@ export async function checkImport(
       const detail = record(problem) ? problem['detail'] : undefined;
       return typeof detail === 'string' && detail.trim()
         ? { kind: 'unreadable', detail: detail.trim() }
-        : { kind: 'unavailable' };
+        : { kind: 'type' };
     }
     void response.body?.cancel().catch(() => undefined);
     return { kind: 'unavailable' };
@@ -243,26 +322,28 @@ export function readImport(
   id: string,
   headers: Record<string, string>,
   signal: AbortSignal,
-): Promise<OwnerRead<MasterDataImport>> {
+  source: ImportSource = 'master',
+): Promise<OwnerRead<SpreadsheetImport>> {
   return ownerRead(
-    `${path}/${encodeURIComponent(id)}`,
+    `${paths[source]}/${encodeURIComponent(id)}`,
     call(headers, signal),
-    decodeImport,
+    (value) => decodeImport(value, source),
   );
 }
 
 /** Write the import; a repeat answers the recorded result. `conflict` while
- * another apply of it runs. */
+ * another apply of it runs (Master Data) or without a warehouse (Inventory). */
 export function applyImport(
   id: string,
   headers: Record<string, string>,
   signal: AbortSignal,
-): Promise<OwnerWrite<MasterDataImport>> {
+  source: ImportSource = 'master',
+): Promise<OwnerWrite<SpreadsheetImport>> {
   return ownerWrite(
-    `${path}/${encodeURIComponent(id)}/apply`,
+    `${paths[source]}/${encodeURIComponent(id)}/apply`,
     {},
     { ...call(headers, signal), timeout: 120000 },
-    decodeImport,
+    (value) => decodeImport(value, source),
   );
 }
 

@@ -17,7 +17,8 @@ import { ProcessStrip } from './process-strip';
 import { LucideArrowRight, LucideCheck, LucideX } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
-import { importRoute } from './master-data-import-api';
+import { importRoute, stockImportRoute } from './master-data-import-api';
+import { stockCorrectionRoute } from './stock-correction-api';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import {
@@ -53,11 +54,15 @@ const commandTitles: Readonly<Record<Proposal['command'], Message>> = {
   goods_receipt: 'assistantProposalReceipt',
   shipment: 'assistantProposalShipment',
   master_data_import: 'assistantProposalImport',
+  stock_correction: 'assistantProposalStockCorrection',
+  stock_import: 'assistantProposalStockImport',
 };
 const outcomeLinks: Readonly<Record<string, Message>> = {
   '/sales/quotations': 'assistantProposalOpenQuotation',
   '/sales/orders': 'assistantProposalOpenOrder',
   [importRoute]: 'assistantProposalOpenImport',
+  [stockImportRoute]: 'assistantProposalOpenImport',
+  [stockCorrectionRoute]: 'assistantProposalOpenStock',
 };
 /** One prepared command: what it does, its facts and the person's decision.
  * Nothing is written until Confirm; the owner then checks its own grants. */

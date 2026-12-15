@@ -13,6 +13,10 @@ import {
   readUpload,
 } from './imports.mjs';
 import {
+  createStockCorrectionScenario,
+  stockCorrectionPermission,
+} from './stock-corrections.mjs';
+import {
   createKanbanScenario,
   kanbanPermission,
   kanbanPoint,
@@ -246,6 +250,7 @@ function initialScenario(mode) {
     stockRuns: rehearsal ? createStockRunScenario(session.actor_id) : null,
     companyProfile: createCompanyProfileScenario(session.actor_id, mode),
     imports: null,
+    stockCorrections: null,
     notificationState: 'unread',
     modelPolicy: initialModelPolicy(mode),
     documents: newDocumentsScenario(
@@ -484,6 +489,39 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           },
         });
         const result = activeScenario.imports(
+          method,
+          path,
+          query,
+          body,
+          request.headers['content-type']?.split(';')[0]?.trim(),
+        );
+        if (result.problem) {
+          response.writeHead(result.status, {
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+            'X-Erp4us-Simulation': 'novamotion',
+            'Content-Type': 'application/problem+json',
+          });
+          return response.end(JSON.stringify(result.problem));
+        }
+        return send(response, result.status, result.json);
+      });
+    const correctionAccess = stockCorrectionPermission(method, path);
+    if (correctionAccess)
+      return scoped(correctionAccess, async () => {
+        const body =
+          method === 'POST' && path === '/v1/inventory/stock-imports'
+            ? await readUpload(request)
+            : method === 'POST'
+              ? await json(request)
+              : undefined;
+        activeScenario.stockCorrections ??= createStockCorrectionScenario({
+          actor: session.actor_id,
+          warehouse,
+          stock,
+          order: salesOrder,
+        });
+        const result = activeScenario.stockCorrections(
           method,
           path,
           query,
