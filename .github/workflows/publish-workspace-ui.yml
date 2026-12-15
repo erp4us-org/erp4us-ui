@@ -1,0 +1,144 @@
+name: Publish workspace UI image
+
+# After UI CI passed for a push to main, build the static Workspace runtime of
+# that exact commit and push it to GHCR as workspace-ui:<commit SHA>. Platform
+# pins the digest in images.lock and tests it with its own stack before
+# merging. Pull requests never publish; a failed or cancelled CI run never
+# publishes. The reviewed release promotion stays in
+# promote-workspace-runtime.yml.
+on:
+  workflow_run:
+    workflows: [UI CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # One run per commit, so every green main commit is published.
+  group: publish-workspace-ui-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+env:
+  REPOSITORY: ghcr.io/erp4us-org/workspace-ui
+
+jobs:
+  image:
+    if: >-
+      github.repository == 'erp4us-org/erp4us-ui' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+      CI_RUN: ${{ github.event.workflow_run.html_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          path: ui
+          persist-credentials: false
+      - name: Read the compatibility Backend pin of this commit
+        id: pin
+        run: |
+          set -euo pipefail
+          test "$(git -C ui rev-parse HEAD)" = "$SOURCE_SHA"
+          pins=$(sed -nE 's/^ +BACKEND_SHA: ([0-9a-f]{40})$/\1/p' ui/.github/workflows/backend-compatibility.yml)
+          test "$(wc -l <<< "$pins")" = 1
+          printf 'backend=%s\n' "$pins" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: erp4us-org/erp4us
+          ref: ${{ steps.pin.outputs.backend }}
+          path: backend
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+        with:
+          version: v0.31.1
+          cache-binary: false
+          driver-opts: image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+      # The same build as the compatibility workflow's runtime-image job.
+      - name: Export Linux amd64 runtime OCI archive
+        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
+        with:
+          context: ui
+          platforms: linux/amd64
+          labels: |
+            org.opencontainers.image.revision=${{ env.SOURCE_SHA }}
+            org.opencontainers.image.source=https://github.com/erp4us-org/erp4us-ui
+          build-args: ERP4US_UI_GIT_SHA=${{ env.SOURCE_SHA }}
+          outputs: type=oci,dest=${{ runner.temp }}/ui.oci.tar
+          provenance: mode=min
+          sbom: generator=docker/buildkit-syft-scanner:1.10.0@sha256:490c3821680b55fe995766f7f22db4e6566ccef41c4cea13b370c4384d7eb3f2
+      - name: Verify the SBOM and provenance subjects
+        run: |
+          set -euo pipefail
+          test "$(git -C backend rev-parse HEAD)" = "${{ steps.pin.outputs.backend }}"
+          python3 backend/scripts/quality/image_evidence.py "$RUNNER_TEMP/ui.oci.tar" \
+            amd64 "$RUNNER_TEMP/ui-runtime"
+      # Same gate as the compatibility workflow: no fixable HIGH or CRITICAL.
+      - name: Scan HIGH and CRITICAL findings on the exact archive
+        run: |
+          set -euo pipefail
+          sh backend/scripts/install-dependency-scanner.sh trivy "$RUNNER_TEMP/ui-tools"
+          scanner="$RUNNER_TEMP/ui-tools/trivy"
+          report="$RUNNER_TEMP/trivy.json"
+          "$scanner" image --cache-dir "$RUNNER_TEMP/trivy-cache" --input "$RUNNER_TEMP/ui.oci.tar" \
+            --scanners vuln --severity HIGH,CRITICAL --format json --output "$report"
+          "$scanner" convert --format table "$report"
+          jq -e '[.Results[]?.Vulnerabilities[]? | select((.FixedVersion // "") != "")] | length == 0' "$report"
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push the exact manifest and read it back
+        id: push
+        env:
+          BACKEND_PIN: ${{ steps.pin.outputs.backend }}
+        run: |
+          set -euo pipefail
+          digest=$(cat "$RUNNER_TEMP/ui-runtime/image-digest.txt")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          skopeo --version
+          skopeo copy --retry-times 3 --preserve-digests --override-os linux --override-arch amd64 \
+            "oci-archive:$RUNNER_TEMP/ui.oci.tar" "docker://$REPOSITORY:$SOURCE_SHA"
+          remote="sha256:$(skopeo inspect --raw "docker://$REPOSITORY:$SOURCE_SHA" | sha256sum | cut -d ' ' -f1)"
+          test "$remote" = "$digest"
+          printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+          mkdir "$RUNNER_TEMP/published"
+          printf 'ui=%s:%s@%s\n' "$REPOSITORY" "$SOURCE_SHA" "$digest" > "$RUNNER_TEMP/published/images.lock"
+          jq -n --arg commit "$SOURCE_SHA" --arg backend "$BACKEND_PIN" --arg ci "$CI_RUN" \
+            --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT" \
+            --arg image "$REPOSITORY:$SOURCE_SHA@$digest" \
+            '{schema_version: 1, repository: "erp4us-org/erp4us-ui", commit: $commit,
+              compatibility_backend: $backend, ci_run: $ci, run: $run,
+              platform: "linux/amd64", images: {ui: $image}}' \
+            > "$RUNNER_TEMP/published/images.json"
+          {
+            printf '## Workspace UI image for %s\n\n' "$SOURCE_SHA"
+            printf 'Passed [UI CI](%s). Compatibility Backend pin: `%s`.\n\n```\n' "$CI_RUN" "$BACKEND_PIN"
+            cat "$RUNNER_TEMP/published/images.lock"
+            printf '```\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-name: ${{ env.REPOSITORY }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: workspace-ui-image-${{ env.SOURCE_SHA }}
+          path: ${{ runner.temp }}/published
+          if-no-files-found: error
+          retention-days: 90
