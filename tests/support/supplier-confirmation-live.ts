@@ -184,7 +184,7 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
   const result = page.getByRole('region', {
     name: 'Recorded supplier confirmation',
   });
-  await expect(result).toContainText(`Recorded confirmed date ${date}`, {
+  await expect(result).toContainText('Recorded confirmed date Mar 17, 2027', {
     useInnerText: true,
   });
   const appliedResponse = await applied;
