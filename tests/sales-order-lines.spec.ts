@@ -150,7 +150,7 @@ test('fixture: multi-line and cancelled orders read with lines, totals, delivery
     },
   );
   const main = page.getByRole('main');
-  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
   const multiRow = main.getByRole('row', { name: /SO-00000101/ });
   await expect(multiRow).toContainText('NM-1000 (A) · 2 EA + 1 more lines');
   await expect(multiRow).toContainText('Confirmed');
@@ -432,7 +432,7 @@ test('mock profile: multi-line and cancelled orders in the NovaMotion sandbox', 
   const main = page.getByRole('main');
   await main.getByRole('link', { name: 'Workspace access' }).click();
   await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
-  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
   await expect(main.getByRole('row', { name: /SO-00000002/ })).toContainText(
     'NM-SENSOR (A) · 20 EA',
   );

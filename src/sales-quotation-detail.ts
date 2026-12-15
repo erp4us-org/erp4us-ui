@@ -12,12 +12,15 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { partnerRead, partnersRoute } from './partner-api';
 import {
   LucideCheck,
+  LucideClipboardList,
   LucideFileText,
+  LucideFiles,
   LucideList,
   LucidePencil,
   LucideRefreshCw,
   LucideSend,
   LucideShoppingCart,
+  LucideUserCheck,
   LucideX,
 } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
@@ -121,6 +124,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
           id="quotation-tasks"
           [label]="t()('recordTasks')"
           [tasks]="tasks()"
+          [current]="nextTask()"
           [expanded]="wide()"
         />
         <section
@@ -693,6 +697,10 @@ export class SalesQuotationDetail {
       },
     });
   });
+  // The current position is the first task the owner reports as open.
+  protected readonly nextTask = computed(
+    () => this.tasks().find((task) => task.state === 'open')?.id,
+  );
   protected readonly tasks = computed(() => {
     const t = this.t();
     const saved = this.quotation();
@@ -703,22 +711,25 @@ export class SalesQuotationDetail {
       {
         id: 'offer',
         label: t('taskOffer'),
+        icon: LucideFileText,
         fragment: 'quotation-offer',
-        state: issued ? 'complete' : 'open',
+        state: issued ? 'done' : 'open',
       },
       {
         id: 'issue',
         label: t('taskIssue'),
+        icon: LucideSend,
         fragment: issued ? 'quotation-evidence' : 'quotation-next',
-        state: issued ? 'complete' : 'open',
+        state: issued ? 'done' : 'open',
       },
       {
         id: 'decision',
         label: t('taskDecision'),
+        icon: LucideUserCheck,
         fragment:
           saved.decision || !open ? 'quotation-evidence' : 'quotation-next',
         state: saved.decision
-          ? 'complete'
+          ? 'done'
           : open
             ? 'open'
             : saved.status === 'expired'
@@ -728,9 +739,10 @@ export class SalesQuotationDetail {
       {
         id: 'order',
         label: t('taskOrderDraft'),
+        icon: LucideClipboardList,
         fragment: saved.conversion ? 'quotation-evidence' : 'quotation-next',
         state: saved.conversion
-          ? 'complete'
+          ? 'done'
           : saved.status === 'accepted'
             ? 'open'
             : 'unavailable',
@@ -740,6 +752,7 @@ export class SalesQuotationDetail {
       tasks.push({
         id: 'documents',
         label: t('taskDocuments'),
+        icon: LucideFiles,
         fragment: 'quotation-documents',
         state: 'optional',
       });

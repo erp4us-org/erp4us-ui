@@ -25,8 +25,9 @@ import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { partnerSearchQuery, type PartnerReference } from './partner-api';
 import { Preferences } from './preferences';
+import { Values } from './values';
 import { findPartners } from './sales-customer-search';
-import { fetchSalesJson, priceBasis } from './sales-api';
+import { fetchSalesJson } from './sales-api';
 import {
   canonicalPercent,
   canonicalUnitPrice,
@@ -157,20 +158,35 @@ const lineForm = (line?: QuotationLine): LineForm =>
           }
         </p>
       }
-      <div formArrayName="lines" class="grid gap-3">
+      <div formArrayName="lines" class="grid gap-3 @2xl:gap-0">
+        <!-- On wide forms the lines read as a document table. -->
+        <div
+          aria-hidden="true"
+          class="hidden gap-x-3 border-b pb-1 text-xs font-medium text-muted-foreground @2xl:grid @2xl:grid-cols-[minmax(0,1fr)_5rem_9rem_6rem_2rem]"
+        >
+          <span>{{ t()('quotationLineProduct') }}</span>
+          <span>{{ t()('planningPieces') }}</span>
+          <span>{{ t()('salesUnitPrice') }}</span>
+          <span>{{ t()('quotationLineDiscount') }}</span>
+        </div>
         @for (line of lines.controls; track line; let i = $index) {
           @let id = headingId() + '-line-' + i;
           <fieldset
-            class="m-0 grid min-w-0 grid-cols-1 gap-x-3 gap-y-2 rounded-md border border-border p-3 @md:grid-cols-3"
+            class="relative m-0 grid min-w-0 grid-cols-1 gap-x-3 gap-y-2 rounded-md border border-border p-3 @md:grid-cols-3 @2xl:rounded-none @2xl:border-0 @2xl:border-b @2xl:px-0 @2xl:py-2 @2xl:grid-cols-[minmax(0,1fr)_5rem_9rem_6rem_2rem]"
             [formGroupName]="i"
           >
-            <legend class="px-1 text-sm font-semibold">
+            <legend class="px-1 text-sm font-semibold @2xl:sr-only">
               {{ t()('quotationLine') }} {{ i + 1 }}
             </legend>
-            <div class="mb-2 grid min-w-0 gap-2 @md:col-span-3">
-              <label hlmLabel [for]="id + '-product'">{{
-                t()('planningProduct')
-              }}</label>
+            <div
+              class="mb-2 grid min-w-0 gap-2 @md:col-span-3 @2xl:col-span-1 @2xl:mb-0"
+            >
+              <label
+                hlmLabel
+                class="me-10 @2xl:sr-only"
+                [for]="id + '-product'"
+                >{{ t()('planningProduct') }}</label
+              >
               <hlm-combobox
                 formControlName="product"
                 [itemToString]="productLabel"
@@ -198,8 +214,10 @@ const lineForm = (line?: QuotationLine): LineForm =>
                 </hlm-combobox-content>
               </hlm-combobox>
             </div>
-            <div class="grid gap-2 @md:row-span-3 @md:grid-rows-subgrid">
-              <label hlmLabel [for]="id + '-pieces'">{{
+            <div
+              class="grid gap-2 @md:row-span-3 @md:grid-rows-subgrid @2xl:row-span-1 @2xl:grid-rows-none @2xl:content-start"
+            >
+              <label hlmLabel class="@2xl:sr-only" [for]="id + '-pieces'">{{
                 t()('planningPieces')
               }}</label>
               <input
@@ -211,8 +229,10 @@ const lineForm = (line?: QuotationLine): LineForm =>
                 [aria-describedby]="headingId() + '-pieces-help'"
               />
             </div>
-            <div class="grid gap-2 @md:row-span-3 @md:grid-rows-subgrid">
-              <label hlmLabel [for]="id + '-price'">{{
+            <div
+              class="grid gap-2 @md:row-span-3 @md:grid-rows-subgrid @2xl:row-span-1 @2xl:grid-rows-none @2xl:content-start"
+            >
+              <label hlmLabel class="@2xl:sr-only" [for]="id + '-price'">{{
                 t()('quotationUnitPriceInput')
               }}</label>
               <input
@@ -229,14 +249,16 @@ const lineForm = (line?: QuotationLine): LineForm =>
               />
               @if (savedPrice(i); as price) {
                 <small
-                  class="text-sm text-muted-foreground"
+                  class="text-sm text-muted-foreground @2xl:text-xs"
                   [id]="id + '-saved'"
-                  >{{ t()('quotationSavedPrice') }}: EUR {{ price }}</small
+                  >{{ t()('quotationSavedPrice') }}: {{ price }}</small
                 >
               }
             </div>
-            <div class="grid gap-2 @md:row-span-3 @md:grid-rows-subgrid">
-              <label hlmLabel [for]="id + '-discount'">{{
+            <div
+              class="grid gap-2 @md:row-span-3 @md:grid-rows-subgrid @2xl:row-span-1 @2xl:grid-rows-none @2xl:content-start"
+            >
+              <label hlmLabel class="@2xl:sr-only" [for]="id + '-discount'">{{
                 t()('quotationLineDiscountInput')
               }}</label>
               <input
@@ -249,17 +271,18 @@ const lineForm = (line?: QuotationLine): LineForm =>
               />
             </div>
             @if (lines.length > 1) {
-              <div class="@md:col-span-3">
+              <div class="absolute end-2 top-2 @2xl:static">
                 <button
                   hlmBtn
                   variant="ghost"
+                  size="icon"
                   type="button"
                   (click)="removeLine(i)"
                   [disabled]="busy()"
                   [attr.aria-label]="t()('quotationRemoveLine') + ' ' + (i + 1)"
+                  [title]="t()('quotationRemoveLine')"
                 >
-                  <svg lucideTrash2 aria-hidden="true"></svg
-                  >{{ t()('quotationRemoveLine') }}
+                  <svg lucideTrash2 aria-hidden="true"></svg>
                 </button>
               </div>
             }
@@ -349,6 +372,7 @@ export class QuotationOfferForm {
   readonly cancelled = output<void>();
   protected readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
+  private readonly format = inject(Values).format;
   protected readonly maxLines = maxQuotationLines;
   protected readonly customer = signal<Customer | null>(null);
   // Customers the partner directory found for the typed text.
@@ -395,7 +419,7 @@ export class QuotationOfferForm {
         `${item.sku} · ${item.name}` +
         (item.revision ? ` (${item.revision})` : '') +
         (item.price_eur
-          ? ` · EUR ${item.price_eur}${priceBasis(item.per ?? '1')}`
+          ? ` · ${this.format().unitPrice(item.price_eur, item.per, 'EA', 'EUR')}`
           : ''),
     })),
   );
@@ -407,7 +431,7 @@ export class QuotationOfferForm {
   private readonly local = signal<Message | null>(null);
   protected readonly message = computed(() => this.local() ?? this.status());
   // Saved prices per line position, for reference while editing.
-  private readonly saved = signal<string[]>([]);
+  private readonly saved = signal<{ amount: string; per: string }[]>([]);
   protected readonly lines = new FormArray<LineForm>([lineForm()]);
   protected readonly form = new FormGroup({
     lines: this.lines,
@@ -423,9 +447,10 @@ export class QuotationOfferForm {
         for (const line of offer?.lines ?? [undefined])
           this.lines.push(lineForm(line));
         this.saved.set(
-          offer?.lines.map(
-            (line) => line.unit_price + priceBasis(line.price_per),
-          ) ?? [],
+          offer?.lines.map((line) => ({
+            amount: line.unit_price,
+            per: line.price_per,
+          })) ?? [],
         );
         this.form.controls.discount.reset(offer?.discount?.percent ?? '');
       });
@@ -549,7 +574,10 @@ export class QuotationOfferForm {
   }
 
   protected savedPrice(index: number) {
-    return this.saved()[index] ?? null;
+    const price = this.saved()[index];
+    return price
+      ? this.format().unitPrice(price.amount, price.per, 'EA', 'EUR')
+      : null;
   }
 
   protected addLine() {

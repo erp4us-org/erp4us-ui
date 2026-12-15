@@ -605,7 +605,7 @@ test('A multi-line draft is edited line by line without copying saved prices', a
   );
   await expect(
     second.getByLabel('Unit price in EUR (optional)'),
-  ).toHaveAccessibleDescription(/Saved price: EUR 890/);
+  ).toHaveAccessibleDescription(/Saved price: EUR\s890\.00/);
   await expect(
     form.getByLabel('Document discount in % (optional)'),
   ).toHaveValue('2.5');
@@ -792,11 +792,11 @@ test('A Master Data article is quoted by SKU without a product revision', async 
   await product.fill('PRT-3028');
   await listbox
     .getByRole('option', {
-      name: 'PRT-3028 · Synthetic cable tie · EUR 23.78 / 100 EA',
+      name: /^PRT-3028 · Synthetic cable tie · EUR\s23\.78\s\/\s100\sEA$/,
     })
     .click();
   await expect(product).toHaveValue(
-    'PRT-3028 · Synthetic cable tie · EUR 23.78 / 100 EA',
+    /^PRT-3028 · Synthetic cable tie · EUR\s23\.78\s\/\s100\sEA$/,
   );
   await first.getByLabel('Pieces').fill('250');
   expect(lookups).toEqual(['PRT-9999', 'MCH-0001', 'PRT-3028']);

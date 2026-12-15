@@ -1,6 +1,8 @@
 export const quotationEn = {
-  salesArea: 'Sales',
+  salesModule: 'Sales',
+  salesArea: 'Offers and orders',
   salesOrderList: 'Orders',
+  salesQuotationList: 'Quotations',
   quotationWorkspaceGoal: 'Find quotations',
   quotationThrough: 'through',
   salesQuotations: 'Sales quotations',
@@ -127,8 +129,10 @@ export const quotationEn = {
 };
 
 export const quotationDe: Record<keyof typeof quotationEn, string> = {
-  salesArea: 'Vertrieb',
+  salesModule: 'Vertrieb',
+  salesArea: 'Angebote und Aufträge',
   salesOrderList: 'Aufträge',
+  salesQuotationList: 'Angebote',
   quotationWorkspaceGoal: 'Angebote finden',
   quotationThrough: 'bis einschließlich',
   salesQuotations: 'Angebote',

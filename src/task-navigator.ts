@@ -1,27 +1,34 @@
+import { NgComponentOutlet } from '@angular/common';
 import {
   Component,
   computed,
   inject,
   input,
   linkedSignal,
+  type Type,
 } from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
 import {
+  LucideCheck,
   LucideChevronDown,
-  LucideChevronRight,
   LucideListChecks,
+  LucideLock,
+  LucideMinus,
 } from '@lucide/angular';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 
-// Owner-backed state of one task for this record. `open` means the owner
-// reports the task as not done yet; absent means nothing is known.
+// Owner-backed state of one step for this record, as on the process bar.
+// `open` means the owner reports it as not done yet; absent means unknown.
 export type TaskState =
-  'complete' | 'open' | 'optional' | 'blocked' | 'unavailable';
+  'done' | 'open' | 'optional' | 'blocked' | 'unavailable';
 
 export interface WorkTask {
   readonly id: string;
   readonly label: string;
+  // The step's icon; matching steps use the process bar's icon.
+  readonly icon: Type<unknown>;
   // A fragment on the current page or a route; absent when unavailable.
   readonly fragment?: string;
   readonly route?: readonly string[];
@@ -30,7 +37,7 @@ export interface WorkTask {
 }
 
 const stateText: Record<TaskState, Message> = {
-  complete: 'taskComplete',
+  done: 'taskComplete',
   open: 'taskOpen',
   optional: 'taskOptional',
   blocked: 'taskBlocked',
@@ -38,168 +45,109 @@ const stateText: Record<TaskState, Message> = {
 };
 
 /**
- * Vertical task navigator (erp4us#512): free navigation between the sections
- * of one record, not a wizard. Every state has a text and a marker shape, so
- * colour is never the only signal. It collapses behind one button.
+ * Vertical step navigator (erp4us#512), the upright sibling of
+ * erp-process-strip: pages pass the steps and the current position. Icons
+ * and badges carry the state the way the process bar does; the words stay
+ * for screen readers, and only "optional" is also written out.
  */
 @Component({
   selector: 'erp-task-navigator',
   imports: [
+    LucideCheck,
     LucideChevronDown,
-    LucideChevronRight,
     LucideListChecks,
+    LucideLock,
+    LucideMinus,
+    HlmButtonImports,
+    NgComponentOutlet,
     RouterLink,
   ],
   template: `
     <nav [attr.aria-labelledby]="id() + '-heading'">
       <button
+        hlmBtn
+        variant="ghost"
+        size="sm"
         type="button"
-        class="toggle"
+        class="-ms-2 font-semibold"
         [attr.aria-expanded]="open()"
         [attr.aria-controls]="id() + '-list'"
         (click)="open.set(!open())"
       >
         <svg lucideListChecks aria-hidden="true"></svg>
         <span [id]="id() + '-heading'">{{ label() }}</span>
-        @if (open()) {
-          <svg lucideChevronDown aria-hidden="true" class="chevron"></svg>
-        } @else {
-          <svg lucideChevronRight aria-hidden="true" class="chevron"></svg>
-        }
+        <svg
+          lucideChevronDown
+          aria-hidden="true"
+          class="text-muted-foreground transition-transform"
+          [class.-rotate-90]="!open()"
+        ></svg>
       </button>
-      <ol role="list" [id]="id() + '-list'" [hidden]="!open()">
+      <ol
+        role="list"
+        class="m-0 mt-1 grid list-none gap-2 p-0"
+        [id]="id() + '-list'"
+        [hidden]="!open()"
+      >
         @for (task of tasks(); track task.id) {
           @let here = task.id === current();
-          <li [attr.data-state]="task.state ?? null" [class.here]="here">
-            <span class="marker" aria-hidden="true"></span>
-            @if (
-              task.state !== 'unavailable' && (task.route || task.fragment)
-            ) {
-              <a
-                [routerLink]="task.route ?? []"
-                [queryParams]="task.route ? task.queryParams : undefined"
-                [queryParamsHandling]="task.route ? null : 'preserve'"
-                [fragment]="task.fragment"
-                [attr.aria-current]="here ? 'step' : null"
-                (click)="reveal(task)"
-                >{{ task.label }}</a
-              >
-            } @else {
-              <span [attr.aria-current]="here ? 'step' : null">{{
-                task.label
-              }}</span>
-            }
-            @if (task.state) {
-              <small class="state">{{ states()[task.state] }}</small>
-            }
+          @let state = task.state;
+          <li
+            class="relative grid grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-2 not-first:before:absolute not-first:before:start-3.5 not-first:before:-top-2 not-first:before:h-2 not-first:before:border-s not-first:before:border-muted-foreground/40"
+          >
+            <span
+              aria-hidden="true"
+              class="relative z-1 grid size-7 place-items-center rounded-full border bg-card text-muted-foreground [&>svg:first-child]:size-4"
+              [class]="here ? here_ : state ? marks[state] : ''"
+            >
+              <ng-container *ngComponentOutlet="task.icon" />
+              @switch (state) {
+                @case ('done') {
+                  <svg lucideCheck [class]="badge"></svg>
+                }
+                @case ('blocked') {
+                  <svg lucideLock [class]="badge"></svg>
+                }
+                @case ('unavailable') {
+                  <svg lucideMinus [class]="badge"></svg>
+                }
+              }
+            </span>
+            <span class="min-w-0 text-sm" [class.font-semibold]="here">
+              @if (state !== 'unavailable' && (task.route || task.fragment)) {
+                <a
+                  [class.text-primary]="here"
+                  [routerLink]="task.route ?? []"
+                  [queryParams]="task.route ? task.queryParams : undefined"
+                  [queryParamsHandling]="task.route ? null : 'preserve'"
+                  [fragment]="task.fragment"
+                  [attr.aria-current]="here ? 'step' : null"
+                  (click)="reveal(task)"
+                  >{{ task.label }}</a
+                >
+              } @else {
+                <span
+                  class="text-muted-foreground"
+                  [attr.aria-current]="here ? 'step' : null"
+                  >{{ task.label }}</span
+                >
+              }
+              @if (state) {
+                <span
+                  [class]="
+                    state === 'optional'
+                      ? 'ms-1 text-xs text-muted-foreground'
+                      : 'sr-only'
+                  "
+                >
+                  {{ states()[state] }}</span
+                >
+              }
+            </span>
           </li>
         }
       </ol>
     </nav>
-  `,
-  styles: `
-    :host {
-      display: block;
-    }
-    .toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-2);
-      border: 0;
-      background: none;
-      padding: 0;
-      min-block-size: var(--control);
-      font-weight: 600;
-      color: inherit;
-    }
-    .chevron {
-      inline-size: 1rem;
-      block-size: 1rem;
-      color: var(--muted);
-    }
-    ol {
-      list-style: none;
-      margin: var(--space-2) 0 0;
-      padding: 0;
-    }
-    li {
-      position: relative;
-      display: grid;
-      grid-template-columns: 1.25rem 1fr;
-      column-gap: var(--space-2);
-      align-items: center;
-      min-block-size: 2.5rem;
-    }
-    /* Thin rail between markers. */
-    li + li::before {
-      content: '';
-      position: absolute;
-      inset-inline-start: calc(0.625rem - var(--border-width) / 2);
-      inset-block: -1.25rem 50%;
-      border-inline-start: var(--border-width) solid var(--edge-strong);
-    }
-    .marker {
-      position: relative;
-      z-index: 1;
-      inline-size: 1.25rem;
-      block-size: 1.25rem;
-      border: var(--border-width) solid var(--edge-strong);
-      border-radius: 50%;
-      background: var(--surface);
-      grid-row: span 2;
-    }
-    li[data-state='complete'] .marker {
-      border-color: var(--accent);
-      background: var(--accent);
-    }
-    li[data-state='complete'] .marker::after {
-      content: '';
-      position: absolute;
-      inset: 0.25rem 0.4rem 0.35rem;
-      border: solid var(--on-accent);
-      border-width: 0 2px 2px 0;
-      transform: rotate(45deg);
-    }
-    li[data-state='optional'] .marker {
-      border-style: dashed;
-    }
-    li[data-state='blocked'] .marker {
-      border-color: var(--warning);
-      border-radius: var(--radius-sm);
-    }
-    li[data-state='unavailable'] .marker {
-      border: 0;
-      background: none;
-    }
-    li[data-state='unavailable'] .marker::after {
-      content: '';
-      position: absolute;
-      inset: 50% 0.15rem auto;
-      border-block-start: 2px solid var(--muted);
-    }
-    li.here .marker {
-      box-shadow: 0 0 0 3px var(--accent-soft);
-      border-color: var(--accent);
-    }
-    li.here:not([data-state='complete']) .marker::before {
-      content: '';
-      position: absolute;
-      inset: 0.25rem;
-      border-radius: 50%;
-      background: var(--accent);
-    }
-    li.here a,
-    li.here span {
-      font-weight: 600;
-    }
-    .state {
-      grid-column: 2;
-      color: var(--muted);
-      font-size: 0.8rem;
-    }
-    li[data-state='unavailable'] > span {
-      color: var(--muted);
-    }
   `,
 })
 export class TaskNavigator {
@@ -227,6 +175,17 @@ export class TaskNavigator {
     });
   }
 
+  protected readonly here_ =
+    'border-primary bg-primary text-primary-foreground';
+  protected readonly marks: Record<TaskState, string> = {
+    done: 'border-primary text-primary',
+    open: '',
+    optional: 'border-dashed',
+    blocked: 'border-warning',
+    unavailable: 'border-dashed opacity-70',
+  };
+  protected readonly badge =
+    'absolute -end-1 -bottom-1 size-3 rounded-full border border-current bg-card p-px';
   protected readonly states = computed(() => {
     const t = this.t();
     return Object.fromEntries(
