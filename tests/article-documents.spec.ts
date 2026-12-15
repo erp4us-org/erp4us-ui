@@ -247,6 +247,8 @@ test('fixture: a reader follows an empty page cursor; unsafe or corrupt download
           return route.fulfill({ json: document });
         case `GET ${documentPath}/versions`:
           return route.fulfill({ json: [version] });
+        case `GET ${documentPath}/versions/1`:
+          return route.fulfill({ json: version });
         case `POST ${documentPath}/versions/1/download-grants`:
           downloadAttempt++;
           return route.fulfill({
@@ -280,7 +282,20 @@ test('fixture: a reader follows an empty page cursor; unsafe or corrupt download
     page.getByText('No readable documents on this page.', { exact: false }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Next documents' }).press('Enter');
-  await page.getByRole('link', { name: documentTitle }).press('Enter');
+  // The card preview takes the first grant; its foreign redeem path is
+  // never followed and the preview reports the failed read.
+  await page
+    .getByRole('button', { name: new RegExp(`^${documentTitle}`) })
+    .press('Enter');
+  const preview = page.getByRole('dialog', { name: documentTitle });
+  await expect(
+    preview.getByText('The file could not be verified or downloaded.', {
+      exact: false,
+    }),
+  ).toBeVisible();
+  expect(requests).not.toContain(`POST ${redeemPath}`);
+  downloadAttempt = 0;
+  await preview.getByRole('link', { name: 'Open document' }).press('Enter');
   await expect(
     page.getByRole('heading', { name: 'Version history' }),
   ).toBeVisible();
@@ -374,6 +389,10 @@ test('fixture: a competing release closes the stale upload and refreshes the his
           return route.fulfill({
             json: publishedByOtherEditor ? [version, latest] : [version],
           });
+        case `GET ${documentPath}/versions/1`:
+          return route.fulfill({ json: version });
+        case `POST ${documentPath}/versions/1/download-grants`:
+          return route.fulfill({ status: 404 });
         case `POST ${root}/uploads`:
           expect(route.request().postDataJSON()).toMatchObject({
             document_id: documentId,
@@ -401,7 +420,13 @@ test('fixture: a competing release closes the stale upload and refreshes the his
     },
   );
   await openArticleDocuments(page, article);
-  await page.getByRole('link', { name: documentTitle }).press('Enter');
+  await page
+    .getByRole('button', { name: new RegExp(`^${documentTitle}`) })
+    .press('Enter');
+  await page
+    .getByRole('dialog', { name: documentTitle })
+    .getByRole('link', { name: 'Open document' })
+    .press('Enter');
   await expect(
     page.getByRole('heading', { name: documentTitle }),
   ).toBeFocused();

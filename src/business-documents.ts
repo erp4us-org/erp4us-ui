@@ -20,7 +20,9 @@ import {
 } from '@lucide/angular';
 import { DocumentDetail } from './document-detail';
 import { DocumentDropZone } from './document-drop-zone';
-import { DocumentTable, type DocumentLink } from './document-table';
+import { DocumentCards } from './document-cards';
+import { DocumentPreview } from './document-preview';
+import type { DocumentLink } from './document-table';
 import { subjectType } from './document-types';
 import { DocumentUpload, type PublishedDocument } from './document-upload';
 import {
@@ -64,9 +66,10 @@ export function documentFragment(fragment: string | null) {
 @Component({
   selector: 'erp-business-documents',
   imports: [
+    DocumentCards,
     DocumentDetail,
     DocumentDropZone,
-    DocumentTable,
+    DocumentPreview,
     DocumentUpload,
     Feedback,
     RouterLink,

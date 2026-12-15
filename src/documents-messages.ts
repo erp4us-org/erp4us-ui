@@ -55,6 +55,15 @@ export const documentsEn = {
   documentsPreviewUnavailable:
     'The preview could not be shown. Download the file instead.',
   documentsClosePreview: 'Close preview',
+  documentsOpenDocument: 'Open document',
+  documentsMailFrom: 'From',
+  documentsMailTo: 'To',
+  documentsMailSubject: 'Subject',
+  documentsMailSent: 'Sent',
+  documentsMailAttachments: 'Attachments',
+  documentsMailNoText:
+    'This e-mail has no plain-text body. Download it to read it in your mail program.',
+  documentsCsvMore: 'Only the first 20 rows are shown.',
   documentsNoPreview:
     'No preview is shown for this file type. Download the file to open it.',
   documentsMailDownloadOnly:
@@ -305,6 +314,15 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentsPreviewUnavailable:
     'Die Vorschau kann nicht angezeigt werden. Laden Sie die Datei stattdessen herunter.',
   documentsClosePreview: 'Vorschau schließen',
+  documentsOpenDocument: 'Dokument öffnen',
+  documentsMailFrom: 'Von',
+  documentsMailTo: 'An',
+  documentsMailSubject: 'Betreff',
+  documentsMailSent: 'Gesendet',
+  documentsMailAttachments: 'Anhänge',
+  documentsMailNoText:
+    'Diese E-Mail hat keinen reinen Text. Laden Sie sie herunter, um sie im E-Mail-Programm zu lesen.',
+  documentsCsvMore: 'Nur die ersten 20 Zeilen werden angezeigt.',
   documentsNoPreview:
     'Für diesen Dateityp wird keine Vorschau angezeigt. Laden Sie die Datei herunter, um sie zu öffnen.',
   documentsMailDownloadOnly:
