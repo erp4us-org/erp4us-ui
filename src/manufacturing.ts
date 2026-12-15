@@ -1,10 +1,12 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucideCalculator } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
+import { MeasuredDefinitionPanel } from './measured-definition';
+import { measuredReadGrant } from './measured-definition-api';
 import { Preferences } from './preferences';
 import { Feedback, PageHeading } from './ui';
 
@@ -41,6 +43,7 @@ interface Plan {
     RouterLink,
     LucideCalculator,
     Feedback,
+    MeasuredDefinitionPanel,
     PageHeading,
   ],
   template: `
@@ -139,6 +142,9 @@ interface Plan {
         </section>
       }
     }
+    @if (canReadMeasured()) {
+      <erp-measured-definition />
+    }
   `,
   styles: [
     `
@@ -163,6 +169,9 @@ interface Plan {
 export class Manufacturing {
   readonly t = inject(Preferences).t;
   readonly api = inject(ArticleApi);
+  readonly canReadMeasured = computed(
+    () => this.api.grant()?.permissions.includes(measuredReadGrant) ?? false,
+  );
   readonly products = signal<Product[]>([]);
   readonly pending = signal(false);
   readonly message = signal<Message>('busy');
