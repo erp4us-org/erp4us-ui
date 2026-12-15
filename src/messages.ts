@@ -38,6 +38,7 @@ import { quotationDe, quotationEn } from './quotation-messages';
 import { navigatorDe, navigatorEn } from './navigator-messages';
 import { partnerPageDe, partnerPageEn } from './partner-page-messages';
 import { supplyDe, supplyEn } from './supply-messages';
+import { logsV2De, logsV2En } from './diagnostic-logs-v2-messages';
 import { stockCountDe, stockCountEn } from './stock-count-messages';
 import {
   articleCommercialDe,
@@ -61,6 +62,7 @@ const en = {
   ...navigatorEn,
   ...partnerPageEn,
   ...supplyEn,
+  ...logsV2En,
   ...stockCountEn,
   ...articleCommercialEn,
   ...partialFulfillmentEn,
@@ -1496,6 +1498,7 @@ const de: typeof en = {
   ...navigatorDe,
   ...partnerPageDe,
   ...supplyDe,
+  ...logsV2De,
   ...stockCountDe,
   ...articleCommercialDe,
   ...partialFulfillmentDe,
