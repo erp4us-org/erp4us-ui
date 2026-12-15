@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideClipboardCheck,
   LucideClipboardList,
@@ -123,6 +123,7 @@ type ReadResult =
           [tasks]="tasks()"
           [current]="nextTask()"
           [expanded]="wide()"
+          (act)="checkReservation()"
         />
         <section
           id="sales-order-facts"
@@ -281,6 +282,7 @@ type ReadResult =
         }
         @if (!saved.line) {
           <section
+            id="sales-order-line-items"
             class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
             aria-labelledby="sales-order-lines"
           >
@@ -655,9 +657,23 @@ export class SalesOrderDetail {
         id: 'reservation',
         label: t('taskReservation'),
         icon: LucidePackageCheck,
-        route: this.allocationLink() ?? undefined,
-        queryParams: this.allocationScope(),
+        route: this.reservationTarget()?.route,
+        queryParams: this.reservationTarget()?.queryParams,
+        fragment: this.reservationTarget()
+          ? undefined
+          : 'sales-order-line-items',
         state: status === 'confirmed' ? undefined : 'unavailable',
+        actions:
+          status === 'confirmed' && (!shipped || shipped === 'not_shipped')
+            ? [
+                {
+                  id: 'reservation',
+                  label: t('reservationLink'),
+                  icon: LucidePackageCheck,
+                  primary: true,
+                },
+              ]
+            : [],
       },
       {
         id: 'shipment',
@@ -667,7 +683,7 @@ export class SalesOrderDetail {
         state:
           shipped === 'shipped'
             ? 'done'
-            : status === 'confirmed' && shipped
+            : shipped === 'partly_shipped'
               ? 'open'
               : status === 'confirmed'
                 ? undefined
@@ -684,9 +700,43 @@ export class SalesOrderDetail {
       });
     return tasks;
   });
-  protected readonly nextTask = computed(
-    () => this.tasks().find((task) => task.state === 'open')?.id,
-  );
+  // The first open step; a confirmed order that has not shipped is at its
+  // reservation.
+  protected readonly nextTask = computed(() => {
+    const tasks = this.tasks();
+    const open = tasks.find((task) => task.state === 'open')?.id;
+    if (open) return open;
+    const order = this.order();
+    return order?.status === 'confirmed' &&
+      (!order.fulfillment || order.fulfillment.status === 'not_shipped')
+      ? 'reservation'
+      : undefined;
+  });
+  // Where "Check reservation" leads: the allocation review, the single
+  // line's reservation, or the order lines with their per-line links.
+  private readonly reservationTarget = computed(() => {
+    const allocation = this.allocationLink();
+    if (allocation)
+      return { route: allocation, queryParams: this.allocationScope() };
+    const stage = this.stages().find((item) => item.id === 'reservation');
+    return stage?.route
+      ? { route: stage.route, queryParams: stage.queryParams }
+      : null;
+  });
+  private readonly router = inject(Router);
+  protected checkReservation() {
+    const target = this.reservationTarget();
+    if (target) {
+      void this.router.navigate([...target.route], {
+        queryParams: target.queryParams,
+      });
+      return;
+    }
+    const lines = document.getElementById('sales-order-line-items');
+    lines?.scrollIntoView({ block: 'start' });
+    lines?.setAttribute('tabindex', '-1');
+    lines?.focus({ preventScroll: true });
+  }
   protected readonly parent = computed(() => ({
     label: this.t()('salesOrders'),
     route: [salesOrdersRoute],
