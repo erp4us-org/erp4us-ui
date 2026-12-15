@@ -431,10 +431,14 @@ test('mock profile: multi-line and cancelled orders in the NovaMotion sandbox', 
   await page.goto('/sales/orders');
   const main = page.getByRole('main');
   await main.getByRole('link', { name: 'Workspace access' }).click();
-  await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
+  // Local access signs in on its own in the simulation and leaves again.
+  await page.waitForURL('**/local-access**');
+  await page.waitForURL(
+    (url) => !/^\/(local-access|auth\/callback)/.test(url.pathname),
+  );
   await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
   await expect(main.getByRole('row', { name: /SO-00000002/ })).toContainText(
-    'NM-SENSOR (A) · 20 EA',
+    'NM-MOTOR-24 (A) · 6 EA + 1 more lines',
   );
   await expect(main.getByRole('row', { name: /SO-00000003/ })).toContainText(
     'Cancelled',

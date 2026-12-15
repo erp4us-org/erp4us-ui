@@ -261,7 +261,13 @@ test('real API: a failed read can be retried for the registered article', async 
     attempts += 1;
     return attempts === 1 ? route.fulfill({ status: 503 }) : route.continue();
   });
-  await page.reload();
+  // The demo token lives in memory only, so reopen the record in the app.
+  const detail = new URL(page.url());
+  await openProductsPage(page);
+  await page.evaluate((path) => {
+    history.pushState(null, '', path);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, detail.pathname + detail.search);
   await expect(status(page)).toHaveText(/Request failed/);
   await page
     .getByRole('button', { name: 'Retry article retrieval' })

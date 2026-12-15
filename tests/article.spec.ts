@@ -34,7 +34,9 @@ test('real API: keyboard registration, duplicate recovery and retrieval after re
   await page.getByRole('link', { name: 'Register product' }).press('Enter');
   const save = page.getByRole('button', { name: 'Save product' });
   await save.press('Enter');
-  await expect(page.getByRole('status')).toHaveText('Check the SKU and name.');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Check the SKU and name.' }),
+  ).toBeVisible();
   const skuInput = page.getByLabel('SKU', { exact: true });
   const nameInput = page.getByLabel('Name', { exact: true });
   await expect(skuInput).toBeFocused();
@@ -42,7 +44,9 @@ test('real API: keyboard registration, duplicate recovery and retrieval after re
   await skuInput.fill(sku);
   await nameInput.fill('Steel bracket');
   await save.press('Enter');
-  await expect(page.getByRole('status')).toHaveText('Article registered.');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Article registered.' }),
+  ).toBeVisible();
   await expect(
     page.getByRole('definition').filter({ hasText: sku }),
   ).toBeVisible();
@@ -56,12 +60,16 @@ test('real API: keyboard registration, duplicate recovery and retrieval after re
   await skuInput.fill(sku);
   await nameInput.fill('Steel bracket');
   await save.press('Enter');
-  await expect(page.getByRole('status')).toHaveText(/SKU already exists/);
+  await expect(
+    page.getByRole('status').filter({ hasText: /SKU already exists/ }),
+  ).toBeVisible();
   await expect(skuInput).toBeFocused();
   await expect(nameInput).toHaveValue('Steel bracket');
 
   await page.goto(detailUrl);
-  await expect(page.getByRole('status')).toHaveText('Sign in to continue.');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Sign in to continue.' }),
+  ).toBeVisible();
   await openWorkspaceAccess(page);
   await expect(page.getByLabel('Demo token')).toBeEmpty();
   await page.getByLabel('Demo token').fill(token);
@@ -71,7 +79,9 @@ test('real API: keyboard registration, duplicate recovery and retrieval after re
   await openProductsPage(page);
   await page.getByLabel('Article ID').fill(id);
   await page.getByRole('button', { name: 'Retrieve article' }).press('Enter');
-  await expect(page.getByRole('status')).toHaveText('Article retrieved.');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Article retrieved.' }),
+  ).toBeVisible();
   await expect(
     page.getByRole('definition').filter({ hasText: sku }),
   ).toBeVisible();

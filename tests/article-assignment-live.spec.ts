@@ -120,12 +120,13 @@ print(json.dumps({
     .getByRole('button', { name: 'Use for this session' })
     .press('Enter');
   await expect(page.getByLabel('Company and organization')).toBeVisible();
-  const goal = await openWorkspaceSearch(page);
+  let goal = await openWorkspaceSearch(page);
   await goal.fill('Assign Article classification');
   await goal.press('Enter');
   await expect(
     page.getByRole('heading', { name: 'Assign Article classification' }),
   ).toBeVisible();
+  goal = await openWorkspaceSearch(page);
   await goal.fill(`Find article ${article.sku}`);
   await goal.press('Enter');
   await page

@@ -618,7 +618,11 @@ test('mock profile: order the missing parts of SO-00000002 in the sandbox', asyn
   await page.goto('/sales/orders');
   const main = page.getByRole('main');
   await main.getByRole('link', { name: 'Workspace access' }).click();
-  await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
+  // Local access signs in on its own in the simulation and leaves again.
+  await page.waitForURL('**/local-access**');
+  await page.waitForURL(
+    (url) => !/^\/(local-access|auth\/callback)/.test(url.pathname),
+  );
   await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
   await main.getByRole('link', { name: 'SO-00000002' }).click();
   const missing = main.getByRole('table', { name: 'What is missing' });

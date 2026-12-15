@@ -222,7 +222,11 @@ test('mock profile: capture the running two-stage stock run', async ({
     .getByRole('main')
     .getByRole('link', { name: 'Workspace access' })
     .click();
-  await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
+  // Local access signs in on its own in the simulation and leaves again.
+  await page.waitForURL('**/local-access**');
+  await page.waitForURL(
+    (url) => !/^\/(local-access|auth\/callback)/.test(url.pathname),
+  );
   const main = page.getByRole('main');
   const capture = (name: string) =>
     captureDesignReference(

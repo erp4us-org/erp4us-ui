@@ -82,7 +82,7 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
 
   const catalog = `/partners?tenant=${tenant}&organization=${organization}`;
   const main = page.getByRole('main');
-  const goal = await openWorkspaceSearch(page);
+  let goal = await openWorkspaceSearch(page);
   await goal.fill('avenue');
   await goal.press('Enter');
   await main
@@ -108,6 +108,7 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
   await expect(main.getByRole('link', { name: partnerCode(27) })).toBeVisible();
   await expect(main.getByRole('searchbox')).toHaveCount(0);
 
+  goal = await openWorkspaceSearch(page);
   await goal.fill('Browse customers');
   await goal.press('Enter');
   await expect(page).toHaveURL(`${catalog}&role=customer`);

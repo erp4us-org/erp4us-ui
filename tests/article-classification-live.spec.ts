@@ -90,7 +90,7 @@ print(json.dumps({
     .getByRole('button', { name: 'Use for this session' })
     .press('Enter');
   await expect(page.getByLabel('Company and organization')).toBeVisible();
-  const goal = await openWorkspaceSearch(page);
+  let goal = await openWorkspaceSearch(page);
   await goal.fill('Browse Article classes');
   await goal.press('Enter');
   const scope = `tenant=${tenant}&organization=${organization}`;
@@ -241,6 +241,7 @@ print(json.dumps({
     .press('Enter');
   await expect(page.getByLabel('Company and organization')).toBeVisible();
   const goal = await openWorkspaceSearch(page);
+  goal = await openWorkspaceSearch(page);
   await goal.fill('Find Articles by classification');
   await goal.press('Enter');
   const term = page.getByLabel('Exact term');

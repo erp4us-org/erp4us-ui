@@ -476,7 +476,8 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
 
   fixture.executionPreview = false;
   const beforeDisabled = reads.length;
-  await page.goto(`${origin}${bookmark}`);
+  // The signed-in tab may start a silent provider sign-in right after load.
+  await page.goto(`${origin}${bookmark}`, { waitUntil: 'commit' });
   await expect(
     page.getByText(/requires the opt-in execution profile/),
   ).toBeVisible();

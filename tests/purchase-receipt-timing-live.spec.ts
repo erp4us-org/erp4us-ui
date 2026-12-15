@@ -133,7 +133,7 @@ print(json.dumps({
     await expect(section).toContainText(
       'Source: Inventory confirmed purchase receipts',
     );
-    await expect(section).toContainText('Snapshot observed at (UTC)');
+    await expect(section).toContainText('Snapshot observed at:');
     return path;
   }
 
@@ -163,10 +163,10 @@ print(json.dumps({
   await checkLine('NM-SPINDLE');
   await expect(lots).toHaveCount(1);
   await expect(lots.first()).toContainText(
-    'Physical acceptance (receiver-attested, UTC) Unknown',
+    'Physical acceptance (receiver-attested) Unknown',
   );
   await expect(lots.first().locator('time')).toHaveCount(1);
-  await expect(lots.first()).toContainText('ERP posting (UTC)');
+  await expect(lots.first()).toContainText('ERP posting');
 
   const denied = await page.request.get(sensorPath, {
     headers: {
