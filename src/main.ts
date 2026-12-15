@@ -1,9 +1,11 @@
 import {
   administrationRedirect,
   companiesRoute,
+  rolesRoute,
   systemRoute,
   usersRoute,
 } from './administration-routes';
+import { usersManageGrant } from './access-api';
 import { companyProfileRead, companyProfileRoute } from './company-profile-api';
 import {
   importGrants,
@@ -308,7 +310,13 @@ const registration: ShellRegistration = {
               id: 'admin-users',
               label: 'adminUsers',
               route: usersRoute,
-              permissions: [identityDirectoryGrant],
+              permissions: [usersManageGrant],
+            },
+            {
+              id: 'admin-roles',
+              label: 'adminRoles',
+              route: rolesRoute,
+              permissions: [usersManageGrant],
             },
             {
               id: 'admin-companies',
@@ -341,6 +349,7 @@ const registration: ShellRegistration = {
         ...platformDiagnosticsPermissions,
         workspaceModelsGrant,
         identityDirectoryGrant,
+        usersManageGrant,
         companyProfileRead,
       ],
     },
@@ -895,6 +904,12 @@ const routes: Routes = [
     path: usersRoute.slice(1),
     loadComponent: () =>
       import('./administration').then((page) => page.AdministrationUsersPage),
+    data: { module: 'administration' },
+  },
+  {
+    path: rolesRoute.slice(1),
+    loadComponent: () =>
+      import('./administration').then((page) => page.AdministrationRolesPage),
     data: { module: 'administration' },
   },
   {

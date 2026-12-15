@@ -39,7 +39,8 @@ const session = {
   ],
   platform_permissions: ['platform.health.read', 'platform.synthetic.fixture'],
 };
-const areas = ['Users & roles', 'Companies', 'AI & models', 'System'];
+// Users and Roles need registry.users.manage, which this session lacks.
+const areas = ['Companies', 'AI & models', 'System'];
 
 async function useCredential(page: Page) {
   await openWorkspaceAccess(page);
@@ -143,28 +144,6 @@ test('administration lists its areas in the module navigation and shows the syst
     await capture(page, 'administration-overview');
   });
 
-  await test.step('users and roles show only the verified session and its permissions', async () => {
-    await openAdministrationArea(page, 'Users & roles');
-    const account = page.getByRole('region', { name: 'Signed-in account' });
-    await expect(account).toContainText('Ada Operator');
-    await expect(account).toContainText(actor);
-    const permissions = page.getByRole('table', {
-      name: 'Administrative permissions',
-    });
-    const row = (name: string) =>
-      permissions.getByRole('row').filter({
-        has: page.getByRole('rowheader', { name, exact: true }),
-      });
-    await expect(row('Read application checks')).toContainText('Granted');
-    await expect(row('Read container runtime')).toContainText('Not granted');
-    await expect(row('Administer AI models')).toContainText(
-      /Selected company and organization\s*Granted/,
-    );
-    await expect(row('Other platform permission')).toContainText(
-      'platform.synthetic.fixture',
-    );
-  });
-
   await test.step('companies follow the header scope without moving focus', async () => {
     await openAdministrationArea(page, 'Companies');
     const scopes = page.getByRole('table', {
@@ -234,7 +213,7 @@ test('administration lists its areas in the module navigation and shows the syst
     await personalSettings(page).click();
     await page.setViewportSize({ width: 360, height: 800 });
     for (const [route, title] of [
-      ['/administration/users', 'Benutzer & Rollen'],
+      ['/administration/users', 'Benutzer'],
       ['/administration/companies', 'Firmen'],
       ['/administration/system', 'System'],
     ]) {
@@ -253,7 +232,6 @@ test('administration lists its areas in the module navigation and shows the syst
   expect([...requested].sort()).toEqual([
     'GET /v1/admin/application-health',
     'GET /v1/admin/identity/organizations',
-    'GET /v1/admin/identity/users',
     // The former models tab now opens AI & models, which reads its settings.
     'GET /v1/admin/workspace-models',
     'GET /v1/admin/workspace-models/policy',

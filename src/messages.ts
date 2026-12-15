@@ -26,6 +26,7 @@ import {
   masterDataImportDe,
   masterDataImportEn,
 } from './master-data-import-messages';
+import { accessDe, accessEn } from './access-messages';
 import { administrationDe, administrationEn } from './administration-messages';
 import {
   notificationsDe,
@@ -84,6 +85,7 @@ const en = {
   ...orderRemainderEn,
   ...deliveryDateEn,
   ...administrationEn,
+  ...accessEn,
   ...notificationsEn,
   ...purchaseDirectoryEn,
   ...warehouseEn,
@@ -1508,6 +1510,7 @@ const de: typeof en = {
   ...orderRemainderDe,
   ...deliveryDateDe,
   ...administrationDe,
+  ...accessDe,
   ...notificationsDe,
   ...purchaseDirectoryDe,
   ...warehouseDe,

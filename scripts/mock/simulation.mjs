@@ -286,7 +286,11 @@ function initialScenario(mode) {
     partialFulfillment: createPartialScenario(session.actor_id),
     kanban: createKanbanScenario(session.actor_id),
     services: createServiceScenario(session.actor_id),
-    administration: createAdministrationScenario(mode, session.actor_id),
+    administration: createAdministrationScenario(
+      mode,
+      session.actor_id,
+      session.display_name,
+    ),
     remainder: createRemainderScenario(session.actor_id),
     quotations: createQuotationScenario(
       session.actor_id,

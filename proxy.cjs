@@ -67,6 +67,13 @@ const notificationRequest = new RegExp(
     `GET /v1/workspace/notifications/count|` +
     `PUT /v1/workspace/notifications/${uuid}/state)$`,
 );
+const accessAdminRequest = new RegExp(
+  `^(?:(?:GET|POST) /v1/admin/(?:users|roles)|GET /v1/admin/permissions|` +
+    `PUT /v1/admin/users/${uuid}/roles|` +
+    `POST /v1/admin/users/${uuid}/(?:disable|enable|password-reset)|` +
+    `DELETE /v1/admin/users/${uuid}|` +
+    `(?:PUT|DELETE) /v1/admin/roles/[A-Za-z0-9._~%-]{1,192})$`,
+);
 const modelAdminRequest =
   /^(?:GET \/v1\/admin\/workspace-models|(?:GET|PUT) \/v1\/admin\/workspace-models\/policy|POST \/v1\/admin\/workspace-models\/(?:fast|assistant|reasoning|embedding)\/connection-test)$/;
 
@@ -92,6 +99,13 @@ module.exports = {
           target: registryTarget,
           bypass(request) {
             if (!modelAdminRequest.test(`${request.method} ${request.url}`))
+              return false;
+          },
+        },
+        '^/v1/admin/(?:users|roles|permissions)(?:[/?]|$)': {
+          target: registryTarget,
+          bypass(request) {
+            if (!accessAdminRequest.test(`${request.method} ${request.url}`))
               return false;
           },
         },

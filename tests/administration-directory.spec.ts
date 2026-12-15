@@ -11,8 +11,7 @@ const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
 const otherOrganization = 'f9503f4e-3031-4759-8386-468f5eb2ae57';
 const actor = '6a0f5d3e-2a4b-4c1d-9e8f-7a6b5c4d3e2f';
 const robin = '242a290f-4bbc-438e-aefe-e3697a8bcd16';
-const unnamed = '5b1e9c7d-0000-4000-8000-000000000001';
-const later = 'c0ffee00-0000-4000-8000-000000000002';
+const manage = 'registry.users.manage';
 const directoryGrant = 'master-data.identity-directory.read';
 
 function session(permissions: string[]) {
@@ -33,11 +32,16 @@ function session(permissions: string[]) {
 }
 
 interface Directory {
-  users: (route: Route, query: URLSearchParams) => Promise<void>;
   organizations: (route: Route, query: URLSearchParams) => Promise<void>;
+  access?: (route: Route, method: string, path: string) => Promise<void>;
 }
 
-async function serve(page: Page, permissions: string[], directory: Directory) {
+async function serve(
+  page: Page,
+  permissions: string[],
+  directory: Directory,
+  path = '/administration/companies',
+) {
   const requested: string[] = [];
   await page.route('**/demo-oidc.json', (route) =>
     route.fulfill({ status: 404 }),
@@ -47,25 +51,28 @@ async function serve(page: Page, permissions: string[], directory: Directory) {
     const url = new URL(request.url());
     if (url.pathname === '/v1/session')
       return route.fulfill({ json: session(permissions) });
-    if (url.pathname.startsWith('/v1/admin/identity/')) {
+    if (/^\/v1\/admin\/(users|roles|permissions)/.test(url.pathname)) {
+      requested.push(`${request.method()} ${url.pathname}`);
+      expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+      expect(request.headers()['x-erp4us-organization']).toBe(organization);
+      if (directory.access)
+        return directory.access(route, request.method(), url.pathname);
+    }
+    if (url.pathname === '/v1/admin/identity/organizations') {
       requested.push(`${url.pathname}?${url.searchParams}`);
       expect(request.method()).toBe('GET');
       expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-      expect(request.headers()['x-erp4us-organization']).toBe(organization);
-      if (url.pathname === '/v1/admin/identity/users')
-        return directory.users(route, url.searchParams);
-      if (url.pathname === '/v1/admin/identity/organizations')
-        return directory.organizations(route, url.searchParams);
+      return directory.organizations(route, url.searchParams);
     }
     return route.fulfill({ status: 403 });
   });
-  await page.goto('/administration/users');
+  await page.goto(path);
   await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill('synthetic-administrator');
   await page.getByRole('button', { name: 'Use for this session' }).click();
   await expect(page.getByLabel('Company and organization')).toBeVisible();
   await page.goBack();
-  await expect(page).toHaveURL(/\/administration\/users$/);
+  await expect(page).toHaveURL(path);
   return requested;
 }
 
@@ -85,89 +92,16 @@ const organizations: Directory['organizations'] = (route) =>
     },
   });
 
-test('fixture: the identity directory lists members and organizations read-only with search and paging', async ({
+test('fixture: the organization directory follows the central search', async ({
   page,
 }) => {
-  const requested = await serve(page, [directoryGrant], {
-    users: (route, query) => {
-      if (query.get('q') === 'nobody')
-        return route.fulfill({ json: { items: [], next_after: null } });
-      if (query.get('after') === unnamed)
-        return route.fulfill({
-          json: {
-            items: [
-              {
-                actor_id: later,
-                display_name: 'Kim Disabled',
-                account_status: 'disabled',
-                permissions: [],
-              },
-            ],
-            next_after: null,
-          },
-        });
-      return route.fulfill({
-        json: {
-          items: [
-            {
-              actor_id: robin,
-              display_name: 'Robin Example',
-              account_status: 'enabled',
-              permissions: ['sales.order.read', 'master-data.article.read'],
-            },
-            {
-              actor_id: unnamed,
-              account_status: 'not_found',
-              permissions: ['master-data.article.read'],
-            },
-          ],
-          next_after: unnamed,
-        },
-      });
-    },
-    organizations,
-  });
+  const requested = await serve(page, [directoryGrant], { organizations });
   // Directory administrators reach Administration without platform grants.
   await expect(
     page
       .getByRole('navigation', { name: 'Modules' })
       .getByRole('link', { name: 'Administration', exact: true }),
   ).toBeVisible();
-  const users = page.getByRole('table', { name: 'User directory' });
-  const row = (name: RegExp) => users.getByRole('row', { name });
-  await expect(row(/Robin Example/)).toContainText('Enabled');
-  await expect(row(/Robin Example/)).toContainText('2 permissions');
-  await expect(row(/Name not provided/)).toContainText('Not found');
-  await row(/Robin Example/)
-    .getByText('2 permissions')
-    .click();
-  // Permissions are shown sorted, exactly as configured.
-  await expect(row(/Robin Example/).locator('li')).toHaveText([
-    'master-data.article.read',
-    'sales.order.read',
-  ]);
-  await expect(
-    page.getByText('More entries may follow on the next page.'),
-  ).toBeVisible();
-
-  const directory = page.getByRole('region', { name: 'User directory' });
-  await directory.getByRole('button', { name: 'Next page' }).click();
-  await expect(row(/Kim Disabled/)).toContainText('Disabled');
-  await expect(row(/Robin Example/)).toHaveCount(0);
-  await directory.getByRole('button', { name: 'First page' }).click();
-  await expect(row(/Robin Example/)).toBeVisible();
-
-  // The central search narrows the directory; the page has no own search.
-  await searchPage(page, ' nobody ');
-  await expect(directory.getByText('No entries match.')).toBeVisible();
-  expect(requested.filter((path) => path.includes('/users'))).toEqual([
-    '/v1/admin/identity/users?limit=20',
-    `/v1/admin/identity/users?limit=20&after=${unnamed}`,
-    '/v1/admin/identity/users?limit=20',
-    '/v1/admin/identity/users?limit=20&q=nobody',
-  ]);
-
-  await openAdministrationArea(page, 'Companies');
   const listed = page.getByRole('table', { name: 'Organization directory' });
   await expect(
     listed.getByRole('row', { name: /NovaMotion GmbH \/ Plant North/ }),
@@ -175,14 +109,17 @@ test('fixture: the identity directory lists members and organizations read-only 
   await expect(
     listed.getByRole('row', { name: /Unnamed organization/ }),
   ).toContainText(otherOrganization);
+  await searchPage(page, ' plant ');
+  expect(requested).toEqual([
+    '/v1/admin/identity/organizations?limit=20',
+    '/v1/admin/identity/organizations?limit=20&q=plant',
+  ]);
 });
 
-test('fixture: disabled adapter, unreachable owner, malformed pages and a missing grant stay distinct', async ({
+test('fixture: an unreadable directory and a missing grant stay distinct', async ({
   page,
 }) => {
-  let usersStatus = 404;
   const requested = await serve(page, [directoryGrant], {
-    users: (route) => route.fulfill({ status: usersStatus }),
     organizations: (route) =>
       route.fulfill({
         json: {
@@ -197,47 +134,292 @@ test('fixture: disabled adapter, unreachable owner, malformed pages and a missin
         },
       }),
   });
-  const directory = page.getByRole('region', { name: 'User directory' });
-  await expect(
-    directory.getByText(
-      'The identity provider directory is not enabled for this installation.',
-    ),
-  ).toBeVisible();
-  usersStatus = 503;
-  await searchPage(page, 'robin');
-  await expect(
-    directory.getByText(
-      'The account owner could not be reached or could not verify the page. Nothing partial is shown.',
-    ),
-  ).toBeVisible();
-  await expect(directory.getByRole('table')).toHaveCount(0);
-
-  await openAdministrationArea(page, 'Companies');
   await expect(
     page
       .getByRole('region', { name: 'Organization directory' })
       .getByText('The identity directory could not be read.'),
   ).toBeVisible();
-  expect(requested).toHaveLength(3);
+  expect(requested).toHaveLength(1);
 });
 
 test('fixture: without the directory grant no directory request is sent', async ({
   page,
 }) => {
   const requested = await serve(page, ['registry.workspace-model.admin'], {
-    users: (route) => route.fulfill({ status: 500 }),
     organizations,
   });
   await expect(
-    page
-      .getByRole('region', { name: 'User directory' })
-      .getByText(
-        'Your verified session has no identity directory permission in this organization.',
-      ),
-  ).toBeVisible();
-  await navigateInApp(page, '/administration/companies');
-  await expect(
     page.getByRole('region', { name: 'Organization directory' }),
   ).toContainText('no identity directory permission');
+  // Users and roles stay out of the navigation without the manage grant.
+  await expect(
+    page
+      .getByRole('navigation', { name: /^Administration$/ })
+      .getByRole('link', { name: 'Users', exact: true }),
+  ).toHaveCount(0);
+  await navigateInApp(page, '/administration/users');
+  await expect(page.getByRole('main')).toContainText(
+    'Your session may not manage users and roles in this company.',
+  );
   expect(requested).toEqual([]);
+});
+
+const lockout = {
+  type: 'https://erp4us.org/problems/access',
+  title: 'Lockout',
+  status: 409,
+  detail: 'Nobody else could manage users and roles afterwards.',
+};
+const accessRoles = [
+  {
+    id: 'administrator',
+    name: 'Administrator',
+    predefined: true,
+    modified: false,
+    permissions: ['registry.users.manage', 'sales.order.read'],
+    new_permissions: [],
+  },
+  {
+    id: 'sales',
+    name: 'Sales',
+    predefined: true,
+    modified: false,
+    permissions: ['sales.order.read'],
+    new_permissions: ['sales.order.cancel'],
+  },
+  {
+    id: 'night-shift',
+    name: 'Night shift',
+    predefined: false,
+    modified: false,
+    permissions: [],
+    new_permissions: [],
+  },
+];
+const accessUsers = [
+  {
+    id: actor,
+    username: 'ada@example.com',
+    first_name: 'Ada',
+    last_name: 'Operator',
+    email: 'ada@example.com',
+    enabled: true,
+    roles: ['administrator'],
+    last_sign_in: '2026-12-01T08:00:00Z',
+  },
+  {
+    id: robin,
+    username: 'robin@example.com',
+    first_name: 'Robin',
+    last_name: 'Example',
+    email: 'robin@example.com',
+    enabled: true,
+    roles: ['sales'],
+    last_sign_in: null,
+  },
+];
+const areas = [
+  {
+    id: 'sales',
+    label: 'Sales',
+    permissions: [
+      { id: 'sales.order.read', label: 'View sales orders' },
+      { id: 'sales.order.cancel', label: 'Cancel sales orders' },
+    ],
+  },
+  {
+    id: 'administration',
+    label: 'Administration',
+    permissions: [
+      { id: 'registry.users.manage', label: 'Manage users and roles' },
+    ],
+  },
+];
+
+test('fixture: users get roles, a one-time first password and plain conflicts', async ({
+  page,
+}) => {
+  const bodies: unknown[] = [];
+  const requested = await serve(
+    page,
+    [manage],
+    {
+      organizations,
+      access: async (route, method, path) => {
+        const body = route.request().postDataJSON() as unknown;
+        if (body) bodies.push(body);
+        if (method === 'GET' && path === '/v1/admin/users')
+          return route.fulfill({
+            json: { users: accessUsers, takes_effect_within_seconds: 30 },
+          });
+        if (method === 'GET' && path === '/v1/admin/roles')
+          return route.fulfill({ json: { roles: accessRoles } });
+        if (method === 'POST' && path === '/v1/admin/users') {
+          if ((body as { email: string }).email === 'robin@example.com')
+            return route.fulfill({ status: 409, json: { status: 409 } });
+          return route.fulfill({
+            status: 201,
+            json: {
+              user: {
+                ...accessUsers[1],
+                id: '0d1e2f3a-4b5c-4d6e-8f70-8192a3b4c5d6',
+                first_name: 'Kim',
+                last_name: 'New',
+                email: 'kim@example.com',
+                roles: ['sales'],
+              },
+              first_password: 'Synthetic-First-42',
+              takes_effect_within_seconds: 30,
+            },
+          });
+        }
+        if (method === 'POST' && path.endsWith('/disable'))
+          return route.fulfill({
+            status: 409,
+            contentType: 'application/problem+json',
+            body: JSON.stringify(lockout),
+          });
+        if (method === 'PUT' && path === `/v1/admin/users/${robin}/roles`)
+          return route.fulfill({
+            json: { ...accessUsers[1], roles: ['sales', 'night-shift'] },
+          });
+        return route.fulfill({ status: 500 });
+      },
+    },
+    '/administration/users',
+  );
+  const people = page.getByRole('table', { name: 'People' });
+  await expect(
+    people.getByRole('row', { name: /Robin Example/ }),
+  ).toContainText(/Sales\s*Enabled\s*Never/);
+
+  await test.step('roles are saved with the time until they apply', async () => {
+    await people.getByRole('button', { name: 'Manage Robin Example' }).click();
+    const editor = page.getByRole('group', { name: 'Robin Example' });
+    await editor.getByLabel('Night shift').check();
+    await editor.getByRole('button', { name: 'Save roles' }).click();
+    await expect(editor).toContainText(
+      'Saved. Takes effect within 30 seconds.',
+    );
+    await expect(
+      people.getByRole('row', { name: /Robin Example/ }).first(),
+    ).toContainText('Sales, Night shift');
+  });
+
+  await test.step('a lockout shows the owner explanation inline', async () => {
+    await people.getByRole('button', { name: 'Manage Ada Operator' }).click();
+    const editor = page.getByRole('group', { name: 'Ada Operator' });
+    await editor.getByRole('button', { name: 'Disable' }).click();
+    await expect(editor).toContainText('signed out at once');
+    await editor.getByRole('button', { name: 'Disable' }).click();
+    await expect(editor).toContainText(lockout.detail);
+  });
+
+  await test.step('a new person gets the first password once', async () => {
+    const form = page.getByRole('region', { name: 'Add a person' });
+    await form.getByLabel('First name').fill('Kim');
+    await form.getByLabel('Last name').fill('New');
+    await form.getByLabel('E-mail').fill('robin@example.com');
+    await form.getByLabel('Sales').check();
+    await form.getByRole('button', { name: 'Add person' }).click();
+    await expect(form).toContainText(
+      'Someone with this e-mail address already exists.',
+    );
+    await form.getByLabel('E-mail').fill('kim@example.com');
+    await form.getByRole('button', { name: 'Add person' }).click();
+    const secret = form.getByRole('group', {
+      name: 'First password for Kim New',
+    });
+    await expect(secret).toContainText('Synthetic-First-42');
+    await expect(form).toContainText('Added. Takes effect within 30 seconds.');
+    await expect(people.getByRole('row', { name: /Kim New/ })).toBeVisible();
+  });
+
+  // The central search narrows the people on the page without a request.
+  await searchPage(page, 'kim');
+  await expect(people.getByRole('row', { name: /Robin Example/ })).toHaveCount(
+    0,
+  );
+  expect(bodies).toEqual([
+    { roles: ['sales', 'night-shift'] },
+    {
+      first_name: 'Kim',
+      last_name: 'New',
+      email: 'robin@example.com',
+      roles: ['sales'],
+    },
+    {
+      first_name: 'Kim',
+      last_name: 'New',
+      email: 'kim@example.com',
+      roles: ['sales'],
+    },
+  ]);
+  expect(requested.filter((entry) => entry.startsWith('GET'))).toEqual([
+    'GET /v1/admin/users',
+    'GET /v1/admin/roles',
+  ]);
+});
+
+test('fixture: the roles matrix saves ticked permissions and keeps roles in use', async ({
+  page,
+}) => {
+  const bodies: unknown[] = [];
+  await serve(
+    page,
+    [manage],
+    {
+      organizations,
+      access: async (route, method, path) => {
+        const body = route.request().postDataJSON() as unknown;
+        if (method === 'GET' && path === '/v1/admin/permissions')
+          return route.fulfill({
+            json: { areas, takes_effect_within_seconds: 30 },
+          });
+        if (method === 'GET' && path === '/v1/admin/roles')
+          return route.fulfill({ json: { roles: accessRoles } });
+        if (method === 'PUT' && path === '/v1/admin/roles/sales') {
+          bodies.push(body);
+          return route.fulfill({
+            json: {
+              ...accessRoles[1],
+              modified: true,
+              new_permissions: [],
+              ...(body as object),
+            },
+          });
+        }
+        if (method === 'DELETE' && path === '/v1/admin/roles/night-shift')
+          return route.fulfill({ status: 409, json: { status: 409 } });
+        return route.fulfill({ status: 500 });
+      },
+    },
+    '/administration/roles',
+  );
+  const matrix = page.getByRole('table', { name: 'Permissions by role' });
+  const cancel = matrix.getByRole('checkbox', {
+    name: 'Cancel sales orders – Sales',
+  });
+  await expect(cancel).not.toBeChecked();
+  await expect(
+    matrix.getByRole('row', { name: /Cancel sales orders/ }),
+  ).toContainText('New');
+  await cancel.check();
+  await expect(page.getByText('Unsaved changes: Sales')).toBeVisible();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByRole('main')).toContainText(
+    'Saved. Takes effect within 30 seconds.',
+  );
+  await expect(
+    page.getByRole('row', { name: /^Sales/ }).getByText('Predefined, changed'),
+  ).toBeVisible();
+  expect(bodies).toEqual([
+    { name: 'Sales', permissions: ['sales.order.read', 'sales.order.cancel'] },
+  ]);
+
+  await page.getByRole('button', { name: 'Delete Night shift' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByRole('main')).toContainText(
+    'People still have this role. Take it away from them first.',
+  );
 });
