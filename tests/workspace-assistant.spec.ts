@@ -981,3 +981,58 @@ test('fixture: the rest of an order is cancelled from the assistant only after C
   );
   expect(calls).toEqual([`POST ${confirmation}`]);
 });
+
+test('fixture: a proposed order delivery date shows its lines and is decided with Set delivery date or Keep', async ({
+  page,
+}) => {
+  const summary =
+    'Set the delivery date of order SO-00000043 to 2027-01-12 (now: none).';
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: proposalAnswer({
+        answer: summary,
+        proposal: {
+          ...quotationProposal(),
+          command: 'order_delivery_date',
+          summary,
+          details: {
+            sales_order: {
+              id: '5c4b3a29-1807-4f6e-9d5c-4b3a29180765',
+              order_number: 'SO-00000043',
+              revision: 2,
+            },
+            delivery_date: '2027-01-12',
+            previous_delivery_date: null,
+            lines: [
+              {
+                sku: 'NM-1000',
+                name: 'Linear module',
+                quantity: { value: '3', unit: 'EA' },
+                delivery_date: '2027-01-12',
+              },
+            ],
+          },
+          permission: 'sales.order.change',
+        },
+      }),
+    }),
+  );
+  const calls = await routeProposal(page, (route) =>
+    route.fulfill({ status: 204 }),
+  );
+  const { prompt, panel } = await open(page);
+  await ask(prompt, 'Propose a delivery date for order SO-00000043');
+  const proposal = panel.getByRole('region', {
+    name: 'Prepared: delivery date',
+  });
+  await expect(proposal).toContainText('expected 2027-01-12');
+  await expect(proposal).toContainText(
+    'SKU: NM-1000 · Article: Linear module · Quantity: 3 EA · Delivery date: 2027-01-12',
+  );
+  await expect(
+    proposal.getByRole('button', { name: 'Set delivery date' }),
+  ).toBeVisible();
+  await proposal.getByRole('button', { name: 'Keep' }).click();
+  await expect(proposal.getByRole('status')).toBeVisible();
+  expect(calls).toEqual([`DELETE /v1/workspace/proposals/${proposalId}`]);
+});

@@ -103,6 +103,53 @@ const all = [
   'procurement.purchase-order.draft.write',
   'procurement.purchase-order.issue',
 ];
+// When the order can be delivered (erp4us#714): stock for one line, a
+// confirmed purchase order and a new purchase for the other.
+const deliveryProposal = {
+  sales_order_id: orderId,
+  sales_revision: 2,
+  blocked: false,
+  today: '2026-12-15',
+  delivery_date: '2027-01-12',
+  lines: [
+    {
+      line_id: lineIds[0],
+      sku: 'NM-1000',
+      product_revision: 'A',
+      name: 'Linear module',
+      quantity: ea('2'),
+      delivery_date: '2026-12-15',
+      unknown: null,
+      sources: [{ source: 'stock', quantity: ea('2'), date: '2026-12-15' }],
+    },
+    {
+      line_id: lineIds[1],
+      sku: 'NM-2000',
+      product_revision: 'A',
+      name: 'Frame kit',
+      quantity: ea('3'),
+      delivery_date: '2027-01-12',
+      unknown: null,
+      sources: [
+        {
+          source: 'purchase_order',
+          quantity: ea('1'),
+          date: '2027-01-08',
+          date_basis: 'confirmed',
+          purchase_order_id: '00000000-0000-4000-8000-000000000591',
+          purchase_order_number: 'PO-00000042',
+        },
+        {
+          source: 'new_purchase',
+          quantity: ea('2'),
+          date: '2027-01-12',
+          supplier,
+          lead_time_days: 28,
+        },
+      ],
+    },
+  ],
+};
 const detail = `/sales/orders/${orderId}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
 const visit = (page: Page, path: string) =>
   page.evaluate((target) => {
@@ -117,6 +164,8 @@ async function serve(page: Page, baseURL: string | undefined, grants = all) {
     posts: [] as { path: string; body: Record<string, unknown> }[],
     answers: [] as ((route: Route) => Promise<void>)[],
     proposalReads: 0,
+    saved: null as Record<string, unknown> | null,
+    changes: [] as Record<string, unknown>[],
   };
   const unexpected = await openFixtureWorkspace(
     page,
@@ -128,10 +177,28 @@ async function serve(page: Page, baseURL: string | undefined, grants = all) {
       if (method === 'GET' && path === '/v1/sales/order-directory')
         return route.fulfill({
           json: {
-            items: [{ order_number: 'SO-00000501', order }],
+            items: [
+              { order_number: 'SO-00000501', order: state.saved ?? order },
+            ],
             next_after: null,
           },
         });
+      if (
+        method === 'GET' &&
+        path ===
+          `/v1/procurement/sales-orders/${orderId}/delivery-date-proposal`
+      )
+        return route.fulfill({ json: deliveryProposal });
+      if (method === 'POST' && path === `/v1/sales/orders/${orderId}/change`) {
+        const body = route.request().postDataJSON();
+        state.changes.push(body);
+        state.saved = {
+          ...order,
+          revision: 3,
+          delivery_date: body.delivery_date,
+        };
+        return route.fulfill({ json: state.saved });
+      }
       if (
         method === 'GET' &&
         path === `/v1/procurement/sales-orders/${orderId}/availability`
@@ -649,4 +716,78 @@ test('mock profile: order the missing parts of SO-00000002 in the sandbox', asyn
   await list.getByRole('button', { name: 'Issue this purchase order' }).click();
   await expect(list).toContainText(/PO-\d{8}/);
   await expect(list).toContainText('Issued');
+});
+
+test('fixture: a proposed delivery date with its reasons is set only by Use this date', async ({
+  page,
+  baseURL,
+}) => {
+  const { state, unexpected } = await serve(page, baseURL, [
+    ...all,
+    'sales.order.change',
+  ]);
+  await visit(page, detail);
+  const tasks = page.locator('#sales-order-tasks');
+  // The step before the reservation; asking writes nothing.
+  await tasks.getByRole('button', { name: 'Propose delivery date' }).click();
+  const panel = page.locator('#sales-order-delivery-date');
+  await expect(panel).toContainText('Earliest delivery date: Jan 12, 2027');
+  await expect(panel).toContainText(/2\sEA from stock/);
+  await expect(panel).toContainText(
+    /1\sEA on PO-00000042, confirmed for Jan 8, 2027/,
+  );
+  await expect(panel).toContainText(
+    /2\sEA by new purchase from SUP-DRIVES, 28 days lead time/,
+  );
+  expect(state.changes).toEqual([]);
+  expect(
+    (await new AxeBuilder({ page }).include('#sales-order-facts').analyze())
+      .violations,
+  ).toEqual([]);
+  await panel.getByRole('button', { name: 'Use this date' }).click();
+  await expect(page.getByText('The delivery date was set.')).toBeVisible();
+  expect(state.changes).toHaveLength(1);
+  expect(state.changes[0]).toMatchObject({
+    expected_revision: 2,
+    delivery_date: '2027-01-12',
+  });
+  await expect(page.locator('#sales-order-facts')).toContainText(
+    'Jan 12, 2027',
+  );
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: a line without a lead time leaves the order date unknown', async ({
+  page,
+  baseURL,
+}) => {
+  await serve(page, baseURL, [...all, 'sales.order.change']);
+  await page.route('**/delivery-date-proposal', (route) =>
+    route.fulfill({
+      json: {
+        ...deliveryProposal,
+        delivery_date: null,
+        lines: [
+          deliveryProposal.lines[0],
+          {
+            ...deliveryProposal.lines[1],
+            delivery_date: null,
+            unknown: 'no_lead_time',
+            sources: [],
+          },
+        ],
+      },
+    }),
+  );
+  await visit(page, detail);
+  await page
+    .locator('#sales-order-facts')
+    .getByRole('button', { name: 'Propose delivery date' })
+    .click();
+  const panel = page.locator('#sales-order-delivery-date');
+  await expect(panel).toContainText('Earliest delivery date: Unknown');
+  await expect(panel).toContainText('No lead time from a preferred supplier');
+  await expect(
+    panel.getByRole('button', { name: 'Use this date' }),
+  ).toHaveCount(0);
 });

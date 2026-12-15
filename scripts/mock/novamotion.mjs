@@ -41,6 +41,7 @@ const permissions = [
   'sales.order.read',
   'sales.order.service-done',
   'sales.order.cancel',
+  'sales.order.change',
   'sales.quotation.read',
   'sales.quotation.draft.write',
   'sales.quotation.issue',
