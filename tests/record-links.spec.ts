@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { forgetWorkspaceSignIn } from './support/preview-browser';
 import { recordReturnTarget } from '../src/record-links';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
@@ -522,6 +523,8 @@ test('a direct reservation link waits for its verified company and organization 
     page.getByRole('button', { name: 'Plan and reserve materials' }),
   ).toHaveCount(0);
   permitted = false;
+  // A reload in a signed-in tab would first try a silent provider sign-in.
+  await forgetWorkspaceSignIn(page);
   await page.reload();
   await signInFromRecord(page);
   await expect(page).toHaveURL(reservation);

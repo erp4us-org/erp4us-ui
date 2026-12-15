@@ -2,8 +2,6 @@
 // erp4us-ui#360).
 export const orderShippingEn = {
   orderShipping: 'Shipping',
-  orderShippingIntro:
-    'Sales shows what was shipped and what is still open. Inventory ships from the stock reserved for the order; each shipment gets a delivery note.',
   orderShippingNotShipped: 'Not shipped',
   orderShippingPartlyShipped: 'Partly shipped',
   orderShippingShipped: 'Shipped',
@@ -28,7 +26,7 @@ export const orderShippingEn = {
   orderShippingStart: 'Ship…',
   orderShippingPanel: 'Ship from reserved stock',
   orderShippingPanelIntro:
-    'Enter what leaves the warehouse now. Inventory allows at most what is reserved for each line; lines left at 0 do not ship.',
+    'Enter what leaves the warehouse now. Lines left at 0 do not ship.',
   orderShippingQuantity: 'Quantity for {line}',
   orderShippingNothingReady: 'No reserved stock is ready to ship.',
   orderShippingInvalidQuantity:
@@ -54,8 +52,6 @@ export const orderShippingEn = {
 
 export const orderShippingDe: Record<keyof typeof orderShippingEn, string> = {
   orderShipping: 'Versand',
-  orderShippingIntro:
-    'Sales zeigt, was versandt wurde und was noch offen ist. Inventory versendet aus dem für den Auftrag reservierten Bestand; jede Sendung bekommt einen Lieferschein.',
   orderShippingNotShipped: 'Nicht versandt',
   orderShippingPartlyShipped: 'Teilweise versandt',
   orderShippingShipped: 'Versandt',
@@ -82,7 +78,7 @@ export const orderShippingDe: Record<keyof typeof orderShippingEn, string> = {
   orderShippingStart: 'Versenden…',
   orderShippingPanel: 'Aus reserviertem Bestand versenden',
   orderShippingPanelIntro:
-    'Gib ein, was jetzt das Lager verlässt. Inventory erlaubt je Position höchstens die reservierte Menge; Positionen mit 0 werden nicht versandt.',
+    'Gib ein, was jetzt das Lager verlässt. Positionen mit 0 werden nicht versandt.',
   orderShippingQuantity: 'Menge für {line}',
   orderShippingNothingReady: 'Kein reservierter Bestand ist versandbereit.',
   orderShippingInvalidQuantity:

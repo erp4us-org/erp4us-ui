@@ -32,6 +32,7 @@ import {
   readReceipts,
   receiveGoods,
   type Availability,
+  type AvailabilityPart,
   type OrderPurchaseOrder,
   type Proposal,
   type PurchaseReceipt,
@@ -41,13 +42,13 @@ import {
   type UnresolvedReason,
 } from './order-purchasing-api';
 import { Preferences } from './preferences';
-import { statuses } from './values';
+import { RecordCell, RecordList, type RecordColumn } from './record-list';
+import { statuses, Values } from './values';
 import { recordScopeQuery } from './record-links';
-import { priceBasis, salesOrdersRoute } from './sales-api';
+import { salesOrdersRoute } from './sales-api';
 import { purchaseProcess } from './process-stages';
 import { ProcessStrip } from './process-strip';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
-import { TableScroll } from './table-scroll';
 import { Feedback, StatusLabel } from './ui';
 
 const writeFailures = {
@@ -87,7 +88,8 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
     RouterLink,
     ProcessStrip,
     StatusLabel,
-    TableScroll,
+    RecordCell,
+    RecordList,
   ],
   template: `
     <section class="card" aria-labelledby="order-purchasing">
@@ -97,7 +99,6 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
         [stages]="stages()"
         current="need"
       />
-      <p>{{ t()('orderPurchasingIntro') }}</p>
       @if (availability(); as current) {
         @if (current.blocked) {
           <p class="notice" role="status">
@@ -108,43 +109,17 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
           <p>{{ t()('orderPurchasingCancelled') }}</p>
         }
         @if (current.parts.length) {
-          <erp-table-scroll labelledBy="order-purchasing">
-            <table class="workspace-table" aria-labelledby="order-purchasing">
-              <thead>
-                <tr>
-                  <th scope="col">{{ t()('orderPurchasingPart') }}</th>
-                  @for (column of columns; track column) {
-                    <th scope="col" class="number">{{ t()(column) }}</th>
-                  }
-                </tr>
-              </thead>
-              <tbody>
-                @for (part of current.parts; track part.sku + part.revision) {
-                  <tr>
-                    <th scope="row" class="code">
-                      {{ part.sku }}
-                      @if (part.revision) {
-                        / {{ part.revision }}
-                      }
-                    </th>
-                    <td class="number">{{ pieces(part.needed) }}</td>
-                    <td class="number">
-                      {{
-                        part.inStock === null
-                          ? t()('orderPurchasingNotTracked')
-                          : pieces(part.inStock)
-                      }}
-                    </td>
-                    <td class="number">{{ pieces(part.available) }}</td>
-                    <td class="number">{{ pieces(part.reserved) }}</td>
-                    <td class="number">{{ pieces(part.drafted) }}</td>
-                    <td class="number">{{ pieces(part.ordered) }}</td>
-                    <td class="number missing">{{ pieces(part.missing) }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </erp-table-scroll>
+          <erp-record-list
+            [caption]="t()('orderPurchasing')"
+            [hideCaption]="true"
+            [columns]="partColumns()"
+            [rows]="current.parts"
+            [key]="partKey"
+          >
+            <ng-template erpCell="missing" let-part>
+              <strong>{{ format().quantity(part.missing) }}</strong>
+            </ng-template>
+          </erp-record-list>
         }
         @if (!anyMissing()) {
           <p>{{ t()('orderPurchasingNothingMissing') }}</p>
@@ -166,10 +141,17 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
         }
       }
       @if (readMessage(); as notice) {
-        <erp-feedback
-          [tone]="notice === 'busy' ? 'neutral' : 'error'"
-          [message]="t()(notice)"
-        />
+        @if (notice === 'busy') {
+          <erp-record-list
+            [caption]="t()('orderPurchasing')"
+            [hideCaption]="true"
+            [columns]="partColumns()"
+            [rows]="null"
+            [key]="partKey"
+          />
+        } @else {
+          <erp-feedback tone="error" [message]="t()(notice)" />
+        }
       }
       @if (proposalOpen()) {
         <div id="order-purchasing-proposal" class="proposal">
@@ -189,19 +171,26 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 </h4>
                 <p>
                   {{ t()('orderPurchasingExpected') }}:
-                  {{ date(order.expectedDate) }} ·
-                  {{ t()('orderPurchasingTotal') }}: {{ order.currency }}
-                  {{ amount(order.total) }}
+                  {{ format().date(order.expectedDate) }} ·
+                  {{ t()('orderPurchasingTotal') }}:
+                  {{ format().money(order.total, order.currency) }}
                 </p>
                 <ul>
                   @for (line of order.lines; track $index) {
                     <li>
-                      {{ pieces(line.quantity) }} EA × {{ line.sku }} ·
-                      {{ line.name }} · {{ t()('orderPurchasingUnitPrice') }}
-                      {{ order.currency }} {{ unit(line.unitPrice)
-                      }}{{ priceBasis(line.pricePer) }} ·
-                      {{ t()('orderPurchasingNet') }} {{ order.currency }}
-                      {{ amount(line.net) }} ·
+                      {{ format().quantity(line.quantity, 'EA') }} ×
+                      {{ line.sku }} · {{ line.name }} ·
+                      {{ t()('orderPurchasingUnitPrice') }}
+                      {{
+                        format().unitPrice(
+                          line.unitPrice,
+                          line.pricePer,
+                          'EA',
+                          order.currency
+                        )
+                      }}
+                      · {{ t()('orderPurchasingNet') }}
+                      {{ format().money(line.net, order.currency) }} ·
                       {{ t()('orderPurchasingLeadTime') }}
                       {{ line.leadTimeDays }} {{ t()('orderPurchasingDays') }}
                     </li>
@@ -218,7 +207,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     @if (part.name) {
                       · {{ part.name }}
                     }
-                    · {{ pieces(part.missing) }} EA:
+                    · {{ format().quantity(part.missing, 'EA') }}:
                     {{ t()(reasonLabel(part.reason)) }}
                   </li>
                 }
@@ -268,15 +257,15 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 }}</erp-status-label>
               }
               · {{ t()('orderPurchasingExpected') }}
-              {{ date(order.expectedDate) }} · {{ order.currency }}
-              {{ amount(order.total) }}
+              {{ format().date(order.expectedDate) }} ·
+              {{ format().money(order.total, order.currency) }}
               @if (order.cancellation; as cancellation) {
                 <br />{{ t()('orderPurchasingCancelReason') }}:
                 {{ cancellation.reason }}
               }
               @if (order.confirmation; as confirmation) {
                 <br />{{ t()('orderPurchasingConfirmedDate') }}
-                {{ date(confirmation.deliveryDate) }}
+                {{ format().date(confirmation.deliveryDate) }}
                 @if (confirmation.supplierReference; as reference) {
                   · {{ t()('orderPurchasingSupplierReference') }}:
                   <bdi>{{ reference }}</bdi>
@@ -463,7 +452,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
             <ul>
               @for (line of booked.lines; track line.lineId) {
                 <li>
-                  {{ line.sku }}: {{ line.quantity }} EA ·
+                  {{ line.sku }}: {{ format().quantity(line.quantity, 'EA') }} ·
                   {{
                     t()('orderPurchasingReceivedOf')
                       .replace('{received}', line.receivedTotal)
@@ -482,10 +471,11 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       [queryParams]="scopeQuery()"
                       >{{ t()('orderPurchasingServedOrder') }}</a
                     >
-                    · {{ served.sku }}: {{ served.quantity }} EA
+                    · {{ served.sku }}:
+                    {{ format().quantity(served.quantity, 'EA') }}
                     @if (served.deliveryDate) {
                       · {{ t()('orderPurchasingDeliveryDate') }}
-                      {{ date(served.deliveryDate) }}
+                      {{ format().date(served.deliveryDate) }}
                     }
                   </li>
                 }
@@ -496,10 +486,11 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
           </section>
         }
       } @else if (ordersMessage(); as notice) {
-        <erp-feedback
-          [tone]="notice === 'busy' ? 'neutral' : 'error'"
-          [message]="t()(notice)"
-        />
+        @if (notice === 'busy') {
+          <p class="sr-only" role="status">{{ t()('busy') }}</p>
+        } @else {
+          <erp-feedback tone="error" [message]="t()(notice)" />
+        }
       }
     </section>
   `,
@@ -507,12 +498,11 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
     .card {
       overflow-wrap: anywhere;
     }
-    .number {
-      text-align: end;
-      white-space: nowrap;
+    erp-record-list {
+      margin-block-end: var(--space-3);
     }
-    .missing {
-      font-weight: 600;
+    erp-status-label + erp-status-label {
+      margin-inline-start: var(--space-1);
     }
     .notice {
       border-inline-start: 3px solid var(--warning, var(--accent));
@@ -573,15 +563,44 @@ export class OrderPurchasing {
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   readonly orderId = input.required<string>();
-  protected readonly columns = [
-    'orderPurchasingNeeded',
-    'orderPurchasingInStock',
-    'orderPurchasingAvailable',
-    'orderPurchasingReserved',
-    'orderPurchasingDrafted',
-    'orderPurchasingOrdered',
-    'orderPurchasingMissing',
-  ] as const;
+  protected readonly format = inject(Values).format;
+  protected readonly partKey = (part: AvailabilityPart) =>
+    `${part.sku}/${part.revision ?? ''}`;
+  protected readonly partColumns = computed(
+    (): RecordColumn<AvailabilityPart>[] => {
+      const t = this.t();
+      const { quantity } = this.format();
+      const figure = (
+        key: keyof AvailabilityPart & string,
+        label: Message,
+        value: (part: AvailabilityPart) => string,
+      ) => ({ key, label: t(label), numeric: true, value });
+      return [
+        {
+          key: 'part',
+          label: t('orderPurchasingPart'),
+          header: true,
+          value: (part) =>
+            part.revision ? `${part.sku} / ${part.revision}` : part.sku,
+        },
+        figure('needed', 'orderPurchasingNeeded', (p) => quantity(p.needed)),
+        figure('inStock', 'orderPurchasingInStock', (p) =>
+          p.inStock === null
+            ? t('orderPurchasingNotTracked')
+            : quantity(p.inStock),
+        ),
+        figure('available', 'orderPurchasingAvailable', (p) =>
+          quantity(p.available),
+        ),
+        figure('reserved', 'orderPurchasingReserved', (p) =>
+          quantity(p.reserved),
+        ),
+        figure('drafted', 'orderPurchasingDrafted', (p) => quantity(p.drafted)),
+        figure('ordered', 'orderPurchasingOrdered', (p) => quantity(p.ordered)),
+        figure('missing', 'orderPurchasingMissing', (p) => quantity(p.missing)),
+      ];
+    },
+  );
   private readonly permissions = computed(
     () => this.api.grant()?.permissions ?? [],
   );
@@ -960,30 +979,4 @@ export class OrderPurchasing {
   }
 
   protected readonly purchaseStatus = statuses.purchaseOrder;
-
-  protected pieces(value: string) {
-    return new Intl.NumberFormat(this.preferences.locale()).format(+value);
-  }
-
-  protected amount(value: string) {
-    return new Intl.NumberFormat(this.preferences.locale(), {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 3,
-    }).format(+value);
-  }
-
-  protected readonly priceBasis = priceBasis;
-  protected unit(value: string) {
-    return new Intl.NumberFormat(this.preferences.locale(), {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 6,
-    }).format(+value);
-  }
-
-  protected date(value: string) {
-    return new Intl.DateTimeFormat(this.preferences.locale(), {
-      dateStyle: 'medium',
-      timeZone: 'UTC',
-    }).format(new Date(`${value}T00:00:00Z`));
-  }
 }

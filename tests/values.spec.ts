@@ -9,16 +9,20 @@ import {
 
 test('exact decimal text keeps every digit in both languages', () => {
   expect(formatMoney('en', '123456789012345678.10')).toBe(
-    'EUR 123,456,789,012,345,678.10',
+    'EUR\u00a0123,456,789,012,345,678.10',
   );
-  expect(formatMoney('de', '12599.78')).toBe('EUR 12.599,78');
-  expect(formatQuantity('en', '1234', 'EA')).toBe('1,234 EA');
+  expect(formatMoney('de', '12599.78')).toBe('EUR\u00a012.599,78');
+  expect(formatQuantity('en', '1234', 'EA')).toBe('1,234\u00a0EA');
 });
 
 test('a unit price names its basis only when it is not one piece', () => {
-  expect(formatUnitPrice('en', '10.5', '100')).toBe('EUR 10.50 / 100 EA');
-  expect(formatUnitPrice('en', '0.123456')).toBe('EUR 0.123456');
-  expect(formatUnitPrice('de', '23.78', '1000')).toBe('EUR 23,78 / 1.000 EA');
+  expect(formatUnitPrice('en', '10.5', '100')).toBe(
+    'EUR\u00a010.50 / 100\u00a0EA',
+  );
+  expect(formatUnitPrice('en', '0.123456')).toBe('EUR\u00a00.123456');
+  expect(formatUnitPrice('de', '23.78', '1000')).toBe(
+    'EUR\u00a023,78 / 1.000\u00a0EA',
+  );
 });
 
 test('a calendar date stays that day and unknown states stay neutral', () => {

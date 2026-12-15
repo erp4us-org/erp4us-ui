@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
+import { formatDate } from '../src/values';
 import {
   openWorkspaceSearch,
   setWorkspaceLanguage,
@@ -87,19 +88,13 @@ test('fixture: keyboard preview is read-only and an uncertain apply replays the 
   });
   await expect(review.getByRole('heading', { level: 2 })).toBeFocused();
   await expect(review).toContainText('Synthetic bearings (SUP-1042)');
-  await expect(review).toContainText(`Proposed confirmed date ${date}`, {
-    useInnerText: true,
-  });
+  await expect(review).toContainText(
+    `Proposed confirmed date ${formatDate('en', date)}`,
+    { useInnerText: true },
+  );
   await expect(review).toContainText('Quantity in excerpt 20 EA', {
     useInnerText: true,
   });
-  await expect(review).toContainText(`Purchase order ID ${order}`, {
-    useInnerText: true,
-  });
-  await expect(review).toContainText(`Purchase line ID ${line}`, {
-    useInnerText: true,
-  });
-  await expect(review).toContainText('Preview records nothing');
   await expect(review.locator('button.primary')).toHaveText(applyName);
   const details = review.getByText('Issued line details and source excerpt', {
     exact: true,
@@ -154,14 +149,14 @@ test('fixture: keyboard preview is read-only and an uncertain apply replays the 
   const result = page.getByRole('region', {
     name: 'Recorded supplier confirmation',
   });
-  await expect(result).toContainText(`Recorded confirmed date ${date}`, {
-    useInnerText: true,
-  });
+  await expect(result).toContainText(
+    `Recorded confirmed date ${formatDate('en', date)}`,
+    { useInnerText: true },
+  );
   await expect(result).toContainText('Previous confirmed date None recorded');
-  await expect(result).toContainText('Confirmation revision 1', {
-    useInnerText: true,
-  });
-  await expect(result).toContainText(`Purchase line ID: ${line}`);
+  // The IDs and the revision stay behind the collapsed technical details.
+  await expect(result.locator('details')).toContainText(line);
+  await expect(result.locator('details')).not.toHaveAttribute('open');
   await expect(
     page.getByRole('textbox', { name: 'Source excerpt' }),
   ).toHaveValue('');
@@ -201,12 +196,14 @@ test.describe('fixture: calendar-day comparison across boundaries', () => {
         { useInnerText: true },
       );
       await expect(review).toContainText(
-        `Requested delivery date ${buyerDate}`,
+        `Requested delivery date ${formatDate('en', buyerDate)}`,
       );
       await expect(review).toContainText(
-        `Proposed confirmed date ${supplierDate}`,
+        `Proposed confirmed date ${formatDate('en', supplierDate)}`,
       );
-      await expect(review).toContainText('Current confirmed date 2026-12-30');
+      await expect(review).toContainText(
+        `Current confirmed date ${formatDate('en', '2026-12-30')}`,
+      );
     });
   }
 });
@@ -333,12 +330,12 @@ test('fixture: conflict requires a new read, review and command', async ({
   await page.getByRole('button', { name: 'Reload and review again' }).click();
   await expect(
     page.getByRole('region', { name: 'Review the supplier confirmation' }),
-  ).toContainText(`Current confirmed date ${currentDate}`);
+  ).toContainText(`Current confirmed date ${formatDate('en', currentDate)}`);
   expect(reads).toBe(2);
   await page.getByRole('button', { name: applyName }).click();
   await expect(
     page.getByRole('region', { name: 'Recorded supplier confirmation' }),
-  ).toContainText(`Previous confirmed date ${currentDate}`);
+  ).toContainText(`Previous confirmed date ${formatDate('en', currentDate)}`);
 });
 
 test('fixture: direct entry and paste review the same facts before an explicit apply', async ({
@@ -406,18 +403,16 @@ test('fixture: direct entry and paste review the same facts before an explicit a
     320,
   );
   const reviewedValues = await review
-    .locator('.review-summary, .confirmation-references')
+    .locator('.review-summary')
     .getByRole('definition')
     .allInnerTexts();
   expect(reviewedValues).toEqual([
-    requested.date,
-    current.confirmed_delivery_date,
-    date,
+    formatDate('en', requested.date),
+    formatDate('en', current.confirmed_delivery_date!),
+    formatDate('en', date),
     '5 days later',
-    '20 EA',
-    '20 EA',
-    order,
-    line,
+    '20\u00a0EA',
+    '20\u00a0EA',
   ]);
   expect(writes).toBe(0);
 
@@ -450,7 +445,7 @@ test('fixture: direct entry and paste review the same facts before an explicit a
   await expect(review).toContainText('Synthetic bearings (SUP-1042)');
   expect(
     await review
-      .locator('.review-summary, .confirmation-references')
+      .locator('.review-summary')
       .getByRole('definition')
       .allInnerTexts(),
   ).toEqual(reviewedValues);
@@ -468,7 +463,9 @@ test('fixture: direct entry and paste review the same facts before an explicit a
   await page.keyboard.press('Enter');
   await expect(
     page.getByRole('region', { name: 'Recorded supplier confirmation' }),
-  ).toContainText(`Recorded confirmed date ${date}`, { useInnerText: true });
+  ).toContainText(`Recorded confirmed date ${formatDate('en', date)}`, {
+    useInnerText: true,
+  });
   expect(writes).toBe(1);
 });
 

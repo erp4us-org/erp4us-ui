@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
 import { LucideArrowDown, LucideArrowUp } from '@lucide/angular';
+import { Preferences } from './preferences';
 import { TableScroll } from './table-scroll';
 import { Feedback } from './ui';
 
@@ -65,7 +66,20 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
     @if (error()) {
       <erp-feedback [message]="error()" tone="error" />
     } @else if (rows() === null) {
-      <p class="state" role="status">{{ loadingText() }}</p>
+      <div class="loading" role="status">
+        <span class="sr-only">{{ loadingText() || t()('busy') }}</span>
+        @for (row of placeholders; track row) {
+          <div
+            class="placeholder"
+            aria-hidden="true"
+            [style.--columns]="columns().length"
+          >
+            @for (column of columns(); track column.key) {
+              <span [class.numeric]="column.numeric"></span>
+            }
+          </div>
+        }
+      </div>
     } @else if (!rows()!.length) {
       <p class="state">{{ emptyText() }}</p>
     } @else {
@@ -171,17 +185,49 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
     :host {
       display: block;
       container-type: inline-size;
+      /* Words wrap whole; a page's overflow-wrap: anywhere must not squeeze
+         columns down to single letters. */
+      overflow-wrap: break-word;
     }
     .state {
       color: var(--muted);
+    }
+    /* Loading keeps the list's shape: three quiet rows, cards on a phone. */
+    .placeholder {
+      display: grid;
+      grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+      gap: var(--space-3);
+      padding: var(--space-3) var(--space-2);
+      border-block-end: var(--border-width) solid var(--edge);
+    }
+    .placeholder > span {
+      block-size: 0.8rem;
+      inline-size: 70%;
+      border-radius: var(--radius);
+      background: var(--edge);
+    }
+    .placeholder > .numeric {
+      justify-self: end;
+      inline-size: 45%;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .placeholder > span {
+        animation: pulse 1.4s ease-in-out infinite alternate;
+      }
+    }
+    @keyframes pulse {
+      to {
+        opacity: 0.4;
+      }
     }
     .numeric {
       text-align: end;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
-    /* Record numbers and amounts stay on one line; the table scrolls. */
-    th[scope='row'] {
+    /* Record numbers and amounts stay on one line; the table scrolls. A
+       page's own cell template renders outside this component's styles. */
+    th[scope='row'] > .value > ::ng-deep a {
       white-space: nowrap;
     }
     th > .sort {
@@ -202,6 +248,19 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
     /* A phone shows each record as a card: the row header first, then one
        labelled line per value. */
     @container (max-width: 34rem) {
+      .placeholder {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-2);
+        margin-block-end: var(--space-2);
+        border: var(--border-width) solid var(--edge);
+        border-radius: var(--radius);
+      }
+      .placeholder > span:nth-child(n + 4) {
+        display: none;
+      }
+      .placeholder > .numeric {
+        justify-self: start;
+      }
       table,
       tbody,
       tr,
@@ -234,9 +293,12 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
         text-align: start;
         white-space: normal;
       }
+      .workspace-table th[scope='row'],
+      th[scope='row'] > .value > ::ng-deep a {
+        white-space: normal;
+      }
       .workspace-table th[scope='row'] {
         display: block;
-        white-space: normal;
         font-size: 1.05rem;
         padding-block-end: var(--space-2);
       }
@@ -265,6 +327,8 @@ export class RecordList<T> {
   readonly emptyText = input('');
   readonly error = input('');
 
+  protected readonly t = inject(Preferences).t;
+  protected readonly placeholders = [1, 2, 3];
   private static lists = 0;
   protected readonly captionId = `record-list-${++RecordList.lists}`;
   protected readonly sort = signal<Sort | null>(null);

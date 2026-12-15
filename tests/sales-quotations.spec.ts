@@ -563,7 +563,7 @@ test('Multi-line quotations show lines and totals and convert as a whole', async
   // The totals follow the owner's figures, not a browser recalculation.
   const totals = main.locator('dl.totals');
   await expect(totals).toHaveText(
-    /^Subtotal\s*EUR 12,922\.85\s*Document discount \(2\.5%\)\s*− EUR 323\.07\s*Offer total\s*EUR 12,599\.78\s*$/,
+    /^Subtotal\s*EUR\s12,922\.85\s*Document discount \(2\.5%\)\s*− EUR\s323\.07\s*Offer total\s*EUR\s12,599\.78\s*$/,
   );
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,

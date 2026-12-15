@@ -86,23 +86,23 @@
           [message]="t()('purchaseDirectoryInvalid')"
         />
       }
-      <erp-feedback [message]="notice ? t()(notice) : ''" />
-      @if (page(); as result) {
-        @if (result.items.length) {
-          <erp-record-list
-            [caption]="t()('purchaseIssued')"
-            [hideCaption]="true"
-            [columns]="columns()"
-            [rows]="result.items"
-            [key]="orderKey"
-          >
-            <ng-template erpCell="state">
-              <erp-status-label>{{
-                t()('purchaseDirectoryIssued')
-              }}</erp-status-label>
-            </ng-template>
-          </erp-record-list>
-        }
+      @if (notice !== 'busy') {
+        <erp-feedback [message]="notice ? t()(notice) : ''" />
+      }
+      @if (notice === 'busy' || page()?.items?.length) {
+        <erp-record-list
+          [caption]="t()('purchaseIssued')"
+          [hideCaption]="true"
+          [columns]="columns()"
+          [rows]="page()?.items ?? null"
+          [key]="orderKey"
+        >
+          <ng-template erpCell="state">
+            <erp-status-label>{{
+              t()('purchaseDirectoryIssued')
+            }}</erp-status-label>
+          </ng-template>
+        </erp-record-list>
       }
       @if (hasPrevious() || page()?.nextCursor) {
         <div class="actions">

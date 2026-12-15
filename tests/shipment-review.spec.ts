@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { forgetWorkspaceSignIn } from './support/preview-browser';
 import { recordReturnTarget } from '../src/record-links';
 import { decodeDispatch, decodeSavedDispatch } from '../src/sales-dispatch-api';
 import {
@@ -345,11 +346,6 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
   ).toBeVisible();
   await expect(posted).toHaveCount(0);
   await expect(page.locator('dd').filter({ hasText: '10 EA' })).toHaveCount(1);
-  await expect(
-    page.getByRole('region', {
-      name: 'Dispatch requested — stock posting pending',
-    }),
-  ).toContainText('Partial shipments and backorders are outside this review');
   expect(reads.slice(beforeReview)).toEqual([ownerDispatch]);
 
   fixture.body = shipped;
@@ -358,15 +354,10 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
   await page.goForward();
   await expect(page).toHaveURL(`${origin}${bookmark}`);
   await expect(posted).toBeVisible();
-  await expect(page.locator('dd').filter({ hasText: posting })).toContainText(
-    shipped.posted_at,
-  );
-  await expect(page.locator('dd').filter({ hasText: '10 EA' })).toHaveCount(2);
   await expect(
-    page.getByRole('region', { name: 'Dispatched — Inventory stock posted' }),
-  ).toContainText(
-    'Carrier handoff, delivery to the customer and proof of delivery are outside this review.',
-  );
+    page.locator(`time[datetime="${shipped.posted_at}"]`),
+  ).toBeVisible();
+  await expect(page.locator('dd').filter({ hasText: '10 EA' })).toHaveCount(2);
   await expect(page.getByTestId('dispatch-submit')).toHaveCount(0);
 
   for (const navigate of [
@@ -470,6 +461,8 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
   ]) {
     if (denied === bookmark) fixture.permissions = [];
     const before = reads.length;
+    // A reload in a signed-in tab would first try a silent provider sign-in.
+    await forgetWorkspaceSignIn(page);
     await page.goto(`${origin}${denied}`);
     await openWorkspaceAccess(page);
     await signIn();
@@ -524,7 +517,9 @@ test('Workspace opens the exact Automation posting with read-only Sales access',
   await expect(
     pendingReview.locator('dd').filter({ hasText: '3 EA' }),
   ).toHaveCount(1);
-  await expect(pendingReview).toContainText(pending.requested_at);
+  await expect(
+    pendingReview.locator(`time[datetime="${pending.requested_at}"]`),
+  ).toBeVisible();
   await expect(pendingReview).toContainText(
     'Unknown — there is no verified stock posting yet.',
   );
@@ -546,8 +541,8 @@ test('Workspace opens the exact Automation posting with read-only Sales access',
     postedReview.locator('dd').filter({ hasText: '3 EA' }),
   ).toHaveCount(2);
   await expect(
-    postedReview.locator('dd').filter({ hasText: posting }),
-  ).toContainText(automationShipped.posted_at);
+    postedReview.locator(`time[datetime="${automationShipped.posted_at}"]`),
+  ).toBeVisible();
   await expect(page.getByTestId('dispatch-submit')).toHaveCount(0);
 
   const beforeReload = reads.length;
@@ -616,9 +611,9 @@ test('Workspace opens the exact Automation posting with read-only Sales access',
   });
   await expect(germanReview).toContainText('NM2-AUT-00002/A');
   await expect(germanReview).toContainText('3 EA');
-  await expect(germanReview.getByText(posting)).toContainText(
-    shipped.posted_at,
-  );
+  await expect(
+    germanReview.locator(`time[datetime="${shipped.posted_at}"]`),
+  ).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(reads.every((path) => path === ownerDispatch)).toBe(true);
   expect(unexpected).toEqual([]);

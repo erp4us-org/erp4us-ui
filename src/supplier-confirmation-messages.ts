@@ -3,7 +3,7 @@ export const supplierConfirmationEn = {
   supplierConfirmationLineEntry: 'Review delivery dates',
   supplierConfirmationTitle: 'Update the supplier-confirmed delivery date',
   supplierConfirmationIntro:
-    'Enter or paste a confirmation for one issued purchase line in the selected organization. Only an explicit confirmation records the date.',
+    'Enter or paste a supplier’s confirmation for one issued purchase line.',
   supplierConfirmationEvidence: 'Supplier confirmation evidence',
   supplierConfirmationPlan: 'Plan ID',
   supplierConfirmationMode: 'How to enter the confirmation',
@@ -65,8 +65,6 @@ export const supplierConfirmationEn = {
     'Review only: the confirmed quantity differs from the issued quantity.',
   supplierConfirmationReadOnly:
     'Review only: you do not have permission to apply the date in this organization.',
-  supplierConfirmationExplicit:
-    'Preview records nothing. Check the evidence before confirming. Procurement keeps the source text as evidence.',
   supplierConfirmationApply: 'Confirm and apply date',
   supplierConfirmationSaving: 'Recording the reviewed date …',
   supplierConfirmationSaved: 'Supplier confirmation date recorded.',
@@ -123,10 +121,10 @@ export const supplierConfirmationEn = {
     'Receipt timing is unknown. The joined read is unavailable for this line.',
   purchaseReceiptTimingTitle: 'Recorded receipt timing',
   purchaseReceiptTimingSource: 'Source: Inventory confirmed purchase receipts',
-  purchaseReceiptTimingObserved: 'Snapshot observed at (UTC):',
+  purchaseReceiptTimingObserved: 'Snapshot observed at:',
   purchaseReceiptTimingLot: 'Posting',
-  purchaseReceiptTimingAccepted: 'Physical acceptance (receiver-attested, UTC)',
-  purchaseReceiptTimingPosted: 'ERP posting (UTC)',
+  purchaseReceiptTimingAccepted: 'Physical acceptance (receiver-attested)',
+  purchaseReceiptTimingPosted: 'ERP posting',
   purchaseReceiptTimingEmpty:
     'No ERP postings in this snapshot. Physical acceptance is unknown.',
   purchaseReceiptTimingUnknown:
@@ -139,7 +137,7 @@ export const supplierConfirmationDe: typeof supplierConfirmationEn = {
   supplierConfirmationTitle:
     'Vom Lieferanten bestätigten Liefertermin aktualisieren',
   supplierConfirmationIntro:
-    'Gib eine Bestätigung für eine erteilte Bestellposition in der ausgewählten Organisation ein oder füge sie ein. Der Termin wird erst nach ausdrücklicher Bestätigung erfasst.',
+    'Gib die Bestätigung eines Lieferanten für eine erteilte Bestellposition ein oder füge sie ein.',
   supplierConfirmationEvidence: 'Beleg zur Lieferbestätigung',
   supplierConfirmationPlan: 'Plan-ID',
   supplierConfirmationMode: 'Art der Erfassung',
@@ -204,8 +202,6 @@ export const supplierConfirmationDe: typeof supplierConfirmationEn = {
     'Nur zur Prüfung: Die bestätigte Menge weicht von der bestellten Menge ab.',
   supplierConfirmationReadOnly:
     'Nur zur Prüfung: Du hast keine Berechtigung, den Liefertermin in dieser Organisation zu übernehmen.',
-  supplierConfirmationExplicit:
-    'Die Vorschau speichert nichts. Prüfe den Beleg vor der Bestätigung. Der Einkauf speichert den Quelltext als Beleg.',
   supplierConfirmationApply: 'Liefertermin bestätigen und übernehmen',
   supplierConfirmationSaving: 'Der geprüfte Liefertermin wird erfasst …',
   supplierConfirmationSaved: 'Der bestätigte Liefertermin wurde erfasst.',
@@ -267,11 +263,11 @@ export const supplierConfirmationDe: typeof supplierConfirmationEn = {
   purchaseReceiptTimingTitle: 'Erfasste Wareneingangszeiten',
   purchaseReceiptTimingSource:
     'Quelle: Bestätigte Wareneingänge der Lagerverwaltung',
-  purchaseReceiptTimingObserved: 'Momentaufnahme beobachtet am (UTC):',
+  purchaseReceiptTimingObserved: 'Momentaufnahme beobachtet am:',
   purchaseReceiptTimingLot: 'Buchung',
   purchaseReceiptTimingAccepted:
-    'Physische Annahme (vom Wareneingang bestätigt, UTC)',
-  purchaseReceiptTimingPosted: 'ERP-Buchung (UTC)',
+    'Physische Annahme (vom Wareneingang bestätigt)',
+  purchaseReceiptTimingPosted: 'ERP-Buchung',
   purchaseReceiptTimingEmpty:
     'Keine ERP-Buchungen in dieser Momentaufnahme. Die physische Annahme ist unbekannt.',
   purchaseReceiptTimingUnknown:

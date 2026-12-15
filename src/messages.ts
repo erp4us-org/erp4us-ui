@@ -475,8 +475,7 @@ const en = {
   logsRelayConnected: 'Relay connected',
   logsRelayDeliveryDelayed: 'Relay delivery delayed',
   salesOrders: 'Sales orders',
-  salesIntro:
-    'Find, save and confirm orders for the selected organization. Inventory processes confirmed lines separately.',
+  salesIntro: 'Find, save and confirm customer orders.',
   salesReadRequired: 'This organization does not grant access to sales orders.',
   salesListSignIn: 'Sign in through Workspace access to find sales orders.',
   salesNewDraft: 'New draft',
@@ -1293,7 +1292,7 @@ const en = {
     'Pinned assembly paths are unavailable for this saved plan.',
   shortagesSource: 'Source: frozen Inventory material plan',
   shortagesProductRevision: 'Pinned product / revision',
-  shortagesCreated: 'Plan created (UTC)',
+  shortagesCreated: 'Plan created',
   shortagesSalesEvent: 'Sales confirmation event ID',
   shortagesOpenSource: 'Open source material plan',
   allocationHeading: 'Observed current allocation',
@@ -1940,8 +1939,7 @@ const de: typeof en = {
   logsRelayConnected: 'Relay verbunden',
   logsRelayDeliveryDelayed: 'Relay-Zustellung verzögert',
   salesOrders: 'Kundenaufträge',
-  salesIntro:
-    'Finde, speichere und bestätige Aufträge für die ausgewählte Organisation. Die Lagerverwaltung verarbeitet bestätigte Positionen separat.',
+  salesIntro: 'Finde, speichere und bestätige Kundenaufträge.',
   salesReadRequired:
     'Für diese Organisation fehlt die Leseberechtigung für Kundenaufträge.',
   salesListSignIn:
@@ -2801,7 +2799,7 @@ const de: typeof en = {
   shortagesSource:
     'Quelle: festgeschriebener Materialplan der Bestandsverwaltung',
   shortagesProductRevision: 'Festgeschriebenes Produkt / Revision',
-  shortagesCreated: 'Plan erstellt (UTC)',
+  shortagesCreated: 'Plan erstellt',
   shortagesSalesEvent: 'Ereignis-ID der Auftragsbestätigung',
   shortagesOpenSource: 'Quellmaterialplan öffnen',
   allocationHeading: 'Beobachtete aktuelle Zuteilung',

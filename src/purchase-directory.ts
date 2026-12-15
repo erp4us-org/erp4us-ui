@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import {
   LucideChevronLeft,
   LucideChevronRight,
@@ -71,7 +71,6 @@ const pageSize = 10;
     PageHeading,
     PurchaseOrderEvidence,
     ReactiveFormsModule,
-    RouterLink,
     RecordCell,
     RecordList,
     StatusLabel,

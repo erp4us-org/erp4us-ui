@@ -27,6 +27,7 @@ import {
   write,
 } from './support/supplier-confirmation-fixture';
 import { workspaceGoal } from './support/workspace-search';
+import { formatDate, formatQuantity } from '../src/values';
 
 const current = state(1, '2027-03-15', requested);
 const matched = preview();
@@ -373,18 +374,14 @@ for (const scenario of scenarios) {
       await expect(review.getByRole('heading', { level: 2 })).toBeFocused();
       await expect(review).toContainText('Synthetic bearings (SUP-1042)');
       await expect(
-        review
-          .locator('.review-summary, .confirmation-references')
-          .getByRole('definition'),
+        review.locator('.review-summary').getByRole('definition'),
       ).toHaveText([
-        requested.date,
-        current.confirmed_delivery_date ?? '',
-        date,
+        formatDate(german ? 'de' : 'en', requested.date),
+        formatDate(german ? 'de' : 'en', current.confirmed_delivery_date!),
+        formatDate(german ? 'de' : 'en', date),
         text.variance,
-        '20 EA',
-        '20 EA',
-        order,
-        line,
+        formatQuantity('en', '20', 'EA'),
+        formatQuantity('en', '20', 'EA'),
       ]);
       await page.keyboard.press('Tab');
       await expect(review.locator('summary')).toBeFocused();
@@ -417,7 +414,9 @@ for (const scenario of scenarios) {
     }
     const result = page.getByRole('region', { name: text.recorded });
     if (shouldRecord) {
-      await expect(result).toContainText(date);
+      await expect(result).toContainText(
+        formatDate(german ? 'de' : 'en', date),
+      );
       await expect(result).toContainText(line);
     } else {
       if (outcome === 'denied' || outcome === 'stale') {

@@ -69,7 +69,9 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
   await page.getByLabel('Search orders by').selectOption('order_id');
   await page.getByLabel('Exact reference').fill(id);
   await page.getByRole('button', { name: 'Find orders' }).click();
-  const row = page.getByRole('row').filter({ hasText: id });
+  const row = page
+    .getByRole('row')
+    .filter({ has: page.locator(`a[href*="${id}"]`) });
   await expect(row).toContainText('Draft · number assigned on confirmation');
   await row.getByRole('button', { name: 'Review confirmation' }).click();
   const confirmation = page.waitForResponse(
@@ -120,7 +122,7 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
   });
   await expect(numberLink).toBeVisible();
   await expect(numberedRow).toContainText(
-    'Atlas Handling Technologies GmbH · CUS-ATLAS',
+    'CUS-ATLAS · Atlas Handling Technologies GmbH',
   );
   await expect(numberedRow).toContainText('EUR 4,980.00');
   await numberLink.scrollIntoViewIfNeeded();

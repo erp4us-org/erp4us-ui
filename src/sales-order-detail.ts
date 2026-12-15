@@ -24,7 +24,8 @@ import { OrderSupply } from './order-supply';
 import { PartialFulfillment } from './partial-fulfillment';
 import { readPartialOrder, type PartialOrder } from './partial-order-api';
 import { Preferences } from './preferences';
-import { status } from './values';
+import { RecordCell, RecordList, type RecordColumn } from './record-list';
+import { status, Values } from './values';
 import { partnerRead, partnersRoute } from './partner-api';
 import { ProcessStrip } from './process-strip';
 import { salesProcess } from './process-stages';
@@ -42,8 +43,8 @@ import {
   salesOrderKindParam,
   salesOrdersRoute,
   readSalesOrderPdf,
+  type SalesLine,
   type SalesOrderKind,
-  priceBasis,
 } from './sales-api';
 import { openPdfBlob } from './owner-pdf';
 import { SalesOrderActions, type ActionOrder } from './sales-order-actions';
@@ -51,7 +52,6 @@ import { OrderPurchasing } from './order-purchasing';
 import { OrderShipping } from './order-shipping';
 import { orderShippingGrants, type Shipment } from './order-shipping-api';
 import { orderPurchasingGrants } from './order-purchasing-api';
-import { TableScroll } from './table-scroll';
 import { Feedback, PageHeading, Section, StatusLabel } from './ui';
 
 type ReadResult =
@@ -76,7 +76,8 @@ type ReadResult =
     OrderPurchasing,
     OrderShipping,
     SalesOrderActions,
-    TableScroll,
+    RecordCell,
+    RecordList,
   ],
   template: `
     <erp-page-heading
@@ -139,29 +140,26 @@ type ReadResult =
             <dd>
               {{
                 saved.deliveryDate
-                  ? dateFormat().format(dateValue(saved.deliveryDate))
+                  ? format().date(saved.deliveryDate)
                   : t()('salesNoDeliveryDate')
               }}
             </dd>
             @if (saved.discount || saved.lines.length > 1) {
               <dt>{{ t()('quotationSubtotal') }}</dt>
               <dd>
-                {{ saved.currency }} {{ priceFormat().format(+saved.subtotal) }}
+                {{ format().money(saved.subtotal, saved.currency) }}
               </dd>
             }
             @if (saved.discount; as discount) {
               <dt>
                 {{ t()('quotationDocumentDiscount') }}
-                ({{ percentFormat().format(+discount.percent) }} %)
+                ({{ format().percent(discount.percent) }})
               </dt>
-              <dd>
-                − {{ saved.currency }}
-                {{ priceFormat().format(+discount.amount) }}
-              </dd>
+              <dd>− {{ format().money(discount.amount, saved.currency) }}</dd>
             }
             <dt>{{ t()('salesOrderTotal') }}</dt>
             <dd class="total">
-              {{ saved.currency }} {{ priceFormat().format(+saved.total) }}
+              {{ format().money(saved.total, saved.currency) }}
             </dd>
           </dl>
           @if (saved.cancellation; as cancellation) {
@@ -171,7 +169,7 @@ type ReadResult =
               <dd class="reason">{{ cancellation.reason }}</dd>
               <dt>{{ t()('salesCancelledAt') }}</dt>
               <dd>
-                {{ timeFormat().format(timeValue(cancellation.cancelledAt)) }}
+                {{ format().instant(cancellation.cancelledAt) }}
               </dd>
             </dl>
           }
@@ -221,19 +219,21 @@ type ReadResult =
                 >
               </dd>
               <dt>{{ t()('planningPieces') }}</dt>
-              <dd>
-                {{ piecesFormat().format(+line.pieces) }}
-                {{ line.unit }}
-              </dd>
+              <dd>{{ format().quantity(line.pieces, line.unit) }}</dd>
               <dt>{{ t()('salesUnitPrice') }}</dt>
               <dd>
-                {{ saved.currency }}
-                {{ unitPriceFormat().format(+line.unit_price)
-                }}{{ priceBasis(line.price_per) }}
+                {{
+                  format().unitPrice(
+                    line.unit_price,
+                    line.price_per,
+                    'EA',
+                    saved.currency
+                  )
+                }}
               </dd>
               @if (line.discount_percent; as discount) {
                 <dt>{{ t()('quotationLineDiscount') }}</dt>
-                <dd>{{ percentFormat().format(+discount) }} %</dd>
+                <dd>{{ format().percent(discount) }}</dd>
               }
             </dl>
           </section>
@@ -242,106 +242,48 @@ type ReadResult =
       @if (!saved.line) {
         <section class="card" aria-labelledby="sales-order-lines">
           <h2 id="sales-order-lines">{{ t()('salesOrderLines') }}</h2>
-          <erp-table-scroll labelledBy="sales-order-lines">
-            <table class="workspace-table" aria-labelledby="sales-order-lines">
-              <thead>
-                <tr>
-                  <th scope="col">{{ t()('planningProduct') }}</th>
-                  <th scope="col" class="number">
-                    {{ t()('planningPieces') }}
-                  </th>
-                  <th scope="col" class="number">
-                    {{ t()('salesUnitPrice') }}
-                  </th>
-                  <th scope="col" class="number">
-                    {{ t()('quotationLineDiscount') }}
-                  </th>
-                  <th scope="col" class="number">
-                    {{ t()('quotationLineNet') }}
-                  </th>
-                  @if (lineLinks()) {
-                    <th scope="col">{{ t()('salesOrderLineFollowUp') }}</th>
-                  }
-                </tr>
-              </thead>
-              <tbody>
-                @for (line of saved.lines; track $index) {
-                  <tr>
-                    <th scope="row">
-                      @if (line.name) {
-                        {{ line.name }}
-                        <br />
-                      }
-                      <span class="code"
-                        >{{ line.sku
-                        }}{{
-                          line.product_revision
-                            ? ' / ' + line.product_revision
-                            : ''
-                        }}</span
-                      >
-                    </th>
-                    <td class="number">
-                      {{ piecesFormat().format(+line.pieces) }} {{ line.unit }}
-                    </td>
-                    <td class="number">
-                      {{ saved.currency }}
-                      {{ unitPriceFormat().format(+line.unit_price)
-                      }}{{ priceBasis(line.price_per) }}
-                    </td>
-                    <td class="number">
-                      {{
-                        line.discount_percent
-                          ? percentFormat().format(+line.discount_percent) +
-                            ' %'
-                          : '–'
-                      }}
-                    </td>
-                    <td class="number">
-                      @if (line.net) {
-                        {{ saved.currency }}
-                        {{ priceFormat().format(+line.net) }}
-                      } @else {
-                        –
-                      }
-                    </td>
-                    @if (lineLinks(); as links) {
-                      <td>
-                        @if (line.id) {
-                          <span class="line-links">
-                            @if (links.reservation) {
-                              <a
-                                [routerLink]="[
-                                  salesOrdersRoute,
-                                  saved.id,
-                                  'reservations',
-                                  line.id,
-                                ]"
-                                [queryParams]="links.reservation"
-                                >{{ t()('reservationLink') }}</a
-                              >
-                            }
-                            @if (links.shipment) {
-                              <a
-                                [routerLink]="[
-                                  shipmentLookupRoute,
-                                  saved.id,
-                                  line.id,
-                                ]"
-                                [queryParams]="scopeQuery()"
-                                >{{ t()('salesShipmentLink') }}</a
-                              >
-                            }
-                          </span>
-                        }
-                      </td>
-                    }
-                  </tr>
+          <erp-record-list
+            [caption]="t()('salesOrderLines')"
+            [hideCaption]="true"
+            [columns]="lineColumns()"
+            [rows]="saved.lines"
+            [key]="lineKey()"
+          >
+            <ng-template erpCell="product" let-line>
+              @if (line.name) {
+                {{ line.name }}
+              }
+              <span class="code"
+                >{{ line.sku
+                }}{{
+                  line.product_revision ? ' / ' + line.product_revision : ''
+                }}</span
+              >
+            </ng-template>
+            <ng-template erpCell="links" let-line>
+              @if (line.id && lineLinks(); as links) {
+                @if (links.reservation) {
+                  <a
+                    [routerLink]="[
+                      salesOrdersRoute,
+                      saved.id,
+                      'reservations',
+                      line.id,
+                    ]"
+                    [queryParams]="links.reservation"
+                    >{{ t()('reservationLink') }}</a
+                  >
                 }
-              </tbody>
-            </table>
-          </erp-table-scroll>
-          <p>{{ t()('salesOrderMultiLineStages') }}</p>
+                @if (links.shipment) {
+                  <a
+                    [routerLink]="[shipmentLookupRoute, saved.id, line.id]"
+                    [queryParams]="scopeQuery()"
+                    >{{ t()('salesShipmentLink') }}</a
+                  >
+                }
+              }
+            </ng-template>
+          </erp-record-list>
         </section>
       }
       @if (
@@ -388,7 +330,7 @@ type ReadResult =
                 {{ line.name }} · {{ line.sku
                 }}{{
                   line.product_revision ? ' / ' + line.product_revision : ''
-                }}: {{ piecesFormat().format(+line.pieces) }} {{ line.unit }}
+                }}: {{ format().quantity(line.pieces, line.unit) }}
               </li>
             }
           </ul>
@@ -422,15 +364,6 @@ type ReadResult =
     .reason {
       white-space: pre-line;
     }
-    .number {
-      text-align: end;
-      white-space: nowrap;
-    }
-    .line-links {
-      display: inline-flex;
-      flex-wrap: wrap;
-      gap: var(--space-2);
-    }
     .next-step {
       margin-block: var(--space-3) 0;
     }
@@ -453,54 +386,55 @@ export class SalesOrderDetail {
   private readonly execution = inject(ExecutionPreview);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
-  protected readonly piecesFormat = computed(
-    () => new Intl.NumberFormat(this.preferences.locale()),
-  );
-  protected readonly priceBasis = priceBasis;
-  // The Sales wire format bounds values to ten euro digits plus two cents
-  // digits. Formatting back to cents preserves every supported amount.
-  // Exact unit prices keep up to six decimals (erp4us#648).
-  protected readonly unitPriceFormat = computed(
-    () =>
-      new Intl.NumberFormat(this.preferences.locale(), {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 6,
-      }),
-  );
-  protected readonly priceFormat = computed(
-    () =>
-      new Intl.NumberFormat(this.preferences.locale(), {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }),
-  );
-  protected readonly percentFormat = computed(
-    () =>
-      new Intl.NumberFormat(this.preferences.locale(), {
-        maximumFractionDigits: 2,
-      }),
-  );
-  protected readonly dateFormat = computed(
-    () =>
-      new Intl.DateTimeFormat(this.preferences.locale(), {
-        dateStyle: 'medium',
-        timeZone: 'UTC',
-      }),
-  );
-  protected readonly timeFormat = computed(
-    () =>
-      new Intl.DateTimeFormat(this.preferences.locale(), {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      }),
-  );
-  protected dateValue(date: string) {
-    // A calendar date without a time zone: format it as that date in UTC.
-    return new Date(`${date}T00:00:00Z`);
-  }
-  protected timeValue(instant: string) {
-    return new Date(instant);
-  }
+  protected readonly format = inject(Values).format;
+  protected readonly lineColumns = computed((): RecordColumn<SalesLine>[] => {
+    const t = this.t();
+    const format = this.format();
+    const order = this.order();
+    const currency = order?.currency;
+    return [
+      { key: 'product', label: t('planningProduct'), header: true },
+      {
+        key: 'pieces',
+        label: t('planningPieces'),
+        numeric: true,
+        value: (line) => format.quantity(line.pieces, line.unit),
+      },
+      {
+        key: 'price',
+        label: t('salesUnitPrice'),
+        numeric: true,
+        value: (line) =>
+          format.unitPrice(line.unit_price, line.price_per, 'EA', currency),
+      },
+      ...(order?.lines.some((line) => line.discount_percent)
+        ? [
+            {
+              key: 'discount',
+              label: t('quotationLineDiscount'),
+              numeric: true,
+              value: (line: SalesLine) =>
+                line.discount_percent
+                  ? format.percent(line.discount_percent)
+                  : '–',
+            },
+          ]
+        : []),
+      {
+        key: 'net',
+        label: t('quotationLineNet'),
+        numeric: true,
+        value: (line) => (line.net ? format.money(line.net, currency) : '–'),
+      },
+      ...(this.lineLinks()
+        ? [{ key: 'links', label: t('salesOrderLineFollowUp') }]
+        : []),
+    ];
+  });
+  protected readonly lineKey = computed(() => {
+    const lines = this.order()?.lines ?? [];
+    return (line: SalesLine) => line.id ?? String(lines.indexOf(line));
+  });
   protected readonly salesStatus = status;
   protected readonly salesOrdersRoute = salesOrdersRoute;
   protected readonly shipmentLookupRoute = shipmentLookupRoute;

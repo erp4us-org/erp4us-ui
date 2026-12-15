@@ -189,12 +189,18 @@ test('keyboard goal and scoped read-only query preserve exact source, proposals 
   await goal.fill('supplier prices');
   const option = page.getByRole('option', { name: 'Preview supplier prices' });
   await expect(option).toBeVisible();
+  // Rendering trails each key press, so wait for the highlight to move.
   for (
     let step = 0;
     step < 8 && (await option.getAttribute('aria-selected')) !== 'true';
     step++
-  )
+  ) {
+    const before = await goal.getAttribute('aria-activedescendant');
     await goal.press('ArrowDown');
+    await expect
+      .poll(() => goal.getAttribute('aria-activedescendant'))
+      .not.toBe(before);
+  }
   await expect(option).toHaveAttribute('aria-selected', 'true');
   await goal.press('Enter');
   await expect(page).toHaveURL(new RegExp(`${supplierPricesRoute}$`));

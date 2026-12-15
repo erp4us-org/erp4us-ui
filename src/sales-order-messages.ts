@@ -14,8 +14,6 @@ export const salesOrderEn = {
   salesOrderPdfDraft:
     'Sales provides the order confirmation once the order is confirmed.',
   salesOrderPdfUnavailable: 'The order confirmation could not be read.',
-  salesOrderMultiLineStages:
-    'This order has several lines. Reservation and shipment open per line in the table.',
   salesOrderChange: 'Change order',
   salesOrderChangeHelp:
     'Change the requested delivery date, the quantities or remove lines. Prices and discounts stay; Sales computes the totals again. Confirmed orders change only until something ships.',
@@ -60,8 +58,6 @@ export const salesOrderDe: Record<keyof typeof salesOrderEn, string> = {
     'Sales stellt die Auftragsbestätigung bereit, sobald der Auftrag bestätigt ist.',
   salesOrderPdfUnavailable:
     'Die Auftragsbestätigung konnte nicht gelesen werden.',
-  salesOrderMultiLineStages:
-    'Dieser Auftrag hat mehrere Positionen. Reservierung und Versand öffnen Sie je Position in der Tabelle.',
   salesOrderChange: 'Auftrag ändern',
   salesOrderChangeHelp:
     'Ändere den gewünschten Liefertermin oder die Mengen, oder entferne Positionen. Preise und Rabatte bleiben; Sales berechnet die Summen neu. Bestätigte Aufträge lassen sich nur ändern, solange nichts versendet ist.',
