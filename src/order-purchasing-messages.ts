@@ -1,9 +1,6 @@
 // Purchasing for a confirmed Sales order (erp4us#660, erp4us-ui#349).
 export const orderPurchasingEn = {
   orderPurchaseList: 'Purchase orders for Sales orders',
-  orderPurchaseListIntro:
-    'Purchase orders Procurement raised for confirmed Sales orders. Overdue means issued, past the expected date and not fully received.',
-  orderPurchaseListOverdueOnly: 'Overdue only',
   orderPurchaseListRetry: 'Read purchase orders for Sales orders again',
   orderPurchaseListEmpty: 'No purchase orders were raised for Sales orders.',
   orderPurchaseListNoOverdue: 'No purchase order is overdue.',
@@ -119,9 +116,6 @@ export const orderPurchasingEn = {
 export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
   {
     orderPurchaseList: 'Bestellungen zu Kundenaufträgen',
-    orderPurchaseListIntro:
-      'Bestellungen, die Procurement für bestätigte Kundenaufträge angelegt hat. Überfällig heißt: ausgelöst, Liefertermin überschritten und nicht vollständig eingegangen.',
-    orderPurchaseListOverdueOnly: 'Nur überfällige',
     orderPurchaseListRetry: 'Bestellungen zu Kundenaufträgen neu lesen',
     orderPurchaseListEmpty:
       'Für Kundenaufträge wurden keine Bestellungen angelegt.',

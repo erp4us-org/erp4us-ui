@@ -35,11 +35,11 @@
       [scope]="documentScope()"
     />
   }
-} @else if (!detail && allowed()) {
+} @else if (!detail && (allowed() || canReadOrderPurchases())) {
   <section
     erpListPanel
     headingId="purchase-directory-results"
-    [title]="t()('purchaseIssued')"
+    [title]="t()(listTitles[mode()])"
   >
     <ng-template #searchFilters>
       <div>
@@ -56,87 +56,79 @@
         </select>
       </div>
     </ng-template>
-    <erp-filter-bar
-      [chipsOnly]="true"
-      [active]="activeFilters()"
-      (cleared)="clear()"
-      (removed)="clear()"
-    />
-    @if (invalid()) {
-      <erp-feedback tone="error" [message]="t()('purchaseDirectoryInvalid')" />
-    }
-    <erp-feedback [message]="notice ? t()(notice) : ''" />
-    @if (page(); as result) {
-      @if (result.items.length) {
-        <erp-table-scroll labelledBy="purchase-directory-results">
-          <table
-            class="workspace-table"
-            aria-labelledby="purchase-directory-results"
+    @if (modes().length > 1) {
+      <div
+        class="modes"
+        role="group"
+        [attr.aria-label]="t()('purchaseDirectoryShow')"
+      >
+        @for (option of modes(); track option) {
+          <button
+            type="button"
+            [attr.aria-pressed]="mode() === option"
+            (click)="mode.set(option)"
           >
-            <thead>
-              <tr>
-                <th scope="col">{{ t()('purchaseDirectoryDetail') }}</th>
-                <th scope="col">{{ t()('supplier') }}</th>
-                <th scope="col">{{ t()('purchaseIssuedAt') }}</th>
-                <th scope="col">{{ t()('salesOrderStatus') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of result.items; track item.order.purchase_order_id) {
-                <tr>
-                  <th scope="row">
-                    <a
-                      [routerLink]="[
-                        directoryRoute,
-                        item.number ?? item.order.purchase_order_id,
-                      ]"
-                      [queryParams]="scopeQuery()"
-                    >
-                      @if (item.number) {
-                        <bdi class="reference">{{ item.number }}</bdi>
-                      } @else {
-                        {{ t()('purchaseDirectoryUnnumbered') }}
-                        <small class="technical">{{
-                          item.order.purchase_order_id
-                        }}</small>
-                      }
-                    </a>
-                  </th>
-                  <td>
-                    <bdi>{{ item.order.supplier.code }}</bdi> ·
-                    <bdi>{{ item.order.supplier.name }}</bdi>
-                  </td>
-                  <td>
-                    <time [attr.datetime]="item.issuedAt">{{
-                      issuedDate(item.issuedAt)
-                    }}</time>
-                  </td>
-                  <td>
-                    <erp-status-label>{{
-                      t()('purchaseDirectoryIssued')
-                    }}</erp-status-label>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </erp-table-scroll>
-      }
-    }
-    @if (hasPrevious() || page()?.nextCursor) {
-      <div class="actions">
-        <button type="button" (click)="previous()" [disabled]="!hasPrevious()">
-          <svg lucideChevronLeft aria-hidden="true"></svg
-          >{{ t()('purchaseDirectoryPrevious') }}
-        </button>
-        <button type="button" (click)="next()" [disabled]="!page()?.nextCursor">
-          <svg lucideChevronRight aria-hidden="true"></svg
-          >{{ t()('purchaseDirectoryNext') }}
-        </button>
+            {{ t()(modeLabels[option]) }}
+          </button>
+        }
       </div>
     }
+    @if (mode() === 'issued') {
+      <erp-filter-bar
+        [chipsOnly]="true"
+        [active]="activeFilters()"
+        (cleared)="clear()"
+        (removed)="clear()"
+      />
+      @if (invalid()) {
+        <erp-feedback
+          tone="error"
+          [message]="t()('purchaseDirectoryInvalid')"
+        />
+      }
+      <erp-feedback [message]="notice ? t()(notice) : ''" />
+      @if (page(); as result) {
+        @if (result.items.length) {
+          <erp-record-list
+            [caption]="t()('purchaseIssued')"
+            [hideCaption]="true"
+            [columns]="columns()"
+            [rows]="result.items"
+            [key]="orderKey"
+          >
+            <ng-template erpCell="state">
+              <erp-status-label>{{
+                t()('purchaseDirectoryIssued')
+              }}</erp-status-label>
+            </ng-template>
+          </erp-record-list>
+        }
+      }
+      @if (hasPrevious() || page()?.nextCursor) {
+        <div class="actions">
+          <button
+            type="button"
+            (click)="previous()"
+            [disabled]="!hasPrevious()"
+          >
+            <svg lucideChevronLeft aria-hidden="true"></svg
+            >{{ t()('purchaseDirectoryPrevious') }}
+          </button>
+          <button
+            type="button"
+            (click)="next()"
+            [disabled]="!page()?.nextCursor"
+          >
+            <svg lucideChevronRight aria-hidden="true"></svg
+            >{{ t()('purchaseDirectoryNext') }}
+          </button>
+        </div>
+      }
+    } @else {
+      <erp-order-purchase-list
+        [caption]="t()(listTitles[mode()])"
+        [overdue]="mode() === 'overdue'"
+      />
+    }
   </section>
-}
-@if (!detail && canReadOrderPurchases()) {
-  <erp-order-purchase-list />
 }
