@@ -39,6 +39,14 @@ export const purchaseSteps = [
   'receipt',
 ] as const;
 export type PurchaseStep = (typeof purchaseSteps)[number];
+export const homeSteps = [
+  'quotation',
+  'order',
+  'purchase',
+  'receipt',
+  'shipment',
+] as const;
+export type HomeStep = (typeof homeSteps)[number];
 
 type Translate = (key: Message) => string;
 type Definition = {
@@ -57,6 +65,14 @@ const purchaseDefinitions: Record<PurchaseStep, Definition> = {
   'purchase-order': { label: 'stagePurchaseOrder', icon: LucideShoppingCart },
   confirmation: { label: 'stageConfirmation', icon: LucideClipboardCheck },
   receipt: { label: 'stageGoodsReceipt', icon: LucidePackageOpen },
+};
+
+const homeDefinitions: Record<HomeStep, Definition> = {
+  quotation: salesDefinitions.quotation,
+  order: salesDefinitions.order,
+  purchase: { label: 'stagePurchase', icon: LucideShoppingCart },
+  receipt: { label: 'stageReceipt', icon: LucidePackageOpen },
+  shipment: salesDefinitions.shipment,
 };
 
 function build<Step extends string>(
@@ -92,4 +108,13 @@ export function purchaseProcess(
   facts: Partial<Record<PurchaseStep, StageFacts>> = {},
 ): ProcessStage[] {
   return build(t, purchaseSteps, purchaseDefinitions, facts);
+}
+
+/** The whole Goal 1 process on the start page: Quotation → Order →
+ * Purchase → Receipt → Shipment. */
+export function homeProcess(
+  t: Translate,
+  facts: Partial<Record<HomeStep, StageFacts>> = {},
+): ProcessStage[] {
+  return build(t, homeSteps, homeDefinitions, facts);
 }
