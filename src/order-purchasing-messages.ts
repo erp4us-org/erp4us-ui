@@ -1,5 +1,16 @@
 // Purchasing for a confirmed Sales order (erp4us#660, erp4us-ui#349).
 export const orderPurchasingEn = {
+  orderPurchaseList: 'Purchase orders for Sales orders',
+  orderPurchaseListIntro:
+    'Purchase orders Procurement raised for confirmed Sales orders. Overdue means issued, past the expected date and not fully received.',
+  orderPurchaseListOverdueOnly: 'Overdue only',
+  orderPurchaseListRetry: 'Read purchase orders for Sales orders again',
+  orderPurchaseListEmpty: 'No purchase orders were raised for Sales orders.',
+  orderPurchaseListNoOverdue: 'No purchase order is overdue.',
+  orderPurchaseListOrder: 'Purchase order',
+  orderPurchaseListSupplier: 'Supplier',
+  orderPurchaseListSalesOrder: 'Sales order',
+  orderPurchaseListOpenSalesOrder: 'Open Sales order',
   orderPurchasing: 'What is missing',
   orderPurchasingIntro:
     'Procurement compares what the order needs with the stock reserved for it and the purchase orders raised for it. Nothing is reserved or ordered by reading.',
@@ -76,6 +87,18 @@ export const orderPurchasingEn = {
 
 export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
   {
+    orderPurchaseList: 'Bestellungen zu Kundenaufträgen',
+    orderPurchaseListIntro:
+      'Bestellungen, die Procurement für bestätigte Kundenaufträge angelegt hat. Überfällig heißt: ausgelöst, Liefertermin überschritten und nicht vollständig eingegangen.',
+    orderPurchaseListOverdueOnly: 'Nur überfällige',
+    orderPurchaseListRetry: 'Bestellungen zu Kundenaufträgen neu lesen',
+    orderPurchaseListEmpty:
+      'Für Kundenaufträge wurden keine Bestellungen angelegt.',
+    orderPurchaseListNoOverdue: 'Keine Bestellung ist überfällig.',
+    orderPurchaseListOrder: 'Bestellung',
+    orderPurchaseListSupplier: 'Lieferant',
+    orderPurchaseListSalesOrder: 'Kundenauftrag',
+    orderPurchaseListOpenSalesOrder: 'Kundenauftrag öffnen',
     orderPurchasing: 'Was fehlt',
     orderPurchasingIntro:
       'Procurement vergleicht den Bedarf des Auftrags mit dem dafür reservierten Bestand und den dafür angelegten Bestellungen. Das Lesen reserviert und bestellt nichts.',
