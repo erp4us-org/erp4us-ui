@@ -22,8 +22,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BACKEND_SHA: 4112be9042d7c22f4c669965d150d5b07f636cfd
-  # Qualify the identity artifact without advancing the Alpha.3 service pin.
+  BACKEND_SHA: 15a5b0299d44c655535e09856088dba4fec49bf4
+  # Qualify the identity artifact from its own owner revision, independent of the service pin.
   IDENTITY_OWNER_SHA: 0094eef223e9636c2d87c5c8911b74f569828d2d
   DOCKER_BUILD_RECORD_UPLOAD: 'false'
   UI_RUNTIME_TAG: erp4us-ci-workspace-ui:latest
