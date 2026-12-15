@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import {
+  openProductsPage,
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -145,7 +146,7 @@ async function setup(
     ).toBeVisible();
   }
   await page.getByRole('link', { name: 'erp4us', exact: true }).click();
-  await page.getByRole('link', { name: 'Open products' }).click();
+  await openProductsPage(page);
   await page.getByLabel('Article ID', { exact: true }).fill(article_id);
   await page.getByRole('button', { name: 'Retrieve article' }).press('Enter');
   await expect(page.getByRole('heading', { name })).toBeVisible();

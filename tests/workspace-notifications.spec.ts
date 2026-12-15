@@ -6,6 +6,7 @@ import {
   stubWorkspaceSignIn,
 } from './support/stock-threshold-signin';
 import {
+  holdWorkspaceAccessOnLoad,
   openWorkspaceAccess,
   personalSettings,
   setWorkspaceLanguage,
@@ -350,6 +351,7 @@ test('fixture: distinguishes unknown, disabled, denied, unavailable and empty an
   await stubWorkspaceSignIn(page, token, undefined, {
     workspaceNotifications: true,
   });
+  await holdWorkspaceAccessOnLoad(page);
   await page.goto('/local-access');
   await expect(badge(page)).toHaveText('Sign in to check notifications');
   await toggle(page).press('Enter');

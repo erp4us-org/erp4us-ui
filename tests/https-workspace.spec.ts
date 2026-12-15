@@ -7,6 +7,7 @@ import {
   forgetWorkspaceSignIn,
 } from './support/preview-browser';
 import {
+  holdWorkspaceAccessOnLoad,
   openWorkspaceAccess,
   personalSettings,
   selectCompanyScope,
@@ -1045,6 +1046,7 @@ test('real HTTPS: invalid, missing and redirected runtime config cannot enable s
   ];
   for (const json of invalid) {
     await page.route('**/demo-oidc.json', (route) => route.fulfill({ json }));
+    await holdWorkspaceAccessOnLoad(page);
     await page.goto(`${workspace}/local-access`);
     await expect(page.getByText('Sign-in is unavailable.')).toBeVisible();
     await expect(
@@ -1056,6 +1058,7 @@ test('real HTTPS: invalid, missing and redirected runtime config cannot enable s
   await page.route('**/demo-oidc.json', (route) =>
     route.fulfill({ json: { ...config, workspaceAssistant: false } }),
   );
+  await holdWorkspaceAccessOnLoad(page);
   await page.goto(`${workspace}/local-access`);
   await expect(
     page.getByRole('button', { name: 'Sign in with Keycloak' }),
@@ -1071,6 +1074,7 @@ test('real HTTPS: invalid, missing and redirected runtime config cannot enable s
         headers: { Location: `${workspace}/public-alternative.json` },
       }),
     );
+    await holdWorkspaceAccessOnLoad(page);
     await page.goto(`${workspace}/local-access`);
     await expect(page.getByText('Sign-in is unavailable.')).toBeVisible();
     await page.unroute('**/demo-oidc.json');
@@ -1091,6 +1095,7 @@ test('real HTTPS: a missing, wrong or changed callback issuer stops before code 
   );
   const changedIssuer = issuer.replace('/erp4us-preview', '/another-realm');
   for (const callbackIssuer of [null, changedIssuer, issuer]) {
+    await holdWorkspaceAccessOnLoad(page);
     await page.goto(`${workspace}/local-access`);
     const [request] = await Promise.all([
       page.waitForRequest('**/protocol/openid-connect/auth?**'),

@@ -4,6 +4,7 @@ import { decodeCompletion, decodeRelease } from '../src/execution-preview-api';
 import { recordReturnTarget } from '../src/record-links';
 import { runLookupRef, runPins } from '../src/production-run-ref';
 import {
+  holdWorkspaceAccessOnLoad,
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -254,6 +255,7 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
     exact: true,
   });
 
+  await holdWorkspaceAccessOnLoad(page);
   await page.goto(`${origin}/local-access`);
   await signIn();
   await expect(scopeSelect).toBeVisible();
@@ -508,6 +510,7 @@ test('Workspace reopens the Automation run with only scoped Manufacturing read a
   const unavailable = page.getByText(/Owner evidence could not be verified/);
   const refresh = page.getByRole('button', { name: 'Refresh run evidence' });
 
+  await holdWorkspaceAccessOnLoad(page);
   await page.goto(`${origin}/local-access`);
   await signIn();
   await expect(scopeSelect).toBeVisible();

@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import {
+  openProductsPage,
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -29,7 +30,7 @@ test('real API: keyboard registration, duplicate recovery and retrieval after re
   ).trim();
   await page.goto('/');
   await setDemoAccess(page, token);
-  await page.getByRole('link', { name: 'Open products' }).click();
+  await openProductsPage(page);
   await page.getByRole('link', { name: 'Register product' }).press('Enter');
   const save = page.getByRole('button', { name: 'Save product' });
   await save.press('Enter');
@@ -50,7 +51,7 @@ test('real API: keyboard registration, duplicate recovery and retrieval after re
 
   await page.goto('/products/new');
   await setDemoAccess(page, token);
-  await page.getByRole('link', { name: 'Open products' }).click();
+  await openProductsPage(page);
   await page.getByRole('link', { name: 'Register product' }).click();
   await skuInput.fill(sku);
   await nameInput.fill('Steel bracket');
@@ -67,7 +68,7 @@ test('real API: keyboard registration, duplicate recovery and retrieval after re
   await page
     .getByRole('button', { name: 'Use for this session' })
     .press('Enter');
-  await page.getByRole('link', { name: 'Open products' }).click();
+  await openProductsPage(page);
   await page.getByLabel('Article ID').fill(id);
   await page.getByRole('button', { name: 'Retrieve article' }).press('Enter');
   await expect(page.getByRole('status')).toHaveText('Article retrieved.');

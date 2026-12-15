@@ -52,6 +52,11 @@ const PENDING = 'erp4us.preview-pkce';
 const SIGNED_IN = 'erp4us.workspace-signed-in';
 const SILENT_ATTEMPT = 'erp4us.workspace-silent-sign-in';
 const SILENT_RETRY_MS = 60_000;
+// The access page goes straight to the provider's login form when signed out.
+// Coming back to it again within this window (Back, a cancelled or failed
+// login) shows the page with its button instead of looping.
+const ACCESS_ATTEMPT = 'erp4us.workspace-access-sign-in';
+const ACCESS_RETRY_MS = 30_000;
 
 const CLIENT_ID = 'erp4us-workspace';
 export const authCallbackPath = '/auth/callback';
@@ -310,9 +315,20 @@ export class BrowserIdentity {
     }
   }
 
+  /** Open the provider's interactive login for a signed-out visitor of the
+   * access page, at most once per retry window. Never silent. */
+  async startFromAccessPage(returnTarget: string | null): Promise<boolean> {
+    if (this.api.hasCredential() || !(await this.configure())) return false;
+    const last = Number(sessionStorage.getItem(ACCESS_ATTEMPT));
+    if (Number.isFinite(last) && Math.abs(Date.now() - last) < ACCESS_RETRY_MS)
+      return false;
+    sessionStorage.setItem(ACCESS_ATTEMPT, String(Date.now()));
+    return this.start(returnTarget, { replace: true });
+  }
+
   async start(
     returnTarget: string | null,
-    { silent = false } = {},
+    { silent = false, replace = false } = {},
   ): Promise<boolean> {
     const config = this.configuration();
     if (!config) return false;
@@ -352,8 +368,9 @@ export class BrowserIdentity {
         code_challenge_method: 'S256',
         ...(silent ? { prompt: 'none' } : {}),
       }).toString();
-      // A silent attempt replaces the reloaded page so Back keeps its history.
-      if (silent) location.replace(url);
+      // A silent attempt replaces the reloaded page so Back keeps its history;
+      // so does the access page, which only forwards to the login form.
+      if (silent || replace) location.replace(url);
       else location.assign(url);
       return true;
     } catch {
@@ -414,6 +431,7 @@ export class BrowserIdentity {
       this.rememberRenewal(config, result.refreshToken);
       sessionStorage.setItem(SIGNED_IN, '1');
       sessionStorage.removeItem(SILENT_ATTEMPT);
+      sessionStorage.removeItem(ACCESS_ATTEMPT);
       return (
         (pending.silent === true
           ? currentLocation(pending.returnTarget)
@@ -559,6 +577,8 @@ export class BrowserIdentity {
   signOut() {
     sessionStorage.removeItem(SIGNED_IN);
     sessionStorage.removeItem(SILENT_ATTEMPT);
+    // After signing out the access page shows the login form again.
+    sessionStorage.removeItem(ACCESS_ATTEMPT);
     this.renewing?.abort();
     this.renewal = null;
     this.refreshAvailable.set(false);

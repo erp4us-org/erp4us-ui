@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { fixtureAuthorizationRedirect } from './fixture-provider';
+import { holdWorkspaceAccessOnLoad } from './workspace-preferences';
 
 const origin = 'http://127.0.0.1:4200';
 const issuer = 'https://127.0.0.1:9443/realms/erp4us-preview';
@@ -94,6 +95,7 @@ export async function connectStockReader(
 ) {
   const [page] = args;
   await stubWorkspaceSignIn(...args);
+  await holdWorkspaceAccessOnLoad(page);
   await page.goto('/local-access');
   await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
   await expect(page.getByLabel('Company and organization')).toBeVisible();
