@@ -25,6 +25,7 @@ import { AdministrationOverview } from './administration-overview';
 import { ApplicationHealth } from './application-health';
 import { ArticleApi } from './article-api';
 import { DiagnosticLogs } from './diagnostic-logs';
+import { DiagnosticLogsV2 } from './diagnostic-logs-v2';
 import type { LogService } from './diagnostics-preview-api';
 import type { Message } from './messages';
 import { ModelCapabilityStatus } from './model-capability-status';
@@ -79,6 +80,7 @@ export function administrationArea(
     AdministrationOverview,
     AdministrationUsers,
     DiagnosticLogs,
+    DiagnosticLogsV2,
     LucideCpu,
     ModelCapabilityStatus,
     PageHeading,
@@ -249,6 +251,7 @@ export function administrationArea(
         >
           @if (api.canReadLogs()) {
             <erp-diagnostic-logs />
+            <erp-diagnostic-logs-v2 />
           } @else {
             <p class="card">{{ t()('logsRestricted') }}</p>
           }
