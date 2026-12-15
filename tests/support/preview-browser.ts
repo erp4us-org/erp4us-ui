@@ -42,10 +42,19 @@ export async function fillKeycloakLogin(
   password: string,
   beforeEntry?: () => Promise<void>,
 ) {
-  await Promise.all([
-    page.waitForURL(`${issuer}/**`, { waitUntil: 'commit' }),
-    page.getByRole('button', { name: 'Sign in with Keycloak' }).click(),
-  ]);
+  // Signed out, the access page forwards to the login form by itself; when
+  // it already did so moments ago it shows its button instead.
+  if (!page.url().startsWith(issuer)) {
+    const button = page.getByRole('button', { name: 'Sign in with Keycloak' });
+    await Promise.race([
+      page.waitForURL(`${issuer}/**`, { waitUntil: 'commit' }),
+      button
+        .waitFor()
+        .then(() => button.click())
+        .catch(() => undefined),
+    ]);
+    await page.waitForURL(`${issuer}/**`, { waitUntil: 'commit' });
+  }
   if (beforeEntry) await beforeEntry();
   await page.locator('#username').fill(user);
   await page.locator('#password').fill(password);
