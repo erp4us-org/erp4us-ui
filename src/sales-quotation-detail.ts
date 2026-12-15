@@ -1,3 +1,5 @@
+import { deliveryDateGrants } from './delivery-date-api';
+import { DeliveryDateProposal } from './delivery-date-proposal';
 import {
   Component,
   computed,
@@ -23,6 +25,7 @@ import {
   LucideShoppingCart,
   LucideUserCheck,
   LucideX,
+  LucideCalendarCheck,
 } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
 import { BusinessDocuments } from './business-documents';
@@ -74,6 +77,8 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
 @Component({
   imports: [
     BusinessDocuments,
+    DeliveryDateProposal,
+    LucideCalendarCheck,
     Feedback,
     HlmButtonImports,
     HlmInputImports,
@@ -378,6 +383,25 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               {{ format().money(saved.offer.total, saved.offer.currency) }}
             </dd>
           </dl>
+          @if (deliveryLines(); as lines) {
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                [attr.aria-expanded]="deliveryOpen()"
+                (click)="deliveryOpen.set(!deliveryOpen())"
+              >
+                <svg lucideCalendarCheck aria-hidden="true"></svg
+                >{{ t()('deliveryAsk') }}
+              </button>
+            </div>
+            @if (deliveryOpen()) {
+              <erp-delivery-date-proposal
+                [question]="{ kind: 'lines', lines }"
+              />
+            }
+          }
         </section>
 
         @if (actionMessage(); as notice) {
@@ -445,6 +469,24 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
   `,
 })
 export class SalesQuotationDetail {
+  // "When can we deliver?" for the goods lines (erp4us#714): a read only;
+  // the date is typed into the quotation or order as usual.
+  protected readonly deliveryOpen = signal(false);
+  protected readonly deliveryLines = computed(() => {
+    const permissions = this.api.grant()?.permissions ?? [];
+    const lines = (this.quotation()?.offer.lines ?? [])
+      .filter((line) => line.unit === 'EA')
+      .map((line) => ({
+        sku: line.sku,
+        revision: line.product_revision,
+        quantity: line.pieces,
+      }));
+    return lines.length &&
+      lines.length <= 50 &&
+      deliveryDateGrants.every((grant) => permissions.includes(grant))
+      ? lines
+      : null;
+  });
   private readonly api = inject(ArticleApi);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;

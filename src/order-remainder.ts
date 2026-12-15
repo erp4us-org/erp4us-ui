@@ -40,6 +40,9 @@ const failures: Record<
   unavailable: 'salesOrderCommandUnknown',
 };
 const maxReason = 500;
+// Line names this page has shown, by order and line, so a line a reduction
+// removed keeps its name in the Reductions list.
+const seenLines = new Map<string, string>();
 
 interface RemainderRow {
   id: string;
@@ -299,7 +302,9 @@ export class OrderRemainder {
       order.revision !== undefined &&
       (this.api.grant()?.permissions.includes(salesOrderCancelGrant) ??
         false) &&
-      this.rows().some((row) => row.open !== '0')
+      this.rows().some((row) => row.open !== '0') &&
+      // Before anything is delivered the whole order is cancelled instead.
+      this.delivered()
     );
   });
   protected readonly reductions = computed(() => {
@@ -311,10 +316,14 @@ export class OrderRemainder {
       byYou: !!actor && reduction.reducedBy === actor,
       lines: reduction.lines.map((line) => {
         const saved = order.lines.find((item) => item.id === line.lineId);
+        if (saved) return { ...line, name: saved.name ?? saved.sku };
+        // Sales reports only the line ID of a removed line: its name is
+        // known if this page showed the line before.
+        const seen = seenLines.get(`${order.id}/${line.lineId}`);
         return {
           ...line,
-          name: saved
-            ? (saved.name ?? saved.sku)
+          name: seen
+            ? this.t()('remainderRemovedNamed').replace('{name}', seen)
             : this.t()('remainderRemovedLine'),
         };
       }),
@@ -323,7 +332,10 @@ export class OrderRemainder {
 
   constructor() {
     effect(() => {
-      this.order();
+      const order = this.order();
+      for (const line of order.lines)
+        if (line.id)
+          seenLines.set(`${order.id}/${line.id}`, line.name ?? line.sku);
       untracked(() => {
         this.lifetime.abort();
         this.lifetime = new AbortController();

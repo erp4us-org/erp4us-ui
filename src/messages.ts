@@ -59,6 +59,7 @@ import { runtimeV2De, runtimeV2En } from './runtime-v2-messages';
 import { stockCountDe, stockCountEn } from './stock-count-messages';
 import { serviceLineDe, serviceLineEn } from './service-line-messages';
 import { orderRemainderDe, orderRemainderEn } from './order-remainder-messages';
+import { deliveryDateDe, deliveryDateEn } from './delivery-date-messages';
 import {
   stockCorrectionDe,
   stockCorrectionEn,
@@ -81,6 +82,7 @@ const en = {
   ...stockCorrectionEn,
   ...serviceLineEn,
   ...orderRemainderEn,
+  ...deliveryDateEn,
   ...administrationEn,
   ...notificationsEn,
   ...purchaseDirectoryEn,
@@ -1521,6 +1523,7 @@ const de: typeof en = {
   ...stockCorrectionDe,
   ...serviceLineDe,
   ...orderRemainderDe,
+  ...deliveryDateDe,
   ...administrationDe,
   ...notificationsDe,
   ...purchaseDirectoryDe,

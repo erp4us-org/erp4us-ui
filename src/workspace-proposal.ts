@@ -43,6 +43,7 @@ const facts: Readonly<Record<ProposalFact, Message>> = {
   name: 'assistantFactName',
   quantity: 'assistantFactQuantity',
   keeps: 'assistantFactKeeps',
+  deliveryDate: 'assistantFactDeliveryDate',
   ready: 'assistantFactReady',
   open: 'assistantFactOpen',
   unitPrice: 'assistantFactUnitPrice',
@@ -58,6 +59,7 @@ const commandTitles: Readonly<Record<Proposal['command'], Message>> = {
   stock_correction: 'assistantProposalStockCorrection',
   stock_import: 'assistantProposalStockImport',
   order_remainder_cancellation: 'assistantProposalRemainder',
+  order_delivery_date: 'assistantProposalDeliveryDate',
 };
 // Commands whose decision reads better in business words than Confirm/Cancel.
 const decisionLabels: Partial<
@@ -65,6 +67,10 @@ const decisionLabels: Partial<
 > = {
   order_remainder_cancellation: {
     confirm: 'remainderConfirm',
+    cancel: 'remainderKeep',
+  },
+  order_delivery_date: {
+    confirm: 'assistantDeliverySet',
     cancel: 'remainderKeep',
   },
 };
@@ -333,6 +339,7 @@ export class WorkspaceProposal {
         return sales('quotation');
       case 'sales_order_from_quotation':
       case 'order_remainder_cancellation':
+      case 'order_delivery_date':
         return sales('order');
       case 'shipment':
         return sales('shipment');

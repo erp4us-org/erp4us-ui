@@ -64,6 +64,7 @@ import {
   createRemainderScenario,
   isRemainderCancellation,
 } from './order-remainder.mjs';
+import { deliveryProposal, orderDeliveryProposal } from './delivery-dates.mjs';
 import {
   createOrderPurchasingScenario,
   orderPurchasingPermission,
@@ -924,6 +925,54 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           next_after: matches.length > page.length ? key(page.at(-1)) : null,
         });
       });
+    const deliveryGrants = [
+      'procurement.purchase-order.read',
+      'inventory.reservation.read',
+      'master-data.article.read',
+      'master-data.partner.read',
+    ];
+    const orderDelivery =
+      /^\/v1\/procurement\/sales-orders\/([^/]+)\/delivery-date-proposal$/.exec(
+        path,
+      );
+    if (
+      get &&
+      orderDelivery &&
+      activeMode !== 'empty' &&
+      grant.tenant_id === tenant
+    )
+      return scoped(deliveryGrants, () => {
+        const entry = [
+          { order: salesOrder },
+          ...extraOrders,
+          activeScenario.services.entry,
+          activeScenario.remainder.entry,
+        ].find(({ order }) => order.id === orderDelivery[1]);
+        if (!entry) return send(response, 404, { code: 'not_found' });
+        if (entry.order.status === 'cancelled')
+          return send(response, 409, { code: 'order_cancelled' });
+        return reply(orderDeliveryProposal(entry.order));
+      });
+    if (
+      method === 'POST' &&
+      path === '/v1/procurement/delivery-date-proposal' &&
+      grant.tenant_id === tenant
+    )
+      return scoped(deliveryGrants, async () => {
+        const body = await json(request);
+        const lines = Array.isArray(body?.lines) ? body.lines : [];
+        if (!lines.length || lines.length > 50)
+          return send(response, 400, { code: 'invalid_lines' });
+        return reply(
+          deliveryProposal(
+            lines.map((item) => ({
+              sku: item.sku,
+              product_revision: item.product_revision,
+              quantity: item.quantity?.value,
+            })),
+          ),
+        );
+      });
     const purchasingAccess = orderPurchasingPermission(method, path);
     if (
       purchasingAccess &&
@@ -948,6 +997,31 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
       return scoped([serviceDonePermission], () => {
         const result = activeScenario.services.done(path);
         return send(response, result.status, result.json);
+      });
+    // A proposed delivery date taken over (erp4us#714); only the date.
+    const orderChange = /^\/v1\/sales\/orders\/([^/]+)\/change$/.exec(path);
+    if (
+      method === 'POST' &&
+      orderChange &&
+      activeMode !== 'empty' &&
+      grant.tenant_id === tenant
+    )
+      return scoped(['sales.order.change'], async () => {
+        const body = await json(request);
+        const entry = [
+          ...extraOrders,
+          activeScenario.services.entry,
+          activeScenario.remainder.entry,
+        ].find(({ order }) => order.id === orderChange[1]);
+        if (!entry) return send(response, 404, { code: 'not_found' });
+        const { order } = entry;
+        if (body?.lines || typeof body?.delivery_date !== 'string')
+          return send(response, 422, { code: 'unsupported_in_simulation' });
+        if (body.expected_revision !== order.revision)
+          return send(response, 409, { code: 'stale_revision' });
+        order.delivery_date = body.delivery_date;
+        order.revision += 1;
+        return reply(order);
       });
     if (
       isRemainderCancellation(method, path) &&

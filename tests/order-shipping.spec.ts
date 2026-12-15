@@ -443,7 +443,7 @@ test('fixture: the open rest of a partly shipped order is cancelled with a reaso
   });
   expect(state.remainderPosts[0]).not.toHaveProperty('lines');
   await expect(page.locator('#sales-order-facts')).toContainText(
-    /Linear module\s*4\sEA → 1\sEA\s*Removed line\s*2\sEA → 0\sEA/,
+    /Linear module\s*4\sEA → 1\sEA\s*Frame kit \(removed\)\s*2\sEA → 0\sEA/,
   );
   // Nothing is open any more: the button goes and the flow reads reduced.
   await expect(

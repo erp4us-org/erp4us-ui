@@ -15,7 +15,8 @@ export type ProposalCommand =
   | 'master_data_import'
   | 'stock_correction'
   | 'stock_import'
-  | 'order_remainder_cancellation';
+  | 'order_remainder_cancellation'
+  | 'order_delivery_date';
 export type ProposalStatus =
   'pending' | 'expired' | 'confirming' | 'confirmed' | 'rejected' | 'cancelled';
 export type ProposalFact =
@@ -23,6 +24,7 @@ export type ProposalFact =
   | 'name'
   | 'quantity'
   | 'keeps'
+  | 'deliveryDate'
   | 'ready'
   | 'open'
   | 'unitPrice'
@@ -83,6 +85,7 @@ const commands: readonly ProposalCommand[] = [
   'stock_correction',
   'stock_import',
   'order_remainder_cancellation',
+  'order_delivery_date',
 ];
 const statuses: readonly ProposalStatus[] = [
   'pending',
@@ -152,6 +155,12 @@ function line(value: unknown): ProposalLine | null {
   add('quantity', quantity(value['quantity'] ?? value['ordered']));
   // A cancelled rest: each line keeps what shipped (erp4us#710).
   add('keeps', quantity(value['shipped']));
+  // A proposed delivery date per line (erp4us#715).
+  if ('delivery_date' in value)
+    add(
+      'deliveryDate',
+      value['delivery_date'] === null ? '—' : text(value['delivery_date'], 32),
+    );
   add('ready', quantity(value['ready']));
   add('open', quantity(value['open'] ?? value['outstanding']));
   add('unitPrice', amount(value['unit_price']));
@@ -217,7 +226,11 @@ export function decodeProposal(value: unknown): Proposal | null {
           party: null,
           lines: lines(details['lines']),
           total: null,
-          expected: null,
+          // The order date a delivery date proposal sets.
+          expected:
+            command === 'order_delivery_date'
+              ? text(details['delivery_date'], 32)
+              : null,
         },
       ];
   return {
@@ -279,6 +292,7 @@ function outcome(command: ProposalCommand, body: unknown): ProposalOutcome {
         link: page('/sales/orders', value['id']),
       };
     case 'order_remainder_cancellation':
+    case 'order_delivery_date':
       return { text: null, link: page('/sales/orders', value['id']) };
     case 'purchase_order_drafts':
     case 'shipment':

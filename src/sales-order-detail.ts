@@ -19,6 +19,7 @@ import {
   LucidePackageCheck,
   LucideRefreshCw,
   LucideBan,
+  LucideCalendarCheck,
   LucideWrench,
 } from '@lucide/angular';
 import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
@@ -59,7 +60,13 @@ import { openPdfBlob } from './owner-pdf';
 import { SalesOrderActions, type ActionOrder } from './sales-order-actions';
 import { OrderPurchasing } from './order-purchasing';
 import { OrderRemainder } from './order-remainder';
-import { salesOrderCancelGrant } from './sales-order-command-api';
+import {
+  changeSalesOrder,
+  salesOrderCancelGrant,
+  salesOrderChangeGrant,
+} from './sales-order-command-api';
+import { deliveryDateGrants } from './delivery-date-api';
+import { DeliveryDateProposal } from './delivery-date-proposal';
 import { OrderServices } from './order-services';
 import { OrderShipping } from './order-shipping';
 import { orderShippingGrants, type Shipment } from './order-shipping-api';
@@ -84,6 +91,8 @@ type ReadResult =
     OrderSupply,
     PartialFulfillment,
     OrderRemainder,
+    DeliveryDateProposal,
+    LucideCalendarCheck,
     OrderServices,
     ProcessStrip,
     RouterLink,
@@ -238,6 +247,43 @@ type ReadResult =
             [(opened)]="remainderOpen"
             (saved)="retryRead()"
           />
+          @if (canPropose() && saved.status === 'confirmed' && hasGoods()) {
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                [attr.aria-expanded]="deliveryOpen()"
+                (click)="deliveryOpen.set(!deliveryOpen())"
+              >
+                <svg lucideCalendarCheck aria-hidden="true"></svg
+                >{{ t()('deliveryPropose') }}
+              </button>
+            </div>
+            @if (deliveryOpen()) {
+              <erp-delivery-date-proposal
+                id="sales-order-delivery-date"
+                [question]="{
+                  kind: 'order',
+                  orderId: saved.id,
+                  revision: saved.revision,
+                }"
+                [canUse]="canSetDate()"
+                [saving]="dateMessage() === 'busy'"
+                (use)="useDate($event)"
+              />
+            }
+            @if (dateMessage(); as notice) {
+              <erp-feedback
+                [tone]="
+                  notice === 'busy' || notice === 'deliverySaved'
+                    ? 'neutral'
+                    : 'error'
+                "
+                [message]="t()(notice)"
+              />
+            }
+          }
           @if (allocationLink(); as allocation) {
             <p class="mt-3 mb-0 font-semibold">
               <a
@@ -691,6 +737,7 @@ export class SalesOrderDetail {
         fragment: 'sales-order-facts',
         state: status === 'confirmed' ? 'done' : live ? 'open' : 'unavailable',
       },
+      ...this.deliveryTask(status),
       ...this.goodsTasks(status, shipped),
     ];
     // Services are never reserved or shipped: their own step, done once
@@ -800,11 +847,104 @@ export class SalesOrderDetail {
     ];
   }
   protected readonly remainderOpen = signal(false);
+  // Proposed delivery date (erp4us#714): a read of stock and purchasing;
+  // the order date is set only when the person uses it.
+  protected readonly canPropose = computed(() => {
+    const permissions = this.api.grant()?.permissions ?? [];
+    return deliveryDateGrants.every((grant) => permissions.includes(grant));
+  });
+  // Sales takes a date change only while nothing shipped.
+  protected readonly canSetDate = computed(() => {
+    const order = this.order();
+    return (
+      (this.api.grant()?.permissions.includes(salesOrderChangeGrant) ??
+        false) &&
+      order?.revision !== undefined &&
+      (!order.fulfillment || order.fulfillment.status === 'not_shipped')
+    );
+  });
+  protected readonly deliveryOpen = signal(false);
+  protected readonly dateMessage = signal<Message | null>(null);
+  private dateCommand: { key: string; id: string } | null = null;
+  protected async useDate(date: string) {
+    const order = this.order();
+    if (!order || order.revision === undefined || this.dateMessage() === 'busy')
+      return;
+    const key = JSON.stringify([order.id, order.revision, date]);
+    if (this.dateCommand?.key !== key)
+      this.dateCommand = { key, id: crypto.randomUUID() };
+    this.dateMessage.set('busy');
+    const result = await changeSalesOrder(
+      { id: order.id, revision: order.revision, status: order.status },
+      this.dateCommand.id,
+      { deliveryDate: date },
+      this.api.requestHeaders(),
+      new AbortController().signal,
+    );
+    if (result.kind === 'saved') {
+      this.dateCommand = null;
+      this.deliveryOpen.set(false);
+      this.dateMessage.set('deliverySaved');
+      this.retryRead();
+      return;
+    }
+    if (result.kind !== 'unavailable') this.dateCommand = null;
+    this.dateMessage.set(
+      result.kind === 'stale'
+        ? 'salesOrderCommandStale'
+        : result.kind === 'denied'
+          ? 'salesOrderCommandDenied'
+          : result.kind === 'refused'
+            ? 'salesOrderCommandRefused'
+            : 'salesOrderCommandUnknown',
+    );
+  }
+  // Confirm order → Propose delivery date → Purchase: done once the order
+  // has a delivery date.
+  private deliveryTask(
+    status: 'draft' | 'confirmed' | 'cancelled',
+  ): WorkTask[] {
+    const order = this.order();
+    if (
+      !order ||
+      !this.hasGoods() ||
+      (!this.canPropose() && !order.deliveryDate)
+    )
+      return [];
+    return [
+      {
+        id: 'delivery-date',
+        label: this.t()('taskDeliveryDate'),
+        icon: LucideCalendarCheck,
+        fragment: 'sales-order-facts',
+        state: order.deliveryDate
+          ? 'done'
+          : status === 'confirmed'
+            ? 'open'
+            : 'unavailable',
+        actions:
+          status === 'confirmed' && !order.deliveryDate && this.canPropose()
+            ? [
+                {
+                  id: 'delivery-date',
+                  label: this.t()('deliveryPropose'),
+                  icon: LucideCalendarCheck,
+                  primary: true,
+                },
+              ]
+            : [],
+      },
+    ];
+  }
   private readonly canCancelRest = computed(
     () =>
       this.api.grant()?.permissions.includes(salesOrderCancelGrant) ?? false,
   );
   protected act(id: string) {
+    if (id === 'delivery-date') {
+      this.deliveryOpen.set(true);
+      return;
+    }
     if (id !== 'remainder') {
       this.checkReservation();
       return;
@@ -835,7 +975,10 @@ export class SalesOrderDetail {
       this.hasGoods() &&
       (!order.fulfillment || order.fulfillment.status === 'not_shipped')
     )
-      return 'reservation';
+      // A date to promise comes before the reservation.
+      return !order.deliveryDate && this.canPropose()
+        ? 'delivery-date'
+        : 'reservation';
     return this.tasks().find((task) => task.state === 'open')?.id;
   });
   // Where "Check reservation" leads: the allocation review, the single
@@ -886,7 +1029,9 @@ export class SalesOrderDetail {
         note:
           order?.reductions.length && order.fulfillment?.status === 'shipped'
             ? t('remainderReduced')
-            : undefined,
+            : order?.deliveryDate
+              ? `${t('deliveryShort')} ${this.format().date(order.deliveryDate)}`
+              : undefined,
       },
       // The line status holds reservation, plan, purchasing and receipts.
       reservation: {
