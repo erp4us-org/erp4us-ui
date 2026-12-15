@@ -186,7 +186,10 @@ print(json.dumps({
   const exact = page.getByRole('link', {
     name: 'Open exact assignment revision',
   });
-  await expect(exact).toHaveAttribute('href', `${detail}&assignment=1`);
+  await expect(exact).toHaveAttribute(
+    'href',
+    `${detail}&assignment=1#classification`,
+  );
   const legacyRead = await page.request.get(
     `/v1/articles/${article.id}/classification/revisions/1`,
     {

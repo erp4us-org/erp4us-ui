@@ -28,16 +28,6 @@ import {
 const backend = process.env.ERP4US_SUPPLIER_QUOTE_BACKEND;
 
 function ownerSetup(code: string, args: string[] = []) {
-  const started = Date.now();
-  try {
-    return runOwnerSetup(code, args);
-  } finally {
-    // Owner setup blocks the test clock; report its share of the budget.
-    console.log(`owner setup took ${Date.now() - started} ms`);
-  }
-}
-
-function runOwnerSetup(code: string, args: string[]) {
   return execFileSync(
     'python3',
     [
@@ -75,6 +65,8 @@ test('pinned owners: explicitly save, retry and reopen each policy across pack r
     'Requires the isolated Backend #373 supplier quote rehearsal.',
   );
   test.setTimeout(185_000);
+  // A response that never comes fails at its own wait, not at the test end.
+  page.setDefaultTimeout(30_000);
   const {
     buyer,
     writer,

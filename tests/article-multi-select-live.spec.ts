@@ -276,7 +276,10 @@ print(json.dumps({
   const exact = writer.getByRole('link', {
     name: 'Open exact assignment revision',
   });
-  await expect(exact).toHaveAttribute('href', `${detail}&assignment=1`);
+  await expect(exact).toHaveAttribute(
+    'href',
+    `${detail}&assignment=1#classification`,
+  );
   await exact.press('Enter');
   await expect(
     writer.getByRole('definition').filter({ hasText: /^oiled, sanded$/ }),
