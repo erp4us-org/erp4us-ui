@@ -1,7 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { captureDesignReference } from './support/design-reference';
-import { openWorkspaceSearch } from './support/workspace-search';
+import {
+  openWorkspaceSearch,
+  workspaceSearchDialog,
+} from './support/workspace-search';
 import {
   firstPurchaseNumber,
   historicalPurchaseId,
@@ -131,7 +134,10 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
     const goal = await openWorkspaceSearch(page);
     await page.locator('#directory-search-by').selectOption(field);
     await goal.fill(text);
-    await goal.press('Enter');
+    // Pick the page search: Enter may open a live catalog result instead.
+    await workspaceSearchDialog(page)
+      .getByRole('option', { name: new RegExp(`^Search for “${text}”`) })
+      .click();
   };
   await find('sku', 'NO-MATCH');
   await expect(
