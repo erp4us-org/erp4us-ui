@@ -49,6 +49,7 @@ const permissions = [
   'procurement.purchase-order.read',
   'master-data.company-profile.read',
   'master-data.company-profile.write',
+  'master-data.identity-directory.read',
   'master-data.import.check',
   'master-data.import.apply',
   modelAdmin,

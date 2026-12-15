@@ -12,13 +12,13 @@ import {
   READINESS_LABELS,
   type Readiness,
 } from './application-health';
-import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { RuntimeObservation } from './runtime-diagnostics';
 import { TableScroll } from './table-scroll';
 import { Feedback, StatusLabel } from './ui';
-import { workspaceModelsGrant } from './workspace-models-api';
+import { ServiceReleases } from './service-releases-api';
+import { systemRoute } from './administration-routes';
 
 type Tone = 'neutral' | 'success' | 'warning' | 'error';
 interface Tile {
@@ -30,37 +30,12 @@ interface Tile {
   readonly link: { fragment: string; label: Message } | null;
 }
 
-const PENDING_AREAS: readonly {
-  fragment: string;
-  label: Message;
-  requirement: string;
-}[] = [
-  { fragment: 'users', label: 'adminUsers', requirement: 'erp4us #389' },
-  {
-    fragment: 'organizations',
-    label: 'adminOrganizations',
-    requirement: 'erp4us #191',
-  },
-  { fragment: 'mongodb', label: 'adminMongo', requirement: 'erp4us #391' },
-  {
-    fragment: 'interfaces',
-    label: 'adminInterfaces',
-    requirement: 'erp4us #390',
-  },
-  {
-    fragment: 'maintenance',
-    label: 'adminMaintenance',
-    requirement: 'erp4us #154',
-  },
-];
-
 @Component({
   selector: 'erp-administration-overview',
-  imports: [Feedback, RouterLink, StatusLabel, TableScroll],
+  imports: [RouterLink, StatusLabel],
   template: `
     <section class="card" aria-labelledby="system-state-title">
       <h2 id="system-state-title">{{ t()('adminSystemState') }}</h2>
-      <p>{{ t()('adminSystemStateIntro') }}</p>
       <ul class="tiles">
         @for (tile of tiles(); track tile.id) {
           <li>
@@ -83,65 +58,10 @@ const PENDING_AREAS: readonly {
               </dl>
             }
             @if (tile.link; as link) {
-              <a routerLink="/administration" [fragment]="link.fragment">{{
+              <a [routerLink]="systemRoute" [fragment]="link.fragment">{{
                 t()(link.label)
               }}</a>
             }
-          </li>
-        }
-      </ul>
-    </section>
-    @if (health.allowed()) {
-      <section class="card" aria-labelledby="application-health">
-        <h2 id="application-health" tabindex="-1">
-          {{ t()('applicationHealth') }}
-        </h2>
-        <p>{{ t()('healthIntro') }}</p>
-        <erp-feedback [message]="notice()" />
-        @if (observed(); as time) {
-          <p>
-            {{ t()('healthObservedAt') }}:
-            <time [attr.datetime]="time.iso">{{ time.label }}</time>
-          </p>
-        }
-        @if (current(); as latest) {
-          <erp-table-scroll labelledBy="application-health">
-            <table class="workspace-table" aria-labelledby="application-health">
-              <thead>
-                <tr>
-                  <th scope="col">{{ t()('healthService') }}</th>
-                  <th scope="col">{{ t()('healthReadiness') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of latest.application_checks; track row.service) {
-                  <tr>
-                    <th scope="row" [id]="'probe-' + $index" tabindex="-1">
-                      {{ serviceName(row.service) }}
-                    </th>
-                    <td>
-                      <erp-status-label [tone]="readinessTone(row.readiness)">{{
-                        t()(readinessLabels[row.readiness])
-                      }}</erp-status-label>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </erp-table-scroll>
-        }
-      </section>
-    }
-    <section class="card" aria-labelledby="pending-areas-title">
-      <h2 id="pending-areas-title">{{ t()('adminPendingAreas') }}</h2>
-      <p>{{ t()('adminPendingAreasIntro') }}</p>
-      <ul class="pending">
-        @for (area of pendingAreas; track area.fragment) {
-          <li>
-            <a routerLink="/administration" [fragment]="area.fragment">{{
-              t()(area.label)
-            }}</a>
-            <span>{{ area.requirement }}</span>
           </li>
         }
       </ul>
@@ -178,74 +98,25 @@ const PENDING_AREAS: readonly {
       .note {
         color: var(--muted);
       }
-      .pending {
-        display: grid;
-        gap: var(--space-2);
-        margin: 0;
-        padding-inline-start: var(--space-4);
-      }
-      .pending span {
-        margin-inline-start: var(--space-2);
-        color: var(--muted);
-      }
     `,
   ],
 })
 export class AdministrationOverview {
   readonly health = inject(ApplicationHealth);
-  private readonly api = inject(ArticleApi);
   private readonly runtime = inject(RuntimeObservation);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
-  readonly readinessLabels = READINESS_LABELS;
-  readonly pendingAreas = PENDING_AREAS;
-  readonly current = computed(() => {
-    const state = this.health.state();
-    return state.kind === 'observed' ? state.report : null;
-  });
-  readonly observed = computed(() => {
-    const state = this.health.state();
-    return 'report' in state
-      ? observedTime(
-          this.preferences.locale(),
-          state.report.observed_at_unix_ms,
-        )
-      : null;
-  });
-  readonly notice = computed(() => {
-    const kind = this.health.state().kind;
-    return kind === 'observed' || kind === 'restricted'
-      ? ''
-      : this.t()(this.health.label());
-  });
+  readonly systemRoute = systemRoute;
+  private readonly releases = inject(ServiceReleases);
   readonly tiles = computed<readonly Tile[]>(() => [
     this.checksTile(),
+    ...(this.releases.allowed() ? [this.updatesTile()] : []),
     this.runtimeTile(),
     this.messagingTile(),
-    {
-      id: 'logs',
-      title: 'adminLogs',
-      status: this.api.canReadLogs() ? 'adminAvailable' : 'logsRestricted',
-      tone: 'neutral',
-      counts: [],
-      link: { fragment: 'logs', label: 'adminOpenLogs' },
-    },
-    this.modelsTile(),
   ]);
 
   count(value: number) {
     return formatCount(this.preferences.locale(), value);
-  }
-  serviceName(service: string) {
-    const label = checkLabel(service);
-    return label ? this.t()(label) : service;
-  }
-  readinessTone(readiness: Readiness): Tone {
-    return readiness === 'ready'
-      ? 'success'
-      : readiness === 'unready'
-        ? 'warning'
-        : 'error';
   }
 
   private checksTile(): Tile {
@@ -313,7 +184,8 @@ export class AdministrationOverview {
   }
 
   private messagingTile(): Tile {
-    const report = this.current();
+    const state = this.health.state();
+    const report = state.kind === 'observed' ? state.report : null;
     const heartbeat = report
       ? heartbeatStatus(report.article_relay_heartbeat?.state ?? 'unavailable')
       : null;
@@ -327,21 +199,119 @@ export class AdministrationOverview {
     };
   }
 
-  private modelsTile(): Tile {
-    const manage =
-      this.api.signedIn() &&
-      (this.api.grant()?.permissions.includes(workspaceModelsGrant) ?? false);
+  private updatesTile(): Tile {
+    const state = this.releases.state();
+    const rows = state.kind === 'observed' ? [...state.services.values()] : [];
+    const open = rows.filter((row) => row.updateAvailable).length;
     return {
-      id: 'models',
-      title: 'adminModels',
-      status: manage
-        ? 'adminModelsManaged'
-        : this.health.allowed()
-          ? 'adminModelsStatusOnly'
-          : 'adminAccessRequired',
-      tone: 'neutral',
-      counts: [],
-      link: { fragment: 'models', label: 'adminOpenModels' },
+      id: 'updates',
+      title: 'adminUpdatesSummary',
+      status:
+        state.kind === 'observed'
+          ? open
+            ? 'adminUpdatesSome'
+            : 'adminUpdatesNone'
+          : state.kind === 'host_unavailable'
+            ? 'adminUpdatesAgent'
+            : state.kind === 'loading'
+              ? 'busy'
+              : 'svcReleasesUnavailable',
+      tone:
+        state.kind === 'observed'
+          ? open
+            ? 'warning'
+            : 'success'
+          : state.kind === 'host_unavailable'
+            ? 'warning'
+            : 'neutral',
+      counts: open ? [{ label: 'svcUpdateAvailable', value: open }] : [],
+      link: { fragment: 'services', label: 'adminOpenServices' },
     };
+  }
+}
+
+/** Readiness of each application check, for Diagnostics. */
+@Component({
+  selector: 'erp-application-checks',
+  imports: [Feedback, StatusLabel, TableScroll],
+  template: `
+    @if (health.allowed()) {
+      <section class="card" aria-labelledby="application-health">
+        <h2 id="application-health" tabindex="-1">
+          {{ t()('applicationHealth') }}
+        </h2>
+        <p>{{ t()('healthIntro') }}</p>
+        <erp-feedback [message]="notice()" />
+        @if (observed(); as time) {
+          <p>
+            {{ t()('healthObservedAt') }}:
+            <time [attr.datetime]="time.iso">{{ time.label }}</time>
+          </p>
+        }
+        @if (current(); as latest) {
+          <erp-table-scroll labelledBy="application-health">
+            <table class="workspace-table" aria-labelledby="application-health">
+              <thead>
+                <tr>
+                  <th scope="col">{{ t()('healthService') }}</th>
+                  <th scope="col">{{ t()('healthReadiness') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of latest.application_checks; track row.service) {
+                  <tr>
+                    <th scope="row" [id]="'probe-' + $index" tabindex="-1">
+                      {{ serviceName(row.service) }}
+                    </th>
+                    <td>
+                      <erp-status-label [tone]="readinessTone(row.readiness)">{{
+                        t()(readinessLabels[row.readiness])
+                      }}</erp-status-label>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </erp-table-scroll>
+        }
+      </section>
+    }
+  `,
+  styles: [ADMINISTRATION_DETAILS_STYLE],
+})
+export class ApplicationChecks {
+  readonly health = inject(ApplicationHealth);
+  private readonly preferences = inject(Preferences);
+  readonly t = this.preferences.t;
+  readonly readinessLabels = READINESS_LABELS;
+  readonly current = computed(() => {
+    const state = this.health.state();
+    return state.kind === 'observed' ? state.report : null;
+  });
+  readonly observed = computed(() => {
+    const state = this.health.state();
+    return 'report' in state
+      ? observedTime(
+          this.preferences.locale(),
+          state.report.observed_at_unix_ms,
+        )
+      : null;
+  });
+  readonly notice = computed(() => {
+    const kind = this.health.state().kind;
+    return kind === 'observed' || kind === 'restricted'
+      ? ''
+      : this.t()(this.health.label());
+  });
+  serviceName(service: string) {
+    const label = checkLabel(service);
+    return label ? this.t()(label) : service;
+  }
+  readinessTone(readiness: Readiness): Tone {
+    return readiness === 'ready'
+      ? 'success'
+      : readiness === 'unready'
+        ? 'warning'
+        : 'error';
   }
 }

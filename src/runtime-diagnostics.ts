@@ -1,5 +1,4 @@
 import {
-  Component,
   computed,
   effect,
   inject,
@@ -7,7 +6,6 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { ADMINISTRATION_DETAILS_STYLE } from './administration-format';
 import { ArticleApi } from './article-api';
 import {
   POLL_MS,
@@ -16,7 +14,6 @@ import {
   type RuntimeReport,
 } from './diagnostics-preview-api';
 import type { Message } from './messages';
-import { Preferences } from './preferences';
 
 const RUNTIME_STATUS: Record<RuntimeReport['state'], Message> = {
   fresh: 'runtimeCurrent',
@@ -84,49 +81,4 @@ export class RuntimeObservation {
       onCleanup(() => lifetime.abort());
     });
   }
-}
-
-@Component({
-  selector: 'erp-service-lifecycle',
-  styles: [ADMINISTRATION_DETAILS_STYLE],
-  template: `
-    <section class="card" aria-labelledby="lifecycle-title">
-      <h2 id="lifecycle-title">{{ t()('serviceLifecycle') }}</h2>
-      <dl class="entity-details">
-        <dt>{{ t()('serviceDeploymentEvidence') }}</dt>
-        <dd>{{ t()('serviceDeploymentUnavailable') }}</dd>
-        <dt>{{ t()('serviceRestart') }}</dt>
-        <dd>
-          <span role="status">{{
-            t()(
-              hasRestartGrant()
-                ? 'serviceRestartUnavailable'
-                : 'serviceRestartDenied'
-            )
-          }}</span>
-        </dd>
-        <dt>{{ t()('serviceSelectiveUpdate') }}</dt>
-        <dd>{{ t()('serviceSelectiveUpdateUnavailable') }}</dd>
-        <dt>{{ t()('serviceReset') }}</dt>
-        <dd>{{ t()('serviceResetUnavailable') }}</dd>
-      </dl>
-      <div class="actions">
-        <a href="https://github.com/erp4us-org/erp4us/issues/154">{{
-          t()('serviceLifecycleIssue')
-        }}</a>
-        @if (hasRestartGrant()) {
-          <a href="https://github.com/erp4us-org/erp4us/issues/324">{{
-            t()('serviceRestartProofIssue')
-          }}</a>
-        }
-        <a href="https://github.com/erp4us-org/erp4us-platform/issues/74">{{
-          t()('servicePlanIssue')
-        }}</a>
-      </div>
-    </section>
-  `,
-})
-export class ServiceLifecycle {
-  readonly t = inject(Preferences).t;
-  readonly hasRestartGrant = inject(ArticleApi).hasRestartGrant;
 }

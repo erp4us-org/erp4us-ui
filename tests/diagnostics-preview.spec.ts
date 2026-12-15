@@ -1,6 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type Route } from '@playwright/test';
-import { openAdministrationArea } from './support/administration';
 import { capture, test } from './support/ui-audit';
 import {
   openWorkspaceAccess,
@@ -187,7 +186,9 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
     // Nothing from this test reaches a real ERP service, including erroneous requests.
     return route.fulfill({ status: 403 });
   });
-  const admin = page.getByRole('link', { name: 'Administration', exact: true });
+  const admin = page
+    .getByRole('navigation', { name: 'Modules' })
+    .getByRole('link', { name: 'Administration', exact: true });
   const diagnosticLogs = page.getByRole('region', {
     name: /Diagnostic logs \(preview\)|Diagnoseprotokoll \(Vorschau\)/,
   });
@@ -209,7 +210,7 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
       await expect(page.getByLabel('Company and organization')).toBeVisible();
       await page.goBack();
       await expect(
-        page.getByText('A platform diagnostics permission is required.'),
+        page.getByText('Your account does not include the system view.'),
       ).toBeVisible();
       await expect(admin).toHaveCount(0);
       await expect(services.or(diagnosticLogs)).toHaveCount(0);
@@ -221,20 +222,17 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
     await useCredential(page, 'monitor');
     await admin.click();
     await expect(
-      page.getByRole('cell', { name: 'Not responding' }),
+      page
+        .getByRole('table', { name: 'Application health' })
+        .getByRole('cell', { name: 'Not responding' }),
     ).toBeVisible();
     await expect(
       page.getByRole('region', { name: 'System state' }),
     ).toContainText('Heartbeats disabled');
     await capture(page, 'diagnostics-health');
-    await openAdministrationArea(page, 'NATS & JetStream');
     const messaging = page.getByRole('region', { name: 'JetStream counters' });
     await expect(messaging).toContainText('Heartbeats disabled');
     await expect(messaging).toContainText('No current observation');
-    await openAdministrationArea(page, 'Diagnostics & logs');
-    await expect(page.getByRole('main')).toContainText(
-      'Logs: platform access required',
-    );
     await expect(diagnosticLogs).toHaveCount(0);
     await tick();
     expect(
@@ -248,10 +246,8 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
   await test.step('logs distinguish null from empty, sanitize rows, page history and recover from a cursor gap', async () => {
     await useCredential(page, 'logs');
     await admin.click();
-    await openAdministrationArea(page, 'Services & containers');
     await tick();
     expect(requests.filter((r) => r.principal === 'logs')).toHaveLength(0);
-    await openAdministrationArea(page, 'Diagnostics & logs');
     await open();
     await expect(diagnosticLogs).toContainText(
       'Diagnostic logs unknown — no usable source',
@@ -382,7 +378,6 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
       route.fulfill({ json: logWindow([relay], 'scope_tail') });
     await useCredential(page, 'operator');
     await admin.click();
-    await openAdministrationArea(page, 'Diagnostics & logs');
     await open();
     await expect(diagnosticLogs).toContainText('Relay connected');
     await page.clock.fastForward(4500);
@@ -447,14 +442,17 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
   });
 });
 
-test('restart availability requires a verified platform grant and never calls Diagnostics', async ({
+test('a service update shows the change, asks for confirmation and reports the outcome', async ({
   page,
 }) => {
-  const restart = 'platform.service.restart';
   const now = new Date('2026-01-01T12:00:00Z');
-  const exp = now.getTime() / 1000 + 120;
+  const exp = now.getTime() / 1000 + 600;
   const operatorToken = `fixture.${Buffer.from(JSON.stringify({ exp })).toString('base64url')}.fixture`;
-  const calls: string[] = [];
+  const deployment = '0b6f3c1e-5a2d-4e8f-9c71-3d2a6b8e4f10';
+  const preview = '6f1d2c3b-4a5e-4f60-8172-93a4b5c6d7e8';
+  const image = (tag: string) => `registry.example.test/erp4us/sales:${tag}`;
+  const executed: unknown[] = [];
+  let agent = true;
 
   await page.clock.install({ time: now });
   await page.route('**/demo-oidc.json', (route) =>
@@ -462,68 +460,105 @@ test('restart availability requires a verified platform grant and never calls Di
   );
   await page.route('**/v1/session', (route) =>
     route.fulfill({
-      json:
-        route.request().headers()['authorization'] === `Bearer ${operatorToken}`
-          ? { grants: [], platform_permissions: [restart] }
-          : businessSession(restart),
+      json: {
+        grants: [],
+        platform_permissions: [
+          'platform.service.restart',
+          'platform.service.update',
+          'platform.services.read',
+        ],
+      },
     }),
   );
-  await page.route('**/v1/admin/**', (route) => {
-    calls.push(
-      `${route.request().method()} ${new URL(route.request().url()).pathname}`,
-    );
+  await page.route('**/v1/admin/**', async (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname === '/v1/admin/service-releases')
+      return agent
+        ? route.fulfill({
+            json: {
+              deployment_id: deployment,
+              services: [
+                {
+                  service_id: 'sales',
+                  installed: image('7c3d5e2'),
+                  available: image('8e41f07'),
+                  previous: null,
+                  update_available: true,
+                },
+              ],
+              history: [],
+            },
+          })
+        : route.fulfill({
+            status: 503,
+            json: { state: 'not_started', reason: 'host_unavailable' },
+          });
+    if (pathname === '/v1/admin/service-updates:preview') {
+      expect(route.request().postDataJSON()).toEqual({
+        deployment_id: deployment,
+        service_id: 'sales',
+        operation: 'update',
+      });
+      return route.fulfill({
+        json: {
+          preview_id: preview,
+          target: {
+            deployment_id: deployment,
+            service_id: 'sales',
+            operation: 'update',
+          },
+          snapshot: {
+            revision: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
+            state: 'running',
+            change: { from: image('7c3d5e2'), to: image('8e41f07') },
+          },
+          expires_at_unix_ms: now.getTime() + 60_000,
+        },
+      });
+    }
+    if (pathname === '/v1/admin/service-updates:execute') {
+      executed.push(route.request().postDataJSON());
+      return route.fulfill({
+        status: 503,
+        json: { state: 'rolled_back', reason: 'rolled_back' },
+      });
+    }
     return route.fulfill({ status: 403 });
   });
 
-  const admin = page.getByRole('link', { name: 'Administration', exact: true });
-  const denied = page.getByText(
-    'A platform diagnostics permission is required.',
-  );
-  const lifecycle = page.getByRole('region', {
-    name: 'Deployment and lifecycle',
-  });
-
-  await page.goto('/administration');
-  await useCredential(page, 'business-with-organization-restart-grant');
-  await page.goBack();
-  await expect(denied).toBeVisible();
-  await expect(admin).toHaveCount(0);
-  await expect(lifecycle).toHaveCount(0);
-
+  await page.goto('/administration/services/sales');
   await useCredential(page, operatorToken);
-  await admin.press('Enter');
-  await openAdministrationArea(page, 'Updates & maintenance');
-  await expect(lifecycle).toContainText('Manufacturing restart preview');
-  await expect(lifecycle.getByRole('status')).toContainText(
-    'Unavailable — this workspace has no verified restart preview',
-  );
-  await expect(lifecycle).toContainText('Restart execution is disabled.');
-  await expect(lifecycle.getByRole('button')).toHaveCount(0);
-  await expect(lifecycle.getByRole('textbox')).toHaveCount(0);
+  await page.goBack();
+  const lifecycle = page.getByRole('region', { name: 'Update and restart' });
   await expect(
-    page.getByRole('heading', { name: 'Application health' }),
+    lifecycle.getByRole('button', { name: 'Roll back' }),
   ).toHaveCount(0);
+  await lifecycle.getByRole('button', { name: 'Update' }).click();
+  await expect(lifecycle).toContainText(/From\s*7c3d5e2\s*To\s*8e41f07/);
   await expect(
-    page.getByRole('heading', { name: 'Diagnostic logs (preview)' }),
-  ).toHaveCount(0);
-
-  await lifecycle
-    .getByRole('link', { name: /Shared lifecycle controls/ })
-    .focus();
-  await page.keyboard.press('Tab');
-  const proof = lifecycle.getByRole('link', {
-    name: 'Restart qualification (erp4us #324)',
-  });
-  await expect(proof).toBeFocused();
-  await expect(proof).toHaveAttribute(
-    'href',
-    'https://github.com/erp4us-org/erp4us/issues/324',
+    page.getByRole('navigation', { name: 'Update steps' }),
+  ).toContainText('Confirm');
+  await lifecycle.getByRole('button', { name: 'Confirm' }).click();
+  await expect(lifecycle).toContainText(
+    'The new version did not start; the previous one runs again.',
   );
+  expect(executed).toEqual([
+    {
+      preview_id: preview,
+      target: {
+        deployment_id: deployment,
+        service_id: 'sales',
+        operation: 'update',
+      },
+      confirm_update: true,
+    },
+  ]);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
-  await page.clock.fastForward(121_000);
-  await expect(denied).toBeVisible();
-  await expect(lifecycle).toHaveCount(0);
-  await expect(admin).toHaveCount(0);
-  expect(calls).toEqual([]);
+  agent = false;
+  await page.clock.fastForward(31_000);
+  await expect(lifecycle).toContainText(
+    'Updates and restarts from this page need the host agent on the server.',
+  );
+  await expect(lifecycle.getByRole('button')).toHaveCount(0);
 });
