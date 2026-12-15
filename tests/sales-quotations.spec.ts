@@ -85,7 +85,10 @@ const multiLineOffer = {
   ].map(([id, sku, name, pieces, price, discount, net]) => ({
     id,
     sku,
-    product_revision: 'A',
+    // Line 2 is a Master Data article without a product revision (Sales 4.1).
+    ...(id === '51000000-0000-4000-8000-000000000012'
+      ? {}
+      : { product_revision: 'A' }),
     name,
     quantity: { value: pieces, unit: 'EA' },
     unit_price: { ...money(price!), per: { value: '1', unit: 'EA' } },
@@ -542,6 +545,7 @@ test('Multi-line quotations show lines and totals and convert as a whole', async
   const lines = main.getByRole('table', { name: 'Lines' });
   await expect(lines.getByRole('row')).toHaveCount(4);
   await expect(lines.getByRole('row').nth(2)).toContainText('NM-2000');
+  await expect(lines.getByRole('row').nth(2)).not.toContainText('NM-2000 /');
   await expect(lines.getByRole('row').nth(2)).toContainText('12.5');
   await expect(lines.getByRole('row').nth(2)).toContainText('5,451.25');
   // The totals follow the owner's figures, not a browser recalculation.
@@ -612,7 +616,6 @@ test('A multi-line draft is edited line by line without copying saved prices', a
         },
         {
           sku: 'NM-2000',
-          product_revision: 'A',
           quantity: { value: '7', unit: 'EA' },
           unit_price: {
             amount: '875.5',

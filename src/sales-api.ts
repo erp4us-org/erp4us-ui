@@ -194,7 +194,8 @@ function decodeLine(line: unknown, many: boolean) {
   if (
     !isObject(line) ||
     typeof line.sku !== 'string' ||
-    typeof line.product_revision !== 'string' ||
+    (line.product_revision !== undefined &&
+      (typeof line.product_revision !== 'string' || !line.product_revision)) ||
     (line['discount_percent'] !== undefined &&
       !percentText(line['discount_percent']))
   )
@@ -206,7 +207,9 @@ function decodeLine(line: unknown, many: boolean) {
     id: isDirectoryId(line.id) ? line.id : undefined,
     name: typeof line.name === 'string' ? line.name : null,
     sku: line.sku,
-    product_revision: line.product_revision,
+    // Absent for a Master Data article sold without a product revision.
+    product_revision:
+      typeof line.product_revision === 'string' ? line.product_revision : null,
     pieces: values.pieces,
     unit: values.unit,
     unit_price: values.unit_price,

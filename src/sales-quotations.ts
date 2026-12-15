@@ -214,9 +214,12 @@ type Loaded =
                       </td>
                       <td>
                         @let first = item.offer.lines[0];
-                        <bdi>{{ first.sku }}</bdi> ({{
+                        <bdi>{{ first.sku }}</bdi>{{
                           first.product_revision
-                        }}) · {{ pieces(first.pieces) }} EA
+                            ? ' (' + first.product_revision + ')'
+                            : ''
+                        }}
+                        · {{ pieces(first.pieces) }} EA
                         @if (item.offer.lines.length > 1) {
                           <span class="more"
                             >+ {{ item.offer.lines.length - 1 }}

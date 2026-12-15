@@ -37,7 +37,8 @@ interface Reservation {
   line_id: string;
   warehouse_id: string;
   sku: string;
-  product_revision: string;
+  // null for a Master Data article without a product revision.
+  product_revision: string | null;
   unit: string;
   requested: string;
   reserved: string;
@@ -90,7 +91,8 @@ interface Access {
           <erp-feedback [message]="message() ? t()(message()!) : ''" />
           @if (reservation(); as row) {
             <h2 id="reservation-heading">
-              {{ row.sku }} · {{ row.product_revision }}
+              {{ row.sku
+              }}{{ row.product_revision ? ' · ' + row.product_revision : '' }}
             </h2>
             <p>
               @if (row.outstanding === '0') {
@@ -467,7 +469,10 @@ export class OrderReservation {
 
   isPreviewReservation() {
     const row = this.reservation();
-    return row !== null && isPreviewProduct(row.sku, row.product_revision);
+    return (
+      row?.product_revision != null &&
+      isPreviewProduct(row.sku, row.product_revision)
+    );
   }
 
   previewPins(plan: MaterialPlan) {

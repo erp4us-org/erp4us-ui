@@ -443,7 +443,12 @@ class SalesDirectoryHistory {
                         @if (line.name) {
                           {{ line.name }} ·
                         }
-                        {{ line.sku }} ({{ line.product_revision }})
+                        {{ line.sku
+                        }}{{
+                          line.product_revision
+                            ? ' (' + line.product_revision + ')'
+                            : ''
+                        }}
                       </td>
                       <td class="quantity">
                         {{ line.pieces }} {{ line.unit }}
@@ -456,8 +461,13 @@ class SalesDirectoryHistory {
                         <ul class="partial-directory-lines">
                           @for (line of row.order.lines; track line.id) {
                             <li>
-                              {{ line.sku }} ({{ line.product_revision }}) ·
-                              {{ line.pieces }} {{ line.unit }}
+                              {{ line.sku
+                              }}{{
+                                line.product_revision
+                                  ? ' (' + line.product_revision + ')'
+                                  : ''
+                              }}
+                              · {{ line.pieces }} {{ line.unit }}
                             </li>
                           }
                         </ul>
@@ -470,8 +480,13 @@ class SalesDirectoryHistory {
                         <ul class="partial-directory-lines">
                           @for (line of row.order.lines; track line.id) {
                             <li>
-                              {{ line.sku }} ({{ line.product_revision }}) ·
-                              {{ line.pieces }} {{ line.unit }}
+                              {{ line.sku
+                              }}{{
+                                line.product_revision
+                                  ? ' (' + line.product_revision + ')'
+                                  : ''
+                              }}
+                              · {{ line.pieces }} {{ line.unit }}
                             </li>
                           }
                         </ul>
@@ -583,10 +598,9 @@ class SalesDirectoryHistory {
               {{ preview.texts().details }} · {{ order.customer.name }}
             </h2>
             <p>
-              {{ orderReference(order) }} · {{ line.sku }}/{{
-                line.product_revision
-              }}
-              · {{ line.pieces }} {{ line.unit }}
+              {{ orderReference(order) }} · {{ line.sku
+              }}{{ line.product_revision ? '/' + line.product_revision : '' }} ·
+              {{ line.pieces }} {{ line.unit }}
             </p>
             @if (preview.access()?.readiness || preview.access()?.runRead) {
               <h3>{{ preview.texts().heading }}</h3>
@@ -1225,6 +1239,7 @@ export class SalesOrders {
       !!access?.salesRead &&
       order.status === 'confirmed' &&
       !!order.line &&
+      order.line.product_revision !== null &&
       isPreviewProduct(order.line.sku, order.line.product_revision) &&
       (access.readiness ||
         access.runRead ||

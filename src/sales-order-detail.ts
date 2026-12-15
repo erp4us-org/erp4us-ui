@@ -210,7 +210,10 @@ type ReadResult =
                   <br />
                 }
                 <span class="code"
-                  >{{ line.sku }} / {{ line.product_revision }}</span
+                  >{{ line.sku
+                  }}{{
+                    line.product_revision ? ' / ' + line.product_revision : ''
+                  }}</span
                 >
               </dd>
               <dt>{{ t()('planningPieces') }}</dt>
@@ -265,7 +268,12 @@ type ReadResult =
                         <br />
                       }
                       <span class="code"
-                        >{{ line.sku }} / {{ line.product_revision }}</span
+                        >{{ line.sku
+                        }}{{
+                          line.product_revision
+                            ? ' / ' + line.product_revision
+                            : ''
+                        }}</span
                       >
                     </th>
                     <td class="number">
@@ -362,8 +370,10 @@ type ReadResult =
           <ul>
             @for (line of saved.lines; track line.id) {
               <li>
-                {{ line.name }} · {{ line.sku }} / {{ line.product_revision }}:
-                {{ piecesFormat().format(+line.pieces) }} {{ line.unit }}
+                {{ line.name }} · {{ line.sku
+                }}{{
+                  line.product_revision ? ' / ' + line.product_revision : ''
+                }}: {{ piecesFormat().format(+line.pieces) }} {{ line.unit }}
               </li>
             }
           </ul>

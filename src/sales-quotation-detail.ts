@@ -210,7 +210,12 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                     <th scope="row">
                       {{ line.name }}
                       <span class="code"
-                        >{{ line.sku }} / {{ line.product_revision }}</span
+                        >{{ line.sku
+                        }}{{
+                          line.product_revision
+                            ? ' / ' + line.product_revision
+                            : ''
+                        }}</span
                       >
                     </th>
                     <td class="number">

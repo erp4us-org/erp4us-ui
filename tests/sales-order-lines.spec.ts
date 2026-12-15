@@ -250,6 +250,39 @@ test('fixture: an order whose cancellation and status disagree is not shown', as
   expect(unexpected).toEqual([]);
 });
 
+test('fixture: a line without a product revision still reads (Sales 4.1)', async ({
+  page,
+  baseURL,
+}) => {
+  // A Master Data article sold as it is carries no product revision.
+  const [first, second] = multi.lines;
+  const { product_revision: _omitted, ...plain } = second;
+  const order = { ...multi, lines: [first, plain] };
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['sales.order.read'],
+    (route, url) =>
+      route.request().method() === 'GET' &&
+      url.pathname === '/v1/sales/order-directory'
+        ? route.fulfill({
+            json: {
+              items: [{ order_number: 'SO-00000101', order }],
+              next_after: null,
+            },
+          })
+        : undefined,
+  );
+  await visit(page, detail(multi.id));
+  const main = page.getByRole('main');
+  await expect(main).toContainText('Gripper module');
+  await expect(main).toContainText('NM-1000 / A');
+  await expect(main).toContainText('NM-2000');
+  await expect(main).not.toContainText('NM-2000 /');
+  await expect(main).not.toContainText('Sales could not verify this order');
+  expect(unexpected).toEqual([]);
+});
+
 test('fixture: change and cancel send the reviewed revision, retry with the same command and read the order again', async ({
   page,
   baseURL,
