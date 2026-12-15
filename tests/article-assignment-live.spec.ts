@@ -1,7 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { openWorkspaceAccess } from './support/workspace-preferences';
-import { openArticleTab, openWorkspaceSearch } from './support/workspace-search';
+import {
+  openArticleTab,
+  openWorkspaceSearch,
+} from './support/workspace-search';
 
 test('real API: a scoped Workspace steward saves typed nominal values and finds them by exact mixed criteria', async ({
   page,

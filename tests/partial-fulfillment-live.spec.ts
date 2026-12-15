@@ -13,7 +13,7 @@ import {
   selectCompanyScope,
   selectNovaMotion,
 } from './support/workspace-preferences';
-import { openWorkspaceSearch, workspaceGoal } from './support/workspace-search';
+import { findSalesOrders } from './support/workspace-search';
 
 const directory = '/v1/sales/order-directory/combined';
 
@@ -181,9 +181,6 @@ print(json.dumps(dict(order=order, legacyNumber=headers["Sales-Order-Number"],
   expect(opened.has(partialBookmark)).toBe(true);
 
   const scope = page.getByLabel('Company and organization');
-  const goal = workspaceGoal(page);
-  const field = page.getByLabel('Exact reference');
-  const search = page.getByRole('button', { name: 'Find orders' });
   const partialLink = results.getByRole('link', {
     name: order.order_number,
     exact: true,
@@ -193,7 +190,7 @@ print(json.dumps(dict(order=order, legacyNumber=headers["Sales-Order-Number"],
     exact: true,
   });
 
-  async function findNumber(number: string, viaGoal = false) {
+  async function findNumber(number: string) {
     const read = page.waitForResponse((reply) => {
       const url = new URL(reply.url());
       return (
@@ -201,15 +198,7 @@ print(json.dumps(dict(order=order, legacyNumber=headers["Sales-Order-Number"],
         url.searchParams.get('order_number') === number
       );
     });
-    if (viaGoal) {
-      await openWorkspaceSearch(page);
-      await goal.fill(number);
-      await goal.press('Enter');
-    } else {
-      await page.getByLabel('Search orders by').selectOption('order_number');
-      await field.fill(number);
-      await search.click();
-    }
+    await findSalesOrders(page, 'order_number', number);
     const reply = await read;
     const params = new URL(reply.url()).searchParams;
     expect(params.has('order_id')).toBe(false);
@@ -222,7 +211,11 @@ print(json.dumps(dict(order=order, legacyNumber=headers["Sales-Order-Number"],
   await legacyLink.press('Enter');
   await expect(page.getByRole('heading', { name: legacyNumber })).toBeVisible();
   await page.goBack();
-  await expect(field).toHaveValue(legacyNumber);
+  await expect(
+    page.getByRole('button', {
+      name: `Remove filter: Order number: ${legacyNumber}`,
+    }),
+  ).toBeVisible();
   await expect(legacyLink).toBeVisible();
 
   const foreign = { ...headers, 'X-Erp4us-Tenant': fixture.otherTenant };
@@ -238,7 +231,7 @@ print(json.dumps(dict(order=order, legacyNumber=headers["Sales-Order-Number"],
     [fixture.tenant, fixture.otherOrganization],
   ]) {
     await selectCompanyScope(scope, tenant, organization);
-    expect((await findNumber(order.order_number, true)).status()).toBe(200);
+    expect((await findNumber(order.order_number)).status()).toBe(200);
     await expect(
       page.getByText('No orders match this reference', { exact: false }),
     ).toBeVisible();
@@ -248,7 +241,7 @@ print(json.dumps(dict(order=order, legacyNumber=headers["Sales-Order-Number"],
 
   setFixtureNumber(order.id, order.order_number, legacyNumber);
   try {
-    expect((await findNumber(legacyNumber, true)).status()).toBe(409);
+    expect((await findNumber(legacyNumber)).status()).toBe(409);
     await expect(
       page.getByText('More than one order has this number', { exact: false }),
     ).toBeVisible();
@@ -263,7 +256,7 @@ print(json.dumps(dict(order=order, legacyNumber=headers["Sales-Order-Number"],
     setFixtureNumber(order.id, legacyNumber, order.order_number);
   }
 
-  expect((await findNumber(order.order_number, true)).status()).toBe(200);
+  expect((await findNumber(order.order_number)).status()).toBe(200);
   await expect(partialLink).toHaveAttribute('href', partialBookmark);
   await partialLink.scrollIntoViewIfNeeded();
   await captureDesignReference(page, testInfo, 'combined-sales-exact', setup);

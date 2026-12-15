@@ -89,3 +89,18 @@ export async function openArticleTab(page: Page, name: string | RegExp) {
   await tab.click();
   await expect(tab).toHaveAttribute('aria-current', 'location');
 }
+
+// Sales orders are found through the central search; the page filters pick
+// the field the search text means.
+export async function findSalesOrders(
+  page: Page,
+  field: 'order_number' | 'customer_code' | 'sku',
+  text: string,
+) {
+  const goal = await openWorkspaceSearch(page);
+  await workspaceSearchDialog(page)
+    .locator('#sales-search-field')
+    .selectOption(field);
+  await goal.fill(text);
+  await goal.press('Enter');
+}

@@ -82,10 +82,11 @@ print(json.dumps(dict(code=code, bins=bins, command=command, order=order,
   await page.goto('/');
   await signIn(page, fixture.operator);
   await page.getByRole('link', { name: 'Sales', exact: true }).click();
-  await page.getByLabel('Search orders by').selectOption('order_id');
-  await page.getByLabel('Exact reference').fill(order.id);
-  await page.getByRole('button', { name: 'Find orders' }).click();
-  await page.getByRole('link', { name: /^SO-/ }).click();
+  // Technical IDs are not a search field; open the order by its link.
+  await page.evaluate((path) => {
+    history.pushState(null, '', path);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, `/sales/orders/${order.id}?tenant=${fixture.tenant}&organization=${fixture.organization}`);
   await expect(page.getByText(order.line.name, { exact: false })).toBeVisible();
   await page
     .getByRole('link', { name: 'Allocate confirmed line in a warehouse' })

@@ -37,6 +37,10 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
   const scope = page.getByLabel('Company and organization');
   await selectNovaMotion(scope);
   await page.getByRole('link', { name: 'Sales', exact: true }).click();
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: 'New draft', exact: true })
+    .click();
 
   const draft = page
     .locator('form')
@@ -66,9 +70,7 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
   await expect(
     page.getByRole('link', { name: 'Open saved order' }),
   ).toBeVisible();
-  await page.getByLabel('Search orders by').selectOption('order_id');
-  await page.getByLabel('Exact reference').fill(id);
-  await page.getByRole('button', { name: 'Find orders' }).click();
+  // Saved drafts have no number yet; the page lists them first.
   const row = page
     .getByRole('row')
     .filter({ has: page.locator(`a[href*="${id}"]`) });
@@ -98,8 +100,6 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
     path: testInfo.outputPath('catalog-sales-confirmation.png'),
   });
 
-  await page.getByLabel('Search orders by').selectOption('order_number');
-  await page.getByLabel('Exact reference').fill(number);
   const search = page.waitForResponse((response) => {
     const url = new URL(response.url());
     return (
@@ -108,7 +108,7 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
       url.searchParams.get('order_number') === number
     );
   });
-  await page.getByRole('button', { name: 'Find orders' }).click();
+  await findSalesOrders(page, 'order_number', number);
   expect((await search).status(), 'Exact order number search').toBe(200);
   // The confirmation row already showed this number before the search.
   await expect(
@@ -194,3 +194,4 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
   });
 });
 import { selectNovaMotion } from './support/workspace-preferences';
+import { findSalesOrders } from './support/workspace-search';

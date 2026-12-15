@@ -78,10 +78,13 @@ test('real API: keyboard registration, duplicate recovery and retrieval after re
     .press('Enter');
   // After sign-in the same Article link reads the record again.
   await openProductsPage(page);
-  await page.evaluate((path) => {
-    history.pushState(null, '', path);
-    dispatchEvent(new PopStateEvent('popstate'));
-  }, new URL(detailUrl).pathname + new URL(detailUrl).search);
+  await page.evaluate(
+    (path) => {
+      history.pushState(null, '', path);
+      dispatchEvent(new PopStateEvent('popstate'));
+    },
+    new URL(detailUrl).pathname + new URL(detailUrl).search,
+  );
   await expect(page).toHaveURL((url) => url.pathname.endsWith(id));
   await expect(
     page.getByRole('definition').filter({ hasText: sku }),
