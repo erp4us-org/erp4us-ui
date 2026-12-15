@@ -24,6 +24,7 @@ import { BrowserIdentity } from './browser-identity';
 import { DeliveryReliability } from './delivery-reliability';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { Values } from './values';
 import { receiptId } from './purchase-receipt-api';
 import {
   applySupplierConfirmation,
@@ -112,6 +113,7 @@ export class SupplierConfirmation {
   private readonly injector = inject(Injector);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
+  protected readonly format = inject(Values).format;
   private readonly routeParams = inject(ActivatedRoute).snapshot.queryParamMap;
   readonly form = new FormGroup({
     plan: new FormControl('', { nonNullable: true }),

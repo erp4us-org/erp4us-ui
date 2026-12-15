@@ -11,6 +11,7 @@ import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { Values } from './values';
 import {
   type DeliveryReliabilityMode,
   type DeliveryReliabilityResult,
@@ -84,32 +85,18 @@ export class DeliveryReliability {
       { label: 'deliveryReliabilityLatest', record: evidence?.latest },
     ] as const;
   });
-  private readonly dateFormat = computed(
-    () =>
-      new Intl.DateTimeFormat(this.preferences.locale(), {
-        dateStyle: 'medium',
-        timeZone: 'UTC',
-      }),
-  );
-  private readonly timeFormat = computed(
-    () =>
-      new Intl.DateTimeFormat(this.preferences.locale(), {
-        dateStyle: 'medium',
-        timeStyle: 'medium',
-        timeZone: 'UTC',
-      }),
-  );
+  private readonly format = inject(Values).format;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
   }
 
   formatDate(date: string): string {
-    return this.dateFormat().format(Date.parse(date));
+    return this.format().date(date);
   }
 
   formatTime(timestamp: string): string {
-    return this.timeFormat().format(Date.parse(timestamp));
+    return this.format().instant(timestamp);
   }
 
   async read() {

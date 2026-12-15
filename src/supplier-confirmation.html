@@ -56,8 +56,9 @@
           <dt>{{ t()('supplierConfirmationRequestedDate') }}</dt>
           <dd>
             {{
-              current.requested_delivery?.date ??
-                t()('supplierConfirmationUnknown')
+              current.requested_delivery
+                ? format().date(current.requested_delivery.date)
+                : t()('supplierConfirmationUnknown')
             }}
           </dd>
         </div>
@@ -65,7 +66,9 @@
           <dt>{{ t()('supplierConfirmationCurrentDate') }}</dt>
           <dd>
             {{
-              current.confirmed_delivery_date ?? t()('supplierConfirmationNone')
+              current.confirmed_delivery_date
+                ? format().date(current.confirmed_delivery_date)
+                : t()('supplierConfirmationNone')
             }}
           </dd>
         </div>
@@ -74,7 +77,7 @@
         <dt>{{ t()('supplierConfirmationProposedDate') }}</dt>
         <dd>
           @if (proposedDate.status === 'extracted') {
-            {{ proposedDate.value }}
+            {{ format().date(proposedDate.value) }}
           } @else {
             {{ t()('supplierConfirmationUnknown') }} ({{
               t()(fieldStatus[proposedDate.status])
@@ -100,7 +103,7 @@
         </dt>
         <dd>
           @if (proposedPieces.status === 'extracted') {
-            {{ proposedPieces.value }} EA
+            {{ format().quantity(proposedPieces.value, 'EA') }}
           } @else {
             {{ t()(fieldStatus[proposedPieces.status]) }}
           }
@@ -110,23 +113,16 @@
         <div>
           <dt>{{ t()('supplierConfirmationOrderedPieces') }}</dt>
           <dd>
-            {{ resolution.line.ordered_pieces }} {{ resolution.line.unit }}
+            {{
+              format().quantity(
+                resolution.line.ordered_pieces,
+                resolution.line.unit
+              )
+            }}
           </dd>
         </div>
       }
     </dl>
-    @if (resolution.status === 'matched') {
-      <dl class="confirmation-references">
-        <div>
-          <dt>{{ t()('supplierConfirmationOrder') }}</dt>
-          <dd class="technical">{{ resolution.line.purchase_order_id }}</dd>
-        </div>
-        <div>
-          <dt>{{ t()('supplierConfirmationLine') }}</dt>
-          <dd class="technical">{{ resolution.line.purchase_line_id }}</dd>
-        </div>
-      </dl>
-    }
     @if (referenceIssues.length || reviewed.preview.unrecognizedLines.length) {
       <dl>
         @for (field of referenceIssues; track field.key) {
@@ -154,15 +150,16 @@
         )
       }}
     </p>
-    @if (!gap && current && !uncertain()) {
-      <p>{{ t()('supplierConfirmationExplicit') }}</p>
-    }
     <details class="review-evidence">
       <summary>{{ t()('supplierConfirmationSourceDetails') }}</summary>
       <dl>
         <dt>{{ t()('supplierConfirmationPlan') }}</dt>
         <dd>{{ reviewed.plan }}</dd>
         @if (resolution.status === 'matched') {
+          <dt>{{ t()('supplierConfirmationOrder') }}</dt>
+          <dd class="technical">{{ resolution.line.purchase_order_id }}</dd>
+          <dt>{{ t()('supplierConfirmationLine') }}</dt>
+          <dd class="technical">{{ resolution.line.purchase_line_id }}</dd>
           <dt>{{ t()('supplier') }}</dt>
           <dd>{{ resolution.line.supplier.id }}</dd>
           @if (resolution.line.revision) {
@@ -262,24 +259,30 @@
     <dl class="review-summary">
       <div>
         <dt>{{ t()('supplierConfirmationNewDate') }}</dt>
-        <dd>{{ recorded.confirmed_delivery_date }}</dd>
+        <dd>{{ format().date(recorded.confirmed_delivery_date) }}</dd>
       </div>
       <div>
         <dt>{{ t()('supplierConfirmationPreviousDate') }}</dt>
         <dd>
           {{
-            recorded.previous_confirmed_delivery_date ??
-              t()('supplierConfirmationNone')
+            recorded.previous_confirmed_delivery_date
+              ? format().date(recorded.previous_confirmed_delivery_date)
+              : t()('supplierConfirmationNone')
           }}
         </dd>
       </div>
-      <div>
+    </dl>
+    <details class="record-provenance">
+      <summary>{{ t()('technicalIds') }}</summary>
+      <dl>
+        <dt>{{ t()('supplierConfirmationPlan') }}</dt>
+        <dd class="technical">{{ recorded.plan }}</dd>
+        <dt>{{ t()('supplierConfirmationLine') }}</dt>
+        <dd class="technical">{{ recorded.lineId }}</dd>
         <dt>{{ t()('supplierConfirmationRevision') }}</dt>
         <dd>{{ recorded.revision }}</dd>
-      </div>
-    </dl>
-    <p>{{ t()('supplierConfirmationPlan') }}: {{ recorded.plan }}</p>
-    <p>{{ t()('supplierConfirmationLine') }}: {{ recorded.lineId }}</p>
+      </dl>
+    </details>
   </section>
 }
 
