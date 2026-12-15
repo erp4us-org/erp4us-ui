@@ -30,6 +30,17 @@ export type AssistantSource = {
   text: string;
   link: readonly [string, string] | null;
 };
+// A document passage the answer cites (erp4us#675). Titles and snippets
+// come from stored files: untrusted text, rendered as plain text only.
+export type DocumentCitation = {
+  documentId: string;
+  version: number;
+  // 1-based PDF page; null for formats without pages.
+  page: number | null;
+  title: string | null;
+  snippet: string | null;
+  mediaType: string | null;
+};
 export type AssistantResult =
   | { kind: 'notice'; message: Message }
   | { kind: 'deterministic'; evidence: Evidence[] }
@@ -38,6 +49,9 @@ export type AssistantResult =
       answer: string | null;
       evidence: Evidence[];
       sources: AssistantSource[];
+      documents: DocumentCitation[];
+      // An owner could not answer the document search; some were left out.
+      documentsIncomplete: boolean;
       missingPermissions: string[];
       proposal: Proposal | null;
       candidates: ProposalCandidate[];
@@ -237,13 +251,112 @@ function decodeStep(value: unknown, grant: Grant): Evidence | 'hidden' | null {
   return decodeEvidence(evidence, outcome, data, truncated, grant, tool);
 }
 
-function decodeSources(value: unknown): AssistantSource[] | null {
-  if (value === undefined) return [];
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const positive = (value: unknown): value is number =>
+  Number.isSafeInteger(value) && (value as number) >= 1;
+const citationKey = (citation: {
+  documentId: string;
+  version: number;
+  page: number | null;
+}) => `${citation.documentId}:${citation.version}:${citation.page ?? ''}`;
+
+// A cited document passage; null when the entry is not a valid one.
+function decodeDocumentSource(
+  entry: Record<string, unknown>,
+): DocumentCitation | null {
+  const { id, label, version, page, api } = entry;
+  if (
+    typeof id !== 'string' ||
+    !uuid.test(id) ||
+    !positive(version) ||
+    (page !== undefined && page !== null && !positive(page)) ||
+    api !== `/v1/documents/${id}/versions/${version}`
+  )
+    return null;
+  return {
+    documentId: id.toLowerCase(),
+    version,
+    page: positive(page) ? page : null,
+    title: typeof label === 'string' && label.trim() ? label : null,
+    snippet: null,
+    mediaType: null,
+  };
+}
+
+// Passages of a `search_documents` step. Invalid entries are left out; the
+// answer itself stays valid.
+function decodePassages(step: unknown): {
+  passages: DocumentCitation[];
+  incomplete: boolean;
+} {
+  const none = { passages: [], incomplete: false };
+  if (!record(step) || step['tool'] !== 'search_documents') return none;
+  const data = step['data'];
+  if (!record(data) || !Array.isArray(data['passages'])) return none;
+  const passages: DocumentCitation[] = [];
+  for (const entry of data['passages'].slice(0, 10)) {
+    if (!record(entry)) continue;
+    const {
+      document_id: id,
+      version,
+      page,
+      title,
+      file_name: fileName,
+      media_type: mediaType,
+      snippet,
+      download_grant_path: grantPath,
+    } = entry;
+    if (
+      typeof id !== 'string' ||
+      !uuid.test(id) ||
+      !positive(version) ||
+      (page !== null && !positive(page)) ||
+      typeof snippet !== 'string' ||
+      Array.from(snippet).length > 210 ||
+      grantPath !== `/v1/documents/${id}/versions/${version}/download-grants`
+    )
+      continue;
+    const name = [title, fileName].find(
+      (value): value is string =>
+        typeof value === 'string' &&
+        !!value.trim() &&
+        Array.from(value).length <= 200,
+    );
+    passages.push({
+      documentId: id.toLowerCase(),
+      version,
+      page: positive(page) ? page : null,
+      title: name ?? null,
+      snippet: snippet.trim() || null,
+      mediaType:
+        typeof mediaType === 'string' &&
+        /^[a-z]+\/[a-z0-9.+-]+$/.test(mediaType)
+          ? mediaType
+          : null,
+    });
+  }
+  return { passages, incomplete: data['incomplete'] === true };
+}
+
+function decodeSources(
+  value: unknown,
+): { sources: AssistantSource[]; documents: DocumentCitation[] } | null {
+  if (value === undefined) return { sources: [], documents: [] };
   if (!Array.isArray(value) || value.length > 64) return null;
   const sources: AssistantSource[] = [];
+  const documents: DocumentCitation[] = [];
   for (const entry of value) {
     if (!record(entry)) return null;
     const { service, resource, id, label, api, ui } = entry;
+    if (service === 'documents' && resource === 'document') {
+      const document = decodeDocumentSource(entry);
+      if (!document) return null;
+      if (
+        !documents.some((known) => citationKey(known) === citationKey(document))
+      )
+        documents.push(document);
+      continue;
+    }
     if (
       typeof service !== 'string' ||
       typeof resource !== 'string' ||
@@ -275,7 +388,39 @@ function decodeSources(value: unknown): AssistantSource[] | null {
       link: target ? [`/${target[1]}`, target[2]] : null,
     });
   }
-  return sources;
+  return { sources, documents };
+}
+
+// The cited passages with their snippets. A withheld answer cites nothing,
+// so it lists the passages the search returned for the person to read.
+function citeDocuments(
+  cited: DocumentCitation[],
+  steps: unknown[],
+  withheld: boolean,
+): { documents: DocumentCitation[]; documentsIncomplete: boolean } {
+  const read = steps.map(decodePassages);
+  const passages = new Map<string, DocumentCitation>();
+  for (const passage of read.flatMap((step) => step.passages))
+    if (!passages.has(citationKey(passage)))
+      passages.set(citationKey(passage), passage);
+  const documents =
+    withheld && !cited.length
+      ? [...passages.values()]
+      : cited.map((citation) => {
+          const passage = passages.get(citationKey(citation));
+          return passage
+            ? {
+                ...citation,
+                title: citation.title ?? passage.title,
+                snippet: passage.snippet,
+                mediaType: passage.mediaType,
+              }
+            : citation;
+        });
+  return {
+    documents,
+    documentsIncomplete: read.some((step) => step.incomplete),
+  };
 }
 
 function decodePermissions(value: unknown): string[] | null {
@@ -298,7 +443,7 @@ function decodeAnswer(value: unknown, grant: Grant): AssistantResult {
   if (!record(value)) return invalid;
   const { kind, source, answer, grounding, steps, evidence, data, reason } =
     value;
-  const sources = decodeSources(value['sources']);
+  const cited = decodeSources(value['sources']);
   const missingPermissions = decodePermissions(value['missing_permissions']);
   const candidates = decodeCandidates(value['candidates']);
   const proposal =
@@ -325,7 +470,7 @@ function decodeAnswer(value: unknown, grant: Grant): AssistantResult {
   if (
     kind !== 'assistant_answer' ||
     (source !== 'model' && source !== 'deterministic') ||
-    !sources ||
+    !cited ||
     !missingPermissions ||
     !candidates ||
     (value['proposal'] !== undefined && (!proposal || candidates.length)) ||
@@ -349,7 +494,8 @@ function decodeAnswer(value: unknown, grant: Grant): AssistantResult {
     kind: 'answer',
     answer: typeof answer === 'string' ? answer : null,
     evidence: results,
-    sources,
+    sources: cited.sources,
+    ...citeDocuments(cited.documents, steps, grounding === 'withheld'),
     missingPermissions,
     proposal,
     candidates,
