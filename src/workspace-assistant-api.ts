@@ -3,6 +3,12 @@ import { articleSearchEvidence } from './article-search-api';
 import type { Message } from './messages';
 import { partnerRead, partnersRoute } from './partner-api';
 import {
+  decodeCandidates,
+  decodeProposal,
+  type Proposal,
+  type ProposalCandidate,
+} from './workspace-proposal-api';
+import {
   matchesScope,
   requestWorkspaceGoal,
   type WorkspaceIntentScope,
@@ -33,16 +39,20 @@ export type AssistantResult =
       evidence: Evidence[];
       sources: AssistantSource[];
       missingPermissions: string[];
+      proposal: Proposal | null;
+      candidates: ProposalCandidate[];
     };
 
 const articleGrant = 'master-data.article.read';
-// Steps of process tools: the answer text and its sources carry their meaning.
-const processTools = new Set([
-  'sales_order_by_number',
-  'order_availability',
-  'order_purchase_orders',
-  'late_purchase_orders',
-  'article_stock',
+// Only Master Data reads become evidence links of their own. The steps of
+// process and proposal tools carry their meaning in the answer text, its
+// sources and its proposal.
+const evidenceTools = new Set([
+  'article_search',
+  'article_by_sku',
+  'article_get',
+  'partner_search',
+  'partner_get',
 ]);
 const sourceRoutes = /^\/(products|partners|sales\/orders)\/([0-9a-f-]{36})$/;
 const articleSearch = '/v1/articles:search';
@@ -195,7 +205,8 @@ function decodeStep(value: unknown, grant: Grant): Evidence | 'hidden' | null {
     return null;
   if (
     outcome === 'forbidden' ||
-    (processTools.has(tool) &&
+    (!evidenceTools.has(tool) &&
+      /^[a-z][a-z_]{0,63}$/.test(tool) &&
       ['found', 'no_match', 'no_evidence', 'rejected'].includes(
         outcome as string,
       ))
@@ -289,6 +300,9 @@ function decodeAnswer(value: unknown, grant: Grant): AssistantResult {
     value;
   const sources = decodeSources(value['sources']);
   const missingPermissions = decodePermissions(value['missing_permissions']);
+  const candidates = decodeCandidates(value['candidates']);
+  const proposal =
+    value['proposal'] === undefined ? null : decodeProposal(value['proposal']);
   if (kind === 'clarification' && typeof reason === 'string') {
     const message =
       Object.hasOwn(clarifications, reason) && clarifications[reason];
@@ -313,6 +327,8 @@ function decodeAnswer(value: unknown, grant: Grant): AssistantResult {
     (source !== 'model' && source !== 'deterministic') ||
     !sources ||
     !missingPermissions ||
+    !candidates ||
+    (value['proposal'] !== undefined && (!proposal || candidates.length)) ||
     !(grounding === 'withheld'
       ? source === 'model' && answer === null
       : grounding === 'verified' &&
@@ -335,6 +351,8 @@ function decodeAnswer(value: unknown, grant: Grant): AssistantResult {
     evidence: results,
     sources,
     missingPermissions,
+    proposal,
+    candidates,
   };
 }
 

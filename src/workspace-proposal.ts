@@ -1,0 +1,352 @@
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { LucideArrowRight, LucideCheck, LucideX } from '@lucide/angular';
+import { ArticleApi } from './article-api';
+import type { Message } from './messages';
+import { Preferences } from './preferences';
+import { recordScopeQuery } from './record-links';
+import {
+  cancelProposal,
+  confirmProposal,
+  type ConfirmResult,
+  type Proposal,
+  type ProposalFact,
+  type ProposalOutcome,
+} from './workspace-proposal-api';
+
+type State =
+  | { kind: 'open'; notice: Message | null }
+  | { kind: 'working'; action: 'confirm' | 'cancel' }
+  | { kind: 'confirmed'; replayed: boolean; outcome: ProposalOutcome }
+  | { kind: 'cancelled' }
+  | { kind: 'refused'; title: string | null; detail: string | null }
+  | { kind: 'closed'; notice: Message };
+
+const facts: Readonly<Record<ProposalFact, Message>> = {
+  sku: 'assistantFactSku',
+  name: 'assistantFactName',
+  quantity: 'assistantFactQuantity',
+  ready: 'assistantFactReady',
+  open: 'assistantFactOpen',
+  unitPrice: 'assistantFactUnitPrice',
+  net: 'assistantFactNet',
+};
+const commandTitles: Readonly<Record<Proposal['command'], Message>> = {
+  sales_quotation: 'assistantProposalQuotation',
+  sales_order_from_quotation: 'assistantProposalOrder',
+  purchase_order_drafts: 'assistantProposalPurchase',
+  goods_receipt: 'assistantProposalReceipt',
+  shipment: 'assistantProposalShipment',
+};
+const outcomeLinks: Readonly<Record<string, Message>> = {
+  '/sales/quotations': 'assistantProposalOpenQuotation',
+  '/sales/orders': 'assistantProposalOpenOrder',
+};
+/** One prepared command: what it does, its facts and the person's decision.
+ * Nothing is written until Confirm; the owner then checks its own grants. */
+@Component({
+  selector: 'erp-workspace-proposal',
+  imports: [LucideArrowRight, LucideCheck, LucideX, RouterLink],
+  template: `
+    @let item = proposal();
+    @let current = state();
+    <section class="proposal" [attr.aria-labelledby]="headingId">
+      <h4 [id]="headingId">{{ t()(commandTitles[item.command]) }}</h4>
+      @if (item.summary !== answer()) {
+        <p dir="auto">{{ item.summary }}</p>
+      }
+      @if (item.party || item.reference) {
+        <dl>
+          @if (item.party; as party) {
+            <dt>
+              {{
+                t()(
+                  party.role === 'customer'
+                    ? 'assistantFactCustomer'
+                    : 'assistantFactSupplier'
+                )
+              }}
+            </dt>
+            <dd>
+              <bdi>{{ party.text }}</bdi>
+            </dd>
+          }
+          @if (item.reference; as reference) {
+            <dt>{{ t()('assistantFactReference') }}</dt>
+            <dd>
+              <bdi>{{ reference }}</bdi>
+            </dd>
+          }
+        </dl>
+      }
+      @for (group of item.groups; track $index) {
+        @if (group.party || group.expected || group.total) {
+          <p class="group">
+            @if (group.party; as party) {
+              <bdi>{{ party.text }}</bdi>
+            }
+            @if (group.expected; as expected) {
+              · {{ t()('assistantFactExpected') }} {{ expected }}
+            }
+            @if (group.total; as total) {
+              · {{ t()('assistantFactTotal') }} {{ total }}
+            }
+          </p>
+        }
+        @if (group.lines.length) {
+          <ul class="lines">
+            @for (line of group.lines; track $index) {
+              <li>
+                @for (fact of line; track fact.fact) {
+                  @if (!$first) {
+                    ·
+                  }
+                  <span
+                    >{{ t()(facts[fact.fact]) }}:
+                    <bdi>{{ fact.value }}</bdi></span
+                  >
+                }
+              </li>
+            }
+          </ul>
+        }
+      }
+      @if (item.total; as total) {
+        <p class="total">{{ t()('assistantFactTotal') }}: {{ total }}</p>
+      }
+      @switch (current.kind) {
+        @case ('confirmed') {
+          <p class="result" role="status">
+            {{
+              t()(
+                current.replayed
+                  ? 'assistantProposalReplayed'
+                  : 'assistantProposalConfirmed'
+              )
+            }}
+            @if (current.outcome.text; as reference) {
+              <bdi>{{ reference }}</bdi>
+            }
+          </p>
+          @if (current.outcome.link; as link) {
+            <a
+              class="button"
+              [routerLink]="link"
+              [queryParams]="scopeQuery()"
+              (click)="checkLink($event)"
+            >
+              <svg lucideArrowRight aria-hidden="true"></svg>
+              {{ t()(outcomeLinks[link[0]]) }}
+            </a>
+          }
+        }
+        @case ('cancelled') {
+          <p class="result" role="status">
+            {{ t()('assistantProposalCancelled') }}
+          </p>
+        }
+        @case ('refused') {
+          <div class="result" role="alert">
+            <p>{{ t()('assistantProposalRefused') }}</p>
+            @if (current.title; as title) {
+              <p dir="auto">{{ title }}</p>
+            }
+            @if (current.detail; as detail) {
+              <p dir="auto">{{ detail }}</p>
+            }
+          </div>
+        }
+        @case ('closed') {
+          <p class="result" role="status">{{ t()(current.notice) }}</p>
+        }
+        @default {
+          <p class="note">
+            {{ t()('assistantProposalNotSaved') }}
+            {{ t()('assistantProposalValidUntil') }}
+            <time [attr.datetime]="expiresIso()">{{ expiresText() }}</time>.
+          </p>
+          @if (current.kind === 'open' && current.notice; as notice) {
+            <p class="result" role="alert">{{ t()(notice) }}</p>
+          }
+          <div class="actions">
+            <button
+              type="button"
+              class="primary"
+              [disabled]="current.kind === 'working'"
+              (click)="confirm()"
+            >
+              <svg lucideCheck aria-hidden="true"></svg>
+              {{
+                t()(
+                  current.kind === 'working' && current.action === 'confirm'
+                    ? 'assistantProposalConfirming'
+                    : 'assistantProposalConfirm'
+                )
+              }}
+            </button>
+            <button
+              type="button"
+              class="secondary"
+              [disabled]="current.kind === 'working'"
+              (click)="cancel()"
+            >
+              <svg lucideX aria-hidden="true"></svg>
+              {{ t()('assistantProposalCancel') }}
+            </button>
+          </div>
+        }
+      }
+    </section>
+  `,
+  styles: `
+    .proposal {
+      margin-block: var(--space-3);
+      border: var(--border-width) solid var(--edge);
+      border-radius: var(--radius);
+      padding: var(--space-3);
+    }
+
+    .proposal h4 {
+      margin-block-start: 0;
+    }
+
+    dl {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: var(--space-1) var(--space-3);
+    }
+
+    dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .lines {
+      padding-inline-start: var(--space-5);
+    }
+
+    .total {
+      font-weight: 600;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+  `,
+})
+export class WorkspaceProposal {
+  private static next = 0;
+  protected readonly api = inject(ArticleApi);
+  private readonly preferences = inject(Preferences);
+  protected readonly t = this.preferences.t;
+  readonly proposal = input.required<Proposal>();
+  // The answer usually is the summary; it is then not repeated.
+  readonly answer = input<string | null>(null);
+  protected readonly headingId = `workspace-proposal-${WorkspaceProposal.next++}`;
+  protected readonly facts = facts;
+  protected readonly commandTitles = commandTitles;
+  protected readonly outcomeLinks = outcomeLinks;
+  protected readonly state = signal<State>({ kind: 'open', notice: null });
+  private readonly grant = this.api.grant();
+  protected readonly scopeQuery = computed(() => recordScopeQuery(this.grant));
+  protected readonly expiresIso = computed(() =>
+    new Date(this.proposal().expiresAt).toISOString(),
+  );
+  protected readonly expiresText = computed(() =>
+    new Intl.DateTimeFormat(this.preferences.locale(), {
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(this.proposal().expiresAt),
+  );
+  private readonly abort = new AbortController();
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.abort.abort());
+  }
+
+  protected checkLink(event: MouseEvent) {
+    if (!this.current()) event.preventDefault();
+  }
+
+  // The credential and scope that prepared the proposal must still hold.
+  private current(): boolean {
+    return (
+      !this.abort.signal.aborted &&
+      this.api.credentialStillCurrent() &&
+      this.api.grant() === this.grant
+    );
+  }
+
+  protected async confirm() {
+    if (this.state().kind !== 'open' || !this.current()) return;
+    if (Date.now() >= this.proposal().expiresAt) {
+      this.state.set({ kind: 'closed', notice: 'assistantProposalExpired' });
+      return;
+    }
+    this.state.set({ kind: 'working', action: 'confirm' });
+    const result = await confirmProposal(
+      this.proposal(),
+      this.api.requestHeaders(),
+      this.abort.signal,
+    );
+    if (this.abort.signal.aborted) return;
+    this.state.set(this.settle(result));
+  }
+
+  private settle(result: ConfirmResult): State {
+    if (result.kind === 'confirmed')
+      return {
+        kind: 'confirmed',
+        replayed: result.replayed,
+        outcome: result.outcome,
+      };
+    // 503 or no answer: the outcome is unknown. Confirming again resends the
+    // same command ID, which the owner applies at most once.
+    if (result.status === 503 || result.status === 0)
+      return { kind: 'open', notice: 'assistantProposalUnknown' };
+    if (result.status === 429)
+      return { kind: 'open', notice: 'assistantProposalBusy' };
+    if (result.status === 410)
+      return { kind: 'closed', notice: 'assistantProposalExpired' };
+    // Owner refusals (403, 404, 409, 422) and this API's own 404 and 409 are
+    // final for the proposal; their problem text says why.
+    if (result.kind === 'problem')
+      return { kind: 'refused', title: result.title, detail: result.detail };
+    return {
+      kind: 'closed',
+      notice:
+        result.status === 404
+          ? 'assistantProposalGone'
+          : 'assistantProposalFailed',
+    };
+  }
+
+  protected async cancel() {
+    if (this.state().kind !== 'open' || !this.current()) return;
+    this.state.set({ kind: 'working', action: 'cancel' });
+    const status = await cancelProposal(
+      this.proposal(),
+      this.api.requestHeaders(),
+      this.abort.signal,
+    );
+    if (this.abort.signal.aborted) return;
+    this.state.set(
+      status === 204
+        ? { kind: 'cancelled' }
+        : status === 404
+          ? { kind: 'closed', notice: 'assistantProposalGone' }
+          : status === 409
+            ? { kind: 'closed', notice: 'assistantProposalCancelConflict' }
+            : { kind: 'open', notice: 'assistantProposalCancelFailed' },
+    );
+  }
+}
