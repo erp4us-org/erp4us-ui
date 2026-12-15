@@ -9,6 +9,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { partnerRead, partnersRoute } from './partner-api';
 import {
   LucideCheck,
   LucideClipboardList,
@@ -133,8 +134,16 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
           <dl class="entity-details">
             <dt>{{ t()('customer') }}</dt>
             <dd>
-              <bdi>{{ saved.offer.customer.code }}</bdi> ·
-              <bdi>{{ saved.offer.customer.name }}</bdi>
+              @if (partnerScope(); as partnerQuery) {
+                <a
+                  [routerLink]="[partnersRoute, saved.offer.customer.id]"
+                  [queryParams]="partnerQuery"
+                  ><bdi>{{ saved.offer.customer.name }}</bdi></a
+                >
+              } @else {
+                <bdi>{{ saved.offer.customer.name }}</bdi>
+              }
+              · <bdi class="code">{{ saved.offer.customer.code }}</bdi>
             </dd>
             <dt>{{ t()('quotationTotal') }}</dt>
             <dd>{{ saved.offer.currency }} {{ money(saved.offer.total) }}</dd>
@@ -562,6 +571,13 @@ export class SalesQuotationDetail {
     this.has(documentReadGrant),
   );
   protected readonly canReadOrders = computed(() => this.api.canReadSales());
+  protected readonly partnersRoute = partnersRoute;
+  // The customer opens as a partner record only for partner readers.
+  protected readonly partnerScope = computed(() =>
+    this.api.grant()?.permissions.includes(partnerRead)
+      ? this.scopeQuery()
+      : undefined,
+  );
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
