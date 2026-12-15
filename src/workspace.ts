@@ -5,21 +5,17 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideArrowUpRight,
   LucideCheck,
-  LucideClipboardList,
-  LucideFileText,
   LucideHistory,
   LucideLogIn,
   LucideLogOut,
-  LucidePackageOpen,
   LucideSearch,
-  LucideShoppingCart,
   LucideSparkles,
   LucideTrash2,
-  LucideTruck,
 } from '@lucide/angular';
 import { ArticleApi, purchaseOrderRead, salesOrderRead } from './article-api';
 import type { Message } from './messages';
-import { ProcessStrip, type ProcessStage } from './process-strip';
+import { homeProcess } from './process-stages';
+import { ProcessStrip } from './process-strip';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { recordScopeQuery } from './record-links';
 import { salesOrdersRoute } from './sales-api';
@@ -221,33 +217,17 @@ export class Workspace {
   // Goal 1 (#298): the process the company runs, linked where the verified
   // grant allows the list. It reports no progress; states come from records.
   protected readonly stages = computed(() => {
-    const t = this.t();
     const scope = recordScopeQuery(this.api.grant());
-    const link = (route: string, permission: string) =>
-      this.has(permission) ? { route: [route], queryParams: scope } : {};
-    const stages: ProcessStage[] = [
-      {
-        id: 'quotation',
-        label: t('stageQuotation'),
-        icon: LucideFileText,
-        ...link(salesQuotationsRoute, quotationGrants.read),
-      },
-      {
-        id: 'order',
-        label: t('stageOrder'),
-        icon: LucideClipboardList,
-        ...link(salesOrdersRoute, salesOrderRead),
-      },
-      {
-        id: 'purchase',
-        label: t('stagePurchase'),
-        icon: LucideShoppingCart,
-        ...link(purchaseDirectoryRoute, purchaseOrderRead),
-      },
-      { id: 'receipt', label: t('stageReceipt'), icon: LucidePackageOpen },
-      { id: 'shipment', label: t('stageShipment'), icon: LucideTruck },
-    ];
-    return stages;
+    const link = (route: string, permission: string) => ({
+      link: this.has(permission)
+        ? { route: [route], queryParams: scope }
+        : null,
+    });
+    return homeProcess(this.t(), {
+      quotation: link(salesQuotationsRoute, quotationGrants.read),
+      order: link(salesOrdersRoute, salesOrderRead),
+      purchase: link(purchaseDirectoryRoute, purchaseOrderRead),
+    });
   });
   // Typed goals along the process, offered only where they can be opened.
   protected readonly examples = computed(() =>
