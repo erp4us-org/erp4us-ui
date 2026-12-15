@@ -3,6 +3,12 @@ import { articleSearchEvidence } from './article-search-api';
 import type { Message } from './messages';
 import { partnerRead, partnersRoute } from './partner-api';
 import {
+  decodeCandidates,
+  decodeProposal,
+  type Proposal,
+  type ProposalCandidate,
+} from './workspace-proposal-api';
+import {
   matchesScope,
   requestWorkspaceGoal,
   type WorkspaceIntentScope,
@@ -17,12 +23,38 @@ type Evidence = {
   records: Reference[];
   truncated: boolean;
 };
+// A record the answer relies on. Only Workspace pages this UI routes to
+// become links; every other reference stays plain text.
+export type AssistantSource = {
+  resource: string;
+  text: string;
+  link: readonly [string, string] | null;
+};
 export type AssistantResult =
   | { kind: 'notice'; message: Message }
   | { kind: 'deterministic'; evidence: Evidence[] }
-  | { kind: 'model'; answer: string | null; evidence: Evidence[] };
+  | {
+      kind: 'answer';
+      answer: string | null;
+      evidence: Evidence[];
+      sources: AssistantSource[];
+      missingPermissions: string[];
+      proposal: Proposal | null;
+      candidates: ProposalCandidate[];
+    };
 
 const articleGrant = 'master-data.article.read';
+// Only Master Data reads become evidence links of their own. The steps of
+// process and proposal tools carry their meaning in the answer text, its
+// sources and its proposal.
+const evidenceTools = new Set([
+  'article_search',
+  'article_by_sku',
+  'article_get',
+  'partner_search',
+  'partner_get',
+]);
+const sourceRoutes = /^\/(products|partners|sales\/orders)\/([0-9a-f-]{36})$/;
 const articleSearch = '/v1/articles:search';
 const partnerSearch = '/v1/partners:search';
 const clarifications: Readonly<Record<string, Message | undefined>> = {
@@ -160,17 +192,31 @@ function decodeEvidence(
   };
 }
 
-function decodeStep(value: unknown, grant: Grant): Evidence | null {
+// A refused secondary read or a process tool step is valid but shows no
+// evidence of its own (`'hidden'`); a malformed step makes the answer invalid.
+function decodeStep(value: unknown, grant: Grant): Evidence | 'hidden' | null {
   if (!record(value)) return null;
   const { tool, evidence, data, data_truncated: truncated, outcome } = value;
   if (
     typeof tool !== 'string' ||
     typeof evidence !== 'string' ||
-    typeof truncated !== 'boolean' ||
-    (outcome !== 'found' &&
-      outcome !== 'no_match' &&
-      outcome !== 'no_evidence' &&
-      outcome !== 'rejected')
+    typeof truncated !== 'boolean'
+  )
+    return null;
+  if (
+    outcome === 'forbidden' ||
+    (!evidenceTools.has(tool) &&
+      /^[a-z][a-z_]{0,63}$/.test(tool) &&
+      ['found', 'no_match', 'no_evidence', 'rejected'].includes(
+        outcome as string,
+      ))
+  )
+    return 'hidden';
+  if (
+    outcome !== 'found' &&
+    outcome !== 'no_match' &&
+    outcome !== 'no_evidence' &&
+    outcome !== 'rejected'
   )
     return null;
   // The Registry emits an empty evidence path when an owner rejects search.
@@ -191,11 +237,72 @@ function decodeStep(value: unknown, grant: Grant): Evidence | null {
   return decodeEvidence(evidence, outcome, data, truncated, grant, tool);
 }
 
+function decodeSources(value: unknown): AssistantSource[] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > 64) return null;
+  const sources: AssistantSource[] = [];
+  for (const entry of value) {
+    if (!record(entry)) return null;
+    const { service, resource, id, label, api, ui } = entry;
+    if (
+      typeof service !== 'string' ||
+      typeof resource !== 'string' ||
+      !/^[a-z][a-z_-]{0,63}$/.test(resource) ||
+      typeof id !== 'string' ||
+      !id.trim() ||
+      Array.from(id).length > 200 ||
+      (label !== undefined &&
+        (typeof label !== 'string' ||
+          !label.trim() ||
+          Array.from(label).length > 200)) ||
+      typeof api !== 'string' ||
+      !api.startsWith('/v1/') ||
+      (ui !== undefined && typeof ui !== 'string')
+    )
+      return null;
+    const route = typeof ui === 'string' ? sourceRoutes.exec(ui) : null;
+    const target = route && isArticleId(route[2]) ? route : null;
+    const text = typeof label === 'string' ? label : id;
+    if (
+      sources.some(
+        (known) => known.resource === resource && known.text === text,
+      )
+    )
+      continue;
+    sources.push({
+      resource,
+      text,
+      link: target ? [`/${target[1]}`, target[2]] : null,
+    });
+  }
+  return sources;
+}
+
+function decodePermissions(value: unknown): string[] | null {
+  if (value === undefined) return [];
+  if (
+    !Array.isArray(value) ||
+    value.length > 16 ||
+    !value.every(
+      (entry) =>
+        typeof entry === 'string' &&
+        /^[a-z][a-z-]*(\.[a-z-]+){1,3}$/.test(entry),
+    )
+  )
+    return null;
+  return [...new Set(value as string[])];
+}
+
 function decodeAnswer(value: unknown, grant: Grant): AssistantResult {
   const invalid = { kind: 'notice', message: 'assistantInvalid' } as const;
   if (!record(value)) return invalid;
   const { kind, source, answer, grounding, steps, evidence, data, reason } =
     value;
+  const sources = decodeSources(value['sources']);
+  const missingPermissions = decodePermissions(value['missing_permissions']);
+  const candidates = decodeCandidates(value['candidates']);
+  const proposal =
+    value['proposal'] === undefined ? null : decodeProposal(value['proposal']);
   if (kind === 'clarification' && typeof reason === 'string') {
     const message =
       Object.hasOwn(clarifications, reason) && clarifications[reason];
@@ -217,27 +324,35 @@ function decodeAnswer(value: unknown, grant: Grant): AssistantResult {
   }
   if (
     kind !== 'assistant_answer' ||
-    source !== 'model' ||
+    (source !== 'model' && source !== 'deterministic') ||
+    !sources ||
+    !missingPermissions ||
+    !candidates ||
+    (value['proposal'] !== undefined && (!proposal || candidates.length)) ||
     !(grounding === 'withheld'
-      ? answer === null
+      ? source === 'model' && answer === null
       : grounding === 'verified' &&
         typeof answer === 'string' &&
         answer.trim()) ||
     !Array.isArray(steps) ||
     steps.length === 0 ||
-    steps.length > 6
+    steps.length > 32
   )
     return invalid;
   const results: Evidence[] = [];
   for (const step of steps) {
     const decoded = decodeStep(step, grant);
     if (!decoded) return invalid;
-    results.push(decoded);
+    if (decoded !== 'hidden') results.push(decoded);
   }
   return {
-    kind: 'model',
+    kind: 'answer',
     answer: typeof answer === 'string' ? answer : null,
     evidence: results,
+    sources,
+    missingPermissions,
+    proposal,
+    candidates,
   };
 }
 

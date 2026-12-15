@@ -20,12 +20,60 @@ import {
   validAssistantQuestion,
   type AssistantResult,
 } from './workspace-assistant-api';
+import type { ProposalCandidate } from './workspace-proposal-api';
+import { WorkspaceProposal } from './workspace-proposal';
 
 type Turn = { question: string; result: AssistantResult };
+const sourceNames: Readonly<Record<string, Message | undefined>> = {
+  sales_order: 'assistantSourceSalesOrder',
+  sales_order_availability: 'assistantSourceAvailability',
+  purchase_order: 'assistantSourcePurchaseOrder',
+  article_stock: 'assistantSourceArticleStock',
+  article: 'assistantSourceArticle',
+  partner: 'assistantSourcePartner',
+  stock_threshold: 'assistantSourceThreshold',
+  material_shortages: 'assistantSourceShortages',
+};
+
+/** The question with its longest run of words that every candidate's code or
+ * name contains replaced by the chosen code; else the question plus the code. */
+export function rephrase(
+  question: string,
+  chosen: ProposalCandidate,
+  candidates: readonly ProposalCandidate[],
+): string {
+  const words = question.split(/(\s+)/);
+  const matches = (text: string) =>
+    candidates.every((candidate) =>
+      [candidate.label, candidate.name].some((value) =>
+        value.toLocaleLowerCase().includes(text.toLocaleLowerCase()),
+      ),
+    );
+  let best: [number, number, number] | null = null;
+  for (let start = 0; start < words.length; start += 2)
+    for (let end = start; end < words.length; end += 2) {
+      const text = words
+        .slice(start, end + 1)
+        .join('')
+        .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+      if (!text || !matches(text)) break;
+      if (text.length >= 3 && (!best || text.length > best[2]))
+        best = [start, end, text.length];
+    }
+  if (!best) return `${question.trim()} (${chosen.label})`;
+  const [start, end] = best;
+  const original = words.slice(start, end + 1).join('');
+  const core = original.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  return [
+    ...words.slice(0, start),
+    original.replace(core, chosen.label),
+    ...words.slice(end + 1),
+  ].join('');
+}
 
 @Component({
   selector: 'erp-workspace-assistant',
-  imports: [LucideTrash2, LucideX, RouterLink],
+  imports: [LucideTrash2, LucideX, RouterLink, WorkspaceProposal],
   template: `
     @if (open()) {
       @if (context().grant) {
@@ -67,38 +115,113 @@ type Turn = { question: string; result: AssistantResult };
                 @if (result.kind === 'notice') {
                   <p>{{ t()(result.message) }}</p>
                 } @else {
-                  @if (result.kind === 'model') {
+                  @if (result.kind === 'answer') {
                     <p dir="auto">
                       {{ result.answer ?? t()('assistantWithheld') }}
                     </p>
-                  }
-                  <h4>{{ t()('assistantEvidence') }}</h4>
-                  @for (step of result.evidence; track $index) {
-                    @if (step.outcome === 'no_match') {
-                      <p>{{ t()('assistantNoMatch') }}</p>
-                    } @else if (step.outcome === 'no_evidence') {
-                      <p>{{ t()('assistantEvidenceMissing') }}</p>
-                    } @else if (step.outcome === 'rejected') {
-                      <p>{{ t()('assistantEvidenceRejected') }}</p>
+                    @if (result.missingPermissions.length) {
+                      <p class="note">
+                        {{
+                          t()('assistantMissingPermissions').replace(
+                            '{permissions}',
+                            result.missingPermissions.join(', ')
+                          )
+                        }}
+                      </p>
                     }
-                    @if (step.records.length) {
-                      <ul>
-                        @for (record of step.records; track record.id) {
+                    @if (result.proposal; as proposal) {
+                      <erp-workspace-proposal
+                        [proposal]="proposal"
+                        [answer]="result.answer"
+                      />
+                    }
+                    @if (result.candidates.length) {
+                      <p>{{ t()('assistantCandidates') }}</p>
+                      <ul class="candidates">
+                        @for (
+                          candidate of result.candidates;
+                          track candidate.id
+                        ) {
                           <li>
-                            <a
-                              [routerLink]="[step.catalog, record.id]"
-                              [queryParams]="scopeQuery()"
-                              (click)="checkLink($event)"
-                              ><bdi
-                                >{{ record.code }} — {{ record.name }}</bdi
-                              ></a
+                            <button
+                              type="button"
+                              class="secondary"
+                              (click)="
+                                choose(
+                                  turn.question,
+                                  candidate,
+                                  result.candidates
+                                )
+                              "
                             >
+                              {{
+                                t()(
+                                  candidate.resource === 'partner'
+                                    ? 'assistantCandidatePartner'
+                                    : 'assistantCandidateArticle'
+                                )
+                              }}:
+                              <bdi
+                                >{{ candidate.label }} —
+                                {{ candidate.name }}</bdi
+                              >
+                            </button>
                           </li>
                         }
                       </ul>
                     }
-                    @if (step.truncated) {
-                      <p>{{ t()('assistantEvidenceLimited') }}</p>
+                    @if (result.sources.length) {
+                      <h4>{{ t()('assistantSources') }}</h4>
+                      <ul>
+                        @for (source of result.sources; track $index) {
+                          <li>
+                            {{ t()(sourceName(source.resource)) }}:
+                            @if (source.link; as link) {
+                              <a
+                                [routerLink]="link"
+                                [queryParams]="scopeQuery()"
+                                (click)="checkLink($event)"
+                                ><bdi>{{ source.text }}</bdi></a
+                              >
+                            } @else {
+                              <bdi>{{ source.text }}</bdi>
+                            }
+                          </li>
+                        }
+                      </ul>
+                    }
+                  }
+                  @if (
+                    result.kind === 'deterministic' || result.evidence.length
+                  ) {
+                    <h4>{{ t()('assistantEvidence') }}</h4>
+                    @for (step of result.evidence; track $index) {
+                      @if (step.outcome === 'no_match') {
+                        <p>{{ t()('assistantNoMatch') }}</p>
+                      } @else if (step.outcome === 'no_evidence') {
+                        <p>{{ t()('assistantEvidenceMissing') }}</p>
+                      } @else if (step.outcome === 'rejected') {
+                        <p>{{ t()('assistantEvidenceRejected') }}</p>
+                      }
+                      @if (step.records.length) {
+                        <ul>
+                          @for (record of step.records; track record.id) {
+                            <li>
+                              <a
+                                [routerLink]="[step.catalog, record.id]"
+                                [queryParams]="scopeQuery()"
+                                (click)="checkLink($event)"
+                                ><bdi
+                                  >{{ record.code }} — {{ record.name }}</bdi
+                                ></a
+                              >
+                            </li>
+                          }
+                        </ul>
+                      }
+                      @if (step.truncated) {
+                        <p>{{ t()('assistantEvidenceLimited') }}</p>
+                      }
                     }
                   }
                 }
@@ -134,6 +257,18 @@ type Turn = { question: string; result: AssistantResult };
     .assistant-turns h3 {
       font-size: 1rem;
     }
+
+    .candidates {
+      list-style: none;
+      padding: 0;
+      display: grid;
+      gap: var(--space-2);
+    }
+
+    .candidates button {
+      max-inline-size: 100%;
+      text-align: start;
+    }
   `,
 })
 export class WorkspaceAssistant {
@@ -142,6 +277,8 @@ export class WorkspaceAssistant {
   readonly open = input.required<boolean>();
   readonly focusPrompt = output();
   readonly cleared = output();
+  // A question for the prompt; the person reviews and sends it.
+  readonly draft = output<string>();
 
   protected readonly context = computed(() => ({
     scope: this.api.scopedContext(),
@@ -186,6 +323,13 @@ export class WorkspaceAssistant {
     inject(DestroyRef).onDestroy(() => this.stop());
   }
 
+  protected sourceName(resource: string): Message {
+    return (
+      (Object.hasOwn(sourceNames, resource) && sourceNames[resource]) ||
+      'assistantSourceOther'
+    );
+  }
+
   protected checkLink(event: MouseEvent) {
     if (
       !this.api.credentialStillCurrent() ||
@@ -193,6 +337,16 @@ export class WorkspaceAssistant {
     ) {
       event.preventDefault();
     }
+  }
+
+  // Put the chosen record's exact code in place of the ambiguous words, so
+  // the next question names it; the person sends it.
+  protected choose(
+    question: string,
+    chosen: ProposalCandidate,
+    candidates: readonly ProposalCandidate[],
+  ) {
+    this.draft.emit(rephrase(question, chosen, candidates));
   }
 
   cancel() {

@@ -282,3 +282,319 @@ test('fixture: cancel keeps the question retryable and a company switch starts e
   await expect(panel).toBeHidden();
   await expect(panel.getByRole('link', { name: /FIX-MOTOR/ })).toHaveCount(0);
 });
+
+test('fixture: a process answer shows its sources and the missing permissions', async ({
+  page,
+}) => {
+  const order = '5c2f3a8e-4b7d-4e21-9a6f-0d1c2b3a4e5f';
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: {
+        kind: 'assistant_answer',
+        source: 'deterministic',
+        answer: 'Order SO-00000042 is confirmed. Still waiting for stock.',
+        grounding: 'verified',
+        steps: [
+          {
+            step: 1,
+            tool: 'sales_order_by_number',
+            arguments: { order_number: 'SO-00000042' },
+            evidence:
+              '/v1/sales/order-directory/combined?order_number=SO-00000042',
+            outcome: 'found',
+            data: { id: order },
+            data_truncated: false,
+            sources: [],
+          },
+          {
+            step: 2,
+            tool: 'order_purchase_orders',
+            arguments: {},
+            evidence: `/v1/procurement/sales-orders/${order}/purchase-orders`,
+            outcome: 'forbidden',
+            data: null,
+            data_truncated: false,
+            sources: [],
+          },
+        ],
+        sources: [
+          {
+            service: 'sales',
+            resource: 'sales_order',
+            id: order,
+            label: 'SO-00000042',
+            api: `/v1/sales/orders/${order}`,
+            ui: `/sales/orders/${order}`,
+          },
+          {
+            service: 'inventory',
+            resource: 'article_stock',
+            id: 'NM-1000',
+            api: '/v1/inventory/article-stock/revisions?sku=NM-1000',
+          },
+          {
+            service: 'sales',
+            resource: 'sales_order',
+            id: order,
+            label: 'Elsewhere',
+            api: `/v1/sales/orders/${order}`,
+            ui: 'https://example.invalid/sales/orders',
+          },
+        ],
+        missing_permissions: ['procurement.purchase-order.read'],
+        usage: { model_calls: 0 },
+      },
+    }),
+  );
+  const { prompt, panel } = await open(page);
+  await ask(prompt, 'What is missing for order 42?');
+  await expect(
+    panel.getByText('Order SO-00000042 is confirmed. Still waiting for stock.'),
+  ).toBeVisible();
+  await expect(
+    panel.getByRole('link', { name: 'SO-00000042' }),
+  ).toHaveAttribute(
+    'href',
+    `/sales/orders/${order}?tenant=${tenant}&organization=${organization}`,
+  );
+  await expect(panel.getByText('Article stock: NM-1000')).toBeVisible();
+  await expect(panel.getByText('Elsewhere')).toBeVisible();
+  await expect(panel.getByRole('link', { name: 'Elsewhere' })).toHaveCount(0);
+  await expect(
+    panel.getByText(
+      'Part of this answer needs more permissions: procurement.purchase-order.read',
+    ),
+  ).toBeVisible();
+  await expect(panel.getByText('Owner evidence')).toHaveCount(0);
+});
+
+const proposalId = '0b7d3c2a-6f1e-4a5b-9c8d-7e6f5a4b3c21';
+const quotationId = '3f2e1d0c-9b8a-4765-8432-10fedcba9876';
+const customerId = '9a8b7c6d-5e4f-4321-8fed-cba987654321';
+const confirmation = `/v1/workspace/proposals/${proposalId}/confirmation`;
+
+function quotationProposal(status = 'pending') {
+  return {
+    id: proposalId,
+    command: 'sales_quotation',
+    status,
+    summary:
+      "Create a draft quotation for Synthetic Handling (CUS-SYN): 2 EA FIX-DRIVE A Synthetic drive at EUR 1200.00 = EUR 2400.00. Total EUR 2400.00 at today's catalog prices; Sales prices the draft when it saves it.",
+    details: {
+      customer: { id: customerId, code: 'CUS-SYN', name: 'Synthetic Handling' },
+      lines: [
+        {
+          sku: 'FIX-DRIVE',
+          product_revision: 'A',
+          name: 'Synthetic drive',
+          quantity: { value: '2', unit: 'EA' },
+          unit_price: { amount: '1200.00', currency: 'EUR' },
+          net: { amount: '2400.00', currency: 'EUR' },
+        },
+      ],
+      total: { amount: '2400.00', currency: 'EUR' },
+    },
+    request: {
+      service: 'sales',
+      method: 'POST',
+      path: '/v1/sales/quotations',
+      body: { id: quotationId, offer: {} },
+    },
+    permission: 'sales.quotation.draft.write',
+    expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
+    confirm: confirmation,
+  };
+}
+
+function proposalAnswer(extra: Record<string, unknown>) {
+  return {
+    kind: 'assistant_answer',
+    source: 'deterministic',
+    answer: quotationProposal().summary,
+    grounding: 'verified',
+    steps: [
+      {
+        step: 1,
+        tool: 'sales_products',
+        arguments: {},
+        evidence: '/v1/sales/products',
+        outcome: 'found',
+        data: { items: [] },
+        data_truncated: false,
+        sources: [],
+      },
+    ],
+    sources: [],
+    usage: { model_calls: 0 },
+    ...extra,
+  };
+}
+
+async function routeProposal(
+  page: Page,
+  confirm: (route: Route, attempt: number) => Promise<void>,
+) {
+  const calls: string[] = [];
+  await page.route('**/v1/workspace/proposals/**', (route) => {
+    const request = route.request();
+    const headers = request.headers();
+    const path = new URL(request.url()).pathname;
+    calls.push(`${request.method()} ${path}`);
+    expect(headers['authorization']).toBe(`Bearer ${token}`);
+    expect(headers['x-erp4us-tenant']).toBe(tenant);
+    expect(headers['x-erp4us-organization']).toBe(organization);
+    expect(request.postData()).toBeNull();
+    if (request.method() === 'DELETE') return route.fulfill({ status: 204 });
+    expect(request.method()).toBe('POST');
+    expect(path).toBe(confirmation);
+    return confirm(route, calls.length);
+  });
+  return calls;
+}
+
+test('fixture: a prepared quotation is saved only after Confirm and links the new draft', async ({
+  page,
+}, testInfo) => {
+  await intercept(page, (route) =>
+    route.fulfill({ json: proposalAnswer({ proposal: quotationProposal() }) }),
+  );
+  const calls = await routeProposal(page, (route, attempt) =>
+    attempt === 1
+      ? route.fulfill({
+          status: 503,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            type: 'about:blank',
+            title: 'Outcome unknown',
+            status: 503,
+          }),
+        })
+      : route.fulfill({
+          status: 201,
+          json: {
+            proposal: quotationProposal('confirmed'),
+            replayed: false,
+            result: {
+              service: 'sales',
+              status: 201,
+              body: { id: quotationId, status: 'draft', revision: 1 },
+            },
+          },
+        }),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { prompt, panel } = await open(page);
+  await ask(prompt, 'Create a quotation for 2 drives for customer Synthetic?');
+  const proposal = panel.getByRole('region', {
+    name: 'Prepared: draft quotation',
+  });
+  await expect(proposal).toContainText('Synthetic Handling (CUS-SYN)');
+  await expect(proposal).toContainText(
+    'SKU: FIX-DRIVE · Article: Synthetic drive · Quantity: 2 EA · Unit price: EUR 1200.00 · Net: EUR 2400.00',
+  );
+  await expect(proposal).toContainText('Total: EUR 2400.00');
+  await expect(proposal).toContainText('Nothing is saved until you confirm.');
+  expect(calls).toEqual([]);
+  expect(
+    (await new AxeBuilder({ page }).include('dialog.search-center').analyze())
+      .violations,
+  ).toEqual([]);
+  await captureDesignReference(page, testInfo, 'workspace-assistant-proposal');
+
+  const confirm = proposal.getByRole('button', { name: 'Confirm' });
+  await confirm.click();
+  await expect(proposal.getByRole('alert')).toHaveText(
+    'The outcome is unknown. Confirm again; it is applied at most once.',
+  );
+  await confirm.click();
+  await expect(proposal.getByRole('status')).toHaveText('Confirmed and saved.');
+  await expect(
+    proposal.getByRole('link', { name: 'Open the quotation' }),
+  ).toHaveAttribute(
+    'href',
+    `/sales/quotations/${quotationId}?tenant=${tenant}&organization=${organization}`,
+  );
+  await expect(proposal.getByRole('button')).toHaveCount(0);
+  expect(calls).toEqual([`POST ${confirmation}`, `POST ${confirmation}`]);
+});
+
+test('fixture: a refused or discarded proposal saves nothing, and several matches let the person choose', async ({
+  page,
+}) => {
+  let answers = 0;
+  await intercept(page, (route) => {
+    answers += 1;
+    if (answers === 3)
+      return route.fulfill({
+        json: proposalAnswer({
+          answer:
+            'Several customers match "Atlas": CUS-ATL1 (Atlas Lifting), CUS-ATL2 (Atlas Robotics). Ask again with the exact one.',
+          candidates: [
+            {
+              resource: 'partner',
+              id: '11111111-2222-4333-8444-555555555555',
+              label: 'CUS-ATL1',
+              name: 'Atlas Lifting',
+            },
+            {
+              resource: 'partner',
+              id: '66666666-7777-4888-9999-aaaaaaaaaaaa',
+              label: 'CUS-ATL2',
+              name: 'Atlas Robotics',
+            },
+          ],
+        }),
+      });
+    return route.fulfill({
+      json: proposalAnswer({ proposal: quotationProposal() }),
+    });
+  });
+  const calls = await routeProposal(page, (route) =>
+    route.fulfill({
+      status: 403,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({
+        type: 'about:blank',
+        title: 'Forbidden',
+        status: 403,
+        detail: 'sales.quotation.draft.write is required',
+      }),
+    }),
+  );
+  const { prompt, panel } = await open(page);
+  await ask(prompt, 'Create a quotation for 2 drives for customer Synthetic?');
+  const first = panel.getByRole('region', {
+    name: 'Prepared: draft quotation',
+  });
+  await first.getByRole('button', { name: 'Confirm' }).click();
+  await expect(first.getByRole('alert')).toContainText(
+    'Not saved. The owner refused it:',
+  );
+  await expect(first.getByRole('alert')).toContainText(
+    'sales.quotation.draft.write is required',
+  );
+  await expect(first.getByRole('button')).toHaveCount(0);
+
+  await ask(prompt, 'Create a quotation for 2 drives for customer Synthetic?');
+  const second = panel
+    .getByRole('region', { name: 'Prepared: draft quotation' })
+    .nth(1);
+  await second.getByRole('button', { name: 'Discard' }).click();
+  await expect(second.getByRole('status')).toHaveText(
+    'Discarded. Nothing was saved.',
+  );
+  expect(calls).toEqual([
+    `POST ${confirmation}`,
+    `DELETE /v1/workspace/proposals/${proposalId}`,
+  ]);
+
+  await ask(prompt, 'Create a quotation for 2 drives for customer Atlas?');
+  await expect(panel.getByText('Several records match.')).toBeVisible();
+  await panel
+    .getByRole('button', { name: 'Partner: CUS-ATL2 — Atlas Robotics' })
+    .click();
+  await expect(prompt).toHaveValue(
+    'Create a quotation for 2 drives for customer CUS-ATL2?',
+  );
+  await expect(prompt).toBeFocused();
+});

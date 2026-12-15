@@ -283,4 +283,6 @@ test('administration areas show owner-backed evidence and name every missing own
     'GET /v1/admin/application-health',
     'GET /v1/session',
   ]);
+  // The footer keeps polling health; let a request still in flight end quietly.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
