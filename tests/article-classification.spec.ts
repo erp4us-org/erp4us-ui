@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import {
+  openProductsPage,
   openWorkspaceAccess,
   personalSettings,
   setWorkspaceLanguage,
@@ -419,7 +420,7 @@ test('fixture: page through published classes and open an exact revision from Pr
   await page.goto('/local-access');
   await connect(page);
   const main = page.getByRole('main');
-  await main.getByRole('link', { name: 'Open products' }).click();
+  await openProductsPage(page);
   // Workflow links live on the start page of the central search; Backspace
   // in the empty field leaves the Products page scope.
   const goal = await openWorkspaceSearch(page);

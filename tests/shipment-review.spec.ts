@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { recordReturnTarget } from '../src/record-links';
 import { decodeDispatch, decodeSavedDispatch } from '../src/sales-dispatch-api';
 import {
+  holdWorkspaceAccessOnLoad,
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -229,6 +230,7 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
     name: 'Refresh shipment evidence',
   });
 
+  await holdWorkspaceAccessOnLoad(page);
   await page.goto(`${origin}/local-access`);
   await signIn();
   await expect(scopeSelect).toBeVisible();
@@ -508,6 +510,7 @@ test('Workspace opens the exact Automation posting with read-only Sales access',
   );
   fixture.status = 200;
   fixture.body = automationPending;
+  await holdWorkspaceAccessOnLoad(page);
   await page.goto(`${origin}/local-access`);
   await signIn();
   const goal = await openWorkspaceSearch(page);

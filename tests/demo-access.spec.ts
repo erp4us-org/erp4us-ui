@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { holdWorkspaceAccessOnLoad } from './support/workspace-preferences';
 
 for (const scenario of [
   {
@@ -34,15 +35,15 @@ for (const scenario of [
         },
       }),
     );
+    await holdWorkspaceAccessOnLoad(page);
     await page.goto('/local-access');
 
     const signIn = page.getByRole('button', { name: scenario.action });
     await expect(signIn).toHaveAccessibleDescription(scenario.guidance);
     await expect(page.getByText(scenario.guidance)).toBeVisible();
+    // The page offers only the sign-in action, no detour to Products.
+    await expect(page.getByRole('main').getByRole('link')).toHaveCount(0);
     await signIn.focus();
-    await page.keyboard.press('Tab');
-    await expect(page.getByRole('main').getByRole('link')).toBeFocused();
-    await page.keyboard.press('Shift+Tab');
     await expect(signIn).toBeFocused();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 

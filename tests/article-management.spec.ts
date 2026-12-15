@@ -8,6 +8,7 @@ import {
   openFixtureWorkspace,
   scope,
 } from './walkthrough/fixture';
+import { openProductsPage } from './support/workspace-preferences';
 
 const article = {
   id: '0136151f-6ef9-4cd7-b7bc-2e5e14ba3d07',
@@ -117,7 +118,7 @@ for (const viewport of [
       },
       [{ ...automationScope, permissions: [read] }],
     );
-    await page.getByRole('link', { name: 'Open products' }).click();
+    await openProductsPage(page);
     await page.getByRole('link', { name: article.sku }).press('Enter');
     const main = page.getByRole('main');
     await expect(
@@ -228,7 +229,7 @@ for (const scenario of [
         }
       },
     );
-    await page.getByRole('link', { name: 'Open products' }).click();
+    await openProductsPage(page);
     await page.getByRole('link', { name: article.sku }).click();
     const main = page.getByRole('main');
     await main
@@ -311,7 +312,7 @@ test('fixture: gallery changes require confirmation and readback after an outage
       throw new Error(`Unexpected gallery request: ${url.pathname}`);
     },
   );
-  await page.getByRole('link', { name: 'Open products' }).click();
+  await openProductsPage(page);
   await page.getByRole('link', { name: article.sku }).click();
   await page
     .getByText('Article management and image', { exact: true })

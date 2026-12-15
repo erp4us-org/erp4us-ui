@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
+  openProductsPage,
   selectCompanyScope,
   selectNovaMotion,
 } from './support/workspace-preferences';
@@ -47,7 +48,7 @@ print(json.dumps({
     name: 'Company and organization',
   });
   await selectNovaMotion(scope);
-  await page.getByRole('link', { name: 'Open products' }).click();
+  await openProductsPage(page);
   const main = page.getByRole('main');
   await main.getByRole('link', { name: 'Register product' }).click();
   const suffix = `7${randomUUID().slice(0, 7).toUpperCase()}`;

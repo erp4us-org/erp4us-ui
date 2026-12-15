@@ -3,7 +3,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { capture, test } from './support/ui-audit';
-import { setWorkspaceLanguage } from './support/workspace-preferences';
+import {
+  openProductsPage,
+  setWorkspaceLanguage,
+} from './support/workspace-preferences';
 
 const articleId = 'c91e4897-7e64-4795-9d29-b2640f49c7a1';
 const article = {
@@ -21,7 +24,7 @@ async function openArticle(page: Page, verifiedScope = false) {
     .press('Enter');
   if (verifiedScope)
     await expect(page.getByLabel('Company and organization')).toBeVisible();
-  await page.getByRole('link', { name: 'Open products' }).press('Enter');
+  await openProductsPage(page);
   await page.getByLabel('Article ID').fill(articleId);
   await page.getByRole('button', { name: 'Retrieve article' }).press('Enter');
 }
@@ -237,7 +240,7 @@ test('real API: a failed read can be retried for the registered article', async 
   await page
     .getByRole('button', { name: 'Use for this session' })
     .press('Enter');
-  await page.getByRole('link', { name: 'Open products' }).press('Enter');
+  await openProductsPage(page);
   await page.getByRole('link', { name: 'Register product' }).press('Enter');
   await page.getByLabel('SKU', { exact: true }).fill(sku);
   await page.getByLabel('Name', { exact: true }).fill('Retry proof bracket');

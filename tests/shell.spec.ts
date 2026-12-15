@@ -20,7 +20,10 @@ test('keyboard navigation, focus, unsigned context and persistent preferences', 
   await expect(page.getByRole('main')).toBeFocused();
   await expect(page.getByRole('banner')).toContainText('No company selected');
   await expect(page.getByLabel('Demo token')).toHaveCount(0);
-  await page.getByRole('link', { name: 'Open products' }).press('Enter');
+  await page
+    .getByRole('navigation', { name: 'Modules' })
+    .getByRole('link', { name: 'Master data' })
+    .press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
   const nav = page.getByRole('navigation', { name: 'Master data' });
   await nav.getByRole('button', { name: 'Catalog' }).click();
@@ -288,9 +291,8 @@ test('ordinary OIDC sign-in renews on activity and never treats access expiry as
       },
     });
   });
+  // Signed out, the access page goes straight to the provider's login form.
   await page.goto('/local-access');
-  await expect(page.getByLabel('Demo token')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
   await expect(page).toHaveURL('/');
   await expect(personalSettings(page)).toHaveAccessibleName(
     'Personal settings · Robin Example',

@@ -29,10 +29,32 @@ export function personalSettings(page: Page) {
   });
 }
 
+// The access page forwards a signed-out visitor straight to the provider's
+// login form, unless it already did so moments ago. Tests that exercise the
+// page's own sign-in button mark that recent attempt first.
+const accessAttempt = 'erp4us.workspace-access-sign-in';
+
+/** Keep the access page on screen for the next in-app visit. */
+export async function holdWorkspaceAccess(page: Page) {
+  await page.evaluate(
+    (key) => sessionStorage.setItem(key, String(Date.now())),
+    accessAttempt,
+  );
+}
+
+/** Keep the access page on screen when it is loaded directly. */
+export async function holdWorkspaceAccessOnLoad(page: Page) {
+  await page.addInitScript((key) => {
+    if (location.pathname === '/local-access')
+      sessionStorage.setItem(key, String(Date.now()));
+  }, accessAttempt);
+}
+
 export async function openWorkspaceAccess(
   page: Page,
   { keyboard = false }: { keyboard?: boolean; hosted?: boolean } = {},
 ) {
+  await holdWorkspaceAccess(page);
   const settings = personalSettings(page);
   const access = page.getByRole('banner').getByRole('link', {
     name: /^(Workspace access|Arbeitsbereich-Zugang)$/,
@@ -51,4 +73,12 @@ export async function setWorkspaceLanguage(page: Page, locale: 'en' | 'de') {
   await preferences.click();
   await page.getByLabel(/^(Language|Sprache)$/).selectOption(locale);
   await preferences.click();
+}
+
+/** Open Products inside the app, as the former access-page link did. */
+export async function openProductsPage(page: Page) {
+  await page.evaluate(() => {
+    history.pushState(null, '', '/products');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
 }

@@ -1,4 +1,5 @@
 import { expect, type Page, type Route } from '@playwright/test';
+import { holdWorkspaceAccessOnLoad } from '../support/workspace-preferences';
 
 const fixtureMarker = 'synthetic-walkthrough';
 export const scope = {
@@ -111,6 +112,7 @@ export async function openFixtureWorkspace(
   });
 
   // Enter the inert fixture marker off-camera. No identity service is involved.
+  await holdWorkspaceAccessOnLoad(page);
   await page.goto('/local-access');
   if (profile) {
     await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();

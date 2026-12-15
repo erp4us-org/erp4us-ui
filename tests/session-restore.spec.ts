@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { stubWorkspaceSignIn } from './support/stock-threshold-signin';
-import { personalSettings } from './support/workspace-preferences';
+import {
+  holdWorkspaceAccessOnLoad,
+  personalSettings,
+} from './support/workspace-preferences';
 
 const issuer = 'https://127.0.0.1:9443/realms/erp4us-preview';
 const authorize = `${issuer}/protocol/openid-connect/auth?**`;
@@ -28,6 +31,7 @@ async function signIn(page: Page, prompts: (string | null)[]) {
     if (request.url().startsWith(`${issuer}/protocol/openid-connect/auth`))
       prompts.push(new URL(request.url()).searchParams.get('prompt'));
   });
+  await holdWorkspaceAccessOnLoad(page);
   await page.goto('/local-access');
   await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
   await expect(personalSettings(page)).toHaveAccessibleName(

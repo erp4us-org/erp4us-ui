@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { capture, test } from './support/ui-audit';
 import {
+  holdWorkspaceAccessOnLoad,
   openWorkspaceSearch,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -206,6 +207,7 @@ async function signIn(
       }),
     );
   }
+  await holdWorkspaceAccessOnLoad(page);
   await page.goto('/local-access');
   if (allocation || purchase) {
     const signInButton = page.getByRole('button', {

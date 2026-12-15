@@ -336,7 +336,6 @@ export class Workspace {
           <a [routerLink]="target">{{ t()('returnToRequestedView') }}</a>
         </p>
       }
-      <a routerLink="/products">{{ t()('openProducts') }}</a>
     </section>
   `,
 })
@@ -366,7 +365,15 @@ export class WorkspaceAccess {
   >(null);
 
   constructor() {
-    void this.identity.configure().then(() => this.loading.set(false));
+    // Signed out with a configured provider: go straight to its login form.
+    // The page itself remains for a cancelled or failed attempt.
+    void this.identity
+      .configure()
+      .then(async (config) => {
+        if (config && !this.api.hasCredential())
+          await this.identity.startFromAccessPage(this.returnTarget());
+      })
+      .finally(() => this.loading.set(false));
   }
 
   async signIn() {
