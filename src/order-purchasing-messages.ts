@@ -9,8 +9,6 @@ export const orderPurchasingEn = {
   orderPurchaseListSalesOrder: 'Sales order',
   orderPurchaseListOpenSalesOrder: 'Open Sales order',
   orderPurchasing: 'What is missing',
-  orderPurchasingIntro:
-    'Procurement compares what the order needs with the stock reserved for it and the purchase orders raised for it. Nothing is reserved or ordered by reading.',
   orderPurchasingPart: 'Part',
   orderPurchasingNeeded: 'Needed',
   orderPurchasingInStock: 'In stock',
@@ -125,8 +123,6 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchaseListSalesOrder: 'Kundenauftrag',
     orderPurchaseListOpenSalesOrder: 'Kundenauftrag öffnen',
     orderPurchasing: 'Was fehlt',
-    orderPurchasingIntro:
-      'Procurement vergleicht den Bedarf des Auftrags mit dem dafür reservierten Bestand und den dafür angelegten Bestellungen. Das Lesen reserviert und bestellt nichts.',
     orderPurchasingPart: 'Teil',
     orderPurchasingNeeded: 'Bedarf',
     orderPurchasingInStock: 'Am Lager',
