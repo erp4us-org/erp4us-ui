@@ -9,6 +9,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { FormArray, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { LucideFileText, LucideTruck } from '@lucide/angular';
 import { ArticleApi } from './article-api';
@@ -62,6 +64,8 @@ const writeFailures = {
 @Component({
   selector: 'erp-order-shipping',
   imports: [
+    HlmInputImports,
+    HlmButtonImports,
     Feedback,
     LucideFileText,
     LucideTruck,
@@ -71,8 +75,11 @@ const writeFailures = {
     RecordList,
   ],
   template: `
-    <section class="card" aria-labelledby="order-shipping">
-      <h2 id="order-shipping">
+    <section
+      class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
+      aria-labelledby="order-shipping"
+    >
+      <h2 class="mt-0 mb-3 text-base font-semibold" id="order-shipping">
         {{ t()('orderShipping') }}
         @if (order().fulfillment; as fulfillment) {
           <erp-status-label [tone]="tone(fulfillment.status)">{{
@@ -112,6 +119,8 @@ const writeFailures = {
                   }
                 </ul>
                 <button
+                  hlmBtn
+                  variant="outline"
                   type="button"
                   [disabled]="noteBusy() === shipment.id"
                   (click)="openNote(shipment)"
@@ -139,8 +148,10 @@ const writeFailures = {
       />
 
       @if (canShip()) {
-        <div class="actions">
+        <div class="mt-3 flex flex-wrap items-center gap-2">
           <button
+            hlmBtn
+            variant="outline"
             type="button"
             [attr.aria-expanded]="panelOpen()"
             aria-controls="order-shipping-panel"
@@ -181,6 +192,7 @@ const writeFailures = {
               >
                 <ng-template erpCell="now" let-line>
                   <input
+                    hlmInput
                     inputmode="numeric"
                     autocomplete="off"
                     [attr.aria-label]="
@@ -194,10 +206,10 @@ const writeFailures = {
                   />
                 </ng-template>
               </erp-record-list>
-              <div class="actions">
+              <div class="mt-3 flex flex-wrap items-center gap-2">
                 <button
+                  hlmBtn
                   type="button"
-                  class="primary"
                   [disabled]="busy()"
                   (click)="ship()"
                 >
@@ -209,7 +221,13 @@ const writeFailures = {
                     )
                   }}
                 </button>
-                <button type="button" [disabled]="busy()" (click)="toggle()">
+                <button
+                  hlmBtn
+                  variant="outline"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="toggle()"
+                >
                   {{ t()('orderShippingCancel') }}
                 </button>
               </div>
@@ -237,7 +255,7 @@ const writeFailures = {
             />
           }
           @if (readFailed()) {
-            <button type="button" (click)="load()">
+            <button hlmBtn variant="outline" type="button" (click)="load()">
               {{ t()('orderShippingRetry') }}
             </button>
           }

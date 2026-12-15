@@ -8,6 +8,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import {
   FormArray,
   FormControl,
@@ -75,6 +77,8 @@ const newLine = () =>
 @Component({
   selector: 'erp-partial-order-draft',
   imports: [
+    HlmInputImports,
+    HlmButtonImports,
     Feedback,
     LucideCheck,
     LucidePlus,
@@ -86,8 +90,15 @@ const newLine = () =>
     SalesCustomerSearch,
   ],
   template: `
-    <section class="card form-width" aria-labelledby="partial-order-title">
-      <h2 id="partial-order-title" tabindex="-1">
+    <section
+      class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] max-w-2xl"
+      aria-labelledby="partial-order-title"
+    >
+      <h2
+        class="mt-0 mb-3 text-base font-semibold"
+        id="partial-order-title"
+        tabindex="-1"
+      >
         {{ t()('partialOrderNew') }}
       </h2>
       <p>{{ t()('partialOrderIntro') }}</p>
@@ -131,6 +142,7 @@ const newLine = () =>
                 t()('partialOrderPieces')
               }}</label>
               <input
+                hlmInput
                 [id]="'partial-line-pieces-' + i"
                 formControlName="pieces"
                 inputmode="numeric"
@@ -139,6 +151,8 @@ const newLine = () =>
               />
               @if (lines.length > limits.min) {
                 <button
+                  hlmBtn
+                  variant="outline"
                   type="button"
                   [disabled]="busy()"
                   (click)="removeLine(i)"
@@ -149,22 +163,34 @@ const newLine = () =>
               }
             </fieldset>
           }
-          <div class="actions">
+          <div class="mt-3 flex flex-wrap items-center gap-2">
             @if (lines.length < limits.max) {
-              <button type="button" [disabled]="busy()" (click)="addLine()">
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                [disabled]="busy()"
+                (click)="addLine()"
+              >
                 <svg lucidePlus aria-hidden="true"></svg
                 >{{ t()('partialOrderAddLine') }}
               </button>
             }
             <button
+              hlmBtn
               type="submit"
-              class="primary"
               [disabled]="busy() || !customer() || !products().length"
             >
               <svg lucideSave aria-hidden="true"></svg
               >{{ t()('salesSaveDraft') }}
             </button>
-            <button type="button" [disabled]="busy()" (click)="closed.emit()">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              [disabled]="busy()"
+              (click)="closed.emit()"
+            >
               <svg lucideX aria-hidden="true"></svg
               >{{ t()('partialOrderClose') }}
             </button>
@@ -211,8 +237,8 @@ const newLine = () =>
               {{ t()('partialOrderConfirmHint') }}
             </p>
             <button
+              hlmBtn
               type="button"
-              class="primary"
               aria-describedby="partial-order-confirm-hint"
               [disabled]="busy()"
               (click)="confirm(order)"
@@ -224,7 +250,7 @@ const newLine = () =>
             <p>{{ t()('partialOrderNoConfirmGrant') }}</p>
           }
         }
-        <div class="actions">
+        <div class="mt-3 flex flex-wrap items-center gap-2">
           @if (detailQuery(); as query) {
             <a
               [routerLink]="[salesOrdersRoute, order.id]"
@@ -232,11 +258,23 @@ const newLine = () =>
               >{{ t()('salesOpenOrder') }}</a
             >
           }
-          <button type="button" [disabled]="busy()" (click)="restart()">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="busy()"
+            (click)="restart()"
+          >
             <svg lucidePlus aria-hidden="true"></svg
             >{{ t()('partialOrderNew') }}
           </button>
-          <button type="button" [disabled]="busy()" (click)="closed.emit()">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="busy()"
+            (click)="closed.emit()"
+          >
             <svg lucideX aria-hidden="true"></svg>{{ t()('partialOrderClose') }}
           </button>
         </div>

@@ -33,8 +33,13 @@ type Plan =
   selector: 'erp-order-supply',
   imports: [Feedback, LucideArrowRight, RouterLink, StatusLabel],
   template: `
-    <section class="card" aria-labelledby="order-supply-heading">
-      <h2 id="order-supply-heading">{{ t()('supplyTitle') }}</h2>
+    <section
+      class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
+      aria-labelledby="order-supply-heading"
+    >
+      <h2 class="mt-0 mb-3 text-base font-semibold" id="order-supply-heading">
+        {{ t()('supplyTitle') }}
+      </h2>
       @let state = reservation();
       @switch (state.kind) {
         @case ('loading') {

@@ -12,6 +12,8 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Location, NgTemplateOutlet } from '@angular/common';
@@ -133,6 +135,8 @@ class SalesDirectoryHistory {
 
 @Component({
   imports: [
+    HlmInputImports,
+    HlmButtonImports,
     FormsModule,
     NgTemplateOutlet,
     ReactiveFormsModule,
@@ -163,12 +167,17 @@ class SalesDirectoryHistory {
       [description]="t()('salesIntro')"
     >
       @if (canReadOrders() && api.canCreateSalesDraft() && !draftOpen()) {
-        <button type="button" class="primary" (click)="openDraft()">
+        <button hlmBtn type="button" (click)="openDraft()">
           <svg lucidePlus aria-hidden="true"></svg>{{ t()('salesNewDraft') }}
         </button>
       }
       @if (canReadOrders() && api.canCreateSalesDraft() && !partialOpen()) {
-        <button type="button" (click)="partialOpen.set(true)">
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          (click)="partialOpen.set(true)"
+        >
           <svg lucidePlus aria-hidden="true"></svg>{{ t()('partialOrderNew') }}
         </button>
       }
@@ -185,8 +194,13 @@ class SalesDirectoryHistory {
       <a routerLink="/local-access">{{ t()('access') }}</a>
     } @else {
       <ng-template #draftForm>
-        <form class="card form-width" (ngSubmit)="create()">
-          <h2>{{ t()('salesNewDraft') }}</h2>
+        <form
+          class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] max-w-2xl"
+          (ngSubmit)="create()"
+        >
+          <h2 class="mt-0 mb-3 text-base font-semibold">
+            {{ t()('salesNewDraft') }}
+          </h2>
           <erp-sales-customer-search
             fieldId="sales-draft-customer-query"
             [disabled]="saving() || !!saved()"
@@ -211,6 +225,8 @@ class SalesDirectoryHistory {
           </select>
           @if (nextCustomer(); as cursor) {
             <button
+              hlmBtn
+              variant="outline"
               type="button"
               (click)="moreCustomers(cursor)"
               [disabled]="saving() || !!saved()"
@@ -236,6 +252,7 @@ class SalesDirectoryHistory {
           </select>
           <label for="sales-pieces">{{ t()('planningPieces') }}</label>
           <input
+            hlmInput
             id="sales-pieces"
             name="pieces"
             inputmode="numeric"
@@ -259,7 +276,7 @@ class SalesDirectoryHistory {
             </label>
             <p id="sales-ship-complete-help">{{ preview.texts().termsHelp }}</p>
           }
-          <div class="actions">
+          <div class="mt-3 flex flex-wrap items-center gap-2">
             @if (saved(); as order) {
               <p>
                 {{ t()('salesSaved') }}:
@@ -273,14 +290,19 @@ class SalesDirectoryHistory {
                   {{ t()('salesOpenOrder') }}
                 </a>
               }
-              <button type="button" (click)="newDraft()">
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                (click)="newDraft()"
+              >
                 <svg lucidePlus aria-hidden="true"></svg
                 >{{ t()('salesNewDraft') }}
               </button>
             } @else {
               <button
+                hlmBtn
                 type="submit"
-                class="primary"
                 [disabled]="saving() || !draftCustomer() || !products().length"
               >
                 <svg lucideSave aria-hidden="true"></svg
@@ -358,6 +380,8 @@ class SalesDirectoryHistory {
           }
           @if (retryable) {
             <button
+              hlmBtn
+              variant="outline"
               type="button"
               (click)="retryOrders()"
               [disabled]="confirmationPending()"
@@ -403,6 +427,8 @@ class SalesDirectoryHistory {
                 @let order = row.order;
                 @if (order.status === 'draft' && api.canConfirmSales()) {
                   <button
+                    hlmBtn
+                    variant="outline"
                     type="button"
                     #reviewButton
                     (focus)="revealReviewStatus(reviewButton)"
@@ -431,6 +457,8 @@ class SalesDirectoryHistory {
                 }
                 @if (canOpenExecution(order)) {
                   <button
+                    hlmBtn
+                    variant="outline"
                     type="button"
                     data-testid="execution-details-open"
                     [attr.aria-expanded]="executionOrder()?.id === order.id"
@@ -450,8 +478,10 @@ class SalesDirectoryHistory {
           </erp-record-list>
         }
         @if (orders().next; as cursor) {
-          <div class="actions">
+          <div class="mt-3 flex flex-wrap items-center gap-2">
             <button
+              hlmBtn
+              variant="outline"
               type="button"
               (click)="moreOrders(cursor)"
               [disabled]="confirmationPending()"
@@ -497,10 +527,13 @@ class SalesDirectoryHistory {
       }
       @if (api.canConfirmSales() && reviewOrder(); as order) {
         <section
-          class="card form-width"
+          class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] max-w-2xl"
           aria-labelledby="sales-confirm-heading"
         >
-          <h2 id="sales-confirm-heading">
+          <h2
+            class="mt-0 mb-3 text-base font-semibold"
+            id="sales-confirm-heading"
+          >
             {{ t()('salesReviewConfirmation') }}
           </h2>
           @if (order.line; as line) {
@@ -562,10 +595,10 @@ class SalesDirectoryHistory {
           <erp-feedback
             [message]="confirmationMessage() ? t()(confirmationMessage()!) : ''"
           />
-          <div class="actions">
+          <div class="mt-3 flex flex-wrap items-center gap-2">
             <button
+              hlmBtn
               type="button"
-              class="primary"
               (click)="confirm()"
               [disabled]="confirmationPending()"
             >
@@ -573,6 +606,8 @@ class SalesDirectoryHistory {
               >{{ t()('salesConfirm') }}
             </button>
             <button
+              hlmBtn
+              variant="outline"
               type="button"
               (click)="cancelReview()"
               [disabled]="confirmationPending()"

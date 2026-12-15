@@ -9,6 +9,9 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import {
   FormArray,
   FormControl,
@@ -87,6 +90,9 @@ const maxReason = 500;
 @Component({
   selector: 'erp-sales-order-actions',
   imports: [
+    HlmTextareaImports,
+    HlmInputImports,
+    HlmButtonImports,
     Feedback,
     LucideBan,
     LucidePencilLine,
@@ -96,9 +102,11 @@ const maxReason = 500;
     ReactiveFormsModule,
   ],
   template: `
-    <div class="actions">
+    <div class="mt-3 flex flex-wrap items-center gap-2">
       @if (canChange()) {
         <button
+          hlmBtn
+          variant="outline"
           type="button"
           [attr.aria-expanded]="mode() === 'change'"
           aria-controls="sales-order-change"
@@ -111,6 +119,8 @@ const maxReason = 500;
       }
       @if (canCancel()) {
         <button
+          hlmBtn
+          variant="outline"
           type="button"
           [attr.aria-expanded]="mode() === 'cancel'"
           aria-controls="sales-order-cancel"
@@ -132,7 +142,12 @@ const maxReason = 500;
         <p id="sales-order-change-help">{{ t()('salesOrderChangeHelp') }}</p>
         <label>
           {{ t()('salesDeliveryDate') }}
-          <input type="date" [formControl]="deliveryDate" [min]="today()" />
+          <input
+            hlmInput
+            type="date"
+            [formControl]="deliveryDate"
+            [min]="today()"
+          />
         </label>
         <fieldset>
           <legend>{{ t()('salesOrderLines') }}</legend>
@@ -140,8 +155,11 @@ const maxReason = 500;
             <div class="line">
               <label>
                 {{ line.name ?? line.sku }} ·
-                <span class="code">{{ line.sku }}</span>
+                <span class="font-mono text-muted-foreground">{{
+                  line.sku
+                }}</span>
                 <input
+                  hlmInput
                   inputmode="numeric"
                   autocomplete="off"
                   maxlength="4"
@@ -185,6 +203,7 @@ const maxReason = 500;
               </select>
               <label [for]="id + '-pieces'">{{ t()('planningPieces') }}</label>
               <input
+                hlmInput
                 [id]="id + '-pieces'"
                 formControlName="pieces"
                 inputmode="numeric"
@@ -194,6 +213,7 @@ const maxReason = 500;
                 t()('quotationUnitPriceInput')
               }}</label>
               <input
+                hlmInput
                 [id]="id + '-price'"
                 formControlName="price"
                 inputmode="decimal"
@@ -204,12 +224,15 @@ const maxReason = 500;
                 t()('quotationLineDiscountInput')
               }}</label>
               <input
+                hlmInput
                 [id]="id + '-discount'"
                 formControlName="discount"
                 inputmode="decimal"
                 autocomplete="off"
               />
               <button
+                hlmBtn
+                variant="outline"
                 type="button"
                 [disabled]="busy()"
                 (click)="removeNew(i)"
@@ -231,6 +254,8 @@ const maxReason = 500;
               t()('salesOrderNewLineHelp')
             }}</small>
             <button
+              hlmBtn
+              variant="outline"
               type="button"
               [disabled]="
                 busy() || order().lines.length + added.length >= maxLines
@@ -243,8 +268,8 @@ const maxReason = 500;
           }
         </fieldset>
         <button
+          hlmBtn
           type="submit"
-          class="primary"
           aria-describedby="sales-order-change-help"
           [disabled]="busy()"
         >
@@ -265,14 +290,16 @@ const maxReason = 500;
         <label>
           {{ t()('salesCancellationReason') }}
           <textarea
+            hlmTextarea
             rows="3"
             [maxlength]="maxReason"
             [formControl]="reason"
           ></textarea>
         </label>
         <button
+          hlmBtn
+          variant="destructive"
           type="submit"
-          class="danger"
           aria-describedby="sales-order-cancel-help"
           [disabled]="busy()"
         >
@@ -286,7 +313,7 @@ const maxReason = 500;
       [message]="message() ? t()(message()!) : ''"
     />
     @if (message() === 'salesOrderCommandStale') {
-      <button type="button" (click)="saved.emit()">
+      <button hlmBtn variant="outline" type="button" (click)="saved.emit()">
         {{ t()('salesRetryOrder') }}
       </button>
     }

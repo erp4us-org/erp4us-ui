@@ -1,6 +1,6 @@
 export const quotationEn = {
   salesModule: 'Sales',
-  salesArea: 'Offers and orders',
+  salesArea: 'Quotations and orders',
   salesOrderList: 'Orders',
   salesQuotationList: 'Quotations',
   quotationWorkspaceGoal: 'Find quotations',

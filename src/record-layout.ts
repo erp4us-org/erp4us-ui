@@ -35,7 +35,7 @@ import { Component } from '@angular/core';
     }
     @container (min-width: 56rem) {
       .frame {
-        grid-template-columns: minmax(11rem, 16rem) minmax(0, 1fr);
+        grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr);
         align-items: start;
       }
       .aside {

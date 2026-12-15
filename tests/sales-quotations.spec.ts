@@ -880,7 +880,7 @@ test('The quotation shows its sales flow and owner-backed tasks without implying
 
   const tasks = main.getByRole('navigation', { name: 'Tasks' });
   await expect(tasks.getByRole('listitem')).toHaveText([
-    /Offer\s*Done/,
+    /Draft\s*Done/,
     /Issue\s*Done/,
     /Customer decision\s*Open/,
     /Order draft\s*Not available/,
@@ -923,13 +923,19 @@ test('On a phone the task list starts collapsed and keeps an accessible toggle',
   await expect(
     main.getByRole('button', { name: 'Issue quotation' }),
   ).toBeVisible();
-  await expect(main.getByRole('link', { name: 'Offer' })).toBeHidden();
+  await expect(
+    main.getByRole('link', { name: 'Draft', exact: true }),
+  ).toBeHidden();
   await toggle.press('Enter');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(main.getByRole('link', { name: 'Offer' })).toBeVisible();
+  await expect(
+    main.getByRole('link', { name: 'Draft', exact: true }),
+  ).toBeVisible();
 
   // The process bar collapses to its location and opens all steps.
-  const steps = main.getByRole('button', { name: /^Step 1 of 4: Quotation/ });
+  const steps = main.getByRole('button', {
+    name: /^Business flow: Quotation/,
+  });
   await expect(steps).toHaveAttribute('aria-expanded', 'false');
   await expect(main.getByText('Reservation', { exact: true })).toBeHidden();
   await steps.click();
