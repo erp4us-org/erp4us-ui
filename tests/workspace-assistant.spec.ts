@@ -282,3 +282,88 @@ test('fixture: cancel keeps the question retryable and a company switch starts e
   await expect(panel).toBeHidden();
   await expect(panel.getByRole('link', { name: /FIX-MOTOR/ })).toHaveCount(0);
 });
+
+test('fixture: a process answer shows its sources and the missing permissions', async ({
+  page,
+}) => {
+  const order = '5c2f3a8e-4b7d-4e21-9a6f-0d1c2b3a4e5f';
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: {
+        kind: 'assistant_answer',
+        source: 'deterministic',
+        answer: 'Order SO-00000042 is confirmed. Still waiting for stock.',
+        grounding: 'verified',
+        steps: [
+          {
+            step: 1,
+            tool: 'sales_order_by_number',
+            arguments: { order_number: 'SO-00000042' },
+            evidence:
+              '/v1/sales/order-directory/combined?order_number=SO-00000042',
+            outcome: 'found',
+            data: { id: order },
+            data_truncated: false,
+            sources: [],
+          },
+          {
+            step: 2,
+            tool: 'order_purchase_orders',
+            arguments: {},
+            evidence: `/v1/procurement/sales-orders/${order}/purchase-orders`,
+            outcome: 'forbidden',
+            data: null,
+            data_truncated: false,
+            sources: [],
+          },
+        ],
+        sources: [
+          {
+            service: 'sales',
+            resource: 'sales_order',
+            id: order,
+            label: 'SO-00000042',
+            api: `/v1/sales/orders/${order}`,
+            ui: `/sales/orders/${order}`,
+          },
+          {
+            service: 'inventory',
+            resource: 'article_stock',
+            id: 'NM-1000',
+            api: '/v1/inventory/article-stock/revisions?sku=NM-1000',
+          },
+          {
+            service: 'sales',
+            resource: 'sales_order',
+            id: order,
+            label: 'Elsewhere',
+            api: `/v1/sales/orders/${order}`,
+            ui: 'https://example.invalid/sales/orders',
+          },
+        ],
+        missing_permissions: ['procurement.purchase-order.read'],
+        usage: { model_calls: 0 },
+      },
+    }),
+  );
+  const { prompt, panel } = await open(page);
+  await ask(prompt, 'What is missing for order 42?');
+  await expect(
+    panel.getByText('Order SO-00000042 is confirmed. Still waiting for stock.'),
+  ).toBeVisible();
+  await expect(
+    panel.getByRole('link', { name: 'SO-00000042' }),
+  ).toHaveAttribute(
+    'href',
+    `/sales/orders/${order}?tenant=${tenant}&organization=${organization}`,
+  );
+  await expect(panel.getByText('Article stock: NM-1000')).toBeVisible();
+  await expect(panel.getByText('Elsewhere')).toBeVisible();
+  await expect(panel.getByRole('link', { name: 'Elsewhere' })).toHaveCount(0);
+  await expect(
+    panel.getByText(
+      'Part of this answer needs more permissions: procurement.purchase-order.read',
+    ),
+  ).toBeVisible();
+  await expect(panel.getByText('Owner evidence')).toHaveCount(0);
+});
