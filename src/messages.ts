@@ -22,6 +22,10 @@ import {
 import { quoteDe, quoteEn } from './quote-messages';
 import { aiModelsDe, aiModelsEn } from './workspace-models-messages';
 import { companyProfileDe, companyProfileEn } from './company-profile-messages';
+import {
+  masterDataImportDe,
+  masterDataImportEn,
+} from './master-data-import-messages';
 import { administrationDe, administrationEn } from './administration-messages';
 import {
   notificationsDe,
@@ -67,6 +71,7 @@ const en = {
   ...stockRunEn,
   ...aiModelsEn,
   ...companyProfileEn,
+  ...masterDataImportEn,
   ...administrationEn,
   ...notificationsEn,
   ...purchaseDirectoryEn,
@@ -1503,6 +1508,7 @@ const de: typeof en = {
   ...stockRunDe,
   ...aiModelsDe,
   ...companyProfileDe,
+  ...masterDataImportDe,
   ...administrationDe,
   ...notificationsDe,
   ...purchaseDirectoryDe,

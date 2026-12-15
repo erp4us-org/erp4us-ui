@@ -12,6 +12,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { LucideTrash2, LucideX } from '@lucide/angular';
 import { ArticleApi } from './article-api';
+import { checkImport } from './master-data-import-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
@@ -381,7 +382,9 @@ export class WorkspaceAssistant {
     this.pending.set(null);
   }
 
-  async ask(text: string) {
+  // A file is a spreadsheet to import (erp4us#682): Master Data checks it
+  // first, then the assistant answers with the dry run and a proposal.
+  async ask(text: string, file?: File) {
     const context = this.context();
     const question = text.trim();
     if (
@@ -400,18 +403,49 @@ export class WorkspaceAssistant {
       this.api.credentialStillCurrent();
     this.pending.set(controller);
     this.announcement.set(null);
-    const result = await askWorkspaceAssistant(
-      question,
-      context.grant,
-      this.api.requestHeaders(),
-      controller.signal,
-      isCurrent,
-    );
+    let result: AssistantResult;
+    const upload = file
+      ? await checkImport(file, this.api.requestHeaders(), controller.signal)
+      : null;
+    if (upload?.kind === 'unreadable')
+      result = {
+        kind: 'answer',
+        answer: this.t()('importUnreadable').replace('{detail}', upload.detail),
+        evidence: [],
+        sources: [],
+        documents: [],
+        documentsIncomplete: false,
+        missingPermissions: [],
+        proposal: null,
+        candidates: [],
+      };
+    else if (upload && upload.kind !== 'ok')
+      result = {
+        kind: 'notice',
+        message: (
+          {
+            'too-large': 'importTooLarge',
+            type: 'importWrongType',
+            denied: 'importDenied',
+            unavailable: 'importUploadFailed',
+          } as const
+        )[upload.kind],
+      };
+    else
+      result = await askWorkspaceAssistant(
+        question,
+        context.grant,
+        this.api.requestHeaders(),
+        controller.signal,
+        isCurrent,
+        upload?.value.id,
+      );
     if (!isCurrent()) return;
     this.pending.set(null);
+    const shown = file ? `${question}: ${file.name}` : question;
     this.transcript.set({
       context,
-      turns: [...this.turns(), { question, result }].slice(-10),
+      turns: [...this.turns(), { question: shown, result }].slice(-10),
     });
     this.announcement.set(
       result.kind === 'notice'

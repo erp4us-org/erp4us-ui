@@ -28,6 +28,7 @@ import {
   LucideFileText,
   LucideFilter,
   LucidePackage,
+  LucidePaperclip,
   LucideRotateCcw,
   LucideSearch,
   LucideSparkles,
@@ -61,6 +62,7 @@ import {
 import { quotationGrants } from './sales-quotation-api';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { WorkspaceArticleEvidence } from './workspace-article-evidence';
+import { importAccept, importGrants } from './master-data-import-api';
 import { WorkspaceAssistant } from './workspace-assistant';
 import { validAssistantQuestion } from './workspace-assistant-api';
 import {
@@ -177,6 +179,7 @@ function requestedArticleTerm(text: string) {
     LucideFileText,
     LucideFilter,
     LucidePackage,
+    LucidePaperclip,
     LucideRotateCcw,
     LucideSearch,
     LucideSparkles,
@@ -285,6 +288,27 @@ function requestedArticleTerm(text: string) {
             )
           }}</span>
         </form>
+        @if (canImport()) {
+          <input
+            #importFile
+            class="sr-only"
+            type="file"
+            tabindex="-1"
+            aria-hidden="true"
+            [accept]="importAccept"
+            (change)="attach(importFile)"
+          />
+          <button
+            type="button"
+            class="icon"
+            [title]="t()('assistantImportFile')"
+            [disabled]="busy()"
+            (click)="importFile.click()"
+          >
+            <svg lucidePaperclip aria-hidden="true"></svg>
+            <span class="sr-only">{{ t()('assistantImportFile') }}</span>
+          </button>
+        }
         <button
           type="button"
           class="icon"
@@ -1074,6 +1098,24 @@ export class WorkspaceGoalInput {
     () => this.identity.available()?.workspaceAssistant === true,
   );
   protected readonly assistant = viewChild(WorkspaceAssistant);
+  // A spreadsheet of customers, suppliers or articles goes to the assistant,
+  // which answers with Master Data's dry run and a proposal to import it.
+  protected readonly importAccept = importAccept;
+  protected readonly canImport = computed(
+    () =>
+      this.assistantEnabled() &&
+      (this.api.grant()?.permissions.includes(importGrants.check) ?? false),
+  );
+
+  protected async attach(picker: HTMLInputElement) {
+    const file = picker.files?.[0];
+    picker.value = '';
+    if (!file || this.busy()) return;
+    this.startAssistance();
+    this.expanded.set(true);
+    this.active.set(-1);
+    await this.assistant()?.ask(this.t()('assistantImportQuestion'), file);
+  }
   protected readonly articleEvidenceEnabled = computed(
     () => this.identity.available()?.workspaceArticleEvidence === true,
   );

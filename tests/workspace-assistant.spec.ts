@@ -520,6 +520,114 @@ test('fixture: a prepared quotation is saved only after Confirm and links the ne
   expect(calls).toEqual([`POST ${confirmation}`, `POST ${confirmation}`]);
 });
 
+test('fixture: a spreadsheet attached to the assistant is checked first and imported on Confirm', async ({
+  page,
+}) => {
+  const importId = '5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a';
+  const summary =
+    'Import customers and suppliers from the file: 2 new, 1 changed, 4 unchanged. Master Data checks every row again when you confirm.';
+  const proposal = (status = 'pending') => ({
+    ...quotationProposal(status),
+    command: 'master_data_import',
+    summary,
+    details: {
+      import: { id: importId, kind: 'partners' },
+      counts: { new: 2, changed: 1, unchanged: 4, error: 0 },
+      error_rows: [],
+    },
+    request: {
+      service: 'master-data',
+      method: 'POST',
+      path: `/v1/imports/${importId}/apply`,
+      body: {},
+    },
+    permission: 'master-data.import.apply',
+  });
+  const uploads: string[] = [];
+  await page.route('**/v1/imports', async (route) => {
+    uploads.push(route.request().postData() ?? '');
+    return route.fulfill({
+      status: 201,
+      json: {
+        id: importId,
+        kind: 'partners',
+        status: 'checked',
+        created_at: '2026-12-15T09:00:00Z',
+        created_by: '77ced91e-b988-4121-a4ed-f77055df87f5',
+        ignored_columns: [],
+        check: {
+          counts: {
+            new: 2,
+            changed: 1,
+            unchanged: 4,
+            error: 0,
+            created: 0,
+            updated: 0,
+          },
+          rows: [],
+        },
+        result: null,
+      },
+    });
+  });
+  await intercept(page, (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      text: 'Import this file',
+      mode: 'assistant_v1',
+      allow_model: false,
+      import_id: importId,
+    });
+    return route.fulfill({
+      json: proposalAnswer({ answer: summary, proposal: proposal() }),
+    });
+  });
+  const calls = await routeProposal(page, (route) =>
+    route.fulfill({
+      status: 201,
+      json: {
+        proposal: proposal('confirmed'),
+        replayed: false,
+        result: {
+          service: 'master-data',
+          status: 200,
+          body: { id: importId, status: 'applied' },
+        },
+      },
+    }),
+  );
+  const { panel } = await open(page, ['master-data.import.check']);
+  await workspaceSearchDialog(page)
+    .locator('input[type=file]')
+    .setInputFiles({
+      name: 'customers.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('code,name,roles\nCUS-A,Alpha,customer\n'),
+    });
+  await expect(
+    panel.getByRole('heading', { name: 'Import this file: customers.csv' }),
+  ).toBeVisible();
+  expect(uploads).toEqual(['code,name,roles\nCUS-A,Alpha,customer\n']);
+  const card = panel.getByRole('region', { name: 'Prepared: import' });
+  await expect(panel.getByText(summary)).toBeVisible();
+  expect(calls).toEqual([]);
+  expect(
+    (await new AxeBuilder({ page }).include('dialog.search-center').analyze())
+      .violations,
+  ).toEqual([]);
+  await card.getByRole('button', { name: 'Confirm' }).click();
+  await expect(card.getByRole('status')).toHaveText('Confirmed and saved.');
+  await expect(
+    card.getByRole('link', { name: 'Open the import' }),
+  ).toHaveAttribute(
+    'href',
+    `/master-data/import/${importId}?tenant=${tenant}&organization=${organization}`,
+  );
+  await card.getByRole('link', { name: 'Open the import' }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`/master-data/import\\?import=${importId}$`),
+  );
+});
+
 test('fixture: a refused or discarded proposal saves nothing, and several matches let the person choose', async ({
   page,
 }) => {

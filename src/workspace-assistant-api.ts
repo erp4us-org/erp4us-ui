@@ -508,10 +508,19 @@ export async function askWorkspaceAssistant(
   headers: Record<string, string>,
   signal: AbortSignal,
   isCurrent: () => boolean,
+  // An uploaded, checked import (erp4us#682); the answer proposes applying it.
+  importId?: string,
 ): Promise<AssistantResult> {
   const result = await requestWorkspaceGoal(
     'assistant',
-    { text: question, mode: 'assistant_v1', allow_model: true },
+    importId
+      ? {
+          text: question,
+          mode: 'assistant_v1',
+          allow_model: false,
+          import_id: importId,
+        }
+      : { text: question, mode: 'assistant_v1', allow_model: true },
     headers,
     signal,
     isCurrent,
