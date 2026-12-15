@@ -46,6 +46,7 @@ import {
   validSalesFilter,
   type SalesFilter,
   type SalesOrder as Order,
+  priceBasis,
 } from './sales-api';
 import { SalesCustomerSearch } from './sales-customer-search';
 import { PartialOrderDraft } from './partial-order-draft';
@@ -640,7 +641,7 @@ class SalesDirectoryHistory {
                 {{ name }} ·
               }
               {{ t()('salesUnitPrice') }}: {{ order.currency }}
-              {{ unitPrice(line.unit_price) }}
+              {{ unitPrice(line.unit_price) }}{{ priceBasis(line.price_per) }}
             </p>
           } @else {
             <p>
@@ -655,7 +656,8 @@ class SalesDirectoryHistory {
                     · {{ name }}
                   }
                   · {{ t()('salesUnitPrice') }}: {{ order.currency }}
-                  {{ unitPrice(line.unit_price) }}
+                  {{ unitPrice(line.unit_price)
+                  }}{{ priceBasis(line.price_per) }}
                   @if (line.discount_percent; as discount) {
                     · {{ t()('quotationLineDiscount') }} {{ discount }} %
                   }
@@ -927,6 +929,7 @@ export class SalesOrders {
   }
 
   // Exact unit prices keep up to six decimals (erp4us#648).
+  protected readonly priceBasis = priceBasis;
   protected unitPrice(amount: string) {
     return new Intl.NumberFormat(this.preferences.locale(), {
       minimumFractionDigits: 2,

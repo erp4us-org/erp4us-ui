@@ -257,7 +257,16 @@ test('fixture: a line without a product revision still reads (Sales 4.1)', async
   // A Master Data article sold as it is carries no product revision.
   const [first, second] = multi.lines;
   const { product_revision: _omitted, ...plain } = second;
-  const order = { ...multi, lines: [first, plain] };
+  // It may be priced per 100 EA (erp4us#673); Sales computes the net.
+  const perHundred = {
+    ...plain,
+    unit_price: {
+      ...plain.unit_price,
+      amount: '23.78',
+      per: { value: '100', unit: 'EA' },
+    },
+  };
+  const order = { ...multi, lines: [first, perHundred] };
   const unexpected = await openFixtureWorkspace(
     page,
     baseURL,
@@ -279,6 +288,8 @@ test('fixture: a line without a product revision still reads (Sales 4.1)', async
   await expect(main).toContainText('NM-1000 / A');
   await expect(main).toContainText('NM-2000');
   await expect(main).not.toContainText('NM-2000 /');
+  await expect(main).toContainText('EUR 23.78 / 100 EA');
+  await expect(main).not.toContainText(' / 1 EA');
   await expect(main).not.toContainText('Sales could not verify this order');
   expect(unexpected).toEqual([]);
 });

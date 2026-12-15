@@ -38,7 +38,7 @@ import {
   recordScopeQuery,
   recordScopeStatus,
 } from './record-links';
-import { salesOrdersRoute } from './sales-api';
+import { salesOrdersRoute, priceBasis } from './sales-api';
 import {
   convertQuotation,
   decideQuotation,
@@ -223,7 +223,8 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                     </td>
                     <td class="number">
                       {{ saved.offer.currency }}
-                      {{ unitPrice(line.unit_price) }}
+                      {{ unitPrice(line.unit_price)
+                      }}{{ priceBasis(line.price_per) }}
                     </td>
                     @if (hasLineDiscount(saved)) {
                       <td class="number">
@@ -854,6 +855,7 @@ export class SalesQuotationDetail {
   }
 
   // Unit prices keep the precision Sales reports, at least two decimals.
+  protected readonly priceBasis = priceBasis;
   protected unitPrice(value: string) {
     const decimals = Math.max(2, value.split('.')[1]?.length ?? 0);
     return new Intl.NumberFormat(this.preferences.locale(), {

@@ -1,6 +1,7 @@
 import { readBoundedJson } from './bounded-json';
 import { readOwnerPdf } from './owner-pdf';
-import { isDirectoryId } from './sales-api';
+import { decodeCommercial } from './article-commercial-api';
+import { isDirectoryId, isPriceBasis } from './sales-api';
 
 // Sales quotations (sales-v1.yaml, erp4us#541). Sales owns numbering,
 // validity, expiry and every lifecycle transition; the browser only sends
@@ -37,8 +38,11 @@ export type QuotationLine = {
   name: string;
   unit: 'EA';
   pieces: string;
-  // EUR per 1 EA as Sales reports it; may carry more than two decimals.
+  // EUR per `price_per` EA as Sales reports it; may carry more than two
+  // decimals. The basis is 1 EA unless the article is priced per more,
+  // e.g. EUR 23.78 per 100 EA (erp4us#673).
   unit_price: string;
+  price_per: string;
   discount_percent: string | null;
   // EUR line net after the line discount, as Sales computed it.
   net: string;
@@ -90,7 +94,7 @@ export type QuotationLineInput = {
   unit_price?: {
     amount: string;
     currency: 'EUR';
-    per: { value: '1'; unit: 'EA' };
+    per: { value: string; unit: 'EA' };
   };
   discount_percent?: string;
 };
@@ -216,7 +220,7 @@ function decodeLine(line: unknown): QuotationLine | null {
     line.unit_price.currency !== 'EUR' ||
     !unitAmount(line.unit_price.amount) ||
     !object(line.unit_price.per) ||
-    line.unit_price.per.value !== '1' ||
+    !isPriceBasis(line.unit_price.per.value) ||
     line.unit_price.per.unit !== 'EA' ||
     (line.discount_percent !== undefined && !percent(line.discount_percent))
   )
@@ -232,6 +236,7 @@ function decodeLine(line: unknown): QuotationLine | null {
     unit: 'EA',
     pieces: line.quantity.value,
     unit_price: line.unit_price.amount,
+    price_per: line.unit_price.per.value,
     discount_percent: (line.discount_percent as string | undefined) ?? null,
     net,
   };
@@ -308,6 +313,7 @@ function decodeOffer(value: unknown): QuotationOffer | null {
         unit: 'EA',
         pieces: line.pieces,
         unit_price: line.unit_price,
+        price_per: '1',
         discount_percent: null,
         net: total,
       },
@@ -646,4 +652,70 @@ export function quotationOpen(quotation: Quotation, now = Date.now()) {
     !!quotation.issuance &&
     Date.parse(quotation.issuance.validUntil) > now
   );
+}
+
+/** A Master Data article Sales can quote as it is, without a product
+ * revision: Sales prices it from its EUR sales price per N EA (erp4us#671,
+ * erp4us#673). */
+export type SellableArticle = {
+  sku: string;
+  name: string;
+  price: string;
+  per: string;
+};
+export type SellableArticleLookup =
+  | { kind: 'found'; article: SellableArticle }
+  | { kind: 'invalid' | 'missing' | 'unpriced' | 'denied' | 'unavailable' };
+
+export async function findSellableArticle(
+  sku: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<SellableArticleLookup> {
+  if (!isQuotationSku(sku)) return { kind: 'invalid' };
+  try {
+    const response = await fetch(
+      `/v1/articles:find-by-sku?${new URLSearchParams({ sku })}`,
+      {
+        headers,
+        signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+        cache: 'no-store',
+        credentials: 'omit',
+        redirect: 'error',
+      },
+    );
+    if (response.status !== 200) {
+      await response.body?.cancel();
+      if (response.status === 404) return { kind: 'missing' };
+      if (response.status === 400) return { kind: 'invalid' };
+      if (response.status === 401 || response.status === 403)
+        return { kind: 'denied' };
+      return { kind: 'unavailable' };
+    }
+    const body = await readBoundedJson(response, 64 * 1024);
+    // Only the exact, case-sensitive SKU identifies the Article.
+    if (!object(body) || body.sku !== sku || !text(body.name))
+      return { kind: 'unavailable' };
+    const commercial = decodeCommercial(body);
+    if (commercial === 'invalid') return { kind: 'unavailable' };
+    const price = commercial?.salesPrice;
+    if (
+      !price ||
+      price.currency !== 'EUR' ||
+      price.per.unit !== 'EA' ||
+      !isPriceBasis(price.per.value)
+    )
+      return { kind: 'unpriced' };
+    return {
+      kind: 'found',
+      article: {
+        sku,
+        name: body.name,
+        price: price.amount,
+        per: price.per.value,
+      },
+    };
+  } catch {
+    return { kind: 'unavailable' };
+  }
 }
