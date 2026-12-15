@@ -83,7 +83,11 @@ test('footer shares authorized diagnostics and keeps failed or stale evidence di
   });
   await expect(healthLink).toBeInViewport();
   await healthLink.press('Enter');
-  await expect(page.getByRole('cell', { name: 'Unready' })).toBeVisible();
+  await expect(
+    page
+      .getByRole('table', { name: 'Application health' })
+      .getByRole('cell', { name: 'Unready' }),
+  ).toBeVisible();
   expect(requests).toBe(1);
 
   age = 60_000;

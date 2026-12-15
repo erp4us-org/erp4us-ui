@@ -12,7 +12,7 @@ const scope = {
   organization_id: '3e793fb5-75a7-45f6-8f66-45a58fcec674',
 };
 // Only reviewed return targets survive the provider round trip.
-const destination = '/administration#users';
+const destination = '/administration/users';
 
 async function signIn(page: Page, prompts: (string | null)[]) {
   await stubWorkspaceSignIn(page, 'synthetic-session-restore', undefined, {

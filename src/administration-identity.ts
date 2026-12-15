@@ -4,7 +4,6 @@ import {
   ADMINISTRATION_DETAILS_STYLE,
 } from './administration-format';
 import { AdministrationDirectory } from './administration-directory';
-import { AdministrationGaps, OWNER_GAPS } from './administration-gaps';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -57,13 +56,7 @@ const ADMINISTRATIVE_PERMISSIONS: readonly AdministrativePermission[] = [
 
 @Component({
   selector: 'erp-administration-users',
-  imports: [
-    AdministrationDirectory,
-    AdministrationGaps,
-    ListPanel,
-    StatusLabel,
-    TableScroll,
-  ],
+  imports: [AdministrationDirectory, ListPanel, StatusLabel, TableScroll],
   template: `
     <section class="card" aria-labelledby="account-title">
       <h2 id="account-title">{{ t()('adminSignedInAccount') }}</h2>
@@ -121,7 +114,6 @@ const ADMINISTRATIVE_PERMISSIONS: readonly AdministrativePermission[] = [
         </table>
       </erp-table-scroll>
     </section>
-    <erp-administration-gaps headingId="users-gaps-title" [gaps]="gaps" />
   `,
   styles: [
     ADMINISTRATION_DETAILS_STYLE,
@@ -137,7 +129,6 @@ export class AdministrationUsers {
   readonly api = inject(ArticleApi);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
-  readonly gaps = OWNER_GAPS.users;
   readonly permissions = computed(() => {
     const platform = this.api.platformPermissions();
     const scoped = this.api.grant()?.permissions ?? [];
@@ -169,13 +160,7 @@ export class AdministrationUsers {
 
 @Component({
   selector: 'erp-administration-organizations',
-  imports: [
-    AdministrationDirectory,
-    AdministrationGaps,
-    ListPanel,
-    StatusLabel,
-    TableScroll,
-  ],
+  imports: [AdministrationDirectory, ListPanel, StatusLabel, TableScroll],
   template: `
     <section
       erpListPanel
@@ -241,10 +226,6 @@ export class AdministrationUsers {
       }
     </section>
     <erp-administration-directory kind="organizations" />
-    <erp-administration-gaps
-      headingId="organizations-gaps-title"
-      [gaps]="gaps"
-    />
   `,
   styles: [
     ADMINISTRATION_DETAILS_STYLE,
@@ -264,7 +245,6 @@ export class AdministrationOrganizations {
   private readonly api = inject(ArticleApi);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
-  readonly gaps = OWNER_GAPS.organizations;
   readonly scopes = computed(() => {
     const selected = this.api.selectedIndex();
     return this.api.grants().map((grant, index) => ({

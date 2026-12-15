@@ -33,22 +33,14 @@ export const administrationEn = {
   adminOrganization: 'Organization',
   adminUnnamedScope: 'Unnamed organization',
   adminDirectoryUnnamed: 'Name not provided',
-  adminIntro:
-    'Operate the platform from observations reported by the owning services. Areas without an owner interface say so and link the requirement.',
   adminAreas: 'Administration areas',
-  adminOverview: 'Overview',
   adminUsers: 'Users & roles',
-  adminOrganizations: 'Companies & organizations',
   adminServices: 'Services & containers',
   svcName: 'Service',
   svcVersion: 'Installed version',
   svcUpdate: 'Update',
   svcHealth: 'Health',
   svcRuntime: 'Container',
-  svcCpu: 'CPU',
-  svcMemory: 'Memory',
-  svcUptime: 'Uptime',
-  svcRestarts: 'Restarts',
   svcActions: 'Actions',
   svcDetails: 'Details',
   svcLogs: 'Logs',
@@ -57,7 +49,6 @@ export const administrationEn = {
   svcUnavailable: 'Unavailable',
   svcUnknown: 'Unknown',
   svcStale: 'Stale',
-  svcNotReported: 'Not reported',
   svcNotObserved: 'Not observed',
   svcNotPermitted: 'Not permitted',
   svcRefresh: 'Refresh now',
@@ -69,33 +60,19 @@ export const administrationEn = {
   svcFilterAttention: 'Needs attention',
   svcFilterUpdates: 'Update available',
   svcNoMatch: 'No service matches these filters.',
-  svcNoUpdateData: 'No service reports an available update yet.',
   svcCatalogUnavailable:
     'The service catalog is not available here; showing services from application health.',
   svcCatalogNotPermitted:
     'Your access does not include the service catalog; showing services from application health.',
-  svcMetricsPending:
-    'CPU, memory, uptime, restarts and update candidates appear when the runtime observer reports them.',
   svcNotFound: 'This service is not in the current service catalog.',
   svcOverview: 'Overview',
   svcObservation: 'Observation',
-  svcResources: 'Resources',
-  svcResourcesPending:
-    'Resource measurements come from the runtime observer and are not reported yet.',
-  svcVersionBuild: 'Version and build',
-  svcImage: 'Image',
-  svcCommit: 'Commit',
   svcTechnical: 'Technical details',
   svcId: 'Service ID',
-  svcSdk: 'SDK dependencies',
-  svcSdkPending:
-    'Each SDK crate with its exact version and Git revision appears when the service reports its build metadata.',
-  svcInterfaces: 'Supported interfaces',
   svcDiagnostics: 'Diagnostics and logs',
   svcLogsAvailable:
     'Structured diagnostic events are available for this service.',
   svcLogsNone: 'This service provides no diagnostic events yet.',
-  svcLifecycle: 'Lifecycle and updates',
   svcNotPermittedRead: 'Your access does not include this read.',
   svcReadUnavailable:
     'This observation is not available from the platform here.',
@@ -129,15 +106,8 @@ export const administrationEn = {
   natsCountersNote:
     'Waiting is the delivery backlog; the counters can overlap and do not confirm business outcomes.',
   svcRestart: 'Restart',
-  svcNotOffered: 'Not offered by the platform yet',
-  adminModels: 'AI & Models',
   adminMongo: 'MongoDB',
   adminMessaging: 'NATS & JetStream',
-  adminInterfaces: 'Interfaces',
-  adminLogs: 'Diagnostics & logs',
-  adminMaintenance: 'Updates & maintenance',
-  adminAvailable: 'Available to you',
-  adminUnavailable: 'Unavailable',
   adminAccessRequired: 'Platform access required',
   adminNotProvided: 'Not provided',
   adminNotObserved: 'Not observed',
@@ -149,55 +119,6 @@ export const administrationEn = {
   adminOpenServices: 'Open services & containers',
   adminOpenMessaging: 'Open NATS & JetStream',
   adminOpenLogs: 'Open diagnostics & logs',
-  adminOpenModels: 'Open AI & Models',
-  adminModelsManaged: 'Model administration available',
-  adminModelsStatusOnly: 'Capability status on request',
-  adminPendingAreas: 'Areas awaiting owner interfaces',
-  adminPendingAreasIntro:
-    'These areas explain what is missing and link the owner requirement. No values are estimated.',
-  adminGapsTitle: 'Not yet available',
-  adminGapsIntro:
-    'The owning services do not provide these capabilities yet. This workspace shows no substitute values.',
-  adminOwnerRequirement: 'Owner requirement',
-  adminGapUserDirectory: 'User administration and role assignment',
-  adminGapUserDirectoryDetail:
-    'The identity directory lists members read-only. No owner interface creates or deactivates users, assigns roles or revokes sessions. Accounts and grants are maintained in the identity provider and the operator identity policy.',
-  adminGapImpersonation: 'Audited impersonation',
-  adminGapImpersonationDetail:
-    'Not available. It requires a separate privilege, a stated reason and an owner-side audit trail.',
-  adminGapServiceAccounts: 'Service accounts and API access',
-  adminGapServiceAccountsDetail:
-    'No owner interface manages service accounts, API credentials, expiry or last use.',
-  adminGapOrganizations: 'Company and organization management',
-  adminGapOrganizationsDetail:
-    'The identity directory lists organizations read-only. No owner interface creates or renames companies and organizations or manages membership.',
-  adminGapRuntimeInventory: 'Full runtime inventory and resource metrics',
-  adminGapRuntimeInventoryDetail:
-    'The service catalog reports readiness and an optional version. Container state, image, commit, CPU, memory, uptime, restarts, SDK dependencies and update candidates come with the runtime observer and service metadata.',
-  adminGapModelTelemetry: 'Model telemetry and agent activity',
-  adminGapModelTelemetryDetail:
-    'No owner interface reports latency, error rates, token usage, agent activity or provider credentials. Spend is limited to the budget shown in AI & Models.',
-  adminGapMongo: 'MongoDB document explorer',
-  adminGapMongoDetail:
-    'Server readiness and approved collection metadata are available. Reading documents needs a separately approved owner interface; the browser never connects to a database.',
-  adminGapNats: 'NATS connections, rates and quarantine',
-  adminGapNatsDetail:
-    'Broker reachability, the business stream and consumer counters are available. Connections, traffic rates, quarantine and correlation history are not reported.',
-  adminGapObserver: 'Registry observer registrations',
-  adminGapObserverDetail:
-    'The Registry observer API exists in the backend, but this workspace has no reviewed same-origin route or grant for it.',
-  adminGapCatalog: 'Interface and connector catalog',
-  adminGapCatalogDetail:
-    'No owner interface lists installed APIs, connectors or integration endpoints.',
-  adminGapLogHistory: 'Raw logs, longer history and traces',
-  adminGapLogHistoryDetail:
-    'Only reviewed diagnostic events from a bounded window are available. Raw log text, other services and correlation-ID traces are not.',
-  adminGapUpdates: 'Updates and release status',
-  adminGapUpdatesDetail:
-    'No owner interface reports update candidates or progress. Updates run only through the host operator tooling.',
-  adminGapBackup: 'Backup and restore',
-  adminGapBackupDetail:
-    'No owner interface creates, verifies or restores backups. Backups run only through the host operator tooling.',
   adminSignedInAccount: 'Signed-in account',
   adminAccountName: 'Name',
   adminAccountUnnamed: 'Signed-in user',
@@ -235,13 +156,6 @@ export const administrationEn = {
   adminOpenModelWorkspace: 'Manage routing, status and budget',
   adminModelAdministrationDenied:
     'Routing, model status and budget require the registry.workspace-model.admin permission in the selected company and organization.',
-  adminDatabaseEvidence: 'Database evidence',
-  adminDatabaseEvidenceIntro:
-    'There is no MongoDB status interface. Master Data reports ready only while its database is reachable. That is the only database evidence available here.',
-  adminMasterDataDatabase: 'Master Data database',
-  adminDatabaseReachable: 'Reachable (Master Data ready)',
-  adminDatabaseUnready: 'Master Data unready',
-  adminOtherDatabases: 'Other service databases',
   adminMessagingIntro:
     'Counters reported by Diagnostics for the business event stream and its consumers. Payloads and subjects are not exposed.',
   adminStream: 'Stream',
@@ -250,11 +164,93 @@ export const administrationEn = {
   adminConsumers: 'Consumers',
   adminConsumer: 'Consumer',
   adminArticleReceipts: 'Article receipts',
-  adminVersions: 'Versions',
-  adminServiceVersions: 'Service versions',
-  adminServiceVersionsUnavailable:
-    'Unavailable — no owner interface reports deployed service versions.',
   diagnosticsJetStream: 'NATS JetStream',
+  adminIntro: 'Users, companies, letterhead, AI models and the running system.',
+  adminOrganizations: 'Companies',
+  adminCompaniesIntro:
+    'Companies and organizations your account may administer.',
+  adminUsersIntro: 'Who can sign in and what each person may do.',
+  adminModels: 'AI & models',
+  adminLetterhead: 'Letterhead',
+  adminSystem: 'System',
+  adminSystemIntro:
+    'How the installation is doing: services, updates, diagnostics, database and messaging.',
+  adminSystemDenied:
+    'Your account does not include the system view. An administrator can give you the System permissions under Users & roles.',
+  adminSystemSections: 'On this page',
+  adminData: 'Database & messaging',
+  adminLogs: 'Diagnostics & logs',
+  adminHealthSummary: 'Health',
+  adminAllReady: 'All services ready',
+  adminSomeNotReady: 'services need attention',
+  adminUpdatesSummary: 'Updates',
+  adminUpdatesNone: 'Everything up to date',
+  adminUpdatesSome: 'Updates available',
+  adminUpdatesAgent: 'Host agent not running',
+  svcUpdateAvailable: 'Update available',
+  svcUpToDate: 'Up to date',
+  svcWithInstallation: 'Updated with the installation (erpctl update)',
+  svcAvailableVersion: 'Available version',
+  svcPreviousVersion: 'Previous version',
+  svcNone: 'None',
+  svcHostAgent:
+    'Updates and restarts from this page need the host agent on the server. Ask whoever runs the server to start it with erpctl agent.',
+  svcOperationsGuide: 'Operations guide',
+  svcReleasesUnavailable:
+    'Versions could not be read right now. They are checked again automatically.',
+  svcLifecycle: 'Update and restart',
+  svcActionUpdate: 'Update',
+  svcActionRollback: 'Roll back',
+  svcActionRestart: 'Restart',
+  svcCheckIntro:
+    'Choose what to do. You see the exact change before anything happens.',
+  svcConfirm: 'Confirm',
+  svcCancel: 'Cancel',
+  svcFrom: 'From',
+  svcTo: 'To',
+  svcConfirmUpdate:
+    'The service stops briefly and starts with the new version. If it does not start, the previous version runs again.',
+  svcConfirmRestart:
+    'The service stops and starts again. Work in its area pauses for about a minute.',
+  svcConfirmUntil: 'Confirm within one minute; afterwards check again.',
+  svcWorking:
+    'Working on it. This can take several minutes; the result also appears in the history.',
+  svcOutcomeUpdated: 'Updated. The new version runs and reports ready.',
+  svcOutcomeRestarted: 'Restarted. The service reports ready.',
+  svcOutcomeRolledBack:
+    'The new version did not start; the previous one runs again.',
+  svcOutcomeRecovery:
+    'Check the installation: the service did not come back. Run erpctl status on the server.',
+  svcOutcomeStateChanged: 'The service changed in the meantime. Check again.',
+  svcOutcomePreviewGone: 'The confirmation expired. Check again.',
+  svcOutcomeNoChange: 'Nothing to change: this version already runs.',
+  svcOutcomeDenied: 'Your access does not include this action.',
+  svcOutcomeFailed: 'The server did not answer. Check again in a moment.',
+  svcSteps: 'Update steps',
+  svcStepCheck: 'Check',
+  svcStepConfirm: 'Confirm',
+  svcStepUpdate: 'Update',
+  svcStepHealthy: 'Healthy',
+  svcHistory: 'Recent updates and restarts',
+  svcHistoryEmpty: 'No updates or restarts yet.',
+  svcHistoryWhen: 'When',
+  svcHistoryWhat: 'What',
+  svcHistoryBy: 'By',
+  svcHistoryResult: 'Result',
+  svcByYou: 'You',
+  svcByOther: 'Another administrator',
+  svcOpUpdate: 'Update',
+  svcOpRollback: 'Rollback',
+  svcOpRestart: 'Restart',
+  svcRunning: 'Running',
+  svcStopped: 'Stopped',
+  bannerServicesDown:
+    'Some services are not responding: {services}. Work in these areas may fail until they are back.',
+  bannerUpdateRunning:
+    '{service} is being updated. This area may pause briefly.',
+  bannerRestartRunning: '{service} is restarting. This area may pause briefly.',
+  bannerOpenSystem: 'Open System',
+  bannerLabel: 'System notice',
 };
 
 export const administrationDe: typeof administrationEn = {
@@ -294,22 +290,14 @@ export const administrationDe: typeof administrationEn = {
   adminOrganization: 'Organisation',
   adminUnnamedScope: 'Unbenannte Organisation',
   adminDirectoryUnnamed: 'Name nicht angegeben',
-  adminIntro:
-    'Betreiben Sie die Plattform anhand der Beobachtungen der zuständigen Dienste. Bereiche ohne Schnittstelle weisen darauf hin und verlinken die Anforderung.',
   adminAreas: 'Administrationsbereiche',
-  adminOverview: 'Übersicht',
   adminUsers: 'Benutzer & Rollen',
-  adminOrganizations: 'Mandanten & Organisationen',
   adminServices: 'Dienste & Container',
   svcName: 'Dienst',
   svcVersion: 'Installierte Version',
   svcUpdate: 'Update',
   svcHealth: 'Zustand',
   svcRuntime: 'Container',
-  svcCpu: 'CPU',
-  svcMemory: 'Arbeitsspeicher',
-  svcUptime: 'Laufzeit',
-  svcRestarts: 'Neustarts',
   svcActions: 'Aktionen',
   svcDetails: 'Details',
   svcLogs: 'Logs',
@@ -318,7 +306,6 @@ export const administrationDe: typeof administrationEn = {
   svcUnavailable: 'Nicht erreichbar',
   svcUnknown: 'Unbekannt',
   svcStale: 'Veraltet',
-  svcNotReported: 'Nicht gemeldet',
   svcNotObserved: 'Nicht beobachtet',
   svcNotPermitted: 'Nicht berechtigt',
   svcRefresh: 'Jetzt aktualisieren',
@@ -330,33 +317,19 @@ export const administrationDe: typeof administrationEn = {
   svcFilterAttention: 'Braucht Aufmerksamkeit',
   svcFilterUpdates: 'Update verfügbar',
   svcNoMatch: 'Kein Dienst passt zu diesen Filtern.',
-  svcNoUpdateData: 'Noch kein Dienst meldet ein verfügbares Update.',
   svcCatalogUnavailable:
     'Der Dienstkatalog ist hier nicht verfügbar; angezeigt werden die Dienste aus dem Anwendungszustand.',
   svcCatalogNotPermitted:
     'Dein Zugriff umfasst den Dienstkatalog nicht; angezeigt werden die Dienste aus dem Anwendungszustand.',
-  svcMetricsPending:
-    'CPU, Arbeitsspeicher, Laufzeit, Neustarts und Update-Kandidaten erscheinen, sobald der Runtime-Observer sie meldet.',
   svcNotFound: 'Dieser Dienst ist nicht im aktuellen Dienstkatalog.',
   svcOverview: 'Übersicht',
   svcObservation: 'Beobachtung',
-  svcResources: 'Ressourcen',
-  svcResourcesPending:
-    'Ressourcenmessungen kommen vom Runtime-Observer und werden noch nicht gemeldet.',
-  svcVersionBuild: 'Version und Build',
-  svcImage: 'Image',
-  svcCommit: 'Commit',
   svcTechnical: 'Technische Details',
   svcId: 'Dienst-ID',
-  svcSdk: 'SDK-Abhängigkeiten',
-  svcSdkPending:
-    'Jede SDK-Crate mit exakter Version und Git-Revision erscheint, sobald der Dienst seine Build-Metadaten meldet.',
-  svcInterfaces: 'Unterstützte Schnittstellen',
   svcDiagnostics: 'Diagnose und Logs',
   svcLogsAvailable:
     'Für diesen Dienst gibt es strukturierte Diagnoseereignisse.',
   svcLogsNone: 'Dieser Dienst liefert noch keine Diagnoseereignisse.',
-  svcLifecycle: 'Lebenszyklus und Updates',
   svcNotPermittedRead: 'Dein Zugriff umfasst diese Abfrage nicht.',
   svcReadUnavailable:
     'Diese Beobachtung ist hier von der Plattform nicht verfügbar.',
@@ -390,15 +363,8 @@ export const administrationDe: typeof administrationEn = {
   natsCountersNote:
     'Wartend ist der Zustellrückstand; die Zähler können sich überschneiden und bestätigen keine Geschäftsergebnisse.',
   svcRestart: 'Neustart',
-  svcNotOffered: 'Von der Plattform noch nicht angeboten',
-  adminModels: 'KI & Modelle',
   adminMongo: 'MongoDB',
   adminMessaging: 'NATS & JetStream',
-  adminInterfaces: 'Schnittstellen',
-  adminLogs: 'Diagnose & Logs',
-  adminMaintenance: 'Updates & Wartung',
-  adminAvailable: 'Für Sie verfügbar',
-  adminUnavailable: 'Nicht verfügbar',
   adminAccessRequired: 'Plattformzugriff erforderlich',
   adminNotProvided: 'Nicht angegeben',
   adminNotObserved: 'Nicht beobachtet',
@@ -410,56 +376,6 @@ export const administrationDe: typeof administrationEn = {
   adminOpenServices: 'Dienste & Container öffnen',
   adminOpenMessaging: 'NATS & JetStream öffnen',
   adminOpenLogs: 'Diagnose & Logs öffnen',
-  adminOpenModels: 'KI & Modelle öffnen',
-  adminModelsManaged: 'Modellverwaltung verfügbar',
-  adminModelsStatusOnly: 'Fähigkeitsstatus auf Anfrage',
-  adminPendingAreas: 'Bereiche ohne Dienstschnittstelle',
-  adminPendingAreasIntro:
-    'Diese Bereiche erklären, was fehlt, und verlinken die Anforderung. Es werden keine Werte geschätzt.',
-  adminGapsTitle: 'Noch nicht verfügbar',
-  adminGapsIntro:
-    'Die zuständigen Dienste bieten diese Funktionen noch nicht an. Dieser Arbeitsbereich zeigt keine Ersatzwerte.',
-  adminOwnerRequirement: 'Anforderung',
-  adminGapUserDirectory: 'Benutzerverwaltung und Rollenzuweisung',
-  adminGapUserDirectoryDetail:
-    'Das Identitätsverzeichnis listet Mitglieder nur lesend. Keine Dienstschnittstelle erstellt oder deaktiviert Benutzer, weist Rollen zu oder beendet Sitzungen. Konten und Berechtigungen werden im Identitätsanbieter und in der Identitätsrichtlinie des Betreibers gepflegt.',
-  adminGapImpersonation: 'Protokollierte Benutzerübernahme',
-  adminGapImpersonationDetail:
-    'Nicht verfügbar. Sie erfordert ein eigenes Recht, eine Begründung und eine Protokollierung durch den zuständigen Dienst.',
-  adminGapServiceAccounts: 'Dienstkonten und API-Zugriff',
-  adminGapServiceAccountsDetail:
-    'Keine Dienstschnittstelle verwaltet Dienstkonten, API-Zugangsdaten, Ablauf oder letzte Nutzung.',
-  adminGapOrganizations: 'Mandanten- und Organisationsverwaltung',
-  adminGapOrganizationsDetail:
-    'Das Identitätsverzeichnis listet Organisationen nur lesend. Keine Dienstschnittstelle erstellt oder benennt Mandanten und Organisationen um oder verwaltet Mitgliedschaften.',
-  adminGapRuntimeInventory:
-    'Vollständiges Laufzeitinventar und Ressourcenwerte',
-  adminGapRuntimeInventoryDetail:
-    'Der Dienstkatalog meldet Bereitschaft und optional eine Version. Containerzustand, Image, Commit, CPU, Arbeitsspeicher, Laufzeit, Neustarts, SDK-Abhängigkeiten und Update-Kandidaten kommen mit dem Runtime-Observer und den Dienst-Metadaten.',
-  adminGapModelTelemetry: 'Modelltelemetrie und Agentenaktivität',
-  adminGapModelTelemetryDetail:
-    'Keine Dienstschnittstelle meldet Latenz, Fehlerraten, Tokenverbrauch, Agentenaktivität oder Anbieterzugangsdaten. Ausgaben sind auf das Budget in KI & Modelle beschränkt.',
-  adminGapMongo: 'MongoDB-Dokument-Explorer',
-  adminGapMongoDetail:
-    'Serverbereitschaft und Metadaten freigegebener Collections sind verfügbar. Dokumente zu lesen braucht eine separat freigegebene Dienstschnittstelle; der Browser verbindet sich nie mit einer Datenbank.',
-  adminGapNats: 'NATS-Verbindungen, Raten und Quarantäne',
-  adminGapNatsDetail:
-    'Broker-Erreichbarkeit, der Geschäftsstream und Consumer-Zähler sind verfügbar. Verbindungen, Nachrichtenraten, Quarantäne und Korrelationsverlauf werden nicht gemeldet.',
-  adminGapObserver: 'Registry-Observer-Registrierungen',
-  adminGapObserverDetail:
-    'Die Registry-Observer-API existiert im Backend, aber dieser Arbeitsbereich hat dafür weder eine geprüfte Route am selben Ursprung noch eine Berechtigung.',
-  adminGapCatalog: 'Schnittstellen- und Connector-Katalog',
-  adminGapCatalogDetail:
-    'Keine Dienstschnittstelle listet installierte APIs, Connectoren oder Integrationsendpunkte.',
-  adminGapLogHistory: 'Rohlogs, längerer Verlauf und Traces',
-  adminGapLogHistoryDetail:
-    'Verfügbar sind nur geprüfte Diagnoseereignisse aus einem begrenzten Zeitfenster. Rohe Logtexte, weitere Dienste und Traces über Korrelations-IDs nicht.',
-  adminGapUpdates: 'Updates und Release-Status',
-  adminGapUpdatesDetail:
-    'Keine Dienstschnittstelle meldet Update-Kandidaten oder Fortschritt. Updates laufen nur über die Betreiberwerkzeuge auf dem Host.',
-  adminGapBackup: 'Sicherung und Wiederherstellung',
-  adminGapBackupDetail:
-    'Keine Dienstschnittstelle erstellt, prüft oder stellt Sicherungen wieder her. Sicherungen laufen nur über die Betreiberwerkzeuge auf dem Host.',
   adminSignedInAccount: 'Angemeldetes Konto',
   adminAccountName: 'Name',
   adminAccountUnnamed: 'Angemeldeter Benutzer',
@@ -497,13 +413,6 @@ export const administrationDe: typeof administrationEn = {
   adminOpenModelWorkspace: 'Routing, Status und Budget verwalten',
   adminModelAdministrationDenied:
     'Routing, Modellstatus und Budget erfordern die Berechtigung registry.workspace-model.admin im gewählten Mandanten und der Organisation.',
-  adminDatabaseEvidence: 'Datenbanknachweise',
-  adminDatabaseEvidenceIntro:
-    'Es gibt keine MongoDB-Statusschnittstelle. Stammdaten melden nur dann Bereitschaft, wenn ihre Datenbank erreichbar ist. Das ist hier der einzige Datenbanknachweis.',
-  adminMasterDataDatabase: 'Stammdaten-Datenbank',
-  adminDatabaseReachable: 'Erreichbar (Stammdaten bereit)',
-  adminDatabaseUnready: 'Stammdaten nicht bereit',
-  adminOtherDatabases: 'Datenbanken anderer Dienste',
   adminMessagingIntro:
     'Zähler, die die Diagnose für den Geschäftsereignis-Stream und seine Consumer meldet. Nutzdaten und Subjects werden nicht angezeigt.',
   adminStream: 'Stream',
@@ -512,9 +421,96 @@ export const administrationDe: typeof administrationEn = {
   adminConsumers: 'Consumer',
   adminConsumer: 'Consumer',
   adminArticleReceipts: 'Artikeleingänge',
-  adminVersions: 'Versionen',
-  adminServiceVersions: 'Dienstversionen',
-  adminServiceVersionsUnavailable:
-    'Nicht verfügbar — keine Dienstschnittstelle meldet installierte Dienstversionen.',
   diagnosticsJetStream: 'NATS JetStream',
+  adminIntro:
+    'Benutzer, Firmen, Briefkopf, KI-Modelle und das laufende System.',
+  adminOrganizations: 'Firmen',
+  adminCompaniesIntro:
+    'Firmen und Organisationen, die Ihr Konto verwalten darf.',
+  adminUsersIntro: 'Wer sich anmelden kann und was jede Person darf.',
+  adminModels: 'KI & Modelle',
+  adminLetterhead: 'Briefkopf',
+  adminSystem: 'System',
+  adminSystemIntro:
+    'Zustand der Installation: Dienste, Updates, Diagnose, Datenbank und Nachrichten.',
+  adminSystemDenied:
+    'Ihr Konto umfasst die Systemansicht nicht. Eine Administratorin oder ein Administrator kann Ihnen die Systemrechte unter Benutzer & Rollen geben.',
+  adminSystemSections: 'Auf dieser Seite',
+  adminData: 'Datenbank & Nachrichten',
+  adminLogs: 'Diagnose & Protokolle',
+  adminHealthSummary: 'Zustand',
+  adminAllReady: 'Alle Dienste bereit',
+  adminSomeNotReady: 'Dienste brauchen Aufmerksamkeit',
+  adminUpdatesSummary: 'Updates',
+  adminUpdatesNone: 'Alles aktuell',
+  adminUpdatesSome: 'Updates verfügbar',
+  adminUpdatesAgent: 'Host-Agent läuft nicht',
+  svcUpdateAvailable: 'Update verfügbar',
+  svcUpToDate: 'Aktuell',
+  svcWithInstallation: 'Wird mit der Installation aktualisiert (erpctl update)',
+  svcAvailableVersion: 'Verfügbare Version',
+  svcPreviousVersion: 'Vorherige Version',
+  svcNone: 'Keine',
+  svcHostAgent:
+    'Updates und Neustarts von dieser Seite brauchen den Host-Agenten auf dem Server. Bitten Sie die Person, die den Server betreut, ihn mit erpctl agent zu starten.',
+  svcOperationsGuide: 'Betriebsanleitung',
+  svcReleasesUnavailable:
+    'Die Versionen konnten gerade nicht gelesen werden. Sie werden automatisch erneut geprüft.',
+  svcLifecycle: 'Aktualisieren und neu starten',
+  svcActionUpdate: 'Aktualisieren',
+  svcActionRollback: 'Zurücksetzen',
+  svcActionRestart: 'Neu starten',
+  svcCheckIntro:
+    'Wählen Sie die Aktion. Sie sehen die genaue Änderung, bevor etwas passiert.',
+  svcConfirm: 'Bestätigen',
+  svcCancel: 'Abbrechen',
+  svcFrom: 'Von',
+  svcTo: 'Auf',
+  svcConfirmUpdate:
+    'Der Dienst hält kurz an und startet mit der neuen Version. Startet er nicht, läuft wieder die vorherige Version.',
+  svcConfirmRestart:
+    'Der Dienst hält an und startet neu. Arbeit in diesem Bereich pausiert etwa eine Minute.',
+  svcConfirmUntil: 'Innerhalb einer Minute bestätigen; danach erneut prüfen.',
+  svcWorking:
+    'Wird ausgeführt. Das kann einige Minuten dauern; das Ergebnis erscheint auch im Verlauf.',
+  svcOutcomeUpdated:
+    'Aktualisiert. Die neue Version läuft und meldet sich bereit.',
+  svcOutcomeRestarted: 'Neu gestartet. Der Dienst meldet sich bereit.',
+  svcOutcomeRolledBack:
+    'Die neue Version ist nicht gestartet; die vorherige läuft wieder.',
+  svcOutcomeRecovery:
+    'Installation prüfen: Der Dienst ist nicht zurückgekommen. Führen Sie erpctl status auf dem Server aus.',
+  svcOutcomeStateChanged:
+    'Der Dienst hat sich inzwischen geändert. Bitte erneut prüfen.',
+  svcOutcomePreviewGone: 'Die Bestätigung ist abgelaufen. Bitte erneut prüfen.',
+  svcOutcomeNoChange: 'Nichts zu ändern: Diese Version läuft bereits.',
+  svcOutcomeDenied: 'Ihr Zugriff umfasst diese Aktion nicht.',
+  svcOutcomeFailed:
+    'Der Server hat nicht geantwortet. Bitte gleich erneut prüfen.',
+  svcSteps: 'Schritte',
+  svcStepCheck: 'Prüfen',
+  svcStepConfirm: 'Bestätigen',
+  svcStepUpdate: 'Aktualisieren',
+  svcStepHealthy: 'Läuft',
+  svcHistory: 'Letzte Updates und Neustarts',
+  svcHistoryEmpty: 'Noch keine Updates oder Neustarts.',
+  svcHistoryWhen: 'Wann',
+  svcHistoryWhat: 'Was',
+  svcHistoryBy: 'Von',
+  svcHistoryResult: 'Ergebnis',
+  svcByYou: 'Sie',
+  svcByOther: 'Andere Administration',
+  svcOpUpdate: 'Update',
+  svcOpRollback: 'Zurücksetzen',
+  svcOpRestart: 'Neustart',
+  svcRunning: 'Läuft',
+  svcStopped: 'Gestoppt',
+  bannerServicesDown:
+    'Einige Dienste antworten nicht: {services}. Arbeit in diesen Bereichen kann fehlschlagen, bis sie wieder da sind.',
+  bannerUpdateRunning:
+    '{service} wird aktualisiert. Dieser Bereich kann kurz pausieren.',
+  bannerRestartRunning:
+    '{service} wird neu gestartet. Dieser Bereich kann kurz pausieren.',
+  bannerOpenSystem: 'System öffnen',
+  bannerLabel: 'Systemhinweis',
 };

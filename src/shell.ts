@@ -58,6 +58,7 @@ import { stockThresholdRoute } from './stock-threshold-api';
 import { WorkspaceGoalInput } from './workspace-goal-input';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { WorkspaceStatus } from './workspace-status';
+import { SystemBanner } from './system-banner';
 import { recordReturnTarget } from './record-links';
 import { extendedSearchRoute } from './workspace-search-state';
 import { simulatedWorkspace } from './loopback-profile';
@@ -71,6 +72,7 @@ const narrowScreen = '(max-width: 760px)';
     '(document:pointerdown)': 'identity.onActivity($event)',
   },
   imports: [
+    SystemBanner,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,

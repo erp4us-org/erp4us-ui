@@ -1,3 +1,9 @@
+import {
+  administrationRedirect,
+  companiesRoute,
+  systemRoute,
+  usersRoute,
+} from './administration-routes';
 import { companyProfileRead, companyProfileRoute } from './company-profile-api';
 import {
   importGrants,
@@ -299,16 +305,34 @@ const registration: ShellRegistration = {
           label: 'administration',
           entries: [
             {
+              id: 'admin-users',
+              label: 'adminUsers',
+              route: usersRoute,
+              permissions: [identityDirectoryGrant],
+            },
+            {
+              id: 'admin-companies',
+              label: 'adminOrganizations',
+              route: companiesRoute,
+              permissions: [identityDirectoryGrant],
+            },
+            {
               id: 'company-profile',
-              label: 'companyProfile',
+              label: 'adminLetterhead',
               route: companyProfileRoute,
               permissions: [companyProfileRead],
             },
             {
               id: 'ai-models',
-              label: 'aiModels',
+              label: 'adminModels',
               route: workspaceModelsRoute,
-              permissions: [workspaceModelsGrant],
+              anyPermission: [workspaceModelsGrant, 'platform.health.read'],
+            },
+            {
+              id: 'admin-system',
+              label: 'adminSystem',
+              route: systemRoute,
+              anyPermission: [...platformDiagnosticsPermissions],
             },
           ],
         },
@@ -858,8 +882,27 @@ const routes: Routes = [
   },
   {
     path: 'administration',
+    pathMatch: 'full',
+    redirectTo: administrationRedirect,
+  },
+  {
+    path: systemRoute.slice(1),
     loadComponent: () =>
-      import('./administration').then((page) => page.Administration),
+      import('./administration').then((page) => page.AdministrationSystem),
+    data: { module: 'administration' },
+  },
+  {
+    path: usersRoute.slice(1),
+    loadComponent: () =>
+      import('./administration').then((page) => page.AdministrationUsersPage),
+    data: { module: 'administration' },
+  },
+  {
+    path: companiesRoute.slice(1),
+    loadComponent: () =>
+      import('./administration').then(
+        (page) => page.AdministrationCompaniesPage,
+      ),
     data: { module: 'administration' },
   },
   {

@@ -1,6 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { articleAnswer } from '../../tests/fixtures/assistant-evidence.mjs';
+import {
+  createAdministrationScenario,
+  platformPermissions,
+  simulateAdministration,
+} from './administration.mjs';
 import { simulateBom } from './bom.mjs';
 import {
   companyProfilePermission,
@@ -98,6 +103,7 @@ const modes = [
   'order-purchasing',
   'evidence-disabled',
   'evidence-partial',
+  'host-agent-missing',
   'evidence-outage',
 ];
 const articleRead = 'master-data.article.read';
@@ -280,6 +286,7 @@ function initialScenario(mode) {
     partialFulfillment: createPartialScenario(session.actor_id),
     kanban: createKanbanScenario(session.actor_id),
     services: createServiceScenario(session.actor_id),
+    administration: createAdministrationScenario(mode, session.actor_id),
     remainder: createRemainderScenario(session.actor_id),
     quotations: createQuotationScenario(
       session.actor_id,
@@ -287,6 +294,26 @@ function initialScenario(mode) {
       salesOrder.id,
     ),
   };
+}
+
+function directoryPeople(current) {
+  const all = current.grants[0].permissions;
+  return [
+    [current.actor_id, current.display_name, 'enabled', all],
+    [
+      '2f9d4c6a-8b1e-4d3f-a5c7-9e0b1d2f3a4c',
+      'Jonas Weber',
+      'enabled',
+      all.filter((permission) => permission.startsWith('sales.')),
+    ],
+    [
+      '8c3e1f5b-6d2a-4b9e-8f7c-1a2b3c4d5e6f',
+      'Mira Okafor',
+      'enabled',
+      all.filter((permission) => permission.startsWith('inventory.')),
+    ],
+    ['4d6b8a2c-1e3f-4a5b-9c8d-7e6f5a4b3c2d', 'Lena Brandt', 'disabled', []],
+  ];
 }
 
 export function createSimulation(origin = 'http://127.0.0.1:4200') {
@@ -382,7 +409,31 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
     if (!/^\/v\d+\//.test(path)) return unsupported();
     if (request.headers.authorization !== `Bearer ${token}`)
       return reject(401, 'simulation_sign_in_required');
-    if (get && path === '/v1/session') return reply(scenario.session);
+    if (get && path === '/v1/session')
+      return reply(
+        scenario.mode === 'denied'
+          ? scenario.session
+          : { ...scenario.session, platform_permissions: platformPermissions },
+      );
+    if (path.startsWith('/v1/admin/')) {
+      const handled = await simulateAdministration(
+        {
+          method,
+          path,
+          json: () => json(request),
+          respond: (status, value) => {
+            send(response, status, value);
+            return true;
+          },
+          actor: scenario.session.actor_id,
+          tenant: request.headers['x-erp4us-tenant'],
+          organization: request.headers['x-erp4us-organization'],
+          people: directoryPeople(scenario.session),
+        },
+        scenario.administration,
+      );
+      if (handled) return;
+    }
 
     const grant = scenario.session.grants.find(
       ({ tenant_id, organization_id }) =>
