@@ -176,7 +176,7 @@ function seed() {
   );
 }
 
-type Call = { method: string; path: string; body: unknown };
+type Call = { method: string; path: string; query: string; body: unknown };
 
 // A Sales stand-in that follows the quotation contract for the routes used.
 async function serveQuotations(
@@ -221,12 +221,23 @@ async function serveQuotations(
     const url = new URL(request.url());
     expect(request.headers()['x-erp4us-organization']).toBe(organization);
     const body = request.postData() ? request.postDataJSON() : undefined;
-    calls.push({ method: request.method(), path: url.pathname, body });
+    calls.push({
+      method: request.method(),
+      path: url.pathname,
+      query: url.search.slice(1),
+      body,
+    });
     const [, , , , id, action] = url.pathname.split('/');
-    if (request.method() === 'GET' && !id)
-      return route.fulfill({
-        json: { items: [...records.values()], next_after: null },
-      });
+    if (request.method() === 'GET' && !id) {
+      const exact = url.searchParams.get('quotation_number');
+      const prefix = url.searchParams.get('number_prefix');
+      const items = [...records.values()].filter(({ quotation_number }) =>
+        exact !== null
+          ? quotation_number === exact
+          : prefix === null || String(quotation_number).startsWith(prefix),
+      );
+      return route.fulfill({ json: { items, next_after: null } });
+    }
     if (request.method() === 'POST' && !id) {
       const row = {
         id: body.id,
@@ -430,7 +441,7 @@ test('Quotation directory lists owner states, searches loaded rows and opens rec
 test('A quotation number prefix lists matching quotations and pads a short number', async ({
   page,
 }) => {
-  await serveQuotations(page);
+  const calls = await serveQuotations(page);
   await signIn(page, allGrants);
   const goal = await openWorkspaceSearch(page);
   const hits = workspaceSearchDialog(page).getByRole('listbox', {
@@ -442,8 +453,16 @@ test('A quotation number prefix lists matching quotations and pads a short numbe
     /^SQ-00000002/,
     /^SQ-00000003/,
   ]);
+  expect(calls).toContainEqual(
+    expect.objectContaining({ query: 'limit=25&number_prefix=SQ-0000' }),
+  );
   await goal.fill('SQ-2');
   await expect(hits.getByRole('option')).toHaveText([/^SQ-00000002/]);
+  expect(calls).toContainEqual(
+    expect.objectContaining({
+      query: 'limit=25&quotation_number=SQ-00000002',
+    }),
+  );
   await hits.getByRole('option').click();
   await expect(page).toHaveURL(
     new RegExp(`/sales/quotations/${ids.accepted}\\?${scope}$`),

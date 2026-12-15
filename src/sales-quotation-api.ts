@@ -427,9 +427,13 @@ export async function listQuotations(
   headers: Record<string, string>,
   signal: AbortSignal,
   after?: string,
+  // Issued quotations only: one number exactly, or the numbers it starts.
+  filter?: { quotation_number: string } | { number_prefix: string },
 ): Promise<QuotationPage> {
   const query = new URLSearchParams({ limit: String(quotationPageSize) });
   if (after) query.set('after', after);
+  for (const [name, value] of Object.entries(filter ?? {}))
+    query.set(name, value);
   const read = await ownerRead(
     `${quotationsPath}?${query}`,
     // Up to 25 quotations of up to 50 lines each.

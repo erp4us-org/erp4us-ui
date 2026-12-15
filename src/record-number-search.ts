@@ -61,8 +61,9 @@ export function recordNumberQuery(text: string): RecordNumberQuery | null {
 
 const shown = 4;
 
-// Owners list numbers only exactly, so a prefix narrows their first page and
-// the padded number is read exactly. Hits never claim a complete search.
+// Sales quotations filter by number prefix. Orders list numbers only exactly,
+// so a prefix narrows their first page and the padded number is read exactly.
+// Hits never claim a complete search.
 export async function readRecordHits(
   query: RecordNumberQuery,
   can: Record<RecordNumberKind, boolean>,
@@ -77,20 +78,32 @@ export async function readRecordHits(
   const add = (hit: RecordHit) => {
     if (!hits.some((known) => known.number === hit.number)) hits.push(hit);
   };
+  let unread = false;
   if (query.kind === 'quotation') {
-    const page = await listQuotations(headers, signal);
-    if (page.kind === 'ready')
-      for (const item of page.items) {
-        const number = item.issuance?.number;
-        if (matches(number))
-          add({
-            kind: query.kind,
-            number,
-            detail: item.offer.customer.name,
-            route: [salesQuotationsRoute, item.id],
-            query: scope,
-          });
-      }
+    const reads = await Promise.all([
+      query.exact
+        ? listQuotations(headers, signal, undefined, {
+            quotation_number: query.exact,
+          })
+        : null,
+      listQuotations(headers, signal, undefined, {
+        number_prefix: query.prefix,
+      }),
+    ]);
+    unread = reads[1].kind === 'ready' && reads[1].next !== null;
+    for (const page of reads)
+      if (page?.kind === 'ready')
+        for (const item of page.items) {
+          const number = item.issuance?.number;
+          if (matches(number))
+            add({
+              kind: query.kind,
+              number,
+              detail: item.offer.customer.name,
+              route: [salesQuotationsRoute, item.id],
+              query: scope,
+            });
+        }
   } else if (query.kind === 'sales-order') {
     const reads = await Promise.all([
       query.exact
@@ -147,5 +160,8 @@ export async function readRecordHits(
       Number(b.number === query.exact) - Number(a.number === query.exact) ||
       a.number.localeCompare(b.number),
   );
-  return { items: hits.slice(0, shown), more: hits.length > shown };
+  return {
+    items: hits.slice(0, shown),
+    more: unread || hits.length > shown,
+  };
 }
