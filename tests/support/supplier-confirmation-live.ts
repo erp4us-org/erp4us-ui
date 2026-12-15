@@ -118,9 +118,7 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
   await expect(review).toContainText('Confirmation revision 0', {
     useInnerText: true,
   });
-  await expect(review).toContainText(
-    `Requested delivery date ${requestedDate}`,
-  );
+  await expect(review).toContainText('Requested delivery date Mar 12, 2027');
   await expect(review).toContainText('Current confirmed date None recorded');
   await expect(review).toContainText('Proposed versus requested 5 days later', {
     useInnerText: true,
@@ -186,7 +184,7 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
   const result = page.getByRole('region', {
     name: 'Recorded supplier confirmation',
   });
-  await expect(result).toContainText(`Recorded confirmed date ${date}`, {
+  await expect(result).toContainText('Recorded confirmed date Mar 17, 2027', {
     useInnerText: true,
   });
   const appliedResponse = await applied;

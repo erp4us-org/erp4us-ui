@@ -11,12 +11,14 @@ import {
   openWorkspaceAccess,
   personalSettings,
   selectCompanyScope,
+  openProductsPage,
   selectNovaMotion,
 } from './support/workspace-preferences';
 import { openAdministrationArea } from './support/administration';
 import {
   closeWorkspaceSearch,
   openWorkspaceSearch,
+  searchPage,
   workspaceGoal,
   workspaceSearchDialog,
   workspaceSearchTrigger,
@@ -171,22 +173,24 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
     await closeWorkspaceSearch(page);
   }
   if (partnerSearchEnabled) {
-    const browseRead = page.waitForResponse(
-      (response) => new URL(response.url()).pathname === '/v1/articles',
+    // Browsing reads the trait catalog when the owner offers it.
+    const browseRead = page.waitForResponse((response) =>
+      ['/v1/articles', '/v1/articles:catalog'].includes(
+        new URL(response.url()).pathname,
+      ),
     );
-    await page
-      .getByRole('main')
-      .getByRole('link', { name: 'Products', exact: true })
-      .click();
+    await openProductsPage(page);
     expect((await browseRead).status()).toBe(200);
     await expect(
       page.getByRole('table', { name: 'Article catalog' }),
     ).toBeVisible();
     const searchRead = page.waitForResponse(
       (response) =>
-        ['/v1/articles:search-page', '/v1/articles:search'].includes(
-          new URL(response.url()).pathname,
-        ) &&
+        [
+          '/v1/articles:catalog',
+          '/v1/articles:search-page',
+          '/v1/articles:search',
+        ].includes(new URL(response.url()).pathname) &&
         response.request().method() === 'POST' &&
         response.status() === 200,
     );
@@ -308,10 +312,14 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
     ),
   ).toBe(`${workspace}/local-access`);
   await page.locator('#kc-logout').click();
-  await expect(page).toHaveURL(`${workspace}/local-access`);
+  // Signed out, the access page forwards straight to the provider's login
+  // form (erp4us-ui 122dc4d).
+  await expect(page).toHaveURL(
+    new RegExp(`^${issuer}/protocol/openid-connect/auth\\?`),
+  );
+  await page.goto(detail);
   await expect(page.getByLabel('Company and organization')).toHaveCount(0);
   await expect(settings).toHaveAccessibleName('Personal settings');
-  await page.goto(detail);
   await openWorkspaceAccess(page, { hosted: true });
   const authorization = await login(page, 'auditor', detail);
   await expect(settings).toHaveAccessibleName('Personal settings · Signed in');
@@ -464,6 +472,18 @@ test('real HTTPS: sign-in returns to a purchase draft link and denies the foreig
   expect(procurementCalls).toEqual([]);
 });
 
+// The partner catalog reads its filtered page with the found text.
+function partnerLookup(page: Page, role: string) {
+  return page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return (
+      url.pathname === '/v1/partners' &&
+      url.searchParams.get('role') === role &&
+      url.searchParams.has('query')
+    );
+  });
+}
+
 test('real HTTPS: find a customer beyond the first page and open the scoped profile', async ({
   page,
 }) => {
@@ -503,25 +523,26 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
   await goal.press('Enter');
   await expect(page.getByRole('link', { name: 'HTTPS-C-025' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'HTTPS-C-026' })).toHaveCount(0);
-  const field = page.getByRole('searchbox', { name: 'Partner code or name' });
+  // The partner catalog searches through the central search.
   const status = page.getByRole('main').getByRole('status');
-  await field.fill('HTTPS-C');
-  await field.press('Enter');
-  await expect(status).toHaveText(/Results are incomplete/);
+  await searchPage(page, 'HTTPS-C');
+  await expect(status).toHaveText('Matching partners are shown below.');
 
-  const response = page.waitForResponse(`${workspace}/v1/partners:search`);
+  const response = partnerLookup(page, 'customer');
   await openWorkspaceSearch(page);
   await goal.fill('Find customer https-c-026');
   await goal.press('Enter');
   const lookup = await response;
   expect(lookup.status()).toBe(200);
-  expect(lookup.request().postDataJSON()).toEqual({
-    query: 'https-c-026',
-    role: 'customer',
-    limit: 10,
-  });
+  expect(new URL(lookup.url()).searchParams.get('query')?.toLowerCase()).toBe(
+    'https-c-026',
+  );
   const catalog = `${workspace}/partners?tenant=${novaMotion['x-erp4us-tenant']}&organization=${novaMotion['x-erp4us-organization']}&role=customer`;
-  await expect(page).toHaveURL(catalog);
+  // The catalog keeps the found text in its link.
+  const catalogWithQuery = new RegExp(
+    `^${catalog.replace(/[.?]/g, '\\$&')}(&q=[^&]*)?$`,
+  );
+  await expect(page).toHaveURL(catalogWithQuery);
   await expect(status).toHaveText('Matching partners are shown below.');
   const link = page.getByRole('link', { name: 'HTTPS-C-026' });
   await link.press('Enter');
@@ -533,8 +554,7 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
   ).toBeVisible();
   const detail = page.url();
   await page.goBack();
-  await expect(page).toHaveURL(catalog);
-  await expect(field).toHaveValue('');
+  await expect(page).toHaveURL(catalogWithQuery);
   await expect(page.getByRole('link', { name: 'HTTPS-C-025' })).toBeVisible();
   await expect(link).toHaveCount(0);
   await page.goForward();
@@ -551,20 +571,17 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
   await openWorkspaceSearch(page);
   await goal.fill('Find supplier HTTPS-C-025');
   const [supplierLookup] = await Promise.all([
-    page.waitForResponse(`${workspace}/v1/partners:search`),
+    partnerLookup(page, 'supplier'),
     goal.press('Enter'),
   ]);
   expect(supplierLookup.status()).toBe(200);
-  expect(supplierLookup.request().postDataJSON()).toEqual({
-    query: 'HTTPS-C-025',
-    role: 'supplier',
-    limit: 10,
-  });
+  expect(
+    new URL(supplierLookup.url()).searchParams.get('query')?.toLowerCase(),
+  ).toBe('https-c-025');
   await expect(status).toHaveText(
     'No matching partners for this filter in the selected organization.',
   );
-  await field.fill('HTTPS-C-026');
-  await field.press('Enter');
+  await searchPage(page, 'HTTPS-C-026');
   await expect(link).toBeVisible();
 });
 

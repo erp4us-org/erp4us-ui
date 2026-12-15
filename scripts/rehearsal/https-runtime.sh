@@ -14,7 +14,7 @@ backend=$(cd -- "${1:?supply a clean checkout of the pinned Backend}" && pwd)
 backend_sha=$(git -C "$backend" rev-parse HEAD)
 partner_search_image=${ERP4US_PARTNER_SEARCH_IMAGE:-}
 if [[ -n "$partner_search_image" ]]; then
-    test "$backend_sha" = 4112be9042d7c22f4c669965d150d5b07f636cfd
+    test "$backend_sha" = 67df1e078463d23f984828bdbb4d7b40490836af
     test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$partner_search_image")" = linux/amd64
     test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$partner_search_image")" = "$backend_sha"
     partner_search_image_id=$(docker image inspect --format '{{.Id}}' "$partner_search_image")
@@ -201,7 +201,7 @@ PY
     mkdir -p "$fixture_dir/probe/"{tests/support,node_modules/@playwright}
     cp "$ui/playwright.config.ts" "$fixture_dir/probe/"
     cp "$ui/tests/https-workspace.spec.ts" "$fixture_dir/probe/tests/"
-    cp "$ui/tests/support/"{design-reference,preview-browser,workspace-preferences}.ts "$fixture_dir/probe/tests/support/"
+    cp "$ui/tests/support/"{administration,design-reference,preview-browser,workspace-preferences,workspace-search}.ts "$fixture_dir/probe/tests/support/"
     cp -R "$ui/node_modules/"{playwright,playwright-core} "$fixture_dir/probe/node_modules/"
     cp -R "$ui/node_modules/@playwright/test" "$fixture_dir/probe/node_modules/@playwright/"
     if [[ "$ERP4US_HTTPS_WORKSPACE_ASSISTANT" == 1 ]]; then

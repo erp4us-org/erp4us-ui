@@ -22,8 +22,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BACKEND_SHA: 4112be9042d7c22f4c669965d150d5b07f636cfd
-  # Qualify the identity artifact without advancing the Alpha.3 service pin.
+  BACKEND_SHA: 67df1e078463d23f984828bdbb4d7b40490836af
+  # Qualify the identity artifact from its own owner revision, independent of the service pin.
   IDENTITY_OWNER_SHA: 0094eef223e9636c2d87c5c8911b74f569828d2d
   DOCKER_BUILD_RECORD_UPLOAD: 'false'
   UI_RUNTIME_TAG: erp4us-ci-workspace-ui:latest
@@ -172,46 +172,37 @@ jobs:
             inventory,
             procurement,
           ]
+    permissions:
+      contents: read
+      attestations: read
     steps:
-      - name: Checkout pinned public backend
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: erp4us-org/erp4us
-          ref: ${{ env.BACKEND_SHA }}
-          path: backend
-          persist-credentials: false
-      - name: Verify the exact backend source checkout
-        working-directory: backend
-        run: test "$(git rev-parse HEAD)" = "$BACKEND_SHA"
-      - uses: docker/setup-docker-action@3f1ab1ab0e29231562e4db4ca600c1a49653bac6 # v5.7.0
-        with:
-          version: v28.5.2
-          daemon-config: '{"features":{"containerd-snapshotter":true}}'
-          set-host: true
-      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
-        with:
-          version: v0.31.1
-          cache-binary: false
-          driver-opts: image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
-      - name: Build exact pinned backend runtime
-        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
-        with:
-          context: backend
-          file: backend/services/${{ matrix.service }}/Dockerfile
-          platforms: linux/amd64
-          tags: erp4us-ci-${{ matrix.service }}:latest
-          labels: org.opencontainers.image.revision=${{ env.BACKEND_SHA }}
-          load: true
-      - name: Save exact image for browser lanes in this attempt
-        working-directory: backend
+      # The backend publishes every main commit's runtimes to GHCR, tagged with
+      # the commit and attested by its publish workflow. Bind this attempt to the
+      # exact digest instead of rebuilding from source.
+      - name: Verify the published runtime for the pinned backend commit
         env:
+          GH_TOKEN: ${{ github.token }}
           SERVICE: ${{ matrix.service }}
-        run: GITHUB_SHA="$BACKEND_SHA" bash scripts/quality/compose-image-artifact.sh save "$RUNNER_TEMP/compose-image-$SERVICE-$BACKEND_SHA" "$SERVICE"
+        run: |
+          set -euo pipefail
+          repository="ghcr.io/erp4us-org/erp4us-runtime-$SERVICE"
+          digest="sha256:$(skopeo inspect --raw "docker://$repository:$BACKEND_SHA" | sha256sum | cut -d ' ' -f1)"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          gh attestation verify "oci://$repository@$digest" --repo erp4us-org/erp4us \
+            --signer-workflow erp4us-org/erp4us/.github/workflows/publish-runtime-images.yml \
+            --source-ref refs/heads/main --source-digest "$BACKEND_SHA" \
+            --cert-oidc-issuer https://token.actions.githubusercontent.com \
+            --predicate-type https://slsa.dev/provenance/v1 --deny-self-hosted-runners
+          docker pull --platform linux/amd64 "$repository@$digest"
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$repository@$digest")" = linux/amd64
+          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$repository@$digest")" = "$BACKEND_SHA"
+          mkdir "$RUNNER_TEMP/backend-image"
+          printf '%s=%s@%s\n' "$SERVICE" "$repository" "$digest" > "$RUNNER_TEMP/backend-image/$SERVICE.lock"
+          cat "$RUNNER_TEMP/backend-image/$SERVICE.lock" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: compose-image-${{ matrix.service }}-${{ env.BACKEND_SHA }}-attempt-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/compose-image-${{ matrix.service }}-${{ env.BACKEND_SHA }}
-          compression-level: 0
+          name: backend-image-${{ matrix.service }}-${{ env.BACKEND_SHA }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/backend-image
           if-no-files-found: error
           retention-days: 2
 
@@ -242,28 +233,30 @@ jobs:
           version: v28.5.2
           daemon-config: '{"features":{"containerd-snapshotter":true}}'
           set-host: true
-      - name: Download exact backend images from this attempt
+      - name: Download the verified backend image digests from this attempt
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
-          pattern: compose-image-*-${{ env.BACKEND_SHA }}-attempt-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/compose-downloads
-          merge-multiple: false
-      - name: Verify and load backend image source, config and layers
+          pattern: backend-image-*-${{ env.BACKEND_SHA }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/backend-images
+          merge-multiple: true
+      - name: Pull the exact backend images by digest
         working-directory: backend
         run: |
           set -euo pipefail
           services=$(python3 scripts/quality/service_catalog.py names)
-          mkdir "$RUNNER_TEMP/compose-images"
           while IFS= read -r service; do
-            image="compose-image-$service-$BACKEND_SHA"
-            download="$RUNNER_TEMP/compose-downloads/$image-attempt-$GITHUB_RUN_ATTEMPT"
-            if [[ ! -f "$download/SHA256SUMS" ]]; then
-              echo "::error::Missing $service image for attempt $GITHUB_RUN_ATTEMPT. Select 'Re-run all jobs' to rebuild and test one complete attempt."
+            lock="$RUNNER_TEMP/backend-images/$service.lock"
+            if [[ ! -f "$lock" ]]; then
+              echo "::error::Missing $service image for attempt $GITHUB_RUN_ATTEMPT. Select 'Re-run all jobs' to verify one complete attempt."
               exit 1
             fi
-            mv "$download" "$RUNNER_TEMP/compose-images/$image"
+            reference=$(cut -d '=' -f2- "$lock")
+            [[ "$reference" =~ ^ghcr\.io/erp4us-org/erp4us-runtime-$service@sha256:[0-9a-f]{64}$ ]]
+            docker pull --platform linux/amd64 "$reference"
+            test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$reference")" = linux/amd64
+            test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$reference")" = "$BACKEND_SHA"
+            docker tag "$reference" "erp4us-ci-$service:latest"
           done <<< "$services"
-          GITHUB_SHA="$BACKEND_SHA" bash scripts/quality/compose-image-artifact.sh load "$RUNNER_TEMP/compose-images"
       - name: Checkout the qualified identity selection from its owner
         if: matrix.lane == 'real-oidc'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -332,6 +325,18 @@ jobs:
           LANE: ${{ matrix.lane }}
           ERP4US_PREBUILT_IMAGES: '1'
         run: bash scripts/rehearsal/backend-compatibility.sh "$LANE"
+      - name: Print the page snapshots of a failed lane
+        if: ${{ failure() }}
+        working-directory: backend/ui-candidate
+        run: find test-results -name error-context.md -exec sh -c 'printf "::group::%s\n" "$1"; cat "$1"; echo "::endgroup::"' _ {} \; 2>/dev/null || true
+      - name: Upload the browser results of a failed lane
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: compatibility-results-${{ matrix.lane }}-${{ matrix.ui }}-${{ github.run_attempt }}
+          path: backend/ui-candidate/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Checkout the reviewed Registry model administration source
         if: matrix.lane == 'real-oidc' && matrix.ui == 'static-runtime'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { openWorkspaceSearch } from './workspace-search';
 
 export const novaMotion = {
   'x-erp4us-tenant': 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
@@ -97,13 +98,22 @@ export async function checkApplicationReadiness(page: Page) {
   }
 }
 
-// Numbered list rows show the order number, not the technical ID. Find an
-// order by its exact technical ID the way a user would, then open its reservation.
-export async function openOrderReservation(page: Page, orderId: string) {
-  await page.getByRole('link', { name: 'Sales orders' }).click();
-  await page.getByLabel('Search orders by').selectOption('order_id');
-  await page.getByLabel('Exact reference').fill(orderId);
-  await page.getByRole('button', { name: 'Find orders' }).click();
+// Find a confirmed order by its number in the central search the way a user
+// would, then open its reservation.
+export async function openOrderReservation(page: Page, orderNumber: string) {
+  await page
+    .getByRole('navigation', { name: 'Modules' })
+    .getByRole('link', { name: 'Sales orders', exact: true })
+    .click();
+  // A search opened before the navigation ends closes with it; wait for the list.
+  await expect(page).toHaveURL(/\/sales\/orders(?:\?|$)/);
+  await expect(
+    page.getByRole('heading', { name: 'Saved orders', exact: true }),
+  ).toBeVisible();
+  const goal = await openWorkspaceSearch(page);
+  await page.locator('#sales-search-field').selectOption('order_number');
+  await goal.fill(orderNumber);
+  await goal.press('Enter');
   const rows = page
     .getByRole('table', { name: 'Saved orders' })
     .getByRole('row');

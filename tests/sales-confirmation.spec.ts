@@ -41,7 +41,11 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
   const response = await saved;
   expect(response.status()).toBe(201);
   const { id } = await response.json();
-  const row = page.getByRole('row').filter({ hasText: id });
+  // The order number replaces the ID in the row once the order is confirmed;
+  // the link to the order keeps the ID.
+  const row = page
+    .getByRole('row')
+    .filter({ has: page.locator(`a[href^="/sales/orders/${id}?"]`) });
   await expect(
     row.getByRole('cell', { name: 'Draft', exact: true }),
   ).toBeVisible();
@@ -168,8 +172,9 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
         page.getByRole('button', { name: 'Save draft purchase terms' }),
       ).toBeDisabled();
     }
+    // Back to the order list through the module navigation.
     await page
-      .getByRole('main')
+      .getByRole('navigation', { name: 'Modules' })
       .getByRole('link', { name: 'Sales orders', exact: true })
       .click();
     await row.getByRole('link', { name: 'Check reservation' }).click();
