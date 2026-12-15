@@ -154,6 +154,8 @@ export class ContextPanel {
 
 @Component({
   selector: 'erp-feedback',
+  // Empty, it leaves the layout flow (no gap) but stays in the a11y tree.
+  host: { '[class.absolute]': '!message()' },
   template: `<div
     role="status"
     class="rounded-sm text-sm not-empty:my-3 not-empty:border-s-3 not-empty:bg-card not-empty:px-3 not-empty:py-2"

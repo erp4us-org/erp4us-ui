@@ -7,6 +7,7 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { LucideRefreshCw } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
@@ -33,7 +34,7 @@ const messages: Record<ReadState['kind'], Message> = {
 
 @Component({
   selector: 'erp-purchase-receipt-status',
-  imports: [Feedback, LucideRefreshCw],
+  imports: [HlmButtonImports, Feedback, LucideRefreshCw],
   template: `
     <p>
       <strong
@@ -42,6 +43,8 @@ const messages: Record<ReadState['kind'], Message> = {
     </p>
     @if (access()) {
       <button
+        hlmBtn
+        variant="outline"
         type="button"
         [attr.aria-label]="t()('purchaseReceiptStatusRead') + ': ' + line().sku"
         [attr.aria-disabled]="result()?.kind === 'busy' ? 'true' : null"

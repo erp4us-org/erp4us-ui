@@ -6,6 +6,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { LucideSearch } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
@@ -32,7 +33,7 @@ const notices: Record<Exclude<ReadState['kind'], 'verified'>, Message> = {
 
 @Component({
   selector: 'erp-delivery-reliability',
-  imports: [Feedback, LucideSearch],
+  imports: [HlmButtonImports, Feedback, LucideSearch],
   templateUrl: './delivery-reliability.html',
   styleUrl: './procurement-review.css',
   styles: `

@@ -11,8 +11,16 @@
   @let reviewStatus = preview()?.status;
   <erp-feedback [message]="t()(notice() ?? 'manualPurchaseEmpty')" />
   @if (preview(); as result) {
-    <section class="card form-width review-card" aria-labelledby="draft-review">
-      <h2 #outcomeHeading id="draft-review" tabindex="-1">
+    <section
+      class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] form-width review-card"
+      aria-labelledby="draft-review"
+    >
+      <h2
+        class="mt-0 mb-3 text-base font-semibold"
+        #outcomeHeading
+        id="draft-review"
+        tabindex="-1"
+      >
         {{ t()('manualPurchaseReview') }}
       </h2>
       <dl class="review-summary">
@@ -44,6 +52,8 @@
           @for (article of result.candidates; track article.id) {
             <li>
               <button
+                hlmBtn
+                variant="outline"
                 type="button"
                 [disabled]="busy()"
                 (click)="
@@ -72,8 +82,8 @@
         <p>{{ t()('manualPurchaseNonBinding') }}</p>
         <div class="actions review-actions">
           <button
+            hlmBtn
             type="button"
-            class="primary"
             [disabled]="busy()"
             (click)="save(result)"
           >
@@ -90,8 +100,16 @@
     </section>
   }
   @if (saved(); as draft) {
-    <section class="card form-width review-card" aria-labelledby="draft-saved">
-      <h2 #outcomeHeading id="draft-saved" tabindex="-1">
+    <section
+      class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] form-width review-card"
+      aria-labelledby="draft-saved"
+    >
+      <h2
+        class="mt-0 mb-3 text-base font-semibold"
+        #outcomeHeading
+        id="draft-saved"
+        tabindex="-1"
+      >
         {{
           t()(draftId() ? 'manualPurchaseDetails' : 'manualPurchaseSavedTitle')
         }}
@@ -144,7 +162,7 @@
         @if (!draftId()) {
           @if (canRead()) {
             <a
-              class="button primary"
+              hlmBtn
               [routerLink]="[route, draft.id]"
               [queryParams]="scopeQuery()"
             >
@@ -152,12 +170,12 @@
               >{{ t()('manualPurchaseReopen') }}
             </a>
           }
-          <button type="button" (click)="startNew()">
+          <button hlmBtn variant="outline" type="button" (click)="startNew()">
             <svg lucideClipboardCheck aria-hidden="true"></svg
             >{{ t()('manualPurchaseNew') }}
           </button>
         } @else if (canWrite()) {
-          <a class="button" [routerLink]="route">
+          <a hlmBtn variant="outline" [routerLink]="route">
             <svg lucideClipboardCheck aria-hidden="true"></svg
             >{{ t()('manualPurchaseNew') }}
           </a>
@@ -176,7 +194,9 @@
     </section>
   }
   @if (!draftId() && !saved()) {
-    <section class="card form-width">
+    <section
+      class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] max-w-2xl"
+    >
       <form [formGroup]="form" (ngSubmit)="previewRequest()">
         <fieldset [disabled]="busy() || uncertain()">
           <legend>{{ t()('manualPurchaseInput') }}</legend>
@@ -196,6 +216,7 @@
               t()('manualPurchasePrompt')
             }}</label>
             <input
+              hlmInput
               id="manual-purchase-text"
               formControlName="text"
               required
@@ -211,6 +232,7 @@
               t()('manualPurchaseDescription')
             }}</label>
             <input
+              hlmInput
               id="manual-purchase-description"
               formControlName="description"
               required
@@ -220,6 +242,7 @@
               t()('manualPurchasePieces')
             }}</label>
             <input
+              hlmInput
               id="manual-purchase-pieces"
               type="number"
               formControlName="quantity"
@@ -233,10 +256,15 @@
               t()('manualPurchasePiecesHint')
             }}</small>
           }
-          <div class="actions">
+          <div class="mt-3 flex flex-wrap items-center gap-2">
             <button
+              hlmBtn
               type="submit"
-              [class.primary]="!reviewStatus || reviewStatus === 'no_match'"
+              [variant]="
+                !reviewStatus || reviewStatus === 'no_match'
+                  ? 'default'
+                  : 'outline'
+              "
             >
               <svg lucideClipboardCheck aria-hidden="true"></svg
               >{{ t()('manualPurchasePreview') }}
@@ -251,13 +279,13 @@
     (notice() === 'manualPurchaseUnavailable' ||
       notice() === 'manualPurchaseScopeChanged')
   ) {
-    <button type="button" class="primary" (click)="reopen()">
+    <button hlmBtn type="button" (click)="reopen()">
       <svg lucideRefreshCw aria-hidden="true"></svg
       >{{ t()('manualPurchaseRetryOpen') }}
     </button>
   }
   @if (canWrite() && draftId() && !saved()) {
-    <a class="button" [routerLink]="route">
+    <a hlmBtn variant="outline" [routerLink]="route">
       <svg lucideClipboardCheck aria-hidden="true"></svg
       >{{ t()('manualPurchaseNew') }}
     </a>

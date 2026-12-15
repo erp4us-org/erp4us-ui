@@ -8,6 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { RouterLink } from '@angular/router';
 import {
   LucideChevronLeft,
@@ -33,6 +34,7 @@ import { Feedback, StatusLabel } from './ui';
 @Component({
   selector: 'erp-order-purchase-list',
   imports: [
+    HlmButtonImports,
     Feedback,
     LucideChevronLeft,
     LucideChevronRight,
@@ -95,8 +97,10 @@ import { Feedback, StatusLabel } from './ui';
         </erp-record-list>
       }
       @if (cursors().length || next()) {
-        <div class="actions">
+        <div class="mt-3 flex flex-wrap items-center gap-2">
           <button
+            hlmBtn
+            variant="outline"
             type="button"
             [disabled]="!cursors().length"
             (click)="previous()"
@@ -104,7 +108,13 @@ import { Feedback, StatusLabel } from './ui';
             <svg lucideChevronLeft aria-hidden="true"></svg
             >{{ t()('purchaseDirectoryPrevious') }}
           </button>
-          <button type="button" [disabled]="!next()" (click)="forward()">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="!next()"
+            (click)="forward()"
+          >
             <svg lucideChevronRight aria-hidden="true"></svg
             >{{ t()('purchaseDirectoryNext') }}
           </button>
@@ -113,7 +123,7 @@ import { Feedback, StatusLabel } from './ui';
     } @else if (message(); as notice) {
       <erp-feedback tone="error" [message]="t()(notice)" />
       @if (notice === 'orderPurchasingUnavailable') {
-        <button type="button" (click)="reload()">
+        <button hlmBtn variant="outline" type="button" (click)="reload()">
           <svg lucideRefreshCw aria-hidden="true"></svg
           >{{ t()('orderPurchaseListRetry') }}
         </button>

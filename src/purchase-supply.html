@@ -1,4 +1,10 @@
-<button type="button" [attr.aria-disabled]="busy() || null" (click)="read()">
+<button
+  hlmBtn
+  variant="outline"
+  type="button"
+  [attr.aria-disabled]="busy() || null"
+  (click)="read()"
+>
   <svg lucideSearch aria-hidden="true"></svg>
   {{ t()('purchaseSupplyRead') }} · {{ sku() }}
 </button>
@@ -51,6 +57,8 @@
           @if (receiptFixture()) {
             @if (canReadCheckpoint()) {
               <button
+                hlmBtn
+                variant="outline"
                 type="button"
                 [attr.aria-disabled]="receipt?.kind === 'busy' || null"
                 (click)="readCheckpoint(line)"
@@ -123,6 +131,8 @@
             }
             <div class="line-actions">
               <button
+                hlmBtn
+                variant="outline"
                 type="button"
                 [attr.aria-disabled]="dates?.kind === 'busy' || null"
                 (click)="readLineDates(line)"
@@ -131,7 +141,8 @@
                 {{ t()('purchaseSupplyReadDates') }}
               </button>
               <a
-                class="button"
+                hlmBtn
+                variant="outline"
                 [routerLink]="confirmationRoute"
                 [queryParams]="{
                   plan: plan(),

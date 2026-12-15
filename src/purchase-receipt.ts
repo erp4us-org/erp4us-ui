@@ -10,6 +10,8 @@ import {
   linkedSignal,
   viewChild,
 } from '@angular/core';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import {
   LucideCheck,
   LucideClipboardList,
@@ -117,6 +119,8 @@ class ReceiptAllocationDetails {
 @Component({
   selector: 'erp-purchase-receipt',
   imports: [
+    HlmInputImports,
+    HlmButtonImports,
     Feedback,
     ReceiptAllocationDetails,
     LucideCheck,

@@ -6,6 +6,7 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { LucideRefreshCw } from '@lucide/angular';
@@ -20,7 +21,13 @@ import { Feedback, PageHeading } from './ui';
 type ReadResult = Awaited<ReturnType<typeof readPurchaseBatch>>;
 
 @Component({
-  imports: [Feedback, LucideRefreshCw, PageHeading, PurchaseBatchEvidence],
+  imports: [
+    HlmButtonImports,
+    Feedback,
+    LucideRefreshCw,
+    PageHeading,
+    PurchaseBatchEvidence,
+  ],
   template: `
     <erp-page-heading
       [title]="t()('purchaseIssued')"
@@ -32,14 +39,16 @@ type ReadResult = Awaited<ReturnType<typeof readPurchaseBatch>>;
         <p>{{ label }}</p>
       }
       @if (status === 'purchaseReviewUnavailable') {
-        <button type="button" (click)="retryRead()">
+        <button hlmBtn variant="outline" type="button" (click)="retryRead()">
           <svg lucideRefreshCw aria-hidden="true"></svg>
           {{ t()('purchaseCheckBatch') }}
         </button>
       }
     }
     @if (batch(); as issued) {
-      <section class="card">
+      <section
+        class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
+      >
         <p>{{ t()('shortagesPlanId') }}: {{ issued.plan_id }}</p>
         <erp-purchase-batch-evidence [batch]="issued" />
       </section>

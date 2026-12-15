@@ -8,6 +8,7 @@ import {
   linkedSignal,
   untracked,
 } from '@angular/core';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { RouterLink } from '@angular/router';
 import {
   LucideCalendarCheck,
@@ -72,6 +73,7 @@ class IssuanceCommands {
 @Component({
   selector: 'erp-purchase-issuance',
   imports: [
+    HlmButtonImports,
     Feedback,
     RouterLink,
     LucideCalendarCheck,
@@ -93,9 +95,10 @@ class IssuanceCommands {
     <erp-feedback [message]="message() ? t()(message()!) : ''" />
 
     @if (batch(); as issued) {
-      <div class="actions">
+      <div class="mt-3 flex flex-wrap items-center gap-2">
         <a
-          class="button"
+          hlmBtn
+          variant="outline"
           [routerLink]="[issuedRoute, issued.plan_id, issued.batch_id]"
           [queryParams]="issuedScope()"
         >
@@ -103,7 +106,8 @@ class IssuanceCommands {
           {{ t()('purchaseOpenIssued') }}
         </a>
         <a
-          class="button"
+          hlmBtn
+          variant="outline"
           [routerLink]="confirmationRoute"
           [queryParams]="{ plan: issued.plan_id }"
         >
@@ -130,25 +134,37 @@ class IssuanceCommands {
               {{ approval.policy_revision }}
             </p>
             <p>{{ t()('purchaseConfirmHelp') }}</p>
-            <div class="actions">
-              <button type="button" class="primary" (click)="confirm()">
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <button hlmBtn type="button" (click)="confirm()">
                 <svg lucideCheck aria-hidden="true"></svg
                 >{{ t()(isRetry() ? 'purchaseRetry' : 'purchaseConfirm') }}
               </button>
-              <button type="button" (click)="reviewing.set(false)">
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                (click)="reviewing.set(false)"
+              >
                 <svg lucideX aria-hidden="true"></svg
                 >{{ t()('purchaseCancelReview') }}
               </button>
             </div>
           </section>
         } @else {
-          <button type="button" (click)="reviewing.set(true)">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            (click)="reviewing.set(true)"
+          >
             <svg lucideClipboardList aria-hidden="true"></svg
             >{{ t()(isRetry() ? 'purchaseReviewRetry' : 'purchaseReview') }}
           </button>
         }
       }
       <button
+        hlmBtn
+        variant="outline"
         type="button"
         (click)="refresh()"
         [disabled]="busy() || !api.freshCredential()"

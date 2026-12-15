@@ -8,6 +8,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -77,6 +79,8 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
 @Component({
   selector: 'erp-order-purchasing',
   imports: [
+    HlmInputImports,
+    HlmButtonImports,
     Feedback,
     LucideBan,
     LucideCalendarCheck,
@@ -92,8 +96,13 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
     RecordList,
   ],
   template: `
-    <section class="card" aria-labelledby="order-purchasing">
-      <h2 id="order-purchasing">{{ t()('orderPurchasing') }}</h2>
+    <section
+      class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
+      aria-labelledby="order-purchasing"
+    >
+      <h2 class="mt-0 mb-3 text-base font-semibold" id="order-purchasing">
+        {{ t()('orderPurchasing') }}
+      </h2>
       <erp-process-strip
         [label]="t()('purchaseFlow')"
         [stages]="stages()"
@@ -124,8 +133,9 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
         @if (!anyMissing()) {
           <p>{{ t()('orderPurchasingNothingMissing') }}</p>
         } @else if (canPropose()) {
-          <div class="actions">
+          <div class="mt-3 flex flex-wrap items-center gap-2">
             <button
+              hlmBtn
               type="button"
               [attr.aria-expanded]="proposalOpen()"
               aria-controls="order-purchasing-proposal"
@@ -167,7 +177,9 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
               <article class="supplier" [attr.aria-label]="order.supplier.name">
                 <h4>
                   {{ order.supplier.name }}
-                  <span class="code">{{ order.supplier.code }}</span>
+                  <span class="font-mono text-muted-foreground">{{
+                    order.supplier.code
+                  }}</span>
                 </h4>
                 <p>
                   {{ t()('orderPurchasingExpected') }}:
@@ -216,10 +228,10 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
             @if (!current.purchaseOrders.length) {
               <p>{{ t()('orderPurchasingNoProposal') }}</p>
             } @else if (canDraft()) {
-              <div class="actions">
+              <div class="mt-3 flex flex-wrap items-center gap-2">
                 <button
+                  hlmBtn
                   type="button"
-                  class="primary"
                   aria-describedby="order-purchasing-proposal-intro"
                   [disabled]="busy()"
                   (click)="create()"
@@ -291,6 +303,8 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 <span class="row-actions">
                   @if (canConfirm()) {
                     <button
+                      hlmBtn
+                      variant="outline"
                       type="button"
                       [disabled]="busy()"
                       (click)="toggle(order, 'confirm')"
@@ -301,6 +315,8 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                   }
                   @if (canReceive()) {
                     <button
+                      hlmBtn
+                      variant="outline"
                       type="button"
                       [disabled]="busy()"
                       (click)="toggle(order, 'receive')"
@@ -319,6 +335,8 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 <span class="row-actions">
                   @if (order.state === 'draft') {
                     <button
+                      hlmBtn
+                      variant="outline"
                       type="button"
                       [disabled]="busy()"
                       (click)="toggle(order, 'issue')"
@@ -328,6 +346,8 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     </button>
                   }
                   <button
+                    hlmBtn
+                    variant="outline"
                     type="button"
                     [disabled]="busy()"
                     (click)="toggle(order, 'cancel')"
@@ -345,15 +365,23 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     </p>
                     <label>
                       {{ t()('orderPurchasingConfirmedDate') }}
-                      <input type="date" [formControl]="deliveryDate" />
+                      <input
+                        hlmInput
+                        type="date"
+                        [formControl]="deliveryDate"
+                      />
                     </label>
                     <label>
                       {{ t()('orderPurchasingSupplierReference') }}
-                      <input [formControl]="supplierReference" maxlength="64" />
+                      <input
+                        hlmInput
+                        [formControl]="supplierReference"
+                        maxlength="64"
+                      />
                     </label>
                     <button
+                      hlmBtn
                       type="button"
-                      class="primary"
                       aria-describedby="order-purchasing-confirm-help"
                       [disabled]="busy()"
                       (click)="confirm(order)"
@@ -380,16 +408,17 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                               .replace('{ordered}', line.ordered)
                           }}
                           <input
+                            hlmInput
                             inputmode="numeric"
                             [formControl]="line.control"
-                            [attr.aria-describedby]="'order-purchasing-receive-help'"
+                            [aria-describedby]="'order-purchasing-receive-help'"
                           />
                         </label>
                       }
                       @if (lines.length) {
                         <button
+                          hlmBtn
                           type="button"
-                          class="primary"
                           aria-describedby="order-purchasing-receive-help"
                           [disabled]="busy()"
                           (click)="receive(order)"
@@ -407,8 +436,8 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       {{ t()('orderPurchasingIssueHelp') }}
                     </p>
                     <button
+                      hlmBtn
                       type="button"
-                      class="primary"
                       aria-describedby="order-purchasing-issue-help"
                       [disabled]="busy()"
                       (click)="issue(order)"
@@ -423,11 +452,12 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     </p>
                     <label>
                       {{ t()('orderPurchasingCancelReason') }}
-                      <input [formControl]="reason" maxlength="500" />
+                      <input hlmInput [formControl]="reason" maxlength="500" />
                     </label>
                     <button
+                      hlmBtn
+                      variant="destructive"
                       type="button"
-                      class="danger"
                       aria-describedby="order-purchasing-cancel-help"
                       [disabled]="busy()"
                       (click)="cancel(order)"
