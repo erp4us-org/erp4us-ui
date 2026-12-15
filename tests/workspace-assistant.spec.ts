@@ -914,3 +914,70 @@ test('fixture: a withheld answer still lists the passages it read', async ({
     panel.getByText('Some documents could not be checked'),
   ).toHaveCount(0);
 });
+
+test('fixture: the rest of an order is cancelled from the assistant only after Cancel the rest', async ({
+  page,
+}) => {
+  const orderId = '5c4b3a29-1807-4f6e-9d5c-4b3a29180765';
+  const summary =
+    'Cancel the open rest of order SO-00000043: 1 EA NM-1000 Linear module. Every line keeps what has shipped.';
+  const remainder = (status = 'pending') => ({
+    ...quotationProposal(status),
+    command: 'order_remainder_cancellation',
+    summary,
+    details: {
+      sales_order: { id: orderId, order_number: 'SO-00000043', revision: 4 },
+      lines: [
+        {
+          line_id: '5c4b3a29-1807-4f6e-9d5c-4b3a29180766',
+          ordered: { value: '3', unit: 'EA' },
+          shipped: { value: '2', unit: 'EA' },
+          open: { value: '1', unit: 'EA' },
+        },
+      ],
+    },
+    permission: 'sales.order.cancel',
+  });
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: proposalAnswer({ answer: summary, proposal: remainder() }),
+    }),
+  );
+  const calls = await routeProposal(page, (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        proposal: remainder('confirmed'),
+        replayed: false,
+        result: {
+          service: 'sales',
+          status: 200,
+          body: { id: orderId, status: 'confirmed', revision: 5 },
+        },
+      },
+    }),
+  );
+  const { prompt, panel } = await open(page);
+  await ask(
+    prompt,
+    'The customer no longer wants the rest of order SO-00000043',
+  );
+  const proposal = panel.getByRole('region', {
+    name: 'Prepared: cancel the rest of the order',
+  });
+  await expect(proposal).toContainText('SO-00000043');
+  await expect(proposal).toContainText(
+    'Quantity: 3 EA · New quantity: 2 EA · Open: 1 EA',
+  );
+  await expect(proposal.getByRole('button', { name: 'Keep' })).toBeVisible();
+  expect(calls).toEqual([]);
+  await proposal.getByRole('button', { name: 'Cancel the rest' }).click();
+  await expect(proposal.getByRole('status')).toHaveText('Confirmed and saved.');
+  await expect(
+    proposal.getByRole('link', { name: 'Open the Sales order' }),
+  ).toHaveAttribute(
+    'href',
+    `/sales/orders/${orderId}?tenant=${tenant}&organization=${organization}`,
+  );
+  expect(calls).toEqual([`POST ${confirmation}`]);
+});

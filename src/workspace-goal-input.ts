@@ -156,6 +156,9 @@ type LiteralResult = Awaited<ReturnType<typeof readArticleCatalog>>;
 // ("Lager finden …"), so an invalid goal never becomes a page search.
 const goalPrefix =
   /^(?:find|show|browse|compose|assign|record|explain|open|(?:re)?order|which|finde|zeige|durchsuche|erfasse|erkläre|bestell(?:e)?|welche|(?:kundenaufträge|angebote|bestellungen|lager|stücklisten|dokumente) finden|kanban-nachschub öffnen)(?:\s|$)/iu;
+// A sentence about one Sales order ("The customer no longer wants the rest of
+// order SO-00000043") is for the assistant, not a catalog search.
+const orderSentence = /^(?=.*\bSO-\d{8}\b)(?:\S+\s+){3,}\S+$/iu;
 
 function requestedArticleTerm(text: string) {
   const command = /^([\p{L}\d][\p{L}\d .-]{0,80}) suchen[.!]?$/iu.exec(
@@ -1694,6 +1697,7 @@ export class WorkspaceGoalInput {
   private isCatalogTerm(text: string) {
     return (
       !goalPrefix.test(text.trim()) &&
+      !orderSentence.test(text.trim()) &&
       !text.trimEnd().endsWith('?') &&
       !pilotQuote(text) &&
       pilotRead(text)?.source !== 'model'

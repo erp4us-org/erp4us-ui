@@ -33,7 +33,7 @@ export type OrderCommandResult =
  * command. The answer only counts when it is the same order one revision on. */
 async function sendOrderCommand(
   id: string,
-  segment: 'change' | 'cancellation',
+  segment: 'change' | 'cancellation' | 'remainder-cancellation',
   body: Record<string, unknown> & { expected_revision: number },
   expectedStatus: (status: string) => boolean,
   headers: Record<string, string>,
@@ -114,6 +114,39 @@ export function cancelSalesOrder(
       reason,
     },
     (status) => status === 'cancelled',
+    headers,
+    signal,
+  );
+}
+
+/** Cancel the open rest of a partly shipped order (erp4us#710). Without
+ * `lines` every line shrinks to what was delivered; otherwise only the named
+ * lines shrink to their new quantity. The order stays confirmed. */
+export function cancelOrderRemainder(
+  order: { id: string; revision: number },
+  commandId: string,
+  reason: string,
+  lines: { id: string; quantity: string; unit: 'EA' | 'H' }[] | null,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return sendOrderCommand(
+    order.id,
+    'remainder-cancellation',
+    {
+      command_id: commandId,
+      expected_revision: order.revision,
+      reason,
+      ...(lines
+        ? {
+            lines: lines.map((line) => ({
+              id: line.id,
+              quantity: { value: line.quantity, unit: line.unit },
+            })),
+          }
+        : {}),
+    },
+    (status) => status === 'confirmed',
     headers,
     signal,
   );

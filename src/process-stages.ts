@@ -23,6 +23,8 @@ export type StageFacts = {
   // The existing record of this step; absent when there is none to open.
   readonly link?: StageLink | null;
   readonly state?: StageState;
+  // A short qualifier under the label, e.g. "Reduced".
+  readonly note?: string;
 };
 
 export const salesSteps = [
@@ -83,13 +85,14 @@ function build<Step extends string>(
 ): ProcessStage[] {
   return steps.map((id) => {
     const { label, icon } = definitions[id];
-    const { link, state } = facts[id] ?? {};
+    const { link, state, note } = facts[id] ?? {};
     return {
       id,
       label: t(label),
       icon,
       ...(link ? { route: link.route, queryParams: link.queryParams } : {}),
       ...(state ? { state } : {}),
+      ...(note ? { note } : {}),
     };
   });
 }

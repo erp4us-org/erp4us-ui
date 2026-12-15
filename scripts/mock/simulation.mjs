@@ -61,6 +61,10 @@ import {
   serviceDonePermission,
 } from './service-lines.mjs';
 import {
+  createRemainderScenario,
+  isRemainderCancellation,
+} from './order-remainder.mjs';
+import {
   createOrderPurchasingScenario,
   orderPurchasingPermission,
   orderPurchasingPermissions,
@@ -275,6 +279,7 @@ function initialScenario(mode) {
     partialFulfillment: createPartialScenario(session.actor_id),
     kanban: createKanbanScenario(session.actor_id),
     services: createServiceScenario(session.actor_id),
+    remainder: createRemainderScenario(session.actor_id),
     quotations: createQuotationScenario(
       session.actor_id,
       customer,
@@ -877,9 +882,11 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                   order_number: orderNumber,
                   order: salesOrder,
                 },
-                ...[...extraOrders, activeScenario.services.entry].map(
-                  (entry) => ({ kind: 'legacy', ...entry }),
-                ),
+                ...[
+                  ...extraOrders,
+                  activeScenario.services.entry,
+                  activeScenario.remainder.entry,
+                ].map((entry) => ({ kind: 'legacy', ...entry })),
               ];
         if (combined && activeMode === 'partial-fulfillment')
           rows.push({
@@ -940,6 +947,18 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
     )
       return scoped([serviceDonePermission], () => {
         const result = activeScenario.services.done(path);
+        return send(response, result.status, result.json);
+      });
+    if (
+      isRemainderCancellation(method, path) &&
+      activeMode !== 'empty' &&
+      grant.tenant_id === tenant
+    )
+      return scoped(['sales.order.cancel'], async () => {
+        const result = activeScenario.remainder.cancel(
+          path,
+          await json(request),
+        );
         return send(response, result.status, result.json);
       });
     const orderPdf = /^\/v1\/sales\/orders\/([^/]+)\/pdf$/.exec(path);

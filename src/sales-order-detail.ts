@@ -18,6 +18,7 @@ import {
   LucideFileText,
   LucidePackageCheck,
   LucideRefreshCw,
+  LucideBan,
   LucideWrench,
 } from '@lucide/angular';
 import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
@@ -57,6 +58,8 @@ import {
 import { openPdfBlob } from './owner-pdf';
 import { SalesOrderActions, type ActionOrder } from './sales-order-actions';
 import { OrderPurchasing } from './order-purchasing';
+import { OrderRemainder } from './order-remainder';
+import { salesOrderCancelGrant } from './sales-order-command-api';
 import { OrderServices } from './order-services';
 import { OrderShipping } from './order-shipping';
 import { orderShippingGrants, type Shipment } from './order-shipping-api';
@@ -80,6 +83,7 @@ type ReadResult =
     TaskNavigator,
     OrderSupply,
     PartialFulfillment,
+    OrderRemainder,
     OrderServices,
     ProcessStrip,
     RouterLink,
@@ -127,7 +131,7 @@ type ReadResult =
           [tasks]="tasks()"
           [current]="nextTask()"
           [expanded]="wide()"
-          (act)="checkReservation()"
+          (act)="act($event)"
         />
         <section
           id="sales-order-facts"
@@ -229,6 +233,11 @@ type ReadResult =
               [message]="pdfMessage() ? t()(pdfMessage()!) : ''"
             />
           }
+          <erp-order-remainder
+            [order]="saved"
+            [(opened)]="remainderOpen"
+            (saved)="retryRead()"
+          />
           @if (allocationLink(); as allocation) {
             <p class="mt-3 mb-0 font-semibold">
               <a
@@ -750,8 +759,62 @@ export class SalesOrderDetail {
               : status === 'confirmed'
                 ? undefined
                 : 'unavailable',
+        // A partly shipped order can also stop here: the rest is cancelled.
+        actions:
+          shipped === 'partly_shipped' && this.canCancelRest()
+            ? [
+                {
+                  id: 'remainder',
+                  label: t('remainderCancel'),
+                  icon: LucideBan,
+                },
+              ]
+            : [],
+      },
+      ...this.remainderTask(shipped),
+    ];
+  }
+  // Shown once something shipped and while something is open, or once a
+  // rest was cancelled (done, with when and by whom).
+  private remainderTask(shipped: string | undefined): WorkTask[] {
+    const order = this.order();
+    const last = order?.reductions.at(-1);
+    if (!order || (!last && shipped !== 'partly_shipped')) return [];
+    const actor = this.api.actorId();
+    return [
+      {
+        id: 'remainder',
+        label: this.t()('taskRemainder'),
+        icon: LucideBan,
+        fragment: last ? 'sales-order-reductions' : 'sales-order-facts',
+        state: last ? 'done' : 'optional',
+        done: last
+          ? {
+              at: last.reducedAt,
+              ...(actor && last.reducedBy === actor
+                ? { by: this.t()('remainderYou') }
+                : {}),
+            }
+          : null,
       },
     ];
+  }
+  protected readonly remainderOpen = signal(false);
+  private readonly canCancelRest = computed(
+    () =>
+      this.api.grant()?.permissions.includes(salesOrderCancelGrant) ?? false,
+  );
+  protected act(id: string) {
+    if (id !== 'remainder') {
+      this.checkReservation();
+      return;
+    }
+    this.remainderOpen.set(true);
+    setTimeout(() =>
+      document
+        .getElementById('sales-order-remainder')
+        ?.scrollIntoView({ block: 'start' }),
+    );
   }
   protected readonly services = computed(
     () => this.order()?.fulfillment?.services ?? [],
@@ -819,6 +882,11 @@ export class SalesOrderDetail {
     const stages = salesProcess(t, {
       order: {
         state: status === 'confirmed' ? 'done' : status ? 'current' : undefined,
+        // Completed with the rest cancelled: nothing is open any more.
+        note:
+          order?.reductions.length && order.fulfillment?.status === 'shipped'
+            ? t('remainderReduced')
+            : undefined,
       },
       // The line status holds reservation, plan, purchasing and receipts.
       reservation: {
@@ -832,6 +900,7 @@ export class SalesOrderDetail {
       },
       // The saved dispatch is found by exact order and line.
       shipment: {
+        state: order?.fulfillment?.status === 'shipped' ? 'done' : undefined,
         link:
           order && line && this.execution.access()?.salesRead
             ? {

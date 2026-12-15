@@ -42,6 +42,7 @@ const facts: Readonly<Record<ProposalFact, Message>> = {
   sku: 'assistantFactSku',
   name: 'assistantFactName',
   quantity: 'assistantFactQuantity',
+  keeps: 'assistantFactKeeps',
   ready: 'assistantFactReady',
   open: 'assistantFactOpen',
   unitPrice: 'assistantFactUnitPrice',
@@ -56,6 +57,16 @@ const commandTitles: Readonly<Record<Proposal['command'], Message>> = {
   master_data_import: 'assistantProposalImport',
   stock_correction: 'assistantProposalStockCorrection',
   stock_import: 'assistantProposalStockImport',
+  order_remainder_cancellation: 'assistantProposalRemainder',
+};
+// Commands whose decision reads better in business words than Confirm/Cancel.
+const decisionLabels: Partial<
+  Record<Proposal['command'], { confirm: Message; cancel: Message }>
+> = {
+  order_remainder_cancellation: {
+    confirm: 'remainderConfirm',
+    cancel: 'remainderKeep',
+  },
 };
 const outcomeLinks: Readonly<Record<string, Message>> = {
   '/sales/quotations': 'assistantProposalOpenQuotation',
@@ -210,7 +221,8 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
                 t()(
                   current.kind === 'working' && current.action === 'confirm'
                     ? 'assistantProposalConfirming'
-                    : 'assistantProposalConfirm'
+                    : (decisions[item.command]?.confirm ??
+                        'assistantProposalConfirm')
                 )
               }}
             </button>
@@ -221,7 +233,11 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
               (click)="cancel()"
             >
               <svg lucideX aria-hidden="true"></svg>
-              {{ t()('assistantProposalCancel') }}
+              {{
+                t()(
+                  decisions[item.command]?.cancel ?? 'assistantProposalCancel'
+                )
+              }}
             </button>
           </div>
         }
@@ -277,6 +293,7 @@ export class WorkspaceProposal {
   protected readonly headingId = `workspace-proposal-${WorkspaceProposal.next++}`;
   protected readonly facts = facts;
   protected readonly commandTitles = commandTitles;
+  protected readonly decisions = decisionLabels;
   protected readonly outcomeLinks = outcomeLinks;
   protected readonly state = signal<State>({ kind: 'open', notice: null });
   private readonly grant = this.api.grant();
@@ -315,6 +332,7 @@ export class WorkspaceProposal {
       case 'sales_quotation':
         return sales('quotation');
       case 'sales_order_from_quotation':
+      case 'order_remainder_cancellation':
         return sales('order');
       case 'shipment':
         return sales('shipment');
