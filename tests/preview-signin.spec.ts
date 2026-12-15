@@ -632,7 +632,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     await expect(endPlateTerms).toContainText('March 12, 2027');
   }
   await page
-    .getByRole('main')
+    .getByRole('navigation', { name: 'Modules' })
     .getByRole('link', { name: 'Sales orders', exact: true })
     .click();
   await match.getByRole('link', { name: 'Check reservation' }).click();
@@ -756,7 +756,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
       await context.close();
     }
     await page
-      .getByRole('main')
+      .getByRole('navigation', { name: 'Modules' })
       .getByRole('link', { name: 'Sales orders', exact: true })
       .click();
     const retrieved = page.waitForResponse(
