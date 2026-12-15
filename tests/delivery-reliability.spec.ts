@@ -117,7 +117,7 @@ async function openReview(
       .selectOption('paste');
     await page.getByRole('textbox', { name: 'Source excerpt' }).fill(source);
   }
-  await page.getByRole('button', { name: 'Preview evidence' }).press('Enter');
+  await page.getByRole('button', { name: 'Check', exact: true }).press('Enter');
   await expect(
     page.getByRole('heading', { name: 'Review the supplier confirmation' }),
   ).toBeFocused();

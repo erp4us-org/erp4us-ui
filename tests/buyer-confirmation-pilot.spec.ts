@@ -145,7 +145,7 @@ const labels = {
     line: 'Purchase line ID',
     quantity: 'Entered quantity',
     date: 'Proposed confirmed date',
-    preview: 'Preview evidence',
+    preview: 'Check',
     review: reviewName,
     apply: applyName,
     recorded: 'Recorded supplier confirmation',
@@ -160,7 +160,7 @@ const labels = {
     line: 'Positions-ID',
     quantity: 'Eingegebene Menge',
     date: 'Vorgeschlagener bestätigter Liefertermin',
-    preview: 'Belegvorschau anzeigen',
+    preview: 'Prüfen',
     review: 'Lieferbestätigung prüfen',
     apply: 'Liefertermin bestätigen und übernehmen',
     recorded: 'Erfasste Lieferbestätigung',
@@ -205,6 +205,9 @@ for (const scenario of scenarios) {
       const request = route.request();
       const { pathname, search } = new URL(request.url());
       const operation = `${request.method()} ${pathname}${search}`;
+      // The order read only labels the line; this pilot has no directory.
+      if (pathname === '/v1/procurement/purchase-orders')
+        return route.fulfill({ status: 404, json: {} });
       requests.push(operation);
       const scoped =
         request.headers()['x-erp4us-tenant'] === tenant &&
@@ -339,7 +342,10 @@ for (const scenario of scenarios) {
       [],
     );
 
-    const previewButton = page.getByRole('button', { name: text.preview });
+    const previewButton = page.getByRole('button', {
+      name: text.preview,
+      exact: true,
+    });
     const review = page.getByRole('region', { name: text.review });
     const apply = page.getByRole('button', { name: text.apply });
     await previewButton.press('Enter');

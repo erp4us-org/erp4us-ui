@@ -32,7 +32,7 @@ import { capture, test } from './support/ui-audit';
 async function enterEvidence(page: Page, text = source) {
   await page.getByLabel('How to enter the confirmation').selectOption('paste');
   await page.getByRole('textbox', { name: 'Source excerpt' }).fill(text);
-  await page.getByRole('button', { name: 'Preview evidence' }).press('Enter');
+  await page.getByRole('button', { name: 'Check', exact: true }).press('Enter');
 }
 
 test('fixture: keyboard preview is read-only and an uncertain apply replays the exact command', async ({
@@ -380,7 +380,10 @@ test('fixture: direct entry and paste review the same facts before an explicit a
   const review = page.getByRole('region', {
     name: 'Review the supplier confirmation',
   });
-  const previewButton = page.getByRole('button', { name: 'Preview evidence' });
+  const previewButton = page.getByRole('button', {
+    name: 'Check',
+    exact: true,
+  });
   const apply = page.getByRole('button', { name: applyName });
   await expect(apply).toBeEnabled();
   await expect(review).toContainText('Source: Pasted excerpt');
@@ -499,7 +502,7 @@ test('fixture: German direct fields fit a narrow viewport and clear on scope cha
   await expect(help).toBeFocused();
   await expect(quantity).toHaveValue('20');
   await page
-    .getByRole('button', { name: 'Belegvorschau anzeigen' })
+    .getByRole('button', { name: 'Prüfen', exact: true })
     .press('Enter');
   const review = page.getByRole('region', { name: 'Lieferbestätigung prüfen' });
   await expect(review.getByRole('heading', { level: 2 })).toBeFocused();
@@ -761,7 +764,7 @@ test('fixture: a pending issued-line read cannot publish a review after scope ch
     );
     await expect(apply).toHaveCount(0);
     await expect(
-      page.getByRole('button', { name: 'Preview evidence' }),
+      page.getByRole('button', { name: 'Check', exact: true }),
     ).toBeDisabled();
     await page
       .getByLabel('Company and organization')

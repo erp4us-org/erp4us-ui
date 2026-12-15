@@ -46,7 +46,10 @@ import {
 import { Feedback, PageHeading } from './ui';
 import { purchaseProcess } from './process-stages';
 import { ProcessStrip } from './process-strip';
-import { purchaseDirectoryRoute } from './purchase-directory-api';
+import {
+  purchaseDirectoryRoute,
+  readPurchaseDirectory,
+} from './purchase-directory-api';
 import { recordScopeQuery } from './record-links';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
@@ -83,6 +86,13 @@ interface PendingCommand {
   templateUrl: './supplier-confirmation.html',
   styleUrl: './procurement-review.css',
   styles: `
+    .line-context {
+      margin-block: 0 var(--space-3);
+    }
+    .line-context .ordered {
+      font-weight: 400;
+      color: var(--muted);
+    }
     textarea {
       display: block;
       width: 100%;
@@ -200,6 +210,14 @@ export class SupplierConfirmation {
     order: string;
     line: string;
   } | null>(null);
+  // What the linked line is about, from the purchase order itself.
+  readonly lineContext = signal<{
+    number: string | null;
+    sku: string;
+    supplier: string;
+    ordered: string;
+  } | null>(null);
+  private lineRead?: AbortController;
   readonly excerptInput =
     viewChild.required<ElementRef<HTMLTextAreaElement>>('excerptInput');
   private readonly directInputs =
@@ -329,6 +347,8 @@ export class SupplierConfirmation {
       if (hadScope) {
         this.form.reset({ plan: '' }, { emitEvent: false });
         this.target.set(null);
+        this.lineRead?.abort();
+        this.lineContext.set(null);
         this.invalidDirectField.set(null);
         this.notice.set('supplierConfirmationScopeChanged');
       }
@@ -347,7 +367,10 @@ export class SupplierConfirmation {
         const { plan, order, line } = goal.selection;
         this.prefillIssuedLine(plan, order, line);
       });
-    inject(DestroyRef).onDestroy(() => this.cancel());
+    inject(DestroyRef).onDestroy(() => {
+      this.cancel();
+      this.lineRead?.abort();
+    });
   }
 
   private prefillIssuedLine(plan: string, order: string, line: string) {
@@ -358,6 +381,51 @@ export class SupplierConfirmation {
       mode: 'direct',
       direct: { purchase_order_id: order, purchase_line_id: line },
     });
+    void this.readLineContext(plan, order, line);
+  }
+
+  // Prefills the supplier and the ordered quantity; the person still checks them.
+  private async readLineContext(plan: string, order: string, line: string) {
+    this.lineRead?.abort();
+    this.lineContext.set(null);
+    const grant = this.context().grant;
+    if (!grant || !this.api.credentialStillCurrent()) return;
+    const request = new AbortController();
+    this.lineRead = request;
+    const context = this.context();
+    const read = await readPurchaseDirectory(
+      this.api.requestHeaders(),
+      request.signal,
+      { purchase_order_id: order },
+      null,
+      1,
+    );
+    const target = this.target();
+    if (
+      request.signal.aborted ||
+      this.context() !== context ||
+      target?.plan !== plan ||
+      target.order !== order ||
+      target.line !== line ||
+      read.kind !== 'ready'
+    )
+      return;
+    const saved = read.items.find((item) => item.planId === plan);
+    const entry = saved?.order.lines.find(
+      (item) => item.purchase_line_id === line,
+    );
+    if (!saved || !entry) return;
+    this.lineContext.set({
+      number: saved.number,
+      sku: entry.sku,
+      supplier: saved.order.supplier.name,
+      ordered: this.format().quantity(entry.pieces, entry.unit),
+    });
+    const direct = this.form.controls.direct.controls;
+    if (!direct.supplier_code.value)
+      direct.supplier_code.setValue(saved.order.supplier.code);
+    if (!direct.proposed_pieces.value)
+      direct.proposed_pieces.setValue(entry.pieces);
   }
 
   async preview() {

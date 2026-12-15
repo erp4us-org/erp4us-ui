@@ -6,7 +6,8 @@ export const supplierConfirmationEn = {
   supplierConfirmationTitle: 'Update the supplier-confirmed delivery date',
   supplierConfirmationIntro:
     'Enter or paste a supplier’s confirmation for one issued purchase line.',
-  supplierConfirmationEvidence: 'Supplier confirmation evidence',
+  supplierConfirmationEvidence: 'Supplier’s confirmation',
+  supplierConfirmationOrdered: '{ordered} ordered',
   supplierConfirmationPlan: 'Plan ID',
   supplierConfirmationMode: 'How to enter the confirmation',
   supplierConfirmationPaste: 'Paste a source excerpt',
@@ -24,7 +25,7 @@ export const supplierConfirmationEn = {
   supplierConfirmationExcerpt: 'Source excerpt',
   supplierConfirmationFormat:
     'Use the five English labels shown below with the actual issued IDs and quantity. Limit: 4096 UTF-8 bytes and 32 lines. The excerpt does not authenticate the supplier.',
-  supplierConfirmationPreview: 'Preview evidence',
+  supplierConfirmationPreview: 'Check',
   supplierConfirmationLoading:
     'Checking the issued line and its current date …',
   supplierConfirmationReview: 'Review the supplier confirmation',
@@ -141,7 +142,8 @@ export const supplierConfirmationDe: typeof supplierConfirmationEn = {
     'Vom Lieferanten bestätigten Liefertermin aktualisieren',
   supplierConfirmationIntro:
     'Gib die Bestätigung eines Lieferanten für eine erteilte Bestellposition ein oder füge sie ein.',
-  supplierConfirmationEvidence: 'Beleg zur Lieferbestätigung',
+  supplierConfirmationEvidence: 'Bestätigung des Lieferanten',
+  supplierConfirmationOrdered: '{ordered} bestellt',
   supplierConfirmationPlan: 'Plan-ID',
   supplierConfirmationMode: 'Art der Erfassung',
   supplierConfirmationPaste: 'Quellauszug einfügen',
@@ -160,7 +162,7 @@ export const supplierConfirmationDe: typeof supplierConfirmationEn = {
   supplierConfirmationExcerpt: 'Quellauszug',
   supplierConfirmationFormat:
     'Verwende die fünf englischen Feldnamen aus dem Beispiel mit den IDs und der Menge der erteilten Bestellung. Höchstens 4096 UTF-8-Bytes und 32 Zeilen. Der Auszug bestätigt nicht die Identität des Lieferanten.',
-  supplierConfirmationPreview: 'Belegvorschau anzeigen',
+  supplierConfirmationPreview: 'Prüfen',
   supplierConfirmationLoading:
     'Bestellposition und aktueller Liefertermin werden geprüft …',
   supplierConfirmationReview: 'Lieferbestätigung prüfen',

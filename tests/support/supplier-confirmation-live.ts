@@ -108,7 +108,7 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
   await page.getByRole('link', { name: 'Supplier confirmation date' }).click();
   await page.getByLabel('Plan ID').fill(plan);
   await page.getByRole('textbox', { name: 'Source excerpt' }).fill(excerpt);
-  await page.getByRole('button', { name: 'Preview evidence' }).click();
+  await page.getByRole('button', { name: 'Check', exact: true }).click();
   const review = page.getByRole('region', {
     name: 'Review the supplier confirmation',
   });

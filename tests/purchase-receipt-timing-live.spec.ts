@@ -112,7 +112,7 @@ print(json.dumps({
       .fill(
         `Supplier: ${supplier}\nPurchase order: ${order}\nLine: ${line.purchase_line_id}\nQuantity: ${line.pieces} EA\nDelivery date: 2026-03-23`,
       );
-    await page.getByRole('button', { name: 'Preview evidence' }).click();
+    await page.getByRole('button', { name: 'Check', exact: true }).click();
     const pending = page.waitForResponse(
       (response) => new URL(response.url()).pathname === path,
     );

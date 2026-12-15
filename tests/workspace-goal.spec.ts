@@ -883,7 +883,10 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await expect(page).toHaveURL(/\/supplier-confirmations$/);
   await page.getByLabel('Art der Erfassung').selectOption('paste');
   await expect(page.getByLabel('Quellauszug')).toHaveValue('');
-  expect(businessRequests).toEqual([`POST ${previewPath}`]);
+  // Only the order read that labels the line follows the earlier preview.
+  await expect
+    .poll(() => businessRequests)
+    .toEqual([`POST ${previewPath}`, 'GET /v1/procurement/purchase-orders']);
 
   await setWorkspaceLanguage(page, 'en');
   const scope = page.getByLabel('Company and organization');
@@ -919,5 +922,8 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   // A scope change drops the linked line along with its form.
   await expect(page.getByLabel('How to enter the confirmation')).toHaveCount(0);
   await expect(page.getByRole('main')).toContainText('Open a purchase order');
-  expect(businessRequests).toEqual([`POST ${previewPath}`]);
+  expect(businessRequests).toEqual([
+    `POST ${previewPath}`,
+    'GET /v1/procurement/purchase-orders',
+  ]);
 });

@@ -55,63 +55,60 @@
     <table class="workspace-table" aria-labelledby="purchase-directory-lines">
       <thead>
         <tr>
-          <th scope="col">{{ t()('sku') }} / {{ t()('revision') }}</th>
+          <th scope="col">{{ t()('purchaseDirectoryArticle') }}</th>
           <th scope="col">{{ t()('purchaseOrderedQuantity') }}</th>
-          <th scope="col">{{ t()('purchaseDirectoryEvidence') }}</th>
+          <th scope="col">{{ t()('orderPurchasingUnitPrice') }}</th>
+          <th scope="col">{{ t()('purchaseTermsLineTotal') }}</th>
+          <th scope="col">{{ t()('purchaseDirectoryReceived') }}</th>
         </tr>
       </thead>
       <tbody>
         @for (line of order.lines; track line.purchase_line_id) {
           @let receipt = saved.evidence.get(line.purchase_line_id);
+          @let article = articles().get(line.sku);
           <tr>
             <th scope="row">
-              <span class="line-ref">
-                <bdi>{{ line.sku }}</bdi>
+              @if (article) {
+                <a
+                  class="article"
+                  [routerLink]="['/products', article.id]"
+                  [queryParams]="scopeQuery()"
+                  ><bdi>{{ article.name }}</bdi></a
+                >
+              }
+              <span class="code"
+                ><bdi>{{ line.sku }}</bdi>
                 @if (line.revision) {
                   · <bdi>{{ line.revision }}</bdi>
                 }
               </span>
-              @if (canOpenArticle()) {
-                <button
-                  type="button"
-                  class="tertiary"
-                  (click)="openArticle(line.sku)"
-                  [attr.aria-label]="
-                    t()('purchaseDirectoryOpenArticle') + ': ' + line.sku
-                  "
-                  [attr.aria-disabled]="
-                    articleStatus()?.message === 'busy' ? 'true' : null
-                  "
-                >
-                  <svg lucidePackage aria-hidden="true"></svg
-                  >{{ t()('purchaseDirectoryOpenArticle') }}
-                </button>
-              }
             </th>
             <td>{{ format().quantity(line.pieces, line.unit) }}</td>
+            <td>{{ format().money(line.unit_price, saved.currency) }}</td>
+            <td>{{ format().money(line.line_total, saved.currency) }}</td>
             <td>
               @if (receipt?.state === 'observed') {
-                <erp-status-label [tone]="'success'">{{
-                  t()('purchaseDirectoryObserved')
-                }}</erp-status-label>
-                <dl class="receipt-facts">
-                  <dt>{{ t()('purchaseDirectoryObservedPieces') }}</dt>
-                  <dd>
-                    {{ format().quantity(receipt.receivedPieces, line.unit) }}
-                  </dd>
-                  <dt>{{ t()('purchaseDirectoryThrough') }}</dt>
-                  <dd>{{ receipt.sequence }}</dd>
-                  <dt>{{ t()('purchaseDirectoryProjected') }}</dt>
-                  <dd>
-                    <time [attr.datetime]="receipt.projectedAt">{{
-                      date(receipt.projectedAt)
-                    }}</time>
-                  </dd>
-                </dl>
+                <span class="received">{{
+                  t()('purchaseDirectoryReceivedOf')
+                    .replace(
+                      '{received}',
+                      format().decimal(receipt.receivedPieces)
+                    )
+                    .replace(
+                      '{ordered}',
+                      format().quantity(line.pieces, line.unit)
+                    )
+                }}</span>
+                <small>{{
+                  t()('purchaseDirectoryLastReceipt').replace(
+                    '{date}',
+                    date(receipt.projectedAt)
+                  )
+                }}</small>
               } @else {
-                <erp-status-label>{{
-                  t()('purchaseDirectoryUnknown')
-                }}</erp-status-label>
+                <span class="muted">{{
+                  t()('purchaseDirectoryNothingReceived')
+                }}</span>
               }
               <a
                 class="button tertiary"
@@ -134,9 +131,6 @@
       </tbody>
     </table>
   </erp-table-scroll>
-  @if (articleStatus(); as status) {
-    <erp-feedback [message]="status.sku + ': ' + t()(status.message)" />
-  }
 </section>
 
 <details class="card">

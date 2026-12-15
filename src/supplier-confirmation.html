@@ -288,6 +288,15 @@
 
 @if (target(); as linked) {
   <section class="card form-width">
+    @if (lineContext(); as about) {
+      <h2 class="line-context">
+        <bdi>{{ about.number ?? t()('purchaseDirectoryUnnumbered') }}</bdi> ·
+        <bdi>{{ about.sku }}</bdi> · <bdi>{{ about.supplier }}</bdi>,
+        <span class="ordered">{{
+          t()('supplierConfirmationOrdered').replace('{ordered}', about.ordered)
+        }}</span>
+      </h2>
+    }
     <form [formGroup]="form" (ngSubmit)="preview()">
       <fieldset [disabled]="!canRead() || busy() || uncertain()">
         <legend>{{ t()('supplierConfirmationEvidence') }}</legend>
