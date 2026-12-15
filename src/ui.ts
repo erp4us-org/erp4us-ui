@@ -1,6 +1,5 @@
 import { Component, inject, input, output } from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
-import { LucideX } from '@lucide/angular';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { Preferences } from './preferences';
 import type { Message } from './messages';
@@ -130,12 +129,11 @@ export class StatusLabel {
 
 @Component({
   selector: 'section[erpContextPanel]',
-  imports: [LucideX],
   host: { '[attr.aria-labelledby]': 'headingId()' },
   template: `<div class="panel-heading">
       <h2 [id]="headingId()">{{ title() }}</h2>
       <button type="button" (click)="dismissed.emit()">
-        <svg lucideX aria-hidden="true"></svg>{{ closeLabel() }}
+        {{ closeLabel() }}
       </button>
     </div>
     <ng-content />`,

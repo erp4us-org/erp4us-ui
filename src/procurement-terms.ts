@@ -10,7 +10,6 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormRecord, ReactiveFormsModule } from '@angular/forms';
-import { LucideArrowRight, LucideRefreshCw, LucideSave } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
 import { BudgetApprovalPanel } from './budget-approval';
 import { BrowserIdentity } from './browser-identity';
@@ -53,9 +52,6 @@ const empty = { supplier_id: '', unit_price: '' };
   selector: 'erp-procurement-terms',
   imports: [
     Feedback,
-    LucideArrowRight,
-    LucideRefreshCw,
-    LucideSave,
     BudgetApprovalPanel,
     PlannedQuotePanel,
     ReactiveFormsModule,
@@ -228,8 +224,7 @@ const empty = { supplier_id: '', unit_price: '' };
               (click)="more(cursor)"
               [disabled]="loadingSuppliers()"
             >
-              <svg lucideArrowRight aria-hidden="true"></svg
-              >{{ t()('morePurchaseSuppliers') }}
+              {{ t()('morePurchaseSuppliers') }}
             </button>
           }
           <button
@@ -237,8 +232,7 @@ const empty = { supplier_id: '', unit_price: '' };
             (click)="save(termsForm)"
             [disabled]="!complete() || !dirty()"
           >
-            <svg lucideSave aria-hidden="true"></svg
-            >{{ t()('savePurchaseTerms') }}
+            {{ t()('savePurchaseTerms') }}
           </button>
         </fieldset>
       </form>
@@ -246,7 +240,6 @@ const empty = { supplier_id: '', unit_price: '' };
     @if (pending(); as save) {
       @if (!busy() && !locked()) {
         <button type="button" (click)="retry()">
-          <svg lucideRefreshCw aria-hidden="true"></svg>
           {{
             t()(
               save.acknowledged
@@ -267,8 +260,7 @@ const empty = { supplier_id: '', unit_price: '' };
         (click)="reload.update((n) => n + 1)"
         [disabled]="busy() || blocksEdits"
       >
-        <svg lucideRefreshCw aria-hidden="true"></svg
-        >{{ t()('reloadPurchaseTerms') }}
+        {{ t()('reloadPurchaseTerms') }}
       </button>
     }
   </section>`,

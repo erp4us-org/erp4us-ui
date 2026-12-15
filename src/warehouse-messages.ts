@@ -73,9 +73,9 @@ export const warehouseEn = {
   locatedStock: 'Reserve stock in a bin',
   locatedCommitment: 'Located stock commitment',
   locatedIntro:
-    'Inventory holds whole EA of one Article in one bin. This does not post a Sales or Manufacturing transaction.',
+    'Reserves whole pieces of one article on one location. Nothing is posted in Sales or Manufacturing.',
   locatedChooseBin: 'Choose an active bin',
-  locatedNoBins: 'No verified active bin is available for this warehouse.',
+  locatedNoBins: 'This warehouse has no active location to reserve from.',
   locatedNoBalance:
     'No balance is recorded for this item in this bin. Inventory can still record a request and its shortage.',
   locatedQuantity: 'Requested quantity (whole EA)',
@@ -83,7 +83,7 @@ export const warehouseEn = {
   locatedSubmit: 'Submit reviewed reservation',
   locatedPartialHint:
     'Inventory holds up to the free stock in this bin at submission and records any shortage. It does not look in other bins.',
-  locatedId: 'Reservation ID',
+  locatedId: 'Reservation number',
   locatedAllocation: 'Recorded allocation',
   locatedAllocated: 'Originally allocated',
   locatedHeld: 'Held at readback',
@@ -101,7 +101,7 @@ export const warehouseEn = {
     'Inventory did not return this reservation operation or record in the selected scope. An older owner may support only the existing stock, placement and movement views.',
   locatedNoReadback:
     'Current hold status is unknown without a saved commitment read.',
-  locatedOwnerDetails: 'Owner commitment details',
+  locatedOwnerDetails: 'Reservation details',
   locatedReason: 'Settlement reason',
   locatedReviewRelease: 'Review release',
   locatedReviewConsume: 'Review consumption',
@@ -116,8 +116,7 @@ export const warehouseEn = {
   warehouseWorkspace: 'Warehouses',
   warehouseIntro:
     'Choose your company and organization in the header, then open a warehouse to check its layout, stock and postings.',
-  warehouseSignIn:
-    'Sign in through Workspace access to read warehouses in your verified scope.',
+  warehouseSignIn: 'Sign in to see the warehouses of your company.',
   warehouseCatalog: 'Warehouse catalog',
   warehouseGoalExample: 'Find warehouses CENTRAL',
   warehouseStatus: 'Status',
@@ -127,23 +126,23 @@ export const warehouseEn = {
   warehouseFilter: 'Filter this page by name or code',
   warehouseEmpty: 'No warehouse layouts in this selection.',
   warehouseNoMatch: 'No matching warehouse on this page.',
-  warehouseExactId: 'Known Inventory warehouse UUID',
+  warehouseExactId: 'Warehouse number',
   warehouseId: 'Warehouse ID',
   warehouseNoCatalogGrant:
-    'Your scope does not grant catalog access. Open a known warehouse directly.',
+    'Your role cannot list the warehouses. Ask an administrator for access.',
   warehouseOpen: 'Open warehouse',
   warehouseLegacy:
-    'This Inventory owner does not expose the warehouse catalog. The older stock threshold, where enabled, is a separate read.',
+    'This installation cannot list its warehouses yet. Ask your operator to update the warehouse service.',
   warehouseNoLayout:
-    'No layout was returned for this warehouse. It may be unconfigured, or this owner may not support layouts.',
+    'This warehouse has no locations yet. Add its first location below.',
   warehouseMissing:
-    'Inventory did not return this resource. The reference may be missing or the owner may not support this operation.',
+    'This warehouse or record was not found. Check the code and try again.',
   warehouseReadFailed:
-    'Inventory returned no usable result. Refresh Inventory to try the read again.',
+    'The warehouse could not be read right now. Reload the view to try again.',
   warehouseInvalid:
     'Check the identifiers and fields. Use an uppercase code and enter names without surrounding whitespace.',
   warehouseConflict:
-    'Inventory reported a conflict, such as a changed layout revision, duplicate code or ineligible stock or location. Review the refreshed evidence before trying a new change.',
+    'Someone changed this warehouse in the meantime, or the code is already used. Check the reloaded view before trying again.',
   warehouseStale:
     'The layout changed while loading its locations. Refresh Inventory before editing or moving stock.',
   warehouseRefresh: 'Reload view',
@@ -157,20 +156,19 @@ export const warehouseEn = {
   warehouseName: 'Name',
   warehouseActive: 'Active',
   warehouseInactive: 'Inactive',
-  warehouseAdoptId: 'Existing warehouse UUID (optional)',
-  warehouseAdoptExisting: 'Link an existing Inventory warehouse',
+  warehouseAdoptId: 'Existing warehouse number (optional)',
+  warehouseAdoptExisting: 'Use an existing warehouse',
   warehouseAdoptHint:
-    'Leave the UUID blank to create a warehouse. Enter an existing scoped Inventory UUID to adopt it. GENERAL starts without stock; adoption does not place stock.',
-  warehouseAdopted: 'Linked to existing Inventory warehouse',
+    'Leave the number empty to create a new warehouse. A new warehouse starts without stock; using an existing one does not move stock.',
+  warehouseAdopted: 'Linked to the existing warehouse',
   warehouseParent: 'Parent location',
   warehouseRoot: 'Top level',
   warehouseLayout: 'Layout and locations',
   warehouseLayoutRevision: 'Layout revision',
   warehouseSave: 'Save layout change',
-  warehouseSaved:
-    'Inventory saved the layout change and returned it on readback.',
+  warehouseSaved: 'The layout change is saved.',
   warehouseLayoutUnconfirmed:
-    'The layout change could not be confirmed. Inspect the refreshed record by code or ID before making another change.',
+    'It is not confirmed whether the layout change was saved. Reload the view before changing it again.',
   warehouseCancel: 'Cancel',
   warehouseStockArticle: 'Article',
   warehouseStockActions: 'Actions',
@@ -185,21 +183,20 @@ export const warehouseEn = {
   locatedChooseRow: 'Choose Reserve on a stock row to reserve from that bin.',
   warehouseStock: 'Recorded stock',
   warehouseStockMeaning:
-    'Only free stock in the unlocated pool is eligible for legacy allocation. Located free stock is outside that pool. Expected receipts are excluded.',
-  warehouseSku: 'Exact item SKU',
+    'Free stock that is not on a location can be reserved for orders. Stock on locations and expected receipts are not included.',
+  warehouseSku: 'Article number',
   warehouseLocation: 'Location',
   warehouseAllLocations: 'Entire warehouse',
-  warehousePool: 'Unlocated warehouse pool',
+  warehousePool: 'Not on a location',
   warehouseFree: 'Free',
   warehouseTotal: 'Warehouse total',
   warehouseStockMissing:
-    'No stock evidence was returned for this reference. The warehouse or item may be unknown, or this owner may not support stock reads.',
-  warehouseNoBalance:
-    'No balance evidence for this selection. The quantities are unknown.',
+    'No stock was found for this selection. The warehouse or article may not exist.',
+  warehouseNoBalance: 'No stock is recorded for this selection.',
   warehouseJournal: 'Movement journal',
-  warehouseJournalDetails: 'Actor and record IDs',
+  warehouseJournalDetails: 'Who and which records',
   warehouseJournalMeaning:
-    'Posted movements only, newest first. Internal moves show the quantity moved and zero warehouse change. The journal does not reconstruct holds or availability.',
+    'Posted movements, newest first. Moves inside the warehouse show the quantity moved and leave the warehouse total unchanged.',
   warehouseNoMovements: 'No posted movements on this page.',
   warehouseOpening: 'Opening balance',
   warehouseReceipt: 'Purchase receipt',
@@ -208,11 +205,11 @@ export const warehouseEn = {
   warehousePlacement: 'Placement',
   warehouseTransfer: 'Transfer between locations',
   warehouseReverse: 'Reverse the full transfer',
-  warehouseActor: 'Recorded actor',
+  warehouseActor: 'Posted by',
   warehouseDelta: 'Warehouse change',
   warehouseSource: 'From',
   warehouseDestination: 'To',
-  warehouseNoEndpoint: 'No warehouse endpoint',
+  warehouseNoEndpoint: 'Outside the warehouse',
   warehouseMovementId: 'Movement ID',
   warehouseReceiptId: 'Receipt ID',
   warehousePlanId: 'Plan ID',
@@ -228,16 +225,16 @@ export const warehouseEn = {
   warehouseQuantity: 'Quantity (whole EA)',
   warehouseChooseLocation: 'Select a location',
   warehouseMoveHint:
-    'Read stock for the entire warehouse and check the source’s free quantity before reviewing a move. Inventory checks the layout revision and current stock when you post.',
+    'Check the free quantity at the source before you review a move. The stock is checked again when you post.',
   warehouseMoveEvidence:
-    'Choose distinct active endpoints, enter a valid quantity and any required reference or reason. The source must have enough verified physical and free stock in the warehouse read.',
+    'Choose two different active locations, a quantity and, where asked, a reference or reason. The source needs enough free stock.',
   warehouseReview: 'Review movement',
   warehouseSelectReversal: 'Prepare full reversal',
   warehousePost: 'Post reviewed movement',
   warehousePosted:
-    'Inventory acknowledged the posting. Stock and the journal are read again below where granted.',
+    'The movement is posted. Stock and the journal below are up to date.',
   warehouseReplayed:
-    'Inventory confirmed the original posting on exact replay. Stock and the journal are read again where granted.',
+    'The movement had already been posted; nothing was posted twice.',
   warehouseMoveUncertain:
     'Inventory did not confirm the posting. Keep this review open and replay the exact movement to resolve it.',
   warehouseReplayHint:
@@ -320,10 +317,9 @@ export const warehouseDe: typeof warehouseEn = {
   locatedStock: 'Bestand am Lagerplatz reservieren',
   locatedCommitment: 'Bestandszusage am Lagerplatz',
   locatedIntro:
-    'Inventory reserviert ganze Stück eines Artikels an einem Lagerplatz. Vertrieb und Fertigung werden dadurch nicht gebucht.',
+    'Reserviert ganze Stück eines Artikels auf einem Lagerplatz. In Verkauf und Fertigung wird nichts gebucht.',
   locatedChooseBin: 'Aktiven Lagerplatz wählen',
-  locatedNoBins:
-    'Für dieses Lager ist kein bestätigter aktiver Lagerplatz verfügbar.',
+  locatedNoBins: 'Dieses Lager hat keinen aktiven Lagerplatz zum Reservieren.',
   locatedNoBalance:
     'Für diesen Artikel ist am Lagerplatz kein Bestand erfasst. Inventory kann den Bedarf dennoch mit seiner Fehlmenge erfassen.',
   locatedQuantity: 'Angeforderte Menge (ganze Stück, EA)',
@@ -331,7 +327,7 @@ export const warehouseDe: typeof warehouseEn = {
   locatedSubmit: 'Geprüfte Reservierung senden',
   locatedPartialHint:
     'Inventory reserviert bei der Buchung höchstens den freien Bestand an diesem Lagerplatz und erfasst die Fehlmenge. Andere Lagerplätze werden nicht herangezogen.',
-  locatedId: 'Reservierungs-ID',
+  locatedId: 'Reservierungsnummer',
   locatedAllocation: 'Erfasste Zuteilung',
   locatedAllocated: 'Ursprünglich zugeteilt',
   locatedHeld: 'Beim Nachlesen gebunden',
@@ -351,7 +347,7 @@ export const warehouseDe: typeof warehouseEn = {
     'Inventory liefert diese Reservierungsfunktion oder diesen Datensatz im gewählten Bereich nicht. Ältere Versionen unterstützen gegebenenfalls nur Bestand, Einlagerung und Bewegungen.',
   locatedNoReadback:
     'Ohne gespeicherte Bestandszusage ist der aktuelle Reservierungsstatus unbekannt.',
-  locatedOwnerDetails: 'Details der Bestandszusage von Inventory',
+  locatedOwnerDetails: 'Reservierungsdetails',
   locatedReason: 'Abschlussgrund',
   locatedReviewRelease: 'Freigabe prüfen',
   locatedReviewConsume: 'Verbrauch prüfen',
@@ -366,8 +362,7 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseWorkspace: 'Lagerverwaltung',
   warehouseIntro:
     'Wählen Sie Firma und Organisation in der Kopfzeile. Öffnen Sie dann ein Lager für Struktur, Bestand und Buchungen.',
-  warehouseSignIn:
-    'Melden Sie sich über den Workspace-Zugang an, um Lager im bestätigten Bereich zu lesen.',
+  warehouseSignIn: 'Melden Sie sich an, um die Lager Ihrer Firma zu sehen.',
   warehouseCatalog: 'Lagerverzeichnis',
   warehouseGoalExample: 'Lager finden CENTRAL',
   warehouseStatus: 'Status',
@@ -377,23 +372,23 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseFilter: 'Diese Seite nach Name oder Code filtern',
   warehouseEmpty: 'Keine Lagereinrichtungen in dieser Auswahl.',
   warehouseNoMatch: 'Kein passendes Lager auf dieser Seite.',
-  warehouseExactId: 'Bekannte Lager-UUID aus Inventory',
+  warehouseExactId: 'Lagernummer',
   warehouseId: 'Lager-ID',
   warehouseNoCatalogGrant:
-    'Für das Verzeichnis fehlt die Berechtigung. Ein bekanntes Lager kann direkt geöffnet werden.',
+    'Ihre Rolle darf die Lager nicht auflisten. Bitten Sie die Administration um Zugriff.',
   warehouseOpen: 'Lager öffnen',
   warehouseLegacy:
-    'Dieser Inventory-Dienst bietet kein Lagerverzeichnis an. Die ältere Bestandsgrenze ist, sofern aktiviert, eine separate Abfrage.',
+    'Diese Installation kann ihre Lager noch nicht auflisten. Bitten Sie den Betrieb, den Lagerdienst zu aktualisieren.',
   warehouseNoLayout:
-    'Für dieses Lager wurde keine Struktur geliefert. Das Lager ist möglicherweise nicht eingerichtet oder der Dienst unterstützt keine Lagerstruktur.',
+    'Dieses Lager hat noch keine Lagerplätze. Legen Sie unten den ersten an.',
   warehouseMissing:
-    'Inventory hat diese Ressource nicht geliefert. Die Referenz fehlt möglicherweise oder der Dienst unterstützt den Vorgang nicht.',
+    'Dieses Lager oder dieser Eintrag wurde nicht gefunden. Prüfen Sie den Code und versuchen Sie es erneut.',
   warehouseReadFailed:
-    'Inventory hat kein verwendbares Ergebnis geliefert. Aktualisieren Sie die Daten, um erneut zu lesen.',
+    'Das Lager konnte gerade nicht gelesen werden. Laden Sie die Ansicht neu, um es erneut zu versuchen.',
   warehouseInvalid:
     'Prüfen Sie Kennungen und Felder. Verwenden Sie einen Großbuchstabencode und Namen ohne Leerzeichen am Rand.',
   warehouseConflict:
-    'Inventory meldet einen Konflikt, etwa eine geänderte Strukturrevision, einen doppelten Code oder ungeeigneten Bestand oder Lagerplatz. Prüfen Sie die aktualisierten Daten vor einer neuen Änderung.',
+    'Jemand hat dieses Lager inzwischen geändert, oder der Code ist schon vergeben. Prüfen Sie die neu geladene Ansicht, bevor Sie es erneut versuchen.',
   warehouseStale:
     'Die Lagerstruktur hat sich beim Laden der Plätze geändert. Aktualisieren Sie die Daten vor einer Änderung oder Umbuchung.',
   warehouseRefresh: 'Ansicht neu laden',
@@ -407,20 +402,19 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseName: 'Name',
   warehouseActive: 'Aktiv',
   warehouseInactive: 'Inaktiv',
-  warehouseAdoptId: 'Vorhandene Lager-UUID (optional)',
-  warehouseAdoptExisting: 'Vorhandenes Inventory-Lager verknüpfen',
+  warehouseAdoptId: 'Vorhandene Lagernummer (optional)',
+  warehouseAdoptExisting: 'Vorhandenes Lager verwenden',
   warehouseAdoptHint:
-    'Lassen Sie die UUID für ein neues Lager leer. Geben Sie zur Übernahme die vorhandene Inventory-UUID im gewählten Bereich an. GENERAL startet ohne Bestand; die Übernahme lagert nichts ein.',
-  warehouseAdopted: 'Mit vorhandenem Inventory-Lager verknüpft',
+    'Lassen Sie die Nummer leer, um ein neues Lager anzulegen. Ein neues Lager beginnt ohne Bestand; ein vorhandenes zu verwenden bewegt keinen Bestand.',
+  warehouseAdopted: 'Mit dem vorhandenen Lager verknüpft',
   warehouseParent: 'Übergeordneter Platz',
   warehouseRoot: 'Oberste Ebene',
   warehouseLayout: 'Struktur und Lagerplätze',
   warehouseLayoutRevision: 'Strukturrevision',
   warehouseSave: 'Strukturänderung speichern',
-  warehouseSaved:
-    'Inventory hat die Strukturänderung gespeichert und beim erneuten Lesen geliefert.',
+  warehouseSaved: 'Die Änderung am Lageraufbau ist gespeichert.',
   warehouseLayoutUnconfirmed:
-    'Die Strukturänderung konnte nicht bestätigt werden. Prüfen Sie den aktualisierten Eintrag anhand von Code oder ID vor einer neuen Änderung.',
+    'Es ist nicht bestätigt, ob die Änderung am Lageraufbau gespeichert wurde. Laden Sie die Ansicht neu, bevor Sie sie erneut ändern.',
   warehouseCancel: 'Abbrechen',
   warehouseStockArticle: 'Artikel',
   warehouseStockActions: 'Aktionen',
@@ -436,21 +430,20 @@ export const warehouseDe: typeof warehouseEn = {
     'Wählen Sie „Reservieren“ in einer Bestandszeile, um von diesem Lagerplatz zu reservieren.',
   warehouseStock: 'Erfasster Bestand',
   warehouseStockMeaning:
-    'Nur freier Bestand im Lagerpool ohne Platzzuordnung ist für bestehende Reservierungen nutzbar. Freier Bestand auf einem Lagerplatz gehört nicht dazu. Erwartete Eingänge sind ausgeschlossen.',
-  warehouseSku: 'Exakte Artikelnummer (SKU)',
+    'Freier Bestand ohne Lagerplatz kann für Aufträge reserviert werden. Bestand auf Lagerplätzen und erwartete Zugänge zählen nicht dazu.',
+  warehouseSku: 'Artikelnummer',
   warehouseLocation: 'Lagerplatz',
   warehouseAllLocations: 'Gesamtes Lager',
-  warehousePool: 'Lagerpool ohne Platzzuordnung',
+  warehousePool: 'Ohne Lagerplatz',
   warehouseFree: 'Frei',
   warehouseTotal: 'Lagergesamtbestand',
   warehouseStockMissing:
-    'Kein Bestandsnachweis für diese Referenz. Lager oder Artikel sind möglicherweise unbekannt oder der Dienst unterstützt die Abfrage nicht.',
-  warehouseNoBalance:
-    'Kein Bestandsnachweis für diese Auswahl. Die Mengen sind unbekannt.',
+    'Für diese Auswahl wurde kein Bestand gefunden. Das Lager oder der Artikel existiert womöglich nicht.',
+  warehouseNoBalance: 'Für diese Auswahl ist kein Bestand erfasst.',
   warehouseJournal: 'Bewegungsjournal',
-  warehouseJournalDetails: 'Akteur und Datensatz-IDs',
+  warehouseJournalDetails: 'Wer und welche Belege',
   warehouseJournalMeaning:
-    'Gebuchte Bewegungen, neueste zuerst. Interne Bewegungen zeigen die umgelagerte Menge und eine Lageränderung von null. Das Journal ermittelt keine Bindungen oder Verfügbarkeit.',
+    'Gebuchte Bewegungen, neueste zuerst. Umlagerungen innerhalb des Lagers zeigen die bewegte Menge und ändern die Lagersumme nicht.',
   warehouseNoMovements: 'Keine gebuchten Bewegungen auf dieser Seite.',
   warehouseOpening: 'Anfangsbestand',
   warehouseReceipt: 'Einkaufswareneingang',
@@ -459,11 +452,11 @@ export const warehouseDe: typeof warehouseEn = {
   warehousePlacement: 'Ein- oder Rücklagerung',
   warehouseTransfer: 'Zwischen Lagerplätzen umlagern',
   warehouseReverse: 'Umlagerung vollständig stornieren',
-  warehouseActor: 'Erfasster Akteur',
+  warehouseActor: 'Gebucht von',
   warehouseDelta: 'Lageränderung',
   warehouseSource: 'Von',
   warehouseDestination: 'Nach',
-  warehouseNoEndpoint: 'Keine Lagergegenstelle',
+  warehouseNoEndpoint: 'Außerhalb des Lagers',
   warehouseMovementId: 'Bewegungs-ID',
   warehouseReceiptId: 'Wareneingangs-ID',
   warehousePlanId: 'Plan-ID',
@@ -479,16 +472,16 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseQuantity: 'Menge (ganze Stück, EA)',
   warehouseChooseLocation: 'Lagerplatz auswählen',
   warehouseMoveHint:
-    'Lesen Sie den Bestand des gesamten Lagers und prüfen Sie die freie Menge an der Quelle. Inventory prüft beim Buchen die Strukturrevision und den aktuellen Bestand.',
+    'Prüfen Sie die freie Menge am Ausgangsort, bevor Sie eine Umlagerung prüfen. Der Bestand wird beim Buchen erneut geprüft.',
   warehouseMoveEvidence:
-    'Wählen Sie unterschiedliche aktive Endpunkte und geben Sie eine gültige Menge sowie nötige Referenz oder Grund an. Die Quelle benötigt genügend nachgewiesenen physischen und freien Bestand.',
+    'Wählen Sie zwei verschiedene aktive Lagerplätze, eine Menge und, wo verlangt, eine Referenz oder einen Grund. Am Ausgangsort muss genug freier Bestand sein.',
   warehouseReview: 'Bewegung prüfen',
   warehouseSelectReversal: 'Vollständige Stornierung vorbereiten',
   warehousePost: 'Geprüfte Bewegung buchen',
   warehousePosted:
-    'Inventory hat die Buchung bestätigt. Bestand und Journal werden mit entsprechender Berechtigung erneut gelesen.',
+    'Die Bewegung ist gebucht. Bestand und Journal unten sind aktuell.',
   warehouseReplayed:
-    'Inventory hat die ursprüngliche Buchung bei exakter Wiederholung bestätigt. Bestand und Journal werden mit entsprechender Berechtigung erneut gelesen.',
+    'Die Bewegung war bereits gebucht; nichts wurde doppelt gebucht.',
   warehouseMoveUncertain:
     'Inventory hat die Buchung nicht bestätigt. Lassen Sie die Prüfung geöffnet und wiederholen Sie exakt dieselbe Bewegung.',
   warehouseReplayHint:

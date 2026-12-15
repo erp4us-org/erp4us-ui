@@ -7,7 +7,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { LucideCloudUpload, LucideFolderOpen } from '@lucide/angular';
+import { LucideCloudUpload } from '@lucide/angular';
 import { uploadAccept } from './document-types';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -16,7 +16,7 @@ import { Preferences } from './preferences';
 // the picker button keeps the zone fully usable by keyboard.
 @Component({
   selector: 'erp-document-drop-zone',
-  imports: [LucideCloudUpload, LucideFolderOpen],
+  imports: [LucideCloudUpload],
   template: `
     <div
       class="drop-zone"
@@ -46,7 +46,7 @@ import { Preferences } from './preferences';
         [attr.aria-describedby]="fieldId() + '-hint'"
         (click)="picker.click()"
       >
-        <svg lucideFolderOpen aria-hidden="true"></svg>{{ t()(action()) }}
+        {{ t()(action()) }}
       </button>
     </div>
   `,

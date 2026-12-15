@@ -8,7 +8,6 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { LucidePackagePlus, LucideRefreshCw } from '@lucide/angular';
 import { observedTime } from './administration-format';
 import { ArticleApi } from './article-api';
 import type { MeasuredCompletion } from './measured-definition-api';
@@ -40,7 +39,7 @@ const failures = {
 // the committed posting and the exact KG balances it affects.
 @Component({
   selector: 'erp-measured-posting',
-  imports: [Feedback, LucidePackagePlus, LucideRefreshCw, TableScroll],
+  imports: [Feedback, TableScroll],
   template: `
     @if (canRead()) {
       <section class="posting" aria-labelledby="measured-posting-title">
@@ -98,8 +97,7 @@ const failures = {
             [disabled]="busy()"
             (click)="post()"
           >
-            <svg lucidePackagePlus aria-hidden="true"></svg
-            >{{ t()('measuredPostingPost') }}
+            {{ t()('measuredPostingPost') }}
           </button>
         }
         <erp-feedback
@@ -108,8 +106,7 @@ const failures = {
         />
         @if (!posting() && message() === 'measuredPostingUnknown') {
           <button type="button" [disabled]="busy()" (click)="refresh()">
-            <svg lucideRefreshCw aria-hidden="true"></svg
-            >{{ t()('measuredPostingRefresh') }}
+            {{ t()('measuredPostingRefresh') }}
           </button>
         }
         @if (balances().length) {

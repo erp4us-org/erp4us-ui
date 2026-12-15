@@ -35,11 +35,9 @@
     <p>{{ t()('quoteIntro') }}</p>
     <div class="actions">
       <button type="button" (click)="load(samplePack)">
-        <svg lucideCornerDownLeft aria-hidden="true"></svg>
         {{ t()('quotePackExample') }}
       </button>
       <button type="button" (click)="load(sampleService)">
-        <svg lucideCornerDownLeft aria-hidden="true"></svg>
         {{ t()('quoteServiceExample') }}
       </button>
     </div>
@@ -275,7 +273,6 @@
                 review(reviewedSave ? 'half-up-save' : 'policy-versioned')
               "
             >
-              <svg lucideCalculator aria-hidden="true"></svg>
               {{
                 t()(
                   reviewedSave
@@ -291,12 +288,10 @@
             primary !== 'configured-units'
           ) {
             <button type="button" (click)="review('configured-units')">
-              <svg lucideCalculator aria-hidden="true"></svg>
               {{ t()('supplierQuoteConfiguredPreview') }}
             </button>
           }
           <button type="submit" class="primary">
-            <svg lucideCalculator aria-hidden="true"></svg>
             {{
               t()(
                 primary === 'configured-units'
@@ -337,7 +332,6 @@
       <p>{{ t()('supplierQuotePendingId') }}: {{ pending.id }}</p>
       @if (owner.canRetry()) {
         <button type="button" [disabled]="owner.busy()" (click)="owner.save()">
-          <svg lucideSave aria-hidden="true"></svg>
           {{ t()('supplierQuoteRetry') }}
         </button>
       }
@@ -347,7 +341,6 @@
           [disabled]="owner.busy()"
           (click)="read(pending.id, pending.view)"
         >
-          <svg lucideSearch aria-hidden="true"></svg>
           {{ t()('supplierQuoteCheckPending') }}
         </button>
       }
@@ -385,7 +378,6 @@
         />
         @if (saved && saved.view !== 'configured-units' && owner.canRead()) {
           <a [routerLink]="[quoteRoute, saved.id]" [queryParams]="scopeQuery()">
-            <svg lucideArrowUpRight aria-hidden="true"></svg>
             {{ t()('supplierQuoteOpenSaved') }}
           </a>
         }
@@ -402,7 +394,6 @@
             [disabled]="owner.busy()"
             (click)="save()"
           >
-            <svg lucideSave aria-hidden="true"></svg>
             {{
               t()(
                 review.view === 'configured-units'
@@ -437,7 +428,6 @@
         }
         <div class="actions">
           <button type="submit" [disabled]="owner.busy()">
-            <svg lucideSearch aria-hidden="true"></svg>
             {{ t()('supplierQuoteRead') }}
           </button>
           <button
@@ -445,7 +435,6 @@
             [disabled]="owner.busy()"
             (click)="read(draftId.value.trim(), 'policy-versioned')"
           >
-            <svg lucideSearch aria-hidden="true"></svg>
             {{ t()('supplierQuotePolicyRead') }}
           </button>
           @if (owner.configuredUnitsEnabled()) {
@@ -454,7 +443,6 @@
               [disabled]="owner.busy()"
               (click)="read(draftId.value.trim(), 'configured-units')"
             >
-              <svg lucideSearch aria-hidden="true"></svg>
               {{ t()('supplierQuoteConfiguredRead') }}
             </button>
           }

@@ -258,13 +258,13 @@ test('real OIDC: platform monitor sees actual application health', async ({
   await expect(consumers.getByRole('row')).toHaveCount(4);
   await expect(consumers).not.toContainText('No current observation');
   await expect(
-    messaging.getByRole('heading', { name: 'Article Relay heartbeat' }),
+    messaging.getByRole('heading', { name: 'Article changes to other areas' }),
   ).toBeVisible();
   await expect(
-    messaging.getByText('Heartbeat received recently', { exact: true }),
+    messaging.getByText('Reported recently', { exact: true }),
   ).toBeVisible({ timeout: 20000 });
   await expect(
-    messaging.getByText('Seconds since last receipt', { exact: true }),
+    messaging.getByText('Seconds since the last report', { exact: true }),
   ).toBeVisible();
 });
 

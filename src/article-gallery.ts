@@ -12,17 +12,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import {
-  LucideArrowDown,
-  LucideArrowUp,
-  LucideClipboardCheck,
-  LucideImagePlus,
-  LucidePencil,
-  LucideRefreshCw,
-  LucideStar,
-  LucideTrash2,
-  LucideX,
-} from '@lucide/angular';
 import { ArticleApi, type Article } from './article-api';
 import {
   articleImageRead,
@@ -38,21 +27,7 @@ import { Feedback, StatusLabel } from './ui';
 
 @Component({
   selector: 'erp-article-gallery',
-  imports: [
-    ArticlePimReview,
-    Feedback,
-    ReactiveFormsModule,
-    StatusLabel,
-    LucideArrowDown,
-    LucideArrowUp,
-    LucideClipboardCheck,
-    LucideImagePlus,
-    LucidePencil,
-    LucideRefreshCw,
-    LucideStar,
-    LucideTrash2,
-    LucideX,
-  ],
+  imports: [ArticlePimReview, Feedback, ReactiveFormsModule, StatusLabel],
   templateUrl: './article-gallery.html',
   styles: `
     img {

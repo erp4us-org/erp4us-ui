@@ -15,9 +15,7 @@ import {
   LucideClipboardList,
   LucideFiles,
   LucideTruck,
-  LucideFileText,
   LucidePackageCheck,
-  LucideRefreshCw,
   LucideBan,
   LucideCalendarCheck,
   LucideWrench,
@@ -82,9 +80,6 @@ type ReadResult =
     HlmButtonImports,
     BusinessDocuments,
     Feedback,
-    LucideFileText,
-    LucidePackageCheck,
-    LucideRefreshCw,
     PageHeading,
     RecordLayout,
     TaskNavigator,
@@ -92,7 +87,6 @@ type ReadResult =
     PartialFulfillment,
     OrderRemainder,
     DeliveryDateProposal,
-    LucideCalendarCheck,
     OrderServices,
     ProcessStrip,
     RouterLink,
@@ -126,7 +120,6 @@ type ReadResult =
       }
       @if (status === 'salesOrderUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="retryRead()">
-          <svg lucideRefreshCw aria-hidden="true"></svg>
           {{ t()('salesRetryOrder') }}
         </button>
       }
@@ -233,8 +226,7 @@ type ReadResult =
                 (click)="openPdf(saved.id)"
                 [disabled]="pdfBusy()"
               >
-                <svg lucideFileText aria-hidden="true"></svg
-                >{{ t()('salesOrderOpenPdf') }}
+                {{ t()('salesOrderOpenPdf') }}
               </button>
             </div>
             <erp-feedback
@@ -256,8 +248,7 @@ type ReadResult =
                 [attr.aria-expanded]="deliveryOpen()"
                 (click)="deliveryOpen.set(!deliveryOpen())"
               >
-                <svg lucideCalendarCheck aria-hidden="true"></svg
-                >{{ t()('deliveryPropose') }}
+                {{ t()('deliveryPropose') }}
               </button>
             </div>
             @if (deliveryOpen()) {
@@ -290,7 +281,6 @@ type ReadResult =
                 class="inline-flex items-center gap-2"
                 [routerLink]="allocation"
                 [queryParams]="allocationScope()"
-                ><svg lucidePackageCheck aria-hidden="true"></svg
                 >{{ t()('admissionTitle') }}</a
               >
             </p>

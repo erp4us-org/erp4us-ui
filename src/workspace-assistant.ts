@@ -11,7 +11,6 @@ import {
   untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideTrash2, LucideX } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { checkImport } from './master-data-import-api';
 import type { Message } from './messages';
@@ -111,8 +110,6 @@ export function rephrase(
   selector: 'erp-workspace-assistant',
   imports: [
     AssistantTable,
-    LucideTrash2,
-    LucideX,
     RouterLink,
     WorkspaceDocumentSources,
     WorkspaceProposal,
@@ -123,13 +120,11 @@ export function rephrase(
         <div class="actions">
           @if (pending()) {
             <button type="button" (click)="cancel(); focusPrompt.emit()">
-              <svg lucideX aria-hidden="true"></svg>
               {{ t()('assistantCancel') }}
             </button>
           }
           @if (pending() || turns().length) {
             <button type="button" (click)="clear(); cleared.emit()">
-              <svg lucideTrash2 aria-hidden="true"></svg>
               {{ t()('assistantClear') }}
             </button>
           }

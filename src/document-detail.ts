@@ -18,18 +18,6 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import {
-  LucideCheck,
-  LucideDownload,
-  LucideEye,
-  LucideHistory,
-  LucideLink,
-  LucidePencil,
-  LucidePlus,
-  LucideRefreshCw,
-  LucideUnlink,
-  LucideX,
-} from '@lucide/angular';
 import { ArticleApi, type Article } from './article-api';
 import { BomArticlePicker } from './bom-article-picker';
 import { documentFormat, subjectLabel, subjectType } from './document-types';
@@ -114,16 +102,6 @@ const auditOutcomes: Record<string, Message> = {
     ReactiveFormsModule,
     RouterLink,
     StatusLabel,
-    LucideCheck,
-    LucideDownload,
-    LucideEye,
-    LucideHistory,
-    LucideLink,
-    LucidePencil,
-    LucidePlus,
-    LucideRefreshCw,
-    LucideUnlink,
-    LucideX,
   ],
   templateUrl: './document-detail.html',
   styles: `

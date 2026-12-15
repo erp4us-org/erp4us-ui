@@ -10,7 +10,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormRecord, ReactiveFormsModule } from '@angular/forms';
-import { LucidePlus, LucideSave, LucideSearch } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
   kgText,
@@ -59,9 +58,6 @@ const readMessages = {
   selector: 'erp-measured-run',
   imports: [
     Feedback,
-    LucidePlus,
-    LucideSave,
-    LucideSearch,
     MeasuredPostingPanel,
     PartialWarehousePicker,
     ReactiveFormsModule,
@@ -120,8 +116,7 @@ const readMessages = {
           aria-describedby="measured-run-permanent"
           [disabled]="busy()"
         >
-          <svg lucideSave aria-hidden="true"></svg
-          >{{ t()('measuredRunRecord') }}
+          {{ t()('measuredRunRecord') }}
         </button>
         <erp-feedback
           [tone]="message() === 'measuredRunRecording' ? 'neutral' : 'error'"
@@ -135,7 +130,7 @@ const readMessages = {
         <span class="technical">{{ run.runId }}</span>
       </p>
       <button type="button" (click)="restart()">
-        <svg lucidePlus aria-hidden="true"></svg>{{ t()('measuredRunNew') }}
+        {{ t()('measuredRunNew') }}
       </button>
     }
     <form class="measured-read" (submit)="$event.preventDefault(); read()">
@@ -151,7 +146,7 @@ const readMessages = {
         />
       </div>
       <button type="submit" [disabled]="busy()">
-        <svg lucideSearch aria-hidden="true"></svg>{{ t()('measuredRunRead') }}
+        {{ t()('measuredRunRead') }}
       </button>
     </form>
     <erp-feedback

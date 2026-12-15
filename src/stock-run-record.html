@@ -79,8 +79,7 @@
         </fieldset>
         <div class="actions">
           <button type="submit">
-            <svg lucideClipboardCheck aria-hidden="true"></svg
-            >{{ t()('stockRunReview') }}
+            {{ t()('stockRunReview') }}
           </button>
         </div>
       </form>
@@ -103,21 +102,17 @@
       <div class="actions">
         @if (!locked()) {
           <button type="button" [disabled]="busy()" (click)="edit()">
-            <svg lucidePencil aria-hidden="true"></svg>{{ t()('stockRunEdit') }}
+            {{ t()('stockRunEdit') }}
           </button>
         }
         @if ((!locked() || uncertain()) && !different()) {
           <button type="button" [disabled]="busy()" (click)="submit(true)">
-            <svg lucideCheck aria-hidden="true"></svg
-            >{{
-              t()(uncertain() ? 'stockRunReplay' : 'stockRunRecordReviewed')
-            }}
+            {{ t()(uncertain() ? 'stockRunReplay' : 'stockRunRecordReviewed') }}
           </button>
         }
         @if (notice() && !different()) {
           <button type="button" [disabled]="busy()" (click)="submit(false)">
-            <svg lucideRefreshCw aria-hidden="true"></svg
-            >{{ t()('stockRunReadAgain') }}
+            {{ t()('stockRunReadAgain') }}
           </button>
         }
       </div>
@@ -135,6 +130,6 @@
     [message]="t()('message' in result ? result.message : 'stockRunIneligible')"
   />
   <button type="button" (click)="basis.reload()">
-    <svg lucideRefreshCw aria-hidden="true"></svg>{{ t()('bomReadAgain') }}
+    {{ t()('bomReadAgain') }}
   </button>
 }

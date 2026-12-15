@@ -9,7 +9,6 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { LucideCalendarCheck, LucideRefreshCw } from '@lucide/angular';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { ArticleApi } from './article-api';
 import {
@@ -47,7 +46,7 @@ export type DeliveryQuestion =
  * person can take the date over with "Use this date"; the page saves it. */
 @Component({
   selector: 'erp-delivery-date-proposal',
-  imports: [Feedback, HlmButtonImports, LucideCalendarCheck, LucideRefreshCw],
+  imports: [Feedback, HlmButtonImports],
   template: `
     <section
       class="mt-3 grid min-w-0 justify-items-start gap-3 rounded-md border p-3"
@@ -66,8 +65,7 @@ export type DeliveryQuestion =
         @case ('failed') {
           <erp-feedback tone="error" [message]="t()(failure())" />
           <button hlmBtn variant="outline" type="button" (click)="load()">
-            <svg lucideRefreshCw aria-hidden="true"></svg
-            >{{ t()('deliveryRetry') }}
+            {{ t()('deliveryRetry') }}
           </button>
         }
         @case ('ok') {
@@ -131,8 +129,7 @@ export type DeliveryQuestion =
                 [disabled]="saving()"
                 (click)="use.emit(date)"
               >
-                <svg lucideCalendarCheck aria-hidden="true"></svg
-                >{{ t()('deliveryUse') }}
+                {{ t()('deliveryUse') }}
               </button>
             }
           }

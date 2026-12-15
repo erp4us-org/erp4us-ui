@@ -24,8 +24,7 @@
           (click)="discover()"
           [disabled]="!!state.busy"
         >
-          <svg lucideSearch aria-hidden="true"></svg
-          >{{ t()('receiptDiscover') }}
+          {{ t()('receiptDiscover') }}
         </button>
       }
       @if (state.lines.length) {
@@ -89,7 +88,6 @@
             [routerLink]="link"
             [queryParams]="checkpointScope()"
           >
-            <svg lucideClipboardList aria-hidden="true"></svg>
             {{ t()('receiptOpenCheckpoint') }}
           </a>
         }
@@ -121,7 +119,6 @@
                     (click)="retry()"
                     [disabled]="!!state.busy"
                   >
-                    <svg lucideRefreshCw aria-hidden="true"></svg>
                     {{
                       rt()(
                         attempt.kind === 'prepare'
@@ -155,8 +152,7 @@
                 (click)="confirm()"
                 [disabled]="!!state.busy"
               >
-                <svg lucideCheck aria-hidden="true"></svg
-                >{{ t()('receiptConfirm') }}
+                {{ t()('receiptConfirm') }}
               </button>
             </section>
           } @else if (
@@ -192,7 +188,6 @@
               (click)="prepare()"
               [disabled]="!!state.busy || !validPieces(state.draft)"
             >
-              <svg lucideClipboardList aria-hidden="true"></svg>
               {{
                 rt()(
                   intent.state === 'absent'
@@ -209,8 +204,7 @@
             (click)="reopen()"
             [disabled]="!!state.busy"
           >
-            <svg lucideRefreshCw aria-hidden="true"></svg
-            >{{ rt()('receiptCheckIntent') }}
+            {{ rt()('receiptCheckIntent') }}
           </button>
         }
 
@@ -228,8 +222,7 @@
               (click)="read()"
               [disabled]="!!state.busy"
             >
-              <svg lucideRefreshCw aria-hidden="true"></svg
-              >{{ t()('receiptRefresh') }}
+              {{ t()('receiptRefresh') }}
             </button>
           </section>
         } @else {

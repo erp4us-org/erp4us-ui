@@ -94,7 +94,6 @@
   <div class="actions">
     @if (savedLink(); as link) {
       <a class="button" [routerLink]="link.path" [queryParams]="link.query">
-        <svg lucideFileCheck aria-hidden="true"></svg>
         {{ labels.openSavedRun }}: {{ sku() }}/A
       </a>
     }
@@ -104,7 +103,7 @@
       (click)="refresh()"
       [disabled]="busy()"
     >
-      <svg lucideRefreshCw aria-hidden="true"></svg>{{ labels.refresh }}
+      {{ labels.refresh }}
     </button>
     @if (canRelease()) {
       <button
@@ -113,8 +112,7 @@
         (click)="releaseRun()"
         [disabled]="busy()"
       >
-        <svg lucidePlay aria-hidden="true"></svg
-        >{{ pendingRelease() ? labels.retry : labels.release }}
+        {{ pendingRelease() ? labels.retry : labels.release }}
       </button>
     }
   </div>
@@ -161,8 +159,7 @@
             data-testid="execution-complete"
             [disabled]="busy()"
           >
-            <svg lucideClipboardCheck aria-hidden="true"></svg
-            >{{ pendingCompletion() ? labels.retry : labels.record }}
+            {{ pendingCompletion() ? labels.retry : labels.record }}
           </button>
         </div>
       </form>

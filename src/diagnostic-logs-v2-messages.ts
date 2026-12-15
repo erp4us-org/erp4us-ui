@@ -1,18 +1,20 @@
 // Configured diagnostic event logs v2 (erp4us#614, #619).
 export const logsV2En = {
-  logsV2: 'Structured service events',
+  logsV2: 'Service events',
   logsV2Intro:
     'Approved event codes of one configured service, retained for at most 24 hours. Raw output is never shown. An empty page does not prove that nothing happened.',
-  logsV2Service: 'Service ID',
-  logsV2ServiceHint:
-    'Lowercase letters, digits and hyphens, starting with a letter.',
+  logsV2Service: 'Service',
+  logsV2Choose: 'Choose a service',
+  logsV2NoServices:
+    'There are no services to choose from. Viewing the service list needs its own permission; ask an administrator for access.',
   logsV2Read: 'Read newest events',
   logsV2Refresh: 'Refresh',
   logsV2Earlier: 'Earlier events',
   logsV2Newer: 'Newer events',
   logsV2Loading: 'Reading service events…',
-  logsV2Invalid: 'Enter a valid service ID.',
-  logsV2Denied: 'The platform denied the service events.',
+  logsV2Invalid: 'Choose a service.',
+  logsV2Denied:
+    'Your account may not read service events. Ask an administrator for access.',
   logsV2UnknownService:
     'This service is not in the configured service catalog.',
   logsV2CursorGone:
@@ -52,19 +54,21 @@ export const logsV2En = {
 };
 
 export const logsV2De: Record<keyof typeof logsV2En, string> = {
-  logsV2: 'Strukturierte Dienstereignisse',
+  logsV2: 'Dienstereignisse',
   logsV2Intro:
     'Freigegebene Ereigniscodes eines konfigurierten Dienstes, höchstens 24 Stunden aufbewahrt. Rohausgaben werden nie angezeigt. Eine leere Seite beweist nicht, dass nichts passiert ist.',
-  logsV2Service: 'Dienstkennung',
-  logsV2ServiceHint:
-    'Kleinbuchstaben, Ziffern und Bindestriche, beginnend mit einem Buchstaben.',
+  logsV2Service: 'Dienst',
+  logsV2Choose: 'Dienst wählen',
+  logsV2NoServices:
+    'Es gibt keine Dienste zur Auswahl. Die Dienstliste braucht eine eigene Berechtigung; bitte eine Administratorin oder einen Administrator um Zugriff.',
   logsV2Read: 'Neueste Ereignisse lesen',
   logsV2Refresh: 'Aktualisieren',
   logsV2Earlier: 'Frühere Ereignisse',
   logsV2Newer: 'Neuere Ereignisse',
   logsV2Loading: 'Dienstereignisse werden gelesen…',
-  logsV2Invalid: 'Geben Sie eine gültige Dienstkennung ein.',
-  logsV2Denied: 'Die Plattform hat die Dienstereignisse verweigert.',
+  logsV2Invalid: 'Wählen Sie einen Dienst.',
+  logsV2Denied:
+    'Ihr Konto darf keine Dienstereignisse lesen. Bitten Sie eine Administratorin oder einen Administrator um Zugriff.',
   logsV2UnknownService:
     'Dieser Dienst ist nicht im konfigurierten Dienstkatalog.',
   logsV2CursorGone:

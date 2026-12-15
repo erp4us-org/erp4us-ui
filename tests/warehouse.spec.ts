@@ -266,15 +266,15 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
   await stock.getByRole('button', { name: 'Show' }).click();
   await expect(
     stock.getByRole('row', {
-      name: 'Unlocated warehouse pool Not evidenced Not evidenced 5',
+      name: 'Not on a location Not evidenced Not evidenced 5',
     }),
   ).toBeVisible();
-  await expect(journal.getByText('No warehouse endpoint')).toBeVisible();
-  await expect(journal.getByText('Unlocated warehouse pool')).toBeVisible();
+  await expect(journal.getByText('Outside the warehouse')).toBeVisible();
+  await expect(journal.getByText('Not on a location')).toBeVisible();
   const receiptId = journal.getByText(location, { exact: true });
   await expect(receiptId).toBeHidden();
   await journal
-    .getByText('Actor and record IDs', { exact: true })
+    .getByText('Who and which records', { exact: true })
     .press('Enter');
   await expect(receiptId).toBeVisible();
   await journal.getByRole('button', { name: 'Next page' }).click();
@@ -469,7 +469,7 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   expect(posts).toHaveLength(0);
   await button('Submit reviewed reservation').click();
   await expect(
-    located.getByText(/Inventory reported a conflict/),
+    located.getByText(/Someone changed this warehouse in the meantime/),
   ).toBeVisible();
   await expect(button('Review reservation')).toHaveCount(0);
   const recordDetails = page.getByText('Warehouse record details', {
@@ -505,9 +505,7 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   await expect(button('Replay exact decision')).toBeEnabled();
   abortCommitmentRead = true;
   await button('Read saved commitment').click();
-  await expect(
-    located.getByText(/Inventory returned no usable result/),
-  ).toBeVisible();
+  await expect(located.getByText(/could not be read right now/)).toBeVisible();
   await expectUnverifiedHold();
   await expect(button('Replay exact decision')).toBeEnabled();
   expect(posts).toHaveLength(2);
@@ -597,9 +595,7 @@ test('fixture: older Inventory catalog is explicitly unavailable', async ({
     .click();
   const main = page.getByRole('main');
   await expect(
-    main.getByText(
-      /This Inventory owner does not expose the warehouse catalog/,
-    ),
+    main.getByText(/This installation cannot list its warehouses yet/),
   ).toBeVisible();
   await expect(
     main.getByRole('link', { name: 'Check stock below a threshold' }),

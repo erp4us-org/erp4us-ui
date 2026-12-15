@@ -8,7 +8,6 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { LucideSearch } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { BusinessReferenceChoices } from './business-reference-select';
 import type { Message } from './messages';
@@ -62,12 +61,7 @@ export async function findPartners(
 
 @Component({
   selector: 'erp-sales-customer-search',
-  imports: [
-    BusinessReferenceChoices,
-    Feedback,
-    ReactiveFormsModule,
-    LucideSearch,
-  ],
+  imports: [BusinessReferenceChoices, Feedback, ReactiveFormsModule],
   template: `
     @if (api.freshCredential() && api.canReadPartners()) {
       <div>
@@ -83,7 +77,6 @@ export async function findPartners(
               />
             </div>
             <button type="button" (click)="search()" [disabled]="disabled()">
-              <svg lucideSearch aria-hidden="true"></svg>
               {{ t()(labels().find) }}
             </button>
           </div>

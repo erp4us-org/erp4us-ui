@@ -102,8 +102,7 @@
                       class="primary"
                       (click)="run(item.task.retryStage())"
                     >
-                      <svg lucideRefreshCw aria-hidden="true"></svg
-                      >{{ t()('documentsRetryStage') }}
+                      {{ t()('documentsRetryStage') }}
                     </button>
                   }
                   @case ('send') {
@@ -112,8 +111,7 @@
                       class="primary"
                       (click)="run(item.task.resume())"
                     >
-                      <svg lucideUpload aria-hidden="true"></svg
-                      >{{ t()('documentsResume') }}
+                      {{ t()('documentsResume') }}
                     </button>
                   }
                   @case ('check') {
@@ -122,8 +120,7 @@
                       class="primary"
                       (click)="run(item.task.check())"
                     >
-                      <svg lucideRefreshCw aria-hidden="true"></svg
-                      >{{ t()('documentsCheck') }}
+                      {{ t()('documentsCheck') }}
                     </button>
                   }
                   @case ('publish') {
@@ -132,8 +129,7 @@
                       class="primary"
                       (click)="run(item.task.publishStored())"
                     >
-                      <svg lucideCheck aria-hidden="true"></svg
-                      >{{ t()('documentsPublish') }}
+                      {{ t()('documentsPublish') }}
                     </button>
                   }
                 }
@@ -148,8 +144,7 @@
                     t()('documentsRemoveFile') + ' · ' + item.task.file.name
                   "
                 >
-                  <svg lucideTrash2 aria-hidden="true"></svg
-                  >{{ t()('documentsRemoveFile') }}
+                  {{ t()('documentsRemoveFile') }}
                 </button>
               </div>
             }
@@ -189,8 +184,7 @@
     <div class="actions">
       @if (!started()) {
         <button type="submit" class="primary" [disabled]="!uploadable()">
-          <svg lucideUpload aria-hidden="true"></svg
-          >{{
+          {{
             t()(
               document
                 ? 'documentsUploadVersion'
@@ -202,8 +196,7 @@
         </button>
       }
       <button type="button" [disabled]="busy()" (click)="finish()">
-        <svg lucideX aria-hidden="true"></svg
-        >{{
+        {{
           t()(
             !started()
               ? 'cancel'

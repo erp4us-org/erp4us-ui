@@ -18,13 +18,6 @@ import {
   Validators,
 } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import {
-  LucideCheck,
-  LucidePlus,
-  LucideSave,
-  LucideTrash2,
-  LucideX,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import {
@@ -80,11 +73,6 @@ const newLine = () =>
     HlmInputImports,
     HlmButtonImports,
     Feedback,
-    LucideCheck,
-    LucidePlus,
-    LucideSave,
-    LucideTrash2,
-    LucideX,
     ReactiveFormsModule,
     RouterLink,
     SalesCustomerSearch,
@@ -157,8 +145,7 @@ const newLine = () =>
                   [disabled]="busy()"
                   (click)="removeLine(i)"
                 >
-                  <svg lucideTrash2 aria-hidden="true"></svg
-                  >{{ t()('partialOrderRemoveLine') }} {{ i + 1 }}
+                  {{ t()('partialOrderRemoveLine') }} {{ i + 1 }}
                 </button>
               }
             </fieldset>
@@ -172,8 +159,7 @@ const newLine = () =>
                 [disabled]="busy()"
                 (click)="addLine()"
               >
-                <svg lucidePlus aria-hidden="true"></svg
-                >{{ t()('partialOrderAddLine') }}
+                {{ t()('partialOrderAddLine') }}
               </button>
             }
             <button
@@ -181,8 +167,7 @@ const newLine = () =>
               type="submit"
               [disabled]="busy() || !customer() || !products().length"
             >
-              <svg lucideSave aria-hidden="true"></svg
-              >{{ t()('salesSaveDraft') }}
+              {{ t()('salesSaveDraft') }}
             </button>
             <button
               hlmBtn
@@ -191,8 +176,7 @@ const newLine = () =>
               [disabled]="busy()"
               (click)="closed.emit()"
             >
-              <svg lucideX aria-hidden="true"></svg
-              >{{ t()('partialOrderClose') }}
+              {{ t()('partialOrderClose') }}
             </button>
           </div>
         </form>
@@ -243,8 +227,7 @@ const newLine = () =>
               [disabled]="busy()"
               (click)="confirm(order)"
             >
-              <svg lucideCheck aria-hidden="true"></svg
-              >{{ t()('partialOrderConfirm') }}
+              {{ t()('partialOrderConfirm') }}
             </button>
           } @else {
             <p>{{ t()('partialOrderNoConfirmGrant') }}</p>
@@ -265,8 +248,7 @@ const newLine = () =>
             [disabled]="busy()"
             (click)="restart()"
           >
-            <svg lucidePlus aria-hidden="true"></svg
-            >{{ t()('partialOrderNew') }}
+            {{ t()('partialOrderNew') }}
           </button>
           <button
             hlmBtn
@@ -275,7 +257,7 @@ const newLine = () =>
             [disabled]="busy()"
             (click)="closed.emit()"
           >
-            <svg lucideX aria-hidden="true"></svg>{{ t()('partialOrderClose') }}
+            {{ t()('partialOrderClose') }}
           </button>
         </div>
       }

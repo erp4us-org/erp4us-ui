@@ -25,7 +25,6 @@
       />
       @if (!current.isLoading()) {
         <button type="button" (click)="current.reload()">
-          <svg lucideRefreshCw aria-hidden="true"></svg>
           {{ t()('plannedQuoteEvidenceRetry') }}
         </button>
       }
@@ -89,7 +88,6 @@
             (click)="findSaved()"
             [attr.aria-disabled]="discovery.isLoading() || null"
           >
-            <svg lucideSearch aria-hidden="true"></svg>
             {{ t()('plannedQuoteDiscoverySearch') }}
           </button>
         }
@@ -161,7 +159,6 @@
                           [attr.aria-disabled]="!canStart() || null"
                           (click)="reviewCandidate(quote.draft_id)"
                         >
-                          <svg lucideEye aria-hidden="true"></svg>
                           {{ t()('plannedQuoteDiscoveryReview') }}
                         </button>
                       </td>
@@ -184,7 +181,6 @@
           {{ selection.command.quote_draft_id }}
         </p>
         <button type="button" (click)="retry()" [disabled]="busy()">
-          <svg lucideRefreshCw aria-hidden="true"></svg>
           {{
             t()(
               selection.acknowledgement
@@ -195,7 +191,6 @@
         </button>
       } @else if (needsRefresh()) {
         <button type="button" (click)="reloadTerms.emit(null)">
-          <svg lucideRefreshCw aria-hidden="true"></svg>
           {{ t()('reloadPurchaseTerms') }}
         </button>
       } @else if (currentQuotes()) {
@@ -224,7 +219,6 @@
               type="submit"
               [disabled]="!chosenLine() || !validId() || busy()"
             >
-              <svg lucideSearch aria-hidden="true"></svg>
               {{ t()('plannedQuoteRead') }}
             </button>
           </form>
@@ -250,7 +244,6 @@
               (click)="confirm()"
               [disabled]="busy()"
             >
-              <svg lucideCheck aria-hidden="true"></svg>
               {{ t()('plannedQuoteSelect') }}
             </button>
           }
@@ -277,7 +270,6 @@
           type="submit"
           [disabled]="!historyRevision() || historyMessage() === 'busy'"
         >
-          <svg lucideSearch aria-hidden="true"></svg>
           {{ t()('plannedQuoteHistory') }}
         </button>
       </form>

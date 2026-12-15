@@ -1,6 +1,5 @@
 import { Component, forwardRef, inject, input, output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { LucidePanelRightOpen } from '@lucide/angular';
 import type { GrossNode } from './bom-analysis-api';
 import { Preferences } from './preferences';
 
@@ -11,11 +10,7 @@ export interface BomNodeSelection {
 
 @Component({
   selector: 'erp-bom-hierarchy',
-  imports: [
-    forwardRef(() => BomHierarchy),
-    LucidePanelRightOpen,
-    NgTemplateOutlet,
-  ],
+  imports: [forwardRef(() => BomHierarchy), NgTemplateOutlet],
   template: `
     <ul>
       @for (node of nodes(); track node.path) {
@@ -26,7 +21,6 @@ export interface BomNodeSelection {
               #trigger
               (click)="selected.emit({ node, trigger })"
             >
-              <svg lucidePanelRightOpen aria-hidden="true"></svg>
               {{ t()('bomInspect') }} <bdi>{{ node.sku }}</bdi>
             </button>
           </ng-template>

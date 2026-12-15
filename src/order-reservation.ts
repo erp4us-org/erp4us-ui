@@ -2,7 +2,6 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideListChecks, LucideRefreshCw } from '@lucide/angular';
 import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
 import { ExecutionPreview, isPreviewProduct } from './execution-preview-api';
 import { runPins } from './production-run-ref';
@@ -53,8 +52,6 @@ interface Access {
   imports: [
     HlmButtonImports,
     RouterLink,
-    LucideListChecks,
-    LucideRefreshCw,
     Feedback,
     FactGrid,
     PageHeading,
@@ -140,8 +137,7 @@ interface Access {
             (click)="refresh.update((n) => n + 1)"
             [disabled]="message() === 'busy'"
           >
-            <svg lucideRefreshCw aria-hidden="true"></svg
-            >{{ t()('reservationRefresh') }}
+            {{ t()('reservationRefresh') }}
           </button>
         </section>
       </erp-fact-grid>
@@ -167,7 +163,6 @@ interface Access {
                 [routerLink]="link.path"
                 [queryParams]="link.scope"
               >
-                <svg lucideListChecks aria-hidden="true"></svg>
                 {{ t()('materialPlanOpen') }}
               </a>
             }
@@ -182,8 +177,7 @@ interface Access {
                   selection.plan,
                 ]"
               >
-                <svg lucideListChecks aria-hidden="true"></svg
-                >{{ t()('materialShortages') }}
+                {{ t()('materialShortages') }}
               </a>
             }
             <erp-material-plan-quantities [plan]="stored" />
@@ -222,8 +216,7 @@ interface Access {
               (click)="planMaterials()"
               [disabled]="planBusy()"
             >
-              <svg lucideListChecks aria-hidden="true"></svg
-              >{{ t()('materialPlanCreate') }}
+              {{ t()('materialPlanCreate') }}
             </button>
           }
         </section>

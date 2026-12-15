@@ -19,13 +19,6 @@ import {
   FormRecord,
   ReactiveFormsModule,
 } from '@angular/forms';
-import {
-  LucideBan,
-  LucidePencilLine,
-  LucidePlus,
-  LucideSave,
-  LucideTrash2,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -106,11 +99,6 @@ const maxReason = 500;
     HlmInputImports,
     HlmButtonImports,
     Feedback,
-    LucideBan,
-    LucidePencilLine,
-    LucidePlus,
-    LucideSave,
-    LucideTrash2,
     ReactiveFormsModule,
   ],
   template: `
@@ -125,8 +113,7 @@ const maxReason = 500;
           [disabled]="busy()"
           (click)="open('change')"
         >
-          <svg lucidePencilLine aria-hidden="true"></svg
-          >{{ t()('salesOrderChange') }}
+          {{ t()('salesOrderChange') }}
         </button>
       }
       @if (canCancel()) {
@@ -139,7 +126,7 @@ const maxReason = 500;
           [disabled]="busy()"
           (click)="open('cancel')"
         >
-          <svg lucideBan aria-hidden="true"></svg>{{ t()('salesOrderCancel') }}
+          {{ t()('salesOrderCancel') }}
         </button>
       }
     </div>
@@ -258,8 +245,7 @@ const maxReason = 500;
                   (i + 1)
                 "
               >
-                <svg lucideTrash2 aria-hidden="true"></svg
-                >{{ t()('quotationRemoveLine') }}
+                {{ t()('quotationRemoveLine') }}
               </button>
             </fieldset>
           }
@@ -276,8 +262,7 @@ const maxReason = 500;
               "
               (click)="addNew()"
             >
-              <svg lucidePlus aria-hidden="true"></svg
-              >{{ t()('quotationAddLine') }}
+              {{ t()('quotationAddLine') }}
             </button>
           }
         </fieldset>
@@ -287,8 +272,7 @@ const maxReason = 500;
           aria-describedby="sales-order-change-help"
           [disabled]="busy()"
         >
-          <svg lucideSave aria-hidden="true"></svg
-          >{{ t()('salesOrderSaveChange') }}
+          {{ t()('salesOrderSaveChange') }}
         </button>
       </form>
     }
@@ -317,8 +301,7 @@ const maxReason = 500;
           aria-describedby="sales-order-cancel-help"
           [disabled]="busy()"
         >
-          <svg lucideBan aria-hidden="true"></svg
-          >{{ t()('salesOrderConfirmCancel') }}
+          {{ t()('salesOrderConfirmCancel') }}
         </button>
       </form>
     }

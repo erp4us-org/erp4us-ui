@@ -1,7 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { RouterLink } from '@angular/router';
-import { LucideCalendarCheck } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { Preferences } from './preferences';
 import type { PurchaseBatch } from './purchase-batch-api';
@@ -11,13 +10,7 @@ import { TableScroll } from './table-scroll';
 
 @Component({
   selector: 'erp-purchase-batch-evidence',
-  imports: [
-    HlmButtonImports,
-    LucideCalendarCheck,
-    PurchaseReceiptStatus,
-    RouterLink,
-    TableScroll,
-  ],
+  imports: [HlmButtonImports, PurchaseReceiptStatus, RouterLink, TableScroll],
   template: `
     @let issued = batch();
     <p>
@@ -84,7 +77,6 @@ import { TableScroll } from './table-scroll';
                         (line.revision ? ' · ' + line.revision : '')
                       "
                     >
-                      <svg lucideCalendarCheck aria-hidden="true"></svg>
                       {{ t()('supplierConfirmationLineEntry') }}
                     </a>
                   }

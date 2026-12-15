@@ -104,13 +104,9 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
       .fill(warehouseCode);
     await main.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
     if (adopt)
-      await main.getByLabel('Existing warehouse UUID (optional)').fill(adopt);
+      await main.getByLabel('Existing warehouse number (optional)').fill(adopt);
     await action('Save layout change').click();
-    await expect(
-      main.getByText(
-        'Inventory saved the layout change and returned it on readback.',
-      ),
-    ).toBeVisible();
+    await expect(main.getByText('The layout change is saved.')).toBeVisible();
     await expect(
       main.getByRole('link', { name: `${name} · ${warehouseCode}` }),
     ).toBeVisible();
@@ -129,7 +125,7 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   });
   await recordDetails.click();
   await expect(
-    main.getByText('Linked to existing Inventory warehouse', { exact: false }),
+    main.getByText('Linked to the existing warehouse', { exact: false }),
   ).toBeVisible();
   await recordDetails.click();
   await expect(main.getByText('General', { exact: true })).toBeVisible();
@@ -171,7 +167,9 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
     .getByRole('textbox', { name: 'Name', exact: true })
     .fill('Stale proposal');
   await action('Save layout change').click();
-  await expect(main.getByText(/Inventory reported a conflict/)).toBeVisible();
+  await expect(
+    main.getByText(/Someone changed this warehouse in the meantime/),
+  ).toBeVisible();
   await expect(
     main.getByRole('heading', { name: 'NovaMotion main warehouse' }),
   ).toBeVisible();
@@ -187,7 +185,7 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   await searchPage(page, sku);
   const stockRow = (place: string) =>
     stock.getByRole('row').filter({ hasText: sku }).filter({ hasText: place });
-  await stockRow('Unlocated warehouse pool')
+  await stockRow('Not on a location')
     .getByRole('button', { name: 'Show', exact: true })
     .click();
   await expect(
@@ -201,7 +199,7 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   const from = stock.getByRole('combobox', { name: 'From', exact: true });
   const to = stock.getByRole('combobox', { name: 'To', exact: true });
   await expect(
-    balances.getByRole('row', { name: 'Unlocated warehouse pool 20 0 20' }),
+    balances.getByRole('row', { name: 'Not on a location 20 0 20' }),
   ).toBeVisible();
   await expect(movementType).toBeHidden();
   await action('Prepare a stock movement').press('Enter');
@@ -232,14 +230,12 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
     main.getByText(/Inventory did not confirm the posting/),
   ).toBeVisible();
   await action('Replay exact movement').click();
-  await expect(
-    main.getByText(/confirmed the original posting on exact replay/),
-  ).toBeVisible();
+  await expect(main.getByText(/had already been posted/)).toBeVisible();
   expect(payloads).toHaveLength(2);
   expect(payloads[1]).toEqual(payloads[0]);
   await page.unroute(`**${owner}/stock-placements`);
   await expect(
-    balances.getByRole('row', { name: 'Unlocated warehouse pool 17 0 17' }),
+    balances.getByRole('row', { name: 'Not on a location 17 0 17' }),
   ).toBeVisible();
   await expect(
     balances.getByRole('row', { name: 'Warehouse total 20 0 20' }),
@@ -287,7 +283,7 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   await action('Review movement').click();
   await action('Post reviewed movement').click();
   await expect(
-    balances.getByRole('row', { name: 'Unlocated warehouse pool 20 0 20' }),
+    balances.getByRole('row', { name: 'Not on a location 20 0 20' }),
   ).toBeVisible();
 
   // Return-to-pool and reversal above keep their own journal and command contract.

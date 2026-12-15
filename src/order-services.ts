@@ -7,7 +7,6 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { LucideCheck } from '@lucide/angular';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmTableImports } from '@spartan-ng/helm/table';
@@ -33,7 +32,7 @@ const failures: Record<
 // shipped; someone marks each one done once the work is finished.
 @Component({
   selector: 'erp-order-services',
-  imports: [Feedback, HlmBadge, HlmButtonImports, HlmTableImports, LucideCheck],
+  imports: [Feedback, HlmBadge, HlmButtonImports, HlmTableImports],
   template: `
     <section
       class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] @container"
@@ -103,8 +102,7 @@ const failures: Record<
                             t()('serviceMarkDone') + ': ' + row.name
                           "
                         >
-                          <svg lucideCheck aria-hidden="true"></svg
-                          >{{ t()('serviceMarkDone') }}
+                          {{ t()('serviceMarkDone') }}
                         </button>
                       }
                     </span>

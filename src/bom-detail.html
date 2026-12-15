@@ -20,7 +20,7 @@
     }}</a>
   } @else if (!access.error() && message !== 'busy') {
     <button type="button" (click)="retry()">
-      <svg lucideRefreshCw aria-hidden="true"></svg>{{ t()('bomReadAgain') }}
+      {{ t()('bomReadAgain') }}
     </button>
   }
 }

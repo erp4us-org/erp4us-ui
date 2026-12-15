@@ -3,12 +3,12 @@ export const measuredEn = {
   measured: 'Measured material definitions',
   measuredIntro:
     'Read a released KG definition by its good output and revision, and preview the gross input for a target quantity. Nothing is planned, reserved or posted.',
-  measuredSku: 'Good output SKU',
-  measuredRevision: 'Definition revision',
-  measuredRead: 'Read definition',
+  measuredSearchHint:
+    'Search in the top bar for the good output and the revision, for example NM-GRANULATE R1.',
+  measuredSearched: 'Search:',
   measuredLoading: 'Reading the definition…',
   measuredInvalid:
-    'Enter an uppercase SKU and a revision of letters, digits, dot, underscore or hyphen.',
+    'Search for the good output and its revision, for example NM-GRANULATE R1.',
   measuredMissing: 'No released definition with this SKU and revision.',
   measuredDenied: 'Manufacturing denied the measured definition.',
   measuredUnverified:
@@ -133,12 +133,12 @@ export const measuredDe: Record<keyof typeof measuredEn, string> = {
   measured: 'Gemessene Materialdefinitionen',
   measuredIntro:
     'Lesen Sie eine freigegebene KG-Definition über Gutteil und Revision und berechnen Sie den Bruttoeinsatz für eine Zielmenge. Es wird nichts geplant, reserviert oder gebucht.',
-  measuredSku: 'SKU des Gutteils',
-  measuredRevision: 'Revision der Definition',
-  measuredRead: 'Definition lesen',
+  measuredSearchHint:
+    'Suchen Sie oben nach Gutteil und Revision, zum Beispiel NM-GRANULATE R1.',
+  measuredSearched: 'Suche:',
   measuredLoading: 'Definition wird gelesen…',
   measuredInvalid:
-    'Geben Sie eine SKU in Großbuchstaben und eine Revision aus Buchstaben, Ziffern, Punkt, Unterstrich oder Bindestrich ein.',
+    'Suchen Sie nach Gutteil und Revision, zum Beispiel NM-GRANULATE R1.',
   measuredMissing: 'Keine freigegebene Definition mit dieser SKU und Revision.',
   measuredDenied: 'Die Fertigung hat die gemessene Definition verweigert.',
   measuredUnverified:

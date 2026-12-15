@@ -40,7 +40,6 @@
       </div>
       <div class="actions">
         <button type="submit" [attr.aria-disabled]="busy() || null">
-          <svg lucideSearch aria-hidden="true"></svg>
           {{ t()('articleSearchSubmit') }}
         </button>
         @if (next(); as cursor) {
@@ -49,7 +48,6 @@
             [attr.aria-disabled]="busy() || null"
             (click)="search(cursor); searchInput.focus()"
           >
-            <svg lucideArrowRight aria-hidden="true"></svg>
             {{ t()('quoteLookupNext') }}
           </button>
         }
@@ -77,7 +75,6 @@
         [attr.aria-disabled]="!choice.value || busy() || null"
         (click)="useChoice()"
       >
-        <svg lucideCheck aria-hidden="true"></svg>
         {{ t()('quoteLookupUse') }}
       </button>
     </div>
@@ -87,7 +84,6 @@
       {{ t()('quoteLookupSelected') }}: {{ record.code }} · {{ record.name }}
     </p>
     <button type="button" (click)="clearChoice()">
-      <svg lucideX aria-hidden="true"></svg>
       {{ t()('quoteLookupClear') }}
     </button>
   } @else if (allowManualId()) {

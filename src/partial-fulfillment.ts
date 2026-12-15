@@ -14,13 +14,6 @@ import { DatePipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import {
-  LucideArrowRight,
-  LucideCheck,
-  LucideClipboardCheck,
-  LucideRefreshCw,
-  LucideX,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import {
@@ -108,11 +101,6 @@ function entryMatches(
     DatePipe,
     Feedback,
     ListPanel,
-    LucideArrowRight,
-    LucideCheck,
-    LucideClipboardCheck,
-    LucideRefreshCw,
-    LucideX,
     PartialReplenishment,
     PartialWarehousePicker,
     ReactiveFormsModule,

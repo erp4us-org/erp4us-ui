@@ -2,7 +2,6 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { LucideCalculator } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { MeasuredDefinitionPanel } from './measured-definition';
@@ -41,7 +40,6 @@ interface Plan {
     FormsModule,
     NgTemplateOutlet,
     RouterLink,
-    LucideCalculator,
     Feedback,
     MeasuredDefinitionPanel,
     PageHeading,
@@ -80,8 +78,7 @@ interface Plan {
           />
           <div class="actions">
             <button type="submit" class="primary" [disabled]="pending()">
-              <svg lucideCalculator aria-hidden="true"></svg
-              >{{ t()('calculatePlan') }}
+              {{ t()('calculatePlan') }}
             </button>
           </div>
         </form>

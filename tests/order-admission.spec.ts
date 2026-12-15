@@ -352,7 +352,7 @@ for (const scenario of [
     started: 405,
     message: 'does not support reading located order commitments',
   },
-  { started: 503, message: 'Inventory returned no usable result' },
+  { started: 503, message: 'could not be read right now' },
   { started: 403, message: 'Inventory denied access' },
 ]) {
   test(`does not offer a write when the admission read returns ${scenario.started}`, async ({

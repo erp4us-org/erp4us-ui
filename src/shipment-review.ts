@@ -8,7 +8,6 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideArrowRight, LucideRefreshCw } from '@lucide/angular';
 import { ArticleApi, salesOrderRead } from './article-api';
 import { BrowserIdentity } from './browser-identity';
 import {
@@ -37,14 +36,7 @@ type Review =
   | { dispatch?: never; failure: ReturnType<typeof ownerIssue> };
 
 @Component({
-  imports: [
-    Feedback,
-    LucideArrowRight,
-    LucideRefreshCw,
-    PageHeading,
-    ProcessStrip,
-    RouterLink,
-  ],
+  imports: [Feedback, PageHeading, ProcessStrip, RouterLink],
   templateUrl: './shipment-review.html',
   styles: `
     section {

@@ -8,7 +8,6 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideArrowRight, LucideRefreshCw } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
 import {
@@ -55,13 +54,7 @@ async function readEvidence<T>(
 }
 
 @Component({
-  imports: [
-    Feedback,
-    LucideArrowRight,
-    LucideRefreshCw,
-    PageHeading,
-    RouterLink,
-  ],
+  imports: [Feedback, PageHeading, RouterLink],
   templateUrl: './production-run-detail.html',
   styles: `
     section {

@@ -12,15 +12,6 @@ import {
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import {
-  LucideArrowLeft,
-  LucideArrowRight,
-  LucideCheck,
-  LucideClipboardCheck,
-  LucidePencil,
-  LucideRotateCw,
-  LucideX,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
   assignmentRevision,
@@ -89,19 +80,7 @@ function reference({
 
 @Component({
   selector: 'erp-article-assignment',
-  imports: [
-    Section,
-    Feedback,
-    ReactiveFormsModule,
-    RouterLink,
-    LucideArrowLeft,
-    LucideArrowRight,
-    LucideCheck,
-    LucideClipboardCheck,
-    LucidePencil,
-    LucideRotateCw,
-    LucideX,
-  ],
+  imports: [Section, Feedback, ReactiveFormsModule, RouterLink],
   templateUrl: './article-assignment.html',
   styles: `
     :host {

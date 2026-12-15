@@ -8,7 +8,6 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideListChecks, LucideRefreshCw } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { MasterDataGlossary } from './master-data-glossary';
 import { materialPlanRead, readSavedMaterialPlan } from './material-plan-api';
@@ -26,14 +25,7 @@ import { Feedback, PageHeading } from './ui';
 type ReadResult = Awaited<ReturnType<typeof readSavedMaterialPlan>>;
 
 @Component({
-  imports: [
-    Feedback,
-    LucideListChecks,
-    LucideRefreshCw,
-    MaterialPlanQuantities,
-    PageHeading,
-    RouterLink,
-  ],
+  imports: [Feedback, MaterialPlanQuantities, PageHeading, RouterLink],
   template: `
     <erp-page-heading
       [title]="t()('materialPlanDetail')"
@@ -46,7 +38,6 @@ type ReadResult = Awaited<ReturnType<typeof readSavedMaterialPlan>>;
       }
       @if (status === 'materialPlanUnavailable') {
         <button type="button" (click)="retryRead()">
-          <svg lucideRefreshCw aria-hidden="true"></svg>
           {{ t()('materialPlanRetry') }}
         </button>
       }
@@ -82,7 +73,6 @@ type ReadResult = Awaited<ReturnType<typeof readSavedMaterialPlan>>;
             ]"
             [queryParams]="scopeQuery()"
           >
-            <svg lucideListChecks aria-hidden="true"></svg>
             {{ t()('reservationLink') }}
           </a>
         }

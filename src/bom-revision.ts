@@ -10,13 +10,6 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import {
-  LucideCalculator,
-  LucideFileCheck,
-  LucidePlus,
-  LucideSave,
-  LucideTrash2,
-} from '@lucide/angular';
 import { ArticleApi, type Article } from './article-api';
 import {
   articleSearchEvidence,
@@ -62,16 +55,7 @@ function readFailure(status: number): Message {
 }
 
 @Component({
-  imports: [
-    ReactiveFormsModule,
-    LucideCalculator,
-    LucideFileCheck,
-    LucidePlus,
-    LucideSave,
-    LucideTrash2,
-    Feedback,
-    PageHeading,
-  ],
+  imports: [ReactiveFormsModule, Feedback, PageHeading],
   templateUrl: './bom-revision.html',
   styles: `
     section,

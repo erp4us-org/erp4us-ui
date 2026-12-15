@@ -18,16 +18,6 @@ import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Location, NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import {
-  LucideArrowRight,
-  LucideCheck,
-  LucideClipboardCheck,
-  LucideListChecks,
-  LucidePlus,
-  LucideSave,
-  LucideRefreshCw,
-  LucideX,
-} from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
 import { ExecutionPreview, isPreviewProduct } from './execution-preview-api';
 import { FilterBar } from './filter-bar';
@@ -141,14 +131,6 @@ class SalesDirectoryHistory {
     NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,
-    LucideArrowRight,
-    LucideCheck,
-    LucideClipboardCheck,
-    LucideListChecks,
-    LucidePlus,
-    LucideSave,
-    LucideRefreshCw,
-    LucideX,
     Feedback,
     FilterBar,
     ListPanel,
@@ -168,7 +150,7 @@ class SalesDirectoryHistory {
     >
       @if (canReadOrders() && api.canCreateSalesDraft() && !draftOpen()) {
         <button hlmBtn type="button" (click)="openDraft()">
-          <svg lucidePlus aria-hidden="true"></svg>{{ t()('salesNewDraft') }}
+          {{ t()('salesNewDraft') }}
         </button>
       }
       @if (canReadOrders() && api.canCreateSalesDraft() && !partialOpen()) {
@@ -178,7 +160,7 @@ class SalesDirectoryHistory {
           type="button"
           (click)="partialOpen.set(true)"
         >
-          <svg lucidePlus aria-hidden="true"></svg>{{ t()('partialOrderNew') }}
+          {{ t()('partialOrderNew') }}
         </button>
       }
     </erp-page-heading>
@@ -231,8 +213,7 @@ class SalesDirectoryHistory {
               (click)="moreCustomers(cursor)"
               [disabled]="saving() || !!saved()"
             >
-              <svg lucideArrowRight aria-hidden="true"></svg
-              >{{ t()('salesNextCustomers') }}
+              {{ t()('salesNextCustomers') }}
             </button>
           }
           <label for="sales-product">{{ t()('planningProduct') }}</label>
@@ -296,8 +277,7 @@ class SalesDirectoryHistory {
                 type="button"
                 (click)="newDraft()"
               >
-                <svg lucidePlus aria-hidden="true"></svg
-                >{{ t()('salesNewDraft') }}
+                {{ t()('salesNewDraft') }}
               </button>
             } @else {
               <button
@@ -305,8 +285,7 @@ class SalesDirectoryHistory {
                 type="submit"
                 [disabled]="saving() || !draftCustomer() || !products().length"
               >
-                <svg lucideSave aria-hidden="true"></svg
-                >{{ t()('salesSaveDraft') }}
+                {{ t()('salesSaveDraft') }}
               </button>
             }
           </div>
@@ -386,8 +365,7 @@ class SalesDirectoryHistory {
               (click)="retryOrders()"
               [disabled]="confirmationPending()"
             >
-              <svg lucideRefreshCw aria-hidden="true"></svg
-              >{{ t()('salesRetryList') }}
+              {{ t()('salesRetryList') }}
             </button>
           }
         </div>
@@ -435,8 +413,7 @@ class SalesDirectoryHistory {
                     (click)="review(order)"
                     [disabled]="confirmationPending()"
                   >
-                    <svg lucideClipboardCheck aria-hidden="true"></svg
-                    >{{ t()('salesReviewConfirmation') }}
+                    {{ t()('salesReviewConfirmation') }}
                   </button>
                 }
                 @if (
@@ -469,8 +446,7 @@ class SalesDirectoryHistory {
                     "
                     (click)="toggleExecution(order)"
                   >
-                    <svg lucideListChecks aria-hidden="true"></svg
-                    >{{ preview.texts().details }}
+                    {{ preview.texts().details }}
                   </button>
                 }
               }
@@ -486,8 +462,7 @@ class SalesDirectoryHistory {
               (click)="moreOrders(cursor)"
               [disabled]="confirmationPending()"
             >
-              <svg lucideArrowRight aria-hidden="true"></svg
-              >{{ t()('nextPage') }}
+              {{ t()('nextPage') }}
             </button>
           </div>
         }
@@ -602,8 +577,7 @@ class SalesDirectoryHistory {
               (click)="confirm()"
               [disabled]="confirmationPending()"
             >
-              <svg lucideCheck aria-hidden="true"></svg
-              >{{ t()('salesConfirm') }}
+              {{ t()('salesConfirm') }}
             </button>
             <button
               hlmBtn
@@ -612,8 +586,7 @@ class SalesDirectoryHistory {
               (click)="cancelReview()"
               [disabled]="confirmationPending()"
             >
-              <svg lucideX aria-hidden="true"></svg
-              >{{ t()('salesCancelReview') }}
+              {{ t()('salesCancelReview') }}
             </button>
           </div>
         </section>

@@ -19,12 +19,7 @@ import {
   LucideFiles,
   LucideHandshake,
   LucideMapPin,
-  LucidePencil,
-  LucideRotateCcw,
-  LucideSave,
   LucideShoppingCart,
-  LucideUserPlus,
-  LucideX,
 } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
 import { BusinessDocuments } from './business-documents';
@@ -112,12 +107,6 @@ function sameProfile(
     StatusLabel,
     TaskNavigator,
     ReactiveFormsModule,
-    LucideMapPin,
-    LucidePencil,
-    LucideRotateCcw,
-    LucideSave,
-    LucideUserPlus,
-    LucideX,
   ],
   template: `
     <erp-page-heading
@@ -131,8 +120,7 @@ function sameProfile(
       }
       @if (status === 'partnerUnavailable') {
         <button type="button" (click)="reload.update((value) => value + 1)">
-          <svg lucideRotateCcw aria-hidden="true"></svg
-          >{{ t()('partnerReload') }}
+          {{ t()('partnerReload') }}
         </button>
       }
     }
@@ -193,15 +181,14 @@ function sameProfile(
                     [disabled]="saving()"
                     (click)="assign(row, role)"
                   >
-                    <svg lucideUserPlus aria-hidden="true"></svg
-                    >{{ t()('partnerAssignConfirm') }}
+                    {{ t()('partnerAssignConfirm') }}
                   </button>
                   <button
                     type="button"
                     [disabled]="saving()"
                     (click)="confirmRole.set(null)"
                   >
-                    <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+                    {{ t()('cancel') }}
                   </button>
                 </div>
               </div>
@@ -209,8 +196,7 @@ function sameProfile(
               <div class="actions">
                 @if (canEdit()) {
                   <button #editButton type="button" (click)="edit(row)">
-                    <svg lucidePencil aria-hidden="true"></svg
-                    >{{ t()('partnerEdit') }}
+                    {{ t()('partnerEdit') }}
                   </button>
                 }
                 @for (role of missingRoles(); track role) {
@@ -219,8 +205,7 @@ function sameProfile(
                     [disabled]="saving()"
                     (click)="openConfirm(role)"
                   >
-                    <svg lucideUserPlus aria-hidden="true"></svg
-                    >{{
+                    {{
                       t()(
                         role === 'customer'
                           ? 'partnerAssignCustomer'
@@ -293,15 +278,14 @@ function sameProfile(
                 }
                 <div class="actions">
                   <button type="submit" class="primary" [disabled]="saving()">
-                    <svg lucideSave aria-hidden="true"></svg
-                    >{{ t()('partnerSave') }}
+                    {{ t()('partnerSave') }}
                   </button>
                   <button
                     type="button"
                     [disabled]="saving()"
                     (click)="closeEditor()"
                   >
-                    <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+                    {{ t()('cancel') }}
                   </button>
                 </div>
               </form>
@@ -408,15 +392,14 @@ function sameProfile(
               }
               <div class="actions">
                 <button type="submit" class="primary" [disabled]="saving()">
-                  <svg lucideSave aria-hidden="true"></svg
-                  >{{ t()('partnerAddressesSave') }}
+                  {{ t()('partnerAddressesSave') }}
                 </button>
                 <button
                   type="button"
                   [disabled]="saving()"
                   (click)="closeAddresses()"
                 >
-                  <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+                  {{ t()('cancel') }}
                 </button>
               </div>
             </form>
@@ -460,8 +443,7 @@ function sameProfile(
                 [disabled]="saving()"
                 (click)="editAddresses(row)"
               >
-                <svg lucideMapPin aria-hidden="true"></svg
-                >{{
+                {{
                   t()(
                     row.addresses
                       ? 'partnerAddressesEdit'

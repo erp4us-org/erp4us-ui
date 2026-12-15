@@ -109,10 +109,11 @@ export class AdministrationOverview {
   readonly systemRoute = systemRoute;
   private readonly releases = inject(ServiceReleases);
   readonly tiles = computed<readonly Tile[]>(() => [
-    this.checksTile(),
+    // Only what this account may see; no tile only says access is missing.
+    ...(this.health.allowed() ? [this.checksTile()] : []),
     ...(this.releases.allowed() ? [this.updatesTile()] : []),
-    this.runtimeTile(),
-    this.messagingTile(),
+    ...(this.runtime.allowed() ? [this.runtimeTile()] : []),
+    ...(this.health.allowed() ? [this.messagingTile()] : []),
   ]);
 
   count(value: number) {

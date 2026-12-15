@@ -9,8 +9,7 @@
       [attr.aria-disabled]="actionPending() || null"
       (click)="refresh()"
     >
-      <svg lucideRefreshCw aria-hidden="true"></svg
-      >{{ t()('modelCheckStatus') }}
+      {{ t()('modelCheckStatus') }}
     </button>
   }
 </erp-page-heading>
@@ -161,8 +160,7 @@
                 [attr.aria-disabled]="actionPending() || null"
                 (click)="runConnectionTest(profile.role)"
               >
-                <svg lucideFlaskConical aria-hidden="true"></svg
-                >{{ t()('aiModelsProbe') }}
+                {{ t()('aiModelsProbe') }}
               </button>
               <erp-feedback
                 [message]="probe()?.role === profile.role ? probeMessage() : ''"

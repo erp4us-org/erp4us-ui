@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import { LucideDownload, LucideExternalLink, LucideX } from '@lucide/angular';
+import { LucideX } from '@lucide/angular';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import {
@@ -49,15 +49,7 @@ const limits = { pdf: 20 * 1024 * 1024, other: 2 * 1024 * 1024 };
 // The bytes are the owner-verified current version; markup is never rendered.
 @Component({
   selector: 'erp-document-preview',
-  imports: [
-    Feedback,
-    HlmButtonImports,
-    HlmTableImports,
-    RouterLink,
-    LucideDownload,
-    LucideExternalLink,
-    LucideX,
-  ],
+  imports: [Feedback, HlmButtonImports, HlmTableImports, RouterLink, LucideX],
   template: `
     <dialog
       #dialog
@@ -173,8 +165,7 @@ const limits = { pdf: 20 * 1024 * 1024, other: 2 * 1024 * 1024 };
         <div class="flex flex-wrap items-center gap-2">
           @if (canDownload()) {
             <button hlmBtn type="button" (click)="download.emit(shown)">
-              <svg lucideDownload aria-hidden="true"></svg
-              >{{ t()('documentsDownload') }}
+              {{ t()('documentsDownload') }}
             </button>
           }
           @let target = link()(shown);
@@ -187,8 +178,7 @@ const limits = { pdf: 20 * 1024 * 1024, other: 2 * 1024 * 1024 };
             [fragment]="target.fragment"
             (click)="close()"
           >
-            <svg lucideExternalLink aria-hidden="true"></svg
-            >{{ t()('documentsOpenDocument') }}
+            {{ t()('documentsOpenDocument') }}
           </a>
         </div>
       }

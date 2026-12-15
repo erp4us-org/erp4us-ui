@@ -12,11 +12,6 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import {
-  LucideChevronLeft,
-  LucideChevronRight,
-  LucideRefreshCw,
-} from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
 import { DocumentDetail } from './document-detail';
 import { DocumentTable, type DocumentLink } from './document-table';
@@ -63,9 +58,6 @@ type Result =
     ListPanel,
     PageHeading,
     ReactiveFormsModule,
-    LucideChevronLeft,
-    LucideChevronRight,
-    LucideRefreshCw,
   ],
   templateUrl: './documents-directory.html',
   styles: `

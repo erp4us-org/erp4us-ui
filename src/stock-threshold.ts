@@ -10,7 +10,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { LucideSearch } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -37,13 +36,7 @@ const notices = {
 } as const satisfies Record<Exclude<ReadState['kind'], 'answer'>, Message>;
 
 @Component({
-  imports: [
-    Feedback,
-    PageHeading,
-    ReactiveFormsModule,
-    StockThresholdEvidence,
-    LucideSearch,
-  ],
+  imports: [Feedback, PageHeading, ReactiveFormsModule, StockThresholdEvidence],
   templateUrl: './stock-threshold.html',
   styles: `
     select {

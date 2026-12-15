@@ -26,16 +26,15 @@
 >
   @if (exact && catalog === 'attributes') {
     <a class="button" [routerLink]="attributesRoute">
-      <svg lucideArrowLeft aria-hidden="true"></svg
-      >{{ t()('attributeDefinitions') }}
+      {{ t()('attributeDefinitions') }}
     </a>
   } @else if (exact || catalog === 'attributes') {
     <a class="button" [routerLink]="classesRoute">
-      <svg lucideArrowLeft aria-hidden="true"></svg>{{ t()('articleClasses') }}
+      {{ t()('articleClasses') }}
     </a>
   } @else if (!accessError()) {
     <a class="button" [routerLink]="attributesRoute">
-      <svg lucideList aria-hidden="true"></svg>{{ t()('attributeDefinitions') }}
+      {{ t()('attributeDefinitions') }}
     </a>
   }
   @if (!exact && !accessError() && canDefine()) {
@@ -44,7 +43,7 @@
       [routerLink]="createAttributeRoute"
       [queryParams]="scopeQuery()"
     >
-      <svg lucidePlus aria-hidden="true"></svg>{{ t()('attributeCreate') }}
+      {{ t()('attributeCreate') }}
     </a>
   }
   @if (catalog === 'classes' && !accessError() && canDefine()) {
@@ -54,7 +53,7 @@
         [routerLink]="createClassRoute"
         [queryParams]="scopeQuery()"
       >
-        <svg lucidePlus aria-hidden="true"></svg>{{ t()('classCompose') }}
+        {{ t()('classCompose') }}
       </a>
     } @else if (published() && reference(); as source) {
       @if (source.revision < 2147483647) {
@@ -69,7 +68,7 @@
           ]"
           [queryParams]="scopeQuery()"
         >
-          <svg lucidePlus aria-hidden="true"></svg>{{ t()('classComposeNext') }}
+          {{ t()('classComposeNext') }}
         </a>
       }
     }
@@ -299,32 +298,28 @@
           [attr.aria-disabled]="!page() || !selection().previous.length"
           (click)="previousPage()"
         >
-          <svg lucideArrowLeft aria-hidden="true"></svg
-          >{{ t()('partnerPrevious') }}
+          {{ t()('partnerPrevious') }}
         </button>
         <button
           type="button"
           [attr.aria-disabled]="!page()?.next"
           (click)="nextPage()"
         >
-          <svg lucideArrowRight aria-hidden="true"></svg>{{ t()('nextPage') }}
+          {{ t()('nextPage') }}
         </button>
       }
       @if (canRetry()) {
         <button type="button" (click)="retry()">
-          <svg lucideRotateCw aria-hidden="true"></svg
-          >{{ t()('classificationRetry') }}
+          {{ t()('classificationRetry') }}
         </button>
       }
       @if (canReadCanonical()) {
         <a class="button" [routerLink]="[]" [queryParams]="canonicalQuery()">
-          <svg lucideList aria-hidden="true"></svg
-          >{{ t()('classificationReadCanonical') }}
+          {{ t()('classificationReadCanonical') }}
         </a>
       } @else if (canonicalDetail()) {
         <a class="button" [routerLink]="[]" [queryParams]="scopeQuery()">
-          <svg lucideList aria-hidden="true"></svg
-          >{{ t()('classificationReadLocalized') }}
+          {{ t()('classificationReadLocalized') }}
         </a>
       }
     </div>

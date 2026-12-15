@@ -6,7 +6,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { type FormControl, ReactiveFormsModule } from '@angular/forms';
-import { LucideCheck } from '@lucide/angular';
 
 interface BusinessReference {
   readonly id: string;
@@ -16,7 +15,6 @@ interface BusinessReference {
 
 @Component({
   selector: 'erp-business-reference-choices',
-  imports: [LucideCheck],
   template: `
     @if (options().length) {
       <ul role="list">
@@ -27,7 +25,6 @@ interface BusinessReference {
               (click)="selected.emit(option)"
               [disabled]="disabled()"
             >
-              <svg lucideCheck aria-hidden="true"></svg>
               <bdi>{{
                 option.name ? option.code + ' · ' + option.name : option.code
               }}</bdi>

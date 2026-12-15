@@ -93,7 +93,9 @@ test.describe('live local diagnostics observer', () => {
       page.getByRole('row', { name: /manufacturing Ready/i }),
     ).toBeVisible();
     const services = page.getByRole('region', { name: servicesName });
-    await expect(services).toContainText('Runtime: platform access required');
+    await expect(services).toContainText(
+      'Runtime details: ask an administrator for access',
+    );
     await expect(page.getByRole('region', { name: logsName })).toHaveCount(0);
 
     await signIn(page, 'synthetic-runtime');
@@ -110,7 +112,9 @@ test.describe('live local diagnostics observer', () => {
     await signIn(page, 'synthetic-logs');
     await page.getByRole('link', { name: administration }).click();
     const logs = page.getByRole('region', { name: logsName });
-    await expect(services).toContainText('Runtime: platform access required');
+    await expect(services).toContainText(
+      'Runtime details: ask an administrator for access',
+    );
     const logPage = page.waitForResponse((response) =>
       response.url().includes('/v1/admin/diagnostic-logs?'),
     );

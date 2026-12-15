@@ -74,17 +74,15 @@
     }
     <div class="actions">
       <button type="button" [disabled]="busy()" (click)="settle(true)">
-        <svg lucideCheck aria-hidden="true"></svg>
         {{ t()(uncertain() ? 'partialRetryExact' : 'partialApplyReceipt') }}
       </button>
       @if (uncertain()) {
         <button type="button" [disabled]="busy()" (click)="settle(false)">
-          <svg lucideRefreshCw aria-hidden="true"></svg
-          >{{ t()('partialCheckOutcome') }}
+          {{ t()('partialCheckOutcome') }}
         </button>
       } @else {
         <button type="button" [disabled]="busy()" (click)="cancelReview()">
-          <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+          {{ t()('cancel') }}
         </button>
       }
     </div>
@@ -136,8 +134,7 @@
             />
           </label>
           <button type="submit" [disabled]="busy()">
-            <svg lucideClipboardCheck aria-hidden="true"></svg
-            >{{ t()('partialReviewReceipt') }}
+            {{ t()('partialReviewReceipt') }}
           </button>
         </form>
       } @else if (evidence.kind !== 'ok') {
@@ -153,8 +150,7 @@
           "
         />
         <button type="button" [disabled]="busy()" (click)="reloadLayouts()">
-          <svg lucideRefreshCw aria-hidden="true"></svg
-          >{{ t()('partialRefresh') }}
+          {{ t()('partialRefresh') }}
         </button>
       }
     }
@@ -162,8 +158,7 @@
   @if (!review()) {
     <div class="actions">
       <button type="button" [disabled]="busy()" (click)="close()">
-        <svg lucideArrowLeft aria-hidden="true"></svg
-        >{{ t()('partialReturnToLine') }}
+        {{ t()('partialReturnToLine') }}
       </button>
     </div>
   }

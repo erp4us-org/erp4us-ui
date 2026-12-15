@@ -2,7 +2,6 @@ import { Component, computed, inject } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LucideArrowRight } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { bomExplorerRoute, bomReadGrant } from './bom-explorer-api';
 import { validRevision, validSku, type RevisionPin } from './bom-revision-api';
@@ -33,7 +32,6 @@ type View =
     Section,
     RouterLink,
     ReactiveFormsModule,
-    LucideArrowRight,
     StockRunRecord,
     StockRunDetail,
   ],
@@ -87,8 +85,7 @@ type View =
                   autocomplete="off"
                 />
                 <button type="submit" [disabled]="runId.invalid">
-                  <svg lucideArrowRight aria-hidden="true"></svg
-                  >{{ t()('stockRunOpen') }}
+                  {{ t()('stockRunOpen') }}
                 </button>
               </form>
             </details>

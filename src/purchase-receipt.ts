@@ -12,12 +12,6 @@ import {
 } from '@angular/core';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import {
-  LucideCheck,
-  LucideClipboardList,
-  LucideRefreshCw,
-  LucideSearch,
-} from '@lucide/angular';
 import { RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
 import { readBoundedJson } from './bounded-json';
@@ -123,10 +117,6 @@ class ReceiptAllocationDetails {
     HlmButtonImports,
     Feedback,
     ReceiptAllocationDetails,
-    LucideCheck,
-    LucideClipboardList,
-    LucideRefreshCw,
-    LucideSearch,
     RouterLink,
   ],
   templateUrl: './purchase-receipt.html',

@@ -8,14 +8,12 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { LucideCheck, LucideX } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 
 @Component({
   selector: 'erp-article-pim-review',
-  imports: [LucideCheck, LucideX],
   template: `
     <div class="card">
       <h3 #heading tabindex="-1">{{ t()(label()) }}</h3>
@@ -31,10 +29,10 @@ import { Preferences } from './preferences';
       </ul>
       <div class="actions">
         <button type="button" class="primary" (click)="confirm.emit()">
-          <svg lucideCheck aria-hidden="true"></svg>{{ t()('pimConfirm') }}
+          {{ t()('pimConfirm') }}
         </button>
         <button type="button" (click)="cancel.emit()">
-          <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+          {{ t()('cancel') }}
         </button>
       </div>
     </div>

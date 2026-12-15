@@ -76,7 +76,7 @@ test('footer shares authorized diagnostics and keeps failed or stale evidence di
   const details = footer.getByRole('button', { name: 'Status details' });
   await expect(details).toHaveAttribute('aria-expanded', 'false');
   await expect(
-    footer.getByText('Article Relay heartbeat: stale'),
+    footer.getByText('Article changes are reaching other areas late'),
   ).toBeInViewport();
   const healthLink = footer.getByRole('link', {
     name: 'Application checks: warning',
@@ -93,7 +93,9 @@ test('footer shares authorized diagnostics and keeps failed or stale evidence di
   age = 60_000;
   await tick();
   await expect(footer).toContainText('Application checks: stale');
-  await expect(footer).not.toContainText('Article Relay heartbeat: stale');
+  await expect(footer).not.toContainText(
+    'Article changes are reaching other areas late',
+  );
 
   age = 0;
   readiness = 'invalid';

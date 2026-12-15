@@ -5,7 +5,6 @@
   [attr.aria-disabled]="busy() || null"
   (click)="read()"
 >
-  <svg lucideSearch aria-hidden="true"></svg>
   {{ t()('purchaseSupplyRead') }} · {{ sku() }}
 </button>
 @if (notice(); as message) {
@@ -63,7 +62,6 @@
                 [attr.aria-disabled]="receipt?.kind === 'busy' || null"
                 (click)="readCheckpoint(line)"
               >
-                <svg lucideSearch aria-hidden="true"></svg>
                 {{ t()('purchaseReceiptCheckpointRead') }} · {{ sku() }} ·
                 {{ $index + 1 }}
               </button>
@@ -137,7 +135,6 @@
                 [attr.aria-disabled]="dates?.kind === 'busy' || null"
                 (click)="readLineDates(line)"
               >
-                <svg lucideSearch aria-hidden="true"></svg>
                 {{ t()('purchaseSupplyReadDates') }}
               </button>
               <a
@@ -150,7 +147,6 @@
                   line: line.purchase_line_id,
                 }"
               >
-                <svg lucideCalendarCheck aria-hidden="true"></svg>
                 {{ t()('supplierConfirmationLineEntry') }}
               </a>
             </div>

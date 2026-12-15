@@ -15,12 +15,6 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import {
-  LucideCheck,
-  LucideEye,
-  LucideRefreshCw,
-  LucideSearch,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
 import type { Message } from './messages';
@@ -69,10 +63,6 @@ interface PendingSelection {
   selector: 'erp-planned-quote',
   imports: [
     Feedback,
-    LucideCheck,
-    LucideEye,
-    LucideRefreshCw,
-    LucideSearch,
     NgTemplateOutlet,
     ReactiveFormsModule,
     SupplierQuoteReference,

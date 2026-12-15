@@ -9,7 +9,6 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { LucideFlaskConical, LucideRefreshCw } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -81,8 +80,6 @@ type Probe = { role: ModelRole; result: ModelTestResult | { kind: 'loading' } };
     Section,
     StatusLabel,
     WorkspaceModelPolicy,
-    LucideFlaskConical,
-    LucideRefreshCw,
   ],
   templateUrl: './workspace-models.html',
   styles: `

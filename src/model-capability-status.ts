@@ -1,5 +1,4 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { LucideRefreshCw } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { MODEL_HEALTH_PATH, readPreview } from './diagnostics-preview-api';
 import type { Message } from './messages';
@@ -71,7 +70,6 @@ function capabilityStatus(value: unknown): CapabilityStatus {
 
 @Component({
   selector: 'erp-model-capability-status',
-  imports: [LucideRefreshCw],
   template: `
     <section class="card" aria-labelledby="model-capabilities-title">
       <h2 id="model-capabilities-title">{{ t()('modelCapabilities') }}</h2>
@@ -82,7 +80,6 @@ function capabilityStatus(value: unknown): CapabilityStatus {
         [attr.aria-disabled]="status().kind === 'loading' ? 'true' : null"
         (click)="checkStatus()"
       >
-        <svg lucideRefreshCw aria-hidden="true"></svg>
         {{ t()('modelCheckStatus') }}
       </button>
       <div role="status" aria-atomic="true">

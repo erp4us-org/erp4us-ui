@@ -12,14 +12,6 @@ import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import {
-  LucideBan,
-  LucideCalendarCheck,
-  LucideFilePlus,
-  LucidePackageCheck,
-  LucideSend,
-  LucideShoppingCart,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import {
@@ -82,12 +74,6 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
     HlmInputImports,
     HlmButtonImports,
     Feedback,
-    LucideBan,
-    LucideCalendarCheck,
-    LucideFilePlus,
-    LucidePackageCheck,
-    LucideSend,
-    LucideShoppingCart,
     ReactiveFormsModule,
     RouterLink,
     ProcessStrip,
@@ -142,8 +128,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
               [disabled]="busy()"
               (click)="propose()"
             >
-              <svg lucideShoppingCart aria-hidden="true"></svg
-              >{{ t()('orderPurchasingPropose') }}
+              {{ t()('orderPurchasingPropose') }}
             </button>
           </div>
         } @else {
@@ -236,8 +221,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                   [disabled]="busy()"
                   (click)="create()"
                 >
-                  <svg lucideFilePlus aria-hidden="true"></svg
-                  >{{ t()('orderPurchasingCreate') }}
+                  {{ t()('orderPurchasingCreate') }}
                 </button>
               </div>
             }
@@ -309,8 +293,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       [disabled]="busy()"
                       (click)="toggle(order, 'confirm')"
                     >
-                      <svg lucideCalendarCheck aria-hidden="true"></svg
-                      >{{ t()('orderPurchasingConfirm') }}
+                      {{ t()('orderPurchasingConfirm') }}
                     </button>
                   }
                   @if (canReceive()) {
@@ -321,8 +304,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       [disabled]="busy()"
                       (click)="toggle(order, 'receive')"
                     >
-                      <svg lucidePackageCheck aria-hidden="true"></svg
-                      >{{ t()('orderPurchasingReceive') }}
+                      {{ t()('orderPurchasingReceive') }}
                     </button>
                   }
                 </span>
@@ -341,8 +323,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       [disabled]="busy()"
                       (click)="toggle(order, 'issue')"
                     >
-                      <svg lucideSend aria-hidden="true"></svg
-                      >{{ t()('orderPurchasingIssue') }}
+                      {{ t()('orderPurchasingIssue') }}
                     </button>
                   }
                   <button
@@ -352,8 +333,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     [disabled]="busy()"
                     (click)="toggle(order, 'cancel')"
                   >
-                    <svg lucideBan aria-hidden="true"></svg
-                    >{{ t()('orderPurchasingCancel') }}
+                    {{ t()('orderPurchasingCancel') }}
                   </button>
                 </span>
               }

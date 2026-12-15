@@ -10,8 +10,6 @@ import {
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { Router, RouterLink } from '@angular/router';
 import {
-  LucideArrowUpRight,
-  LucideCalendarCheck,
   LucideClipboardCheck,
   LucideFiles,
   LucideListChecks,
@@ -54,8 +52,6 @@ import { supplierConfirmationRoute } from './supplier-confirmation-api';
     RecordLayout,
     TaskNavigator,
     ListPanel,
-    LucideArrowUpRight,
-    LucideCalendarCheck,
     ProcessStrip,
     RouterLink,
     StatusLabel,

@@ -12,12 +12,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import {
-  LucideClipboardCheck,
-  LucidePencil,
-  LucideRefreshCw,
-  LucideX,
-} from '@lucide/angular';
 import { ArticleApi, type Article } from './article-api';
 import { ArticleGallery } from './article-gallery';
 import { readArticleManagement } from './article-management-api';
@@ -57,10 +51,6 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
     Feedback,
     ReactiveFormsModule,
     StatusLabel,
-    LucideClipboardCheck,
-    LucidePencil,
-    LucideRefreshCw,
-    LucideX,
   ],
   template: `
     <details #panel class="card" (toggle)="open.set(panel.open)">
@@ -184,12 +174,10 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
                     ></textarea>
                     <div class="actions">
                       <button type="submit">
-                        <svg lucideClipboardCheck aria-hidden="true"></svg
-                        >{{ t()('pimReview') }}
+                        {{ t()('pimReview') }}
                       </button>
                       <button type="button" (click)="cancelEdit(heading)">
-                        <svg lucideX aria-hidden="true"></svg
-                        >{{ t()('cancel') }}
+                        {{ t()('cancel') }}
                       </button>
                     </div>
                     @if (invalid()) {
@@ -203,14 +191,12 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
                   <div class="actions">
                     @if (canLifecycle() && facts.lifecycle !== 'obsolete') {
                       <button type="button" (click)="edit('lifecycle')">
-                        <svg lucidePencil aria-hidden="true"></svg
-                        >{{ t()('pimEditLifecycle') }}
+                        {{ t()('pimEditLifecycle') }}
                       </button>
                     }
                     @if (canPolicy()) {
                       <button type="button" (click)="edit('policy')">
-                        <svg lucidePencil aria-hidden="true"></svg
-                        >{{ t()('pimEditPolicy') }}
+                        {{ t()('pimEditPolicy') }}
                       </button>
                     }
                   </div>
@@ -220,13 +206,11 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
               <erp-feedback [message]="t()(policyMessage())" />
               @if (policyMessage() === 'pimRevisionChanged') {
                 <button type="button" (click)="reloadArticle.emit()">
-                  <svg lucideRefreshCw aria-hidden="true"></svg
-                  >{{ t()('retryArticle') }}
+                  {{ t()('retryArticle') }}
                 </button>
               } @else if (policyMessage() === 'pimPolicyUnavailable') {
                 <button type="button" (click)="editor.refresh()">
-                  <svg lucideRefreshCw aria-hidden="true"></svg
-                  >{{ t()('retryArticle') }}
+                  {{ t()('retryArticle') }}
                 </button>
               }
             }

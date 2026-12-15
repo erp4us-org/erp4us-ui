@@ -8,16 +8,13 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { LucideMoveHorizontal } from '@lucide/angular';
 import { Preferences } from './preferences';
 
 @Component({
   selector: 'erp-table-scroll',
-  imports: [LucideMoveHorizontal],
   template: `
     @if (overflowing()) {
       <p class="scroll-hint" [id]="labelledBy() + '-scroll-hint'">
-        <svg lucideMoveHorizontal aria-hidden="true"></svg>
         {{ t()('tableScrollHint') }}
       </p>
     }

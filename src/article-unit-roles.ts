@@ -10,12 +10,6 @@ import {
   type OnInit,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import {
-  LucidePencil,
-  LucideRefreshCw,
-  LucideSave,
-  LucideX,
-} from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
 import {
   ArticleUnitRolesApi,
@@ -41,16 +35,7 @@ const field = () => new FormControl('', { nonNullable: true });
 
 @Component({
   selector: 'erp-article-unit-roles',
-  imports: [
-    Feedback,
-    Section,
-    ReactiveFormsModule,
-    BusinessReferenceSelect,
-    LucidePencil,
-    LucideRefreshCw,
-    LucideSave,
-    LucideX,
-  ],
+  imports: [Feedback, Section, ReactiveFormsModule, BusinessReferenceSelect],
   templateUrl: './article-unit-roles.html',
   styles: `
     erp-business-reference-select {

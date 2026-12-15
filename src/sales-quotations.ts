@@ -11,7 +11,6 @@ import {
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { LucideArrowDown, LucidePlus, LucideRefreshCw } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
 import { FilterBar, type ActiveFilter } from './filter-bar';
 import { MasterDataGlossary } from './master-data-glossary';
@@ -71,9 +70,6 @@ type Loaded =
     HlmButtonImports,
     HlmLabelImports,
     HlmNativeSelectImports,
-    LucideArrowDown,
-    LucidePlus,
-    LucideRefreshCw,
     PageHeading,
     QuotationOfferForm,
     ReactiveFormsModule,
@@ -89,7 +85,7 @@ type Loaded =
     >
       @if (canRead() && canWrite() && !drafting()) {
         <button hlmBtn type="button" (click)="drafting.set(true)">
-          <svg lucidePlus aria-hidden="true"></svg>{{ t()('quotationNew') }}
+          {{ t()('quotationNew') }}
         </button>
       }
     </erp-page-heading>
@@ -164,8 +160,7 @@ type Loaded =
               [message]="t()('quotationsUnavailable')"
             />
             <button hlmBtn variant="outline" type="button" (click)="reload()">
-              <svg lucideRefreshCw aria-hidden="true"></svg
-              >{{ t()('quotationRetry') }}
+              {{ t()('quotationRetry') }}
             </button>
           }
         }
@@ -211,8 +206,7 @@ type Loaded =
               (click)="more(cursor)"
               [disabled]="loadingMore()"
             >
-              <svg lucideArrowDown aria-hidden="true"></svg
-              >{{ t()('quotationLoadMore') }}
+              {{ t()('quotationLoadMore') }}
             </button>
           </div>
         }

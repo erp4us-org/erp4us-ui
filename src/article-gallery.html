@@ -32,8 +32,7 @@
         } @else if (content === 'unavailable') {
           <erp-feedback [message]="t()('pimImageUnavailable')" />
           <button type="button" (click)="editor.refresh()">
-            <svg lucideRefreshCw aria-hidden="true"></svg
-            >{{ t()('retryArticle') }}
+            {{ t()('retryArticle') }}
           </button>
         } @else if (content) {
           <img
@@ -107,11 +106,10 @@
           }
           <div class="actions">
             <button type="submit">
-              <svg lucideClipboardCheck aria-hidden="true"></svg
-              >{{ t()('pimReview') }}
+              {{ t()('pimReview') }}
             </button>
             <button type="button" (click)="cancel(heading)">
-              <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+              {{ t()('cancel') }}
             </button>
           </div>
           @if (invalid()) {
@@ -122,34 +120,28 @@
         <div class="actions">
           @if (gallery.configured && gallery.items.length < gallery.maxImages) {
             <button type="button" (click)="edit('upload')">
-              <svg lucideImagePlus aria-hidden="true"></svg
-              >{{ t()('pimUploadImage') }}
+              {{ t()('pimUploadImage') }}
             </button>
           }
           @if (selected(); as image) {
             <button type="button" (click)="edit('describe')">
-              <svg lucidePencil aria-hidden="true"></svg
-              >{{ t()('pimDescribeImage') }}
+              {{ t()('pimDescribeImage') }}
             </button>
             @if (gallery.items[0]?.id !== image.id) {
               <button type="button" (click)="reviewAction('primary', image)">
-                <svg lucideStar aria-hidden="true"></svg
-                >{{ t()('pimMakePrimary') }}
+                {{ t()('pimMakePrimary') }}
               </button>
               <button type="button" (click)="reviewAction('up', image)">
-                <svg lucideArrowUp aria-hidden="true"></svg
-                >{{ t()('pimMoveImageEarlier') }}
+                {{ t()('pimMoveImageEarlier') }}
               </button>
             }
             @if (gallery.items.at(-1)?.id !== image.id) {
               <button type="button" (click)="reviewAction('down', image)">
-                <svg lucideArrowDown aria-hidden="true"></svg
-                >{{ t()('pimMoveImageLater') }}
+                {{ t()('pimMoveImageLater') }}
               </button>
             }
             <button type="button" (click)="reviewAction('remove', image)">
-              <svg lucideTrash2 aria-hidden="true"></svg
-              >{{ t()('pimRemoveImage') }}
+              {{ t()('pimRemoveImage') }}
             </button>
           }
         </div>
@@ -163,8 +155,7 @@
       @case ('unavailable') {
         <erp-feedback [message]="t()('pimImageUnavailable')" />
         <button type="button" (click)="editor.refresh()">
-          <svg lucideRefreshCw aria-hidden="true"></svg
-          >{{ t()('retryArticle') }}
+          {{ t()('retryArticle') }}
         </button>
       }
       @default {

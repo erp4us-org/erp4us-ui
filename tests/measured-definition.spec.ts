@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
+import { searchPage } from './support/workspace-search';
 
 const actor = '00000000-0000-4000-8000-000000000501';
 const pin = (
@@ -94,9 +95,7 @@ test('fixture: a measured definition is read and previews its gross input withou
       return route.fulfill({ status: 404 });
     },
   );
-  await panel.getByLabel('Good output SKU').fill('NM-GRANULATE');
-  await panel.getByLabel('Definition revision').fill('R1');
-  await panel.getByRole('button', { name: 'Read definition' }).click();
+  await searchPage(page, 'NM-GRANULATE R1');
   const table = panel.getByRole('table', {
     name: 'Materials and frozen stock increments',
   });
@@ -149,18 +148,17 @@ test('fixture: missing, mismatched and yield-less measured definitions stay dist
         ? route.fulfill({ status: 409 })
         : route.fulfill(replies.shift() ?? { status: 503 }),
   );
-  await panel.getByLabel('Good output SKU').fill('nm-granulate');
-  await panel.getByLabel('Definition revision').fill('R1');
-  const read = panel.getByRole('button', { name: 'Read definition' });
-  await read.click();
-  await expect(panel).toContainText('Enter an uppercase SKU');
-  await panel.getByLabel('Good output SKU').fill('NM-GRANULATE');
-  await read.click();
+  // Each read is a new search; the same text twice is one search.
+  const texts = ['nm-granulate r1', 'NM-GRANULATE R1', 'nm-granulate R1'];
+  const read = () => searchPage(page, texts.shift() ?? 'NM-granulate r1');
+  await searchPage(page, 'NM-GRANULATE');
+  await expect(panel).toContainText('Search for the good output');
+  await read();
   await expect(panel).toContainText('No released definition');
-  await read.click();
+  await read();
   await expect(panel).toContainText('does not match the request');
   await expect(panel.getByRole('table')).toHaveCount(0);
-  await read.click();
+  await read();
   await expect(panel.getByRole('table')).toBeVisible();
   await panel.getByLabel('Target good output (kg)').fill('70');
   await panel.getByRole('button', { name: 'Preview gross input' }).click();
@@ -214,9 +212,7 @@ test('fixture: a missing planned yield is set explicitly once and then used by t
       });
     },
   );
-  await panel.getByLabel('Good output SKU').fill('NM-GRANULATE');
-  await panel.getByLabel('Definition revision').fill('R1');
-  await panel.getByRole('button', { name: 'Read definition' }).click();
+  await searchPage(page, 'NM-GRANULATE R1');
   await panel.getByLabel('Target good output (kg)').fill('70');
   const preview = panel.getByRole('button', { name: 'Preview gross input' });
   await preview.click();
@@ -258,9 +254,7 @@ test('fixture: without the release grant no planned yield is offered', async ({
         ? route.fulfill({ json: definition })
         : route.fulfill({ status: 409 }),
   );
-  await panel.getByLabel('Good output SKU').fill('NM-GRANULATE');
-  await panel.getByLabel('Definition revision').fill('R1');
-  await panel.getByRole('button', { name: 'Read definition' }).click();
+  await searchPage(page, 'NM-GRANULATE R1');
   await panel.getByLabel('Target good output (kg)').fill('70');
   await panel.getByRole('button', { name: 'Preview gross input' }).click();
   await expect(panel).toContainText('has no planned yield');
@@ -310,9 +304,7 @@ test('fixture: a measured run records exact actuals once and reads back by run I
       return route.fulfill({ status: 409 });
     },
   );
-  await panel.getByLabel('Good output SKU').fill('NM-GRANULATE');
-  await panel.getByLabel('Definition revision').fill('R1');
-  await panel.getByRole('button', { name: 'Read definition' }).click();
+  await searchPage(page, 'NM-GRANULATE R1');
   const run = panel.getByRole('form', { name: 'Record measured run' });
   await run.getByLabel('Warehouse for the run').selectOption(warehouse.id);
   await run.getByLabel(/NM-PELLETS/).fill('100.1');
@@ -380,9 +372,7 @@ test('fixture: without the completion grant no measured run is recorded', async 
     ['manufacturing.measured-run.read'],
     (route) => route.fulfill({ json: definition }),
   );
-  await panel.getByLabel('Good output SKU').fill('NM-GRANULATE');
-  await panel.getByLabel('Definition revision').fill('R1');
-  await panel.getByRole('button', { name: 'Read definition' }).click();
+  await searchPage(page, 'NM-GRANULATE R1');
   await expect(panel.getByRole('table').first()).toBeVisible();
   await expect(
     panel.getByRole('form', { name: 'Record measured run' }),
@@ -511,9 +501,7 @@ test('fixture: a recorded run is posted to stock only on request and shows exact
       },
     });
   });
-  await panel.getByLabel('Good output SKU').fill('NM-GRANULATE');
-  await panel.getByLabel('Definition revision').fill('R1');
-  await panel.getByRole('button', { name: 'Read definition' }).click();
+  await searchPage(page, 'NM-GRANULATE R1');
   await panel.getByLabel('Run ID').fill(runId);
   await panel.getByRole('button', { name: 'Read recorded run' }).click();
 
@@ -577,9 +565,7 @@ test('fixture: an absent definition is released explicitly with named materials'
         : route.fulfill({ status: 404 });
     },
   );
-  await panel.getByLabel('Good output SKU').fill('NM-GRANULATE');
-  await panel.getByLabel('Definition revision').fill('R1');
-  await panel.getByRole('button', { name: 'Read definition' }).click();
+  await searchPage(page, 'NM-GRANULATE R1');
   await expect(panel).toContainText('No released definition');
   const form = panel.getByRole('form', { name: /Release a new definition/ });
   await form.getByLabel('Input SKU 1').fill('NM-GRANULATE');
@@ -621,9 +607,7 @@ test('fixture: without the release grant an absent definition offers no release'
     ['manufacturing.measured-run.read'],
     (route) => route.fulfill({ status: 404 }),
   );
-  await panel.getByLabel('Good output SKU').fill('NM-GRANULATE');
-  await panel.getByLabel('Definition revision').fill('R1');
-  await panel.getByRole('button', { name: 'Read definition' }).click();
+  await searchPage(page, 'NM-GRANULATE R1');
   await expect(panel).toContainText('No released definition');
   await expect(
     panel.getByRole('form', { name: /Release a new definition/ }),

@@ -66,6 +66,19 @@ async function open(
   );
   await page.route('**/v1/**', (route) => {
     const path = new URL(route.request().url()).pathname;
+    if (path === '/v1/admin/services')
+      return route.fulfill({
+        json: {
+          observed_at_unix_ms: observed + 1000,
+          expires_at_unix_ms: observed + 3_600_000,
+          services: ['worker', 'ghost', 'mongo'].map((id) => ({
+            id,
+            display_name: `Synthetic ${id}`,
+            readiness: 'ready',
+            version: null,
+          })),
+        },
+      });
     if (path === '/v1/session')
       return route.fulfill({
         json: {
@@ -88,12 +101,12 @@ async function open(
   await page.getByRole('button', { name: 'Use for this session' }).click();
   await page.goBack();
   await expect(page).toHaveURL(/\/administration\/system#logs$/);
-  const panel = page.getByRole('region', { name: 'Structured service events' });
+  const panel = page.getByRole('region', { name: 'Service events' });
   return {
     panel,
     queries,
     read: async (service: string) => {
-      await panel.getByLabel('Service ID').fill(service);
+      await panel.getByLabel('Service').selectOption(service);
       await panel.getByRole('button', { name: 'Read newest events' }).click();
     },
   };
@@ -104,7 +117,7 @@ test('fixture: service events page through cursors, recover a lost cursor and ex
 }) => {
   const { panel, queries, read } = await open(
     page,
-    ['platform.logs.read'],
+    ['platform.logs.read', 'platform.services.read'],
     (route, query) => {
       const cursor = query.get('cursor');
       if (cursor === 'before_1') return route.fulfill({ json: earlier });
@@ -174,11 +187,11 @@ test('fixture: invalid, unknown, unsupported and unverifiable service events sta
   ];
   const { panel, queries, read } = await open(
     page,
-    ['platform.logs.read'],
+    ['platform.logs.read', 'platform.services.read'],
     (route) => route.fulfill(replies.shift() ?? { status: 500 }),
   );
-  await read('Worker 1');
-  await expect(panel).toContainText('Enter a valid service ID.');
+  await panel.getByRole('button', { name: 'Read newest events' }).click();
+  await expect(panel).toContainText('Choose a service.');
   expect(queries).toHaveLength(0);
 
   await read('ghost');

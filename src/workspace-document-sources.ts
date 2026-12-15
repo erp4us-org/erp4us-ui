@@ -7,7 +7,6 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideExternalLink, LucideFileText } from '@lucide/angular';
 import { DocumentsContext } from './documents-context';
 import {
   documentGrants,
@@ -29,7 +28,7 @@ const pdf = 'application/pdf';
 // grant. Titles and snippets are untrusted file text: plain text only.
 @Component({
   selector: 'erp-workspace-document-sources',
-  imports: [Feedback, LucideExternalLink, LucideFileText, RouterLink],
+  imports: [Feedback, RouterLink],
   template: `
     @if (citations().length) {
       <h4>{{ t()('assistantDocuments') }}</h4>
@@ -44,8 +43,7 @@ const pdf = 'application/pdf';
               [attr.aria-controls]="id"
               (click)="toggle(citation)"
             >
-              <svg lucideFileText aria-hidden="true"></svg
-              ><bdi>{{ label(citation) }}</bdi>
+              <bdi>{{ label(citation) }}</bdi>
             </button>
             @if (open() === key(citation)) {
               <div class="passage" [id]="id">
@@ -64,8 +62,7 @@ const pdf = 'application/pdf';
                       [disabled]="opening()"
                       (click)="openFile(citation)"
                     >
-                      <svg lucideExternalLink aria-hidden="true"></svg
-                      >{{ t()('assistantDocumentOpen') }}
+                      {{ t()('assistantDocumentOpen') }}
                     </button>
                   }
                   <a

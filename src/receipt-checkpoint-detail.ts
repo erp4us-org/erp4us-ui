@@ -10,7 +10,6 @@ import {
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideListChecks, LucideRefreshCw } from '@lucide/angular';
 import { ArticleApi, salesOrderRead } from './article-api';
 import { ExecutionPreview } from './execution-preview-api';
 import { MasterDataGlossary } from './master-data-glossary';
@@ -39,15 +38,7 @@ import { Values } from './values';
 type ReadResult = Awaited<ReturnType<typeof readSavedReceiptTiming>>;
 
 @Component({
-  imports: [
-    HlmButtonImports,
-    Feedback,
-    LucideListChecks,
-    LucideRefreshCw,
-    PageHeading,
-    ProcessStrip,
-    RouterLink,
-  ],
+  imports: [HlmButtonImports, Feedback, PageHeading, ProcessStrip, RouterLink],
   template: `
     <erp-page-heading [title]="title()" />
     @if (access().selection) {
@@ -119,7 +110,6 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptTiming>>;
                 ]"
                 [queryParams]="scopeQuery()"
               >
-                <svg lucideListChecks aria-hidden="true"></svg>
                 {{ t()('reservationLink') }}
               </a>
             }
@@ -130,7 +120,6 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptTiming>>;
                 type="button"
                 (click)="retryRead()"
               >
-                <svg lucideRefreshCw aria-hidden="true"></svg>
                 {{ t()('receiptCheckpointRefresh') }}
               </button>
             }
@@ -158,7 +147,6 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptTiming>>;
       }
     } @else if (access().selection && result()) {
       <button hlmBtn variant="outline" type="button" (click)="retryRead()">
-        <svg lucideRefreshCw aria-hidden="true"></svg>
         {{ t()('receiptCheckpointRefresh') }}
       </button>
     }

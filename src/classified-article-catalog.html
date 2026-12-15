@@ -172,7 +172,7 @@
         }
         @if (attribute || filters.length > 1) {
           <button type="button" (click)="removeFilter(searchForm, index)">
-            <svg lucideX aria-hidden="true"></svg>{{ t()('classifiedRemove') }}
+            {{ t()('classifiedRemove') }}
             {{ index + 1 }}
           </button>
         }
@@ -187,11 +187,10 @@
         [disabled]="!canAdd()"
         (click)="addFilter(searchForm)"
       >
-        <svg lucidePlus aria-hidden="true"></svg>{{ t()('classifiedAdd') }}
+        {{ t()('classifiedAdd') }}
       </button>
       <button type="button" (click)="resetFilters(searchForm)">
-        <svg lucideRotateCw aria-hidden="true"></svg
-        >{{ t()('classifiedReset') }}
+        {{ t()('classifiedReset') }}
       </button>
     </div>
   </form>
@@ -293,20 +292,18 @@
         [attr.aria-disabled]="!lookup.previous.length"
         (click)="previousPage()"
       >
-        <svg lucideArrowLeft aria-hidden="true"></svg
-        >{{ t()('partnerPrevious') }}
+        {{ t()('partnerPrevious') }}
       </button>
       <button
         type="button"
         [attr.aria-disabled]="!page()?.next"
         (click)="nextPage()"
       >
-        <svg lucideArrowRight aria-hidden="true"></svg>{{ t()('nextPage') }}
+        {{ t()('nextPage') }}
       </button>
       @if (canRetry()) {
         <button type="button" (click)="retry()">
-          <svg lucideRotateCw aria-hidden="true"></svg
-          >{{ t()('classifiedRetry') }}
+          {{ t()('classifiedRetry') }}
         </button>
       }
     </div>

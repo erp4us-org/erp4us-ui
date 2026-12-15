@@ -14,10 +14,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideDatabase,
-  LucideDownload,
   LucideListChecks,
   LucidePackageCheck,
-  LucideRotateCcw,
   LucideUpload,
 } from '@lucide/angular';
 import { HlmBadge } from '@spartan-ng/helm/badge';
@@ -174,10 +172,6 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
     HlmBadge,
     HlmButtonImports,
     HlmTableImports,
-    LucideDatabase,
-    LucideDownload,
-    LucideRotateCcw,
-    LucidePackageCheck,
     NgTemplateOutlet,
     PageHeading,
     RecordLayout,
@@ -215,8 +209,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
           <erp-feedback tone="error" [message]="t()('importMissing')" />
           <div>
             <button hlmBtn variant="outline" type="button" (click)="restart()">
-              <svg lucideRotateCcw aria-hidden="true"></svg
-              >{{ t()('importAnother') }}
+              {{ t()('importAnother') }}
             </button>
           </div>
         }
@@ -261,8 +254,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                     [href]="templates[kind]"
                     [attr.download]="kind + '.csv'"
                   >
-                    <svg lucideDownload aria-hidden="true"></svg
-                    >{{ t()(templateText[kind]) }}
+                    {{ t()(templateText[kind]) }}
                   </a>
                   <code class="text-xs text-muted-foreground">{{
                     columns[kind]
@@ -468,10 +460,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                     (click)="apply(item)"
                   >
                     @if (source === 'stock') {
-                      <svg lucidePackageCheck aria-hidden="true"></svg>
-                    } @else {
-                      <svg lucideDatabase aria-hidden="true"></svg>
-                    }
+                    } @else {}
                     {{ applyLabel(item) }}
                   </button>
                 }
@@ -492,8 +481,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                   [disabled]="busy()"
                   (click)="restart()"
                 >
-                  <svg lucideRotateCcw aria-hidden="true"></svg
-                  >{{ t()('importAnother') }}
+                  {{ t()('importAnother') }}
                 </button>
               </div>
             </section>
@@ -505,8 +493,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                 type="button"
                 (click)="restart()"
               >
-                <svg lucideRotateCcw aria-hidden="true"></svg
-                >{{ t()('importAnother') }}
+                {{ t()('importAnother') }}
               </button>
             </div>
           }

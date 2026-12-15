@@ -12,14 +12,6 @@ import { DatePipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import {
-  LucideArrowLeft,
-  LucideArrowRight,
-  LucideCheck,
-  LucideClipboardCheck,
-  LucideRefreshCw,
-  LucideX,
-} from '@lucide/angular';
 import { ArticleApi, salesOrderRead } from './article-api';
 import type { Message } from './messages';
 import {
@@ -93,19 +85,7 @@ type Snapshot = {
 };
 
 @Component({
-  imports: [
-    DatePipe,
-    Feedback,
-    PageHeading,
-    ReactiveFormsModule,
-    RouterLink,
-    LucideArrowLeft,
-    LucideArrowRight,
-    LucideCheck,
-    LucideClipboardCheck,
-    LucideRefreshCw,
-    LucideX,
-  ],
+  imports: [DatePipe, Feedback, PageHeading, ReactiveFormsModule, RouterLink],
   templateUrl: './order-admission-workspace.html',
   styles: `
     section {

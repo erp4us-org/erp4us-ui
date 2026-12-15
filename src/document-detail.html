@@ -15,8 +15,7 @@
 @if (shown.kind === 'error') {
   <div class="actions">
     <button type="button" (click)="refresh()">
-      <svg lucideRefreshCw aria-hidden="true"></svg
-      >{{ t()('documentsRefresh') }}
+      {{ t()('documentsRefresh') }}
     </button>
   </div>
 }
@@ -75,10 +74,10 @@
       ></textarea>
       <div class="actions">
         <button type="submit" class="primary" [disabled]="working()">
-          <svg lucideCheck aria-hidden="true"></svg>{{ t()('save') }}
+          {{ t()('save') }}
         </button>
         <button type="button" [disabled]="working()" (click)="mode.set('view')">
-          <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+          {{ t()('cancel') }}
         </button>
       </div>
     </form>
@@ -130,26 +129,22 @@
             [attr.aria-disabled]="downloading() !== null"
             (click)="download(shown.versions[0])"
           >
-            <svg lucideDownload aria-hidden="true"></svg
-            >{{ t()('documentsDownloadLatest') }}
+            {{ t()('documentsDownloadLatest') }}
           </button>
         }
         @if (previewable(document)) {
           <button type="button" (click)="showPreview(shown.versions[0])">
-            <svg lucideEye aria-hidden="true"></svg
-            >{{ t()('documentsPreview') }}
+            {{ t()('documentsPreview') }}
           </button>
         }
         @if (canEdit()) {
           <button type="button" (click)="startEdit(document)">
-            <svg lucidePencil aria-hidden="true"></svg
-            >{{ t()('documentsEdit') }}
+            {{ t()('documentsEdit') }}
           </button>
         }
         @if (canAddVersion()) {
           <button type="button" (click)="mode.set('version')">
-            <svg lucidePlus aria-hidden="true"></svg
-            >{{ t()('documentsNewVersion') }}
+            {{ t()('documentsNewVersion') }}
           </button>
         }
         <button
@@ -157,8 +152,7 @@
           [disabled]="working() || downloading() !== null"
           (click)="refresh()"
         >
-          <svg lucideRefreshCw aria-hidden="true"></svg
-          >{{ t()('documentsRefresh') }}
+          {{ t()('documentsRefresh') }}
         </button>
       </div>
     }
@@ -183,7 +177,7 @@
         }
       }
       <button type="button" (click)="closePreview()">
-        <svg lucideX aria-hidden="true"></svg>{{ t()('documentsClosePreview') }}
+        {{ t()('documentsClosePreview') }}
       </button>
     </section>
   }
@@ -236,8 +230,7 @@
               version.file_name
             "
           >
-            <svg lucideDownload aria-hidden="true"></svg
-            >{{ t()('documentsDownload') }}
+            {{ t()('documentsDownload') }}
           </button>
           <erp-document-evidence
             [version]="version"
@@ -278,11 +271,10 @@
                 [disabled]="working()"
                 (click)="unlink(document, entry)"
               >
-                <svg lucideUnlink aria-hidden="true"></svg
-                >{{ t()('documentsConfirmUnlink') }}
+                {{ t()('documentsConfirmUnlink') }}
               </button>
               <button type="button" (click)="confirmUnlink.set(null)">
-                <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+                {{ t()('cancel') }}
               </button>
             </div>
           } @else {
@@ -294,8 +286,7 @@
               "
               (click)="confirmUnlink.set(entry)"
             >
-              <svg lucideUnlink aria-hidden="true"></svg
-              >{{ t()('documentsUnlink') }}
+              {{ t()('documentsUnlink') }}
             </button>
           }
         }
@@ -321,8 +312,7 @@
               [disabled]="working()"
               (click)="link(document, article)"
             >
-              <svg lucideLink aria-hidden="true"></svg
-              >{{ t()('documentsLinkTo') }} {{ article.sku }}
+              {{ t()('documentsLinkTo') }} {{ article.sku }}
             </button>
           }
           <button
@@ -330,15 +320,14 @@
             [disabled]="working()"
             (click)="mode.set('view')"
           >
-            <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+            {{ t()('cancel') }}
           </button>
         </div>
       </div>
     } @else if (mode() === 'view') {
       <div class="actions">
         <button type="button" (click)="mode.set('link')">
-          <svg lucideLink aria-hidden="true"></svg
-          >{{ t()('documentsLinkArticle') }}
+          {{ t()('documentsLinkArticle') }}
         </button>
       </div>
     }
@@ -350,8 +339,7 @@
     @switch (log.kind) {
       @case ('closed') {
         <button type="button" (click)="openActivity()">
-          <svg lucideHistory aria-hidden="true"></svg
-          >{{ t()('documentsShowActivity') }}
+          {{ t()('documentsShowActivity') }}
         </button>
       }
       @case ('loading') {
@@ -363,8 +351,7 @@
           [message]="t()('documentsActivityUnavailable')"
         />
         <button type="button" (click)="openActivity()">
-          <svg lucideRefreshCw aria-hidden="true"></svg
-          >{{ t()('documentsShowActivity') }}
+          {{ t()('documentsShowActivity') }}
         </button>
       }
       @case ('ready') {
@@ -399,8 +386,7 @@
         }
         @if (log.page.nextCursor; as cursor) {
           <button type="button" (click)="openActivity(cursor)">
-            <svg lucideHistory aria-hidden="true"></svg
-            >{{ t()('documentsMoreActivity') }}
+            {{ t()('documentsMoreActivity') }}
           </button>
         }
       }

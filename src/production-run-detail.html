@@ -43,7 +43,6 @@
       </ul>
       @if (savedLink(); as link) {
         <a class="button" [routerLink]="link.path" [queryParams]="link.query">
-          <svg lucideArrowRight aria-hidden="true"></svg>
           {{ labels.openSavedRun }}
         </a>
       }
@@ -93,6 +92,6 @@
     (click)="refresh()"
     [disabled]="!evidence || (evidence.release.value && !evidence.completion)"
   >
-    <svg lucideRefreshCw aria-hidden="true"></svg>{{ labels.refresh }}
+    {{ labels.refresh }}
   </button>
 }

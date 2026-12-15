@@ -58,7 +58,6 @@
             <input formControlName="reference" maxlength="240" required />
           </label>
           <button type="submit">
-            <svg lucideArrowRight aria-hidden="true"></svg>
             {{ t()('locatedReviewReserve') }}
           </button>
         </fieldset>
@@ -146,7 +145,6 @@
       }
       <div class="warehouse-toolbar">
         <button type="button" [disabled]="busy()" (click)="submit()">
-          <svg lucideCheck aria-hidden="true"></svg>
           {{
             t()(
               uncertain()
@@ -165,7 +163,6 @@
               [disabled]="busy()"
               (click)="readCommitment()"
             >
-              <svg lucideSearch aria-hidden="true"></svg>
               {{ t()('locatedCheckCommitment') }}
             </button>
             <a
@@ -187,7 +184,6 @@
             [disabled]="busy()"
             (click)="cancelReview()"
           >
-            <svg lucideX aria-hidden="true"></svg>
             {{ t()('warehouseCancel') }}
           </button>
         }
@@ -290,7 +286,6 @@
             class="secondary"
             (click)="reviewSettlement('release')"
           >
-            <svg lucideArrowRight aria-hidden="true"></svg>
             {{ t()('locatedReviewRelease') }}
           </button>
           @if (saved.allocated !== '0') {
@@ -299,7 +294,6 @@
               class="secondary"
               (click)="reviewSettlement('consume')"
             >
-              <svg lucideArrowRight aria-hidden="true"></svg>
               {{ t()('locatedReviewConsume') }}
             </button>
           }
@@ -326,7 +320,6 @@
             [disabled]="busy()"
             (click)="startAnother()"
           >
-            <svg lucideArrowRight aria-hidden="true"></svg>
             {{ t()('locatedStartAnother') }}
           </button>
         </div>
@@ -342,7 +335,6 @@
       [disabled]="busy()"
       (click)="readCommitment()"
     >
-      <svg lucideRotateCw aria-hidden="true"></svg>
       {{ t()('locatedCheckCommitment') }}
     </button>
   }

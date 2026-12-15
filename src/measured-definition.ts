@@ -14,7 +14,6 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { LucideCalculator, LucideSave, LucideSearch } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
   kgValue,
@@ -32,6 +31,7 @@ import {
   type MeasuredRequirement,
 } from './measured-definition-api';
 import type { Message } from './messages';
+import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
 import { TableScroll } from './table-scroll';
 import { MeasuredRelease } from './measured-release';
@@ -61,9 +61,6 @@ const roles = {
   selector: 'erp-measured-definition',
   imports: [
     Feedback,
-    LucideCalculator,
-    LucideSave,
-    LucideSearch,
     MeasuredRelease,
     MeasuredRun,
     ReactiveFormsModule,
@@ -73,33 +70,13 @@ const roles = {
     <section class="card" aria-labelledby="measured-title">
       <h2 id="measured-title">{{ t()('measured') }}</h2>
       <p>{{ t()('measuredIntro') }}</p>
-      <form class="measured-form" [formGroup]="key" (ngSubmit)="read()">
-        <div>
-          <label for="measured-sku">{{ t()('measuredSku') }}</label>
-          <input
-            id="measured-sku"
-            class="technical"
-            formControlName="sku"
-            maxlength="32"
-            autocomplete="off"
-            spellcheck="false"
-          />
-        </div>
-        <div>
-          <label for="measured-revision">{{ t()('measuredRevision') }}</label>
-          <input
-            id="measured-revision"
-            class="technical"
-            formControlName="revision"
-            maxlength="32"
-            autocomplete="off"
-            spellcheck="false"
-          />
-        </div>
-        <button type="submit" [disabled]="busy()">
-          <svg lucideSearch aria-hidden="true"></svg>{{ t()('measuredRead') }}
-        </button>
-      </form>
+      <p>
+        @if (searched()) {
+          {{ t()('measuredSearched') }} <bdi>{{ searched() }}</bdi>
+        } @else {
+          {{ t()('measuredSearchHint') }}
+        }
+      </p>
       <erp-feedback
         [tone]="tone(definitionMessage())"
         [message]="text(definitionMessage())"
@@ -157,8 +134,7 @@ const roles = {
             />
           </div>
           <button type="submit" [disabled]="busy()">
-            <svg lucideCalculator aria-hidden="true"></svg
-            >{{ t()('measuredPreview') }}
+            {{ t()('measuredPreview') }}
           </button>
         </form>
         <erp-feedback
@@ -200,8 +176,7 @@ const roles = {
               />
             </div>
             <button type="submit" class="primary" [disabled]="busy()">
-              <svg lucideSave aria-hidden="true"></svg
-              >{{ t()('measuredYieldSet') }}
+              {{ t()('measuredYieldSet') }}
             </button>
             <p id="measured-yield-permanent">
               {{ t()('measuredYieldPermanent') }}
@@ -288,7 +263,18 @@ export class MeasuredDefinitionPanel {
   );
   private lifetime = new AbortController();
 
+  protected readonly searched = signal('');
+  // The central search reads a definition: good output SKU and revision.
+  private readonly searchContext: PageSearchContext = {
+    label: 'measured',
+    url: 'memory',
+    query: this.searched.asReadonly(),
+    search: (text) => this.search(text),
+    clear: () => this.searched.set(''),
+  };
+
   constructor() {
+    inject(PageSearch).register(this.searchContext);
     effect(() => {
       this.api.scopedContext();
       untracked(() => this.reset());
@@ -327,6 +313,17 @@ export class MeasuredDefinitionPanel {
 
   protected text(message: Message | null) {
     return message ? this.t()(message) : '';
+  }
+
+  private search(text: string) {
+    const trimmed = text.trim();
+    this.searched.set(trimmed);
+    const [sku = '', revision = '', ...rest] = trimmed.split(/[\s/]+/);
+    this.key.setValue({
+      sku: rest.length ? '' : sku.toUpperCase(),
+      revision,
+    });
+    void this.read();
   }
 
   protected async read() {

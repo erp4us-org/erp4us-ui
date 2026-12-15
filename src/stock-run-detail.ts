@@ -12,12 +12,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {
-  LucideCheck,
-  LucideClipboardCheck,
-  LucideRefreshCw,
-  LucideX,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
   bomExplorerRoute,
@@ -63,10 +57,6 @@ import {
     TableScroll,
     StockRunActualsView,
     RouterLink,
-    LucideClipboardCheck,
-    LucideCheck,
-    LucideRefreshCw,
-    LucideX,
   ],
   templateUrl: './stock-run-detail.html',
   styleUrl: './stock-run.css',

@@ -1,7 +1,6 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LucideRefreshCw } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { bomExplorerAccess } from './bom-explorer-access';
 import { BomProcess } from './bom-process';
@@ -33,7 +32,6 @@ import { warehouseGrants } from './warehouse-api';
     PageHeading,
     Section,
     StatusLabel,
-    LucideRefreshCw,
     RouterLink,
   ],
   templateUrl: './bom-detail.html',

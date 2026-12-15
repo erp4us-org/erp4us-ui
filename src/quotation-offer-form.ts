@@ -20,7 +20,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmComboboxImports } from '@spartan-ng/helm/combobox';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
-import { LucidePlus, LucideSave, LucideTrash2, LucideX } from '@lucide/angular';
+import { LucideTrash2 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { partnerSearchQuery, type PartnerReference } from './partner-api';
@@ -103,10 +103,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
     HlmComboboxImports,
     HlmInputImports,
     HlmLabelImports,
-    LucidePlus,
-    LucideSave,
     LucideTrash2,
-    LucideX,
     ReactiveFormsModule,
   ],
   template: `
@@ -315,7 +312,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
             lines.length >= maxLines ? headingId() + '-line-limit' : null
           "
         >
-          <svg lucidePlus aria-hidden="true"></svg>{{ t()('quotationAddLine') }}
+          {{ t()('quotationAddLine') }}
         </button>
         @if (lines.length >= maxLines) {
           <small
@@ -348,7 +345,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
       </p>
       <div class="flex flex-wrap gap-2">
         <button hlmBtn type="submit" [disabled]="busy()">
-          <svg lucideSave aria-hidden="true"></svg>{{ submitLabel() }}
+          {{ submitLabel() }}
         </button>
         <button
           hlmBtn
@@ -357,7 +354,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
           (click)="cancelled.emit()"
           [disabled]="busy()"
         >
-          <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+          {{ t()('cancel') }}
         </button>
       </div>
       <erp-feedback

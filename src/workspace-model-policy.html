@@ -62,8 +62,7 @@
       [attr.aria-disabled]="saving() || reading?.kind === 'loading' || null"
       (click)="reload()"
     >
-      <svg lucideRefreshCw aria-hidden="true"></svg
-      >{{ t()('aiModelPolicyReload') }}
+      {{ t()('aiModelPolicyReload') }}
     </button>
   </p>
   @if (canEdit() && choices(); as options) {
@@ -104,8 +103,7 @@
           type="submit"
           [attr.aria-disabled]="!canSave() || null"
         >
-          <svg lucideSave aria-hidden="true"></svg
-          >{{ t()('aiModelPolicySave') }}
+          {{ t()('aiModelPolicySave') }}
         </button>
       </p>
     </form>

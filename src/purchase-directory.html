@@ -21,8 +21,7 @@
 }
 @if (notice === 'purchaseDirectoryUnavailable') {
   <button hlmBtn variant="outline" type="button" (click)="retry()">
-    <svg lucideRefreshCw aria-hidden="true"></svg
-    >{{ t()('purchaseDirectoryRetry') }}
+    {{ t()('purchaseDirectoryRetry') }}
   </button>
 }
 
@@ -108,8 +107,7 @@
             (click)="previous()"
             [disabled]="!hasPrevious()"
           >
-            <svg lucideChevronLeft aria-hidden="true"></svg
-            >{{ t()('purchaseDirectoryPrevious') }}
+            {{ t()('purchaseDirectoryPrevious') }}
           </button>
           <button
             hlmBtn
@@ -118,8 +116,7 @@
             (click)="next()"
             [disabled]="!page()?.nextCursor"
           >
-            <svg lucideChevronRight aria-hidden="true"></svg
-            >{{ t()('purchaseDirectoryNext') }}
+            {{ t()('purchaseDirectoryNext') }}
           </button>
         </div>
       }

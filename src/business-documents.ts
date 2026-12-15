@@ -12,12 +12,6 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import {
-  LucideArrowLeft,
-  LucideArrowRight,
-  LucidePlus,
-  LucideRefreshCw,
-} from '@lucide/angular';
 import { DocumentDetail } from './document-detail';
 import { DocumentDropZone } from './document-drop-zone';
 import { DocumentCards } from './document-cards';
@@ -74,10 +68,6 @@ export function documentFragment(fragment: string | null) {
     Feedback,
     RouterLink,
     Section,
-    LucideArrowLeft,
-    LucideArrowRight,
-    LucidePlus,
-    LucideRefreshCw,
   ],
   templateUrl: './business-documents.html',
 })

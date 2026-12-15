@@ -12,7 +12,6 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { LucidePencil, LucideSave, LucideX } from '@lucide/angular';
 import { map } from 'rxjs';
 import { ArticleApi, type Article } from './article-api';
 import {
@@ -53,9 +52,6 @@ const kindLabels: Record<ArticleKind, Message> = {
   selector: 'erp-article-commercial',
   imports: [
     Feedback,
-    LucidePencil,
-    LucideSave,
-    LucideX,
     ReactiveFormsModule,
     RouterLink,
     SalesCustomerSearch,
@@ -125,8 +121,7 @@ const kindLabels: Record<ArticleKind, Message> = {
         @if (state() !== 'unavailable' && state() !== 'invalid') {
           <div class="actions">
             <button type="button" (click)="startEdit()">
-              <svg lucidePencil aria-hidden="true"></svg
-              >{{ t()('articleCommercialEdit') }}
+              {{ t()('articleCommercialEdit') }}
             </button>
           </div>
         }
@@ -184,8 +179,7 @@ const kindLabels: Record<ArticleKind, Message> = {
             @if (chosen() || keepRecorded()) {
               <div class="actions">
                 <button type="button" (click)="removeSupplier()">
-                  <svg lucideX aria-hidden="true"></svg
-                  >{{ t()('articleSupplierRemove') }}
+                  {{ t()('articleSupplierRemove') }}
                 </button>
               </div>
               <label for="article-commercial-lead-time">{{
@@ -206,11 +200,10 @@ const kindLabels: Record<ArticleKind, Message> = {
           <p>{{ t()('articleCommercialReplaces') }}</p>
           <div class="actions">
             <button type="submit" class="primary" [disabled]="busy()">
-              <svg lucideSave aria-hidden="true"></svg
-              >{{ t()('articleCommercialSave') }}
+              {{ t()('articleCommercialSave') }}
             </button>
             <button type="button" (click)="cancel()" [disabled]="busy()">
-              <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+              {{ t()('cancel') }}
             </button>
           </div>
         </form>

@@ -1,19 +1,19 @@
 // Configured runtime diagnostics v2 (erp4us#612, #614).
 export const runtimeV2En = {
-  runtimeV2: 'Configured runtime',
+  runtimeV2: 'Service containers',
   runtimeV2Intro:
     'Replicas of the configured services as the diagnostics observer reports them. Values are shown only until the observation expires.',
   runtimeV2Restricted:
-    'Reading the configured runtime requires both the services and the runtime platform permission.',
-  runtimeV2Loading: 'Reading the configured runtime…',
+    'Viewing the service containers needs the permissions to view services and their runtime details. Ask an administrator for access.',
+  runtimeV2Loading: 'Reading the service containers…',
   runtimeV2Fresh: 'Current observation.',
   runtimeV2Stale: 'The observation expired; its values are no longer shown.',
   runtimeV2Unsupported:
-    'The configured runtime source is not set up for this installation.',
-  runtimeV2Unavailable: 'The configured runtime could not be read.',
-  runtimeV2Denied: 'The platform denied the configured runtime.',
-  runtimeV2Missing:
-    'This installation does not provide the configured runtime.',
+    'Service containers are not observed in this installation.',
+  runtimeV2Unavailable: 'The service containers could not be read.',
+  runtimeV2Denied:
+    'Your account may not view the service containers. Ask an administrator for access.',
+  runtimeV2Missing: 'This installation does not report its service containers.',
   runtimeV2Invalid:
     'The runtime report could not be verified and is not shown.',
   runtimeV2Caption: 'Service replicas',
@@ -53,22 +53,21 @@ export const runtimeV2En = {
 };
 
 export const runtimeV2De: Record<keyof typeof runtimeV2En, string> = {
-  runtimeV2: 'Konfigurierte Laufzeit',
+  runtimeV2: 'Dienstcontainer',
   runtimeV2Intro:
     'Replikate der konfigurierten Dienste laut Diagnosebeobachter. Werte werden nur bis zum Ablauf der Beobachtung angezeigt.',
   runtimeV2Restricted:
-    'Zum Lesen der konfigurierten Laufzeit sind die Plattformberechtigungen für Dienste und Laufzeit nötig.',
-  runtimeV2Loading: 'Konfigurierte Laufzeit wird gelesen …',
+    'Zum Ansehen der Dienstcontainer sind die Berechtigungen für Dienste und deren Laufzeitdetails nötig. Bitten Sie eine Administratorin oder einen Administrator um Zugriff.',
+  runtimeV2Loading: 'Dienstcontainer werden gelesen …',
   runtimeV2Fresh: 'Aktuelle Beobachtung.',
   runtimeV2Stale:
     'Die Beobachtung ist abgelaufen; ihre Werte werden nicht mehr angezeigt.',
   runtimeV2Unsupported:
-    'Die Quelle für die konfigurierte Laufzeit ist in dieser Installation nicht eingerichtet.',
-  runtimeV2Unavailable:
-    'Die konfigurierte Laufzeit konnte nicht gelesen werden.',
-  runtimeV2Denied: 'Die Plattform verweigert die konfigurierte Laufzeit.',
-  runtimeV2Missing:
-    'Diese Installation stellt die konfigurierte Laufzeit nicht bereit.',
+    'Dienstcontainer werden in dieser Installation nicht beobachtet.',
+  runtimeV2Unavailable: 'Die Dienstcontainer konnten nicht gelesen werden.',
+  runtimeV2Denied:
+    'Ihr Konto darf die Dienstcontainer nicht ansehen. Bitten Sie eine Administratorin oder einen Administrator um Zugriff.',
+  runtimeV2Missing: 'Diese Installation meldet ihre Dienstcontainer nicht.',
   runtimeV2Invalid:
     'Der Laufzeitbericht konnte nicht geprüft werden und wird nicht angezeigt.',
   runtimeV2Caption: 'Dienstreplikate',

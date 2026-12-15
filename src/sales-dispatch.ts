@@ -13,11 +13,6 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
-  LucideExternalLink,
-  LucideRefreshCw,
-  LucideTruck,
-} from '@lucide/angular';
-import {
   dispatchPieces,
   ExecutionCommand,
   ExecutionHttpError,
@@ -102,9 +97,6 @@ function completeHold(raw: unknown, ref: LineRef, order: DispatchOrder) {
     Feedback,
     ReactiveFormsModule,
     RouterLink,
-    LucideExternalLink,
-    LucideRefreshCw,
-    LucideTruck,
   ],
   template: `
     @let labels = text();
@@ -144,7 +136,6 @@ function completeHold(raw: unknown, ref: LineRef, order: DispatchOrder) {
             [routerLink]="link.path"
             [queryParams]="link.query"
           >
-            <svg lucideExternalLink aria-hidden="true"></svg>
             {{ labels.openShipmentReview }}
           </a>
         }
@@ -156,8 +147,7 @@ function completeHold(raw: unknown, ref: LineRef, order: DispatchOrder) {
           [disabled]="busy()"
           (click)="refresh()"
         >
-          <svg lucideRefreshCw aria-hidden="true"></svg
-          >{{ labels.dispatchRefresh }}
+          {{ labels.dispatchRefresh }}
         </button>
       </div>
       @if (preview.access()?.dispatch && canSubmit() && order(); as confirmed) {
@@ -183,8 +173,7 @@ function completeHold(raw: unknown, ref: LineRef, order: DispatchOrder) {
               data-testid="dispatch-submit"
               [disabled]="busy()"
             >
-              <svg lucideTruck aria-hidden="true"></svg
-              >{{ pending() ? labels.retry : labels.dispatchSubmit }}
+              {{ pending() ? labels.retry : labels.dispatchSubmit }}
             </button>
           </div>
         </form>

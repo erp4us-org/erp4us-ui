@@ -123,10 +123,8 @@
         [queryParams]="reservationScope()"
       >
         @if (canFindOffers() && evidence.shortages.length) {
-          <svg lucideSearch aria-hidden="true"></svg>
           {{ t()('plannedQuoteOpenReservation') }}
         } @else {
-          <svg lucideArrowLeft aria-hidden="true"></svg>
           {{ t()('shortagesOpenSource') }}
         }
       </a>
@@ -233,8 +231,7 @@
         [routerLink]="link"
         [queryParams]="reservationScope()"
       >
-        <svg lucideArrowLeft aria-hidden="true"></svg
-        >{{ t()('shortagesOpenSource') }}
+        {{ t()('shortagesOpenSource') }}
       </a>
     }
   }
@@ -288,8 +285,7 @@
         type="submit"
         [attr.aria-disabled]="active()?.state?.kind === 'busy' || null"
       >
-        <svg lucideListChecks aria-hidden="true"></svg
-        >{{ t()('shortagesRead') }}
+        {{ t()('shortagesRead') }}
       </button>
     </form>
   </details>

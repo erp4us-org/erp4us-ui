@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, ReactiveFormsModule } from '@angular/forms';
-import { LucideLink, LucideSearch } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -43,13 +42,7 @@ const importMessages = {
 
 @Component({
   selector: 'erp-supplier-catalog-binding',
-  imports: [
-    Feedback,
-    LucideLink,
-    LucideSearch,
-    ReactiveFormsModule,
-    TableScroll,
-  ],
+  imports: [Feedback, ReactiveFormsModule, TableScroll],
   template: `
     <section class="card" aria-labelledby="supplier-binding-title">
       <h2 id="supplier-binding-title">{{ t()('supplierBinding') }}</h2>
@@ -106,8 +99,7 @@ const importMessages = {
         </erp-table-scroll>
         <div class="actions">
           <button type="submit" [disabled]="busy()">
-            <svg lucideSearch aria-hidden="true"></svg
-            >{{ t()('supplierBindingCheck') }}
+            {{ t()('supplierBindingCheck') }}
           </button>
           @if (ready().length) {
             <button
@@ -117,8 +109,7 @@ const importMessages = {
               [disabled]="busy()"
               (click)="record()"
             >
-              <svg lucideLink aria-hidden="true"></svg
-              >{{ t()('supplierBindingRecord') }} ({{ ready().length }})
+              {{ t()('supplierBindingRecord') }} ({{ ready().length }})
             </button>
           }
         </div>

@@ -74,8 +74,7 @@
       <erp-feedback [message]="t()(message)" />
       @if (message !== 'busy' && message !== 'bomNoRevisions') {
         <button type="button" (click)="retry()">
-          <svg lucideRefreshCw aria-hidden="true"></svg
-          >{{ t()('bomReadAgain') }}
+          {{ t()('bomReadAgain') }}
         </button>
       }
     }
@@ -160,15 +159,14 @@
           [disabled]="cursors().length < 2"
           (click)="move(null)"
         >
-          <svg lucideChevronLeft aria-hidden="true"></svg
-          >{{ t()('bomPreviousPage') }}
+          {{ t()('bomPreviousPage') }}
         </button>
         <button
           type="button"
           [disabled]="!current.next_after"
           (click)="move(current.next_after)"
         >
-          <svg lucideChevronRight aria-hidden="true"></svg>{{ t()('nextPage') }}
+          {{ t()('nextPage') }}
         </button>
       </div>
     }

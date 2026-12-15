@@ -58,6 +58,26 @@ const SHARED_STYLE = `
   }
 `;
 
+// Readable names for stored data; the technical name stays in the tooltip.
+const COLLECTIONS: Partial<Record<string, Message>> = {
+  articles: 'dbArticles',
+  partners: 'dbPartners',
+  outbox: 'dbOutbox',
+};
+
+function collectionLabel(t: (key: Message) => string, name: string) {
+  const known = COLLECTIONS[name];
+  return known ? t(known) : readable(name);
+}
+
+function readable(name: string) {
+  const words = name
+    .replace(/^erp4us_/, '')
+    .replace(/[_-]+/g, ' ')
+    .trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 @Component({
   selector: 'erp-admin-databases',
   imports: [Feedback, ListPanel, StatusLabel, TableScroll],
@@ -102,7 +122,7 @@ const SHARED_STYLE = `
               <tbody>
                 @for (row of rows(); track row.key) {
                   <tr>
-                    <th scope="row">{{ row.database }}.{{ row.name }}</th>
+                    <th scope="row" [title]="row.key">{{ row.label }}</th>
                     <td [class.unknown]="!row.owner">
                       {{ row.owner ?? t()('svcUnknown') }}
                     </td>
@@ -170,9 +190,8 @@ export class AdminDatabases {
     return (this.report()?.databases ?? []).flatMap((database) =>
       database.collections.map((collection) => ({
         key: `${database.name}.${collection.name}`,
-        database: database.name,
-        name: collection.name,
-        owner: database.ownerService,
+        label: collectionLabel(this.t(), collection.name),
+        owner: database.ownerService && readable(database.ownerService),
         state: (
           {
             observed: 'dbObserved',

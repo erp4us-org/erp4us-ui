@@ -2,8 +2,7 @@
   <div class="actions">
     @if (view().kind !== 'list') {
       <a [routerLink]="route" [queryParams]="scopeQuery">
-        <svg lucideArrowLeft aria-hidden="true"></svg
-        >{{ t()('kanbanRequests') }}
+        {{ t()('kanbanRequests') }}
       </a>
     }
     <strong>{{ scopeLabel }}</strong>
@@ -14,8 +13,7 @@
         [disabled]="busy()"
         (click)="refresh()"
       >
-        <svg lucideRotateCw aria-hidden="true"></svg
-        >{{ t()('kanbanReadAgain') }}
+        {{ t()('kanbanReadAgain') }}
       </button>
     }
   </div>
@@ -26,7 +24,7 @@
     @if (canSetup) {
       <div class="actions">
         <a [routerLink]="[route, 'new']" [queryParams]="scopeQuery">
-          <svg lucidePlus aria-hidden="true"></svg>{{ t()('kanbanNew') }}
+          {{ t()('kanbanNew') }}
         </a>
       </div>
     }
@@ -81,8 +79,7 @@
               [disabled]="busy()"
               (click)="prepareSignal(current)"
             >
-              <svg lucideClipboardCheck aria-hidden="true"></svg
-              >{{ t()('kanbanSignalReview') }}
+              {{ t()('kanbanSignalReview') }}
             </button>
           }
           @if (canSetup) {
@@ -92,7 +89,7 @@
               [disabled]="busy()"
               (click)="editing.set(true)"
             >
-              <svg lucidePencil aria-hidden="true"></svg>{{ t()('kanbanEdit') }}
+              {{ t()('kanbanEdit') }}
             </button>
           }
         </div>
@@ -163,8 +160,7 @@
               [disabled]="busy()"
               (click)="reviewBins(current)"
             >
-              <svg lucideRotateCw aria-hidden="true"></svg
-              >{{ t()('kanbanReviewBins') }}
+              {{ t()('kanbanReviewBins') }}
             </button>
           </div>
         } @else {
@@ -326,8 +322,7 @@
             [disabled]="busy() || !selection()"
             (click)="prepareFulfillment(current)"
           >
-            <svg lucideClipboardCheck aria-hidden="true"></svg
-            >{{ t()('kanbanReviewRefill') }}
+            {{ t()('kanbanReviewRefill') }}
           </button>
         }
       </section>
@@ -410,7 +405,7 @@
       <div class="actions">
         @if (uncertain()) {
           <button type="button" [disabled]="busy()" (click)="checkOutcome()">
-            <svg lucideSearch aria-hidden="true"></svg>{{ t()('kanbanCheck') }}
+            {{ t()('kanbanCheck') }}
           </button>
         }
         <button
@@ -419,8 +414,7 @@
           [disabled]="busy()"
           (click)="submit()"
         >
-          <svg lucideCheck aria-hidden="true"></svg
-          >{{
+          {{
             t()(
               uncertain()
                 ? 'kanbanReplay'
@@ -439,7 +433,7 @@
             [disabled]="busy()"
             (click)="cancelReview()"
           >
-            <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+            {{ t()('cancel') }}
           </button>
         }
       </div>
@@ -564,8 +558,7 @@
               [disabled]="busy()"
               (click)="changePage()"
             >
-              <svg lucideArrowLeft aria-hidden="true"></svg
-              >{{ t()('warehousePrevious') }}
+              {{ t()('warehousePrevious') }}
             </button>
           }
           @if (result.value.next_after; as next) {
@@ -575,8 +568,7 @@
               [disabled]="busy()"
               (click)="changePage(next)"
             >
-              <svg lucideArrowRight aria-hidden="true"></svg
-              >{{ t()('warehouseNext') }}
+              {{ t()('warehouseNext') }}
             </button>
           }
         </div>

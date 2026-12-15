@@ -156,8 +156,7 @@
                     t()('supplierConfirmationLineEntry') + ': ' + line.sku
                   "
                 >
-                  <svg lucideCalendarCheck aria-hidden="true"></svg
-                  >{{ t()('supplierConfirmationLineEntry') }}
+                  {{ t()('supplierConfirmationLineEntry') }}
                 </a>
               </td>
             </tr>
@@ -187,8 +186,7 @@
       [routerLink]="[batchRoute, saved.planId, saved.batchId]"
       [queryParams]="scopeQuery()"
     >
-      <svg lucideArrowUpRight aria-hidden="true"></svg
-      >{{ t()('purchaseDirectoryOpenBatch') }}
+      {{ t()('purchaseDirectoryOpenBatch') }}
     </a>
   </details>
   @if (canReadDocuments()) {

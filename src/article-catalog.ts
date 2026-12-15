@@ -13,13 +13,10 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
-  LucideArrowLeft,
-  LucideArrowRight,
   LucideBadgeCheck,
   LucideColumns3,
   LucideImage,
   LucidePackage,
-  LucideRotateCcw,
   LucideStar,
   LucideTag,
   LucideTruck,
@@ -84,9 +81,6 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
     ListPanel,
     RouterLink,
     TableScroll,
-    LucideArrowLeft,
-    LucideArrowRight,
-    LucideRotateCcw,
   ],
   templateUrl: './article-catalog.html',
   styles: `

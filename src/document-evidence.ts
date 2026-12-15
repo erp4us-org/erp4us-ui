@@ -10,7 +10,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { LucideFileSearch } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
   evidenceMediaTypes,
@@ -51,7 +50,7 @@ type State =
 // review against a linked purchase order. Never changes the order.
 @Component({
   selector: 'erp-document-evidence',
-  imports: [Feedback, LucideFileSearch, ReactiveFormsModule],
+  imports: [Feedback, ReactiveFormsModule],
   template: `
     @if (kind()) {
       <div class="evidence">
@@ -69,8 +68,7 @@ type State =
           [attr.aria-label]="t()('documentsEvidenceRead') + ' · ' + label()"
           (click)="read()"
         >
-          <svg lucideFileSearch aria-hidden="true"></svg
-          >{{ t()('documentsEvidenceRead') }}
+          {{ t()('documentsEvidenceRead') }}
         </button>
         @switch (state()?.kind) {
           @case ('busy') {

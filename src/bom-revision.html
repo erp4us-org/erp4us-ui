@@ -21,7 +21,6 @@
             <strong>{{ article.sku }} — {{ article.name }}</strong>
           </p>
           <button type="button" (click)="chooseOutput()">
-            <svg lucidePlus aria-hidden="true"></svg>
             {{ t()('bomUseOutput') }}
           </button>
           <label for="bom-component-kind">{{ t()('bomComponentType') }}</label>
@@ -52,7 +51,6 @@
           />
           <div class="actions">
             <button type="button" (click)="addComponent()">
-              <svg lucidePlus aria-hidden="true"></svg>
               {{ t()('bomUseComponent') }}
             </button>
           </div>
@@ -80,7 +78,6 @@
                   (click)="removeComponent(part.sku)"
                   [attr.aria-label]="t()('bomRemove') + ': ' + part.sku"
                 >
-                  <svg lucideTrash2 aria-hidden="true"></svg>
                   {{ t()('bomRemove') }}
                 </button>
               </li>
@@ -98,7 +95,6 @@
         />
         <div class="actions">
           <button type="button" class="primary" (click)="save()">
-            <svg lucideSave aria-hidden="true"></svg>
             {{ t()('bomSave') }}
           </button>
         </div>
@@ -131,7 +127,6 @@
         />
         <div class="actions">
           <button type="submit">
-            <svg lucideFileCheck aria-hidden="true"></svg>
             {{ t()(attempt() ? 'bomCheckSave' : 'bomOpen') }}
           </button>
         </div>
@@ -167,7 +162,6 @@
           />
           <div class="actions">
             <button type="submit" class="primary">
-              <svg lucideCalculator aria-hidden="true"></svg>
               {{ t()('bomPreview') }}
             </button>
           </div>

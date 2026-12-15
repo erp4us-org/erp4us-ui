@@ -10,7 +10,6 @@ import {
   TemplateRef,
 } from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
-import { LucideArrowDown, LucideArrowUp } from '@lucide/angular';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { Preferences } from './preferences';
 import { TableScroll } from './table-scroll';
@@ -57,8 +56,6 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
   imports: [
     Feedback,
     HlmTableImports,
-    LucideArrowDown,
-    LucideArrowUp,
     NgTemplateOutlet,
     RouterLink,
     TableScroll,
@@ -114,10 +111,7 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
                       {{ column.label }}
                       @if (sort()?.key === column.key) {
                         @if (sort()!.direction === 'ascending') {
-                          <svg lucideArrowUp aria-hidden="true"></svg>
-                        } @else {
-                          <svg lucideArrowDown aria-hidden="true"></svg>
-                        }
+                        } @else {}
                       }
                     </button>
                   } @else if (column.hiddenLabel) {

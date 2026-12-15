@@ -9,12 +9,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import {
-  LucideArrowLeft,
-  LucideArrowRight,
-  LucideRefreshCw,
-  LucideSearch,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { BusinessReferenceSelect } from './business-reference-select';
 import { BrowserIdentity } from './browser-identity';
@@ -64,10 +58,6 @@ const notices = {
     BusinessReferenceSelect,
     ReactiveFormsModule,
     SupplierCatalogBinding,
-    LucideArrowLeft,
-    LucideArrowRight,
-    LucideRefreshCw,
-    LucideSearch,
   ],
   templateUrl: './supplier-prices.html',
   styles: `

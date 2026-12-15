@@ -16,12 +16,6 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import {
-  LucideArrowUpRight,
-  LucideClipboardCheck,
-  LucideRefreshCw,
-  LucideSave,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
   boundedManualPurchaseText,
@@ -60,10 +54,6 @@ type Review = Extract<Preview, { proposal: unknown }>;
     Feedback,
     RouterLink,
     ReactiveFormsModule,
-    LucideArrowUpRight,
-    LucideClipboardCheck,
-    LucideRefreshCw,
-    LucideSave,
   ],
   templateUrl: './manual-purchase.html',
   styleUrl: './procurement-review.css',

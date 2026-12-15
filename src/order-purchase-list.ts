@@ -10,11 +10,6 @@ import {
 } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { RouterLink } from '@angular/router';
-import {
-  LucideChevronLeft,
-  LucideChevronRight,
-  LucideRefreshCw,
-} from '@lucide/angular';
 import { ArticleApi, salesOrderRead } from './article-api';
 import type { Message } from './messages';
 import {
@@ -36,9 +31,6 @@ import { Feedback, StatusLabel } from './ui';
   imports: [
     HlmButtonImports,
     Feedback,
-    LucideChevronLeft,
-    LucideChevronRight,
-    LucideRefreshCw,
     RecordCell,
     RecordList,
     RouterLink,
@@ -105,8 +97,7 @@ import { Feedback, StatusLabel } from './ui';
             [disabled]="!cursors().length"
             (click)="previous()"
           >
-            <svg lucideChevronLeft aria-hidden="true"></svg
-            >{{ t()('purchaseDirectoryPrevious') }}
+            {{ t()('purchaseDirectoryPrevious') }}
           </button>
           <button
             hlmBtn
@@ -115,8 +106,7 @@ import { Feedback, StatusLabel } from './ui';
             [disabled]="!next()"
             (click)="forward()"
           >
-            <svg lucideChevronRight aria-hidden="true"></svg
-            >{{ t()('purchaseDirectoryNext') }}
+            {{ t()('purchaseDirectoryNext') }}
           </button>
         </div>
       }
@@ -124,8 +114,7 @@ import { Feedback, StatusLabel } from './ui';
       <erp-feedback tone="error" [message]="t()(notice)" />
       @if (notice === 'orderPurchasingUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="reload()">
-          <svg lucideRefreshCw aria-hidden="true"></svg
-          >{{ t()('orderPurchaseListRetry') }}
+          {{ t()('orderPurchaseListRetry') }}
         </button>
       }
     }

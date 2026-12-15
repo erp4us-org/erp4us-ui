@@ -96,7 +96,7 @@
     />
     @if (loadFailed()) {
       <button type="button" (click)="retry()">
-        <svg lucideRotateCcw aria-hidden="true"></svg>{{ t()('retryArticle') }}
+        {{ t()('retryArticle') }}
       </button>
     }
   </div>
@@ -273,7 +273,6 @@
                               [queryParams]="scope()"
                               [title]="t()('insightOrdered')"
                             >
-                              <svg lucideTruck aria-hidden="true"></svg>
                               <span class="sr-only"
                                 >{{ t()('insightOrdered') }}:</span
                               >
@@ -356,8 +355,7 @@
         (click)="paginate('previous')"
         [attr.aria-disabled]="pageNumber() === 1"
       >
-        <svg lucideArrowLeft aria-hidden="true"></svg
-        >{{ t()('catalogPrevious') }}
+        {{ t()('catalogPrevious') }}
       </button>
       <span>{{ t()('catalogPage') }} {{ pageNumber() }}</span>
       <button
@@ -365,7 +363,7 @@
         (click)="paginate('next')"
         [attr.aria-disabled]="!page()?.next"
       >
-        <svg lucideArrowRight aria-hidden="true"></svg>{{ t()('catalogNext') }}
+        {{ t()('catalogNext') }}
       </button>
     </div>
   }

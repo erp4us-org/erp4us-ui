@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { LucideImage, LucideSave, LucideTrash2 } from '@lucide/angular';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
@@ -95,9 +94,6 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
     HlmInputImports,
     HlmLabelImports,
     HlmTextareaImports,
-    LucideImage,
-    LucideSave,
-    LucideTrash2,
     PageHeading,
     ReactiveFormsModule,
   ],
@@ -468,8 +464,7 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
                         aria-describedby="company-logo-hint"
                         (click)="logoFile.click()"
                       >
-                        <svg lucideImage aria-hidden="true"></svg
-                        >{{ t()('companyProfileLogoChoose') }}
+                        {{ t()('companyProfileLogoChoose') }}
                       </button>
                       <input
                         #logoFile
@@ -487,8 +482,7 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
                         type="button"
                         (click)="removeLogo()"
                       >
-                        <svg lucideTrash2 aria-hidden="true"></svg
-                        >{{ t()('companyProfileLogoRemove') }}
+                        {{ t()('companyProfileLogoRemove') }}
                       </button>
                     }
                   </div>
@@ -518,8 +512,7 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
           @if (canWrite()) {
             <div class="flex flex-wrap gap-2">
               <button hlmBtn type="submit" [disabled]="busy()">
-                <svg lucideSave aria-hidden="true"></svg
-                >{{ t()('companyProfileSave') }}
+                {{ t()('companyProfileSave') }}
               </button>
               @if (message() === 'companyProfileConflict') {
                 <button

@@ -10,14 +10,6 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import {
-  LucideArrowLeft,
-  LucideCheck,
-  LucideFileCheck,
-  LucideList,
-  LucidePlus,
-  LucideRotateCw,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
   attributeLocales,
@@ -62,18 +54,7 @@ const translationFields = () =>
   new FormGroup({ label: field(), synonyms: field() });
 
 @Component({
-  imports: [
-    ReactiveFormsModule,
-    RouterLink,
-    Feedback,
-    PageHeading,
-    LucideArrowLeft,
-    LucideCheck,
-    LucideFileCheck,
-    LucideList,
-    LucidePlus,
-    LucideRotateCw,
-  ],
+  imports: [ReactiveFormsModule, RouterLink, Feedback, PageHeading],
   templateUrl: './create-article-attribute.html',
   styles: `
     form,
