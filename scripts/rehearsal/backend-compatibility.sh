@@ -11,7 +11,7 @@ esac
 ui=$(cd -- "$(dirname -- "$0")/../.." && pwd)
 cd -- "$ui/.."
 backend_sha=$(git rev-parse HEAD)
-if [[ "$backend_sha" != 15a5b0299d44c655535e09856088dba4fec49bf4 ]]; then
+if [[ "$backend_sha" != 3b8f324edc6332a0f0432bfc0b068c781aa737dd ]]; then
     echo "Unexpected backend revision: $backend_sha" >&2
     exit 1
 fi
@@ -97,8 +97,8 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 compose config --quiet
 if [[ "${ERP4US_PREBUILT_IMAGES:-0}" == 1 ]]; then
-    # The workflow has already verified the same-run archives with the pinned
-    # backend helper. Re-tag only exact local images for this isolated project.
+    # The workflow has already pulled the published images by the digests it
+    # verified in this attempt. Re-tag only exact local images for this project.
     for service in "${owners[@]}" article-delivery; do
         source="erp4us-ci-$service:latest"
         test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$source")" = linux/amd64
@@ -114,7 +114,7 @@ if [[ "${ERP4US_PREBUILT_IMAGES:-0}" == 1 ]]; then
         test "$(jq -er --arg service "$service" '.services[$service].image' <<< "$config")" = "$COMPOSE_PROJECT_NAME-$image_service"
     done
 elif [[ "${GITHUB_ACTIONS:-false}" == true ]]; then
-    echo 'Hosted rehearsal requires verified same-run backend images' >&2
+    echo 'Hosted rehearsal requires the verified published backend images' >&2
     exit 1
 else
     compose build "${owners[@]}" delivery-init
