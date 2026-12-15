@@ -57,6 +57,9 @@ import {
 import { quotationValidity } from './sales-quotations';
 import { openPdfBlob } from './owner-pdf';
 import { Feedback, PageHeading, Section, StatusLabel } from './ui';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
 
 type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
 
@@ -64,6 +67,9 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
   imports: [
     BusinessDocuments,
     Feedback,
+    HlmButtonImports,
+    HlmInputImports,
+    HlmLabelImports,
     LucideCheck,
     LucideFileText,
     LucidePencil,
@@ -102,7 +108,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
         <p>{{ label }}</p>
       }
       @if (status === 'quotationUnavailable') {
-        <button type="button" (click)="retryRead()">
+        <button hlmBtn variant="outline" type="button" (click)="retryRead()">
           <svg lucideRefreshCw aria-hidden="true"></svg>
           {{ t()('quotationRetry') }}
         </button>
@@ -118,17 +124,22 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
           [expanded]="wide()"
         />
         <section
-          class="card"
+          class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
           id="quotation-offer"
           aria-labelledby="quotation-status"
         >
-          <h2 id="quotation-status">
+          <h2
+            id="quotation-status"
+            class="mt-0 mb-3 text-base font-semibold flex items-center gap-2"
+          >
             {{ t()('salesOrderStatus') }}:
             <erp-status-label [tone]="quotations[saved.status].tone">{{
               t()(quotations[saved.status].label)
             }}</erp-status-label>
           </h2>
-          <dl class="entity-details">
+          <dl
+            class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
+          >
             <dt>{{ t()('customer') }}</dt>
             <dd>
               @if (partnerScope(); as partnerQuery) {
@@ -140,7 +151,10 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               } @else {
                 <bdi>{{ saved.offer.customer.name }}</bdi>
               }
-              · <bdi class="code">{{ saved.offer.customer.code }}</bdi>
+              ·
+              <bdi class="font-mono text-muted-foreground">{{
+                saved.offer.customer.code
+              }}</bdi>
             </dd>
             <dt>{{ t()('quotationTotal') }}</dt>
             <dd>
@@ -158,14 +172,20 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
             </dd>
           </dl>
           @if (saved.status === 'draft') {
-            <p>{{ t()('quotationDraftNote') }}</p>
+            <p class="mt-3 mb-0 text-muted-foreground">
+              {{ t()('quotationDraftNote') }}
+            </p>
           }
           @if (saved.status === 'expired') {
-            <p>{{ t()('quotationExpiredNote') }}</p>
+            <p class="mt-3 mb-0 text-muted-foreground">
+              {{ t()('quotationExpiredNote') }}
+            </p>
           }
           @if (saved.issuance) {
-            <div class="actions">
+            <div class="mt-3 flex flex-wrap gap-2">
               <button
+                hlmBtn
+                variant="outline"
                 type="button"
                 (click)="openPdf(saved)"
                 [disabled]="pdfBusy()"
@@ -180,8 +200,13 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
             />
           }
         </section>
-        <section class="card" aria-labelledby="quotation-lines">
-          <h2 id="quotation-lines">{{ t()('quotationLines') }}</h2>
+        <section
+          class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground"
+          aria-labelledby="quotation-lines"
+        >
+          <h2 id="quotation-lines" class="mt-0 mb-3 text-base font-semibold">
+            {{ t()('quotationLines') }}
+          </h2>
           <erp-record-list
             [caption]="t()('quotationLines')"
             [hideCaption]="true"
@@ -191,7 +216,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
           >
             <ng-template erpCell="product" let-line>
               {{ line.name }}
-              <span class="code"
+              <span class="block font-mono text-xs text-muted-foreground"
                 >{{ line.sku
                 }}{{
                   line.product_revision ? ' / ' + line.product_revision : ''
@@ -199,7 +224,9 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               >
             </ng-template>
           </erp-record-list>
-          <dl class="entity-details totals">
+          <dl
+            class="mt-3 mb-0 ml-auto grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1 text-end"
+          >
             @if (saved.offer.discount || saved.offer.lines.length > 1) {
               <dt>{{ t()('quotationSubtotal') }}</dt>
               <dd>
@@ -216,7 +243,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               </dd>
             }
             <dt>{{ t()('quotationTotal') }}</dt>
-            <dd class="total">
+            <dd class="font-semibold">
               {{ format().money(saved.offer.total, saved.offer.currency) }}
             </dd>
           </dl>
@@ -228,7 +255,12 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
             [message]="t()(notice)"
           />
           @if (notice === 'quotationStale') {
-            <button type="button" (click)="retryRead()">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              (click)="retryRead()"
+            >
               <svg lucideRefreshCw aria-hidden="true"></svg>
               {{ t()('quotationReload') }}
             </button>
@@ -252,30 +284,36 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               @switch (pending()) {
                 @case ('issue') {
                   <form
-                    class="form-width"
+                    class="grid max-w-xl gap-2"
                     [formGroup]="issueForm"
                     (ngSubmit)="issue(saved)"
                   >
-                    <label for="quotation-valid-through">{{
+                    <label hlmLabel for="quotation-valid-through">{{
                       t()('quotationValidThrough')
                     }}</label>
                     <input
+                      hlmInput
+                      class="w-auto"
                       id="quotation-valid-through"
                       type="date"
                       formControlName="validThrough"
                       [min]="today()"
                       aria-describedby="quotation-valid-through-help"
                     />
-                    <small id="quotation-valid-through-help">{{
-                      t()('quotationValidThroughHelp')
-                    }}</small>
-                    <p>{{ t()('quotationIssueNote') }}</p>
-                    <div class="actions">
-                      <button type="submit" class="primary" [disabled]="busy()">
+                    <small
+                      id="quotation-valid-through-help"
+                      class="text-muted-foreground"
+                      >{{ t()('quotationValidThroughHelp') }}</small
+                    >
+                    <p class="my-1">{{ t()('quotationIssueNote') }}</p>
+                    <div class="flex flex-wrap gap-2">
+                      <button hlmBtn type="submit" [disabled]="busy()">
                         <svg lucideSend aria-hidden="true"></svg
                         >{{ t()('quotationIssueConfirm') }}
                       </button>
                       <button
+                        hlmBtn
+                        variant="ghost"
                         type="button"
                         (click)="pending.set(null)"
                         [disabled]="busy()"
@@ -287,11 +325,11 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   </form>
                 }
                 @case ('accept') {
-                  <p>{{ t()('quotationAcceptNote') }}</p>
-                  <div class="actions">
+                  <p class="mt-0">{{ t()('quotationAcceptNote') }}</p>
+                  <div class="flex flex-wrap gap-2">
                     <button
+                      hlmBtn
                       type="button"
-                      class="primary"
                       (click)="decide(saved, 'accept')"
                       [disabled]="busy()"
                     >
@@ -299,6 +337,8 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                       >{{ t()('quotationAcceptConfirm') }}
                     </button>
                     <button
+                      hlmBtn
+                      variant="ghost"
                       type="button"
                       (click)="pending.set(null)"
                       [disabled]="busy()"
@@ -308,11 +348,11 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   </div>
                 }
                 @case ('decline') {
-                  <p>{{ t()('quotationDeclineNote') }}</p>
-                  <div class="actions">
+                  <p class="mt-0">{{ t()('quotationDeclineNote') }}</p>
+                  <div class="flex flex-wrap gap-2">
                     <button
+                      hlmBtn
                       type="button"
-                      class="primary"
                       (click)="decide(saved, 'decline')"
                       [disabled]="busy()"
                     >
@@ -320,6 +360,8 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                       >{{ t()('quotationDeclineConfirm') }}
                     </button>
                     <button
+                      hlmBtn
+                      variant="ghost"
                       type="button"
                       (click)="pending.set(null)"
                       [disabled]="busy()"
@@ -329,19 +371,21 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   </div>
                 }
                 @case ('convert') {
-                  <p>{{ t()('quotationConvertNote') }}</p>
-                  <label class="delivery-date">
+                  <p class="mt-0">{{ t()('quotationConvertNote') }}</p>
+                  <label hlmLabel class="mb-3 grid justify-items-start gap-2">
                     {{ t()('quotationConvertDeliveryDate') }}
                     <input
+                      hlmInput
+                      class="w-auto"
                       type="date"
                       [formControl]="deliveryDate"
                       [min]="today()"
                     />
                   </label>
-                  <div class="actions">
+                  <div class="flex flex-wrap gap-2">
                     <button
+                      hlmBtn
                       type="button"
-                      class="primary"
                       (click)="convert(saved)"
                       [disabled]="busy()"
                     >
@@ -349,6 +393,8 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                       >{{ t()('quotationConvertConfirm') }}
                     </button>
                     <button
+                      hlmBtn
+                      variant="ghost"
                       type="button"
                       (click)="pending.set(null)"
                       [disabled]="busy()"
@@ -358,19 +404,24 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   </div>
                 }
                 @default {
-                  <div class="actions">
+                  <div class="flex flex-wrap gap-2">
                     @for (action of allowed; track action) {
                       @switch (action) {
                         @case ('edit') {
-                          <button type="button" (click)="startEdit()">
+                          <button
+                            hlmBtn
+                            variant="outline"
+                            type="button"
+                            (click)="startEdit()"
+                          >
                             <svg lucidePencil aria-hidden="true"></svg
                             >{{ t()('quotationEdit') }}
                           </button>
                         }
                         @case ('issue') {
                           <button
+                            hlmBtn
                             type="button"
-                            class="primary"
                             (click)="pending.set('issue')"
                           >
                             <svg lucideSend aria-hidden="true"></svg
@@ -379,8 +430,8 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                         }
                         @case ('accept') {
                           <button
+                            hlmBtn
                             type="button"
-                            class="primary"
                             (click)="pending.set('accept')"
                           >
                             <svg lucideCheck aria-hidden="true"></svg
@@ -389,6 +440,8 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                         }
                         @case ('decline') {
                           <button
+                            hlmBtn
+                            variant="outline"
                             type="button"
                             (click)="pending.set('decline')"
                           >
@@ -398,8 +451,8 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                         }
                         @case ('convert') {
                           <button
+                            hlmBtn
                             type="button"
-                            class="primary"
                             (click)="pending.set('convert')"
                           >
                             <svg lucideShoppingCart aria-hidden="true"></svg
@@ -416,7 +469,9 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
         }
 
         <erp-section id="quotation-evidence" [title]="t()('quotationEvidence')">
-          <dl class="entity-details">
+          <dl
+            class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
+          >
             <dt>{{ t()('quotationRevision') }}</dt>
             <dd>{{ saved.revision }}</dd>
             <dt>{{ t()('quotationCreated') }}</dt>
@@ -477,10 +532,14 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               </dd>
             }
           </dl>
-          <p>{{ t()('quotationNoDelivery') }}</p>
+          <p class="mt-3 mb-0 text-muted-foreground">
+            {{ t()('quotationNoDelivery') }}
+          </p>
         </erp-section>
-        <details class="record-provenance">
-          <summary>{{ t()('quotationId') }}</summary>
+        <details class="text-sm [overflow-wrap:anywhere]">
+          <summary class="w-fit cursor-pointer text-muted-foreground">
+            {{ t()('quotationId') }}
+          </summary>
           <p>
             <code>{{ saved.id }}</code>
           </p>
@@ -494,38 +553,6 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
           />
         }
       </erp-record-layout>
-    }
-  `,
-  styles: `
-    .delivery-date {
-      display: grid;
-      gap: var(--space-1);
-      justify-items: start;
-      margin-block-end: var(--space-2);
-    }
-    .card {
-      overflow-wrap: anywhere;
-    }
-    .number {
-      text-align: end;
-      white-space: nowrap;
-    }
-    /* Lines scroll inside their region instead of breaking codes. */
-    .card table {
-      overflow-wrap: normal;
-    }
-    th .code {
-      white-space: nowrap;
-      display: block;
-      color: var(--muted);
-      font-weight: normal;
-    }
-    .totals {
-      justify-content: end;
-      margin-block-start: var(--space-3);
-    }
-    .totals .total {
-      font-weight: 600;
     }
   `,
 })

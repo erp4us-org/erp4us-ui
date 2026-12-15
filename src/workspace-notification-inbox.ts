@@ -196,7 +196,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
     @media (max-width: 760px) {
       button,
       .button {
-        min-block-size: max(var(--control), 3rem);
+        min-block-size: max(var(--control), 44px);
       }
     }
   `,

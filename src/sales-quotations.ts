@@ -34,6 +34,9 @@ import {
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { bookmarkSearchTerm } from './workspace-search-state';
 import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 
 // Sales stores an exclusive cutoff. A cutoff at local midnight reads as
 // "through" the previous day, which is how the actor chose it.
@@ -65,6 +68,9 @@ type Loaded =
     Feedback,
     FilterBar,
     ListPanel,
+    HlmButtonImports,
+    HlmLabelImports,
+    HlmNativeSelectImports,
     LucideArrowDown,
     LucidePlus,
     LucideRefreshCw,
@@ -82,7 +88,7 @@ type Loaded =
       [description]="t()('salesQuotationsIntro')"
     >
       @if (canRead() && canWrite() && !drafting()) {
-        <button type="button" class="primary" (click)="drafting.set(true)">
+        <button hlmBtn type="button" (click)="drafting.set(true)">
           <svg lucidePlus aria-hidden="true"></svg>{{ t()('quotationNew') }}
         </button>
       }
@@ -114,18 +120,23 @@ type Loaded =
         [title]="t()('salesQuotations')"
       >
         <ng-template #searchFilters>
-          <div>
-            <label for="quotation-status-filter">{{
+          <div class="grid gap-2">
+            <label hlmLabel for="quotation-status-filter">{{
               t()('salesOrderStatus')
             }}</label>
-            <select id="quotation-status-filter" [formControl]="statusFilter">
-              <option value="">{{ t()('quotationAnyStatus') }}</option>
+            <hlm-native-select
+              selectId="quotation-status-filter"
+              [formControl]="statusFilter"
+            >
+              <option hlmNativeSelectOption value="">
+                {{ t()('quotationAnyStatus') }}
+              </option>
               @for (status of statuses; track status) {
-                <option [value]="status">
+                <option hlmNativeSelectOption [value]="status">
                   {{ t()(quotations[status].label) }}
                 </option>
               }
-            </select>
+            </hlm-native-select>
           </div>
         </ng-template>
         <erp-filter-bar
@@ -134,7 +145,9 @@ type Loaded =
           (cleared)="clear()"
           (removed)="remove($event)"
         />
-        <p>{{ t()('quotationSearchLoaded') }}</p>
+        <p class="m-0 text-muted-foreground">
+          {{ t()('quotationSearchLoaded') }}
+        </p>
         @switch (loaded().kind) {
           @case ('loading') {
             <erp-feedback [message]="t()('busy')" />
@@ -150,7 +163,7 @@ type Loaded =
               tone="error"
               [message]="t()('quotationsUnavailable')"
             />
-            <button type="button" (click)="reload()">
+            <button hlmBtn variant="outline" type="button" (click)="reload()">
               <svg lucideRefreshCw aria-hidden="true"></svg
               >{{ t()('quotationRetry') }}
             </button>
@@ -190,8 +203,10 @@ type Loaded =
           }
         }
         @if (nextCursor(); as cursor) {
-          <div class="actions">
+          <div>
             <button
+              hlmBtn
+              variant="outline"
               type="button"
               (click)="more(cursor)"
               [disabled]="loadingMore()"

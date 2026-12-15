@@ -1,5 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type Route } from '@playwright/test';
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type Route,
+} from '@playwright/test';
 import {
   applyPageFilters,
   enterWorkspaceGoal,
@@ -561,7 +567,7 @@ test('Multi-line quotations show lines and totals and convert as a whole', async
   );
   await expect(lines.getByRole('row').nth(3)).toContainText('0.10');
   // The totals follow the owner's figures, not a browser recalculation.
-  const totals = main.locator('dl.totals');
+  const totals = main.getByRole('region', { name: 'Lines' }).locator('dl');
   await expect(totals).toHaveText(
     /^Subtotal\s*EUR\s12,922\.85\s*Document discount \(2\.5%\)\s*− EUR\s323\.07\s*Offer total\s*EUR\s12,599\.78\s*$/,
   );
@@ -676,18 +682,16 @@ test('New quotations are created once from the actor’s explicit offer', async 
   await expect(
     main.getByText('Find and choose a customer first.').first(),
   ).toBeVisible();
-  await main.getByLabel('Customer name or code').fill('FIX');
-  await main.getByRole('button', { name: 'Find customer' }).click();
-  await main.getByRole('button', { name: /FIX-CUS/ }).click();
+  await chooseCustomer(page);
   const first = main.getByRole('group', { name: 'Line 1' });
-  await first.getByLabel('Product and revision').selectOption('FIX-B@A');
+  await chooseProduct(page, first, 'FIX-B', /^FIX-B · Fixture B \(A\)/);
   await first.getByLabel('Pieces').fill('2');
   await expect(first.getByRole('button', { name: /Remove line/ })).toHaveCount(
     0,
   );
   await main.getByRole('button', { name: 'Add line' }).click();
   const second = main.getByRole('group', { name: 'Line 2' });
-  await second.getByLabel('Product and revision').selectOption('FIX-A@A');
+  await chooseProduct(page, second, 'FIX-A', /^FIX-A · Fixture A \(A\)/);
   await second.getByLabel('Pieces').fill('3');
   await second.getByLabel('Unit price in EUR (optional)').fill('12,50');
   await second.getByLabel('Line discount in % (optional)').fill('5.0');
@@ -772,30 +776,27 @@ test('A Master Data article is quoted by SKU without a product revision', async 
   const main = page.getByRole('main');
   await visit(page, `/sales/quotations?${scope}`);
   await main.getByRole('button', { name: 'New quotation' }).click();
-  await main.getByLabel('Customer name or code').fill('FIX');
-  await main.getByRole('button', { name: 'Find customer' }).click();
-  await main.getByRole('button', { name: /FIX-CUS/ }).click();
-  const article = main.getByRole('group', { name: 'Master Data article' });
-  const sku = article.getByRole('textbox', { name: 'Article SKU' });
-  const add = article.getByRole('button', { name: 'Add article' });
-  await sku.fill('PRT-9999');
-  await add.click();
-  await expect(article).toContainText(
-    'Master Data has no article with this SKU.',
-  );
-  await sku.fill('MCH-0001');
-  await sku.press('Enter');
-  await expect(article).toContainText(
-    'This article has no EUR sales price per EA in Master Data',
-  );
-  await sku.fill('PRT-3028');
-  await add.click();
-  await expect(article).toContainText('Article added as a line.');
+  await chooseCustomer(page);
   const first = main.getByRole('group', { name: 'Line 1' });
-  const product = first.getByLabel('Product and revision');
-  await expect(product).toHaveValue('PRT-3028@');
-  await expect(product.locator('option:checked')).toHaveText(
-    /^\s*PRT-3028 · Synthetic cable tie\s*· EUR 23\.78 \/ 100 EA\s*$/,
+  const product = first.getByRole('combobox', { name: 'Product and revision' });
+  const listbox = page.getByRole('listbox');
+  // No catalog product matches, so the exact SKU is asked of Master Data.
+  await product.fill('PRT-9999');
+  await expect(
+    page.getByText('Master Data has no article with this SKU.'),
+  ).toBeVisible();
+  await product.fill('MCH-0001');
+  await expect(
+    page.getByText('This article has no EUR sales price per EA in Master Data'),
+  ).toBeVisible();
+  await product.fill('PRT-3028');
+  await listbox
+    .getByRole('option', {
+      name: 'PRT-3028 · Synthetic cable tie · EUR 23.78 / 100 EA',
+    })
+    .click();
+  await expect(product).toHaveValue(
+    'PRT-3028 · Synthetic cable tie · EUR 23.78 / 100 EA',
   );
   await first.getByLabel('Pieces').fill('250');
   expect(lookups).toEqual(['PRT-9999', 'MCH-0001', 'PRT-3028']);
@@ -933,3 +934,23 @@ test('On a phone the task list starts collapsed and keeps an accessible toggle',
     await main.evaluate((element) => element.scrollWidth - element.clientWidth),
   ).toBe(0);
 });
+
+async function chooseCustomer(page: Page) {
+  await page
+    .getByRole('main')
+    .getByRole('combobox', { name: 'Customer name or code' })
+    .fill('FIX');
+  await page.getByRole('option', { name: /FIX-CUS/ }).click();
+}
+
+async function chooseProduct(
+  page: Page,
+  line: Locator,
+  search: string,
+  option: RegExp,
+) {
+  await line
+    .getByRole('combobox', { name: 'Product and revision' })
+    .fill(search);
+  await page.getByRole('option', { name: option }).click();
+}

@@ -244,11 +244,11 @@ import { WorkspaceNotifications } from './workspace-notifications';
 
       button,
       .health-link {
-        min-block-size: max(var(--control), 3rem);
+        min-block-size: max(var(--control), 44px);
       }
 
       button {
-        min-inline-size: 3rem;
+        min-inline-size: 44px;
         justify-content: center;
       }
 

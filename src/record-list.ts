@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
 import { LucideArrowDown, LucideArrowUp } from '@lucide/angular';
+import { HlmTableImports } from '@spartan-ng/helm/table';
 import { Preferences } from './preferences';
 import { TableScroll } from './table-scroll';
 import { Feedback } from './ui';
@@ -55,6 +56,7 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
   selector: 'erp-record-list',
   imports: [
     Feedback,
+    HlmTableImports,
     LucideArrowDown,
     LucideArrowUp,
     NgTemplateOutlet,
@@ -84,16 +86,21 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
       <p class="state">{{ emptyText() }}</p>
     } @else {
       <erp-table-scroll [labelledBy]="captionId">
-        <table class="workspace-table" (keydown)="move($event)">
-          <caption [id]="captionId" [class.sr-only]="hideCaption()">
+        <table hlmTable (keydown)="move($event)">
+          <caption
+            class="mb-2 caption-top text-start text-sm font-medium"
+            [id]="captionId"
+            [class.sr-only]="hideCaption()"
+          >
             {{
               caption()
             }}
           </caption>
-          <thead>
-            <tr>
+          <thead hlmTHead>
+            <tr hlmTr>
               @for (column of columns(); track column.key) {
                 <th
+                  hlmTh
                   scope="col"
                   [class.numeric]="column.numeric"
                   [attr.aria-sort]="ariaSort(column)"
@@ -122,12 +129,13 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
               }
             </tr>
           </thead>
-          <tbody>
+          <tbody hlmTBody>
             @for (row of sorted(); track key()(row)) {
-              <tr>
+              <tr hlmTr>
                 @for (column of columns(); track column.key) {
                   @if (column.header) {
                     <th
+                      hlmTh
                       scope="row"
                       [attr.data-label]="column.label"
                       [class.numeric]="column.numeric"
@@ -139,6 +147,7 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
                     </th>
                   } @else {
                     <td
+                      hlmTd
                       [attr.data-label]="
                         column.hiddenLabel ? null : column.label
                       "
@@ -220,6 +229,10 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
         opacity: 0.4;
       }
     }
+    /* Text wraps whole words; numbers and the row header stay on one line. */
+    td {
+      white-space: normal;
+    }
     .numeric {
       text-align: end;
       font-variant-numeric: tabular-nums;
@@ -284,7 +297,7 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
       tr:focus-within {
         border-color: var(--accent);
       }
-      .workspace-table :is(td, th) {
+      :is(td, th) {
         display: grid;
         grid-template-columns: minmax(6rem, 40%) minmax(0, 1fr);
         gap: var(--space-2);
@@ -293,11 +306,11 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
         text-align: start;
         white-space: normal;
       }
-      .workspace-table th[scope='row'],
+      th[scope='row'],
       th[scope='row'] > .value > ::ng-deep a {
         white-space: normal;
       }
-      .workspace-table th[scope='row'] {
+      th[scope='row'] {
         display: block;
         font-size: 1.05rem;
         padding-block-end: var(--space-2);

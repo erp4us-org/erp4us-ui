@@ -1,6 +1,7 @@
 import {
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   input,
@@ -15,18 +16,16 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import {
-  LucidePackagePlus,
-  LucidePlus,
-  LucideSave,
-  LucideTrash2,
-  LucideX,
-} from '@lucide/angular';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmComboboxImports } from '@spartan-ng/helm/combobox';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { LucidePlus, LucideSave, LucideTrash2, LucideX } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
-import type { PartnerReference } from './partner-api';
+import { partnerSearchQuery, type PartnerReference } from './partner-api';
 import { Preferences } from './preferences';
-import { SalesCustomerSearch } from './sales-customer-search';
+import { findPartners } from './sales-customer-search';
 import { fetchSalesJson, priceBasis } from './sales-api';
 import {
   canonicalPercent,
@@ -54,12 +53,16 @@ interface Product {
 }
 
 type ArticleStatus =
-  | 'quotationArticleAdded'
+  | 'busy'
   | 'quotationArticleMissing'
   | 'quotationArticleUnpriced'
-  | 'quotationArticleInvalid'
   | 'quotationArticleDenied'
   | 'quotationArticleUnavailable';
+
+type Customer = Pick<PartnerReference, 'id' | 'code' | 'name'>;
+
+// Typing pauses this long before the owner is asked.
+const searchDelay = 250;
 
 type LineForm = FormGroup<{
   product: FormControl<string>;
@@ -93,88 +96,164 @@ const lineForm = (line?: QuotationLine): LineForm =>
   selector: 'erp-quotation-offer-form',
   imports: [
     Feedback,
-    LucidePackagePlus,
+    HlmButtonImports,
+    HlmComboboxImports,
+    HlmInputImports,
+    HlmLabelImports,
     LucidePlus,
     LucideSave,
     LucideTrash2,
     LucideX,
     ReactiveFormsModule,
-    SalesCustomerSearch,
   ],
   template: `
-    <form class="card form-width" [formGroup]="form" (ngSubmit)="submit()">
-      <h2 [id]="headingId()">{{ title() }}</h2>
-      <erp-sales-customer-search
-        [fieldId]="headingId() + '-customer-query'"
-        [disabled]="busy()"
-        (selected)="customer.set($event)"
-      />
-      <p>
-        <strong>{{ t()('customer') }}:</strong>&ngsp;
-        @if (customer(); as chosen) {
-          <bdi>{{ chosen.code }}</bdi> · <bdi>{{ chosen.name }}</bdi>
-        } @else {
-          {{ t()('quotationChooseCustomer') }}
-        }
-      </p>
-      <div formArrayName="lines" class="lines">
+    <form
+      class="grid min-w-0 max-w-3xl gap-4 rounded-lg border bg-card p-4 text-card-foreground"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+    >
+      <h2 class="m-0 text-base font-semibold" [id]="headingId()">
+        {{ title() }}
+      </h2>
+      @if (api.freshCredential() && api.canReadPartners()) {
+        <div class="grid gap-2">
+          <label hlmLabel [for]="headingId() + '-customer'">{{
+            t()('salesCustomerDiscovery')
+          }}</label>
+          <hlm-combobox
+            [value]="customer()"
+            (valueChange)="customer.set($event ?? null)"
+            (searchChange)="findCustomers($event)"
+            [filter]="serverFiltered"
+            [itemToString]="customerLabel"
+            [isItemEqualToValue]="sameCustomer"
+            [disabled]="busy()"
+          >
+            <hlm-combobox-input
+              [inputId]="headingId() + '-customer'"
+              [placeholder]="t()('quotationChooseCustomer')"
+            />
+            <hlm-combobox-content *hlmComboboxPortal>
+              @if (customerStatus(); as status) {
+                <hlm-combobox-status>{{ t()(status) }}</hlm-combobox-status>
+              }
+              <div hlmComboboxList>
+                @for (item of customers(); track item.id) {
+                  <hlm-combobox-item [value]="item"
+                    ><bdi>{{ item.code }}</bdi> ·
+                    <bdi>{{ item.name }}</bdi></hlm-combobox-item
+                  >
+                }
+              </div>
+            </hlm-combobox-content>
+          </hlm-combobox>
+        </div>
+      } @else {
+        <p class="m-0">
+          <strong>{{ t()('customer') }}:</strong>&ngsp;
+          @if (customer(); as chosen) {
+            <bdi>{{ chosen.code }}</bdi> · <bdi>{{ chosen.name }}</bdi>
+          } @else {
+            {{ t()('quotationChooseCustomer') }}
+          }
+        </p>
+      }
+      <div formArrayName="lines" class="grid gap-3">
         @for (line of lines.controls; track line; let i = $index) {
           @let id = headingId() + '-line-' + i;
-          <fieldset [formGroupName]="i">
-            <legend>{{ t()('quotationLine') }} {{ i + 1 }}</legend>
-            <label [for]="id + '-product'">{{ t()('planningProduct') }}</label>
-            <select [id]="id + '-product'" formControlName="product">
-              <option value="">{{ t()('quotationChooseProduct') }}</option>
-              @for (item of options(); track item.sku + '@' + item.revision) {
-                <option [value]="item.sku + '@' + item.revision">
-                  {{ item.sku }} · {{ item.name
-                  }}{{ item.revision ? ' (' + item.revision + ')' : '' }}
-                  @if (item.price_eur) {
-                    · EUR {{ item.price_eur }}{{ priceBasis(item.per ?? '1') }}
-                  }
-                </option>
-              }
-            </select>
-            <label [for]="id + '-pieces'">{{ t()('planningPieces') }}</label>
-            <input
-              [id]="id + '-pieces'"
-              formControlName="pieces"
-              inputmode="numeric"
-              autocomplete="off"
-              [attr.aria-describedby]="headingId() + '-pieces-help'"
-            />
-            <label [for]="id + '-price'">{{
-              t()('quotationUnitPriceInput')
-            }}</label>
-            <input
-              [id]="id + '-price'"
-              formControlName="price"
-              inputmode="decimal"
-              autocomplete="off"
-              [attr.aria-describedby]="
-                headingId() +
-                '-price-help' +
-                (savedPrice(i) ? ' ' + id + '-saved' : '')
-              "
-            />
-            @if (savedPrice(i); as price) {
-              <small [id]="id + '-saved'"
-                >{{ t()('quotationSavedPrice') }}: EUR {{ price }}</small
+          <fieldset
+            class="m-0 grid min-w-0 grid-cols-1 gap-3 rounded-md border p-3 @md:grid-cols-3"
+            [formGroupName]="i"
+          >
+            <legend class="px-1 text-sm font-semibold">
+              {{ t()('quotationLine') }} {{ i + 1 }}
+            </legend>
+            <div class="grid min-w-0 gap-2 @md:col-span-3">
+              <label hlmLabel [for]="id + '-product'">{{
+                t()('planningProduct')
+              }}</label>
+              <hlm-combobox
+                formControlName="product"
+                [itemToString]="productLabel"
+                (searchChange)="findArticle($event)"
               >
-            }
-            <label [for]="id + '-discount'">{{
-              t()('quotationLineDiscountInput')
-            }}</label>
-            <input
-              [id]="id + '-discount'"
-              formControlName="discount"
-              inputmode="decimal"
-              autocomplete="off"
-              [attr.aria-describedby]="headingId() + '-discount-help'"
-            />
+                <hlm-combobox-input
+                  [inputId]="id + '-product'"
+                  [placeholder]="t()('quotationChooseProduct')"
+                />
+                <hlm-combobox-content *hlmComboboxPortal>
+                  @if (articleStatus(); as status) {
+                    <hlm-combobox-status>{{ t()(status) }}</hlm-combobox-status>
+                  } @else {
+                    <hlm-combobox-empty>{{
+                      t()('quotationNoProductMatch')
+                    }}</hlm-combobox-empty>
+                  }
+                  <div hlmComboboxList>
+                    @for (item of options(); track item.key) {
+                      <hlm-combobox-item [value]="item.key">{{
+                        item.label
+                      }}</hlm-combobox-item>
+                    }
+                  </div>
+                </hlm-combobox-content>
+              </hlm-combobox>
+            </div>
+            <div class="grid content-start gap-2">
+              <label hlmLabel [for]="id + '-pieces'">{{
+                t()('planningPieces')
+              }}</label>
+              <input
+                hlmInput
+                [id]="id + '-pieces'"
+                formControlName="pieces"
+                inputmode="numeric"
+                autocomplete="off"
+                [aria-describedby]="headingId() + '-pieces-help'"
+              />
+            </div>
+            <div class="grid content-start gap-2">
+              <label hlmLabel [for]="id + '-price'">{{
+                t()('quotationUnitPriceInput')
+              }}</label>
+              <input
+                hlmInput
+                [id]="id + '-price'"
+                formControlName="price"
+                inputmode="decimal"
+                autocomplete="off"
+                [aria-describedby]="
+                  headingId() +
+                  '-price-help' +
+                  (savedPrice(i) ? ' ' + id + '-saved' : '')
+                "
+              />
+              @if (savedPrice(i); as price) {
+                <small
+                  class="text-sm text-muted-foreground"
+                  [id]="id + '-saved'"
+                  >{{ t()('quotationSavedPrice') }}: EUR {{ price }}</small
+                >
+              }
+            </div>
+            <div class="grid content-start gap-2">
+              <label hlmLabel [for]="id + '-discount'">{{
+                t()('quotationLineDiscountInput')
+              }}</label>
+              <input
+                hlmInput
+                [id]="id + '-discount'"
+                formControlName="discount"
+                inputmode="decimal"
+                autocomplete="off"
+                [aria-describedby]="headingId() + '-discount-help'"
+              />
+            </div>
             @if (lines.length > 1) {
-              <div class="actions">
+              <div class="@md:col-span-3">
                 <button
+                  hlmBtn
+                  variant="ghost"
                   type="button"
                   (click)="removeLine(i)"
                   [disabled]="busy()"
@@ -188,14 +267,18 @@ const lineForm = (line?: QuotationLine): LineForm =>
           </fieldset>
         }
       </div>
-      <small [id]="headingId() + '-pieces-help'">{{
-        t()('quotationPiecesHelp')
-      }}</small>
-      <small [id]="headingId() + '-price-help'">{{
-        t()('quotationUnitPriceHelp')
-      }}</small>
-      <div class="actions">
+      <div class="grid gap-1 text-sm text-muted-foreground">
+        <small [id]="headingId() + '-pieces-help'">{{
+          t()('quotationPiecesHelp')
+        }}</small>
+        <small [id]="headingId() + '-price-help'">{{
+          t()('quotationUnitPriceHelp')
+        }}</small>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
         <button
+          hlmBtn
+          variant="outline"
           type="button"
           (click)="addLine()"
           [disabled]="busy() || lines.length >= maxLines"
@@ -205,64 +288,46 @@ const lineForm = (line?: QuotationLine): LineForm =>
         >
           <svg lucidePlus aria-hidden="true"></svg>{{ t()('quotationAddLine') }}
         </button>
+        @if (lines.length >= maxLines) {
+          <small
+            class="text-sm text-muted-foreground"
+            [id]="headingId() + '-line-limit'"
+            >{{ t()('quotationLineLimit') }}</small
+          >
+        }
       </div>
-      @if (lines.length >= maxLines) {
-        <small [id]="headingId() + '-line-limit'">{{
-          t()('quotationLineLimit')
-        }}</small>
-      }
-      <fieldset class="article">
-        <legend>{{ t()('quotationArticleHeading') }}</legend>
-        <small [id]="headingId() + '-article-help'">{{
-          t()('quotationArticleHelp')
-        }}</small>
-        <label [for]="headingId() + '-article-sku'">{{
-          t()('quotationArticleSku')
+      <div class="grid max-w-xs gap-2">
+        <label hlmLabel [for]="headingId() + '-document-discount'">{{
+          t()('quotationDocumentDiscountInput')
         }}</label>
         <input
-          [id]="headingId() + '-article-sku'"
-          [formControl]="articleSku"
+          hlmInput
+          [id]="headingId() + '-document-discount'"
+          formControlName="discount"
+          inputmode="decimal"
           autocomplete="off"
-          spellcheck="false"
-          [attr.aria-describedby]="headingId() + '-article-help'"
-          (keydown.enter)="$event.preventDefault(); addArticle()"
+          [aria-describedby]="headingId() + '-discount-help'"
         />
-        <div class="actions">
-          <button
-            type="button"
-            (click)="addArticle()"
-            [disabled]="busy() || looking() || lines.length >= maxLines"
-          >
-            <svg lucidePackagePlus aria-hidden="true"></svg
-            >{{ t()('quotationArticleAdd') }}
-          </button>
-        </div>
-        <erp-feedback
-          [tone]="
-            articleStatus() === 'quotationArticleAdded' ? 'success' : 'error'
-          "
-          [message]="articleStatus() ? t()(articleStatus()!) : ''"
-        />
-      </fieldset>
-      <label [for]="headingId() + '-document-discount'">{{
-        t()('quotationDocumentDiscountInput')
-      }}</label>
-      <input
-        [id]="headingId() + '-document-discount'"
-        formControlName="discount"
-        inputmode="decimal"
-        autocomplete="off"
-        [attr.aria-describedby]="headingId() + '-discount-help'"
-      />
-      <small [id]="headingId() + '-discount-help'">{{
-        t()('quotationDiscountHelp')
-      }}</small>
-      <p>{{ t()('quotationPriceByOwner') }}</p>
-      <div class="actions">
-        <button type="submit" class="primary" [disabled]="busy()">
+        <small
+          class="text-sm text-muted-foreground"
+          [id]="headingId() + '-discount-help'"
+          >{{ t()('quotationDiscountHelp') }}</small
+        >
+      </div>
+      <p class="m-0 text-muted-foreground">
+        {{ t()('quotationPriceByOwner') }}
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <button hlmBtn type="submit" [disabled]="busy()">
           <svg lucideSave aria-hidden="true"></svg>{{ submitLabel() }}
         </button>
-        <button type="button" (click)="cancelled.emit()" [disabled]="busy()">
+        <button
+          hlmBtn
+          variant="ghost"
+          type="button"
+          (click)="cancelled.emit()"
+          [disabled]="busy()"
+        >
           <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
         </button>
       </div>
@@ -272,30 +337,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
       />
     </form>
   `,
-  styles: `
-    .lines {
-      display: grid;
-      gap: var(--space-3);
-    }
-    fieldset {
-      display: grid;
-      /* Long product names must not widen the form beyond a phone screen. */
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-2);
-      margin: 0;
-      padding: var(--space-3);
-      border: var(--border-width) solid var(--edge);
-      border-radius: var(--radius-sm);
-      min-inline-size: 0;
-    }
-    legend {
-      padding-inline: var(--space-1);
-      font-weight: 600;
-    }
-    select {
-      max-inline-size: 100%;
-    }
-  `,
+  host: { class: '@container block' },
 })
 export class QuotationOfferForm {
   readonly headingId = input.required<string>();
@@ -306,23 +348,29 @@ export class QuotationOfferForm {
   readonly status = input<Message | null>(null);
   readonly submitted = output<QuotationOfferInput>();
   readonly cancelled = output<void>();
-  private readonly api = inject(ArticleApi);
+  protected readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
   protected readonly maxLines = maxQuotationLines;
-  protected readonly customer = signal<Pick<
-    PartnerReference,
-    'id' | 'code' | 'name'
-  > | null>(null);
+  protected readonly customer = signal<Customer | null>(null);
+  // Customers the partner directory found for the typed text.
+  protected readonly customers = signal<Customer[]>([]);
+  protected readonly customerStatus = signal<Message | null>(null);
+  // The directory filters customers; the combobox shows what it returned.
+  protected readonly serverFiltered = () => true;
+  protected readonly customerLabel = (item: Customer) =>
+    `${item.code} · ${item.name}`;
+  protected readonly sameCustomer = (
+    item: Customer | null | undefined,
+    value: Customer | null | undefined,
+  ) => !!item && item.id === value?.id;
   protected readonly products = signal<Product[]>([]);
-  // Master Data articles the actor added by SKU in this form.
+  // Master Data articles found by their exact SKU in this form.
   private readonly articles = signal<Product[]>([]);
-  protected readonly articleSku = new FormControl('', { nonNullable: true });
-  protected readonly looking = signal(false);
   protected readonly articleStatus = signal<ArticleStatus | null>(null);
-  protected readonly priceBasis = priceBasis;
-  private articleLookup: AbortController | null = null;
+  private customerSearch: { timer?: number; request?: AbortController } = {};
+  private articleSearch: { timer?: number; request?: AbortController } = {};
   // Saved lines stay selectable even when the catalog no longer lists them.
-  protected readonly options = computed(() => {
+  private readonly catalogue = computed(() => {
     const catalog = [...this.products(), ...this.articles()];
     const known = new Set(
       catalog.map((item) => `${item.sku}@${item.revision}`),
@@ -341,6 +389,22 @@ export class QuotationOfferForm {
     }
     return [...catalog, ...saved.values()];
   });
+  protected readonly options = computed(() =>
+    this.catalogue().map((item) => ({
+      key: `${item.sku}@${item.revision}`,
+      label:
+        `${item.sku} · ${item.name}` +
+        (item.revision ? ` (${item.revision})` : '') +
+        (item.price_eur
+          ? ` · EUR ${item.price_eur}${priceBasis(item.per ?? '1')}`
+          : ''),
+    })),
+  );
+  private readonly labels = computed(
+    () => new Map(this.options().map(({ key, label }) => [key, label])),
+  );
+  protected readonly productLabel = (key: string) =>
+    this.labels().get(key) ?? key;
   private readonly local = signal<Message | null>(null);
   protected readonly message = computed(() => this.local() ?? this.status());
   // Saved prices per line position, for reference while editing.
@@ -390,65 +454,99 @@ export class QuotationOfferForm {
       );
     });
     this.form.valueChanges.subscribe(() => this.local.set(null));
+    inject(DestroyRef).onDestroy(() => {
+      stop(this.customerSearch);
+      stop(this.articleSearch);
+    });
   }
 
-  // Finds a Master Data article by its exact SKU and adds it as a line
-  // without a product revision; Sales prices it from Master Data.
-  protected async addArticle() {
-    const sku = this.articleSku.value.trim();
+  protected findCustomers(search: string) {
+    stop(this.customerSearch);
+    this.customers.set([]);
+    this.customerStatus.set(null);
+    const text = partnerSearchQuery(search);
+    if (!text || !this.api.credentialStillCurrent()) return;
+    const request = new AbortController();
+    const scope = this.api.scopedContext();
+    this.customerStatus.set('busy');
+    this.customerSearch = {
+      request,
+      timer: window.setTimeout(async () => {
+        const found = await findPartners(
+          this.api.requestHeaders(),
+          request.signal,
+          'customer',
+          text,
+        );
+        if (request.signal.aborted || scope !== this.api.scopedContext())
+          return;
+        this.customers.set(found.items);
+        this.customerStatus.set(
+          found.status &&
+            (
+              {
+                refine: 'salesCustomerRefine',
+                none: 'salesNoCustomers',
+                denied: 'salesCustomerDenied',
+                unavailable: 'unavailable',
+              } as const
+            )[found.status],
+        );
+      }, searchDelay),
+    };
+  }
+
+  // When no product matches, an exact SKU is looked up in Master Data; a
+  // sellable article becomes a choice without a product revision.
+  protected findArticle(search: string) {
+    stop(this.articleSearch);
     this.articleStatus.set(null);
-    if (!sku) {
-      this.articleStatus.set('quotationArticleInvalid');
+    const sku = search.trim();
+    const text = sku.toLowerCase();
+    if (
+      !isQuotationSku(sku) ||
+      this.options().some(({ label }) => label.toLowerCase().includes(text))
+    )
       return;
-    }
-    this.articleLookup?.abort();
-    const controller = new AbortController();
-    this.articleLookup = controller;
-    this.looking.set(true);
-    const found = await findSellableArticle(
-      sku,
-      this.api.requestHeaders(),
-      controller.signal,
-    );
-    if (controller.signal.aborted) return;
-    this.looking.set(false);
-    if (found.kind !== 'found') {
-      this.articleStatus.set(
-        (
+    const request = new AbortController();
+    this.articleStatus.set('busy');
+    this.articleSearch = {
+      request,
+      timer: window.setTimeout(async () => {
+        const found = await findSellableArticle(
+          sku,
+          this.api.requestHeaders(),
+          request.signal,
+        );
+        if (request.signal.aborted) return;
+        if (found.kind !== 'found') {
+          this.articleStatus.set(
+            (
+              {
+                invalid: 'quotationArticleMissing',
+                missing: 'quotationArticleMissing',
+                unpriced: 'quotationArticleUnpriced',
+                denied: 'quotationArticleDenied',
+                unavailable: 'quotationArticleUnavailable',
+              } as const
+            )[found.kind],
+          );
+          return;
+        }
+        const { article } = found;
+        this.articleStatus.set(null);
+        this.articles.update((items) => [
+          ...items.filter((item) => item.sku !== article.sku),
           {
-            invalid: 'quotationArticleInvalid',
-            missing: 'quotationArticleMissing',
-            unpriced: 'quotationArticleUnpriced',
-            denied: 'quotationArticleDenied',
-            unavailable: 'quotationArticleUnavailable',
-          } as const
-        )[found.kind],
-      );
-      return;
-    }
-    const { article } = found;
-    this.articles.update((items) => [
-      ...items.filter((item) => item.sku !== article.sku),
-      {
-        sku: article.sku,
-        revision: '',
-        name: article.name,
-        price_eur: article.price,
-        per: article.per,
-      },
-    ]);
-    const value = `${article.sku}@`;
-    const empty = this.lines.controls.find(
-      (line) => line.controls.product.value === '',
-    );
-    if (empty) empty.controls.product.setValue(value);
-    else if (this.lines.length < maxQuotationLines) {
-      const line = lineForm();
-      line.controls.product.setValue(value);
-      this.lines.push(line);
-    }
-    this.articleSku.reset('');
-    this.articleStatus.set('quotationArticleAdded');
+            sku: article.sku,
+            revision: '',
+            name: article.name,
+            price_eur: article.price,
+            per: article.per,
+          },
+        ]);
+      }, searchDelay),
+    };
   }
 
   protected savedPrice(index: number) {
@@ -532,4 +630,9 @@ export class QuotationOfferForm {
       ...(discount !== null ? { discount_percent: discount } : {}),
     };
   }
+}
+
+function stop(search: { timer?: number; request?: AbortController }) {
+  window.clearTimeout(search.timer);
+  search.request?.abort();
 }

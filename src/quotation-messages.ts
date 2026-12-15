@@ -15,6 +15,8 @@ export const quotationEn = {
   quotationSaveChanges: 'Save changes',
   quotationChooseCustomer: 'Find and choose a customer first.',
   quotationChooseProduct: 'Choose a product',
+  quotationNoProductMatch:
+    'No product matches. An exact Article SKU is looked up in Master Data.',
   quotationPiecesHelp: 'Whole pieces from 1 to 1,000.',
   quotationPriceByOwner:
     'Sales takes the customer details and catalog prices from their owners and computes every net amount and total when it saves the draft.',
@@ -26,16 +28,9 @@ export const quotationEn = {
   quotationUnitPriceHelp:
     'Empty uses the catalog price when Sales saves the draft. An entered price is per 1 EA, with up to six decimals.',
   quotationSavedPrice: 'Saved price',
-  quotationArticleHeading: 'Master Data article',
-  quotationArticleHelp:
-    'Articles sold as they are, without a product revision, are priced from their Master Data sales price.',
-  quotationArticleSku: 'Article SKU',
-  quotationArticleAdd: 'Add article',
-  quotationArticleAdded: 'Article added as a line.',
   quotationArticleMissing: 'Master Data has no article with this SKU.',
   quotationArticleUnpriced:
     'This article has no EUR sales price per EA in Master Data, so Sales cannot price it.',
-  quotationArticleInvalid: 'Enter the exact SKU, for example MCH-1001.',
   quotationArticleDenied: 'You may not read Master Data articles.',
   quotationArticleUnavailable: 'Master Data did not answer. Try again.',
   quotationLineDiscountInput: 'Line discount in % (optional)',
@@ -148,6 +143,8 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationSaveChanges: 'Änderungen speichern',
   quotationChooseCustomer: 'Zuerst einen Kunden suchen und auswählen.',
   quotationChooseProduct: 'Produkt auswählen',
+  quotationNoProductMatch:
+    'Kein Produkt passt. Eine genaue Artikel-SKU wird in den Stammdaten gesucht.',
   quotationPiecesHelp: 'Ganze Stück von 1 bis 1.000.',
   quotationPriceByOwner:
     'Sales übernimmt Kundendaten und Katalogpreise beim Speichern von den zuständigen Stammdaten und berechnet alle Nettobeträge und Summen.',
@@ -159,17 +156,10 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationUnitPriceHelp:
     'Leer übernimmt Sales beim Speichern den Katalogpreis. Ein eingegebener Preis gilt pro 1 EA, mit bis zu sechs Nachkommastellen.',
   quotationSavedPrice: 'Gespeicherter Preis',
-  quotationArticleHeading: 'Stammdaten-Artikel',
-  quotationArticleHelp:
-    'Artikel, die ohne Produktrevision verkauft werden, erhalten ihren Verkaufspreis aus den Stammdaten.',
-  quotationArticleSku: 'Artikel-SKU',
-  quotationArticleAdd: 'Artikel hinzufügen',
-  quotationArticleAdded: 'Artikel als Position hinzugefügt.',
   quotationArticleMissing:
     'Die Stammdaten kennen keinen Artikel mit dieser SKU.',
   quotationArticleUnpriced:
     'Dieser Artikel hat in den Stammdaten keinen Verkaufspreis in EUR pro EA, daher kann Sales ihn nicht bepreisen.',
-  quotationArticleInvalid: 'Genaue SKU eingeben, zum Beispiel MCH-1001.',
   quotationArticleDenied: 'Sie dürfen keine Stammdaten-Artikel lesen.',
   quotationArticleUnavailable:
     'Die Stammdaten haben nicht geantwortet. Bitte erneut versuchen.',

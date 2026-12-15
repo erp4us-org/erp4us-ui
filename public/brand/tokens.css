@@ -7,7 +7,7 @@
   --space-4: 1rem;
   --space-5: 1.5rem;
   --space-6: 2rem;
-  --radius-sm: .375rem;
+  --radius-sm: .5rem;
   --radius: .625rem;
   --radius-lg: .875rem;
   --border-width: 1px;
@@ -15,7 +15,7 @@
   --focus-offset: 3px;
   --elevation: 0 2px 6px rgb(16 24 40 / 8%);
   --motion-fast: 120ms;
-  --control: 2.625rem;
+  --control: 2.5rem;
   --content-gap: var(--space-5);
   --shell-inline: var(--space-4);
   --shell-block: var(--space-2);
@@ -86,6 +86,10 @@
   --control: 2rem;
   --content-gap: var(--space-3);
   --table-cell-block: var(--space-1);
+}
+/* Touch keeps tap targets of at least 44px. */
+@media (pointer: coarse) {
+  :root, :root[data-density] { --control: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { --motion-fast: 0ms; }
