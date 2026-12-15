@@ -31,7 +31,9 @@ export type QuotationLine = {
   // Owner line id; Sales 2.x returns its single line without one.
   id: string | null;
   sku: string;
-  product_revision: string;
+  // Absent (null) for a Master Data article sold without a Manufacturing
+  // product revision (Sales 4.1, erp4us#671).
+  product_revision: string | null;
   name: string;
   unit: 'EA';
   pieces: string;
@@ -82,7 +84,8 @@ export type Quotation = {
 // price takes the catalog price when Sales saves the draft.
 export type QuotationLineInput = {
   sku: string;
-  product_revision: string;
+  // Omitted for a Master Data article without a product revision.
+  product_revision?: string;
   quantity: { value: string; unit: 'EA' };
   unit_price?: {
     amount: string;
@@ -201,8 +204,9 @@ function decodeLine(line: unknown): QuotationLine | null {
     !isDirectoryId(line.id) ||
     typeof line.sku !== 'string' ||
     !isQuotationSku(line.sku) ||
-    typeof line.product_revision !== 'string' ||
-    !isQuotationRevision(line.product_revision) ||
+    (line.product_revision !== undefined &&
+      (typeof line.product_revision !== 'string' ||
+        !isQuotationRevision(line.product_revision))) ||
     !text(line.name) ||
     !object(line.quantity) ||
     line.quantity.unit !== 'EA' ||
@@ -222,7 +226,8 @@ function decodeLine(line: unknown): QuotationLine | null {
   return {
     id: line.id.toLowerCase(),
     sku: line.sku,
-    product_revision: line.product_revision,
+    product_revision:
+      typeof line.product_revision === 'string' ? line.product_revision : null,
     name: line.name,
     unit: 'EA',
     pieces: line.quantity.value,

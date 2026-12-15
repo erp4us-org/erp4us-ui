@@ -53,7 +53,7 @@ type LineForm = FormGroup<{
 const lineForm = (line?: QuotationLine): LineForm =>
   new FormGroup({
     product: new FormControl(
-      line ? `${line.sku}@${line.product_revision}` : '',
+      line ? `${line.sku}@${line.product_revision ?? ''}` : '',
       { nonNullable: true, validators: Validators.required },
     ),
     pieces: new FormControl(line?.pieces ?? '', {
@@ -108,7 +108,8 @@ const lineForm = (line?: QuotationLine): LineForm =>
               <option value="">{{ t()('quotationChooseProduct') }}</option>
               @for (item of options(); track item.sku + '@' + item.revision) {
                 <option [value]="item.sku + '@' + item.revision">
-                  {{ item.sku }} · {{ item.name }} ({{ item.revision }})
+                  {{ item.sku }} · {{ item.name
+                  }}{{ item.revision ? ' (' + item.revision + ')' : '' }}
                   @if (item.price_eur) {
                     · EUR {{ item.price_eur }}
                   }
@@ -269,11 +270,12 @@ export class QuotationOfferForm {
     );
     const saved = new Map<string, Product>();
     for (const line of this.initial()?.lines ?? []) {
-      const key = `${line.sku}@${line.product_revision}`;
+      const key = `${line.sku}@${line.product_revision ?? ''}`;
       if (!known.has(key))
         saved.set(key, {
           sku: line.sku,
-          revision: line.product_revision,
+          // Empty for a Master Data article without a product revision.
+          revision: line.product_revision ?? '',
           name: line.name,
           price_eur: null,
         });
@@ -385,7 +387,7 @@ export class QuotationOfferForm {
     const discount = discountText ? canonicalPercent(discountText) : null;
     if (
       !isQuotationSku(sku) ||
-      !isQuotationRevision(revision) ||
+      (revision !== '' && !isQuotationRevision(revision)) ||
       !isQuotationPieces(pieces) ||
       (priceText && price === null) ||
       (discountText && discount === null)
@@ -393,7 +395,8 @@ export class QuotationOfferForm {
       return null;
     return {
       sku,
-      product_revision: revision,
+      // A saved line without a product revision keeps naming the article.
+      ...(revision ? { product_revision: revision } : {}),
       quantity: { value: pieces, unit: 'EA' },
       ...(price !== null
         ? {
