@@ -172,8 +172,9 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
         page.getByRole('button', { name: 'Save draft purchase terms' }),
       ).toBeDisabled();
     }
+    // Back to the order list through the module navigation.
     await page
-      .getByRole('main')
+      .getByRole('navigation', { name: 'Modules' })
       .getByRole('link', { name: 'Sales orders', exact: true })
       .click();
     await row.getByRole('link', { name: 'Check reservation' }).click();

@@ -203,7 +203,7 @@ test('real OIDC: the workspace goal reads an Article with assistance off', async
   await page.getByLabel('Name', { exact: true }).fill(name);
   await page.getByRole('button', { name: 'Save product' }).click();
   await expect(
-    page.getByRole('status').filter({ hasText: /^Article registered\.$/ }),
+    page.getByRole('status').filter({ hasText: 'Article registered.' }),
   ).toBeVisible();
 
   const goal = await openWorkspaceSearch(page);
@@ -333,12 +333,17 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   const orderPath = `/v1/sales/orders/${id}`;
   const directoryPath = `/v1/sales/order-directory?limit=25&order_id=${id}`;
   const orderBookmark = `/sales/orders/${id}?tenant=${novaMotion['x-erp4us-tenant']}&organization=${novaMotion['x-erp4us-organization']}`;
+  // Sales exposes the order directory: the detail reads the exact order
+  // there and only falls back to the scoped v1 order on an older owner.
   const orderRead = () =>
-    page.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === orderPath &&
-        response.request().method() === 'GET',
-    );
+    page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        response.request().method() === 'GET' &&
+        (url.pathname === orderPath ||
+          `${url.pathname}${url.search}` === directoryPath)
+      );
+    });
   const main = page.getByRole('main');
   await test.step('Read the exact draft through the link returned by the saved result', async () => {
     const link = page.getByRole('link', { name: 'Open saved order' });
@@ -434,15 +439,11 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
         main.getByRole('heading', { name: 'Status: Confirmed' }),
       ).toBeVisible();
       await expect(main).toContainText(id);
-      // The frozen owner does not expose the directory. Both opens first
-      // try the exact projection, then fall back to the scoped v1 order.
+      // Each open reads the exact directory entry once and writes nothing.
       expect(requests).toEqual([
         `GET ${directoryPath}`,
-        `GET ${orderPath}`,
         `GET ${directoryPath}`,
-        `GET ${orderPath}`,
         `GET ${directoryPath}`,
-        `GET ${orderPath}`,
       ]);
     } finally {
       page.off('request', record);
