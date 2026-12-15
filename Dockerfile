@@ -2,7 +2,8 @@ FROM node:24.22.3-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde6
 WORKDIR /workspace
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY angular.json tsconfig.json ./
+COPY angular.json tsconfig.json .postcssrc.json ./
+COPY libs/ libs/
 COPY src/ src/
 COPY public/ public/
 COPY scripts/build-info.mjs scripts/
