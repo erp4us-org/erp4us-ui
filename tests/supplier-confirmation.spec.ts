@@ -10,6 +10,7 @@ import {
   confirmationPath,
   date,
   line,
+  linked,
   order,
   organization,
   plan,
@@ -29,9 +30,9 @@ import {
 import { capture, test } from './support/ui-audit';
 
 async function enterEvidence(page: Page, text = source) {
-  await page.getByLabel('Plan ID').fill(plan);
+  await page.getByLabel('How to enter the confirmation').selectOption('paste');
   await page.getByRole('textbox', { name: 'Source excerpt' }).fill(text);
-  await page.getByRole('button', { name: 'Preview evidence' }).press('Enter');
+  await page.getByRole('button', { name: 'Check', exact: true }).press('Enter');
 }
 
 test('fixture: keyboard preview is read-only and an uncertain apply replays the exact command', async ({
@@ -77,11 +78,7 @@ test('fixture: keyboard preview is read-only and an uncertain apply replays the 
       },
     });
   });
-  await signIn(page);
-  await openWorkspaceSearch(page);
-  await page
-    .getByRole('link', { name: 'Supplier confirmation date' })
-    .press('Enter');
+  await signIn(page, [read, write], linked);
   await enterEvidence(page);
   const review = page.getByRole('region', {
     name: 'Review the supplier confirmation',
@@ -132,7 +129,7 @@ test('fixture: keyboard preview is read-only and an uncertain apply replays the 
   await page.keyboard.press('Tab');
   await expect(apply).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByLabel('Plan ID')).toBeFocused();
+  await expect(page.getByLabel('How to enter the confirmation')).toBeFocused();
   expect(attempts).toBe(0);
   await page.keyboard.press('Shift+Tab');
   await expect(apply).toBeFocused();
@@ -185,7 +182,7 @@ test.describe('fixture: calendar-day comparison across boundaries', () => {
       await page.route(confirmationPath, (route) =>
         route.fulfill({ json: current }),
       );
-      await signIn(page, [read], '/supplier-confirmations');
+      await signIn(page, [read], linked);
       await enterEvidence(
         page,
         source.replace(date, supplierDate).replaceAll('\n', '\r\n').trimEnd(),
@@ -265,7 +262,7 @@ for (const scenario of [
           throw new Error('Invalid preview must stop before the read');
       }
     });
-    await signIn(page, [read, write], '/supplier-confirmations');
+    await signIn(page, [read, write], linked);
     await enterEvidence(page);
     const message =
       scenario === 'v2 endpoint not found'
@@ -318,8 +315,7 @@ test('fixture: conflict requires a new read, review and command', async ({
       },
     });
   });
-  await signIn(page, [read, write], `/supplier-confirmations?plan=${plan}`);
-  await expect(page.getByLabel('Plan ID')).toHaveValue(plan);
+  await signIn(page, [read, write], linked);
   await enterEvidence(page);
   await page.getByRole('button', { name: applyName }).click();
   await expect(page.getByRole('status')).toContainText(
@@ -379,12 +375,15 @@ test('fixture: direct entry and paste review the same facts before an explicit a
       },
     });
   });
-  await signIn(page, [read, write], `/supplier-confirmations?plan=${plan}`);
+  await signIn(page, [read, write], linked);
   await enterEvidence(page, pasted);
   const review = page.getByRole('region', {
     name: 'Review the supplier confirmation',
   });
-  const previewButton = page.getByRole('button', { name: 'Preview evidence' });
+  const previewButton = page.getByRole('button', {
+    name: 'Check',
+    exact: true,
+  });
   const apply = page.getByRole('button', { name: applyName });
   await expect(apply).toBeEnabled();
   await expect(review).toContainText('Source: Pasted excerpt');
@@ -423,8 +422,6 @@ test('fixture: direct entry and paste review the same facts before an explicit a
   const supplierCode = page.getByLabel('Supplier code');
   await expect(supplierCode).toBeFocused();
   await supplierCode.fill('SUP-1042');
-  await page.getByLabel('Purchase order ID').fill(order);
-  await page.getByLabel('Purchase line ID').fill(line);
   const quantity = page.getByLabel('Entered quantity');
   await quantity.fill('20.5');
   await page.getByLabel('Proposed confirmed date').fill(date);
@@ -482,14 +479,12 @@ test('fixture: German direct fields fit a narrow viewport and clear on scope cha
     expect(route.request().method()).toBe('GET');
     return route.fulfill({ json: current });
   });
-  await signIn(page, [read, write], `/supplier-confirmations?plan=${plan}`);
+  await signIn(page, [read, write], linked);
   await setWorkspaceLanguage(page, 'de');
   const mode = page.getByLabel('Art der Erfassung');
   await mode.selectOption('direct');
   const supplierCode = page.getByLabel('Lieferantencode');
   await supplierCode.fill('SUP-1042');
-  await page.getByLabel('Bestell-ID').fill(order);
-  await page.getByLabel('Positions-ID').fill(line);
   const quantity = page.getByLabel('Eingegebene Menge');
   await expect(quantity).toHaveAccessibleDescription(
     /nicht die Zahl der eingegangenen Stücke/,
@@ -507,7 +502,7 @@ test('fixture: German direct fields fit a narrow viewport and clear on scope cha
   await expect(help).toBeFocused();
   await expect(quantity).toHaveValue('20');
   await page
-    .getByRole('button', { name: 'Belegvorschau anzeigen' })
+    .getByRole('button', { name: 'Prüfen', exact: true })
     .press('Enter');
   const review = page.getByRole('region', { name: 'Lieferbestätigung prüfen' });
   await expect(review.getByRole('heading', { level: 2 })).toBeFocused();
@@ -528,12 +523,11 @@ test('fixture: German direct fields fit a narrow viewport and clear on scope cha
     .analyze();
   expect(scan.violations).toEqual([]);
   await page.getByLabel('Mandant und Organisation').selectOption({ index: 1 });
-  await expect(page.getByLabel('Plan-ID')).toHaveValue('');
+  // The linked line belongs to the previous scope; its form goes with it.
   await expect(review).toHaveCount(0);
-  await expect(mode).toHaveValue('paste');
-  await mode.selectOption('direct');
-  await expect(supplierCode).toHaveValue('');
-  await expect(page.getByLabel('Eingegebene Menge')).toHaveValue('');
+  await expect(mode).toHaveCount(0);
+  await expect(supplierCode).toHaveCount(0);
+  await expect(page.getByRole('main')).toContainText('Öffne eine Bestellung');
 });
 
 test('fixture: a denied write clears the approval even when the session advertised the grant', async ({
@@ -552,6 +546,18 @@ test('fixture: a denied write clears the approval even when the session advertis
   await signIn(page);
   await openWorkspaceSearch(page);
   await page.getByRole('link', { name: 'Supplier confirmation date' }).click();
+  // Without a purchase order line there is nothing to type in.
+  await expect(page.getByRole('main')).toContainText(
+    'Open a purchase order and choose “Review delivery dates” on its line.',
+  );
+  await expect(
+    page.getByRole('main').getByRole('link', { name: 'Purchase orders' }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Source excerpt')).toHaveCount(0);
+  await page.evaluate((path) => {
+    history.pushState(null, '', path);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, linked);
   await enterEvidence(page);
   await page.getByRole('button', { name: applyName }).click();
   await expect(page.getByRole('status')).toContainText(
@@ -648,7 +654,7 @@ for (const scenario of [
     await signIn(
       page,
       scenario === 'read-only' ? [read] : [read, write],
-      '/supplier-confirmations',
+      linked,
     );
     await enterEvidence(page, text);
     const messages = {
@@ -718,9 +724,10 @@ for (const scenario of [
       await page
         .getByLabel('Mandant und Organisation')
         .selectOption({ index: 1 });
+      // The linked line and its excerpt stay with the previous scope.
       await expect(
         page.getByRole('textbox', { name: 'Quellauszug' }),
-      ).toHaveValue('');
+      ).toHaveCount(0);
       await expect(germanReview).toHaveCount(0);
     }
     expect(confirmationRequests).toEqual(ambiguous || unmatched ? [] : ['GET']);
@@ -747,7 +754,7 @@ test('fixture: a pending issued-line read cannot publish a review after scope ch
     await pending;
     await route.fulfill({ json: state() });
   });
-  await signIn(page, [read, write], '/supplier-confirmations');
+  await signIn(page, [read, write], linked);
   const apply = page.getByRole('button', { name: applyName });
   try {
     await enterEvidence(page);
@@ -757,7 +764,7 @@ test('fixture: a pending issued-line read cannot publish a review after scope ch
     );
     await expect(apply).toHaveCount(0);
     await expect(
-      page.getByRole('button', { name: 'Preview evidence' }),
+      page.getByRole('button', { name: 'Check', exact: true }),
     ).toBeDisabled();
     await page
       .getByLabel('Company and organization')

@@ -7,6 +7,8 @@ const other = '50c1473d-dfcc-4285-9f93-5d4637b06ca5';
 export const plan = '00000000-0000-4000-8000-000000000100';
 export const order = '00000000-0000-4000-8000-000000000101';
 export const line = '00000000-0000-4000-8000-000000000102';
+// The purchase order line opens its confirmation with these IDs.
+export const linked = `/supplier-confirmations?plan=${plan}&order=${order}&line=${line}`;
 export const supplier = '00000000-0000-4000-8000-000000000103';
 export const read = 'procurement.purchase-order.read';
 export const write = 'procurement.purchase-order.confirmation.write';

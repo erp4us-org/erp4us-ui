@@ -874,19 +874,23 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Liefer');
   expect(businessRequests).toEqual([`POST ${previewPath}`]);
 
-  await page.getByLabel('Quellauszug').fill('Earlier unsent excerpt');
+  // Without a purchase order line there is nothing to type in.
+  await expect(page.getByRole('main')).toContainText('Öffne eine Bestellung');
+  await expect(page.getByLabel('Quellauszug')).toHaveCount(0);
   await openWorkspaceSearch(page);
   await germanInput.fill(
     `Lieferantenbestätigung erfassen ${plan} ${order} ${line}`,
   );
   await germanInput.press('Enter');
-  await expect(page.getByLabel('Plan-ID')).toHaveValue(plan);
-  await expect(page.getByLabel('Bestell-ID')).toHaveValue(order);
-  await expect(page.getByLabel('Positions-ID')).toHaveValue(line);
+  const ids = page.locator('details.record-provenance');
+  for (const id of [plan, order, line]) await expect(ids).toContainText(id);
   await expect(page).toHaveURL(/\/supplier-confirmations$/);
   await page.getByLabel('Art der Erfassung').selectOption('paste');
   await expect(page.getByLabel('Quellauszug')).toHaveValue('');
-  expect(businessRequests).toEqual([`POST ${previewPath}`]);
+  // Only the order read that labels the line follows the earlier preview.
+  await expect
+    .poll(() => businessRequests)
+    .toEqual([`POST ${previewPath}`, 'GET /v1/procurement/purchase-orders']);
 
   await setWorkspaceLanguage(page, 'en');
   const scope = page.getByLabel('Company and organization');
@@ -919,9 +923,11 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   );
   await closeWorkspaceSearch(page);
   await scope.selectOption({ value: '0' });
-  await expect(page.getByLabel('Plan ID')).toHaveValue('');
-  await expect(page.getByLabel('How to enter the confirmation')).toHaveValue(
-    'paste',
-  );
-  expect(businessRequests).toEqual([`POST ${previewPath}`]);
+  // A scope change drops the linked line along with its form.
+  await expect(page.getByLabel('How to enter the confirmation')).toHaveCount(0);
+  await expect(page.getByRole('main')).toContainText('Open a purchase order');
+  expect(businessRequests).toEqual([
+    `POST ${previewPath}`,
+    'GET /v1/procurement/purchase-orders',
+  ]);
 });

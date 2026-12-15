@@ -174,12 +174,10 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
   const table = page.getByRole('table', { name: 'Issued lines' });
   const observed = table.getByRole('row').filter({ hasText: 'FIX-A' });
   await expect(observed).toContainText('4 EA');
-  await expect(observed).toContainText('Receipt observed');
-  await expect(observed).toContainText('1 EA');
-  await expect(observed).toContainText('Through receipt sequence');
+  await expect(observed).toContainText('1 of 4 EA');
   await expect(
     table.getByRole('row').filter({ hasText: 'FIX-B' }),
-  ).toContainText('Receipt evidence unknown');
+  ).toContainText('No receipt recorded yet');
   await expect(
     page.getByRole('link', { name: 'Historic Supplier' }),
   ).toHaveAttribute(
@@ -211,14 +209,14 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
   await expect(flow.locator('[aria-current="step"]')).toHaveText(
     /Purchase order\s*·\s*recorded as done/,
   );
-  await page.getByText('Order provenance', { exact: true }).click();
+  await page.getByText('Technical IDs', { exact: true }).click();
   await expect(
     page.getByRole('link', { name: 'Open issued batch' }),
   ).toHaveAttribute(
     'href',
     `/issued-purchases/${plan}/${batch}?tenant=${tenant}&organization=${organization}`,
   );
-  await page.getByText('Order provenance', { exact: true }).click();
+  await page.getByText('Technical IDs', { exact: true }).click();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await setWorkspaceLanguage(page, 'de');
@@ -241,6 +239,17 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
   await expect
     .poll(() => region.evaluate((node) => node.scrollLeft))
     .toBeGreaterThan(0);
+
+  // A line opens the supplier's confirmation with what the order says.
+  await setWorkspaceLanguage(page, 'en');
+  await page
+    .getByRole('link', { name: 'Review delivery dates: FIX-A' })
+    .click();
+  await expect(page.getByRole('main')).toContainText(
+    `${number} · FIX-A · Historic Supplier, 4 EA ordered`,
+  );
+  await expect(page.getByLabel('Supplier code')).toHaveValue('FIX-SUP');
+  await expect(page.getByLabel('Entered quantity')).toHaveValue('4');
 });
 
 test('Purchase directory distinguishes old owner, denied, empty and stale context', async ({

@@ -119,7 +119,7 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
   await expect(
     page.getByRole('heading', { name: 'Historical order without a number' }),
   ).toBeVisible();
-  await expect(page.getByText('Receipt evidence unknown')).toBeVisible();
+  await expect(page.getByText('No receipt recorded yet')).toBeVisible();
 
   await page
     .getByRole('navigation', { name: 'Breadcrumbs' })
@@ -150,7 +150,7 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
     'Supplier name at issuance',
   );
   await expect(page.getByRole('cell', { name: '12 EA' })).toBeVisible();
-  await expect(page.getByText('Receipt evidence unknown')).toBeVisible();
+  await expect(page.getByText('No receipt recorded yet')).toBeVisible();
   await captureDesignReference(
     page,
     testInfo,
@@ -173,11 +173,7 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
   );
   await openSupplier.click();
   await expect(page.getByRole('heading', { name: supplierName })).toBeVisible();
-  await page.goBack();
-  await expect(page).toHaveURL(bookmark);
-  await expect(
-    page.getByRole('heading', { name: firstPurchaseNumber }),
-  ).toBeVisible();
+  // Returning reads each line's Article by its exact SKU to show its name.
   const articleLookup = page.waitForResponse((response) => {
     const url = new URL(response.url());
     return (
@@ -186,9 +182,11 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
       url.searchParams.get('sku') === directorySku
     );
   });
-  await page
-    .getByRole('button', { name: `Open Article: ${directorySku}` })
-    .press('Enter');
+  await page.goBack();
+  await expect(page).toHaveURL(bookmark);
+  await expect(
+    page.getByRole('heading', { name: firstPurchaseNumber }),
+  ).toBeVisible();
   const article = await articleLookup;
   expect(article.status(), 'Resolve the exact SKU in Master Data').toBe(200);
   expect(await article.json()).toMatchObject({
@@ -197,6 +195,7 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
     tenant_id: tenant,
     organization_id: organization,
   });
+  await page.getByRole('link', { name: articleName }).press('Enter');
   await expect(page).toHaveURL(`/products/${articleId}?${scopeQuery}`);
   await expect(page.getByRole('main')).toContainText(articleName);
   await expect(page.getByRole('main')).toContainText(directorySku);

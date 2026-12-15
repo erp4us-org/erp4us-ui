@@ -915,12 +915,13 @@ test('a reader opens the exact issued line without supplying confirmation eviden
     .analyze();
   expect(accessibility.violations).toEqual([]);
   await target.press('Enter');
-  await expect(page.getByLabel('Plan ID')).toHaveValue(plan);
   await expect(page.getByLabel('How to enter the confirmation')).toHaveValue(
     'direct',
   );
-  await expect(page.getByLabel('Purchase order ID')).toHaveValue(poB);
-  await expect(page.getByLabel('Purchase line ID')).toHaveValue(poLineB);
+  // The line's IDs come with the link and stay out of the form.
+  const ids = page.locator('details.record-provenance');
+  for (const id of [plan, poB, poLineB]) await expect(ids).toContainText(id);
+  await expect(page.getByLabel('Purchase order ID')).toHaveCount(0);
   await expect(page.getByLabel('Supplier code')).toHaveValue('');
   await expect(page.getByLabel('Entered quantity')).toHaveValue('');
   await expect(page.getByLabel('Proposed confirmed date')).toHaveValue('');

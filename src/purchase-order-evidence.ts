@@ -7,10 +7,9 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { LucideArrowUpRight, LucidePackage } from '@lucide/angular';
+import { RouterLink } from '@angular/router';
+import { LucideArrowUpRight, LucideCalendarCheck } from '@lucide/angular';
 import { ArticleApi, salesOrderRead } from './article-api';
-import type { Message } from './messages';
 import { partnersRoute } from './partner-api';
 import { Preferences } from './preferences';
 import { purchaseProcess } from './process-stages';
@@ -29,16 +28,17 @@ import { salesOrdersRoute } from './sales-api';
 import { partnerCatalogQuery, recordScopeQuery } from './record-links';
 import { lookupQuoteArticle } from './supplier-quote-references-api';
 import { TableScroll } from './table-scroll';
-import { Feedback, ListPanel, StatusLabel } from './ui';
+import { ListPanel, StatusLabel } from './ui';
+import { Values } from './values';
+import { supplierConfirmationRoute } from './supplier-confirmation-api';
 
 @Component({
   selector: 'erp-purchase-order-evidence',
   imports: [
     FactGrid,
-    Feedback,
     ListPanel,
     LucideArrowUpRight,
-    LucidePackage,
+    LucideCalendarCheck,
     ProcessStrip,
     RouterLink,
     StatusLabel,
@@ -52,17 +52,28 @@ import { Feedback, ListPanel, StatusLabel } from './ui';
       min-inline-size: 0;
     }
     .workspace-table {
-      min-inline-size: 32rem;
+      min-inline-size: 44rem;
     }
-    .workspace-table td {
+    .workspace-table td,
+    .workspace-table th {
       vertical-align: top;
     }
-    .line-ref {
+    th .article,
+    th .code {
       display: block;
-      margin-block-end: var(--space-2);
+      margin-inline-start: 0;
     }
-    .receipt-facts {
-      margin-block: var(--space-2) 0;
+    .received {
+      display: block;
+      font-weight: 600;
+    }
+    td small,
+    .muted {
+      display: block;
+      color: var(--muted);
+    }
+    td .button {
+      margin-block-start: var(--space-2);
     }
     summary {
       cursor: pointer;
@@ -76,10 +87,6 @@ import { Feedback, ListPanel, StatusLabel } from './ui';
       color: var(--muted);
       white-space: nowrap;
     }
-    .hint {
-      margin-block: var(--space-2) 0;
-      color: var(--muted);
-    }
     .total {
       font-weight: 600;
     }
@@ -87,10 +94,10 @@ import { Feedback, ListPanel, StatusLabel } from './ui';
 })
 export class PurchaseOrderEvidence {
   private readonly api = inject(ArticleApi);
-  private readonly router = inject(Router);
   protected readonly t = inject(Preferences).t;
   readonly entry = input.required<DirectoryOrder>();
-  readonly dateFormat = input.required<Intl.DateTimeFormat>();
+  protected readonly format = inject(Values).format;
+  protected readonly confirmationRoute = supplierConfirmationRoute;
   protected readonly supplierRoute = partnersRoute;
   protected readonly batchRoute = issuedPurchaseRoute;
   protected readonly canOpenSupplier = this.api.canReadPartners;
@@ -152,10 +159,10 @@ export class PurchaseOrderEvidence {
       ? { label: this.t()('processBackToOrder'), ...link }
       : undefined;
   });
-  protected readonly articleStatus = signal<{
-    sku: string;
-    message: Message;
-  } | null>(null);
+  // Article names by SKU, read once per order when Articles are searchable.
+  protected readonly articles = signal<
+    ReadonlyMap<string, { id: string; name: string }>
+  >(new Map());
   private readonly lifetime = new AbortController();
 
   constructor() {
@@ -170,6 +177,17 @@ export class PurchaseOrderEvidence {
       onCleanup(() => control.abort());
       const signal = AbortSignal.any([control.signal, this.lifetime.signal]);
       void this.readSalesLine(entry, context, headers, signal);
+    });
+    effect((onCleanup) => {
+      const entry = this.entry();
+      const context = this.api.scopedContext();
+      const headers = this.api.requestHeaders();
+      this.articles.set(new Map());
+      if (!this.canOpenArticle() || !this.api.credentialStillCurrent()) return;
+      const control = new AbortController();
+      onCleanup(() => control.abort());
+      const signal = AbortSignal.any([control.signal, this.lifetime.signal]);
+      void this.readArticles(entry, context, headers, signal);
     });
   }
 
@@ -207,47 +225,38 @@ export class PurchaseOrderEvidence {
   }
 
   protected date(value: string) {
-    return this.dateFormat().format(Date.parse(value)) + ' UTC';
+    return this.format().instant(value);
   }
 
-  protected async openArticle(sku: string) {
-    if (
-      !this.canOpenArticle() ||
-      !this.api.credentialStillCurrent() ||
-      !purchaseSkuPattern.test(sku) ||
-      this.articleStatus()?.message === 'busy'
-    )
-      return;
-    const context = this.api.scopedContext();
-    const entry = this.entry();
-    const queryParams = this.scopeQuery();
-    this.articleStatus.set({ sku, message: 'busy' });
-    const result = await lookupQuoteArticle(
-      { kind: 'sku', value: sku },
-      this.api.requestHeaders(),
-      this.lifetime.signal,
+  private async readArticles(
+    entry: DirectoryOrder,
+    context: unknown,
+    headers: Record<string, string>,
+    signal: AbortSignal,
+  ) {
+    const skus = [...new Set(entry.order.lines.map((line) => line.sku))].filter(
+      (sku) => purchaseSkuPattern.test(sku),
+    );
+    const found = await Promise.all(
+      skus.map(async (sku) => {
+        const result = await lookupQuoteArticle(
+          { kind: 'sku', value: sku },
+          headers,
+          signal,
+        );
+        const article = result.kind === 'ready' ? result.matches[0] : null;
+        return article
+          ? ([sku, { id: article.id, name: article.name }] as const)
+          : null;
+      }),
     );
     if (
-      this.lifetime.signal.aborted ||
+      signal.aborted ||
       this.entry() !== entry ||
       this.api.scopedContext() !== context ||
       !this.api.credentialStillCurrent()
     )
       return;
-    const article = result.kind === 'ready' ? result.matches[0] : undefined;
-    if (article) {
-      this.articleStatus.set(null);
-      await this.router.navigate(['/products', article.id], { queryParams });
-      return;
-    }
-    this.articleStatus.set({
-      sku,
-      message:
-        result.kind === 'denied'
-          ? 'articleSearchDenied'
-          : result.kind === 'unknown'
-            ? 'articleSearchEmpty'
-            : 'articleSearchUnavailable',
-    });
+    this.articles.set(new Map(found.filter((item) => item !== null)));
   }
 }
