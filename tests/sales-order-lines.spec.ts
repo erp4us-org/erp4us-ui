@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 
 // Multi-line Sales orders, cancellation and the order confirmation PDF
@@ -192,6 +192,13 @@ test('fixture: multi-line and cancelled orders read with lines, totals, delivery
   await expect(main).toContainText('− EUR 317.85');
   await expect(main).toContainText('EUR 6,039.15');
 
+  // Without the change and cancel grants the page offers neither.
+  await expect(main.getByRole('button', { name: 'Change order' })).toHaveCount(
+    0,
+  );
+  await expect(main.getByRole('button', { name: 'Cancel order' })).toHaveCount(
+    0,
+  );
   const open = main.getByRole('button', { name: 'Open order confirmation' });
   await open.click();
   await expect(main).toContainText('The order confirmation could not be read.');
@@ -240,5 +247,127 @@ test('fixture: an order whose cancellation and status disagree is not shown', as
   const main = page.getByRole('main');
   await expect(main).toContainText('Sales could not verify this order');
   await expect(main).not.toContainText(cancelled.cancellation.reason);
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: change and cancel send the reviewed revision, retry with the same command and read the order again', async ({
+  page,
+  baseURL,
+}) => {
+  let current: Record<string, unknown> = multi;
+  const commands: { path: string; body: Record<string, unknown> }[] = [];
+  const answers: ((route: Route) => Promise<void>)[] = [];
+  let reads = 0;
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['sales.order.read', 'sales.order.change', 'sales.order.cancel'],
+    (route, url) => {
+      const method = route.request().method();
+      if (method === 'GET' && url.pathname === '/v1/sales/order-directory') {
+        reads += 1;
+        return route.fulfill({
+          json: {
+            items: [{ order_number: 'SO-00000101', order: current }],
+            next_after: null,
+          },
+        });
+      }
+      if (
+        method === 'POST' &&
+        url.pathname.startsWith(`/v1/sales/orders/${multi.id}/`)
+      ) {
+        commands.push({
+          path: url.pathname,
+          body: route.request().postDataJSON(),
+        });
+        const answer = answers.shift();
+        return answer ? answer(route) : route.fulfill({ status: 500 });
+      }
+      return undefined;
+    },
+  );
+  await visit(page, detail(multi.id));
+  const main = page.getByRole('main');
+  await expect(
+    main.getByRole('heading', { name: 'SO-00000101' }),
+  ).toBeVisible();
+  await main.getByRole('button', { name: 'Change order' }).click();
+  const change = main.getByRole('form', { name: 'Change order' });
+  const save = change.getByRole('button', { name: 'Save change' });
+  await save.click();
+  await expect(main).toContainText('Nothing changed yet.');
+  const gripper = change.getByLabel('Pieces · Gripper module');
+  await gripper.fill('1001');
+  await save.click();
+  await expect(main).toContainText('Enter whole pieces from 1 to 1000');
+  expect(commands).toHaveLength(0);
+
+  await gripper.fill('1000');
+  await change.getByLabel('Requested delivery date').fill('2027-02-15');
+  answers.push((route) => route.fulfill({ status: 503 }));
+  await save.click();
+  await expect(main).toContainText('Sales did not confirm the result.');
+  const changed = {
+    ...multi,
+    revision: 4,
+    delivery_date: '2027-02-15',
+    lines: [
+      multi.lines[0],
+      line(
+        multi.lines[1].id,
+        'NM-2000',
+        'Gripper module',
+        '1000',
+        '1.25',
+        '1250.00',
+      ),
+    ],
+  };
+  answers.push((route) => {
+    current = changed;
+    return route.fulfill({ json: changed });
+  });
+  const before = reads;
+  await save.click();
+  await expect(main).toContainText('Feb 15, 2027');
+  await expect(main.getByRole('row', { name: /Gripper module/ })).toContainText(
+    '1,000 EA',
+  );
+  expect(reads).toBe(before + 1);
+  expect(commands).toHaveLength(2);
+  const [first, second] = commands;
+  expect(first.path).toBe(`/v1/sales/orders/${multi.id}/change`);
+  expect(second.body).toEqual(first.body);
+  expect(first.body).toEqual({
+    command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    expected_revision: 3,
+    delivery_date: '2027-02-15',
+    lines: [
+      { id: multi.lines[0].id, quantity: { value: '2', unit: 'EA' } },
+      { id: multi.lines[1].id, quantity: { value: '1000', unit: 'EA' } },
+    ],
+  });
+
+  await main.getByRole('button', { name: 'Cancel order' }).click();
+  const cancel = main.getByRole('form', { name: 'Cancel order' });
+  const confirm = cancel.getByRole('button', { name: 'Cancel this order' });
+  await confirm.click();
+  await expect(main).toContainText('Enter a reason of at most 500 characters.');
+  await cancel.getByLabel('Reason').fill('Customer withdrew the order.');
+  answers.push((route) => route.fulfill({ status: 409 }));
+  await confirm.click();
+  await expect(main).toContainText('The order changed in the meantime.');
+  expect(commands[2]).toEqual({
+    path: `/v1/sales/orders/${multi.id}/cancellation`,
+    body: {
+      command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      expected_revision: 4,
+      reason: 'Customer withdrew the order.',
+    },
+  });
+  expect(commands[2].body['command_id']).not.toBe(first.body['command_id']);
+  await main.getByRole('button', { name: 'Read order again' }).last().click();
+  await expect(main.getByRole('form', { name: 'Cancel order' })).toHaveCount(0);
   expect(unexpected).toEqual([]);
 });
