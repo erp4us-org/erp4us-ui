@@ -165,6 +165,7 @@ async function serveQuotations(
   page: Page,
   options: {
     failConversion?: number;
+    refuseConversion?: boolean;
     staleDecision?: boolean;
     multiLine?: boolean;
   } = {},
@@ -272,6 +273,8 @@ async function serveQuotations(
     }
     if (action === 'conversion') {
       if (failures-- > 0) return route.fulfill({ status: 503, json: {} });
+      if (options.refuseConversion)
+        return route.fulfill({ status: 422, json: {} });
       row.conversion = {
         order_id: body.order_id,
         converted_at: '2026-12-14T11:00:00Z',
@@ -488,6 +491,9 @@ test('Conversion retries with the same command and links the order draft', async
   await expect(
     main.getByText('The order still needs its own confirmation.'),
   ).toBeVisible();
+  await main
+    .getByLabel('Requested delivery date (optional)')
+    .fill('2099-03-01');
   await main.getByRole('button', { name: 'Create the order draft' }).click();
   await expect(main.getByText(/Request failed/)).toBeVisible();
   await main.getByRole('button', { name: 'Create the order draft' }).click();
@@ -499,12 +505,28 @@ test('Conversion retries with the same command and links the order draft', async
     .map(({ body }) => body as { order_id: string; command_id: string });
   expect(sent).toHaveLength(2);
   expect(sent[1]).toEqual(sent[0]);
+  expect(sent[0]).toMatchObject({ delivery_date: '2099-03-01' });
   await expect(
     main.getByRole('link', { name: 'Open order draft' }),
   ).toHaveAttribute('href', `/sales/orders/${sent[0].order_id}?${scope}`);
 });
 
-test('Multi-line quotations show lines and totals without one-line commands', async ({
+test('A refused conversion names the delivery date and older Sales versions', async ({
+  page,
+}) => {
+  await serveQuotations(page, { refuseConversion: true });
+  await signIn(page, allGrants);
+  const main = page.getByRole('main');
+  await visit(page, `/sales/quotations/${ids.accepted}?${scope}`);
+  await main.getByRole('button', { name: 'Create order draft' }).click();
+  await main.getByRole('button', { name: 'Create the order draft' }).click();
+  await expect(main.getByText('Sales refused the conversion.')).toBeVisible();
+  await expect(
+    main.getByRole('link', { name: 'Open order draft' }),
+  ).toHaveCount(0);
+});
+
+test('Multi-line quotations show lines and totals and convert as a whole', async ({
   page,
 }) => {
   await serveQuotations(page, { multiLine: true });
@@ -532,12 +554,10 @@ test('Multi-line quotations show lines and totals without one-line commands', as
   ).toEqual([]);
 
   await visit(page, `/sales/quotations/${multiLine.accepted}?${scope}`);
-  await expect(
-    main.getByText('Sales orders hold one line, so Sales cannot convert'),
-  ).toBeVisible();
+  // Sales converts every line and discount since erp4us#657.
   await expect(
     main.getByRole('button', { name: 'Create order draft' }),
-  ).toHaveCount(0);
+  ).toBeVisible();
 });
 
 test('A multi-line draft is edited line by line without copying saved prices', async ({

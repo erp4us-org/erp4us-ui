@@ -585,7 +585,7 @@ export function decideQuotation(
 // retry after a lost response recovers the original draft.
 export async function convertQuotation(
   quotation: Quotation,
-  ids: { command: string; order: string },
+  ids: { command: string; order: string; deliveryDate?: string },
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<QuotationConversion> {
@@ -599,12 +599,14 @@ export async function convertQuotation(
         expected_revision: quotation.revision,
         command_id: ids.command,
         order_id: ids.order,
+        ...(ids.deliveryDate ? { delivery_date: ids.deliveryDate } : {}),
       },
     );
     if (denied(response.status)) return { kind: 'denied' };
     if (response.status === 404) return { kind: 'missing' };
     if (response.status === 409) return { kind: 'conflict' };
-    // Several lines or a discount: a single-line order cannot hold it.
+    // A delivery date in the past, or (before erp4us#657) several lines or
+    // a discount that a single-line order could not hold.
     if (response.status === 422) return { kind: 'invalid' };
     if (!response.ok) return { kind: 'unavailable' };
     const body = await readBoundedJson(response, 64 * 1024);
@@ -616,18 +618,6 @@ export async function convertQuotation(
   } catch {
     return { kind: 'unavailable' };
   }
-}
-
-/** Whether the offer fits one order line: a single line without discounts.
- * Only such offers can be edited in the single-line form or converted while
- * Sales orders hold one line (erp4us#638). */
-export function singleLineOffer(offer: QuotationOffer) {
-  const none = (percent: string | null | undefined) => !percent || !+percent;
-  return (
-    offer.lines.length === 1 &&
-    none(offer.lines[0].discount_percent) &&
-    none(offer.discount?.percent)
-  );
 }
 
 /** The printable A4 quotation Sales renders from the issued snapshot. */
