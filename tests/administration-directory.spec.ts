@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { openAdministrationArea } from './support/administration';
 import { openWorkspaceAccess } from './support/workspace-preferences';
+import { searchPage } from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -153,8 +154,8 @@ test('fixture: the identity directory lists members and organizations read-only 
   await directory.getByRole('button', { name: 'First page' }).click();
   await expect(row(/Robin Example/)).toBeVisible();
 
-  await directory.getByLabel('Name or user reference').fill(' nobody ');
-  await directory.getByRole('button', { name: 'Search directory' }).click();
+  // The central search narrows the directory; the page has no own search.
+  await searchPage(page, ' nobody ');
   await expect(directory.getByText('No entries match.')).toBeVisible();
   expect(requested.filter((path) => path.includes('/users'))).toEqual([
     '/v1/admin/identity/users?limit=20',
@@ -200,7 +201,7 @@ test('fixture: disabled adapter, unreachable owner, malformed pages and a missin
     ),
   ).toBeVisible();
   usersStatus = 503;
-  await directory.getByRole('button', { name: 'Search directory' }).click();
+  await searchPage(page, 'robin');
   await expect(
     directory.getByText(
       'The account owner could not be reached or could not verify the page. Nothing partial is shown.',

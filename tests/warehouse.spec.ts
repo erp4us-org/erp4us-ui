@@ -5,7 +5,7 @@ import {
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 import type { ReserveStock } from '../src/warehouse-api';
-import { openWorkspaceSearch } from './support/workspace-search';
+import { openWorkspaceSearch, searchPage } from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const otherTenant = '2162664d-f630-48cb-845b-30aa730f4b60';
@@ -29,6 +29,7 @@ const reader = [
   'inventory.warehouse.read',
   'inventory.warehouse-stock.read',
   'inventory.warehouse-stock.journal.read',
+  'inventory.warehouse-stock.directory.read',
 ];
 
 async function connect(page: Page, permissions = reader) {
@@ -73,6 +74,30 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
   let stockReadCount = 0;
   const journalAfter: (string | null)[] = [];
   const cursor = 'abcdef012345';
+  await page.route('**/v1/inventory/stock?*', (route) => {
+    const url = new URL(route.request().url());
+    expect(url.searchParams.get('warehouse_id')).toBe(warehouse);
+    const prefix = url.searchParams.get('sku_prefix') ?? '';
+    return route.fulfill({
+      json: {
+        rows: 'BOOK-1'.startsWith(prefix)
+          ? [
+              {
+                warehouse_id: warehouse,
+                location_id: null,
+                sku: 'BOOK-1',
+                revision: null,
+                unit: 'EA',
+                physical: null,
+                reserved: null,
+                available: '5',
+              },
+            ]
+          : [],
+        next_after: null,
+      },
+    });
+  });
   await page.route(`**${root}**`, (route) => {
     const request = route.request();
     expect(request.method()).toBe('GET');
@@ -237,11 +262,8 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
 
   const stock = main.getByRole('region', { name: 'Recorded stock' });
   const journal = main.getByRole('region', { name: 'Movement journal' });
-  const sku = stock.getByLabel('Exact item SKU', { exact: true });
-  // Every owner accepts at most 32 SKU characters (erp4us#645).
-  await expect(sku).toHaveAttribute('maxlength', '32');
-  await sku.fill('BOOK-1');
-  await stock.getByRole('button', { name: 'Read stock' }).click();
+  // The warehouse lists its stock; a row opens its balances.
+  await stock.getByRole('button', { name: 'Show' }).click();
   await expect(
     stock.getByRole('row', {
       name: 'Unlocated warehouse pool Not evidenced Not evidenced 5',
@@ -260,14 +282,11 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
     journal.getByText('No posted movements on this page.'),
   ).toBeVisible();
   expect(journalAfter).toEqual([null, null, cursor]);
-  await sku.fill('ABSENT');
-  await stock.getByRole('button', { name: 'Read stock' }).click();
+  // The central search narrows the stock list; the page has no own search.
+  await searchPage(page, 'absent');
   await expect(
-    stock.getByText(
-      'No balance evidence for this selection. The quantities are unknown.',
-    ),
+    stock.getByText('No stock in this warehouse matches the search.'),
   ).toBeVisible();
-  await expect(stock.getByRole('table')).toHaveCount(0);
   await expect(
     main.getByRole('button', { name: 'Edit warehouse' }),
   ).toHaveCount(0);
@@ -294,7 +313,7 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
   await expect(main.getByRole('heading', { name: 'Main store' })).toHaveCount(
     0,
   );
-  expect(stockReadCount).toBe(2);
+  expect(stockReadCount).toBe(1);
 });
 
 test('fixture: stale, uncertain and unsupported bin reservations keep distinct recovery paths', async ({
@@ -313,19 +332,25 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
     sku: 'NM-PROFILE',
     revision: 8,
   };
-  // An Article owner without the catalog read falls back to search-page.
-  await page.route('**/v1/articles:catalog', (route) =>
-    route.fulfill({ status: 404 }),
+  await page.route('**/v1/inventory/stock?*', (route) =>
+    route.fulfill({
+      json: {
+        rows: [
+          {
+            warehouse_id: warehouse,
+            location_id: location,
+            sku: article.sku,
+            revision: null,
+            unit: 'EA',
+            physical: '0',
+            reserved: '0',
+            available: '0',
+          },
+        ],
+        next_after: null,
+      },
+    }),
   );
-  await page.route('**/v1/articles:search-page', (route) => {
-    expect(route.request().headers()['x-erp4us-organization']).toBe(
-      organization,
-    );
-    expect(route.request().postDataJSON().query).toBe('Aluminium');
-    return route.fulfill({
-      json: { items: [article], next_after: null, truncated: false },
-    });
-  });
   await page.route(`**${detail}**`, (route) => {
     const request = route.request();
     expect(request.headers()['x-erp4us-organization']).toBe(organization);
@@ -418,7 +443,6 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   await page.goto(bookmark);
   const permissions = [
     ...reader,
-    'master-data.article.read',
     'inventory.warehouse-stock.reserve',
     'inventory.warehouse-stock.reservation.read',
     'inventory.warehouse-stock.settle',
@@ -430,13 +454,11 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   const located = page.getByRole('region', { name: 'Reserve stock in a bin' });
   const button = (name: string) =>
     located.getByRole('button', { name, exact: true });
-  await located.getByRole('searchbox').fill('Aluminium');
-  await button('Find Articles').click();
-  await button('Aluminium profile · NM-PROFILE').press('Enter');
-  const bin = located.getByRole('combobox', { name: 'Stock bin' });
-  await expect(bin).toBeFocused();
-  await bin.selectOption(location);
-  await button('Read bin stock').click();
+  // The article comes from the warehouse stock list, not a page search.
+  const reserve = page
+    .getByRole('region', { name: 'Recorded stock' })
+    .getByRole('button', { name: 'Reserve', exact: true });
+  await reserve.click();
   await expect(located.getByText(/No balance is recorded/)).toBeVisible();
   await located.getByLabel('Requested quantity (whole EA)').fill('7');
   await located.getByLabel('Business reference').fill('SYNTHETIC-ORDER');
@@ -458,7 +480,7 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
     recordDetails.locator('..').getByText('2', { exact: true }),
   ).toBeVisible();
   await recordDetails.click();
-  await button('Read bin stock').click();
+  await reserve.click();
   await button('Review reservation').click();
   await button('Submit reviewed reservation').click();
   await expect(
@@ -549,11 +571,7 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   await expect(commitment.getByText('SYNTHETIC-ORDER')).toBeVisible();
 
   await page.getByRole('link', { name: 'Back to warehouse' }).click();
-  await located.getByRole('searchbox').fill('Aluminium');
-  await button('Find Articles').click();
-  await button('Aluminium profile · NM-PROFILE').click();
-  await bin.selectOption(location);
-  await button('Read bin stock').click();
+  await reserve.click();
   await located.getByLabel('Requested quantity (whole EA)').fill('1');
   await located.getByLabel('Business reference').fill('OTHER-ORDER');
   await button('Review reservation').click();

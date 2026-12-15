@@ -29,6 +29,8 @@ export const stockRunPermissions = [
   'inventory.warehouse-stock.count.read',
   'inventory.warehouse-stock.count.record',
   'inventory.warehouse-stock.count.reconcile',
+  // The warehouse stock list the central search narrows.
+  'inventory.warehouse-stock.directory.read',
 ];
 const counts = `${root}/stock-counts`;
 const reconciliation = new RegExp(`^${counts}/([a-f0-9-]{36})/reconciliation$`);
@@ -99,6 +101,8 @@ export function stockRunPermission(method, path) {
   if (['/v1/inventory/warehouses', root, `${root}/locations`].includes(path))
     return ['inventory.warehouse.read'];
   if (path === `${root}/stock`) return ['inventory.warehouse-stock.read'];
+  if (path === '/v1/inventory/stock')
+    return ['inventory.warehouse-stock.directory.read'];
   if (path === `${root}/stock-movements`)
     return ['inventory.warehouse-stock.journal.read'];
   return null;
@@ -233,6 +237,31 @@ export function createStockRunScenario(actor) {
         next_after: null,
         warehouse_revision: warehouse.revision,
       });
+    if (path === '/v1/inventory/stock') {
+      const prefix = query.get('sku_prefix') ?? '';
+      const rows = [...stock]
+        .filter(([key, value]) => value > 0 && key.startsWith(prefix))
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, value]) => {
+          const [sku, revision] = key.split('/');
+          return {
+            warehouse_id: warehouse.id,
+            warehouse_code: warehouse.code,
+            warehouse_name: warehouse.name,
+            location_id: bin.id,
+            location_code: bin.code,
+            location_name: bin.name,
+            location_path: [bin.code],
+            sku,
+            revision: revision || null,
+            unit: 'EA',
+            physical: String(value),
+            reserved: '0',
+            available: String(value),
+          };
+        });
+      return reply({ rows, next_after: null });
+    }
     if (path === `${root}/stock`) {
       const item = { sku: query.get('sku'), revision: query.get('revision') };
       if (query.get('location_id') !== bin.id) return missing();

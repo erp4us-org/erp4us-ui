@@ -156,7 +156,13 @@ async function setup(
   await expect(page.getByRole('heading', { name })).toBeVisible();
 }
 
+async function openTechnicalIds(page: Page) {
+  const ids = page.getByText('Technical IDs', { exact: true });
+  if (!(await page.getByLabel('Unit record ID').isVisible())) await ids.click();
+}
+
 async function lookupUnit(page: Page, id: string, code: string) {
+  await openTechnicalIds(page);
   await page.getByLabel('Unit record ID').fill(id);
   await page
     .getByRole('button', { name: 'Find registered unit' })
@@ -227,7 +233,8 @@ test('keyboard steward saves EA increment and pins the owner CASE rule; mobile G
     page.getByRole('heading', { name: 'Edit Article units' }),
   ).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByLabel('Unit record ID')).toBeFocused();
+  // The unit lookup by record ID stays collapsed under Technical IDs.
+  await expect(page.getByText('Technical IDs', { exact: true })).toBeFocused();
   await lookupUnit(page, ea, 'EA');
   await expect(page.getByLabel('Stock unit', { exact: true })).toHaveValue('');
   await page.getByLabel('Stock unit', { exact: true }).selectOption('EA');
@@ -376,6 +383,7 @@ test('foreign unit evidence is discarded, and the owner can reject an exact but 
   });
   await setup(page);
   await page.getByRole('button', { name: 'Edit Article units' }).click();
+  await openTechnicalIds(page);
   await page.getByLabel('Unit record ID').fill(foreign);
   await page.getByRole('button', { name: 'Find registered unit' }).click();
   await expect(

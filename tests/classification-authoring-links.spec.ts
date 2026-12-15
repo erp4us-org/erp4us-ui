@@ -101,6 +101,12 @@ for (const editor of editors) {
     await page.route('**/v1/classification/**', (route) => {
       const request = route.request();
       const path = new URL(request.url()).pathname;
+      // The catalogs list their canonical names on arrival.
+      if (
+        path === '/v1/classification/classes' ||
+        path === '/v1/classification/attributes'
+      )
+        return route.fulfill({ json: { items: [] } });
       calls.push(path);
       expect(request.method()).toBe('GET');
       expect(request.headers()['x-erp4us-tenant']).toBe(tenant);

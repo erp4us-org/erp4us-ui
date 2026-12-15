@@ -12,7 +12,7 @@ import {
   openWorkspaceSearch,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
-import { enterWorkspaceGoal } from './support/workspace-search';
+import { enterWorkspaceGoal, searchPage } from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -296,9 +296,7 @@ test('German keyboard entry reflows on a narrow viewport', async ({ page }) => {
       name: 'Neue unveränderliche Revision speichern',
     }),
   ).toBeVisible();
-  const article = page.getByLabel('Artikel anhand der Artikelnummer finden');
-  await article.fill(clip.sku);
-  await article.press('Enter');
+  await searchPage(page, clip.sku);
   await page.getByLabel('Komponententyp').selectOption('assembly');
   for (const name of [
     'Revisionscode der Komponente',

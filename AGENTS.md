@@ -6,11 +6,19 @@ Use the [ERP4US design guide and page patterns](docs/design/README.md) for new a
 
 Use [the mock-first sandbox](README.md#mock-first-ui-development) for local UI development and visual review. Extend its shared synthetic scenarios with the screens that need them. Review a first-time user's business journey and compare the running view with the approved SVG references. Use focused browser fixtures for presentation and interaction; use the relevant real owner and integration paths for changes in contracts, authorization, persistence or cross-owner behavior. Keep the existing CI gates.
 
-Keep strict TypeScript and template typing, Signals, Reactive Forms, translated labels with icons, accessibility and existing design tokens. Start with the actor's decision; UI must never grant authorization, invent evidence or perform an implicit write. Preserve direct navigation, verified scope and error/denied/stale distinctions. Use synthetic data, no credentials. Keep English project materials.
+Keep strict TypeScript and template typing, Signals, Reactive Forms, translated labels, accessibility and existing design tokens. Start with the actor's decision; UI must never grant authorization, invent evidence or perform an implicit write. Preserve direct navigation, verified scope and error/denied/stale distinctions. Use synthetic data, no credentials. Keep English project materials.
 
 Keep verified company/organization selection at the start of the shared header, one global goal centered on the viewport, and personal settings and available account actions at the end. On narrow screens give the goal a centered second row before truncating controls or introducing overlap. Use neutral translated labels when the verified session has no names. Preserve direct routes, the existing light/dark palette, accent, density tokens and icons; collapsed navigation must keep translated accessible names and tooltips. Check long labels, narrow layouts and keyboard focus.
 
-Keep the workspace status footer visible without covering page content. Show only owner-backed status, warnings, counts and activity; distinguish unknown, unavailable, stale and denied. Never infer deployment metadata from the browser URL, or user notifications and jobs from broker diagnostics. Link missing projections to their owner requirements.
+Keep the workspace status footer visible without covering page content. Show only owner-backed status, warnings, counts and activity; distinguish unknown, unavailable, stale and denied. Never infer deployment metadata from the browser URL, or user notifications and jobs from broker diagnostics. When something is missing, say in plain words what the operator can do.
+
+Fixed UI rules:
+
+- One search only: the central search at the top. Pages have no search fields, find buttons or term inputs; a list page lends the central search its context (`PageSearch`).
+- No links to issues, PRs or requirements in the software, and no "not available" placeholders: show only what works; when something is unavailable at runtime, say in plain words what the operator can do.
+- Sub-areas go in the module navigation on the left, never as page tabs; tabs are only for 2–4 views of one record.
+- Icons only in the main navigation and the two process bars; module navigation and tabs are text only, optionally with a count.
+- Each message has one place by reach: record state inline (plus a warning mark on its vertical step), system-wide in one slim banner below the header, your own action as a toast, events elsewhere or later as notifications that link to the record.
 
 Follow the canonical [engineering and release stages](https://github.com/erp4us-org/erp4us/blob/7e7a9087fa5e802eca00b56fb8901b32452b312d/docs/engineering/release-stages.md). For each additional check, environment, approval or evidence requirement, record the concrete risk for the stage and decision and the smallest effective control in the existing PR or runbook. Reuse matching CI and digest-bound evidence when revisions, inputs, artifact digests/platforms, tested scope, trust context and freshness match. Keep production-only hardening off the Alpha critical path; required controls and unresolved risks for Alpha still block the affected decision.
 

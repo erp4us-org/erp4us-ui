@@ -2,17 +2,19 @@ import {
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import {
   LucideCalculator,
   LucideFileCheck,
   LucidePlus,
   LucideSave,
-  LucideSearch,
   LucideTrash2,
 } from '@lucide/angular';
 import { ArticleApi, type Article } from './article-api';
@@ -39,6 +41,7 @@ import {
 import { readBoundedJson } from './bounded-json';
 import { BrowserIdentity } from './browser-identity';
 import type { Message } from './messages';
+import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
 import { Feedback, PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
@@ -65,7 +68,6 @@ function readFailure(status: number): Message {
     LucideFileCheck,
     LucidePlus,
     LucideSave,
-    LucideSearch,
     LucideTrash2,
     Feedback,
     PageHeading,
@@ -140,7 +142,29 @@ export class BomRevision {
   protected readonly previewNotice = signal<Message | null>(null);
   private lifetime = new AbortController();
 
+  protected readonly searched = toSignal(this.sku.valueChanges, {
+    initialValue: '',
+  });
+  private readonly authorHeading =
+    viewChild<ElementRef<HTMLElement>>('authorHeading');
+  // Articles for the BOM are found through the central search by SKU.
+  private readonly pageSearchContext: PageSearchContext = {
+    label: 'bomFind',
+    url: 'memory',
+    available: computed(() => this.canCreate()),
+    query: this.searched,
+    search: (text) => {
+      this.sku.setValue(text.trim());
+      void this.findArticle();
+    },
+    clear: () => {
+      this.sku.reset();
+      this.clearSearch();
+    },
+  };
+
   constructor() {
+    inject(PageSearch).register(this.pageSearchContext);
     effect((onCleanup) => {
       this.api.scopedContext();
       this.api.freshCredential();
@@ -231,14 +255,14 @@ export class BomRevision {
     );
   }
 
-  protected chooseOutput(field: HTMLInputElement) {
+  protected chooseOutput() {
     const article = this.found();
     if (!article || !this.canCreate() || this.attempt() || this.busy()) return;
     this.output.set(article);
-    this.nextArticle(field);
+    this.nextArticle();
   }
 
-  protected addComponent(field: HTMLInputElement) {
+  protected addComponent() {
     const article = this.found();
     if (!article || !this.canCreate() || this.attempt() || this.busy()) return;
     const revision =
@@ -263,14 +287,14 @@ export class BomRevision {
       ...parts,
       { article, sku: article.sku, revision, pieces: Number(pieces) },
     ]);
-    this.nextArticle(field);
+    this.nextArticle();
   }
 
-  private nextArticle(field: HTMLInputElement) {
+  private nextArticle() {
     this.sku.reset();
     this.clearSearch();
     this.searchNotice.set('bomArticleSelected');
-    field.focus();
+    this.authorHeading()?.nativeElement.focus();
   }
 
   protected removeComponent(sku: string) {

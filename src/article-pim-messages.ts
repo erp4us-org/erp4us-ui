@@ -56,9 +56,11 @@ export const pimEn = {
   pimApplicability: 'Applicability',
   pimValidFrom: 'Valid from',
   pimValidUntil: 'Valid until',
-  pimReplacementSku: 'Exact replacement SKU',
+  pimReplacementSku: 'Replacement SKU',
+  pimReplacementHint:
+    'Type the exact SKU of the replacement in the search at the top.',
+  pimReplacementSearched: 'Search:',
   pimReplacementSkuInvalid: 'Enter the exact SKU of a different Article.',
-  pimFindReplacement: 'Find replacement Article',
   pimAddReplacement: 'Add replacement',
   pimEditReplacement: 'Edit replacement',
   pimReplacementInvalid:
@@ -126,10 +128,12 @@ export const pimDe = {
   pimApplicability: 'Anwendungsbedingungen',
   pimValidFrom: 'Gültig ab',
   pimValidUntil: 'Gültig bis',
-  pimReplacementSku: 'Exakte Artikelnummer des Ersatzes',
+  pimReplacementSku: 'Artikelnummer des Ersatzes',
+  pimReplacementHint:
+    'Geben Sie die genaue Artikelnummer des Ersatzes oben in der Suche ein.',
+  pimReplacementSearched: 'Suche:',
   pimReplacementSkuInvalid:
     'Geben Sie die exakte Artikelnummer eines anderen Artikels an.',
-  pimFindReplacement: 'Ersatzartikel finden',
   pimAddReplacement: 'Ersatz hinzufügen',
   pimEditReplacement: 'Ersatz bearbeiten',
   pimReplacementInvalid:

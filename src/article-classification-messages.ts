@@ -28,7 +28,8 @@ export const classificationEn = {
     'Enter the labels and synonyms for this revision. Earlier translations do not carry over.',
   classReadSourceAgain: 'Read source revision again',
   classFindDefinitions: 'Find reusable definitions',
-  classSearchDefinitions: 'Find definitions',
+  classFindDefinitionsHint:
+    'Type a canonical name or synonym in the search at the top, then add a definition from the matches.',
   classNoDefinitions: 'No matching definition in this scope.',
   classSelectDefinition: 'Choose a definition by its label and ID.',
   classDuplicateSlot: 'This definition is already in the class.',
@@ -134,13 +135,6 @@ export const classificationEn = {
     'Required and optional slots describe this revision’s nominal specification.',
   classificationClassId: 'Class ID',
   classificationAttributeId: 'Attribute ID',
-  classificationName: 'Exact name',
-  classificationTerm: 'Exact term',
-  classificationTermHint:
-    'Enter a label, synonym or canonical name in the current Workspace language. Case and spaces must match exactly.',
-  classificationClassTermExample: 'Example term: Drive motor.',
-  classificationAttributeTermExample: 'Example term: Thread size.',
-  classificationSearch: 'Find exact matches',
   classificationTermApplied: 'Searched for:',
   classificationSearchPrompt:
     'Enter an exact term to find candidates in this scope.',
@@ -153,15 +147,9 @@ export const classificationEn = {
     'Exact term search is unavailable from Master Data. You can browse canonical names separately.',
   classificationLocalizedUnavailable:
     'The localized read is unavailable for this record.',
-  classificationBrowseCanonical: 'Browse canonical names',
-  classificationBackToSearch: 'Return to exact term search',
   classificationCanonicalView: 'Canonical names from Master Data.',
   classificationReadCanonical: 'Read this record with canonical names',
   classificationReadLocalized: 'Read this record with localized labels',
-  classificationFilter: 'Apply name filter',
-  classificationFilterHint:
-    'Use the full name, including case and spaces. Leave blank to browse all entries.',
-  classificationFilterApplied: 'Filtered by exact name:',
   classificationInvalidName:
     'Enter 1–120 characters without control characters.',
   classificationEmpty: 'No entries match this page and filter.',
@@ -222,13 +210,13 @@ export const classificationEn = {
   classifiedChooseValue: 'Choose a value',
   classifiedHint:
     'Use the exact case and spaces, for example M8 for a thread designation.',
-  classifiedSearch: 'Find Articles',
+  classifiedApply: 'Apply filters',
+  classifiedTextApplied: 'Text from the search:',
   classifiedAdd: 'Add filter',
   classifiedRemove: 'Remove filter',
   classifiedReset: 'Reset filters',
   classifiedScope: 'Applied scope:',
   classifiedFilterApplied: 'Matching all of these filters:',
-  classifiedTextSearch: 'Optional text search',
   classifiedSortHint:
     'Applies to text results across all pages. Without text, the service lists by Article ID.',
   classifiedInterval: 'Match a range (inclusive)',
@@ -334,7 +322,8 @@ export const classificationDe: typeof classificationEn = {
     'Erfassen Sie Bezeichnungen und Synonyme für diese Revision. Frühere Übersetzungen werden nicht übernommen.',
   classReadSourceAgain: 'Ausgangsrevision erneut lesen',
   classFindDefinitions: 'Wiederverwendbare Definitionen finden',
-  classSearchDefinitions: 'Definitionen finden',
+  classFindDefinitionsHint:
+    'Geben Sie oben in der Suche einen kanonischen Namen oder ein Synonym ein und fügen Sie dann eine Definition aus den Treffern hinzu.',
   classNoDefinitions:
     'In diesem Bereich wurde keine passende Definition gefunden.',
   classSelectDefinition:
@@ -447,13 +436,6 @@ export const classificationDe: typeof classificationEn = {
     'Pflichtattribute und optionale Attribute beschreiben die Nennspezifikation dieser Revision.',
   classificationClassId: 'Klassen-ID',
   classificationAttributeId: 'Attribut-ID',
-  classificationName: 'Exakter Name',
-  classificationTerm: 'Exakter Begriff',
-  classificationTermHint:
-    'Geben Sie eine Bezeichnung, ein Synonym oder den kanonischen Namen ein. Die Sprache des Arbeitsbereichs bestimmt die Suche. Groß- und Kleinschreibung und Leerzeichen müssen exakt übereinstimmen.',
-  classificationClassTermExample: 'Beispielbegriff: Elektromotor.',
-  classificationAttributeTermExample: 'Beispielbegriff: Gewinde.',
-  classificationSearch: 'Exakte Treffer finden',
   classificationTermApplied: 'Gesucht nach:',
   classificationSearchPrompt:
     'Geben Sie einen exakten Begriff ein, um Treffer in diesem Bereich zu finden.',
@@ -467,16 +449,10 @@ export const classificationDe: typeof classificationEn = {
     'Die exakte Begriffssuche ist bei den Stammdaten nicht verfügbar. Kanonische Namen können Sie separat durchsuchen.',
   classificationLocalizedUnavailable:
     'Für diesen Datensatz ist der lokalisierte Abruf nicht verfügbar.',
-  classificationBrowseCanonical: 'Kanonische Namen durchsuchen',
-  classificationBackToSearch: 'Zurück zur exakten Begriffssuche',
   classificationCanonicalView: 'Kanonische Namen aus den Stammdaten.',
   classificationReadCanonical: 'Diesen Datensatz mit kanonischen Namen abrufen',
   classificationReadLocalized:
     'Diesen Datensatz mit lokalisierten Bezeichnungen abrufen',
-  classificationFilter: 'Namensfilter anwenden',
-  classificationFilterHint:
-    'Geben Sie den vollständigen Namen mit passender Groß- und Kleinschreibung und allen Leerzeichen ein. Ohne Eingabe werden alle Einträge angezeigt.',
-  classificationFilterApplied: 'Nach exaktem Namen gefiltert:',
   classificationInvalidName: 'Geben Sie 1–120 Zeichen ohne Steuerzeichen ein.',
   classificationEmpty:
     'Für diese Seite und diesen Filter gibt es keine Einträge.',
@@ -540,13 +516,13 @@ export const classificationDe: typeof classificationEn = {
   classifiedChooseValue: 'Wert auswählen',
   classifiedHint:
     'Beachten Sie Groß- und Kleinschreibung und Leerzeichen, zum Beispiel M8 für eine Gewindebezeichnung.',
-  classifiedSearch: 'Artikel finden',
+  classifiedApply: 'Filter anwenden',
+  classifiedTextApplied: 'Text aus der Suche:',
   classifiedAdd: 'Filter hinzufügen',
   classifiedRemove: 'Filter entfernen',
   classifiedReset: 'Filter zurücksetzen',
   classifiedScope: 'Angewendeter Bereich:',
   classifiedFilterApplied: 'Alle folgenden Filter müssen übereinstimmen:',
-  classifiedTextSearch: 'Optionale Textsuche',
   classifiedSortHint:
     'Gilt seitenübergreifend für Texttreffer. Ohne Suchtext sortiert der Dienst nach Artikel-ID.',
   classifiedInterval: 'Bereich einschließlich der Grenzen',

@@ -115,74 +115,15 @@
     @if (exact && canonicalDetail()) {
       <p>{{ t()('classificationCanonicalView') }}</p>
     } @else if (!exact) {
-      <form novalidate (submit)="$event.preventDefault(); filter(nameInput)">
-        <div>
-          <label for="classification-name">{{
-            t()(legacy() ? 'classificationName' : 'classificationTerm')
-          }}</label>
-          <input
-            #nameInput
-            id="classification-name"
-            [formControl]="name"
-            autocomplete="off"
-            spellcheck="false"
-            [attr.aria-invalid]="invalidName() || null"
-            aria-describedby="classification-name-hint classification-name-error"
-          />
-          <small id="classification-name-hint">{{
-            t()(
-              legacy() ? 'classificationFilterHint' : 'classificationTermHint'
-            )
-          }}</small>
-          @if (!legacy()) {
-            <small>{{
-              t()(
-                catalog === 'classes'
-                  ? 'classificationClassTermExample'
-                  : 'classificationAttributeTermExample'
-              )
-            }}</small>
-          }
-        </div>
-        <button type="submit">
-          @if (legacy()) {
-            <svg lucideFilter aria-hidden="true"></svg
-            >{{ t()('classificationFilter') }}
-          } @else {
-            <svg lucideSearch aria-hidden="true"></svg
-            >{{ t()('classificationSearch') }}
-          }
-        </button>
-      </form>
       <erp-feedback
-        id="classification-name-error"
         tone="error"
         [message]="invalidName() ? t()('classificationInvalidName') : ''"
       />
-      @if (selection().name; as filterName) {
-        <p>
-          {{ t()('classificationFilterApplied') }} <bdi>{{ filterName }}</bdi>
-        </p>
-      }
       @if (appliedTerm(); as term) {
         <p>
           {{ t()('classificationTermApplied') }} <bdi>{{ term }}</bdi>
         </p>
       }
-      @if (legacy()) {
-        <p>{{ t()('classificationCanonicalView') }}</p>
-      }
-      <div class="actions">
-        <button type="button" (click)="toggleLegacy()">
-          @if (legacy()) {
-            <svg lucideSearch aria-hidden="true"></svg
-            >{{ t()('classificationBackToSearch') }}
-          } @else {
-            <svg lucideList aria-hidden="true"></svg
-            >{{ t()('classificationBrowseCanonical') }}
-          }
-        </button>
-      </div>
     }
     <erp-feedback [message]="t()(feedback())" />
 
@@ -221,7 +162,9 @@
                       'revisions',
                       item.revision,
                     ]"
-                    [queryParams]="legacy() ? canonicalQuery() : scopeQuery()"
+                    [queryParams]="
+                      resolution() ? scopeQuery() : canonicalQuery()
+                    "
                   >
                     <bdi>{{ item.label }}</bdi>
                     <small
@@ -350,7 +293,7 @@
     }
 
     <div class="actions">
-      @if (!exact && legacy()) {
+      @if (!exact && !appliedTerm()) {
         <button
           type="button"
           [attr.aria-disabled]="!page() || !selection().previous.length"

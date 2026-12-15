@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { personalSettings } from './support/workspace-preferences';
-import { openWorkspaceSearch } from './support/workspace-search';
+import { openWorkspaceSearch, searchPage } from './support/workspace-search';
 
 const classes = '/products/classifications';
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
@@ -121,9 +121,9 @@ async function definitions(
   });
 }
 
+// Reusable definitions are found through the central search.
 async function find(page: Page, term: string) {
-  await page.getByLabel('Exact term').fill(term);
-  await page.getByRole('button', { name: 'Find definitions' }).press('Enter');
+  await searchPage(page, term);
 }
 
 async function review(page: Page) {

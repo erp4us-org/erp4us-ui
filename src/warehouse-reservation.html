@@ -4,99 +4,8 @@
   </h2>
   <p>{{ t()('locatedIntro') }}</p>
   @if (!reservationId()) {
-    <form (submit)="$event.preventDefault(); searchArticles()">
-      <fieldset
-        class="warehouse-fields located-fields"
-        [disabled]="busy() || !!command() || !!allocation()"
-      >
-        <label>
-          {{ t()('catalogQuery') }}
-          <input type="search" [formControl]="term" maxlength="120" required />
-        </label>
-        <button type="submit" class="secondary">
-          <svg lucideSearch aria-hidden="true"></svg>
-          {{ t()('locatedFind') }}
-        </button>
-      </fieldset>
-    </form>
-    @if (catalog(); as page) {
-      @if (page.legacy) {
-        <p>{{ t()('catalogLegacySearch') }}</p>
-      }
-      @if (page.items.length) {
-        <ul class="warehouse-list">
-          @for (item of page.items; track item.id) {
-            <li>
-              <button
-                type="button"
-                class="secondary"
-                [disabled]="busy()"
-                (click)="selectArticle(item)"
-              >
-                <svg lucideCheck aria-hidden="true"></svg>
-                {{ item.name }} · {{ item.sku }}
-              </button>
-            </li>
-          }
-        </ul>
-      }
-      @if (page.next; as cursor) {
-        <button
-          type="button"
-          class="secondary"
-          [disabled]="busy()"
-          (click)="searchArticles(cursor)"
-        >
-          <svg lucideArrowRight aria-hidden="true"></svg>
-          {{ t()('warehouseNext') }}
-        </button>
-      }
-    }
-    @if (article(); as item) {
-      <div class="warehouse-toolbar">
-        <strong>{{ item.name }} · {{ item.sku }}</strong>
-        <button
-          type="button"
-          class="secondary"
-          [disabled]="busy() || !!command() || stockUseDisabled()"
-          (click)="useArticleForStock.emit(item)"
-        >
-          <svg lucideArrowRight aria-hidden="true"></svg>
-          {{ t()('locatedUseArticleForStock') }}
-        </button>
-      </div>
-      @if (warehouse()?.active && activeLocations().length) {
-        <form [formGroup]="selection" (ngSubmit)="readStock()">
-          <fieldset
-            class="warehouse-fields located-fields"
-            [disabled]="busy() || !!command() || !!allocation()"
-          >
-            <label>
-              {{ t()('locatedBin') }}
-              <select formControlName="bin" required #binField>
-                <option value="">{{ t()('locatedChooseBin') }}</option>
-                @for (bin of activeLocations(); track bin.id) {
-                  <option [value]="bin.id">{{ binName(bin.id) }}</option>
-                }
-              </select>
-            </label>
-            <label>
-              {{ t()('stockRevision') }}
-              <input
-                formControlName="revision"
-                maxlength="32"
-                [placeholder]="t()('stockNoRevision')"
-              />
-            </label>
-            <button type="submit" class="secondary">
-              <svg lucideSearch aria-hidden="true"></svg>
-              {{ t()('locatedReadStock') }}
-            </button>
-          </fieldset>
-        </form>
-      } @else {
-        <p>{{ t()('locatedNoBins') }}</p>
-      }
+    @if (!article()) {
+      <p>{{ t()('locatedChooseRow') }}</p>
     }
     @if (evidence(); as balance) {
       <p>
@@ -295,8 +204,8 @@
         {{ binName(saved.location_id) }}
       </p>
       <p>
-        @if (article(); as item) {
-          {{ item.name }} ·
+        @if (article()?.name; as name) {
+          {{ name }} ·
         }
         {{ saved.sku }} · {{ saved.revision ?? t()('stockNoRevision') }}
       </p>

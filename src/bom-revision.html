@@ -8,32 +8,19 @@
 } @else {
   @if (canCreate()) {
     <section class="card form-width" aria-labelledby="bom-author">
-      <h2 id="bom-author">{{ t()('bomGoal') }}</h2>
+      <h2 id="bom-author" tabindex="-1" #authorHeading>{{ t()('bomGoal') }}</h2>
       <fieldset [disabled]="busy() || !!attempt()">
-        <form (submit)="$event.preventDefault(); findArticle()">
-          <label for="bom-article-sku">{{ t()('bomFind') }}</label>
-          <p id="bom-find-help">{{ t()('bomFindHelp') }}</p>
-          <input
-            #articleSku
-            id="bom-article-sku"
-            [formControl]="sku"
-            (input)="clearSearch()"
-            aria-describedby="bom-find-help"
-            autocomplete="off"
-            maxlength="32"
-          />
-          <div class="actions">
-            <button type="submit">
-              <svg lucideSearch aria-hidden="true"></svg>
-              {{ t()('articleSearchSubmit') }}
-            </button>
-          </div>
-        </form>
+        <p>{{ t()('bomFindHelp') }}</p>
+        @if (searched(); as text) {
+          <p>
+            {{ t()('bomSearched') }} <bdi>{{ text }}</bdi>
+          </p>
+        }
         @if (found(); as article) {
           <p>
             <strong>{{ article.sku }} — {{ article.name }}</strong>
           </p>
-          <button type="button" (click)="chooseOutput(articleSku)">
+          <button type="button" (click)="chooseOutput()">
             <svg lucidePlus aria-hidden="true"></svg>
             {{ t()('bomUseOutput') }}
           </button>
@@ -64,7 +51,7 @@
             maxlength="7"
           />
           <div class="actions">
-            <button type="button" (click)="addComponent(articleSku)">
+            <button type="button" (click)="addComponent()">
               <svg lucidePlus aria-hidden="true"></svg>
               {{ t()('bomUseComponent') }}
             </button>
@@ -90,7 +77,7 @@
                 {{ part.revision ?? t()('bomLeaf') }}
                 <button
                   type="button"
-                  (click)="removeComponent(part.sku); articleSku.focus()"
+                  (click)="removeComponent(part.sku)"
                   [attr.aria-label]="t()('bomRemove') + ': ' + part.sku"
                 >
                   <svg lucideTrash2 aria-hidden="true"></svg>

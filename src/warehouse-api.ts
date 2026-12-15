@@ -16,6 +16,7 @@ export const warehouseGrants = {
   reservation: 'inventory.warehouse-stock.reservation.read',
   settle: 'inventory.warehouse-stock.settle',
   count: 'inventory.warehouse-stock.count.read',
+  directory: 'inventory.warehouse-stock.directory.read',
 } as const;
 export const warehouseReaders = [
   warehouseGrants.layout,
@@ -591,4 +592,70 @@ export async function readWarehouseLayout(
     }
   }
   return { kind: 'failed' };
+}
+
+/** One article at one bin (or the unlocated pool) of a warehouse. */
+export interface WarehouseStockRow {
+  sku: string;
+  revision: string | null;
+  locationId: string | null;
+  physical: string | null;
+  reserved: string | null;
+  available: string;
+}
+
+const stockCount = (value: unknown): value is string =>
+  typeof value === 'string' && /^(?:0|[1-9]\d{0,9})$/.test(value);
+
+function decodeStockRows(
+  raw: unknown,
+  warehouseId: string,
+): { rows: WarehouseStockRow[]; next: string | null } | null {
+  if (raw === null || typeof raw !== 'object') return null;
+  const { rows, next_after: next } = raw as Record<string, unknown>;
+  if (!Array.isArray(rows) || (next !== null && typeof next !== 'string'))
+    return null;
+  const decoded = rows.map((value: unknown): WarehouseStockRow | null => {
+    if (value === null || typeof value !== 'object') return null;
+    const row = value as Record<string, unknown>;
+    const { sku, revision, location_id: location } = row;
+    return row['warehouse_id'] === warehouseId &&
+      typeof sku === 'string' &&
+      (revision === null || typeof revision === 'string') &&
+      (location === null || typeof location === 'string') &&
+      stockCount(row['available']) &&
+      (row['physical'] === null || stockCount(row['physical'])) &&
+      (row['reserved'] === null || stockCount(row['reserved']))
+      ? {
+          sku,
+          revision,
+          locationId: location,
+          physical: row['physical'] as string | null,
+          reserved: row['reserved'] as string | null,
+          available: row['available'] as string,
+        }
+      : null;
+  });
+  return decoded.every(Boolean)
+    ? { rows: decoded as WarehouseStockRow[], next: next as string | null }
+    : null;
+}
+
+/** The stock of one warehouse, one row per article and bin, by article. The
+ * central search narrows it by SKU prefix. */
+export function listWarehouseStock(
+  warehouseId: string,
+  filter: { skuPrefix: string | null; after: string | null },
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  const query = new URLSearchParams({ warehouse_id: warehouseId, limit: '50' });
+  if (filter.skuPrefix) query.set('sku_prefix', filter.skuPrefix);
+  if (filter.after) query.set('after', filter.after);
+  return warehouseRequest(
+    `/v1/inventory/stock?${query}`,
+    headers,
+    signal,
+    (raw) => decodeStockRows(raw, warehouseId),
+  );
 }

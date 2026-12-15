@@ -6,7 +6,7 @@ import {
   personalSettings,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
-import { openWorkspaceSearch } from './support/workspace-search';
+import { openWorkspaceSearch, searchPage } from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -142,6 +142,9 @@ test('fixture: localized discovery shows exact scoped candidates and reopens the
   await openSession(page);
   await page.route(`**${owner}/**`, async (route) => {
     const { path, query } = ownerRead(route);
+    // Without a term the page lists the canonical names.
+    if (path === '/classes' || path === '/attributes')
+      return route.fulfill({ json: { items: [] } });
     reads.push(`${path}?${query}`);
     const locale = query.get('locale');
     const term = query.get('term');
@@ -212,16 +215,13 @@ test('fixture: localized discovery shows exact scoped candidates and reopens the
   const goal = await openWorkspaceSearch(page);
   await goal.fill('Browse Article classes');
   await goal.press('Enter');
-  const term = page.getByLabel('Exact term');
-  await term.fill(' Drive motor ');
-  await term.press('Enter');
+  await searchPage(page, 'Drive motors');
   await expect(
     page.getByText('No candidates match this exact term in this scope.'),
   ).toBeVisible();
-  expect(reads).toEqual(['/classes/resolve?locale=en&term=+Drive+motor+']);
+  expect(reads).toEqual(['/classes/resolve?locale=en&term=Drive+motors']);
 
-  await term.fill('Drive motor');
-  await term.press('Enter');
+  await searchPage(page, 'Drive motor');
   await expect(page.getByText(/The term is ambiguous/)).toBeVisible();
   await expect(page).toHaveURL(catalog);
   const first = page.getByRole('link', { name: /^Drive motor/ });
@@ -253,9 +253,7 @@ test('fixture: localized discovery shows exact scoped candidates and reopens the
     .click();
   await setWorkspaceLanguage(page, 'de');
   await page.setViewportSize({ width: 360, height: 800 });
-  const germanTerm = page.getByLabel('Exakter Begriff');
-  await germanTerm.fill('Elektromotor');
-  await germanTerm.press('Enter');
+  await searchPage(page, 'Elektromotor');
   await expect(
     page.getByRole('link', { name: /^Elektromotor/ }),
   ).toHaveAttribute('href', motorBookmark);
@@ -268,9 +266,7 @@ test('fixture: localized discovery shows exact scoped candidates and reopens the
       name: 'Wiederverwendbare Attributdefinitionen',
     }),
   ).toBeVisible();
-  await expect(germanTerm).toHaveValue('');
-  await germanTerm.fill('Gewinde');
-  await germanTerm.press('Enter');
+  await searchPage(page, 'Gewinde');
   const definition = page.getByRole('link', { name: /^Gewinde/ });
   await expect(definition).toHaveAttribute('href', attributeBookmark);
   expect(reads.at(-1)).toBe('/attributes/resolve?locale=de&term=Gewinde');
@@ -325,31 +321,27 @@ test('fixture: a missing localized route never widens the search or automaticall
   await openWorkspaceAccess(page);
   await connect(page);
   await openReturnLink(page);
-  const term = page.getByLabel('Exact term');
-  await term.fill('Drive motor');
-  await term.press('Enter');
-  const unavailable = page.getByText(/Exact term search is unavailable/);
-  await expect(unavailable).toBeVisible();
-  expect(paths).toEqual(['/classes/resolve']);
-  await expect(page.getByText(/No candidates match/)).toHaveCount(0);
-  resolution = 'denied';
-  await term.press('Enter');
-  await expect(
-    page.getByText('Classification access was denied.'),
-  ).toBeVisible();
-  resolution = 'invalid';
-  await term.press('Enter');
-  await expect(unavailable).toBeVisible();
-  await expect(page.getByRole('table')).toHaveCount(0);
-  expect(paths).toEqual(Array<string>(3).fill('/classes/resolve'));
-  await page
-    .getByRole('button', { name: 'Browse canonical names' })
-    .press('Enter');
+  // Without a term the page lists the canonical names.
   await expect(page.getByRole('link', { name: /^Screw/ })).toHaveAttribute(
     'href',
     bookmark,
   );
-  expect(paths.at(-1)).toBe('/classes');
+  expect(paths).toEqual(['/classes']);
+  await searchPage(page, 'Drive motor');
+  const unavailable = page.getByText(/Exact term search is unavailable/);
+  await expect(unavailable).toBeVisible();
+  expect(paths).toEqual(['/classes', '/classes/resolve']);
+  await expect(page.getByText(/No candidates match/)).toHaveCount(0);
+  resolution = 'denied';
+  await searchPage(page, 'Drive motor');
+  await expect(
+    page.getByText('Classification access was denied.'),
+  ).toBeVisible();
+  resolution = 'invalid';
+  await searchPage(page, 'Drive motor');
+  await expect(unavailable).toBeVisible();
+  await expect(page.getByRole('table')).toHaveCount(0);
+  expect(paths.slice(1)).toEqual(Array<string>(3).fill('/classes/resolve'));
 
   await page.goto(localizedBookmark);
   await openWorkspaceAccess(page);
@@ -392,6 +384,9 @@ test('fixture: page through published classes and open an exact revision from Pr
       return route.fulfill({
         json: definitions[path.slice('/attributes/'.length)],
       });
+    // No localized name matches; the canonical name does.
+    if (path === '/classes/resolve')
+      return route.fulfill({ json: { outcome: 'none', matches: [] } });
     expect(path).toBe('/classes');
     expect(query.get('limit')).toBe('25');
     const current = { id: screw, revision: 2, class: screwRevision };
@@ -429,9 +424,7 @@ test('fixture: page through published classes and open an exact revision from Pr
     .getByRole('navigation', { name: 'Workspace workflows' })
     .getByRole('link', { name: 'Browse Article classes' })
     .press('Enter');
-  await page
-    .getByRole('button', { name: 'Browse canonical names' })
-    .press('Enter');
+  // The page lists the canonical names without a search.
   await expect(page.getByRole('link', { name: /Motor 25/ })).toBeVisible();
   expect(reads).toEqual(['/classes?limit=25']);
 
@@ -443,16 +436,16 @@ test('fixture: page through published classes and open an exact revision from Pr
   await page.getByRole('button', { name: 'Previous page' }).press('Enter');
   await expect(page.getByRole('link', { name: /Motor 25/ })).toBeVisible();
 
-  const filter = page.getByLabel('Exact name');
-  await filter.fill(' screw ');
-  await filter.press('Enter');
+  await searchPage(page, 'screw');
   await expect(
-    page.getByText('No entries match this page and filter.'),
+    page.getByText('No candidates match this exact term in this scope.'),
   ).toBeVisible();
-  expect(reads.at(-1)).toBe('/classes?limit=25&name=+screw+');
+  expect(reads.slice(-2)).toEqual([
+    '/classes/resolve?locale=en&term=screw',
+    '/classes?limit=25&name=screw',
+  ]);
   await expect(page).toHaveURL(catalog);
-  await filter.fill('Screw');
-  await filter.press('Enter');
+  await searchPage(page, 'Screw');
   const selection = page.getByRole('link', { name: /Screw/ });
   await expect(selection).toHaveAttribute('href', bookmark);
   await selection.press('Enter');
@@ -489,6 +482,8 @@ test('fixture: Workspace link and goal converge; the German definition catalog f
   });
   await page.route(`**${owner}/**`, (route) => {
     const { path, query } = ownerRead(route);
+    if (path.endsWith('/resolve'))
+      return route.fulfill({ json: { outcome: 'none', matches: [] } });
     expect(query.get('limit')).toBe('25');
     if (path === '/classes') return route.fulfill({ json: { items: [] } });
     expect(path).toBe('/attributes');
@@ -508,25 +503,17 @@ test('fixture: Workspace link and goal converge; the German definition catalog f
     .getByRole('link', { name: 'Browse Article classes' })
     .press('Enter');
   await expect(page).toHaveURL(catalog);
-  await page
-    .getByRole('button', { name: 'Browse canonical names' })
-    .press('Enter');
-  const filter = page.getByLabel('Exact name');
-  await filter.fill('Screw');
-  await filter.press('Enter');
-  await expect(page.getByText('Filtered by exact name:')).toBeVisible();
+  await searchPage(page, 'Screw');
+  await expect(page.getByText('Searched for:')).toBeVisible();
   const goal = await openWorkspaceSearch(page);
   await goal.fill('Browse Article classes');
   await goal.press('Enter');
-  await expect(filter).toHaveValue('');
+  await expect(page.getByText('Searched for:')).toHaveCount(0);
   await expect(page).toHaveURL(catalog);
   expect(gateway).toEqual([]);
   await page
     .getByRole('link', { name: 'Reusable attribute definitions' })
     .click();
-  await page
-    .getByRole('button', { name: 'Browse canonical names' })
-    .press('Enter');
   await expect(page.getByRole('row', { name: /Pole pairs/ })).toContainText(
     'Integer',
   );
@@ -547,9 +534,7 @@ test('fixture: Workspace link and goal converge; the German definition catalog f
   await expect(page.getByRole('row', { name: /Galvanized/ })).toContainText(
     'Ja/Nein',
   );
-  const localizedFilter = page.getByLabel('Exakter Name');
-  await localizedFilter.fill('Nominal mass');
-  await localizedFilter.press('Enter');
+  await searchPage(page, 'Nominal mass');
   await expect(page.getByRole('row', { name: /Nominal mass/ })).toContainText(
     /Exakte Dezimalzahl.*Einheit: KG/,
   );
@@ -703,9 +688,6 @@ test('fixture: unverified permission, old routes, owner denial and missing defin
   await expect(
     page.getByRole('heading', { name: 'Article classes' }),
   ).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Browse canonical names' })
-    .press('Enter');
   await expect(unavailable).toBeVisible();
   state = 'unknown';
   await page.goBack();
@@ -803,9 +785,6 @@ test('fixture: Workspace finds M8 with an exact predicate, pages by Article ID, 
   const goal = await openWorkspaceSearch(page);
   await goal.fill('Find Articles by classification');
   await goal.press('Enter');
-  await page
-    .getByRole('button', { name: 'Browse canonical names' })
-    .press('Enter');
   await page.getByRole('link', { name: /Screw.*Class ID/ }).press('Enter');
   await expect(page).toHaveURL(bookmark);
   const results = page.getByRole('region', {
@@ -990,15 +969,12 @@ test('fixture: German Workspace combines exact decimal, integer, boolean and tex
   const goal = await openWorkspaceSearch(page);
   await goal.fill('Artikel nach Klassifikation finden');
   await goal.press('Enter');
-  await page
-    .getByRole('button', { name: 'Kanonische Namen durchsuchen' })
-    .press('Enter');
   await page.getByRole('link', { name: /Screw.*Klassen-ID/ }).press('Enter');
   const catalogRegion = page.getByRole('region', {
     name: 'Artikel nach Klassifikation finden',
   });
   const attribute = catalogRegion.getByLabel('Attributfilter');
-  const find = catalogRegion.getByRole('button', { name: 'Artikel finden' });
+  const find = catalogRegion.getByRole('button', { name: 'Filter anwenden' });
   await find.press('Enter');
   await expect(
     catalogRegion.getByRole('link', { name: /THREAD-UNCONFIRMED/ }),
@@ -1126,7 +1102,7 @@ test('fixture: exact conjunctions keep their cursor, reject incomplete and dupli
   const value = (index: number) => row(index).getByLabel('Exact value');
   const add = results.getByRole('button', { name: 'Add filter' });
   const find = results.getByRole('button', {
-    name: 'Find Articles',
+    name: 'Apply filters',
     exact: true,
   });
 
@@ -1277,7 +1253,7 @@ test('fixture: catalog bookmark requires both grants and cancels an in-flight co
     await second.getByLabel('Attribute filter').selectOption(material);
     await second.getByLabel('Exact value').selectOption('Stainless steel');
     await page
-      .getByRole('button', { name: 'Find Articles', exact: true })
+      .getByRole('button', { name: 'Apply filters', exact: true })
       .press('Enter');
     await requested;
     const scope = page.getByLabel('Company and organization');
@@ -1344,7 +1320,7 @@ test('fixture: exact membership is a single scoped filter, distinguishes denial 
   const attribute = firstFilter.getByLabel('Attribute filter');
   const add = catalog.getByRole('button', { name: 'Add filter' });
   const find = catalog.getByRole('button', {
-    name: 'Find Articles',
+    name: 'Apply filters',
     exact: true,
   });
   const result = catalog.getByRole('link', { name: /NM-SCREW/ });
@@ -1431,7 +1407,7 @@ test('fixture: catalog separates unavailable, denied, missing, incompatible and 
     }
   });
   await connectToBookmark(page);
-  const find = page.getByRole('button', { name: 'Find Articles', exact: true });
+  const find = page.getByRole('button', { name: 'Apply filters', exact: true });
   const unavailable = page.getByText(
     'The Article catalog is unavailable from Master Data.',
   );

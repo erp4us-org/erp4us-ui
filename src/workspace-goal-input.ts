@@ -50,6 +50,12 @@ import { exactArticleName } from './article-query';
 import { ArticleSearchEvidence } from './article-search-evidence';
 import { BrowserIdentity } from './browser-identity';
 import type { Message } from './messages';
+import {
+  classificationRoute,
+  resolveClassification,
+  validClassificationName,
+  type ClassificationCandidate,
+} from './article-classification-api';
 import { PageSearch } from './page-search';
 import { Preferences } from './preferences';
 import { recordLinkScope, recordScopeQuery } from './record-links';
@@ -233,8 +239,8 @@ function requestedArticleTerm(text: string) {
             >{{ t()('workspaceConversation') }}</span
           >
         } @else if (pageScoped()) {
-          <span class="scope-chip">
-            {{ pageLabel() }}
+          <span class="scope-chip" [title]="pageLabel()">
+            <span class="scope-label">{{ pageLabel() }}</span>
             <button
               type="button"
               [attr.aria-label]="t()('searchLeaveScope')"
@@ -658,6 +664,15 @@ function requestedArticleTerm(text: string) {
       font-size: 0.85rem;
       font-weight: 600;
       white-space: nowrap;
+      /* A long page name gives way to the input on a phone. */
+      flex: 0 1 auto;
+      min-inline-size: 0;
+      max-inline-size: 45%;
+    }
+
+    .scope-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .scope-chip:not(:has(button)) {
@@ -904,6 +919,7 @@ export class WorkspaceGoalInput {
     partnersMore: boolean;
     records: RecordHit[];
     recordsMore: boolean;
+    classes: ClassificationCandidate[];
   } | null>(null);
   private liveTimer?: ReturnType<typeof setTimeout>;
   private liveRequest?: AbortController;
@@ -1012,6 +1028,23 @@ export class WorkspaceGoalInput {
           query: scope,
         })),
         live.partnersMore,
+      );
+      // Canonical names and synonyms find their article classes.
+      add(
+        'classes',
+        t('articleClasses'),
+        live.classes.map((candidate) => ({
+          kind: 'record',
+          title: candidate.label,
+          detail: `${t('revision')} ${candidate.revision}`,
+          route: [
+            classificationRoute,
+            candidate.id,
+            'revisions',
+            String(candidate.revision),
+          ],
+          query: scope,
+        })),
       );
     }
     add(
@@ -1546,10 +1579,11 @@ export class WorkspaceGoalInput {
         partnersMore: false,
         records: records.items,
         recordsMore: records.more,
+        classes: [],
       });
       return;
     }
-    const [articles, partners] = await Promise.all([
+    const [articles, partners, classes] = await Promise.all([
       this.api.canSearchArticles()
         ? readArticleCatalog(
             { kind: 'search', query },
@@ -1565,6 +1599,18 @@ export class WorkspaceGoalInput {
             request.signal,
             { role: '', text: query, sort: 'code' },
             null,
+          ).catch(() => null)
+        : null,
+      // On the classes page the page search answers the same question.
+      this.api.canReadClassification() &&
+      validClassificationName(query) &&
+      !(this.pageScoped() && this.pageSearch()?.label === 'articleClasses')
+        ? resolveClassification(
+            headers,
+            request.signal,
+            'classes',
+            this.preferences.locale(),
+            query,
           ).catch(() => null)
         : null,
     ]);
@@ -1585,6 +1631,7 @@ export class WorkspaceGoalInput {
       partnersMore: partnerItems.length > 4,
       records: [],
       recordsMore: false,
+      classes: classes?.kind === 'ready' ? classes.value.matches : [],
     });
   }
 

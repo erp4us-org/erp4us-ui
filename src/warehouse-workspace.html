@@ -309,49 +309,73 @@
           {{ t()('warehouseStock') }}
         </h2>
         <p>{{ t()('warehouseStockMeaning') }}</p>
+        @if (can('directory')) {
+          @if (stockRows(); as list) {
+            @if (list.kind === 'ok' || list.kind === 'loading') {
+              <erp-record-list
+                [caption]="t()('warehouseStock')"
+                [hideCaption]="true"
+                [columns]="stockColumns()"
+                [rows]="list.kind === 'ok' ? list.value.rows : null"
+                [key]="stockKey"
+                [loadingText]="t()('warehouseStockLoading')"
+                [emptyText]="
+                  t()(
+                    stockPrefix()
+                      ? 'warehouseStockNoMatch'
+                      : 'warehouseStockEmpty'
+                  )
+                "
+              >
+                <ng-template erpCell="actions" let-row>
+                  <span class="flex flex-wrap gap-2">
+                    <button
+                      hlmBtn
+                      variant="outline"
+                      size="sm"
+                      type="button"
+                      [disabled]="busy() || !!command() || !!editor()"
+                      (click)="openStockRow(row)"
+                    >
+                      {{ t()('warehouseStockShow') }}
+                    </button>
+                    @if (
+                      showLocatedStock() && can('reserve') && row.locationId
+                    ) {
+                      <button
+                        hlmBtn
+                        size="sm"
+                        type="button"
+                        [disabled]="busy() || !!command() || !!editor()"
+                        (click)="reserveStockRow(row)"
+                      >
+                        {{ t()('warehouseStockReserve') }}
+                      </button>
+                    }
+                  </span>
+                </ng-template>
+              </erp-record-list>
+              @if (list.kind === 'ok' && list.value.next) {
+                <button
+                  hlmBtn
+                  variant="outline"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="moreStockRows()"
+                >
+                  {{ t()('warehouseStockMore') }}
+                </button>
+              }
+            } @else {
+              <erp-feedback [message]="t()(notices[list.kind])" />
+            }
+          }
+        } @else {
+          <p>{{ t()('warehouseStockNoList') }}</p>
+        }
         @if (showLocatedStock()) {
           <ng-container [ngTemplateOutlet]="locatedReservation" />
-          <details [open]="!!stock()">
-            <summary>{{ t()('warehouseStockFilters') }}</summary>
-            <ng-container [ngTemplateOutlet]="stockFilters" />
-          </details>
-        } @else {
-          <ng-container [ngTemplateOutlet]="stockFilters" />
         }
-        <ng-template #stockFilters>
-          <form
-            class="warehouse-fields"
-            [formGroup]="stockForm"
-            (ngSubmit)="readStock()"
-          >
-            <label
-              >{{ t()('warehouseSku')
-              }}<input formControlName="sku" maxlength="32" required
-            /></label>
-            <label
-              >{{ t()('stockRevision')
-              }}<input
-                formControlName="revision"
-                maxlength="32"
-                [placeholder]="t()('stockNoRevision')"
-            /></label>
-            <label
-              >{{ t()('warehouseLocation') }}
-              <select formControlName="location">
-                <option value="">{{ t()('warehouseAllLocations') }}</option>
-                @for (location of locations(); track location.id) {
-                  <option [value]="location.id">
-                    {{ locationPath(location) }} · {{ location.name }}
-                  </option>
-                }
-              </select>
-            </label>
-            <button type="submit" [disabled]="busy() || !!command()">
-              <svg lucideSearch aria-hidden="true"></svg>
-              {{ t()('warehouseReadStock') }}
-            </button>
-          </form>
-        </ng-template>
         @if (stock(); as result) {
           @if (result.kind === 'ok') {
             <p>
@@ -842,8 +866,6 @@
       [locations]="locations()"
       [reservationId]="reservationId()"
       [scopeLabel]="scopeLabel()"
-      [stockUseDisabled]="busy() || !!command() || !!editor()"
-      (useArticleForStock)="openArticleStock($event.sku)"
       (stockChanged)="refreshRecordedStock()"
       (layoutChanged)="refreshLayout()"
     />

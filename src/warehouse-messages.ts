@@ -74,12 +74,8 @@ export const warehouseEn = {
   locatedCommitment: 'Located stock commitment',
   locatedIntro:
     'Inventory holds whole EA of one Article in one bin. This does not post a Sales or Manufacturing transaction.',
-  locatedFind: 'Find Articles',
-  locatedUseArticleForStock: 'Open stock and movements for this Article',
-  locatedBin: 'Stock bin',
   locatedChooseBin: 'Choose an active bin',
   locatedNoBins: 'No verified active bin is available for this warehouse.',
-  locatedReadStock: 'Read bin stock',
   locatedNoBalance:
     'No balance is recorded for this item in this bin. Inventory can still record a request and its shortage.',
   locatedQuantity: 'Requested quantity (whole EA)',
@@ -126,7 +122,6 @@ export const warehouseEn = {
   warehouseGoalExample: 'Find warehouses CENTRAL',
   warehouseStatus: 'Status',
   warehouseRecordDetails: 'Warehouse record details',
-  warehouseStockFilters: 'Stock filters and exact reference',
   warehousePrefix: 'Start of warehouse code',
   warehouseSearch: 'Find by code prefix',
   warehouseFilter: 'Filter this page by name or code',
@@ -177,6 +172,17 @@ export const warehouseEn = {
   warehouseLayoutUnconfirmed:
     'The layout change could not be confirmed. Inspect the refreshed record by code or ID before making another change.',
   warehouseCancel: 'Cancel',
+  warehouseStockArticle: 'Article',
+  warehouseStockActions: 'Actions',
+  warehouseStockLoading: 'Loading stock…',
+  warehouseStockEmpty: 'No stock is recorded in this warehouse yet.',
+  warehouseStockNoMatch: 'No stock in this warehouse matches the search.',
+  warehouseStockShow: 'Show',
+  warehouseStockReserve: 'Reserve',
+  warehouseStockMore: 'Show more',
+  warehouseStockNoList:
+    'Your role cannot list the stock of this warehouse. Ask an administrator for stock list access.',
+  locatedChooseRow: 'Choose Reserve on a stock row to reserve from that bin.',
   warehouseStock: 'Recorded stock',
   warehouseStockMeaning:
     'Only free stock in the unlocated pool is eligible for legacy allocation. Located free stock is outside that pool. Expected receipts are excluded.',
@@ -186,7 +192,6 @@ export const warehouseEn = {
   warehousePool: 'Unlocated warehouse pool',
   warehouseFree: 'Free',
   warehouseTotal: 'Warehouse total',
-  warehouseReadStock: 'Read stock',
   warehouseStockMissing:
     'No stock evidence was returned for this reference. The warehouse or item may be unknown, or this owner may not support stock reads.',
   warehouseNoBalance:
@@ -316,13 +321,9 @@ export const warehouseDe: typeof warehouseEn = {
   locatedCommitment: 'Bestandszusage am Lagerplatz',
   locatedIntro:
     'Inventory reserviert ganze Stück eines Artikels an einem Lagerplatz. Vertrieb und Fertigung werden dadurch nicht gebucht.',
-  locatedFind: 'Artikel finden',
-  locatedUseArticleForStock: 'Bestand und Bewegungen für diesen Artikel öffnen',
-  locatedBin: 'Lagerplatz für die Reservierung',
   locatedChooseBin: 'Aktiven Lagerplatz wählen',
   locatedNoBins:
     'Für dieses Lager ist kein bestätigter aktiver Lagerplatz verfügbar.',
-  locatedReadStock: 'Bestand am Lagerplatz lesen',
   locatedNoBalance:
     'Für diesen Artikel ist am Lagerplatz kein Bestand erfasst. Inventory kann den Bedarf dennoch mit seiner Fehlmenge erfassen.',
   locatedQuantity: 'Angeforderte Menge (ganze Stück, EA)',
@@ -371,7 +372,6 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseGoalExample: 'Lager finden CENTRAL',
   warehouseStatus: 'Status',
   warehouseRecordDetails: 'Details zum Lagerdatensatz',
-  warehouseStockFilters: 'Bestandsfilter und genaue Artikelreferenz',
   warehousePrefix: 'Anfang des Lagercodes',
   warehouseSearch: 'Nach Codeanfang suchen',
   warehouseFilter: 'Diese Seite nach Name oder Code filtern',
@@ -422,6 +422,18 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseLayoutUnconfirmed:
     'Die Strukturänderung konnte nicht bestätigt werden. Prüfen Sie den aktualisierten Eintrag anhand von Code oder ID vor einer neuen Änderung.',
   warehouseCancel: 'Abbrechen',
+  warehouseStockArticle: 'Artikel',
+  warehouseStockActions: 'Aktionen',
+  warehouseStockLoading: 'Bestand wird geladen …',
+  warehouseStockEmpty: 'In diesem Lager ist noch kein Bestand erfasst.',
+  warehouseStockNoMatch: 'Kein Bestand in diesem Lager passt zur Suche.',
+  warehouseStockShow: 'Anzeigen',
+  warehouseStockReserve: 'Reservieren',
+  warehouseStockMore: 'Mehr anzeigen',
+  warehouseStockNoList:
+    'Ihre Rolle darf den Bestand dieses Lagers nicht auflisten. Bitten Sie eine Administratorin oder einen Administrator um Zugriff auf die Bestandsliste.',
+  locatedChooseRow:
+    'Wählen Sie „Reservieren“ in einer Bestandszeile, um von diesem Lagerplatz zu reservieren.',
   warehouseStock: 'Erfasster Bestand',
   warehouseStockMeaning:
     'Nur freier Bestand im Lagerpool ohne Platzzuordnung ist für bestehende Reservierungen nutzbar. Freier Bestand auf einem Lagerplatz gehört nicht dazu. Erwartete Eingänge sind ausgeschlossen.',
@@ -431,7 +443,6 @@ export const warehouseDe: typeof warehouseEn = {
   warehousePool: 'Lagerpool ohne Platzzuordnung',
   warehouseFree: 'Frei',
   warehouseTotal: 'Lagergesamtbestand',
-  warehouseReadStock: 'Bestand abfragen',
   warehouseStockMissing:
     'Kein Bestandsnachweis für diese Referenz. Lager oder Artikel sind möglicherweise unbekannt oder der Dienst unterstützt die Abfrage nicht.',
   warehouseNoBalance:

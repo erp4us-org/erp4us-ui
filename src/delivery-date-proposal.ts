@@ -34,7 +34,12 @@ export type DeliveryQuestion =
   | { kind: 'order'; orderId: string; revision?: number }
   | {
       kind: 'lines';
-      lines: { sku: string; revision: string | null; quantity: string }[];
+      lines: {
+        sku: string;
+        name?: string | null;
+        revision: string | null;
+        quantity: string;
+      }[];
     };
 
 /** The earliest delivery date per line and for the whole order, with the
@@ -89,7 +94,7 @@ export type DeliveryQuestion =
                     class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"
                   >
                     <span class="min-w-0"
-                      >{{ line.name ?? line.sku }}
+                      >{{ lineName(line) }}
                       <span
                         class="block font-mono text-xs text-muted-foreground"
                         >{{ line.sku
@@ -148,6 +153,22 @@ export class DeliveryDateProposal {
   readonly use = output<string>();
   protected readonly headingId = `delivery-date-${DeliveryDateProposal.next++}`;
   protected readonly unknownText = unknownText;
+  // The article name as the line title, as in the order lines; the owner
+  // may answer with the SKU only.
+  private readonly askedNames = computed(() => {
+    const question = this.question();
+    return new Map(
+      question.kind === 'lines'
+        ? question.lines.flatMap((line) =>
+            line.name ? [[line.sku, line.name] as const] : [],
+          )
+        : [],
+    );
+  });
+  protected lineName(line: { sku: string; name: string | null }) {
+    const name = line.name && line.name !== line.sku ? line.name : null;
+    return name ?? this.askedNames().get(line.sku) ?? line.sku;
+  }
   protected readonly state = signal<
     | { kind: 'loading' }
     | { kind: 'failed'; reason: 'denied' | 'missing' | 'unavailable' }

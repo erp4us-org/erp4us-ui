@@ -2,10 +2,12 @@ import {
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
   input,
   linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -18,7 +20,6 @@ import { RouterLink } from '@angular/router';
 import {
   LucideArrowLeft,
   LucideArrowRight,
-  LucideFilter,
   LucidePlus,
   LucideRotateCw,
   LucideX,
@@ -57,6 +58,7 @@ import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { Feedback } from './ui';
+import { PageSearch, type PageSearchContext } from './page-search';
 
 type Cursor = string | ArticlePosition;
 interface PageSelection {
@@ -84,7 +86,6 @@ function filterRow() {
     RouterLink,
     Feedback,
     ArticlePimFilters,
-    LucideFilter,
     LucideArrowLeft,
     LucideArrowRight,
     LucidePlus,
@@ -334,7 +335,26 @@ export class ClassifiedArticleCatalog {
     }
   });
 
+  private readonly searchForm =
+    viewChild<ElementRef<HTMLFormElement>>('searchForm');
+  // Text comes from the central search; the page keeps only its filters.
+  private readonly pageSearchContext: PageSearchContext = {
+    label: 'findArticlesByClassification',
+    url: 'memory',
+    query: computed(() => this.selection()?.query ?? ''),
+    search: (text) => this.searchText(text),
+    clear: () => this.searchText(''),
+  };
+
+  private searchText(text: string) {
+    const form = this.searchForm()?.nativeElement;
+    if (!form) return;
+    this.form.controls.query.setValue(text.trim());
+    this.search(form);
+  }
+
   constructor() {
+    inject(PageSearch).register(this.pageSearchContext);
     effect((onCleanup) => {
       const request = this.facetRequest();
       this.facets.set(null);
@@ -474,7 +494,7 @@ export class ClassifiedArticleCatalog {
 
   protected resetFilters(form: HTMLFormElement) {
     while (this.filters.length > 1) this.filters.removeAt(1);
-    this.form.reset();
+    this.form.reset({ query: this.form.controls.query.value });
     this.focusAttribute(form, 0);
   }
 
@@ -497,7 +517,6 @@ export class ClassifiedArticleCatalog {
         field: 'value',
         message: 'catalogInvalid',
       });
-      form.querySelector<HTMLElement>('#classified-query')?.focus();
       return;
     }
     const filters: ClassificationFilter[] = [];
