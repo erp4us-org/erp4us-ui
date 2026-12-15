@@ -120,23 +120,21 @@ test('real OIDC: production planner calculates the NovaMotion bill of materials'
   await checkNovaMotionCalculation(page);
   await page.getByRole('link', { name: 'Master data', exact: true }).click();
   await page.getByRole('link', { name: 'Business partners' }).click();
-  await page.getByLabel('Role', { exact: true }).selectOption('customer');
+  // The partner catalog lists customers and suppliers together with their role.
+  const catalog = page.getByRole('table', { name: 'Partner catalog' });
   await expect(
-    page
+    catalog
       .getByRole('row')
-      .filter({ hasText: 'Atlas Handling Technologies GmbH' }),
+      .filter({ hasText: 'Atlas Handling Technologies GmbH' })
+      .getByRole('cell', { name: 'Customer', exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole('row').filter({ hasText: 'VectorDrive' }),
-  ).toHaveCount(0);
-  await page.getByLabel('Role', { exact: true }).selectOption('supplier');
-  await expect(
-    page.getByRole('row').filter({ hasText: 'VectorDrive' }),
-  ).toBeVisible();
-  const supplier = page
+  const vectorDrive = catalog
     .getByRole('row')
-    .filter({ hasText: 'VectorDrive' })
-    .getByRole('link');
+    .filter({ hasText: 'VectorDrive' });
+  await expect(
+    vectorDrive.getByRole('cell', { name: 'Supplier', exact: true }),
+  ).toBeVisible();
+  const supplier = vectorDrive.getByRole('link');
   const target = new URL((await supplier.getAttribute('href')) ?? '', origin);
   const [detail] = await Promise.all([
     page.waitForResponse(`${origin}/v1${target.pathname}`),
@@ -204,7 +202,9 @@ test('real OIDC: the workspace goal reads an Article with assistance off', async
   await page.getByLabel('SKU', { exact: true }).fill(sku);
   await page.getByLabel('Name', { exact: true }).fill(name);
   await page.getByRole('button', { name: 'Save product' }).click();
-  await expect(page.getByRole('status')).toHaveText('Article registered.');
+  await expect(
+    page.getByRole('status').filter({ hasText: /^Article registered\.$/ }),
+  ).toBeVisible();
 
   const goal = await openWorkspaceSearch(page);
   await goal.fill(`Find article ${sku}`);
@@ -298,6 +298,8 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   }
   await login(page, 'production');
   await page.getByRole('link', { name: 'Sales orders' }).click();
+  // The draft form opens on demand from the page heading.
+  await page.getByRole('button', { name: 'New draft' }).click();
   await expect(page.getByRole('option', { name: /CUS-ATLAS/ })).toHaveCount(1);
   await page
     .getByLabel('Customer', { exact: true })
