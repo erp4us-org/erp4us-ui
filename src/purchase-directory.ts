@@ -46,6 +46,8 @@ import {
   StatusLabel,
   type Crumb,
 } from './ui';
+import { OrderPurchaseList } from './order-purchase-list';
+import { orderPurchasingGrants } from './order-purchasing-api';
 
 type DirectoryResult = Awaited<ReturnType<typeof readPurchaseDirectory>>;
 const pageSize = 10;
@@ -53,6 +55,7 @@ const pageSize = 10;
 @Component({
   imports: [
     BusinessDocuments,
+    OrderPurchaseList,
     Feedback,
     FilterBar,
     ListPanel,
@@ -217,6 +220,12 @@ export class PurchaseDirectory {
     () => this.search().cursors.length > 1,
   );
   protected readonly allowed = computed(() => !!this.access().grant);
+  // Procurement checks the grant again; it only shows the section.
+  protected readonly canReadOrderPurchases = computed(
+    () =>
+      this.api.grant()?.permissions.includes(orderPurchasingGrants.read) ??
+      false,
+  );
   private readonly reload = signal(0);
   private readonly request = computed(() => ({
     access: this.access(),

@@ -335,3 +335,65 @@ test('fixture: without draft, issue and lookup grants the section stays read-onl
   expect(state.proposalReads).toBe(0);
   expect(unexpected).toEqual([]);
 });
+
+test('fixture: purchase orders for Sales orders page by cursor and filter overdue ones', async ({
+  page,
+  baseURL,
+}) => {
+  const reads: string[] = [];
+  const second = {
+    ...issued,
+    purchase_order_id: '00000000-0000-4000-8000-000000000543',
+    purchase_order_number: 'PO-00000043',
+    overdue: false,
+  };
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['procurement.purchase-order.read', 'sales.order.read'],
+    (route, url) => {
+      if (route.request().method() !== 'GET') return undefined;
+      if (url.pathname === '/v1/procurement/purchase-orders')
+        return route.fulfill({ json: { items: [], next_cursor: null } });
+      if (url.pathname !== '/v1/procurement/order-purchase-orders')
+        return undefined;
+      reads.push(url.search);
+      const overdue = url.searchParams.get('overdue') === 'true';
+      if (overdue)
+        return route.fulfill({ json: { items: [issued], next_cursor: null } });
+      return url.searchParams.has('after')
+        ? route.fulfill({ json: { items: [second], next_cursor: null } })
+        : route.fulfill({
+            json: { items: [draft], next_cursor: draft.purchase_order_id },
+          });
+    },
+  );
+  await visit(page, '/purchase-orders');
+  const main = page.getByRole('main');
+  const table = main.getByRole('table', {
+    name: 'Purchase orders for Sales orders',
+  });
+  await expect(table.getByRole('row', { name: /Draft/ })).toContainText(
+    'Synthetic Drive Works',
+  );
+  await expect(
+    table.getByRole('link', { name: 'Open Sales order' }),
+  ).toHaveAttribute('href', new RegExp(`/sales/orders/${orderId}\\?`));
+  await main.getByRole('button', { name: 'Next page' }).last().click();
+  await expect(table).toContainText('PO-00000043');
+  await main.getByRole('button', { name: 'Previous page' }).last().click();
+  await expect(table.getByRole('row', { name: /Draft/ })).toBeVisible();
+
+  const overdue = main.getByRole('button', { name: 'Overdue only' });
+  await overdue.click();
+  await expect(overdue).toHaveAttribute('aria-pressed', 'true');
+  await expect(table).toContainText('PO-00000042');
+  await expect(table).toContainText('Overdue');
+  expect(reads).toEqual([
+    '?limit=50',
+    `?limit=50&after=${draft.purchase_order_id}`,
+    '?limit=50',
+    '?limit=50&overdue=true',
+  ]);
+  expect(unexpected).toEqual([]);
+});

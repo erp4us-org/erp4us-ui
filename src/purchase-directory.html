@@ -137,3 +137,6 @@
     }
   </section>
 }
+@if (!detail && canReadOrderPurchases()) {
+  <erp-order-purchase-list />
+}
