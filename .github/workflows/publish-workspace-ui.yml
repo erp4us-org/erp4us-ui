@@ -94,7 +94,13 @@ jobs:
           sh backend/scripts/install-dependency-scanner.sh trivy "$RUNNER_TEMP/ui-tools"
           scanner="$RUNNER_TEMP/ui-tools/trivy"
           report="$RUNNER_TEMP/trivy.json"
-          "$scanner" image --cache-dir "$RUNNER_TEMP/trivy-cache" --input "$RUNNER_TEMP/ui.oci.tar" \
+          # Trivy reads a single image, not the index with attestation
+          # manifests: copy the exact Linux amd64 manifest into an OCI layout.
+          skopeo copy --preserve-digests --override-os linux --override-arch amd64 \
+            "oci-archive:$RUNNER_TEMP/ui.oci.tar" "oci:$RUNNER_TEMP/ui-scan:ui"
+          test "sha256:$(skopeo inspect --raw "oci:$RUNNER_TEMP/ui-scan:ui" | sha256sum | cut -d ' ' -f1)" \
+            = "$(cat "$RUNNER_TEMP/ui-runtime/image-digest.txt")"
+          "$scanner" image --cache-dir "$RUNNER_TEMP/trivy-cache" --input "$RUNNER_TEMP/ui-scan" \
             --scanners vuln --severity HIGH,CRITICAL --format json --output "$report"
           "$scanner" convert --format table "$report"
           jq -e '[.Results[]?.Vulnerabilities[]? | select((.FixedVersion // "") != "")] | length == 0' "$report"
