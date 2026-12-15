@@ -428,6 +428,7 @@ export class WorkspaceAssistant {
             type: 'importWrongType',
             denied: 'importDenied',
             unavailable: 'importUploadFailed',
+            conflict: 'importUploadFailed',
           } as const
         )[upload.kind],
       };

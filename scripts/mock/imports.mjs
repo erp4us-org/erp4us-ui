@@ -27,7 +27,7 @@ const problem = (status, detail) => ({
   problem: { type: 'about:blank', title: 'Import', status, detail },
 });
 
-function table(text) {
+export function table(text) {
   const lines = text.replace(/^﻿/, '').split(/\r?\n/);
   const separator = [';', '\t', ','].find((sign) => lines[0]?.includes(sign));
   return lines.map((line) =>
@@ -61,14 +61,24 @@ export function createImportScenario(actor, records) {
         cells[kind === 'partners' ? 'code' : 'sku'] ?? ''
       ).toUpperCase();
       const errors = [];
-      if (!key)
-        errors.push(`${kind === 'partners' ? 'code' : 'sku'} is required`);
-      if (!cells.name) errors.push('name is required');
+      // The owners' own wording (erp4us#682).
+      if (!/^[A-Z0-9-]{1,32}$/.test(key))
+        errors.push(
+          kind === 'partners'
+            ? 'code: 1-32 letters, digits or hyphens'
+            : 'sku: SKU must have 1–32 uppercase ASCII letters, digits or hyphens',
+        );
+      if (!cells.name || cells.name.length > 120)
+        errors.push(
+          kind === 'partners'
+            ? 'name: 1-120 characters'
+            : 'name: 1-200 characters',
+        );
       if (
         kind === 'partners' &&
         !/^(customer|supplier|both)$/.test(cells.roles ?? '')
       )
-        errors.push('roles must be customer, supplier or both');
+        errors.push('roles: customer, supplier or both');
       if (key && seen.has(key))
         errors.push(`Repeats ${key} of row ${seen.get(key)}`);
       if (key) seen.set(key, row);

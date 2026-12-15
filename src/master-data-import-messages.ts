@@ -65,6 +65,52 @@ export const masterDataImportEn = {
   importChangeSalesPrice: 'sales price',
   importChangePurchasePrice: 'purchase price',
   importChangeSupplier: 'supplier',
+  importColumnCode: 'Customer/supplier number',
+  importColumnName: 'Name',
+  importColumnRoles: 'Role',
+  importColumnContact: 'Contact',
+  importColumnStreet: 'Street',
+  importColumnPostalCode: 'Postal code',
+  importColumnCity: 'City',
+  importColumnCountry: 'Country',
+  importColumnPaymentDays: 'Payment days',
+  importColumnCurrency: 'Currency',
+  importColumnLanguage: 'Language',
+  importColumnKind: 'Kind',
+  importColumnUnit: 'Unit',
+  importColumnSalesPrice: 'Sales price',
+  importColumnPurchasePrice: 'Purchase price',
+  importColumnPricePer: 'Price per',
+  importColumnSupplier: 'Supplier number',
+  importColumnLeadTime: 'Lead time in days',
+  importErrorRepeat: 'Same {key} as row {row}',
+  importErrorCodeMissing: 'Customer/supplier number missing',
+  importErrorCode:
+    'Customer/supplier number: up to 32 letters, digits or hyphens',
+  importErrorSku: 'SKU: up to 32 letters, digits or hyphens',
+  importErrorName: 'Name missing or too long',
+  importErrorRoles: 'Role must be customer, supplier or both',
+  importErrorKind:
+    'Kind must be machine, spare_part, bought_in_part or service',
+  importErrorPricePer:
+    'Price per and unit: a positive number per unit such as EA',
+  importErrorPrice:
+    '{column}: a number with currency (EUR), up to 6 decimals, or - to clear it',
+  importErrorSupplier: '{code} is not a supplier of this company',
+  importErrorDays: '{column}: whole days from 0 to 365',
+  importErrorSupplierPair:
+    'Fill in supplier number and lead time together, or - as supplier number to clear it',
+  importErrorProfile:
+    'Fill in contact, address, payment days, currency and language together, or none. Missing: {columns}',
+  importErrorAddress:
+    'Address: street, postal code and city up to 120 characters, country as two letters (DE)',
+  importErrorContact:
+    'Contact up to 120 characters, currency as three letters (EUR), language as two (de)',
+  importErrorMeanwhile: 'Changed meanwhile. Import the file again.',
+  importErrorRegistered: 'Created meanwhile. Import the file again.',
+  importErrorNoSupplier: 'The preferred supplier is no longer a supplier.',
+  importErrorNeedsKind: 'Fill in the kind to import prices or a supplier.',
+  importErrorNotSaved: 'This row could not be saved. Import the file again.',
 };
 
 export const masterDataImportDe: typeof masterDataImportEn = {
@@ -139,4 +185,54 @@ export const masterDataImportDe: typeof masterDataImportEn = {
   importChangeSalesPrice: 'Verkaufspreis',
   importChangePurchasePrice: 'Einkaufspreis',
   importChangeSupplier: 'Lieferant',
+  importColumnCode: 'Kunden-/Lieferantennummer',
+  importColumnName: 'Name',
+  importColumnRoles: 'Rolle',
+  importColumnContact: 'Ansprechpartner',
+  importColumnStreet: 'Straße',
+  importColumnPostalCode: 'Postleitzahl',
+  importColumnCity: 'Ort',
+  importColumnCountry: 'Land',
+  importColumnPaymentDays: 'Zahlungsziel in Tagen',
+  importColumnCurrency: 'Währung',
+  importColumnLanguage: 'Sprache',
+  importColumnKind: 'Art',
+  importColumnUnit: 'Einheit',
+  importColumnSalesPrice: 'Verkaufspreis',
+  importColumnPurchasePrice: 'Einkaufspreis',
+  importColumnPricePer: 'Preis pro',
+  importColumnSupplier: 'Lieferantennummer',
+  importColumnLeadTime: 'Lieferzeit in Tagen',
+  importErrorRepeat: 'Gleiche Angabe {key} wie in Zeile {row}',
+  importErrorCodeMissing: 'Kunden-/Lieferantennummer fehlt',
+  importErrorCode:
+    'Kunden-/Lieferantennummer: bis zu 32 Buchstaben, Ziffern oder Bindestriche',
+  importErrorSku: 'SKU: bis zu 32 Buchstaben, Ziffern oder Bindestriche',
+  importErrorName: 'Name fehlt oder ist zu lang',
+  importErrorRoles: 'Rolle muss customer, supplier oder both sein',
+  importErrorKind:
+    'Art muss machine, spare_part, bought_in_part oder service sein',
+  importErrorPricePer:
+    'Preis pro und Einheit: eine positive Zahl je Einheit, etwa EA',
+  importErrorPrice:
+    '{column}: eine Zahl mit Währung (EUR), bis zu 6 Nachkommastellen, oder - zum Leeren',
+  importErrorSupplier: '{code} ist kein Lieferant dieser Firma',
+  importErrorDays: '{column}: ganze Tage von 0 bis 365',
+  importErrorSupplierPair:
+    'Lieferantennummer und Lieferzeit zusammen ausfüllen, oder - als Lieferantennummer zum Leeren',
+  importErrorProfile:
+    'Ansprechpartner, Adresse, Zahlungsziel, Währung und Sprache zusammen ausfüllen oder keines davon. Es fehlt: {columns}',
+  importErrorAddress:
+    'Adresse: Straße, Postleitzahl und Ort bis 120 Zeichen, Land mit zwei Buchstaben (DE)',
+  importErrorContact:
+    'Ansprechpartner bis 120 Zeichen, Währung mit drei Buchstaben (EUR), Sprache mit zwei (de)',
+  importErrorMeanwhile:
+    'Inzwischen geändert. Bitte die Datei erneut importieren.',
+  importErrorRegistered:
+    'Inzwischen angelegt. Bitte die Datei erneut importieren.',
+  importErrorNoSupplier: 'Der bevorzugte Lieferant ist kein Lieferant mehr.',
+  importErrorNeedsKind:
+    'Für Preise oder einen Lieferanten bitte die Art ausfüllen.',
+  importErrorNotSaved:
+    'Diese Zeile konnte nicht gespeichert werden. Bitte die Datei erneut importieren.',
 };

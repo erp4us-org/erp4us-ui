@@ -15,6 +15,8 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { stockCorrectionGrants } from './master-data-import-api';
+import { stockCorrectionRoute } from './stock-correction-api';
 import {
   LucideArrowLeft,
   LucideArrowRight,
@@ -204,6 +206,11 @@ export class WarehouseWorkspace {
     () => this.scope()?.permissions.includes(kanbanGrants.read) ?? false,
   );
   protected readonly stockThresholdRoute = stockThresholdRoute;
+  protected readonly stockCorrectionRoute = stockCorrectionRoute;
+  protected readonly canCorrect = computed(
+    () =>
+      this.scope()?.permissions.includes(stockCorrectionGrants.read) ?? false,
+  );
   protected readonly warehouseId = computed(() => this.params().get('id'));
   protected readonly reservationId = computed(() =>
     this.params().get('reservation'),

@@ -23,6 +23,7 @@ const permissions = [
   'master-data.partner.roles.assign',
   'inventory.stock-threshold.read',
   'inventory.reservation.read',
+  'inventory.stock-correction.write',
   'inventory.warehouse.read',
   'inventory.warehouse-stock.read',
   'inventory.warehouse-stock.reserve',

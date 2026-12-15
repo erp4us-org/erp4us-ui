@@ -11,11 +11,12 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideDatabase,
   LucideDownload,
   LucideListChecks,
+  LucidePackageCheck,
   LucideRotateCcw,
   LucideUpload,
 } from '@lucide/angular';
@@ -32,16 +33,22 @@ import {
   importGrants,
   importTemplates,
   readImport,
+  stockCorrectionGrants,
   templateHref,
   type ChangeField,
   type ImportKind,
   type ImportRow,
-  type MasterDataImport,
+  type ImportSource,
   type RowStatus,
+  type SpreadsheetImport,
 } from './master-data-import-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { recordScopeQuery } from './record-links';
+import { rowError } from './import-row-errors';
 import { RecordLayout } from './record-layout';
+import { salesOrdersRoute } from './sales-api';
+import { readOrderLabels } from './sales-order-labels';
 import { TaskNavigator, type WorkTask } from './task-navigator';
 import { Feedback, PageHeading } from './ui';
 import { formatInstant } from './values';
@@ -50,7 +57,7 @@ type Loaded =
   | { kind: 'upload' }
   | { kind: 'loading' }
   | { kind: 'denied' | 'missing' | 'unavailable' }
-  | { kind: 'ok'; value: MasterDataImport };
+  | { kind: 'ok'; value: SpreadsheetImport };
 type Filter = RowStatus | 'all';
 
 const statusText: Record<RowStatus, Message> = {
@@ -60,6 +67,7 @@ const statusText: Record<RowStatus, Message> = {
   error: 'importStatusError',
   created: 'importStatusCreated',
   updated: 'importStatusUpdated',
+  booked: 'importStatusBooked',
 };
 const changeText: Record<ChangeField, Message> = {
   roles: 'importChangeRoles',
@@ -77,11 +85,67 @@ const changeText: Record<ChangeField, Message> = {
 const kindText: Record<ImportKind, Message> = {
   partners: 'importKindPartners',
   articles: 'importKindArticles',
+  stock: 'stockImportKind',
 };
 const templateText: Record<ImportKind, Message> = {
   partners: 'importTemplatePartners',
   articles: 'importTemplateArticles',
+  stock: 'stockImportTemplate',
 };
+// Master Data partners and Articles, or Inventory stock: the same page with
+// the owner's words, grants and template.
+const sources = {
+  master: {
+    title: 'importTitle',
+    intro: 'importIntro',
+    hint: 'importTemplateHint',
+    apply: 'importStepApply',
+    applyLabel: 'importApply',
+    applyIcon: LucideDatabase,
+    appliedOn: 'importAppliedOn',
+    dropHint: 'importDropHint',
+    tooLarge: 'importTooLarge',
+    nothing: 'importNothing',
+    kinds: ['partners', 'articles'],
+    grants: importGrants,
+    results: ['created', 'updated', 'unchanged', 'error'],
+  },
+  stock: {
+    title: 'stockImportTitle',
+    intro: 'stockImportIntro',
+    hint: 'stockImportHint',
+    apply: 'stockStepBook',
+    applyLabel: 'stockImportApply',
+    applyIcon: LucidePackageCheck,
+    appliedOn: 'stockBookedOn',
+    dropHint: 'stockImportDropHint',
+    tooLarge: 'stockImportTooLarge',
+    nothing: 'stockImportNothing',
+    kinds: ['stock'],
+    grants: {
+      check: stockCorrectionGrants.write,
+      apply: stockCorrectionGrants.write,
+    },
+    results: ['booked', 'unchanged', 'error'],
+  },
+} as const satisfies Record<
+  ImportSource,
+  {
+    title: Message;
+    intro: Message;
+    hint: Message;
+    apply: Message;
+    applyLabel: Message;
+    applyIcon: unknown;
+    appliedOn: Message;
+    dropHint: Message;
+    tooLarge: Message;
+    nothing: Message;
+    kinds: readonly ImportKind[];
+    grants: { check: string; apply: string };
+    results: readonly RowStatus[];
+  }
+>;
 const badge: Record<RowStatus, string> = {
   new: 'border-primary/40 bg-primary/10 text-primary',
   changed: 'border-warning/50 bg-warning/10',
@@ -89,19 +153,21 @@ const badge: Record<RowStatus, string> = {
   error: 'border-destructive/40 bg-destructive/10 text-destructive',
   created: 'border-primary/40 bg-primary/10 text-primary',
   updated: 'border-warning/50 bg-warning/10',
+  booked: 'border-primary/40 bg-primary/10 text-primary',
 };
 // Large files show this many rows until the person asks for all.
 const shownRows = 200;
 const cardClass =
-  'min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]';
+  'min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] @container';
 const headingClass = 'mt-0 mb-3 text-base font-semibold';
 
-// Master Data → Import (erp4us-ui#402): upload a spreadsheet, review the
-// owner's dry run row by row, then import. The import is kept in the URL so
-// a reload or a link from the assistant opens the same check.
+// Master Data → Import (erp4us-ui#402) and Stock → Import (erp4us-ui#408):
+// upload a spreadsheet, review the owner's dry run row by row, then import
+// or book it. The import is kept in the URL so a reload or a link from the
+// assistant opens the same check.
 @Component({
   selector: 'erp-master-data-import',
-  host: { class: 'block @container' },
+  host: { class: 'block' },
   imports: [
     DocumentDropZone,
     Feedback,
@@ -111,15 +177,17 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
     LucideDatabase,
     LucideDownload,
     LucideRotateCcw,
+    LucidePackageCheck,
     NgTemplateOutlet,
     PageHeading,
     RecordLayout,
+    RouterLink,
     TaskNavigator,
   ],
   template: `
     <erp-page-heading
-      [title]="t()('importTitle')"
-      [description]="t()('importIntro')"
+      [title]="t()(config.title)"
+      [description]="t()(config.intro)"
     />
     @let state = loaded();
     <erp-record-layout>
@@ -136,7 +204,12 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
           <erp-feedback [message]="t()('importReading')" />
         }
         @case ('denied') {
-          <erp-feedback tone="error" [message]="t()('importDenied')" />
+          <erp-feedback
+            tone="error"
+            [message]="
+              t()(source === 'stock' ? 'stockImportDenied' : 'importDenied')
+            "
+          />
         }
         @case ('missing') {
           <erp-feedback tone="error" [message]="t()('importMissing')" />
@@ -162,7 +235,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
             </h2>
             <erp-document-drop-zone
               fieldId="import-file"
-              hint="importDropHint"
+              [hint]="config.dropHint"
               action="importChooseFile"
               [accept]="accept"
               [multiple]="false"
@@ -179,7 +252,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
               {{ t()('importTemplates') }}
             </h2>
             <ul class="m-0 grid list-none gap-3 p-0 @2xl:grid-cols-2">
-              @for (kind of kinds; track kind) {
+              @for (kind of config.kinds; track kind) {
                 <li class="grid min-w-0 content-start gap-1">
                   <a
                     hlmBtn
@@ -198,16 +271,13 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
               }
             </ul>
             <p class="mt-3 mb-0 text-sm text-muted-foreground">
-              {{ t()('importTemplateHint') }}
+              {{ t()(config.hint) }}
             </p>
           </section>
         }
         @case ('ok') {
           @let item = state.value;
-          <section
-            class="${cardClass} @container"
-            aria-labelledby="import-report"
-          >
+          <section class="${cardClass}" aria-labelledby="import-report">
             <h2
               id="import-report"
               class="${headingClass} focus:outline-none"
@@ -242,7 +312,12 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
               }
             </div>
             @if (rows().length) {
-              <div hlmTableContainer>
+              <!-- Focusable so a narrow screen can scroll it by keyboard. -->
+              <div
+                hlmTableContainer
+                tabindex="0"
+                aria-labelledby="import-report"
+              >
                 <table hlmTable>
                   <thead hlmTHead>
                     <tr hlmTr>
@@ -251,9 +326,14 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                       </th>
                       <th hlmTh scope="col">
                         {{
-                          t()(item.kind === 'articles' ? 'sku' : 'importCode')
+                          t()(item.kind === 'partners' ? 'importCode' : 'sku')
                         }}
                       </th>
+                      @if (item.kind === 'stock') {
+                        <th hlmTh scope="col" class="hidden @xl:table-cell">
+                          {{ t()('stockChange') }}
+                        </th>
+                      }
                       <th hlmTh scope="col">{{ t()('importStatus') }}</th>
                       <th hlmTh scope="col" class="hidden @xl:table-cell">
                         {{ t()('importDetails') }}
@@ -264,14 +344,35 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                     @for (row of shown(); track row.row) {
                       <tr hlmTr>
                         <td hlmTd class="tabular-nums">{{ row.row }}</td>
-                        <td hlmTd class="font-medium">{{ row.key }}</td>
+                        <td hlmTd class="font-medium">
+                          {{ row.key }}
+                          @if (row.revision) {
+                            <div
+                              class="text-sm font-normal text-muted-foreground"
+                            >
+                              {{ row.revision }}
+                            </div>
+                          }
+                          @if (row.counted !== undefined) {
+                            <div class="font-normal tabular-nums @xl:hidden">
+                              {{ row.expected ?? 0 }} → {{ row.counted }} EA
+                            </div>
+                          }
+                        </td>
+                        @if (item.kind === 'stock') {
+                          <td hlmTd class="hidden tabular-nums @xl:table-cell">
+                            @if (row.counted !== undefined) {
+                              {{ row.expected ?? 0 }} → {{ row.counted }} EA
+                            }
+                          </td>
+                        }
                         <td hlmTd class="whitespace-normal">
                           <span
                             hlmBadge
                             variant="outline"
                             [class]="badge[row.status]"
                           >
-                            {{ t()(statusText[row.status]) }}
+                            {{ statusLabel(row.status) }}
                           </span>
                           <!-- Narrow cards show the details under the status. -->
                           <div class="mt-1 @xl:hidden">
@@ -317,10 +418,33 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
               </p>
             }
           </section>
+          @if (!item.result && item.withdrawals.length) {
+            <section class="${cardClass}" aria-labelledby="import-withdrawals">
+              <h2 id="import-withdrawals" class="${headingClass}">
+                {{ t()('stockWithdrawals') }}
+              </h2>
+              <ul class="m-0 grid list-none gap-1 p-0 text-sm">
+                @for (entry of item.withdrawals; track entry.orderId) {
+                  <li>
+                    @if (orderLabels().get(entry.orderId); as label) {
+                      <a
+                        [routerLink]="[salesOrdersRoute, entry.orderId]"
+                        [queryParams]="scopeQuery()"
+                        >{{ label }}</a
+                      >
+                    } @else {
+                      {{ t()('stockOrderHidden') }}
+                    }
+                    · {{ entry.quantity }} EA
+                  </li>
+                }
+              </ul>
+            </section>
+          }
           @if (!item.result) {
             <section class="${cardClass}" aria-labelledby="import-apply">
               <h2 id="import-apply" class="sr-only">
-                {{ t()('importStepApply') }}
+                {{ t()(config.apply) }}
               </h2>
               @if (applyNote(); as note) {
                 <p class="mt-0 mb-3 text-sm">{{ t()(note) }}</p>
@@ -343,8 +467,12 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                     [disabled]="busy()"
                     (click)="apply(item)"
                   >
-                    <svg lucideDatabase aria-hidden="true"></svg
-                    >{{ applyLabel(item) }}
+                    @if (source === 'stock') {
+                      <svg lucidePackageCheck aria-hidden="true"></svg>
+                    } @else {
+                      <svg lucideDatabase aria-hidden="true"></svg>
+                    }
+                    {{ applyLabel(item) }}
                   </button>
                 }
                 @if (applyError() === 'importBusy') {
@@ -389,7 +517,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
       @if (row.errors.length) {
         <ul class="m-0 list-none p-0 text-destructive">
           @for (error of row.errors; track $index) {
-            <li>{{ error }}</li>
+            <li>{{ errorText(error, row) }}</li>
           }
         </ul>
       } @else if (row.changes.length) {
@@ -404,6 +532,10 @@ export class MasterDataImportPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   protected readonly t = this.preferences.t;
+  protected readonly source: ImportSource =
+    this.route.snapshot.data['source'] === 'stock' ? 'stock' : 'master';
+  protected readonly config = sources[this.source];
+  protected readonly salesOrdersRoute = salesOrdersRoute;
   protected readonly accept = importAccept;
   protected readonly kinds = Object.keys(importTemplates) as ImportKind[];
   protected readonly templates = Object.fromEntries(
@@ -414,7 +546,6 @@ export class MasterDataImportPage {
   ) as Record<ImportKind, string>;
   protected readonly templateText = templateText;
   protected readonly kindText = kindText;
-  protected readonly statusText = statusText;
   protected readonly badge = badge;
   protected readonly wide = signal(
     typeof matchMedia === 'function'
@@ -444,7 +575,13 @@ export class MasterDataImportPage {
     () => this.api.grant()?.permissions ?? [],
   );
   protected readonly canApply = computed(() =>
-    this.permissions().includes(importGrants.apply),
+    this.permissions().includes(this.config.grants.apply),
+  );
+  protected readonly scopeQuery = computed(() =>
+    recordScopeQuery(this.api.grant()),
+  );
+  protected readonly orderLabels = signal<ReadonlyMap<string, string>>(
+    new Map(),
   );
   private readonly current = computed(() => {
     const state = this.loaded();
@@ -475,8 +612,8 @@ export class MasterDataImportPage {
       },
       {
         id: 'apply',
-        label: t('importStepApply'),
-        icon: LucideDatabase,
+        label: t(this.config.apply),
+        icon: this.config.applyIcon,
         state: item?.result ? 'done' : 'open',
         ...(item?.result ? { done: { at: item.result.applied_at } } : {}),
       },
@@ -488,21 +625,22 @@ export class MasterDataImportPage {
     if (!item) return [];
     const t = this.t();
     const report = item.result ?? item.check;
-    const statuses: RowStatus[] = item.result
-      ? ['created', 'updated', 'unchanged', 'error']
+    const statuses: readonly RowStatus[] = item.result
+      ? this.config.results
       : ['new', 'changed', 'unchanged', 'error'];
+    const count = (status: RowStatus) => report.counts[status] ?? 0;
     return [
       {
         id: 'all' as Filter,
         label: t('importAll'),
-        count: statuses.reduce((sum, status) => sum + report.counts[status], 0),
+        count: statuses.reduce((sum, status) => sum + count(status), 0),
       },
       ...statuses
-        .filter((status) => report.counts[status] > 0)
+        .filter((status) => count(status) > 0)
         .map((status) => ({
           id: status as Filter,
-          label: t(statusText[status]),
-          count: report.counts[status],
+          label: this.statusLabel(status),
+          count: count(status),
         })),
     ];
   });
@@ -533,7 +671,7 @@ export class MasterDataImportPage {
   protected readonly applyNote = computed((): Message | null => {
     const item = this.current();
     if (!item) return null;
-    if (this.writable(item) === 0) return 'importNothing';
+    if (this.writable(item) === 0) return this.config.nothing;
     if (!this.canApply()) return 'importNoApply';
     return item.check.counts.error ? 'importErrorsSkipped' : null;
   });
@@ -545,12 +683,13 @@ export class MasterDataImportPage {
       this.api.scopedContext();
       this.reloads();
       const id = this.id();
-      const canCheck = this.permissions().includes(importGrants.check);
+      const canCheck = this.permissions().includes(this.config.grants.check);
       untracked(() => {
         this.applyError.set(null);
         this.uploadError.set(null);
         this.filter.set('all');
         this.all.set(false);
+        this.orderLabels.set(new Map());
         if (!canCheck || !this.api.credentialStillCurrent()) {
           this.controller?.abort();
           this.loaded.set({ kind: 'denied' });
@@ -571,11 +710,16 @@ export class MasterDataImportPage {
         const controller = new AbortController();
         this.controller = controller;
         this.loaded.set({ kind: 'loading' });
-        void readImport(id, this.api.requestHeaders(), controller.signal).then(
-          (read) => {
-            if (!controller.signal.aborted) this.loaded.set(read);
-          },
-        );
+        void readImport(
+          id,
+          this.api.requestHeaders(),
+          controller.signal,
+          this.source,
+        ).then((read) => {
+          if (controller.signal.aborted) return;
+          this.loaded.set(read);
+          if (read.kind === 'ok') this.label(read.value, controller);
+        });
       });
     });
   }
@@ -608,6 +752,7 @@ export class MasterDataImportPage {
       file,
       this.api.requestHeaders(),
       controller.signal,
+      this.source,
     );
     if (controller.signal.aborted) return;
     this.uploading.set(null);
@@ -617,17 +762,20 @@ export class MasterDataImportPage {
       this.uploadError.set(
         (
           {
-            'too-large': 'importTooLarge',
+            'too-large': this.config.tooLarge,
             type: 'importWrongType',
-            denied: 'importDenied',
+            denied:
+              this.source === 'stock' ? 'stockImportDenied' : 'importDenied',
             unavailable: 'importUploadFailed',
             unreadable: 'importUnreadable',
+            conflict: 'stockNoWarehouse',
           } as const
         )[result.kind],
       );
       return;
     }
     this.loaded.set(result);
+    this.label(result.value, controller);
     this.fresh = result.value.id;
     await this.router.navigate([], {
       relativeTo: this.route,
@@ -638,7 +786,7 @@ export class MasterDataImportPage {
     this.focusReport();
   }
 
-  protected async apply(item: MasterDataImport) {
+  protected async apply(item: SpreadsheetImport) {
     const controller = this.controller;
     if (!controller || this.busy() || !this.canApply()) return;
     this.busy.set(true);
@@ -647,6 +795,7 @@ export class MasterDataImportPage {
       item.id,
       this.api.requestHeaders(),
       controller.signal,
+      this.source,
     );
     if (controller.signal.aborted) return;
     this.busy.set(false);
@@ -661,25 +810,52 @@ export class MasterDataImportPage {
       result.kind === 'denied'
         ? 'importNoApply'
         : result.kind === 'conflict'
-          ? 'importBusy'
+          ? this.source === 'stock'
+            ? 'stockNoWarehouse'
+            : 'importBusy'
           : result.kind === 'missing'
             ? 'importMissing'
             : 'importApplyFailed',
     );
   }
 
-  protected writable(item: MasterDataImport) {
-    return item.check.counts.new + item.check.counts.changed;
+  protected writable(item: SpreadsheetImport) {
+    return (item.check.counts.new ?? 0) + (item.check.counts.changed ?? 0);
   }
 
-  protected applyLabel(item: MasterDataImport) {
-    return this.t()('importApply').replace('{count}', `${this.writable(item)}`);
+  protected applyLabel(item: SpreadsheetImport) {
+    return this.t()(this.config.applyLabel).replace(
+      '{count}',
+      `${this.writable(item)}`,
+    );
   }
 
-  protected stamp(item: MasterDataImport) {
+  // New stock rows set the opening stock.
+  protected statusLabel(status: RowStatus) {
+    return this.t()(
+      this.source === 'stock' && status === 'new'
+        ? 'stockStatusOpening'
+        : statusText[status],
+    );
+  }
+
+  // Order numbers and customers for the orders that give pieces back.
+  private label(item: SpreadsheetImport, controller: AbortController) {
+    if (!item.withdrawals.length) return;
+    void readOrderLabels(
+      item.withdrawals.map((entry) => entry.orderId),
+      this.permissions(),
+      this.api.requestHeaders(),
+      controller.signal,
+    ).then((labels) => {
+      if (!controller.signal.aborted) this.orderLabels.set(labels);
+    });
+  }
+
+  protected stamp(item: SpreadsheetImport) {
     const locale = this.preferences.locale();
     return item.result
-      ? this.t()('importAppliedOn').replace(
+      ? this.t()(this.config.appliedOn).replace(
           '{date}',
           formatInstant(locale, item.result.applied_at),
         )
@@ -691,6 +867,15 @@ export class MasterDataImportPage {
 
   protected ignored(columns: string[]) {
     return this.t()('importIgnored').replace('{columns}', columns.join(', '));
+  }
+
+  protected errorText(error: string, row: ImportRow) {
+    return rowError(
+      error,
+      row.key,
+      this.current()?.kind ?? this.config.kinds[0],
+      this.t(),
+    );
   }
 
   protected changes(row: ImportRow) {

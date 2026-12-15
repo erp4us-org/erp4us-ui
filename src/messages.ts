@@ -58,6 +58,10 @@ import { logsV2De, logsV2En } from './diagnostic-logs-v2-messages';
 import { runtimeV2De, runtimeV2En } from './runtime-v2-messages';
 import { stockCountDe, stockCountEn } from './stock-count-messages';
 import {
+  stockCorrectionDe,
+  stockCorrectionEn,
+} from './stock-correction-messages';
+import {
   articleCommercialDe,
   articleCommercialEn,
 } from './article-commercial-messages';
@@ -72,6 +76,7 @@ const en = {
   ...aiModelsEn,
   ...companyProfileEn,
   ...masterDataImportEn,
+  ...stockCorrectionEn,
   ...administrationEn,
   ...notificationsEn,
   ...purchaseDirectoryEn,
@@ -1509,6 +1514,7 @@ const de: typeof en = {
   ...aiModelsDe,
   ...companyProfileDe,
   ...masterDataImportDe,
+  ...stockCorrectionDe,
   ...administrationDe,
   ...notificationsDe,
   ...purchaseDirectoryDe,
