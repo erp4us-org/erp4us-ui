@@ -22,6 +22,13 @@ import {
   kanbanPoint,
 } from './kanban.mjs';
 import {
+  releaseBody,
+  releasePath,
+  releasesPath,
+  releasesPermission,
+  serviceReleases,
+} from './releases.mjs';
+import {
   effectiveModelStatus,
   initialModelPolicy,
   modelAdmin,
@@ -96,6 +103,7 @@ const modes = [
   'kanban',
   'stock-runs',
   'order-purchasing',
+  'administrator',
   'evidence-disabled',
   'evidence-partial',
   'evidence-outage',
@@ -251,7 +259,9 @@ function initialScenario(mode) {
       ? withPermissions(stockRunPermissions)
       : mode === 'order-purchasing'
         ? withPermissions(orderPurchasingPermissions)
-        : session,
+        : mode === 'administrator'
+          ? { ...session, platform_permissions: [releasesPermission] }
+          : session,
     orderPurchasing: createOrderPurchasingScenario(
       multiLineOrder,
       supplier,
@@ -379,10 +389,15 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         'X-Erp4us-Workspace-Assistant-Contract': 'assistant-v1',
         'X-Erp4us-Workspace-Article-Evidence-Contract': 'article-evidence-v1',
       });
+    if (get && path === releasePath) return reply(releaseBody);
     if (!/^\/v\d+\//.test(path)) return unsupported();
     if (request.headers.authorization !== `Bearer ${token}`)
       return reject(401, 'simulation_sign_in_required');
     if (get && path === '/v1/session') return reply(scenario.session);
+    if (get && path === releasesPath)
+      return scenario.session.platform_permissions?.includes(releasesPermission)
+        ? reply(serviceReleases())
+        : reject(403, 'simulation_denied');
 
     const grant = scenario.session.grants.find(
       ({ tenant_id, organization_id }) =>
