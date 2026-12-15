@@ -247,13 +247,38 @@ export async function receiptIntentAbsent(
       .some((value) => value.trim().toLowerCase() === 'no-store')
   )
     return false;
+  // Before erp4us#646 the owner answered with an empty body; since then
+  // every error carries an RFC 9457 problem with the same status.
   const reader = response.body?.getReader();
   if (!reader) return true;
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let text = '';
   try {
-    return (await reader.read()).done;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      text += decoder.decode(value, { stream: true });
+      if (text.length > 4096) return false;
+    }
+    text += decoder.decode();
+  } catch {
+    return false;
   } finally {
     await reader.cancel().catch(() => {});
     reader.releaseLock();
+  }
+  if (!text) return true;
+  if (
+    !/^application\/problem\+json(?:;|$)/i.test(
+      response.headers.get('Content-Type') ?? '',
+    )
+  )
+    return false;
+  try {
+    const problem: unknown = JSON.parse(text);
+    return object(problem) && problem['status'] === 404;
+  } catch {
+    return false;
   }
 }
 
