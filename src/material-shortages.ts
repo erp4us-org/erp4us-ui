@@ -20,7 +20,7 @@ import {
   LucideListChecks,
   LucideSearch,
 } from '@lucide/angular';
-import { ArticleApi } from './article-api';
+import { ArticleApi, salesOrderRead } from './article-api';
 import { BrowserIdentity } from './browser-identity';
 import { materialPlanRead } from './material-plan-api';
 import {
@@ -42,6 +42,8 @@ import { PurchaseSupply } from './purchase-supply';
 import { ShortagePaths } from './shortage-paths';
 import { supplierQuoteRead } from './supplier-quote-api';
 import { Feedback, PageHeading } from './ui';
+import { purchaseProcess } from './process-stages';
+import { ProcessStrip } from './process-strip';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
 type RequestState = { kind: 'busy' } | ShortageResult;
@@ -82,6 +84,7 @@ const partialNotices: Record<
     LucideListChecks,
     LucideSearch,
     PageHeading,
+    ProcessStrip,
     PurchaseSupply,
     ReactiveFormsModule,
     RouterLink,
@@ -270,6 +273,25 @@ export class MaterialShortages {
       : state
         ? notices[state.kind]
         : null;
+  });
+  // The need step of the purchase; it serves the Sales order it was planned for.
+  readonly stages = computed(() =>
+    purchaseProcess(this.t(), {
+      need: { state: this.active()?.selection ? 'current' : undefined },
+    }),
+  );
+  readonly salesOrder = computed(() => {
+    const selection = this.active()?.selection;
+    const scope = this.reservationScope();
+    return selection &&
+      scope &&
+      this.api.grant()?.permissions.includes(salesOrderRead)
+      ? {
+          label: this.t()('processBackToOrder'),
+          route: [salesOrdersRoute, selection.order],
+          queryParams: scope,
+        }
+      : undefined;
   });
   readonly sourceLink = computed(() => {
     const selection = this.active()?.selection;
