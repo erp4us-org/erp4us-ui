@@ -334,6 +334,7 @@ function decodeOrder(value: unknown, orderNumber?: string | null) {
           cancelledAt: cancellation['cancelled_at'] as string,
         }
       : null,
+    reductions: decodeReductions(value['reductions']),
     orderNumber,
     revision:
       typeof revision === 'number' &&
@@ -362,6 +363,62 @@ function decodeOrder(value: unknown, orderNumber?: string | null) {
           }
         : null,
   };
+}
+
+/** One cancelled open rest (erp4us#710): when, by whom, why and each
+ * line's quantity before and after. A line reduced to nothing it shipped
+ * leaves the order. */
+export interface OrderReduction {
+  reason: string;
+  reducedAt: string;
+  reducedBy: string;
+  lines: { lineId: string; from: string; to: string; unit: LineUnit }[];
+}
+
+function decodeReductions(value: unknown): OrderReduction[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 50).flatMap((entry: unknown) => {
+    if (
+      !isObject(entry) ||
+      typeof entry['reason'] !== 'string' ||
+      !entry['reason'] ||
+      !isInstant(entry['reduced_at']) ||
+      typeof entry['reduced_by'] !== 'string' ||
+      !Array.isArray(entry['lines'])
+    )
+      return [];
+    const lines = entry['lines'].flatMap((line: unknown) => {
+      if (!isObject(line)) return [];
+      const { from, to, line_id: lineId } = line;
+      if (typeof lineId !== 'string' || !isArticleId(lineId)) return [];
+      const unit = isObject(from) ? from['unit'] : null;
+      return isObject(from) &&
+        isObject(to) &&
+        (unit === 'EA' || unit === 'H') &&
+        to['unit'] === unit &&
+        typeof from['value'] === 'string' &&
+        typeof to['value'] === 'string'
+        ? [
+            {
+              lineId,
+              from: from['value'],
+              to: to['value'],
+              unit: unit as LineUnit,
+            },
+          ]
+        : [];
+    });
+    return lines.length
+      ? [
+          {
+            reason: entry['reason'],
+            reducedAt: entry['reduced_at'],
+            reducedBy: entry['reduced_by'],
+            lines,
+          },
+        ]
+      : [];
+  });
 }
 
 /** The owner's order snapshot as a command response returns it. */

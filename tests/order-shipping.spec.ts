@@ -91,6 +91,38 @@ const inventoryView = (ready: [string, string], shipped: [string, string]) => ({
   ],
   shipments: [],
 });
+// The customer keeps the shipped module; the rest is cancelled (erp4us#710).
+const reducedOrder = {
+  ...baseOrder,
+  revision: 3,
+  lines: [salesLine(lineIds[0], 'NM-1000', 'Linear module', '1')],
+  subtotal: eur('100.00'),
+  total: eur('100.00'),
+  fulfillment: {
+    ...partly,
+    status: 'shipped',
+    lines: [
+      {
+        line_id: lineIds[0],
+        ordered: ea('1'),
+        shipped: ea('1'),
+        open: ea('0'),
+      },
+    ],
+  },
+  reductions: [
+    {
+      reason: 'The customer keeps what was delivered.',
+      reduced_at: '2026-12-15T09:00:00Z',
+      reduced_by: '00000000-0000-4000-8000-000000000699',
+      revision: 3,
+      lines: [
+        { line_id: lineIds[0], from: ea('4'), to: ea('1') },
+        { line_id: lineIds[1], from: ea('2'), to: ea('0') },
+      ],
+    },
+  ],
+};
 const reader = ['sales.order.read'];
 const shipper = [
   'sales.order.read',
@@ -120,6 +152,8 @@ async function serve(
     posts: [] as Record<string, unknown>[],
     answers: [] as ((route: Route) => Promise<void>)[],
     notes: [] as ((route: Route) => Promise<void>)[],
+    reduced: null as Record<string, unknown> | null,
+    remainderPosts: [] as Record<string, unknown>[],
   };
   const unexpected = await openFixtureWorkspace(
     page,
@@ -131,15 +165,24 @@ async function serve(
       if (method === 'GET' && path === '/v1/sales/order-directory') {
         state.orderReads += 1;
         const order =
-          state.fulfillment === undefined
+          state.reduced ??
+          (state.fulfillment === undefined
             ? baseOrder
-            : { ...baseOrder, fulfillment: state.fulfillment };
+            : { ...baseOrder, fulfillment: state.fulfillment });
         return route.fulfill({
           json: {
             items: [{ order_number: 'SO-00000601', order }],
             next_after: null,
           },
         });
+      }
+      if (
+        method === 'POST' &&
+        path === `/v1/sales/orders/${orderId}/remainder-cancellation`
+      ) {
+        state.remainderPosts.push(route.request().postDataJSON());
+        state.reduced = reducedOrder;
+        return route.fulfill({ json: reducedOrder });
       }
       const shipments = `/v1/inventory/sales-orders/${orderId}/shipments`;
       if (method === 'GET' && path === shipments) {
@@ -362,4 +405,64 @@ test('fixture: a fulfillment that contradicts its quantities is not shown', asyn
   await expect(main).toContainText('Sales could not verify this order');
   await expect(main).not.toContainText('DN-00000007');
   expect(unexpected).toEqual([]);
+});
+
+test('fixture: the open rest of a partly shipped order is cancelled with a reason', async ({
+  page,
+  baseURL,
+}) => {
+  const { state, unexpected } = await serve(page, baseURL, shipper, {
+    fulfillment: partly,
+  });
+  await visit(page, detail);
+  const tasks = page.locator('#sales-order-tasks');
+  await expect(tasks.getByRole('link', { name: /Cancel rest/ })).toBeVisible();
+  await page
+    .locator('#sales-order-facts')
+    .getByRole('button', { name: 'Cancel the rest' })
+    .click();
+  const form = page.locator('#sales-order-remainder');
+  await expect(form.getByRole('row', { name: /Linear module/ })).toContainText(
+    /4\sEA\s*1\sEA\s*3\sEA/,
+  );
+  await expect(form.getByLabel('New quantity: Linear module')).toHaveValue('1');
+  await form.getByRole('button', { name: 'Cancel the rest' }).click();
+  await expect(
+    page.getByText('Enter a reason of up to 500 characters.'),
+  ).toBeVisible();
+  await form
+    .getByLabel('Reason')
+    .fill('The customer keeps what was delivered.');
+  await form.getByRole('button', { name: 'Cancel the rest' }).click();
+  await expect(page.getByRole('heading', { name: 'Reductions' })).toBeVisible();
+  // Every line goes to what shipped: Sales gets no line list.
+  expect(state.remainderPosts).toHaveLength(1);
+  expect(state.remainderPosts[0]).toMatchObject({
+    expected_revision: 2,
+    reason: 'The customer keeps what was delivered.',
+  });
+  expect(state.remainderPosts[0]).not.toHaveProperty('lines');
+  await expect(page.locator('#sales-order-facts')).toContainText(
+    /Linear module\s*4\sEA → 1\sEA\s*Removed line\s*2\sEA → 0\sEA/,
+  );
+  // Nothing is open any more: the button goes and the flow reads reduced.
+  await expect(
+    page.getByRole('button', { name: 'Cancel the rest' }),
+  ).toHaveCount(0);
+  await expect(
+    page
+      .getByRole('link', { name: /Order · Reduced/ })
+      .or(page.getByText('Reduced', { exact: true }))
+      .first(),
+  ).toBeVisible();
+  const axe = await new AxeBuilder({ page })
+    .include('#sales-order-facts')
+    .analyze();
+  expect(axe.violations).toEqual([]);
+  // The single remaining line reads its reservation; nothing else is called.
+  expect(
+    unexpected.filter(
+      (call) => !call.startsWith('GET /v1/inventory/reservations/'),
+    ),
+  ).toEqual([]);
 });

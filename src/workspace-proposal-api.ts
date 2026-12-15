@@ -14,11 +14,19 @@ export type ProposalCommand =
   | 'shipment'
   | 'master_data_import'
   | 'stock_correction'
-  | 'stock_import';
+  | 'stock_import'
+  | 'order_remainder_cancellation';
 export type ProposalStatus =
   'pending' | 'expired' | 'confirming' | 'confirmed' | 'rejected' | 'cancelled';
 export type ProposalFact =
-  'sku' | 'name' | 'quantity' | 'ready' | 'open' | 'unitPrice' | 'net';
+  | 'sku'
+  | 'name'
+  | 'quantity'
+  | 'keeps'
+  | 'ready'
+  | 'open'
+  | 'unitPrice'
+  | 'net';
 export type ProposalLine = { fact: ProposalFact; value: string }[];
 export type ProposalParty = { role: 'customer' | 'supplier'; text: string };
 export type ProposalGroup = {
@@ -74,6 +82,7 @@ const commands: readonly ProposalCommand[] = [
   'master_data_import',
   'stock_correction',
   'stock_import',
+  'order_remainder_cancellation',
 ];
 const statuses: readonly ProposalStatus[] = [
   'pending',
@@ -141,6 +150,8 @@ function line(value: unknown): ProposalLine | null {
   add('sku', text(value['sku'], 64));
   add('name', text(value['name']));
   add('quantity', quantity(value['quantity'] ?? value['ordered']));
+  // A cancelled rest: each line keeps what shipped (erp4us#710).
+  add('keeps', quantity(value['shipped']));
   add('ready', quantity(value['ready']));
   add('open', quantity(value['open'] ?? value['outstanding']));
   add('unitPrice', amount(value['unit_price']));
@@ -267,6 +278,8 @@ function outcome(command: ProposalCommand, body: unknown): ProposalOutcome {
         text: text(value['order_number'], 64),
         link: page('/sales/orders', value['id']),
       };
+    case 'order_remainder_cancellation':
+      return { text: null, link: page('/sales/orders', value['id']) };
     case 'purchase_order_drafts':
     case 'shipment':
       return {

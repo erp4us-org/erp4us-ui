@@ -30,6 +30,8 @@ export interface ProcessStage {
   readonly route?: readonly string[];
   readonly queryParams?: Params;
   readonly state?: StageState;
+  // A short qualifier under the label, e.g. "Reduced".
+  readonly note?: string;
 }
 
 export interface ProcessParent {
@@ -137,7 +139,14 @@ const stateText: Record<StageState, Message> = {
           }
         }
       </span>
-      <span class="caption">{{ stage.label }}</span>
+      <span class="caption"
+        >{{ stage.label }}
+        @if (stage.note) {
+          <span class="block text-xs font-normal text-muted-foreground">{{
+            stage.note
+          }}</span>
+        }
+      </span>
       @if (stateName(stage); as state) {
         <span class="sr-only"> · {{ state }}</span>
       }
@@ -342,6 +351,7 @@ export class ProcessStrip {
     const { here, states } = this.texts();
     return [
       stage.label,
+      stage.note ?? null,
       stage.id === this.current() ? here : null,
       stage.state ? states[stage.state] : null,
     ]
