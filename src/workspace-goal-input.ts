@@ -25,6 +25,7 @@ import {
   LucideArrowRight,
   LucideBuilding,
   LucideCornerDownLeft,
+  LucideFileText,
   LucideFilter,
   LucidePackage,
   LucideRotateCcw,
@@ -51,6 +52,13 @@ import type { Message } from './messages';
 import { PageSearch } from './page-search';
 import { Preferences } from './preferences';
 import { recordLinkScope, recordScopeQuery } from './record-links';
+import {
+  readRecordHits,
+  recordNumberQuery,
+  recordNumberTitles,
+  type RecordHit,
+} from './record-number-search';
+import { quotationGrants } from './sales-quotation-api';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { WorkspaceArticleEvidence } from './workspace-article-evidence';
 import { WorkspaceAssistant } from './workspace-assistant';
@@ -122,7 +130,7 @@ const clarifications = {
 type Clarification = (typeof clarifications)[MissingWorkspaceField];
 interface SearchItem {
   index: number;
-  kind: 'page' | 'article' | 'partner' | 'action' | 'ask';
+  kind: 'page' | 'article' | 'partner' | 'record' | 'action' | 'ask';
   title: string;
   detail?: string;
   article?: CatalogArticle;
@@ -166,6 +174,7 @@ function requestedArticleTerm(text: string) {
     LucideArrowRight,
     LucideBuilding,
     LucideCornerDownLeft,
+    LucideFileText,
     LucideFilter,
     LucidePackage,
     LucideRotateCcw,
@@ -409,6 +418,9 @@ function requestedArticleTerm(text: string) {
                           }
                           @case ('partner') {
                             <svg lucideBuilding></svg>
+                          }
+                          @case ('record') {
+                            <svg lucideFileText></svg>
                           }
                           @case ('ask') {
                             <svg lucideSparkles></svg>
@@ -863,6 +875,8 @@ export class WorkspaceGoalInput {
     articlesMore: boolean;
     partners: PartnerReference[];
     partnersMore: boolean;
+    records: RecordHit[];
+    recordsMore: boolean;
   } | null>(null);
   private liveTimer?: ReturnType<typeof setTimeout>;
   private liveRequest?: AbortController;
@@ -932,6 +946,20 @@ export class WorkspaceGoalInput {
         },
       ]);
     if (live && live.query === text) {
+      const [record] = live.records;
+      if (record)
+        add(
+          'records',
+          t(recordNumberTitles[record.kind]),
+          live.records.map((hit) => ({
+            kind: 'record',
+            title: hit.number,
+            detail: hit.detail,
+            route: hit.route,
+            query: hit.query,
+          })),
+          live.recordsMore,
+        );
       add(
         'articles',
         t('products'),
@@ -962,9 +990,11 @@ export class WorkspaceGoalInput {
     add(
       'actions',
       t('searchActions'),
-      (this.pageScoped() && !text ? [] : this.availableExamples())
-        .slice(0, text ? 4 : 6)
-        .map(([, message]) => ({ kind: 'action', title: t(message) })),
+      (this.pageScoped() && !text) || recordNumberQuery(text)
+        ? []
+        : this.availableExamples()
+            .slice(0, text ? 4 : 6)
+            .map(([, message]) => ({ kind: 'action', title: t(message) })),
     );
     // The opt-in evidence preview shares the conversation view.
     const askable = this.assistantEnabled()
@@ -1418,6 +1448,11 @@ export class WorkspaceGoalInput {
   private scheduleLive() {
     this.stopLive();
     const text = this.input.value.trim();
+    // Business numbers find their records even when they also name a goal.
+    if (recordNumberQuery(text) && !this.expanded()) {
+      this.liveTimer = setTimeout(() => void this.readLive(text), 220);
+      return;
+    }
     const query =
       parseWorkspaceGoal(text) ||
       missingWorkspaceField(text) ||
@@ -1437,6 +1472,38 @@ export class WorkspaceGoalInput {
     this.liveRequest = request;
     const context = this.api.scopedContext();
     const headers = this.api.requestHeaders();
+    const number = recordNumberQuery(query);
+    if (number) {
+      const records = await readRecordHits(
+        number,
+        {
+          quotation:
+            this.api.grant()?.permissions.includes(quotationGrants.read) ??
+            false,
+          'sales-order': this.api.canReadSales(),
+          'purchase-order': this.api.canReadPurchaseOrders(),
+        },
+        recordScopeQuery(this.api.grant()) ?? {},
+        headers,
+        request.signal,
+      ).catch(() => ({ items: [], more: false }));
+      if (
+        request.signal.aborted ||
+        context !== this.api.scopedContext() ||
+        !this.api.credentialStillCurrent()
+      )
+        return;
+      this.live.set({
+        query,
+        articles: [],
+        articlesMore: false,
+        partners: [],
+        partnersMore: false,
+        records: records.items,
+        recordsMore: records.more,
+      });
+      return;
+    }
     const [articles, partners] = await Promise.all([
       this.api.canSearchArticles()
         ? readArticleCatalog(
@@ -1471,6 +1538,8 @@ export class WorkspaceGoalInput {
       articlesMore: articleItems.length > 4,
       partners: partnerItems.slice(0, 4),
       partnersMore: partnerItems.length > 4,
+      records: [],
+      recordsMore: false,
     });
   }
 
