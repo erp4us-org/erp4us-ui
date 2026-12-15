@@ -36,6 +36,20 @@ export const measuredEn = {
   measuredRoundedUp:
     'Rounded up to the next input increment; the exact quotient is smaller.',
   measuredExact: 'Exact multiple of the input increment.',
+  measuredYieldSet: 'Set planned yield',
+  measuredYieldLabel: 'Planned yield (good output per gross input, 0 to 1)',
+  measuredYieldPermanent:
+    'The planned yield is permanent for this definition revision. To change it later, release a new revision.',
+  measuredYieldSaving: 'Saving the planned yield…',
+  measuredYieldSaved: 'Planned yield saved. Preview the gross input again.',
+  measuredYieldInvalid:
+    'Enter a decimal greater than 0 and at most 1 with up to six decimal places, for example 0.7.',
+  measuredYieldConflict:
+    'A different planned yield is already set for this definition.',
+  measuredYieldRejected:
+    'Manufacturing rejected the yield: the definition needs exactly one direct input.',
+  measuredYieldDenied:
+    'Setting the planned yield requires the release permission.',
 };
 
 export const measuredDe: Record<keyof typeof measuredEn, string> = {
@@ -76,4 +90,19 @@ export const measuredDe: Record<keyof typeof measuredEn, string> = {
   measuredRoundedUp:
     'Auf das nächste Einsatzinkrement aufgerundet; der exakte Quotient ist kleiner.',
   measuredExact: 'Genaues Vielfaches des Einsatzinkrements.',
+  measuredYieldSet: 'Geplante Ausbeute festlegen',
+  measuredYieldLabel: 'Geplante Ausbeute (Gutmenge je Bruttoeinsatz, 0 bis 1)',
+  measuredYieldPermanent:
+    'Die geplante Ausbeute ist für diese Definitionsrevision dauerhaft. Für eine Änderung geben Sie später eine neue Revision frei.',
+  measuredYieldSaving: 'Geplante Ausbeute wird gespeichert…',
+  measuredYieldSaved:
+    'Geplante Ausbeute gespeichert. Berechnen Sie den Bruttoeinsatz erneut.',
+  measuredYieldInvalid:
+    'Geben Sie eine Dezimalzahl größer 0 und höchstens 1 mit bis zu sechs Nachkommastellen ein, zum Beispiel 0.7.',
+  measuredYieldConflict:
+    'Für diese Definition ist bereits eine andere geplante Ausbeute festgelegt.',
+  measuredYieldRejected:
+    'Die Fertigung hat die Ausbeute abgelehnt: Die Definition braucht genau einen direkten Einsatz.',
+  measuredYieldDenied:
+    'Zum Festlegen der geplanten Ausbeute ist die Freigabeberechtigung nötig.',
 };

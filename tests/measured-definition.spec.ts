@@ -176,3 +176,92 @@ test('fixture: without the measured read grant the panel is absent', async ({
   ).toBeVisible();
   await expect(panel).toHaveCount(0);
 });
+
+test('fixture: a missing planned yield is set explicitly once and then used by the preview', async ({
+  page,
+  baseURL,
+}) => {
+  const writes: unknown[] = [];
+  let stored: string | null = null;
+  const { panel } = await open(
+    page,
+    baseURL,
+    ['manufacturing.measured-run.read', 'manufacturing.measured-run.release'],
+    (route, url) => {
+      const method = route.request().method();
+      if (method === 'GET') return route.fulfill({ json: definition });
+      if (method === 'PUT' && url.pathname === `${path}/planned-yield`) {
+        const body = route.request().postDataJSON();
+        writes.push(body);
+        if (writes.length === 1) return route.fulfill({ status: 503 });
+        stored = body.planned_yield;
+        return route.fulfill({ status: 201, json: body });
+      }
+      if (!stored) return route.fulfill({ status: 409 });
+      return route.fulfill({
+        json: {
+          definition_sku: 'NM-GRANULATE',
+          definition_revision: 'R1',
+          planned_yield: stored,
+          target_output: { value: '70', unit: 'KG' },
+          input: definition.materials[0],
+          gross_input: { value: '100', unit: 'KG' },
+          rounded_up: false,
+        },
+      });
+    },
+  );
+  await panel.getByLabel('Good output SKU').fill('NM-GRANULATE');
+  await panel.getByLabel('Definition revision').fill('R1');
+  await panel.getByRole('button', { name: 'Read definition' }).click();
+  await panel.getByLabel('Target good output (kg)').fill('70');
+  const preview = panel.getByRole('button', { name: 'Preview gross input' });
+  await preview.click();
+  await expect(panel).toContainText('has no planned yield');
+
+  const yieldInput = panel.getByLabel(/^Planned yield/);
+  await expect(yieldInput).toHaveAccessibleDescription(
+    /permanent for this definition revision/,
+  );
+  await yieldInput.fill('70%');
+  const save = panel.getByRole('button', { name: 'Set planned yield' });
+  await save.click();
+  await expect(panel).toContainText('Enter a decimal greater than 0');
+  expect(writes).toEqual([]);
+
+  await yieldInput.fill('0.7');
+  await save.click();
+  await expect(panel).toContainText('Manufacturing could not be reached');
+  await save.click();
+  await expect(panel).toContainText('Planned yield saved.');
+  expect(writes).toEqual([{ planned_yield: '0.7' }, { planned_yield: '0.7' }]);
+  await expect(save).toHaveCount(0);
+
+  await preview.click();
+  await expect(panel).toContainText('100 kg');
+  await expect(panel).toContainText('Exact multiple of the input increment.');
+});
+
+test('fixture: without the release grant no planned yield is offered', async ({
+  page,
+  baseURL,
+}) => {
+  const { panel } = await open(
+    page,
+    baseURL,
+    ['manufacturing.measured-run.read'],
+    (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({ json: definition })
+        : route.fulfill({ status: 409 }),
+  );
+  await panel.getByLabel('Good output SKU').fill('NM-GRANULATE');
+  await panel.getByLabel('Definition revision').fill('R1');
+  await panel.getByRole('button', { name: 'Read definition' }).click();
+  await panel.getByLabel('Target good output (kg)').fill('70');
+  await panel.getByRole('button', { name: 'Preview gross input' }).click();
+  await expect(panel).toContainText('has no planned yield');
+  await expect(
+    panel.getByRole('button', { name: 'Set planned yield' }),
+  ).toHaveCount(0);
+});

@@ -272,3 +272,68 @@ export function previewMeasuredRequirement(
     { target_output: { value: target, unit: 'KG' } },
   );
 }
+
+export const measuredReleaseGrant = 'manufacturing.measured-run.release';
+export const plannedYield = yieldValue;
+
+export type YieldWrite =
+  | { kind: 'ok'; value: string }
+  | {
+      kind:
+        | 'conflict'
+        | 'rejected'
+        | 'missing'
+        | 'denied'
+        | 'unverified'
+        | 'unavailable';
+    };
+
+/** Sets the immutable planning allowance; an identical replay is accepted. */
+export async function setPlannedYield(
+  definition: MeasuredDefinition,
+  value: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<YieldWrite> {
+  if (!yieldValue.test(value)) return { kind: 'rejected' };
+  try {
+    const response = await fetch(
+      `${definitionPath(definition.sku, definition.revision)}/planned-yield`,
+      {
+        method: 'PUT',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ planned_yield: value }),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+        cache: 'no-store',
+        credentials: 'omit',
+        redirect: 'error',
+      },
+    );
+    if (response.status === 200 || response.status === 201) {
+      const body = object(await readBoundedJson(response, 4096));
+      return body &&
+        exact(body, ['planned_yield']) &&
+        body['planned_yield'] === value
+        ? { kind: 'ok', value }
+        : { kind: 'unverified' };
+    }
+    await response.body?.cancel();
+    switch (response.status) {
+      case 409:
+        return { kind: 'conflict' };
+      case 400:
+      case 413:
+      case 415:
+      case 422:
+        return { kind: 'rejected' };
+      case 404:
+        return { kind: 'missing' };
+      case 401:
+      case 403:
+        return { kind: 'denied' };
+    }
+  } catch {
+    // The outcome is unknown; an identical retry is safe.
+  }
+  return { kind: 'unavailable' };
+}

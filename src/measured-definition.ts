@@ -14,11 +14,14 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { LucideCalculator, LucideSearch } from '@lucide/angular';
+import { LucideCalculator, LucideSave, LucideSearch } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
   kgValue,
   measuredReadGrant,
+  measuredReleaseGrant,
+  plannedYield,
+  setPlannedYield,
   measuredRevision,
   measuredSku,
   previewMeasuredRequirement,
@@ -57,6 +60,7 @@ const roles = {
   imports: [
     Feedback,
     LucideCalculator,
+    LucideSave,
     LucideSearch,
     ReactiveFormsModule,
     TableScroll,
@@ -166,6 +170,41 @@ const roles = {
             </dd>
           </dl>
         }
+        @if (canSetYield()) {
+          <form
+            class="measured-form"
+            (submit)="$event.preventDefault(); saveYield()"
+          >
+            <div>
+              <label for="measured-yield">{{
+                t()('measuredYieldLabel')
+              }}</label>
+              <input
+                id="measured-yield"
+                [formControl]="yieldInput"
+                inputmode="decimal"
+                autocomplete="off"
+                maxlength="8"
+                aria-describedby="measured-yield-permanent"
+              />
+            </div>
+            <button type="submit" class="primary" [disabled]="busy()">
+              <svg lucideSave aria-hidden="true"></svg
+              >{{ t()('measuredYieldSet') }}
+            </button>
+            <p id="measured-yield-permanent">
+              {{ t()('measuredYieldPermanent') }}
+            </p>
+          </form>
+        }
+        <erp-feedback
+          [tone]="
+            yieldMessage() === 'measuredYieldSaved'
+              ? 'success'
+              : tone(yieldMessage())
+          "
+          [message]="text(yieldMessage())"
+        />
       }
     </section>
   `,
@@ -209,10 +248,21 @@ export class MeasuredDefinitionPanel {
   protected readonly requirement = signal<MeasuredRequirement | null>(null);
   protected readonly definitionMessage = signal<Message | null>(null);
   protected readonly previewMessage = signal<Message | null>(null);
+  protected readonly yieldMessage = signal<Message | null>(null);
+  protected readonly yieldInput = new FormControl('', { nonNullable: true });
   protected readonly busy = computed(
     () =>
       this.definitionMessage() === 'measuredLoading' ||
-      this.previewMessage() === 'measuredPreviewLoading',
+      this.previewMessage() === 'measuredPreviewLoading' ||
+      this.yieldMessage() === 'measuredYieldSaving',
+  );
+  // Offered only after the owner reported no yield, for exactly one input.
+  protected readonly canSetYield = computed(
+    () =>
+      this.previewMessage() === 'measuredNoYield' &&
+      (this.definition()?.materials.filter((pin) => pin.role === 'input')
+        .length ?? 0) === 1 &&
+      (this.api.grant()?.permissions.includes(measuredReleaseGrant) ?? false),
   );
   private lifetime = new AbortController();
 
@@ -226,6 +276,7 @@ export class MeasuredDefinitionPanel {
       this.definition.set(null);
       this.requirement.set(null);
       this.previewMessage.set(null);
+      this.yieldMessage.set(null);
     });
     this.target.valueChanges
       .pipe(takeUntilDestroyed())
@@ -287,6 +338,7 @@ export class MeasuredDefinitionPanel {
       return;
     }
     const signal = this.lifetime.signal;
+    this.yieldMessage.set(null);
     this.previewMessage.set('measuredPreviewLoading');
     const result = await previewMeasuredRequirement(
       definition,
@@ -304,6 +356,41 @@ export class MeasuredDefinitionPanel {
     }
   }
 
+  protected async saveYield() {
+    const definition = this.definition();
+    if (this.busy() || !definition || !this.canSetYield()) return;
+    const value = this.yieldInput.value.trim();
+    if (!plannedYield.test(value)) {
+      this.yieldMessage.set('measuredYieldInvalid');
+      return;
+    }
+    const signal = this.lifetime.signal;
+    this.yieldMessage.set('measuredYieldSaving');
+    const result = await setPlannedYield(
+      definition,
+      value,
+      this.api.requestHeaders(),
+      signal,
+    );
+    if (signal.aborted) return;
+    if (result.kind === 'ok') {
+      // The preview reads the owner's stored yield; nothing is assumed here.
+      this.previewMessage.set(null);
+      this.yieldInput.reset();
+      this.yieldMessage.set('measuredYieldSaved');
+      return;
+    }
+    this.yieldMessage.set(
+      result.kind === 'conflict'
+        ? 'measuredYieldConflict'
+        : result.kind === 'rejected'
+          ? 'measuredYieldRejected'
+          : result.kind === 'denied'
+            ? 'measuredYieldDenied'
+            : failures[result.kind],
+    );
+  }
+
   private allowed() {
     return this.api.grant()?.permissions.includes(measuredReadGrant) ?? false;
   }
@@ -315,5 +402,6 @@ export class MeasuredDefinitionPanel {
     this.requirement.set(null);
     this.definitionMessage.set(null);
     this.previewMessage.set(null);
+    this.yieldMessage.set(null);
   }
 }
