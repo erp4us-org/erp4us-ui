@@ -322,6 +322,9 @@ function decodeOrder(value: unknown, orderNumber?: string | null) {
   };
 }
 
+/** The owner's order snapshot as a command response returns it. */
+export const decodeSalesOrder = decodeOrder;
+
 export function decodeSalesRow(
   value: unknown,
   orderNumber: string | null | undefined,

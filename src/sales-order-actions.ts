@@ -1,0 +1,381 @@
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
+import { FormControl, FormRecord, ReactiveFormsModule } from '@angular/forms';
+import { LucideBan, LucidePencilLine, LucideSave } from '@lucide/angular';
+import { ArticleApi } from './article-api';
+import type { Message } from './messages';
+import { Preferences } from './preferences';
+import {
+  cancelSalesOrder,
+  changeSalesOrder,
+  salesOrderCancelGrant,
+  salesOrderChangeGrant,
+  type OrderChange,
+  type OrderCommandResult,
+} from './sales-order-command-api';
+import { Feedback } from './ui';
+
+export type ActionOrder = {
+  id: string;
+  revision: number;
+  status: 'draft' | 'confirmed';
+  deliveryDate: string | null;
+  lines: { id: string; sku: string; name: string | null; pieces: string }[];
+};
+
+const failures = {
+  denied: 'salesOrderCommandDenied',
+  missing: 'salesOrderMissing',
+  stale: 'salesOrderCommandStale',
+  refused: 'salesOrderCommandRefused',
+  invalid: 'salesOrderCommandInvalid',
+  unavailable: 'salesOrderCommandUnknown',
+} as const satisfies Record<
+  Exclude<OrderCommandResult['kind'], 'saved'>,
+  Message
+>;
+const piecesPattern = /^(?:[1-9]\d{0,2}|1000)$/;
+const maxReason = 500;
+
+// Change (delivery date, quantities, removed lines) or cancel a draft or
+// confirmed order. Sales decides whether the order may still change; the
+// page reads the order again after every saved command.
+@Component({
+  selector: 'erp-sales-order-actions',
+  imports: [
+    Feedback,
+    LucideBan,
+    LucidePencilLine,
+    LucideSave,
+    ReactiveFormsModule,
+  ],
+  template: `
+    <div class="actions">
+      @if (canChange()) {
+        <button
+          type="button"
+          [attr.aria-expanded]="mode() === 'change'"
+          aria-controls="sales-order-change"
+          [disabled]="busy()"
+          (click)="open('change')"
+        >
+          <svg lucidePencilLine aria-hidden="true"></svg
+          >{{ t()('salesOrderChange') }}
+        </button>
+      }
+      @if (canCancel()) {
+        <button
+          type="button"
+          [attr.aria-expanded]="mode() === 'cancel'"
+          aria-controls="sales-order-cancel"
+          [disabled]="busy()"
+          (click)="open('cancel')"
+        >
+          <svg lucideBan aria-hidden="true"></svg>{{ t()('salesOrderCancel') }}
+        </button>
+      }
+    </div>
+    @if (mode() === 'change') {
+      <form
+        id="sales-order-change"
+        class="command"
+        aria-labelledby="sales-order-change-title"
+        (submit)="$event.preventDefault(); saveChange()"
+      >
+        <h3 id="sales-order-change-title">{{ t()('salesOrderChange') }}</h3>
+        <p id="sales-order-change-help">{{ t()('salesOrderChangeHelp') }}</p>
+        <label>
+          {{ t()('salesDeliveryDate') }}
+          <input type="date" [formControl]="deliveryDate" [min]="today()" />
+        </label>
+        <fieldset>
+          <legend>{{ t()('salesOrderLines') }}</legend>
+          @for (line of order().lines; track line.id; let i = $index) {
+            <div class="line">
+              <label>
+                {{ line.name ?? line.sku }} ·
+                <span class="code">{{ line.sku }}</span>
+                <input
+                  inputmode="numeric"
+                  autocomplete="off"
+                  maxlength="4"
+                  [formControl]="quantities.controls[line.id]"
+                  [attr.aria-label]="
+                    t()('planningPieces') + ' · ' + (line.name ?? line.sku)
+                  "
+                />
+              </label>
+              @if (order().lines.length > 1) {
+                <label class="remove">
+                  <input
+                    type="checkbox"
+                    [formControl]="removed.controls[line.id]"
+                  />
+                  {{ t()('salesOrderRemoveLine') }}
+                </label>
+              }
+            </div>
+          }
+        </fieldset>
+        <button
+          type="submit"
+          class="primary"
+          aria-describedby="sales-order-change-help"
+          [disabled]="busy()"
+        >
+          <svg lucideSave aria-hidden="true"></svg
+          >{{ t()('salesOrderSaveChange') }}
+        </button>
+      </form>
+    }
+    @if (mode() === 'cancel') {
+      <form
+        id="sales-order-cancel"
+        class="command"
+        aria-labelledby="sales-order-cancel-title"
+        (submit)="$event.preventDefault(); cancel()"
+      >
+        <h3 id="sales-order-cancel-title">{{ t()('salesOrderCancel') }}</h3>
+        <p id="sales-order-cancel-help">{{ t()('salesOrderCancelHelp') }}</p>
+        <label>
+          {{ t()('salesCancellationReason') }}
+          <textarea
+            rows="3"
+            [maxlength]="maxReason"
+            [formControl]="reason"
+          ></textarea>
+        </label>
+        <button
+          type="submit"
+          class="danger"
+          aria-describedby="sales-order-cancel-help"
+          [disabled]="busy()"
+        >
+          <svg lucideBan aria-hidden="true"></svg
+          >{{ t()('salesOrderConfirmCancel') }}
+        </button>
+      </form>
+    }
+    <erp-feedback
+      [tone]="message() === 'busy' ? 'neutral' : 'error'"
+      [message]="message() ? t()(message()!) : ''"
+    />
+    @if (message() === 'salesOrderCommandStale') {
+      <button type="button" (click)="saved.emit()">
+        {{ t()('salesRetryOrder') }}
+      </button>
+    }
+  `,
+  styles: `
+    .command {
+      display: grid;
+      gap: var(--space-2);
+      justify-items: start;
+      margin-block-start: var(--space-3);
+    }
+    .command label {
+      display: grid;
+      gap: var(--space-1);
+    }
+    fieldset {
+      display: grid;
+      gap: var(--space-2);
+      border: 1px solid var(--edge);
+      border-radius: var(--radius-sm);
+      padding: var(--space-2) var(--space-3);
+    }
+    .line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-3);
+    }
+    .line .remove {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+    }
+    .code {
+      color: var(--muted);
+    }
+    textarea {
+      inline-size: min(100%, 40rem);
+    }
+  `,
+})
+export class SalesOrderActions {
+  private readonly api = inject(ArticleApi);
+  protected readonly t = inject(Preferences).t;
+  readonly order = input.required<ActionOrder>();
+  /** A command was saved, or the order is stale: read it again. */
+  readonly saved = output();
+  protected readonly maxReason = maxReason;
+  private readonly permissions = computed(
+    () => this.api.grant()?.permissions ?? [],
+  );
+  protected readonly canChange = computed(() =>
+    this.permissions().includes(salesOrderChangeGrant),
+  );
+  protected readonly canCancel = computed(() =>
+    this.permissions().includes(salesOrderCancelGrant),
+  );
+  protected readonly mode = signal<'change' | 'cancel' | null>(null);
+  protected readonly message = signal<Message | null>(null);
+  protected readonly busy = computed(() => this.message() === 'busy');
+  protected readonly deliveryDate = new FormControl('', { nonNullable: true });
+  protected readonly quantities = new FormRecord<FormControl<string>>({});
+  protected readonly removed = new FormRecord<FormControl<boolean>>({});
+  protected readonly reason = new FormControl('', { nonNullable: true });
+  // The local calendar date; Sales checks "not in the past" itself.
+  protected readonly today = signal(
+    new Date().toLocaleDateString('sv-SE'),
+  ).asReadonly();
+  private lifetime = new AbortController();
+  // Reused for a retry of the same command at the same revision.
+  private retry: { key: string; id: string } | null = null;
+
+  constructor() {
+    effect(() => {
+      const order = this.order();
+      this.api.scopedContext();
+      untracked(() => {
+        this.lifetime.abort();
+        this.lifetime = new AbortController();
+        this.retry = null;
+        this.mode.set(null);
+        this.message.set(null);
+        this.reset(order);
+      });
+    });
+    inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+  }
+
+  private reset(order: ActionOrder) {
+    this.deliveryDate.setValue(order.deliveryDate ?? '');
+    for (const name of Object.keys(this.quantities.controls)) {
+      this.quantities.removeControl(name);
+      this.removed.removeControl(name);
+    }
+    for (const line of order.lines) {
+      this.quantities.addControl(
+        line.id,
+        new FormControl(line.pieces, { nonNullable: true }),
+      );
+      this.removed.addControl(
+        line.id,
+        new FormControl(false, { nonNullable: true }),
+      );
+    }
+    this.reason.setValue('');
+  }
+
+  protected open(mode: 'change' | 'cancel') {
+    this.mode.update((current) => (current === mode ? null : mode));
+    this.message.set(null);
+  }
+
+  private commandId(key: string) {
+    if (this.retry?.key !== key) this.retry = { key, id: crypto.randomUUID() };
+    return this.retry.id;
+  }
+
+  protected async saveChange() {
+    if (this.busy()) return;
+    const order = this.order();
+    const date = this.deliveryDate.value;
+    const removed = this.removed.getRawValue();
+    const quantities = this.quantities.getRawValue();
+    const kept = order.lines
+      .filter((line) => !removed[line.id])
+      .map((line) => ({
+        id: line.id,
+        pieces: (quantities[line.id] ?? '').trim(),
+      }));
+    const linesChanged =
+      kept.length !== order.lines.length ||
+      kept.some(
+        (line) =>
+          line.pieces !==
+          order.lines.find((saved) => saved.id === line.id)?.pieces,
+      );
+    // Sales takes the whole line set, so every kept line must be in range
+    // once lines are sent; a date-only change leaves the lines untouched.
+    if (
+      (linesChanged &&
+        (!kept.length ||
+          !kept.every((line) => piecesPattern.test(line.pieces)))) ||
+      (date !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(date))
+    ) {
+      this.message.set('salesOrderChangeInvalid');
+      return;
+    }
+    const change: OrderChange = {
+      ...(date && date !== order.deliveryDate ? { deliveryDate: date } : {}),
+      ...(linesChanged ? { lines: kept } : {}),
+    };
+    if (!change.deliveryDate && !change.lines) {
+      this.message.set('salesOrderChangeNothing');
+      return;
+    }
+    const id = this.commandId(
+      JSON.stringify(['change', order.id, order.revision, change]),
+    );
+    await this.send(() =>
+      changeSalesOrder(
+        order,
+        id,
+        change,
+        this.api.requestHeaders(),
+        this.lifetime.signal,
+      ),
+    );
+  }
+
+  protected async cancel() {
+    if (this.busy()) return;
+    const order = this.order();
+    const reason = this.reason.value.trim();
+    if (!reason || reason.length > maxReason) {
+      this.message.set('salesOrderCancelReasonRequired');
+      return;
+    }
+    const id = this.commandId(
+      JSON.stringify(['cancel', order.id, order.revision, reason]),
+    );
+    await this.send(() =>
+      cancelSalesOrder(
+        order,
+        id,
+        reason,
+        this.api.requestHeaders(),
+        this.lifetime.signal,
+      ),
+    );
+  }
+
+  private async send(command: () => Promise<OrderCommandResult>) {
+    const signal = this.lifetime.signal;
+    this.message.set('busy');
+    const result = await command();
+    if (signal.aborted) return;
+    if (result.kind === 'saved') {
+      this.retry = null;
+      this.message.set(null);
+      this.mode.set(null);
+      this.saved.emit();
+      return;
+    }
+    // A stale or refused command is final for this revision.
+    if (result.kind !== 'unavailable') this.retry = null;
+    this.message.set(failures[result.kind]);
+  }
+}

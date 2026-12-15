@@ -45,6 +45,7 @@ import {
   type SalesOrderKind,
 } from './sales-api';
 import { openPdfBlob } from './owner-pdf';
+import { SalesOrderActions, type ActionOrder } from './sales-order-actions';
 import { TableScroll } from './table-scroll';
 import { Feedback, PageHeading, Section, StatusLabel } from './ui';
 
@@ -67,6 +68,7 @@ type ReadResult =
     RouterLink,
     Section,
     StatusLabel,
+    SalesOrderActions,
     TableScroll,
   ],
   template: `
@@ -165,6 +167,9 @@ type ReadResult =
                 {{ timeFormat().format(timeValue(cancellation.cancelledAt)) }}
               </dd>
             </dl>
+          }
+          @if (actionOrder(); as editable) {
+            <erp-sales-order-actions [order]="editable" (saved)="retryRead()" />
           }
           @if (saved.status !== 'draft') {
             <div class="actions">
@@ -569,6 +574,32 @@ export class SalesOrderDetail {
       : null;
     const shipment = !!this.execution.access()?.salesRead;
     return reservation || shipment ? { reservation, shipment } : null;
+  });
+  // Change and cancel need the owner revision and every line ID; Sales
+  // decides whether the order may still change (nothing shipped).
+  protected readonly actionOrder = computed<ActionOrder | null>(() => {
+    const order = this.order();
+    if (
+      !order ||
+      order.status === 'cancelled' ||
+      order.revision === undefined ||
+      !this.scopeQuery()
+    )
+      return null;
+    const lines = order.lines.flatMap((line) =>
+      line.id
+        ? [{ id: line.id, sku: line.sku, name: line.name, pieces: line.pieces }]
+        : [],
+    );
+    return lines.length === order.lines.length
+      ? {
+          id: order.id,
+          revision: order.revision,
+          status: order.status,
+          deliveryDate: order.deliveryDate,
+          lines,
+        }
+      : null;
   });
   protected readonly parent = computed(() => ({
     label: this.t()('salesOrders'),
