@@ -111,6 +111,15 @@ const version = (record: DocumentFixture, sha: string) => ({
 });
 const sha = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 
+// A record's card opens the preview; the full document is linked from there.
+async function openFromPreview(page: Page, title: string) {
+  await page.getByRole('button', { name: new RegExp(`^${title}`) }).click();
+  await page
+    .getByRole('dialog', { name: title })
+    .getByRole('link', { name: 'Open document' })
+    .click();
+}
+
 async function openDocuments(page: Page) {
   await page
     .getByRole('navigation', { name: 'Modules' })
@@ -300,6 +309,11 @@ test('fixture: an editor changes details after a conflict and links the same fil
           };
           return route.fulfill({ json: current });
         }
+        // The card preview reads the file; a refused grant leaves it closed.
+        case `GET ${path}/versions/1`:
+          return route.fulfill({ json: version(datasheet, 'b'.repeat(64)) });
+        case `POST ${path}/versions/1/download-grants`:
+          return route.fulfill({ status: 404 });
         case `GET ${path}/audit`:
           return route.fulfill({
             json: {
@@ -329,7 +343,7 @@ test('fixture: an editor changes details after a conflict and links the same fil
     },
   );
   await openArticleDocuments(page, motor);
-  await page.getByRole('link', { name: datasheet.title }).click();
+  await openFromPreview(page, datasheet.title);
   await page.getByRole('button', { name: 'Edit details' }).click();
   await page.getByLabel('Description (optional)').fill('Rated at 48 V.');
   await page.getByRole('button', { name: 'Save' }).click();
@@ -561,6 +575,7 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is a d
       { kind: 'sales-quotation', id: quotationId, linked_at: date },
     ],
   };
+  const download = '5b1d2c3e-4f50-4a61-8b72-9c83d4e5f601';
   const lists: Record<string, string>[] = [];
   let evidenceReads = 0;
   const unexpected = await openFixtureWorkspace(
@@ -626,6 +641,25 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is a d
         return route.fulfill({ json: confirmation });
       if (key === `GET ${root}/${confirmation.document_id}/versions`)
         return route.fulfill({ json: [version(confirmation, sha(mail))] });
+      if (key === `GET ${root}/${confirmation.document_id}/versions/1`)
+        return route.fulfill({ json: version(confirmation, sha(mail)) });
+      if (
+        key ===
+        `POST ${root}/${confirmation.document_id}/versions/1/download-grants`
+      )
+        return route.fulfill({
+          status: 201,
+          json: {
+            grant: 'a'.repeat(64),
+            expires_at: '2026-12-10T10:00:00Z',
+            redeem_path: `${root}/downloads/${download}`,
+          },
+        });
+      if (key === `POST ${root}/downloads/${download}`)
+        return route.fulfill({
+          body: mail,
+          headers: { 'X-Document-Sha256': sha(mail) },
+        });
       if (
         key ===
         `GET ${root}/${confirmation.document_id}/versions/1/purchase-orders/${orderId}/mail-evidence`
@@ -656,9 +690,10 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is a d
     .click();
   await page.getByRole('link', { name: number }).click();
   await expect(page.getByRole('heading', { name: number })).toBeVisible();
-  await expect(
-    page.getByRole('link', { name: 'Supplier order confirmation' }),
-  ).toBeVisible();
+  const card = page.getByRole('button', {
+    name: /^Supplier order confirmation/,
+  });
+  await expect(card).toBeVisible();
   expect(lists[0]).toEqual({
     entity_kind: 'purchase-order',
     entity_id: orderId,
@@ -667,7 +702,23 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is a d
   // Without the owner's attach grant the page offers no upload.
   await expect(page.locator('#record-document-files')).toHaveCount(0);
 
-  await page.getByRole('link', { name: 'Supplier order confirmation' }).click();
+  // The card previews the mail: sender and plain text only, never its HTML.
+  await card.click();
+  const preview = page.getByRole('dialog', {
+    name: 'Supplier order confirmation',
+  });
+  await expect(preview.getByText('orders@fix-sup.example')).toBeVisible();
+  await expect(
+    preview.getByText('This e-mail has no plain-text body.', { exact: false }),
+  ).toBeVisible();
+  await expect(page.locator('dialog iframe, dialog script')).toHaveCount(0);
+  await expect(preview.getByText('alert(1)')).toHaveCount(0);
+  const previewAudit = await new AxeBuilder({ page })
+    .include('dialog')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze();
+  expect(previewAudit.violations).toEqual([]);
+  await preview.getByRole('link', { name: 'Open document' }).click();
   await expect(
     page.getByText('E-mail file: download it to open it in your mail program.'),
   ).toBeVisible();
@@ -708,6 +759,99 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is a d
     page.getByText(/Untrusted text from the supplier/),
   ).toBeVisible();
   expect(evidenceReads).toBe(2);
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: Article cards preview a CSV as a table and a PDF inline, verified before shown', async ({
+  page,
+  baseURL,
+}) => {
+  const files = new Map([
+    [datasheet.document_id, { record: datasheet, bytes: pdf.buffer }],
+    [testLog.document_id, { record: testLog, bytes: csv }],
+  ]);
+  const downloads = [
+    '0d3a5b7c-9e1f-4a2b-8c4d-6e8f0a1b2c3d',
+    '7e9f1a2b-3c4d-4e5f-8a6b-7c8d9e0f1a2b',
+  ];
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    reader,
+    async (route, url) => {
+      const key = `${route.request().method()} ${url.pathname}`;
+      if (key === `GET /v1/articles/${motor.id}`)
+        return route.fulfill({ json: motor });
+      if (key === `GET ${root}/categories`)
+        return route.fulfill({ json: categories });
+      if (key === `GET ${root}`)
+        return route.fulfill({
+          json: { items: [datasheet, testLog], next_cursor: null },
+        });
+      const read =
+        /^\/v1\/documents\/([^/]+)(\/versions\/1(\/download-grants)?)?$/.exec(
+          url.pathname,
+        );
+      const file = read && files.get(read[1]);
+      if (file && key.startsWith('GET') && !read[2])
+        return route.fulfill({ json: file.record });
+      if (file && key.startsWith('GET') && read[2])
+        return route.fulfill({ json: version(file.record, sha(file.bytes)) });
+      if (file && read[3]) {
+        const index = file.record === datasheet ? 0 : 1;
+        return route.fulfill({
+          status: 201,
+          json: {
+            grant: 'a'.repeat(64),
+            expires_at: '2026-12-13T16:45:00Z',
+            redeem_path: `${root}/downloads/${downloads[index]}`,
+          },
+        });
+      }
+      const redeemed = downloads.findIndex(
+        (id) => key === `POST ${root}/downloads/${id}`,
+      );
+      if (redeemed >= 0) {
+        const bytes = redeemed ? csv : pdf.buffer;
+        return route.fulfill({
+          body: bytes,
+          headers: { 'X-Document-Sha256': sha(bytes) },
+        });
+      }
+      return undefined;
+    },
+  );
+  await openArticleDocuments(page, motor);
+  const log = page.getByRole('button', { name: /^Winding test log/ });
+  await expect(log).toContainText('Test report');
+  await log.click();
+  const csvPreview = page.getByRole('dialog', { name: 'Winding test log' });
+  const table = csvPreview.getByRole('table', { name: 'Winding test log' });
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(table.getByRole('row').nth(1)).toHaveText(/1000\s*2\.4/);
+  const audit = await new AxeBuilder({ page })
+    .include('dialog')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze();
+  expect(audit.violations).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(csvPreview).toBeHidden();
+  await expect(log).toBeFocused();
+
+  await page
+    .getByRole('button', { name: /^Reference motor datasheet/ })
+    .click();
+  const pdfPreview = page.getByRole('dialog', {
+    name: 'Reference motor datasheet',
+  });
+  await expect(
+    pdfPreview.locator('iframe[title="Reference motor datasheet"]'),
+  ).toHaveAttribute('src', /^blob:/);
+  await expect(
+    pdfPreview.getByRole('button', { name: 'Download' }),
+  ).toBeVisible();
+  await pdfPreview.getByRole('button', { name: 'Close preview' }).click();
+  await expect(pdfPreview).toBeHidden();
   expect(unexpected).toEqual([]);
 });
 

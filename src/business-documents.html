@@ -61,13 +61,10 @@
           <h3 id="record-documents" class="sr-only">
             {{ t()('articleDocuments') }}
           </h3>
-          <erp-document-table
+          <erp-document-cards
             labelledBy="record-documents"
             [rows]="shown.page.items"
-            [link]="link"
-            [canDownload]="canDownload()"
-            [busy]="downloading()"
-            (download)="downloadLatest($event)"
+            (opened)="preview.open($event)"
           />
         } @else {
           <p>
@@ -111,4 +108,11 @@
       }
     }
   }
+  <erp-document-preview
+    #preview
+    [link]="link"
+    [subject]="subjectValue"
+    [canDownload]="canDownload()"
+    (download)="downloadLatest($event)"
+  />
 </erp-section>

@@ -150,13 +150,13 @@ export class DocumentsContext {
     return this.dateFormat().format(new Date(timestamp));
   }
 
-  // Rechecks the record link, then reads and verifies the bytes. The file is
-  // saved, never opened: its content stays untrusted.
-  async save(
+  // Rechecks the record link, then reads and verifies the bytes. `null`
+  // means the scope changed meanwhile and the answer no longer applies.
+  async read(
     version: DocumentVersion,
     signal: AbortSignal,
     subject?: DocumentSubject,
-  ): Promise<Message | null> {
+  ): Promise<{ bytes: Uint8Array<ArrayBuffer> } | Message | null> {
     const context = this.context();
     const headers = this.headers();
     const document = await readDocument(
@@ -174,8 +174,19 @@ export class DocumentsContext {
       return result.status === 401 || result.status === 403
         ? 'documentsDenied'
         : 'documentsDownloadFailed';
+    return { bytes: result.value };
+  }
+
+  // The file is saved, never opened here: its content stays untrusted.
+  async save(
+    version: DocumentVersion,
+    signal: AbortSignal,
+    subject?: DocumentSubject,
+  ): Promise<Message | null> {
+    const result = await this.read(version, signal, subject);
+    if (result === null || typeof result === 'string') return result;
     const url = URL.createObjectURL(
-      new Blob([result.value], { type: 'application/octet-stream' }),
+      new Blob([result.bytes], { type: 'application/octet-stream' }),
     );
     const link = window.document.createElement('a');
     link.href = url;
