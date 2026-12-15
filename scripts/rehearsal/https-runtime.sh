@@ -201,7 +201,7 @@ PY
     mkdir -p "$fixture_dir/probe/"{tests/support,node_modules/@playwright}
     cp "$ui/playwright.config.ts" "$fixture_dir/probe/"
     cp "$ui/tests/https-workspace.spec.ts" "$fixture_dir/probe/tests/"
-    cp "$ui/tests/support/"{design-reference,preview-browser,workspace-preferences}.ts "$fixture_dir/probe/tests/support/"
+    cp "$ui/tests/support/"{design-reference,preview-browser,workspace-preferences,workspace-search}.ts "$fixture_dir/probe/tests/support/"
     cp -R "$ui/node_modules/"{playwright,playwright-core} "$fixture_dir/probe/node_modules/"
     cp -R "$ui/node_modules/@playwright/test" "$fixture_dir/probe/node_modules/@playwright/"
     if [[ "$ERP4US_HTTPS_WORKSPACE_ASSISTANT" == 1 ]]; then
