@@ -112,14 +112,6 @@ export class PurchaseDirectory {
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly directoryRoute = purchaseDirectoryRoute;
-  protected readonly dateFormat = computed(
-    () =>
-      new Intl.DateTimeFormat(this.preferences.locale(), {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: 'UTC',
-      }),
-  );
   private readonly path = toSignal(this.route.url, { requireSync: true });
   private readonly query = toSignal(this.route.queryParamMap, {
     requireSync: true,

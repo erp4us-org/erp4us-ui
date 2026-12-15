@@ -29,17 +29,12 @@ export const purchaseDirectoryEn = {
   purchaseDirectoryMissing:
     'No issued order matches this reference in the linked scope.',
   purchaseDirectoryLines: 'Issued lines',
-  purchaseDirectoryEvidence: 'Recorded receipt evidence',
-  purchaseDirectoryUnknown: 'Receipt evidence unknown',
-  purchaseDirectoryObserved: 'Receipt observed',
-  purchaseDirectoryThrough: 'Through receipt sequence',
-  purchaseDirectoryProjected: 'Projected at',
-  purchaseDirectoryObservedPieces: 'Observed quantity',
-  purchaseDirectoryReceiptIntro:
-    'Receipt observations are as of the projection time. They do not establish the outstanding quantity or whether an order is complete.',
-  purchaseDirectoryOpenArticle: 'Open Article',
+  purchaseDirectoryArticle: 'Article',
+  purchaseDirectoryReceived: 'Received',
+  purchaseDirectoryReceivedOf: '{received} of {ordered}',
+  purchaseDirectoryLastReceipt: 'Last on {date}',
+  purchaseDirectoryNothingReceived: 'No receipt recorded yet',
   purchaseDirectoryOpenBatch: 'Open issued batch',
-  purchaseDirectoryProvenance: 'Order provenance',
 };
 
 export const purchaseDirectoryDe: typeof purchaseDirectoryEn = {
@@ -74,15 +69,10 @@ export const purchaseDirectoryDe: typeof purchaseDirectoryEn = {
   purchaseDirectoryMissing:
     'Im verknüpften Bereich gibt es keine ausgelöste Bestellung mit dieser Referenz.',
   purchaseDirectoryLines: 'Ausgelöste Positionen',
-  purchaseDirectoryEvidence: 'Erfasster Wareneingangsnachweis',
-  purchaseDirectoryUnknown: 'Wareneingangsnachweis unbekannt',
-  purchaseDirectoryObserved: 'Wareneingang beobachtet',
-  purchaseDirectoryThrough: 'Bis Eingangssequenz',
-  purchaseDirectoryProjected: 'Stand der Projektion',
-  purchaseDirectoryObservedPieces: 'Beobachtete Menge',
-  purchaseDirectoryReceiptIntro:
-    'Wareneingänge werden zum Stand der Projektion angezeigt. Daraus ergeben sich weder eine offene Menge noch ein Abschluss der Bestellung.',
-  purchaseDirectoryOpenArticle: 'Artikel öffnen',
+  purchaseDirectoryArticle: 'Artikel',
+  purchaseDirectoryReceived: 'Eingegangen',
+  purchaseDirectoryReceivedOf: '{received} von {ordered}',
+  purchaseDirectoryLastReceipt: 'Zuletzt am {date}',
+  purchaseDirectoryNothingReceived: 'Noch kein Wareneingang erfasst',
   purchaseDirectoryOpenBatch: 'Ausgelösten Bestellvorgang öffnen',
-  purchaseDirectoryProvenance: 'Referenzen zur Bestellung',
 };

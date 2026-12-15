@@ -25,6 +25,8 @@ import {
 import { openWorkspaceSearch } from './support/workspace-search';
 
 test.use({ ignoreHTTPSErrors: true }); // Only for the locally generated preview certificate.
+// A stuck action fails with its locator instead of the whole test timing out.
+test.use({ actionTimeout: 30000 });
 
 const execution = process.env.ERP4US_EXECUTION_E2E === '1';
 const origin = execution ? 'http://127.0.0.1:14200' : 'http://127.0.0.1:4200';
@@ -120,23 +122,21 @@ test('real OIDC: production planner calculates the NovaMotion bill of materials'
   await checkNovaMotionCalculation(page);
   await page.getByRole('link', { name: 'Master data', exact: true }).click();
   await page.getByRole('link', { name: 'Business partners' }).click();
-  await page.getByLabel('Role', { exact: true }).selectOption('customer');
+  // The partner catalog lists customers and suppliers together with their role.
+  const catalog = page.getByRole('table', { name: 'Partner catalog' });
   await expect(
-    page
+    catalog
       .getByRole('row')
-      .filter({ hasText: 'Atlas Handling Technologies GmbH' }),
+      .filter({ hasText: 'Atlas Handling Technologies GmbH' })
+      .getByRole('cell', { name: 'Customer', exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole('row').filter({ hasText: 'VectorDrive' }),
-  ).toHaveCount(0);
-  await page.getByLabel('Role', { exact: true }).selectOption('supplier');
-  await expect(
-    page.getByRole('row').filter({ hasText: 'VectorDrive' }),
-  ).toBeVisible();
-  const supplier = page
+  const vectorDrive = catalog
     .getByRole('row')
-    .filter({ hasText: 'VectorDrive' })
-    .getByRole('link');
+    .filter({ hasText: 'VectorDrive' });
+  await expect(
+    vectorDrive.getByRole('cell', { name: 'Supplier', exact: true }),
+  ).toBeVisible();
+  const supplier = vectorDrive.getByRole('link');
   const target = new URL((await supplier.getAttribute('href')) ?? '', origin);
   const [detail] = await Promise.all([
     page.waitForResponse(`${origin}/v1${target.pathname}`),
@@ -204,7 +204,9 @@ test('real OIDC: the workspace goal reads an Article with assistance off', async
   await page.getByLabel('SKU', { exact: true }).fill(sku);
   await page.getByLabel('Name', { exact: true }).fill(name);
   await page.getByRole('button', { name: 'Save product' }).click();
-  await expect(page.getByRole('status')).toHaveText('Article registered.');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Article registered.' }),
+  ).toBeVisible();
 
   const goal = await openWorkspaceSearch(page);
   await goal.fill(`Find article ${sku}`);
@@ -298,6 +300,8 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   }
   await login(page, 'production');
   await page.getByRole('link', { name: 'Sales orders' }).click();
+  // The draft form opens on demand from the page heading.
+  await page.getByRole('button', { name: 'New draft' }).click();
   await expect(page.getByRole('option', { name: /CUS-ATLAS/ })).toHaveCount(1);
   await page
     .getByLabel('Customer', { exact: true })
@@ -331,12 +335,17 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   const orderPath = `/v1/sales/orders/${id}`;
   const directoryPath = `/v1/sales/order-directory?limit=25&order_id=${id}`;
   const orderBookmark = `/sales/orders/${id}?tenant=${novaMotion['x-erp4us-tenant']}&organization=${novaMotion['x-erp4us-organization']}`;
+  // Sales exposes the order directory: the detail reads the exact order
+  // there and only falls back to the scoped v1 order on an older owner.
   const orderRead = () =>
-    page.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === orderPath &&
-        response.request().method() === 'GET',
-    );
+    page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        response.request().method() === 'GET' &&
+        (url.pathname === orderPath ||
+          `${url.pathname}${url.search}` === directoryPath)
+      );
+    });
   const main = page.getByRole('main');
   await test.step('Read the exact draft through the link returned by the saved result', async () => {
     const link = page.getByRole('link', { name: 'Open saved order' });
@@ -355,7 +364,8 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   await page.getByRole('link', { name: 'Sales orders' }).click();
   const draftRow = page
     .getByRole('row')
-    .filter({ hasText: id })
+    // The list names drafts in words; the row links to the exact order.
+    .filter({ has: page.locator(`a[href*="${id}"]`) })
     .filter({ hasText: 'Atlas Handling Technologies GmbH' })
     .filter({ hasText: 'NM-1000' })
     .filter({ hasText: 'EUR 24,900.00' });
@@ -432,15 +442,11 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
         main.getByRole('heading', { name: 'Status: Confirmed' }),
       ).toBeVisible();
       await expect(main).toContainText(id);
-      // The frozen owner does not expose the directory. Both opens first
-      // try the exact projection, then fall back to the scoped v1 order.
+      // Each open reads the exact directory entry once and writes nothing.
       expect(requests).toEqual([
         `GET ${directoryPath}`,
-        `GET ${orderPath}`,
         `GET ${directoryPath}`,
-        `GET ${orderPath}`,
         `GET ${directoryPath}`,
-        `GET ${orderPath}`,
       ]);
     } finally {
       page.off('request', record);
@@ -629,7 +635,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     await expect(endPlateTerms).toContainText('March 12, 2027');
   }
   await page
-    .getByRole('main')
+    .getByRole('navigation', { name: 'Modules' })
     .getByRole('link', { name: 'Sales orders', exact: true })
     .click();
   await match.getByRole('link', { name: 'Check reservation' }).click();
@@ -660,7 +666,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
       try {
         const approver = await context.newPage();
         await login(approver, user);
-        await openOrderReservation(approver, id);
+        await openOrderReservation(approver, number);
         await expect(
           approver.getByText(/Reviewed draft total: EUR 1882\.40/),
         ).toBeVisible();
@@ -712,7 +718,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
           batchPath.test(response.url()) &&
           response.request().method() === 'GET',
       );
-      await openOrderReservation(issuer, id);
+      await openOrderReservation(issuer, number);
       expect((await unissued).status()).toBe(404); // Neither approval issued anything.
       await expect(
         issuer.getByRole('button', { name: 'Save draft purchase terms' }),
@@ -753,7 +759,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
       await context.close();
     }
     await page
-      .getByRole('main')
+      .getByRole('navigation', { name: 'Modules' })
       .getByRole('link', { name: 'Sales orders', exact: true })
       .click();
     const retrieved = page.waitForResponse(
@@ -838,7 +844,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
         ? executionWalkthrough(browser, login, origin, id, line.id)
         : undefined;
       await test.step('Receive all issued material through the browser, including recovery after a lost reply', () =>
-        verifyReceiptBrowser(browser, login, id, {
+        verifyReceiptBrowser(browser, login, number, {
           baseURL: origin,
           afterPartial: walkthrough?.afterPartialReceipt,
           splitRails: execution,

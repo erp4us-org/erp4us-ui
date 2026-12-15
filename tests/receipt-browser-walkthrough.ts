@@ -28,7 +28,7 @@ const panel = (page: Page) =>
 async function withReceiver<T>(
   browser: Browser,
   login: Login,
-  orderId: string,
+  orderNumber: string,
   baseURL: string,
   run: (page: Page) => Promise<T>,
 ): Promise<T> {
@@ -39,7 +39,7 @@ async function withReceiver<T>(
   try {
     const page = await context.newPage();
     await login(page, 'purchase-receiver');
-    await openOrderReservation(page, orderId);
+    await openOrderReservation(page, orderNumber);
     await expect(
       page.getByRole('heading', { name: 'Issued purchase orders' }),
     ).toHaveCount(0);
@@ -230,7 +230,7 @@ async function verifyCheckpointBookmark(page: Page, receiptPath: string) {
 export async function verifyReceiptBrowser(
   browser: Browser,
   login: Login,
-  orderId: string,
+  orderNumber: string,
   options: {
     baseURL?: string;
     afterPartial?: () => Promise<void>;
@@ -245,7 +245,7 @@ export async function verifyReceiptBrowser(
   const first = await withReceiver(
     browser,
     login,
-    orderId,
+    orderNumber,
     baseURL,
     async (page) => {
       for (const { sku, buy, needed } of driveSupply) {
@@ -284,7 +284,7 @@ export async function verifyReceiptBrowser(
   );
 
   // A new browser context must not need the old tab, local storage, or a receipt ID as input.
-  await withReceiver(browser, login, orderId, baseURL, async (page) => {
+  await withReceiver(browser, login, orderNumber, baseURL, async (page) => {
     const reopened = await selectLine(page, 'NM-ENDPLATE', 200);
     expect(await reopened.json()).toMatchObject({
       state: 'confirmed',

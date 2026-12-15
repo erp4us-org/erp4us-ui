@@ -89,9 +89,7 @@ async function openReview(
   await signIn(
     page,
     options.permissions ?? [read],
-    options.direct
-      ? `/supplier-confirmations?plan=${plan}&order=${order}&line=${line}`
-      : '/supplier-confirmations',
+    `/supplier-confirmations?plan=${plan}&order=${order}&line=${line}`,
     options.credential,
   );
   await page.route('**/demo-oidc.json', (route) =>
@@ -110,15 +108,16 @@ async function openReview(
   ).toBeVisible();
   await page.goBack();
   if (options.direct) {
-    await expect(page.getByLabel('Purchase line ID')).toHaveValue(line);
     await page.getByLabel('Supplier code').fill('SUP-1042');
     await page.getByLabel('Entered quantity').fill('20');
     await page.getByLabel('Proposed confirmed date').fill(date);
   } else {
-    await page.getByLabel('Plan ID').fill(plan);
+    await page
+      .getByLabel('How to enter the confirmation')
+      .selectOption('paste');
     await page.getByRole('textbox', { name: 'Source excerpt' }).fill(source);
   }
-  await page.getByRole('button', { name: 'Preview evidence' }).press('Enter');
+  await page.getByRole('button', { name: 'Check', exact: true }).press('Enter');
   await expect(
     page.getByRole('heading', { name: 'Review the supplier confirmation' }),
   ).toBeFocused();

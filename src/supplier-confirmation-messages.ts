@@ -1,18 +1,20 @@
 export const supplierConfirmationEn = {
   supplierConfirmationEntry: 'Supplier confirmation date',
   supplierConfirmationLineEntry: 'Review delivery dates',
+  supplierConfirmationChooseLine:
+    'Open a purchase order and choose “Review delivery dates” on its line.',
   supplierConfirmationTitle: 'Update the supplier-confirmed delivery date',
   supplierConfirmationIntro:
     'Enter or paste a supplier’s confirmation for one issued purchase line.',
-  supplierConfirmationEvidence: 'Supplier confirmation evidence',
+  supplierConfirmationEvidence: 'Supplier’s confirmation',
+  supplierConfirmationOrdered: '{ordered} ordered',
   supplierConfirmationPlan: 'Plan ID',
   supplierConfirmationMode: 'How to enter the confirmation',
   supplierConfirmationPaste: 'Paste a source excerpt',
   supplierConfirmationDirect: 'Enter the details directly',
   supplierConfirmationDirectFormat:
-    'Use the supplier code (for example SUP-1042), the full purchase order and line IDs, a whole quantity from 1 to 1,000,000 pieces (EA), and the confirmed delivery date.',
+    'Use the supplier code (for example SUP-1042), a whole quantity from 1 to 1,000,000 pieces (EA), and the confirmed delivery date.',
   supplierConfirmationDirectInvalid: 'Enter a valid value for this field.',
-  supplierConfirmationPlanInvalid: 'Enter a valid plan ID.',
   supplierConfirmationSupplierCode: 'Supplier code',
   supplierConfirmationEnteredPieces: 'Entered quantity',
   supplierConfirmationDirectSource:
@@ -23,7 +25,7 @@ export const supplierConfirmationEn = {
   supplierConfirmationExcerpt: 'Source excerpt',
   supplierConfirmationFormat:
     'Use the five English labels shown below with the actual issued IDs and quantity. Limit: 4096 UTF-8 bytes and 32 lines. The excerpt does not authenticate the supplier.',
-  supplierConfirmationPreview: 'Preview evidence',
+  supplierConfirmationPreview: 'Check',
   supplierConfirmationLoading:
     'Checking the issued line and its current date …',
   supplierConfirmationReview: 'Review the supplier confirmation',
@@ -134,20 +136,22 @@ export const supplierConfirmationEn = {
 export const supplierConfirmationDe: typeof supplierConfirmationEn = {
   supplierConfirmationEntry: 'Lieferbestätigung',
   supplierConfirmationLineEntry: 'Liefertermine prüfen',
+  supplierConfirmationChooseLine:
+    'Öffne eine Bestellung und wähle bei der Position „Liefertermine prüfen“.',
   supplierConfirmationTitle:
     'Vom Lieferanten bestätigten Liefertermin aktualisieren',
   supplierConfirmationIntro:
     'Gib die Bestätigung eines Lieferanten für eine erteilte Bestellposition ein oder füge sie ein.',
-  supplierConfirmationEvidence: 'Beleg zur Lieferbestätigung',
+  supplierConfirmationEvidence: 'Bestätigung des Lieferanten',
+  supplierConfirmationOrdered: '{ordered} bestellt',
   supplierConfirmationPlan: 'Plan-ID',
   supplierConfirmationMode: 'Art der Erfassung',
   supplierConfirmationPaste: 'Quellauszug einfügen',
   supplierConfirmationDirect: 'Angaben direkt eingeben',
   supplierConfirmationDirectFormat:
-    'Verwende den Lieferantencode (z. B. SUP-1042), die vollständigen Bestell- und Positions-IDs, eine ganze Menge von 1 bis 1.000.000 Stück (EA) und den bestätigten Liefertermin.',
+    'Verwende den Lieferantencode (z. B. SUP-1042), eine ganze Menge von 1 bis 1.000.000 Stück (EA) und den bestätigten Liefertermin.',
   supplierConfirmationDirectInvalid:
     'Gib für dieses Feld einen gültigen Wert ein.',
-  supplierConfirmationPlanInvalid: 'Gib eine gültige Plan-ID ein.',
   supplierConfirmationSupplierCode: 'Lieferantencode',
   supplierConfirmationEnteredPieces: 'Eingegebene Menge',
   supplierConfirmationDirectSource:
@@ -158,7 +162,7 @@ export const supplierConfirmationDe: typeof supplierConfirmationEn = {
   supplierConfirmationExcerpt: 'Quellauszug',
   supplierConfirmationFormat:
     'Verwende die fünf englischen Feldnamen aus dem Beispiel mit den IDs und der Menge der erteilten Bestellung. Höchstens 4096 UTF-8-Bytes und 32 Zeilen. Der Auszug bestätigt nicht die Identität des Lieferanten.',
-  supplierConfirmationPreview: 'Belegvorschau anzeigen',
+  supplierConfirmationPreview: 'Prüfen',
   supplierConfirmationLoading:
     'Bestellposition und aktueller Liefertermin werden geprüft …',
   supplierConfirmationReview: 'Lieferbestätigung prüfen',

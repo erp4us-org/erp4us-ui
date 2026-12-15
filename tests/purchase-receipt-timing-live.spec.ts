@@ -1,8 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import {
-  openWorkspaceAccess,
-  openWorkspaceSearch,
-} from './support/workspace-preferences';
+import { openWorkspaceAccess } from './support/workspace-preferences';
 import { expect, test } from '@playwright/test';
 
 const backend = process.env.ERP4US_RECEIPT_TIMING_BACKEND;
@@ -92,9 +89,6 @@ print(json.dumps({
   await expect(
     page.getByRole('button', { name: 'Sign in with Keycloak' }),
   ).toBeVisible();
-  await page.getByRole('link', { name: 'erp4us', exact: true }).click();
-  await openWorkspaceSearch(page);
-  await page.getByRole('link', { name: 'Supplier confirmation date' }).click();
 
   const section = page.getByRole('region', {
     name: 'Supplier commitment evidence',
@@ -105,13 +99,20 @@ print(json.dumps({
   async function checkLine(sku: keyof typeof lines) {
     const line = lines[sku];
     const path = `/v2/procurement/proposals/by-plan/${plan}/purchase-orders/${order}/lines/${line.purchase_line_id}/delivery-reliability/receipt-timing`;
-    await page.getByLabel('Plan ID').fill(plan);
+    // The purchase order line opens its confirmation with its IDs.
+    await page.evaluate((target) => {
+      history.pushState(null, '', target);
+      dispatchEvent(new PopStateEvent('popstate'));
+    }, `/supplier-confirmations?plan=${plan}&order=${order}&line=${line.purchase_line_id}`);
+    await page
+      .getByLabel('How to enter the confirmation')
+      .selectOption('paste');
     await page
       .getByRole('textbox', { name: 'Source excerpt' })
       .fill(
         `Supplier: ${supplier}\nPurchase order: ${order}\nLine: ${line.purchase_line_id}\nQuantity: ${line.pieces} EA\nDelivery date: 2026-03-23`,
       );
-    await page.getByRole('button', { name: 'Preview evidence' }).click();
+    await page.getByRole('button', { name: 'Check', exact: true }).click();
     const pending = page.waitForResponse(
       (response) => new URL(response.url()).pathname === path,
     );
