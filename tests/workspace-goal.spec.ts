@@ -6,6 +6,7 @@ import {
   missingWorkspaceField,
   parseWorkspaceGoal,
 } from '../src/workspace-goal';
+import { recordNumberQuery } from '../src/record-number-search';
 import { connectStockReader } from './support/stock-threshold-signin';
 import { line, order, plan } from './support/supplier-confirmation-fixture';
 import { capture, test } from './support/ui-audit';
@@ -107,6 +108,27 @@ test('quotation numbers and phrases open Sales quotations in either language', (
     expect(parseWorkspaceGoal(`${text} ATLAS`), text).toBeNull();
   }
   expect(parseWorkspaceGoal('SQ-1')).toBeNull();
+});
+
+test('business number prefixes are read as record searches, padded when they name one number', () => {
+  expect(recordNumberQuery('sq-0000')).toEqual({
+    kind: 'quotation',
+    prefix: 'SQ-0000',
+    exact: null,
+  });
+  expect(recordNumberQuery('SO-7')).toEqual({
+    kind: 'sales-order',
+    prefix: 'SO-7',
+    exact: 'SO-00000007',
+  });
+  expect(recordNumberQuery('po12')).toEqual({
+    kind: 'purchase-order',
+    prefix: 'PO-12',
+    exact: 'PO-00000012',
+  });
+  expect(recordNumberQuery('PO-')?.exact).toBeNull();
+  for (const text of ['so', 'SO-1A', 'Find SO-1', 'SX-1'])
+    expect(recordNumberQuery(text), text).toBeNull();
 });
 
 test('execution goals require one exact owner selector in either language', () => {

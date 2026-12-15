@@ -10,7 +10,9 @@ import {
   applyPageFilters,
   enterWorkspaceGoal,
   openPageFilters,
+  openWorkspaceSearch,
   searchPage,
+  workspaceSearchDialog,
 } from './support/workspace-search';
 import { selectCompanyScope } from './support/workspace-preferences';
 
@@ -423,6 +425,29 @@ test('Quotation directory lists owner states, searches loaded rows and opens rec
   await expect(
     page.getByRole('main').getByRole('link', { name: customer.name }),
   ).toHaveAttribute('href', `/partners/${customer.id}?${scope}`);
+});
+
+test('A quotation number prefix lists matching quotations and pads a short number', async ({
+  page,
+}) => {
+  await serveQuotations(page);
+  await signIn(page, allGrants);
+  const goal = await openWorkspaceSearch(page);
+  const hits = workspaceSearchDialog(page).getByRole('listbox', {
+    name: 'Sales quotations',
+  });
+  await goal.fill('sq-0000');
+  await expect(hits.getByRole('option')).toHaveText([
+    /^SQ-00000001/,
+    /^SQ-00000002/,
+    /^SQ-00000003/,
+  ]);
+  await goal.fill('SQ-2');
+  await expect(hits.getByRole('option')).toHaveText([/^SQ-00000002/]);
+  await hits.getByRole('option').click();
+  await expect(page).toHaveURL(
+    new RegExp(`/sales/quotations/${ids.accepted}\\?${scope}$`),
+  );
 });
 
 test('Quotation lifecycle sends reviewed revisions and keeps stale decisions explicit', async ({
