@@ -25,11 +25,14 @@ import { BrowserIdentity } from './browser-identity';
 import { Preferences } from './preferences';
 import { SearchCenter } from './search-center';
 import { Feedback, PageHeading } from './ui';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmInputImports } from '@spartan-ng/helm/input';
 import { browserFixtureAccess } from './browser-fixture-profile';
 import { recordReturnTarget } from './record-links';
 
 @Component({
   imports: [
+    HlmButtonImports,
     PageHeading,
     ProcessStrip,
     RouterLink,
@@ -60,7 +63,13 @@ import { recordReturnTarget } from './record-links';
           >
             @for (entry of search.recent(); track entry) {
               <li>
-                <button type="button" (click)="search.open(entry)">
+                <button
+                  hlmBtn
+                  variant="outline"
+                  class="rounded-full font-normal"
+                  type="button"
+                  (click)="search.open(entry)"
+                >
                   <svg lucideHistory aria-hidden="true"></svg
                   ><bdi>{{ entry }}</bdi>
                 </button>
@@ -74,7 +83,7 @@ import { recordReturnTarget } from './record-links';
         [title]="t()('workspace')"
         [description]="t()('workspaceIntro')"
       />
-      <a class="button primary" routerLink="/local-access">
+      <a hlmBtn routerLink="/local-access">
         {{ t()('access') }}<svg lucideArrowUpRight aria-hidden="true"></svg>
       </a>
     }
@@ -91,7 +100,13 @@ import { recordReturnTarget } from './record-links';
           <ul class="chips" aria-labelledby="goal-home-examples">
             @for (example of examples(); track example) {
               <li>
-                <button type="button" (click)="search.open(t()(example))">
+                <button
+                  hlmBtn
+                  variant="outline"
+                  class="rounded-full font-normal"
+                  type="button"
+                  (click)="search.open(t()(example))"
+                >
                   <svg lucideSparkles aria-hidden="true"></svg
                   >{{ t()(example) }}
                 </button>
@@ -163,11 +178,6 @@ import { recordReturnTarget } from './record-links';
       list-style: none;
     }
 
-    .search-home-recent button {
-      border-radius: 999px;
-      font-weight: 400;
-    }
-
     .goal-home {
       display: grid;
       gap: var(--space-3);
@@ -189,10 +199,6 @@ import { recordReturnTarget } from './record-links';
       margin: 0;
       padding: 0;
       list-style: none;
-    }
-    .chips button {
-      border-radius: 999px;
-      font-weight: 400;
     }
     .pending {
       margin: var(--space-3) 0 0;
@@ -248,6 +254,8 @@ export class Workspace {
 @Component({
   imports: [
     Feedback,
+    HlmButtonImports,
+    HlmInputImports,
     PageHeading,
     ReactiveFormsModule,
     RouterLink,
@@ -258,30 +266,40 @@ export class Workspace {
   ],
   template: `
     <erp-page-heading [title]="t()('workspaceAccess')" />
-    <section class="card form-width">
+    <section
+      class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] max-w-2xl"
+    >
       @if (identity.available()) {
         <p id="workspace-sign-in-hint">
           {{ t()('workspaceSignInHint') }}
         </p>
-        <div class="actions">
+        <div class="mt-3 flex flex-wrap items-center gap-2">
           <button
+            hlmBtn
             type="button"
-            class="primary"
             aria-describedby="workspace-sign-in-hint"
             (click)="signIn()"
           >
             <svg lucideLogIn aria-hidden="true"></svg>{{ t()('signIn') }}
           </button>
           @if (api.hasCredential()) {
-            <button type="button" (click)="identity.signOut()">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              (click)="identity.signOut()"
+            >
               <svg lucideLogOut aria-hidden="true"></svg>{{ t()('signOut') }}
             </button>
           }
         </div>
       } @else if (fixtureAccess && !loading()) {
-        <form (submit)="$event.preventDefault(); connect()">
-          <label for="credential">{{ t()('token') }}</label>
+        <form class="grid gap-2" (submit)="$event.preventDefault(); connect()">
+          <label for="credential" class="text-sm font-medium">{{
+            t()('token')
+          }}</label>
           <input
+            hlmInput
             id="credential"
             type="password"
             [formControl]="credential"
@@ -289,13 +307,17 @@ export class Workspace {
             autocomplete="off"
             aria-describedby="credential-hint"
           />
-          <small id="credential-hint">{{ t()('hint') }}</small>
-          <div class="actions">
-            <button type="submit" class="primary">
+          <small id="credential-hint" class="text-muted-foreground">{{
+            t()('hint')
+          }}</small>
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <button hlmBtn type="submit">
               <svg lucideCheck aria-hidden="true"></svg
               >{{ t()('useCredential') }}
             </button>
             <button
+              hlmBtn
+              variant="outline"
               type="button"
               [disabled]="!api.hasCredential()"
               (click)="clear()"
