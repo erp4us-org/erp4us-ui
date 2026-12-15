@@ -1,3 +1,4 @@
+import { RuntimeV2Panel } from './runtime-v2';
 import {
   Component,
   computed,
@@ -144,6 +145,7 @@ export function serviceViews(
     FilterBar,
     Feedback,
     ListPanel,
+    RuntimeV2Panel,
     LucideFileText,
     LucideRotateCw,
     ReactiveFormsModule,
@@ -308,6 +310,7 @@ export function serviceViews(
         }
       }
     </section>
+    <erp-runtime-v2 />
   `,
 })
 export class AdminServices {
