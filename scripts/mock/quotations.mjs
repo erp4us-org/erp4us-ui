@@ -317,10 +317,17 @@ export function createQuotationScenario(actor, customer, linkedOrderId) {
     if (method === 'GET' && path === root) {
       const after = query.get('after') ?? '';
       const limit = Math.min(Number(query.get('limit') ?? 25), 50);
+      const exact = query.get('quotation_number');
+      const prefix = query.get('number_prefix')?.toUpperCase();
+      const numbered = (row) => {
+        const number = view(row).quotation_number;
+        if (exact !== null) return number === exact;
+        return prefix === undefined || !!number?.startsWith(prefix);
+      };
       const rows = empty
         ? []
         : [...records.values()]
-            .filter((row) => row.id > after)
+            .filter((row) => row.id > after && numbered(row))
             .sort((a, b) => a.id.localeCompare(b.id));
       const page = rows.slice(0, limit);
       return ok({
