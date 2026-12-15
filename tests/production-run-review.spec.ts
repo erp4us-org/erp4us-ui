@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { forgetWorkspaceSignIn } from './support/preview-browser';
 import { decodeCompletion, decodeRelease } from '../src/execution-preview-api';
 import { recordReturnTarget } from '../src/record-links';
 import { runLookupRef, runPins } from '../src/production-run-ref';
@@ -293,6 +294,7 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
 
   for (const navigate of [() => page.reload(), () => page.goto(lookup)]) {
     const before = reads.length;
+    await forgetWorkspaceSignIn(page);
     await navigate();
     await expect(
       page.getByText(
@@ -363,6 +365,7 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
 
   for (const navigate of [() => page.reload(), () => page.goto(bookmark)]) {
     const before = reads.length;
+    await forgetWorkspaceSignIn(page);
     await navigate();
     await expect(
       page.getByText(
@@ -468,6 +471,7 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
   ]) {
     if (denied === bookmark) fixture.permissions = ['sales.order.read'];
     const beforeDenial = reads.length;
+    await forgetWorkspaceSignIn(page);
     await page.goto(denied);
     await openWorkspaceAccess(page);
     await signIn();
@@ -543,6 +547,7 @@ test('Workspace reopens the Automation run with only scoped Manufacturing read a
   );
 
   const beforeReload = reads.length;
+  await forgetWorkspaceSignIn(page);
   await page.reload();
   await expect(
     page.getByText(/Sign in through Workspace access/),
@@ -605,6 +610,7 @@ test('Workspace reopens the Automation run with only scoped Manufacturing read a
   await setWorkspaceLanguage(page, 'en');
   fixture.permissions = ['sales.order.read'];
   const beforeRoleDenial = reads.length;
+  await forgetWorkspaceSignIn(page);
   await page.goto(`${origin}${automationBookmark}`);
   await openWorkspaceAccess(page);
   await signIn();
