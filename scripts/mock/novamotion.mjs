@@ -43,6 +43,8 @@ const permissions = [
   'sales.quotation.issue',
   'sales.quotation.record-decision',
   'procurement.purchase-order.read',
+  'master-data.company-profile.read',
+  'master-data.company-profile.write',
   modelAdmin,
   modelPolicyWriter,
 ];

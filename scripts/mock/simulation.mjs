@@ -2,6 +2,10 @@ import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { articleAnswer } from '../../tests/fixtures/assistant-evidence.mjs';
 import { simulateBom } from './bom.mjs';
+import {
+  companyProfilePermission,
+  createCompanyProfileScenario,
+} from './company-profile.mjs';
 import { newDocumentsScenario, simulateDocuments } from './documents.mjs';
 import {
   createKanbanScenario,
@@ -235,6 +239,7 @@ function initialScenario(mode) {
       new Date().toISOString().slice(0, 10),
     ),
     stockRuns: rehearsal ? createStockRunScenario(session.actor_id) : null,
+    companyProfile: createCompanyProfileScenario(session.actor_id, mode),
     notificationState: 'unread',
     modelPolicy: initialModelPolicy(mode),
     documents: newDocumentsScenario(
@@ -435,6 +440,31 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         }
         return send(response, result.status, result.json);
       });
+    const profileAccess = companyProfilePermission(method, path);
+    if (profileAccess)
+      return scoped(profileAccess, async () => {
+        const body = method === 'PUT' ? await json(request) : undefined;
+        const result =
+          grant.tenant_id === tenant
+            ? activeScenario.companyProfile.handle(
+                method,
+                path,
+                query,
+                body,
+                activeScenario.documents,
+              )
+            : { status: 404, json: { code: 'company_profile_missing' } };
+        if (result.png) {
+          response.writeHead(200, {
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+            'X-Erp4us-Simulation': 'novamotion',
+            'Content-Type': 'image/png',
+          });
+          return response.end(result.png);
+        }
+        return send(response, result.status, result.json);
+      });
     if (path === '/v1/documents' || path.startsWith('/v1/documents/'))
       return simulateDocuments(activeScenario.documents, {
         request,
@@ -472,6 +502,14 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             ids: activeMode === 'empty' ? [] : activeScenario.quotations.ids(),
             read: ['sales.quotation.read'],
             attach: ['sales.quotation.read', 'sales.quotation.draft.write'],
+          },
+          'company-profile': {
+            ids: [activeScenario.companyProfile.id()].filter(Boolean),
+            read: ['master-data.company-profile.read'],
+            attach: [
+              'master-data.company-profile.read',
+              'master-data.company-profile.write',
+            ],
           },
           'purchase-order': {
             ids:

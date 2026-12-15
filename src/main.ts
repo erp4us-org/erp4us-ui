@@ -1,3 +1,4 @@
+import { companyProfileRead, companyProfileRoute } from './company-profile-api';
 import { identityDirectoryGrant } from './identity-directory-api';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, type Routes } from '@angular/router';
@@ -254,6 +255,12 @@ const registration: ShellRegistration = {
           label: 'administration',
           entries: [
             {
+              id: 'company-profile',
+              label: 'companyProfile',
+              route: companyProfileRoute,
+              permissions: [companyProfileRead],
+            },
+            {
               id: 'ai-models',
               label: 'aiModels',
               route: workspaceModelsRoute,
@@ -266,6 +273,7 @@ const registration: ShellRegistration = {
         ...platformDiagnosticsPermissions,
         workspaceModelsGrant,
         identityDirectoryGrant,
+        companyProfileRead,
       ],
     },
   ],
@@ -750,6 +758,12 @@ const routes: Routes = [
     path: `${salesOrdersRoute.slice(1)}/:orderId`,
     component: SalesOrderDetail,
     data: { module: 'sales', panel: 'sales-order-guide' },
+  },
+  {
+    path: companyProfileRoute.slice(1),
+    loadComponent: () =>
+      import('./company-profile').then((page) => page.CompanyProfilePage),
+    data: { module: 'administration' },
   },
   {
     path: workspaceModelsRoute.slice(1),
