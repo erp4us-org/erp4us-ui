@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
+import { forgetWorkspaceSignIn } from './support/preview-browser';
 import { connectStockReader } from './support/stock-threshold-signin';
 import { capture, test } from './support/ui-audit';
 import {
@@ -289,6 +290,7 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
   await expect(main).toContainText(
     'Select the company and organization from the link',
   );
+  await forgetWorkspaceSignIn(page);
   await page.reload();
   await expect(main).toContainText('Sign in to open this purchase draft.');
   await signInFromDraft();
@@ -315,6 +317,7 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
   expect(operations).toEqual(Array<string>(7).fill('GET'));
 
   permitted = false;
+  await forgetWorkspaceSignIn(page);
   await page.reload();
   await signInFromDraft();
   await scope.selectOption('1');
