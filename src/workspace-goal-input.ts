@@ -313,6 +313,7 @@ function requestedArticleTerm(text: string) {
               <erp-workspace-assistant
                 [open]="expanded()"
                 (focusPrompt)="focusInput()"
+                (draft)="input.setValue($event); focusInput()"
                 (cleared)="input.reset(); startAssistance(); focusInput()"
               />
             }
