@@ -14,7 +14,7 @@ backend=$(cd -- "${1:?supply a clean checkout of the pinned Backend}" && pwd)
 backend_sha=$(git -C "$backend" rev-parse HEAD)
 partner_search_image=${ERP4US_PARTNER_SEARCH_IMAGE:-}
 if [[ -n "$partner_search_image" ]]; then
-    test "$backend_sha" = 3b8f324edc6332a0f0432bfc0b068c781aa737dd
+    test "$backend_sha" = 67df1e078463d23f984828bdbb4d7b40490836af
     test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$partner_search_image")" = linux/amd64
     test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$partner_search_image")" = "$backend_sha"
     partner_search_image_id=$(docker image inspect --format '{{.Id}}' "$partner_search_image")

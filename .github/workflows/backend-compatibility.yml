@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BACKEND_SHA: 3b8f324edc6332a0f0432bfc0b068c781aa737dd
+  BACKEND_SHA: 67df1e078463d23f984828bdbb4d7b40490836af
   # Qualify the identity artifact from its own owner revision, independent of the service pin.
   IDENTITY_OWNER_SHA: 0094eef223e9636c2d87c5c8911b74f569828d2d
   DOCKER_BUILD_RECORD_UPLOAD: 'false'
