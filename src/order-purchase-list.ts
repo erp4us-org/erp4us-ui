@@ -4,6 +4,7 @@ import {
   DestroyRef,
   effect,
   inject,
+  input,
   signal,
   untracked,
 } from '@angular/core';
@@ -42,98 +43,82 @@ import { Feedback, StatusLabel } from './ui';
     StatusLabel,
   ],
   template: `
-    <section class="card" aria-labelledby="order-purchase-list">
-      <h2 id="order-purchase-list">{{ t()('orderPurchaseList') }}</h2>
-      <p>{{ t()('orderPurchaseListIntro') }}</p>
-      <div class="actions">
-        <button
-          type="button"
-          [attr.aria-pressed]="overdue()"
-          (click)="toggleOverdue()"
+    @if (items(); as list) {
+      @if (!list.length) {
+        <p>
+          {{
+            t()(
+              overdue()
+                ? 'orderPurchaseListNoOverdue'
+                : 'orderPurchaseListEmpty'
+            )
+          }}
+        </p>
+      } @else {
+        <erp-record-list
+          [caption]="caption()"
+          [hideCaption]="true"
+          [columns]="columns()"
+          [rows]="list"
+          [key]="orderKey"
         >
-          {{ t()('orderPurchaseListOverdueOnly') }}
-        </button>
-      </div>
-      @if (items(); as list) {
-        @if (!list.length) {
-          <p>
-            {{
-              t()(
-                overdue()
-                  ? 'orderPurchaseListNoOverdue'
-                  : 'orderPurchaseListEmpty'
-              )
-            }}
-          </p>
-        } @else {
-          <erp-record-list
-            [caption]="t()('orderPurchaseList')"
-            [hideCaption]="true"
-            [columns]="columns()"
-            [rows]="list"
-            [key]="orderKey"
-          >
-            <ng-template erpCell="state" let-order>
-              @let state = purchaseStatus(order.state);
-              <erp-status-label [tone]="state.tone">{{
-                t()(state.label)
+          <ng-template erpCell="state" let-order>
+            @let state = purchaseStatus(order.state);
+            <erp-status-label [tone]="state.tone">{{
+              t()(state.label)
+            }}</erp-status-label>
+            @if (order.overdue) {
+              <erp-status-label tone="error">{{
+                t()('orderPurchasingOverdue')
               }}</erp-status-label>
-              @if (order.overdue) {
-                <erp-status-label tone="error">{{
-                  t()('orderPurchasingOverdue')
-                }}</erp-status-label>
-              }
-            </ng-template>
-            <ng-template erpCell="sales" let-order>
-              @if (salesScope(); as scope) {
-                <a
-                  [routerLink]="[salesOrdersRoute, order.salesOrderId]"
-                  [queryParams]="scope"
-                  >{{ t()('orderPurchaseListOpenSalesOrder') }}</a
-                >
-              } @else {
-                <code>{{ order.salesOrderId }}</code>
-              }
-            </ng-template>
-          </erp-record-list>
-        }
-        @if (cursors().length || next()) {
-          <div class="actions">
-            <button
-              type="button"
-              [disabled]="!cursors().length"
-              (click)="previous()"
-            >
-              <svg lucideChevronLeft aria-hidden="true"></svg
-              >{{ t()('purchaseDirectoryPrevious') }}
-            </button>
-            <button type="button" [disabled]="!next()" (click)="forward()">
-              <svg lucideChevronRight aria-hidden="true"></svg
-              >{{ t()('purchaseDirectoryNext') }}
-            </button>
-          </div>
-        }
-      } @else if (message(); as notice) {
-        <erp-feedback
-          [tone]="notice === 'busy' ? 'neutral' : 'error'"
-          [message]="t()(notice)"
-        />
-        @if (notice === 'orderPurchasingUnavailable') {
-          <button type="button" (click)="reload()">
-            <svg lucideRefreshCw aria-hidden="true"></svg
-            >{{ t()('orderPurchaseListRetry') }}
-          </button>
-        }
+            }
+          </ng-template>
+          <ng-template erpCell="sales" let-order>
+            @if (salesScope(); as scope) {
+              <a
+                [routerLink]="[salesOrdersRoute, order.salesOrderId]"
+                [queryParams]="scope"
+                >{{ t()('orderPurchaseListOpenSalesOrder') }}</a
+              >
+            } @else {
+              <code>{{ order.salesOrderId }}</code>
+            }
+          </ng-template>
+        </erp-record-list>
       }
-    </section>
+      @if (cursors().length || next()) {
+        <div class="actions">
+          <button
+            type="button"
+            [disabled]="!cursors().length"
+            (click)="previous()"
+          >
+            <svg lucideChevronLeft aria-hidden="true"></svg
+            >{{ t()('purchaseDirectoryPrevious') }}
+          </button>
+          <button type="button" [disabled]="!next()" (click)="forward()">
+            <svg lucideChevronRight aria-hidden="true"></svg
+            >{{ t()('purchaseDirectoryNext') }}
+          </button>
+        </div>
+      }
+    } @else if (message(); as notice) {
+      <erp-feedback
+        [tone]="notice === 'busy' ? 'neutral' : 'error'"
+        [message]="t()(notice)"
+      />
+      @if (notice === 'orderPurchasingUnavailable') {
+        <button type="button" (click)="reload()">
+          <svg lucideRefreshCw aria-hidden="true"></svg
+          >{{ t()('orderPurchaseListRetry') }}
+        </button>
+      }
+    }
   `,
   styles: `
-    .card {
+    :host {
+      display: block;
       overflow-wrap: anywhere;
-    }
-    button[aria-pressed='true'] {
-      border-color: var(--accent);
-      font-weight: 600;
     }
   `,
 })
@@ -142,7 +127,10 @@ export class OrderPurchaseList {
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly salesOrdersRoute = salesOrdersRoute;
-  protected readonly overdue = signal(false);
+  /** Only issued orders past their expected date and not fully received. */
+  readonly overdue = input(false);
+  /** The list's name, the heading it is shown under. */
+  readonly caption = input.required<string>();
   // Cursors of the pages before the current one; the owner's cursor ahead.
   protected readonly cursors = signal<(string | undefined)[]>([]);
   private readonly after = signal<string | undefined>(undefined);
@@ -159,6 +147,14 @@ export class OrderPurchaseList {
   private lifetime = new AbortController();
 
   constructor() {
+    // A new filter starts again at the first page.
+    effect(() => {
+      this.overdue();
+      untracked(() => {
+        this.cursors.set([]);
+        this.after.set(undefined);
+      });
+    });
     effect(() => {
       const overdue = this.overdue();
       const after = this.after();
@@ -203,12 +199,6 @@ export class OrderPurchaseList {
           ? 'orderPurchasingDenied'
           : 'orderPurchasingUnavailable',
       );
-  }
-
-  protected toggleOverdue() {
-    this.cursors.set([]);
-    this.after.set(undefined);
-    this.overdue.update((value) => !value);
   }
 
   protected forward() {

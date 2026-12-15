@@ -566,6 +566,9 @@ test('fixture: purchase orders for Sales orders page by cursor and filter overdu
   );
   await visit(page, '/purchase-orders');
   const main = page.getByRole('main');
+  // One list of purchase orders; Sales order purchases are one of its views.
+  const show = main.getByRole('group', { name: 'Show' });
+  await show.getByRole('button', { name: 'For Sales orders' }).click();
   const table = main.getByRole('table', {
     name: 'Purchase orders for Sales orders',
   });
@@ -580,11 +583,12 @@ test('fixture: purchase orders for Sales orders page by cursor and filter overdu
   await main.getByRole('button', { name: 'Previous page' }).last().click();
   await expect(table.getByRole('row', { name: /Draft/ })).toBeVisible();
 
-  const overdue = main.getByRole('button', { name: 'Overdue only' });
+  const overdue = show.getByRole('button', { name: 'Overdue' });
   await overdue.click();
   await expect(overdue).toHaveAttribute('aria-pressed', 'true');
-  await expect(table).toContainText('PO-00000042');
-  await expect(table).toContainText('Overdue');
+  const late = main.getByRole('table', { name: 'Overdue purchase orders' });
+  await expect(late).toContainText('PO-00000042');
+  await expect(late).toContainText('Overdue');
   expect(reads).toEqual([
     '?limit=50',
     `?limit=50&after=${draft.purchase_order_id}`,
