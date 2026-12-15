@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import {
   expect,
@@ -30,7 +31,7 @@ const motor = {
 };
 const answer = articleAnswer('motor', [motor]);
 
-async function open(page: Page) {
+async function open(page: Page, extra: string[] = []) {
   await page.route('**/v1/session', (route) =>
     route.fulfill({
       json: {
@@ -39,7 +40,7 @@ async function open(page: Page) {
           {
             tenant_id: tenant,
             organization_id: organization,
-            permissions: ['master-data.article.read'],
+            permissions: ['master-data.article.read', ...extra],
           },
           {
             tenant_id: other,
@@ -152,7 +153,8 @@ test('fixture: a question in the central search opens scoped owner evidence by k
   await setWorkspaceLanguage(page, 'de');
   const germanPrompt = await openWorkspaceSearch(page);
   await ask(germanPrompt, example);
-  await expect(evidence).toBeInViewport();
+  // The conversation may still hold the first answer; check the new one.
+  await expect(evidence.last()).toBeInViewport();
   expect(
     await page.locator('body').evaluate((body) => body.scrollWidth),
   ).toBeLessThanOrEqual(360);
@@ -597,4 +599,210 @@ test('fixture: a refused or discarded proposal saves nothing, and several matche
     'Create a quotation for 2 drives for customer CUS-ATL2?',
   );
   await expect(prompt).toBeFocused();
+});
+
+const documentId = '00000000-0000-4000-8000-0000000000e1';
+const pdfBytes = Buffer.from('%PDF-1.4\n% synthetic data sheet\n%%EOF\n');
+const pdfSha = createHash('sha256').update(pdfBytes).digest('hex');
+function passage(version: number, page: number | null, snippet: string) {
+  return {
+    document_id: documentId,
+    version,
+    page,
+    title: 'SM-48 data sheet',
+    file_name: 'sm-48.pdf',
+    media_type: 'application/pdf',
+    snippet,
+    score: 0.9,
+    download_grant_path: `/v1/documents/${documentId}/versions/${version}/download-grants`,
+  };
+}
+function documentSource(version: number, page: number) {
+  return {
+    service: 'documents',
+    resource: 'document',
+    id: documentId,
+    label: 'SM-48 data sheet',
+    version,
+    page,
+    basis: 'document',
+    api: `/v1/documents/${documentId}/versions/${version}`,
+  };
+}
+function documentAnswer(
+  extra: Record<string, unknown>,
+  incomplete = false,
+): Record<string, unknown> {
+  return {
+    kind: 'assistant_answer',
+    source: 'model',
+    steps: [
+      {
+        step: 1,
+        tool: 'search_documents',
+        arguments: { query: 'max torque SM-48' },
+        evidence: '/v1/documents/search',
+        outcome: 'found',
+        data: {
+          passages: [
+            passage(3, 2, 'Max. torque: 12 Nm <b>Rated</b> speed: 3000 rpm'),
+            passage(2, 1, 'Synthetic motor SM-48 Data sheet'),
+          ],
+          ranking: 'keyword',
+          incomplete,
+        },
+        data_truncated: false,
+        sources: [documentSource(3, 2), documentSource(2, 1)],
+      },
+    ],
+    usage: { model_calls: 2 },
+    ...extra,
+  };
+}
+
+test('fixture: a document answer cites title and page, shows the passage and opens the PDF at that page', async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: documentAnswer(
+        {
+          answer: 'SM-48 has a max. torque of 12 Nm (data sheet, page 2).',
+          grounding: 'verified',
+          sources: [documentSource(3, 2), documentSource(2, 1)],
+        },
+        true,
+      ),
+    }),
+  );
+  await page.route('**/v1/documents/**', (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    requests.push(`${request.method()} ${path}`);
+    expect(request.headers()['authorization']).toBe(`Bearer ${token}`);
+    if (path === `/v1/documents/${documentId}/versions/3`)
+      return route.fulfill({
+        json: {
+          document_id: documentId,
+          version: 3,
+          file_name: 'sm-48.pdf',
+          media_type: 'application/pdf',
+          size_bytes: pdfBytes.length,
+          sha256: pdfSha,
+          released_at: '2026-12-01T09:00:00Z',
+        },
+      });
+    if (path === `/v1/documents/${documentId}/versions/3/download-grants`)
+      return route.fulfill({
+        status: 201,
+        json: {
+          grant: 'a'.repeat(64),
+          redeem_path: `/v1/documents/downloads/${'1d5e3c4b-2a19-4f08-9e7d-6c5b4a392817'}`,
+          expires_at: '2026-12-15T12:00:00Z',
+        },
+      });
+    if (path.startsWith('/v1/documents/downloads/')) {
+      expect(request.postDataJSON()).toEqual({ grant: 'a'.repeat(64) });
+      return route.fulfill({
+        status: 200,
+        headers: {
+          'Content-Type': 'application/pdf',
+          'X-Document-Sha256': pdfSha,
+        },
+        body: pdfBytes,
+      });
+    }
+    return route.fulfill({ status: 404, json: {} });
+  });
+  const { prompt, panel } = await open(page, [
+    'documents.document.read',
+    'documents.version.read',
+  ]);
+  await ask(prompt, 'What is the max. torque of motor SM-48?');
+  await expect(
+    panel.getByText('SM-48 has a max. torque of 12 Nm (data sheet, page 2).'),
+  ).toBeVisible();
+  const current = panel.getByRole('button', {
+    name: 'SM-48 data sheet · p. 2',
+    exact: true,
+  });
+  // The older version cited alongside names its version.
+  const older = panel.getByRole('button', {
+    name: 'SM-48 data sheet · p. 1 · v2',
+    exact: true,
+  });
+  await expect(current).toHaveAttribute('aria-expanded', 'false');
+  await expect(older).toBeVisible();
+  await expect(
+    panel.getByText(
+      'Some documents could not be checked and are not included.',
+    ),
+  ).toBeVisible();
+  await current.click();
+  await expect(current).toHaveAttribute('aria-expanded', 'true');
+  // File text stays plain text.
+  await expect(
+    panel.getByText('Max. torque: 12 Nm <b>Rated</b> speed: 3000 rpm'),
+  ).toBeVisible();
+  await expect(
+    panel.getByRole('link', { name: 'Document details' }),
+  ).toHaveAttribute(
+    'href',
+    `/documents/${documentId}?tenant=${tenant}&organization=${organization}`,
+  );
+  expect(
+    (await new AxeBuilder({ page }).include('dialog.search-center').analyze())
+      .violations,
+  ).toEqual([]);
+  // Record the link the browser would open instead of opening a viewer.
+  await page.evaluate(() => {
+    const opened: string[] = [];
+    Object.assign(window, { opened });
+    HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+      opened.push(`${this.target} ${this.rel} ${this.href}`);
+    };
+  });
+  await panel.getByRole('button', { name: 'Open file' }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as unknown as { opened: string[] }).opened),
+    )
+    .toEqual([expect.stringMatching(/^_blank noopener blob:\S+#page=2$/)]);
+  expect(requests).toEqual([
+    `GET /v1/documents/${documentId}/versions/3`,
+    `POST /v1/documents/${documentId}/versions/3/download-grants`,
+    `POST /v1/documents/downloads/1d5e3c4b-2a19-4f08-9e7d-6c5b4a392817`,
+  ]);
+  await older.click();
+  await expect(current).toHaveAttribute('aria-expanded', 'false');
+  await expect(
+    panel.getByText('Synthetic motor SM-48 Data sheet'),
+  ).toBeVisible();
+});
+
+test('fixture: a withheld answer still lists the passages it read', async ({
+  page,
+}) => {
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: documentAnswer({ answer: null, grounding: 'withheld' }),
+    }),
+  );
+  const { prompt, panel } = await open(page, ['documents.document.read']);
+  await ask(prompt, 'What is the max. torque of motor SM-48?');
+  const chip = panel.getByRole('button', { name: 'SM-48 data sheet · p. 2' });
+  await expect(chip).toBeVisible();
+  await expect(
+    panel.getByRole('button', { name: 'SM-48 data sheet · p. 1 · v2' }),
+  ).toBeVisible();
+  await chip.click();
+  await expect(
+    panel.getByText('Max. torque: 12 Nm <b>Rated</b> speed: 3000 rpm'),
+  ).toBeVisible();
+  // Without documents.version.read there is no file to open.
+  await expect(panel.getByRole('button', { name: 'Open file' })).toHaveCount(0);
+  await expect(
+    panel.getByText('Some documents could not be checked'),
+  ).toHaveCount(0);
 });

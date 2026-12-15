@@ -21,6 +21,7 @@ import {
   type AssistantResult,
 } from './workspace-assistant-api';
 import type { ProposalCandidate } from './workspace-proposal-api';
+import { WorkspaceDocumentSources } from './workspace-document-sources';
 import { WorkspaceProposal } from './workspace-proposal';
 
 type Turn = { question: string; result: AssistantResult };
@@ -73,7 +74,13 @@ export function rephrase(
 
 @Component({
   selector: 'erp-workspace-assistant',
-  imports: [LucideTrash2, LucideX, RouterLink, WorkspaceProposal],
+  imports: [
+    LucideTrash2,
+    LucideX,
+    RouterLink,
+    WorkspaceDocumentSources,
+    WorkspaceProposal,
+  ],
   template: `
     @if (open()) {
       @if (context().grant) {
@@ -169,6 +176,15 @@ export function rephrase(
                           </li>
                         }
                       </ul>
+                    }
+                    @if (
+                      result.documents.length || result.documentsIncomplete
+                    ) {
+                      <erp-workspace-document-sources
+                        [citations]="result.documents"
+                        [incomplete]="result.documentsIncomplete"
+                        [headingId]="'assistant-documents-' + $index"
+                      />
                     }
                     @if (result.sources.length) {
                       <h4>{{ t()('assistantSources') }}</h4>
