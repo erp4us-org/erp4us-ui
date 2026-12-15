@@ -17,6 +17,7 @@ import {
   ownerRequest,
 } from './execution-preview-api';
 import { Preferences } from './preferences';
+import { Values } from './values';
 import { ProcessStrip } from './process-strip';
 import { salesProcess } from './process-stages';
 import {
@@ -63,6 +64,7 @@ export class ShipmentReview {
   private readonly preview = inject(ExecutionPreview);
   protected readonly text = this.preview.texts;
   protected readonly t = inject(Preferences).t;
+  protected readonly format = inject(Values).format;
   private readonly configured = signal(false);
   private readonly path = toSignal(this.route.url, { requireSync: true });
   private readonly query = toSignal(this.route.queryParamMap, {
