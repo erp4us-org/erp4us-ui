@@ -552,3 +552,80 @@ test('fixture: a recorded run is posted to stock only on request and shows exact
     posting.getByRole('button', { name: 'Post to stock' }),
   ).toHaveCount(0);
 });
+
+test('fixture: an absent definition is released explicitly with named materials', async ({
+  page,
+  baseURL,
+}) => {
+  const puts: unknown[] = [];
+  let released = false;
+  const { panel } = await open(
+    page,
+    baseURL,
+    ['manufacturing.measured-run.read', 'manufacturing.measured-run.release'],
+    (route, url) => {
+      const method = route.request().method();
+      if (url.pathname !== path) return route.fulfill({ status: 404 });
+      if (method === 'PUT') {
+        puts.push(route.request().postDataJSON());
+        if (puts.length === 1) return route.fulfill({ status: 422 });
+        released = true;
+        return route.fulfill({ status: 201, json: definition });
+      }
+      return released
+        ? route.fulfill({ json: definition })
+        : route.fulfill({ status: 404 });
+    },
+  );
+  await panel.getByLabel('Good output SKU').fill('NM-GRANULATE');
+  await panel.getByLabel('Definition revision').fill('R1');
+  await panel.getByRole('button', { name: 'Read definition' }).click();
+  await expect(panel).toContainText('No released definition');
+  const form = panel.getByRole('form', { name: /Release a new definition/ });
+  await form.getByLabel('Input SKU 1').fill('NM-GRANULATE');
+  const submit = form.getByRole('button', { name: 'Release definition' });
+  await expect(submit).toHaveAccessibleDescription(/cannot be changed/);
+  await submit.click();
+  await expect(form).toContainText('each SKU only once');
+  expect(puts).toEqual([]);
+
+  await form.getByLabel('Input SKU 1').fill('NM-PELLETS');
+  await form.getByLabel(/Stockable residue SKUs/).fill('NM-FINES');
+  await submit.click();
+  await expect(form).toContainText('Manufacturing rejected the definition');
+  await submit.click();
+  const table = panel.getByRole('table', {
+    name: 'Materials and frozen stock increments',
+  });
+  await expect(table.getByRole('row')).toHaveCount(4);
+  await expect(form).toHaveCount(0);
+  expect(puts).toEqual([
+    {
+      inputs: [{ sku: 'NM-PELLETS', revision: null }],
+      stockable_residues: ['NM-FINES'],
+    },
+    {
+      inputs: [{ sku: 'NM-PELLETS', revision: null }],
+      stockable_residues: ['NM-FINES'],
+    },
+  ]);
+});
+
+test('fixture: without the release grant an absent definition offers no release', async ({
+  page,
+  baseURL,
+}) => {
+  const { panel } = await open(
+    page,
+    baseURL,
+    ['manufacturing.measured-run.read'],
+    (route) => route.fulfill({ status: 404 }),
+  );
+  await panel.getByLabel('Good output SKU').fill('NM-GRANULATE');
+  await panel.getByLabel('Definition revision').fill('R1');
+  await panel.getByRole('button', { name: 'Read definition' }).click();
+  await expect(panel).toContainText('No released definition');
+  await expect(
+    panel.getByRole('form', { name: /Release a new definition/ }),
+  ).toHaveCount(0);
+});

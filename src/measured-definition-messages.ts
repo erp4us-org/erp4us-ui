@@ -106,6 +106,27 @@ export const measuredEn = {
   measuredAvailable: 'Available',
   measuredBalanceAbsent: 'No exact balance',
   measuredBalanceUnavailable: 'Not readable',
+  measuredRelease: 'Release a new definition',
+  measuredReleaseIntro:
+    'Release this SKU and revision as a measured definition. List each direct input and the residues that may be stocked. The released definition cannot be changed; use a new revision for changes.',
+  measuredReleaseInputs: 'Direct inputs',
+  measuredReleaseInputSku: 'Input SKU',
+  measuredReleaseInputRevision: 'Input revision (empty for unversioned)',
+  measuredReleaseAddInput: 'Add input',
+  measuredReleaseRemoveInput: 'Remove input',
+  measuredReleaseResidues: 'Stockable residue SKUs (comma-separated, optional)',
+  measuredReleaseSubmit: 'Release definition',
+  measuredReleasing: 'Releasing the definition…',
+  measuredReleaseInvalid:
+    'Enter uppercase SKUs, valid revisions and each SKU only once, including the good output.',
+  measuredReleaseConflict:
+    'This revision is already released with different contents or by another person.',
+  measuredReleaseRejected:
+    'Manufacturing rejected the definition: check materials, input revisions and KG stock units.',
+  measuredReleaseDenied:
+    'Releasing requires the release permission and Article reads in this organization.',
+  measuredReleaseUnknown:
+    'The outcome is unknown. Release again with the same contents or read the definition.',
 };
 
 export const measuredDe: Record<keyof typeof measuredEn, string> = {
@@ -219,4 +240,27 @@ export const measuredDe: Record<keyof typeof measuredEn, string> = {
   measuredAvailable: 'Verfügbar',
   measuredBalanceAbsent: 'Kein exakter Bestand',
   measuredBalanceUnavailable: 'Nicht lesbar',
+  measuredRelease: 'Neue Definition freigeben',
+  measuredReleaseIntro:
+    'Geben Sie diese SKU und Revision als gemessene Definition frei. Erfassen Sie jeden direkten Einsatz und die lagerfähigen Reste. Die freigegebene Definition ist unveränderlich; für Änderungen nutzen Sie eine neue Revision.',
+  measuredReleaseInputs: 'Direkte Einsätze',
+  measuredReleaseInputSku: 'SKU des Einsatzes',
+  measuredReleaseInputRevision:
+    'Revision des Einsatzes (leer für ohne Revision)',
+  measuredReleaseAddInput: 'Einsatz hinzufügen',
+  measuredReleaseRemoveInput: 'Einsatz entfernen',
+  measuredReleaseResidues:
+    'SKUs lagerfähiger Reste (durch Komma getrennt, optional)',
+  measuredReleaseSubmit: 'Definition freigeben',
+  measuredReleasing: 'Definition wird freigegeben…',
+  measuredReleaseInvalid:
+    'Geben Sie SKUs in Großbuchstaben, gültige Revisionen und jede SKU nur einmal ein, auch die des Gutteils.',
+  measuredReleaseConflict:
+    'Diese Revision ist bereits mit anderem Inhalt oder von einer anderen Person freigegeben.',
+  measuredReleaseRejected:
+    'Die Fertigung hat die Definition abgelehnt: Prüfen Sie Materialien, Revisionen der Einsätze und KG-Bestandseinheiten.',
+  measuredReleaseDenied:
+    'Die Freigabe erfordert die Freigabeberechtigung und Artikel-Lesezugriff in dieser Organisation.',
+  measuredReleaseUnknown:
+    'Das Ergebnis ist unbekannt. Geben Sie mit demselben Inhalt erneut frei oder lesen Sie die Definition.',
 };
