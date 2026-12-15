@@ -57,7 +57,14 @@ test('a reload restores the signed-in session through the provider without stori
   expect(stored.join(' ')).not.toContain('synthetic-session-restore');
 
   await personalSettings(page).click();
+  // The ID token from the sign-in ends the provider session without asking.
+  const logout = page.waitForRequest((request) =>
+    request.url().startsWith(`${issuer}/protocol/openid-connect/logout?`),
+  );
   await page.getByRole('button', { name: 'Sign out' }).click();
+  const query = new URL((await logout).url()).searchParams;
+  expect(query.get('id_token_hint')).toBe('synthetic-id-token');
+  expect(query.get('post_logout_redirect_uri')).toMatch(/\/local-access$/);
   await page.goto(destination);
   await expect(personalSettings(page)).toHaveAccessibleName(
     'Personal settings',
