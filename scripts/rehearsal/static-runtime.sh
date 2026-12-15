@@ -121,7 +121,7 @@ docker compose "${compose_files[@]}" stop owner-fixture
 # set (pull requests); unset runs every fixture (nightly and manual runs).
 read -r -a static_specs <<< "${ERP4US_STATIC_RUNTIME_SPECS:-}"
 CI=1 ERP4US_E2E_STATIC_RUNTIME=1 npm run test:e2e -- --update-snapshots=all \
-    tests/shell.spec.ts -g 'visual baseline: (workspace-light|products-dark|products-mobile)|workspace goal is separate from header' || true
+    tests/shell.spec.ts || true
 for f in workspace-light products-dark products-mobile workspace-scoped-settings-light notifications-mobile; do
     echo "B64 $f $(base64 -w0 "tests/shell.spec.ts-snapshots/$f-linux.png")"
 done
