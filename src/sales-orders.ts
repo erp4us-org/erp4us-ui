@@ -33,7 +33,8 @@ import type { Message } from './messages';
 import type { PartnerReference } from './partner-api';
 import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
-import { status } from './values';
+import { RecordCell, RecordList, type RecordColumn } from './record-list';
+import { status, Values } from './values';
 import { ProductionExecution } from './production-execution';
 import { runPins } from './production-run-ref';
 import {
@@ -46,7 +47,6 @@ import {
   validSalesFilter,
   type SalesFilter,
   type SalesOrder as Order,
-  priceBasis,
 } from './sales-api';
 import { SalesCustomerSearch } from './sales-customer-search';
 import { PartialOrderDraft } from './partial-order-draft';
@@ -57,7 +57,6 @@ import {
   type SalesDirectoryRow,
 } from './sales-directory-api';
 import { SalesDispatch } from './sales-dispatch';
-import { TableScroll } from './table-scroll';
 import { recordScopeQuery } from './record-links';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
@@ -155,7 +154,8 @@ class SalesDirectoryHistory {
     SalesDispatch,
     SalesCustomerSearch,
     PartialOrderDraft,
-    TableScroll,
+    RecordCell,
+    RecordList,
   ],
   template: `
     <erp-page-heading
@@ -262,8 +262,8 @@ class SalesDirectoryHistory {
           <div class="actions">
             @if (saved(); as order) {
               <p>
-                {{ t()('salesSaved') }}: {{ order.currency }}
-                {{ money(order.total) }}
+                {{ t()('salesSaved') }}:
+                {{ format().money(order.total, order.currency) }}
               </p>
               @if (isArticleId(order.id) && orderScope(); as scope) {
                 <a
@@ -350,10 +350,12 @@ class SalesDirectoryHistory {
         @let retryable =
           message === 'unavailable' || message === 'salesSearchUnavailable';
         <div>
-          <erp-feedback
-            [tone]="retryable ? 'error' : 'neutral'"
-            [message]="message ? t()(message) : ''"
-          />
+          @if (message !== 'busy') {
+            <erp-feedback
+              [tone]="retryable ? 'error' : 'neutral'"
+              [message]="message ? t()(message) : ''"
+            />
+          }
           @if (retryable) {
             <button
               type="button"
@@ -365,216 +367,87 @@ class SalesDirectoryHistory {
             </button>
           }
         </div>
-        @if (orders().items.length) {
-          <erp-table-scroll labelledBy="sales-saved-orders">
-            <table class="workspace-table" aria-labelledby="sales-saved-orders">
-              <thead>
-                <tr>
-                  <th scope="col" class="customer-column">
-                    {{ t()('salesOrderNumber') }} · {{ t()('customer') }}
-                  </th>
-                  <th scope="col" class="product-column">
-                    {{ t()('planningProduct') }}
-                  </th>
-                  <th scope="col" class="quantity">
-                    {{ t()('planningPieces') }}
-                  </th>
-                  <th scope="col" class="total-column">
-                    {{ t()('salesOrderTotal') }}
-                  </th>
-                  <th scope="col" class="status-column">
-                    {{ t()('salesOrderStatus') }}
-                  </th>
-                  @if (showActions()) {
-                    <th scope="col" class="actions-column">
-                      {{ t()('salesActions') }}
-                    </th>
-                  }
-                </tr>
-              </thead>
-              <tbody>
-                @for (
-                  row of orders().items;
-                  track row.kind + ':' + row.order.id
-                ) {
-                  @let order = row.order;
-                  @let scope = directoryOrderScope(row);
-                  <tr>
-                    <th scope="row">
-                      @if (order.orderNumber && scope) {
-                        <a
-                          class="order-number"
-                          [routerLink]="[salesOrdersRoute, order.id]"
-                          [queryParams]="scope"
-                          (click)="rememberDirectory()"
-                          >{{ order.orderNumber }}</a
-                        >
-                      } @else {
-                        <small class="number-status">{{
-                          orderReference(order)
-                        }}</small>
-                      }
-                      <div>
-                        {{ order.customer.name }} ·
-                        <span class="customer-code">{{
-                          order.customer.code
-                        }}</span>
-                      </div>
-                      @if (row.kind === 'partial-delivery') {
-                        <small>{{ t()('partialDelivery') }}</small>
-                      }
-                      @if (!order.orderNumber) {
-                        <!-- Without an order number the ID is the only reference. -->
-                        <small class="technical-id">
-                          @if (scope) {
-                            <a
-                              [routerLink]="[salesOrdersRoute, order.id]"
-                              [queryParams]="scope"
-                              (click)="rememberDirectory()"
-                              >{{ order.id }}</a
-                            >
-                          } @else {
-                            {{ order.id }}
-                          }
-                        </small>
-                      }
-                    </th>
-                    @if (row.kind === 'legacy' && row.order.line; as line) {
-                      <td>
-                        @if (line.name) {
-                          {{ line.name }} ·
-                        }
-                        {{ line.sku
-                        }}{{
-                          line.product_revision
-                            ? ' (' + line.product_revision + ')'
-                            : ''
-                        }}
-                      </td>
-                      <td class="quantity">
-                        {{ line.pieces }} {{ line.unit }}
-                      </td>
-                      <td class="total">
-                        {{ row.order.currency }} {{ money(row.order.total) }}
-                      </td>
-                    } @else if (row.kind === 'legacy') {
-                      <td colspan="2">
-                        <ul class="partial-directory-lines">
-                          @for (line of row.order.lines; track line.id) {
-                            <li>
-                              {{ line.sku
-                              }}{{
-                                line.product_revision
-                                  ? ' (' + line.product_revision + ')'
-                                  : ''
-                              }}
-                              · {{ line.pieces }} {{ line.unit }}
-                            </li>
-                          }
-                        </ul>
-                      </td>
-                      <td class="total">
-                        {{ row.order.currency }} {{ money(row.order.total) }}
-                      </td>
-                    } @else {
-                      <td colspan="2">
-                        <ul class="partial-directory-lines">
-                          @for (line of row.order.lines; track line.id) {
-                            <li>
-                              {{ line.sku
-                              }}{{
-                                line.product_revision
-                                  ? ' (' + line.product_revision + ')'
-                                  : ''
-                              }}
-                              · {{ line.pieces }} {{ line.unit }}
-                            </li>
-                          }
-                        </ul>
-                      </td>
-                      <td class="total">
-                        @if (row.total; as total) {
-                          EUR {{ money(total) }}
-                        } @else {
-                          {{ t()('salesTotalUnavailable') }}
-                        }
-                      </td>
-                    }
-                    <td class="status" #statusCell>
-                      <erp-status-label
-                        [tone]="
-                          order.status === 'confirmed'
-                            ? 'success'
-                            : order.status === 'cancelled'
-                              ? 'warning'
-                              : 'neutral'
-                        "
-                      >
-                        {{ t()(salesStatus('salesOrder', order.status).label) }}
-                      </erp-status-label>
-                    </td>
-                    @if (showActions()) {
-                      <td>
-                        @if (row.kind === 'legacy') {
-                          @let order = row.order;
-                          @if (
-                            order.status === 'draft' && api.canConfirmSales()
-                          ) {
-                            <button
-                              type="button"
-                              #reviewButton
-                              (focus)="
-                                revealReviewStatus(reviewButton, statusCell)
-                              "
-                              (click)="review(order)"
-                              [disabled]="confirmationPending()"
-                            >
-                              <svg lucideClipboardCheck aria-hidden="true"></svg
-                              >{{ t()('salesReviewConfirmation') }}
-                            </button>
-                          }
-                          @if (
-                            order.status === 'confirmed' &&
-                            order.line &&
-                            api.canReadReservation()
-                          ) {
-                            <a
-                              [routerLink]="[
-                                '/sales/orders',
-                                order.id,
-                                'reservations',
-                                order.line.id,
-                              ]"
-                              [queryParams]="orderScope()"
-                              >{{ t()('reservationLink') }}</a
-                            >
-                          }
-                          @if (canOpenExecution(order)) {
-                            <button
-                              type="button"
-                              data-testid="execution-details-open"
-                              [attr.aria-expanded]="
-                                executionOrder()?.id === order.id
-                              "
-                              [attr.aria-controls]="
-                                executionOrder()?.id === order.id
-                                  ? 'sales-execution'
-                                  : null
-                              "
-                              (click)="toggleExecution(order)"
-                            >
-                              <svg lucideListChecks aria-hidden="true"></svg
-                              >{{ preview.texts().details }}
-                            </button>
-                          }
-                        }
-                      </td>
-                    }
-                  </tr>
+        @if (message === 'busy' || orders().items.length) {
+          <erp-record-list
+            [caption]="t()('salesSavedOrders')"
+            [hideCaption]="true"
+            [columns]="columns()"
+            [rows]="message === 'busy' ? null : orders().items"
+            [key]="rowKey"
+          >
+            <ng-template erpCell="order" let-row>
+              @let order = row.order;
+              @let scope = directoryOrderScope(row);
+              @if (scope) {
+                <a
+                  [routerLink]="[salesOrdersRoute, order.id]"
+                  [queryParams]="scope"
+                  (click)="rememberDirectory()"
+                  >{{ orderReference(order) }}</a
+                >
+              } @else {
+                {{ orderReference(order) }}
+              }
+              @if (row.kind === 'partial-delivery') {
+                <small>{{ t()('partialDelivery') }}</small>
+              }
+            </ng-template>
+            <ng-template erpCell="status" let-row>
+              @let state = salesStatus('salesOrder', row.order.status);
+              <erp-status-label [tone]="state.tone">{{
+                t()(state.label)
+              }}</erp-status-label>
+            </ng-template>
+            <ng-template erpCell="actions" let-row>
+              @if (row.kind === 'legacy') {
+                @let order = row.order;
+                @if (order.status === 'draft' && api.canConfirmSales()) {
+                  <button
+                    type="button"
+                    #reviewButton
+                    (focus)="revealReviewStatus(reviewButton)"
+                    (click)="review(order)"
+                    [disabled]="confirmationPending()"
+                  >
+                    <svg lucideClipboardCheck aria-hidden="true"></svg
+                    >{{ t()('salesReviewConfirmation') }}
+                  </button>
                 }
-              </tbody>
-            </table>
-          </erp-table-scroll>
+                @if (
+                  order.status === 'confirmed' &&
+                  order.line &&
+                  api.canReadReservation()
+                ) {
+                  <a
+                    [routerLink]="[
+                      salesOrdersRoute,
+                      order.id,
+                      'reservations',
+                      order.line.id,
+                    ]"
+                    [queryParams]="orderScope()"
+                    >{{ t()('reservationLink') }}</a
+                  >
+                }
+                @if (canOpenExecution(order)) {
+                  <button
+                    type="button"
+                    data-testid="execution-details-open"
+                    [attr.aria-expanded]="executionOrder()?.id === order.id"
+                    [attr.aria-controls]="
+                      executionOrder()?.id === order.id
+                        ? 'sales-execution'
+                        : null
+                    "
+                    (click)="toggleExecution(order)"
+                  >
+                    <svg lucideListChecks aria-hidden="true"></svg
+                    >{{ preview.texts().details }}
+                  </button>
+                }
+              }
+            </ng-template>
+          </erp-record-list>
         }
         @if (orders().next; as cursor) {
           <div class="actions">
@@ -601,7 +474,7 @@ class SalesDirectoryHistory {
             <p>
               {{ orderReference(order) }} · {{ line.sku
               }}{{ line.product_revision ? '/' + line.product_revision : '' }} ·
-              {{ line.pieces }} {{ line.unit }}
+              {{ format().quantity(line.pieces, line.unit) }}
             </p>
             @if (preview.access()?.readiness || preview.access()?.runRead) {
               <h3>{{ preview.texts().heading }}</h3>
@@ -632,34 +505,49 @@ class SalesDirectoryHistory {
           </h2>
           @if (order.line; as line) {
             <p>
-              {{ order.customer.name }} · {{ line.pieces }} {{ line.unit }} ×
-              {{ line.sku }} · {{ order.currency }}
-              {{ money(order.total) }}
+              {{ order.customer.name }} ·
+              {{ format().quantity(line.pieces, line.unit) }} × {{ line.sku }} ·
+              {{ format().money(order.total, order.currency) }}
             </p>
             <p>
               @if (line.name; as name) {
                 {{ name }} ·
               }
-              {{ t()('salesUnitPrice') }}: {{ order.currency }}
-              {{ unitPrice(line.unit_price) }}{{ priceBasis(line.price_per) }}
+              {{ t()('salesUnitPrice') }}:
+              {{
+                format().unitPrice(
+                  line.unit_price,
+                  line.price_per,
+                  'EA',
+                  order.currency
+                )
+              }}
             </p>
           } @else {
             <p>
-              {{ order.customer.name }} · {{ order.currency }}
-              {{ money(order.total) }}
+              {{ order.customer.name }} ·
+              {{ format().money(order.total, order.currency) }}
             </p>
             <ul>
               @for (line of order.lines; track line.id) {
                 <li>
-                  {{ line.pieces }} {{ line.unit }} × {{ line.sku }}
+                  {{ format().quantity(line.pieces, line.unit) }} ×
+                  {{ line.sku }}
                   @if (line.name; as name) {
                     · {{ name }}
                   }
-                  · {{ t()('salesUnitPrice') }}: {{ order.currency }}
-                  {{ unitPrice(line.unit_price)
-                  }}{{ priceBasis(line.price_per) }}
+                  · {{ t()('salesUnitPrice') }}:
+                  {{
+                    format().unitPrice(
+                      line.unit_price,
+                      line.price_per,
+                      'EA',
+                      order.currency
+                    )
+                  }}
                   @if (line.discount_percent; as discount) {
-                    · {{ t()('quotationLineDiscount') }} {{ discount }} %
+                    · {{ t()('quotationLineDiscount') }}
+                    {{ format().percent(discount) }}
                   }
                 </li>
               }
@@ -716,56 +604,6 @@ class SalesDirectoryHistory {
       form select {
         max-inline-size: 100%;
       }
-      .workspace-table {
-        --table-cell-inline: var(--space-2);
-      }
-      .customer-column {
-        min-inline-size: 14rem;
-      }
-      .product-column {
-        min-inline-size: 9rem;
-      }
-      .total-column {
-        min-inline-size: 8rem;
-      }
-      .status-column {
-        min-inline-size: 6rem;
-      }
-      .actions-column {
-        min-inline-size: 10rem;
-      }
-      .quantity,
-      .total,
-      .status,
-      td button {
-        white-space: nowrap;
-      }
-      td button {
-        padding-inline: var(--table-cell-inline);
-      }
-      td :is(button, a) {
-        scroll-margin: var(--space-2);
-      }
-      th[scope='row'] {
-        line-height: 1.3;
-        padding-block: var(--space-1);
-      }
-      .order-number {
-        display: block;
-      }
-      .customer-code,
-      .number-status,
-      .technical-id {
-        font-weight: normal;
-      }
-      .number-status,
-      .technical-id {
-        margin-block-start: 0;
-      }
-      .partial-directory-lines {
-        margin: 0;
-        padding-inline-start: var(--space-4);
-      }
       .shipment-terms {
         width: auto;
       }
@@ -789,12 +627,54 @@ export class SalesOrders {
   readonly runPins = runPins;
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
-  private readonly moneyFormat = computed(
-    () =>
-      new Intl.NumberFormat(this.preferences.locale(), {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }),
+  protected readonly format = inject(Values).format;
+  protected readonly rowKey = (row: SalesDirectoryRow) =>
+    `${row.kind}:${row.order.id}`;
+  protected readonly columns = computed(
+    (): RecordColumn<SalesDirectoryRow>[] => {
+      const t = this.t();
+      const format = this.format();
+      return [
+        { key: 'order', label: t('salesOrderNumber'), header: true },
+        {
+          key: 'customer',
+          label: t('customer'),
+          value: ({ order }) =>
+            `${order.customer.code} · ${order.customer.name}`,
+        },
+        {
+          key: 'product',
+          label: t('planningProduct'),
+          value: ({ order: { lines } }) => {
+            const [first] = lines;
+            if (!first) return '–';
+            const revision = first.product_revision
+              ? ` (${first.product_revision})`
+              : '';
+            const more =
+              lines.length > 1
+                ? ` + ${lines.length - 1} ${t('quotationMoreLines')}`
+                : '';
+            return `${first.sku}${revision} · ${format.quantity(first.pieces, first.unit)}${more}`;
+          },
+        },
+        {
+          key: 'total',
+          label: t('salesOrderTotal'),
+          numeric: true,
+          value: (row) =>
+            row.kind === 'legacy'
+              ? format.money(row.order.total, row.order.currency)
+              : row.total
+                ? format.money(row.total)
+                : t('salesTotalUnavailable'),
+        },
+        { key: 'status', label: t('salesOrderStatus') },
+        ...(this.showActions()
+          ? [{ key: 'actions', label: t('salesActions') }]
+          : []),
+      ];
+    },
   );
   readonly customers = signal<Customer[]>([]);
   protected readonly discoveredCustomer = signal<PartnerReference | null>(null);
@@ -890,13 +770,17 @@ export class SalesOrders {
   private readonly injector = inject(Injector);
   private readonly executionHeading =
     viewChild<ElementRef<HTMLHeadingElement>>('executionHeading');
-  readonly showActions = computed(
-    () =>
-      this.api.canConfirmSales() ||
-      this.api.canReadReservation() ||
-      this.orders().items.some(
-        (row) => row.kind === 'legacy' && this.canOpenExecution(row.order),
-      ),
+  // The actions column only appears when a listed order offers one.
+  readonly showActions = computed(() =>
+    this.orders().items.some(
+      ({ kind, order }) =>
+        kind === 'legacy' &&
+        ((order.status === 'draft' && this.api.canConfirmSales()) ||
+          (order.status === 'confirmed' &&
+            !!order.line &&
+            this.api.canReadReservation()) ||
+          this.canOpenExecution(order)),
+    ),
   );
   customerIndex = 0;
   productIndex = 0;
@@ -921,20 +805,6 @@ export class SalesOrders {
     setTimeout(() =>
       document.getElementById('sales-draft-customer-query')?.focus(),
     );
-  }
-
-  // Owner amounts are validated two-decimal strings; format for the active language.
-  money(amount: string) {
-    return this.moneyFormat().format(Number(amount));
-  }
-
-  // Exact unit prices keep up to six decimals (erp4us#648).
-  protected readonly priceBasis = priceBasis;
-  protected unitPrice(amount: string) {
-    return new Intl.NumberFormat(this.preferences.locale(), {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 6,
-    }).format(Number(amount));
   }
 
   constructor() {
@@ -1330,15 +1200,14 @@ export class SalesOrders {
     }
   }
 
-  protected revealReviewStatus(
-    button: HTMLButtonElement,
-    statusCell: HTMLTableCellElement,
-  ) {
+  protected revealReviewStatus(button: HTMLButtonElement) {
     // Reveal the rendered status first. TableScroll then reveals the focused
     // button, which takes precedence if the viewport cannot fit both.
-    if (button.matches(':focus-visible')) {
-      statusCell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    }
+    if (button.matches(':focus-visible'))
+      button
+        .closest('tr')
+        ?.querySelector('erp-status-label')
+        ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   review(order: Order) {

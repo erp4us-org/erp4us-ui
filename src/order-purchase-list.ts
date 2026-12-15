@@ -43,7 +43,15 @@ import { Feedback, StatusLabel } from './ui';
     StatusLabel,
   ],
   template: `
-    @if (items(); as list) {
+    @if (message() === 'busy') {
+      <erp-record-list
+        [caption]="caption()"
+        [hideCaption]="true"
+        [columns]="columns()"
+        [rows]="null"
+        [key]="orderKey"
+      />
+    } @else if (items(); as list) {
       @if (!list.length) {
         <p>
           {{
@@ -103,10 +111,7 @@ import { Feedback, StatusLabel } from './ui';
         </div>
       }
     } @else if (message(); as notice) {
-      <erp-feedback
-        [tone]="notice === 'busy' ? 'neutral' : 'error'"
-        [message]="t()(notice)"
-      />
+      <erp-feedback tone="error" [message]="t()(notice)" />
       @if (notice === 'orderPurchasingUnavailable') {
         <button type="button" (click)="reload()">
           <svg lucideRefreshCw aria-hidden="true"></svg

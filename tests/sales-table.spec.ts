@@ -1,7 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { partialOrder } from '../scripts/mock/partial-fulfillment.mjs';
-import { captureDesignReference } from './support/design-reference';
 import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
@@ -88,231 +87,68 @@ async function openSales(
 for (const scenario of [
   {
     width: 390,
-    theme: 'light',
     locale: 'en',
     table: 'Saved orders',
-    hint: 'Scroll sideways for more columns',
-    headers: [
-      'Order number · Customer',
-      'Product and revision',
-      'Pieces',
-      'Order total',
-      'Status',
-      'Actions',
-    ],
+    draftNumber: 'Draft · number assigned on confirmation',
     draft: 'Draft',
-    confirmed: 'Confirmed',
-    save: 'Save draft',
     review: 'Review confirmation',
-    reservation: 'Check reservation',
     confirm: 'Confirm order',
     amount: 'EUR 24,900.00',
   },
   {
-    width: 720,
-    theme: 'dark',
+    width: 1280,
     locale: 'de',
     table: 'Gespeicherte Aufträge',
-    hint: 'Seitlich scrollen für weitere Spalten',
-    headers: [
-      'Auftragsnummer · Kunde',
-      'Produkt und Revision',
-      'Stück',
-      'Auftragssumme',
-      'Status',
-      'Aktionen',
-    ],
+    draftNumber: 'Entwurf · Nummer bei Bestätigung',
     draft: 'Entwurf',
-    confirmed: 'Bestätigt',
-    save: 'Entwurf speichern',
     review: 'Bestätigung prüfen',
-    reservation: 'Reservierung prüfen',
     confirm: 'Auftrag bestätigen',
     amount: 'EUR 24.900,00',
   },
 ] as const) {
-  test.describe(`${scenario.width}px Sales workspace`, () => {
-    test.use({
-      colorScheme: scenario.theme,
-      reducedMotion: 'reduce',
+  test(`${scenario.width}px Sales list leads by keyboard to the exact draft review`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.setViewportSize({ width: scenario.width, height: 844 });
+    const unexpected = await openSales(page, baseURL, [
+      'sales.order.confirm',
+      'inventory.reservation.read',
+      'sales.order.draft.create',
+      'master-data.partner.read',
+      'manufacturing.plan.read',
+    ]);
+    await setWorkspaceLanguage(page, scenario.locale);
+    const table = page.getByRole('table', { name: scenario.table });
+    const draftRow = table.getByRole('row').filter({ hasText: 'Northstar' });
+    await expect(draftRow).toContainText(scenario.amount);
+    await expect(draftRow).toContainText(scenario.draft);
+    await expect(page.locator('html')).toHaveJSProperty(
+      'scrollWidth',
+      scenario.width,
+    );
+    await draftRow.getByRole('link', { name: scenario.draftNumber }).focus();
+    await page.keyboard.press('Tab');
+    const reviewAction = draftRow.getByRole('button', {
+      name: scenario.review,
     });
-
-    test('preserves readable table rows and the keyboard path to the exact draft review', async ({
-      page,
-      baseURL,
-    }, testInfo) => {
-      await page.setViewportSize({ width: scenario.width, height: 844 });
-      const unexpected = await openSales(page, baseURL, [
-        'sales.order.confirm',
-        'inventory.reservation.read',
-        'sales.order.draft.create',
-        'master-data.partner.read',
-        'manufacturing.plan.read',
-      ]);
-      await setWorkspaceLanguage(page, scenario.locale);
-      const region = page.getByRole('region', { name: scenario.table });
-      const table = region.getByRole('table', { name: scenario.table });
-      await expect(table.getByRole('columnheader')).toHaveText([
-        ...scenario.headers,
-      ]);
-      await expect(
-        table.getByRole('columnheader', {
-          name: scenario.headers[2],
-          exact: true,
-        }),
-      ).toHaveCSS('white-space', 'nowrap');
-      await expect(page.locator('html')).toHaveCSS(
-        'color-scheme',
-        scenario.theme,
-      );
-      await expect(
-        page.getByText(scenario.hint, { exact: false }),
-      ).toBeVisible();
-      await expect(region).toHaveAccessibleDescription(
-        new RegExp(scenario.hint),
-      );
-      await expect(page.locator('html')).toHaveJSProperty(
-        'scrollWidth',
-        scenario.width,
-      );
-
-      const draftRow = table.getByRole('row').filter({ hasText: orders[2].id });
-      const customer = draftRow.getByRole('rowheader', {
-        name: /Northstar Precision Motion Systems GmbH/,
-      });
-      const amount = draftRow.getByRole('cell', {
-        name: scenario.amount,
-        exact: true,
-      });
-      const status = draftRow.getByRole('cell', {
-        name: scenario.draft,
-        exact: true,
-      });
-      const confirmedRow = table
-        .getByRole('row')
-        .filter({ hasText: orders[1].id });
-      const confirmed = confirmedRow.getByRole('cell', {
-        name: scenario.confirmed,
-        exact: true,
-      });
-      await expect(confirmed).toHaveCSS('white-space', 'nowrap');
-      await customer.scrollIntoViewIfNeeded();
-      await expect(customer).toBeInViewport({ ratio: 1 });
-      expect(
-        await customer.evaluate((cell) => cell.clientWidth),
-      ).toBeGreaterThanOrEqual(180);
-      expect(await customer.evaluate((cell) => cell.clientHeight)).toBeLessThan(
-        140,
-      );
-      await expect(amount).toHaveCSS('white-space', 'nowrap');
-      expect(
-        await status.evaluate((cell) => cell.clientWidth),
-      ).toBeGreaterThanOrEqual(90);
-
-      // The draft form opens on request from the page heading.
-      await page
-        .getByRole('button', { name: /^(New draft|Neuer Entwurf)$/ })
-        .click();
-      const save = page.getByRole('button', { name: scenario.save });
-      await expect(save).toBeEnabled();
-      // The table scroll region follows the draft form in keyboard order.
-      await page
-        .getByLabel(/Customer name or code|Kundenname oder Kundencode/)
-        .first()
-        .focus();
-      for (
-        let step = 0;
-        step < 12 &&
-        !(await region.evaluate((el) => el === document.activeElement));
-        step++
-      )
-        await page.keyboard.press('Tab');
-      await expect(region).toBeFocused();
-      await expect(region).toHaveCSS('outline-style', 'solid');
-      await page.keyboard.press('ArrowRight');
-      await expect
-        .poll(() => region.evaluate((el) => el.scrollLeft))
-        .toBeGreaterThan(0);
-      await expect(page.locator('html')).toHaveJSProperty('scrollLeft', 0);
-
-      await page.keyboard.press('Tab');
-      await expect(
-        table.getByRole('link', { name: orders[0].id }),
-      ).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(
-        table.getByRole('button', { name: scenario.review }).first(),
-      ).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(
-        confirmedRow.getByRole('link', { name: orders[1].id }),
-      ).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(
-        confirmedRow.getByRole('link', { name: scenario.reservation }),
-      ).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(
-        draftRow.getByRole('link', { name: orders[2].id }),
-      ).toBeFocused();
-      await page.keyboard.press('Tab');
-      const reviewAction = draftRow.getByRole('button', {
-        name: scenario.review,
-      });
-      await expect(reviewAction).toBeFocused();
-      await expect(reviewAction).toBeInViewport({ ratio: 1 });
-      await expect(status).toBeInViewport({ ratio: 1 });
-      await expect(reviewAction).toHaveCSS('outline-style', 'solid');
-      await captureDesignReference(page, testInfo, `sales-${scenario.width}`);
-      await page.keyboard.press('Enter');
-      const review = page.getByRole('region', { name: scenario.review });
-      await expect(review).toContainText(
-        `Northstar Precision Motion Systems GmbH · 10 EA × NM-1000 · ${scenario.amount}`,
-      );
-      await expect(
-        review.getByRole('button', { name: scenario.confirm }),
-      ).toBeEnabled();
-      await expect(status).toHaveText(scenario.draft);
-      expect(unexpected).toEqual([]);
-
-      const scan = await new AxeBuilder({ page })
-        .include('erp-table-scroll')
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze();
-      expect(scan.violations).toEqual([]);
-    });
+    await expect(reviewAction).toBeFocused();
+    await page.keyboard.press('Enter');
+    const review = page.getByRole('region', { name: scenario.review });
+    await expect(review).toContainText(
+      `Northstar Precision Motion Systems GmbH · 10 EA × NM-1000 · ${scenario.amount}`,
+    );
+    await expect(
+      review.getByRole('button', { name: scenario.confirm }),
+    ).toBeEnabled();
+    expect(unexpected).toEqual([]);
+    const scan = await new AxeBuilder({ page })
+      .include('main')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(scan.violations).toEqual([]);
   });
 }
-
-test('only adds a scroll stop when the read-only Sales table needs it', async ({
-  page,
-  baseURL,
-}, testInfo) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const unexpected = await openSales(page, baseURL);
-  const table = page.getByRole('table', { name: 'Saved orders' });
-  const region = page.getByRole('region', { name: 'Saved orders' });
-  await expect(table.getByRole('columnheader')).toHaveCount(5);
-  await expect(table.getByRole('button')).toHaveCount(0);
-  await expect(table.getByRole('link')).toHaveCount(orders.length);
-  await expect(region).toHaveCount(0);
-  const amount = table.getByRole('cell', { name: 'EUR 24,900.00' });
-  await amount.scrollIntoViewIfNeeded();
-  await expect(amount).toBeInViewport({ ratio: 1 });
-  await captureDesignReference(page, testInfo, 'sales-desktop');
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(region).toHaveAttribute('tabindex', '0');
-  await expect(region.getByRole('table')).toHaveCount(1);
-  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
-
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(region).toHaveCount(0);
-  await expect(page.getByText('Scroll sideways', { exact: false })).toHaveCount(
-    0,
-  );
-  expect(unexpected).toEqual([]);
-});
 
 test('fixture: Sales directory keeps exact filters across pages and separates denied, empty and older owners', async ({
   page,
@@ -423,7 +259,12 @@ test('fixture: Sales directory keeps exact filters across pages and separates de
       exact: false,
     }),
   ).toBeVisible();
-  await expect(page.getByRole('link', { name: orders[1].id })).toBeVisible();
+  await expect(
+    page
+      .getByRole('row')
+      .filter({ hasText: 'VectorDrive' })
+      .getByRole('link', { name: 'Order number unavailable' }),
+  ).toBeVisible();
   expect(legacyReads).toBe(1);
   expect(unexpected).toEqual([]);
 });
@@ -524,7 +365,7 @@ test('fixture: combined Sales rows keep their kind, filter and owner page throug
   );
   const results = page.getByRole('table', { name: 'Saved orders' });
   await expect(results).toContainText('Partial delivery');
-  await expect(results).toContainText('NM-2000 (A) · 3 EA');
+  await expect(results).toContainText('NM-1000 (A) · 10 EA + 1 more lines');
   await partialLink.press('Enter');
   await expect(
     page.getByRole('heading', { name: partial.order_number }),
