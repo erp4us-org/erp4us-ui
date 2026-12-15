@@ -25,8 +25,11 @@ export function workspaceSearchTrigger(page: Page) {
 // trigger or the start page like a user would.
 export async function openWorkspaceSearch(page: Page): Promise<Locator> {
   const goal = workspaceGoal(page);
+  const trigger = workspaceSearchTrigger(page);
+  // Between pages or while the dialog closes, wait for one of them to show.
+  await expect(goal.or(trigger).first()).toBeVisible();
   if (await goal.isVisible()) return goal;
-  await workspaceSearchTrigger(page).click();
+  await trigger.click();
   await expect(goal).toBeVisible();
   await expect(goal).toBeFocused();
   return goal;

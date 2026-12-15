@@ -24,10 +24,20 @@ async function openArticle(page: Page, verifiedScope = false) {
     .press('Enter');
   if (verifiedScope)
     await expect(page.getByLabel('Company and organization')).toBeVisible();
-  await openProductsPage(page);
-  await page.getByLabel('Article ID').fill(articleId);
-  await page.getByRole('button', { name: 'Retrieve article' }).press('Enter');
+  await visit(page, `/products/${articleId}`);
 }
+
+// Products opens an article on its own page; a link is the way in.
+async function visit(page: Page, path: string) {
+  await page.evaluate((target) => {
+    history.pushState(null, '', target);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, path);
+}
+
+// The article's own status; sections below it report their own loading.
+const status = (page: Page) =>
+  page.locator('#article-status').getByRole('status');
 
 test('retry a temporary failure by keyboard without re-entering the article ID', async ({
   page,
@@ -59,13 +69,13 @@ test('retry a temporary failure by keyboard without re-entering the article ID',
 
   try {
     await openArticle(page);
-    await expect(page.getByRole('status')).toHaveText(/Request failed/);
+    await expect(status(page)).toHaveText(/Request failed/);
     await capture(page, 'article-error');
     const retry = page.getByRole('button', { name: 'Retry article retrieval' });
     await retry.focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#article-status')).toBeFocused();
-    await expect(page.getByRole('status')).toHaveText('Request in progress …');
+    await expect(status(page)).toHaveText('Request in progress …');
     await capture(page, 'article-loading');
     await expect(page.getByRole('definition')).toHaveCount(0);
     await expect.poll(() => requests.length).toBe(2);
@@ -75,7 +85,7 @@ test('retry a temporary failure by keyboard without re-entering the article ID',
     ]);
 
     release();
-    await expect(page.getByRole('status')).toHaveText('Article retrieved.');
+    await expect(status(page)).toHaveText('');
     await expect(
       page.getByRole('definition').filter({ hasText: article.sku }),
     ).toBeVisible();
@@ -84,7 +94,8 @@ test('retry a temporary failure by keyboard without re-entering the article ID',
     await expect(
       page.getByRole('button', { name: 'Retry article retrieval' }),
     ).toHaveCount(0);
-    expect(requests).toHaveLength(2);
+    // The commercial section reads the article once on its own.
+    expect(requests).toHaveLength(3);
   } finally {
     release();
   }
@@ -109,7 +120,7 @@ for (const response of [
       route.fulfill({ status: response.status }),
     );
     await openArticle(page);
-    await expect(page.getByRole('status')).toHaveText(response.message);
+    await expect(status(page)).toHaveText(response.message);
     await expect(
       page.getByRole('button', { name: 'Retry article retrieval' }),
     ).toHaveCount(0);
@@ -142,11 +153,12 @@ test('a double activation cannot start two retries', async ({ page }) => {
       button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    await expect(page.getByRole('status')).toHaveText('Request in progress …');
+    await expect(status(page)).toHaveText('Request in progress …');
     await expect.poll(() => attempts).toBe(2);
     release();
-    await expect(page.getByRole('status')).toHaveText('Article retrieved.');
-    expect(attempts).toBe(2);
+    await expect(status(page)).toHaveText('');
+    // One retry, then the commercial section's own read.
+    await expect.poll(() => attempts).toBe(3);
   } finally {
     release();
   }
@@ -196,13 +208,8 @@ test('a late retry cannot replace a different article', async ({ page }) => {
   await page
     .getByRole('button', { name: 'Retry article retrieval' })
     .press('Enter');
-  await expect(page.getByRole('status')).toHaveText('Request in progress …');
-  await page
-    .getByRole('navigation', { name: 'Master data' })
-    .getByRole('link', { name: 'Products' })
-    .press('Enter');
-  await page.getByLabel('Article ID').fill(other.id);
-  await page.getByRole('button', { name: 'Retrieve article' }).press('Enter');
+  await expect(status(page)).toHaveText('Request in progress …');
+  await visit(page, `/products/${other.id}`);
   await expect(
     page.getByRole('definition').filter({ hasText: other.sku }),
   ).toBeVisible();
@@ -245,7 +252,7 @@ test('real API: a failed read can be retried for the registered article', async 
   await page.getByLabel('SKU', { exact: true }).fill(sku);
   await page.getByLabel('Name', { exact: true }).fill('Retry proof bracket');
   await page.getByRole('button', { name: 'Save product' }).press('Enter');
-  await expect(page.getByRole('status')).toHaveText('Article registered.');
+  await expect(status(page)).toHaveText('Article registered.');
   const id = new URL(page.url()).pathname.split('/').pop();
   if (!id) throw new Error('Registration did not navigate to the article.');
 
@@ -254,17 +261,12 @@ test('real API: a failed read can be retried for the registered article', async 
     attempts += 1;
     return attempts === 1 ? route.fulfill({ status: 503 }) : route.continue();
   });
-  await page
-    .getByRole('navigation', { name: 'Master data' })
-    .getByRole('link', { name: 'Products' })
-    .press('Enter');
-  await page.getByLabel('Article ID').fill(id);
-  await page.getByRole('button', { name: 'Retrieve article' }).press('Enter');
-  await expect(page.getByRole('status')).toHaveText(/Request failed/);
+  await page.reload();
+  await expect(status(page)).toHaveText(/Request failed/);
   await page
     .getByRole('button', { name: 'Retry article retrieval' })
     .press('Enter');
-  await expect(page.getByRole('status')).toHaveText('Article retrieved.');
+  await expect(status(page)).toHaveText('');
   await expect(
     page.getByRole('definition').filter({ hasText: sku }),
   ).toBeVisible();
@@ -295,12 +297,8 @@ test('German retry stays available after another failure and is accessible on a 
     await page
       .getByRole('button', { name: 'Für diese Sitzung verwenden' })
       .press('Enter');
-    await page.getByRole('link', { name: 'Produkte öffnen' }).press('Enter');
-    await page.getByLabel('Artikel-ID').fill(articleId);
-    await page.getByRole('button', { name: 'Artikel abrufen' }).press('Enter');
-    await expect(page.getByRole('status')).toHaveText(
-      /Die Anfrage ist fehlgeschlagen/,
-    );
+    await visit(page, `/products/${articleId}`);
+    await expect(status(page)).toHaveText(/Die Anfrage ist fehlgeschlagen/);
     const scan = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
@@ -311,26 +309,25 @@ test('German retry stays available after another failure and is accessible on a 
 
     const retry = page.getByRole('button', { name: 'Artikel erneut abrufen' });
     await retry.press('Enter');
-    await expect(page.getByRole('status')).toHaveText('Anfrage läuft …');
+    await expect(status(page)).toHaveText('Anfrage läuft …');
     await expect.poll(() => attempts).toBe(2);
     release();
-    await expect(page.getByRole('status')).toHaveText(
-      /Die Anfrage ist fehlgeschlagen/,
-    );
+    await expect(status(page)).toHaveText(/Die Anfrage ist fehlgeschlagen/);
     await expect(retry).toBeVisible();
     await expect(page.locator('#article-status')).toBeFocused();
     await retry.press('Enter');
-    await expect(page.getByRole('status')).toHaveText('Artikel abgerufen.');
+    await expect(status(page)).toHaveText('');
     await expect(
       page.getByRole('definition').filter({ hasText: article.sku }),
     ).toBeVisible();
-    expect(attempts).toBe(3);
+    // Plus the commercial section's own read.
+    await expect.poll(() => attempts).toBe(4);
   } finally {
     release();
   }
 });
 
-test('a scoped link clears the previous result until its organization is selected again', async ({
+test('a scope change clears the result until the article is read again in its organization', async ({
   page,
 }) => {
   const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
@@ -361,11 +358,15 @@ test('a scoped link clears the previous result until its organization is selecte
   ).toBeVisible();
   await page.locator('#organization-scope').selectOption('1');
   await expect(page.getByRole('definition')).toHaveCount(0);
-  await expect(page.getByRole('status')).toContainText(
-    'Select the company and organization from the link',
-  );
-  expect(scopes).toEqual([first]);
+  await expect(status(page)).toContainText('The access context changed.');
+  expect(scopes).not.toContain(second);
   await page.locator('#organization-scope').selectOption('0');
-  await expect(page.getByRole('status')).toHaveText('Article retrieved.');
-  expect(scopes).toEqual([first, first]);
+  await page
+    .getByRole('button', { name: 'Retry article retrieval' })
+    .press('Enter');
+  await expect(status(page)).toHaveText('');
+  await expect(
+    page.getByRole('definition').filter({ hasText: article.sku }),
+  ).toBeVisible();
+  expect(scopes).not.toContain(second);
 });

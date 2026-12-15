@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { createHash } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { motorImage } from './support/article-image';
 import { captureDesignReference } from './support/design-reference';
 import {
@@ -47,6 +47,18 @@ const image = {
   content_type: 'image/png',
   sha256: createHash('sha256').update(motorImage).digest('hex'),
 };
+
+// Management and images is its own section of the Article page.
+async function openManagementSection(page: Page) {
+  const sections = page.getByRole('navigation', { name: 'Article sections' });
+  const toggle = sections.getByRole('button', { name: 'Article sections' });
+  if ((await toggle.getAttribute('aria-expanded')) === 'false')
+    await toggle.click();
+  await sections.getByRole('link', { name: 'Management and images' }).click();
+  await expect(
+    page.getByText('Article management and image', { exact: true }),
+  ).toBeVisible();
+}
 
 for (const viewport of [
   { width: 1440, height: 900, name: 'desktop' },
@@ -124,7 +136,7 @@ for (const viewport of [
     await expect(
       main.getByRole('heading', { name: article.name }),
     ).toBeVisible();
-    expect(reads).not.toContain(`${articlePath}/management`);
+    await openManagementSection(page);
     const summary = main.getByText('Article management and image', {
       exact: true,
     });
@@ -232,6 +244,7 @@ for (const scenario of [
     await openProductsPage(page);
     await page.getByRole('link', { name: article.sku }).click();
     const main = page.getByRole('main');
+    await openManagementSection(page);
     await main
       .getByText('Article management and image', { exact: true })
       .press('Enter');
@@ -314,6 +327,7 @@ test('fixture: gallery changes require confirmation and readback after an outage
   );
   await openProductsPage(page);
   await page.getByRole('link', { name: article.sku }).click();
+  await openManagementSection(page);
   await page
     .getByText('Article management and image', { exact: true })
     .press('Enter');

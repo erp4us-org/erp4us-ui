@@ -72,6 +72,9 @@ export async function openFixtureWorkspace(
           headers['x-erp4us-tenant'] === selectedScope.tenant_id &&
           headers['x-erp4us-organization'] === selectedScope.organization_id
         ) {
+          // Walkthrough owners predate the trait catalog; browsing falls back.
+          if (method === 'POST' && url.pathname === '/v1/articles:catalog')
+            return route.fulfill({ status: 404 });
           const response = respond(route, url);
           if (response) return response;
           // Existing Sales fixtures represent the older UUID-only owner.
