@@ -1,0 +1,108 @@
+// Configured runtime diagnostics v2 (erp4us#612, #614).
+export const runtimeV2En = {
+  runtimeV2: 'Configured runtime',
+  runtimeV2Intro:
+    'Replicas of the configured services as the diagnostics observer reports them. Values are shown only until the observation expires.',
+  runtimeV2Restricted:
+    'Reading the configured runtime requires both the services and the runtime platform permission.',
+  runtimeV2Loading: 'Reading the configured runtime…',
+  runtimeV2Fresh: 'Current observation.',
+  runtimeV2Stale: 'The observation expired; its values are no longer shown.',
+  runtimeV2Unsupported:
+    'The configured runtime source is not set up for this installation.',
+  runtimeV2Unavailable: 'The configured runtime could not be read.',
+  runtimeV2Denied: 'The platform denied the configured runtime.',
+  runtimeV2Missing:
+    'This installation does not provide the configured runtime.',
+  runtimeV2Invalid:
+    'The runtime report could not be verified and is not shown.',
+  runtimeV2Caption: 'Service replicas',
+  runtimeV2Service: 'Service',
+  runtimeV2Replica: 'Replica',
+  runtimeV2State: 'State',
+  runtimeV2Uptime: 'Uptime',
+  runtimeV2Restarts: 'Restarts',
+  runtimeV2Cpu: 'CPU',
+  runtimeV2Memory: 'Memory',
+  runtimeV2Image: 'Configured image',
+  runtimeV2NotMeasured: 'Not measured',
+  runtimeV2Present: 'Present',
+  runtimeV2Absent: 'No replica',
+  runtimeV2ServiceUnavailable: 'Not readable',
+  runtimeV2ServiceUnsupported: 'Not observed',
+  runtimeV2Created: 'Created',
+  runtimeV2Running: 'Running',
+  runtimeV2Paused: 'Paused',
+  runtimeV2Restarting: 'Restarting',
+  runtimeV2Removing: 'Removing',
+  runtimeV2Exited: 'Exited',
+  runtimeV2Dead: 'Dead',
+  runtimeV2ReplicaUnavailable: 'Not readable',
+  runtimeV2Versions: 'Platform release',
+  runtimeV2VersionsNote:
+    'Recorded installation and verified candidate metadata. This is not proof that an update is compatible or that the running images match.',
+  runtimeV2Installed: 'Installed',
+  runtimeV2Candidate: 'Candidate',
+  runtimeV2VersionsNotConfigured: 'Not configured',
+  runtimeV2VersionsUnavailable: 'Not readable',
+  runtimeV2VersionsStale: 'Outdated record',
+  runtimeV2Older: 'older than installed',
+  runtimeV2Newer: 'newer than installed',
+  runtimeV2Same: 'same as installed',
+  runtimeV2Conflict: 'version conflict',
+};
+
+export const runtimeV2De: Record<keyof typeof runtimeV2En, string> = {
+  runtimeV2: 'Konfigurierte Laufzeit',
+  runtimeV2Intro:
+    'Replikate der konfigurierten Dienste laut Diagnosebeobachter. Werte werden nur bis zum Ablauf der Beobachtung angezeigt.',
+  runtimeV2Restricted:
+    'Zum Lesen der konfigurierten Laufzeit sind die Plattformberechtigungen für Dienste und Laufzeit nötig.',
+  runtimeV2Loading: 'Konfigurierte Laufzeit wird gelesen …',
+  runtimeV2Fresh: 'Aktuelle Beobachtung.',
+  runtimeV2Stale:
+    'Die Beobachtung ist abgelaufen; ihre Werte werden nicht mehr angezeigt.',
+  runtimeV2Unsupported:
+    'Die Quelle für die konfigurierte Laufzeit ist in dieser Installation nicht eingerichtet.',
+  runtimeV2Unavailable:
+    'Die konfigurierte Laufzeit konnte nicht gelesen werden.',
+  runtimeV2Denied: 'Die Plattform verweigert die konfigurierte Laufzeit.',
+  runtimeV2Missing:
+    'Diese Installation stellt die konfigurierte Laufzeit nicht bereit.',
+  runtimeV2Invalid:
+    'Der Laufzeitbericht konnte nicht geprüft werden und wird nicht angezeigt.',
+  runtimeV2Caption: 'Dienstreplikate',
+  runtimeV2Service: 'Dienst',
+  runtimeV2Replica: 'Replikat',
+  runtimeV2State: 'Zustand',
+  runtimeV2Uptime: 'Laufzeit',
+  runtimeV2Restarts: 'Neustarts',
+  runtimeV2Cpu: 'CPU',
+  runtimeV2Memory: 'Speicher',
+  runtimeV2Image: 'Konfiguriertes Image',
+  runtimeV2NotMeasured: 'Nicht gemessen',
+  runtimeV2Present: 'Vorhanden',
+  runtimeV2Absent: 'Kein Replikat',
+  runtimeV2ServiceUnavailable: 'Nicht lesbar',
+  runtimeV2ServiceUnsupported: 'Nicht beobachtet',
+  runtimeV2Created: 'Erstellt',
+  runtimeV2Running: 'Läuft',
+  runtimeV2Paused: 'Pausiert',
+  runtimeV2Restarting: 'Startet neu',
+  runtimeV2Removing: 'Wird entfernt',
+  runtimeV2Exited: 'Beendet',
+  runtimeV2Dead: 'Ausgefallen',
+  runtimeV2ReplicaUnavailable: 'Nicht lesbar',
+  runtimeV2Versions: 'Plattform-Release',
+  runtimeV2VersionsNote:
+    'Erfasste Installations- und geprüfte Kandidaten-Metadaten. Das belegt weder ein kompatibles Update noch, dass die laufenden Images übereinstimmen.',
+  runtimeV2Installed: 'Installiert',
+  runtimeV2Candidate: 'Kandidat',
+  runtimeV2VersionsNotConfigured: 'Nicht konfiguriert',
+  runtimeV2VersionsUnavailable: 'Nicht lesbar',
+  runtimeV2VersionsStale: 'Veralteter Eintrag',
+  runtimeV2Older: 'älter als installiert',
+  runtimeV2Newer: 'neuer als installiert',
+  runtimeV2Same: 'gleich wie installiert',
+  runtimeV2Conflict: 'Versionskonflikt',
+};
