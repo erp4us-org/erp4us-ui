@@ -665,7 +665,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
       try {
         const approver = await context.newPage();
         await login(approver, user);
-        await openOrderReservation(approver, id);
+        await openOrderReservation(approver, number);
         await expect(
           approver.getByText(/Reviewed draft total: EUR 1882\.40/),
         ).toBeVisible();
@@ -717,7 +717,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
           batchPath.test(response.url()) &&
           response.request().method() === 'GET',
       );
-      await openOrderReservation(issuer, id);
+      await openOrderReservation(issuer, number);
       expect((await unissued).status()).toBe(404); // Neither approval issued anything.
       await expect(
         issuer.getByRole('button', { name: 'Save draft purchase terms' }),
@@ -843,7 +843,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
         ? executionWalkthrough(browser, login, origin, id, line.id)
         : undefined;
       await test.step('Receive all issued material through the browser, including recovery after a lost reply', () =>
-        verifyReceiptBrowser(browser, login, id, {
+        verifyReceiptBrowser(browser, login, number, {
           baseURL: origin,
           afterPartial: walkthrough?.afterPartialReceipt,
           splitRails: execution,

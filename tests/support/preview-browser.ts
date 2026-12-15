@@ -98,10 +98,9 @@ export async function checkApplicationReadiness(page: Page) {
   }
 }
 
-// Numbered list rows show the order number, not the technical ID. Find an
-// order by its exact technical ID the way a user would, then open its reservation.
-// The Sales list filters live in the central search.
-export async function openOrderReservation(page: Page, orderId: string) {
+// Find a confirmed order by its number in the central search the way a user
+// would, then open its reservation.
+export async function openOrderReservation(page: Page, orderNumber: string) {
   await page
     .getByRole('navigation', { name: 'Modules' })
     .getByRole('link', { name: 'Sales orders', exact: true })
@@ -112,8 +111,8 @@ export async function openOrderReservation(page: Page, orderId: string) {
     page.getByRole('heading', { name: 'Saved orders', exact: true }),
   ).toBeVisible();
   const goal = await openWorkspaceSearch(page);
-  await page.locator('#sales-search-field').selectOption('order_id');
-  await goal.fill(orderId);
+  await page.locator('#sales-search-field').selectOption('order_number');
+  await goal.fill(orderNumber);
   await goal.press('Enter');
   const rows = page
     .getByRole('table', { name: 'Saved orders' })
