@@ -532,7 +532,7 @@ test('fixture: several dropped files upload one by one; oversized Outlook mail a
   expect(unexpected).toEqual([]);
 });
 
-test('fixture: an issued purchase order lists its supplier mail; the mail is offered only as a download', async ({
+test('fixture: an issued purchase order lists its supplier mail; the mail is a download and its text is read only as plain text', async ({
   page,
   baseURL,
 }) => {
@@ -562,6 +562,7 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is off
     ],
   };
   const lists: Record<string, string>[] = [];
+  let evidenceReads = 0;
   const unexpected = await openFixtureWorkspace(
     page,
     baseURL,
@@ -625,6 +626,27 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is off
         return route.fulfill({ json: confirmation });
       if (key === `GET ${root}/${confirmation.document_id}/versions`)
         return route.fulfill({ json: [version(confirmation, sha(mail))] });
+      if (
+        key ===
+        `GET ${root}/${confirmation.document_id}/versions/1/purchase-orders/${orderId}/mail-evidence`
+      ) {
+        const evidence = {
+          document_id: confirmation.document_id,
+          version: 1,
+          purchase_order_id: orderId,
+          sha256: sha(mail),
+          media_type: 'message/rfc822',
+          status: 'text_available',
+          mime_part: 2,
+          text: 'We confirm FIX-A, 4 EA.\n<b>Delivery</b> on 2026-12-20.',
+        };
+        // The first reply names another file version and is not shown.
+        return route.fulfill({
+          json: evidenceReads++
+            ? evidence
+            : { ...evidence, sha256: 'f'.repeat(64) },
+        });
+      }
       return undefined;
     },
   );
@@ -666,6 +688,26 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is off
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .analyze();
   expect(audit.violations).toEqual([]);
+
+  // Supplier text is read on request and shown only as plain text.
+  const readText = page.getByRole('button', {
+    name: 'Read supplier text · Version 1',
+  });
+  await readText.click();
+  await expect(
+    page.getByText('The supplier text could not be read or verified.'),
+  ).toBeVisible();
+  await readText.click();
+  await expect(page.getByText('Text found · Mail part 2')).toBeVisible();
+  const text = page.locator('pre.supplier-text');
+  await expect(text).toHaveText(
+    'We confirm FIX-A, 4 EA.\n<b>Delivery</b> on 2026-12-20.',
+  );
+  await expect(text.locator('b')).toHaveCount(0);
+  await expect(
+    page.getByText(/Untrusted text from the supplier/),
+  ).toBeVisible();
+  expect(evidenceReads).toBe(2);
   expect(unexpected).toEqual([]);
 });
 

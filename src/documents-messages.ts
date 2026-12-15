@@ -216,6 +216,36 @@ export const documentsEn = {
   documentSubjectInvoice: 'Invoice',
   documentSubjectServiceOrder: 'Service order',
   documentSubjectOther: 'Other record',
+  documentsEvidenceRead: 'Read supplier text',
+  documentsEvidenceOrder: 'Purchase order for the supplier text',
+  documentsEvidenceLoading: 'Reading the supplier text…',
+  documentsEvidenceUntrusted:
+    'Untrusted text from the supplier, shown as plain text. Compare it with the purchase order before acting; nothing is changed automatically.',
+  documentsEvidencePart: 'Mail part',
+  documentsEvidencePage: 'Page',
+  documentsEvidenceText: 'Text found',
+  documentsEvidenceAmbiguous:
+    'More than one possible text was found; review the file manually.',
+  documentsEvidenceMalformed: 'The file is damaged and cannot be read.',
+  documentsEvidenceTooLarge: 'The file is too large for text extraction.',
+  documentsEvidenceTextTooLarge: 'The text is too long to show here.',
+  documentsEvidenceOutlook:
+    'Outlook messages (.msg) are not read; review the file manually.',
+  documentsEvidenceUnsupported: 'This file type is not read.',
+  documentsEvidenceNoText: 'The mail contains no plain text.',
+  documentsEvidenceScan:
+    'The PDF has no readable text, for example a scan; review it manually.',
+  documentsEvidenceEncoding: 'The text uses an unsupported encoding.',
+  documentsEvidenceBinary: 'The text contains binary data and is not shown.',
+  documentsEvidenceEncrypted: 'The PDF is encrypted and cannot be read.',
+  documentsEvidenceDenied:
+    'You may not read this version or the linked purchase order.',
+  documentsEvidenceMissing:
+    'The version or its purchase-order link is not available to you.',
+  documentsEvidenceUnverified:
+    'The supplier text could not be read or verified.',
+  documentsEvidenceFailed:
+    'Documents could not read the supplier text. Try again later.',
 };
 
 export const documentsDe: Record<keyof typeof documentsEn, string> = {
@@ -446,4 +476,38 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentSubjectInvoice: 'Rechnung',
   documentSubjectServiceOrder: 'Serviceauftrag',
   documentSubjectOther: 'Anderer Datensatz',
+  documentsEvidenceRead: 'Lieferantentext lesen',
+  documentsEvidenceOrder: 'Bestellung für den Lieferantentext',
+  documentsEvidenceLoading: 'Lieferantentext wird gelesen…',
+  documentsEvidenceUntrusted:
+    'Ungeprüfter Text des Lieferanten, als reiner Text angezeigt. Vergleichen Sie ihn mit der Bestellung, bevor Sie handeln; nichts wird automatisch geändert.',
+  documentsEvidencePart: 'Mail-Teil',
+  documentsEvidencePage: 'Seite',
+  documentsEvidenceText: 'Text gefunden',
+  documentsEvidenceAmbiguous:
+    'Es wurde mehr als ein möglicher Text gefunden; prüfen Sie die Datei manuell.',
+  documentsEvidenceMalformed:
+    'Die Datei ist beschädigt und kann nicht gelesen werden.',
+  documentsEvidenceTooLarge: 'Die Datei ist für die Textauslese zu groß.',
+  documentsEvidenceTextTooLarge: 'Der Text ist zu lang, um ihn hier zu zeigen.',
+  documentsEvidenceOutlook:
+    'Outlook-Nachrichten (.msg) werden nicht gelesen; prüfen Sie die Datei manuell.',
+  documentsEvidenceUnsupported: 'Dieser Dateityp wird nicht gelesen.',
+  documentsEvidenceNoText: 'Die Mail enthält keinen reinen Text.',
+  documentsEvidenceScan:
+    'Das PDF enthält keinen lesbaren Text, etwa bei einem Scan; prüfen Sie es manuell.',
+  documentsEvidenceEncoding:
+    'Der Text verwendet eine nicht unterstützte Kodierung.',
+  documentsEvidenceBinary:
+    'Der Text enthält Binärdaten und wird nicht gezeigt.',
+  documentsEvidenceEncrypted:
+    'Das PDF ist verschlüsselt und kann nicht gelesen werden.',
+  documentsEvidenceDenied:
+    'Sie dürfen diese Version oder die verknüpfte Bestellung nicht lesen.',
+  documentsEvidenceMissing:
+    'Die Version oder ihre Bestellverknüpfung ist für Sie nicht verfügbar.',
+  documentsEvidenceUnverified:
+    'Der Lieferantentext konnte nicht gelesen oder geprüft werden.',
+  documentsEvidenceFailed:
+    'Documents konnte den Lieferantentext nicht lesen. Versuchen Sie es später erneut.',
 };

@@ -239,6 +239,11 @@
             <svg lucideDownload aria-hidden="true"></svg
             >{{ t()('documentsDownload') }}
           </button>
+          <erp-document-evidence
+            [version]="version"
+            [purchaseOrders]="purchaseOrderLinks()"
+            [label]="label"
+          />
         }
       </li>
     }

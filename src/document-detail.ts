@@ -1,4 +1,5 @@
 import { NgComponentOutlet } from '@angular/common';
+import { DocumentEvidence } from './document-evidence';
 import {
   afterNextRender,
   Component,
@@ -106,6 +107,7 @@ const auditOutcomes: Record<string, Message> = {
   selector: 'erp-document-detail',
   imports: [
     BomArticlePicker,
+    DocumentEvidence,
     DocumentUpload,
     Feedback,
     NgComponentOutlet,
@@ -237,6 +239,11 @@ export class DocumentDetail {
           }))
         : [],
   });
+  protected readonly purchaseOrderLinks = computed(() =>
+    this.linked()
+      .filter((entry) => entry.kind === 'purchase-order')
+      .map((entry) => entry.id),
+  );
   protected readonly linkCandidate = linkedSignal({
     source: this.mode,
     computation: (): Article | null => null,
