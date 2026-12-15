@@ -308,10 +308,14 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
     ),
   ).toBe(`${workspace}/local-access`);
   await page.locator('#kc-logout').click();
-  await expect(page).toHaveURL(`${workspace}/local-access`);
+  // Signed out, the access page forwards straight to the provider's login
+  // form (erp4us-ui 122dc4d).
+  await expect(page).toHaveURL(
+    new RegExp(`^${issuer}/protocol/openid-connect/auth\\?`),
+  );
+  await page.goto(detail);
   await expect(page.getByLabel('Company and organization')).toHaveCount(0);
   await expect(settings).toHaveAccessibleName('Personal settings');
-  await page.goto(detail);
   await openWorkspaceAccess(page, { hosted: true });
   const authorization = await login(page, 'auditor', detail);
   await expect(settings).toHaveAccessibleName('Personal settings · Signed in');
