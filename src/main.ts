@@ -1,7 +1,9 @@
 import { companyProfileRead, companyProfileRoute } from './company-profile-api';
+import { importGrants, importRoute } from './master-data-import-api';
 import { identityDirectoryGrant } from './identity-directory-api';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { provideRouter, type Routes } from '@angular/router';
+import { provideRouter, Router, type Routes } from '@angular/router';
+import { inject } from '@angular/core';
 import {
   LucideActivity,
   LucideDatabase,
@@ -151,6 +153,12 @@ const registration: ShellRegistration = {
               label: 'partners',
               route: partnersRoute,
               permissions: [partnerRead],
+            },
+            {
+              id: 'master-data-import',
+              label: 'importTitle',
+              route: importRoute,
+              permissions: [importGrants.check],
             },
           ],
         },
@@ -758,6 +766,20 @@ const routes: Routes = [
     path: `${salesOrdersRoute.slice(1)}/:orderId`,
     component: SalesOrderDetail,
     data: { module: 'sales', panel: 'sales-order-guide' },
+  },
+  {
+    // The assistant links an applied import by its ID.
+    path: `${importRoute.slice(1)}/:importId`,
+    redirectTo: ({ params }) =>
+      inject(Router).createUrlTree([importRoute], {
+        queryParams: { import: params['importId'] },
+      }),
+  },
+  {
+    path: importRoute.slice(1),
+    loadComponent: () =>
+      import('./master-data-import').then((page) => page.MasterDataImportPage),
+    data: { module: 'master-data' },
   },
   {
     path: companyProfileRoute.slice(1),

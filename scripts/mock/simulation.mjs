@@ -8,6 +8,11 @@ import {
 } from './company-profile.mjs';
 import { newDocumentsScenario, simulateDocuments } from './documents.mjs';
 import {
+  createImportScenario,
+  importPermission,
+  readUpload,
+} from './imports.mjs';
+import {
   createKanbanScenario,
   kanbanPermission,
   kanbanPoint,
@@ -240,6 +245,7 @@ function initialScenario(mode) {
     ),
     stockRuns: rehearsal ? createStockRunScenario(session.actor_id) : null,
     companyProfile: createCompanyProfileScenario(session.actor_id, mode),
+    imports: null,
     notificationState: 'unread',
     modelPolicy: initialModelPolicy(mode),
     documents: newDocumentsScenario(
@@ -437,6 +443,61 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             'Content-Disposition': `inline; filename="${result.name}.pdf"`,
           });
           return response.end(result.pdf);
+        }
+        return send(response, result.status, result.json);
+      });
+    const importAccess = importPermission(method, path);
+    if (importAccess)
+      return scoped(importAccess, async () => {
+        const body =
+          method === 'POST' && path === '/v1/imports'
+            ? await readUpload(request)
+            : undefined;
+        activeScenario.imports ??= createImportScenario(session.actor_id, {
+          partners: () => activeScenario.partners,
+          articles: () => activeScenario.catalog,
+          write(kind, key, cells) {
+            const list =
+              kind === 'partners'
+                ? activeScenario.partners
+                : activeScenario.catalog;
+            const field = kind === 'partners' ? 'code' : 'sku';
+            const stored = list.find((record) => record[field] === key);
+            if (stored) {
+              stored.name = cells.name;
+              stored.revision += 1;
+            } else
+              list.push({
+                id: randomUUID(),
+                [field]: key,
+                name: cells.name,
+                revision: 1,
+                ...(kind === 'partners'
+                  ? {
+                      roles:
+                        cells.roles === 'both'
+                          ? ['customer', 'supplier']
+                          : [cells.roles],
+                    }
+                  : {}),
+              });
+          },
+        });
+        const result = activeScenario.imports(
+          method,
+          path,
+          query,
+          body,
+          request.headers['content-type']?.split(';')[0]?.trim(),
+        );
+        if (result.problem) {
+          response.writeHead(result.status, {
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+            'X-Erp4us-Simulation': 'novamotion',
+            'Content-Type': 'application/problem+json',
+          });
+          return response.end(JSON.stringify(result.problem));
         }
         return send(response, result.status, result.json);
       });

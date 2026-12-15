@@ -35,7 +35,7 @@ import { Preferences } from './preferences';
         tabindex="-1"
         [id]="fieldId()"
         [attr.aria-label]="t()(action())"
-        [accept]="accept"
+        [accept]="accept()"
         [multiple]="multiple()"
         [disabled]="disabled()"
         (change)="pick(picker)"
@@ -89,9 +89,9 @@ export class DocumentDropZone {
   readonly disabled = input(false);
   readonly hint = input<Message>('documentsDropHint');
   readonly action = input<Message>('documentsChooseFiles');
+  readonly accept = input(uploadAccept);
   readonly files = output<File[]>();
   protected readonly t = inject(Preferences).t;
-  protected readonly accept = uploadAccept;
   protected readonly over = signal(false);
   private readonly picker =
     viewChild.required<ElementRef<HTMLInputElement>>('picker');

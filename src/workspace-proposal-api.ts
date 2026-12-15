@@ -1,5 +1,6 @@
 import { isArticleId } from './article-api';
 import { readBoundedJson } from './bounded-json';
+import { importRoute } from './master-data-import-api';
 
 // Commands the assistant prepared for confirmation (erp4us#643,
 // contracts/openapi/registry-workspace-proposals-v1.yaml). Nothing is written
@@ -9,7 +10,8 @@ export type ProposalCommand =
   | 'sales_order_from_quotation'
   | 'purchase_order_drafts'
   | 'goods_receipt'
-  | 'shipment';
+  | 'shipment'
+  | 'master_data_import';
 export type ProposalStatus =
   'pending' | 'expired' | 'confirming' | 'confirmed' | 'rejected' | 'cancelled';
 export type ProposalFact =
@@ -66,6 +68,7 @@ const commands: readonly ProposalCommand[] = [
   'purchase_order_drafts',
   'goods_receipt',
   'shipment',
+  'master_data_import',
 ];
 const statuses: readonly ProposalStatus[] = [
   'pending',
@@ -265,6 +268,8 @@ function outcome(command: ProposalCommand, body: unknown): ProposalOutcome {
         text: text(value['delivery_note_number'], 64),
         link: page('/sales/orders', value['sales_order_id']),
       };
+    case 'master_data_import':
+      return { text: null, link: page(importRoute, value['id']) };
     default:
       return { text: null, link: null };
   }
