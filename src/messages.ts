@@ -1292,7 +1292,7 @@ const en = {
     'Pinned assembly paths are unavailable for this saved plan.',
   shortagesSource: 'Source: frozen Inventory material plan',
   shortagesProductRevision: 'Pinned product / revision',
-  shortagesCreated: 'Plan created (UTC)',
+  shortagesCreated: 'Plan created',
   shortagesSalesEvent: 'Sales confirmation event ID',
   shortagesOpenSource: 'Open source material plan',
   allocationHeading: 'Observed current allocation',
@@ -2799,7 +2799,7 @@ const de: typeof en = {
   shortagesSource:
     'Quelle: festgeschriebener Materialplan der Bestandsverwaltung',
   shortagesProductRevision: 'Festgeschriebenes Produkt / Revision',
-  shortagesCreated: 'Plan erstellt (UTC)',
+  shortagesCreated: 'Plan erstellt',
   shortagesSalesEvent: 'Ereignis-ID der Auftragsbestätigung',
   shortagesOpenSource: 'Quellmaterialplan öffnen',
   allocationHeading: 'Beobachtete aktuelle Zuteilung',

@@ -33,6 +33,7 @@ import {
 } from './material-shortages-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { Values } from './values';
 import {
   recordLinkScope,
   recordScopeQuery,
@@ -299,21 +300,7 @@ export class MaterialShortages {
       ? ['/sales/orders', selection.order, 'reservations', selection.line]
       : null;
   });
-  private readonly dateFormat = computed(
-    () =>
-      new Intl.DateTimeFormat(
-        this.prefs.locale() === 'de' ? 'de-DE' : 'en-US',
-        {
-          dateStyle: 'medium',
-          timeStyle: 'long',
-          timeZone: 'UTC',
-        },
-      ),
-  );
-  private readonly quantityFormat = computed(
-    () =>
-      new Intl.NumberFormat(this.prefs.locale() === 'de' ? 'de-DE' : 'en-US'),
-  );
+  private readonly format = inject(Values).format;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.pending?.abort());
@@ -371,11 +358,11 @@ export class MaterialShortages {
   }
 
   formatDate(timestamp: string): string {
-    return this.dateFormat().format(Date.parse(timestamp));
+    return this.format().instant(timestamp);
   }
 
   formatQuantity(pieces: string): string {
-    return this.quantityFormat().format(Number(pieces));
+    return this.format().quantity(pieces);
   }
 
   private clear() {
