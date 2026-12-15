@@ -40,8 +40,12 @@ import {
   salesAllocationSegment,
   salesOrderKindParam,
   salesOrdersRoute,
+  readSalesOrderPdf,
+  salesStatusMessage,
   type SalesOrderKind,
 } from './sales-api';
+import { openPdfBlob } from './owner-pdf';
+import { TableScroll } from './table-scroll';
 import { Feedback, PageHeading, Section, StatusLabel } from './ui';
 
 type ReadResult =
@@ -52,6 +56,7 @@ type ReadResult =
   imports: [
     BusinessDocuments,
     Feedback,
+    LucideFileText,
     LucidePackageCheck,
     LucideRefreshCw,
     PageHeading,
@@ -62,6 +67,7 @@ type ReadResult =
     RouterLink,
     Section,
     StatusLabel,
+    TableScroll,
   ],
   template: `
     <erp-page-heading
@@ -96,15 +102,15 @@ type ReadResult =
           <h2 id="sales-order-status">
             {{ t()('salesOrderStatus') }}:
             <erp-status-label
-              [tone]="saved.status === 'confirmed' ? 'success' : 'neutral'"
+              [tone]="
+                saved.status === 'confirmed'
+                  ? 'success'
+                  : saved.status === 'cancelled'
+                    ? 'warning'
+                    : 'neutral'
+              "
             >
-              {{
-                t()(
-                  saved.status === 'confirmed'
-                    ? 'salesStatusConfirmed'
-                    : 'salesStatusDraft'
-                )
-              }}
+              {{ t()(salesStatusMessage(saved.status)) }}
             </erp-status-label>
           </h2>
           <dl class="entity-details">
@@ -120,11 +126,62 @@ type ReadResult =
               }
               <span class="code">{{ saved.customer.code }}</span>
             </dd>
+            <dt>{{ t()('salesDeliveryDate') }}</dt>
+            <dd>
+              {{
+                saved.deliveryDate
+                  ? dateFormat().format(dateValue(saved.deliveryDate))
+                  : t()('salesNoDeliveryDate')
+              }}
+            </dd>
+            @if (saved.discount || saved.lines.length > 1) {
+              <dt>{{ t()('quotationSubtotal') }}</dt>
+              <dd>
+                {{ saved.currency }} {{ priceFormat().format(+saved.subtotal) }}
+              </dd>
+            }
+            @if (saved.discount; as discount) {
+              <dt>
+                {{ t()('quotationDocumentDiscount') }}
+                ({{ percentFormat().format(+discount.percent) }} %)
+              </dt>
+              <dd>
+                − {{ saved.currency }}
+                {{ priceFormat().format(+discount.amount) }}
+              </dd>
+            }
             <dt>{{ t()('salesOrderTotal') }}</dt>
             <dd class="total">
               {{ saved.currency }} {{ priceFormat().format(+saved.total) }}
             </dd>
           </dl>
+          @if (saved.cancellation; as cancellation) {
+            <h3>{{ t()('salesCancellation') }}</h3>
+            <dl class="entity-details">
+              <dt>{{ t()('salesCancellationReason') }}</dt>
+              <dd class="reason">{{ cancellation.reason }}</dd>
+              <dt>{{ t()('salesCancelledAt') }}</dt>
+              <dd>
+                {{ timeFormat().format(timeValue(cancellation.cancelledAt)) }}
+              </dd>
+            </dl>
+          }
+          @if (saved.status !== 'draft') {
+            <div class="actions">
+              <button
+                type="button"
+                (click)="openPdf(saved.id)"
+                [disabled]="pdfBusy()"
+              >
+                <svg lucideFileText aria-hidden="true"></svg
+                >{{ t()('salesOrderOpenPdf') }}
+              </button>
+            </div>
+            <erp-feedback
+              [tone]="pdfMessage() === 'busy' ? 'neutral' : 'error'"
+              [message]="pdfMessage() ? t()(pdfMessage()!) : ''"
+            />
+          }
           @if (allocationLink(); as allocation) {
             <p class="next-step">
               <a [routerLink]="allocation" [queryParams]="allocationScope()"
@@ -134,34 +191,142 @@ type ReadResult =
             </p>
           }
         </section>
-        <section class="card" aria-labelledby="sales-order-line">
-          <h2 id="sales-order-line">{{ t()('salesOrderLine') }}</h2>
-          <dl class="entity-details">
-            <dt>{{ t()('planningProduct') }}</dt>
-            <dd>
-              @if (saved.line.name) {
-                {{ saved.line.name }}
-                <br />
+        @if (saved.line; as line) {
+          <section class="card" aria-labelledby="sales-order-line">
+            <h2 id="sales-order-line">{{ t()('salesOrderLine') }}</h2>
+            <dl class="entity-details">
+              <dt>{{ t()('planningProduct') }}</dt>
+              <dd>
+                @if (line.name) {
+                  {{ line.name }}
+                  <br />
+                }
+                <span class="code"
+                  >{{ line.sku }} / {{ line.product_revision }}</span
+                >
+              </dd>
+              <dt>{{ t()('planningPieces') }}</dt>
+              <dd>
+                {{ piecesFormat().format(+line.pieces) }}
+                {{ line.unit }}
+              </dd>
+              <dt>{{ t()('salesUnitPrice') }}</dt>
+              <dd>
+                {{ saved.currency }}
+                {{ unitPriceFormat().format(+line.unit_price) }}
+              </dd>
+              @if (line.discount_percent; as discount) {
+                <dt>{{ t()('quotationLineDiscount') }}</dt>
+                <dd>{{ percentFormat().format(+discount) }} %</dd>
               }
-              <span class="code"
-                >{{ saved.line.sku }} / {{ saved.line.product_revision }}</span
-              >
-            </dd>
-            <dt>{{ t()('planningPieces') }}</dt>
-            <dd>
-              {{ piecesFormat().format(+saved.line.pieces) }}
-              {{ saved.line.unit }}
-            </dd>
-            <dt>{{ t()('salesUnitPrice') }}</dt>
-            <dd>
-              {{ saved.currency }}
-              {{ unitPriceFormat().format(+saved.line.unit_price) }}
-            </dd>
-          </dl>
-        </section>
+            </dl>
+          </section>
+        }
       </erp-fact-grid>
-      @if (saved.status === 'confirmed' && saved.line.id && canReadSupply()) {
-        <erp-order-supply [orderId]="saved.id" [lineId]="saved.line.id" />
+      @if (!saved.line) {
+        <section class="card" aria-labelledby="sales-order-lines">
+          <h2 id="sales-order-lines">{{ t()('salesOrderLines') }}</h2>
+          <erp-table-scroll labelledBy="sales-order-lines">
+            <table class="workspace-table" aria-labelledby="sales-order-lines">
+              <thead>
+                <tr>
+                  <th scope="col">{{ t()('planningProduct') }}</th>
+                  <th scope="col" class="number">
+                    {{ t()('planningPieces') }}
+                  </th>
+                  <th scope="col" class="number">
+                    {{ t()('salesUnitPrice') }}
+                  </th>
+                  <th scope="col" class="number">
+                    {{ t()('quotationLineDiscount') }}
+                  </th>
+                  <th scope="col" class="number">
+                    {{ t()('quotationLineNet') }}
+                  </th>
+                  @if (lineLinks()) {
+                    <th scope="col">{{ t()('salesOrderLineFollowUp') }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of saved.lines; track $index) {
+                  <tr>
+                    <th scope="row">
+                      @if (line.name) {
+                        {{ line.name }}
+                        <br />
+                      }
+                      <span class="code"
+                        >{{ line.sku }} / {{ line.product_revision }}</span
+                      >
+                    </th>
+                    <td class="number">
+                      {{ piecesFormat().format(+line.pieces) }} {{ line.unit }}
+                    </td>
+                    <td class="number">
+                      {{ saved.currency }}
+                      {{ unitPriceFormat().format(+line.unit_price) }}
+                    </td>
+                    <td class="number">
+                      {{
+                        line.discount_percent
+                          ? percentFormat().format(+line.discount_percent) +
+                            ' %'
+                          : '–'
+                      }}
+                    </td>
+                    <td class="number">
+                      @if (line.net) {
+                        {{ saved.currency }}
+                        {{ priceFormat().format(+line.net) }}
+                      } @else {
+                        –
+                      }
+                    </td>
+                    @if (lineLinks(); as links) {
+                      <td>
+                        @if (line.id) {
+                          <span class="line-links">
+                            @if (links.reservation) {
+                              <a
+                                [routerLink]="[
+                                  salesOrdersRoute,
+                                  saved.id,
+                                  'reservations',
+                                  line.id,
+                                ]"
+                                [queryParams]="links.reservation"
+                                >{{ t()('reservationLink') }}</a
+                              >
+                            }
+                            @if (links.shipment) {
+                              <a
+                                [routerLink]="[
+                                  shipmentLookupRoute,
+                                  saved.id,
+                                  line.id,
+                                ]"
+                                [queryParams]="scopeQuery()"
+                                >{{ t()('salesShipmentLink') }}</a
+                              >
+                            }
+                          </span>
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </erp-table-scroll>
+          <p>{{ t()('salesOrderMultiLineStages') }}</p>
+        </section>
+      }
+      @if (
+        saved.status === 'confirmed' && canReadSupply() && saved.line?.id;
+        as lineId
+      ) {
+        <erp-order-supply [orderId]="saved.id" [lineId]="lineId" />
       }
       <details class="record-provenance">
         <summary>{{ t()('salesOrderId') }}</summary>
@@ -218,6 +383,18 @@ type ReadResult =
     .total {
       font-weight: 600;
     }
+    .reason {
+      white-space: pre-line;
+    }
+    .number {
+      text-align: end;
+      white-space: nowrap;
+    }
+    .line-links {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
     .next-step {
       margin-block: var(--space-3) 0;
     }
@@ -260,6 +437,39 @@ export class SalesOrderDetail {
         maximumFractionDigits: 2,
       }),
   );
+  protected readonly percentFormat = computed(
+    () =>
+      new Intl.NumberFormat(this.preferences.locale(), {
+        maximumFractionDigits: 2,
+      }),
+  );
+  protected readonly dateFormat = computed(
+    () =>
+      new Intl.DateTimeFormat(this.preferences.locale(), {
+        dateStyle: 'medium',
+        timeZone: 'UTC',
+      }),
+  );
+  protected readonly timeFormat = computed(
+    () =>
+      new Intl.DateTimeFormat(this.preferences.locale(), {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }),
+  );
+  protected dateValue(date: string) {
+    // A calendar date without a time zone: format it as that date in UTC.
+    return new Date(`${date}T00:00:00Z`);
+  }
+  protected timeValue(instant: string) {
+    return new Date(instant);
+  }
+  protected readonly salesStatusMessage = salesStatusMessage;
+  protected readonly salesOrdersRoute = salesOrdersRoute;
+  protected readonly shipmentLookupRoute = shipmentLookupRoute;
+  protected readonly pdfBusy = signal(false);
+  protected readonly pdfMessage = signal<Message | null>(null);
+  private pdfController: AbortController | null = null;
   protected readonly allocationScope = computed(() => {
     const grant = this.api.grant();
     return grant?.permissions.includes(admissionRead)
@@ -323,7 +533,7 @@ export class SalesOrderDetail {
     const result = this.result();
     return result?.kind === 'partial' ? result.order : null;
   });
-  private readonly scopeQuery = computed(() => {
+  protected readonly scopeQuery = computed(() => {
     const scope = this.scope();
     return scope && scope !== 'invalid'
       ? recordScopeQuery(this.api.grant())
@@ -348,6 +558,17 @@ export class SalesOrderDetail {
           order.allocationSource.line,
         ]
       : null;
+  });
+  // Per-line reservation and shipment for multi-line orders: both owner reads
+  // are keyed by order and line, so each line opens its own record.
+  protected readonly lineLinks = computed(() => {
+    const order = this.order();
+    if (order?.status !== 'confirmed' || order.line) return null;
+    const reservation = this.canReadSupply()
+      ? (this.scopeQuery() ?? null)
+      : null;
+    const shipment = !!this.execution.access()?.salesRead;
+    return reservation || shipment ? { reservation, shipment } : null;
   });
   protected readonly parent = computed(() => ({
     label: this.t()('salesOrders'),
@@ -375,7 +596,7 @@ export class SalesOrderDetail {
         label: t('stageReservation'),
         icon: LucidePackageCheck,
         // The line status holds reservation, plan, purchasing and receipts.
-        ...(order?.status === 'confirmed' && order.line.id && scope
+        ...(order?.status === 'confirmed' && order.line?.id && scope
           ? {
               route: [
                 salesOrdersRoute,
@@ -393,7 +614,7 @@ export class SalesOrderDetail {
         icon: LucideTruck,
         // The saved dispatch is found by exact order and line.
         ...(order?.status === 'confirmed' &&
-        order.line.id &&
+        order.line?.id &&
         this.execution.access()?.salesRead
           ? {
               route: [shipmentLookupRoute, order.id, order.line.id],
@@ -442,6 +663,9 @@ export class SalesOrderDetail {
     effect((onCleanup) => {
       const access = this.access();
       this.retry();
+      this.pdfController?.abort();
+      this.pdfBusy.set(false);
+      this.pdfMessage.set(null);
       if (!access.id || !this.api.credentialStillCurrent()) return;
       this.result.set(null);
       const controller = new AbortController();
@@ -486,6 +710,36 @@ export class SalesOrderDetail {
 
   protected retryRead() {
     this.retry.update((attempt) => attempt + 1);
+  }
+
+  protected async openPdf(id: string) {
+    if (this.pdfBusy()) return;
+    this.pdfController?.abort();
+    const controller = new AbortController();
+    this.pdfController = controller;
+    this.pdfBusy.set(true);
+    this.pdfMessage.set('busy');
+    const result = await readSalesOrderPdf(
+      id,
+      this.api.requestHeaders(),
+      controller.signal,
+    );
+    if (controller.signal.aborted) return;
+    this.pdfBusy.set(false);
+    if (result.kind !== 'ready') {
+      this.pdfMessage.set(
+        result.kind === 'denied'
+          ? 'salesReadRequired'
+          : result.kind === 'draft'
+            ? 'salesOrderPdfDraft'
+            : result.kind === 'missing'
+              ? 'salesOrderMissing'
+              : 'salesOrderPdfUnavailable',
+      );
+      return;
+    }
+    this.pdfMessage.set(null);
+    openPdfBlob(result.pdf);
   }
 }
 

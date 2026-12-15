@@ -60,6 +60,7 @@ import {
   quotationStatusTone,
   quotationValidity,
 } from './sales-quotations';
+import { openPdfBlob } from './owner-pdf';
 import { Feedback, PageHeading, Section, StatusLabel } from './ui';
 
 type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
@@ -1045,12 +1046,6 @@ export class SalesQuotationDetail {
       return;
     }
     this.pdfMessage.set(null);
-    const url = URL.createObjectURL(result.pdf);
-    const link = document.createElement('a');
-    link.href = url;
-    link.target = '_blank';
-    link.rel = 'noopener';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    openPdfBlob(result.pdf);
   }
 }

@@ -1,4 +1,5 @@
 import { readBoundedJson } from './bounded-json';
+import { readOwnerPdf } from './owner-pdf';
 import { isDirectoryId } from './sales-api';
 
 // Sales quotations (sales-v1.yaml, erp4us#541). Sales owns numbering,
@@ -629,42 +630,17 @@ export function singleLineOffer(offer: QuotationOffer) {
   );
 }
 
-const maxPdfBytes = 10 * 1024 * 1024;
-
-/** The printable A4 quotation Sales renders from the issued snapshot. Drafts
- * have no document (409). The bytes stay in the browser; nothing is stored. */
-export async function readQuotationPdf(
+/** The printable A4 quotation Sales renders from the issued snapshot. */
+export function readQuotationPdf(
   quotation: Quotation,
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<QuotationPdf> {
-  try {
-    const response = await fetch(
-      `${quotationsPath}/${encodeURIComponent(quotation.id)}/pdf`,
-      {
-        headers: { ...headers, Accept: 'application/pdf' },
-        signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
-        cache: 'no-store',
-        redirect: 'error',
-      },
-    );
-    if (denied(response.status)) return { kind: 'denied' };
-    if (response.status === 404) return { kind: 'missing' };
-    if (response.status === 409) return { kind: 'draft' };
-    const type = response.headers.get('Content-Type') ?? '';
-    const length = Number(response.headers.get('Content-Length') ?? 0);
-    if (
-      !response.ok ||
-      !/^application\/pdf(?:;|$)/i.test(type) ||
-      length > maxPdfBytes
-    )
-      return { kind: 'unavailable' };
-    const pdf = await response.blob();
-    if (!pdf.size || pdf.size > maxPdfBytes) return { kind: 'unavailable' };
-    return { kind: 'ready', pdf: new Blob([pdf], { type: 'application/pdf' }) };
-  } catch {
-    return { kind: 'unavailable' };
-  }
+  return readOwnerPdf(
+    `${quotationsPath}/${encodeURIComponent(quotation.id)}/pdf`,
+    headers,
+    signal,
+  );
 }
 
 /** Whether a decision can still be recorded: the owner decides expiry, the

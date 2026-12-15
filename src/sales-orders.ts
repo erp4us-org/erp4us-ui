@@ -42,6 +42,7 @@ import {
   salesFilters,
   SalesHttpError,
   salesOrdersRoute,
+  salesStatusMessage,
   validSalesFilter,
   type SalesFilter,
   type SalesOrder as Order,
@@ -437,17 +438,29 @@ class SalesDirectoryHistory {
                         </small>
                       }
                     </th>
-                    @if (row.kind === 'legacy') {
+                    @if (row.kind === 'legacy' && row.order.line; as line) {
                       <td>
-                        @if (row.order.line.name) {
-                          {{ row.order.line.name }} ·
+                        @if (line.name) {
+                          {{ line.name }} ·
                         }
-                        {{ row.order.line.sku }} ({{
-                          row.order.line.product_revision
-                        }})
+                        {{ line.sku }} ({{ line.product_revision }})
                       </td>
                       <td class="quantity">
-                        {{ row.order.line.pieces }} {{ row.order.line.unit }}
+                        {{ line.pieces }} {{ line.unit }}
+                      </td>
+                      <td class="total">
+                        {{ row.order.currency }} {{ money(row.order.total) }}
+                      </td>
+                    } @else if (row.kind === 'legacy') {
+                      <td colspan="2">
+                        <ul class="partial-directory-lines">
+                          @for (line of row.order.lines; track line.id) {
+                            <li>
+                              {{ line.sku }} ({{ line.product_revision }}) ·
+                              {{ line.pieces }} {{ line.unit }}
+                            </li>
+                          }
+                        </ul>
                       </td>
                       <td class="total">
                         {{ row.order.currency }} {{ money(row.order.total) }}
@@ -474,16 +487,14 @@ class SalesDirectoryHistory {
                     <td class="status" #statusCell>
                       <erp-status-label
                         [tone]="
-                          order.status === 'confirmed' ? 'success' : 'neutral'
+                          order.status === 'confirmed'
+                            ? 'success'
+                            : order.status === 'cancelled'
+                              ? 'warning'
+                              : 'neutral'
                         "
                       >
-                        {{
-                          t()(
-                            order.status === 'confirmed'
-                              ? 'salesStatusConfirmed'
-                              : 'salesStatusDraft'
-                          )
-                        }}
+                        {{ t()(salesStatusMessage(order.status)) }}
                       </erp-status-label>
                     </td>
                     @if (showActions()) {
@@ -508,6 +519,7 @@ class SalesDirectoryHistory {
                           }
                           @if (
                             order.status === 'confirmed' &&
+                            order.line &&
                             api.canReadReservation()
                           ) {
                             <a
@@ -562,7 +574,7 @@ class SalesDirectoryHistory {
         }
       </section>
       @if (executionOrder(); as order) {
-        @if (canOpenExecution(order)) {
+        @if (canOpenExecution(order) && order.line; as line) {
           <section
             id="sales-execution"
             aria-labelledby="sales-execution-heading"
@@ -571,29 +583,26 @@ class SalesDirectoryHistory {
               {{ preview.texts().details }} · {{ order.customer.name }}
             </h2>
             <p>
-              {{ orderReference(order) }} · {{ order.line.sku }}/{{
-                order.line.product_revision
+              {{ orderReference(order) }} · {{ line.sku }}/{{
+                line.product_revision
               }}
-              · {{ order.line.pieces }} {{ order.line.unit }}
+              · {{ line.pieces }} {{ line.unit }}
             </p>
             @if (preview.access()?.readiness || preview.access()?.runRead) {
               <h3>{{ preview.texts().heading }}</h3>
               @for (sku of runPins; track sku) {
                 <erp-production-execution
                   [orderId]="order.id"
-                  [lineId]="order.line.id"
+                  [lineId]="line.id"
                   [sku]="sku"
                 />
               }
             }
             @if (
               preview.access()?.dispatch ||
-              order.line.shipment_terms === 'ship-complete'
+              line.shipment_terms === 'ship-complete'
             ) {
-              <erp-sales-dispatch
-                [orderId]="order.id"
-                [lineId]="order.line.id"
-              />
+              <erp-sales-dispatch [orderId]="order.id" [lineId]="line.id" />
             }
           </section>
         }
@@ -606,21 +615,43 @@ class SalesDirectoryHistory {
           <h2 id="sales-confirm-heading">
             {{ t()('salesReviewConfirmation') }}
           </h2>
-          <p>
-            {{ order.customer.name }} · {{ order.line.pieces }}
-            {{ order.line.unit }} × {{ order.line.sku }} · {{ order.currency }}
-            {{ money(order.total) }}
-          </p>
-          <p>
-            @if (order.line.name; as name) {
-              {{ name }} ·
-            }
-            {{ t()('salesUnitPrice') }}: {{ order.currency }}
-            {{ unitPrice(order.line.unit_price) }}
-          </p>
+          @if (order.line; as line) {
+            <p>
+              {{ order.customer.name }} · {{ line.pieces }} {{ line.unit }} ×
+              {{ line.sku }} · {{ order.currency }}
+              {{ money(order.total) }}
+            </p>
+            <p>
+              @if (line.name; as name) {
+                {{ name }} ·
+              }
+              {{ t()('salesUnitPrice') }}: {{ order.currency }}
+              {{ unitPrice(line.unit_price) }}
+            </p>
+          } @else {
+            <p>
+              {{ order.customer.name }} · {{ order.currency }}
+              {{ money(order.total) }}
+            </p>
+            <ul>
+              @for (line of order.lines; track line.id) {
+                <li>
+                  {{ line.pieces }} {{ line.unit }} × {{ line.sku }}
+                  @if (line.name; as name) {
+                    · {{ name }}
+                  }
+                  · {{ t()('salesUnitPrice') }}: {{ order.currency }}
+                  {{ unitPrice(line.unit_price) }}
+                  @if (line.discount_percent; as discount) {
+                    · {{ t()('quotationLineDiscount') }} {{ discount }} %
+                  }
+                </li>
+              }
+            </ul>
+          }
           <p>{{ t()('salesConfirmationHelp') }}</p>
           @if (
-            preview.enabled() && order.line.shipment_terms === 'ship-complete'
+            preview.enabled() && order.line?.shipment_terms === 'ship-complete'
           ) {
             <p>{{ preview.texts().savedTerms }}</p>
           }
@@ -731,6 +762,7 @@ export class SalesOrders {
     () => this.api.freshCredential() && this.api.canReadSales(),
   );
   protected readonly salesOrdersRoute = salesOrdersRoute;
+  protected readonly salesStatusMessage = salesStatusMessage;
   protected readonly isArticleId = isArticleId;
   protected readonly orderScope = computed(() =>
     recordScopeQuery(this.api.grant()),
@@ -990,7 +1022,10 @@ export class SalesOrders {
       );
   }
 
-  protected orderReference(order: Pick<Order, 'status' | 'orderNumber'>) {
+  protected orderReference(order: {
+    status: string;
+    orderNumber?: string | null;
+  }) {
     if (order.status === 'draft') return this.t()('salesUnnumberedDraft');
     return (
       order.orderNumber ??
@@ -1189,6 +1224,7 @@ export class SalesOrders {
     return (
       !!access?.salesRead &&
       order.status === 'confirmed' &&
+      !!order.line &&
       isPreviewProduct(order.line.sku, order.line.product_revision) &&
       (access.readiness ||
         access.runRead ||
