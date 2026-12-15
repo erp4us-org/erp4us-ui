@@ -90,7 +90,7 @@ const en = {
     'The saved dispatch could not be verified. Shipment is unknown.',
   shipmentRefresh: 'Refresh shipment evidence',
   shipmentDispatchId: 'Dispatch ID',
-  shipmentRequested: 'Planned dispatch quantity and request time (UTC)',
+  shipmentRequested: 'Planned dispatch quantity and request time',
   shipmentPosted: 'Shipped quantity recorded by Inventory',
   shipmentQuantityUnknown: 'Unknown — there is no verified stock posting yet.',
   shipmentEvidenceHelp:
@@ -201,8 +201,7 @@ const de: Record<ExecutionMessage, string> = {
     'Der gespeicherte Versandauftrag konnte nicht bestätigt werden. Der Versandstatus ist unbekannt.',
   shipmentRefresh: 'Versandnachweise aktualisieren',
   shipmentDispatchId: 'Versandauftrags-ID',
-  shipmentRequested:
-    'Geplante Versandmenge und Zeitpunkt der Anforderung (UTC)',
+  shipmentRequested: 'Geplante Versandmenge und Zeitpunkt der Anforderung',
   shipmentPosted: 'Von der Bestandsverwaltung gebuchte Versandmenge',
   shipmentQuantityUnknown:
     'Unbekannt — es liegt noch keine bestätigte Bestandsbuchung vor.',

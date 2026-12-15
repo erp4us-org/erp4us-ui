@@ -30,35 +30,42 @@
         }}
       </h2>
       <dl>
-        <dt>{{ labels.shipmentDispatchId }}</dt>
-        <dd>{{ saved.id }}</dd>
-        <dt>{{ t()('salesOrderId') }} / {{ t()('revision') }}</dt>
-        <dd>{{ ref.order }} / {{ saved.revision }}</dd>
-        <dt>{{ t()('shortagesLineId') }}</dt>
-        <dd>{{ ref.line }}</dd>
         <dt>{{ t()('sku') }} / {{ t()('revision') }}</dt>
         <dd>{{ saved.pin }}</dd>
         <dt>{{ labels.shipmentRequested }}</dt>
         <dd>
-          {{ saved.pieces }} EA ·
+          {{ format().quantity(saved.pieces, 'EA') }} ·
           <time [attr.datetime]="saved.requestedAt">{{
-            saved.requestedAt
+            format().instant(saved.requestedAt)
           }}</time>
         </dd>
+        <dt>{{ labels.shipmentPosted }}</dt>
         @if (saved.state === 'shipped') {
-          <dt>{{ labels.shipmentPosted }}</dt>
-          <dd>{{ saved.pieces }} EA</dd>
-          <dt>{{ labels.dispatchPosting }}</dt>
           <dd>
-            {{ saved.postingId }} ·
-            <time [attr.datetime]="saved.postedAt">{{ saved.postedAt }}</time>
+            {{ format().quantity(saved.pieces, 'EA') }} ·
+            <time [attr.datetime]="saved.postedAt">{{
+              format().instant(saved.postedAt)
+            }}</time>
           </dd>
         } @else {
-          <dt>{{ labels.shipmentPosted }}</dt>
           <dd>{{ labels.shipmentQuantityUnknown }}</dd>
         }
       </dl>
-      <p>{{ labels.shipmentPartialHelp }}</p>
+      <details class="record-provenance">
+        <summary>{{ t()('technicalIds') }}</summary>
+        <dl>
+          <dt>{{ labels.shipmentDispatchId }}</dt>
+          <dd>{{ saved.id }}</dd>
+          <dt>{{ t()('salesOrderId') }} / {{ t()('revision') }}</dt>
+          <dd>{{ ref.order }} / {{ saved.revision }}</dd>
+          <dt>{{ t()('shortagesLineId') }}</dt>
+          <dd>{{ ref.line }}</dd>
+          @if (saved.state === 'shipped') {
+            <dt>{{ labels.dispatchPosting }}</dt>
+            <dd>{{ saved.postingId }}</dd>
+          }
+        </dl>
+      </details>
       @if (savedLink(); as link) {
         <a class="button" [routerLink]="link.path" [queryParams]="link.query">
           <svg lucideArrowRight aria-hidden="true"></svg>

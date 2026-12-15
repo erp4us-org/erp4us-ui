@@ -21,13 +21,14 @@ import {
   type Fulfillment,
   type OrderShipments,
   type Shipment,
+  type ShippableLine,
   type ShippingRead,
   type ShippingWrite,
 } from './order-shipping-api';
 import { openPdfBlob } from './owner-pdf';
 import { Preferences } from './preferences';
-import { statuses } from './values';
-import { TableScroll } from './table-scroll';
+import { RecordCell, RecordList, type RecordColumn } from './record-list';
+import { statuses, Values } from './values';
 import { Feedback, StatusLabel } from './ui';
 
 export type ShippingOrder = {
@@ -66,7 +67,8 @@ const writeFailures = {
     LucideTruck,
     ReactiveFormsModule,
     StatusLabel,
-    TableScroll,
+    RecordCell,
+    RecordList,
   ],
   template: `
     <section class="card" aria-labelledby="order-shipping">
@@ -78,36 +80,14 @@ const writeFailures = {
           }}</erp-status-label>
         }
       </h2>
-      <p>{{ t()('orderShippingIntro') }}</p>
       @if (order().fulfillment; as fulfillment) {
-        <erp-table-scroll labelledBy="order-shipping">
-          <table class="workspace-table" aria-labelledby="order-shipping">
-            <thead>
-              <tr>
-                <th scope="col">{{ t()('orderShippingLine') }}</th>
-                <th scope="col" class="number">
-                  {{ t()('orderShippingOrdered') }}
-                </th>
-                <th scope="col" class="number">
-                  {{ t()('orderShippingDone') }}
-                </th>
-                <th scope="col" class="number">
-                  {{ t()('orderShippingOpen') }}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (line of fulfillment.lines; track line.lineId) {
-                <tr>
-                  <th scope="row">{{ lineName(line.lineId) }}</th>
-                  <td class="number">{{ pieces(line.ordered) }}</td>
-                  <td class="number">{{ pieces(line.shipped) }}</td>
-                  <td class="number">{{ pieces(line.open) }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </erp-table-scroll>
+        <erp-record-list
+          [caption]="t()('orderShipping')"
+          [hideCaption]="true"
+          [columns]="lineColumns()"
+          [rows]="fulfillment.lines"
+          [key]="lineKey"
+        />
         <h3>{{ t()('orderShippingShipments') }}</h3>
         @if (fulfillment.shipments.length) {
           <ul class="shipments">
@@ -120,14 +100,14 @@ const writeFailures = {
                 {{
                   t()('orderShippingShippedAt').replace(
                     '{date}',
-                    instant(shipment.shippedAt)
+                    format().instant(shipment.shippedAt)
                   )
                 }}
                 <ul>
                   @for (line of shipment.lines; track line.lineId) {
                     <li>
                       {{ lineName(line.lineId) }}:
-                      {{ pieces(line.quantity) }} EA
+                      {{ format().quantity(line.quantity, 'EA') }}
                     </li>
                   }
                 </ul>
@@ -192,54 +172,28 @@ const writeFailures = {
           <p>{{ t()('orderShippingPanelIntro') }}</p>
           @if (shippable(); as current) {
             @if (anyReady()) {
-              <erp-table-scroll labelledBy="order-shipping-panel-heading">
-                <table
-                  class="workspace-table"
-                  aria-labelledby="order-shipping-panel-heading"
-                >
-                  <thead>
-                    <tr>
-                      <th scope="col">{{ t()('orderShippingLine') }}</th>
-                      <th scope="col" class="number">
-                        {{ t()('orderShippingReady') }}
-                      </th>
-                      <th scope="col" class="number">
-                        {{ t()('orderShippingWaiting') }}
-                      </th>
-                      <th scope="col" class="number">
-                        {{ t()('orderShippingNow') }}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (
-                      line of current.lines;
-                      track line.lineId;
-                      let i = $index
-                    ) {
-                      <tr>
-                        <th scope="row">{{ lineName(line.lineId) }}</th>
-                        <td class="number">{{ pieces(line.ready) }}</td>
-                        <td class="number">{{ pieces(line.outstanding) }}</td>
-                        <td class="number">
-                          <input
-                            inputmode="numeric"
-                            autocomplete="off"
-                            [attr.aria-label]="
-                              t()('orderShippingQuantity').replace(
-                                '{line}',
-                                lineName(line.lineId)
-                              )
-                            "
-                            [formControl]="quantities.at(i)"
-                            [readonly]="line.ready === '0' || busy()"
-                          />
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </erp-table-scroll>
+              <erp-record-list
+                [caption]="t()('orderShippingPanel')"
+                [hideCaption]="true"
+                [columns]="shipColumns()"
+                [rows]="current.lines"
+                [key]="lineKey"
+              >
+                <ng-template erpCell="now" let-line>
+                  <input
+                    inputmode="numeric"
+                    autocomplete="off"
+                    [attr.aria-label]="
+                      t()('orderShippingQuantity').replace(
+                        '{line}',
+                        lineName(line.lineId)
+                      )
+                    "
+                    [formControl]="quantities.at(current.lines.indexOf(line))"
+                    [readonly]="line.ready === '0' || busy()"
+                  />
+                </ng-template>
+              </erp-record-list>
               <div class="actions">
                 <button
                   type="button"
@@ -251,7 +205,7 @@ const writeFailures = {
                   >{{
                     t()('orderShippingConfirm').replace(
                       '{count}',
-                      pieces(String(total()))
+                      format().quantity(String(total()))
                     )
                   }}
                 </button>
@@ -263,15 +217,25 @@ const writeFailures = {
               <p>{{ t()('orderShippingNothingReady') }}</p>
             }
           }
-          <erp-feedback
-            [tone]="
-              panelMessage() === 'busy' ||
-              panelMessage() === 'orderShippingSending'
-                ? 'neutral'
-                : 'error'
-            "
-            [message]="panelMessage() ? t()(panelMessage()!) : ''"
-          />
+          @if (panelMessage() === 'busy' && !shippable()) {
+            <erp-record-list
+              [caption]="t()('orderShippingPanel')"
+              [hideCaption]="true"
+              [columns]="shipColumns()"
+              [rows]="null"
+              [key]="lineKey"
+            />
+          } @else {
+            <erp-feedback
+              [tone]="
+                panelMessage() === 'busy' ||
+                panelMessage() === 'orderShippingSending'
+                  ? 'neutral'
+                  : 'error'
+              "
+              [message]="panelMessage() ? t()(panelMessage()!) : ''"
+            />
+          }
           @if (readFailed()) {
             <button type="button" (click)="load()">
               {{ t()('orderShippingRetry') }}
@@ -288,10 +252,7 @@ const writeFailures = {
       align-items: center;
       gap: var(--space-2);
     }
-    .number {
-      text-align: end;
-    }
-    .number input {
+    input[inputmode='numeric'] {
       inline-size: 7ch;
       text-align: end;
     }
@@ -321,6 +282,47 @@ export class OrderShipping {
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly String = String;
+  protected readonly format = inject(Values).format;
+  protected readonly lineKey = (line: { lineId: string }) => line.lineId;
+  private figure<T>(key: string, label: Message, value: (row: T) => string) {
+    return { key, label: this.t()(label), numeric: true, value };
+  }
+  protected readonly lineColumns = computed(
+    (): RecordColumn<Fulfillment['lines'][number]>[] => {
+      const { quantity } = this.format();
+      return [
+        {
+          key: 'line',
+          label: this.t()('orderShippingLine'),
+          header: true,
+          value: (line) => this.lineName(line.lineId),
+        },
+        this.figure('ordered', 'orderShippingOrdered', (l) =>
+          quantity(l.ordered),
+        ),
+        this.figure('shipped', 'orderShippingDone', (l) => quantity(l.shipped)),
+        this.figure('open', 'orderShippingOpen', (l) => quantity(l.open)),
+      ];
+    },
+  );
+  protected readonly shipColumns = computed(
+    (): RecordColumn<ShippableLine>[] => {
+      const { quantity } = this.format();
+      return [
+        {
+          key: 'line',
+          label: this.t()('orderShippingLine'),
+          header: true,
+          value: (line) => this.lineName(line.lineId),
+        },
+        this.figure('ready', 'orderShippingReady', (l) => quantity(l.ready)),
+        this.figure('waiting', 'orderShippingWaiting', (l) =>
+          quantity(l.outstanding),
+        ),
+        { key: 'now', label: this.t()('orderShippingNow'), numeric: true },
+      ];
+    },
+  );
   readonly order = input.required<ShippingOrder>();
   /** The shipment Inventory last recorded here, kept across Sales re-reads. */
   readonly recorded = input<Shipment | null>(null);
@@ -516,16 +518,5 @@ export class OrderShipping {
       : status === 'partly_shipped'
         ? 'warning'
         : 'neutral';
-  }
-
-  protected pieces(value: string) {
-    return new Intl.NumberFormat(this.preferences.locale()).format(+value);
-  }
-
-  protected instant(value: string) {
-    return new Intl.DateTimeFormat(this.preferences.locale(), {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(new Date(value));
   }
 }
