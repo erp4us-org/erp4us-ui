@@ -122,6 +122,8 @@ export class BrowserIdentity {
     generation: number;
   } | null = null;
   private renewing?: AbortController;
+  // Only in memory: the hint for ending the provider session on sign-out.
+  private idToken: string | null = null;
   private retryRenewalAt = 0;
   private readonly refreshAvailable = signal(false);
   readonly canRenew = this.refreshAvailable.asReadonly();
@@ -429,6 +431,7 @@ export class BrowserIdentity {
       )
         return null;
       this.rememberRenewal(config, result.refreshToken);
+      this.idToken = result.idToken ?? null;
       sessionStorage.setItem(SIGNED_IN, '1');
       sessionStorage.removeItem(SILENT_ATTEMPT);
       sessionStorage.removeItem(ACCESS_ATTEMPT);
@@ -486,9 +489,11 @@ export class BrowserIdentity {
       return { kind: 'unavailable' } as const;
     const refresh =
       'refresh_token' in result ? result.refresh_token : undefined;
+    const id = 'id_token' in result ? result.id_token : undefined;
     return {
       kind: 'ok',
       accessToken: result.access_token,
+      idToken: typeof id === 'string' && id.length <= 8192 ? id : undefined,
       refreshToken:
         typeof refresh === 'string' && refresh.length <= 8192
           ? refresh
@@ -549,6 +554,7 @@ export class BrowserIdentity {
           renewal.settings,
           renewed ? (result.refreshToken ?? renewal.token) : undefined,
         );
+      if (renewed && result.idToken) this.idToken = result.idToken;
     } catch {
       // Transport failures leave the existing access credential on its own expiry.
     } finally {
@@ -577,6 +583,10 @@ export class BrowserIdentity {
   }
 
   signOut() {
+    // With the ID token as hint the provider ends the session without
+    // asking for confirmation and returns straight to the access page.
+    const hint = this.idToken;
+    this.idToken = null;
     sessionStorage.removeItem(SIGNED_IN);
     sessionStorage.removeItem(SILENT_ATTEMPT);
     // After signing out the access page shows the login form again.
@@ -589,10 +599,12 @@ export class BrowserIdentity {
     const config = this.configuration();
     if (config) {
       const url = new URL(`${config.issuer}/protocol/openid-connect/logout`);
-      url.search = new URLSearchParams({
+      const query = new URLSearchParams({
         client_id: CLIENT_ID,
         post_logout_redirect_uri: config.workspaceOrigin + LOGOUT_RETURN,
-      }).toString();
+      });
+      if (hint) query.set('id_token_hint', hint);
+      url.search = query.toString();
       location.assign(url);
     }
   }

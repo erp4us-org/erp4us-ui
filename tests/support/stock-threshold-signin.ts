@@ -85,7 +85,11 @@ export async function stubWorkspaceSignIn(
         'Access-Control-Allow-Origin':
           route.request().headers()['origin'] ?? origin,
       },
-      json: { access_token: token, token_type: 'Bearer' },
+      json: {
+        access_token: token,
+        token_type: 'Bearer',
+        id_token: 'synthetic-id-token',
+      },
     }),
   );
 }
