@@ -744,11 +744,11 @@ const en = {
   receiptAllocated: 'Allocated from receipts',
   receiptSequence: 'Through receipt sequence',
   receiptOpenCheckpoint: 'Open receipt checkpoint',
-  receiptCheckpointTitle: 'Committed receipt checkpoint',
-  receiptCheckpointIntro:
-    'Inventory’s recorded receipts for one issued purchase line. This link opens the line checkpoint, not an individual receipt.',
-  receiptCheckpointAccepted: 'Committed accepted quantity',
-  receiptCheckpointObserved: 'Inventory snapshot read (UTC)',
+  receiptCheckpointTitle: 'Goods receipt',
+  receiptCheckpointFor: 'Goods receipt for {number}',
+  technicalIds: 'Technical IDs',
+  receiptCheckpointAccepted: 'Received so far',
+  receiptCheckpointObserved: 'Last checked',
   receiptCheckpointBoundary:
     'The snapshot can change after the observation time. It does not establish the current remaining purchase quantity, stock on hand, or planned supply.',
   receiptCheckpointHelp:
@@ -760,7 +760,7 @@ const en = {
     'Inventory returned evidence for a different scope, plan, or line. The received quantity is unknown.',
   receiptCheckpointUnavailable:
     'Inventory could not provide a complete checkpoint. The received quantity is unknown.',
-  receiptCheckpointRefresh: 'Read checkpoint again',
+  receiptCheckpointRefresh: 'Check again',
   receiptPiecesLabel: 'Physical pieces received (EA)',
   receiptPiecesLimit:
     'Enter 1 to 1,000,000 whole pieces, without spaces, separators or leading zeroes. Inventory checks what can still be received.',
@@ -2225,11 +2225,11 @@ const de: typeof en = {
   receiptAllocated: 'Aus Wareneingängen zugeordnet',
   receiptSequence: 'Bis Wareneingangsfolge',
   receiptOpenCheckpoint: 'Wareneingangsstand öffnen',
-  receiptCheckpointTitle: 'Gebuchter Wareneingangsstand',
-  receiptCheckpointIntro:
-    'Im Lager erfasste Wareneingänge zu einer ausgegebenen Einkaufsposition. Der Link öffnet den Stand der Position, keinen einzelnen Wareneingang.',
-  receiptCheckpointAccepted: 'Gebuchte angenommene Menge',
-  receiptCheckpointObserved: 'Lagerstand der Buchungen gelesen (UTC)',
+  receiptCheckpointTitle: 'Wareneingang',
+  receiptCheckpointFor: 'Wareneingang zu {number}',
+  technicalIds: 'Technische IDs',
+  receiptCheckpointAccepted: 'Bisher eingegangen',
+  receiptCheckpointObserved: 'Zuletzt geprüft',
   receiptCheckpointBoundary:
     'Nach dem Lesezeitpunkt können weitere Buchungen hinzukommen. Dieser Stand belegt weder die aktuell offene Bestellmenge noch den Lagerbestand oder geplante Zugänge.',
   receiptCheckpointHelp:
@@ -2242,7 +2242,7 @@ const de: typeof en = {
     'Das Lager hat Belege für einen anderen Bereich, Plan oder eine andere Position geliefert. Die Eingangsmenge ist unbekannt.',
   receiptCheckpointUnavailable:
     'Das Lager konnte keinen vollständigen Wareneingangsstand liefern. Die Eingangsmenge ist unbekannt.',
-  receiptCheckpointRefresh: 'Wareneingangsstand erneut lesen',
+  receiptCheckpointRefresh: 'Erneut prüfen',
   receiptPiecesLabel: 'Tatsächlich erhaltene Stückzahl (EA)',
   receiptPiecesLimit:
     'Geben Sie 1 bis 1.000.000 ganze Stück ein, ohne Leerzeichen, Trennzeichen oder führende Nullen. Das Lager prüft die noch zulässige Menge.',

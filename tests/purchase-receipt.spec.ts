@@ -417,7 +417,7 @@ test('fixture: a committed receipt opens a scoped read-only checkpoint through h
   await link.press('Enter');
   const main = page.getByRole('main');
   const accepted = main
-    .getByText('Committed accepted quantity', { exact: true })
+    .getByText('Received so far', { exact: true })
     .locator('+ dd');
   await expect(page).toHaveURL(checkpointBookmark);
   await expect(accepted).toHaveText('6 EA');
@@ -468,11 +468,11 @@ test('fixture: a committed receipt opens a scoped read-only checkpoint through h
   const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
   await help.press('Enter');
   const guide = page.getByRole('complementary', {
-    name: 'Gebuchter Wareneingangsstand',
+    name: 'Wareneingang',
   });
   await expect(guide).toContainText('sechs Stück');
   await expect(
-    guide.getByRole('heading', { name: 'Gebuchter Wareneingangsstand' }),
+    guide.getByRole('heading', { name: 'Wareneingang' }),
   ).toBeFocused();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
@@ -526,7 +526,7 @@ test('fixture: a direct receipt checkpoint distinguishes denial, absence, and in
   api.state.getCheckpoint = (route) => route.fulfill({ status: 403 });
   await scope.selectOption('0');
   await expect(main).toContainText('Receiving access was denied');
-  const retry = main.getByRole('button', { name: 'Read checkpoint again' });
+  const retry = main.getByRole('button', { name: 'Check again' });
   const retryCheckpoint = async () => {
     const before = reads().length;
     await retry.click();

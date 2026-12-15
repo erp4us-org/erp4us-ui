@@ -193,7 +193,7 @@ async function verifyCheckpointBookmark(page: Page, receiptPath: string) {
       main.getByRole('heading', { name: 'NM-ENDPLATE' }),
     ).toBeVisible();
     await expect(accepted).toBeVisible();
-    await expect(main).toContainText('Inventory snapshot read (UTC)');
+    await expect(main).toContainText('Last checked');
     await expect(main).not.toContainText('Open on purchase line:');
 
     await forgetWorkspaceSignIn(page);

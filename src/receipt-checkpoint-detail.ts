@@ -5,6 +5,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -17,7 +18,10 @@ import { Preferences } from './preferences';
 import { purchaseProcess } from './process-stages';
 import { ProcessStrip } from './process-strip';
 import { materialShortagesRoute } from './material-shortages-api';
-import { purchaseDirectoryRoute } from './purchase-directory-api';
+import {
+  purchaseDirectoryRoute,
+  readPurchaseDirectory,
+} from './purchase-directory-api';
 import { receiptRead, receiptSourceRead } from './purchase-receipt-api';
 import { readSavedReceiptCheckpoint } from './purchase-receipt-checkpoint';
 import {
@@ -29,6 +33,7 @@ import {
 } from './record-links';
 import { salesOrdersRoute } from './sales-api';
 import { Feedback, PageHeading } from './ui';
+import { Values } from './values';
 
 type ReadResult = Awaited<ReturnType<typeof readSavedReceiptCheckpoint>>;
 
@@ -42,10 +47,7 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptCheckpoint>>;
     RouterLink,
   ],
   template: `
-    <erp-page-heading
-      [title]="t()('receiptCheckpointTitle')"
-      [description]="t()('receiptCheckpointIntro')"
-    />
+    <erp-page-heading [title]="title()" />
     @if (access().selection) {
       <erp-process-strip
         [label]="t()('purchaseFlow')"
@@ -66,44 +68,59 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptCheckpoint>>;
           <h2 id="receipt-checkpoint-item">
             {{ saved.sku }}{{ saved.revision ? ' · ' + saved.revision : '' }}
           </h2>
-          <dl>
+          <dl class="entity-details">
             <dt>{{ t()('receiptCheckpointAccepted') }}</dt>
-            <dd>{{ saved.acceptedPieces }} {{ saved.unit }}</dd>
-            <dt>{{ t()('receiptSequence') }}</dt>
-            <dd>{{ saved.sequence }}</dd>
+            <dd>{{ format().quantity(saved.acceptedPieces, saved.unit) }}</dd>
             <dt>{{ t()('receiptCheckpointObserved') }}</dt>
             <dd>
               <time [attr.datetime]="saved.observedAt">{{
-                dateFormat().format(parseDate(saved.observedAt))
+                format().instant(saved.observedAt)
               }}</time>
             </dd>
-            <dt>{{ t()('shortagesPlanId') }}</dt>
-            <dd>{{ identity.plan.plan }}</dd>
-            <dt>{{ t()('purchaseOrderId') }}</dt>
-            <dd>{{ identity.line.purchase_order_id }}</dd>
-            <dt>{{ t()('purchaseLineId') }}</dt>
-            <dd>{{ identity.line.purchase_line_id }}</dd>
           </dl>
-          @if (api.canReadReservation()) {
-            <a
-              class="button"
-              [routerLink]="[
-                '/sales/orders',
-                identity.plan.order,
-                'reservations',
-                identity.plan.line,
-              ]"
-              [queryParams]="scopeQuery()"
-            >
-              <svg lucideListChecks aria-hidden="true"></svg>
-              {{ t()('reservationLink') }}
-            </a>
-          }
+          <div class="actions">
+            @if (api.canReadReservation()) {
+              <a
+                class="button"
+                [routerLink]="[
+                  '/sales/orders',
+                  identity.plan.order,
+                  'reservations',
+                  identity.plan.line,
+                ]"
+                [queryParams]="scopeQuery()"
+              >
+                <svg lucideListChecks aria-hidden="true"></svg>
+                {{ t()('reservationLink') }}
+              </a>
+            }
+            @if (message() !== 'busy') {
+              <button type="button" (click)="retryRead()">
+                <svg lucideRefreshCw aria-hidden="true"></svg>
+                {{ t()('receiptCheckpointRefresh') }}
+              </button>
+            }
+          </div>
         </section>
+        <details class="record-provenance">
+          <summary>{{ t()('technicalIds') }}</summary>
+          <dl class="entity-details">
+            <dt>{{ t()('purchaseOrderId') }}</dt>
+            <dd>
+              <code>{{ identity.line.purchase_order_id }}</code>
+            </dd>
+            <dt>{{ t()('purchaseLineId') }}</dt>
+            <dd>
+              <code>{{ identity.line.purchase_line_id }}</code>
+            </dd>
+            <dt>{{ t()('shortagesPlanId') }}</dt>
+            <dd>
+              <code>{{ identity.plan.plan }}</code>
+            </dd>
+          </dl>
+        </details>
       }
-    }
-    <p>{{ t()('receiptCheckpointBoundary') }}</p>
-    @if (access().selection && message() !== 'busy') {
+    } @else if (access().selection && result()) {
       <button type="button" (click)="retryRead()">
         <svg lucideRefreshCw aria-hidden="true"></svg>
         {{ t()('receiptCheckpointRefresh') }}
@@ -114,11 +131,8 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptCheckpoint>>;
     .card {
       overflow-wrap: anywhere;
     }
-    dt {
-      font-weight: 600;
-    }
     dd {
-      margin: 0 0 var(--space-2);
+      margin: 0;
     }
   `,
 })
@@ -127,15 +141,16 @@ export class ReceiptCheckpointDetail {
   private readonly route = inject(ActivatedRoute);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
-  protected readonly parseDate = Date.parse;
-  protected readonly dateFormat = computed(
-    () =>
-      new Intl.DateTimeFormat(this.preferences.locale(), {
-        dateStyle: 'medium',
-        timeStyle: 'long',
-        timeZone: 'UTC',
-      }),
-  );
+  protected readonly format = inject(Values).format;
+  // The purchase order's number where Procurement may be read; the page
+  // never shows its technical ID outside the technical disclosure.
+  private readonly number = signal<string | null>(null);
+  protected readonly title = computed(() => {
+    const number = this.number();
+    return number
+      ? this.t()('receiptCheckpointFor').replace('{number}', number)
+      : this.t()('receiptCheckpointTitle');
+  });
   private readonly path = toSignal(this.route.url, { requireSync: true });
   private readonly query = toSignal(this.route.queryParamMap, {
     requireSync: true,
@@ -183,7 +198,7 @@ export class ReceiptCheckpointDetail {
             ? {
                 route: [
                   purchaseDirectoryRoute,
-                  selection.line.purchase_order_id,
+                  this.number() ?? selection.line.purchase_order_id,
                 ],
                 queryParams: query,
               }
@@ -229,7 +244,7 @@ export class ReceiptCheckpointDetail {
     return { selection, scope, context: this.api.scopedContext() };
   });
   private readonly retry = signal(0);
-  private readonly result = linkedSignal<
+  protected readonly result = linkedSignal<
     ReturnType<ReceiptCheckpointDetail['access']>,
     ReadResult | null
   >({
@@ -268,6 +283,12 @@ export class ReceiptCheckpointDetail {
       this.result.set(null);
       const controller = new AbortController();
       onCleanup(() => controller.abort());
+      this.number.set(null);
+      if (untracked(this.api.canReadPurchaseOrders))
+        this.readNumber(
+          access.selection.line.purchase_order_id,
+          controller.signal,
+        );
       void readSavedReceiptCheckpoint(
         { ...access.selection, scope: access.scope },
         this.api.requestHeaders(),
@@ -280,6 +301,19 @@ export class ReceiptCheckpointDetail {
         )
           this.result.set(result);
       });
+    });
+  }
+
+  private readNumber(id: string, signal: AbortSignal) {
+    void readPurchaseDirectory(
+      this.api.requestHeaders(),
+      signal,
+      { purchase_order_id: id },
+      null,
+      1,
+    ).then((read) => {
+      if (!signal.aborted && read.kind === 'ready')
+        this.number.set(read.items[0]?.number ?? null);
     });
   }
 
