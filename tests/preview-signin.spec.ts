@@ -364,7 +364,8 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   await page.getByRole('link', { name: 'Sales orders' }).click();
   const draftRow = page
     .getByRole('row')
-    .filter({ hasText: id })
+    // The list names drafts in words; the row links to the exact order.
+    .filter({ has: page.locator(`a[href*="${id}"]`) })
     .filter({ hasText: 'Atlas Handling Technologies GmbH' })
     .filter({ hasText: 'NM-1000' })
     .filter({ hasText: 'EUR 24,900.00' });
