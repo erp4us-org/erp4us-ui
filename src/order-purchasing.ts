@@ -44,7 +44,7 @@ import {
 } from './order-purchasing-api';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
-import { salesOrdersRoute } from './sales-api';
+import { priceBasis, salesOrdersRoute } from './sales-api';
 import { TableScroll } from './table-scroll';
 import { Feedback, StatusLabel } from './ui';
 
@@ -190,7 +190,8 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     <li>
                       {{ pieces(line.quantity) }} EA × {{ line.sku }} ·
                       {{ line.name }} · {{ t()('orderPurchasingUnitPrice') }}
-                      {{ order.currency }} {{ unit(line.unitPrice) }} ·
+                      {{ order.currency }} {{ unit(line.unitPrice)
+                      }}{{ priceBasis(line.pricePer) }} ·
                       {{ t()('orderPurchasingNet') }} {{ order.currency }}
                       {{ amount(line.net) }} ·
                       {{ t()('orderPurchasingLeadTime') }}
@@ -932,6 +933,7 @@ export class OrderPurchasing {
     }).format(+value);
   }
 
+  protected readonly priceBasis = priceBasis;
   protected unit(value: string) {
     return new Intl.NumberFormat(this.preferences.locale(), {
       minimumFractionDigits: 2,
