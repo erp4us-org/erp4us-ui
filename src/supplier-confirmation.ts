@@ -13,8 +13,9 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
+  LucideArrowUpRight,
   LucideCalendarCheck,
   LucideClipboardCheck,
   LucideRefreshCw,
@@ -73,6 +74,8 @@ interface PendingCommand {
     DeliveryReliability,
     ProcessStrip,
     ReactiveFormsModule,
+    RouterLink,
+    LucideArrowUpRight,
     LucideCalendarCheck,
     LucideClipboardCheck,
     LucideRefreshCw,
@@ -114,7 +117,7 @@ export class SupplierConfirmation {
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
   protected readonly format = inject(Values).format;
-  private readonly routeParams = inject(ActivatedRoute).snapshot.queryParamMap;
+  private readonly route = inject(ActivatedRoute);
   readonly form = new FormGroup({
     plan: new FormControl('', { nonNullable: true }),
     mode: new FormControl<EvidenceMode>('paste', { nonNullable: true }),
@@ -187,8 +190,16 @@ export class SupplierConfirmation {
   readonly conflict = computed(
     () => this.notice() === 'supplierConfirmationConflict',
   );
-  readonly planInput =
-    viewChild.required<ElementRef<HTMLInputElement>>('planInput');
+  // The purchase order line comes from its link; nobody types its IDs.
+  protected readonly purchaseOrdersRoute = purchaseDirectoryRoute;
+  protected readonly scopeQuery = computed(() =>
+    recordScopeQuery(this.context().grant),
+  );
+  readonly target = signal<{
+    plan: string;
+    order: string;
+    line: string;
+  } | null>(null);
   readonly excerptInput =
     viewChild.required<ElementRef<HTMLTextAreaElement>>('excerptInput');
   private readonly directInputs =
@@ -212,6 +223,9 @@ export class SupplierConfirmation {
       label: 'supplierConfirmationProposedDate',
     },
   ];
+  readonly enteredFields = this.fields.filter(
+    ({ key }) => key !== 'purchase_order_id' && key !== 'purchase_line_id',
+  );
   readonly directLabels: Partial<Record<EvidenceField, Message>> = {
     supplier_code: 'supplierConfirmationSupplierCode',
     proposed_pieces: 'supplierConfirmationEnteredPieces',
@@ -277,12 +291,24 @@ export class SupplierConfirmation {
   });
 
   constructor() {
-    const plan = this.routeParams.get('plan');
-    const order = this.routeParams.get('order');
-    const line = this.routeParams.get('line');
-    if (receiptId(plan) && receiptId(order) && receiptId(line))
-      this.prefillIssuedLine(plan, order, line);
-    else if (receiptId(plan)) this.form.controls.plan.setValue(plan);
+    // A purchase order line link may also arrive while the page is open.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((query) => {
+      const plan = query.get('plan');
+      const order = query.get('order');
+      const line = query.get('line');
+      const target = this.target();
+      if (
+        receiptId(plan) &&
+        receiptId(order) &&
+        receiptId(line) &&
+        (target?.plan !== plan ||
+          target.order !== order ||
+          target.line !== line) &&
+        !this.busy() &&
+        !this.uncertain()
+      )
+        this.prefillIssuedLine(plan, order, line);
+    });
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.review.set(null);
       this.result.set(null);
@@ -302,6 +328,7 @@ export class SupplierConfirmation {
       this.pendingCommand = undefined;
       if (hadScope) {
         this.form.reset({ plan: '' }, { emitEvent: false });
+        this.target.set(null);
         this.invalidDirectField.set(null);
         this.notice.set('supplierConfirmationScopeChanged');
       }
@@ -324,6 +351,7 @@ export class SupplierConfirmation {
   }
 
   private prefillIssuedLine(plan: string, order: string, line: string) {
+    this.target.set({ plan, order, line });
     // Replace any earlier evidence on same-page navigation.
     this.form.reset({
       plan,
@@ -336,15 +364,7 @@ export class SupplierConfirmation {
     if (!this.canRead() || this.busy() || this.uncertain()) return;
     const { plan: inputPlan, mode, excerpt: pasted } = this.form.getRawValue();
     const plan = inputPlan.trim();
-    if (!receiptId(plan)) {
-      this.notice.set(
-        mode === 'direct'
-          ? 'supplierConfirmationPlanInvalid'
-          : 'supplierConfirmationInputInvalid',
-      );
-      this.planInput().nativeElement.focus();
-      return;
-    }
+    if (!this.target() || !receiptId(plan)) return;
     const excerpt = mode === 'direct' ? this.directExcerpt() : pasted;
     if (excerpt === null) return;
     if (!boundedConfirmationExcerpt(excerpt)) {

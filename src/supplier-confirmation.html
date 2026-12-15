@@ -286,110 +286,127 @@
   </section>
 }
 
-<section class="card form-width">
-  <form [formGroup]="form" (ngSubmit)="preview()">
-    <fieldset [disabled]="!canRead() || busy() || uncertain()">
-      <legend>{{ t()('supplierConfirmationEvidence') }}</legend>
-      <label for="confirmation-plan">{{
-        t()('supplierConfirmationPlan')
-      }}</label>
-      <input
-        #planInput
-        id="confirmation-plan"
-        formControlName="plan"
-        required
-        maxlength="36"
-        autocomplete="off"
-        spellcheck="false"
-      />
-      <label for="confirmation-mode">{{
-        t()('supplierConfirmationMode')
-      }}</label>
-      <select id="confirmation-mode" formControlName="mode">
-        <option value="paste">{{ t()('supplierConfirmationPaste') }}</option>
-        <option value="direct">{{ t()('supplierConfirmationDirect') }}</option>
-      </select>
-      @if (form.controls.mode.value === 'direct') {
-        <div formGroupName="direct">
-          <p id="confirmation-direct-format">
-            {{ t()('supplierConfirmationDirectFormat') }}
-          </p>
-          @for (field of fields; track field.key) {
-            @let invalid = invalidDirectField() === field.key;
-            @let isQuantity = field.key === 'proposed_pieces';
-            <label [for]="field.key">{{
-              t()(directLabels[field.key] ?? field.label)
-            }}</label>
-            <input
-              #directInput
-              [id]="field.key"
-              [formControlName]="field.key"
-              [type]="field.key === 'proposed_delivery_date' ? 'date' : 'text'"
-              [attr.inputmode]="isQuantity ? 'numeric' : null"
-              [attr.aria-invalid]="invalid ? 'true' : null"
-              [attr.aria-describedby]="
-                (invalid ? 'confirmation-direct-invalid ' : '') +
-                'confirmation-direct-format' +
-                (isQuantity ? ' confirmation-pieces-hint' : '')
-              "
-              required
-              autocomplete="off"
-              spellcheck="false"
-            />
-            @if (isQuantity) {
-              <small id="confirmation-pieces-hint">{{
-                t()('supplierConfirmationPiecesHint')
-              }}</small>
-            }
-            @if (invalid) {
-              <small id="confirmation-direct-invalid" role="alert">
-                {{ t()('supplierConfirmationDirectInvalid') }}
-              </small>
-            }
-          }
-        </div>
-      } @else {
-        <label for="confirmation-excerpt">{{
-          t()('supplierConfirmationExcerpt')
+@if (target(); as linked) {
+  <section class="card form-width">
+    <form [formGroup]="form" (ngSubmit)="preview()">
+      <fieldset [disabled]="!canRead() || busy() || uncertain()">
+        <legend>{{ t()('supplierConfirmationEvidence') }}</legend>
+        <label for="confirmation-mode">{{
+          t()('supplierConfirmationMode')
         }}</label>
-        <textarea
-          #excerptInput
-          id="confirmation-excerpt"
-          formControlName="excerpt"
-          aria-describedby="confirmation-format confirmation-example"
-          required
-          maxlength="4096"
-          rows="6"
-          spellcheck="false"
-        ></textarea>
-        <small id="confirmation-format">{{
-          t()('supplierConfirmationFormat')
-        }}</small>
-        <pre id="confirmation-example" lang="en">
+        <select id="confirmation-mode" formControlName="mode">
+          <option value="paste">{{ t()('supplierConfirmationPaste') }}</option>
+          <option value="direct">
+            {{ t()('supplierConfirmationDirect') }}
+          </option>
+        </select>
+        @if (form.controls.mode.value === 'direct') {
+          <div formGroupName="direct">
+            <p id="confirmation-direct-format">
+              {{ t()('supplierConfirmationDirectFormat') }}
+            </p>
+            @for (field of enteredFields; track field.key) {
+              @let invalid = invalidDirectField() === field.key;
+              @let isQuantity = field.key === 'proposed_pieces';
+              <label [for]="field.key">{{
+                t()(directLabels[field.key] ?? field.label)
+              }}</label>
+              <input
+                #directInput
+                [id]="field.key"
+                [formControlName]="field.key"
+                [type]="
+                  field.key === 'proposed_delivery_date' ? 'date' : 'text'
+                "
+                [attr.inputmode]="isQuantity ? 'numeric' : null"
+                [attr.aria-invalid]="invalid ? 'true' : null"
+                [attr.aria-describedby]="
+                  (invalid ? 'confirmation-direct-invalid ' : '') +
+                  'confirmation-direct-format' +
+                  (isQuantity ? ' confirmation-pieces-hint' : '')
+                "
+                required
+                autocomplete="off"
+                spellcheck="false"
+              />
+              @if (isQuantity) {
+                <small id="confirmation-pieces-hint">{{
+                  t()('supplierConfirmationPiecesHint')
+                }}</small>
+              }
+              @if (invalid) {
+                <small id="confirmation-direct-invalid" role="alert">
+                  {{ t()('supplierConfirmationDirectInvalid') }}
+                </small>
+              }
+            }
+          </div>
+        } @else {
+          <label for="confirmation-excerpt">{{
+            t()('supplierConfirmationExcerpt')
+          }}</label>
+          <textarea
+            #excerptInput
+            id="confirmation-excerpt"
+            formControlName="excerpt"
+            aria-describedby="confirmation-format confirmation-example"
+            required
+            maxlength="4096"
+            rows="6"
+            spellcheck="false"
+          ></textarea>
+          <small id="confirmation-format">{{
+            t()('supplierConfirmationFormat')
+          }}</small>
+          <pre id="confirmation-example" lang="en">
 Supplier: SUP-1042
 Purchase order: 00000000-0000-4000-8000-000000000101
 Line: 00000000-0000-4000-8000-000000000102
 Quantity: 20 EA
 Delivery date: 2027-03-17</pre>
-      }
-      <div class="actions">
-        <button
-          type="submit"
-          [class.primary]="
-            !result() &&
-            (review()?.preview?.resolution?.status !== 'matched' ||
-              !!reviewGap())
-          "
-        >
-          @if (conflict()) {
-            <svg lucideRefreshCw aria-hidden="true"></svg
-            >{{ t()('supplierConfirmationReviewAgain') }}
-          } @else {
-            <svg lucideClipboardCheck aria-hidden="true"></svg
-            >{{ t()('supplierConfirmationPreview') }}
-          }
-        </button>
-      </div>
-    </fieldset>
-  </form>
-</section>
+        }
+        <div class="actions">
+          <button
+            type="submit"
+            [class.primary]="
+              !result() &&
+              (review()?.preview?.resolution?.status !== 'matched' ||
+                !!reviewGap())
+            "
+          >
+            @if (conflict()) {
+              <svg lucideRefreshCw aria-hidden="true"></svg
+              >{{ t()('supplierConfirmationReviewAgain') }}
+            } @else {
+              <svg lucideClipboardCheck aria-hidden="true"></svg
+              >{{ t()('supplierConfirmationPreview') }}
+            }
+          </button>
+        </div>
+      </fieldset>
+    </form>
+    <details class="record-provenance">
+      <summary>{{ t()('technicalIds') }}</summary>
+      <dl class="entity-details">
+        <dt>{{ t()('supplierConfirmationPlan') }}</dt>
+        <dd class="technical">{{ linked.plan }}</dd>
+        <dt>{{ t()('supplierConfirmationOrder') }}</dt>
+        <dd class="technical">{{ linked.order }}</dd>
+        <dt>{{ t()('supplierConfirmationLine') }}</dt>
+        <dd class="technical">{{ linked.line }}</dd>
+      </dl>
+    </details>
+  </section>
+} @else if (canRead()) {
+  <section class="card form-width">
+    <p>{{ t()('supplierConfirmationChooseLine') }}</p>
+    <a
+      class="button primary"
+      [routerLink]="purchaseOrdersRoute"
+      [queryParams]="scopeQuery()"
+    >
+      <svg lucideArrowUpRight aria-hidden="true"></svg
+      >{{ t()('purchaseDirectory') }}
+    </a>
+  </section>
+}

@@ -8,7 +8,11 @@ import {
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { LucideArrowUpRight, LucidePackage } from '@lucide/angular';
+import {
+  LucideArrowUpRight,
+  LucideCalendarCheck,
+  LucidePackage,
+} from '@lucide/angular';
 import { ArticleApi, salesOrderRead } from './article-api';
 import type { Message } from './messages';
 import { partnersRoute } from './partner-api';
@@ -30,6 +34,8 @@ import { partnerCatalogQuery, recordScopeQuery } from './record-links';
 import { lookupQuoteArticle } from './supplier-quote-references-api';
 import { TableScroll } from './table-scroll';
 import { Feedback, ListPanel, StatusLabel } from './ui';
+import { Values } from './values';
+import { supplierConfirmationRoute } from './supplier-confirmation-api';
 
 @Component({
   selector: 'erp-purchase-order-evidence',
@@ -38,6 +44,7 @@ import { Feedback, ListPanel, StatusLabel } from './ui';
     Feedback,
     ListPanel,
     LucideArrowUpRight,
+    LucideCalendarCheck,
     LucidePackage,
     ProcessStrip,
     RouterLink,
@@ -90,7 +97,8 @@ export class PurchaseOrderEvidence {
   private readonly router = inject(Router);
   protected readonly t = inject(Preferences).t;
   readonly entry = input.required<DirectoryOrder>();
-  readonly dateFormat = input.required<Intl.DateTimeFormat>();
+  protected readonly format = inject(Values).format;
+  protected readonly confirmationRoute = supplierConfirmationRoute;
   protected readonly supplierRoute = partnersRoute;
   protected readonly batchRoute = issuedPurchaseRoute;
   protected readonly canOpenSupplier = this.api.canReadPartners;
@@ -207,7 +215,7 @@ export class PurchaseOrderEvidence {
   }
 
   protected date(value: string) {
-    return this.dateFormat().format(Date.parse(value)) + ' UTC';
+    return this.format().instant(value);
   }
 
   protected async openArticle(sku: string) {

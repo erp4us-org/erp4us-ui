@@ -211,14 +211,14 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
   await expect(flow.locator('[aria-current="step"]')).toHaveText(
     /Purchase order\s*·\s*recorded as done/,
   );
-  await page.getByText('Order provenance', { exact: true }).click();
+  await page.getByText('Technical IDs', { exact: true }).click();
   await expect(
     page.getByRole('link', { name: 'Open issued batch' }),
   ).toHaveAttribute(
     'href',
     `/issued-purchases/${plan}/${batch}?tenant=${tenant}&organization=${organization}`,
   );
-  await page.getByText('Order provenance', { exact: true }).click();
+  await page.getByText('Technical IDs', { exact: true }).click();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await setWorkspaceLanguage(page, 'de');

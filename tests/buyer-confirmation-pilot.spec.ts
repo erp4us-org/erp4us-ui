@@ -139,7 +139,6 @@ const labels = {
   en: {
     goal: 'What do you want to do?',
     phrase: 'Record supplier confirmation',
-    plan: 'Plan ID',
     mode: 'How to enter the confirmation',
     supplier: 'Supplier code',
     order: 'Purchase order ID',
@@ -155,7 +154,6 @@ const labels = {
   de: {
     goal: 'Was möchtest du tun?',
     phrase: 'Lieferantenbestätigung erfassen',
-    plan: 'Plan-ID',
     mode: 'Art der Erfassung',
     supplier: 'Lieferantencode',
     order: 'Bestell-ID',
@@ -293,10 +291,11 @@ for (const scenario of scenarios) {
     });
 
     // The source links themselves are exercised by purchase-issuance and material-shortages.
+    // Outside the Workspace goal, the purchase order line link is the way in.
     const issuedLink =
-      entry === 'issued-link'
-        ? `/supplier-confirmations?plan=${plan}&order=${order}&line=${line}`
-        : undefined;
+      entry === 'workspace-en' || entry === 'workspace-de'
+        ? undefined
+        : `/supplier-confirmations?plan=${plan}&order=${order}&line=${line}`;
     await signIn(
       page,
       outcome === 'read-only' ? [read] : [read, write],
@@ -318,26 +317,16 @@ for (const scenario of scenarios) {
       expect(
         await page.evaluate(() => JSON.stringify(history.state)),
       ).not.toContain(plan);
-    } else if (!issuedLink) {
-      await openWorkspaceSearch(page);
-      await page
-        .getByRole('link', { name: 'Supplier confirmation date' })
-        .press('Enter');
-      if (entry === 'phone')
-        await page.getByLabel(text.mode).selectOption('direct');
+    } else if (entry !== 'phone' && entry !== 'issued-link') {
+      await page.getByLabel(text.mode).selectOption('paste');
     }
 
-    if (!prefilled) await page.getByLabel(text.plan).fill(plan);
     if (prefilled || entry === 'phone') {
-      if (prefilled) {
-        await expect(page.getByLabel(text.mode)).toHaveValue('direct');
-        await expect(page.getByLabel(text.plan)).toHaveValue(plan);
-        await expect(page.getByLabel(text.order)).toHaveValue(order);
-        await expect(page.getByLabel(text.line)).toHaveValue(line);
-      } else {
-        await page.getByLabel(text.order).fill(order);
-        await page.getByLabel(text.line).fill(line);
-      }
+      await expect(page.getByLabel(text.mode)).toHaveValue('direct');
+      // The line's IDs come with the link and stay out of the form.
+      const ids = page.locator('details.record-provenance');
+      for (const id of [plan, order, line]) await expect(ids).toContainText(id);
+      await expect(page.getByLabel(text.order)).toHaveCount(0);
       await page.getByLabel(text.supplier).fill('SUP-1042');
       await page.getByLabel(text.quantity).fill('20');
       await page.getByLabel(text.date).fill(date);

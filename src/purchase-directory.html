@@ -27,7 +27,7 @@
 }
 
 @if (saved) {
-  <erp-purchase-order-evidence [entry]="saved" [dateFormat]="dateFormat()" />
+  <erp-purchase-order-evidence [entry]="saved" />
   @if (canReadDocuments()) {
     <erp-business-documents
       kind="purchase-order"

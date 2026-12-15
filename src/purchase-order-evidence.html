@@ -18,7 +18,7 @@
         <time [attr.datetime]="saved.issuedAt">{{ date(saved.issuedAt) }}</time>
       </dd>
       <dt>{{ t()('purchaseOrderTotal') }}</dt>
-      <dd class="total">{{ saved.currency }} {{ order.total }}</dd>
+      <dd class="total">{{ format().money(order.total, saved.currency) }}</dd>
       @if (salesOrderLink(); as link) {
         <dt>{{ t()('purchaseForSalesOrder') }}</dt>
         <dd>
@@ -43,7 +43,6 @@
       }
       <bdi class="code">{{ order.supplier.code }}</bdi>
     </p>
-    <p class="hint">{{ t()('purchaseSupplierAtIssuance') }}</p>
   </section>
 </erp-fact-grid>
 
@@ -52,7 +51,6 @@
   headingId="purchase-directory-lines"
   [title]="t()('purchaseDirectoryLines')"
 >
-  <p>{{ t()('purchaseDirectoryReceiptIntro') }}</p>
   <erp-table-scroll labelledBy="purchase-directory-lines">
     <table class="workspace-table" aria-labelledby="purchase-directory-lines">
       <thead>
@@ -90,7 +88,7 @@
                 </button>
               }
             </th>
-            <td>{{ line.pieces }} {{ line.unit }}</td>
+            <td>{{ format().quantity(line.pieces, line.unit) }}</td>
             <td>
               @if (receipt?.state === 'observed') {
                 <erp-status-label [tone]="'success'">{{
@@ -98,7 +96,9 @@
                 }}</erp-status-label>
                 <dl class="receipt-facts">
                   <dt>{{ t()('purchaseDirectoryObservedPieces') }}</dt>
-                  <dd>{{ receipt.receivedPieces }} {{ line.unit }}</dd>
+                  <dd>
+                    {{ format().quantity(receipt.receivedPieces, line.unit) }}
+                  </dd>
                   <dt>{{ t()('purchaseDirectoryThrough') }}</dt>
                   <dd>{{ receipt.sequence }}</dd>
                   <dt>{{ t()('purchaseDirectoryProjected') }}</dt>
@@ -113,6 +113,21 @@
                   t()('purchaseDirectoryUnknown')
                 }}</erp-status-label>
               }
+              <a
+                class="button tertiary"
+                [routerLink]="confirmationRoute"
+                [queryParams]="{
+                  plan: saved.planId,
+                  order: order.purchase_order_id,
+                  line: line.purchase_line_id,
+                }"
+                [attr.aria-label]="
+                  t()('supplierConfirmationLineEntry') + ': ' + line.sku
+                "
+              >
+                <svg lucideCalendarCheck aria-hidden="true"></svg
+                >{{ t()('supplierConfirmationLineEntry') }}
+              </a>
             </td>
           </tr>
         }
@@ -125,7 +140,7 @@
 </section>
 
 <details class="card">
-  <summary>{{ t()('purchaseDirectoryProvenance') }}</summary>
+  <summary>{{ t()('technicalIds') }}</summary>
   <dl class="entity-details">
     <dt>{{ t()('purchaseOrderId') }}</dt>
     <dd class="technical">{{ order.purchase_order_id }}</dd>

@@ -35,11 +35,8 @@ export const purchaseDirectoryEn = {
   purchaseDirectoryThrough: 'Through receipt sequence',
   purchaseDirectoryProjected: 'Projected at',
   purchaseDirectoryObservedPieces: 'Observed quantity',
-  purchaseDirectoryReceiptIntro:
-    'Receipt observations are as of the projection time. They do not establish the outstanding quantity or whether an order is complete.',
   purchaseDirectoryOpenArticle: 'Open Article',
   purchaseDirectoryOpenBatch: 'Open issued batch',
-  purchaseDirectoryProvenance: 'Order provenance',
 };
 
 export const purchaseDirectoryDe: typeof purchaseDirectoryEn = {
@@ -80,9 +77,6 @@ export const purchaseDirectoryDe: typeof purchaseDirectoryEn = {
   purchaseDirectoryThrough: 'Bis Eingangssequenz',
   purchaseDirectoryProjected: 'Stand der Projektion',
   purchaseDirectoryObservedPieces: 'Beobachtete Menge',
-  purchaseDirectoryReceiptIntro:
-    'Wareneingänge werden zum Stand der Projektion angezeigt. Daraus ergeben sich weder eine offene Menge noch ein Abschluss der Bestellung.',
   purchaseDirectoryOpenArticle: 'Artikel öffnen',
   purchaseDirectoryOpenBatch: 'Ausgelösten Bestellvorgang öffnen',
-  purchaseDirectoryProvenance: 'Referenzen zur Bestellung',
 };
