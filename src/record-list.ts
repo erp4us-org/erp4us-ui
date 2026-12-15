@@ -178,6 +178,11 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
     .numeric {
       text-align: end;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    /* Record numbers and amounts stay on one line; the table scrolls. */
+    th[scope='row'] {
+      white-space: nowrap;
     }
     th > .sort {
       display: inline-flex;
@@ -227,9 +232,11 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
         padding: var(--space-1) 0;
         border: 0;
         text-align: start;
+        white-space: normal;
       }
       .workspace-table th[scope='row'] {
         display: block;
+        white-space: normal;
         font-size: 1.05rem;
         padding-block-end: var(--space-2);
       }
