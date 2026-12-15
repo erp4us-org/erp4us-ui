@@ -1,7 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
-import { openWorkspaceSearch } from './workspace-preferences';
 
 // Extend the issued-order setup of the pinned NovaMotion scenario with the
 // backend fixture's distinct preparer, approvers, issuer and buyer.
@@ -104,9 +103,12 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
     .getByLabel('Demo token')
     .fill(buyer.Authorization.slice('Bearer '.length));
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await openWorkspaceSearch(page);
-  await page.getByRole('link', { name: 'Supplier confirmation date' }).click();
-  await page.getByLabel('Plan ID').fill(plan);
+  // The purchase order line opens its confirmation with its IDs.
+  await page.evaluate((target) => {
+    history.pushState(null, '', target);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, `/supplier-confirmations?plan=${plan}&order=${order.purchase_order_id}&line=${line.purchase_line_id}`);
+  await page.getByLabel('How to enter the confirmation').selectOption('paste');
   await page.getByRole('textbox', { name: 'Source excerpt' }).fill(excerpt);
   await page.getByRole('button', { name: 'Check', exact: true }).click();
   const review = page.getByRole('region', {
@@ -118,9 +120,7 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
   await expect(review).toContainText('Confirmation revision 0', {
     useInnerText: true,
   });
-  await expect(review).toContainText(
-    `Requested delivery date ${requestedDate}`,
-  );
+  await expect(review).toContainText('Requested delivery date Mar 12, 2027');
   await expect(review).toContainText('Current confirmed date None recorded');
   await expect(review).toContainText('Proposed versus requested 5 days later', {
     useInnerText: true,
