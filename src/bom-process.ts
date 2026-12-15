@@ -9,15 +9,15 @@ import {
 import type { BomSubject } from './bom-analysis-api';
 import { bomExplorerRoute } from './bom-explorer-api';
 import { Preferences } from './preferences';
-import { ProcessNavigator, type ProcessDestination } from './process-navigator';
+import { ProcessStrip, type ProcessStage } from './process-strip';
 
 @Component({
   selector: 'erp-bom-process',
-  imports: [ProcessNavigator],
+  imports: [ProcessStrip],
   template: `
-    <erp-process-navigator
+    <erp-process-strip
       [label]="t()('bomExplorer')"
-      [destinations]="destinations()"
+      [stages]="destinations()"
       [current]="current()"
     />
   `,
@@ -32,7 +32,7 @@ export class BomProcess {
     const t = this.t();
     const { sku, revision } = this.subject();
     const queryParams = this.scope();
-    const steps: ProcessDestination[] = [
+    const steps: ProcessStage[] = [
       {
         id: 'list',
         label: t('bomDirectory'),
