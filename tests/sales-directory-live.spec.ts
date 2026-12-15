@@ -65,7 +65,7 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
   );
   await draft.getByRole('button', { name: 'Save draft' }).click();
   const saved = await draftWrite;
-  expect(saved.status()).toBe(201);
+  expect(saved.status(), await saved.text()).toBe(201);
   const { id } = (await saved.json()) as { id: string };
   await expect(
     page.getByRole('link', { name: 'Open saved order' }),

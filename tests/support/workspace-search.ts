@@ -87,7 +87,7 @@ export async function openArticleTab(page: Page, name: string | RegExp) {
     exact: typeof name === 'string',
   });
   await tab.click();
-  await expect(tab).toHaveAttribute('aria-current', 'location');
+  await expect(tab).toHaveAttribute('aria-current', 'step');
 }
 
 // Sales orders are found through the central search; the page filters pick

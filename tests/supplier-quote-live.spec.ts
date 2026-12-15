@@ -28,6 +28,16 @@ import {
 const backend = process.env.ERP4US_SUPPLIER_QUOTE_BACKEND;
 
 function ownerSetup(code: string, args: string[] = []) {
+  const started = Date.now();
+  try {
+    return runOwnerSetup(code, args);
+  } finally {
+    // Owner setup blocks the test clock; report its share of the budget.
+    console.log(`owner setup took ${Date.now() - started} ms`);
+  }
+}
+
+function runOwnerSetup(code: string, args: string[]) {
   return execFileSync(
     'python3',
     [
