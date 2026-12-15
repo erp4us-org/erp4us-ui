@@ -36,7 +36,7 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
   await page.getByRole('button', { name: 'Use for this session' }).click();
   const scope = page.getByLabel('Company and organization');
   await selectNovaMotion(scope);
-  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
 
   const draft = page
     .locator('form')

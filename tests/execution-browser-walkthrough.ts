@@ -85,7 +85,7 @@ export function executionWalkthrough(
         'X-Erp4us-Tenant': 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
         'X-Erp4us-Organization': '3e793fb5-75a7-45f6-8f66-45a58fcec674',
       };
-      await page.getByRole('link', { name: 'Sales orders' }).click();
+      await page.getByRole('link', { name: 'Sales', exact: true }).click();
       if (openExecution)
         await salesRow(page).getByTestId('execution-details-open').click();
       return await action(page, headers);

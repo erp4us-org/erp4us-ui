@@ -113,7 +113,7 @@ test('operator ships six, receives and reallocates four, and reopens the origina
     }
   });
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
   await findOrderNumber(page, partialOrder.order_number);
   await page.getByRole('link', { name: partialOrder.order_number }).click();
   await expect(page).toHaveURL(`${bookmark}&kind=partial-delivery`);
@@ -200,7 +200,7 @@ test('stale reviews require a fresh read and owner denial is shown without a zer
     )
       return route.fulfill({ status: 409 });
   });
-  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
   await findOrderNumber(page, partialOrder.order_number);
   await page.getByRole('link', { name: partialOrder.order_number }).click();
   await expect(fulfillmentRow(page, 'NM-2000').getByRole('cell')).toHaveText([

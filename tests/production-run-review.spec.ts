@@ -316,7 +316,7 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
   await expect(actuals).toBeVisible();
 
   fixture.releaseStatus = fixture.completionStatus = 404;
-  await page.getByRole('link', { name: 'Sales orders' }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
   await page.getByTestId('execution-details-open').click();
   const panel = page.getByTestId(`execution-${sku}-A`);
   const link = panel.getByRole('link', {

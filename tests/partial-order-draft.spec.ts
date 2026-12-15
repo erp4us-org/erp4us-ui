@@ -102,7 +102,7 @@ async function openPartialDraft(
       }
     },
   );
-  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
   await page
     .getByRole('button', { name: 'New partial-delivery order' })
     .click();

@@ -80,7 +80,7 @@ async function openSales(
       }
     },
   );
-  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
   return unexpected;
 }
 
@@ -343,7 +343,7 @@ test('fixture: combined Sales rows keep their kind, filter and owner page throug
       return respondWith(route, [legacy], cursor);
     },
   );
-  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
   const legacyLink = page.getByRole('link', {
     name: legacy.order_number,
     exact: true,
@@ -475,7 +475,7 @@ test('fixture: a saved result opens the exact live status through history and si
       return undefined;
     },
   );
-  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
   await page.getByRole('button', { name: 'New draft' }).click();
   await expect(page.getByRole('option', { name: /CUS-0/ })).toHaveCount(1);
   await page.getByLabel('Pieces', { exact: true }).fill('1');

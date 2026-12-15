@@ -619,7 +619,7 @@ test('mock profile: order the missing parts of SO-00000002 in the sandbox', asyn
   const main = page.getByRole('main');
   await main.getByRole('link', { name: 'Workspace access' }).click();
   await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
-  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
   await main.getByRole('link', { name: 'SO-00000002' }).click();
   const missing = main.getByRole('table', { name: 'What is missing' });
   await expect(

@@ -6,6 +6,7 @@ import {
   resource,
   signal,
 } from '@angular/core';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import {
   LucideArrowLeft,
   LucideArrowRight,
@@ -23,7 +24,13 @@ import {
 
 @Component({
   selector: 'erp-partial-warehouse-picker',
-  imports: [Feedback, LucideArrowLeft, LucideArrowRight, LucideRefreshCw],
+  imports: [
+    HlmButtonImports,
+    Feedback,
+    LucideArrowLeft,
+    LucideArrowRight,
+    LucideRefreshCw,
+  ],
   template: `
     @if (page.isLoading()) {
       <erp-feedback [message]="t()('busy')" />
@@ -44,9 +51,11 @@ import {
           </select>
         </label>
         @if (history().length > 1 || result.value.next_after) {
-          <div class="actions">
+          <div class="mt-3 flex flex-wrap items-center gap-2">
             @if (history().length > 1) {
               <button
+                hlmBtn
+                variant="outline"
                 type="button"
                 [disabled]="disabled()"
                 (click)="move(null)"
@@ -57,6 +66,8 @@ import {
             }
             @if (result.value.next_after; as next) {
               <button
+                hlmBtn
+                variant="outline"
                 type="button"
                 [disabled]="disabled()"
                 (click)="move(next)"
@@ -78,7 +89,7 @@ import {
             )
           "
         />
-        <button type="button" (click)="page.reload()">
+        <button hlmBtn variant="outline" type="button" (click)="page.reload()">
           <svg lucideRefreshCw aria-hidden="true"></svg
           >{{ t()('partialRefresh') }}
         </button>
@@ -89,11 +100,6 @@ import {
     select {
       display: block;
       max-inline-size: 100%;
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2);
     }
   `,
 })

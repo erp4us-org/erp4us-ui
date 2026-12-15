@@ -514,7 +514,9 @@ test('Conversion retries with the same command and links the order draft', async
   await expect(main.getByText(/Request failed/)).toBeVisible();
   await main.getByRole('button', { name: 'Create the order draft' }).click();
   await expect(
-    main.getByRole('link', { name: 'Open order draft' }),
+    main
+      .getByRole('navigation', { name: 'Tasks' })
+      .getByRole('link', { name: /^Order draft/ }),
   ).toBeVisible();
   const sent = calls
     .filter(({ path }) => path.endsWith('/conversion'))
@@ -523,7 +525,9 @@ test('Conversion retries with the same command and links the order draft', async
   expect(sent[1]).toEqual(sent[0]);
   expect(sent[0]).toMatchObject({ delivery_date: '2099-03-01' });
   await expect(
-    main.getByRole('link', { name: 'Open order draft' }),
+    main
+      .getByRole('navigation', { name: 'Tasks' })
+      .getByRole('link', { name: /^Order draft/ }),
   ).toHaveAttribute('href', `/sales/orders/${sent[0].order_id}?${scope}`);
 });
 
@@ -538,7 +542,9 @@ test('A refused conversion names the delivery date and older Sales versions', as
   await main.getByRole('button', { name: 'Create the order draft' }).click();
   await expect(main.getByText('Sales refused the conversion.')).toBeVisible();
   await expect(
-    main.getByRole('link', { name: 'Open order draft' }),
+    main
+      .getByRole('navigation', { name: 'Tasks' })
+      .getByRole('link', { name: /^Order draft/ }),
   ).toHaveCount(0);
 });
 
@@ -605,7 +611,7 @@ test('A multi-line draft is edited line by line without copying saved prices', a
   );
   await expect(
     second.getByLabel('Unit price in EUR (optional)'),
-  ).toHaveAccessibleDescription(/Saved price: EUR 890/);
+  ).toHaveAccessibleDescription(/Saved price: EUR\s890\.00/);
   await expect(
     form.getByLabel('Document discount in % (optional)'),
   ).toHaveValue('2.5');
@@ -792,11 +798,11 @@ test('A Master Data article is quoted by SKU without a product revision', async 
   await product.fill('PRT-3028');
   await listbox
     .getByRole('option', {
-      name: 'PRT-3028 · Synthetic cable tie · EUR 23.78 / 100 EA',
+      name: /^PRT-3028 · Synthetic cable tie · EUR\s23\.78\s\/\s100\sEA$/,
     })
     .click();
   await expect(product).toHaveValue(
-    'PRT-3028 · Synthetic cable tie · EUR 23.78 / 100 EA',
+    /^PRT-3028 · Synthetic cable tie · EUR\s23\.78\s\/\s100\sEA$/,
   );
   await first.getByLabel('Pieces').fill('250');
   expect(lookups).toEqual(['PRT-9999', 'MCH-0001', 'PRT-3028']);
@@ -874,17 +880,20 @@ test('The quotation shows its sales flow and owner-backed tasks without implying
 
   const tasks = main.getByRole('navigation', { name: 'Tasks' });
   await expect(tasks.getByRole('listitem')).toHaveText([
-    /Offer\s*Done/,
+    /Draft\s*Done/,
     /Issue\s*Done/,
     /Customer decision\s*Open/,
     /Order draft\s*Not available/,
   ]);
   await expect(tasks.getByRole('link', { name: 'Order draft' })).toHaveCount(0);
-  await tasks.getByRole('link', { name: 'Customer decision' }).click();
-  await expect(page.locator('#quotation-next')).toBeFocused();
+  // The current step carries its commands and done steps say when.
+  await expect(tasks.locator('[aria-current="step"]')).toHaveText(
+    'Customer decision',
+  );
   await expect(
-    main.getByRole('button', { name: 'Record acceptance' }),
+    tasks.getByRole('button', { name: 'Record acceptance' }),
   ).toBeInViewport();
+  await expect(tasks.getByRole('listitem').nth(1)).toContainText('by');
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
   ).toEqual([]);
@@ -907,15 +916,26 @@ test('On a phone the task list starts collapsed and keeps an accessible toggle',
   await signIn(page, allGrants);
   const main = page.getByRole('main');
   await visit(page, `/sales/quotations/${ids.draft}?${scope}`);
-  const toggle = main.getByRole('button', { name: 'Tasks' });
+  // The task list collapses to the current step and keeps its commands.
+  const toggle = main.locator('[aria-controls="quotation-tasks-list"]');
+  await expect(toggle).toHaveAccessibleName(/^Step 2 of 4: Issue/);
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await expect(main.getByRole('link', { name: 'Offer' })).toBeHidden();
+  await expect(
+    main.getByRole('button', { name: 'Issue quotation' }),
+  ).toBeVisible();
+  await expect(
+    main.getByRole('link', { name: 'Draft', exact: true }),
+  ).toBeHidden();
   await toggle.press('Enter');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(main.getByRole('link', { name: 'Offer' })).toBeVisible();
+  await expect(
+    main.getByRole('link', { name: 'Draft', exact: true }),
+  ).toBeVisible();
 
   // The process bar collapses to its location and opens all steps.
-  const steps = main.getByRole('button', { name: /^Step 1 of 4: Quotation/ });
+  const steps = main.getByRole('button', {
+    name: /^Business flow: Quotation/,
+  });
   await expect(steps).toHaveAttribute('aria-expanded', 'false');
   await expect(main.getByText('Reservation', { exact: true })).toBeHidden();
   await steps.click();

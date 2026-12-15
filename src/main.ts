@@ -208,7 +208,7 @@ const registration: ShellRegistration = {
     {
       schemaVersion: 1,
       id: 'sales',
-      label: 'salesOrders',
+      label: 'salesModule',
       icon: LucideShoppingCart,
       route: salesOrdersRoute,
       groups: [
@@ -217,16 +217,16 @@ const registration: ShellRegistration = {
           label: 'salesArea',
           entries: [
             {
+              id: 'sales-quotations',
+              label: 'salesQuotationList',
+              route: salesQuotationsRoute,
+              permissions: [quotationGrants.read],
+            },
+            {
               id: 'sales-orders',
               label: 'salesOrderList',
               route: salesOrdersRoute,
               permissions: [salesOrderRead],
-            },
-            {
-              id: 'sales-quotations',
-              label: 'salesQuotations',
-              route: salesQuotationsRoute,
-              permissions: [quotationGrants.read],
             },
           ],
         },
