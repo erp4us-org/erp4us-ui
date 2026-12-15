@@ -13,6 +13,8 @@ export default [
       '.angular/**',
       'test-results/**',
       'playwright-report/**',
+      // spartan helm copies stay as the CLI generates them.
+      'libs/ui/**',
     ],
   },
   {

@@ -1,6 +1,7 @@
 import { Component, inject, input, output } from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
 import { LucideX } from '@lucide/angular';
+import { HlmBadge } from '@spartan-ng/helm/badge';
 import { Preferences } from './preferences';
 import type { Message } from './messages';
 
@@ -30,14 +31,15 @@ export interface ListPage<Row> {
   selector: 'erp-page-heading',
   imports: [RouterLink],
   template: `
-    <div class="page-heading">
-      <div>
+    <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div class="min-w-0">
         @if (crumbs().length) {
-          <nav class="crumbs" [attr.aria-label]="t()('breadcrumbs')">
-            <ol>
+          <nav class="mb-1 text-sm" [attr.aria-label]="t()('breadcrumbs')">
+            <ol class="m-0 flex list-none flex-wrap gap-1 p-0">
               @for (item of crumbs(); track $index) {
-                <li>
+                <li class="text-muted-foreground">
                   <a
+                    class="text-muted-foreground hover:text-foreground"
                     [routerLink]="item.route"
                     [queryParams]="item.queryParams"
                     [fragment]="item.fragment"
@@ -47,12 +49,16 @@ export interface ListPage<Row> {
             </ol>
           </nav>
         }
-        <h1>{{ title() }}</h1>
+        <h1 class="m-0 text-xl font-semibold tracking-tight text-foreground">
+          {{ title() }}
+        </h1>
         @if (description()) {
-          <p>{{ description() }}</p>
+          <p class="mt-1 max-w-[65ch] text-sm text-muted-foreground">
+            {{ description() }}
+          </p>
         }
       </div>
-      <div class="actions"><ng-content /></div>
+      <div class="flex flex-wrap items-center gap-2"><ng-content /></div>
     </div>
   `,
 })
@@ -66,10 +72,14 @@ export class PageHeading {
 @Component({
   selector: 'erp-section',
   template: `<section
-    [class.card]="!divided()"
-    [class.record-section]="divided()"
+    class="min-w-0"
+    [class]="
+      divided()
+        ? 'border-t py-6'
+        : 'rounded-lg border bg-card p-4 text-card-foreground'
+    "
   >
-    <h2>{{ title() }}</h2>
+    <h2 class="mt-0 mb-3 text-base font-semibold">{{ title() }}</h2>
     <ng-content />
   </section>`,
 })
@@ -80,47 +90,36 @@ export class Section {
 
 @Component({
   selector: 'section[erpListPanel]',
-  host: { class: 'card' },
-  template: `<h2 [id]="headingId()">{{ title() }}</h2>
+  host: {
+    class:
+      'grid min-w-0 gap-3 rounded-lg border bg-card p-4 text-card-foreground',
+  },
+  template: `<h2 class="m-0 text-base font-semibold" [id]="headingId()">
+      {{ title() }}
+    </h2>
     <ng-content />`,
-  styles: `
-    :host {
-      display: grid;
-      gap: var(--section-gap);
-      min-inline-size: 0;
-    }
-
-    h2 {
-      margin: 0;
-    }
-  `,
 })
 export class ListPanel {
   readonly headingId = input.required<string>();
   readonly title = input.required<string>();
 }
 
+// A status word as a badge; the tone colours the word, never the meaning alone.
 @Component({
   selector: 'erp-status-label',
+  imports: [HlmBadge],
   host: { '[attr.data-tone]': 'tone()' },
-  template: `<ng-content />`,
+  template: `<span hlmBadge variant="outline" class="bg-muted"
+    ><ng-content
+  /></span>`,
   styles: `
-    :host {
-      display: inline-block;
-      border: var(--border-width) solid var(--edge);
-      border-radius: var(--radius-sm);
-      background: var(--nav);
-      padding: 0 var(--space-2);
-      font-size: 0.9em;
-      font-weight: 600;
-    }
-    :host([data-tone='success']) {
+    :host([data-tone='success']) span {
       color: var(--success);
     }
-    :host([data-tone='warning']) {
+    :host([data-tone='warning']) span {
       color: var(--warning);
     }
-    :host([data-tone='error']) {
+    :host([data-tone='error']) span {
       color: var(--error);
     }
   `,
@@ -155,13 +154,23 @@ export class ContextPanel {
 
 @Component({
   selector: 'erp-feedback',
-  template: `<div role="status" class="feedback" [class]="tone()">
+  template: `<div
+    role="status"
+    class="rounded-sm text-sm not-empty:my-3 not-empty:border-s-3 not-empty:bg-card not-empty:px-3 not-empty:py-2"
+    [class]="tones[tone()]"
+  >
     @if (message()) {
       {{ message() }}
     }
   </div>`,
 })
 export class Feedback {
+  protected readonly tones = {
+    // An empty status stays in the page so screen readers hear later news.
+    neutral: 'border-info',
+    success: 'border-success text-success',
+    error: 'border-destructive text-destructive',
+  } as const;
   readonly message = input('');
   readonly tone = input<'neutral' | 'success' | 'error'>('neutral');
 }

@@ -8,8 +8,13 @@
     "skipLibCheck": true,
     "experimentalDecorators": true,
     "lib": ["ES2022", "DOM"],
-    "types": []
+    "types": [],
+    "paths": {
+      "@spartan-ng/helm/*": ["./libs/ui/*/src/index.ts"]
+    }
   },
-  "angularCompilerOptions": { "strictTemplates": true },
+  "angularCompilerOptions": {
+    "strictTemplates": true
+  },
   "files": ["src/main.ts"]
 }

@@ -3,6 +3,9 @@
 !package-lock.json
 !angular.json
 !tsconfig.json
+!.postcssrc.json
+!libs/
+!libs/**
 !src/
 !src/**
 !public/

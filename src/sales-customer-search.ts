@@ -22,6 +22,44 @@ import {
 import { Preferences } from './preferences';
 import { Feedback } from './ui';
 
+export type PartnerFindStatus = 'refine' | 'none' | 'denied' | 'unavailable';
+
+/** Partners matching the text, from the directory or the older search. */
+export async function findPartners(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  role: PartnerRole,
+  text: string,
+): Promise<{
+  items: PartnerReference[];
+  complete: boolean;
+  status: PartnerFindStatus | null;
+}> {
+  const page = await listPartners(
+    headers,
+    signal,
+    { role, sort: 'code', text },
+    null,
+  );
+  const result =
+    page.kind === 'unsupported' && !signal.aborted
+      ? await searchPartners(headers, signal, role, text)
+      : page;
+  if (result.kind !== 'ready')
+    return {
+      items: [],
+      complete: true,
+      status: result.kind === 'denied' ? 'denied' : 'unavailable',
+    };
+  const complete =
+    'truncated' in result ? !result.truncated : result.next === null;
+  return {
+    items: result.items,
+    complete,
+    status: !complete ? 'refine' : result.items.length ? null : 'none',
+  };
+}
+
 @Component({
   selector: 'erp-sales-customer-search',
   imports: [
@@ -76,6 +114,7 @@ export class SalesCustomerSearch {
           refine: 'supplierRefine',
           none: 'supplierNone',
           denied: 'supplierDenied',
+          unavailable: 'unavailable',
         } as const)
       : ({
           discovery: 'salesCustomerDiscovery',
@@ -83,6 +122,7 @@ export class SalesCustomerSearch {
           refine: 'salesCustomerRefine',
           none: 'salesNoCustomers',
           denied: 'salesCustomerDenied',
+          unavailable: 'unavailable',
         } as const),
   );
   protected readonly api = inject(ArticleApi);
@@ -137,44 +177,25 @@ export class SalesCustomerSearch {
     const request = new AbortController();
     this.request = request;
     this.message.set('busy');
-    const headers = this.api.requestHeaders();
-    const page = await listPartners(
-      headers,
+    const found = await findPartners(
+      this.api.requestHeaders(),
       request.signal,
-      { role: this.role(), sort: 'code', text },
-      null,
+      this.role(),
+      text,
     );
-    const result =
-      page.kind === 'unsupported' && !request.signal.aborted
-        ? await searchPartners(headers, request.signal, this.role(), text)
-        : page;
     if (
       request.signal.aborted ||
       scope !== this.api.scopedContext() ||
       !this.api.credentialStillCurrent()
     )
       return;
-    if (result.kind === 'ready') {
-      this.resultScope = scope;
-      this.results.set(result.items);
-      const complete =
-        'truncated' in result ? !result.truncated : result.next === null;
-      if (this.external() && complete && result.items.length === 1) {
-        this.choose(result.items[0]);
-        return;
-      }
-      this.message.set(
-        ('truncated' in result ? result.truncated : result.next !== null)
-          ? this.labels().refine
-          : result.items.length
-            ? null
-            : this.labels().none,
-      );
-    } else {
-      this.message.set(
-        result.kind === 'denied' ? this.labels().denied : 'unavailable',
-      );
+    this.resultScope = scope;
+    this.results.set(found.items);
+    if (this.external() && found.complete && found.items.length === 1) {
+      this.choose(found.items[0]);
+      return;
     }
+    this.message.set(found.status ? this.labels()[found.status] : null);
   }
 
   protected choose(customer: PartnerReference) {

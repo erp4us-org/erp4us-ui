@@ -1,782 +1,88 @@
+/* Layers: spartan/Tailwind sit above the legacy page styles, which still
+   serve the pages that have not moved to spartan yet (#398). */
+@layer theme, base, legacy, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import 'tw-animate-css';
+@import '@spartan-ng/brain/hlm-tailwind-preset.css';
+@import './legacy.css' layer(legacy);
 @import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
 @import '@fontsource/inter/latin-600.css';
 @import '@fontsource/inter/latin-700.css';
 @import '@fontsource/jetbrains-mono/latin-400.css';
 
-* {
-  box-sizing: border-box;
-}
-[hidden] {
-  display: none !important;
-}
-:root {
-  font: 15px/1.55 var(--font-ui);
-  color: var(--ink);
-  background: var(--bg);
-}
-body {
-  margin: 0;
-}
-app-root {
-  height: 100dvh;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-columns: minmax(0, 1fr);
-}
-a {
-  color: var(--accent);
-  text-underline-offset: 0.2em;
-}
-:focus-visible {
-  outline: var(--focus-width) solid var(--focus);
-  outline-offset: var(--focus-offset);
-}
-.nowrap {
-  white-space: nowrap;
-}
-.skip,
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.skip:focus {
-  inset: 0.5rem auto auto 0.5rem;
-  width: auto;
-  height: auto;
-  clip-path: none;
-  background: var(--surface);
-  padding: 0.5rem;
-  z-index: 3;
-}
-svg {
-  width: 1.15rem;
-  height: 1.15rem;
-  flex: none;
-}
-button,
-select,
-input,
-.button {
-  min-height: var(--control);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  border: var(--border-width) solid var(--edge-strong);
-  border-radius: var(--radius-sm);
-  padding: 0.4rem var(--space-3);
-}
-button,
-.button {
-  display: inline-flex;
-  gap: 0.55rem;
-  align-items: center;
-  justify-content: center;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-}
-button.primary,
-.button.primary,
-button.secondary,
-.button.secondary,
-button.tertiary,
-.button.tertiary,
-button.danger,
-.button.danger {
-  max-inline-size: 100%;
-  text-wrap: balance;
-}
-.secondary:is(button, .button) {
-  background: var(--nav);
-}
-.tertiary:is(button, .button) {
-  background: transparent;
-  border-color: transparent;
-}
-.danger:is(button, .button) {
-  border-color: var(--error);
-  color: var(--error);
-}
-.icon-button:is(button, .button) {
-  min-inline-size: var(--control);
-  padding-inline: var(--space-2);
-}
-.record-section {
-  padding-block: var(--section-gap);
-  border-block-start: var(--border-width) solid var(--edge);
-}
-.record-section > h2 {
-  margin-block-start: 0;
-}
-.record-table {
-  border-collapse: collapse;
-  inline-size: 100%;
-}
-.record-table :is(th, td) {
-  padding: var(--table-cell-block) var(--space-2);
-  border-block-end: var(--border-width) solid var(--edge);
-  text-align: start;
-  vertical-align: top;
-}
-.record-table thead {
-  background: var(--nav);
-}
-button:hover:not(:disabled),
-.button:hover {
-  background: var(--accent-soft);
-}
-button:active:not(:disabled),
-.button:active {
-  box-shadow: inset 0 0 0 var(--border-width) currentColor;
-}
-.primary {
-  background: var(--accent);
-  color: var(--on-accent);
-  border-color: var(--accent);
-}
-button.primary:hover:not(:disabled),
-.button.primary:hover {
-  background: var(--accent-hover);
-}
-button:disabled,
-fieldset:disabled button {
-  opacity: 0.65;
-  cursor: not-allowed;
-}
-.topbar,
-.statusbar {
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--shell-block) var(--shell-inline);
-  background: var(--surface);
-}
-.topbar {
-  anchor-name: --workspace-header;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) min(42%, 38rem) minmax(0, 1fr);
-  border-block-end: 1px solid var(--edge);
-}
-.statusbar {
-  display: flex;
-  flex-wrap: wrap;
-}
-.workspace-start {
-  grid-column: 1;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-inline-size: 0;
-}
-.workspace-entry {
-  grid-column: 2;
-}
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  font-size: 1.45rem;
-  font-weight: 700;
-  color: var(--ink);
-  text-decoration: none;
-  letter-spacing: -0.045em;
-}
-.brand b {
-  color: var(--accent);
-}
-.organization {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-.organization select {
-  min-inline-size: 0;
-  max-inline-size: min(100%, 22rem);
-  text-overflow: ellipsis;
-}
-.workspace-account {
-  grid-column: 3;
-  grid-row: 1;
-  justify-self: end;
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  font-size: 0.85rem;
-}
-.account-trigger {
-  max-inline-size: 100%;
-  border-color: var(--edge);
-  padding-inline: var(--space-2);
-}
-.account-trigger svg:first-child {
-  inline-size: 1.4rem;
-  block-size: 1.4rem;
-  color: var(--accent);
-}
-.account-trigger svg:last-child {
-  inline-size: 0.85rem;
-}
-.account-trigger > :is(span, bdi) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.workspace-settings h2 {
-  margin: 0 0 var(--space-2);
-  font-size: 1rem;
-  overflow-wrap: anywhere;
-}
-.settings-user {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin: 0 0 var(--space-3);
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.settings-user small {
-  display: block;
-  color: var(--muted);
-  font-weight: 400;
-}
-.avatar {
-  display: inline-grid;
-  place-items: center;
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
-  flex: none;
-  border-radius: 50%;
-  color: var(--on-accent);
-  background: var(--accent);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-.settings-user .avatar {
-  inline-size: 2.5rem;
-  block-size: 2.5rem;
-  font-size: 0.95rem;
-}
-.settings-access {
-  margin-block-end: var(--space-3);
-  padding-block-end: var(--space-3);
-  border-block-end: var(--border-width) solid var(--edge);
-}
-.settings-access dl {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: var(--space-1) var(--space-3);
-  margin: 0;
-}
-.settings-access dd {
-  margin: 0;
-  color: var(--muted);
-}
-.workspace-settings {
-  inset: 3.75rem var(--space-3) auto auto;
-  margin: 0;
-  inline-size: min(18rem, calc(100% - 2 * var(--space-3)));
-  max-block-size: calc(100dvb - 5rem);
-  overflow: auto;
-  padding: var(--space-4);
-  border: var(--border-width) solid var(--edge-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--elevation);
-}
-@supports (position-area: block-end span-all) {
-  .workspace-settings {
-    position-anchor: --workspace-header;
-    position-area: block-end span-all;
-    inset: auto;
-    justify-self: end;
-    align-self: start;
-    margin-inline-end: var(--space-3);
+/* Dark follows the Workspace theme setting, including "system". */
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-theme='system'], [data-theme='system'] *) {
+      @slot;
+    }
   }
 }
-.workspace-settings select {
-  display: block;
-  inline-size: 100%;
-  margin-block-end: var(--space-2);
-}
-.workspace-account-actions {
-  display: grid;
-  gap: var(--space-2);
-  margin-block-start: var(--space-3);
-}
-.shell-scroll {
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-}
-.workflow-links {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-block: var(--space-3);
-  background: var(--surface);
-  font-size: 0.85rem;
-}
-.workflow-links:empty {
-  display: none;
-}
-.shell-body {
-  flex: 1 0 auto;
-  display: grid;
-  grid-template-columns: 11.5rem auto minmax(0, 1fr);
-  align-items: stretch;
-}
-.shell-body.rail-collapsed {
-  grid-template-columns: 3.75rem auto minmax(0, 1fr);
-}
-.rail,
-.secondary-nav {
-  background: var(--nav);
-  border-inline-end: 1px solid var(--edge);
-}
-.rail {
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-3) var(--space-2);
-  gap: var(--space-2);
-}
-.rail-toggle {
-  align-self: start;
-}
-.module-link {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-block-size: var(--control);
-  padding: var(--space-2);
-  color: var(--muted);
-  font-size: 0.85rem;
-  text-decoration: none;
-  border-radius: var(--radius-sm);
-}
-.module-link > span:first-child {
-  display: flex;
-}
-.rail-collapsed .module-link {
-  justify-content: center;
-}
-.rail-collapsed .module-label {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.module-link svg {
-  width: 1.3rem;
-  height: 1.3rem;
-}
-.module-link:hover,
-.nav-tree a:hover,
-.selected {
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-.selected {
-  font-weight: 700;
-}
-.secondary-nav {
-  grid-column: 2;
-  width: 13.5rem;
-  padding: var(--space-4) var(--space-3);
-}
-.nav-title {
-  font-weight: 700;
-  margin: 0.25rem var(--space-2) var(--space-4);
-}
-.group-button {
-  width: 100%;
-  justify-content: space-between;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-.nav-tree {
-  list-style: none;
-  margin: 0.25rem 0 0;
-  padding: 0;
-}
-.nav-tree .nav-tree {
-  padding-inline-start: 1rem;
-}
-.nav-tree a {
-  display: block;
-  padding: 0.55rem var(--space-3);
-  border-radius: var(--radius-sm);
-  text-decoration: none;
-}
-.content {
-  min-width: 0;
-  grid-column: 3;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-}
-.content.with-panel {
-  grid-template-columns: minmax(0, 1fr) clamp(13rem, 20vw, 19rem);
-  align-content: stretch;
-}
-main {
-  min-width: 0;
-  width: 100%;
-  max-width: 80rem;
-  margin-inline: auto;
-  padding: clamp(1.1rem, 3vw, 3rem);
-  overflow-wrap: anywhere;
-}
-main th,
-main erp-status-label {
-  overflow-wrap: normal;
-  hyphens: auto;
-}
-main erp-status-label {
-  white-space: nowrap;
-}
-main:focus {
-  outline: none;
-}
-.page-controls {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-1);
-  float: inline-end;
-  margin-inline-start: var(--space-3);
-  position: relative;
-  z-index: 1;
-}
-.page-controls button {
-  display: inline-grid;
-  place-items: center;
-  min-inline-size: var(--control);
-  padding: 0;
-}
-.page-controls button[aria-expanded='true'] {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-.context {
-  padding: var(--space-4);
-  background: var(--surface);
-  border-inline-start: 1px solid var(--edge);
-}
-.panel-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  margin-block-end: var(--space-3);
-}
-.panel-heading h2 {
-  margin: 0;
-}
-.statusbar {
-  font-size: 0.78rem;
-  color: var(--muted);
-  border-block-start: 1px solid var(--edge);
-}
-.page-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: start;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-  margin-block-end: var(--content-gap);
-}
-.page-heading p {
-  max-width: 58ch;
-}
-h1,
-h2,
-p {
-  margin: 0;
-}
-h1 {
-  font-size: clamp(1.9rem, 4vw, 3rem);
-  line-height: 1.1;
-  letter-spacing: -0.05em;
-  margin-block-end: 0.55rem;
-}
-h2 {
-  font-size: 1.1rem;
-  margin-block-end: 0.45rem;
-  line-height: 1.3;
-}
-p,
-small,
-dt {
-  color: var(--muted);
-}
-p + p {
-  margin-block-start: 0.65rem;
-}
-.eyebrow {
-  color: var(--accent);
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  margin-block-end: 0.6rem;
-}
-.feature,
-.card {
-  background: var(--surface);
-  border: 1px solid var(--edge);
-  border-radius: var(--radius);
-  padding: var(--content-gap);
-}
-.feature {
-  background: var(--accent-soft);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-4);
-  margin-block-end: var(--content-gap);
-}
-.feature h2 {
-  font-size: 1.35rem;
-}
-.feature .button {
-  margin-inline-start: auto;
-}
-.feature-icon {
-  background: var(--surface);
-  color: var(--accent);
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius);
-  width: 3.25rem;
-  height: 3.25rem;
-}
-.feature-icon svg {
-  width: 1.65rem;
-  height: 1.65rem;
-}
-.widget-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: var(--content-gap);
-}
-.widget svg,
-.empty svg {
-  color: var(--accent);
-  margin-block-end: 0.4rem;
-}
-.crumbs ol {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  list-style: none;
-  padding: 0;
-  margin: 0 0 0.7rem;
-  font-size: 0.85rem;
-}
-.crumbs span {
-  margin-inline-start: 0.35rem;
-  color: var(--muted);
-}
-.lookup-form {
-  display: flex;
-  align-items: end;
-  gap: 0.7rem;
-  flex-wrap: wrap;
-}
-.lookup-form > div {
-  flex: 1 1 15rem;
-}
-input {
-  width: 100%;
-}
-label,
-legend {
-  display: block;
-  font-weight: 600;
-}
-label {
-  margin-block: 0.6rem 0.25rem;
-}
-small {
-  display: block;
-  margin-block-start: 0.25rem;
-}
-fieldset {
-  margin: 0;
-  border: 0;
-  padding: 0;
-  min-inline-size: 0;
-}
-legend {
-  padding: 0;
-  font-size: 1.1rem;
-}
-.form-width {
-  max-width: 42rem;
-}
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-}
-/* Keep native forms and tables; features decide which controls and columns to show. */
-.filter-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--space-2) var(--section-gap);
-}
-.filter-bar > div {
-  min-inline-size: 0;
-  max-inline-size: 100%;
-}
-.filter-bar :is(input, select) {
-  max-inline-size: 100%;
-}
-.filter-bar .actions {
-  margin: 0;
-}
-.workspace-table {
-  inline-size: 100%;
-  border-collapse: collapse;
-}
-.workspace-table :is(th, td) {
-  border-block-end: var(--border-width) solid var(--edge);
-  padding: var(--table-cell-block) var(--table-cell-inline);
-  text-align: start;
-}
-.workspace-table thead {
-  background: var(--nav);
-}
-.workspace-table tr:focus-within {
-  background: var(--accent-soft);
-}
-form .actions {
-  margin-block: var(--space-4);
-}
-.empty {
-  text-align: center;
-  margin-block-start: var(--space-5);
-  padding: var(--space-5) var(--space-3);
-  border-block-start: 1px solid var(--edge);
-}
-.feedback:not(:empty) {
-  padding: 0.65rem 0.85rem;
-  margin-block: 0.75rem;
-  background: var(--surface);
-  border-inline-start: 3px solid var(--info);
-}
-.feedback.error {
-  color: var(--error);
-  border-color: var(--error);
-}
-.feedback.success {
-  color: var(--success);
-  border-color: var(--success);
-}
-[aria-invalid='true'] {
-  border-color: var(--error);
-}
-.entity-details {
-  display: grid;
-  /* Long labels wrap instead of squeezing the values on narrow cards. */
-  grid-template-columns: fit-content(45%) minmax(0, 1fr);
-  gap: 0.5rem var(--space-4);
-}
-.record-provenance {
-  margin-block: var(--section-gap);
-  overflow-wrap: anywhere;
-}
-.record-provenance > summary {
-  color: var(--muted);
-  cursor: pointer;
-  inline-size: fit-content;
-}
-dd {
-  margin: 0;
-}
-.technical {
-  font-family: var(--font-mono);
-  font-size: 0.9em;
-}
-@media (max-width: 1080px) {
-  .content.with-panel {
-    grid-template-columns: minmax(0, 1fr);
+
+/* The spartan colour roles, seeded from the brand tokens (public/brand). The
+   root font is 14px; spacing, text and radii keep Tailwind's pixel steps. */
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--on-accent);
+  --color-secondary: var(--nav);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--nav);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--accent-soft);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--error);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-border: var(--edge);
+  --color-input: var(--edge-strong);
+  --color-ring: var(--focus);
+  --font-sans: var(--font-ui);
+  --spacing: calc(1rem / 3.5);
+  --text-xs: calc(12rem / 14);
+  --text-sm: 1rem;
+  --text-base: calc(16rem / 14);
+  --text-lg: calc(18rem / 14);
+  --text-xl: calc(20rem / 14);
+  --text-2xl: calc(24rem / 14);
+  --radius-sm: calc(4rem / 14);
+  --radius-md: calc(6rem / 14);
+  --radius-lg: calc(8rem / 14);
+  --radius-xl: calc(12rem / 14);
+}
+
+/* What spartan expects from Tailwind's preflight, without resetting the
+   legacy pages: borders are solid and take the border colour, and helm
+   controls start without browser colours. */
+@layer base {
+  :where(*:not(input, select, textarea, button, hr, dialog)),
+  ::before,
+  ::after {
+    border: 0 solid var(--color-border);
   }
-  .context {
-    border-inline-start: 0;
-    border-block-start: 1px solid var(--edge);
+  :where(button, input, select, textarea)[data-slot] {
+    font: inherit;
+    color: inherit;
+    background-color: transparent;
   }
-}
-@media (max-width: 900px) {
-  .topbar {
-    grid-template-columns: minmax(0, 1fr) fit-content(40%);
-    reading-flow: grid-rows;
+  table[data-slot] {
+    border-collapse: collapse;
   }
-  .workspace-entry {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    inline-size: min(100%, 38rem);
-    justify-self: center;
-  }
-  .workspace-account {
-    grid-column: 2;
-  }
-}
-@media (max-width: 760px) {
-  .topbar :is(select, button, .button),
-  .page-controls button {
-    min-block-size: max(var(--control), 3rem);
-  }
-  .statusbar {
-    justify-content: space-between;
-    gap: var(--space-1) var(--space-3);
-    padding-block: var(--space-2);
-  }
-  .shell-body {
-    display: flex;
-    flex-direction: column;
-  }
-  .rail {
-    flex-direction: row;
-    flex-wrap: wrap;
-    border-inline-end: 0;
-    border-block-end: 1px solid var(--edge);
-    padding: 0.35rem var(--space-3);
-  }
-  .module-link {
-    display: flex;
-    align-items: center;
-    min-height: 2.5rem;
-    gap: 0.45rem;
-    padding-inline: 0.65rem;
-  }
-  .secondary-nav {
-    width: 100%;
-    border-block-end: 1px solid var(--edge);
-  }
-  .feature .button {
-    margin-inline-start: 0;
-  }
-}
-@media (max-width: 480px) {
-  .topbar .brand span {
-    display: none;
-  }
-  .account-trigger > :is(span, bdi) {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  /* Compact controls on desktop; touch keeps 44px tap targets. */
+  @media (pointer: coarse) {
+    :is(button, a, input, select)[data-slot] {
+      min-block-size: 44px;
+    }
   }
 }

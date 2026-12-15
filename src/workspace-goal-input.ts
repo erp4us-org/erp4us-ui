@@ -517,7 +517,7 @@ function requestedArticleTerm(text: string) {
       align-items: center;
       gap: var(--space-2);
       inline-size: 100%;
-      min-block-size: 2.9rem;
+      min-block-size: 44px;
       padding-inline: var(--space-4) var(--space-2);
       border: var(--border-width) solid var(--edge-strong);
       border-radius: var(--radius-lg);
