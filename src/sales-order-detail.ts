@@ -26,6 +26,7 @@ import { OrderSupply } from './order-supply';
 import { PartialFulfillment } from './partial-fulfillment';
 import { readPartialOrder, type PartialOrder } from './partial-order-api';
 import { Preferences } from './preferences';
+import { status } from './values';
 import { partnerRead, partnersRoute } from './partner-api';
 import { ProcessStrip, type ProcessStage } from './process-strip';
 import { FactGrid } from './record-layout';
@@ -42,7 +43,6 @@ import {
   salesOrderKindParam,
   salesOrdersRoute,
   readSalesOrderPdf,
-  salesStatusMessage,
   type SalesOrderKind,
   priceBasis,
 } from './sales-api';
@@ -120,7 +120,7 @@ type ReadResult =
                     : 'neutral'
               "
             >
-              {{ t()(salesStatusMessage(saved.status)) }}
+              {{ t()(salesStatus('salesOrder', saved.status).label) }}
             </erp-status-label>
           </h2>
           <dl class="entity-details">
@@ -502,7 +502,7 @@ export class SalesOrderDetail {
   protected timeValue(instant: string) {
     return new Date(instant);
   }
-  protected readonly salesStatusMessage = salesStatusMessage;
+  protected readonly salesStatus = status;
   protected readonly salesOrdersRoute = salesOrdersRoute;
   protected readonly shipmentLookupRoute = shipmentLookupRoute;
   protected readonly pdfBusy = signal(false);

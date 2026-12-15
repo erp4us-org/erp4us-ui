@@ -18,6 +18,7 @@ import { MasterDataGlossary } from './master-data-glossary';
 import type { Message } from './messages';
 import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
+import { statuses } from './values';
 import { QuotationOfferForm } from './quotation-offer-form';
 import { recordScopeQuery } from './record-links';
 import {
@@ -33,21 +34,6 @@ import {
 import { TableScroll } from './table-scroll';
 import { bookmarkSearchTerm } from './workspace-search-state';
 import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
-
-export const quotationStatusLabels: Record<QuotationStatus, Message> = {
-  draft: 'quotationStatusDraft',
-  issued: 'quotationStatusIssued',
-  accepted: 'quotationStatusAccepted',
-  declined: 'quotationStatusDeclined',
-  expired: 'quotationStatusExpired',
-};
-export const quotationStatusTone = {
-  draft: 'neutral',
-  issued: 'warning',
-  accepted: 'success',
-  declined: 'error',
-  expired: 'neutral',
-} as const;
 
 // Sales stores an exclusive cutoff. A cutoff at local midnight reads as
 // "through" the previous day, which is how the actor chose it.
@@ -140,7 +126,7 @@ type Loaded =
               <option value="">{{ t()('quotationAnyStatus') }}</option>
               @for (status of statuses; track status) {
                 <option [value]="status">
-                  {{ t()(statusLabels[status]) }}
+                  {{ t()(quotations[status].label) }}
                 </option>
               }
             </select>
@@ -240,9 +226,12 @@ type Loaded =
                         }
                       </td>
                       <td>
-                        <erp-status-label [tone]="tones[item.status]">{{
-                          t()(statusLabels[item.status])
-                        }}</erp-status-label>
+                        <erp-status-label
+                          [tone]="quotations[item.status].tone"
+                          >{{
+                            t()(quotations[item.status].label)
+                          }}</erp-status-label
+                        >
                       </td>
                     </tr>
                   }
@@ -280,8 +269,7 @@ export class SalesQuotations {
   protected readonly t = this.preferences.t;
   protected readonly route = salesQuotationsRoute;
   protected readonly statuses = quotationStatuses;
-  protected readonly statusLabels = quotationStatusLabels;
-  protected readonly tones = quotationStatusTone;
+  protected readonly quotations = statuses.quotation;
   private readonly has = (permission: string) =>
     this.api.grant()?.permissions.includes(permission) ?? false;
   protected readonly canRead = computed(
@@ -342,7 +330,7 @@ export class SalesQuotations {
     if (status)
       filters.push({
         key: 'status',
-        label: `${this.t()('salesOrderStatus')}: ${this.t()(this.statusLabels[status])}`,
+        label: `${this.t()('salesOrderStatus')}: ${this.t()(this.quotations[status].label)}`,
       });
     if (this.query())
       filters.push({ key: 'search', label: `“${this.query()}”` });

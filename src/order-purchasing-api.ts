@@ -1,4 +1,9 @@
-import { readBoundedJson } from './bounded-json';
+import {
+  ownerRead,
+  ownerWrite,
+  type OwnerRead,
+  type OwnerWrite,
+} from './owner-client';
 import type { Message } from './messages';
 
 // Purchasing for a confirmed Sales order (erp4us#660, procurement 1.14.0):
@@ -386,80 +391,8 @@ export function decodeOrderPurchaseOrder(value: unknown) {
   };
 }
 
-export type PurchasingRead<T> =
-  { kind: 'ok'; value: T } | { kind: 'denied' | 'missing' | 'unavailable' };
-export type PurchasingWrite<T> =
-  | { kind: 'ok'; value: T }
-  | {
-      kind: 'denied' | 'missing' | 'conflict' | 'invalid' | 'unknown';
-    };
-
-async function request(
-  path: string,
-  headers: Record<string, string>,
-  signal: AbortSignal,
-  body?: unknown,
-) {
-  return fetch(path, {
-    method: body === undefined ? 'GET' : 'POST',
-    headers:
-      body === undefined
-        ? { ...headers, Accept: 'application/json' }
-        : {
-            ...headers,
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-          },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
-    cache: 'no-store',
-    redirect: 'error',
-  });
-}
-
-async function read<T>(
-  path: string,
-  headers: Record<string, string>,
-  signal: AbortSignal,
-  decode: (body: unknown) => T | null,
-): Promise<PurchasingRead<T>> {
-  try {
-    const response = await request(path, headers, signal);
-    if (response.status === 401 || response.status === 403)
-      return { kind: 'denied' };
-    if (response.status === 404) return { kind: 'missing' };
-    if (!response.ok) return { kind: 'unavailable' };
-    const value = decode(await readBoundedJson(response, 512 * 1024));
-    return value === null ? { kind: 'unavailable' } : { kind: 'ok', value };
-  } catch {
-    return { kind: 'unavailable' };
-  }
-}
-
-// A write whose answer is lost or unverifiable is "unknown": the caller may
-// repeat the same command ID, which the owner replays.
-async function write<T>(
-  path: string,
-  body: unknown,
-  headers: Record<string, string>,
-  signal: AbortSignal,
-  decode: (body: unknown) => T | null,
-): Promise<PurchasingWrite<T>> {
-  try {
-    const response = await request(path, headers, signal, body);
-    if (response.status === 401 || response.status === 403)
-      return { kind: 'denied' };
-    if (response.status === 404) return { kind: 'missing' };
-    if (response.status === 409) return { kind: 'conflict' };
-    if (response.status === 400 || response.status === 422)
-      return { kind: 'invalid' };
-    if (!response.ok) return { kind: 'unknown' };
-    const value = decode(await readBoundedJson(response, 512 * 1024));
-    return value === null ? { kind: 'unknown' } : { kind: 'ok', value };
-  } catch {
-    return { kind: 'unknown' };
-  }
-}
+export type PurchasingRead<T> = OwnerRead<T>;
+export type PurchasingWrite<T> = OwnerWrite<T>;
 
 const salesOrderPath = (id: string) =>
   `${root}/sales-orders/${encodeURIComponent(id)}`;
@@ -469,10 +402,9 @@ export function readAvailability(
   headers: Record<string, string>,
   signal: AbortSignal,
 ) {
-  return read(
+  return ownerRead(
     `${salesOrderPath(orderId)}/availability`,
-    headers,
-    signal,
+    { headers, signal },
     (body) => decodeAvailability(body, orderId),
   );
 }
@@ -482,10 +414,9 @@ export function readProposal(
   headers: Record<string, string>,
   signal: AbortSignal,
 ) {
-  return read(
+  return ownerRead(
     `${salesOrderPath(orderId)}/purchase-proposal`,
-    headers,
-    signal,
+    { headers, signal },
     (body) => decodeProposal(body, orderId),
   );
 }
@@ -496,11 +427,10 @@ export function createDrafts(
   headers: Record<string, string>,
   signal: AbortSignal,
 ) {
-  return write(
+  return ownerWrite(
     `${salesOrderPath(orderId)}/purchase-orders`,
     { command_id: commandId },
-    headers,
-    signal,
+    { headers, signal },
     (body) => {
       if (
         !object(body) ||
@@ -528,10 +458,9 @@ export function listOrderPurchaseOrders(
   if (filter.salesOrderId) query.set('sales_order_id', filter.salesOrderId);
   if (filter.overdue) query.set('overdue', 'true');
   if (filter.after) query.set('after', filter.after);
-  return read(
+  return ownerRead(
     `${root}/order-purchase-orders?${query}`,
-    headers,
-    signal,
+    { headers, signal },
     (body) => {
       if (
         !object(body) ||
@@ -568,11 +497,10 @@ function orderCommand(
   headers: Record<string, string>,
   signal: AbortSignal,
 ) {
-  return write(
+  return ownerWrite(
     `${root}/order-purchase-orders/${encodeURIComponent(order.id)}/${segment}`,
     { ...body, expected_revision: order.revision },
-    headers,
-    signal,
+    { headers, signal },
     (value) => {
       const saved = decodeOrderPurchaseOrder(value);
       return saved?.id === order.id &&
@@ -751,7 +679,7 @@ export function readReceipts(
   headers: Record<string, string>,
   signal: AbortSignal,
 ) {
-  return read(receiptsPath(purchaseOrderId), headers, signal, (body) =>
+  return ownerRead(receiptsPath(purchaseOrderId), { headers, signal }, (body) =>
     decodeReceiptStatus(body, purchaseOrderId),
   );
 }
@@ -765,7 +693,7 @@ export function receiveGoods(
   headers: Record<string, string>,
   signal: AbortSignal,
 ) {
-  return write(
+  return ownerWrite(
     receiptsPath(purchaseOrderId),
     {
       command_id: commandId,
@@ -774,26 +702,10 @@ export function receiveGoods(
         quantity: { value: line.pieces, unit: 'EA' },
       })),
     },
-    headers,
-    signal,
+    { headers, signal },
     (body) => {
       const receipt = decodeReceipt(body, purchaseOrderId);
       return receipt?.id === commandId ? receipt : null;
     },
   );
-}
-
-export const orderStateLabels = {
-  draft: 'orderPurchasingDraft',
-  issued: 'orderPurchasingIssued',
-  partly_received: 'orderPurchasingPartlyReceived',
-  received: 'orderPurchasingReceived',
-  cancelled: 'orderPurchasingCancelledState',
-} as const satisfies Record<OrderPurchaseOrder['state'], Message>;
-export function orderStateTone(order: OrderPurchaseOrder) {
-  return order.state === 'issued' || order.state === 'received'
-    ? 'success'
-    : order.state === 'cancelled'
-      ? 'warning'
-      : 'neutral';
 }

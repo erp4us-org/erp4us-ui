@@ -26,6 +26,7 @@ import {
 } from './order-shipping-api';
 import { openPdfBlob } from './owner-pdf';
 import { Preferences } from './preferences';
+import { statuses } from './values';
 import { TableScroll } from './table-scroll';
 import { Feedback, StatusLabel } from './ui';
 
@@ -53,11 +54,6 @@ const writeFailures = {
   invalid: 'orderShippingInvalid',
   unknown: 'orderShippingUnknown',
 } as const satisfies Record<Exclude<ShippingWrite['kind'], 'ok'>, Message>;
-const statusLabels = {
-  not_shipped: 'orderShippingNotShipped',
-  partly_shipped: 'orderShippingPartlyShipped',
-  shipped: 'orderShippingShipped',
-} as const satisfies Record<Fulfillment['status'], Message>;
 
 // Shipped and open quantities as Sales reports them, the delivery note per
 // shipment, and an explicit shipment from Inventory's reserved stock. The page
@@ -511,7 +507,7 @@ export class OrderShipping {
   }
 
   protected statusLabel(status: Fulfillment['status']): Message {
-    return statusLabels[status];
+    return statuses.shipping[status].label;
   }
 
   protected tone(status: Fulfillment['status']) {

@@ -28,6 +28,7 @@ import { BusinessDocuments } from './business-documents';
 import { documentReadGrant } from './documents-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { statuses } from './values';
 import { ProcessStrip, type ProcessStage } from './process-strip';
 import { RecordLayout } from './record-layout';
 import { TableScroll } from './table-scroll';
@@ -54,11 +55,7 @@ import {
   type QuotationOfferInput,
   type QuotationRead,
 } from './sales-quotation-api';
-import {
-  quotationStatusLabels,
-  quotationStatusTone,
-  quotationValidity,
-} from './sales-quotations';
+import { quotationValidity } from './sales-quotations';
 import { openPdfBlob } from './owner-pdf';
 import { Feedback, PageHeading, Section, StatusLabel } from './ui';
 
@@ -127,8 +124,8 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
         >
           <h2 id="quotation-status">
             {{ t()('salesOrderStatus') }}:
-            <erp-status-label [tone]="tones[saved.status]">{{
-              t()(statusLabels[saved.status])
+            <erp-status-label [tone]="quotations[saved.status].tone">{{
+              t()(quotations[saved.status].label)
             }}</erp-status-label>
           </h2>
           <dl class="entity-details">
@@ -575,8 +572,7 @@ export class SalesQuotationDetail {
   private readonly api = inject(ArticleApi);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
-  protected readonly statusLabels = quotationStatusLabels;
-  protected readonly tones = quotationStatusTone;
+  protected readonly quotations = statuses.quotation;
   protected readonly ordersRoute = salesOrdersRoute;
   // Documents check the owner read again; the grant only hides the section.
   protected readonly documentScope = computed(() => this.api.grant());
