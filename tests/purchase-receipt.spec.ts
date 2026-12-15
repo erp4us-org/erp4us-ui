@@ -32,6 +32,18 @@ const path = `/sales/orders/${order}/reservations/${line}`;
 const sourcePath = `/v1/procurement/proposals/by-plan/${plan}/purchase-orders/receipt-source`;
 const receiptPath = `${reservation(line)}/material-plan/purchase-orders/${purchase}/lines/${plate}/receipts`;
 const intentPath = `${receiptPath}/intent`;
+const notFoundProblem = {
+  status: 404,
+  headers: {
+    'Cache-Control': 'no-store',
+    'Content-Type': 'application/problem+json',
+  },
+  body: JSON.stringify({
+    type: 'about:blank',
+    title: 'Not Found',
+    status: 404,
+  }),
+};
 const checkpointPath = `${receiptPath}/checkpoint`;
 const checkpointRoute = `/receipt-checkpoints/${order}/${line}/${plan}/${purchase}/${plate}`;
 const checkpointBookmark = `${checkpointRoute}?tenant=${tenant}&organization=${org}`;
@@ -132,9 +144,10 @@ async function fixture(page: Page) {
         : route.fulfill({ status: 404, headers: noStore }),
     getIntent: (route: Route, actor: Actor): Promise<void> => {
       const slot = slots.get(actor);
+      // Owners since erp4us#646 answer every error with a problem body.
       return slot
         ? route.fulfill({ headers: noStore, json: slot.view })
-        : route.fulfill({ status: 404, headers: noStore });
+        : route.fulfill(notFoundProblem);
     },
     prepareReply: (
       route: Route,
@@ -1024,6 +1037,11 @@ test('source bounds and unavailable or malformed intent reads fail closed', asyn
   };
   for (const reply of [
     { status: 404, headers: noStore, body: 'PRIVATE-404-CONTENT' },
+    {
+      ...notFoundProblem,
+      body: JSON.stringify({ type: 'about:blank', title: 'Gone', status: 410 }),
+    },
+    { ...notFoundProblem, headers: { 'Cache-Control': 'max-age=60' } },
     { status: 503, headers: noStore, body: 'PRIVATE-TIMEOUT' },
     { status: 200, headers: noStore, body: '{PRIVATE-INVALID-JSON' },
     {
