@@ -48,7 +48,6 @@ import {
   quotationOpen,
   readQuotation,
   salesQuotationsRoute,
-  singleLineOffer,
   updateQuotation,
   type Quotation,
   type QuotationCommand,
@@ -164,11 +163,6 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
           }
           @if (saved.status === 'expired') {
             <p>{{ t()('quotationExpiredNote') }}</p>
-          }
-          @if (
-            !single(saved) && saved.status === 'accepted' && !saved.conversion
-          ) {
-            <p>{{ t()('quotationMultiLineConvert') }}</p>
           }
           @if (saved.issuance) {
             <div class="actions">
@@ -372,6 +366,14 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                 }
                 @case ('convert') {
                   <p>{{ t()('quotationConvertNote') }}</p>
+                  <label class="delivery-date">
+                    {{ t()('quotationConvertDeliveryDate') }}
+                    <input
+                      type="date"
+                      [formControl]="deliveryDate"
+                      [min]="today()"
+                    />
+                  </label>
                   <div class="actions">
                     <button
                       type="button"
@@ -531,6 +533,12 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
     }
   `,
   styles: `
+    .delivery-date {
+      display: grid;
+      gap: var(--space-1);
+      justify-items: start;
+      margin-block-end: var(--space-2);
+    }
     .card {
       overflow-wrap: anywhere;
     }
@@ -635,6 +643,8 @@ export class SalesQuotationDetail {
   protected readonly issueForm = new FormGroup({
     validThrough: new FormControl('', { nonNullable: true }),
   });
+  // Optional requested delivery date for the order (erp4us#657).
+  protected readonly deliveryDate = new FormControl('', { nonNullable: true });
   private conversionIds?: { key: string; command: string; order: string };
   private controller?: AbortController;
   private readonly now = signal(Date.now());
@@ -646,7 +656,6 @@ export class SalesQuotationDetail {
       this.api.canReadPartners() &&
       this.api.canPlan();
     const actions: ('edit' | NonNullable<Pending>)[] = [];
-    const single = singleLineOffer(saved.offer);
     if (saved.status === 'draft') {
       if (writeDraft) actions.push('edit');
       if (this.has(quotationGrants.issue)) actions.push('issue');
@@ -656,7 +665,6 @@ export class SalesQuotationDetail {
     if (
       saved.status === 'accepted' &&
       !saved.conversion &&
-      single &&
       this.has(quotationGrants.convert) &&
       this.has(quotationGrants.orderDraft)
     )
@@ -856,10 +864,6 @@ export class SalesQuotationDetail {
     }).format(+value / 100);
   }
 
-  protected single(quotation: Quotation) {
-    return singleLineOffer(quotation.offer);
-  }
-
   protected hasLineDiscount(quotation: Quotation) {
     return quotation.offer.lines.some((line) => line.discount_percent !== null);
   }
@@ -987,8 +991,14 @@ export class SalesQuotationDetail {
   protected async convert(saved: Quotation) {
     const controller = this.controller;
     if (!controller || this.busy()) return;
-    // Keep the IDs for this reviewed revision so a retry recovers the draft.
-    const key = `${saved.id}:${saved.revision}`;
+    const date = this.deliveryDate.value;
+    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      this.actionMessage.set('quotationConvertRefused');
+      return;
+    }
+    // Keep the IDs for this reviewed revision and date so a retry recovers
+    // the draft; Sales requires a retry to repeat the delivery date.
+    const key = `${saved.id}:${saved.revision}:${date}`;
     if (this.conversionIds?.key !== key)
       this.conversionIds = {
         key,
@@ -999,7 +1009,7 @@ export class SalesQuotationDetail {
     this.actionMessage.set('busy');
     const result = await convertQuotation(
       saved,
-      this.conversionIds,
+      { ...this.conversionIds, deliveryDate: date || undefined },
       this.api.requestHeaders(),
       controller.signal,
     );
@@ -1014,7 +1024,7 @@ export class SalesQuotationDetail {
     if (result.kind === 'conflict') this.conversionIds = undefined;
     this.actionMessage.set(
       result.kind === 'invalid'
-        ? 'quotationMultiLineConvert'
+        ? 'quotationConvertRefused'
         : this.failure(result.kind),
     );
   }

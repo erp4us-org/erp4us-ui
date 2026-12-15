@@ -56,8 +56,9 @@ export const quotationEn = {
   quotationLineNet: 'Net',
   quotationSubtotal: 'Subtotal',
   quotationDocumentDiscount: 'Document discount',
-  quotationMultiLineConvert:
-    'Sales orders hold one line, so Sales cannot convert this quotation yet.',
+  quotationConvertRefused:
+    'Sales refused the conversion. Check that the delivery date is not in the past. Sales versions before multi-line orders convert only one line without discounts.',
+  quotationConvertDeliveryDate: 'Requested delivery date (optional)',
   quotationMoreLines: 'more lines',
   quotationValidUntil: 'Valid until',
   quotationValidityOnIssue: 'Set on issue',
@@ -177,8 +178,9 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationLineNet: 'Netto',
   quotationSubtotal: 'Zwischensumme',
   quotationDocumentDiscount: 'Belegrabatt',
-  quotationMultiLineConvert:
-    'Kundenaufträge haben eine Position, daher kann Sales dieses Angebot noch nicht umwandeln.',
+  quotationConvertRefused:
+    'Sales hat die Umwandlung abgelehnt. Prüfe, ob der Liefertermin in der Vergangenheit liegt. Sales-Versionen vor mehrpositionigen Aufträgen wandeln nur eine Position ohne Rabatt um.',
+  quotationConvertDeliveryDate: 'Gewünschter Liefertermin (optional)',
   quotationMoreLines: 'weitere Positionen',
   quotationValidUntil: 'Gültig bis',
   quotationValidityOnIssue: 'Wird bei Ausgabe gesetzt',
