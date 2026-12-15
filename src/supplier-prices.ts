@@ -27,6 +27,11 @@ import {
   supplierPriceMaxBytes,
   supplierPriceRequest,
 } from './supplier-prices-api';
+import {
+  articleReadGrant,
+  supplierCatalogImportGrant,
+} from './supplier-catalog-api';
+import { SupplierCatalogBinding } from './supplier-catalog-binding';
 import { TableScroll } from './table-scroll';
 import { Feedback, PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
@@ -58,6 +63,7 @@ const notices = {
     TableScroll,
     BusinessReferenceSelect,
     ReactiveFormsModule,
+    SupplierCatalogBinding,
     LucideArrowLeft,
     LucideArrowRight,
     LucideRefreshCw,
@@ -147,6 +153,35 @@ export class SupplierPrices {
     return attempt?.context === this.context() ? attempt.state : null;
   });
   protected readonly scopeChanged = signal(false);
+  protected readonly bindingRecorded = signal(false);
+  private lastRequest: {
+    context: PreviewContext;
+    supplier: string;
+    request: NonNullable<ReturnType<typeof supplierPriceRequest>>;
+  } | null = null;
+  protected readonly canBind = computed(() => {
+    const permissions = this.api.grant()?.permissions ?? [];
+    return (
+      permissions.includes(supplierCatalogImportGrant) &&
+      permissions.includes(articleReadGrant)
+    );
+  });
+  /** Supplier and item IDs the current preview could not resolve. */
+  protected readonly unbound = computed(() => {
+    const state = this.state();
+    const supplier = this.lastRequest?.supplier;
+    if (state?.kind !== 'ready' || !supplier) return null;
+    const items = [
+      ...new Set(
+        state.rows.flatMap((row) =>
+          row.proposed && row.outcome.status === 'mappingNotFound'
+            ? [row.proposed.supplierItemId]
+            : [],
+        ),
+      ),
+    ];
+    return items.length ? { supplier, items } : null;
+  });
   protected readonly notice = computed(() => {
     const state = this.state();
     if (state) return this.t()(notices[state.kind]);
@@ -176,6 +211,8 @@ export class SupplierPrices {
     this.pending?.abort();
     this.pending = undefined;
     this.attempt.set(null);
+    this.lastRequest = null;
+    this.bindingRecorded.set(false);
   }
 
   private supplierController?: AbortController;
@@ -226,6 +263,24 @@ export class SupplierPrices {
       csvInput.focus();
       return;
     }
+    this.bindingRecorded.set(false);
+    await this.run(context, supplier, request);
+  }
+
+  protected async rerun() {
+    const last = this.lastRequest;
+    const context = this.context();
+    if (!last || last.context !== context || this.pending) return;
+    this.bindingRecorded.set(true);
+    await this.run(context, last.supplier, last.request);
+  }
+
+  private async run(
+    context: PreviewContext,
+    supplier: string,
+    request: NonNullable<ReturnType<typeof supplierPriceRequest>>,
+  ) {
+    this.lastRequest = { context, supplier, request };
     const controller = new AbortController();
     this.pending = controller;
     this.attempt.set({ context, state: { kind: 'loading' } });
