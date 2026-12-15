@@ -40,6 +40,10 @@ import { partnerPageDe, partnerPageEn } from './partner-page-messages';
 import { supplyDe, supplyEn } from './supply-messages';
 import { measuredDe, measuredEn } from './measured-definition-messages';
 import { salesOrderDe, salesOrderEn } from './sales-order-messages';
+import {
+  orderPurchasingDe,
+  orderPurchasingEn,
+} from './order-purchasing-messages';
 import { logsV2De, logsV2En } from './diagnostic-logs-v2-messages';
 import { runtimeV2De, runtimeV2En } from './runtime-v2-messages';
 import { stockCountDe, stockCountEn } from './stock-count-messages';
@@ -67,6 +71,7 @@ const en = {
   ...supplyEn,
   ...measuredEn,
   ...salesOrderEn,
+  ...orderPurchasingEn,
   ...logsV2En,
   ...runtimeV2En,
   ...stockCountEn,
@@ -1506,6 +1511,7 @@ const de: typeof en = {
   ...supplyDe,
   ...measuredDe,
   ...salesOrderDe,
+  ...orderPurchasingDe,
   ...logsV2De,
   ...runtimeV2De,
   ...stockCountDe,

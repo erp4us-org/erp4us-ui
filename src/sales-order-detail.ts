@@ -46,6 +46,8 @@ import {
 } from './sales-api';
 import { openPdfBlob } from './owner-pdf';
 import { SalesOrderActions, type ActionOrder } from './sales-order-actions';
+import { OrderPurchasing } from './order-purchasing';
+import { orderPurchasingGrants } from './order-purchasing-api';
 import { TableScroll } from './table-scroll';
 import { Feedback, PageHeading, Section, StatusLabel } from './ui';
 
@@ -68,6 +70,7 @@ type ReadResult =
     RouterLink,
     Section,
     StatusLabel,
+    OrderPurchasing,
     SalesOrderActions,
     TableScroll,
   ],
@@ -327,6 +330,9 @@ type ReadResult =
           <p>{{ t()('salesOrderMultiLineStages') }}</p>
         </section>
       }
+      @if (saved.status === 'confirmed' && canReadPurchasing()) {
+        <erp-order-purchasing [orderId]="saved.id" />
+      }
       @if (
         saved.status === 'confirmed' && canReadSupply() && saved.line?.id;
         as lineId
@@ -553,6 +559,14 @@ export class SalesOrderDetail {
     return id && this.partnerScope() ? [partnersRoute, id] : null;
   }
   protected readonly canReadSupply = this.api.canReadReservation;
+  // Procurement checks both grants again; they only show the section.
+  protected readonly canReadPurchasing = computed(() => {
+    const held = this.api.grant()?.permissions ?? [];
+    return (
+      held.includes(orderPurchasingGrants.read) &&
+      held.includes(orderPurchasingGrants.reservation)
+    );
+  });
   protected readonly allocationLink = computed(() => {
     const order = this.order();
     return order?.allocationSource && this.allocationScope()
