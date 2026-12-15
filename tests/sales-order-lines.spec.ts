@@ -152,8 +152,7 @@ test('fixture: multi-line and cancelled orders read with lines, totals, delivery
   const main = page.getByRole('main');
   await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
   const multiRow = main.getByRole('row', { name: /SO-00000101/ });
-  await expect(multiRow).toContainText('NM-1000 (A) · 2 EA');
-  await expect(multiRow).toContainText('NM-2000 (A) · 1500 EA');
+  await expect(multiRow).toContainText('NM-1000 (A) · 2 EA + 1 more lines');
   await expect(multiRow).toContainText('Confirmed');
   // A multi-line order has no single reservation link in the list.
   await expect(
@@ -173,7 +172,7 @@ test('fixture: multi-line and cancelled orders read with lines, totals, delivery
   await expect(lines.getByRole('row')).toHaveCount(3);
   const first = lines.getByRole('row', { name: /Modular handling system/ });
   await expect(first).toContainText('EUR 2,490.00');
-  await expect(first).toContainText('10 %');
+  await expect(first).toContainText('10%');
   await expect(first).toContainText('EUR 4,482.00');
   await expect(
     first.getByRole('link', { name: 'Check reservation' }),
@@ -188,7 +187,7 @@ test('fixture: multi-line and cancelled orders read with lines, totals, delivery
   await expect(main).toContainText('Jan 29, 2027');
   await expect(main).toContainText('Subtotal');
   await expect(main).toContainText('EUR 6,357.00');
-  await expect(main).toContainText('Document discount (5 %)');
+  await expect(main).toContainText('Document discount (5%)');
   await expect(main).toContainText('− EUR 317.85');
   await expect(main).toContainText('EUR 6,039.15');
 

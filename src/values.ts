@@ -32,12 +32,13 @@ export function formatDecimal(
 /** `1,234 EA` */
 export function formatQuantity(locale: string, value: string, unit?: string) {
   const amount = formatDecimal(locale, value);
-  return unit ? `${amount} ${unit}` : amount;
+  // A no-break space keeps the figure and its unit on one line.
+  return unit ? `${amount}\u00a0${unit}` : amount;
 }
 
 /** `EUR 1,234.50`: at least two decimals, and every digit the owner sent. */
 export function formatMoney(locale: string, amount: string, currency = 'EUR') {
-  return `${currency} ${formatDecimal(locale, amount, { min: 2 })}`;
+  return `${currency}\u00a0${formatDecimal(locale, amount, { min: 2 })}`;
 }
 
 /** `EUR 10.50 / 100 EA`: a unit price with every decimal, per a basis
@@ -49,10 +50,10 @@ export function formatUnitPrice(
   unit = 'EA',
   currency = 'EUR',
 ) {
-  const price = `${currency} ${formatDecimal(locale, amount, { min: 2 })}`;
+  const price = formatMoney(locale, amount, currency);
   return per === '1'
     ? price
-    : `${price} / ${formatDecimal(locale, per)} ${unit}`;
+    : `${price} / ${formatQuantity(locale, per, unit)}`;
 }
 
 /** `12.5%` (`12,5 %` in German): a percentage the owner reports as text. */

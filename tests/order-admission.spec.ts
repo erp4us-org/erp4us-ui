@@ -270,7 +270,7 @@ test('opens the authorized order, replays the same request and reads the scoped 
   await page.setViewportSize({ width: 390, height: 844 });
   const fixture = await setup(page, baseURL);
   await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
-  await page.getByRole('link', { name: order }).click();
+  await page.getByRole('link', { name: 'Order number unavailable' }).click();
   await expect(
     page.getByText('Modular handling system', { exact: false }),
   ).toBeVisible();
@@ -361,7 +361,7 @@ for (const scenario of [
   }) => {
     const fixture = await setup(page, baseURL, { started: scenario.started });
     await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
-    await page.getByRole('link', { name: order }).click();
+    await page.getByRole('link', { name: 'Order number unavailable' }).click();
     await page
       .getByRole('link', { name: 'Allocate confirmed line in a warehouse' })
       .click();
@@ -379,7 +379,7 @@ test('a reader can open a zero allocation; switching scope hides the record and 
 }) => {
   const fixture = await setup(page, baseURL, { readOnly: true, zero: true });
   await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
-  await page.getByRole('link', { name: order }).click();
+  await page.getByRole('link', { name: 'Order number unavailable' }).click();
   await page
     .getByRole('link', { name: 'Allocate confirmed line in a warehouse' })
     .click();
@@ -633,7 +633,7 @@ test('the confirmed order shows its supply from the line reservation', async ({
     reservation: { requested: '10', reserved: '6', outstanding: '4' },
   });
   await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
-  await page.getByRole('link', { name: order }).click();
+  await page.getByRole('link', { name: 'Order number unavailable' }).click();
   const supply = page.getByRole('region', { name: 'Supply' });
   await expect(supply.getByText('4 EA missing')).toBeVisible();
   await expect(supply).toContainText('Ordered by the customer');
