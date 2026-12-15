@@ -325,6 +325,10 @@ jobs:
           LANE: ${{ matrix.lane }}
           ERP4US_PREBUILT_IMAGES: '1'
         run: bash scripts/rehearsal/backend-compatibility.sh "$LANE"
+      - name: Print the page snapshots of a failed lane
+        if: ${{ failure() }}
+        working-directory: backend/ui-candidate
+        run: find test-results -name error-context.md -exec sh -c 'printf "::group::%s\n" "$1"; cat "$1"; echo "::endgroup::"' _ {} \; 2>/dev/null || true
       - name: Upload the browser results of a failed lane
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
