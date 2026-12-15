@@ -29,8 +29,6 @@ import {
   orderPurchasingGrants as grants,
   readAvailability,
   readProposal,
-  orderStateLabels,
-  orderStateTone,
   readReceipts,
   receiveGoods,
   type Availability,
@@ -43,6 +41,7 @@ import {
   type UnresolvedReason,
 } from './order-purchasing-api';
 import { Preferences } from './preferences';
+import { statuses } from './values';
 import { recordScopeQuery } from './record-links';
 import { priceBasis, salesOrdersRoute } from './sales-api';
 import { purchaseProcess } from './process-stages';
@@ -260,8 +259,8 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
             <li>
               <strong>{{ order.number ?? t()('orderPurchasingDraft') }}</strong>
               · {{ order.supplier.name }} ·
-              <erp-status-label [tone]="tone(order)">{{
-                t()(stateLabel(order))
+              <erp-status-label [tone]="purchaseStatus[order.state].tone">{{
+                t()(purchaseStatus[order.state].label)
               }}</erp-status-label>
               @if (order.overdue) {
                 <erp-status-label tone="error">{{
@@ -960,13 +959,7 @@ export class OrderPurchasing {
     return `orderPurchasingReason_${reason}`;
   }
 
-  protected stateLabel(order: OrderPurchaseOrder): Message {
-    return orderStateLabels[order.state];
-  }
-
-  protected tone(order: OrderPurchaseOrder) {
-    return orderStateTone(order);
-  }
+  protected readonly purchaseStatus = statuses.purchaseOrder;
 
   protected pieces(value: string) {
     return new Intl.NumberFormat(this.preferences.locale()).format(+value);

@@ -383,15 +383,6 @@ export function decodeSalesRow(
   };
 }
 
-// Every decoder admits only draft, confirmed and cancelled.
-export function salesStatusMessage(status: string) {
-  return status === 'confirmed'
-    ? 'salesStatusConfirmed'
-    : status === 'cancelled'
-      ? 'salesStatusCancelled'
-      : 'salesStatusDraft';
-}
-
 /** The order confirmation Sales renders at the current revision (confirmed
  * or cancelled orders; drafts answer 409). */
 export function readSalesOrderPdf(

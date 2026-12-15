@@ -18,14 +18,13 @@ import type { Message } from './messages';
 import {
   listOrderPurchaseOrders,
   orderPurchasingGrants,
-  orderStateLabels,
-  orderStateTone,
   type OrderPurchaseOrder,
 } from './order-purchasing-api';
 import { Preferences } from './preferences';
+import { status, Values } from './values';
 import { recordScopeQuery } from './record-links';
 import { salesOrdersRoute } from './sales-api';
-import { TableScroll } from './table-scroll';
+import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { Feedback, StatusLabel } from './ui';
 
 // Purchase orders raised for Sales orders (erp4us#660), optionally only the
@@ -37,9 +36,10 @@ import { Feedback, StatusLabel } from './ui';
     LucideChevronLeft,
     LucideChevronRight,
     LucideRefreshCw,
+    RecordCell,
+    RecordList,
     RouterLink,
     StatusLabel,
-    TableScroll,
   ],
   template: `
     <section class="card" aria-labelledby="order-purchase-list">
@@ -66,63 +66,36 @@ import { Feedback, StatusLabel } from './ui';
             }}
           </p>
         } @else {
-          <erp-table-scroll labelledBy="order-purchase-list">
-            <table
-              class="workspace-table"
-              aria-labelledby="order-purchase-list"
-            >
-              <thead>
-                <tr>
-                  <th scope="col">{{ t()('orderPurchaseListOrder') }}</th>
-                  <th scope="col">{{ t()('orderPurchaseListSupplier') }}</th>
-                  <th scope="col">{{ t()('orderPurchasingExpected') }}</th>
-                  <th scope="col" class="number">
-                    {{ t()('orderPurchasingTotal') }}
-                  </th>
-                  <th scope="col">{{ t()('salesOrderStatus') }}</th>
-                  <th scope="col">{{ t()('orderPurchaseListSalesOrder') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (order of list; track order.id) {
-                  <tr>
-                    <th scope="row">
-                      {{ order.number ?? t()('orderPurchasingDraft') }}
-                    </th>
-                    <td>
-                      {{ order.supplier.name }}
-                      <span class="code">{{ order.supplier.code }}</span>
-                    </td>
-                    <td>{{ date(order.expectedDate) }}</td>
-                    <td class="number">
-                      {{ order.currency }} {{ amount(order.total) }}
-                    </td>
-                    <td>
-                      <erp-status-label [tone]="tone(order)">{{
-                        t()(stateLabel(order))
-                      }}</erp-status-label>
-                      @if (order.overdue) {
-                        <erp-status-label tone="error">{{
-                          t()('orderPurchasingOverdue')
-                        }}</erp-status-label>
-                      }
-                    </td>
-                    <td>
-                      @if (salesScope(); as scope) {
-                        <a
-                          [routerLink]="[salesOrdersRoute, order.salesOrderId]"
-                          [queryParams]="scope"
-                          >{{ t()('orderPurchaseListOpenSalesOrder') }}</a
-                        >
-                      } @else {
-                        <code>{{ order.salesOrderId }}</code>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </erp-table-scroll>
+          <erp-record-list
+            [caption]="t()('orderPurchaseList')"
+            [hideCaption]="true"
+            [columns]="columns()"
+            [rows]="list"
+            [key]="orderKey"
+          >
+            <ng-template erpCell="state" let-order>
+              @let state = purchaseStatus(order.state);
+              <erp-status-label [tone]="state.tone">{{
+                t()(state.label)
+              }}</erp-status-label>
+              @if (order.overdue) {
+                <erp-status-label tone="error">{{
+                  t()('orderPurchasingOverdue')
+                }}</erp-status-label>
+              }
+            </ng-template>
+            <ng-template erpCell="sales" let-order>
+              @if (salesScope(); as scope) {
+                <a
+                  [routerLink]="[salesOrdersRoute, order.salesOrderId]"
+                  [queryParams]="scope"
+                  >{{ t()('orderPurchaseListOpenSalesOrder') }}</a
+                >
+              } @else {
+                <code>{{ order.salesOrderId }}</code>
+              }
+            </ng-template>
+          </erp-record-list>
         }
         @if (cursors().length || next()) {
           <div class="actions">
@@ -157,14 +130,6 @@ import { Feedback, StatusLabel } from './ui';
   styles: `
     .card {
       overflow-wrap: anywhere;
-    }
-    .number {
-      text-align: end;
-      white-space: nowrap;
-    }
-    .code {
-      color: var(--muted);
-      margin-inline-start: var(--space-2);
     }
     button[aria-pressed='true'] {
       border-color: var(--accent);
@@ -264,25 +229,40 @@ export class OrderPurchaseList {
     this.attempt.update((value) => value + 1);
   }
 
-  protected stateLabel(order: OrderPurchaseOrder): Message {
-    return orderStateLabels[order.state];
-  }
-
-  protected tone(order: OrderPurchaseOrder) {
-    return orderStateTone(order);
-  }
-
-  protected amount(value: string) {
-    return new Intl.NumberFormat(this.preferences.locale(), {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 3,
-    }).format(+value);
-  }
-
-  protected date(value: string) {
-    return new Intl.DateTimeFormat(this.preferences.locale(), {
-      dateStyle: 'medium',
-      timeZone: 'UTC',
-    }).format(new Date(`${value}T00:00:00Z`));
-  }
+  protected readonly purchaseStatus = (state: string) =>
+    status('purchaseOrder', state);
+  protected readonly orderKey = (order: OrderPurchaseOrder) => order.id;
+  private readonly format = inject(Values).format;
+  protected readonly columns = computed(
+    (): RecordColumn<OrderPurchaseOrder>[] => {
+      const t = this.t();
+      const format = this.format();
+      return [
+        {
+          key: 'number',
+          label: t('orderPurchaseListOrder'),
+          header: true,
+          value: (order) => order.number ?? t('orderPurchasingDraft'),
+        },
+        {
+          key: 'supplier',
+          label: t('orderPurchaseListSupplier'),
+          value: (order) => `${order.supplier.name} · ${order.supplier.code}`,
+        },
+        {
+          key: 'expected',
+          label: t('orderPurchasingExpected'),
+          value: (order) => format.date(order.expectedDate),
+        },
+        {
+          key: 'total',
+          label: t('orderPurchasingTotal'),
+          numeric: true,
+          value: (order) => format.money(order.total, order.currency),
+        },
+        { key: 'state', label: t('salesOrderStatus') },
+        { key: 'sales', label: t('orderPurchaseListSalesOrder') },
+      ];
+    },
+  );
 }

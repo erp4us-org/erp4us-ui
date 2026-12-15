@@ -33,6 +33,7 @@ import type { Message } from './messages';
 import type { PartnerReference } from './partner-api';
 import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
+import { status } from './values';
 import { ProductionExecution } from './production-execution';
 import { runPins } from './production-run-ref';
 import {
@@ -42,7 +43,6 @@ import {
   salesFilters,
   SalesHttpError,
   salesOrdersRoute,
-  salesStatusMessage,
   validSalesFilter,
   type SalesFilter,
   type SalesOrder as Order,
@@ -510,7 +510,7 @@ class SalesDirectoryHistory {
                               : 'neutral'
                         "
                       >
-                        {{ t()(salesStatusMessage(order.status)) }}
+                        {{ t()(salesStatus('salesOrder', order.status).label) }}
                       </erp-status-label>
                     </td>
                     @if (showActions()) {
@@ -778,7 +778,7 @@ export class SalesOrders {
     () => this.api.freshCredential() && this.api.canReadSales(),
   );
   protected readonly salesOrdersRoute = salesOrdersRoute;
-  protected readonly salesStatusMessage = salesStatusMessage;
+  protected readonly salesStatus = status;
   protected readonly isArticleId = isArticleId;
   protected readonly orderScope = computed(() =>
     recordScopeQuery(this.api.grant()),
