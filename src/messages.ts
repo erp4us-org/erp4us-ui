@@ -21,6 +21,7 @@ import {
 } from './purchase-directory-messages';
 import { quoteDe, quoteEn } from './quote-messages';
 import { aiModelsDe, aiModelsEn } from './workspace-models-messages';
+import { companyProfileDe, companyProfileEn } from './company-profile-messages';
 import { administrationDe, administrationEn } from './administration-messages';
 import {
   notificationsDe,
@@ -65,6 +66,7 @@ const en = {
   ...bomExplorerEn,
   ...stockRunEn,
   ...aiModelsEn,
+  ...companyProfileEn,
   ...administrationEn,
   ...notificationsEn,
   ...purchaseDirectoryEn,
@@ -1500,6 +1502,7 @@ const de: typeof en = {
   ...bomExplorerDe,
   ...stockRunDe,
   ...aiModelsDe,
+  ...companyProfileDe,
   ...administrationDe,
   ...notificationsDe,
   ...purchaseDirectoryDe,
