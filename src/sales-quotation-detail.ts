@@ -5,6 +5,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  type Type,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -33,7 +34,11 @@ import { ProcessStrip } from './process-strip';
 import { salesProcess } from './process-stages';
 import { RecordLayout } from './record-layout';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
-import { TaskNavigator, type WorkTask } from './task-navigator';
+import {
+  TaskNavigator,
+  type StepAction,
+  type WorkTask,
+} from './task-navigator';
 import { QuotationOfferForm } from './quotation-offer-form';
 import {
   recordLinkScope,
@@ -59,7 +64,7 @@ import {
 } from './sales-quotation-api';
 import { quotationValidity } from './sales-quotations';
 import { openPdfBlob } from './owner-pdf';
-import { Feedback, PageHeading, Section, StatusLabel } from './ui';
+import { Feedback, PageHeading, StatusLabel } from './ui';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
@@ -75,7 +80,6 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
     HlmLabelImports,
     LucideCheck,
     LucideFileText,
-    LucidePencil,
     LucideRefreshCw,
     LucideSend,
     LucideShoppingCart,
@@ -86,7 +90,6 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
     ReactiveFormsModule,
     RecordLayout,
     RouterLink,
-    Section,
     StatusLabel,
     RecordCell,
     RecordList,
@@ -126,7 +129,131 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
           [tasks]="tasks()"
           [current]="nextTask()"
           [expanded]="wide()"
-        />
+          (act)="onStep($event)"
+        >
+          @switch (pending()) {
+            @case ('issue') {
+              <form
+                class="grid max-w-xl gap-2"
+                [formGroup]="issueForm"
+                (ngSubmit)="issue(saved)"
+              >
+                <label hlmLabel for="quotation-valid-through">{{
+                  t()('quotationValidThrough')
+                }}</label>
+                <input
+                  hlmInput
+                  class="w-auto"
+                  id="quotation-valid-through"
+                  type="date"
+                  formControlName="validThrough"
+                  [min]="today()"
+                  aria-describedby="quotation-valid-through-help"
+                />
+                <small
+                  id="quotation-valid-through-help"
+                  class="text-muted-foreground"
+                  >{{ t()('quotationValidThroughHelp') }}</small
+                >
+                <p class="my-1">{{ t()('quotationIssueNote') }}</p>
+                <div class="flex flex-wrap gap-2">
+                  <button hlmBtn type="submit" [disabled]="busy()">
+                    <svg lucideSend aria-hidden="true"></svg
+                    >{{ t()('quotationIssueConfirm') }}
+                  </button>
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    type="button"
+                    (click)="pending.set(null)"
+                    [disabled]="busy()"
+                  >
+                    <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+                  </button>
+                </div>
+              </form>
+            }
+            @case ('accept') {
+              <p class="mt-0 mb-3">{{ t()('quotationAcceptNote') }}</p>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  hlmBtn
+                  type="button"
+                  (click)="decide(saved, 'accept')"
+                  [disabled]="busy()"
+                >
+                  <svg lucideCheck aria-hidden="true"></svg
+                  >{{ t()('quotationAcceptConfirm') }}
+                </button>
+                <button
+                  hlmBtn
+                  variant="ghost"
+                  type="button"
+                  (click)="pending.set(null)"
+                  [disabled]="busy()"
+                >
+                  <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+                </button>
+              </div>
+            }
+            @case ('decline') {
+              <p class="mt-0 mb-3">{{ t()('quotationDeclineNote') }}</p>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  hlmBtn
+                  type="button"
+                  (click)="decide(saved, 'decline')"
+                  [disabled]="busy()"
+                >
+                  <svg lucideX aria-hidden="true"></svg
+                  >{{ t()('quotationDeclineConfirm') }}
+                </button>
+                <button
+                  hlmBtn
+                  variant="ghost"
+                  type="button"
+                  (click)="pending.set(null)"
+                  [disabled]="busy()"
+                >
+                  {{ t()('cancel') }}
+                </button>
+              </div>
+            }
+            @case ('convert') {
+              <p class="mt-0 mb-3">{{ t()('quotationConvertNote') }}</p>
+              <label hlmLabel class="mb-3 grid justify-items-start gap-2">
+                {{ t()('quotationConvertDeliveryDate') }}
+                <input
+                  hlmInput
+                  class="w-auto"
+                  type="date"
+                  [formControl]="deliveryDate"
+                  [min]="today()"
+                />
+              </label>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  hlmBtn
+                  type="button"
+                  (click)="convert(saved)"
+                  [disabled]="busy()"
+                >
+                  <svg lucideShoppingCart aria-hidden="true"></svg
+                  >{{ t()('quotationConvertConfirm') }}
+                </button>
+                <button
+                  hlmBtn
+                  variant="ghost"
+                  type="button"
+                  (click)="pending.set(null)"
+                  [disabled]="busy()"
+                >
+                  <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+                </button>
+              </div>
+            }
+          }
+        </erp-task-navigator>
         <section
           class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
           id="quotation-offer"
@@ -282,271 +409,28 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
             (submitted)="update(saved, $event)"
             (cancelled)="editing.set(false)"
           />
-        } @else if (actions(); as allowed) {
-          @if (allowed.length) {
-            <erp-section id="quotation-next" [title]="t()('quotationNextStep')">
-              @switch (pending()) {
-                @case ('issue') {
-                  <form
-                    class="grid max-w-xl gap-2"
-                    [formGroup]="issueForm"
-                    (ngSubmit)="issue(saved)"
-                  >
-                    <label hlmLabel for="quotation-valid-through">{{
-                      t()('quotationValidThrough')
-                    }}</label>
-                    <input
-                      hlmInput
-                      class="w-auto"
-                      id="quotation-valid-through"
-                      type="date"
-                      formControlName="validThrough"
-                      [min]="today()"
-                      aria-describedby="quotation-valid-through-help"
-                    />
-                    <small
-                      id="quotation-valid-through-help"
-                      class="text-muted-foreground"
-                      >{{ t()('quotationValidThroughHelp') }}</small
-                    >
-                    <p class="my-1">{{ t()('quotationIssueNote') }}</p>
-                    <div class="flex flex-wrap gap-2">
-                      <button hlmBtn type="submit" [disabled]="busy()">
-                        <svg lucideSend aria-hidden="true"></svg
-                        >{{ t()('quotationIssueConfirm') }}
-                      </button>
-                      <button
-                        hlmBtn
-                        variant="ghost"
-                        type="button"
-                        (click)="pending.set(null)"
-                        [disabled]="busy()"
-                      >
-                        <svg lucideX aria-hidden="true"></svg
-                        >{{ t()('cancel') }}
-                      </button>
-                    </div>
-                  </form>
-                }
-                @case ('accept') {
-                  <p class="mt-0 mb-3">{{ t()('quotationAcceptNote') }}</p>
-                  <div class="flex flex-wrap gap-2">
-                    <button
-                      hlmBtn
-                      type="button"
-                      (click)="decide(saved, 'accept')"
-                      [disabled]="busy()"
-                    >
-                      <svg lucideCheck aria-hidden="true"></svg
-                      >{{ t()('quotationAcceptConfirm') }}
-                    </button>
-                    <button
-                      hlmBtn
-                      variant="ghost"
-                      type="button"
-                      (click)="pending.set(null)"
-                      [disabled]="busy()"
-                    >
-                      <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
-                    </button>
-                  </div>
-                }
-                @case ('decline') {
-                  <p class="mt-0 mb-3">{{ t()('quotationDeclineNote') }}</p>
-                  <div class="flex flex-wrap gap-2">
-                    <button
-                      hlmBtn
-                      type="button"
-                      (click)="decide(saved, 'decline')"
-                      [disabled]="busy()"
-                    >
-                      <svg lucideX aria-hidden="true"></svg
-                      >{{ t()('quotationDeclineConfirm') }}
-                    </button>
-                    <button
-                      hlmBtn
-                      variant="ghost"
-                      type="button"
-                      (click)="pending.set(null)"
-                      [disabled]="busy()"
-                    >
-                      {{ t()('cancel') }}
-                    </button>
-                  </div>
-                }
-                @case ('convert') {
-                  <p class="mt-0 mb-3">{{ t()('quotationConvertNote') }}</p>
-                  <label hlmLabel class="mb-3 grid justify-items-start gap-2">
-                    {{ t()('quotationConvertDeliveryDate') }}
-                    <input
-                      hlmInput
-                      class="w-auto"
-                      type="date"
-                      [formControl]="deliveryDate"
-                      [min]="today()"
-                    />
-                  </label>
-                  <div class="flex flex-wrap gap-2">
-                    <button
-                      hlmBtn
-                      type="button"
-                      (click)="convert(saved)"
-                      [disabled]="busy()"
-                    >
-                      <svg lucideShoppingCart aria-hidden="true"></svg
-                      >{{ t()('quotationConvertConfirm') }}
-                    </button>
-                    <button
-                      hlmBtn
-                      variant="ghost"
-                      type="button"
-                      (click)="pending.set(null)"
-                      [disabled]="busy()"
-                    >
-                      <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
-                    </button>
-                  </div>
-                }
-                @default {
-                  <div class="flex flex-wrap gap-2">
-                    @for (action of allowed; track action) {
-                      @switch (action) {
-                        @case ('edit') {
-                          <button
-                            hlmBtn
-                            variant="outline"
-                            type="button"
-                            (click)="startEdit()"
-                          >
-                            <svg lucidePencil aria-hidden="true"></svg
-                            >{{ t()('quotationEdit') }}
-                          </button>
-                        }
-                        @case ('issue') {
-                          <button
-                            hlmBtn
-                            type="button"
-                            (click)="pending.set('issue')"
-                          >
-                            <svg lucideSend aria-hidden="true"></svg
-                            >{{ t()('quotationIssue') }}
-                          </button>
-                        }
-                        @case ('accept') {
-                          <button
-                            hlmBtn
-                            type="button"
-                            (click)="pending.set('accept')"
-                          >
-                            <svg lucideCheck aria-hidden="true"></svg
-                            >{{ t()('quotationAccept') }}
-                          </button>
-                        }
-                        @case ('decline') {
-                          <button
-                            hlmBtn
-                            variant="outline"
-                            type="button"
-                            (click)="pending.set('decline')"
-                          >
-                            <svg lucideX aria-hidden="true"></svg
-                            >{{ t()('quotationDecline') }}
-                          </button>
-                        }
-                        @case ('convert') {
-                          <button
-                            hlmBtn
-                            type="button"
-                            (click)="pending.set('convert')"
-                          >
-                            <svg lucideShoppingCart aria-hidden="true"></svg
-                            >{{ t()('quotationConvert') }}
-                          </button>
-                        }
-                      }
-                    }
-                  </div>
-                }
-              }
-            </erp-section>
-          }
         }
 
-        <erp-section id="quotation-evidence" [title]="t()('quotationEvidence')">
+        <details class="text-sm [overflow-wrap:anywhere]">
+          <summary class="w-fit cursor-pointer text-muted-foreground">
+            {{ t()('technicalIds') }}
+          </summary>
           <dl
-            class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
+            class="mt-2 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-1 [&_dt]:text-muted-foreground"
           >
+            <dt>{{ t()('quotationId') }}</dt>
+            <dd>
+              <code>{{ saved.id }}</code>
+            </dd>
             <dt>{{ t()('quotationRevision') }}</dt>
             <dd>{{ saved.revision }}</dd>
-            <dt>{{ t()('quotationCreated') }}</dt>
-            <dd>
-              <time [attr.datetime]="saved.createdAt">{{
-                format().instant(saved.createdAt)
-              }}</time>
-            </dd>
             <dt>{{ t()('quotationUpdated') }}</dt>
             <dd>
               <time [attr.datetime]="saved.updatedAt">{{
                 format().instant(saved.updatedAt)
               }}</time>
             </dd>
-            @if (saved.issuance; as issued) {
-              <dt>{{ t()('quotationIssued') }}</dt>
-              <dd>
-                <time [attr.datetime]="issued.issuedAt">{{
-                  format().instant(issued.issuedAt)
-                }}</time>
-                · {{ t()('quotationRevision') }} {{ issued.revision }} ·
-                {{ actor(issued.issuedBy) }}
-              </dd>
-            }
-            @if (saved.decision; as decision) {
-              <dt>
-                {{
-                  t()(
-                    decision.outcome === 'accepted'
-                      ? 'quotationAcceptedAt'
-                      : 'quotationDeclinedAt'
-                  )
-                }}
-              </dt>
-              <dd>
-                <time [attr.datetime]="decision.decidedAt">{{
-                  format().instant(decision.decidedAt)
-                }}</time>
-                · {{ t()('quotationRevision') }} {{ decision.revision }} ·
-                {{ actor(decision.recordedBy) }}
-              </dd>
-            }
-            @if (saved.conversion; as conversion) {
-              <dt>{{ t()('quotationConvertedAt') }}</dt>
-              <dd>
-                <time [attr.datetime]="conversion.convertedAt">{{
-                  format().instant(conversion.convertedAt)
-                }}</time>
-                · {{ actor(conversion.convertedBy) }}
-                @if (canReadOrders()) {
-                  ·
-                  <a
-                    [routerLink]="[ordersRoute, conversion.orderId]"
-                    [queryParams]="scopeQuery()"
-                    >{{ t()('quotationOpenOrder') }}</a
-                  >
-                }
-              </dd>
-            }
           </dl>
-          <p class="mt-3 mb-0 text-muted-foreground">
-            {{ t()('quotationNoDelivery') }}
-          </p>
-        </erp-section>
-        <details class="text-sm [overflow-wrap:anywhere]">
-          <summary class="w-fit cursor-pointer text-muted-foreground">
-            {{ t()('quotationId') }}
-          </summary>
-          <p>
-            <code>{{ saved.id }}</code>
-          </p>
         </details>
         @if (canReadDocuments()) {
           <erp-business-documents
@@ -707,45 +591,67 @@ export class SalesQuotationDetail {
     if (!saved) return [];
     const issued = !!saved.issuance;
     const open = quotationOpen(saved, this.now());
+    const actions = this.pending() ? [] : this.actions();
+    const offer = (...ids: (typeof actions)[number][]) =>
+      ids.flatMap((id) => (actions.includes(id) ? [this.stepActions[id]] : []));
+    const decision = saved.decision;
     const tasks: WorkTask[] = [
       {
         id: 'offer',
         label: t('taskOffer'),
         icon: LucideFileText,
         fragment: 'quotation-offer',
-        state: issued ? 'done' : 'open',
+        state: 'done',
+        done: { at: saved.createdAt },
       },
       {
         id: 'issue',
         label: t('taskIssue'),
         icon: LucideSend,
-        fragment: issued ? 'quotation-evidence' : 'quotation-next',
         state: issued ? 'done' : 'open',
+        actions: offer('issue', 'edit'),
+        done: saved.issuance && {
+          at: saved.issuance.issuedAt,
+          by: this.actor(saved.issuance.issuedBy),
+        },
       },
       {
         id: 'decision',
         label: t('taskDecision'),
         icon: LucideUserCheck,
-        fragment:
-          saved.decision || !open ? 'quotation-evidence' : 'quotation-next',
-        state: saved.decision
+        state: decision
           ? 'done'
           : open
             ? 'open'
             : saved.status === 'expired'
               ? 'blocked'
               : 'unavailable',
+        actions: offer('accept', 'decline'),
+        done: decision && {
+          at: decision.decidedAt,
+          by: `${t(this.quotations[decision.outcome].label)} · ${this.actor(decision.recordedBy)}`,
+        },
       },
       {
         id: 'order',
         label: t('taskOrderDraft'),
         icon: LucideClipboardList,
-        fragment: saved.conversion ? 'quotation-evidence' : 'quotation-next',
+        ...(saved.conversion && this.canReadOrders() && this.scopeQuery()
+          ? {
+              route: [salesOrdersRoute, saved.conversion.orderId],
+              queryParams: this.scopeQuery(),
+            }
+          : {}),
         state: saved.conversion
           ? 'done'
           : saved.status === 'accepted'
             ? 'open'
             : 'unavailable',
+        actions: offer('convert'),
+        done: saved.conversion && {
+          at: saved.conversion.convertedAt,
+          by: this.actor(saved.conversion.convertedBy),
+        },
       },
     ];
     if (this.canReadDocuments())
@@ -758,6 +664,33 @@ export class SalesQuotationDetail {
       });
     return tasks;
   });
+  private readonly stepActions = (() => {
+    const t = this.t;
+    const make = (
+      id: 'edit' | NonNullable<Pending>,
+      label: Message,
+      icon: Type<unknown>,
+      primary = true,
+    ): StepAction => ({
+      id,
+      get label() {
+        return t()(label);
+      },
+      icon,
+      primary,
+    });
+    return {
+      edit: make('edit', 'quotationEdit', LucidePencil, false),
+      issue: make('issue', 'quotationIssue', LucideSend),
+      accept: make('accept', 'quotationAccept', LucideCheck),
+      decline: make('decline', 'quotationDecline', LucideX, false),
+      convert: make('convert', 'quotationConvert', LucideShoppingCart),
+    };
+  })();
+  protected onStep(id: string) {
+    if (id === 'edit') this.startEdit();
+    else this.pending.set(id as Pending);
+  }
   // The task list starts open beside the work and collapsed on phones.
   protected readonly wide = signal(
     typeof matchMedia === 'function'

@@ -1,28 +1,39 @@
-import { NgComponentOutlet } from '@angular/common';
+import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
   inject,
   input,
   linkedSignal,
+  output,
   type Type,
 } from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
 import {
   LucideCheck,
   LucideChevronDown,
-  LucideListChecks,
   LucideLock,
   LucideMinus,
 } from '@lucide/angular';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { Values } from './values';
 
 // Owner-backed state of one step for this record, as on the process bar.
 // `open` means the owner reports it as not done yet; absent means unknown.
 export type TaskState =
   'done' | 'open' | 'optional' | 'blocked' | 'unavailable';
+
+// A command the page runs when the step is the current one.
+export interface StepAction {
+  readonly id: string;
+  readonly label: string;
+  readonly icon: Type<unknown>;
+  // The step's main command is filled; alternatives are outlined.
+  readonly primary?: boolean;
+  readonly disabled?: boolean;
+}
 
 export interface WorkTask {
   readonly id: string;
@@ -34,6 +45,10 @@ export interface WorkTask {
   readonly route?: readonly string[];
   readonly queryParams?: Params;
   readonly state?: TaskState;
+  // Offered only at the current step; the page handles `(act)`.
+  readonly actions?: readonly StepAction[];
+  // Who recorded a done step and when (an owner instant, shown local).
+  readonly done?: { readonly at: string; readonly by?: string } | null;
 }
 
 const stateText: Record<TaskState, Message> = {
@@ -45,109 +60,165 @@ const stateText: Record<TaskState, Message> = {
 };
 
 /**
- * Vertical step navigator (erp4us#512), the upright sibling of
- * erp-process-strip: pages pass the steps and the current position. Icons
- * and badges carry the state the way the process bar does; the words stay
- * for screen readers, and only "optional" is also written out.
+ * Vertical bar = the detail process within one page: the work steps of this
+ * record (e.g. create, issue, customer decision, order draft) with icons,
+ * state and the current step's commands. The horizontal erp-process-strip is
+ * the coarse business flow around the record. Both are generic: pages pass
+ * steps and the current position. Pages with one work step show no bar.
+ * Content projected into the navigator is the current step's open panel
+ * (e.g. a confirmation form). On a phone it collapses to "Step 2 of 4: …".
  */
 @Component({
   selector: 'erp-task-navigator',
   imports: [
     LucideCheck,
     LucideChevronDown,
-    LucideListChecks,
     LucideLock,
     LucideMinus,
     HlmButtonImports,
     NgComponentOutlet,
+    NgTemplateOutlet,
     RouterLink,
   ],
   template: `
-    <nav [attr.aria-labelledby]="id() + '-heading'">
-      <button
-        hlmBtn
-        variant="ghost"
-        size="sm"
-        type="button"
-        class="-ms-2 font-semibold"
-        [attr.aria-expanded]="open()"
-        [attr.aria-controls]="id() + '-list'"
-        (click)="open.set(!open())"
-      >
-        <svg lucideListChecks aria-hidden="true"></svg>
-        <span [id]="id() + '-heading'">{{ label() }}</span>
-        <svg
-          lucideChevronDown
-          aria-hidden="true"
-          class="text-muted-foreground transition-transform"
-          [class.-rotate-90]="!open()"
-        ></svg>
-      </button>
-      <ol
-        role="list"
-        class="m-0 mt-1 grid list-none gap-2 p-0"
-        [id]="id() + '-list'"
-        [hidden]="!open()"
-      >
-        @for (task of tasks(); track task.id) {
-          @let here = task.id === current();
-          @let state = task.state;
-          <li
-            class="relative grid grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-2 not-first:before:absolute not-first:before:start-3.5 not-first:before:-top-2 not-first:before:h-2 not-first:before:border-s not-first:before:border-muted-foreground/40"
-          >
-            <span
-              aria-hidden="true"
-              class="relative z-1 grid size-7 place-items-center rounded-full border bg-card text-muted-foreground [&>svg:first-child]:size-4"
-              [class]="here ? here_ : state ? marks[state] : ''"
-            >
-              <ng-container *ngComponentOutlet="task.icon" />
-              @switch (state) {
-                @case ('done') {
-                  <svg lucideCheck [class]="badge"></svg>
-                }
-                @case ('blocked') {
-                  <svg lucideLock [class]="badge"></svg>
-                }
-                @case ('unavailable') {
-                  <svg lucideMinus [class]="badge"></svg>
-                }
-              }
-            </span>
-            <span class="min-w-0 text-sm" [class.font-semibold]="here">
-              @if (state !== 'unavailable' && (task.route || task.fragment)) {
-                <a
-                  [class.text-primary]="here"
-                  [routerLink]="task.route ?? []"
-                  [queryParams]="task.route ? task.queryParams : undefined"
-                  [queryParamsHandling]="task.route ? null : 'preserve'"
-                  [fragment]="task.fragment"
-                  [attr.aria-current]="here ? 'step' : null"
-                  (click)="reveal(task)"
-                  >{{ task.label }}</a
-                >
-              } @else {
-                <span
-                  class="text-muted-foreground"
-                  [attr.aria-current]="here ? 'step' : null"
-                  >{{ task.label }}</span
-                >
-              }
-              @if (state) {
-                <span
-                  [class]="
-                    state === 'optional'
-                      ? 'ms-1 text-xs text-muted-foreground'
-                      : 'sr-only'
-                  "
-                >
-                  {{ states()[state] }}</span
-                >
-              }
-            </span>
-          </li>
+    @if (tasks().length > 1) {
+      <nav [attr.aria-label]="label()">
+        <button
+          hlmBtn
+          variant="ghost"
+          size="sm"
+          type="button"
+          class="-ms-2 h-auto min-h-8 max-w-full justify-start text-start font-semibold whitespace-normal aria-expanded:bg-transparent @max-4xl:ms-0 @max-4xl:min-h-11 @max-4xl:w-full @max-4xl:justify-between @max-4xl:border @max-4xl:border-border @max-4xl:bg-card @max-4xl:text-base"
+          [attr.aria-expanded]="open()"
+          [attr.aria-controls]="id() + '-list'"
+          (click)="open.set(!open())"
+        >
+          <span [id]="id() + '-heading'">{{
+            open() ? label() : summary()
+          }}</span>
+          <span class="sr-only">{{ open() ? '' : ' · ' + label() }}</span>
+          <svg
+            lucideChevronDown
+            aria-hidden="true"
+            class="text-muted-foreground transition-transform"
+            [class.-rotate-90]="!open()"
+          ></svg>
+        </button>
+        @if (!open() && currentTask(); as task) {
+          <ng-container
+            *ngTemplateOutlet="work; context: { $implicit: task }"
+          />
         }
-      </ol>
-    </nav>
+        <ol
+          role="list"
+          class="m-0 mt-1 grid list-none gap-2 p-0"
+          [id]="id() + '-list'"
+          [hidden]="!open()"
+        >
+          @for (task of tasks(); track task.id) {
+            @let here = task.id === current();
+            @let state = task.state;
+            <li
+              class="relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-2 not-last:after:absolute not-last:after:start-3.5 not-last:after:top-7 not-last:after:-bottom-2 not-last:after:border-s not-last:after:border-muted-foreground/40"
+            >
+              <span
+                aria-hidden="true"
+                class="relative z-1 grid size-7 place-items-center rounded-full border bg-card text-muted-foreground [&>svg:first-child]:size-4"
+                [class]="here ? here_ : state ? marks[state] : ''"
+              >
+                <ng-container *ngComponentOutlet="task.icon" />
+                @switch (state) {
+                  @case ('done') {
+                    <svg lucideCheck [class]="badge"></svg>
+                  }
+                  @case ('blocked') {
+                    <svg lucideLock [class]="badge"></svg>
+                  }
+                  @case ('unavailable') {
+                    <svg lucideMinus [class]="badge"></svg>
+                  }
+                }
+              </span>
+              <div class="flex min-h-7 min-w-0 flex-col justify-center text-sm">
+                <span [class.font-semibold]="here">
+                  @if (
+                    state !== 'unavailable' && (task.route || task.fragment)
+                  ) {
+                    <a
+                      [class.text-primary]="here"
+                      [routerLink]="task.route ?? []"
+                      [queryParams]="task.route ? task.queryParams : undefined"
+                      [queryParamsHandling]="task.route ? null : 'preserve'"
+                      [fragment]="task.fragment"
+                      [attr.aria-current]="here ? 'step' : null"
+                      (click)="reveal(task)"
+                      >{{ task.label }}</a
+                    >
+                  } @else {
+                    <span
+                      [class.text-muted-foreground]="state === 'unavailable'"
+                      [attr.aria-current]="here ? 'step' : null"
+                      >{{ task.label }}</span
+                    >
+                  }
+                  @if (state) {
+                    <span
+                      [class]="
+                        state === 'optional'
+                          ? 'ms-1 text-xs font-normal text-muted-foreground'
+                          : 'sr-only'
+                      "
+                    >
+                      {{ states()[state] }}</span
+                    >
+                  }
+                </span>
+                @if (state === 'done' && task.done; as done) {
+                  <span class="text-xs text-muted-foreground">
+                    <time [attr.datetime]="done.at">{{
+                      format().instant(done.at)
+                    }}</time>
+                    @if (done.by) {
+                      · {{ done.by }}
+                    }
+                  </span>
+                }
+                @if (here && open()) {
+                  <ng-container
+                    *ngTemplateOutlet="work; context: { $implicit: task }"
+                  />
+                }
+              </div>
+            </li>
+          }
+        </ol>
+      </nav>
+    }
+    <ng-template #work let-task>
+      @if (task.actions?.length) {
+        <div class="mt-2 flex flex-wrap gap-2">
+          @for (action of task.actions; track action.id) {
+            <button
+              hlmBtn
+              size="sm"
+              type="button"
+              [variant]="action.primary ? 'default' : 'outline'"
+              [disabled]="action.disabled"
+              (click)="act.emit(action.id)"
+            >
+              <ng-container *ngComponentOutlet="action.icon" />{{
+                action.label
+              }}
+            </button>
+          }
+        </div>
+      }
+      <div
+        class="mt-2 min-w-0 text-sm empty:hidden [&_[data-slot=button]]:h-auto [&_[data-slot=button]]:min-h-8 [&_[data-slot=button]]:text-start [&_[data-slot=button]]:whitespace-normal"
+      >
+        <ng-content />
+      </div>
+    </ng-template>
   `,
 })
 export class TaskNavigator {
@@ -157,8 +228,24 @@ export class TaskNavigator {
   readonly current = input<string>();
   // Narrow layouts start collapsed; the button reopens the list.
   readonly expanded = input(true);
+  readonly act = output<string>();
   protected readonly open = linkedSignal(() => this.expanded());
   private readonly t = inject(Preferences).t;
+  protected readonly format = inject(Values).format;
+  protected readonly currentTask = computed(() =>
+    this.tasks().find((task) => task.id === this.current()),
+  );
+  // "Step 2 of 4: Issue", or the list's name where no step is current.
+  protected readonly summary = computed(() => {
+    const tasks = this.tasks();
+    const at = tasks.findIndex((task) => task.id === this.current());
+    return at < 0
+      ? this.label()
+      : this.t()('processStepOf')
+          .replace('{step}', `${at + 1}`)
+          .replace('{count}', `${tasks.length}`)
+          .replace('{label}', tasks[at].label);
+  });
 
   // The router does not scroll to fragments; move to the section and its
   // heading so keyboard users continue there.
