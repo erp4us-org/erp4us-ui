@@ -45,6 +45,7 @@ const notFoundProblem = {
   }),
 };
 const checkpointPath = `${receiptPath}/checkpoint`;
+const timingPath = `${receiptPath}/timing`;
 const checkpointRoute = `/receipt-checkpoints/${order}/${line}/${plan}/${purchase}/${plate}`;
 const checkpointBookmark = `${checkpointRoute}?tenant=${tenant}&organization=${org}`;
 const source = 'procurement.purchase-order.receipt-source.read';
@@ -108,6 +109,31 @@ function checkpoint(accepted: string, sequence: number) {
   };
 }
 
+// Inventory's booked receipts behind a checkpoint: the receiver attested
+// the first one, the later ones carry only their booking time.
+function timing(accepted: string, sequence: number) {
+  const receipts = Array.from({ length: sequence }, (_, index) => ({
+    receipt_id: id(80 + index),
+    sequence: index + 1,
+    pieces: index + 1 < sequence ? '1' : String(Math.max(1, +accepted - index)),
+    posted_at: `2026-11-2${index}T12:00:00Z`,
+    effective_accepted_at: index === 0 ? '2026-11-20T09:30:00Z' : null,
+    effective_time_source: index === 0 ? 'receiver_attested' : 'unknown',
+  }));
+  return {
+    checkpoint: checkpoint(accepted, sequence),
+    source: 'inventory_confirmed_purchase_receipts',
+    corrections: 'unsupported',
+    record_completeness: 'complete',
+    effective_time_completeness: !sequence
+      ? 'no_receipts'
+      : sequence > 1
+        ? 'incomplete'
+        : 'complete',
+    receipts,
+  };
+}
+
 const noStore = { 'Cache-Control': 'no-store' };
 const posted = (intent: Confirm, sequence: 1 | 2) => ({
   ...intent,
@@ -129,6 +155,14 @@ async function fixture(page: Page) {
       route.fulfill({
         headers: noStore,
         json: checkpoint(
+          state.current?.receipt_allocated_pieces ?? '0',
+          state.current?.through_receipt_sequence ?? 0,
+        ),
+      }),
+    getTiming: (route: Route) =>
+      route.fulfill({
+        headers: noStore,
+        json: timing(
           state.current?.receipt_allocated_pieces ?? '0',
           state.current?.through_receipt_sequence ?? 0,
         ),
@@ -253,19 +287,22 @@ async function fixture(page: Page) {
       endpoint === sourcePath ||
       endpoint === receiptPath ||
       endpoint === intentPath ||
-      endpoint === checkpointPath
+      endpoint === checkpointPath ||
+      endpoint === timingPath
     ) {
       expect(headers['x-erp4us-tenant']).toBe(tenant);
       expect(scope).toBe(org);
       expect(actor).not.toBe('buyer');
-      if (endpoint === checkpointPath) {
+      if (endpoint === checkpointPath || endpoint === timingPath) {
         expect(permissions[actor]).toEqual(
           expect.arrayContaining([source, read]),
         );
         expect(method).toBe('GET');
         expect(request.postData()).toBeNull();
         expect(new URL(request.url()).search).toBe('');
-        return state.getCheckpoint(route);
+        return endpoint === timingPath
+          ? state.getTiming(route)
+          : state.getCheckpoint(route);
       }
       if (endpoint === sourcePath) {
         expect(permissions[actor]).toContain(source);
@@ -417,7 +454,7 @@ test('fixture: a committed receipt opens a scoped read-only checkpoint through h
   await link.press('Enter');
   const main = page.getByRole('main');
   const accepted = main
-    .getByText('Committed accepted quantity', { exact: true })
+    .getByText('Received so far', { exact: true })
     .locator('+ dd');
   await expect(page).toHaveURL(checkpointBookmark);
   await expect(accepted).toHaveText('6 EA');
@@ -430,9 +467,10 @@ test('fixture: a committed receipt opens a scoped read-only checkpoint through h
   await expect(
     flow.getByRole('link', { name: 'Sales order', exact: true }),
   ).toHaveAttribute('href', new RegExp(`^/sales/orders/${order}\\?tenant=`));
+  // The receiver's attested time, not the time Inventory was read.
   await expect(main.locator('time')).toHaveAttribute(
     'datetime',
-    '2026-11-20T12:05:00Z',
+    '2026-11-20T09:30:00Z',
   );
   await expect(main).not.toContainText('Open on purchase line:');
   await expect(main).not.toContainText(id(80));
@@ -456,7 +494,7 @@ test('fixture: a committed receipt opens a scoped read-only checkpoint through h
   ).toEqual(
     Array.from({ length: 3 }, () => ({
       method: 'GET',
-      endpoint: checkpointPath,
+      endpoint: timingPath,
       scope: org,
     })),
   );
@@ -468,11 +506,11 @@ test('fixture: a committed receipt opens a scoped read-only checkpoint through h
   const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
   await help.press('Enter');
   const guide = page.getByRole('complementary', {
-    name: 'Gebuchter Wareneingangsstand',
+    name: 'Wareneingang',
   });
   await expect(guide).toContainText('sechs Stück');
   await expect(
-    guide.getByRole('heading', { name: 'Gebuchter Wareneingangsstand' }),
+    guide.getByRole('heading', { name: 'Wareneingang' }),
   ).toBeFocused();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
@@ -520,13 +558,13 @@ test('fixture: a direct receipt checkpoint distinguishes denial, absence, and in
     'Select the company and organization from the link',
   );
   const reads = () =>
-    api.calls.filter(({ endpoint }) => endpoint === checkpointPath);
+    api.calls.filter(({ endpoint }) => endpoint === timingPath);
   expect(reads()).toHaveLength(0);
 
-  api.state.getCheckpoint = (route) => route.fulfill({ status: 403 });
+  api.state.getTiming = (route) => route.fulfill({ status: 403 });
   await scope.selectOption('0');
   await expect(main).toContainText('Receiving access was denied');
-  const retry = main.getByRole('button', { name: 'Read checkpoint again' });
+  const retry = main.getByRole('button', { name: 'Check again' });
   const retryCheckpoint = async () => {
     const before = reads().length;
     await retry.click();
@@ -540,15 +578,20 @@ test('fixture: a direct receipt checkpoint distinguishes denial, absence, and in
       message: 'could not provide a complete checkpoint',
     },
     {
-      reply: { json: checkpoint('0', 2) },
+      reply: { json: timing('0', 2) },
       message: 'could not provide a complete checkpoint',
     },
     {
-      reply: { json: { ...checkpoint('6', 1), plan_id: id(999) } },
+      reply: {
+        json: {
+          ...timing('6', 1),
+          checkpoint: { ...checkpoint('6', 1), plan_id: id(999) },
+        },
+      },
       message: 'returned evidence for a different scope, plan, or line',
     },
   ]) {
-    api.state.getCheckpoint = (route) => route.fulfill(reply);
+    api.state.getTiming = (route) => route.fulfill(reply);
     await retryCheckpoint();
     await expect(retry).toBeVisible();
     await expect(main).toContainText(message);
@@ -557,24 +600,22 @@ test('fixture: a direct receipt checkpoint distinguishes denial, absence, and in
     ).toHaveCount(0);
     await expect(main.getByText('0 EA', { exact: true })).toHaveCount(0);
   }
-  api.state.getCheckpoint = (route) =>
-    route.fulfill({ json: checkpoint('0', 0) });
+  api.state.getTiming = (route) => route.fulfill({ json: timing('0', 0) });
   await retryCheckpoint();
   await expect(main.getByText('0 EA', { exact: true })).toBeVisible();
   let release = () => {};
   const delayed = new Promise<void>((resolve) => {
     release = resolve;
   });
-  api.state.getCheckpoint = async (route) => {
+  api.state.getTiming = async (route) => {
     await delayed;
-    await route.fulfill({ json: checkpoint('6', 1) }).catch(() => {});
+    await route.fulfill({ json: timing('6', 1) }).catch(() => {});
   };
   try {
     await retryCheckpoint();
     await Promise.all([
       page.waitForEvent('requestfailed', {
-        predicate: (request) =>
-          new URL(request.url()).pathname === checkpointPath,
+        predicate: (request) => new URL(request.url()).pathname === timingPath,
       }),
       scope.selectOption('1'),
     ]);
@@ -591,7 +632,7 @@ test('fixture: a direct receipt checkpoint distinguishes denial, absence, and in
   expect(reads()).toEqual(
     Array.from({ length: 7 }, () => ({
       method: 'GET',
-      endpoint: checkpointPath,
+      endpoint: timingPath,
       scope: org,
     })),
   );
