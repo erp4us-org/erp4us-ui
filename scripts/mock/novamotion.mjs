@@ -132,7 +132,7 @@ export const customer = {
   code: 'ATLAS',
   name: 'Atlas Handling Technologies GmbH',
 };
-const supplier = {
+export const supplier = {
   id: id(11),
   code: 'VECTOR',
   name: 'VectorDrive Components GmbH',
