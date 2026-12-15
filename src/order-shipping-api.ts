@@ -1,0 +1,317 @@
+import { readBoundedJson } from './bounded-json';
+import { readOwnerPdf } from './owner-pdf';
+
+// Shipping a confirmed Sales order from its reservations (erp4us#641,
+// Inventory 1.x / Sales 4.1.0): Inventory reports what can ship and records
+// the shipment; Sales shows shipped and open quantities and prints the
+// delivery note once it learned the shipment.
+export const orderShippingGrants = {
+  read: 'inventory.reservation.read',
+  ship: 'inventory.shipment.write',
+} as const;
+
+const idPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const isId = (value: unknown): value is string =>
+  typeof value === 'string' && idPattern.test(value);
+// Sales directory IDs are UUIDs without Inventory's lower-case rule.
+const isAnyId = (value: unknown): value is string =>
+  typeof value === 'string' && idPattern.test(value.toLowerCase());
+const object = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+const isInstant = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.length <= 40 &&
+  /^\d{4}-\d{2}-\d{2}T/.test(value) &&
+  !Number.isNaN(Date.parse(value));
+const isNote = (value: unknown): value is string =>
+  typeof value === 'string' && /^DN-\d{8}$/.test(value);
+
+/** Whole pieces in EA, as text; `positive` refuses zero. */
+function count(value: unknown, positive = false): string | null {
+  return object(value) &&
+    value['unit'] === 'EA' &&
+    typeof value['value'] === 'string' &&
+    (positive ? /^[1-9]\d{0,6}$/ : /^(?:0|[1-9]\d{0,6})$/).test(value['value'])
+    ? value['value']
+    : null;
+}
+
+function part(value: Record<string, unknown>) {
+  const { sku, product_revision: revision } = value;
+  return typeof sku === 'string' &&
+    /^[A-Z0-9-]{1,32}$/.test(sku) &&
+    (revision === null ||
+      (typeof revision === 'string' && /^[A-Za-z0-9._-]{1,32}$/.test(revision)))
+    ? { sku, revision: revision as string | null }
+    : null;
+}
+
+function decodeShipmentLine(value: unknown, inventory: boolean) {
+  if (!object(value) || !(inventory ? isId : isAnyId)(value['line_id']))
+    return null;
+  const key = part(value);
+  const quantity = count(value['quantity'], true);
+  const total = count(value['shipped_total'], true);
+  const ordered = inventory ? count(value['ordered'], true) : null;
+  if (
+    !key ||
+    quantity === null ||
+    total === null ||
+    +total < +quantity ||
+    (inventory && (ordered === null || +ordered < +total))
+  )
+    return null;
+  return { lineId: value['line_id'], ...key, quantity, total, ordered };
+}
+
+export type ShipmentLine = NonNullable<ReturnType<typeof decodeShipmentLine>>;
+export type Shipment = NonNullable<ReturnType<typeof decodeShipmentWith>>;
+
+function decodeShipmentWith(
+  value: unknown,
+  orderId: string,
+  inventory: boolean,
+) {
+  if (
+    !object(value) ||
+    !(inventory ? isId : isAnyId)(value['shipment_id']) ||
+    (inventory && value['sales_order_id'] !== orderId) ||
+    !isNote(value['delivery_note_number']) ||
+    !isInstant(value['shipped_at']) ||
+    !Array.isArray(value['lines']) ||
+    !value['lines'].length ||
+    value['lines'].length > 50
+  )
+    return null;
+  const lines = value['lines'].map((line) =>
+    decodeShipmentLine(line, inventory),
+  );
+  if (
+    lines.some((line) => !line) ||
+    new Set(lines.map((line) => line?.lineId)).size !== lines.length
+  )
+    return null;
+  return {
+    id: value['shipment_id'],
+    note: value['delivery_note_number'],
+    shippedAt: value['shipped_at'],
+    lines: lines as ShipmentLine[],
+  };
+}
+
+export const decodeShipment = (value: unknown, orderId: string) =>
+  decodeShipmentWith(value, orderId, true);
+
+const fulfillmentStates = ['not_shipped', 'partly_shipped', 'shipped'] as const;
+export type FulfillmentStatus = (typeof fulfillmentStates)[number];
+
+/** Sales' shipped and open quantities of a confirmed or cancelled order.
+ * `undefined` on the wire is "no fulfillment"; anything malformed fails the
+ * whole order read. */
+export function decodeFulfillment(value: unknown, lineIds: string[]) {
+  if (
+    !object(value) ||
+    !fulfillmentStates.includes(value['status'] as FulfillmentStatus) ||
+    !Array.isArray(value['lines']) ||
+    !value['lines'].length ||
+    value['lines'].length > 50 ||
+    !Array.isArray(value['shipments']) ||
+    value['shipments'].length > 100
+  )
+    return null;
+  const lines = value['lines'].map((line: unknown) => {
+    if (!object(line) || !isAnyId(line['line_id'])) return null;
+    const ordered = count(line['ordered'], true);
+    const shipped = count(line['shipped']);
+    const open = count(line['open']);
+    return ordered !== null &&
+      shipped !== null &&
+      open !== null &&
+      +shipped + +open <= +ordered
+      ? { lineId: line['line_id'], ordered, shipped, open }
+      : null;
+  });
+  const shipments = value['shipments'].map((shipment: unknown) =>
+    decodeShipmentWith(shipment, '', false),
+  );
+  const ids = lines.map((line) => line?.lineId);
+  if (
+    lines.some((line) => !line || !lineIds.includes(line.lineId)) ||
+    new Set(ids).size !== ids.length ||
+    shipments.some((shipment) => !shipment)
+  )
+    return null;
+  const status = value['status'] as FulfillmentStatus;
+  const decoded = lines as NonNullable<(typeof lines)[number]>[];
+  const anyShipped = decoded.some((line) => line.shipped !== '0');
+  const anyOpen = decoded.some((line) => line.open !== '0');
+  // The status must agree with the quantities it summarises.
+  if (
+    (status === 'not_shipped' && (anyShipped || shipments.length)) ||
+    (status === 'shipped' && (anyOpen || !shipments.length)) ||
+    (status === 'partly_shipped' && (!anyShipped || !shipments.length))
+  )
+    return null;
+  return { status, lines: decoded, shipments: shipments as Shipment[] };
+}
+export type Fulfillment = NonNullable<ReturnType<typeof decodeFulfillment>>;
+
+export function decodeOrderShipments(value: unknown, orderId: string) {
+  if (
+    !object(value) ||
+    value['sales_order_id'] !== orderId ||
+    !Array.isArray(value['lines']) ||
+    value['lines'].length > 200 ||
+    !Array.isArray(value['shipments']) ||
+    value['shipments'].length > 100
+  )
+    return null;
+  const lines = value['lines'].map((line: unknown) => {
+    if (!object(line) || !isId(line['line_id'])) return null;
+    const key = part(line);
+    const ordered = count(line['ordered']);
+    const shipped = count(line['shipped']);
+    const ready = count(line['ready']);
+    const outstanding = count(line['outstanding']);
+    return key &&
+      ordered !== null &&
+      shipped !== null &&
+      ready !== null &&
+      outstanding !== null &&
+      +shipped + +ready + +outstanding <= +ordered
+      ? {
+          lineId: line['line_id'],
+          ...key,
+          ordered,
+          shipped,
+          ready,
+          outstanding,
+        }
+      : null;
+  });
+  const shipments = value['shipments'].map((shipment: unknown) =>
+    decodeShipment(shipment, orderId),
+  );
+  const ids = lines.map((line) => line?.lineId);
+  if (
+    lines.some((line) => !line) ||
+    new Set(ids).size !== ids.length ||
+    shipments.some((shipment) => !shipment)
+  )
+    return null;
+  return {
+    lines: lines as NonNullable<(typeof lines)[number]>[],
+    shipments: shipments as Shipment[],
+  };
+}
+export type OrderShipments = NonNullable<
+  ReturnType<typeof decodeOrderShipments>
+>;
+export type ShippableLine = OrderShipments['lines'][number];
+
+export type ShippingRead =
+  | { kind: 'ok'; value: OrderShipments }
+  | { kind: 'denied' | 'missing' | 'unavailable' };
+export type ShippingWrite =
+  | { kind: 'ok'; value: Shipment }
+  | {
+      kind: 'denied' | 'missing' | 'conflict' | 'invalid' | 'unknown';
+    };
+
+const shipmentsPath = (orderId: string) =>
+  `/v1/inventory/sales-orders/${encodeURIComponent(orderId)}/shipments`;
+
+export async function readOrderShipments(
+  orderId: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<ShippingRead> {
+  try {
+    const response = await fetch(shipmentsPath(orderId), {
+      headers: { ...headers, Accept: 'application/json' },
+      signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+      cache: 'no-store',
+      redirect: 'error',
+    });
+    if (response.status === 401 || response.status === 403)
+      return { kind: 'denied' };
+    if (response.status === 404) return { kind: 'missing' };
+    if (!response.ok) return { kind: 'unavailable' };
+    const value = decodeOrderShipments(
+      await readBoundedJson(response, 512 * 1024),
+      orderId,
+    );
+    return value ? { kind: 'ok', value } : { kind: 'unavailable' };
+  } catch {
+    return { kind: 'unavailable' };
+  }
+}
+
+/** Ship the given quantities. The command ID is also the shipment ID: a
+ * repeat after a lost answer returns the recorded shipment. */
+export async function shipOrder(
+  orderId: string,
+  commandId: string,
+  lines: { lineId: string; quantity: string }[],
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<ShippingWrite> {
+  try {
+    const response = await fetch(shipmentsPath(orderId), {
+      method: 'POST',
+      headers: {
+        ...headers,
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        command_id: commandId,
+        lines: lines.map((line) => ({
+          line_id: line.lineId,
+          quantity: { value: line.quantity, unit: 'EA' },
+        })),
+      }),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+      cache: 'no-store',
+      redirect: 'error',
+    });
+    if (response.status === 401 || response.status === 403)
+      return { kind: 'denied' };
+    if (response.status === 404) return { kind: 'missing' };
+    if (response.status === 409) return { kind: 'conflict' };
+    if (response.status === 400 || response.status === 422)
+      return { kind: 'invalid' };
+    if (response.status !== 200 && response.status !== 201)
+      return { kind: 'unknown' };
+    const shipment = decodeShipment(
+      await readBoundedJson(response, 256 * 1024),
+      orderId,
+    );
+    // Only the shipment this command recorded, with exactly the sent lines.
+    const sent = new Map(lines.map((line) => [line.lineId, line.quantity]));
+    return shipment &&
+      shipment.id === commandId &&
+      shipment.lines.length === sent.size &&
+      shipment.lines.every((line) => sent.get(line.lineId) === line.quantity)
+      ? { kind: 'ok', value: shipment }
+      : { kind: 'unknown' };
+  } catch {
+    return { kind: 'unknown' };
+  }
+}
+
+/** The delivery note Sales prints for one shipment; 404 until Sales has
+ * learned the shipment from Inventory. */
+export function readDeliveryNote(
+  orderId: string,
+  shipmentId: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return readOwnerPdf(
+    `/v1/sales/orders/${encodeURIComponent(orderId)}/shipments/${encodeURIComponent(shipmentId)}/delivery-note`,
+    headers,
+    signal,
+  );
+}

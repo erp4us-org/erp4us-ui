@@ -44,6 +44,7 @@ import {
   orderPurchasingDe,
   orderPurchasingEn,
 } from './order-purchasing-messages';
+import { orderShippingDe, orderShippingEn } from './order-shipping-messages';
 import { logsV2De, logsV2En } from './diagnostic-logs-v2-messages';
 import { runtimeV2De, runtimeV2En } from './runtime-v2-messages';
 import { stockCountDe, stockCountEn } from './stock-count-messages';
@@ -72,6 +73,7 @@ const en = {
   ...measuredEn,
   ...salesOrderEn,
   ...orderPurchasingEn,
+  ...orderShippingEn,
   ...logsV2En,
   ...runtimeV2En,
   ...stockCountEn,
@@ -1512,6 +1514,7 @@ const de: typeof en = {
   ...measuredDe,
   ...salesOrderDe,
   ...orderPurchasingDe,
+  ...orderShippingDe,
   ...logsV2De,
   ...runtimeV2De,
   ...stockCountDe,
