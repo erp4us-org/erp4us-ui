@@ -10,6 +10,7 @@ import {
 } from './support/workspace-preferences';
 import { scope } from './walkthrough/fixture';
 import { fixtureAuthorizationRedirect } from './support/fixture-provider';
+import { enterWorkspaceGoal } from './support/workspace-search';
 
 const origin = 'http://127.0.0.1:14200';
 const issuer = 'https://127.0.0.1:19443/realms/erp4us-execution';
@@ -260,28 +261,21 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
   await signIn();
   await expect(scopeSelect).toBeVisible();
   await setWorkspaceLanguage(page, 'de');
-  const goal = page.locator('#workspace-goal');
-  const example = page.getByRole('button', {
-    name: 'Zeige gespeicherten Fertigungslauf',
-  });
-  await goal.focus();
-  await example.press('Enter');
-  await expect(goal).toBeFocused();
   const beforeLookup = reads.length;
-  await goal.fill(
+  await enterWorkspaceGoal(
+    page,
     `Zeige gespeicherten Fertigungslauf ${order} ${line} ${sku}/B`,
   );
-  await goal.press('Enter');
   await expect(
     page.getByText(/Eine Fertigungslauf-ID allein reicht/),
   ).toBeVisible();
   expect(reads).toHaveLength(beforeLookup);
 
   fixture.releaseStatus = fixture.completionStatus = 200;
-  await goal.fill(
+  await enterWorkspaceGoal(
+    page,
     `Zeige gespeicherten Fertigungslauf ${order} ${line} ${sku}/A`,
   );
-  await goal.press('Enter');
   await expect(page).toHaveURL(lookup);
   await setWorkspaceLanguage(page, 'en');
   await expect(actuals).toBeVisible();
@@ -501,7 +495,6 @@ test('Workspace reopens the Automation run with only scoped Manufacturing read a
   fixture.releaseStatus = 200;
   const releasePath = `${runOwner}/release`;
   const completionPath = `${runOwner}/completion`;
-  const goal = page.locator('#workspace-goal');
   const scopeSelect = page.getByLabel('Company and organization');
   const instructions = page.getByRole('region', {
     name: `Released instructions · ${automationSku}/A`,
@@ -514,10 +507,10 @@ test('Workspace reopens the Automation run with only scoped Manufacturing read a
   await page.goto(`${origin}/local-access`);
   await signIn();
   await expect(scopeSelect).toBeVisible();
-  await goal.fill(
+  await enterWorkspaceGoal(
+    page,
     `Show saved production run ${order} ${line} ${automationSku}/A`,
   );
-  await goal.press('Enter');
   await expect(page).toHaveURL(`${origin}${automationLookup}`);
   await expect(instructions.locator('dd')).toHaveText([
     run,
@@ -583,10 +576,10 @@ test('Workspace reopens the Automation run with only scoped Manufacturing read a
   await expect(
     page.getByText(/Select the company and organization from the link/),
   ).toBeVisible();
-  await goal.fill(
+  await enterWorkspaceGoal(
+    page,
     `Show saved production run ${order} ${line} ${automationSku}/A`,
   );
-  await goal.press('Enter');
   await expect(page).toHaveURL(
     `${origin}${automationLookup.replace(automationScope.organization_id, otherOrg)}`,
   );
@@ -599,10 +592,10 @@ test('Workspace reopens the Automation run with only scoped Manufacturing read a
   await scopeSelect.selectOption('0');
   await page.setViewportSize({ width: 390, height: 844 });
   await setWorkspaceLanguage(page, 'de');
-  await goal.fill(
+  await enterWorkspaceGoal(
+    page,
     `Zeige gespeicherten Fertigungslauf ${order} ${line} ${automationSku}/A`,
   );
-  await goal.press('Enter');
   await expect(page).toHaveURL(`${origin}${automationLookup}`);
   await expect(
     page.getByRole('region', { name: 'Akzeptierte Istmengen' }),

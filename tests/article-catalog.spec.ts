@@ -357,13 +357,15 @@ for (const viewport of [
     await expect(
       main.getByText('Article name saved and read back.'),
     ).toBeVisible();
-    // The detail rereads its management after the save as well.
+    // The save is read back next; other sections may reread on their own.
+    const rename = `POST /v1/articles/${motor.id}/rename`;
+    expect(calls.filter((call) => call === rename)).toHaveLength(1);
     expect(
-      calls.filter((call) => !call.endsWith('/management')).slice(-2),
-    ).toEqual([
-      `POST /v1/articles/${motor.id}/rename`,
-      `GET /v1/articles/${motor.id}`,
-    ]);
+      calls
+        .slice(calls.indexOf(rename))
+        .filter((call) => !call.endsWith('/management'))
+        .slice(0, 2),
+    ).toEqual([rename, `GET /v1/articles/${motor.id}`]);
 
     await scope.selectOption({ label: 'NovaMotion / Service West' });
     await expect(page).toHaveURL(href!);

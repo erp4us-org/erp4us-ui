@@ -476,7 +476,8 @@ test('Products search uses the exact name in the selected scope', async ({
     'Copy the Article ID from the details page',
   );
   await expect(guide).toContainText('The purchasing unit');
-  expect(detailReads).toBe(1);
+  // The detail and its commercial section each read the article once.
+  await expect.poll(() => detailReads).toBe(2);
 });
 
 test('real API: global and Products Article search and exact-ID continuation', async ({

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { forgetWorkspaceSignIn } from './support/preview-browser';
 import { recordReturnTarget } from '../src/record-links';
 import { decodeDispatch, decodeSavedDispatch } from '../src/sales-dispatch-api';
 import {
@@ -470,6 +471,8 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
   ]) {
     if (denied === bookmark) fixture.permissions = [];
     const before = reads.length;
+    // A reload in a signed-in tab would first try a silent provider sign-in.
+    await forgetWorkspaceSignIn(page);
     await page.goto(`${origin}${denied}`);
     await openWorkspaceAccess(page);
     await signIn();
