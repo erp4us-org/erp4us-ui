@@ -44,6 +44,7 @@ import {
   readSalesOrderPdf,
   salesStatusMessage,
   type SalesOrderKind,
+  priceBasis,
 } from './sales-api';
 import { openPdfBlob } from './owner-pdf';
 import { SalesOrderActions, type ActionOrder } from './sales-order-actions';
@@ -228,7 +229,8 @@ type ReadResult =
               <dt>{{ t()('salesUnitPrice') }}</dt>
               <dd>
                 {{ saved.currency }}
-                {{ unitPriceFormat().format(+line.unit_price) }}
+                {{ unitPriceFormat().format(+line.unit_price)
+                }}{{ priceBasis(line.price_per) }}
               </dd>
               @if (line.discount_percent; as discount) {
                 <dt>{{ t()('quotationLineDiscount') }}</dt>
@@ -285,7 +287,8 @@ type ReadResult =
                     </td>
                     <td class="number">
                       {{ saved.currency }}
-                      {{ unitPriceFormat().format(+line.unit_price) }}
+                      {{ unitPriceFormat().format(+line.unit_price)
+                      }}{{ priceBasis(line.price_per) }}
                     </td>
                     <td class="number">
                       {{
@@ -454,6 +457,7 @@ export class SalesOrderDetail {
   protected readonly piecesFormat = computed(
     () => new Intl.NumberFormat(this.preferences.locale()),
   );
+  protected readonly priceBasis = priceBasis;
   // The Sales wire format bounds values to ten euro digits plus two cents
   // digits. Formatting back to cents preserves every supported amount.
   // Exact unit prices keep up to six decimals (erp4us#648).

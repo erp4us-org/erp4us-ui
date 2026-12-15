@@ -15,16 +15,23 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { LucidePlus, LucideSave, LucideTrash2, LucideX } from '@lucide/angular';
+import {
+  LucidePackagePlus,
+  LucidePlus,
+  LucideSave,
+  LucideTrash2,
+  LucideX,
+} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import type { PartnerReference } from './partner-api';
 import { Preferences } from './preferences';
 import { SalesCustomerSearch } from './sales-customer-search';
-import { fetchSalesJson } from './sales-api';
+import { fetchSalesJson, priceBasis } from './sales-api';
 import {
   canonicalPercent,
   canonicalUnitPrice,
+  findSellableArticle,
   isQuotationPieces,
   isQuotationRevision,
   isQuotationSku,
@@ -38,10 +45,21 @@ import { Feedback } from './ui';
 
 interface Product {
   sku: string;
+  // Empty for a Master Data article sold without a product revision.
   revision: string;
   name: string;
   price_eur: string | null;
+  // The price basis in EA when it is not 1 (e.g. "100").
+  per?: string;
 }
+
+type ArticleStatus =
+  | 'quotationArticleAdded'
+  | 'quotationArticleMissing'
+  | 'quotationArticleUnpriced'
+  | 'quotationArticleInvalid'
+  | 'quotationArticleDenied'
+  | 'quotationArticleUnavailable';
 
 type LineForm = FormGroup<{
   product: FormControl<string>;
@@ -75,6 +93,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
   selector: 'erp-quotation-offer-form',
   imports: [
     Feedback,
+    LucidePackagePlus,
     LucidePlus,
     LucideSave,
     LucideTrash2,
@@ -111,7 +130,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
                   {{ item.sku }} · {{ item.name
                   }}{{ item.revision ? ' (' + item.revision + ')' : '' }}
                   @if (item.price_eur) {
-                    · EUR {{ item.price_eur }}
+                    · EUR {{ item.price_eur }}{{ priceBasis(item.per ?? '1') }}
                   }
                 </option>
               }
@@ -192,6 +211,39 @@ const lineForm = (line?: QuotationLine): LineForm =>
           t()('quotationLineLimit')
         }}</small>
       }
+      <fieldset class="article">
+        <legend>{{ t()('quotationArticleHeading') }}</legend>
+        <small [id]="headingId() + '-article-help'">{{
+          t()('quotationArticleHelp')
+        }}</small>
+        <label [for]="headingId() + '-article-sku'">{{
+          t()('quotationArticleSku')
+        }}</label>
+        <input
+          [id]="headingId() + '-article-sku'"
+          [formControl]="articleSku"
+          autocomplete="off"
+          spellcheck="false"
+          [attr.aria-describedby]="headingId() + '-article-help'"
+          (keydown.enter)="$event.preventDefault(); addArticle()"
+        />
+        <div class="actions">
+          <button
+            type="button"
+            (click)="addArticle()"
+            [disabled]="busy() || looking() || lines.length >= maxLines"
+          >
+            <svg lucidePackagePlus aria-hidden="true"></svg
+            >{{ t()('quotationArticleAdd') }}
+          </button>
+        </div>
+        <erp-feedback
+          [tone]="
+            articleStatus() === 'quotationArticleAdded' ? 'success' : 'error'
+          "
+          [message]="articleStatus() ? t()(articleStatus()!) : ''"
+        />
+      </fieldset>
       <label [for]="headingId() + '-document-discount'">{{
         t()('quotationDocumentDiscountInput')
       }}</label>
@@ -262,9 +314,16 @@ export class QuotationOfferForm {
     'id' | 'code' | 'name'
   > | null>(null);
   protected readonly products = signal<Product[]>([]);
+  // Master Data articles the actor added by SKU in this form.
+  private readonly articles = signal<Product[]>([]);
+  protected readonly articleSku = new FormControl('', { nonNullable: true });
+  protected readonly looking = signal(false);
+  protected readonly articleStatus = signal<ArticleStatus | null>(null);
+  protected readonly priceBasis = priceBasis;
+  private articleLookup: AbortController | null = null;
   // Saved lines stay selectable even when the catalog no longer lists them.
   protected readonly options = computed(() => {
-    const catalog = this.products();
+    const catalog = [...this.products(), ...this.articles()];
     const known = new Set(
       catalog.map((item) => `${item.sku}@${item.revision}`),
     );
@@ -300,7 +359,11 @@ export class QuotationOfferForm {
         this.lines.clear();
         for (const line of offer?.lines ?? [undefined])
           this.lines.push(lineForm(line));
-        this.saved.set(offer?.lines.map((line) => line.unit_price) ?? []);
+        this.saved.set(
+          offer?.lines.map(
+            (line) => line.unit_price + priceBasis(line.price_per),
+          ) ?? [],
+        );
         this.form.controls.discount.reset(offer?.discount?.percent ?? '');
       });
     });
@@ -327,6 +390,65 @@ export class QuotationOfferForm {
       );
     });
     this.form.valueChanges.subscribe(() => this.local.set(null));
+  }
+
+  // Finds a Master Data article by its exact SKU and adds it as a line
+  // without a product revision; Sales prices it from Master Data.
+  protected async addArticle() {
+    const sku = this.articleSku.value.trim();
+    this.articleStatus.set(null);
+    if (!sku) {
+      this.articleStatus.set('quotationArticleInvalid');
+      return;
+    }
+    this.articleLookup?.abort();
+    const controller = new AbortController();
+    this.articleLookup = controller;
+    this.looking.set(true);
+    const found = await findSellableArticle(
+      sku,
+      this.api.requestHeaders(),
+      controller.signal,
+    );
+    if (controller.signal.aborted) return;
+    this.looking.set(false);
+    if (found.kind !== 'found') {
+      this.articleStatus.set(
+        (
+          {
+            invalid: 'quotationArticleInvalid',
+            missing: 'quotationArticleMissing',
+            unpriced: 'quotationArticleUnpriced',
+            denied: 'quotationArticleDenied',
+            unavailable: 'quotationArticleUnavailable',
+          } as const
+        )[found.kind],
+      );
+      return;
+    }
+    const { article } = found;
+    this.articles.update((items) => [
+      ...items.filter((item) => item.sku !== article.sku),
+      {
+        sku: article.sku,
+        revision: '',
+        name: article.name,
+        price_eur: article.price,
+        per: article.per,
+      },
+    ]);
+    const value = `${article.sku}@`;
+    const empty = this.lines.controls.find(
+      (line) => line.controls.product.value === '',
+    );
+    if (empty) empty.controls.product.setValue(value);
+    else if (this.lines.length < maxQuotationLines) {
+      const line = lineForm();
+      line.controls.product.setValue(value);
+      this.lines.push(line);
+    }
+    this.articleSku.reset('');
+    this.articleStatus.set('quotationArticleAdded');
   }
 
   protected savedPrice(index: number) {
