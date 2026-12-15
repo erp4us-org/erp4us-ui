@@ -560,3 +560,83 @@ export async function recordMeasuredCompletion(
   }
   return { kind: 'unknown' };
 }
+
+export type ReleaseWrite =
+  | { kind: 'ok'; value: MeasuredDefinition }
+  | {
+      kind: 'conflict' | 'rejected' | 'denied' | 'unverified' | 'unknown';
+    };
+
+/** Releases an immutable definition; the same contents replay safely. */
+export async function releaseMeasuredDefinition(
+  sku: string,
+  revision: string,
+  inputs: { sku: string; revision: string | null }[],
+  residues: string[],
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<ReleaseWrite> {
+  if (
+    !measuredSku.test(sku) ||
+    !measuredRevision.test(revision) ||
+    inputs.length < 1 ||
+    inputs.length > 16 ||
+    residues.length > 8
+  )
+    return { kind: 'rejected' };
+  try {
+    const response = await fetch(definitionPath(sku, revision), {
+      method: 'PUT',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ inputs, stockable_residues: residues }),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
+      cache: 'no-store',
+      credentials: 'omit',
+      redirect: 'error',
+    });
+    if (response.status === 200 || response.status === 201) {
+      const definition = decodeMeasuredDefinition(
+        await readBoundedJson(response, 64 * 1024),
+        sku,
+        revision,
+      );
+      // The owner must pin exactly the requested inputs and residues.
+      const pinned = (role: MaterialRole) =>
+        definition?.materials
+          .filter((pin) => pin.role === role)
+          .map((pin) => `${pin.sku}|${pin.revision ?? ''}`)
+          .sort()
+          .join(',');
+      return definition &&
+        pinned('input') ===
+          inputs
+            .map((item) => `${item.sku}|${item.revision ?? ''}`)
+            .sort()
+            .join(',') &&
+        pinned('stockable_residue') ===
+          residues
+            .map((residue) => `${residue}|`)
+            .sort()
+            .join(',')
+        ? { kind: 'ok', value: definition }
+        : { kind: 'unverified' };
+    }
+    await response.body?.cancel();
+    switch (response.status) {
+      case 409:
+        return { kind: 'conflict' };
+      case 400:
+      case 404:
+      case 413:
+      case 415:
+      case 422:
+        return { kind: 'rejected' };
+      case 401:
+      case 403:
+        return { kind: 'denied' };
+    }
+  } catch {
+    // Unknown: retry the same revision and body.
+  }
+  return { kind: 'unknown' };
+}

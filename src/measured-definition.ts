@@ -34,6 +34,7 @@ import {
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { TableScroll } from './table-scroll';
+import { MeasuredRelease } from './measured-release';
 import { MeasuredRun } from './measured-run';
 import { Feedback } from './ui';
 
@@ -63,6 +64,7 @@ const roles = {
     LucideCalculator,
     LucideSave,
     LucideSearch,
+    MeasuredRelease,
     MeasuredRun,
     ReactiveFormsModule,
     TableScroll,
@@ -102,6 +104,13 @@ const roles = {
         [tone]="tone(definitionMessage())"
         [message]="text(definitionMessage())"
       />
+      @if (releaseKey(); as key) {
+        <erp-measured-release
+          [sku]="key.sku"
+          [revision]="key.revision"
+          (released)="released($event)"
+        />
+      }
       @if (definition(); as found) {
         <erp-table-scroll labelledBy="measured-materials">
           <table class="workspace-table measured">
@@ -259,6 +268,16 @@ export class MeasuredDefinitionPanel {
       this.previewMessage() === 'measuredPreviewLoading' ||
       this.yieldMessage() === 'measuredYieldSaving',
   );
+  private readonly readKey = signal<{ sku: string; revision: string } | null>(
+    null,
+  );
+  // Release is offered only for a key the owner reported as absent.
+  protected readonly releaseKey = computed(() =>
+    this.definitionMessage() === 'measuredMissing' &&
+    (this.api.grant()?.permissions.includes(measuredReleaseGrant) ?? false)
+      ? this.readKey()
+      : null,
+  );
   // Offered only after the owner reported no yield, for exactly one input.
   protected readonly canSetYield = computed(
     () =>
@@ -280,6 +299,9 @@ export class MeasuredDefinitionPanel {
       this.requirement.set(null);
       this.previewMessage.set(null);
       this.yieldMessage.set(null);
+      this.readKey.set(null);
+      if (this.definitionMessage() !== 'measuredLoading')
+        this.definitionMessage.set(null);
     });
     this.target.valueChanges
       .pipe(takeUntilDestroyed())
@@ -315,6 +337,7 @@ export class MeasuredDefinitionPanel {
       return;
     }
     const signal = this.lifetime.signal;
+    this.readKey.set({ sku, revision });
     this.definitionMessage.set('measuredLoading');
     const result = await readMeasuredDefinition(
       sku,
@@ -330,6 +353,11 @@ export class MeasuredDefinitionPanel {
       this.definition.set(null);
       this.definitionMessage.set(failures[result.kind]);
     }
+  }
+
+  protected released(definition: MeasuredDefinition) {
+    this.definitionMessage.set(null);
+    this.definition.set(definition);
   }
 
   protected async preview() {
