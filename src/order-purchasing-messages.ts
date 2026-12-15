@@ -83,6 +83,37 @@ export const orderPurchasingEn = {
     'Enter a reason of at most 500 characters without line breaks.',
   orderPurchasingStale:
     'The purchase order changed in the meantime. The list was read again.',
+  orderPurchasingPartlyReceived: 'Partly received',
+  orderPurchasingReceived: 'Received',
+  orderPurchasingReceivedOf: 'received {received} of {ordered} EA',
+  orderPurchasingOpenOf: '{open} of {ordered} EA open; received now (EA)',
+  orderPurchasingConfirm: 'Supplier confirmation',
+  orderPurchasingConfirmHelp:
+    'Record the delivery date the supplier confirmed for the whole order. A later confirmation replaces this one; the order is overdue once the date has passed.',
+  orderPurchasingConfirmedDate: 'Confirmed delivery date',
+  orderPurchasingSupplierReference: 'Supplier reference',
+  orderPurchasingConfirmSave: 'Save supplier confirmation',
+  orderPurchasingConfirmInvalid:
+    'Enter a date and a supplier reference of at most 64 characters without line breaks.',
+  orderPurchasingReceive: 'Receive goods',
+  orderPurchasingReceiveHelp:
+    'Enter what arrived per line. Inventory adds it to stock and gives it to waiting orders, earliest delivery date first.',
+  orderPurchasingReceiveSave: 'Book goods receipt',
+  orderPurchasingReceiveInvalid:
+    'Enter whole pieces from 1 up to the open quantity for at least one line.',
+  orderPurchasingReceiveTooMuch:
+    'Inventory did not accept the receipt: more than is open, or a line not on the order.',
+  orderPurchasingReceiveUnknown:
+    'Inventory did not confirm the receipt. Book it again; the same receipt is not booked twice.',
+  orderPurchasingNotInInventory:
+    'Inventory does not know this purchase order yet. Try again in a moment.',
+  orderPurchasingNothingOpen: 'Nothing is open on this purchase order.',
+  orderPurchasingReceiptBooked: 'Goods receipt booked',
+  orderPurchasingServed: 'These orders received the goods:',
+  orderPurchasingServedOrder: 'Open Sales order',
+  orderPurchasingServedNone:
+    'No waiting order needed these goods; they are in stock.',
+  orderPurchasingDeliveryDate: 'delivery date',
 };
 
 export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
@@ -171,4 +202,36 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
       'Gib einen Grund mit höchstens 500 Zeichen ohne Zeilenumbruch ein.',
     orderPurchasingStale:
       'Die Bestellung wurde inzwischen geändert. Die Liste wurde neu gelesen.',
+    orderPurchasingPartlyReceived: 'Teilweise eingegangen',
+    orderPurchasingReceived: 'Eingegangen',
+    orderPurchasingReceivedOf: '{received} von {ordered} EA eingegangen',
+    orderPurchasingOpenOf:
+      '{open} von {ordered} EA offen; jetzt eingegangen (EA)',
+    orderPurchasingConfirm: 'Lieferantenbestätigung',
+    orderPurchasingConfirmHelp:
+      'Erfasse den Liefertermin, den der Lieferant für die ganze Bestellung bestätigt hat. Eine spätere Bestätigung ersetzt diese; nach dem Termin ist die Bestellung überfällig.',
+    orderPurchasingConfirmedDate: 'Bestätigter Liefertermin',
+    orderPurchasingSupplierReference: 'Referenz des Lieferanten',
+    orderPurchasingConfirmSave: 'Lieferantenbestätigung speichern',
+    orderPurchasingConfirmInvalid:
+      'Gib ein Datum und eine Referenz mit höchstens 64 Zeichen ohne Zeilenumbruch ein.',
+    orderPurchasingReceive: 'Wareneingang',
+    orderPurchasingReceiveHelp:
+      'Gib je Position ein, was angekommen ist. Das Lager bucht es ein und gibt es wartenden Aufträgen, frühester Liefertermin zuerst.',
+    orderPurchasingReceiveSave: 'Wareneingang buchen',
+    orderPurchasingReceiveInvalid:
+      'Gib für mindestens eine Position ganze Stück von 1 bis zur offenen Menge ein.',
+    orderPurchasingReceiveTooMuch:
+      'Das Lager hat den Eingang nicht angenommen: mehr als offen oder eine Position, die nicht zur Bestellung gehört.',
+    orderPurchasingReceiveUnknown:
+      'Das Lager hat den Eingang nicht bestätigt. Buche ihn erneut; derselbe Eingang wird nicht doppelt gebucht.',
+    orderPurchasingNotInInventory:
+      'Das Lager kennt diese Bestellung noch nicht. Versuche es gleich noch einmal.',
+    orderPurchasingNothingOpen: 'Auf dieser Bestellung ist nichts mehr offen.',
+    orderPurchasingReceiptBooked: 'Wareneingang gebucht',
+    orderPurchasingServed: 'Diese Aufträge haben die Ware erhalten:',
+    orderPurchasingServedOrder: 'Kundenauftrag öffnen',
+    orderPurchasingServedNone:
+      'Kein wartender Auftrag brauchte diese Ware; sie liegt am Lager.',
+    orderPurchasingDeliveryDate: 'Liefertermin',
   };

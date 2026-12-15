@@ -9,9 +9,12 @@ import {
   untracked,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import {
   LucideBan,
+  LucideCalendarCheck,
   LucideFilePlus,
+  LucidePackageCheck,
   LucideSend,
   LucideShoppingCart,
 } from '@lucide/angular';
@@ -19,20 +22,29 @@ import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import {
   cancelOrderPurchaseOrder,
+  confirmOrderPurchaseOrder,
   createDrafts,
   issueOrderPurchaseOrder,
   listOrderPurchaseOrders,
   orderPurchasingGrants as grants,
   readAvailability,
   readProposal,
+  orderStateLabels,
+  orderStateTone,
+  readReceipts,
+  receiveGoods,
   type Availability,
   type OrderPurchaseOrder,
   type Proposal,
+  type PurchaseReceipt,
+  type ReceiptLine,
   type PurchasingRead,
   type PurchasingWrite,
   type UnresolvedReason,
 } from './order-purchasing-api';
 import { Preferences } from './preferences';
+import { recordScopeQuery } from './record-links';
+import { salesOrdersRoute } from './sales-api';
 import { TableScroll } from './table-scroll';
 import { Feedback, StatusLabel } from './ui';
 
@@ -64,10 +76,13 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
   imports: [
     Feedback,
     LucideBan,
+    LucideCalendarCheck,
     LucideFilePlus,
+    LucidePackageCheck,
     LucideSend,
     LucideShoppingCart,
     ReactiveFormsModule,
+    RouterLink,
     StatusLabel,
     TableScroll,
   ],
@@ -250,13 +265,65 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 <br />{{ t()('orderPurchasingCancelReason') }}:
                 {{ cancellation.reason }}
               }
-              @if (canIssue() && order.state !== 'cancelled') {
+              @if (order.confirmation; as confirmation) {
+                <br />{{ t()('orderPurchasingConfirmedDate') }}
+                {{ date(confirmation.deliveryDate) }}
+                @if (confirmation.supplierReference; as reference) {
+                  · {{ t()('orderPurchasingSupplierReference') }}:
+                  <bdi>{{ reference }}</bdi>
+                }
+              }
+              @if (order.state !== 'draft' && order.state !== 'cancelled') {
+                <ul class="received">
+                  @for (line of order.lines; track $index) {
+                    @if (line.received !== null) {
+                      <li>
+                        {{ line.sku }}:
+                        {{
+                          t()('orderPurchasingReceivedOf')
+                            .replace('{received}', line.received)
+                            .replace('{ordered}', line.quantity)
+                        }}
+                      </li>
+                    }
+                  }
+                </ul>
+              }
+              @if (open(order) && (canConfirm() || canReceive())) {
+                <span class="row-actions">
+                  @if (canConfirm()) {
+                    <button
+                      type="button"
+                      [disabled]="busy()"
+                      (click)="toggle(order, 'confirm')"
+                    >
+                      <svg lucideCalendarCheck aria-hidden="true"></svg
+                      >{{ t()('orderPurchasingConfirm') }}
+                    </button>
+                  }
+                  @if (canReceive()) {
+                    <button
+                      type="button"
+                      [disabled]="busy()"
+                      (click)="toggle(order, 'receive')"
+                    >
+                      <svg lucidePackageCheck aria-hidden="true"></svg
+                      >{{ t()('orderPurchasingReceive') }}
+                    </button>
+                  }
+                </span>
+              }
+              @if (
+                canIssue() &&
+                order.state !== 'cancelled' &&
+                order.state !== 'received'
+              ) {
                 <span class="row-actions">
                   @if (order.state === 'draft') {
                     <button
                       type="button"
                       [disabled]="busy()"
-                      (click)="open(order, 'issue')"
+                      (click)="toggle(order, 'issue')"
                     >
                       <svg lucideSend aria-hidden="true"></svg
                       >{{ t()('orderPurchasingIssue') }}
@@ -265,7 +332,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                   <button
                     type="button"
                     [disabled]="busy()"
-                    (click)="open(order, 'cancel')"
+                    (click)="toggle(order, 'cancel')"
                   >
                     <svg lucideBan aria-hidden="true"></svg
                     >{{ t()('orderPurchasingCancel') }}
@@ -273,7 +340,70 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 </span>
               }
               @if (pending()?.order === order) {
-                @if (pending()?.mode === 'issue') {
+                @if (pending()?.mode === 'confirm') {
+                  <div class="confirm">
+                    <p id="order-purchasing-confirm-help">
+                      {{ t()('orderPurchasingConfirmHelp') }}
+                    </p>
+                    <label>
+                      {{ t()('orderPurchasingConfirmedDate') }}
+                      <input type="date" [formControl]="deliveryDate" />
+                    </label>
+                    <label>
+                      {{ t()('orderPurchasingSupplierReference') }}
+                      <input [formControl]="supplierReference" maxlength="64" />
+                    </label>
+                    <button
+                      type="button"
+                      class="primary"
+                      aria-describedby="order-purchasing-confirm-help"
+                      [disabled]="busy()"
+                      (click)="confirm(order)"
+                    >
+                      {{ t()('orderPurchasingConfirmSave') }}
+                    </button>
+                  </div>
+                } @else if (pending()?.mode === 'receive') {
+                  <div class="confirm">
+                    <p id="order-purchasing-receive-help">
+                      {{ t()('orderPurchasingReceiveHelp') }}
+                    </p>
+                    @if (receiptLines(); as lines) {
+                      @for (line of lines; track line.lineId) {
+                        <label>
+                          {{ line.sku }}
+                          @if (line.revision) {
+                            / {{ line.revision }}
+                          }
+                          ·
+                          {{
+                            t()('orderPurchasingOpenOf')
+                              .replace('{open}', line.open)
+                              .replace('{ordered}', line.ordered)
+                          }}
+                          <input
+                            inputmode="numeric"
+                            [formControl]="line.control"
+                            [attr.aria-describedby]="'order-purchasing-receive-help'"
+                          />
+                        </label>
+                      }
+                      @if (lines.length) {
+                        <button
+                          type="button"
+                          class="primary"
+                          aria-describedby="order-purchasing-receive-help"
+                          [disabled]="busy()"
+                          (click)="receive(order)"
+                        >
+                          {{ t()('orderPurchasingReceiveSave') }}
+                        </button>
+                      } @else {
+                        <p>{{ t()('orderPurchasingNothingOpen') }}</p>
+                      }
+                    }
+                  </div>
+                } @else if (pending()?.mode === 'issue') {
                   <div class="confirm">
                     <p id="order-purchasing-issue-help">
                       {{ t()('orderPurchasingIssueHelp') }}
@@ -312,6 +442,50 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
             </li>
           }
         </ul>
+        @if (receipt(); as booked) {
+          <section
+            class="receipt"
+            aria-labelledby="order-purchasing-receipt"
+            aria-live="polite"
+          >
+            <h4 id="order-purchasing-receipt">
+              {{ t()('orderPurchasingReceiptBooked') }}
+            </h4>
+            <ul>
+              @for (line of booked.lines; track line.lineId) {
+                <li>
+                  {{ line.sku }}: {{ line.quantity }} EA ·
+                  {{
+                    t()('orderPurchasingReceivedOf')
+                      .replace('{received}', line.receivedTotal)
+                      .replace('{ordered}', line.ordered)
+                  }}
+                </li>
+              }
+            </ul>
+            @if (booked.allocations.length) {
+              <p>{{ t()('orderPurchasingServed') }}</p>
+              <ul>
+                @for (served of booked.allocations; track $index) {
+                  <li>
+                    <a
+                      [routerLink]="[salesOrdersRoute, served.salesOrderId]"
+                      [queryParams]="scopeQuery()"
+                      >{{ t()('orderPurchasingServedOrder') }}</a
+                    >
+                    · {{ served.sku }}: {{ served.quantity }} EA
+                    @if (served.deliveryDate) {
+                      · {{ t()('orderPurchasingDeliveryDate') }}
+                      {{ date(served.deliveryDate) }}
+                    }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p>{{ t()('orderPurchasingServedNone') }}</p>
+            }
+          </section>
+        }
       } @else if (ordersMessage(); as notice) {
         <erp-feedback
           [tone]="notice === 'busy' ? 'neutral' : 'error'"
@@ -374,6 +548,15 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
       display: grid;
       gap: var(--space-1);
     }
+    .received {
+      margin: 0;
+      padding-inline-start: var(--space-4);
+    }
+    .receipt {
+      border: 1px solid var(--edge);
+      border-radius: var(--radius-sm);
+      padding: var(--space-2) var(--space-3);
+    }
   `,
 })
 export class OrderPurchasing {
@@ -406,6 +589,24 @@ export class OrderPurchasing {
   protected readonly canIssue = computed(() =>
     this.has(grants.read, grants.issue),
   );
+  protected readonly canConfirm = computed(() =>
+    this.has(grants.read, grants.confirm),
+  );
+  protected readonly canReceive = computed(() =>
+    this.has(grants.reservation, grants.receive),
+  );
+  protected readonly salesOrdersRoute = salesOrdersRoute;
+  protected readonly scopeQuery = computed(() =>
+    recordScopeQuery(this.api.grant()),
+  );
+  protected readonly deliveryDate = new FormControl('', { nonNullable: true });
+  protected readonly supplierReference = new FormControl('', {
+    nonNullable: true,
+  });
+  protected readonly receiptLines = signal<
+    (ReceiptLine & { control: FormControl<string> })[] | null
+  >(null);
+  protected readonly receipt = signal<PurchaseReceipt | null>(null);
   protected readonly availability = signal<Availability | null>(null);
   protected readonly readMessage = signal<Message | null>(null);
   protected readonly proposalOpen = signal(false);
@@ -416,7 +617,7 @@ export class OrderPurchasing {
   protected readonly busy = signal(false);
   protected readonly pending = signal<{
     order: OrderPurchaseOrder;
-    mode: 'issue' | 'cancel';
+    mode: 'issue' | 'cancel' | 'confirm' | 'receive';
   } | null>(null);
   protected readonly reason = new FormControl('', { nonNullable: true });
   protected readonly anyMissing = computed(
@@ -438,6 +639,7 @@ export class OrderPurchasing {
         this.proposalOpen.set(false);
         this.proposal.set(null);
         this.pending.set(null);
+        this.receipt.set(null);
         this.writeMessage.set(null);
         void this.refresh(id);
       });
@@ -523,15 +725,132 @@ export class OrderPurchasing {
     this.writeMessage.set(writeFailures[result.kind]);
   }
 
-  protected open(order: OrderPurchaseOrder, mode: 'issue' | 'cancel') {
+  /** Issued or partly received: the supplier can confirm and goods arrive. */
+  protected open(order: OrderPurchaseOrder) {
+    return order.state === 'issued' || order.state === 'partly_received';
+  }
+
+  protected toggle(
+    order: OrderPurchaseOrder,
+    mode: 'issue' | 'cancel' | 'confirm' | 'receive',
+  ) {
     const current = this.pending();
+    const closing = current?.order === order && current.mode === mode;
     this.writeMessage.set(null);
+    this.receipt.set(null);
     this.reason.setValue('');
-    this.pending.set(
-      current?.order === order && current.mode === mode
-        ? null
-        : { order, mode },
+    this.deliveryDate.setValue(
+      order.confirmation?.deliveryDate ?? order.expectedDate,
     );
+    this.supplierReference.setValue(
+      order.confirmation?.supplierReference ?? '',
+    );
+    this.receiptLines.set(null);
+    this.pending.set(closing ? null : { order, mode });
+    if (!closing && mode === 'receive') void this.loadReceipts(order);
+  }
+
+  // Inventory's open quantity per line prefills what arrived.
+  private async loadReceipts(order: OrderPurchaseOrder) {
+    const signal = this.lifetime.signal;
+    const result = await readReceipts(
+      order.id,
+      this.api.requestHeaders(),
+      signal,
+    );
+    if (signal.aborted || this.pending()?.order !== order) return;
+    if (result.kind !== 'ok') {
+      this.writeMessage.set(
+        result.kind === 'missing'
+          ? 'orderPurchasingNotInInventory'
+          : readFailures[result.kind],
+      );
+      return;
+    }
+    this.receiptLines.set(
+      result.value.lines
+        .filter((line) => line.open !== '0')
+        .map((line) => ({
+          ...line,
+          control: new FormControl(line.open, { nonNullable: true }),
+        })),
+    );
+  }
+
+  protected confirm(order: OrderPurchaseOrder) {
+    const deliveryDate = this.deliveryDate.value;
+    const supplierReference = this.supplierReference.value.trim() || null;
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(deliveryDate) ||
+      (supplierReference !== null &&
+        (!reasonPattern.test(supplierReference) ||
+          supplierReference.length > 64))
+    ) {
+      this.writeMessage.set('orderPurchasingConfirmInvalid');
+      return;
+    }
+    return this.command(
+      `confirm:${order.id}:${order.revision}:${deliveryDate}:${supplierReference}`,
+      (commandId, headers, signal) =>
+        confirmOrderPurchaseOrder(
+          order,
+          commandId,
+          { deliveryDate, supplierReference },
+          headers,
+          signal,
+        ),
+    );
+  }
+
+  protected async receive(order: OrderPurchaseOrder) {
+    const lines = this.receiptLines() ?? [];
+    const chosen = lines
+      .map((line) => ({ line, pieces: line.control.value.trim() }))
+      .filter(({ pieces }) => pieces !== '0' && pieces !== '');
+    if (
+      !chosen.length ||
+      chosen.some(
+        ({ line, pieces }) =>
+          !/^[1-9]\d{0,6}$/.test(pieces) || +pieces > +line.open,
+      )
+    ) {
+      this.writeMessage.set('orderPurchasingReceiveInvalid');
+      return;
+    }
+    if (this.busy()) return;
+    const signal = this.lifetime.signal;
+    const key = `receive:${order.id}:${chosen
+      .map(({ line, pieces }) => `${line.lineId}=${pieces}`)
+      .join(',')}`;
+    this.busy.set(true);
+    this.writeMessage.set(null);
+    const result = await receiveGoods(
+      order.id,
+      this.commandId(key),
+      chosen.map(({ line, pieces }) => ({ lineId: line.lineId, pieces })),
+      this.api.requestHeaders(),
+      signal,
+    );
+    if (signal.aborted) return;
+    this.busy.set(false);
+    if (result.kind === 'unknown') {
+      this.writeMessage.set('orderPurchasingReceiveUnknown');
+      return;
+    }
+    this.retry = null;
+    this.pending.set(null);
+    await this.refresh(this.orderId());
+    if (result.kind === 'ok') this.receipt.set(result.value);
+    else
+      this.writeMessage.set(
+        result.kind === 'conflict'
+          ? 'orderPurchasingStale'
+          : result.kind === 'missing'
+            ? 'orderPurchasingNotInInventory'
+            : result.kind === 'invalid'
+              ? 'orderPurchasingReceiveTooMuch'
+              : writeFailures[result.kind],
+      );
   }
 
   protected issue(order: OrderPurchaseOrder) {
@@ -595,19 +914,11 @@ export class OrderPurchasing {
   }
 
   protected stateLabel(order: OrderPurchaseOrder): Message {
-    return order.state === 'draft'
-      ? 'orderPurchasingDraft'
-      : order.state === 'issued'
-        ? 'orderPurchasingIssued'
-        : 'orderPurchasingCancelledState';
+    return orderStateLabels[order.state];
   }
 
   protected tone(order: OrderPurchaseOrder) {
-    return order.state === 'issued'
-      ? 'success'
-      : order.state === 'cancelled'
-        ? 'warning'
-        : 'neutral';
+    return orderStateTone(order);
   }
 
   protected pieces(value: string) {

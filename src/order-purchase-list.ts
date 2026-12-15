@@ -18,6 +18,8 @@ import type { Message } from './messages';
 import {
   listOrderPurchaseOrders,
   orderPurchasingGrants,
+  orderStateLabels,
+  orderStateTone,
   type OrderPurchaseOrder,
 } from './order-purchasing-api';
 import { Preferences } from './preferences';
@@ -263,19 +265,11 @@ export class OrderPurchaseList {
   }
 
   protected stateLabel(order: OrderPurchaseOrder): Message {
-    return order.state === 'draft'
-      ? 'orderPurchasingDraft'
-      : order.state === 'issued'
-        ? 'orderPurchasingIssued'
-        : 'orderPurchasingCancelledState';
+    return orderStateLabels[order.state];
   }
 
   protected tone(order: OrderPurchaseOrder) {
-    return order.state === 'issued'
-      ? 'success'
-      : order.state === 'cancelled'
-        ? 'warning'
-        : 'neutral';
+    return orderStateTone(order);
   }
 
   protected amount(value: string) {
