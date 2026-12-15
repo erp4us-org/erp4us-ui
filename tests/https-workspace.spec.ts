@@ -173,8 +173,11 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
     await closeWorkspaceSearch(page);
   }
   if (partnerSearchEnabled) {
-    const browseRead = page.waitForResponse(
-      (response) => new URL(response.url()).pathname === '/v1/articles',
+    // Browsing reads the trait catalog when the owner offers it.
+    const browseRead = page.waitForResponse((response) =>
+      ['/v1/articles', '/v1/articles:catalog'].includes(
+        new URL(response.url()).pathname,
+      ),
     );
     await openProductsPage(page);
     expect((await browseRead).status()).toBe(200);
@@ -183,9 +186,11 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
     ).toBeVisible();
     const searchRead = page.waitForResponse(
       (response) =>
-        ['/v1/articles:search-page', '/v1/articles:search'].includes(
-          new URL(response.url()).pathname,
-        ) &&
+        [
+          '/v1/articles:catalog',
+          '/v1/articles:search-page',
+          '/v1/articles:search',
+        ].includes(new URL(response.url()).pathname) &&
         response.request().method() === 'POST' &&
         response.status() === 200,
     );
@@ -509,7 +514,7 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
   // The partner catalog searches through the central search.
   const status = page.getByRole('main').getByRole('status');
   await searchPage(page, 'HTTPS-C');
-  await expect(status).toHaveText(/Results are incomplete/);
+  await expect(status).toHaveText('Matching partners are shown below.');
 
   const response = page.waitForResponse(`${workspace}/v1/partners:search`);
   await openWorkspaceSearch(page);
