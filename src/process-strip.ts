@@ -48,6 +48,11 @@ const stateText: Record<StageState, Message> = {
 };
 
 /**
+ * Horizontal bar = the coarse business flow (quotation, order, purchase,
+ * receipt, shipment): where in the company's flow this record stands; a step
+ * links to its related record when that link is known. The vertical
+ * erp-task-navigator holds the work steps within the page (erp4us-ui#401).
+ *
  * Compact horizontal process navigator (erp4us#512): icon nodes on a thin
  * line, the location label in full and the others as tooltips and accessible
  * names. The location (`current`) and the owner's recorded state are separate.
@@ -75,7 +80,7 @@ const stateText: Record<StageState, Message> = {
           <svg lucideArrowUpLeft aria-hidden="true"></svg>{{ up.label }}
         </a>
       }
-      <!-- On a phone the bar collapses to "Step 2 of 4" with a toggle. -->
+      <!-- On a phone the bar collapses to "Business flow: Order". -->
       <button
         type="button"
         class="steps-toggle"
@@ -311,16 +316,13 @@ export class ProcessStrip {
   protected readonly t = inject(Preferences).t;
   protected readonly listId = `process-steps-${++strips}`;
   protected readonly expanded = signal(false);
-  // "Step 2 of 4: Order", or the bar's name where no step is the location.
+  // "Business flow: Order", or the bar's name where no step is the location.
   protected readonly summary = computed(() => {
     const stages = this.stages();
     const at = stages.findIndex((stage) => stage.id === this.current());
     return at < 0
       ? this.label()
-      : this.t()('processStepOf')
-          .replace('{step}', `${at + 1}`)
-          .replace('{count}', `${stages.length}`)
-          .replace('{label}', stages[at].label);
+      : this.t()('processFlowAt').replace('{label}', stages[at].label);
   });
   private readonly texts = computed(() => {
     const t = this.t();

@@ -176,9 +176,9 @@ test('real OIDC: the other tenant cannot read NovaMotion manufacturing data', as
   expect(await page.getByRole('link', { name: 'Manufacturing' }).count()).toBe(
     0,
   );
-  expect(await page.getByRole('link', { name: 'Sales orders' }).count()).toBe(
-    0,
-  );
+  expect(
+    await page.getByRole('link', { name: 'Sales', exact: true }).count(),
+  ).toBe(0);
   await checkAuditorOwnerDenials(page, authorization);
 });
 
@@ -299,7 +299,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     );
   }
   await login(page, 'production');
-  await page.getByRole('link', { name: 'Sales orders' }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
   // The draft form opens on demand from the page heading.
   await page.getByRole('button', { name: 'New draft' }).click();
   await expect(page.getByRole('option', { name: /CUS-ATLAS/ })).toHaveCount(1);
@@ -361,7 +361,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     await page.goBack();
   });
   await page.getByRole('link', { name: 'Manufacturing' }).click();
-  await page.getByRole('link', { name: 'Sales orders' }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
   const draftRow = page
     .getByRole('row')
     // The list names drafts in words; the row links to the exact order.
@@ -453,7 +453,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     }
   });
   await page.getByRole('link', { name: 'Manufacturing' }).click();
-  await page.getByRole('link', { name: 'Sales orders' }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
   await expect(
     match.getByRole('cell', { name: 'Confirmed', exact: true }),
   ).toBeVisible();
@@ -636,7 +636,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   }
   await page
     .getByRole('navigation', { name: 'Modules' })
-    .getByRole('link', { name: 'Sales orders', exact: true })
+    .getByRole('link', { name: 'Sales', exact: true })
     .click();
   await match.getByRole('link', { name: 'Check reservation' }).click();
   await expect(proposalRef).toHaveText(ref);
@@ -760,7 +760,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     }
     await page
       .getByRole('navigation', { name: 'Modules' })
-      .getByRole('link', { name: 'Sales orders', exact: true })
+      .getByRole('link', { name: 'Sales', exact: true })
       .click();
     const retrieved = page.waitForResponse(
       (response) =>

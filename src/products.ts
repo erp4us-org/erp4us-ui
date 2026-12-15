@@ -10,6 +10,7 @@ import {
   untracked,
   viewChild,
   HostListener,
+  type Type,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -26,9 +27,15 @@ import {
 } from '@angular/forms';
 import {
   LucideCheck,
+  LucideFiles,
+  LucideHistory,
+  LucidePackage,
   LucidePencil,
   LucidePlus,
   LucideRefreshCw,
+  LucideRuler,
+  LucideSettings2,
+  LucideTags,
   LucideX,
 } from '@lucide/angular';
 import {
@@ -637,31 +644,46 @@ export class ProductDetail {
   });
   protected readonly sections = computed(() => {
     const t = this.t();
-    const all: { fragment: string; label: string; shown: boolean }[] = [
-      { fragment: 'overview', label: t('articleOverview'), shown: true },
+    const all: {
+      fragment: string;
+      label: string;
+      icon: Type<unknown>;
+      shown: boolean;
+    }[] = [
+      {
+        fragment: 'overview',
+        label: t('articleOverview'),
+        icon: LucidePackage,
+        shown: true,
+      },
       {
         fragment: 'management',
         label: t('articleManagementTab'),
+        icon: LucideSettings2,
         shown: this.canReadManagement(),
       },
       {
         fragment: 'classification',
         label: t('articleClassificationTab'),
+        icon: LucideTags,
         shown: this.canReadClassification(),
       },
       {
         fragment: 'units',
         label: t('articleUnitsTab'),
+        icon: LucideRuler,
         shown: this.identity.available()?.articleUnitRoles === true,
       },
       {
         fragment: 'documents',
         label: t('articleDocumentsTab'),
+        icon: LucideFiles,
         shown: this.canReadDocuments(),
       },
       {
         fragment: 'history',
         label: t('articleHistory'),
+        icon: LucideHistory,
         shown: this.canReadManagement(),
       },
     ];
@@ -673,6 +695,7 @@ export class ProductDetail {
     this.sections().map((section) => ({
       id: section.fragment,
       label: section.label,
+      icon: section.icon,
       fragment: section.fragment,
     })),
   );

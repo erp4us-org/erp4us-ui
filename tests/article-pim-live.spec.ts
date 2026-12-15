@@ -394,4 +394,7 @@ import {
   selectCompanyScope,
   selectNovaMotion,
 } from './support/workspace-preferences';
-import { openArticleTab, openWorkspaceSearch } from './support/workspace-search';
+import {
+  openArticleTab,
+  openWorkspaceSearch,
+} from './support/workspace-search';

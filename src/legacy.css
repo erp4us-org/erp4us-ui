@@ -525,62 +525,11 @@ p + p {
   letter-spacing: 0.08em;
   margin-block-end: 0.6rem;
 }
-.feature,
 .card {
   background: var(--surface);
   border: 1px solid var(--edge);
   border-radius: var(--radius);
   padding: var(--content-gap);
-}
-.feature {
-  background: var(--accent-soft);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-4);
-  margin-block-end: var(--content-gap);
-}
-.feature h2 {
-  font-size: 1.35rem;
-}
-.feature .button {
-  margin-inline-start: auto;
-}
-.feature-icon {
-  background: var(--surface);
-  color: var(--accent);
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius);
-  width: 3.25rem;
-  height: 3.25rem;
-}
-.feature-icon svg {
-  width: 1.65rem;
-  height: 1.65rem;
-}
-.widget-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: var(--content-gap);
-}
-.widget svg,
-.empty svg {
-  color: var(--accent);
-  margin-block-end: 0.4rem;
-}
-.crumbs ol {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  list-style: none;
-  padding: 0;
-  margin: 0 0 0.7rem;
-  font-size: 0.85rem;
-}
-.crumbs span {
-  margin-inline-start: 0.35rem;
-  color: var(--muted);
 }
 input:where(:not([data-slot])) {
   width: 100%;
@@ -649,12 +598,6 @@ legend {
 }
 form .actions {
   margin-block: var(--space-4);
-}
-.empty {
-  text-align: center;
-  margin-block-start: var(--space-5);
-  padding: var(--space-5) var(--space-3);
-  border-block-start: 1px solid var(--edge);
 }
 .feedback:not(:empty) {
   padding: 0.65rem 0.85rem;
@@ -750,9 +693,6 @@ dd {
   .secondary-nav {
     width: 100%;
     border-block-end: 1px solid var(--edge);
-  }
-  .feature .button {
-    margin-inline-start: 0;
   }
 }
 @media (max-width: 480px) {

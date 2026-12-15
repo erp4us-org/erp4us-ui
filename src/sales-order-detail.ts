@@ -7,9 +7,14 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
+  LucideClipboardCheck,
+  LucideClipboardList,
+  LucideFiles,
+  LucideTruck,
   LucideFileText,
   LucidePackageCheck,
   LucideRefreshCw,
@@ -29,7 +34,8 @@ import { status, Values } from './values';
 import { partnerRead, partnersRoute } from './partner-api';
 import { ProcessStrip } from './process-strip';
 import { salesProcess } from './process-stages';
-import { FactGrid } from './record-layout';
+import { RecordLayout } from './record-layout';
+import { TaskNavigator, type WorkTask } from './task-navigator';
 import {
   recordLinkScope,
   recordScopeQuery,
@@ -60,13 +66,15 @@ type ReadResult =
 
 @Component({
   imports: [
+    HlmButtonImports,
     BusinessDocuments,
     Feedback,
     LucideFileText,
     LucidePackageCheck,
     LucideRefreshCw,
     PageHeading,
-    FactGrid,
+    RecordLayout,
+    TaskNavigator,
     OrderSupply,
     PartialFulfillment,
     ProcessStrip,
@@ -100,16 +108,31 @@ type ReadResult =
         <p>{{ label }}</p>
       }
       @if (status === 'salesOrderUnavailable') {
-        <button type="button" (click)="retryRead()">
+        <button hlmBtn variant="outline" type="button" (click)="retryRead()">
           <svg lucideRefreshCw aria-hidden="true"></svg>
           {{ t()('salesRetryOrder') }}
         </button>
       }
     }
     @if (order(); as saved) {
-      <erp-fact-grid>
-        <section class="card" aria-labelledby="sales-order-status">
-          <h2 id="sales-order-status">
+      <erp-record-layout>
+        <erp-task-navigator
+          aside
+          id="sales-order-tasks"
+          [label]="t()('recordTasks')"
+          [tasks]="tasks()"
+          [current]="nextTask()"
+          [expanded]="wide()"
+        />
+        <section
+          id="sales-order-facts"
+          class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
+          aria-labelledby="sales-order-status"
+        >
+          <h2
+            class="mt-0 mb-3 flex items-center gap-2 text-base font-semibold"
+            id="sales-order-status"
+          >
             {{ t()('salesOrderStatus') }}:
             <erp-status-label
               [tone]="
@@ -123,7 +146,9 @@ type ReadResult =
               {{ t()(salesStatus('salesOrder', saved.status).label) }}
             </erp-status-label>
           </h2>
-          <dl class="entity-details">
+          <dl
+            class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
+          >
             <dt>{{ t()('customer') }}</dt>
             <dd>
               @let customerLink = partnerLink(saved.customer.id);
@@ -134,7 +159,10 @@ type ReadResult =
               } @else {
                 {{ saved.customer.name }}
               }
-              <span class="code">{{ saved.customer.code }}</span>
+              ·
+              <bdi class="font-mono text-muted-foreground">{{
+                saved.customer.code
+              }}</bdi>
             </dd>
             <dt>{{ t()('salesDeliveryDate') }}</dt>
             <dd>
@@ -158,15 +186,17 @@ type ReadResult =
               <dd>− {{ format().money(discount.amount, saved.currency) }}</dd>
             }
             <dt>{{ t()('salesOrderTotal') }}</dt>
-            <dd class="total">
+            <dd class="font-semibold">
               {{ format().money(saved.total, saved.currency) }}
             </dd>
           </dl>
           @if (saved.cancellation; as cancellation) {
             <h3>{{ t()('salesCancellation') }}</h3>
-            <dl class="entity-details">
+            <dl
+              class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
+            >
               <dt>{{ t()('salesCancellationReason') }}</dt>
-              <dd class="reason">{{ cancellation.reason }}</dd>
+              <dd class="whitespace-pre-line">{{ cancellation.reason }}</dd>
               <dt>{{ t()('salesCancelledAt') }}</dt>
               <dd>
                 {{ format().instant(cancellation.cancelledAt) }}
@@ -177,8 +207,10 @@ type ReadResult =
             <erp-sales-order-actions [order]="editable" (saved)="retryRead()" />
           }
           @if (saved.status !== 'draft') {
-            <div class="actions">
+            <div class="mt-3 flex flex-wrap items-center gap-2">
               <button
+                hlmBtn
+                variant="outline"
                 type="button"
                 (click)="openPdf(saved.id)"
                 [disabled]="pdfBusy()"
@@ -193,8 +225,11 @@ type ReadResult =
             />
           }
           @if (allocationLink(); as allocation) {
-            <p class="next-step">
-              <a [routerLink]="allocation" [queryParams]="allocationScope()"
+            <p class="mt-3 mb-0 font-semibold">
+              <a
+                class="inline-flex items-center gap-2"
+                [routerLink]="allocation"
+                [queryParams]="allocationScope()"
                 ><svg lucidePackageCheck aria-hidden="true"></svg
                 >{{ t()('admissionTitle') }}</a
               >
@@ -202,16 +237,22 @@ type ReadResult =
           }
         </section>
         @if (saved.line; as line) {
-          <section class="card" aria-labelledby="sales-order-line">
-            <h2 id="sales-order-line">{{ t()('salesOrderLine') }}</h2>
-            <dl class="entity-details">
+          <section
+            class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
+            aria-labelledby="sales-order-line"
+          >
+            <h2 class="mt-0 mb-3 text-base font-semibold" id="sales-order-line">
+              {{ t()('salesOrderLine') }}
+            </h2>
+            <dl
+              class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
+            >
               <dt>{{ t()('planningProduct') }}</dt>
               <dd>
                 @if (line.name) {
                   {{ line.name }}
-                  <br />
                 }
-                <span class="code"
+                <span class="block font-mono text-xs text-muted-foreground"
                   >{{ line.sku
                   }}{{
                     line.product_revision ? ' / ' + line.product_revision : ''
@@ -238,85 +279,95 @@ type ReadResult =
             </dl>
           </section>
         }
-      </erp-fact-grid>
-      @if (!saved.line) {
-        <section class="card" aria-labelledby="sales-order-lines">
-          <h2 id="sales-order-lines">{{ t()('salesOrderLines') }}</h2>
-          <erp-record-list
-            [caption]="t()('salesOrderLines')"
-            [hideCaption]="true"
-            [columns]="lineColumns()"
-            [rows]="saved.lines"
-            [key]="lineKey()"
+        @if (!saved.line) {
+          <section
+            class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
+            aria-labelledby="sales-order-lines"
           >
-            <ng-template erpCell="product" let-line>
-              @if (line.name) {
-                {{ line.name }}
-              }
-              <span class="code"
-                >{{ line.sku
-                }}{{
-                  line.product_revision ? ' / ' + line.product_revision : ''
-                }}</span
-              >
-            </ng-template>
-            <ng-template erpCell="links" let-line>
-              @if (line.id && lineLinks(); as links) {
-                @if (links.reservation) {
-                  <a
-                    [routerLink]="[
-                      salesOrdersRoute,
-                      saved.id,
-                      'reservations',
-                      line.id,
-                    ]"
-                    [queryParams]="links.reservation"
-                    >{{ t()('reservationLink') }}</a
-                  >
+            <h2
+              class="mt-0 mb-3 text-base font-semibold"
+              id="sales-order-lines"
+            >
+              {{ t()('salesOrderLines') }}
+            </h2>
+            <erp-record-list
+              [caption]="t()('salesOrderLines')"
+              [hideCaption]="true"
+              [columns]="lineColumns()"
+              [rows]="saved.lines"
+              [key]="lineKey()"
+            >
+              <ng-template erpCell="product" let-line>
+                @if (line.name) {
+                  {{ line.name }}
                 }
-                @if (links.shipment) {
-                  <a
-                    [routerLink]="[shipmentLookupRoute, saved.id, line.id]"
-                    [queryParams]="scopeQuery()"
-                    >{{ t()('salesShipmentLink') }}</a
-                  >
+                <span class="block font-mono text-xs text-muted-foreground"
+                  >{{ line.sku
+                  }}{{
+                    line.product_revision ? ' / ' + line.product_revision : ''
+                  }}</span
+                >
+              </ng-template>
+              <ng-template erpCell="links" let-line>
+                @if (line.id && lineLinks(); as links) {
+                  @if (links.reservation) {
+                    <a
+                      [routerLink]="[
+                        salesOrdersRoute,
+                        saved.id,
+                        'reservations',
+                        line.id,
+                      ]"
+                      [queryParams]="links.reservation"
+                      >{{ t()('reservationLink') }}</a
+                    >
+                  }
+                  @if (links.shipment) {
+                    <a
+                      [routerLink]="[shipmentLookupRoute, saved.id, line.id]"
+                      [queryParams]="scopeQuery()"
+                      >{{ t()('salesShipmentLink') }}</a
+                    >
+                  }
                 }
-              }
-            </ng-template>
-          </erp-record-list>
-        </section>
-      }
-      @if (
-        saved.status !== 'draft' && (saved.fulfillment || canReadShipping())
-      ) {
-        <erp-order-shipping
-          [order]="saved"
-          [recorded]="lastShipment()"
-          (shipped)="afterShipment($event)"
-        />
-      }
-      @if (saved.status === 'confirmed' && canReadPurchasing()) {
-        <erp-order-purchasing [orderId]="saved.id" />
-      }
-      @if (
-        saved.status === 'confirmed' && canReadSupply() && saved.line?.id;
-        as lineId
-      ) {
-        <erp-order-supply [orderId]="saved.id" [lineId]="lineId" />
-      }
-      <details class="record-provenance">
-        <summary>{{ t()('salesOrderId') }}</summary>
-        <p>
-          <code>{{ saved.id }}</code>
-        </p>
-      </details>
-      @if (canReadDocuments()) {
-        <erp-business-documents
-          kind="sales-order"
-          [entityId]="saved.id"
-          [scope]="documentScope()"
-        />
-      }
+              </ng-template>
+            </erp-record-list>
+          </section>
+        }
+        @if (
+          saved.status !== 'draft' && (saved.fulfillment || canReadShipping())
+        ) {
+          <erp-order-shipping
+            id="sales-order-shipping"
+            [order]="saved"
+            [recorded]="lastShipment()"
+            (shipped)="afterShipment($event)"
+          />
+        }
+        @if (saved.status === 'confirmed' && canReadPurchasing()) {
+          <erp-order-purchasing [orderId]="saved.id" />
+        }
+        @if (
+          saved.status === 'confirmed' && canReadSupply() && saved.line?.id;
+          as lineId
+        ) {
+          <erp-order-supply [orderId]="saved.id" [lineId]="lineId" />
+        }
+        <details class="record-provenance">
+          <summary>{{ t()('salesOrderId') }}</summary>
+          <p>
+            <code>{{ saved.id }}</code>
+          </p>
+        </details>
+        @if (canReadDocuments()) {
+          <erp-business-documents
+            id="sales-order-documents"
+            kind="sales-order"
+            [entityId]="saved.id"
+            [scope]="documentScope()"
+          />
+        }
+      </erp-record-layout>
     }
     @if (partialOrder(); as saved) {
       @if (saved.status === 'confirmed') {
@@ -342,36 +393,6 @@ type ReadResult =
           {{ saved.customer.code }} · <code>{{ saved.id }}</code>
         </p>
       </details>
-    }
-  `,
-  styles: `
-    .card {
-      overflow-wrap: anywhere;
-    }
-    .code {
-      color: var(--muted);
-      white-space: nowrap;
-    }
-    dd .code {
-      margin-inline-start: var(--space-2);
-    }
-    dd br + .code {
-      margin-inline-start: 0;
-    }
-    .total {
-      font-weight: 600;
-    }
-    .reason {
-      white-space: pre-line;
-    }
-    .next-step {
-      margin-block: var(--space-3) 0;
-    }
-    .next-step a {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-2);
-      font-weight: 600;
     }
   `,
 })
@@ -601,6 +622,71 @@ export class SalesOrderDetail {
         }
       : null;
   });
+  // The task list starts open beside the work and collapsed on phones.
+  protected readonly wide = signal(
+    typeof matchMedia === 'function'
+      ? matchMedia('(min-width: 64rem)').matches
+      : true,
+  );
+  // This order's own work steps; only facts the reads report set a state.
+  protected readonly tasks = computed((): WorkTask[] => {
+    const t = this.t();
+    const order = this.order();
+    if (!order) return [];
+    const { status, fulfillment } = order;
+    const live = status !== 'cancelled';
+    const shipped = fulfillment?.status;
+    const tasks: WorkTask[] = [
+      {
+        id: 'order',
+        label: t('taskOrder'),
+        icon: LucideClipboardList,
+        fragment: 'sales-order-facts',
+        state: status === 'draft' ? 'open' : 'done',
+      },
+      {
+        id: 'confirm',
+        label: t('taskOrderConfirm'),
+        icon: LucideClipboardCheck,
+        fragment: 'sales-order-facts',
+        state: status === 'confirmed' ? 'done' : live ? 'open' : 'unavailable',
+      },
+      {
+        id: 'reservation',
+        label: t('taskReservation'),
+        icon: LucidePackageCheck,
+        route: this.allocationLink() ?? undefined,
+        queryParams: this.allocationScope(),
+        state: status === 'confirmed' ? undefined : 'unavailable',
+      },
+      {
+        id: 'shipment',
+        label: t('taskShipment'),
+        icon: LucideTruck,
+        fragment: 'sales-order-shipping',
+        state:
+          shipped === 'shipped'
+            ? 'done'
+            : status === 'confirmed' && shipped
+              ? 'open'
+              : status === 'confirmed'
+                ? undefined
+                : 'unavailable',
+      },
+    ];
+    if (this.canReadDocuments())
+      tasks.push({
+        id: 'documents',
+        label: t('taskDocuments'),
+        icon: LucideFiles,
+        fragment: 'sales-order-documents',
+        state: 'optional',
+      });
+    return tasks;
+  });
+  protected readonly nextTask = computed(
+    () => this.tasks().find((task) => task.state === 'open')?.id,
+  );
   protected readonly parent = computed(() => ({
     label: this.t()('salesOrders'),
     route: [salesOrdersRoute],

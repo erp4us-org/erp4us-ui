@@ -103,7 +103,7 @@ export async function checkApplicationReadiness(page: Page) {
 export async function openOrderReservation(page: Page, orderNumber: string) {
   await page
     .getByRole('navigation', { name: 'Modules' })
-    .getByRole('link', { name: 'Sales orders', exact: true })
+    .getByRole('link', { name: 'Sales', exact: true })
     .click();
   // A search opened before the navigation ends closes with it; wait for the list.
   await expect(page).toHaveURL(/\/sales\/orders(?:\?|$)/);

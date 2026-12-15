@@ -150,7 +150,7 @@ test('fixture: multi-line and cancelled orders read with lines, totals, delivery
     },
   );
   const main = page.getByRole('main');
-  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
   const multiRow = main.getByRole('row', { name: /SO-00000101/ });
   await expect(multiRow).toContainText('NM-1000 (A) · 2 EA + 1 more lines');
   await expect(multiRow).toContainText('Confirmed');
@@ -436,7 +436,7 @@ test('mock profile: multi-line and cancelled orders in the NovaMotion sandbox', 
   await page.waitForURL(
     (url) => !/^\/(local-access|auth\/callback)/.test(url.pathname),
   );
-  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
   await expect(main.getByRole('row', { name: /SO-00000002/ })).toContainText(
     'NM-MOTOR-24 (A) · 6 EA + 1 more lines',
   );

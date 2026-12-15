@@ -15,10 +15,14 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import {
+  LucideBuilding2,
+  LucideFiles,
+  LucideHandshake,
   LucideMapPin,
   LucidePencil,
   LucideRotateCcw,
   LucideSave,
+  LucideShoppingCart,
   LucideUserPlus,
   LucideX,
 } from '@lucide/angular';
@@ -678,21 +682,24 @@ export class PartnerDetail {
       {
         id: 'partner',
         label: t('taskPartner'),
+        icon: LucideBuilding2,
         fragment: 'partner-facts',
-        state: 'complete',
+        state: 'done',
       },
       {
         id: 'terms',
         label: t('taskTerms'),
+        icon: LucideHandshake,
         fragment: 'partner-terms',
-        state: partner.profile ? 'complete' : 'optional',
+        state: partner.profile ? 'done' : 'optional',
       },
       {
         id: 'addresses',
         label: t('taskAddresses'),
+        icon: LucideMapPin,
         fragment: 'partner-addresses',
         state: partner.addresses
-          ? 'complete'
+          ? 'done'
           : this.canEditAddresses()
             ? 'open'
             : 'optional',
@@ -700,6 +707,7 @@ export class PartnerDetail {
       {
         id: 'related',
         label: t('taskRelated'),
+        icon: LucideShoppingCart,
         fragment: 'partner-related',
         state: 'optional',
       },
@@ -708,6 +716,7 @@ export class PartnerDetail {
       tasks.push({
         id: 'documents',
         label: t('taskDocuments'),
+        icon: LucideFiles,
         fragment: 'partner-documents',
         state: 'optional',
       });

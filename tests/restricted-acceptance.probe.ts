@@ -286,7 +286,7 @@ test('restricted published-pair acceptance', async () => {
           page.getByRole('link', { name: 'Manufacturing' }),
         ).toHaveCount(0);
         await expect(
-          page.getByRole('link', { name: 'Sales orders' }),
+          page.getByRole('link', { name: 'Sales', exact: true }),
         ).toHaveCount(0);
         await directRoute(page, '/manufacturing');
         await expect(

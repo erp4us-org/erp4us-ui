@@ -8,6 +8,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -95,6 +97,8 @@ function completeHold(raw: unknown, ref: LineRef, order: DispatchOrder) {
 @Component({
   selector: 'erp-sales-dispatch',
   imports: [
+    HlmInputImports,
+    HlmButtonImports,
     Feedback,
     ReactiveFormsModule,
     RouterLink,
@@ -105,7 +109,7 @@ function completeHold(raw: unknown, ref: LineRef, order: DispatchOrder) {
   template: `
     @let labels = text();
     <section
-      class="card"
+      class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
       data-testid="dispatch-panel"
       aria-labelledby="dispatch-heading"
     >
@@ -132,14 +136,21 @@ function completeHold(raw: unknown, ref: LineRef, order: DispatchOrder) {
           }
         }
       </div>
-      <div class="actions">
+      <div class="mt-3 flex flex-wrap items-center gap-2">
         @if (reviewLink(); as link) {
-          <a class="button" [routerLink]="link.path" [queryParams]="link.query">
+          <a
+            hlmBtn
+            variant="outline"
+            [routerLink]="link.path"
+            [queryParams]="link.query"
+          >
             <svg lucideExternalLink aria-hidden="true"></svg>
             {{ labels.openShipmentReview }}
           </a>
         }
         <button
+          hlmBtn
+          variant="outline"
           type="button"
           data-testid="dispatch-refresh"
           [disabled]="busy()"
@@ -150,11 +161,12 @@ function completeHold(raw: unknown, ref: LineRef, order: DispatchOrder) {
         </button>
       </div>
       @if (preview.access()?.dispatch && canSubmit() && order(); as confirmed) {
-        <form class="form-width" (submit)="submit($event)">
+        <form class="max-w-2xl" (submit)="submit($event)">
           <p>{{ labels.dispatchHelp }} {{ confirmed.pieces }} EA.</p>
           <label for="dispatch-pieces">{{ labels.dispatchPieces }}</label>
           <fieldset [disabled]="busy() || !!pending()">
             <input
+              hlmInput
               id="dispatch-pieces"
               data-testid="dispatch-pieces"
               inputmode="numeric"
@@ -164,10 +176,10 @@ function completeHold(raw: unknown, ref: LineRef, order: DispatchOrder) {
               required
             />
           </fieldset>
-          <div class="actions">
+          <div class="mt-3 flex flex-wrap items-center gap-2">
             <button
+              hlmBtn
               type="submit"
-              class="primary"
               data-testid="dispatch-submit"
               [disabled]="busy()"
             >

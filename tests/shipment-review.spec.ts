@@ -322,7 +322,7 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
 
   fixture.status = 404;
   fixture.body = pending;
-  await page.getByRole('link', { name: 'Sales orders' }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
   await page.getByTestId('execution-details-open').click();
   const panel = page.getByTestId('dispatch-panel');
   const link = panel.getByRole('link', { name: 'Open saved shipment review' });

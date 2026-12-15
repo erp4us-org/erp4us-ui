@@ -115,7 +115,9 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
   // Search, role and sort for this page live in the central search.
   const table = main.getByRole('table');
   await searchPage(page, partnerName);
-  await (await openPageFilters(page))
+  await (
+    await openPageFilters(page)
+  )
     .getByLabel('Sort by')
     .selectOption({ label: 'Name' });
   await closeWorkspaceSearch(page);
@@ -143,7 +145,9 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
     path: testInfo.outputPath('catalog-customers-desktop.png'),
   });
 
-  await (await openPageFilters(page))
+  await (
+    await openPageFilters(page)
+  )
     .getByLabel('Role', { exact: true })
     .selectOption('supplier');
   await expect(page).toHaveURL(/[?&]role=supplier(?:&|$)/);

@@ -623,7 +623,7 @@ test('mock profile: order the missing parts of SO-00000002 in the sandbox', asyn
   await page.waitForURL(
     (url) => !/^\/(local-access|auth\/callback)/.test(url.pathname),
   );
-  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  await page.getByRole('link', { name: 'Sales', exact: true }).click();
   await main.getByRole('link', { name: 'SO-00000002' }).click();
   const missing = main.getByRole('table', { name: 'What is missing' });
   await expect(
