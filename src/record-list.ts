@@ -144,6 +144,14 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
       </erp-table-scroll>
     }
     <ng-template #cell let-row="row" let-column="column">
+      <span class="value">
+        <ng-container
+          [ngTemplateOutlet]="content"
+          [ngTemplateOutletContext]="{ row, column }"
+        />
+      </span>
+    </ng-template>
+    <ng-template #content let-row="row" let-column="column">
       @let custom = templates().get(column.key);
       @if (custom) {
         <ng-container
@@ -224,6 +232,13 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
         display: block;
         font-size: 1.05rem;
         padding-block-end: var(--space-2);
+      }
+      .value {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-1);
+        min-inline-size: 0;
       }
       td[data-label]::before {
         content: attr(data-label);
