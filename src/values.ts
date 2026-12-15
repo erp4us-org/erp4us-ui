@@ -55,6 +55,14 @@ export function formatUnitPrice(
     : `${price} / ${formatDecimal(locale, per)} ${unit}`;
 }
 
+/** `12.5%` (`12,5 %` in German): a percentage the owner reports as text. */
+export function formatPercent(locale: string, value: string) {
+  return new Intl.NumberFormat(locale, {
+    style: 'percent',
+    maximumFractionDigits: 4,
+  }).format(Number(value) / 100);
+}
+
 /** A calendar date (`2027-01-12`) as that day, whatever the reader's zone. */
 export function formatDate(locale: string, date: string) {
   return new Intl.DateTimeFormat(locale, {
@@ -133,8 +141,13 @@ export class Values {
         formatQuantity(locale, value, unit),
       money: (amount: string, currency?: string) =>
         formatMoney(locale, amount, currency),
-      unitPrice: (amount: string, per?: string, unit?: string) =>
-        formatUnitPrice(locale, amount, per, unit),
+      unitPrice: (
+        amount: string,
+        per?: string,
+        unit?: string,
+        currency?: string,
+      ) => formatUnitPrice(locale, amount, per, unit, currency),
+      percent: (value: string) => formatPercent(locale, value),
       date: (date: string) => formatDate(locale, date),
       instant: (instant: string) => formatInstant(locale, instant),
       status: (kind: StatusKind, state: string) =>

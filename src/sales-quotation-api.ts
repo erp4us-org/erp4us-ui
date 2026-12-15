@@ -1,3 +1,4 @@
+import { ownerRead, ownerRequest, ownerWrite } from './owner-client';
 import { readBoundedJson } from './bounded-json';
 import { readOwnerPdf } from './owner-pdf';
 import { decodeCommercial } from './article-commercial-api';
@@ -412,27 +413,15 @@ export function decodeQuotation(value: unknown): Quotation | null {
   };
 }
 
-function request(
-  path: string,
-  headers: Record<string, string>,
-  signal: AbortSignal,
-  method: 'GET' | 'POST' | 'PUT' = 'GET',
-  body?: unknown,
-): Promise<Response> {
-  return fetch(path, {
-    method,
-    headers:
-      body === undefined
-        ? headers
-        : { ...headers, 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
-    cache: 'no-store',
-    redirect: 'error',
-  });
-}
-
-const denied = (status: number) => status === 401 || status === 403;
+const call = (headers: Record<string, string>, signal: AbortSignal) => ({
+  headers,
+  signal,
+  timeout: 8000,
+  limit: 64 * 1024,
+});
+const unknownAsUnavailable = <K extends string>(kind: K) =>
+  (kind === 'unknown' ? 'unavailable' : kind) as
+    Exclude<K, 'unknown'> | 'unavailable';
 
 export async function listQuotations(
   headers: Record<string, string>,
@@ -441,44 +430,37 @@ export async function listQuotations(
 ): Promise<QuotationPage> {
   const query = new URLSearchParams({ limit: String(quotationPageSize) });
   if (after) query.set('after', after);
-  try {
-    const response = await request(
-      `${quotationsPath}?${query}`,
-      headers,
-      signal,
-    );
-    if (denied(response.status)) return { kind: 'denied' };
-    if (!response.ok) return { kind: 'unavailable' };
+  const read = await ownerRead(
+    `${quotationsPath}?${query}`,
     // Up to 25 quotations of up to 50 lines each.
-    const body = await readBoundedJson(response, 2 * 1024 * 1024);
-    if (
-      !object(body) ||
-      !Array.isArray(body.items) ||
-      body.items.length > quotationPageSize
-    )
-      return { kind: 'unavailable' };
-    const items: Quotation[] = [];
-    const ids = new Set<string>();
-    for (const raw of body.items) {
-      const quotation = decodeQuotation(raw);
-      if (!quotation || ids.has(quotation.id)) return { kind: 'unavailable' };
-      ids.add(quotation.id);
-      items.push(quotation);
-    }
-    const next = body.next_after;
-    if (
-      next !== null &&
-      (!isDirectoryId(next) || next === after || !items.length)
-    )
-      return { kind: 'unavailable' };
-    return {
-      kind: 'ready',
-      items,
-      next: next === null ? null : next.toLowerCase(),
-    };
-  } catch {
-    return { kind: 'unavailable' };
-  }
+    { ...call(headers, signal), limit: 2 * 1024 * 1024 },
+    (body) => {
+      if (
+        !object(body) ||
+        !Array.isArray(body.items) ||
+        body.items.length > quotationPageSize
+      )
+        return null;
+      const items: Quotation[] = [];
+      const ids = new Set<string>();
+      for (const raw of body.items) {
+        const quotation = decodeQuotation(raw);
+        if (!quotation || ids.has(quotation.id)) return null;
+        ids.add(quotation.id);
+        items.push(quotation);
+      }
+      const next = body.next_after;
+      if (
+        next !== null &&
+        (!isDirectoryId(next) || next === after || !items.length)
+      )
+        return null;
+      return { items, next: next === null ? null : next.toLowerCase() };
+    },
+  );
+  return read.kind === 'ok'
+    ? { kind: 'ready', ...read.value }
+    : { kind: read.kind === 'denied' ? 'denied' : 'unavailable' };
 }
 
 export async function readQuotation(
@@ -486,24 +468,17 @@ export async function readQuotation(
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<QuotationRead> {
-  try {
-    const response = await request(
-      `${quotationsPath}/${encodeURIComponent(id)}`,
-      headers,
-      signal,
-    );
-    if (denied(response.status)) return { kind: 'denied' };
-    if (response.status === 404) return { kind: 'missing' };
-    if (!response.ok) return { kind: 'unavailable' };
-    const quotation = decodeQuotation(
-      await readBoundedJson(response, 64 * 1024),
-    );
-    return quotation && quotation.id === id.toLowerCase()
-      ? { kind: 'found', quotation }
-      : { kind: 'unavailable' };
-  } catch {
-    return { kind: 'unavailable' };
-  }
+  const read = await ownerRead(
+    `${quotationsPath}/${encodeURIComponent(id)}`,
+    call(headers, signal),
+    (body) => {
+      const quotation = decodeQuotation(body);
+      return quotation?.id === id.toLowerCase() ? quotation : null;
+    },
+  );
+  return read.kind === 'ok'
+    ? { kind: 'found', quotation: read.value }
+    : { kind: read.kind };
 }
 
 async function command(
@@ -514,22 +489,18 @@ async function command(
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<QuotationCommand> {
-  try {
-    const response = await request(path, headers, signal, method, body);
-    if (denied(response.status)) return { kind: 'denied' };
-    if (response.status === 404) return { kind: 'missing' };
-    if (response.status === 409) return { kind: 'conflict' };
-    if (response.status === 422) return { kind: 'invalid' };
-    if (!response.ok) return { kind: 'unavailable' };
-    const quotation = decodeQuotation(
-      await readBoundedJson(response, 64 * 1024),
-    );
-    return quotation && quotation.id === id
-      ? { kind: 'saved', quotation }
-      : { kind: 'unavailable' };
-  } catch {
-    return { kind: 'unavailable' };
-  }
+  const write = await ownerWrite(
+    path,
+    body,
+    { ...call(headers, signal), method },
+    (answer) => {
+      const quotation = decodeQuotation(answer);
+      return quotation?.id === id ? quotation : null;
+    },
+  );
+  return write.kind === 'ok'
+    ? { kind: 'saved', quotation: write.value }
+    : { kind: unknownAsUnavailable(write.kind) };
 }
 
 export function createQuotation(
@@ -600,35 +571,27 @@ export async function convertQuotation(
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<QuotationConversion> {
-  try {
-    const response = await request(
-      `${quotationsPath}/${quotation.id}/conversion`,
-      headers,
-      signal,
-      'POST',
-      {
-        expected_revision: quotation.revision,
-        command_id: ids.command,
-        order_id: ids.order,
-        ...(ids.deliveryDate ? { delivery_date: ids.deliveryDate } : {}),
-      },
-    );
-    if (denied(response.status)) return { kind: 'denied' };
-    if (response.status === 404) return { kind: 'missing' };
-    if (response.status === 409) return { kind: 'conflict' };
-    // A delivery date in the past, or (before erp4us#657) several lines or
-    // a discount that a single-line order could not hold.
-    if (response.status === 422) return { kind: 'invalid' };
-    if (!response.ok) return { kind: 'unavailable' };
-    const body = await readBoundedJson(response, 64 * 1024);
-    return object(body) &&
+  // 422: a delivery date in the past, or (before erp4us#657) several lines
+  // or a discount that a single-line order could not hold.
+  const write = await ownerWrite(
+    `${quotationsPath}/${quotation.id}/conversion`,
+    {
+      expected_revision: quotation.revision,
+      command_id: ids.command,
+      order_id: ids.order,
+      ...(ids.deliveryDate ? { delivery_date: ids.deliveryDate } : {}),
+    },
+    call(headers, signal),
+    (body) =>
+      object(body) &&
       isDirectoryId(body.id) &&
       body.id.toLowerCase() === ids.order
-      ? { kind: 'converted', orderId: ids.order }
-      : { kind: 'unavailable' };
-  } catch {
-    return { kind: 'unavailable' };
-  }
+        ? ids.order
+        : null,
+  );
+  return write.kind === 'ok'
+    ? { kind: 'converted', orderId: write.value }
+    : { kind: unknownAsUnavailable(write.kind) };
 }
 
 /** The printable A4 quotation Sales renders from the issued snapshot. */
@@ -674,15 +637,9 @@ export async function findSellableArticle(
 ): Promise<SellableArticleLookup> {
   if (!isQuotationSku(sku)) return { kind: 'invalid' };
   try {
-    const response = await fetch(
+    const response = await ownerRequest(
       `/v1/articles:find-by-sku?${new URLSearchParams({ sku })}`,
-      {
-        headers,
-        signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
-        cache: 'no-store',
-        credentials: 'omit',
-        redirect: 'error',
-      },
+      { headers, signal, timeout: 8000, credentials: 'omit' },
     );
     if (response.status !== 200) {
       await response.body?.cancel();

@@ -18,7 +18,7 @@ import { MasterDataGlossary } from './master-data-glossary';
 import type { Message } from './messages';
 import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
-import { statuses } from './values';
+import { status, statuses, Values } from './values';
 import { QuotationOfferForm } from './quotation-offer-form';
 import { recordScopeQuery } from './record-links';
 import {
@@ -31,7 +31,7 @@ import {
   type QuotationOfferInput,
   type QuotationStatus,
 } from './sales-quotation-api';
-import { TableScroll } from './table-scroll';
+import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { bookmarkSearchTerm } from './workspace-search-state';
 import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
 
@@ -72,14 +72,10 @@ type Loaded =
     QuotationOfferForm,
     ReactiveFormsModule,
     RouterLink,
+    RecordCell,
+    RecordList,
     StatusLabel,
-    TableScroll,
   ],
-  styles: `
-    .reference {
-      white-space: nowrap;
-    }
-  `,
   template: `
     <erp-page-heading
       [title]="t()('salesQuotations')"
@@ -162,82 +158,29 @@ type Loaded =
         }
         @if (rows(); as items) {
           @if (items.length) {
-            <erp-table-scroll labelledBy="sales-quotation-results">
-              <table
-                class="workspace-table"
-                aria-labelledby="sales-quotation-results"
-              >
-                <thead>
-                  <tr>
-                    <th scope="col">{{ t()('quotation') }}</th>
-                    <th scope="col">{{ t()('customer') }}</th>
-                    <th scope="col">{{ t()('planningProduct') }}</th>
-                    <th scope="col">{{ t()('quotationTotal') }}</th>
-                    <th scope="col">{{ t()('quotationValidUntil') }}</th>
-                    <th scope="col">{{ t()('salesOrderStatus') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (item of items; track item.id) {
-                    <tr>
-                      <th scope="row">
-                        <a
-                          [routerLink]="[route, item.id]"
-                          [queryParams]="scopeQuery()"
-                        >
-                          @if (item.issuance) {
-                            <bdi class="reference">{{
-                              item.issuance.number
-                            }}</bdi>
-                          } @else {
-                            {{ t()('quotationUnnumbered') }}
-                          }
-                        </a>
-                      </th>
-                      <td>
-                        <bdi>{{ item.offer.customer.code }}</bdi> ·
-                        <bdi>{{ item.offer.customer.name }}</bdi>
-                      </td>
-                      <td>
-                        @let first = item.offer.lines[0];
-                        <bdi>{{ first.sku }}</bdi>{{
-                          first.product_revision
-                            ? ' (' + first.product_revision + ')'
-                            : ''
-                        }}
-                        · {{ pieces(first.pieces) }} EA
-                        @if (item.offer.lines.length > 1) {
-                          <span class="more"
-                            >+ {{ item.offer.lines.length - 1 }}
-                            {{ t()('quotationMoreLines') }}</span
-                          >
-                        }
-                      </td>
-                      <td>
-                        {{ item.offer.currency }} {{ money(item.offer.total) }}
-                      </td>
-                      <td>
-                        @if (item.issuance) {
-                          <time [attr.datetime]="item.issuance.validUntil">{{
-                            validity(item.issuance.validUntil)
-                          }}</time>
-                        } @else {
-                          {{ t()('quotationValidityOnIssue') }}
-                        }
-                      </td>
-                      <td>
-                        <erp-status-label
-                          [tone]="quotations[item.status].tone"
-                          >{{
-                            t()(quotations[item.status].label)
-                          }}</erp-status-label
-                        >
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </erp-table-scroll>
+            <erp-record-list
+              [caption]="t()('salesQuotations')"
+              [hideCaption]="true"
+              [columns]="columns()"
+              [rows]="items"
+              [key]="quotationKey"
+            >
+              <ng-template erpCell="valid" let-item>
+                @if (item.issuance) {
+                  <time [attr.datetime]="item.issuance.validUntil">{{
+                    validity(item.issuance.validUntil)
+                  }}</time>
+                } @else {
+                  {{ t()('quotationValidityOnIssue') }}
+                }
+              </ng-template>
+              <ng-template erpCell="status" let-item>
+                @let state = quotationStatus(item.status);
+                <erp-status-label [tone]="state.tone">{{
+                  t()(state.label)
+                }}</erp-status-label>
+              </ng-template>
+            </erp-record-list>
           } @else {
             <erp-feedback
               [message]="
@@ -348,23 +291,52 @@ export class SalesQuotations {
     search: (text) => this.search(text),
     clear: () => this.clear(),
   };
-  private readonly moneyFormat = computed(
-    () =>
-      new Intl.NumberFormat(this.preferences.locale(), {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }),
-  );
-  private readonly piecesFormat = computed(
-    () => new Intl.NumberFormat(this.preferences.locale()),
-  );
-  private readonly dateFormat = computed(
-    () =>
-      new Intl.DateTimeFormat(this.preferences.locale(), {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      }),
-  );
+  private readonly format = inject(Values).format;
+  protected readonly quotationKey = (item: Quotation) => item.id;
+  protected readonly quotationStatus = (state: string) =>
+    status('quotation', state);
+  protected readonly columns = computed((): RecordColumn<Quotation>[] => {
+    const t = this.t();
+    const format = this.format();
+    const scope = this.scopeQuery();
+    return [
+      {
+        key: 'number',
+        label: t('quotation'),
+        header: true,
+        value: (item) => item.issuance?.number ?? t('quotationUnnumbered'),
+        link: (item) => ({ route: [this.route, item.id], queryParams: scope }),
+      },
+      {
+        key: 'customer',
+        label: t('customer'),
+        value: ({ offer }) => `${offer.customer.code} · ${offer.customer.name}`,
+      },
+      {
+        key: 'product',
+        label: t('planningProduct'),
+        value: ({ offer: { lines } }) => {
+          const [first] = lines;
+          const revision = first.product_revision
+            ? ` (${first.product_revision})`
+            : '';
+          const more =
+            lines.length > 1
+              ? ` + ${lines.length - 1} ${t('quotationMoreLines')}`
+              : '';
+          return `${first.sku}${revision} · ${format.quantity(first.pieces, 'EA')}${more}`;
+        },
+      },
+      {
+        key: 'total',
+        label: t('quotationTotal'),
+        numeric: true,
+        value: ({ offer }) => format.money(offer.total, offer.currency),
+      },
+      { key: 'valid', label: t('quotationValidUntil') },
+      { key: 'status', label: t('salesOrderStatus') },
+    ];
+  });
 
   constructor() {
     inject(PageSearch).register(this.pageSearchContext);
@@ -394,18 +366,6 @@ export class SalesQuotations {
         },
       );
     });
-  }
-
-  protected money(value: string) {
-    return this.moneyFormat().format(+value);
-  }
-
-  protected pieces(value: string) {
-    return this.piecesFormat().format(+value);
-  }
-
-  protected date(value: string) {
-    return this.dateFormat().format(new Date(value));
   }
 
   protected validity(value: string) {
