@@ -106,6 +106,11 @@ export async function openOrderReservation(page: Page, orderId: string) {
     .getByRole('navigation', { name: 'Modules' })
     .getByRole('link', { name: 'Sales orders', exact: true })
     .click();
+  // A search opened before the navigation ends closes with it; wait for the list.
+  await expect(page).toHaveURL(/\/sales\/orders(?:\?|$)/);
+  await expect(
+    page.getByRole('heading', { name: 'Saved orders', exact: true }),
+  ).toBeVisible();
   const goal = await openWorkspaceSearch(page);
   await page.locator('#sales-search-field').selectOption('order_id');
   await goal.fill(orderId);
