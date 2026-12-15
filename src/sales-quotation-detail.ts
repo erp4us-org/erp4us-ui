@@ -731,7 +731,12 @@ export class SalesQuotationDetail {
         { key: 'product', label: t('quotationLineProduct'), header: true },
         {
           key: 'pieces',
-          label: t('planningPieces'),
+          // Hours of services and pieces of goods share the column.
+          label: t(
+            saved?.offer.lines.some((line) => line.unit === 'H')
+              ? 'salesQuantity'
+              : 'planningPieces',
+          ),
           numeric: true,
           value: (line) => format.quantity(line.pieces, line.unit),
         },
@@ -740,7 +745,12 @@ export class SalesQuotationDetail {
           label: t('salesUnitPrice'),
           numeric: true,
           value: (line) =>
-            format.unitPrice(line.unit_price, line.price_per, 'EA', currency),
+            format.unitPrice(
+              line.unit_price,
+              line.price_per,
+              line.unit,
+              currency,
+            ),
         },
         ...(saved && this.hasLineDiscount(saved)
           ? [

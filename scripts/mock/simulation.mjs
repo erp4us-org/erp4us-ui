@@ -56,6 +56,11 @@ import {
   partialPermission,
 } from './partial-fulfillment.mjs';
 import {
+  createServiceScenario,
+  isServiceDone,
+  serviceDonePermission,
+} from './service-lines.mjs';
+import {
   createOrderPurchasingScenario,
   orderPurchasingPermission,
   orderPurchasingPermissions,
@@ -269,6 +274,7 @@ function initialScenario(mode) {
     partners: partnerRecords(),
     partialFulfillment: createPartialScenario(session.actor_id),
     kanban: createKanbanScenario(session.actor_id),
+    services: createServiceScenario(session.actor_id),
     quotations: createQuotationScenario(
       session.actor_id,
       customer,
@@ -871,7 +877,9 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                   order_number: orderNumber,
                   order: salesOrder,
                 },
-                ...extraOrders.map((entry) => ({ kind: 'legacy', ...entry })),
+                ...[...extraOrders, activeScenario.services.entry].map(
+                  (entry) => ({ kind: 'legacy', ...entry }),
+                ),
               ];
         if (combined && activeMode === 'partial-fulfillment')
           rows.push({
@@ -923,6 +931,15 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           query,
           body,
         );
+        return send(response, result.status, result.json);
+      });
+    if (
+      isServiceDone(method, path) &&
+      activeMode !== 'empty' &&
+      grant.tenant_id === tenant
+    )
+      return scoped([serviceDonePermission], () => {
+        const result = activeScenario.services.done(path);
         return send(response, result.status, result.json);
       });
     const orderPdf = /^\/v1\/sales\/orders\/([^/]+)\/pdf$/.exec(path);

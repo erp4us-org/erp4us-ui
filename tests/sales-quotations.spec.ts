@@ -837,7 +837,7 @@ test('A Master Data article is quoted by SKU without a product revision', async 
   ).toBeVisible();
   await product.fill('MCH-0001');
   await expect(
-    page.getByText('This article has no EUR sales price per EA in Master Data'),
+    page.getByText('This article has no EUR sales price per EA or per hour'),
   ).toBeVisible();
   await product.fill('PRT-3028');
   await listbox
@@ -865,6 +865,104 @@ test('A Master Data article is quoted by SKU without a product revision', async 
   expect(
     (created[0].body as { offer: { lines: unknown[] } }).offer.lines,
   ).toEqual([{ sku: 'PRT-3028', quantity: { value: '250', unit: 'EA' } }]);
+});
+
+test('A Master Data service is quoted in hours with decimals', async ({
+  page,
+}) => {
+  const calls = await serveQuotations(page);
+  await page.route('**/v1/articles:find-by-sku?*', (route) =>
+    route.fulfill({
+      json: {
+        id: '52000000-0000-4000-8000-000000000684',
+        sku: 'SRV-COMM',
+        name: 'Synthetic commissioning',
+        revision: 1,
+        commercial: {
+          kind: 'service',
+          sales_price: {
+            amount: '95',
+            currency: 'EUR',
+            per: { value: '1', unit: 'H' },
+          },
+        },
+      },
+    }),
+  );
+  // Sales prices the hours; the stand-in answers with the service line.
+  let created: unknown;
+  await page.route('**/v1/sales/quotations**', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (
+      route.request().method() === 'GET' &&
+      created &&
+      path.endsWith((created as { id: string }).id)
+    )
+      return route.fulfill({ json: created });
+    if (route.request().method() !== 'POST' || path !== '/v1/sales/quotations')
+      return route.fallback();
+    const body = route.request().postDataJSON();
+    const row = {
+      id: body.id,
+      revision: 1,
+      status: 'draft',
+      created_at: '2026-12-14T08:00:00Z',
+      updated_at: '2026-12-14T08:00:00Z',
+      offer: {
+        customer: { ...customer, revision: 1, profile: { currency: 'EUR' } },
+        lines: [
+          {
+            id: '51000000-0000-4000-8000-000000000684',
+            sku: 'SRV-COMM',
+            name: 'Synthetic commissioning',
+            quantity: { value: '2.5', unit: 'H' },
+            unit_price: { ...money('95.00'), per: { value: '1', unit: 'H' } },
+            net: money('237.50'),
+          },
+        ],
+        currency: 'EUR',
+        subtotal: money('237.50'),
+        total: money('237.50'),
+      },
+    };
+    calls.push({
+      method: 'POST',
+      path: '/v1/sales/quotations',
+      query: '',
+      body,
+    });
+    created = row;
+    return route.fulfill({ status: 201, json: row });
+  });
+  await signIn(page, allGrants);
+  const main = page.getByRole('main');
+  await visit(page, `/sales/quotations?${scope}`);
+  await main.getByRole('button', { name: 'New quotation' }).click();
+  await chooseCustomer(page);
+  const first = main.getByRole('group', { name: 'Line 1' });
+  await first
+    .getByRole('combobox', { name: 'Product and revision' })
+    .fill('SRV-COMM');
+  await page
+    .getByRole('listbox')
+    .getByRole('option', {
+      name: /^SRV-COMM · Synthetic commissioning · EUR\s95\.00\s\/\sh$/,
+    })
+    .click();
+  await first.getByLabel('Hours').fill('2.5');
+  await main.getByRole('button', { name: 'Save quotation draft' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Draft quotation', level: 1 }),
+  ).toBeVisible();
+  await expect(main).toContainText('2.5 h');
+  await expect(main).toContainText('EUR 95.00 / h');
+  const posts = calls.filter(
+    ({ method, path }) => method === 'POST' && path === '/v1/sales/quotations',
+  );
+  expect(posts).toHaveLength(1);
+  expect(
+    (posts[0].body as { offer: { lines: unknown[] } }).offer.lines,
+  ).toEqual([{ sku: 'SRV-COMM', quantity: { value: '2.5', unit: 'H' } }]);
 });
 
 test('Read-only and missing grants show no quotation commands', async ({

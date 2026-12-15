@@ -32,8 +32,9 @@ export function formatDecimal(
 /** `1,234 EA` */
 export function formatQuantity(locale: string, value: string, unit?: string) {
   const amount = formatDecimal(locale, value);
-  // A no-break space keeps the figure and its unit on one line.
-  return unit ? `${amount}\u00a0${unit}` : amount;
+  // A no-break space keeps the figure and its unit on one line; hours of a
+  // service read as "2.5 h".
+  return unit ? `${amount}\u00a0${unit === 'H' ? 'h' : unit}` : amount;
 }
 
 /** `EUR 1,234.50`: at least two decimals, and every digit the owner sent. */
@@ -51,9 +52,9 @@ export function formatUnitPrice(
   currency = 'EUR',
 ) {
   const price = formatMoney(locale, amount, currency);
-  return per === '1'
-    ? price
-    : `${price} / ${formatQuantity(locale, per, unit)}`;
+  // A service is priced per hour: "EUR 95.00 / h".
+  if (per === '1') return unit === 'H' ? `${price} / h` : price;
+  return `${price} / ${formatQuantity(locale, per, unit)}`;
 }
 
 /** `12.5%` (`12,5 %` in German): a percentage the owner reports as text. */

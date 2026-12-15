@@ -39,6 +39,7 @@ const permissions = [
   'manufacturing.bom-revision.draft',
   'manufacturing.bom-revision.release',
   'sales.order.read',
+  'sales.order.service-done',
   'sales.quotation.read',
   'sales.quotation.draft.write',
   'sales.quotation.issue',
