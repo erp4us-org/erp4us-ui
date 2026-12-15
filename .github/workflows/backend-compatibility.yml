@@ -325,6 +325,14 @@ jobs:
           LANE: ${{ matrix.lane }}
           ERP4US_PREBUILT_IMAGES: '1'
         run: bash scripts/rehearsal/backend-compatibility.sh "$LANE"
+      - name: Upload the browser results of a failed lane
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: compatibility-results-${{ matrix.lane }}-${{ matrix.ui }}-${{ github.run_attempt }}
+          path: backend/ui-candidate/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Checkout the reviewed Registry model administration source
         if: matrix.lane == 'real-oidc' && matrix.ui == 'static-runtime'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
