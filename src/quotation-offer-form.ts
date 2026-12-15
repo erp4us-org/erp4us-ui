@@ -27,7 +27,7 @@ import { partnerSearchQuery, type PartnerReference } from './partner-api';
 import { Preferences } from './preferences';
 import { Values } from './values';
 import { findPartners } from './sales-customer-search';
-import { fetchSalesJson } from './sales-api';
+import { fetchSalesJson, isServiceHours, type LineUnit } from './sales-api';
 import {
   canonicalPercent,
   canonicalUnitPrice,
@@ -51,6 +51,8 @@ interface Product {
   price_eur: string | null;
   // The price basis in EA when it is not 1 (e.g. "100").
   per?: string;
+  // H for a Master Data service sold in hours (erp4us#684).
+  unit?: LineUnit;
 }
 
 type ArticleStatus =
@@ -165,7 +167,9 @@ const lineForm = (line?: QuotationLine): LineForm =>
           class="hidden gap-x-3 border-b pb-1 text-xs font-medium text-muted-foreground @2xl:grid @2xl:grid-cols-[minmax(0,1fr)_5rem_9rem_6rem_2rem]"
         >
           <span>{{ t()('quotationLineProduct') }}</span>
-          <span>{{ t()('planningPieces') }}</span>
+          <span>{{
+            t()(anyHours() ? 'salesQuantity' : 'planningPieces')
+          }}</span>
           <span>{{ t()('salesUnitPrice') }}</span>
           <span>{{ t()('quotationLineDiscount') }}</span>
         </div>
@@ -218,13 +222,13 @@ const lineForm = (line?: QuotationLine): LineForm =>
               class="grid gap-2 @md:row-span-3 @md:grid-rows-subgrid @2xl:row-span-1 @2xl:grid-rows-none @2xl:content-start"
             >
               <label hlmLabel class="@2xl:sr-only" [for]="id + '-pieces'">{{
-                t()('planningPieces')
+                t()(unitOf(i) === 'H' ? 'serviceHours' : 'planningPieces')
               }}</label>
               <input
                 hlmInput
                 [id]="id + '-pieces'"
                 formControlName="pieces"
-                inputmode="numeric"
+                [attr.inputmode]="unitOf(i) === 'H' ? 'decimal' : 'numeric'"
                 autocomplete="off"
                 [aria-describedby]="headingId() + '-pieces-help'"
               />
@@ -290,9 +294,12 @@ const lineForm = (line?: QuotationLine): LineForm =>
         }
       </div>
       <div class="grid gap-1 text-sm text-muted-foreground">
-        <small [id]="headingId() + '-pieces-help'">{{
-          t()('quotationPiecesHelp')
-        }}</small>
+        <small [id]="headingId() + '-pieces-help'"
+          >{{ t()('quotationPiecesHelp') }}
+          @if (anyHours()) {
+            {{ t()('quotationHoursHelp') }}
+          }
+        </small>
         <small [id]="headingId() + '-price-help'">{{
           t()('quotationUnitPriceHelp')
         }}</small>
@@ -408,6 +415,7 @@ export class QuotationOfferForm {
           revision: line.product_revision ?? '',
           name: line.name,
           price_eur: null,
+          unit: line.unit,
         });
     }
     return [...catalog, ...saved.values()];
@@ -419,19 +427,38 @@ export class QuotationOfferForm {
         `${item.sku} · ${item.name}` +
         (item.revision ? ` (${item.revision})` : '') +
         (item.price_eur
-          ? ` · ${this.format().unitPrice(item.price_eur, item.per, 'EA', 'EUR')}`
+          ? ` · ${this.format().unitPrice(item.price_eur, item.per, item.unit ?? 'EA', 'EUR')}`
           : ''),
     })),
   );
   private readonly labels = computed(
     () => new Map(this.options().map(({ key, label }) => [key, label])),
   );
+  private readonly units = computed(
+    () =>
+      new Map(
+        this.catalogue().map((item) => [
+          `${item.sku}@${item.revision}`,
+          item.unit ?? 'EA',
+        ]),
+      ),
+  );
+  /** Hours for a service line, pieces otherwise. */
+  protected unitOf(index: number): LineUnit {
+    const key = this.lines.at(index)?.controls.product.value ?? '';
+    return this.units().get(key) ?? 'EA';
+  }
+  protected anyHours() {
+    return this.lines.controls.some((_, index) => this.unitOf(index) === 'H');
+  }
   protected readonly productLabel = (key: string) =>
     this.labels().get(key) ?? key;
   private readonly local = signal<Message | null>(null);
   protected readonly message = computed(() => this.local() ?? this.status());
   // Saved prices per line position, for reference while editing.
-  private readonly saved = signal<{ amount: string; per: string }[]>([]);
+  private readonly saved = signal<
+    { amount: string; per: string; unit: LineUnit }[]
+  >([]);
   protected readonly lines = new FormArray<LineForm>([lineForm()]);
   protected readonly form = new FormGroup({
     lines: this.lines,
@@ -450,6 +477,7 @@ export class QuotationOfferForm {
           offer?.lines.map((line) => ({
             amount: line.unit_price,
             per: line.price_per,
+            unit: line.unit,
           })) ?? [],
         );
         this.form.controls.discount.reset(offer?.discount?.percent ?? '');
@@ -567,6 +595,7 @@ export class QuotationOfferForm {
             name: article.name,
             price_eur: article.price,
             per: article.per,
+            unit: article.unit,
           },
         ]);
       }, searchDelay),
@@ -576,7 +605,7 @@ export class QuotationOfferForm {
   protected savedPrice(index: number) {
     const price = this.saved()[index];
     return price
-      ? this.format().unitPrice(price.amount, price.per, 'EA', 'EUR')
+      ? this.format().unitPrice(price.amount, price.per, price.unit, 'EUR')
       : null;
   }
 
@@ -598,8 +627,8 @@ export class QuotationOfferForm {
       return;
     }
     const lines: QuotationLineInput[] = [];
-    for (const value of this.lines.getRawValue()) {
-      const line = this.line(value);
+    for (const [index, value] of this.lines.getRawValue().entries()) {
+      const line = this.line(value, this.unitOf(index));
       if (!line) {
         this.local.set('quotationInvalid');
         return;
@@ -620,12 +649,15 @@ export class QuotationOfferForm {
     });
   }
 
-  private line(value: {
-    product: string;
-    pieces: string;
-    price: string;
-    discount: string;
-  }): QuotationLineInput | null {
+  private line(
+    value: {
+      product: string;
+      pieces: string;
+      price: string;
+      discount: string;
+    },
+    unit: LineUnit,
+  ): QuotationLineInput | null {
     const [sku = '', revision = ''] = value.product.split('@');
     const pieces = value.pieces.trim();
     const priceText = value.price.trim();
@@ -635,7 +667,7 @@ export class QuotationOfferForm {
     if (
       !isQuotationSku(sku) ||
       (revision !== '' && !isQuotationRevision(revision)) ||
-      !isQuotationPieces(pieces) ||
+      !(unit === 'EA' ? isQuotationPieces(pieces) : isServiceHours(pieces)) ||
       (priceText && price === null) ||
       (discountText && discount === null)
     )
@@ -644,13 +676,13 @@ export class QuotationOfferForm {
       sku,
       // A saved line without a product revision keeps naming the article.
       ...(revision ? { product_revision: revision } : {}),
-      quantity: { value: pieces, unit: 'EA' },
+      quantity: { value: pieces, unit },
       ...(price !== null
         ? {
             unit_price: {
               amount: price,
               currency: 'EUR' as const,
-              per: { value: '1' as const, unit: 'EA' as const },
+              per: { value: '1' as const, unit },
             },
           }
         : {}),

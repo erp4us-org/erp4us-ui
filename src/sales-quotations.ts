@@ -339,7 +339,7 @@ export class SalesQuotations {
             lines.length > 1
               ? ` + ${lines.length - 1} ${t('quotationMoreLines')}`
               : '';
-          return `${first.sku}${revision} · ${format.quantity(first.pieces, 'EA')}${more}`;
+          return `${first.sku}${revision} · ${format.quantity(first.pieces, first.unit)}${more}`;
         },
       },
       {

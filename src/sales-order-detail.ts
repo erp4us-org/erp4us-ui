@@ -18,6 +18,7 @@ import {
   LucideFileText,
   LucidePackageCheck,
   LucideRefreshCw,
+  LucideWrench,
 } from '@lucide/angular';
 import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
 import { MasterDataGlossary } from './master-data-glossary';
@@ -50,11 +51,13 @@ import {
   salesOrdersRoute,
   readSalesOrderPdf,
   type SalesLine,
+  type SalesOrder,
   type SalesOrderKind,
 } from './sales-api';
 import { openPdfBlob } from './owner-pdf';
 import { SalesOrderActions, type ActionOrder } from './sales-order-actions';
 import { OrderPurchasing } from './order-purchasing';
+import { OrderServices } from './order-services';
 import { OrderShipping } from './order-shipping';
 import { orderShippingGrants, type Shipment } from './order-shipping-api';
 import { orderPurchasingGrants } from './order-purchasing-api';
@@ -77,6 +80,7 @@ type ReadResult =
     TaskNavigator,
     OrderSupply,
     PartialFulfillment,
+    OrderServices,
     ProcessStrip,
     RouterLink,
     Section,
@@ -268,7 +272,7 @@ type ReadResult =
                   format().unitPrice(
                     line.unit_price,
                     line.price_per,
-                    'EA',
+                    line.unit,
                     saved.currency
                   )
                 }}
@@ -311,7 +315,7 @@ type ReadResult =
                 >
               </ng-template>
               <ng-template erpCell="links" let-line>
-                @if (line.id && lineLinks(); as links) {
+                @if (line.id && line.unit === 'EA' && lineLinks(); as links) {
                   @if (links.reservation) {
                     <a
                       [routerLink]="[
@@ -337,13 +341,22 @@ type ReadResult =
           </section>
         }
         @if (
-          saved.status !== 'draft' && (saved.fulfillment || canReadShipping())
+          saved.status !== 'draft' &&
+          hasGoods() &&
+          (saved.fulfillment || canReadShipping())
         ) {
           <erp-order-shipping
             id="sales-order-shipping"
             [order]="saved"
             [recorded]="lastShipment()"
             (shipped)="afterShipment($event)"
+          />
+        }
+        @if (services().length) {
+          <erp-order-services
+            id="sales-order-services"
+            [order]="saved"
+            (changed)="serviceDone($event)"
           />
         }
         @if (saved.status === 'confirmed' && canReadPurchasing()) {
@@ -419,7 +432,8 @@ export class SalesOrderDetail {
       { key: 'product', label: t('planningProduct'), header: true },
       {
         key: 'pieces',
-        label: t('planningPieces'),
+        // Hours of services and pieces of goods share the column.
+        label: t(this.services().length ? 'salesQuantity' : 'planningPieces'),
         numeric: true,
         value: (line) => format.quantity(line.pieces, line.unit),
       },
@@ -428,7 +442,12 @@ export class SalesOrderDetail {
         label: t('salesUnitPrice'),
         numeric: true,
         value: (line) =>
-          format.unitPrice(line.unit_price, line.price_per, 'EA', currency),
+          format.unitPrice(
+            line.unit_price,
+            line.price_per,
+            line.unit,
+            currency,
+          ),
       },
       ...(order?.lines.some((line) => line.discount_percent)
         ? [
@@ -588,7 +607,8 @@ export class SalesOrderDetail {
   // are keyed by order and line, so each line opens its own record.
   protected readonly lineLinks = computed(() => {
     const order = this.order();
-    if (order?.status !== 'confirmed' || order.line) return null;
+    if (order?.status !== 'confirmed' || order.line || !this.hasGoods())
+      return null;
     const reservation = this.canReadSupply()
       ? (this.scopeQuery() ?? null)
       : null;
@@ -611,7 +631,15 @@ export class SalesOrderDetail {
       return null;
     const lines = order.lines.flatMap((line) =>
       line.id
-        ? [{ id: line.id, sku: line.sku, name: line.name, pieces: line.pieces }]
+        ? [
+            {
+              id: line.id,
+              sku: line.sku,
+              name: line.name,
+              pieces: line.pieces,
+              unit: line.unit,
+            },
+          ]
         : [],
     );
     return lines.length === order.lines.length
@@ -638,6 +666,7 @@ export class SalesOrderDetail {
     const { status, fulfillment } = order;
     const live = status !== 'cancelled';
     const shipped = fulfillment?.status;
+    const services = this.services();
     const tasks: WorkTask[] = [
       {
         id: 'order',
@@ -653,6 +682,39 @@ export class SalesOrderDetail {
         fragment: 'sales-order-facts',
         state: status === 'confirmed' ? 'done' : live ? 'open' : 'unavailable',
       },
+      ...this.goodsTasks(status, shipped),
+    ];
+    // Services are never reserved or shipped: their own step, done once
+    // every service line is.
+    if (services.length)
+      tasks.push({
+        id: 'services',
+        label: t('taskServices'),
+        icon: LucideWrench,
+        fragment: 'sales-order-services',
+        state: services.every((service) => service.done)
+          ? 'done'
+          : status === 'confirmed'
+            ? 'open'
+            : 'unavailable',
+      });
+    if (this.canReadDocuments())
+      tasks.push({
+        id: 'documents',
+        label: t('taskDocuments'),
+        icon: LucideFiles,
+        fragment: 'sales-order-documents',
+        state: 'optional',
+      });
+    return tasks;
+  });
+  private goodsTasks(
+    status: 'draft' | 'confirmed' | 'cancelled',
+    shipped: string | undefined,
+  ): WorkTask[] {
+    if (!this.hasGoods()) return [];
+    const t = this.t();
+    return [
       {
         id: 'reservation',
         label: t('taskReservation'),
@@ -690,27 +752,28 @@ export class SalesOrderDetail {
                 : 'unavailable',
       },
     ];
-    if (this.canReadDocuments())
-      tasks.push({
-        id: 'documents',
-        label: t('taskDocuments'),
-        icon: LucideFiles,
-        fragment: 'sales-order-documents',
-        state: 'optional',
-      });
-    return tasks;
-  });
+  }
+  protected readonly services = computed(
+    () => this.order()?.fulfillment?.services ?? [],
+  );
+  protected readonly hasGoods = computed(
+    () => this.order()?.lines.some((line) => line.unit === 'EA') ?? true,
+  );
+  protected serviceDone(order: SalesOrder) {
+    this.result.set({ kind: 'found', order });
+  }
   // The first open step; a confirmed order that has not shipped is at its
   // reservation.
   protected readonly nextTask = computed(() => {
-    const tasks = this.tasks();
-    const open = tasks.find((task) => task.state === 'open')?.id;
-    if (open) return open;
     const order = this.order();
-    return order?.status === 'confirmed' &&
+    // Goods come first: open services run alongside the reservation.
+    if (
+      order?.status === 'confirmed' &&
+      this.hasGoods() &&
       (!order.fulfillment || order.fulfillment.status === 'not_shipped')
-      ? 'reservation'
-      : undefined;
+    )
+      return 'reservation';
+    return this.tasks().find((task) => task.state === 'open')?.id;
   });
   // Where "Check reservation" leads: the allocation review, the single
   // line's reservation, or the order lines with their per-line links.
@@ -751,7 +814,9 @@ export class SalesOrderDetail {
     const status = order?.status ?? partial?.status;
     const scope = this.allocationScope();
     const line = order?.status === 'confirmed' ? order.line?.id : undefined;
-    return salesProcess(t, {
+    // An order of services only is never reserved or shipped.
+    const goods = this.hasGoods();
+    const stages = salesProcess(t, {
       order: {
         state: status === 'confirmed' ? 'done' : status ? 'current' : undefined,
       },
@@ -776,6 +841,9 @@ export class SalesOrderDetail {
             : null,
       },
     });
+    return goods
+      ? stages
+      : stages.filter(({ id }) => id !== 'reservation' && id !== 'shipment');
   });
   protected readonly orderReference = computed(() => {
     const result = this.result();

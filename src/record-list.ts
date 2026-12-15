@@ -306,6 +306,10 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
         text-align: start;
         white-space: normal;
       }
+      /* A card leaves out a line with nothing in it (e.g. no follow-up). */
+      td:has(> .value:empty) {
+        display: none;
+      }
       th[scope='row'],
       th[scope='row'] > .value > ::ng-deep a {
         white-space: normal;

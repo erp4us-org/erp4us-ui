@@ -57,6 +57,7 @@ import {
 import { logsV2De, logsV2En } from './diagnostic-logs-v2-messages';
 import { runtimeV2De, runtimeV2En } from './runtime-v2-messages';
 import { stockCountDe, stockCountEn } from './stock-count-messages';
+import { serviceLineDe, serviceLineEn } from './service-line-messages';
 import {
   stockCorrectionDe,
   stockCorrectionEn,
@@ -77,6 +78,7 @@ const en = {
   ...companyProfileEn,
   ...masterDataImportEn,
   ...stockCorrectionEn,
+  ...serviceLineEn,
   ...administrationEn,
   ...notificationsEn,
   ...purchaseDirectoryEn,
@@ -1515,6 +1517,7 @@ const de: typeof en = {
   ...companyProfileDe,
   ...masterDataImportDe,
   ...stockCorrectionDe,
+  ...serviceLineDe,
   ...administrationDe,
   ...notificationsDe,
   ...purchaseDirectoryDe,

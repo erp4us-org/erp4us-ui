@@ -11,6 +11,8 @@ export const articleKinds = [
   'machine',
   'spare_part',
   'bought_in_part',
+  // Own work sold in hours, never bought or stocked (erp4us#684).
+  'service',
 ] as const;
 export type ArticleKind = (typeof articleKinds)[number];
 
@@ -114,8 +116,11 @@ export function decodeCommercial(value: unknown): CommercialRead {
   };
 }
 
-/** Canonical EUR price per 1 EA from the actor's text, or null. */
-export function eurPerEach(text: string): CommercialPrice | null {
+/** Canonical EUR price per 1 EA (or per hour) from the actor's text. */
+export function eurPerEach(
+  text: string,
+  unit: 'EA' | 'H' = 'EA',
+): CommercialPrice | null {
   const match = /^0*(\d+)(?:[.,](\d+))?$/.exec(text.trim());
   if (!match) return null;
   const whole = match[1].replace(/^0+(?=\d)/, '');
@@ -124,15 +129,15 @@ export function eurPerEach(text: string): CommercialPrice | null {
   return {
     amount: fraction ? `${whole}.${fraction}` : whole,
     currency: 'EUR',
-    per: { value: '1', unit: 'EA' },
+    per: { value: '1', unit },
   };
 }
 
-export function isEurPerEach(price: CommercialPrice) {
+export function isEurPerEach(price: CommercialPrice, unit: 'EA' | 'H' = 'EA') {
   return (
     price.currency === 'EUR' &&
     price.per.value === '1' &&
-    price.per.unit === 'EA'
+    price.per.unit === unit
   );
 }
 

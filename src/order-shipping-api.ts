@@ -10,6 +10,10 @@ export const orderShippingGrants = {
   ship: 'inventory.shipment.write',
 } as const;
 
+/** Hours of a service line: above 0 through 1000, at most two decimals. */
+export const isServiceHours = (value: string) =>
+  /^(?:1000|[1-9]\d{0,2}(?:\.\d{1,2})?|0\.(?:[1-9]\d?|0[1-9]))$/.test(value);
+
 const idPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const isId = (value: unknown): value is string =>
@@ -106,15 +110,52 @@ export const decodeShipment = (value: unknown, orderId: string) =>
 const fulfillmentStates = ['not_shipped', 'partly_shipped', 'shipped'] as const;
 export type FulfillmentStatus = (typeof fulfillmentStates)[number];
 
-/** Sales' shipped and open quantities of a confirmed or cancelled order.
+/** A service line of the order: never shipped, marked done in Sales. */
+export interface ServiceLine {
+  lineId: string;
+  hours: string;
+  done: { at: string; by: string | null } | null;
+}
+
+function decodeService(value: unknown): ServiceLine | null {
+  if (!object(value) || !isAnyId(value['line_id'])) return null;
+  const { ordered, status } = value;
+  const hours =
+    object(ordered) &&
+    ordered['unit'] === 'H' &&
+    typeof ordered['value'] === 'string' &&
+    isServiceHours(ordered['value'])
+      ? ordered['value']
+      : null;
+  if (!hours || (status !== 'open' && status !== 'done')) return null;
+  if (status === 'open') return { lineId: value['line_id'], hours, done: null };
+  if (!isInstant(value['done_at'])) return null;
+  return {
+    lineId: value['line_id'],
+    hours,
+    done: {
+      at: value['done_at'],
+      by: isAnyId(value['done_by']) ? value['done_by'] : null,
+    },
+  };
+}
+
+/** Sales' shipped and open quantities of a confirmed or cancelled order:
+ * `lines` are the goods lines, `services` the service lines (erp4us#684).
  * `undefined` on the wire is "no fulfillment"; anything malformed fails the
  * whole order read. */
 export function decodeFulfillment(value: unknown, lineIds: string[]) {
+  const wire = object(value) ? (value['services'] ?? []) : null;
+  const services = Array.isArray(wire) ? wire.map(decodeService) : null;
   if (
     !object(value) ||
     !fulfillmentStates.includes(value['status'] as FulfillmentStatus) ||
     !Array.isArray(value['lines']) ||
-    !value['lines'].length ||
+    !services ||
+    services.length > 50 ||
+    services.some((service) => !service || !lineIds.includes(service.lineId)) ||
+    // An order of services only has no goods lines to ship.
+    !(value['lines'].length || services.length) ||
     value['lines'].length > 50 ||
     !Array.isArray(value['shipments']) ||
     value['shipments'].length > 100
@@ -153,7 +194,12 @@ export function decodeFulfillment(value: unknown, lineIds: string[]) {
     (status === 'partly_shipped' && (!anyShipped || !shipments.length))
   )
     return null;
-  return { status, lines: decoded, shipments: shipments as Shipment[] };
+  return {
+    status,
+    lines: decoded,
+    services: services as ServiceLine[],
+    shipments: shipments as Shipment[],
+  };
 }
 export type Fulfillment = NonNullable<ReturnType<typeof decodeFulfillment>>;
 

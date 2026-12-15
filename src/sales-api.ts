@@ -1,6 +1,8 @@
 import { isArticleId } from './article-api';
 import { readBoundedJson } from './bounded-json';
-import { decodeFulfillment } from './order-shipping-api';
+import { decodeFulfillment, isServiceHours } from './order-shipping-api';
+
+export { isServiceHours };
 import { readOwnerPdf } from './owner-pdf';
 import { receiptId } from './purchase-receipt-api';
 
@@ -128,6 +130,9 @@ export function salesMoney(value: unknown): string | null {
     : null;
 }
 
+/** A Sales line unit: whole pieces of goods, or hours of a service. */
+export type LineUnit = 'EA' | 'H';
+
 /** A whole number of EA a unit price applies to (Sales `per.value`). */
 export const isPriceBasis = (value: unknown): value is string =>
   typeof value === 'string' && /^[1-9]\d{0,17}$/.test(value);
@@ -143,14 +148,16 @@ const exactPrice = (value: unknown): value is string =>
  * `pieces` + EUR text (Sales 2.x), or exact `quantity`, `unit_price` and
  * `net` values (erp4us#648). Whole EA from 1 through 1000. The price is per
  * `price_per` EA: 1 unless Master Data or the actor priced the article per a
- * larger basis, e.g. EUR 23.78 per 100 EA (erp4us#673). */
+ * larger basis, e.g. EUR 23.78 per 100 EA (erp4us#673). A Master Data
+ * service is sold in hours (H) with up to two decimals, priced per hour
+ * (erp4us#684). */
 export function salesLineValues(
   line: Record<string, unknown>,
   // Order lines converted from a quotation hold up to ten digits (erp4us#657).
   wide = false,
 ): {
   pieces: string;
-  unit: 'EA';
+  unit: LineUnit;
   unit_price: string;
   price_per: string;
   net: string | null;
@@ -172,20 +179,21 @@ export function salesLineValues(
       : null;
   const per = isObject(price) ? price['per'] : null;
   const net = salesMoney(line['net']);
-  return isObject(quantity) &&
-    quantity['unit'] === 'EA' &&
-    typeof quantity['value'] === 'string' &&
-    pieces.test(quantity['value']) &&
+  const unit = isObject(quantity) ? quantity['unit'] : null;
+  const value = isObject(quantity) ? quantity['value'] : null;
+  return (unit === 'EA' || unit === 'H') &&
+    typeof value === 'string' &&
+    (unit === 'EA' ? pieces.test(value) : isServiceHours(value)) &&
     isObject(price) &&
     price['currency'] === 'EUR' &&
     exactPrice(price['amount']) &&
     isObject(per) &&
     isPriceBasis(per['value']) &&
-    per['unit'] === 'EA' &&
+    per['unit'] === unit &&
     net !== null
     ? {
-        pieces: quantity['value'],
-        unit: 'EA',
+        pieces: value,
+        unit,
         unit_price: price['amount'],
         price_per: per['value'],
         net,
@@ -305,7 +313,9 @@ function decodeOrder(value: unknown, orderNumber?: string | null) {
         !isInstant(cancellation['cancelled_at'])))
   )
     return null;
-  const line = decoded.length === 1 ? decoded[0] : null;
+  // Single-line work (reservation, shipment, execution) is for goods only.
+  const line =
+    decoded.length === 1 && decoded[0]?.unit === 'EA' ? decoded[0] : null;
   return {
     id,
     status: status as 'draft' | 'confirmed' | 'cancelled',
@@ -379,7 +389,10 @@ export function decodeSalesRow(
     revision,
     customer: { ...customer, id: customer.id },
     lines: identified,
-    line: identified.length === 1 ? identified[0] : null,
+    line:
+      identified.length === 1 && identified[0].unit === 'EA'
+        ? identified[0]
+        : null,
   };
 }
 

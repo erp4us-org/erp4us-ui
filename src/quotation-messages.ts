@@ -32,7 +32,7 @@ export const quotationEn = {
   quotationSavedPrice: 'Saved price',
   quotationArticleMissing: 'Master Data has no article with this SKU.',
   quotationArticleUnpriced:
-    'This article has no EUR sales price per EA in Master Data, so Sales cannot price it.',
+    'This article has no EUR sales price per EA or per hour in Master Data, so Sales cannot price it.',
   quotationArticleDenied: 'You may not read Master Data articles.',
   quotationArticleUnavailable: 'Master Data did not answer. Try again.',
   quotationLineDiscountInput: 'Line discount in % (optional)',
@@ -153,7 +153,7 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationArticleMissing:
     'Die Stammdaten kennen keinen Artikel mit dieser SKU.',
   quotationArticleUnpriced:
-    'Dieser Artikel hat in den Stammdaten keinen Verkaufspreis in EUR pro EA, daher kann Sales ihn nicht bepreisen.',
+    'Dieser Artikel hat in den Stammdaten keinen Verkaufspreis in EUR pro EA oder Stunde, daher kann Sales ihn nicht bepreisen.',
   quotationArticleDenied: 'Sie dürfen keine Stammdaten-Artikel lesen.',
   quotationArticleUnavailable:
     'Die Stammdaten haben nicht geantwortet. Bitte erneut versuchen.',

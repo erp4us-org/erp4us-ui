@@ -9,9 +9,11 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucidePencil, LucideSave, LucideX } from '@lucide/angular';
+import { map } from 'rxjs';
 import { ArticleApi, type Article } from './article-api';
 import {
   articleCommercialWrite,
@@ -41,6 +43,7 @@ const kindLabels: Record<ArticleKind, Message> = {
   machine: 'articleKindMachine',
   spare_part: 'articleKindSparePart',
   bought_in_part: 'articleKindBoughtInPart',
+  service: 'articleKindService',
 };
 
 // Shows the Article's commercial facts as Master Data reports them and lets
@@ -137,9 +140,12 @@ const kindLabels: Record<ArticleKind, Message> = {
             }
           </select>
           @for (field of priceFields; track field.control) {
-            <label [for]="'article-commercial-' + field.control">{{
-              t()(field.label)
-            }}</label>
+            <label [for]="'article-commercial-' + field.control"
+              >{{ t()(field.label) }}
+              @if (service()) {
+                ({{ t()('articlePerHour') }})
+              }
+            </label>
             @if (kept()[field.control]; as saved) {
               <p [id]="'article-commercial-' + field.control">
                 {{ price(saved) }} · {{ t()('articlePriceKept') }}
@@ -157,7 +163,8 @@ const kindLabels: Record<ArticleKind, Message> = {
           <small id="article-commercial-price-help">{{
             t()('articlePriceHelp')
           }}</small>
-          <fieldset>
+          <!-- A service is never bought from a supplier. -->
+          <fieldset [hidden]="service()">
             <legend>{{ t()('articlePreferredSupplier') }}</legend>
             <p>
               @if (chosen(); as picked) {
@@ -270,6 +277,13 @@ export class ArticleCommercialFacts {
     purchasePrice: new FormControl('', { nonNullable: true }),
     leadTime: new FormControl('', { nonNullable: true }),
   });
+  // Services are priced per hour and have no preferred supplier.
+  protected readonly service = toSignal(
+    this.form.controls.kind.valueChanges.pipe(
+      map((kind) => kind === 'service'),
+    ),
+    { initialValue: false },
+  );
   protected readonly canWrite = computed(
     () =>
       this.api.freshCredential() &&
@@ -334,6 +348,8 @@ export class ArticleCommercialFacts {
       minimumFractionDigits: 2,
       maximumFractionDigits: 6,
     }).format(Number(value.amount));
+    if (value.per.unit === 'H' && value.per.value === '1')
+      return `${value.currency} ${amount} ${this.t()('articlePerHour')}`;
     return `${value.currency} ${amount} ${this.t()('articlePricePer')} ${value.per.value} ${value.per.unit}`;
   }
 
@@ -350,10 +366,11 @@ export class ArticleCommercialFacts {
 
   protected startEdit() {
     const facts = this.facts();
+    const unit = facts?.kind === 'service' ? 'H' : 'EA';
     const editable = (price: CommercialPrice | null | undefined) =>
-      price && isEurPerEach(price) ? price.amount : '';
+      price && isEurPerEach(price, unit) ? price.amount : '';
     const foreign = (price: CommercialPrice | null | undefined) =>
-      price && !isEurPerEach(price) ? price : null;
+      price && !isEurPerEach(price, unit) ? price : null;
     this.kept.set({
       salesPrice: foreign(facts?.salesPrice),
       purchasePrice: foreign(facts?.purchasePrice),
@@ -397,7 +414,9 @@ export class ArticleCommercialFacts {
       const saved = this.kept()[control];
       if (saved) return saved;
       const text = value[control].trim();
-      return text ? (eurPerEach(text) ?? 'invalid') : null;
+      return text
+        ? (eurPerEach(text, value.kind === 'service' ? 'H' : 'EA') ?? 'invalid')
+        : null;
     };
     const sales = priced('salesPrice');
     const purchase = priced('purchasePrice');
@@ -406,7 +425,7 @@ export class ArticleCommercialFacts {
       this.chosen()?.id.toLowerCase() ??
       (this.keepRecorded() ? facts?.preferredSupplier?.partnerId : undefined);
     let supplier: CommercialInput['preferred_supplier'];
-    if (partnerId) {
+    if (partnerId && value.kind !== 'service') {
       const days = value.leadTime.trim();
       if (!/^(?:\d|[1-9]\d|[12]\d\d|3[0-5]\d|36[0-5])$/.test(days)) return null;
       supplier = { partner_id: partnerId, lead_time_days: Number(days) };

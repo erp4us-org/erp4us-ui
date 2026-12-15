@@ -38,7 +38,12 @@ import {
   type OrderCommandResult,
   type OrderLineChange,
 } from './sales-order-command-api';
-import { fetchSalesJson, maxSalesOrderLines } from './sales-api';
+import {
+  fetchSalesJson,
+  isServiceHours,
+  maxSalesOrderLines,
+  type LineUnit,
+} from './sales-api';
 import {
   canonicalPercent,
   canonicalUnitPrice,
@@ -54,7 +59,14 @@ export type ActionOrder = {
   revision: number;
   status: 'draft' | 'confirmed';
   deliveryDate: string | null;
-  lines: { id: string; sku: string; name: string | null; pieces: string }[];
+  lines: {
+    id: string;
+    sku: string;
+    name: string | null;
+    pieces: string;
+    // Hours of a service line, else whole EA.
+    unit: LineUnit;
+  }[];
 };
 
 const failures = {
@@ -160,12 +172,14 @@ const maxReason = 500;
                 }}</span>
                 <input
                   hlmInput
-                  inputmode="numeric"
+                  [attr.inputmode]="line.unit === 'H' ? 'decimal' : 'numeric'"
                   autocomplete="off"
-                  maxlength="4"
+                  maxlength="7"
                   [formControl]="quantities.controls[line.id]"
                   [attr.aria-label]="
-                    t()('planningPieces') + ' · ' + (line.name ?? line.sku)
+                    t()(line.unit === 'H' ? 'serviceHours' : 'planningPieces') +
+                    ' · ' +
+                    (line.name ?? line.sku)
                   "
                 />
               </label>
@@ -517,6 +531,7 @@ export class SalesOrderActions {
       .map((line) => ({
         id: line.id,
         pieces: (quantities[line.id] ?? '').trim(),
+        unit: line.unit,
       }));
     const added = this.newLines();
     if (!added) {
@@ -538,7 +553,11 @@ export class SalesOrderActions {
       (linesChanged &&
         (count === 0 ||
           count > maxSalesOrderLines ||
-          !kept.every((line) => piecesPattern.test(line.pieces)))) ||
+          !kept.every((line) =>
+            line.unit === 'H'
+              ? isServiceHours(line.pieces)
+              : piecesPattern.test(line.pieces),
+          ))) ||
       (date !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(date))
     ) {
       this.message.set('salesOrderChangeInvalid');

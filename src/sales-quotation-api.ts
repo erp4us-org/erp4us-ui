@@ -2,7 +2,12 @@ import { ownerRead, ownerRequest, ownerWrite } from './owner-client';
 import { readBoundedJson } from './bounded-json';
 import { readOwnerPdf } from './owner-pdf';
 import { decodeCommercial } from './article-commercial-api';
-import { isDirectoryId, isPriceBasis } from './sales-api';
+import {
+  isDirectoryId,
+  isPriceBasis,
+  isServiceHours,
+  type LineUnit,
+} from './sales-api';
 
 // Sales quotations (sales-v1.yaml, erp4us#541). Sales owns numbering,
 // validity, expiry and every lifecycle transition; the browser only sends
@@ -37,7 +42,8 @@ export type QuotationLine = {
   // product revision (Sales 4.1, erp4us#671).
   product_revision: string | null;
   name: string;
-  unit: 'EA';
+  // Hours (H) for a Master Data service (erp4us#684), else whole EA.
+  unit: LineUnit;
   pieces: string;
   // EUR per `price_per` EA as Sales reports it; may carry more than two
   // decimals. The basis is 1 EA unless the article is priced per more,
@@ -91,11 +97,11 @@ export type QuotationLineInput = {
   sku: string;
   // Omitted for a Master Data article without a product revision.
   product_revision?: string;
-  quantity: { value: string; unit: 'EA' };
+  quantity: { value: string; unit: LineUnit };
   unit_price?: {
     amount: string;
     currency: 'EUR';
-    per: { value: string; unit: 'EA' };
+    per: { value: string; unit: LineUnit };
   };
   discount_percent?: string;
 };
@@ -214,15 +220,17 @@ function decodeLine(line: unknown): QuotationLine | null {
         !isQuotationRevision(line.product_revision))) ||
     !text(line.name) ||
     !object(line.quantity) ||
-    line.quantity.unit !== 'EA' ||
+    (line.quantity.unit !== 'EA' && line.quantity.unit !== 'H') ||
     typeof line.quantity.value !== 'string' ||
-    !/^[1-9]\d{0,9}$/.test(line.quantity.value) ||
+    !(line.quantity.unit === 'EA'
+      ? /^[1-9]\d{0,9}$/.test(line.quantity.value)
+      : isServiceHours(line.quantity.value)) ||
     !object(line.unit_price) ||
     line.unit_price.currency !== 'EUR' ||
     !unitAmount(line.unit_price.amount) ||
     !object(line.unit_price.per) ||
     !isPriceBasis(line.unit_price.per.value) ||
-    line.unit_price.per.unit !== 'EA' ||
+    line.unit_price.per.unit !== line.quantity.unit ||
     (line.discount_percent !== undefined && !percent(line.discount_percent))
   )
     return null;
@@ -234,7 +242,7 @@ function decodeLine(line: unknown): QuotationLine | null {
     product_revision:
       typeof line.product_revision === 'string' ? line.product_revision : null,
     name: line.name,
-    unit: 'EA',
+    unit: line.quantity.unit,
     pieces: line.quantity.value,
     unit_price: line.unit_price.amount,
     price_per: line.unit_price.per.value,
@@ -629,6 +637,8 @@ export type SellableArticle = {
   name: string;
   price: string;
   per: string;
+  // H for a service sold in hours.
+  unit: LineUnit;
 };
 export type SellableArticleLookup =
   | { kind: 'found'; article: SellableArticle }
@@ -663,7 +673,7 @@ export async function findSellableArticle(
     if (
       !price ||
       price.currency !== 'EUR' ||
-      price.per.unit !== 'EA' ||
+      (price.per.unit !== 'EA' && price.per.unit !== 'H') ||
       !isPriceBasis(price.per.value)
     )
       return { kind: 'unpriced' };
@@ -674,6 +684,7 @@ export async function findSellableArticle(
         name: body.name,
         price: price.amount,
         per: price.per.value,
+        unit: price.per.unit,
       },
     };
   } catch {

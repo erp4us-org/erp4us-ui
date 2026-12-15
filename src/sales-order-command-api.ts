@@ -1,5 +1,10 @@
 import { readBoundedJson } from './bounded-json';
-import { decodeSalesOrder, requestSales } from './sales-api';
+import {
+  decodeSalesOrder,
+  decodeSalesRow,
+  requestSales,
+  type SalesOrder,
+} from './sales-api';
 import type { QuotationLineInput } from './sales-quotation-api';
 
 export const salesOrderChangeGrant = 'sales.order.change';
@@ -8,7 +13,7 @@ export const salesOrderCancelGrant = 'sales.order.cancel';
 // A kept line by ID with its new quantity, or a new line priced like a
 // quotation line (catalog price unless overridden).
 export type OrderLineChange =
-  { id: string; pieces: string } | QuotationLineInput;
+  { id: string; pieces: string; unit?: 'EA' | 'H' } | QuotationLineInput;
 export type OrderChange = {
   deliveryDate?: string;
   // The complete line set to keep; lines left out are removed by Sales.
@@ -78,7 +83,10 @@ export function changeSalesOrder(
         ? {
             lines: change.lines.map((line) =>
               'id' in line
-                ? { id: line.id, quantity: { value: line.pieces, unit: 'EA' } }
+                ? {
+                    id: line.id,
+                    quantity: { value: line.pieces, unit: line.unit ?? 'EA' },
+                  }
                 : line,
             ),
           }
@@ -109,4 +117,46 @@ export function cancelSalesOrder(
     headers,
     signal,
   );
+}
+
+export const serviceDoneGrant = 'sales.order.service-done';
+export type ServiceDoneResult =
+  | { kind: 'saved'; order: SalesOrder }
+  | { kind: 'denied' | 'missing' | 'refused' | 'unavailable' };
+
+/** Mark a service line of a confirmed order done (erp4us#684). No body and
+ * no revision: marking a done line again returns the order as it is. */
+export async function markServiceDone(
+  orderId: string,
+  lineId: string,
+  orderNumber: string | null | undefined,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<ServiceDoneResult> {
+  try {
+    const response = await fetch(
+      `/v1/sales/orders/${encodeURIComponent(orderId)}/service-lines/${encodeURIComponent(lineId)}/done`,
+      {
+        method: 'POST',
+        headers: { ...headers, Accept: 'application/json' },
+        signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+        cache: 'no-store',
+        redirect: 'error',
+      },
+    );
+    if (response.status === 401 || response.status === 403)
+      return { kind: 'denied' };
+    if (response.status === 404) return { kind: 'missing' };
+    if (response.status === 422) return { kind: 'refused' };
+    if (!response.ok) return { kind: 'unavailable' };
+    const order = decodeSalesRow(
+      await readBoundedJson(response, 64 * 1024),
+      orderNumber,
+    );
+    return order?.id === orderId
+      ? { kind: 'saved', order }
+      : { kind: 'unavailable' };
+  } catch {
+    return { kind: 'unavailable' };
+  }
 }
