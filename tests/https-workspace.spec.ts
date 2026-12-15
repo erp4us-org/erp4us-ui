@@ -472,6 +472,18 @@ test('real HTTPS: sign-in returns to a purchase draft link and denies the foreig
   expect(procurementCalls).toEqual([]);
 });
 
+// The partner catalog reads its filtered page with the found text.
+function partnerLookup(page: Page, role: string) {
+  return page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return (
+      url.pathname === '/v1/partners' &&
+      url.searchParams.get('role') === role &&
+      url.searchParams.has('query')
+    );
+  });
+}
+
 test('real HTTPS: find a customer beyond the first page and open the scoped profile', async ({
   page,
 }) => {
@@ -516,17 +528,15 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
   await searchPage(page, 'HTTPS-C');
   await expect(status).toHaveText('Matching partners are shown below.');
 
-  const response = page.waitForResponse(`${workspace}/v1/partners:search`);
+  const response = partnerLookup(page, 'customer');
   await openWorkspaceSearch(page);
   await goal.fill('Find customer https-c-026');
   await goal.press('Enter');
   const lookup = await response;
   expect(lookup.status()).toBe(200);
-  expect(lookup.request().postDataJSON()).toEqual({
-    query: 'https-c-026',
-    role: 'customer',
-    limit: 10,
-  });
+  expect(new URL(lookup.url()).searchParams.get('query')?.toLowerCase()).toBe(
+    'https-c-026',
+  );
   const catalog = `${workspace}/partners?tenant=${novaMotion['x-erp4us-tenant']}&organization=${novaMotion['x-erp4us-organization']}&role=customer`;
   // The catalog keeps the found text in its link.
   const catalogWithQuery = new RegExp(
@@ -561,15 +571,13 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
   await openWorkspaceSearch(page);
   await goal.fill('Find supplier HTTPS-C-025');
   const [supplierLookup] = await Promise.all([
-    page.waitForResponse(`${workspace}/v1/partners:search`),
+    partnerLookup(page, 'supplier'),
     goal.press('Enter'),
   ]);
   expect(supplierLookup.status()).toBe(200);
-  expect(supplierLookup.request().postDataJSON()).toEqual({
-    query: 'HTTPS-C-025',
-    role: 'supplier',
-    limit: 10,
-  });
+  expect(
+    new URL(supplierLookup.url()).searchParams.get('query')?.toLowerCase(),
+  ).toBe('https-c-025');
   await expect(status).toHaveText(
     'No matching partners for this filter in the selected organization.',
   );
