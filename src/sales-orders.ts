@@ -47,6 +47,7 @@ import {
   type SalesOrder as Order,
 } from './sales-api';
 import { SalesCustomerSearch } from './sales-customer-search';
+import { PartialOrderDraft } from './partial-order-draft';
 import {
   readSalesDirectory,
   type SalesDirectoryCursor,
@@ -151,6 +152,7 @@ class SalesDirectoryHistory {
     ProductionExecution,
     SalesDispatch,
     SalesCustomerSearch,
+    PartialOrderDraft,
     TableScroll,
   ],
   template: `
@@ -161,6 +163,11 @@ class SalesDirectoryHistory {
       @if (canReadOrders() && api.canCreateSalesDraft() && !draftOpen()) {
         <button type="button" class="primary" (click)="openDraft()">
           <svg lucidePlus aria-hidden="true"></svg>{{ t()('salesNewDraft') }}
+        </button>
+      }
+      @if (canReadOrders() && api.canCreateSalesDraft() && !partialOpen()) {
+        <button type="button" (click)="partialOpen.set(true)">
+          <svg lucidePlus aria-hidden="true"></svg>{{ t()('partialOrderNew') }}
         </button>
       }
     </erp-page-heading>
@@ -287,6 +294,9 @@ class SalesDirectoryHistory {
       </ng-template>
       @if (api.canCreateSalesDraft() && draftOpen()) {
         <ng-container [ngTemplateOutlet]="draftForm" />
+      }
+      @if (api.canCreateSalesDraft() && partialOpen()) {
+        <erp-partial-order-draft (closed)="partialOpen.set(false)" />
       }
       <section
         erpListPanel
@@ -856,6 +866,7 @@ export class SalesOrders {
   private after?: SalesDirectoryCursor;
 
   protected readonly draftOpen = signal(false);
+  protected readonly partialOpen = signal(false);
 
   protected openDraft() {
     this.draftOpen.set(true);

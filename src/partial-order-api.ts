@@ -84,3 +84,87 @@ export function readPartialOrder(
     decodePartialOrder(raw, id),
   );
 }
+
+export const partialOrderLimits = { min: 2, max: 8 } as const;
+export const partialPieces = /^(?:[1-9][0-9]{0,2}|1000)$/;
+
+export interface PartialLineInput {
+  sku: string;
+  product_revision: string;
+  pieces: string;
+}
+
+/** Saves an unnumbered draft with explicit partial-delivery terms. The
+ * client-generated ID makes an exact retry return the saved draft. */
+export function createPartialOrder(
+  command: { id: string; customer_id: string; lines: PartialLineInput[] },
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return warehouseRequest(
+    '/v1/sales/partial-orders',
+    headers,
+    signal,
+    (raw) => {
+      const order = decodePartialOrder(raw, command.id);
+      // The owner must echo the requested customer and lines as a draft.
+      const key = (line: PartialLineInput) =>
+        `${line.sku}|${line.product_revision}|${line.pieces}`;
+      const requested = command.lines.map(key).sort();
+      const echoed = order?.lines.map(key).sort() ?? [];
+      return order?.status === 'draft' &&
+        order.customer.id === command.customer_id &&
+        echoed.length === requested.length &&
+        echoed.every((line, index) => line === requested[index])
+        ? order
+        : null;
+    },
+    {
+      method: 'POST',
+      body: {
+        id: command.id,
+        customer_id: command.customer_id,
+        shipment_terms: 'partial-delivery',
+        lines: command.lines.map(({ sku, product_revision, pieces }) => ({
+          sku,
+          product_revision,
+          quantity: { value: pieces, unit: 'EA' },
+        })),
+      },
+    },
+  );
+}
+
+/** Freezes the lines and allocates the order number in one owner step. */
+export function confirmPartialOrder(
+  order: PartialOrder,
+  commandId: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return warehouseRequest(
+    `${partialOrderPath(order.id)}/confirmation`,
+    headers,
+    signal,
+    (raw) => {
+      const confirmed = decodePartialOrder(raw, order.id);
+      return confirmed?.status === 'confirmed' &&
+        confirmed.lines.length === order.lines.length &&
+        confirmed.lines.every((line) => {
+          const draft = order.lines.find(({ id }) => id === line.id);
+          return (
+            draft !== undefined &&
+            line.sku === draft.sku &&
+            line.product_revision === draft.product_revision &&
+            line.pieces === draft.pieces
+          );
+        })
+        ? confirmed
+        : null;
+    },
+    {
+      method: 'POST',
+      body: { command_id: commandId, expected_revision: order.revision },
+    },
+  );
+}
