@@ -371,3 +371,37 @@ test('fixture: change and cancel send the reviewed revision, retry with the same
   await expect(main.getByRole('form', { name: 'Cancel order' })).toHaveCount(0);
   expect(unexpected).toEqual([]);
 });
+
+test('mock profile: multi-line and cancelled orders in the NovaMotion sandbox', async ({
+  page,
+}) => {
+  test.skip(
+    process.env.ERP4US_STOCK_RUN_MOCK_E2E !== '1',
+    'Run with npm run start:mock.',
+  );
+  await page.goto('/__mock');
+  await page
+    .getByRole('combobox', { name: 'Scenario', exact: true })
+    .selectOption('normal');
+  await page.getByRole('button', { name: 'Apply and reset' }).click();
+  await page.getByRole('link', { name: 'Return to Workspace' }).click();
+  await page.goto('/sales/orders');
+  const main = page.getByRole('main');
+  await main.getByRole('link', { name: 'Workspace access' }).click();
+  await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
+  await page.getByRole('link', { name: 'Sales orders', exact: true }).click();
+  await expect(main.getByRole('row', { name: /SO-00000002/ })).toContainText(
+    'NM-SENSOR (A) · 20 EA',
+  );
+  await expect(main.getByRole('row', { name: /SO-00000003/ })).toContainText(
+    'Cancelled',
+  );
+  await main.getByRole('link', { name: 'SO-00000002' }).click();
+  await expect(
+    main.getByRole('table', { name: 'Order lines' }).getByRole('row'),
+  ).toHaveCount(3);
+  await expect(main).toContainText('EUR 1,151.11');
+  const popup = page.waitForEvent('popup');
+  await main.getByRole('button', { name: 'Open order confirmation' }).click();
+  await popup;
+});

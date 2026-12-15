@@ -164,6 +164,56 @@ export const salesOrder = {
   },
 };
 
+// Orders with several lines (erp4us#657) and a cancelled order, read-only in
+// the simulation: directory, detail and the order confirmation PDF.
+const eur = (amount) => ({ amount, currency: 'EUR' });
+const orderLine = (number, article, pieces, price, net, discount) => ({
+  id: id(number),
+  name: articles[article].name,
+  sku: articles[article].sku,
+  product_revision: 'A',
+  quantity: { value: pieces, unit: 'EA' },
+  unit_price: { ...eur(price), per: { value: '1', unit: 'EA' } },
+  ...(discount ? { discount_percent: discount } : {}),
+  net: eur(net),
+});
+export const multiLineOrder = {
+  id: id(22),
+  customer,
+  status: 'confirmed',
+  revision: 2,
+  currency: 'EUR',
+  lines: [
+    orderLine(23, 1, '6', '149', '804.60', '10'),
+    orderLine(24, 3, '20', '18.50', '370.00'),
+  ],
+  subtotal: eur('1174.60'),
+  discount: { percent: '2', amount: eur('23.49') },
+  total: eur('1151.11'),
+  delivery_date: '2027-01-29',
+};
+const cancelledLine = orderLine(26, 4, '1', '4900', '4900.00');
+export const cancelledOrder = {
+  id: id(25),
+  customer,
+  status: 'cancelled',
+  revision: 3,
+  currency: 'EUR',
+  lines: [cancelledLine],
+  line: cancelledLine,
+  subtotal: eur('4900.00'),
+  total: eur('4900.00'),
+  cancellation: {
+    reason: 'Customer moved the packaging project to next year.',
+    cancelled_at: '2026-12-11T14:20:00Z',
+    cancelled_by: '77ced91e-b988-4121-a4ed-f77055df87f5',
+  },
+};
+export const extraOrders = [
+  { order_number: 'SO-00000002', order: multiLineOrder },
+  { order_number: 'SO-00000003', order: cancelledOrder },
+];
+
 const pieces = '12';
 const planId = id(30);
 const purchaseLineId = id(41);

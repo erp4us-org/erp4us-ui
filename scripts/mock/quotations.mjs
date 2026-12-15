@@ -435,8 +435,7 @@ export function createQuotationScenario(actor, customer, linkedOrderId) {
 
 // Minimal PDF 1.4 with one Helvetica page listing the issued offer.
 function quotationPdf(row) {
-  const escape = (text) => text.replace(/[\\()]/g, (char) => `\\${char}`);
-  const rows = [
+  return syntheticPdf([
     `Quotation ${row.quotation_number} (synthetic)`,
     `${row.offer.customer.code} - ${row.offer.customer.name}`,
     `Valid until ${row.valid_until}`,
@@ -454,7 +453,12 @@ function quotationPdf(row) {
         ]
       : []),
     `Total EUR ${row.offer.total.amount}`,
-  ];
+  ]);
+}
+
+/** A one-page synthetic PDF with one text row per line. */
+export function syntheticPdf(rows) {
+  const escape = (text) => text.replace(/[\\()]/g, (char) => `\\${char}`);
   const content = [
     'BT /F1 11 Tf 56 780 Td 15 TL',
     ...rows.map((text) => `(${escape(text)}) '`),
