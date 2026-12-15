@@ -337,3 +337,226 @@ export async function setPlannedYield(
   }
   return { kind: 'unavailable' };
 }
+
+export const measuredCompleteGrant = 'manufacturing.measured-run.complete';
+
+// Exact KG arithmetic in micro-kilograms; the contract allows six decimals.
+const scale = 1_000_000n;
+export function kgUnits(value: string): bigint | null {
+  if (!kgValue.test(value)) return null;
+  const [whole = '0', fraction = ''] = value.split('.');
+  return BigInt(whole) * scale + BigInt(fraction.padEnd(6, '0'));
+}
+export function kgText(units: bigint): string {
+  const whole = units / scale;
+  const fraction = (units % scale)
+    .toString()
+    .padStart(6, '0')
+    .replace(/0+$/, '');
+  return fraction ? `${whole}.${fraction}` : `${whole}`;
+}
+
+export interface MaterialActual {
+  pin: MaterialPin;
+  quantity: string;
+}
+export interface MeasuredCompletion {
+  runId: string;
+  warehouseId: string;
+  definitionSku: string;
+  definitionRevision: string;
+  materials: MaterialActual[];
+  variance: string;
+}
+
+export function decodeMeasuredCompletion(
+  raw: unknown,
+  runId: string,
+  scope: { tenant_id: string; organization_id: string },
+): MeasuredCompletion | null {
+  const value = object(raw);
+  if (
+    !value ||
+    !exact(value, [
+      'run_id',
+      'tenant_id',
+      'organization_id',
+      'warehouse_id',
+      'recorded_by',
+      'definition_sku',
+      'definition_revision',
+      'materials',
+      'unexplained_variance',
+    ]) ||
+    value['run_id'] !== runId ||
+    value['tenant_id'] !== scope.tenant_id ||
+    value['organization_id'] !== scope.organization_id ||
+    typeof value['warehouse_id'] !== 'string' ||
+    !id.test(value['warehouse_id']) ||
+    typeof value['recorded_by'] !== 'string' ||
+    !id.test(value['recorded_by']) ||
+    typeof value['definition_sku'] !== 'string' ||
+    !measuredSku.test(value['definition_sku']) ||
+    typeof value['definition_revision'] !== 'string' ||
+    !measuredRevision.test(value['definition_revision']) ||
+    !Array.isArray(value['materials']) ||
+    value['materials'].length < 2 ||
+    value['materials'].length > 25
+  )
+    return null;
+  const variance = kg(value['unexplained_variance']);
+  const materials: MaterialActual[] = [];
+  for (const entry of value['materials']) {
+    const actual = object(entry);
+    const pin =
+      actual && exact(actual, ['pin', 'quantity']) && decodePin(actual['pin']);
+    const quantity = actual && kg(actual['quantity']);
+    if (
+      !pin ||
+      !quantity ||
+      materials.some((known) => known.pin.sku === pin.sku)
+    )
+      return null;
+    materials.push({ pin, quantity });
+  }
+  return variance !== null
+    ? {
+        runId,
+        warehouseId: value['warehouse_id'],
+        definitionSku: value['definition_sku'],
+        definitionRevision: value['definition_revision'],
+        materials,
+        variance,
+      }
+    : null;
+}
+
+export interface MeasuredActuals {
+  warehouseId: string;
+  quantities: Map<string, string>;
+  variance: string;
+}
+
+/** The completion must reproduce the definition pins and the sent values. */
+export function matchesActuals(
+  completion: MeasuredCompletion,
+  definition: MeasuredDefinition,
+  actuals: MeasuredActuals,
+) {
+  return (
+    completion.definitionSku === definition.sku &&
+    completion.definitionRevision === definition.revision &&
+    completion.warehouseId === actuals.warehouseId &&
+    completion.variance === actuals.variance &&
+    completion.materials.length === definition.materials.length &&
+    completion.materials.every(({ pin, quantity }) => {
+      const frozen = definition.materials.find(
+        (known) => known.sku === pin.sku,
+      );
+      return (
+        frozen !== undefined &&
+        frozen.role === pin.role &&
+        frozen.revision === pin.revision &&
+        frozen.articleId === pin.articleId &&
+        frozen.unitRolesRevision === pin.unitRolesRevision &&
+        frozen.increment === pin.increment &&
+        actuals.quantities.get(pin.sku) === quantity
+      );
+    })
+  );
+}
+
+function runPath(runId: string) {
+  return `/v2/manufacturing/measured-runs/${runId}/completion`;
+}
+
+export function readMeasuredCompletion(
+  runId: string,
+  scope: { tenant_id: string; organization_id: string },
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  if (!id.test(runId)) return Promise.resolve({ kind: 'invalid' } as const);
+  return request(runPath(runId), headers, signal, (raw) =>
+    decodeMeasuredCompletion(raw, runId, scope),
+  );
+}
+
+export type CompletionWrite =
+  | { kind: 'ok'; value: MeasuredCompletion }
+  | {
+      kind:
+        | 'conflict'
+        | 'rejected'
+        | 'missing'
+        | 'denied'
+        | 'unverified'
+        | 'unknown';
+    };
+
+export async function recordMeasuredCompletion(
+  runId: string,
+  definition: MeasuredDefinition,
+  actuals: MeasuredActuals,
+  scope: { tenant_id: string; organization_id: string },
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<CompletionWrite> {
+  const measurement = (pin: MaterialPin) => ({
+    item: { sku: pin.sku, revision: pin.revision },
+    quantity: { value: actuals.quantities.get(pin.sku), unit: 'KG' },
+  });
+  const good = definition.materials.find((pin) => pin.role === 'good_output');
+  if (!good) return { kind: 'rejected' };
+  try {
+    const response = await fetch(runPath(runId), {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        definition_sku: definition.sku,
+        definition_revision: definition.revision,
+        warehouse_id: actuals.warehouseId,
+        inputs: definition.materials
+          .filter((pin) => pin.role === 'input')
+          .map(measurement),
+        good_output: { value: actuals.quantities.get(good.sku), unit: 'KG' },
+        stockable_residues: definition.materials
+          .filter((pin) => pin.role === 'stockable_residue')
+          .map(measurement),
+        unexplained_variance: { value: actuals.variance, unit: 'KG' },
+      }),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
+      cache: 'no-store',
+      credentials: 'omit',
+      redirect: 'error',
+    });
+    if (response.status === 200 || response.status === 201) {
+      const completion = decodeMeasuredCompletion(
+        await readBoundedJson(response, 64 * 1024),
+        runId,
+        scope,
+      );
+      return completion && matchesActuals(completion, definition, actuals)
+        ? { kind: 'ok', value: completion }
+        : { kind: 'unverified' };
+    }
+    await response.body?.cancel();
+    switch (response.status) {
+      case 409:
+        return { kind: 'conflict' };
+      case 400:
+      case 413:
+      case 415:
+      case 422:
+        return { kind: 'rejected' };
+      case 404:
+        return { kind: 'missing' };
+      case 401:
+      case 403:
+        return { kind: 'denied' };
+    }
+  } catch {
+    // Outcome unknown: read by run ID or retry exactly.
+  }
+  return { kind: 'unknown' };
+}

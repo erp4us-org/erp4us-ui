@@ -50,6 +50,62 @@ export const measuredEn = {
     'Manufacturing rejected the yield: the definition needs exactly one direct input.',
   measuredYieldDenied:
     'Setting the planned yield requires the release permission.',
+  measuredRun: 'Record measured run',
+  measuredRunIntro:
+    'Enter the weighed actuals of one finished run. Each quantity must be a multiple of the material’s stock increment. Manufacturing records the measurements; it does not post stock.',
+  measuredRunWarehouse: 'Warehouse for the run',
+  measuredRunQuantity: 'Measured quantity (kg)',
+  measuredRunVariance: 'Unexplained variance',
+  measuredRunVarianceHint: 'Total input minus good output and residues.',
+  measuredRunRecord: 'Record measurements',
+  measuredRunPermanent: 'Recorded measurements are permanent for this run ID.',
+  measuredRunRecording: 'Recording the measurements…',
+  measuredRunRecorded: 'Measurements recorded for run',
+  measuredRunMissingValue:
+    'Enter a positive measured quantity for every material.',
+  measuredRunIncrement: 'Not a multiple of the stock increment',
+  measuredRunNegative:
+    'The outputs exceed the total input; check the measurements.',
+  measuredRunNoWarehouse: 'Choose the warehouse for the run.',
+  measuredRunConflict:
+    'This run ID is already used with other measurements or by another person.',
+  measuredRunRejected:
+    'Manufacturing rejected the measurements: check increments, materials and variance.',
+  measuredRunMissing: 'The definition is no longer released at this revision.',
+  measuredRunDenied:
+    'Recording measured runs requires the completion permission.',
+  measuredRunUnknown:
+    'The outcome is unknown. Retry the same measurements or read the run by its ID.',
+  measuredRunReadId: 'Run ID',
+  measuredRunIdInvalid: 'Enter the run ID as a UUID.',
+  measuredRunRead: 'Read recorded run',
+  measuredRunMaterials: 'Recorded measurements',
+  measuredRunNew: 'Record another run',
+  measuredPosting: 'Stock posting',
+  measuredPostingRefresh: 'Read the posting again',
+  measuredPostingNone: 'This run is not posted to stock yet.',
+  measuredPostingLoading: 'Reading the stock posting…',
+  measuredPostingDone: 'Posted to stock at',
+  measuredPostingPost: 'Post to stock',
+  measuredPostingMeaning:
+    'Inventory debits the inputs from free stock and credits the good output and residues in the run’s warehouse, using only the recorded measurements. If free stock is insufficient, nothing is posted.',
+  measuredPostingPosting: 'Posting to stock…',
+  measuredPostingConflict:
+    'Inventory rejected the posting: insufficient free stock, an inactive warehouse, incompatible stock, or another person posted this run.',
+  measuredPostingDenied: 'Inventory denied the stock posting.',
+  measuredPostingUnverified:
+    'The posting does not match the recorded run and is not shown.',
+  measuredPostingUnknown:
+    'The posting outcome is unknown. Read it again before retrying.',
+  measuredPostingMovements: 'Posted movements',
+  measuredDirection: 'Direction',
+  measuredDebit: 'Debit',
+  measuredCredit: 'Credit',
+  measuredBalances: 'Exact stock in the run warehouse',
+  measuredOnHand: 'On hand',
+  measuredAvailable: 'Available',
+  measuredBalanceAbsent: 'No exact balance',
+  measuredBalanceUnavailable: 'Not readable',
 };
 
 export const measuredDe: Record<keyof typeof measuredEn, string> = {
@@ -105,4 +161,62 @@ export const measuredDe: Record<keyof typeof measuredEn, string> = {
     'Die Fertigung hat die Ausbeute abgelehnt: Die Definition braucht genau einen direkten Einsatz.',
   measuredYieldDenied:
     'Zum Festlegen der geplanten Ausbeute ist die Freigabeberechtigung nötig.',
+  measuredRun: 'Gemessenen Lauf erfassen',
+  measuredRunIntro:
+    'Erfassen Sie die gewogenen Istmengen eines abgeschlossenen Laufs. Jede Menge muss ein Vielfaches des Bestandsinkrements des Materials sein. Die Fertigung speichert die Messwerte; Bestand wird nicht gebucht.',
+  measuredRunWarehouse: 'Lager des Laufs',
+  measuredRunQuantity: 'Gemessene Menge (kg)',
+  measuredRunVariance: 'Ungeklärte Abweichung',
+  measuredRunVarianceHint: 'Gesamteinsatz abzüglich Gutmenge und Reste.',
+  measuredRunRecord: 'Messwerte speichern',
+  measuredRunPermanent:
+    'Gespeicherte Messwerte sind für diese Lauf-ID dauerhaft.',
+  measuredRunRecording: 'Messwerte werden gespeichert…',
+  measuredRunRecorded: 'Messwerte gespeichert für Lauf',
+  measuredRunMissingValue:
+    'Geben Sie für jedes Material eine positive gemessene Menge ein.',
+  measuredRunIncrement: 'Kein Vielfaches des Bestandsinkrements',
+  measuredRunNegative:
+    'Die Ausbringung übersteigt den Gesamteinsatz; prüfen Sie die Messwerte.',
+  measuredRunNoWarehouse: 'Wählen Sie das Lager des Laufs.',
+  measuredRunConflict:
+    'Diese Lauf-ID ist bereits mit anderen Messwerten oder von einer anderen Person belegt.',
+  measuredRunRejected:
+    'Die Fertigung hat die Messwerte abgelehnt: Prüfen Sie Inkremente, Materialien und Abweichung.',
+  measuredRunMissing:
+    'Die Definition ist in dieser Revision nicht mehr freigegeben.',
+  measuredRunDenied:
+    'Zum Erfassen gemessener Läufe ist die Abschlussberechtigung nötig.',
+  measuredRunUnknown:
+    'Das Ergebnis ist unbekannt. Wiederholen Sie dieselben Messwerte oder lesen Sie den Lauf über seine ID.',
+  measuredRunReadId: 'Lauf-ID',
+  measuredRunIdInvalid: 'Geben Sie die Lauf-ID als UUID ein.',
+  measuredRunRead: 'Gespeicherten Lauf lesen',
+  measuredRunMaterials: 'Gespeicherte Messwerte',
+  measuredRunNew: 'Weiteren Lauf erfassen',
+  measuredPosting: 'Bestandsbuchung',
+  measuredPostingRefresh: 'Buchung erneut lesen',
+  measuredPostingNone: 'Dieser Lauf ist noch nicht in den Bestand gebucht.',
+  measuredPostingLoading: 'Bestandsbuchung wird gelesen…',
+  measuredPostingDone: 'In den Bestand gebucht am',
+  measuredPostingPost: 'In den Bestand buchen',
+  measuredPostingMeaning:
+    'Das Lager bucht die Einsätze aus dem freien Bestand ab und Gutmenge sowie Reste im Lager des Laufs zu – ausschließlich mit den gespeicherten Messwerten. Reicht der freie Bestand nicht, wird nichts gebucht.',
+  measuredPostingPosting: 'Wird in den Bestand gebucht…',
+  measuredPostingConflict:
+    'Das Lager hat die Buchung abgelehnt: zu wenig freier Bestand, ein inaktives Lager, unverträglicher Bestand oder eine andere Person hat den Lauf gebucht.',
+  measuredPostingDenied: 'Das Lager hat die Bestandsbuchung verweigert.',
+  measuredPostingUnverified:
+    'Die Buchung passt nicht zum gespeicherten Lauf und wird nicht angezeigt.',
+  measuredPostingUnknown:
+    'Das Ergebnis der Buchung ist unbekannt. Lesen Sie sie erneut, bevor Sie es wiederholen.',
+  measuredPostingMovements: 'Gebuchte Bewegungen',
+  measuredDirection: 'Richtung',
+  measuredDebit: 'Abgang',
+  measuredCredit: 'Zugang',
+  measuredBalances: 'Exakter Bestand im Lager des Laufs',
+  measuredOnHand: 'Physisch',
+  measuredAvailable: 'Verfügbar',
+  measuredBalanceAbsent: 'Kein exakter Bestand',
+  measuredBalanceUnavailable: 'Nicht lesbar',
 };
