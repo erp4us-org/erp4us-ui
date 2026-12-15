@@ -78,8 +78,9 @@ const defaultAccent = '#1f6f6b';
 const text = () => new FormControl('', { nonNullable: true });
 
 const fieldClass = 'm-0 grid min-w-0 content-start gap-1.5';
-const cardClass = 'min-w-0 rounded-lg border bg-card p-4 text-card-foreground';
-const groupClass = 'm-0 grid min-w-0 gap-3 border-0 p-0 sm:grid-cols-2';
+const cardClass =
+  'min-w-0 rounded-lg border bg-card p-4 text-card-foreground @container';
+const groupClass = 'm-0 grid min-w-0 gap-3 border-0 p-0 @md:grid-cols-2';
 const legendClass = 'mb-3 p-0 text-base font-semibold';
 
 // Administration → Company: the letterhead every Sales document prints,
@@ -87,6 +88,7 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
 // form only mirrors its rules so mistakes show before saving.
 @Component({
   selector: 'erp-company-profile',
+  host: { class: 'block @container' },
   imports: [
     Feedback,
     HlmButtonImports,
@@ -136,7 +138,7 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
         </p>
       }
       <div
-        class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,26rem)]"
+        class="grid items-start gap-6 @2xl:grid-cols-[minmax(0,1fr)_minmax(14rem,24rem)]"
       >
         <form
           class="grid min-w-0 gap-4"
@@ -149,7 +151,7 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
               <legend class="${legendClass}">
                 {{ t()('companyProfileCompany') }}
               </legend>
-              <p class="${fieldClass} sm:col-span-2">
+              <p class="${fieldClass} @md:col-span-2">
                 <label hlmLabel for="company-legal-name">{{
                   t()('companyProfileLegalName')
                 }}</label>
@@ -171,7 +173,7 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
                   >
                 }
               </p>
-              <p class="${fieldClass} sm:col-span-2">
+              <p class="${fieldClass} @md:col-span-2">
                 <label hlmLabel for="company-street">{{
                   t()('companyProfileStreet')
                 }}</label>
@@ -262,7 +264,7 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
               <legend class="${legendClass}">
                 {{ t()('companyProfileContact') }}
               </legend>
-              <p class="${fieldClass} sm:col-span-2">
+              <p class="${fieldClass} @md:col-span-2">
                 <label hlmLabel for="company-contact">{{
                   t()('companyProfileContactLines')
                 }}</label>
@@ -332,6 +334,28 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
                   >
                 }
               </p>
+              <p class="${fieldClass} @md:col-span-2">
+                <label hlmLabel for="company-footer">{{
+                  t()('companyProfileFooter')
+                }}</label>
+                <input
+                  hlmInput
+                  id="company-footer"
+                  formControlName="footer_text"
+                  maxlength="160"
+                  aria-describedby="company-footer-hint"
+                  [attr.aria-invalid]="invalid('footer_text') || null"
+                />
+                <small
+                  id="company-footer-hint"
+                  [class]="
+                    invalid('footer_text')
+                      ? 'text-destructive'
+                      : 'text-muted-foreground'
+                  "
+                  >{{ t()('companyProfileFooterHint') }}</small
+                >
+              </p>
             </fieldset>
           </div>
 
@@ -340,7 +364,7 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
               <legend class="${legendClass}">
                 {{ t()('companyProfileBank') }}
               </legend>
-              <p class="${fieldClass} sm:col-span-2">
+              <p class="${fieldClass} @md:col-span-2">
                 <label hlmLabel for="company-bank">{{
                   t()('companyProfileBankName')
                 }}</label>
@@ -408,26 +432,6 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
               <legend class="${legendClass}">
                 {{ t()('companyProfileLook') }}
               </legend>
-              <p class="${fieldClass} sm:col-span-2">
-                <label hlmLabel for="company-footer">{{
-                  t()('companyProfileFooter')
-                }}</label>
-                <input
-                  hlmInput
-                  id="company-footer"
-                  formControlName="footer_text"
-                  maxlength="160"
-                  [attr.aria-invalid]="invalid('footer_text') || null"
-                  [attr.aria-describedby]="hint('footer_text')"
-                />
-                @if (invalid('footer_text')) {
-                  <small
-                    id="company-footer_text-error"
-                    class="text-destructive"
-                    >{{ t()('companyProfileFix') }}</small
-                  >
-                }
-              </p>
               <p class="${fieldClass}">
                 <label hlmLabel for="company-accent">{{
                   t()('companyProfileAccent')
@@ -439,7 +443,7 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
                   formControlName="accent_color"
                 />
               </p>
-              <div class="${fieldClass} sm:col-span-2">
+              <div class="${fieldClass} @md:col-span-2">
                 <span hlmLabel id="company-logo-label">{{
                   t()('companyProfileLogo')
                 }}</span>
@@ -532,7 +536,7 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
         </form>
 
         <section
-          class="grid gap-2 lg:sticky lg:top-4"
+          class="grid gap-2 @2xl:sticky @2xl:top-4"
           aria-labelledby="company-preview-title"
         >
           <h2 id="company-preview-title" class="m-0 text-base font-semibold">

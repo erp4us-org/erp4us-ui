@@ -120,7 +120,7 @@ test('A first letterhead is checked like Master Data, saved at revision 0 and pr
   await main
     .getByLabel('IBAN', { exact: true })
     .fill('DE89 3704 0044 0532 0130 01');
-  await main.getByLabel('Footer text').fill('Synthetic footer');
+  await main.getByLabel('Footer note').fill('Synthetic footer');
   const preview = main.getByRole('img', { name: /^Quotation SQ-00000001/ });
   await expect(preview).toContainText(
     'Synthetic Drives GmbH · Example Road 1 · 12345 Example City',

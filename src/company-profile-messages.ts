@@ -29,7 +29,9 @@ export const companyProfileEn = {
   companyProfileIban: 'IBAN',
   companyProfileBic: 'BIC',
   companyProfileLook: 'Look',
-  companyProfileFooter: 'Footer text',
+  companyProfileFooter: 'Footer note',
+  companyProfileFooterHint:
+    'For example: Managing directors: Erika Beispiel, Max Muster',
   companyProfileAccent: 'Accent color',
   companyProfileLogo: 'Logo',
   companyProfileLogoHint: 'PNG or JPEG, up to 5 MB.',
@@ -93,7 +95,9 @@ export const companyProfileDe: typeof companyProfileEn = {
   companyProfileIban: 'IBAN',
   companyProfileBic: 'BIC',
   companyProfileLook: 'Gestaltung',
-  companyProfileFooter: 'Fußzeile',
+  companyProfileFooter: 'Fußnote',
+  companyProfileFooterHint:
+    'Zum Beispiel: Geschäftsführer: Erika Beispiel, Max Muster',
   companyProfileAccent: 'Akzentfarbe',
   companyProfileLogo: 'Logo',
   companyProfileLogoHint: 'PNG oder JPEG, bis 5 MB.',
