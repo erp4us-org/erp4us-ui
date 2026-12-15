@@ -19,6 +19,7 @@ import {
 import {
   articles,
   customer,
+  extraOrders,
   frozen,
   notification,
   orderNumber,
@@ -39,7 +40,11 @@ import {
   partialOrder,
   partialPermission,
 } from './partial-fulfillment.mjs';
-import { createQuotationScenario, quotationPermission } from './quotations.mjs';
+import {
+  createQuotationScenario,
+  quotationPermission,
+  syntheticPdf,
+} from './quotations.mjs';
 import {
   createStockRunScenario,
   stockRunArticles,
@@ -710,6 +715,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                   order_number: orderNumber,
                   order: salesOrder,
                 },
+                ...extraOrders.map((entry) => ({ kind: 'legacy', ...entry })),
               ];
         if (combined && activeMode === 'partial-fulfillment')
           rows.push({
@@ -729,7 +735,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             customer_code: order.customer.code,
             customer_id: order.customer.id,
           };
-          const lines = kind === 'legacy' ? [order.line] : order.lines;
+          const lines = order.lines ?? [order.line];
           return (
             key(row) > after &&
             Object.entries(fields).every(
@@ -746,6 +752,36 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             : page.map(({ order_number, order }) => ({ order_number, order })),
           next_after: matches.length > page.length ? key(page.at(-1)) : null,
         });
+      });
+    const orderPdf = /^\/v1\/sales\/orders\/([^/]+)\/pdf$/.exec(path);
+    if (get && orderPdf && activeMode !== 'empty' && grant.tenant_id === tenant)
+      return scoped(['sales.order.read'], () => {
+        const entry = extraOrders.find(({ order }) => order.id === orderPdf[1]);
+        if (!entry) return send(response, 404, { code: 'not_found' });
+        const { order, order_number: number } = entry;
+        const pdf = syntheticPdf([
+          `Order confirmation ${number} r${order.revision} (synthetic)`,
+          `${order.customer.code} - ${order.customer.name}`,
+          ...(order.status === 'cancelled' ? ['CANCELLED'] : []),
+          ...(order.delivery_date
+            ? [`Requested delivery ${order.delivery_date}`]
+            : []),
+          '',
+          ...order.lines.map(
+            (line) =>
+              `${line.sku}/${line.product_revision}  ${line.quantity.value} EA x EUR ${line.unit_price.amount} = EUR ${line.net.amount}`,
+          ),
+          '',
+          `Total EUR ${order.total.amount}`,
+        ]);
+        response.writeHead(200, {
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'X-Erp4us-Simulation': 'novamotion',
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': `inline; filename="${number}-r${order.revision}.pdf"`,
+        });
+        return response.end(pdf);
       });
     if (get && path === '/v1/procurement/purchase-orders')
       return scoped(['procurement.purchase-order.read'], () => {
