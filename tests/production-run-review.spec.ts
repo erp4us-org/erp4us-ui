@@ -473,7 +473,7 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
     const beforeDenial = reads.length;
     await forgetWorkspaceSignIn(page);
     await page.goto(denied);
-    await openWorkspaceAccess(page);
+    await openWorkspaceAccess(page, { returning: true });
     await signIn();
     await expect(page).toHaveURL(denied);
     await expect(

@@ -70,10 +70,18 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
   await expect(
     page.getByRole('link', { name: 'Open saved order' }),
   ).toBeVisible();
-  // Saved drafts have no number yet; the page lists them first.
+  // Saved drafts have no number yet. Sales lists orders by ID, so on a
+  // shared Backend the new draft can sit on a later page.
   const row = page
     .getByRole('row')
     .filter({ has: page.locator(`a[href*="${id}"]`) });
+  await expect(async () => {
+    if (await row.count()) return;
+    await page
+      .getByRole('button', { name: 'Next page' })
+      .click({ timeout: 2000 });
+    throw new Error('Draft not on this page yet');
+  }).toPass({ timeout: 60_000, intervals: [500] });
   await expect(row).toContainText('Draft · number assigned on confirmation');
   await row.getByRole('button', { name: 'Review confirmation' }).click();
   const confirmation = page.waitForResponse(

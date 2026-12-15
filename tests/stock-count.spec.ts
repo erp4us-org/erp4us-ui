@@ -199,11 +199,7 @@ async function connect(page: Page, permissions: string[]) {
     }),
   );
   await page.goto(bookmark);
-  // The banner link only carries the bookmark once the app has routed to it.
-  await expect(
-    page.getByRole('main').getByRole('link', { name: 'Workspace access' }),
-  ).toHaveAttribute('href', /returnTo=/);
-  await openWorkspaceAccess(page);
+  await openWorkspaceAccess(page, { returning: true });
   await page.getByLabel('Demo token').fill('synthetic-stock-counter');
   await page.getByRole('button', { name: 'Use for this session' }).click();
   await page

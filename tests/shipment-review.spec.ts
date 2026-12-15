@@ -464,7 +464,7 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
     // A reload in a signed-in tab would first try a silent provider sign-in.
     await forgetWorkspaceSignIn(page);
     await page.goto(`${origin}${denied}`);
-    await openWorkspaceAccess(page);
+    await openWorkspaceAccess(page, { returning: true });
     await signIn();
     await expect(page).toHaveURL(`${origin}${denied}`);
     await expect(
