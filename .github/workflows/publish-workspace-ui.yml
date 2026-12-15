@@ -72,6 +72,8 @@ jobs:
         with:
           context: ui
           platforms: linux/amd64
+          # BuildKit names the SBOM and provenance subjects after the tag.
+          tags: ${{ env.REPOSITORY }}:${{ env.SOURCE_SHA }}
           labels: |
             org.opencontainers.image.revision=${{ env.SOURCE_SHA }}
             org.opencontainers.image.source=https://github.com/erp4us-org/erp4us-ui
