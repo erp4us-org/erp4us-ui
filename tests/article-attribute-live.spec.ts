@@ -24,7 +24,7 @@ test('real API: a scoped steward reviews bounded motor pole pairs; a reader can 
 }) => {
   test.skip(
     process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
-    'Requires the disposable pinned Article lane and its synthetic definer.',
+    'Requires the disposable pinned article lane and its synthetic definer.',
   );
   const {
     definer,

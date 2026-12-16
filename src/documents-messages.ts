@@ -79,7 +79,7 @@ export const documentsEn = {
     'The change was not confirmed. Refresh the document to see whether it was applied.',
   documentsLinkedRecords: 'Linked records',
   documentsLinkedAt: 'linked',
-  documentsLinkArticle: 'Link to another Article',
+  documentsLinkArticle: 'Link to another article',
   documentsLinkHelp:
     'The same document, without another upload. Both records must allow you to attach documents.',
   documentsLinkTo: 'Link to',

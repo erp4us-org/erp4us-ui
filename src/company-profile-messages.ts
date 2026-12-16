@@ -9,7 +9,7 @@ export const companyProfileEn = {
     'You cannot read the letterhead in this company and organization.',
   companyProfileUnavailable:
     'The letterhead could not be read. Try again in a moment.',
-  companyProfileRetry: 'Read again',
+  companyProfileRetry: 'Try again',
   companyProfileReadOnly: 'You can view the letterhead but not change it.',
   companyProfileCompany: 'Company',
   companyProfileLegalName: 'Legal name',

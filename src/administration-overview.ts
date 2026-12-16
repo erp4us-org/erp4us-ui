@@ -5,7 +5,6 @@ import {
   observedTime,
   ADMINISTRATION_DETAILS_STYLE,
 } from './administration-format';
-import { heartbeatStatus } from './administration-messaging';
 import {
   ApplicationHealth,
   checkLabel,
@@ -14,7 +13,6 @@ import {
 } from './application-health';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { RuntimeObservation } from './runtime-diagnostics';
 import { TableScroll } from './table-scroll';
 import { Feedback, StatusLabel } from './ui';
 import { ServiceReleases } from './service-releases-api';
@@ -103,17 +101,15 @@ interface Tile {
 })
 export class AdministrationOverview {
   readonly health = inject(ApplicationHealth);
-  private readonly runtime = inject(RuntimeObservation);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
   readonly systemRoute = systemRoute;
   private readonly releases = inject(ServiceReleases);
   readonly tiles = computed<readonly Tile[]>(() => [
     // Only what this account may see; no tile only says access is missing.
+    // Containers and messaging live under Technical details below.
     ...(this.health.allowed() ? [this.checksTile()] : []),
     ...(this.releases.allowed() ? [this.updatesTile()] : []),
-    ...(this.runtime.allowed() ? [this.runtimeTile()] : []),
-    ...(this.health.allowed() ? [this.messagingTile()] : []),
   ]);
 
   count(value: number) {
@@ -150,56 +146,6 @@ export class AdministrationOverview {
     };
   }
 
-  private runtimeTile(): Tile {
-    const report = this.runtime.report();
-    const rows = report?.state === 'fresh' ? [...report.rows.values()] : [];
-    const states: Message[] = [
-      'runtimeRunning',
-      'runtimeExited',
-      'runtimeAbsent',
-    ];
-    const tone: Tone = !report
-      ? 'neutral'
-      : report.state === 'fresh'
-        ? rows.every((row) => row === 'runtimeRunning')
-          ? 'success'
-          : 'warning'
-        : report.state === 'stale'
-          ? 'warning'
-          : report.state === 'unknown'
-            ? 'neutral'
-            : 'error';
-    return {
-      id: 'runtime',
-      title: 'adminRuntime',
-      status: this.runtime.notice(),
-      tone,
-      counts: rows.length
-        ? states.map((state) => ({
-            label: state,
-            value: rows.filter((row) => row === state).length,
-          }))
-        : [],
-      link: { fragment: 'services', label: 'adminOpenServices' },
-    };
-  }
-
-  private messagingTile(): Tile {
-    const state = this.health.state();
-    const report = state.kind === 'observed' ? state.report : null;
-    const heartbeat = report
-      ? heartbeatStatus(report.article_relay_heartbeat?.state ?? 'unavailable')
-      : null;
-    return {
-      id: 'messaging',
-      title: 'relayHeartbeat',
-      status: heartbeat?.label ?? this.health.label(),
-      tone: heartbeat?.tone ?? 'neutral',
-      counts: [],
-      link: { fragment: 'messaging', label: 'adminOpenMessaging' },
-    };
-  }
-
   private updatesTile(): Tile {
     const state = this.releases.state();
     const rows = state.kind === 'observed' ? [...state.services.values()] : [];
@@ -226,7 +172,7 @@ export class AdministrationOverview {
             ? 'warning'
             : 'neutral',
       counts: open ? [{ label: 'svcUpdateAvailable', value: open }] : [],
-      link: { fragment: 'services', label: 'adminOpenServices' },
+      link: null,
     };
   }
 }

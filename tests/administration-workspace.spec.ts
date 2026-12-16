@@ -146,7 +146,7 @@ test('administration lists its areas in the module navigation and shows the syst
   await test.step('companies follow the header scope without moving focus', async () => {
     await openAdministrationArea(page, 'Companies');
     const scopes = page.getByRole('table', {
-      name: 'Verified companies and organizations',
+      name: 'Your companies and organizations',
     });
     const named = scopes.getByRole('row', {
       name: /NovaMotion GmbH \/ Plant North/,
@@ -182,6 +182,7 @@ test('administration lists its areas in the module navigation and shows the syst
 
   await test.step('service rows open the matching service detail', async () => {
     await openAdministrationArea(page, 'System');
+    await page.getByText('Technical details', { exact: true }).click();
     await page
       .getByRole('rowheader', { name: 'NATS JetStream', exact: true })
       .getByRole('link', { name: 'NATS JetStream' })
@@ -204,6 +205,7 @@ test('administration lists its areas in the module navigation and shows the syst
   await test.step('German, dark and narrow layouts stay readable and accessible', async () => {
     await setWorkspaceLanguage(page, 'de');
     await openAdministrationArea(page, 'System');
+    await page.getByText('Technische Details', { exact: true }).click();
     const messaging = page.getByRole('region', { name: 'JetStream-Zähler' });
     await expect(messaging).toContainText('10.079');
     await expect(messaging).toContainText(/13,9\sMB \(13\.916\.312 Byte\)/);

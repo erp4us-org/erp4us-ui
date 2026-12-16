@@ -51,7 +51,7 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
   const product = draft.getByRole('option', { name: /^NM-1000 ·/ });
   await expect(product).toHaveCount(1);
   await draft
-    .getByLabel('Product and revision')
+    .getByLabel('Article and revision')
     .selectOption((await product.getAttribute('value')) ?? '');
   await draft.getByLabel('Pieces', { exact: true }).fill('2');
   const draftWrite = page.waitForResponse(

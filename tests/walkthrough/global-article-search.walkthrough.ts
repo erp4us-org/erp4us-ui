@@ -20,7 +20,7 @@ const scopedDetail = `${detailPath}?${new URLSearchParams({
   organization: scope.organization_id,
 })}`;
 
-test('find an Article from the workspace and open its details', async ({
+test('find an article from the workspace and open its details', async ({
   page,
   browser,
   baseURL,
@@ -51,17 +51,17 @@ test('find an Article from the workspace and open its details', async ({
     browser,
     testInfo,
     'global-article-search-v1',
-    'Global Article search',
+    'Global article search',
     async (caption) => {
       await caption('Use the global Workspace input at the top of the page.');
       await input.pressSequentially(query, { delay: 55 });
-      await caption(`Search for the exact Article SKU ${article.sku}.`);
+      await caption(`Search for the exact article SKU ${article.sku}.`);
       await input.press('Enter');
 
       const result = page.getByRole('link', {
         name: `${article.sku} — ${article.name}`,
       });
-      await expect(page.getByRole('status')).toHaveText('Matching Articles');
+      await expect(page.getByRole('status')).toHaveText('Matching articles');
       await expect(
         page.getByText('Interpreted filter', { exact: true }),
       ).toBeVisible();
@@ -84,7 +84,7 @@ test('find an Article from the workspace and open its details', async ({
         main.getByRole('heading', { name: article.name }),
       ).toBeVisible();
       await expect(main.getByText('Revision', { exact: true })).toBeVisible();
-      await caption('Open the Article to inspect its SKU and revision.', 3600);
+      await caption('Open the article to inspect its SKU and revision.', 3600);
       expect(
         unexpected,
         'No requests may escape the read-only fixture',

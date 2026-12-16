@@ -1,39 +1,39 @@
 export const classificationHelpEn = {
   classificationGuide: 'Article classification guide',
   classificationBrowseHelp:
-    'To see how a type of Article is described, look up its class. To see which values one attribute accepts, look up its reusable definition. Search for an exact name, label or synonym, such as Drive motor or Nominal mass, and open the matching record to inspect it.',
+    'To see how a type of article is described, look up its class. To see which values one attribute accepts, look up its reusable definition. Search for an exact name, label or synonym, such as Drive motor or Nominal mass, and open the matching record to inspect it.',
   classificationAuthorHelp:
     'Create a reusable definition when you need a new attribute. Choose its value type and allowed values, then review and apply the definition. Once saved, that definition cannot be edited; create a new definition to change it.',
   classificationComposeHelp:
     'To compose a class, select existing definitions, mark the required ones and give the class a name. Review shows your proposal. Publish saves a new class revision. When composing the next revision, enter its translated labels and synonyms again if you want them.',
   classificationFilterHelp:
-    'To find Articles, open a published class revision and use Find Articles by classification. Leave the filter empty to find current assignments to that revision, or enter up to four exact values. An Article must match every filter. Searching does not change any records.',
+    'To find articles, open a published class revision and use Find articles by classification. Leave the filter empty to find current assignments to that revision, or enter up to four exact values. An article must match every filter. Searching does not change any records.',
   classificationAssignmentHelp:
-    'Open the Article by SKU or name to see its saved classification. To edit, choose a published class revision and enter the Article’s specification. Review shows the full set of values. Apply saves it as a new assignment revision. When correcting an assignment, keep the same class and use the same or a newer published revision.',
+    'Open the article by SKU or name to see its saved classification. To edit, choose a published class revision and enter the article’s specification. Review shows the full set of values. Apply saves it as a new assignment revision. When correcting an assignment, keep the same class and use the same or a newer published revision.',
   classificationAttributeTerm: 'Reusable attribute definition',
   classificationAttributeMeaning:
-    'A reusable attribute definition names one property and describes what values it accepts. It contains no values for individual Articles.',
+    'A reusable attribute definition names one property and describes what values it accepts. It contains no values for individual articles.',
   classificationAttributeExample:
     'Example: define Nominal mass as an exact decimal in KG and reuse it in more than one class.',
   classificationClassTerm: 'Article class',
   classificationClassMeaning:
-    'An Article class is a template for describing similar Articles. It combines reusable attribute definitions and says which values must be supplied.',
+    'An article class is a template for describing similar articles. It combines reusable attribute definitions and says which values must be supplied.',
   classificationClassExample:
     'Example: a Drive motor class can require the number of pole pairs and make nominal mass optional.',
   classificationAssignmentTerm: 'Article assignment',
   classificationAssignmentMeaning:
-    'An assignment links one Article to an exact class revision and records that Article’s specified (nominal) values.',
+    'An assignment links one article to an exact class revision and records that article’s specified (nominal) values.',
   classificationAssignmentExample:
-    'Example: assign MOTOR-42 to Drive motor, revision 1, and record 2 pole pairs. Publishing revision 2 does not move that Article to it.',
+    'Example: assign MOTOR-42 to Drive motor, revision 1, and record 2 pole pairs. Publishing revision 2 does not move that article to it.',
   classificationRequiredOptional: 'Required and optional values',
   classificationRequirementMeaning:
     'Supply a value for every required attribute. Leave an optional value blank or select Unknown if you do not know it. Zero and No (false) are actual values; an unknown value matches neither in an exact search.',
   classificationRequirementExample:
-    'Example: No for Galvanized records that the Article is not galvanized. Unknown means it has not been specified.',
+    'Example: No for Galvanized records that the article is not galvanized. Unknown means it has not been specified.',
   classificationMultiSelectMeaning:
     'A multi-select definition lists stable choice IDs and limits how many can be recorded. Its translated label names the attribute; the IDs stay the same. A recorded empty selection means Known none and satisfies a required slot. An optional slot can be left Unknown.',
   classificationMultiSelectExample:
-    'Example: search for oiled to find Articles whose surface treatments include that exact ID, even if they also record sanded. Use this as the only filter. Unknown and Known none do not match.',
+    'Example: search for oiled to find articles whose surface treatments include that exact ID, even if they also record sanded. Use this as the only filter. Unknown and Known none do not match.',
   classificationHistoryTerm: 'Class and assignment revisions',
   classificationHistoryMeaning:
     'A class revision preserves a published template. An assignment revision preserves the full saved specification and the class revision it used. Later revisions leave those earlier records intact.',

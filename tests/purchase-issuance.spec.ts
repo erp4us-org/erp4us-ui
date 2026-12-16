@@ -1664,7 +1664,7 @@ test('fixture: stale, missing-scope and uncertain selections have distinct recov
   await lookupPlannedQuote(page, compatibleQuote.draft_id);
   await confirmQuote(page).click();
   await expect(
-    panel.getByText(/terms or Article evidence may be stale/),
+    panel.getByText(/terms or article evidence may be stale/),
   ).toBeVisible();
   await expect(confirmQuote(page)).toHaveCount(0);
   await expect(review(page)).toHaveCount(0);

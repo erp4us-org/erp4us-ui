@@ -29,7 +29,7 @@ test('real API: publish and assign multi-select IDs, search exact membership and
 }) => {
   test.skip(
     process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
-    'Requires the isolated pinned Article lane.',
+    'Requires the isolated pinned article lane.',
   );
   test.setTimeout(90_000);
   const {
@@ -306,10 +306,10 @@ print(json.dumps({
     .press('Enter');
   await expect(writer).toHaveURL(exactClass);
   const catalog = writer.getByRole('region', {
-    name: 'Find Articles by classification',
+    name: 'Find articles by classification',
   });
   const find = catalog.getByRole('button', {
-    name: 'Find Articles',
+    name: 'Find articles',
     exact: true,
   });
   await catalog.getByLabel('Attribute filter').selectOption(attributeId ?? '');
@@ -367,7 +367,7 @@ print(json.dumps({
   ).toBe(201);
   await find.press('Enter');
   await expect(
-    catalog.getByText('No Articles match this page and filter.'),
+    catalog.getByText('No articles match this page and filter.'),
   ).toBeVisible();
   await signIn(writer, `${detail}&assignment=1`, assigner);
   await expect(

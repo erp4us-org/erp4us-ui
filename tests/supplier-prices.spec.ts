@@ -452,7 +452,7 @@ test('supplier paging preserves CSV and rejects a foreign supplier page', async 
   await expect(input).toHaveValue(csv);
 });
 
-test('unmapped supplier items are bound to checked Articles only on explicit request', async ({
+test('unmapped supplier items are bound to checked articles only on explicit request', async ({
   page,
 }) => {
   const boundArticle = '00000000-0000-4000-8000-000000000104';
@@ -504,20 +504,20 @@ test('unmapped supplier items are bound to checked Articles only on explicit req
   await preview.click();
 
   const panel = page.getByRole('region', {
-    name: 'Bind supplier items to Articles',
+    name: 'Bind supplier items to articles',
   });
   const items = panel.getByRole('table', { name: 'Unmapped supplier items' });
   await expect(items.getByRole('row')).toHaveCount(2);
   const sku = panel.getByLabel('Article SKU M-50');
   await sku.fill('NOPE');
-  await panel.getByRole('button', { name: 'Check Articles' }).click();
-  await expect(items).toContainText('No Article with this SKU');
+  await panel.getByRole('button', { name: 'Check articles' }).click();
+  await expect(items).toContainText('No article with this SKU');
   await expect(
     panel.getByRole('button', { name: /Record bindings/ }),
   ).toHaveCount(0);
 
   await sku.fill('NM-MOTOR-48');
-  await panel.getByRole('button', { name: 'Check Articles' }).click();
+  await panel.getByRole('button', { name: 'Check articles' }).click();
   await expect(items).toContainText('Servo motor 48 V, 750 W');
   expect(imports).toEqual([]);
 

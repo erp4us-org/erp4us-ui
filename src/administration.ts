@@ -102,8 +102,9 @@ export class AdministrationCompaniesPage {
   readonly crumbs = crumbs;
 }
 
-/** System: a short health summary, then services and updates, diagnostics
- * and logs, database and messaging on one page. */
+/** System: a short summary (checks, updates, the release update) for the
+ * administrator; services, logs, database and messaging stay behind one
+ * Technical details disclosure at the bottom. */
 @Component({
   imports: [
     AdminDatabases,
@@ -129,49 +130,58 @@ export class AdministrationCompaniesPage {
     } @else {
       @for (context of [api.diagnosticsContext()]; track context) {
         <erp-administration-overview />
-        <section
-          id="services"
-          class="area"
-          tabindex="-1"
-          [attr.aria-label]="t()('adminServices')"
+        <erp-release-update />
+        <!-- Services, logs, database and messaging are for the operator:
+             one disclosure at the bottom, opened by a direct link. -->
+        <details
+          class="technical-details"
+          [open]="technicalOpen()"
+          (toggle)="technicalToggled($event)"
         >
-          <erp-release-update />
-          <erp-admin-services (viewLogs)="openLogs($event)" />
-        </section>
-        <section
-          id="logs"
-          class="area"
-          tabindex="-1"
-          aria-labelledby="system-logs-title"
-        >
-          <h2 id="system-logs-title" class="area-title">
-            {{ t()('adminLogs') }}
-          </h2>
-          @if (api.canReadHealth()) {
-            <erp-application-checks />
-          }
-          @if (api.canReadLogs()) {
-            <erp-diagnostic-logs />
-            <erp-diagnostic-logs-v2 />
-          }
-        </section>
-        <section
-          id="data"
-          class="area"
-          tabindex="-1"
-          aria-labelledby="system-data-title"
-        >
-          <h2 id="system-data-title" class="area-title">
-            {{ t()('adminData') }}
-          </h2>
-          <div id="database" tabindex="-1">
-            <erp-admin-databases />
-          </div>
-          <div id="messaging" class="area" tabindex="-1">
-            <erp-admin-nats />
-            <erp-administration-messaging />
-          </div>
-        </section>
+          <summary>{{ t()('adminTechnicalDetails') }}</summary>
+          <section
+            id="services"
+            class="area"
+            tabindex="-1"
+            [attr.aria-label]="t()('adminServices')"
+          >
+            <erp-admin-services (viewLogs)="openLogs($event)" />
+          </section>
+          <section
+            id="logs"
+            class="area"
+            tabindex="-1"
+            aria-labelledby="system-logs-title"
+          >
+            <h2 id="system-logs-title" class="area-title">
+              {{ t()('adminLogs') }}
+            </h2>
+            @if (api.canReadHealth()) {
+              <erp-application-checks />
+            }
+            @if (api.canReadLogs()) {
+              <erp-diagnostic-logs />
+              <erp-diagnostic-logs-v2 />
+            }
+          </section>
+          <section
+            id="data"
+            class="area"
+            tabindex="-1"
+            aria-labelledby="system-data-title"
+          >
+            <h2 id="system-data-title" class="area-title">
+              {{ t()('adminData') }}
+            </h2>
+            <div id="database" tabindex="-1">
+              <erp-admin-databases />
+            </div>
+            <div id="messaging" class="area" tabindex="-1">
+              <erp-admin-nats />
+              <erp-administration-messaging />
+            </div>
+          </section>
+        </details>
       }
     }
   `,
@@ -191,6 +201,19 @@ export class AdministrationCompaniesPage {
         margin: var(--space-2) 0 0;
         font-size: 1.15rem;
       }
+      .technical-details {
+        display: grid;
+        gap: var(--content-gap);
+      }
+      .technical-details > summary {
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 1rem;
+        font-weight: 600;
+      }
+      .technical-details > section {
+        margin-block-start: var(--content-gap);
+      }
     `,
   ],
 })
@@ -209,6 +232,17 @@ export class AdministrationSystem {
 
   readonly t = inject(Preferences).t;
   readonly crumbs = crumbs;
+  // A link to a technical section (e.g. #messaging) opens the disclosure.
+  readonly technicalOpen = linkedSignal(() =>
+    [
+      'services',
+      'logs',
+      'data',
+      'database',
+      'messaging',
+      'relay-heartbeat',
+    ].includes(this.fragment() ?? ''),
+  );
   readonly hasAccess = computed(
     () => this.api.diagnosticsPermissions().length > 0,
   );
@@ -235,7 +269,12 @@ export class AdministrationSystem {
     });
   }
 
+  technicalToggled(event: Event) {
+    this.technicalOpen.set((event.target as HTMLDetailsElement).open);
+  }
+
   openLogs(source: LogService) {
+    this.technicalOpen.set(true);
     const logs = this.logs();
     logs?.show(source);
     const section = this.host.nativeElement.querySelector<HTMLElement>('#logs');

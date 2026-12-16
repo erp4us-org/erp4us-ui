@@ -154,7 +154,7 @@ test('fixture: a model operator reviews exact budgets and explicitly tests an el
   await expect(
     main.getByRole('button', { name: /save|reset|edit/i }),
   ).toHaveCount(0);
-  const action = main.getByRole('button', { name: 'Test mock connection' });
+  const action = main.getByRole('button', { name: 'Test the connection' });
   await expect(action).toHaveCount(1);
   expect(probes).toBe(0);
   await action.press('Enter');
@@ -162,7 +162,7 @@ test('fixture: a model operator reviews exact budgets and explicitly tests an el
   const observation = main
     .getByRole('article', { name: 'Workspace assistant' })
     .getByRole('status');
-  await expect(observation).toHaveText('The loopback mock responded.');
+  await expect(observation).toHaveText('The connection works.');
   await captureDesignReference(page, testInfo, 'ai-models-fixture-desktop');
   expect(
     (await new AxeBuilder({ page }).include('#content').analyze()).violations,
@@ -266,7 +266,7 @@ test('fixture: scope changes discard a pending read and distinguish denial and u
     main.getByText(/Model status is currently unavailable/),
   ).toBeVisible();
   await expect(
-    main.getByRole('button', { name: 'Test mock connection' }),
+    main.getByRole('button', { name: 'Test the connection' }),
   ).toHaveCount(0);
   await refresh.click();
   await expect(main.getByText(/Budget balances are unknown/)).toBeVisible();
@@ -436,7 +436,7 @@ test('fixture: conflict and uncertain writes require an explicit reread before a
   await page.getByRole('link', { name: 'Administration', exact: true }).click();
   await openAdministrationArea(page, 'AI & models');
   const save = page.getByRole('button', { name: 'Save routing' });
-  const reload = page.getByRole('button', { name: 'Read current routing' });
+  const reload = page.getByRole('button', { name: 'Refresh' });
   const standard = page.getByRole('combobox', { name: 'Workspace assistant' });
   await standard.selectOption('local-assistant');
   await save.click();
@@ -546,7 +546,7 @@ test('fixture: switching scope discards a pending edit and keeps the new policy 
     page.getByText('Access denied to assistant routing.'),
   ).toBeVisible();
   finishWrite();
-  const reload = page.getByRole('button', { name: 'Read current routing' });
+  const reload = page.getByRole('button', { name: 'Refresh' });
   await reload.click();
   await expect(
     page.getByText('Assistant routing is unavailable.'),

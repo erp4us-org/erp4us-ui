@@ -3,6 +3,7 @@
 // only; no company selectors.
 import { randomUUID } from 'node:crypto';
 
+import { modelAdmin, modelPolicyWriter } from './model-policy.mjs';
 import { releaseFields } from './releases.mjs';
 
 export const platformPermissions = [
@@ -32,41 +33,54 @@ export const usersManagePermission = 'registry.users.manage';
 
 // Users and roles (registry-access-v1): synthetic people, the release's
 // permissions by business area and the predefined roles.
+// The same permissions the signed-in administrator holds (novamotion.mjs),
+// so Companies and Roles count the Administrator alike.
 const AREAS = [
   [
     'sales',
     'Sales',
     [
       ['sales.quotation.read', 'View quotations'],
-      ['sales.quotation.issue', 'Create and issue quotations'],
+      ['sales.quotation.draft.write', 'Prepare quotations'],
+      ['sales.quotation.issue', 'Issue quotations'],
+      ['sales.quotation.record-decision', 'Record customer decisions'],
       ['sales.order.read', 'View sales orders'],
       ['sales.order.change', 'Change sales orders'],
       ['sales.order.cancel', 'Cancel sales orders'],
+      ['sales.order.service-done', 'Confirm services as done'],
     ],
   ],
   [
     'purchasing',
     'Purchasing',
-    [
-      ['procurement.purchase-order.read', 'View purchase orders'],
-      ['procurement.purchase-order.issue', 'Issue purchase orders'],
-      ['procurement.receipt.post', 'Post goods receipts'],
-    ],
+    [['procurement.purchase-order.read', 'View purchase orders']],
   ],
   [
     'warehouse',
     'Warehouse',
     [
-      ['inventory.stock.read', 'View stock'],
-      ['inventory.reservation.write', 'Reserve stock for orders'],
-      ['inventory.count.post', 'Post stock counts'],
+      ['inventory.warehouse.read', 'View warehouses'],
+      ['inventory.warehouse-stock.read', 'View stock'],
+      ['inventory.warehouse-stock.reserve', 'Reserve stock'],
+      ['inventory.warehouse-stock.settle', 'Pick and settle stock'],
+      ['inventory.warehouse-stock.transfer', 'Move stock'],
+      ['inventory.warehouse-stock.journal.read', 'View stock postings'],
+      ['inventory.stock-threshold.read', 'Check stock below a threshold'],
+      ['inventory.stock-correction.write', 'Correct stock'],
+      ['inventory.reservation.read', 'View reservations'],
+      ['inventory.material-plan.read', 'View material plans'],
+      ['inventory.kanban.read', 'View Kanban replenishment'],
+      ['inventory.kanban.setup', 'Set up Kanban points'],
+      ['inventory.kanban.signal', 'Signal Kanban demand'],
+      ['inventory.kanban.fulfill', 'Fulfil Kanban requests'],
     ],
   ],
   [
     'production',
     'Production',
     [
-      ['manufacturing.bom.read', 'View bills of materials'],
+      ['manufacturing.plan.read', 'View bills of materials and needs'],
+      ['manufacturing.bom-revision.draft', 'Draft bill of materials revisions'],
       [
         'manufacturing.bom-revision.release',
         'Release bill of materials revisions',
@@ -78,17 +92,41 @@ const AREAS = [
     'Master data',
     [
       ['master-data.article.read', 'View articles'],
-      ['master-data.article.register', 'Register and rename articles'],
+      ['master-data.article.rename', 'Rename articles'],
+      ['master-data.article-commercial.write', 'Edit article prices'],
+      ['master-data.partner.read', 'View business partners'],
+      ['master-data.partner.addresses.write', 'Edit partner addresses'],
+      ['master-data.partner.roles.assign', 'Assign partner roles'],
+      ['master-data.import.check', 'Check imports'],
       ['master-data.import.apply', 'Import master data'],
     ],
   ],
-  ['documents', 'Documents', [['documents.read', 'View documents']]],
+  [
+    'documents',
+    'Documents',
+    [
+      ['documents.document.read', 'View documents'],
+      ['documents.version.read', 'View document versions'],
+      ['documents.directory.read', 'Browse documents'],
+      ['documents.upload', 'Upload documents'],
+      ['documents.metadata.write', 'Edit document details'],
+      ['documents.link.write', 'Link documents to records'],
+      ['documents.audit.read', 'View document history'],
+      ['documents.mail.read', 'View mail'],
+      ['documents.mail.send', 'Send mail'],
+    ],
+  ],
   [
     'administration',
     'Administration',
     [
       [usersManagePermission, 'Manage users and roles'],
+      ['master-data.identity-directory.read', 'View companies and people'],
+      ['master-data.company-profile.read', 'View the company letterhead'],
       ['master-data.company-profile.write', 'Edit the company letterhead'],
+      ['documents.mailbox.manage', 'Manage the company mailbox'],
+      [modelAdmin, 'Administer AI models'],
+      [modelPolicyWriter, 'Change assistant routing'],
     ],
   ],
 ].map(([id, label, permissions]) => ({
@@ -142,26 +180,25 @@ function createAccess(actor, name) {
           'sales.order.read',
           'sales.order.change',
           'master-data.article.read',
-          'documents.read',
+          'documents.document.read',
         ],
         { modified: true, new_permissions: ['sales.order.cancel'] },
       ),
       role('purchasing', 'Purchasing', [
         ...byPrefix('procurement.'),
         'master-data.article.read',
-        'documents.read',
+        'documents.document.read',
       ]),
       role('warehouse', 'Warehouse', [
         ...byPrefix('inventory.'),
-        'procurement.receipt.post',
         'master-data.article.read',
       ]),
       role(
         'shift-lead',
         'Shift lead',
         [
-          'inventory.stock.read',
-          'manufacturing.bom.read',
+          'inventory.warehouse-stock.read',
+          'manufacturing.plan.read',
           'master-data.article.read',
         ],
         { predefined: false },

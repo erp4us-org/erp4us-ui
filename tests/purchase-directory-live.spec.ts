@@ -9,13 +9,13 @@ import {
 
 const owner = '/v1/procurement/purchase-orders';
 const directorySku = 'UI-PO-ARTICLE';
-const articleName = 'Directory fixture Article';
+const articleName = 'Directory fixture article';
 const supplierCode = 'UI-PO-SUPPLIER';
 const supplierName = 'Directory fixture supplier';
 const setup =
   'Pinned Backend #543 Procurement and Master Data with disposable MongoDB and synthetic signed identities; receipt observer disabled';
 
-test('real API: browse issued and historical purchases, open supplier and Article, and distinguish denial and outage', async ({
+test('real API: browse issued and historical purchases, open supplier and article, and distinguish denial and outage', async ({
   page,
 }, testInfo) => {
   test.skip(
@@ -70,7 +70,7 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
     headers,
     data: { sku: directorySku, name: articleName },
   });
-  expect(registeredArticle.status(), 'Register the directory Article').toBe(
+  expect(registeredArticle.status(), 'Register the directory article').toBe(
     201,
   );
   const { id: articleId } = (await registeredArticle.json()) as { id: string };
@@ -127,12 +127,12 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
     .click();
   const apply = page.getByRole('button', { name: 'Find orders' });
   await page.getByLabel('Supplier code or ID').fill(supplierCode);
-  await page.getByLabel('SKU', { exact: true }).fill('NO-MATCH');
+  await page.getByLabel('Article no.', { exact: true }).fill('NO-MATCH');
   await apply.click();
   await expect(
     page.getByText('No issued orders match these filters in this scope.'),
   ).toBeVisible();
-  await page.getByLabel('SKU', { exact: true }).fill(directorySku);
+  await page.getByLabel('Article no.', { exact: true }).fill(directorySku);
   await page.getByLabel('Order number or ID').fill(firstPurchaseNumber);
   await apply.click();
   await expect(table.getByRole('row')).toHaveCount(2);

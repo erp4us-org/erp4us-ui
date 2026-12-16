@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 import { motorImage } from './support/article-image';
 import { openWorkspaceAccess } from './support/workspace-preferences';
 
-test('real API: combine Article filters and revise policy, images and replacement in the same scope', async ({
+test('real API: combine article filters and revise policy, images and replacement in the same scope', async ({
   page,
 }, testInfo) => {
   test.skip(
@@ -257,14 +257,14 @@ print(json.dumps({
     name: 'Article replacements',
   });
   await expect(replacements).toContainText(
-    'Master Data indicates that this Article needs a replacement.',
+    'Master Data indicates that this article needs a replacement.',
   );
   await replacements
     .getByRole('button', { name: 'Add replacement' })
     .press('Enter');
   await replacements.getByLabel('Exact replacement SKU').fill(target.sku);
   await replacements
-    .getByRole('button', { name: 'Find replacement Article' })
+    .getByRole('button', { name: 'Find replacement article' })
     .press('Enter');
   await replacements
     .getByLabel('Reason')

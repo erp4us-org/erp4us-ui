@@ -1,8 +1,8 @@
 // Article commercial facts (erp4us#647) and the supplier lookup they use.
 export const articleCommercialEn = {
-  articleCommercial: 'Commercial facts',
+  articleCommercial: 'Prices and supplier',
   articleCommercialIntro:
-    'Master Data keeps what kind of Article this is, its sales and purchase price and the preferred supplier.',
+    'What kind of article this is, its sales and purchase price and the preferred supplier.',
   articleKind: 'Article kind',
   articleKindMachine: 'Machine',
   articleKindSparePart: 'Spare part',
@@ -25,15 +25,14 @@ export const articleCommercialEn = {
   articleLeadTimeHelp:
     'Whole calendar days from ordering until arrival, 0 to 365.',
   articleCommercialChanged: 'Last changed',
-  articleCommercialNone:
-    'Master Data reports no commercial facts for this Article.',
+  articleCommercialNone: 'Prices and preferred supplier are not set yet.',
   articleCommercialUnreadable:
-    'Master Data reported commercial facts this Workspace cannot show.',
+    'Some prices or supplier details cannot be shown here.',
   articleCommercialUnavailable: 'Commercial facts could not be read.',
   articleCommercialNotSet: 'Not set',
   articleSupplierRecorded: 'Supplier recorded',
-  articleCommercialEdit: 'Edit commercial facts',
-  articleCommercialSave: 'Save commercial facts',
+  articleCommercialEdit: 'Edit prices and supplier',
+  articleCommercialSave: 'Save prices and supplier',
   articleSalesPriceInput: 'Sales price in EUR per EA (optional)',
   articlePurchasePriceInput: 'Purchase price in EUR per EA (optional)',
   articlePriceHelp: 'Up to six decimals. Empty removes the price.',
@@ -44,12 +43,12 @@ export const articleCommercialEn = {
   articleCommercialReplaces:
     'Saving replaces all commercial facts at the revision you reviewed.',
   articleCommercialInvalid:
-    'Master Data did not accept these facts. Check the prices, the supplier role and the lead time.',
+    'These details were not accepted. Check the prices, the supplier and the lead time.',
   articleCommercialConflict:
-    'The Article changed in the meantime. Read it again before saving.',
+    'The article changed in the meantime. Open it again before saving.',
   articleCommercialDenied:
-    'Master Data refused the change. Your permission for commercial facts may have changed.',
-  articleCommercialSaved: 'Master Data saved the commercial facts.',
+    'The change was refused. You may no longer be allowed to change prices.',
+  articleCommercialSaved: 'Prices and supplier saved.',
   supplierDiscovery: 'Supplier name or code',
   supplierFind: 'Find supplier',
   supplierRefine: 'More suppliers match. Narrow the name or code if needed.',
@@ -61,9 +60,9 @@ export const articleCommercialDe: Record<
   keyof typeof articleCommercialEn,
   string
 > = {
-  articleCommercial: 'Handelsdaten',
+  articleCommercial: 'Preise und Lieferant',
   articleCommercialIntro:
-    'Die Stammdaten führen, was für ein Artikel dies ist, seinen Verkaufs- und Einkaufspreis und den bevorzugten Lieferanten.',
+    'Art des Artikels, Verkaufs- und Einkaufspreis und bevorzugter Lieferant.',
   articleKind: 'Artikelart',
   articleKindMachine: 'Maschine',
   articleKindSparePart: 'Ersatzteil',
@@ -87,15 +86,15 @@ export const articleCommercialDe: Record<
     'Ganze Kalendertage von der Bestellung bis zum Eintreffen, 0 bis 365.',
   articleCommercialChanged: 'Zuletzt geändert',
   articleCommercialNone:
-    'Die Stammdaten melden für diesen Artikel keine Handelsdaten.',
+    'Preise und bevorzugter Lieferant sind noch nicht festgelegt.',
   articleCommercialUnreadable:
-    'Die Stammdaten melden Handelsdaten, die dieser Arbeitsbereich nicht anzeigen kann.',
+    'Einige Preise oder Lieferantenangaben können hier nicht angezeigt werden.',
   articleCommercialUnavailable:
     'Die Handelsdaten konnten nicht gelesen werden.',
   articleCommercialNotSet: 'Nicht gesetzt',
   articleSupplierRecorded: 'Lieferant erfasst',
-  articleCommercialEdit: 'Handelsdaten bearbeiten',
-  articleCommercialSave: 'Handelsdaten speichern',
+  articleCommercialEdit: 'Preise und Lieferant bearbeiten',
+  articleCommercialSave: 'Preise und Lieferant speichern',
   articleSalesPriceInput: 'Verkaufspreis in EUR pro EA (optional)',
   articlePurchasePriceInput: 'Einkaufspreis in EUR pro EA (optional)',
   articlePriceHelp: 'Bis zu sechs Nachkommastellen. Leer entfernt den Preis.',
@@ -107,12 +106,12 @@ export const articleCommercialDe: Record<
   articleCommercialReplaces:
     'Speichern ersetzt alle Handelsdaten zur geprüften Revision.',
   articleCommercialInvalid:
-    'Die Stammdaten haben diese Angaben nicht angenommen. Preise, Lieferantenrolle und Lieferzeit prüfen.',
+    'Diese Angaben wurden nicht angenommen. Prüfen Sie Preise, Lieferant und Lieferzeit.',
   articleCommercialConflict:
-    'Der Artikel wurde inzwischen geändert. Vor dem Speichern erneut lesen.',
+    'Der Artikel wurde inzwischen geändert. Öffnen Sie ihn erneut, bevor Sie speichern.',
   articleCommercialDenied:
-    'Die Stammdaten haben die Änderung abgelehnt. Die Berechtigung für Handelsdaten hat sich möglicherweise geändert.',
-  articleCommercialSaved: 'Die Stammdaten haben die Handelsdaten gespeichert.',
+    'Die Änderung wurde abgelehnt. Möglicherweise dürfen Sie Preise nicht mehr ändern.',
+  articleCommercialSaved: 'Preise und Lieferant gespeichert.',
   supplierDiscovery: 'Lieferantenname oder -code',
   supplierFind: 'Lieferant suchen',
   supplierRefine:

@@ -61,7 +61,7 @@ export const kanbanEn = {
     'The source does not have enough verified free stock for a full container. Held stock cannot be moved.',
   kanbanCheck: 'Check owner readback',
   kanbanReplay: 'Retry the exact reviewed command',
-  kanbanReadAgain: 'Read again',
+  kanbanReadAgain: 'Try again',
   kanbanDenied:
     'Inventory denied access to this operation in the selected scope.',
   kanbanMissing: 'No Kanban record matches in this company and organization.',

@@ -223,7 +223,7 @@ async function countBin(section: ReturnType<Page['getByRole']>) {
   await section
     .getByLabel('Bin to count')
     .selectOption({ label: 'RACK-01 · Ferrule rack' });
-  await section.getByLabel('SKU', { exact: false }).fill('NM-FERRULE');
+  await section.getByLabel('Article no.', { exact: false }).fill('NM-FERRULE');
   await section.getByRole('button', { name: 'Read expected stock' }).click();
   await expect(
     section.getByText('Inventory expects 12 EA physically at this bin, 2 EA'),

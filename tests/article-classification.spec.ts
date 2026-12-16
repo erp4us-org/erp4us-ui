@@ -213,7 +213,7 @@ test('fixture: localized discovery shows exact scoped candidates and reopens the
   await page.goto('/local-access');
   await connect(page);
   const goal = await openWorkspaceSearch(page);
-  await goal.fill('Browse Article classes');
+  await goal.fill('Browse article classes');
   await goal.press('Enter');
   await searchPage(page, 'Drive motors');
   await expect(
@@ -422,7 +422,7 @@ test('fixture: page through published classes and open an exact revision from Pr
   await goal.press('Backspace');
   await page
     .getByRole('navigation', { name: 'Workspace workflows' })
-    .getByRole('link', { name: 'Browse Article classes' })
+    .getByRole('link', { name: 'Browse article classes' })
     .press('Enter');
   // The page lists the canonical names without a search.
   await expect(page.getByRole('link', { name: /Motor 25/ })).toBeVisible();
@@ -500,13 +500,13 @@ test('fixture: Workspace link and goal converge; the German definition catalog f
   await openWorkspaceSearch(page);
   await page
     .getByRole('navigation', { name: 'Workspace workflows' })
-    .getByRole('link', { name: 'Browse Article classes' })
+    .getByRole('link', { name: 'Browse article classes' })
     .press('Enter');
   await expect(page).toHaveURL(catalog);
   await searchPage(page, 'Screw');
   await expect(page.getByText('Searched for:')).toBeVisible();
   const goal = await openWorkspaceSearch(page);
-  await goal.fill('Browse Article classes');
+  await goal.fill('Browse article classes');
   await goal.press('Enter');
   await expect(page.getByText('Searched for:')).toHaveCount(0);
   await expect(page).toHaveURL(catalog);
@@ -658,7 +658,7 @@ test('fixture: unverified permission, old routes, owner denial and missing defin
     ),
   ).toBeVisible();
   await expect(
-    page.getByRole('link', { name: 'Browse Article classes' }),
+    page.getByRole('link', { name: 'Browse article classes' }),
   ).toHaveCount(0);
   expect(requests).toEqual([]);
 
@@ -751,7 +751,7 @@ async function connectToBookmark(page: Page) {
   await expect(page).toHaveURL(bookmark);
 }
 
-test('fixture: Workspace finds M8 with an exact predicate, pages by Article ID, and opens the scoped Article by keyboard', async ({
+test('fixture: Workspace finds M8 with an exact predicate, pages by article ID, and opens the scoped article by keyboard', async ({
   page,
 }) => {
   await openSession(page, true, true);
@@ -783,12 +783,12 @@ test('fixture: Workspace finds M8 with an exact predicate, pages by Article ID, 
   await page.goto('/local-access');
   await connect(page);
   const goal = await openWorkspaceSearch(page);
-  await goal.fill('Find Articles by classification');
+  await goal.fill('Find articles by classification');
   await goal.press('Enter');
   await page.getByRole('link', { name: /Screw.*Class ID/ }).press('Enter');
   await expect(page).toHaveURL(bookmark);
   const results = page.getByRole('region', {
-    name: 'Find Articles by classification',
+    name: 'Find articles by classification',
   });
   expect(queries).toEqual([]);
   await results
@@ -798,7 +798,7 @@ test('fixture: Workspace finds M8 with an exact predicate, pages by Article ID, 
   await value.fill(' m8 ');
   await value.press('Enter');
   await expect(
-    results.getByText('No Articles match this page and filter.'),
+    results.getByText('No articles match this page and filter.'),
   ).toBeVisible();
   await value.fill('M8');
   await value.press('Enter');
@@ -893,7 +893,7 @@ test('fixture: attribute counts follow the applied filters, not paging, and malf
   );
   await connectToBookmark(page);
   const results = page.getByRole('region', {
-    name: 'Find Articles by classification',
+    name: 'Find articles by classification',
   });
   await results
     .getByLabel('Attribute filter')
@@ -1093,7 +1093,7 @@ test('fixture: exact conjunctions keep their cursor, reject incomplete and dupli
   );
   await connectToBookmark(page);
   const results = page.getByRole('region', {
-    name: 'Find Articles by classification',
+    name: 'Find articles by classification',
   });
   const row = (index: number) =>
     results.getByRole('group', { name: `Filter ${index}` });
@@ -1210,7 +1210,7 @@ test('fixture: exact conjunctions keep their cursor, reject incomplete and dupli
   expect(queries).toHaveLength(4);
   await find.press('Enter');
   await expect(
-    results.getByText('No Articles match this page and filter.'),
+    results.getByText('No articles match this page and filter.'),
   ).toBeVisible();
   expect(queries[4].toString()).toBe('limit=25');
 });
@@ -1232,7 +1232,7 @@ test('fixture: catalog bookmark requires both grants and cancels an in-flight co
   });
   await connectToBookmark(page);
   await expect(
-    page.getByText(/also requires Article read access/),
+    page.getByText(/also requires article read access/),
   ).toBeVisible();
   expect(calls).toBe(0);
 
@@ -1264,7 +1264,7 @@ test('fixture: catalog bookmark requires both grants and cancels an in-flight co
     ).toBeVisible();
     await scope.selectOption('0');
     const catalog = page.getByRole('region', {
-      name: 'Find Articles by classification',
+      name: 'Find articles by classification',
     });
     await expect(catalog.getByLabel('Attribute filter')).toHaveValue('');
     await expect(page.getByRole('link', { name: /NM-SCREW/ })).toHaveCount(0);
@@ -1313,7 +1313,7 @@ test('fixture: exact membership is a single scoped filter, distinguishes denial 
 
   await connectToBookmark(page);
   const catalog = page.getByRole('region', {
-    name: 'Find Articles by classification',
+    name: 'Find articles by classification',
   });
   const firstFilter = catalog.getByRole('group', { name: 'Filter 1' });
   const secondFilter = catalog.getByRole('group', { name: 'Filter 2' });
@@ -1409,13 +1409,13 @@ test('fixture: catalog separates unavailable, denied, missing, incompatible and 
   await connectToBookmark(page);
   const find = page.getByRole('button', { name: 'Apply filters', exact: true });
   const unavailable = page.getByText(
-    'The Article catalog is unavailable from Master Data.',
+    'The article catalog is unavailable from Master Data.',
   );
   await find.press('Enter');
   await expect(unavailable).toBeVisible();
   state = 'denied';
   await page
-    .getByRole('button', { name: 'Retry Article catalog read' })
+    .getByRole('button', { name: 'Retry article catalog read' })
     .press('Enter');
   await expect(
     page.getByText('Article catalog access was denied.'),
@@ -1438,7 +1438,7 @@ test('fixture: catalog separates unavailable, denied, missing, incompatible and 
   state = 'unsupported';
   await find.press('Enter');
   const unsupported = page.getByText(
-    'Master Data does not support the requested Article catalog filters.',
+    'Master Data does not support the requested article catalog filters.',
   );
   await expect(unsupported).toBeVisible();
   await page.getByRole('button', { name: 'Add filter' }).press('Enter');
@@ -1452,7 +1452,7 @@ test('fixture: catalog separates unavailable, denied, missing, incompatible and 
   await expect(page.getByText('Matching all of these filters:')).toBeVisible();
   await expect(page.getByRole('link', { name: /NM-SCREW/ })).toHaveCount(0);
   await expect(
-    page.getByText('No Articles match this page and filter.'),
+    page.getByText('No articles match this page and filter.'),
   ).toHaveCount(0);
   expect(
     queries.slice(beforeUnsupported).map((query) => query.has('criteria')),

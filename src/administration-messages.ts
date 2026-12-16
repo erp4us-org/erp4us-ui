@@ -1,25 +1,24 @@
 export const administrationEn = {
   adminUserDirectory: 'User directory',
   adminUserDirectoryIntro:
-    'Members of the selected organization as Master Data reports them, with their account status in the identity provider and the permissions configured here. Read-only; names and status are observed when the page loads.',
+    'People of the selected organization with their account status and permissions. Names and status are read when the page opens.',
   adminOrganizationDirectory: 'Organization directory',
   adminOrganizationDirectoryIntro:
-    'Organizations of the selected company in which you may read the identity directory, as Master Data reports them.',
+    'Organizations of the selected company that you may see.',
   adminDirectoryNoGrant:
-    'Your verified session has no identity directory permission in this organization.',
+    'You may not view the people and organizations of this organization.',
   adminDirectorySearched: 'Search:',
   adminDirectoryFirst: 'First page',
   adminDirectoryEmpty: 'No entries match.',
   adminDirectoryMore:
-    'No entries on this page, but Master Data reports more. Continue with the next page.',
+    'No entries on this page, but there are more. Continue with the next page.',
   adminDirectoryMoreHint: 'More entries may follow on the next page.',
-  adminDirectoryDenied:
-    'Master Data denied the identity directory in this organization.',
+  adminDirectoryDenied: 'You may not view the people of this organization.',
   adminDirectoryInvalid:
     'Enter up to 120 characters without control characters.',
   adminDirectoryDisabled:
     'The identity provider directory is not enabled for this installation.',
-  adminDirectoryMissing: 'Master Data does not provide the identity directory.',
+  adminDirectoryMissing: 'People and organizations cannot be listed here.',
   adminDirectoryBusy:
     'Too many directory requests are running. Try again shortly.',
   adminDirectoryUnavailable:
@@ -127,8 +126,9 @@ export const administrationEn = {
   adminAccountReference: 'Account reference',
   adminAccountScopes: 'Granted companies and organizations',
   adminPermissions: 'Administrative permissions',
+  adminTechnicalDetails: 'Technical details',
   adminPermissionsIntro:
-    'Permissions from your verified session. Each owner service checks them again on every request; this view grants nothing.',
+    'Your permissions. They are checked again on every action; this list grants nothing.',
   adminCapability: 'Capability',
   adminPermission: 'Permission',
   adminPermissionScope: 'Applies to',
@@ -144,9 +144,9 @@ export const administrationEn = {
   adminCapabilityModels: 'Administer AI models',
   adminCapabilityModelPolicy: 'Change assistant routing',
   adminCapabilityOther: 'Other platform permission',
-  adminVerifiedScopes: 'Verified companies and organizations',
+  adminVerifiedScopes: 'Your companies and organizations',
   adminVerifiedScopesIntro:
-    'Companies and organizations granted to your account in the verified session. Names are display labels from the operator configuration.',
+    'The companies and organizations you may work in, with your permissions in each.',
   adminScopePermissions: 'Permissions',
   adminScopeState: 'Status',
   adminPermissionCount: 'permissions',
@@ -175,8 +175,7 @@ export const administrationEn = {
   adminModels: 'AI & models',
   adminLetterhead: 'Letterhead',
   adminSystem: 'System',
-  adminSystemIntro:
-    'How the installation is doing: services, updates, diagnostics, database and messaging.',
+  adminSystemIntro: 'Is everything working, and is an update available?',
   adminSystemDenied:
     'Your account does not include the system view. An administrator can give you the System permissions under Users & roles.',
   adminSystemSections: 'On this page',
@@ -258,12 +257,12 @@ export const administrationEn = {
 export const administrationDe: typeof administrationEn = {
   adminUserDirectory: 'Benutzerverzeichnis',
   adminUserDirectoryIntro:
-    'Mitglieder der gewählten Organisation laut Stammdaten, mit Kontostatus im Identitätsanbieter und den hier konfigurierten Berechtigungen. Nur lesend; Namen und Status gelten zum Zeitpunkt des Ladens.',
+    'Personen der gewählten Organisation mit Kontostatus und Berechtigungen. Namen und Status werden beim Öffnen der Seite gelesen.',
   adminOrganizationDirectory: 'Organisationsverzeichnis',
   adminOrganizationDirectoryIntro:
-    'Organisationen des gewählten Mandanten, in denen Sie das Identitätsverzeichnis lesen dürfen, laut Stammdaten.',
+    'Organisationen des gewählten Unternehmens, die Sie sehen dürfen.',
   adminDirectoryNoGrant:
-    'Ihre geprüfte Sitzung hat in dieser Organisation keine Berechtigung für das Identitätsverzeichnis.',
+    'Sie dürfen die Personen und Organisationen dieser Organisation nicht sehen.',
   adminDirectorySearched: 'Suche:',
   adminDirectoryFirst: 'Erste Seite',
   adminDirectoryEmpty: 'Keine passenden Einträge.',
@@ -386,8 +385,9 @@ export const administrationDe: typeof administrationEn = {
   adminAccountReference: 'Kontoreferenz',
   adminAccountScopes: 'Berechtigte Mandanten und Organisationen',
   adminPermissions: 'Administrative Berechtigungen',
+  adminTechnicalDetails: 'Technische Details',
   adminPermissionsIntro:
-    'Berechtigungen aus Ihrer geprüften Sitzung. Jeder zuständige Dienst prüft sie bei jeder Anfrage erneut; diese Ansicht gewährt nichts.',
+    'Ihre Berechtigungen. Sie werden bei jeder Aktion erneut geprüft; diese Liste gewährt nichts.',
   adminCapability: 'Funktion',
   adminPermission: 'Berechtigung',
   adminPermissionScope: 'Gilt für',
@@ -403,9 +403,9 @@ export const administrationDe: typeof administrationEn = {
   adminCapabilityModels: 'KI-Modelle verwalten',
   adminCapabilityModelPolicy: 'Assistenten-Routing ändern',
   adminCapabilityOther: 'Weitere Plattformberechtigung',
-  adminVerifiedScopes: 'Geprüfte Mandanten und Organisationen',
+  adminVerifiedScopes: 'Ihre Unternehmen und Organisationen',
   adminVerifiedScopesIntro:
-    'Mandanten und Organisationen, die Ihrem Konto in der geprüften Sitzung zugewiesen sind. Namen sind Anzeigebezeichnungen aus der Betreiberkonfiguration.',
+    'Die Unternehmen und Organisationen, in denen Sie arbeiten dürfen, mit Ihren Berechtigungen.',
   adminScopePermissions: 'Berechtigungen',
   adminScopeState: 'Status',
   adminPermissionCount: 'Berechtigungen',
@@ -435,8 +435,7 @@ export const administrationDe: typeof administrationEn = {
   adminModels: 'KI & Modelle',
   adminLetterhead: 'Briefkopf',
   adminSystem: 'System',
-  adminSystemIntro:
-    'Zustand der Installation: Dienste, Updates, Diagnose, Datenbank und Nachrichten.',
+  adminSystemIntro: 'Läuft alles, und gibt es ein Update?',
   adminSystemDenied:
     'Ihr Konto umfasst die Systemansicht nicht. Eine Administratorin oder ein Administrator kann Ihnen die Systemrechte unter Benutzer & Rollen geben.',
   adminSystemSections: 'Auf dieser Seite',

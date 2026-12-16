@@ -305,7 +305,7 @@ test('A new logo is uploaded to Documents for the profile and kept by reference 
     expected_revision: 4,
     logo: { document_id: documentId, version: 1 },
   });
-  await main.getByRole('button', { name: 'Read again' }).click();
+  await main.getByRole('button', { name: 'Try again' }).click();
   await expect(main.getByText('Saved.', { exact: false })).toHaveCount(0);
 });
 

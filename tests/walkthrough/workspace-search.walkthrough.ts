@@ -15,7 +15,7 @@ const motor = {
 };
 const query = 'Motro 48V';
 
-test('find an Article with a typo and reopen its scoped detail', async ({
+test('find an article with a typo and reopen its scoped detail', async ({
   page,
   browser,
   baseURL,
@@ -66,7 +66,7 @@ test('find an Article with a typo and reopen its scoped detail', async ({
     browser,
     testInfo,
     'workspace-search-v2',
-    'Workspace Article search',
+    'Workspace article search',
     async (caption) => {
       await caption('Start in the global Workspace search.', 5000);
       await goal.click();
@@ -84,14 +84,14 @@ test('find an Article with a typo and reopen its scoped detail', async ({
       await expect(
         page.getByRole('heading', { name: motor.name }),
       ).toBeVisible();
-      await caption('Open the Article to check its SKU and revision.', 6200);
+      await caption('Open the article to check its SKU and revision.', 6200);
       await page.goBack();
       await expect(page).toHaveURL('/');
       await page.goForward();
       await expect(page).toHaveURL(detail);
       await expect.poll(() => detailReads).toBe(2);
       await caption(
-        'The scoped direct link reopens the Article without searching again.',
+        'The scoped direct link reopens the article without searching again.',
         6400,
       );
       expect(unexpected).toEqual([]);

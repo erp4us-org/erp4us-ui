@@ -30,7 +30,7 @@ for (const viewport of [
   { width: 1280, height: 800, name: 'desktop' },
   { width: 360, height: 800, name: 'mobile' },
 ]) {
-  test(`fixture: ${viewport.name} compact workspace and scoped Article workflow`, async ({
+  test(`fixture: ${viewport.name} compact workspace and scoped article workflow`, async ({
     page,
   }, testInfo) => {
     await page.setViewportSize(viewport);

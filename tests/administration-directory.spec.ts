@@ -106,9 +106,10 @@ test('fixture: the organization directory follows the central search', async ({
   await expect(
     listed.getByRole('row', { name: /NovaMotion GmbH \/ Plant North/ }),
   ).toContainText('Selected');
+  // Organizations show their name only, never a raw ID.
   await expect(
     listed.getByRole('row', { name: /Unnamed organization/ }),
-  ).toContainText(otherOrganization);
+  ).not.toContainText(otherOrganization);
   await searchPage(page, ' plant ');
   expect(requested).toEqual([
     '/v1/admin/identity/organizations?limit=20',
@@ -150,7 +151,7 @@ test('fixture: without the directory grant no directory request is sent', async 
   });
   await expect(
     page.getByRole('region', { name: 'Organization directory' }),
-  ).toContainText('no identity directory permission');
+  ).toContainText('You may not view the people and organizations');
   // Users and roles stay out of the navigation without the manage grant.
   await expect(
     page

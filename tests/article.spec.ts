@@ -35,7 +35,7 @@ test('real API: keyboard registration, duplicate recovery and retrieval after re
   const save = page.getByRole('button', { name: 'Save product' });
   await save.press('Enter');
   await expect(page.getByRole('status')).toHaveText('Check the SKU and name.');
-  const skuInput = page.getByLabel('SKU', { exact: true });
+  const skuInput = page.getByLabel('Article no.', { exact: true });
   const nameInput = page.getByLabel('Name', { exact: true });
   await expect(skuInput).toBeFocused();
   const sku = `UI-${randomUUID().slice(0, 8).toUpperCase()}`;
@@ -77,7 +77,7 @@ test('real API: keyboard registration, duplicate recovery and retrieval after re
   ).toBeVisible();
 });
 
-test('a direct Article link displays pending and API error states without inventing a record', async ({
+test('a direct article link displays pending and API error states without inventing a record', async ({
   page,
 }) => {
   await page.goto('/');
@@ -102,7 +102,7 @@ test('a direct Article link displays pending and API error states without invent
   await expect(page.getByRole('definition')).toHaveCount(0);
 });
 
-test('fixture: Article help explains the SKU without submitting or clearing the form', async ({
+test('fixture: article help explains the SKU without submitting or clearing the form', async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -111,7 +111,7 @@ test('fixture: Article help explains the SKU without submitting or clearing the 
     return route.fulfill({ status: 503 });
   });
   await page.goto('/products/new');
-  const sku = page.getByLabel('SKU', { exact: true });
+  const sku = page.getByLabel('Article no.', { exact: true });
   await expect(sku).toHaveAccessibleDescription(
     /Stock Keeping Unit.*internal article number.*BOLT-08.*1–32/,
   );

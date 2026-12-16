@@ -117,7 +117,7 @@ test('unavailable without the loopback opt-in and makes no BOM calls', async ({
     }),
   ).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Save new immutable revision' }),
+    page.getByRole('button', { name: 'Save new revision' }),
   ).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Read an exact saved revision' }),
@@ -161,12 +161,10 @@ test('recovers a lost write result through the exact pin without repeating the w
     .getByLabel('New BOM revision code', { exact: true })
     .press('Enter');
   expect(writes).toBe(0);
-  await page
-    .getByRole('button', { name: 'Save new immutable revision' })
-    .press('Enter');
+  await page.getByRole('button', { name: 'Save new revision' }).press('Enter');
   await expect(page.getByText(/The save outcome is unknown/)).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Save new immutable revision' }),
+    page.getByRole('button', { name: 'Save new revision' }),
   ).toBeDisabled();
   await expect(
     page.getByRole('button', { name: 'Preview gross requirements' }),
@@ -204,7 +202,7 @@ test('keeps duplicate, invalid structure, denied and unsupported owner outcomes 
   await page.getByRole('link', { name: bomTitle }).click();
   await draftBom(page, kit.sku, clip.sku, '4', 'CLIP-A');
   const save = page.getByRole('button', {
-    name: 'Save new immutable revision',
+    name: 'Save new revision',
   });
   for (const message of [
     /already in use/,
@@ -242,17 +240,15 @@ test('read-only scope ignores a delayed write response from the previous scope',
   await page.getByRole('link', { name: bomTitle }).click();
   await draftBom(page, kit.sku, clip.sku, '4');
   const sent = page.waitForRequest(`**${bomApi}`);
-  await page
-    .getByRole('button', { name: 'Save new immutable revision' })
-    .click();
+  await page.getByRole('button', { name: 'Save new revision' }).click();
   await sent;
   await page.getByLabel('Company and organization').selectOption({ index: 1 });
   releaseWrite?.();
   await expect(page.getByText(/The access context changed/)).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Save new immutable revision' }),
+    page.getByRole('button', { name: 'Save new revision' }),
   ).toHaveCount(0);
-  await expect(page.getByLabel('SKU', { exact: true })).toHaveValue('');
+  await expect(page.getByLabel('Article no.', { exact: true })).toHaveValue('');
   await expect(
     page.getByRole('button', { name: 'Preview gross requirements' }),
   ).toHaveCount(0);
@@ -273,7 +269,7 @@ test('expired session discards the draft and prevents submission', async ({
   await draftBom(page, kit.sku, clip.sku, '4');
   await page.clock.fastForward(61_000);
   await expect(
-    page.getByRole('button', { name: 'Save new immutable revision' }),
+    page.getByRole('button', { name: 'Save new revision' }),
   ).toHaveCount(0);
   await expect(page.getByText(/Your session expired/)).toBeVisible();
 });

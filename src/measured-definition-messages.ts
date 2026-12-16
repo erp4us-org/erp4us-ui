@@ -124,7 +124,7 @@ export const measuredEn = {
   measuredReleaseRejected:
     'Manufacturing rejected the definition: check materials, input revisions and KG stock units.',
   measuredReleaseDenied:
-    'Releasing requires the release permission and Article reads in this organization.',
+    'Releasing requires the release permission and article reads in this organization.',
   measuredReleaseUnknown:
     'The outcome is unknown. Release again with the same contents or read the definition.',
 };

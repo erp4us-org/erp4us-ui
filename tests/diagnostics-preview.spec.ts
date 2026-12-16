@@ -221,14 +221,12 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
 
     await useCredential(page, 'monitor');
     await admin.click();
+    await page.getByText('Technical details', { exact: true }).click();
     await expect(
       page
         .getByRole('table', { name: 'Application health' })
         .getByRole('cell', { name: 'Not responding' }),
     ).toBeVisible();
-    await expect(
-      page.getByRole('region', { name: 'System state' }),
-    ).toContainText('Reports switched off');
     await capture(page, 'diagnostics-health');
     const messaging = page.getByRole('region', { name: 'JetStream counters' });
     await expect(messaging).toContainText('Reports switched off');
@@ -246,6 +244,7 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
   await test.step('logs distinguish null from empty, sanitize rows, page history and recover from a cursor gap', async () => {
     await useCredential(page, 'logs');
     await admin.click();
+    await page.getByText('Technical details', { exact: true }).click();
     await tick();
     expect(requests.filter((r) => r.principal === 'logs')).toHaveLength(0);
     await open();
@@ -378,6 +377,7 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
       route.fulfill({ json: logWindow([relay], 'scope_tail') });
     await useCredential(page, 'operator');
     await admin.click();
+    await page.getByText('Technical details', { exact: true }).click();
     await open();
     await expect(diagnosticLogs).toContainText('Relay connected');
     await page.clock.fastForward(4500);

@@ -258,7 +258,7 @@ test('fixture: scoped bookmarks, denied reads and a keyboard-readable mobile lis
     main.getByText('No requests match these filters.'),
   ).toBeVisible();
   fixture.denyRequestList();
-  await action('Read again').click();
+  await action('Try again').click();
   await expect(main.getByText('No requests match these filters.')).toHaveCount(
     0,
   );

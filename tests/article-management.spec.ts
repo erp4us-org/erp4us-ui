@@ -61,7 +61,7 @@ for (const viewport of [
   { width: 1440, height: 900, name: 'desktop' },
   { width: 390, height: 844, name: 'mobile' },
 ]) {
-  test(`fixture: review scoped Article product facts on ${viewport.name}`, async ({
+  test(`fixture: review scoped article product facts on ${viewport.name}`, async ({
     page,
     baseURL,
   }, testInfo) => {

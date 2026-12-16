@@ -125,11 +125,11 @@ print(json.dumps({
     name: 'Article',
     exact: true,
   });
-  const sku = articleInput.getByLabel('SKU', { exact: true });
+  const sku = articleInput.getByLabel('Article no.', { exact: true });
   await sku.fill(article.sku);
   await sku.press('Enter');
   await articleInput
-    .getByLabel('Matching Articles')
+    .getByLabel('Matching articles')
     .selectOption({ label: `${article.sku} · Quote pack fixture` });
   await articleInput
     .getByRole('button', { name: 'Use selected record' })

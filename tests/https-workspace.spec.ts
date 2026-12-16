@@ -103,7 +103,7 @@ test('real HTTPS: sign-in returns to a scoped attribute authoring link and still
   expect(ownerRequests).toEqual([]);
 });
 
-test('real HTTPS: sign in, register and find an Article, sign out, switch account and enforce scope', async ({
+test('real HTTPS: sign in, register and find an article, sign out, switch account and enforce scope', async ({
   page,
 }, testInfo) => {
   test.setTimeout(60_000);
@@ -152,7 +152,7 @@ test('real HTTPS: sign in, register and find an Article, sign out, switch accoun
   );
   await page.getByRole('link', { name: 'Master data', exact: true }).click();
   await page.getByRole('link', { name: 'Register product' }).click();
-  await page.getByLabel('SKU', { exact: true }).fill('HTTPS-PROOF');
+  await page.getByLabel('Article no.', { exact: true }).fill('HTTPS-PROOF');
   await page
     .getByLabel('Name', { exact: true })
     .fill('Synthetic HTTPS Article');
@@ -597,7 +597,7 @@ test('real HTTPS: browse classification catalogs and deny a foreign organization
   const authorization = await login(page, 'production');
 
   const goal = await openWorkspaceSearch(page);
-  await goal.fill('Browse Article classes');
+  await goal.fill('Browse article classes');
   const main = page.getByRole('main');
   // Without a search term the page lists the canonical names.
   const [classes] = await Promise.all([
@@ -663,7 +663,9 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   await selectNovaMotion(company);
   await page.getByRole('link', { name: 'Master data', exact: true }).click();
   await page.getByRole('link', { name: 'Register product' }).click();
-  await page.getByLabel('SKU', { exact: true }).fill('HTTPS-MODEL-MOTOR');
+  await page
+    .getByLabel('Article no.', { exact: true })
+    .fill('HTTPS-MODEL-MOTOR');
   await page.getByLabel('Name', { exact: true }).fill('DeskProof motor');
   await page.getByRole('button', { name: 'Save product' }).click();
   await expect(page.locator('#article-status').getByRole('status')).toHaveText(
@@ -751,9 +753,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     main.getByText(/The revision is no longer current/),
   ).toBeVisible();
   await expect(save).toHaveCount(0);
-  await main
-    .getByRole('button', { name: 'Read current routing' })
-    .press('Enter');
+  await main.getByRole('button', { name: 'Refresh' }).press('Enter');
   await expect(enabled).not.toBeChecked();
   await expect(deep).toHaveValue('mock-deep');
   await expect(standard).toHaveValue('');
@@ -859,7 +859,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     `${workspace}${modelPath}/assistant/connection-test`,
   );
   await assistant
-    .getByRole('button', { name: 'Test mock connection' })
+    .getByRole('button', { name: 'Test the connection' })
     .press('Enter');
   const connectionReply = await connection;
   expect(connectionReply.status()).toBe(200);
@@ -867,7 +867,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   for (const [header, value] of Object.entries(novaMotion))
     expect(connectionReply.request().headers()[header], header).toBe(value);
   await expect(assistant.getByRole('status')).toHaveText(
-    'The loopback mock responded.',
+    'The connection works.',
   );
   await captureDesignReference(
     page,
@@ -877,7 +877,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     sourceSha,
   );
   await page.setViewportSize({ width: 390, height: 844 });
-  await assistant.getByRole('button', { name: 'Test mock connection' }).focus();
+  await assistant.getByRole('button', { name: 'Test the connection' }).focus();
   await captureDesignReference(
     page,
     testInfo,
@@ -901,7 +901,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     routes.getByRole('row', { name: 'Reasoning mock-deep No route' }),
   ).toBeVisible();
   await expect(
-    assistant.getByRole('button', { name: 'Test mock connection' }),
+    assistant.getByRole('button', { name: 'Test the connection' }),
   ).toHaveCount(0);
   await openWorkspaceSearch(page);
   await goal.fill('Find article HTTPS-MODEL-MOTOR');

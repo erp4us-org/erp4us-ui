@@ -18,7 +18,7 @@ export const quotationEn = {
   quotationChooseCustomer: 'Find and choose a customer first.',
   quotationChooseProduct: 'Choose a product',
   quotationNoProductMatch:
-    'No product matches. An exact Article SKU is looked up in Master Data.',
+    'No product matches. An exact article SKU is looked up in Master Data.',
   quotationPiecesHelp: 'Whole pieces from 1 to 1,000.',
   quotationPriceByOwner:
     'Sales takes the customer details and catalog prices from their owners and computes every net amount and total when it saves the draft.',
@@ -52,7 +52,7 @@ export const quotationEn = {
     'Sales already holds a different quotation with this ID. Save again to use a new one.',
   quotationAnyStatus: 'Any status',
   quotationSearchLoaded:
-    'Search and filters narrow the quotations loaded on this page. Load more to include older quotations.',
+    'The search covers the quotations shown. Load more to include older ones.',
   quotationsUnavailable: 'Sales quotations could not be read.',
   quotationsEmpty: 'No quotations in this company yet.',
   quotationNoMatches: 'No loaded quotation matches the search or filters.',
@@ -60,7 +60,7 @@ export const quotationEn = {
   quotationRetry: 'Read quotation again',
   quotationTotal: 'Offer total',
   quotationLines: 'Lines',
-  quotationLineProduct: 'Product',
+  quotationLineProduct: 'Article',
   quotationLineDiscount: 'Discount',
   quotationLineNet: 'Net',
   quotationSubtotal: 'Subtotal',

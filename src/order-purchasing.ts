@@ -147,6 +147,9 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
             [rows]="null"
             [key]="partKey"
           />
+        } @else if (notice === 'orderPurchasingMissingOrder') {
+          <!-- Nothing planned yet is a plain empty state, not an error. -->
+          <p class="text-muted-foreground">{{ t()(notice) }}</p>
         } @else {
           <erp-feedback tone="error" [message]="t()(notice)" />
         }
@@ -520,6 +523,8 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
       } @else if (ordersMessage(); as notice) {
         @if (notice === 'busy') {
           <p class="sr-only" role="status">{{ t()('busy') }}</p>
+        } @else if (notice === 'orderPurchasingMissingOrder') {
+          <p class="text-muted-foreground">{{ t()(notice) }}</p>
         } @else {
           <erp-feedback tone="error" [message]="t()(notice)" />
         }

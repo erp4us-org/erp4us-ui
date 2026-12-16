@@ -7,7 +7,7 @@ export const pimEn = {
     'Master Data reported a conflict. Review the current facts before preparing another change.',
   pimWriteRejected: 'Master Data rejected the values or operation.',
   pimWriteUnavailable:
-    'This change is unavailable for this Article on the selected owner.',
+    'This change is unavailable for this article on the selected owner.',
   pimWriteUnconfirmed:
     'The change could not be confirmed. Inspect the current facts before preparing another change.',
   pimWriteSaved: 'Change saved and confirmed by Master Data.',
@@ -40,7 +40,7 @@ export const pimEn = {
   pimReplacedBy: 'Replaced by',
   pimReplaces: 'Replaces',
   pimNeedsReplacement:
-    'Master Data indicates that this Article needs a replacement.',
+    'Master Data indicates that this article needs a replacement.',
   pimRecommended: 'Recommended by Master Data',
   pimMoreIncoming:
     'Master Data may have more incoming replacements than shown here.',
@@ -60,12 +60,12 @@ export const pimEn = {
   pimReplacementHint:
     'Type the exact SKU of the replacement in the search at the top.',
   pimReplacementSearched: 'Search:',
-  pimReplacementSkuInvalid: 'Enter the exact SKU of a different Article.',
+  pimReplacementSkuInvalid: 'Enter the exact SKU of a different article.',
   pimAddReplacement: 'Add replacement',
   pimEditReplacement: 'Edit replacement',
   pimReplacementInvalid:
     'Enter a reason and check the validity dates and applicability.',
-  pimReplacementDenied: 'Access to Article replacements was denied.',
+  pimReplacementDenied: 'Access to article replacements was denied.',
   pimReplacementUnavailable: 'Article replacements are currently unavailable.',
 };
 

@@ -31,7 +31,7 @@ const editors = [
   },
   {
     path: `${classes}/new`,
-    en: 'Compose an Article class',
+    en: 'Compose an article class',
     de: 'Artikelklasse zusammenstellen',
     back: 'Article classes',
     catalog: classes,

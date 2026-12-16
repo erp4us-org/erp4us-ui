@@ -340,7 +340,7 @@ test('fixture: the model-off Workspace shows owner-ranked typo and prefix result
   await expect(en).toHaveAccessibleDescription(/Try a partial SKU/);
   await en.fill('  Motro 48V  ');
   await en.press('Enter');
-  await expect(notice).toHaveText('Matching Articles');
+  await expect(notice).toHaveText('Matching articles');
   await expect(
     page.getByRole('link', { name: 'NM-1010 — Motor 48V' }),
   ).toBeVisible();
@@ -403,7 +403,7 @@ test('fixture: the model-off Workspace shows owner-ranked typo and prefix result
   expect([...new Set(queries)]).toEqual(['Motro 48V', 'Getribe', 'nm-10']);
 });
 
-test('fixture: literal Article search distinguishes incomplete, empty, rejected and unavailable evidence without another read', async ({
+test('fixture: literal article search distinguishes incomplete, empty, rejected and unavailable evidence without another read', async ({
   page,
 }) => {
   const businessRequests: string[] = [];
@@ -417,7 +417,7 @@ test('fixture: literal Article search distinguishes incomplete, empty, rejected 
     {
       text: 'Just missing',
       json: rankedArticles([]),
-      message: 'No matching Articles in this organization.',
+      message: 'No matching articles in this organization.',
       links: 0,
     },
     {
@@ -453,7 +453,7 @@ test('fixture: literal Article search distinguishes incomplete, empty, rejected 
     {
       text: 'One two three four five six seven eight nine',
       status: 422,
-      message: 'Enter an Article SKU or name',
+      message: 'Enter an article SKU or name',
       links: 0,
     },
     {
@@ -516,7 +516,7 @@ test('fixture: literal Article search distinguishes incomplete, empty, rejected 
   );
 });
 
-test('fixture: a late Article answer cannot survive a scope change and a purchase goal still opens only its form', async ({
+test('fixture: a late article answer cannot survive a scope change and a purchase goal still opens only its form', async ({
   page,
 }) => {
   let release = () => {};
@@ -648,7 +648,7 @@ test('fixture: Extended Search opens by Enter, restores a safe bookmark and keep
   await expect(main.getByRole('link', { name: motor.sku })).toHaveCount(0);
 });
 
-test('fixture: the mobile global input opens the scoped Article read and clears it on scope change', async ({
+test('fixture: the mobile global input opens the scoped article read and clears it on scope change', async ({
   page,
 }) => {
   if (!test.info().project.metadata.uiAuditSourceSha)
@@ -724,7 +724,7 @@ test('fixture: the mobile global input opens the scoped Article read and clears 
   expect(intentRequests).toEqual([]);
 });
 
-test('fixture: incomplete Article goals ask for missing details in the same field', async ({
+test('fixture: incomplete article goals ask for missing details in the same field', async ({
   page,
 }) => {
   const businessRequests: string[] = [];
@@ -739,7 +739,7 @@ test('fixture: incomplete Article goals ask for missing details in the same fiel
   await input.fill('Find article with SKU');
   await input.press('Enter');
   await expect(input).toHaveValue('Find article with SKU');
-  await expect(input).toHaveAccessibleDescription(/Add the exact Article SKU/);
+  await expect(input).toHaveAccessibleDescription(/Add the exact article SKU/);
   await expect(input).toBeFocused();
   await input.fill('Find article with SKU and update it');
   await input.press('Enter');

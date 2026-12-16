@@ -98,7 +98,7 @@ async function selectQuoteReferences(page: Page, de: boolean) {
     de ? 'Mehrere Datensätze passen' : 'Several records match',
   );
   const articleChoice = articleInput.getByLabel(
-    de ? 'Passende Artikel' : 'Matching Articles',
+    de ? 'Passende Artikel' : 'Matching articles',
   );
   await articleChoice.focus();
   await page.keyboard.press('End');
@@ -371,7 +371,7 @@ const configuredOptions = {
   configuredUnits: true,
   grants: configuredPermissions,
 };
-const configuredPreview = 'Review with configured Article units';
+const configuredPreview = 'Review with configured article units';
 const configuredSave = 'Save non-binding draft with configured units';
 const configuredRead = 'Read draft with configured units';
 const configuredPath = (id: string) => `${quoteDrafts}${id}/configured-units`;
@@ -451,7 +451,7 @@ for (const language of ['en', 'de'] as const) {
       .getByText(
         de
           ? 'Hilfe zu konfigurierten Artikeleinheiten'
-          : 'About configured Article units',
+          : 'About configured article units',
         {
           exact: true,
         },
@@ -496,7 +496,7 @@ for (const language of ['en', 'de'] as const) {
     const review = page.getByRole('region', {
       name: de
         ? 'Prüfung des Einkaufs mit konfigurierten Artikeleinheiten'
-        : 'Procurement review with configured Article units',
+        : 'Procurement review with configured article units',
     });
     for (const value of de
       ? [
@@ -536,7 +536,7 @@ for (const language of ['en', 'de'] as const) {
     const saved = page.getByRole('region', {
       name: de
         ? 'Gespeicherter Entwurf mit konfigurierten Artikeleinheiten'
-        : 'Saved draft with configured Article units',
+        : 'Saved draft with configured article units',
     });
     await expect(saved).toContainText(id);
     const frozen = await saved.innerText();
@@ -600,7 +600,7 @@ test('fixture: configured quote failures stay distinct and uncertain save reuses
   const review = page.getByRole('button', { name: configuredPreview });
   const save = page.getByRole('button', { name: configuredSave });
   for (const [status, message] of [
-    [404, /no configured Article unit roles/],
+    [404, /no configured article unit roles/],
     [403, /Access denied/],
     [422, /exact increments and numeric limits/],
     [503, /evidence is unavailable/],
@@ -658,7 +658,7 @@ test('fixture: configured quote failures stay distinct and uncertain save reuses
   ).toBeVisible();
   await expect(
     page.getByRole('region', {
-      name: 'Saved draft with configured Article units',
+      name: 'Saved draft with configured article units',
     }),
   ).toHaveCount(0);
   expect(writes).toHaveLength(2);
@@ -666,7 +666,7 @@ test('fixture: configured quote failures stay distinct and uncertain save reuses
   await page.getByRole('button', { name: retryButton }).press('Enter');
   await expect(
     page.getByRole('region', {
-      name: 'Saved draft with configured Article units',
+      name: 'Saved draft with configured article units',
     }),
   ).toBeVisible();
   expect(writes).toHaveLength(3);
@@ -1506,7 +1506,7 @@ test('fixture: missing, denied, unavailable and foreign evidence never enable sa
   await openQuote(page);
   await fillSupplierQuote(page);
   for (const [code, notice] of [
-    [404, /no Article pack rule/],
+    [404, /no article pack rule/],
     [403, /Access denied/],
     [503, /evidence is unavailable/],
     [200, /evidence is unavailable/],
@@ -1592,7 +1592,7 @@ test('fixture: missing, denied, foreign and stale reference evidence cannot be s
     name: 'Supplier',
     exact: true,
   });
-  const sku = articleInput.getByLabel('SKU', { exact: true });
+  const sku = articleInput.getByLabel('Article no.', { exact: true });
   await sku.fill(article.sku);
   await sku.press('Enter');
   await expect(
@@ -1606,12 +1606,12 @@ test('fixture: missing, denied, foreign and stale reference evidence cannot be s
   const name = articleInput.getByLabel('Exact name');
   await name.fill(article.name);
   await name.press('Enter');
-  await articleInput.getByLabel('Matching Articles').selectOption(article.id);
+  await articleInput.getByLabel('Matching articles').selectOption(article.id);
   await articleInput
     .getByRole('button', { name: 'Use selected record' })
     .click();
   await expect(
-    articleInput.getByText(/selected Article changed/),
+    articleInput.getByText(/selected article changed/),
   ).toBeVisible();
   await expect(articleInput.getByLabel('Article ID')).toHaveValue('');
 
@@ -1661,11 +1661,11 @@ test('fixture: editing the lookup or switching scope discards references and pen
     name: 'Article',
     exact: true,
   });
-  const sku = articleInput.getByLabel('SKU', { exact: true });
+  const sku = articleInput.getByLabel('Article no.', { exact: true });
   const chooseArticle = async () => {
     await sku.fill(article.sku.toLowerCase());
     await sku.press('Enter');
-    await articleInput.getByLabel('Matching Articles').selectOption(article.id);
+    await articleInput.getByLabel('Matching articles').selectOption(article.id);
     await articleInput
       .getByRole('button', { name: 'Use selected record' })
       .click();
@@ -1689,7 +1689,7 @@ test('fixture: editing the lookup or switching scope discards references and pen
   await expect(code).toHaveValue('');
   releaseSuppliers();
   await scope.selectOption({ index: 0 });
-  await expect(page.getByLabel('Matching Articles')).toHaveCount(0);
+  await expect(page.getByLabel('Matching articles')).toHaveCount(0);
   await expect(page.getByLabel('Matching suppliers')).toHaveCount(0);
   await expect(page.getByLabel('Supplier ID')).toHaveValue('');
 });

@@ -211,7 +211,7 @@ test('fixture: a German goal requires warehouse selection and shows exact owner 
   await expect(page.getByText('Pieces (EA)')).toBeVisible();
   await expect(page.locator('time')).toHaveAttribute('datetime', /\dZ$/);
   await expect(
-    page.getByRole('button', { name: /Find Article by SKU/ }),
+    page.getByRole('button', { name: /Find article by SKU/ }),
   ).toHaveCount(0);
   expect(reads).toEqual(['GET']);
   await page.setViewportSize({ width: 320, height: 720 });
@@ -367,7 +367,7 @@ test('fixture: no read without opt-in, permission or matching tenant and organiz
   expect(reads).toHaveLength(1);
 });
 
-test('fixture: Article links are produced by an exact authorized SKU lookup', async ({
+test('fixture: article links are produced by an exact authorized SKU lookup', async ({
   page,
 }) => {
   await page.route(stockPattern, (route) => route.fulfill({ json: answer() }));
@@ -395,7 +395,7 @@ test('fixture: Article links are produced by an exact authorized SKU lookup', as
   await page.getByLabel('Warehouse', { exact: true }).selectOption(warehouse);
   await page.getByRole('button', { name: 'Check available stock' }).click();
   await page
-    .getByRole('button', { name: 'Find Article by SKU NM-1000' })
+    .getByRole('button', { name: 'Find article by SKU NM-1000' })
     .click();
   await expect(
     page.getByRole('link', { name: 'NM-1000 — Fixture socket' }),

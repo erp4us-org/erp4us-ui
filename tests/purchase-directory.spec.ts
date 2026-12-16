@@ -184,7 +184,7 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
     'href',
     `/partners/${supplierId}?tenant=${tenant}&organization=${organization}&role=supplier`,
   );
-  await expect(page.getByRole('button', { name: /Open Article/ })).toHaveCount(
+  await expect(page.getByRole('button', { name: /Open article/ })).toHaveCount(
     0,
   );
   // The need stage leads to the issued batch, as does the provenance.
