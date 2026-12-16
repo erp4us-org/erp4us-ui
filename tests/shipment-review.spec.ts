@@ -285,7 +285,9 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
   const flow = page.getByRole('navigation', { name: 'Sales order navigation' });
   const orderHref = `/sales/orders/${order}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
   await expect(
-    flow.getByRole('link', { name: 'Saved customer order' }),
+    page
+      .getByRole('navigation', { name: 'Breadcrumbs' })
+      .getByRole('link', { name: 'Saved customer order' }),
   ).toHaveAttribute('href', orderHref);
   await expect(flow.getByRole('link', { name: /Order/ })).toHaveAttribute(
     'href',

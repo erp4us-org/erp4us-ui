@@ -1448,7 +1448,7 @@ const en = {
   credentialReady:
     'Credential stored for this session. The service verifies it on request.',
   credentialCleared: 'Session credential cleared.',
-  register: 'Register article',
+  register: 'Register product',
   lookup: 'Find by article ID',
   retrieve: 'Retrieve article',
   sku: 'SKU',
@@ -2952,7 +2952,7 @@ const de: typeof en = {
   credentialReady:
     'Zugang für diese Sitzung hinterlegt. Der Dienst prüft ihn bei einer Anfrage.',
   credentialCleared: 'Sitzungszugang gelöscht.',
-  register: 'Artikel anlegen',
+  register: 'Produkt anlegen',
   lookup: 'Über Artikel-ID finden',
   retrieve: 'Artikel abrufen',
   sku: 'SKU',

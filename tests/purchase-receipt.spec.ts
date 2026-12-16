@@ -465,7 +465,9 @@ test('fixture: a committed receipt opens a scoped read-only checkpoint through h
     /Goods receipt/,
   );
   await expect(
-    flow.getByRole('link', { name: 'Sales order', exact: true }),
+    page
+      .getByRole('navigation', { name: 'Breadcrumbs' })
+      .getByRole('link', { name: 'Sales order', exact: true }),
   ).toHaveAttribute('href', new RegExp(`^/sales/orders/${order}\\?tenant=`));
   // The receiver's attested time, not the time Inventory was read.
   await expect(main.locator('time')).toHaveAttribute(
