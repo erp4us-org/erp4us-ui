@@ -819,11 +819,17 @@ test('fixture: a line without a lead time leaves the order date unknown', async 
   ).toHaveCount(0);
 });
 
-test('fixture: reorder to the minimum stock drafts and issues a purchase order for stock', async ({
+test('fixture: reorder to the minimum stock drafts, issues and mails a purchase order for stock', async ({
   page,
   baseURL,
 }) => {
   const posts: { path: string; body: Record<string, unknown> }[] = [];
+  const supplierAddress = {
+    street: 'Example Road 1',
+    postal_code: '10115',
+    city: 'Berlin',
+    country: 'DE',
+  };
   const stockDraft = {
     ...draft,
     sales_order_id: null,
@@ -838,9 +844,27 @@ test('fixture: reorder to the minimum stock drafts and issues a purchase order f
   const unexpected = await openFixtureWorkspace(
     page,
     baseURL,
-    all,
+    [...all, 'documents.mail.send'],
     (route, url) => {
       const method = route.request().method();
+      if (method === 'GET' && url.pathname === `/v1/partners/${supplier.id}`)
+        return route.fulfill({
+          json: {
+            ...supplier,
+            ...scope,
+            schema_version: 1,
+            revision: 1,
+            roles: ['supplier'],
+            profile: {
+              contact: 'Purchasing desk <orders@drive-works.example>',
+              currency: 'EUR',
+              language: 'en',
+              payment_days: 30,
+              address: supplierAddress,
+              delivery_address: supplierAddress,
+            },
+          },
+        });
       if (
         method === 'GET' &&
         url.pathname === '/v1/procurement/reorder-proposal'
@@ -875,6 +899,27 @@ test('fixture: reorder to the minimum stock drafts and issues a purchase order f
       if (method !== 'POST') return undefined;
       const body = route.request().postDataJSON();
       posts.push({ path: url.pathname, body });
+      if (url.pathname === '/v1/documents/mail/outbound')
+        return route.fulfill({
+          status: 201,
+          json: {
+            id: '00000000-0000-4000-8000-000000000561',
+            direction: 'outbound',
+            state: 'sent',
+            message_id: '<synthetic@example>',
+            from: 'purchasing@example.com',
+            to: body.to,
+            subject: body.subject,
+            attachments: [],
+            about: body.about,
+            command_id: body.command_id,
+            size_bytes: 2048,
+            attempts: 1,
+            error: null,
+            created_at: '2026-12-16T09:00:00Z',
+            sent_at: '2026-12-16T09:00:01Z',
+          },
+        });
       if (url.pathname === '/v1/procurement/reorder-purchase-orders')
         return route.fulfill({
           status: 201,
@@ -910,10 +955,24 @@ test('fixture: reorder to the minimum stock drafts and issues a purchase order f
   const created = main.getByRole('region', { name: 'Drafts created' });
   await created.getByRole('button', { name: 'Issue' }).click();
   await expect(created).toContainText('PO-00000042');
+  await created.getByRole('button', { name: 'Send to supplier' }).click();
+  await expect(created).toContainText('To: orders@drive-works.example');
+  await expect(created.getByLabel('Subject')).toHaveValue(
+    'Purchase order PO-00000042',
+  );
+  await created.getByRole('button', { name: 'Send mail' }).click();
+  await expect(created).toContainText('Sent to orders@drive-works.example.');
   expect(posts.map((post) => post.path)).toEqual([
     '/v1/procurement/reorder-purchase-orders',
     `/v1/procurement/order-purchase-orders/${draft.purchase_order_id}/issue`,
+    '/v1/documents/mail/outbound',
   ]);
+  const record = { kind: 'order-purchase-order', id: draft.purchase_order_id };
+  expect(posts[2].body).toMatchObject({
+    to: ['orders@drive-works.example'],
+    attachments: [record],
+    about: record,
+  });
   expect(posts[1].body.expected_revision).toBe(1);
   expect(unexpected).toEqual([]);
 });

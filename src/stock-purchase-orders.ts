@@ -11,18 +11,20 @@ import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import {
   issueOrderPurchaseOrder,
+  orderPurchasePdfPath,
   orderPurchasingGrants as grants,
   type OrderPurchaseOrder,
 } from './order-purchasing-api';
 import { Preferences } from './preferences';
 import { Feedback, StatusLabel } from './ui';
+import { RecordMail } from './record-mail';
 import { statuses, Values } from './values';
 
 // Purchase orders for stock just drafted on this page, with their lines and
 // the explicit Issue command. Every figure is Procurement's answer.
 @Component({
   selector: 'erp-stock-purchase-orders',
-  imports: [HlmButtonImports, Feedback, StatusLabel],
+  imports: [HlmButtonImports, Feedback, RecordMail, StatusLabel],
   template: `
     <ul class="orders">
       @for (order of orders(); track order.id) {
@@ -61,6 +63,16 @@ import { statuses, Values } from './values';
               </li>
             }
           </ul>
+          @if (order.number && order.state !== 'draft') {
+            <erp-record-mail
+              [record]="{ kind: 'order-purchase-order', id: order.id }"
+              [number]="order.number"
+              [partnerId]="order.supplier.id"
+              [pdfPath]="pdfPath(order)"
+              [sendable]="order.state !== 'cancelled'"
+              audience="supplier"
+            />
+          }
           @if (order.state === 'draft' && canIssue()) {
             <button
               hlmBtn
@@ -108,6 +120,7 @@ export class StockPurchaseOrders {
   protected readonly t = inject(Preferences).t;
   protected readonly format = inject(Values).format;
   protected readonly purchaseStatus = statuses.purchaseOrder;
+  protected readonly pdfPath = orderPurchasePdfPath;
   readonly orders = model.required<OrderPurchaseOrder[]>();
   protected readonly busy = signal(false);
   protected readonly message = signal<Message | null>(null);

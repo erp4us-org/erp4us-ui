@@ -64,6 +64,7 @@ import {
 } from './sales-quotation-api';
 import { quotationValidity } from './sales-quotations';
 import { openPdfBlob } from './owner-pdf';
+import { RecordMail } from './record-mail';
 import { Feedback, PageHeading, StatusLabel } from './ui';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
@@ -73,6 +74,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
 
 @Component({
   imports: [
+    RecordMail,
     BusinessDocuments,
     DeliveryDateProposal,
     Feedback,
@@ -317,6 +319,12 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
             <erp-feedback
               [tone]="pdfMessage() === 'busy' ? 'neutral' : 'error'"
               [message]="pdfMessage() ? t()(pdfMessage()!) : ''"
+            />
+            <erp-record-mail
+              [record]="{ kind: 'sales-quotation', id: saved.id }"
+              [number]="saved.issuance.number"
+              [partnerId]="saved.offer.customer.id"
+              audience="customer"
             />
           }
         </section>

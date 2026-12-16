@@ -47,6 +47,7 @@ import { supplyDe, supplyEn } from './supply-messages';
 import { measuredDe, measuredEn } from './measured-definition-messages';
 import { salesOrderDe, salesOrderEn } from './sales-order-messages';
 import { releaseUpdateDe, releaseUpdateEn } from './release-update-messages';
+import { mailDe, mailEn } from './mail-messages';
 import {
   orderPurchasingDe,
   orderPurchasingEn,
@@ -99,6 +100,7 @@ const en = {
   ...salesOrderEn,
   ...orderPurchasingEn,
   ...releaseUpdateEn,
+  ...mailEn,
   ...orderShippingEn,
   ...workspaceAssistantEn,
   ...logsV2En,
@@ -1530,6 +1532,7 @@ const de: typeof en = {
   ...salesOrderDe,
   ...orderPurchasingDe,
   ...releaseUpdateDe,
+  ...mailDe,
   ...orderShippingDe,
   ...workspaceAssistantDe,
   ...logsV2De,

@@ -219,8 +219,8 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
     /Delivery Road 20\s*10115 Berlin\s*Germany/,
   );
   const terms = main.locator('#partner-terms dd');
-  await expect(terms.nth(2)).toHaveText('German');
-  await expect(terms.nth(3)).toHaveText('0 days');
+  await expect(terms.nth(3)).toHaveText('German');
+  await expect(terms.nth(4)).toHaveText('0 days');
   // Explanations live in the help panel, not between the record facts.
   await expect(main.getByText('The payment period recorded')).toHaveCount(0);
   await capture(page, 'partner-profile');

@@ -55,6 +55,8 @@ import { PartnerRelated } from './partner-related';
 import { FactGrid, RecordLayout } from './record-layout';
 import { TaskNavigator, type WorkTask } from './task-navigator';
 import { Feedback, PageHeading, StatusLabel, type Crumb } from './ui';
+import { mailAddress } from './mail-api';
+import { PartnerMail } from './partner-mail';
 
 const roles: readonly PartnerRole[] = ['customer', 'supplier'];
 
@@ -98,6 +100,7 @@ function sameProfile(
 
 @Component({
   imports: [
+    PartnerMail,
     BusinessDocuments,
     FactGrid,
     Feedback,
@@ -301,6 +304,14 @@ function sameProfile(
               <dl class="entity-details">
                 <dt>{{ t()('partnerContactName') }}</dt>
                 <dd>{{ profile.contact }}</dd>
+                <dt>{{ t()('mailAddress') }}</dt>
+                <dd>
+                  @if (mailAddress(profile.contact); as address) {
+                    <bdi>{{ address }}</bdi>
+                  } @else {
+                    {{ t()('mailAddressNone') }}
+                  }
+                </dd>
                 <dt>{{ t()('partnerCurrency') }}</dt>
                 <dd>{{ profile.currency }}</dd>
                 <dt>{{ t()('language') }}</dt>
@@ -313,6 +324,9 @@ function sameProfile(
             }
           </section>
         </erp-fact-grid>
+        @if (row.profile && mailAddress(row.profile.contact); as address) {
+          <erp-partner-mail [address]="address" />
+        }
         <section
           class="card"
           id="partner-addresses"
@@ -540,6 +554,7 @@ function sameProfile(
 })
 export class PartnerDetail {
   private readonly api = inject(ArticleApi);
+  protected readonly mailAddress = mailAddress;
   // Documents check the owner read again; the grant only hides the section.
   protected readonly documentScope = computed(() => this.api.grant());
   protected readonly canReadDocuments = computed(

@@ -53,6 +53,9 @@ const permissions = [
   'registry.users.manage',
   'master-data.import.check',
   'master-data.import.apply',
+  'documents.mail.read',
+  'documents.mail.send',
+  'documents.mailbox.manage',
   modelAdmin,
   modelPolicyWriter,
 ];

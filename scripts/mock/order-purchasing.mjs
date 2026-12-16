@@ -1,3 +1,4 @@
+import { syntheticPdf } from './quotations.mjs';
 // Purchasing for a confirmed Sales order (erp4us#660) in the NovaMotion
 // simulation: availability, the proposal per preferred supplier, drafts,
 // and issue or cancellation of the order purchase orders. Synthetic only.
@@ -397,6 +398,21 @@ export function createOrderPurchasingScenario(order, supplier, today) {
         status: 404,
         json: { type: 'about:blank', title: 'Not Found', status: 404 },
       };
+    if (method === 'GET' && path.endsWith('/pdf'))
+      return entry.purchase_order_number
+        ? {
+            status: 200,
+            pdf: syntheticPdf([
+              `Purchase order ${entry.purchase_order_number}`,
+              entry.supplier.name,
+              ...entry.lines.map(
+                (row) =>
+                  `${row.quantity.value} EA ${row.sku ?? ''} ${row.name} ${row.supplier_article_number ?? ''}`,
+              ),
+            ]),
+            name: entry.purchase_order_number,
+          }
+        : { status: 409, json: { title: 'Drafts have no document' } };
     if (method === 'GET') return { status: 200, json: view(entry) };
     if (body?.expected_revision !== entry.revision)
       return {
