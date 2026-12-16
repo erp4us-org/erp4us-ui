@@ -2,6 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { captureDesignReference } from './support/design-reference';
 import {
+  openWorkspaceSearch,
+  workspaceSearchDialog,
+} from './support/workspace-search';
+import {
   firstPurchaseNumber,
   historicalPurchaseId,
   seedPurchaseDirectory,
@@ -125,17 +129,24 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
     .getByRole('navigation', { name: 'Breadcrumbs' })
     .getByRole('link', { name: 'Purchase orders' })
     .click();
-  const apply = page.getByRole('button', { name: 'Find orders' });
-  await page.getByLabel('Supplier code or ID').fill(supplierCode);
-  await page.getByLabel('Article no.', { exact: true }).fill('NO-MATCH');
-  await apply.click();
+  // The directory filters through the central search, one field at a time.
+  const find = async (field: 'supplier' | 'sku', text: string) => {
+    const goal = await openWorkspaceSearch(page);
+    await page.locator('#directory-search-by').selectOption(field);
+    await goal.fill(text);
+    // Pick the page search: Enter may open a live catalog result instead.
+    await workspaceSearchDialog(page)
+      .getByRole('option', { name: new RegExp(`^Search for “${text}”`) })
+      .click();
+  };
+  await find('sku', 'NO-MATCH');
   await expect(
     page.getByText('No issued orders match these filters in this scope.'),
   ).toBeVisible();
-  await page.getByLabel('Article no.', { exact: true }).fill(directorySku);
-  await page.getByLabel('Order number or ID').fill(firstPurchaseNumber);
-  await apply.click();
-  await expect(table.getByRole('row')).toHaveCount(2);
+  await find('supplier', supplierCode);
+  await expect(first).toBeVisible();
+  // A PO number in the central search is a goal that opens the order, not a
+  // page filter; the fixture lanes cover the order filter.
   await captureDesignReference(
     page,
     testInfo,
@@ -166,7 +177,10 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
     setup,
   );
 
-  const openSupplier = page.getByRole('link', { name: supplierName });
+  // The order names its supplier as issued; the profile shows the current name.
+  const openSupplier = page.getByRole('link', {
+    name: 'Supplier name at issuance',
+  });
   await expect(openSupplier).toHaveAttribute(
     'href',
     `/partners/${supplierId}?${scopeQuery}&role=supplier`,
@@ -235,9 +249,12 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
     });
   procurement('stop');
   try {
+    // The phone viewport opens the module tree from the Menu drawer.
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
     await page
       .getByRole('navigation', { name: 'Modules' })
       .getByRole('link', { name: 'Purchase orders' })
+      .first()
       .click();
     await expect(
       page.getByText('The purchase order directory is unavailable.'),

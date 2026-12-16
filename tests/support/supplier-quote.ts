@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import fixture from '../fixtures/supplier-quote-draft-v1.json';
 
 export const quotePreview = '/v1/procurement/supplier-quote-draft-preview';
@@ -42,16 +42,20 @@ export async function fillSupplierQuote(
   await fillSupplierQuoteTerms(page, terms, german);
 }
 
-// Technical IDs sit in a closed disclosure until a value is entered.
+// Technical IDs sit in a closed disclosure until a value is entered. The
+// form can render again while its scope loads, so open it until the fill
+// lands.
 async function fillTechnicalId(page: Page, label: string, value: string) {
   const field = page.getByLabel(label, { exact: true });
   const entry = page.locator('details').filter({ has: field });
-  if (
-    (await entry.count()) &&
-    !(await entry.evaluate((node) => (node as HTMLDetailsElement).open))
-  )
-    await entry.locator('summary').click();
-  await field.fill(value);
+  await expect(async () => {
+    if (
+      (await entry.count()) &&
+      !(await entry.evaluate((node) => (node as HTMLDetailsElement).open))
+    )
+      await entry.locator('summary').click();
+    await field.fill(value, { timeout: 1_000 });
+  }).toPass();
 }
 
 export async function fillSupplierQuoteTerms(

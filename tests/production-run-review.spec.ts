@@ -472,8 +472,9 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
     if (denied === bookmark) fixture.permissions = ['sales.order.read'];
     const beforeDenial = reads.length;
     await forgetWorkspaceSignIn(page);
-    await page.goto(denied);
-    await openWorkspaceAccess(page);
+    // The previous tab may still be finishing a provider sign-in.
+    await page.goto(denied, { waitUntil: 'commit' });
+    await openWorkspaceAccess(page, { returning: true });
     await signIn();
     await expect(page).toHaveURL(denied);
     await expect(

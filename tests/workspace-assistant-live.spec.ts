@@ -37,7 +37,7 @@ from identity_fixture import TENANT, ORGANIZATION, OTHER_TENANT, token
 print(json.dumps({
     "writer": token(subject="synthetic-ui-pim-steward"),
     "reader": token(subject="synthetic-ui-pim-reader"),
-    "denied": token(subject="synthetic-planning-reader"),
+    "denied": token(subject="synthetic-planning-no-bom"),
     "tenant": TENANT,
     "organization": ORGANIZATION,
     "otherTenant": OTHER_TENANT,
@@ -170,15 +170,17 @@ print(json.dumps({
   await close();
   await page.setViewportSize({ width: 390, height: 844 });
   await ask(question);
-  await evidence.focus();
-  await expect(evidence).toBeInViewport();
+  // The conversation keeps the first answer; use the latest one.
+  const latest = evidence.last();
+  await latest.focus();
+  await expect(latest).toBeInViewport();
   await captureDesignReference(
     page,
     testInfo,
     'workspace-assistant-live-mobile',
     setup,
   );
-  await evidence.press('Enter');
+  await latest.press('Enter');
   await expect(page).toHaveURL(articlePath);
   await expect(
     page.getByRole('main').getByRole('heading', { name }),

@@ -87,7 +87,8 @@ print(json.dumps(dict(tenant=TENANT, organization=ORGANIZATION, otherOrganizatio
   await selectNovaMotion(page.getByLabel('Company and organization'));
   const { main, action } = kanbanActions(page);
   await page.getByRole('link', { name: 'Warehouses', exact: true }).click();
-  await main
+  await page
+    .getByRole('navigation', { name: 'Modules' })
     .getByRole('link', { name: 'Kanban replenishment', exact: true })
     .click();
   await reviewKanbanSetup(

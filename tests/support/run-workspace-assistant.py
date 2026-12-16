@@ -117,7 +117,8 @@ def main():
                     "ERP4US_WORKSPACE_ASSISTANT_E2E": "1",
                 },
             )
-        assert calls == [False, True], "Only the authorized open question may reach the local model"
+        # The desktop and the phone ask once each; the other company and the denied role never reach it.
+        assert calls == [False, True] * 2, "Only the authorized open questions may reach the local model"
 
 
 if __name__ == "__main__":

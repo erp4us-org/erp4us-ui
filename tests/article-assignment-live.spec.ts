@@ -1,7 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { openWorkspaceAccess } from './support/workspace-preferences';
-import { openWorkspaceSearch } from './support/workspace-search';
+import {
+  openArticleTab,
+  openWorkspaceSearch,
+  searchThisPage,
+} from './support/workspace-search';
 
 test('real API: a scoped Workspace steward saves typed nominal values and finds them by exact mixed criteria', async ({
   page,
@@ -120,12 +124,13 @@ print(json.dumps({
     .getByRole('button', { name: 'Use for this session' })
     .press('Enter');
   await expect(page.getByLabel('Company and organization')).toBeVisible();
-  const goal = await openWorkspaceSearch(page);
+  let goal = await openWorkspaceSearch(page);
   await goal.fill('Assign article classification');
   await goal.press('Enter');
   await expect(
     page.getByRole('heading', { name: 'Assign article classification' }),
   ).toBeVisible();
+  goal = await openWorkspaceSearch(page);
   await goal.fill(`Find article ${article.sku}`);
   await goal.press('Enter');
   await page
@@ -133,6 +138,7 @@ print(json.dumps({
     .press('Enter');
   const detail = `/products/${article.id}?tenant=${tenant}&organization=${organization}`;
   await expect(page).toHaveURL(detail);
+  await openArticleTab(page, 'Classification');
   await expect(
     page.getByText('No classification has been assigned to this article.'),
   ).toBeVisible();
@@ -181,7 +187,10 @@ print(json.dumps({
   const exact = page.getByRole('link', {
     name: 'Open exact assignment revision',
   });
-  await expect(exact).toHaveAttribute('href', `${detail}&assignment=1`);
+  await expect(exact).toHaveAttribute(
+    'href',
+    `${detail}&assignment=1#classification`,
+  );
   const legacyRead = await page.request.get(
     `/v1/articles/${article.id}/classification/revisions/1`,
     {
@@ -219,7 +228,7 @@ print(json.dumps({
     name: 'Find articles by classification',
   });
   const find = catalog.getByRole('button', {
-    name: 'Find articles',
+    name: 'Apply filters',
     exact: true,
   });
   const add = catalog.getByRole('button', { name: 'Add filter' });
@@ -263,7 +272,6 @@ print(json.dumps({
   await expect(result(article.sku)).toHaveAttribute('href', detail);
   await expect(catalog.getByRole('link')).toHaveCount(1);
 
-  await catalog.getByLabel('Search by article no. or name').fill('Nominal scr');
   await catalog.getByLabel('Sort by').selectOption({ label: 'Name' });
   await row(2).getByLabel('Match a range (inclusive)').check();
   await row(2).getByLabel('Minimum').fill('9007199254740993.000001');
@@ -273,7 +281,8 @@ print(json.dumps({
       new URL(response.url()).pathname ===
       `/v1/classification/classes/${classId}/revisions/1/articles:search`,
   );
-  await find.press('Enter');
+  // The text comes from the central search and applies the page filters.
+  await searchThisPage(page, 'Nominal scr');
   const combined = await search;
   expect(combined.status()).toBe(200);
   expect(combined.request().postDataJSON()).toMatchObject({
@@ -297,8 +306,11 @@ print(json.dumps({
   await catalog
     .getByLabel('Preferred part', { exact: true })
     .selectOption('no');
+  // The central search's own suggestions may still be answering.
   const pimSearch = page.waitForResponse(
-    (response) => new URL(response.url()).pathname === '/v1/articles:catalog',
+    (response) =>
+      new URL(response.url()).pathname === '/v1/articles:catalog' &&
+      response.request().postDataJSON()?.filters?.lifecycle !== undefined,
   );
   await find.press('Enter');
   const pim = await pimSearch;

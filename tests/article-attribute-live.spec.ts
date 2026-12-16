@@ -5,6 +5,7 @@ import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
+import { searchPage } from './support/workspace-search';
 
 async function signIn(page: Page, destination: string, bearer: string) {
   await page.goto(destination);
@@ -185,8 +186,7 @@ print(json.dumps({
   await page
     .getByRole('link', { name: 'Reusable attribute definitions' })
     .press('Enter');
-  await page.getByLabel('Exact term').fill(synonym);
-  await page.getByRole('button', { name: 'Find exact matches' }).press('Enter');
+  await searchPage(page, synonym);
   await expect(
     page.getByRole('link', { name: /Motor pole pairs/ }),
   ).toHaveAttribute('href', bookmark);

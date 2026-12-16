@@ -4,7 +4,7 @@ import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
-import { openWorkspaceSearch } from './support/workspace-search';
+import { openWorkspaceSearch, searchPage } from './support/workspace-search';
 
 test('real API: Workspace resolves localized classifications and opens the exact scoped records', async ({
   page,
@@ -95,9 +95,8 @@ print(json.dumps({
   await goal.press('Enter');
   const scope = `tenant=${tenant}&organization=${organization}`;
   const catalog = '/products/classifications';
-  const term = page.getByLabel('Exact term');
-  await term.fill('Drive motor');
-  await term.press('Enter');
+  // Classes are found through the central search.
+  await searchPage(page, 'Drive motor');
   await expect(page.getByText(/The term is ambiguous/)).toBeVisible();
   await expect(page).toHaveURL(catalog);
   await expect(
@@ -126,8 +125,6 @@ print(json.dumps({
   await expect(
     page.getByRole('heading', { name: 'Reusable attribute definitions' }),
   ).toBeVisible();
-  await expect(term).toHaveValue('');
-  await term.fill('Thread size');
   const [resolution] = await Promise.all([
     page.waitForResponse(
       new URL(
@@ -135,7 +132,7 @@ print(json.dumps({
         page.url(),
       ).href,
     ),
-    term.press('Enter'),
+    searchPage(page, 'Thread size'),
   ]);
   expect(resolution.status()).toBe(200);
   expect(await resolution.json()).toEqual({
@@ -167,13 +164,9 @@ print(json.dumps({
   await expect(
     page.getByRole('heading', { name: 'Artikelklassen', exact: true }),
   ).toBeVisible();
-  const exactTerm = page.getByLabel('Exakter Begriff');
-  await expect(exactTerm).toHaveValue('');
-  await exactTerm.fill('Alter Elektromotor');
-  await exactTerm.press('Enter');
+  await searchPage(page, 'Alter Elektromotor');
   await expect(page.getByText(/keine Treffer/)).toBeVisible();
-  await exactTerm.fill('Elektromotor');
-  await exactTerm.press('Enter');
+  await searchPage(page, 'Elektromotor');
   await expect(
     page.getByRole('link', { name: /^Elektromotor/ }),
   ).toHaveAttribute('href', `${catalog}/${motor}/revisions/2?${scope}`);
@@ -243,9 +236,7 @@ print(json.dumps({
   const goal = await openWorkspaceSearch(page);
   await goal.fill('Find articles by classification');
   await goal.press('Enter');
-  const term = page.getByLabel('Exact term');
-  await term.fill('NovaMotion machine screw');
-  await term.press('Enter');
+  await searchPage(page, 'NovaMotion machine screw');
   const scope = `tenant=${tenant}&organization=${organization}`;
   const classLink = page.getByRole('link', {
     name: /NovaMotion machine screw/,
@@ -259,7 +250,7 @@ print(json.dumps({
     name: 'Find articles by classification',
   });
   const find = catalog.getByRole('button', {
-    name: 'Find articles',
+    name: 'Apply filters',
     exact: true,
   });
 

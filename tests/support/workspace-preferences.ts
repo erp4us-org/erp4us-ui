@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export { openWorkspaceSearch } from './workspace-search';
 
@@ -52,20 +52,22 @@ export async function holdWorkspaceAccessOnLoad(page: Page) {
 
 export async function openWorkspaceAccess(
   page: Page,
-  { keyboard = false }: { keyboard?: boolean; hosted?: boolean } = {},
+  {
+    keyboard = false,
+    returning = false,
+  }: { keyboard?: boolean; hosted?: boolean; returning?: boolean } = {},
 ) {
   await holdWorkspaceAccess(page);
   const settings = personalSettings(page);
   const access = page.getByRole('banner').getByRole('link', {
     name: /^(Workspace access|Arbeitsbereich-Zugang)$/,
   });
-  if (keyboard) {
-    await settings.press('Enter');
-    await access.press('Enter');
-  } else {
-    await settings.click();
-    await access.click();
-  }
+  if (keyboard) await settings.press('Enter');
+  else await settings.click();
+  // A bookmark rides along only once the app has routed to it.
+  if (returning) await expect(access).toHaveAttribute('href', /returnTo=/);
+  if (keyboard) await access.press('Enter');
+  else await access.click();
 }
 
 export async function setWorkspaceLanguage(page: Page, locale: 'en' | 'de') {

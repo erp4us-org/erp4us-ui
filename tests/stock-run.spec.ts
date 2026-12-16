@@ -222,7 +222,8 @@ test('mock profile: capture the running two-stage stock run', async ({
     .getByRole('main')
     .getByRole('link', { name: 'Workspace access' })
     .click();
-  await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
+  // Workspace access forwards straight to the provider and back.
+  await expect(page).toHaveURL(/\/manufacturing\/stock-runs/);
   const main = page.getByRole('main');
   const capture = (name: string) =>
     captureDesignReference(
@@ -250,7 +251,10 @@ test('mock profile: capture the running two-stage stock run', async ({
     .getByRole('heading', { name: 'Warehouse journal readback' })
     .evaluate((heading) => heading.scrollIntoView({ block: 'center' }));
   await capture('blank-posted');
-  await main.getByRole('link', { name: 'Stockable production runs' }).click();
+  await page
+    .getByRole('navigation', { name: 'Breadcrumbs' })
+    .getByRole('link', { name: 'Stockable production runs' })
+    .click();
   await main.getByRole('link', { name: 'BOM Explorer' }).click();
   await reviewStockRun(page, 'FINISHED-SHAFT', ['CUT-BLANK']);
   await recordStockRun(page);

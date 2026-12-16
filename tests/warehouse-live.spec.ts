@@ -5,7 +5,7 @@ import {
   openWorkspaceAccess,
   selectNovaMotion,
 } from './support/workspace-preferences';
-import { searchPage } from './support/workspace-search';
+import { searchPage, searchThisPage } from './support/workspace-search';
 
 const warehouse = '49e7372b-0b8d-4363-b610-99ce38348825';
 const owner = `/v1/inventory/warehouses/${warehouse}`;
@@ -103,8 +103,12 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
       .getByRole('textbox', { name: 'Code', exact: true })
       .fill(warehouseCode);
     await main.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
-    if (adopt)
+    if (adopt) {
+      await main
+        .getByText('Use an existing warehouse', { exact: true })
+        .click();
       await main.getByLabel('Existing warehouse number (optional)').fill(adopt);
+    }
     await action('Save layout change').click();
     await expect(main.getByText('The layout change is saved.')).toBeVisible();
     await expect(
@@ -113,9 +117,7 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   }
   await createWarehouse(`${code}-EMPTY`, 'Empty service warehouse');
   await createWarehouse(code, 'NovaMotion inbound', warehouse);
-  await main
-    .getByRole('searchbox', { name: 'Filter this page by name or code' })
-    .fill('inbound');
+  await searchPage(page, 'inbound');
   await main
     .getByRole('link', { name: `NovaMotion inbound · ${code}` })
     .click();
@@ -182,7 +184,7 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   const stock = main.getByRole('region', { name: 'Recorded stock' });
   const located = main.getByRole('region', { name: 'Reserve stock in a bin' });
   // The central search narrows the warehouse stock list to the article.
-  await searchPage(page, sku);
+  await searchThisPage(page, sku);
   const stockRow = (place: string) =>
     stock.getByRole('row').filter({ hasText: sku }).filter({ hasText: place });
   await stockRow('Not on a location')
