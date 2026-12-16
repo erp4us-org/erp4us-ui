@@ -14,6 +14,10 @@ export const articleCommercialEn = {
   articleLeadTime: 'Lead time',
   articleLeadTimeDays: 'days',
   articleLeadTimeInput: 'Lead time in days',
+  articleMinimumStock: 'Minimum stock',
+  articleMinimumStockInput: 'Minimum stock in pieces (optional)',
+  articleMinimumStockHelp:
+    'Below this stock, Reorder in Purchasing proposes to buy up to it again. Leave empty for none.',
   articleLeadTimeHelp:
     'Whole calendar days from ordering until arrival, 0 to 365.',
   articleCommercialChanged: 'Last changed',
@@ -67,6 +71,10 @@ export const articleCommercialDe: Record<
   articleLeadTime: 'Lieferzeit',
   articleLeadTimeDays: 'Tage',
   articleLeadTimeInput: 'Lieferzeit in Tagen',
+  articleMinimumStock: 'Mindestbestand',
+  articleMinimumStockInput: 'Mindestbestand in Stück (optional)',
+  articleMinimumStockHelp:
+    'Unter diesem Bestand schlägt Nachbestellen im Einkauf vor, wieder bis dorthin zu kaufen. Leer lassen für keinen.',
   articleLeadTimeHelp:
     'Ganze Kalendertage von der Bestellung bis zum Eintreffen, 0 bis 365.',
   articleCommercialChanged: 'Zuletzt geändert',

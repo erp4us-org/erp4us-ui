@@ -15,10 +15,26 @@ export const orderPurchasingPermissions = [
 export function orderPurchasingPermission(method, path) {
   if (
     !path.startsWith(`${root}/sales-orders/`) &&
-    !path.startsWith(`${root}/order-purchase-orders`)
+    !path.startsWith(`${root}/order-purchase-orders`) &&
+    !path.startsWith(`${root}/reorder-`)
   )
     return null;
   const read = ['procurement.purchase-order.read'];
+  const reorder = [
+    ...read,
+    'inventory.reservation.read',
+    'master-data.article.read',
+    'master-data.partner.read',
+  ];
+  if (path === `${root}/reorder-proposal`) return reorder;
+  if (path === `${root}/reorder-purchase-orders`)
+    return [...reorder, 'procurement.purchase-order.draft.write'];
+  if (method === 'POST' && path === `${root}/order-purchase-orders`)
+    return [
+      'procurement.purchase-order.draft.write',
+      'master-data.article.read',
+      'master-data.partner.read',
+    ];
   if (method === 'GET') {
     if (path.endsWith('/availability'))
       return [...read, 'inventory.reservation.read'];
@@ -58,7 +74,9 @@ export function createOrderPurchasingScenario(order, supplier, today) {
       .slice(0, 10);
   const counted = (state) =>
     purchaseOrders
-      .filter((entry) => entry.state === state)
+      .filter(
+        (entry) => entry.state === state && entry.sales_order_id === order.id,
+      )
       .reduce((sum, entry) => sum + Number(entry.lines[0].quantity.value), 0);
   const missingBought = () =>
     Math.max(
@@ -147,7 +165,171 @@ export function createOrderPurchasingScenario(order, supplier, today) {
       ),
     );
 
+  // Reorder to the minimum stock (erp4us#717/#720): one sensor below its
+  // minimum from the same supplier, one cable ferrule without a supplier.
+  const sensor = { sku: 'NM-SENSOR', name: 'Inductive sensor M12' };
+  const sensorPrice = '18.5';
+  const onOrder = () =>
+    purchaseOrders
+      .filter(
+        (entry) =>
+          entry.state === 'draft' ||
+          entry.state === 'issued' ||
+          entry.state === 'partly_received',
+      )
+      .flatMap((entry) => entry.lines)
+      .filter((entryLine) => entryLine.sku === sensor.sku)
+      .reduce((sum, entryLine) => sum + Number(entryLine.quantity.value), 0);
+  const reorderProposal = () => {
+    const pieces = Math.max(0, 40 - 6 - onOrder() + 4);
+    const sensorLine = {
+      sku: sensor.sku,
+      product_revision: 'A',
+      name: sensor.name,
+      quantity: ea(pieces),
+      unit_price: { ...eur(sensorPrice), per: ea(1) },
+      net: eur((pieces * Number(sensorPrice)).toFixed(2)),
+      lead_time_days: 10,
+    };
+    return {
+      complete: true,
+      articles: [
+        ...(pieces
+          ? [
+              {
+                sku: sensor.sku,
+                product_revision: 'A',
+                name: sensor.name,
+                minimum_stock: ea(40),
+                available: ea(6),
+                on_order: ea(onOrder()),
+                waiting: ea(4),
+                reorder: ea(pieces),
+              },
+            ]
+          : []),
+        {
+          sku: 'NM-FERRULE',
+          product_revision: null,
+          name: 'Cable ferrule',
+          minimum_stock: ea(500),
+          available: ea(120),
+          on_order: ea(0),
+          waiting: ea(0),
+          reorder: ea(380),
+        },
+      ],
+      purchase_orders: pieces
+        ? [
+            {
+              supplier,
+              currency: 'EUR',
+              expected_date: addDays(10),
+              total: sensorLine.net,
+              lines: [sensorLine],
+            },
+          ]
+        : [],
+      unresolved: [
+        {
+          sku: 'NM-FERRULE',
+          product_revision: null,
+          name: 'Cable ferrule',
+          missing: ea(380),
+          reason: 'no_preferred_supplier',
+        },
+      ],
+    };
+  };
+  const draftFor = (salesOrderId, proposed) => {
+    sequence += 1;
+    const entry = {
+      purchase_order_id: id(sequence),
+      purchase_order_number: null,
+      sales_order_id: salesOrderId,
+      revision: 1,
+      state: 'draft',
+      supplier: proposed.supplier,
+      currency: 'EUR',
+      total: proposed.total,
+      expected_date: proposed.expected_date,
+      lines: proposed.lines.map((entryLine, index) => ({
+        ...entryLine,
+        line_id: id(sequence * 10 + index),
+        received: ea(0),
+      })),
+      created_at: `${today}T09:00:00Z`,
+      issued_at: null,
+      confirmation: null,
+      cancellation: null,
+    };
+    purchaseOrders.push(entry);
+    return entry;
+  };
+
   return (method, path, query, body) => {
+    if (method === 'GET' && path === `${root}/reorder-proposal`)
+      return { status: 200, json: reorderProposal() };
+    if (method === 'POST' && path === `${root}/reorder-purchase-orders`) {
+      const saved = commands.get(body?.command_id);
+      if (saved) return { status: 200, json: saved };
+      const proposed = reorderProposal();
+      const result = {
+        command_id: body?.command_id,
+        purchase_orders: proposed.purchase_orders.map((entry) =>
+          view(draftFor(null, entry)),
+        ),
+        unresolved: proposed.unresolved,
+      };
+      commands.set(body?.command_id, result);
+      return { status: 201, json: result };
+    }
+    if (method === 'POST' && path === `${root}/order-purchase-orders`) {
+      const saved = commands.get(body?.command_id);
+      if (saved) return { status: 200, json: saved };
+      const lines = Array.isArray(body?.lines) ? body.lines : [];
+      if (
+        body?.supplier_id !== supplier.id ||
+        !lines.length ||
+        lines.some(
+          (entry) =>
+            !/^[1-9]\d*$/.test(entry?.quantity?.value ?? '') ||
+            (entry.sku
+              ? entry.sku !== sensor.sku && !entry.unit_price
+              : !entry.text || !entry.unit_price),
+        )
+      )
+        return {
+          status: 409,
+          json: { type: 'about:blank', title: 'Conflict', status: 409 },
+        };
+      const priced = lines.map((entry) => {
+        const amount = entry.unit_price?.amount ?? sensorPrice;
+        const pieces = Number(entry.quantity.value);
+        return {
+          ...(entry.sku
+            ? { sku: entry.sku, product_revision: 'A', name: sensor.name }
+            : { name: entry.text }),
+          quantity: ea(pieces),
+          unit_price: { ...eur(amount), per: ea(1) },
+          net: eur((pieces * Number(amount)).toFixed(2)),
+          lead_time_days: entry.sku ? 10 : 0,
+        };
+      });
+      const total = priced
+        .reduce((sum, entry) => sum + Number(entry.net.amount), 0)
+        .toFixed(2);
+      const created = view(
+        draftFor(null, {
+          supplier,
+          total: eur(total),
+          expected_date: addDays(10),
+          lines: priced,
+        }),
+      );
+      commands.set(body?.command_id, created);
+      return { status: 201, json: created };
+    }
     const own = path.startsWith(`${root}/sales-orders/${order.id}/`);
     if (path.startsWith(`${root}/sales-orders/`) && !own)
       return {

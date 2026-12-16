@@ -4,7 +4,8 @@ import { isDirectoryId } from './sales-api';
 
 // Article commercial facts (master-data-v1.yaml, erp4us#647): the Article
 // kind, its sales and purchase unit prices and the preferred supplier with
-// lead time. Master Data owns them; the browser shows them and sends the
+// lead time, and the minimum stock below which Procurement proposes to
+// reorder (erp4us#717). Master Data owns them; the browser shows them and sends the
 // actor's complete replacement with the revision it reviewed.
 export const articleCommercialWrite = 'master-data.article-commercial.write';
 export const articleKinds = [
@@ -26,6 +27,8 @@ export type ArticleCommercial = {
   salesPrice: CommercialPrice | null;
   purchasePrice: CommercialPrice | null;
   preferredSupplier: { partnerId: string; leadTimeDays: number } | null;
+  /** Whole pieces (EA); null when no minimum is kept. */
+  minimumStock: string | null;
   updatedAt: string | null;
   updatedBy: string | null;
 };
@@ -37,6 +40,8 @@ export type CommercialInput = {
   sales_price?: CommercialPrice;
   purchase_price?: CommercialPrice;
   preferred_supplier?: { partner_id: string; lead_time_days: number };
+  /** null clears the minimum; an omitted one is kept by Master Data. */
+  minimum_stock?: { value: string; unit: 'EA' } | null;
 };
 export type CommercialResult =
   | { kind: 'saved'; article: Article; commercial: CommercialRead }
@@ -85,6 +90,14 @@ export function decodeCommercial(value: unknown): CommercialRead {
   const purchasePrice = decodePrice(facts.purchase_price);
   const supplier = facts.preferred_supplier;
   if (salesPrice === 'invalid' || purchasePrice === 'invalid') return 'invalid';
+  const minimum = facts.minimum_stock;
+  if (
+    minimum != null &&
+    (!object(minimum) ||
+      minimum.unit !== 'EA' ||
+      !code(minimum.value, /^(?:0|[1-9]\d{0,17})$/))
+  )
+    return 'invalid';
   if (
     supplier !== undefined &&
     (!object(supplier) ||
@@ -109,6 +122,7 @@ export function decodeCommercial(value: unknown): CommercialRead {
           leadTimeDays: supplier.lead_time_days as number,
         }
       : null,
+    minimumStock: object(minimum) ? (minimum.value as string) : null,
     updatedAt,
     updatedBy: isDirectoryId(facts.updated_by)
       ? facts.updated_by.toLowerCase()

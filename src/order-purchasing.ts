@@ -270,7 +270,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
               @if (order.state !== 'draft' && order.state !== 'cancelled') {
                 <ul class="received">
                   @for (line of order.lines; track $index) {
-                    @if (line.received !== null) {
+                    @if (line.received !== null && line.sku) {
                       <li>
                         {{ line.sku }}:
                         {{

@@ -41,6 +41,11 @@ import { stockRunGrants, stockRunsRoute } from './stock-run-api';
 import { supplierQuoteRoute } from './supplier-quote-api';
 import { issuedPurchaseRoute } from './purchase-batch-api';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
+import {
+  orderPurchasingGrants,
+  reorderRoute,
+  stockOrderRoute,
+} from './order-purchasing-api';
 import { documentGrants, documentsRoute } from './documents-api';
 import {
   classificationRead,
@@ -255,7 +260,41 @@ const registration: ShellRegistration = {
       label: 'purchaseDirectory',
       icon: LucideClipboardList,
       route: purchaseDirectoryRoute,
-      groups: [],
+      groups: [
+        {
+          id: 'purchasing',
+          label: 'purchasingArea',
+          entries: [
+            {
+              id: 'purchase-orders',
+              label: 'purchaseDirectory',
+              route: purchaseDirectoryRoute,
+              permissions: [purchaseOrderRead],
+            },
+            {
+              id: 'reorder',
+              label: 'reorder',
+              route: reorderRoute,
+              permissions: [
+                orderPurchasingGrants.read,
+                orderPurchasingGrants.reservation,
+                orderPurchasingGrants.article,
+                orderPurchasingGrants.partner,
+              ],
+            },
+            {
+              id: 'stock-order',
+              label: 'stockOrderNew',
+              route: stockOrderRoute,
+              permissions: [
+                orderPurchasingGrants.draft,
+                orderPurchasingGrants.article,
+                orderPurchasingGrants.partner,
+              ],
+            },
+          ],
+        },
+      ],
       permissions: [purchaseOrderRead],
     },
     {
@@ -503,6 +542,17 @@ const routes: Routes = [
     path: `${purchaseDirectoryRoute.slice(1)}/:reference`,
     loadComponent: loadPurchaseDirectory,
     data: { module: 'procurement', panel: 'purchase-directory-guide' },
+  },
+  {
+    path: reorderRoute.slice(1),
+    loadComponent: () => import('./reorder').then((page) => page.Reorder),
+    data: { module: 'procurement' },
+  },
+  {
+    path: stockOrderRoute.slice(1),
+    loadComponent: () =>
+      import('./stock-order').then((page) => page.StockOrder),
+    data: { module: 'procurement' },
   },
   {
     path: documentsRoute.slice(1),
