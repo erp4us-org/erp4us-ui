@@ -3,8 +3,8 @@ import { Component } from '@angular/core';
 /**
  * Record page body: a slim task column beside the work when the content area
  * is wide, stacked under the record header when it is narrow (a container
- * query, so an open help panel or sidebar counts). The steps scroll with the
- * work; only the breadcrumb and process bars stay in place.
+ * query, so an open help panel or sidebar counts). On wide screens the steps
+ * stay in view below the process bar while the work scrolls.
  * Usage: `<erp-record-layout><erp-task-navigator aside … /> …work…</erp-record-layout>`.
  */
 @Component({
@@ -39,6 +39,18 @@ import { Component } from '@angular/core';
       .frame {
         grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr);
         align-items: start;
+      }
+      /* The steps stay in view below the sticky process bar while the work
+         scrolls, so the column beside it never turns into empty space. */
+      .aside {
+        position: sticky;
+        inset-block-start: calc(
+          var(--sticky-process-height, 0px) + var(--space-3)
+        );
+        max-block-size: calc(
+          100dvh - var(--sticky-process-height, 0px) - 10rem
+        );
+        overflow-y: auto;
       }
     }
   `,
