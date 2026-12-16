@@ -367,13 +367,24 @@ function decodeOrder(value: unknown, orderNumber?: string | null) {
 
 /** One cancelled open rest (erp4us#710): when, by whom, why and each
  * line's quantity before and after. A line reduced to nothing it shipped
- * leaves the order. */
+ * leaves the order; Sales keeps its SKU and name as they were at the
+ * reduction (erp4us#724), absent on older reductions. */
 export interface OrderReduction {
   reason: string;
   reducedAt: string;
   reducedBy: string;
-  lines: { lineId: string; from: string; to: string; unit: LineUnit }[];
+  lines: {
+    lineId: string;
+    sku: string | null;
+    name: string | null;
+    from: string;
+    to: string;
+    unit: LineUnit;
+  }[];
 }
+
+const reductionText = (value: unknown) =>
+  typeof value === 'string' && value.trim() ? value : null;
 
 function decodeReductions(value: unknown): OrderReduction[] {
   if (!Array.isArray(value)) return [];
@@ -401,6 +412,8 @@ function decodeReductions(value: unknown): OrderReduction[] {
         ? [
             {
               lineId,
+              sku: reductionText(line['sku']),
+              name: reductionText(line['name']),
               from: from['value'],
               to: to['value'],
               unit: unit as LineUnit,

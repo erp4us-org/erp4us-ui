@@ -118,7 +118,13 @@ const reducedOrder = {
       revision: 3,
       lines: [
         { line_id: lineIds[0], from: ea('4'), to: ea('1') },
-        { line_id: lineIds[1], from: ea('2'), to: ea('0') },
+        {
+          line_id: lineIds[1],
+          sku: 'NM-2000',
+          name: 'Frame kit',
+          from: ea('2'),
+          to: ea('0'),
+        },
       ],
     },
   ],
@@ -465,4 +471,16 @@ test('fixture: the open rest of a partly shipped order is cancelled with a reaso
       (call) => !call.startsWith('GET /v1/inventory/reservations/'),
     ),
   ).toEqual([]);
+});
+
+test('fixture: a removed line keeps the name Sales saved with the reduction', async ({
+  page,
+  baseURL,
+}) => {
+  const { state } = await serve(page, baseURL, reader);
+  state.reduced = reducedOrder;
+  await visit(page, detail);
+  await expect(page.locator('#sales-order-facts')).toContainText(
+    /Frame kit \(removed\)\s*2\sEA → 0\sEA/,
+  );
 });

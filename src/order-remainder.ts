@@ -314,9 +314,10 @@ export class OrderRemainder {
       lines: reduction.lines.map((line) => {
         const saved = order.lines.find((item) => item.id === line.lineId);
         if (saved) return { ...line, name: saved.name ?? saved.sku };
-        // Sales reports only the line ID of a removed line: its name is
-        // known if this page showed the line before.
-        const seen = seenLines.get(`${order.id}/${line.lineId}`);
+        // Sales names a removed line since erp4us#724; for older reductions
+        // the name is known only if this page showed the line before.
+        const seen =
+          line.name ?? line.sku ?? seenLines.get(`${order.id}/${line.lineId}`);
         return {
           ...line,
           name: seen
