@@ -173,7 +173,7 @@ test('fixture: without the measured read grant the panel is absent', async ({
     route.fulfill({ json: definition }),
   );
   await expect(
-    page.getByRole('heading', { name: 'Manufacturing' }).first(),
+    page.getByRole('heading', { name: 'Material needs' }).first(),
   ).toBeVisible();
   await expect(panel).toHaveCount(0);
 });

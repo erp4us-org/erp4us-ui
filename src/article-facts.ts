@@ -7,13 +7,6 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {
-  LucideActivity,
-  LucidePackage,
-  LucideStar,
-  LucideTag,
-  LucideTruck,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
   type OrderFigure,
@@ -41,32 +34,18 @@ type ManagementFacts = {
 // Key facts of one Article from their owners; each tile needs its own grant.
 @Component({
   selector: 'erp-article-facts',
-  imports: [
-    RouterLink,
-    StatusLabel,
-    LucideActivity,
-    LucidePackage,
-    LucideStar,
-    LucideTag,
-    LucideTruck,
-  ],
+  imports: [RouterLink, StatusLabel],
   template: `
     <ul class="facts" role="list" [attr.aria-label]="t()('articleFacts')">
       @if (management(); as facts) {
         <li>
-          <span class="icon"
-            ><svg lucideActivity aria-hidden="true"></svg
-          ></span>
           <span class="label">{{ t()('pimLifecycle') }}</span>
           <span class="value">
             <erp-status-label [tone]="tone(facts.lifecycle)">{{
               t()(lifecycleLabels[facts.lifecycle])
             }}</erp-status-label>
             @if (facts.preferred) {
-              <span class="badge"
-                ><svg lucideStar aria-hidden="true"></svg
-                >{{ t()('pimPreferred') }}</span
-              >
+              <span class="badge">{{ t()('pimPreferred') }}</span>
             }
             @if (facts.standardKind !== 'regular') {
               <span class="badge">{{
@@ -78,7 +57,6 @@ type ManagementFacts = {
       }
       @if (showStock()) {
         <li>
-          <span class="icon"><svg lucidePackage aria-hidden="true"></svg></span>
           <span class="label">{{ t()('insightAvailable') }}</span>
           <span class="value">
             @switch (stock().state) {
@@ -98,7 +76,6 @@ type ManagementFacts = {
       @if (showOrders()) {
         @let figure = orderFigure();
         <li>
-          <span class="icon"><svg lucideTruck aria-hidden="true"></svg></span>
           <span class="label">{{ t()('insightOrdered') }}</span>
           <span class="value">
             @if (figure) {
@@ -118,7 +95,6 @@ type ManagementFacts = {
           </span>
         </li>
         <li>
-          <span class="icon"><svg lucideTag aria-hidden="true"></svg></span>
           <span class="label">{{ t()('insightLastPrice') }}</span>
           <span class="value">
             @if (figure?.lastPrice; as price) {
@@ -145,24 +121,12 @@ type ManagementFacts = {
     }
     li {
       display: grid;
-      grid-template-columns: auto 1fr;
-      grid-template-rows: auto auto;
-      column-gap: var(--space-3);
-      align-items: center;
+      gap: var(--space-1);
+      align-content: start;
       padding: var(--space-3) var(--space-4);
       border: var(--border-width) solid var(--edge);
       border-radius: var(--radius);
       background: var(--surface);
-    }
-    .icon {
-      grid-row: span 2;
-      display: grid;
-      place-items: center;
-      inline-size: 2.25rem;
-      block-size: 2.25rem;
-      border-radius: var(--radius-sm);
-      color: var(--accent);
-      background: var(--accent-soft);
     }
     .label {
       color: var(--muted);
@@ -182,10 +146,6 @@ type ManagementFacts = {
       font-size: 0.8rem;
       font-weight: 600;
       color: var(--accent);
-    }
-    .badge svg {
-      inline-size: 0.9rem;
-      block-size: 0.9rem;
     }
     .muted {
       color: var(--muted);

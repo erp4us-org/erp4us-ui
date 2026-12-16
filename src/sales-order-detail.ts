@@ -783,7 +783,6 @@ export class SalesOrderDetail {
                 {
                   id: 'reservation',
                   label: t('reservationLink'),
-                  icon: LucidePackageCheck,
                   primary: true,
                 },
               ]
@@ -809,7 +808,6 @@ export class SalesOrderDetail {
                 {
                   id: 'remainder',
                   label: t('remainderCancel'),
-                  icon: LucideBan,
                 },
               ]
             : [],
@@ -924,7 +922,6 @@ export class SalesOrderDetail {
                 {
                   id: 'delivery-date',
                   label: this.t()('deliveryPropose'),
-                  icon: LucideCalendarCheck,
                   primary: true,
                 },
               ]

@@ -89,17 +89,17 @@ interface Row {
 @Component({
   selector: 'erp-runtime-v2',
   imports: [ListPanel, TableScroll],
+  // Shown only to accounts that may read it and while the installation
+  // reports it; a refusal or an absent report leaves no placeholder.
   template: `
-    <section
-      erpListPanel
-      headingId="runtime-v2-title"
-      aria-labelledby="runtime-v2-title"
-      [title]="t()('runtimeV2')"
-    >
-      <p>{{ t()('runtimeV2Intro') }}</p>
-      @if (!allowed()) {
-        <p>{{ t()('runtimeV2Restricted') }}</p>
-      } @else {
+    @if (allowed() && !hidden()) {
+      <section
+        erpListPanel
+        headingId="runtime-v2-title"
+        aria-labelledby="runtime-v2-title"
+        [title]="t()('runtimeV2')"
+      >
+        <p>{{ t()('runtimeV2Intro') }}</p>
         <p>
           <span role="status">{{ t()(notice()) }}</span>
           @if (times(); as time) {
@@ -179,8 +179,8 @@ interface Row {
             }
           </dl>
         }
-      }
-    </section>
+      </section>
+    }
   `,
   styles: `
     .runtime-v2 {
@@ -206,6 +206,10 @@ export class RuntimeV2Panel {
     ),
   );
   protected readonly report = signal<RuntimeV2 | null>(null);
+  protected readonly hidden = computed(() => {
+    const state = this.report()?.state;
+    return state === 'denied' || state === 'missing';
+  });
   protected readonly notice = computed<Message>(() => {
     const report = this.report();
     return report ? notices[report.state] : 'runtimeV2Loading';

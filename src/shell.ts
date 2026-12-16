@@ -16,7 +16,6 @@ import {
   NavigationEnd,
   Router,
   RouterLink,
-  RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
 import {
@@ -40,10 +39,13 @@ import {
 import { map } from 'rxjs';
 import {
   CurrentModule,
+  type ModuleManifest,
   SHELL_REGISTRATION,
   permits,
   visibleModules,
 } from './navigation';
+
+type NavEntry = ModuleManifest['groups'][number]['entries'][number];
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { ArticleApi } from './article-api';
@@ -80,7 +82,6 @@ const narrowScreen = '(max-width: 760px)';
   imports: [
     SystemBanner,
     RouterLink,
-    RouterLinkActive,
     RouterOutlet,
     NgComponentOutlet,
     NgTemplateOutlet,
@@ -203,6 +204,25 @@ export class Shell {
   readonly current = computed(() =>
     this.visible().find((module) => module.id === this.routeData()['module']),
   );
+  // The module entry with the longest route that holds this page, so
+  // Kanban (/warehouses/kanban) does not also mark Warehouses.
+  readonly activeEntry = computed(() => {
+    const path = this.routePath();
+    let best: { id: string; length: number } | undefined;
+    const visit = (entries: readonly NavEntry[]) => {
+      for (const entry of entries) {
+        const route = entry.route;
+        if (
+          (path === route || path.startsWith(`${route}/`)) &&
+          route.length > (best?.length ?? -1)
+        )
+          best = { id: entry.id, length: route.length };
+        if (entry.children) visit(entry.children);
+      }
+    };
+    for (const group of this.current()?.groups ?? []) visit(group.entries);
+    return best?.id;
+  });
   readonly contextPanel = computed(() =>
     this.registration.panels.find(
       (panel) =>

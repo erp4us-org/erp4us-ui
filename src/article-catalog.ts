@@ -12,15 +12,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {
-  LucideBadgeCheck,
-  LucideColumns3,
-  LucideImage,
-  LucidePackage,
-  LucideStar,
-  LucideTag,
-  LucideTruck,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
   type ArticlePosition,
@@ -69,13 +60,6 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
   imports: [
     Term,
     StatusLabel,
-    LucideBadgeCheck,
-    LucideColumns3,
-    LucideImage,
-    LucidePackage,
-    LucideStar,
-    LucideTag,
-    LucideTruck,
     Feedback,
     FilterBar,
     ArticlePimFilters,
@@ -200,34 +184,24 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
       gap: var(--space-1) var(--space-2);
     }
 
-    .symbol {
-      display: inline-grid;
-      place-items: center;
-      color: var(--accent);
-    }
-
-    .symbol svg,
-    .chip svg {
-      inline-size: 1rem;
-      block-size: 1rem;
-    }
-
+    /* Plain text facts: a muted label and its value, no icons. */
+    .symbol,
     .chip {
       display: inline-flex;
-      align-items: center;
+      align-items: baseline;
       gap: var(--space-1);
-      padding: 0.1rem var(--space-2);
-      border: var(--border-width) solid var(--edge);
-      border-radius: 999px;
-      color: var(--ink);
-      background: var(--nav);
       font-size: 0.85rem;
       white-space: nowrap;
-      text-decoration: none;
+      color: var(--ink);
     }
 
-    a.chip:hover {
-      border-color: var(--accent);
+    .symbol .label,
+    .chip .label {
+      color: var(--muted);
+    }
+
+    a.chip {
+      color: var(--accent);
     }
 
     .chip.empty {

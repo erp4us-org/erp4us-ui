@@ -206,6 +206,12 @@ const registration: ShellRegistration = {
               anyPermission: [...warehouseReaders, kanbanGrants.read],
             },
             {
+              id: 'kanban',
+              label: 'kanbanTitle',
+              route: kanbanRoute,
+              permissions: [kanbanGrants.read],
+            },
+            {
               id: 'stock-correction',
               label: 'stockCorrectionTitle',
               route: stockCorrectionRoute,
@@ -238,6 +244,12 @@ const registration: ShellRegistration = {
           id: 'manufacturing-structure',
           label: 'manufacturing',
           entries: [
+            {
+              id: 'material-needs',
+              label: 'materialNeeds',
+              route: '/manufacturing',
+              permissions: ['manufacturing.plan.read'],
+            },
             {
               id: 'bom-explorer',
               label: 'bomExplorer',

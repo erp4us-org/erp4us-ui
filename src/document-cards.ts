@@ -1,4 +1,3 @@
-import { NgComponentOutlet } from '@angular/common';
 import { Component, inject, input, output } from '@angular/core';
 import { documentFormat } from './document-types';
 import type { DocumentRecord } from './documents-api';
@@ -9,7 +8,6 @@ import { Preferences } from './preferences';
 // date. A card opens the preview; download and the full document live there.
 @Component({
   selector: 'erp-document-cards',
-  imports: [NgComponentOutlet],
   template: `
     <ul
       class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2 p-0"
@@ -24,12 +22,6 @@ import { Preferences } from './preferences';
             aria-haspopup="dialog"
             (click)="opened.emit(document)"
           >
-            <span
-              class="grid size-9 flex-none place-items-center rounded-md bg-muted text-primary [&>svg]:size-5"
-              aria-hidden="true"
-            >
-              <ng-container *ngComponentOutlet="format.icon" />
-            </span>
             <span class="grid min-w-0 gap-0.5">
               <span class="font-medium [overflow-wrap:anywhere]">{{
                 document.title

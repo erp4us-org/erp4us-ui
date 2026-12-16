@@ -24,7 +24,7 @@ export type TaskState =
 export interface StepAction {
   readonly id: string;
   readonly label: string;
-  readonly icon: Type<unknown>;
+  // Text only: icons belong to the step, not to its commands.
   // The step's main command is filled; alternatives are outlined.
   readonly primary?: boolean;
   readonly disabled?: boolean;
@@ -194,9 +194,7 @@ const stateText: Record<TaskState, Message> = {
               [disabled]="action.disabled"
               (click)="act.emit(action.id)"
             >
-              <ng-container *ngComponentOutlet="action.icon" />{{
-                action.label
-              }}
+              {{ action.label }}
             </button>
           }
         </div>

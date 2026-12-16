@@ -51,9 +51,6 @@ const image = {
 // Management and images is its own section of the Article page.
 async function openManagementSection(page: Page) {
   const sections = page.getByRole('navigation', { name: 'Article sections' });
-  const toggle = sections.getByRole('button', { name: 'Article sections' });
-  if ((await toggle.getAttribute('aria-expanded')) === 'false')
-    await toggle.click();
   await sections.getByRole('link', { name: 'Management and images' }).click();
   await expect(
     page.getByText('Article management and image', { exact: true }),
