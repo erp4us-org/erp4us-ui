@@ -19,6 +19,7 @@ import {
   purchaseDirectoryDe,
   purchaseDirectoryEn,
 } from './purchase-directory-messages';
+import { goodsReceiptDe, goodsReceiptEn } from './goods-receipt-messages';
 import { quoteDe, quoteEn } from './quote-messages';
 import { aiModelsDe, aiModelsEn } from './workspace-models-messages';
 import { companyProfileDe, companyProfileEn } from './company-profile-messages';
@@ -92,6 +93,7 @@ const en = {
   ...accessEn,
   ...notificationsEn,
   ...purchaseDirectoryEn,
+  ...goodsReceiptEn,
   ...warehouseEn,
   ...kanbanEn,
   ...quotationEn,
@@ -1536,6 +1538,7 @@ const de: typeof en = {
   ...accessDe,
   ...notificationsDe,
   ...purchaseDirectoryDe,
+  ...goodsReceiptDe,
   ...warehouseDe,
   ...kanbanDe,
   ...quotationDe,

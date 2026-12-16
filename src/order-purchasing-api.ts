@@ -682,6 +682,8 @@ function decodeReceipt(value: unknown, purchaseOrderId: string) {
   return {
     id: value['receipt_id'],
     recordedAt: value['recorded_at'],
+    // Who booked it (erp4us#748); absent on older receipts.
+    ...stepActor(value, 'recorded_by'),
     lines: lines as NonNullable<(typeof lines)[number]>[],
     allocations: allocations as NonNullable<(typeof allocations)[number]>[],
   };
@@ -705,8 +707,12 @@ function decodeReceiptStatus(value: unknown, purchaseOrderId: string) {
   );
   if (lines.some((line) => !line) || receipts.some((receipt) => !receipt))
     return null;
+  const number = value['purchase_order_number'];
+  const expected = value['expected_date'];
   return {
     state: value['state'] as 'open' | 'received' | 'cancelled',
+    number: typeof number === 'string' ? number : null,
+    expectedDate: isDate(expected) ? expected : null,
     lines: lines as ReceiptLine[],
     receipts: receipts as PurchaseReceipt[],
   };
@@ -722,6 +728,22 @@ export function readReceipts(
 ) {
   return ownerRead(receiptsPath(purchaseOrderId), { headers, signal }, (body) =>
     decodeReceiptStatus(body, purchaseOrderId),
+  );
+}
+
+/** One purchase order raised for a Sales order or for stock. */
+export function readOrderPurchaseOrder(
+  id: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return ownerRead(
+    `${root}/order-purchase-orders/${encodeURIComponent(id)}`,
+    { headers, signal },
+    (body) => {
+      const order = decodeOrderPurchaseOrder(body);
+      return order?.id === id ? order : null;
+    },
   );
 }
 
