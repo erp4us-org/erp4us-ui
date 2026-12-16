@@ -591,7 +591,54 @@ export async function simulateAdministration(
       })),
       history: state.history,
       ...releaseFields,
+      ...(state.release
+        ? { release: state.release, available_release: null }
+        : {}),
     });
+  }
+  // The whole installation to the newer release (erp4us#736).
+  if (post && path === '/v1/admin/release-updates:preview') {
+    if (state.mode === 'host-agent-missing')
+      return respond(503, { state: 'not_started', reason: 'host_unavailable' });
+    const body = await json();
+    if (
+      body?.deployment_id !== state.deploymentId ||
+      state.release ||
+      body?.release !== releaseFields.available_release
+    )
+      return respond(409, { state: 'not_started', reason: 'no_change' });
+    const id = randomUUID();
+    state.previews.set(id, { release: body.release });
+    return respond(200, {
+      preview_id: id,
+      deployment_id: state.deploymentId,
+      release: body.release,
+      expires_at_unix_ms: Date.now() + 60_000,
+      plan: {
+        from: releaseFields.release,
+        to: body.release,
+        images: ['sales', 'ui'],
+        configuration_changed: false,
+        erpctl_changed: true,
+      },
+    });
+  }
+  if (post && path === '/v1/admin/release-updates:execute') {
+    const body = await json();
+    const pending = state.previews.get(body?.preview_id);
+    if (!pending?.release || body?.confirm_update !== true)
+      return respond(410, { state: 'not_started', reason: 'preview_gone' });
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    state.release = pending.release;
+    state.previews.delete(body.preview_id);
+    state.history.unshift({
+      at_unix_ms: Date.now(),
+      actor_id: actor,
+      service_id: 'stack',
+      operation: 'release_update',
+      outcome: 'updated',
+    });
+    return respond(200, { state: 'updated', reason: 'update_verified' });
   }
   const preview = /^\/v1\/admin\/service-(updates|restarts):preview$/.exec(
     path,

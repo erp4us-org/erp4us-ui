@@ -562,3 +562,114 @@ test('a service update shows the change, asks for confirmation and reports the o
   );
   await expect(lifecycle.getByRole('button')).toHaveCount(0);
 });
+
+test('a release update shows what changes, runs after confirmation and reports a rollback', async ({
+  page,
+}) => {
+  const now = new Date('2026-01-01T12:00:00Z');
+  const exp = now.getTime() / 1000 + 600;
+  const operatorToken = `fixture.${Buffer.from(JSON.stringify({ exp })).toString('base64url')}.fixture`;
+  const deployment = '0b6f3c1e-5a2d-4e8f-9c71-3d2a6b8e4f10';
+  const preview = '6f1d2c3b-4a5e-4f60-8172-93a4b5c6d7e8';
+  const posts: unknown[] = [];
+  let finish: () => void = () => undefined;
+  const finished = new Promise<void>((resolve) => (finish = resolve));
+
+  await page.clock.install({ time: now });
+  await page.route('**/demo-oidc.json', (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.route('**/v1/session', (route) =>
+    route.fulfill({
+      json: {
+        grants: [],
+        platform_permissions: [
+          'platform.service.update',
+          'platform.services.read',
+        ],
+      },
+    }),
+  );
+  await page.route('**/v1/admin/**', async (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname === '/v1/admin/service-releases')
+      return route.fulfill({
+        json: {
+          deployment_id: deployment,
+          services: [],
+          history: [],
+          release: '2026.12.15.2',
+          available_release: '2026.12.16.1',
+          whats_new: [
+            {
+              release: '2026.12.16.1',
+              changes: [{ group: 'ui', text: 'Lists remember their sort.' }],
+            },
+            { release: '2026.12.15.2', changes: [] },
+          ],
+          components: [],
+          builds: [],
+        },
+      });
+    if (pathname === '/v1/admin/release-updates:preview') {
+      posts.push(route.request().postDataJSON());
+      return route.fulfill({
+        json: {
+          preview_id: preview,
+          deployment_id: deployment,
+          release: '2026.12.16.1',
+          expires_at_unix_ms: now.getTime() + 60_000,
+          plan: {
+            from: '2026.12.15.2',
+            to: '2026.12.16.1',
+            images: ['sales', 'ui'],
+            configuration_changed: true,
+            erpctl_changed: false,
+          },
+        },
+      });
+    }
+    if (pathname === '/v1/admin/release-updates:execute') {
+      posts.push(route.request().postDataJSON());
+      await finished;
+      return route.fulfill({
+        status: 503,
+        json: { state: 'rolled_back', reason: 'rolled_back' },
+      });
+    }
+    return route.fulfill({ status: 403 });
+  });
+
+  await page.goto('/administration/system');
+  await useCredential(page, operatorToken);
+  await page.goBack();
+  const card = page.getByRole('region', { name: 'Release update' });
+  await expect(card).toContainText(
+    'Release 2026.12.16.1 is available. This installation runs 2026.12.15.2.',
+  );
+  await expect(card).toContainText('Lists remember their sort.');
+  await card
+    .getByRole('button', { name: 'Update to release 2026.12.16.1' })
+    .click();
+  await expect(card).toContainText('Services with a new version: sales, ui');
+  await expect(card).toContainText('The installation settings');
+  await card.getByRole('button', { name: 'Confirm update' }).click();
+  await expect(
+    page.getByText(
+      'The installation is being updated to release 2026.12.16.1.',
+    ),
+  ).toBeVisible();
+  finish();
+  await expect(card).toContainText(
+    'The update did not work, so the host agent returned the installation',
+  );
+  expect(posts).toEqual([
+    { deployment_id: deployment, release: '2026.12.16.1' },
+    {
+      preview_id: preview,
+      deployment_id: deployment,
+      release: '2026.12.16.1',
+      confirm_update: true,
+    },
+  ]);
+});
