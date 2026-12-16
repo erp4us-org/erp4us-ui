@@ -76,9 +76,6 @@ post the two batches in the [stock run walkthrough](docs/ui-evidence/280/README.
 In the same scenario, open the **WORKSHOP** warehouse and use **Stock counts**
 to count `RAW-BAR` at `CELL-01`: the count records no stock, and a discrepancy
 is posted only as a separate, reviewed adjustment.
-Enter `motor` and open **Workspace conversation → Preview synthetic evidence**
-to check an Article reference. The `evidence-partial`, `evidence-disabled`
-and `evidence-outage` scenarios leave classic search available.
 
 The simulator uses the [pinned owner contracts](https://github.com/erp4us-org/erp4us/tree/caeac7e205d9995e9ab44654e4de652f9b8eba4c/contracts/openapi),
 the [assistant wire format](https://github.com/erp4us-org/erp4us/blob/c0bc426ca01952733c1ad91529abfbee16a58698/docs/development/workspace-intent-pilot.md#model-assisted-read-only-assistant-assistant_v1-516)
@@ -578,27 +575,6 @@ Enter a classic catalog term such as `motor`. In profiles with the Article previ
 Compact keywords and SKU-shaped references, active filters, sort and object type can be reopened in that verified scope after sign-in. Choose the linked company and organization if a different one is selected. Longer or free-form searches stay in the current view and must be entered again if reopened. For those phrases, partner search needs a selected Customer or Supplier role and uses the existing bounded POST lookup; an older owner may also require a role and code order. Owner cursors stay in memory and reopened links start at the first page.
 
 See the [running desktop and mobile walkthrough](docs/ui-evidence/265/README.md) for the `motor` search, the filtered Article results and the company switch.
-
-### Synthetic Article evidence preview
-
-In the NovaMotion simulator, type `motor` in the global search and open
-**Workspace conversation**. Choose **Preview synthetic evidence** to ask
-Registry for bounded, verified Article references. Enter in the global field
-still runs classic search. The preview distinguishes complete within its
-limits, incomplete, disabled and unavailable evidence. Open a reference
-to read the current Article in the selected company and organization;
-the revision and UTC time in the preview describe Registry's observation.
-Changing scope, editing the search or closing the panel clears the preview.
-There is no model answer or provider request.
-
-This opt-in uses [Registry `article_evidence_v1` at Backend
-`59cc4c09`](https://github.com/erp4us-org/erp4us/blob/59cc4c09d69b53f4babec2e715a2dd894c76a341/docs/rfc/federated-knowledge.md#article-evidence-pilot).
-Only the mock profile opts in by default. A disposable loopback source
-profile can set `workspaceArticleEvidence: true` in its public
-`demo-oidc.json` and `ERP4US_WORKSPACE_REGISTRY_PORT` to the compatible
-Registry's loopback port. The flag grants no access. Disable the flag to hide
-the action; remove the owner fixture and restart Registry to disable
-retrieval. See the [walkthrough and exact-owner rehearsal](docs/ui-evidence/274/README.md).
 
 | Goal                      | Example and next step                                                                                                                                                                                                                                                                          |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

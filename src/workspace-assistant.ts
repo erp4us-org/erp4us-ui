@@ -255,31 +255,10 @@ export function rephrase(
                         [headingId]="'assistant-documents-' + $index"
                       />
                     }
-                    @if (result.sources.length) {
-                      <h4>{{ t()('assistantSources') }}</h4>
-                      <ul>
-                        @for (source of result.sources; track $index) {
-                          <li>
-                            {{ t()(sourceName(source.resource)) }}:
-                            @if (source.link; as link) {
-                              <a
-                                [routerLink]="link"
-                                [queryParams]="scopeQuery()"
-                                (click)="checkLink($event)"
-                                ><bdi>{{ source.text }}</bdi></a
-                              >
-                            } @else {
-                              <bdi>{{ source.text }}</bdi>
-                            }
-                          </li>
-                        }
-                      </ul>
-                    }
                   }
                   @if (
                     result.kind === 'deterministic' || result.evidence.length
                   ) {
-                    <h4>{{ t()('assistantEvidence') }}</h4>
                     @for (step of result.evidence; track $index) {
                       @if (step.outcome === 'no_match') {
                         <p>{{ t()('assistantNoMatch') }}</p>
@@ -288,26 +267,34 @@ export function rephrase(
                       } @else if (step.outcome === 'rejected') {
                         <p>{{ t()('assistantEvidenceRejected') }}</p>
                       }
-                      @if (step.records.length) {
-                        <ul>
-                          @for (record of step.records; track record.id) {
-                            <li>
-                              <a
-                                [routerLink]="[step.catalog, record.id]"
-                                [queryParams]="scopeQuery()"
-                                (click)="checkLink($event)"
-                                ><bdi
-                                  >{{ record.code }} — {{ record.name }}</bdi
-                                ></a
-                              >
-                            </li>
-                          }
-                        </ul>
-                      }
                       @if (step.truncated) {
                         <p>{{ t()('assistantEvidenceLimited') }}</p>
                       }
                     }
+                  }
+                  @let cited = sourceLinks(result);
+                  @if (cited.length) {
+                    <p class="sources">
+                      {{ t()('assistantSources') }}:
+                      @for (source of cited; track $index) {
+                        @if (!$first) {
+                          ·
+                        }
+                        @if (source.link; as link) {
+                          <a
+                            [routerLink]="link"
+                            [queryParams]="scopeQuery()"
+                            [attr.title]="source.label"
+                            (click)="checkLink($event)"
+                            ><bdi>{{ source.text }}</bdi></a
+                          >
+                        } @else {
+                          <bdi [attr.title]="source.label">{{
+                            source.text
+                          }}</bdi>
+                        }
+                      }
+                    </p>
                   }
                 }
               </li>
@@ -342,6 +329,11 @@ export function rephrase(
     }
   `,
   styles: `
+    .sources {
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+
     .actions {
       align-items: flex-start;
     }
@@ -567,6 +559,44 @@ export class WorkspaceAssistant {
     return step.count === null
       ? text
       : `${text}: ${this.t()('assistantStepCount').replace('{count}', String(step.count))}`;
+  }
+
+  /** Every record the answer relies on, once: owner sources and the
+   * records a deterministic lookup found. */
+  protected sourceLinks(result: AssistantResult) {
+    const t = this.t();
+    const seen = new Set<string>();
+    const links: {
+      label: string;
+      text: string;
+      link: readonly string[] | null;
+    }[] = [];
+    const add = (
+      label: string,
+      text: string,
+      link: readonly string[] | null,
+    ) => {
+      const key = link ? link.join('/') : `${label}:${text}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      links.push({ label, text, link });
+    };
+    if (result.kind === 'answer')
+      for (const source of result.sources)
+        add(t(this.sourceName(source.resource)), source.text, source.link);
+    if (result.kind === 'answer' || result.kind === 'deterministic')
+      for (const step of result.evidence)
+        for (const record of step.records)
+          add(
+            t(
+              step.catalog === '/products'
+                ? 'assistantSourceArticle'
+                : 'assistantSourcePartner',
+            ),
+            `${record.code} — ${record.name}`,
+            [step.catalog, record.id],
+          );
+    return links;
   }
 
   protected sourceName(resource: string): Message {

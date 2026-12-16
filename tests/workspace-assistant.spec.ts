@@ -436,8 +436,11 @@ test('fixture: a process answer shows its sources and the missing permissions', 
     'href',
     `/sales/orders/${order}?tenant=${tenant}&organization=${organization}`,
   );
-  await expect(panel.getByText('Article stock: NM-1000')).toBeVisible();
-  await expect(panel.getByText('Elsewhere')).toBeVisible();
+  await expect(panel.getByText('NM-1000', { exact: true })).toHaveAttribute(
+    'title',
+    'Article stock',
+  );
+  await expect(panel.getByText('Elsewhere', { exact: true })).toBeVisible();
   await expect(panel.getByRole('link', { name: 'Elsewhere' })).toHaveCount(0);
   await expect(
     panel.getByText(

@@ -64,7 +64,6 @@ import {
 } from './record-number-search';
 import { quotationGrants } from './sales-quotation-api';
 import { stockThresholdRoute } from './stock-threshold-api';
-import { WorkspaceArticleEvidence } from './workspace-article-evidence';
 import { importAccept, importGrants } from './master-data-import-api';
 import { WorkspaceAssistant } from './workspace-assistant';
 import { validAssistantQuestion } from './workspace-assistant-api';
@@ -189,7 +188,6 @@ function requestedArticleTerm(text: string) {
     LucideX,
     ArticleSearchEvidence,
     WorkspaceAssistant,
-    WorkspaceArticleEvidence,
   ],
   template: `
     <button
@@ -341,9 +339,6 @@ function requestedArticleTerm(text: string) {
             <h2 id="workspace-conversation-heading" class="sr-only">
               {{ t()('workspaceConversation') }}
             </h2>
-            @if (articleEvidenceEnabled() && expanded()) {
-              <erp-workspace-article-evidence [query]="evidenceQuery()" />
-            }
             @if (assistantEnabled()) {
               <erp-workspace-assistant
                 [open]="expanded()"
@@ -1068,10 +1063,10 @@ export class WorkspaceGoalInput {
             .slice(0, text ? 4 : 6)
             .map(([, message]) => ({ kind: 'action', title: t(message) })),
     );
-    // The opt-in evidence preview shares the conversation view.
-    const askable = this.assistantEnabled()
-      ? validAssistantQuestion(text) && !parseWorkspaceGoal(text)
-      : this.articleEvidenceEnabled() && !!this.evidenceQuery();
+    const askable =
+      this.assistantEnabled() &&
+      validAssistantQuestion(text) &&
+      !parseWorkspaceGoal(text);
     if (text && askable)
       add('ask', t('searchAsk'), [
         { kind: 'ask', title: `${t('searchAskAssistant')} “${text}”` },
@@ -1164,9 +1159,6 @@ export class WorkspaceGoalInput {
     this.active.set(-1);
     await this.assistant()?.ask(this.t()('assistantImportQuestion'), file);
   }
-  protected readonly articleEvidenceEnabled = computed(
-    () => this.identity.available()?.workspaceArticleEvidence === true,
-  );
   protected readonly stockRoute = stockThresholdRoute;
   protected readonly searchRoute = extendedSearchRoute;
   protected readonly nameSearch = this.navigation.onArticleNameSearch;
@@ -1208,14 +1200,6 @@ export class WorkspaceGoalInput {
   readonly input = new FormControl('', { nonNullable: true });
   protected readonly question = toSignal(this.input.valueChanges, {
     initialValue: this.input.value,
-  });
-  protected readonly evidenceQuery = computed(() => {
-    const text = this.question();
-    return !parseWorkspaceGoal(text) &&
-      !missingWorkspaceField(text) &&
-      this.isCatalogTerm(text)
-      ? catalogSearchTerm(text)
-      : null;
   });
   readonly busy = signal(false);
   readonly notice = signal<Message | Clarification | null>(null);
