@@ -4,11 +4,13 @@ import { readBoundedJson } from './bounded-json';
 // The company mailbox in Documents (erp4us#727): IMAP inbox and SMTP account
 // as the operator configured them, the connection test, the stored mail and
 // sending a printable record (erp4us#728 quotation, erp4us#734 purchase
-// order). Passwords never reach the browser.
+// order). Administrators can set the mailbox here; passwords are write-only
+// and never reach the browser.
 export const mailGrants = {
   read: 'documents.mail.read',
   send: 'documents.mail.send',
   manage: 'documents.mailbox.manage',
+  configure: 'documents.mail.configure',
 } as const;
 export const mailRoute = '/administration/mail';
 
@@ -99,6 +101,144 @@ const check = (value: unknown) =>
     : null;
 
 export type MailboxTest = { imap: MailCheck; smtp: MailCheck };
+export type MailSecurity = 'tls' | 'starttls' | 'none';
+
+function decodeSettingsEndpoint(value: unknown) {
+  const endpoint = decodeEndpoint(value);
+  if (endpoint === null) return null;
+  if (
+    endpoint === undefined ||
+    !object(value) ||
+    typeof value['password_set'] !== 'boolean'
+  )
+    return undefined;
+  return { ...endpoint, passwordSet: value['password_set'] };
+}
+export type MailSettingsEndpoint = NonNullable<
+  ReturnType<typeof decodeSettingsEndpoint>
+>;
+
+export type MailSettings = NonNullable<ReturnType<typeof decodeSettings>>;
+function decodeSettings(value: unknown) {
+  if (
+    !object(value) ||
+    !['file', 'panel', 'none'].includes(value['source'] as string) ||
+    typeof value['editable'] !== 'boolean' ||
+    !optional(value['updated_at'], instant)
+  )
+    return null;
+  const imap = decodeSettingsEndpoint(value['imap']);
+  const smtp = decodeSettingsEndpoint(value['smtp']);
+  if (imap === undefined || smtp === undefined) return null;
+  return {
+    source: value['source'] as 'file' | 'panel' | 'none',
+    editable: value['editable'],
+    imap,
+    smtp,
+    updatedAt: value['updated_at'] as string | null,
+  };
+}
+
+/** What a person enters; a password left out keeps the stored one. */
+export type MailSettingsInput = {
+  imap: {
+    host: string;
+    port: number;
+    tls: MailSecurity;
+    user: string;
+    password?: string;
+    folder: string;
+  };
+  smtp: {
+    host: string;
+    port: number;
+    tls: MailSecurity;
+    user: string;
+    password?: string;
+    from: string;
+  };
+};
+
+export type MailSettingsWrite<T> =
+  | { kind: 'ok'; value: T }
+  | {
+      kind: 'refused';
+      detail: string | null;
+      imap: MailCheck | null;
+      smtp: MailCheck | null;
+    }
+  | { kind: 'denied' | 'conflict' | 'unavailable'; detail: string | null };
+
+/** The owner's plain-words problem, with the per-side checks of a refused save. */
+async function settingsFailure(
+  response: Response,
+): Promise<MailSettingsWrite<never>> {
+  const body = await readBoundedJson(response, 16384).catch(() => null);
+  const detail =
+    object(body) && text(body['detail'], 1000) ? body['detail'] : null;
+  if (response.status === 401 || response.status === 403)
+    return { kind: 'denied', detail: null };
+  if (response.status === 409) return { kind: 'conflict', detail };
+  if (response.status === 422)
+    return {
+      kind: 'refused',
+      detail,
+      imap: object(body) ? check(body['imap']) : null,
+      smtp: object(body) ? check(body['smtp']) : null,
+    };
+  return { kind: 'unavailable', detail: null };
+}
+
+export function readMailSettings(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return ownerRead(
+    `${root}/mailbox/settings`,
+    { headers, signal },
+    decodeSettings,
+  );
+}
+
+/** Logs in to both servers with the new settings; saved only if both work. */
+export async function saveMailSettings(
+  input: MailSettingsInput,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<MailSettingsWrite<MailSettings>> {
+  try {
+    const response = await ownerRequest(
+      `${root}/mailbox/settings`,
+      { headers, signal, timeout: 150000, method: 'PUT' },
+      input,
+    );
+    if (!response.ok) return await settingsFailure(response);
+    const value = decodeSettings(await readBoundedJson(response, 16384));
+    return value
+      ? { kind: 'ok', value }
+      : { kind: 'unavailable', detail: null };
+  } catch {
+    return { kind: 'unavailable', detail: null };
+  }
+}
+
+/** Switches the mailbox set here off; stored mail stays. */
+export async function removeMailSettings(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<MailSettingsWrite<null>> {
+  try {
+    const response = await ownerRequest(`${root}/mailbox/settings`, {
+      headers,
+      signal,
+      method: 'DELETE',
+    });
+    if (!response.ok) return await settingsFailure(response);
+    return { kind: 'ok', value: null };
+  } catch {
+    return { kind: 'unavailable', detail: null };
+  }
+}
 export type MailCheck = { ok: boolean; error: string | null };
 
 export type Mail = NonNullable<ReturnType<typeof decodeMail>>;

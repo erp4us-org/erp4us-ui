@@ -396,7 +396,11 @@ const registration: ShellRegistration = {
               id: 'mail',
               label: 'mailSettings',
               route: mailRoute,
-              anyPermission: [mailGrants.read, mailGrants.manage],
+              anyPermission: [
+                mailGrants.read,
+                mailGrants.manage,
+                mailGrants.configure,
+              ],
             },
             {
               id: 'ai-models',
