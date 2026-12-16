@@ -163,6 +163,8 @@ test('Commercial facts show the owner prices and supplier and replace them at th
   await facts.getByLabel('Lead time in days').fill('21');
   await facts.getByLabel('Supplier article number (optional)').fill('ALT 88/2');
   await facts.getByLabel('Minimum stock in pieces (optional)').fill('25');
+  // Each unit ships with its own serial number (erp4us#687).
+  await facts.getByLabel('Serial numbers').check();
   await facts.getByRole('button', { name: 'Save prices and supplier' }).click();
   await expect(facts.getByText('Prices and supplier saved.')).toBeVisible();
   expect(writes).toEqual([
@@ -181,9 +183,11 @@ test('Commercial facts show the owner prices and supplier and replace them at th
         supplier_article_number: 'ALT 88/2',
       },
       minimum_stock: { value: '25', unit: 'EA' },
+      serial_numbered: true,
     },
   ]);
   await expect(facts).toContainText('Spare part');
+  await expect(facts).toContainText('One per unit, entered at shipment');
   await expect(facts.getByRole('link', { name: /ALT-SUP/ })).toBeVisible();
   // The page now holds the revision Master Data assigned.
   await expect(
@@ -223,7 +227,12 @@ test('Removing the supplier clears it and a stale revision asks for a fresh read
   await facts.getByRole('button', { name: 'Save prices and supplier' }).click();
   await expect(facts.getByText('Prices and supplier saved.')).toBeVisible();
   expect(writes).toEqual([
-    { expected_revision: 4, kind: 'machine', minimum_stock: null },
+    {
+      expected_revision: 4,
+      kind: 'machine',
+      minimum_stock: null,
+      serial_numbered: false,
+    },
   ]);
   await expect(facts).toContainText('Not set');
 });

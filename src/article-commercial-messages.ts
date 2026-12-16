@@ -24,6 +24,11 @@ export const articleCommercialEn = {
     'Below this stock, Reorder in Purchasing proposes to buy up to it again. Leave empty for none.',
   articleLeadTimeHelp:
     'Whole calendar days from ordering until arrival, 0 to 365.',
+  articleSerialNumbered: 'Serial numbers',
+  articleSerialNumberedYes: 'One per unit, entered at shipment',
+  articleSerialNumberedNo: 'No',
+  articleSerialNumberedHelp:
+    'Each unit ships with its own serial number. The warehouse enters it when shipping, and the delivery note lists it.',
   articleCommercialChanged: 'Last changed',
   articleCommercialNone: 'Prices and preferred supplier are not set yet.',
   articleCommercialUnreadable:
@@ -84,6 +89,11 @@ export const articleCommercialDe: Record<
     'Unter diesem Bestand schlägt Nachbestellen im Einkauf vor, wieder bis dorthin zu kaufen. Leer lassen für keinen.',
   articleLeadTimeHelp:
     'Ganze Kalendertage von der Bestellung bis zum Eintreffen, 0 bis 365.',
+  articleSerialNumbered: 'Seriennummernpflichtig',
+  articleSerialNumberedYes: 'Eine je Stück, beim Versand erfasst',
+  articleSerialNumberedNo: 'Nein',
+  articleSerialNumberedHelp:
+    'Jedes Stück wird mit eigener Seriennummer versandt. Das Lager erfasst sie beim Versand, der Lieferschein führt sie auf.',
   articleCommercialChanged: 'Zuletzt geändert',
   articleCommercialNone:
     'Preise und bevorzugter Lieferant sind noch nicht festgelegt.',

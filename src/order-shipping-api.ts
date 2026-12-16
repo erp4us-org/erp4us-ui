@@ -5,7 +5,8 @@ import { readOwnerPdf } from './owner-pdf';
 // Shipping a confirmed Sales order from its reservations (erp4us#641,
 // Inventory 1.x / Sales 4.1.0): Inventory reports what can ship and records
 // the shipment; Sales shows shipped and open quantities and prints the
-// delivery note once it learned the shipment.
+// delivery note once it learned the shipment. A serial-numbered article ships
+// with one serial number per unit (erp4us#687).
 export const orderShippingGrants = {
   read: 'inventory.reservation.read',
   ship: 'inventory.shipment.write',
@@ -52,6 +53,28 @@ function part(value: Record<string, unknown>) {
     : null;
 }
 
+/** A serial number as Inventory keeps it: 1 to 64 characters, no outer
+ * spaces or control characters. */
+export const isSerialNumber = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.length <= 64 &&
+  /^\S(?:[^\x00-\x1f\x7f]*\S)?$/.test(value);
+
+/** Serial numbers of a shipped line: absent, or one per unit, each unit an
+ * object `{ serial_number }`. */
+function serials(value: unknown, quantity: string | null): string[] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || String(value.length) !== quantity) return null;
+  const numbers = value.map((unit: unknown) =>
+    object(unit) && isSerialNumber(unit['serial_number'])
+      ? unit['serial_number']
+      : null,
+  );
+  return numbers.every((number) => number !== null)
+    ? (numbers as string[])
+    : null;
+}
+
 function decodeShipmentLine(value: unknown, inventory: boolean) {
   if (!object(value) || !(inventory ? isId : isAnyId)(value['line_id']))
     return null;
@@ -59,15 +82,24 @@ function decodeShipmentLine(value: unknown, inventory: boolean) {
   const quantity = count(value['quantity'], true);
   const total = count(value['shipped_total'], true);
   const ordered = inventory ? count(value['ordered'], true) : null;
+  const serialNumbers = serials(value['serials'], quantity);
   if (
     !key ||
+    !serialNumbers ||
     quantity === null ||
     total === null ||
     +total < +quantity ||
     (inventory && (ordered === null || +ordered < +total))
   )
     return null;
-  return { lineId: value['line_id'], ...key, quantity, total, ordered };
+  return {
+    lineId: value['line_id'],
+    ...key,
+    quantity,
+    total,
+    ordered,
+    serialNumbers,
+  };
 }
 
 export type ShipmentLine = NonNullable<ReturnType<typeof decodeShipmentLine>>;
@@ -238,6 +270,8 @@ export function decodeOrderShipments(value: unknown, orderId: string) {
           shipped,
           ready,
           outstanding,
+          // Ship one serial number per unit (Master Data's article flag).
+          serialNumbered: line['serial_numbered'] === true,
         }
       : null;
   });
@@ -268,7 +302,11 @@ export type ShippingWrite =
   | { kind: 'ok'; value: Shipment }
   | {
       kind: 'denied' | 'missing' | 'conflict' | 'invalid' | 'unknown';
-    };
+    }
+  /** A serial number already shipped for the same article. */
+  | { kind: 'serialTaken'; serial: string }
+  /** Serial numbers do not match the articles (one per unit, or none). */
+  | { kind: 'serialRefused' };
 
 const shipmentsPath = (orderId: string) =>
   `/v1/inventory/sales-orders/${encodeURIComponent(orderId)}/shipments`;
@@ -304,7 +342,7 @@ export async function readOrderShipments(
 export async function shipOrder(
   orderId: string,
   commandId: string,
-  lines: { lineId: string; quantity: string }[],
+  lines: { lineId: string; quantity: string; serialNumbers?: string[] }[],
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<ShippingWrite> {
@@ -321,6 +359,9 @@ export async function shipOrder(
         lines: lines.map((line) => ({
           line_id: line.lineId,
           quantity: { value: line.quantity, unit: 'EA' },
+          ...(line.serialNumbers?.length
+            ? { serial_numbers: line.serialNumbers }
+            : {}),
         })),
       }),
       signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
@@ -330,9 +371,24 @@ export async function shipOrder(
     if (response.status === 401 || response.status === 403)
       return { kind: 'denied' };
     if (response.status === 404) return { kind: 'missing' };
-    if (response.status === 409) return { kind: 'conflict' };
-    if (response.status === 400 || response.status === 422)
-      return { kind: 'invalid' };
+    if (response.status === 409 || response.status === 422) {
+      // Inventory names serial number refusals in the problem detail.
+      const detail = await problemDetail(response);
+      const taken =
+        /^Serial number (.+) was already shipped for this article$/.exec(
+          detail,
+        );
+      if (response.status === 409 && taken)
+        return { kind: 'serialTaken', serial: taken[1] };
+      if (
+        response.status === 422 &&
+        (detail === 'Enter one serial number per unit' ||
+          detail === 'This article has no serial numbers')
+      )
+        return { kind: 'serialRefused' };
+      return { kind: response.status === 409 ? 'conflict' : 'invalid' };
+    }
+    if (response.status === 400) return { kind: 'invalid' };
     if (response.status !== 200 && response.status !== 201)
       return { kind: 'unknown' };
     const shipment = decodeShipment(
@@ -349,6 +405,17 @@ export async function shipOrder(
       : { kind: 'unknown' };
   } catch {
     return { kind: 'unknown' };
+  }
+}
+
+async function problemDetail(response: Response) {
+  try {
+    const body = await readBoundedJson(response, 16 * 1024);
+    return object(body) && typeof body['detail'] === 'string'
+      ? body['detail']
+      : '';
+  } catch {
+    return '';
   }
 }
 

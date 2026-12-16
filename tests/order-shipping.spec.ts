@@ -159,7 +159,7 @@ async function serve(
   page: Page,
   baseURL: string | undefined,
   grants: string[],
-  options: { fulfillment?: unknown } = {},
+  options: { fulfillment?: unknown; serialNumbered?: boolean } = {},
 ) {
   const state = {
     fulfillment: options.fulfillment,
@@ -204,7 +204,10 @@ async function serve(
       const shipments = `/v1/inventory/sales-orders/${orderId}/shipments`;
       if (method === 'GET' && path === shipments) {
         state.inventoryReads += 1;
-        return route.fulfill({ json: inventoryView(state.ready, ['1', '0']) });
+        const view = inventoryView(state.ready, ['1', '0']);
+        if (options.serialNumbered)
+          Object.assign(view.lines[0], { serial_numbered: true });
+        return route.fulfill({ json: view });
       }
       if (method === 'POST' && path === shipments) {
         state.posts.push(route.request().postDataJSON());
@@ -388,6 +391,103 @@ test('fixture: a refused shipment reads Inventory again and names the reason', a
   expect(state.posts[1]?.['command_id']).not.toBe(
     state.posts[0]?.['command_id'],
   );
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: a serial-numbered line asks one serial number per unit and shows them on the shipment', async ({
+  page,
+  baseURL,
+}) => {
+  const { state, unexpected } = await serve(page, baseURL, shipper, {
+    serialNumbered: true,
+  });
+  await visit(page, detail);
+  const section = page.getByRole('region', { name: /^Shipping/ });
+  await section.getByRole('button', { name: 'Ship…' }).click();
+  const panel = section.getByRole('group', {
+    name: 'Ship from reserved stock',
+  });
+  const serials = panel.getByRole('group', {
+    name: 'Serial numbers for Linear module (NM-1000 / A)',
+  });
+  await expect(serials.getByRole('textbox')).toHaveCount(2);
+  const quantity = panel.getByLabel('Quantity for Linear module (NM-1000 / A)');
+  await quantity.fill('1');
+  await expect(serials.getByRole('textbox')).toHaveCount(1);
+  await quantity.fill('2');
+  await serials.getByLabel('Unit 1').fill('M-1');
+  await serials.getByLabel('Unit 2').fill(' M-1 ');
+  await panel.getByRole('button', { name: 'Ship now (2 EA)' }).click();
+  await expect(panel).toContainText(
+    'Each serial number can be entered only once.',
+  );
+  expect(state.posts).toEqual([]);
+
+  await serials.getByLabel('Unit 2').fill('M-2');
+  state.answers.push((route) =>
+    route.fulfill({
+      status: 409,
+      contentType: 'application/problem+json',
+      json: {
+        status: 409,
+        detail: 'Serial number M-1 was already shipped for this article',
+      },
+    }),
+  );
+  await panel.getByRole('button', { name: 'Ship now (2 EA)' }).click();
+  await expect(panel).toContainText(
+    'Serial number M-1 already shipped for this article.',
+  );
+  // What was entered stays for correction.
+  await expect(serials.getByLabel('Unit 2')).toHaveValue('M-2');
+  expect(state.posts[0]?.['lines']).toEqual([
+    { line_id: lineIds[0], quantity: ea('2'), serial_numbers: ['M-1', 'M-2'] },
+  ]);
+
+  await serials.getByLabel('Unit 1').fill('M-3');
+  const recorded = {
+    shipment_id: '00000000-0000-4000-8000-000000000622',
+    delivery_note_number: 'DN-00000009',
+    shipped_at: '2026-12-16T09:00:00Z',
+    lines: [
+      {
+        ...shipmentLine(lineIds[0], 'NM-1000', '2', '3'),
+        serials: [{ serial_number: 'M-3' }, { serial_number: 'M-2' }],
+      },
+    ],
+  };
+  state.fulfillment = {
+    ...partly,
+    lines: [
+      { ...partly.lines[0], shipped: ea('3'), open: ea('1') },
+      partly.lines[1],
+    ],
+    shipments: [...partly.shipments, recorded],
+  };
+  state.answers.push((route) => {
+    const sent = route.request().postDataJSON() as { command_id: string };
+    return route.fulfill({
+      status: 201,
+      json: {
+        ...recorded,
+        shipment_id: sent.command_id,
+        sales_order_id: orderId,
+        lines: [{ ...recorded.lines[0], ordered: ea('4') }],
+      },
+    });
+  });
+  await panel.getByRole('button', { name: 'Ship now (2 EA)' }).click();
+  await expect(section).toContainText(
+    'Inventory recorded delivery note DN-00000009.',
+  );
+  expect(state.posts[1]?.['lines']).toEqual([
+    { line_id: lineIds[0], quantity: ea('2'), serial_numbers: ['M-3', 'M-2'] },
+  ]);
+  await expect(section).toContainText('S/N: M-3, M-2');
+  expect(
+    (await new AxeBuilder({ page }).include('erp-order-shipping').analyze())
+      .violations,
+  ).toEqual([]);
   expect(unexpected).toEqual([]);
 });
 

@@ -23,6 +23,7 @@ const permissions = [
   'master-data.partner.roles.assign',
   'inventory.stock-threshold.read',
   'inventory.reservation.read',
+  'inventory.shipment.write',
   'inventory.stock-correction.write',
   'inventory.warehouse.read',
   'inventory.warehouse-stock.read',
@@ -104,6 +105,8 @@ const commercialFacts = {
   'NM-PACKER': {
     kind: 'machine',
     sales_price: eurPerEach('48900'),
+    // Each packaging station ships with its own serial number (erp4us#687).
+    serial_numbered: true,
     updated_at: '2026-12-01T09:00:00Z',
   },
 };

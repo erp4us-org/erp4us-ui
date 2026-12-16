@@ -5,7 +5,8 @@ import { isDirectoryId } from './sales-api';
 // Article commercial facts (master-data-v1.yaml, erp4us#647): the Article
 // kind, its sales and purchase unit prices and the preferred supplier with
 // lead time, and the minimum stock below which Procurement proposes to
-// reorder (erp4us#717). Master Data owns them; the browser shows them and sends the
+// reorder (erp4us#717), and whether each unit ships with a serial number
+// (erp4us#687). Master Data owns them; the browser shows them and sends the
 // actor's complete replacement with the revision it reviewed.
 export const articleCommercialWrite = 'master-data.article-commercial.write';
 export const articleKinds = [
@@ -34,6 +35,8 @@ export type ArticleCommercial = {
   } | null;
   /** Whole pieces (EA); null when no minimum is kept. */
   minimumStock: string | null;
+  /** Each unit ships with its own serial number. */
+  serialNumbered: boolean;
   updatedAt: string | null;
   updatedBy: string | null;
 };
@@ -51,6 +54,7 @@ export type CommercialInput = {
   };
   /** null clears the minimum; an omitted one is kept by Master Data. */
   minimum_stock?: { value: string; unit: 'EA' } | null;
+  serial_numbered?: boolean;
 };
 export type CommercialResult =
   | { kind: 'saved'; article: Article; commercial: CommercialRead }
@@ -124,6 +128,8 @@ export function decodeCommercial(value: unknown): CommercialRead {
         !isSupplierArticleNumber(supplier.supplier_article_number)))
   )
     return 'invalid';
+  const serial = facts.serial_numbered;
+  if (serial !== undefined && typeof serial !== 'boolean') return 'invalid';
   const updatedAt =
     typeof facts.updated_at === 'string' &&
     !Number.isNaN(Date.parse(facts.updated_at))
@@ -142,6 +148,7 @@ export function decodeCommercial(value: unknown): CommercialRead {
         }
       : null,
     minimumStock: object(minimum) ? (minimum.value as string) : null,
+    serialNumbered: serial === true,
     updatedAt,
     updatedBy: isDirectoryId(facts.updated_by)
       ? facts.updated_by.toLowerCase()
