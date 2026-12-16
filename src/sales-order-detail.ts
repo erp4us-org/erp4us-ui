@@ -76,6 +76,7 @@ import {
   Section,
   StatusLabel,
 } from './ui';
+import { DocumentTitle } from './document-title';
 
 type ReadResult =
   | Awaited<ReturnType<typeof readSalesOrderDetail>>
@@ -1088,6 +1089,7 @@ export class SalesOrderDetail {
   });
 
   constructor() {
+    inject(DocumentTitle).record(() => this.orderReference() || undefined);
     effect((onCleanup) => {
       const access = this.access();
       this.retry();

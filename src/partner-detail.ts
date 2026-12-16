@@ -57,6 +57,7 @@ import { TaskNavigator, type WorkTask } from './task-navigator';
 import { Feedback, PageHeading, StatusLabel, type Crumb } from './ui';
 import { mailAddress } from './mail-api';
 import { PartnerMail } from './partner-mail';
+import { DocumentTitle } from './document-title';
 
 const roles: readonly PartnerRole[] = ['customer', 'supplier'];
 
@@ -764,6 +765,7 @@ export class PartnerDetail {
   });
 
   constructor() {
+    inject(DocumentTitle).record(() => this.partner()?.name);
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
     effect((onCleanup) => {
       const request = this.request();

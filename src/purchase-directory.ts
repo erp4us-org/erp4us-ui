@@ -43,6 +43,7 @@ import {
 } from './ui';
 import { OrderPurchaseList } from './order-purchase-list';
 import { orderPurchasingGrants } from './order-purchasing-api';
+import { DocumentTitle } from './document-title';
 
 type DirectoryResult = Awaited<ReturnType<typeof readPurchaseDirectory>>;
 type DirectoryOrder = Extract<
@@ -313,6 +314,12 @@ export class PurchaseDirectory {
   });
 
   constructor() {
+    inject(DocumentTitle).record(() => {
+      const order = this.order();
+      return order
+        ? (order.number ?? this.t()('purchaseDirectoryUnnumbered'))
+        : undefined;
+    });
     inject(PageSearch).register(this.pageSearchContext);
     effect(() => {
       this.access();

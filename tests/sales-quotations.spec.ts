@@ -391,6 +391,8 @@ test('Quotation directory lists owner states, searches loaded rows and opens rec
   const main = page.getByRole('main');
   const table = main.getByRole('table', { name: 'Sales quotations' });
   await expect(table.getByRole('row')).toHaveCount(5);
+  // The browser tab names the page, and on a record the record first.
+  await expect(page).toHaveTitle('Quotations · erp4us');
   await expect(table.getByRole('row', { name: /SQ-00000003/ })).toContainText(
     'Expired',
   );
@@ -422,6 +424,7 @@ test('Quotation directory lists owner states, searches loaded rows and opens rec
 
   // A quotation number elsewhere opens the directory filtered by it.
   await visit(page, `/sales/orders?${scope}`);
+  await expect(page).toHaveTitle('Orders · erp4us');
   await enterWorkspaceGoal(page, 'SQ-00000001');
   await expect(page).toHaveURL(/\/sales\/quotations\?.*q=SQ-00000001/);
   await expect(table.getByRole('row')).toHaveCount(2);
@@ -432,6 +435,7 @@ test('Quotation directory lists owner states, searches loaded rows and opens rec
   await expect(
     page.getByRole('heading', { name: 'SQ-00000001', level: 1 }),
   ).toBeVisible();
+  await expect(page).toHaveTitle('SQ-00000001 · Quotations · erp4us');
   // Partner readers open the customer as its partner record in this scope.
   await expect(
     page.getByRole('main').getByRole('link', { name: customer.name }),

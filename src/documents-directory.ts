@@ -40,6 +40,7 @@ import {
   recordScopeStatus,
 } from './record-links';
 import { Feedback, ListPanel, PageHeading, type Crumb } from './ui';
+import { DocumentTitle } from './document-title';
 
 type Result =
   | { kind: 'loading' }
@@ -187,6 +188,7 @@ export class DocumentsDirectory {
   private controller?: AbortController;
 
   constructor() {
+    inject(DocumentTitle).record(() => this.title());
     // The header lends its search to this list only where the list is
     // readable; a denied or signed-out page keeps the global search.
     inject(PageSearch).register({
