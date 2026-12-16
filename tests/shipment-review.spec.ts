@@ -465,8 +465,9 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
     const before = reads.length;
     // A reload in a signed-in tab would first try a silent provider sign-in.
     await forgetWorkspaceSignIn(page);
-    await page.goto(`${origin}${denied}`);
-    await openWorkspaceAccess(page);
+    // The previous tab may still be finishing a provider sign-in.
+    await page.goto(`${origin}${denied}`, { waitUntil: 'commit' });
+    await openWorkspaceAccess(page, { returning: true });
     await signIn();
     await expect(page).toHaveURL(`${origin}${denied}`);
     await expect(
@@ -478,7 +479,8 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
 
   fixture.executionPreview = false;
   const beforeDisabled = reads.length;
-  await page.goto(`${origin}${bookmark}`);
+  // The signed-in tab may start a silent provider sign-in right after load.
+  await page.goto(`${origin}${bookmark}`, { waitUntil: 'commit' });
   await expect(
     page.getByText(/requires the opt-in execution profile/),
   ).toBeVisible();

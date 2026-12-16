@@ -110,11 +110,13 @@ print(json.dumps({
   await table.getByRole('link', { name: source.sku }).press('Enter');
   const detail = `/products/${source.id}?${scopeQuery}`;
   await expect(page).toHaveURL(detail);
-  const openManagement = () =>
-    main
+  const openManagement = async () => {
+    await openArticleTab(page, 'Management and images');
+    await main
       .locator('summary')
       .getByText('Article management and image', { exact: true })
       .press('Enter');
+  };
   await openManagement();
   const policy = main.getByRole('region', {
     name: 'Lifecycle and company policy',
@@ -262,10 +264,8 @@ print(json.dumps({
   await replacements
     .getByRole('button', { name: 'Add replacement' })
     .press('Enter');
-  await replacements.getByLabel('Exact replacement SKU').fill(target.sku);
-  await replacements
-    .getByRole('button', { name: 'Find replacement article' })
-    .press('Enter');
+  // The replacement is found by its article no. in the central search.
+  await searchThisPage(page, target.sku);
   await replacements
     .getByLabel('Reason')
     .fill('Compatible synthetic replacement');
@@ -392,4 +392,8 @@ import {
   selectCompanyScope,
   selectNovaMotion,
 } from './support/workspace-preferences';
-import { openWorkspaceSearch } from './support/workspace-search';
+import {
+  openArticleTab,
+  openWorkspaceSearch,
+  searchThisPage,
+} from './support/workspace-search';

@@ -4,6 +4,7 @@ import policyFixture from './fixtures/supplier-quote-policy-versioned.json';
 import { connectStockReader } from './support/stock-threshold-signin';
 import { openWorkspaceSearch } from './support/workspace-preferences';
 import {
+  fillSupplierQuote,
   fillSupplierQuoteTerms,
   halfUpPreviewButton,
   halfUpReviewRegion,
@@ -65,6 +66,8 @@ test('pinned owners: explicitly save, retry and reopen each policy across pack r
     'Requires the isolated Backend #373 supplier quote rehearsal.',
   );
   test.setTimeout(185_000);
+  // A response that never comes fails at its own wait, not at the test end.
+  page.setDefaultTimeout(30_000);
   const {
     buyer,
     writer,
@@ -287,9 +290,7 @@ master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
   await selectNovaMotion(scope);
   await openWorkspaceSearch(page);
   await page.getByRole('link', { name: quoteTitle }).click();
-  await page.getByLabel('Article ID', { exact: true }).fill(article.id);
-  await page.getByLabel('Supplier ID', { exact: true }).fill(supplier.id);
-  await fillSupplierQuoteTerms(page, terms);
+  await fillSupplierQuote(page, terms);
   const writerHeaders = {
     Authorization: `Bearer ${writer}`,
     'X-Erp4us-Tenant': tenant,

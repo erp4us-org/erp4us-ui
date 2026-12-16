@@ -165,7 +165,7 @@ test('real API: record ten bars and caps, recover and post seven blanks, then st
   expect(posted.status()).toBe(200);
   const saved = (await posted.json()) as unknown;
   await page
-    .getByRole('main')
+    .getByRole('navigation', { name: 'Breadcrumbs' })
     .getByRole('link', { name: 'Stockable production runs' })
     .click();
   await page

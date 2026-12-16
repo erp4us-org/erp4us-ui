@@ -4,6 +4,7 @@ import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
+import { searchPage } from './support/workspace-search';
 
 test('real API: a scoped steward publishes two motor class revisions and the historical article keeps revision 1', async ({
   page,
@@ -99,13 +100,11 @@ print(json.dumps({
     await expect(page).toHaveURL(target);
   };
   const addDefinition = async ({ id, term }: { id: string; term: string }) => {
-    // The catalog has its own "Exact term" field while the editor loads.
+    // The composer takes its definition term from the central search.
     const search = page.getByRole('region', {
       name: 'Find reusable definitions',
     });
-    const input = search.getByLabel('Exact term');
-    await input.fill(term);
-    await expect(input).toHaveValue(term);
+    await expect(search).toBeVisible();
     const [lookup] = await Promise.all([
       page.waitForResponse(
         (response) =>
@@ -114,7 +113,7 @@ print(json.dumps({
             '/v1/classification/attributes/resolve',
         { timeout: 10_000 },
       ),
-      input.press('Enter'),
+      searchPage(page, term),
     ]);
     expect(lookup.status(), 'Master Data definition lookup status').toBe(200);
     const query = new URL(lookup.url()).searchParams;

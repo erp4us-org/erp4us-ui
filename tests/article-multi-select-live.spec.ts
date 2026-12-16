@@ -5,6 +5,7 @@ import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
+import { openArticleTab, searchPage } from './support/workspace-search';
 
 const optIn = { 'X-Erp4us-Classification-Multi-Select': 'true' };
 const classes = '/products/classifications';
@@ -166,9 +167,8 @@ print(json.dumps({
     [name, attributeId],
     [sampleName, sample],
   ]) {
-    const lookup = search.getByLabel('Exact term');
-    await lookup.fill(term ?? '');
-    await lookup.press('Enter');
+    await expect(search).toBeVisible();
+    await searchPage(page, term ?? '');
     await search
       .getByRole('button', {
         name: `Add definition: ${term} (${id})`,
@@ -221,6 +221,7 @@ print(json.dumps({
   });
   const writer = await context.newPage();
   await signIn(writer, detail, assigner);
+  await openArticleTab(writer, 'Classification');
   await writer
     .getByRole('button', { name: 'Edit nominal assignment' })
     .press('Enter');
@@ -274,7 +275,10 @@ print(json.dumps({
   const exact = writer.getByRole('link', {
     name: 'Open exact assignment revision',
   });
-  await expect(exact).toHaveAttribute('href', `${detail}&assignment=1`);
+  await expect(exact).toHaveAttribute(
+    'href',
+    `${detail}&assignment=1#classification`,
+  );
   await exact.press('Enter');
   await expect(
     writer.getByRole('definition').filter({ hasText: /^oiled, sanded$/ }),
@@ -309,7 +313,7 @@ print(json.dumps({
     name: 'Find articles by classification',
   });
   const find = catalog.getByRole('button', {
-    name: 'Find articles',
+    name: 'Apply filters',
     exact: true,
   });
   await catalog.getByLabel('Attribute filter').selectOption(attributeId ?? '');

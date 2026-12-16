@@ -58,6 +58,17 @@ export async function searchPage(page: Page, text: string) {
   await expect(workspaceSearchDialog(page)).not.toBeVisible();
 }
 
+// Picks the page's own "Search for …" option: with live catalog results,
+// Enter may open a result or the extended search instead.
+export async function searchThisPage(page: Page, text: string) {
+  const goal = await openWorkspaceSearch(page);
+  await goal.fill(text);
+  await workspaceSearchDialog(page)
+    .getByRole('option', { name: new RegExp(`^Search for “${text}”`) })
+    .click();
+  await expect(workspaceSearchDialog(page)).not.toBeVisible();
+}
+
 // Opens the page filters inside the central search dialog.
 export async function openPageFilters(page: Page) {
   await openWorkspaceSearch(page);
@@ -81,4 +92,19 @@ export async function openArticleTab(page: Page, name: string | RegExp) {
     .getByRole('link', { name, exact: typeof name === 'string' });
   await tab.click();
   await expect(tab).toHaveAttribute('aria-current', 'location');
+}
+
+// Sales orders are found through the central search; the page filters pick
+// the field the search text means.
+export async function findSalesOrders(
+  page: Page,
+  field: 'order_number' | 'customer_code' | 'sku',
+  text: string,
+) {
+  const goal = await openWorkspaceSearch(page);
+  await workspaceSearchDialog(page)
+    .locator('#sales-search-field')
+    .selectOption(field);
+  await goal.fill(text);
+  await goal.press('Enter');
 }
