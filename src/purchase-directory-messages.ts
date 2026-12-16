@@ -11,7 +11,7 @@ export const purchaseDirectoryEn = {
   purchaseDirectorySupplier: 'Supplier code or ID',
   purchaseDirectoryApply: 'Find orders',
   purchaseDirectoryInvalid:
-    'Enter an exact PO number or order ID, supplier code or ID, and/or SKU.',
+    'Enter an exact PO number or order ID, supplier code or ID, and/or article no.',
   purchaseDirectoryRejected:
     'Procurement rejected the search. Check the exact references or clear the filters.',
   purchaseDirectoryApplied: 'Applied filters',
@@ -50,7 +50,7 @@ export const purchaseDirectoryDe: typeof purchaseDirectoryEn = {
   purchaseDirectorySupplier: 'Lieferantencode oder ID',
   purchaseDirectoryApply: 'Bestellungen finden',
   purchaseDirectoryInvalid:
-    'Eine exakte PO-Nummer oder Bestell-ID, einen Lieferantencode oder eine Lieferanten-ID und/oder eine SKU eingeben.',
+    'Eine exakte PO-Nummer oder Bestell-ID, einen Lieferantencode oder eine Lieferanten-ID und/oder eine Artikelnummer eingeben.',
   purchaseDirectoryRejected:
     'Der Einkauf hat die Suche abgelehnt. Exakte Referenzen prüfen oder die Filter löschen.',
   purchaseDirectoryApplied: 'Angewendete Filter',

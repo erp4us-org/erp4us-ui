@@ -13,9 +13,10 @@ export function exactArticleName(value: string): ArticleQuery | null {
 }
 
 export function parseArticleContinuation(input: string): string | null {
-  const match = /^(?:Only SKU|Nur SKU) ([A-Za-z0-9-]{1,32})$/i.exec(
-    input.trim(),
-  );
+  const match =
+    /^(?:Only article no\.|Nur Artikelnummer|Only SKU|Nur SKU) ([A-Za-z0-9-]{1,32})$/i.exec(
+      input.trim(),
+    );
   return match?.[1].toUpperCase() ?? null;
 }
 

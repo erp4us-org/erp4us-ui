@@ -158,7 +158,7 @@ export const orderPurchasingEn = {
   stockOrderRemoveLine: 'Remove line',
   stockOrderCreate: 'Create draft',
   stockOrderInvalid:
-    'Choose a supplier and enter each line: an SKU or a description, whole pieces and a price of up to 3 decimals.',
+    'Choose a supplier and enter each line: an article no. or a description, whole pieces and a price of up to 3 decimals.',
   stockOrderRefused:
     'Procurement refused the draft: an unknown article, a missing purchase price, more than one currency or a partner that is not a supplier.',
   stockOrderDenied: 'Your role cannot draft purchase orders.',
@@ -328,7 +328,7 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     stockOrderRemoveLine: 'Position entfernen',
     stockOrderCreate: 'Entwurf anlegen',
     stockOrderInvalid:
-      'Wählen Sie einen Lieferanten und füllen Sie jede Position aus: eine SKU oder eine Beschreibung, ganze Stück und einen Preis mit höchstens 3 Nachkommastellen.',
+      'Wählen Sie einen Lieferanten und füllen Sie jede Position aus: eine Artikelnummer oder eine Beschreibung, ganze Stück und einen Preis mit höchstens 3 Nachkommastellen.',
     stockOrderRefused:
       'Der Einkauf hat den Entwurf abgelehnt: unbekannter Artikel, fehlender Einkaufspreis, mehr als eine Währung oder ein Partner, der kein Lieferant ist.',
     stockOrderDenied: 'Ihre Rolle darf keine Bestellungen entwerfen.',

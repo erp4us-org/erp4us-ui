@@ -64,7 +64,7 @@ export async function fillKeycloakLogin(
 
 export async function checkNovaMotionCalculation(page: Page) {
   await page.getByRole('link', { name: 'Manufacturing' }).click();
-  const product = page.getByLabel('Product and revision');
+  const product = page.getByLabel('Article and revision');
   const released = product.getByRole('option', {
     name: /^NM-1000 · .+ \(A\)$/,
   });

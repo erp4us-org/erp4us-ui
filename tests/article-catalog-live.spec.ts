@@ -50,7 +50,7 @@ print(json.dumps({
   await selectNovaMotion(scope);
   await openProductsPage(page);
   const main = page.getByRole('main');
-  await main.getByRole('link', { name: 'Register product' }).click();
+  await main.getByRole('link', { name: 'Register article' }).click();
   const suffix = `7${randomUUID().slice(0, 7).toUpperCase()}`;
   const sku = `UI-${suffix}`;
   const motorQuery = `Motor ${suffix}`;
@@ -62,7 +62,7 @@ print(json.dumps({
   };
   await main.getByLabel('Article no.', { exact: true }).fill(sku);
   await main.getByLabel('Name', { exact: true }).fill(name);
-  await main.getByRole('button', { name: 'Save product' }).click();
+  await main.getByRole('button', { name: 'Save article' }).click();
   await expect(main.getByRole('heading', { name })).toBeVisible();
   const detail = page.url();
   const comparisonCount = 140;
@@ -215,7 +215,7 @@ print(json.dumps({
       new URL(response.url()).pathname.endsWith('/rename') &&
       response.request().method() === 'POST',
   );
-  await main.getByRole('button', { name: 'Save product' }).click();
+  await main.getByRole('button', { name: 'Save article' }).click();
   expect((await rename).status(), 'Master Data rename response').toBe(200);
   await expect(
     main.getByText('Article name saved and read back.'),

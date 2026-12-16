@@ -508,10 +508,10 @@ test('unmapped supplier items are bound to checked articles only on explicit req
   });
   const items = panel.getByRole('table', { name: 'Unmapped supplier items' });
   await expect(items.getByRole('row')).toHaveCount(2);
-  const sku = panel.getByLabel('Article SKU M-50');
+  const sku = panel.getByLabel('Article no. M-50');
   await sku.fill('NOPE');
   await panel.getByRole('button', { name: 'Check articles' }).click();
-  await expect(items).toContainText('No article with this SKU');
+  await expect(items).toContainText('No article with this article no.');
   await expect(
     panel.getByRole('button', { name: /Record bindings/ }),
   ).toHaveCount(0);

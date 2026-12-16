@@ -263,7 +263,7 @@ print(json.dumps({
   await expect(result(article.sku)).toHaveAttribute('href', detail);
   await expect(catalog.getByRole('link')).toHaveCount(1);
 
-  await catalog.getByLabel('Search by SKU or name').fill('Nominal scr');
+  await catalog.getByLabel('Search by article no. or name').fill('Nominal scr');
   await catalog.getByLabel('Sort by').selectOption({ label: 'Name' });
   await row(2).getByLabel('Match a range (inclusive)').check();
   await row(2).getByLabel('Minimum').fill('9007199254740993.000001');

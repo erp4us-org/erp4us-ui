@@ -56,6 +56,14 @@ export class DeliveryReliability {
   readonly match = input.required<MatchedConfirmation>();
   readonly mode = input.required<DeliveryReliabilityMode>();
   readonly t = this.preferences.t;
+
+  // Procurement records only the actor ID; the session names only the
+  // current actor.
+  recordedBy(id: string) {
+    return id.toLowerCase() === this.api.actorId()?.toLowerCase()
+      ? this.t()('recordedByYou')
+      : this.t()('recordedByOther');
+  }
   readonly busy = computed(() => this.state()?.kind === 'busy');
   readonly notice = computed(() => {
     const state = this.state();

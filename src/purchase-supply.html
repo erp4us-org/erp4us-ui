@@ -119,7 +119,7 @@
                 <dt>{{ t()('supplierConfirmationTermsRevision') }}</dt>
                 <dd>{{ request.terms_revision }}</dd>
                 <dt>{{ t()('supplierConfirmationRequestActor') }}</dt>
-                <dd>{{ request.actor_id }}</dd>
+                <dd>{{ recordedBy(request.actor_id) }}</dd>
               }
             </dl>
             @if (

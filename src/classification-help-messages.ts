@@ -9,7 +9,7 @@ export const classificationHelpEn = {
   classificationFilterHelp:
     'To find articles, open a published class revision and use Find articles by classification. Leave the filter empty to find current assignments to that revision, or enter up to four exact values. An article must match every filter. Searching does not change any records.',
   classificationAssignmentHelp:
-    'Open the article by SKU or name to see its saved classification. To edit, choose a published class revision and enter the article’s specification. Review shows the full set of values. Apply saves it as a new assignment revision. When correcting an assignment, keep the same class and use the same or a newer published revision.',
+    'Open the article by article no. or name to see its saved classification. To edit, choose a published class revision and enter the article’s specification. Review shows the full set of values. Apply saves it as a new assignment revision. When correcting an assignment, keep the same class and use the same or a newer published revision.',
   classificationAttributeTerm: 'Reusable attribute definition',
   classificationAttributeMeaning:
     'A reusable attribute definition names one property and describes what values it accepts. It contains no values for individual articles.',
@@ -57,7 +57,7 @@ export const classificationHelpDe: typeof classificationHelpEn = {
   classificationFilterHelp:
     'Öffnen Sie eine veröffentlichte Klassenrevision und wählen Sie Artikel nach Klassifikation finden. Lassen Sie den Filter leer, um aktuelle Zuordnungen zu dieser Revision zu finden. Alternativ geben Sie bis zu vier exakte Werte ein. Ein Artikel muss alle Filter erfüllen. Die Suche ändert keine Datensätze.',
   classificationAssignmentHelp:
-    'Öffnen Sie den Artikel über die SKU oder den Namen, um seine gespeicherte Klassifikation zu sehen. Wählen Sie zum Bearbeiten eine veröffentlichte Klassenrevision und geben Sie die Nennwerte des Artikels ein. Die Prüfung zeigt alle Werte. Beim Übernehmen werden sie als neue Zuordnungsrevision gespeichert. Verwenden Sie bei einer Korrektur dieselbe Klasse in derselben oder einer neueren veröffentlichten Revision.',
+    'Öffnen Sie den Artikel über die Artikelnummer oder den Namen, um seine gespeicherte Klassifikation zu sehen. Wählen Sie zum Bearbeiten eine veröffentlichte Klassenrevision und geben Sie die Nennwerte des Artikels ein. Die Prüfung zeigt alle Werte. Beim Übernehmen werden sie als neue Zuordnungsrevision gespeichert. Verwenden Sie bei einer Korrektur dieselbe Klasse in derselben oder einer neueren veröffentlichten Revision.',
   classificationAttributeTerm: 'Wiederverwendbare Attributdefinition',
   classificationAttributeMeaning:
     'Eine wiederverwendbare Attributdefinition benennt ein Merkmal und legt seine erlaubten Werte fest. Sie enthält keine Werte für einzelne Artikel.',

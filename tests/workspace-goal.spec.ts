@@ -337,7 +337,7 @@ test('fixture: the model-off Workspace shows owner-ranked typo and prefix result
   await openWorkspace(page, true);
   const en = await openWorkspaceSearch(page);
   const notice = page.locator('#workspace-goal-notice');
-  await expect(en).toHaveAccessibleDescription(/Try a partial SKU/);
+  await expect(en).toHaveAccessibleDescription(/Try part of an article no\./);
   await en.fill('  Motro 48V  ');
   await en.press('Enter');
   await expect(notice).toHaveText('Matching articles');
@@ -453,7 +453,7 @@ test('fixture: literal article search distinguishes incomplete, empty, rejected 
     {
       text: 'One two three four five six seven eight nine',
       status: 422,
-      message: 'Enter an article SKU or name',
+      message: 'Enter an article no. or name',
       links: 0,
     },
     {
@@ -677,7 +677,9 @@ test('fixture: the mobile global input opens the scoped article read and clears 
     page.viewportSize()?.width,
   );
   const input = await openWorkspaceSearch(page);
-  await expect(input).toHaveAccessibleDescription(/Search by SKU or name/);
+  await expect(input).toHaveAccessibleDescription(
+    /Search by article no\. or name/,
+  );
   await expect(
     page.getByRole('option', { name: /Explain material shortages/ }),
   ).toHaveCount(0);
@@ -739,7 +741,7 @@ test('fixture: incomplete article goals ask for missing details in the same fiel
   await input.fill('Find article with SKU');
   await input.press('Enter');
   await expect(input).toHaveValue('Find article with SKU');
-  await expect(input).toHaveAccessibleDescription(/Add the exact article SKU/);
+  await expect(input).toHaveAccessibleDescription(/Add the exact article no\./);
   await expect(input).toBeFocused();
   await input.fill('Find article with SKU and update it');
   await input.press('Enter');

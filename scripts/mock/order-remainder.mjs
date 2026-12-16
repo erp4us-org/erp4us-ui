@@ -28,7 +28,8 @@ const line = (lineId, article, quantity, price) => ({
   net: eur((Number(price) * Number(quantity)).toFixed(2)),
 });
 
-export function createRemainderScenario(actor) {
+// Sales records the actor's name from the token with the step (erp4us#699).
+export function createRemainderScenario(actor, actorName) {
   const order = {
     id: orderId,
     customer,
@@ -127,6 +128,7 @@ export function createRemainderScenario(actor) {
         reason,
         reduced_at: new Date().toISOString(),
         reduced_by: actor,
+        ...(actorName ? { reduced_by_name: actorName } : {}),
         revision: order.revision,
         lines: reduced.map(({ item, to }) => ({
           line_id: item.id,

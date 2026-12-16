@@ -9,7 +9,7 @@ export const measuredEn = {
   measuredLoading: 'Reading the definition…',
   measuredInvalid:
     'Search for the good output and its revision, for example NM-GRANULATE R1.',
-  measuredMissing: 'No released definition with this SKU and revision.',
+  measuredMissing: 'No released definition with this article no. and revision.',
   measuredDenied: 'Manufacturing denied the measured definition.',
   measuredUnverified:
     'The response does not match the request and is not shown.',
@@ -108,17 +108,18 @@ export const measuredEn = {
   measuredBalanceUnavailable: 'Not readable',
   measuredRelease: 'Release a new definition',
   measuredReleaseIntro:
-    'Release this SKU and revision as a measured definition. List each direct input and the residues that may be stocked. The released definition cannot be changed; use a new revision for changes.',
+    'Release this article no. and revision as a measured definition. List each direct input and the residues that may be stocked. The released definition cannot be changed; use a new revision for changes.',
   measuredReleaseInputs: 'Direct inputs',
-  measuredReleaseInputSku: 'Input SKU',
+  measuredReleaseInputSku: 'Input article no.',
   measuredReleaseInputRevision: 'Input revision (empty for unversioned)',
   measuredReleaseAddInput: 'Add input',
   measuredReleaseRemoveInput: 'Remove input',
-  measuredReleaseResidues: 'Stockable residue SKUs (comma-separated, optional)',
+  measuredReleaseResidues:
+    'Stockable residue article nos. (comma-separated, optional)',
   measuredReleaseSubmit: 'Release definition',
   measuredReleasing: 'Releasing the definition…',
   measuredReleaseInvalid:
-    'Enter uppercase SKUs, valid revisions and each SKU only once, including the good output.',
+    'Enter uppercase article nos., valid revisions and each article no. only once, including the good output.',
   measuredReleaseConflict:
     'This revision is already released with different contents or by another person.',
   measuredReleaseRejected:
@@ -139,7 +140,8 @@ export const measuredDe: Record<keyof typeof measuredEn, string> = {
   measuredLoading: 'Definition wird gelesen…',
   measuredInvalid:
     'Suchen Sie nach Gutteil und Revision, zum Beispiel NM-GRANULATE R1.',
-  measuredMissing: 'Keine freigegebene Definition mit dieser SKU und Revision.',
+  measuredMissing:
+    'Keine freigegebene Definition mit dieser Artikelnummer und Revision.',
   measuredDenied: 'Die Fertigung hat die gemessene Definition verweigert.',
   measuredUnverified:
     'Die Antwort passt nicht zur Anfrage und wird nicht angezeigt.',
@@ -242,19 +244,19 @@ export const measuredDe: Record<keyof typeof measuredEn, string> = {
   measuredBalanceUnavailable: 'Nicht lesbar',
   measuredRelease: 'Neue Definition freigeben',
   measuredReleaseIntro:
-    'Geben Sie diese SKU und Revision als gemessene Definition frei. Erfassen Sie jeden direkten Einsatz und die lagerfähigen Reste. Die freigegebene Definition ist unveränderlich; für Änderungen nutzen Sie eine neue Revision.',
+    'Geben Sie diese Artikelnummer und Revision als gemessene Definition frei. Erfassen Sie jeden direkten Einsatz und die lagerfähigen Reste. Die freigegebene Definition ist unveränderlich; für Änderungen nutzen Sie eine neue Revision.',
   measuredReleaseInputs: 'Direkte Einsätze',
-  measuredReleaseInputSku: 'SKU des Einsatzes',
+  measuredReleaseInputSku: 'Artikelnummer des Einsatzes',
   measuredReleaseInputRevision:
     'Revision des Einsatzes (leer für ohne Revision)',
   measuredReleaseAddInput: 'Einsatz hinzufügen',
   measuredReleaseRemoveInput: 'Einsatz entfernen',
   measuredReleaseResidues:
-    'SKUs lagerfähiger Reste (durch Komma getrennt, optional)',
+    'Artikelnummern lagerfähiger Reste (durch Komma getrennt, optional)',
   measuredReleaseSubmit: 'Definition freigeben',
   measuredReleasing: 'Definition wird freigegeben…',
   measuredReleaseInvalid:
-    'Geben Sie SKUs in Großbuchstaben, gültige Revisionen und jede SKU nur einmal ein, auch die des Gutteils.',
+    'Geben Sie Artikelnummern in Großbuchstaben, gültige Revisionen und jede Artikelnummer nur einmal ein, auch die des Gutteils.',
   measuredReleaseConflict:
     'Diese Revision ist bereits mit anderem Inhalt oder von einer anderen Person freigegeben.',
   measuredReleaseRejected:

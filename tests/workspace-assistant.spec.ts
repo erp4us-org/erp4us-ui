@@ -572,7 +572,7 @@ test('fixture: a prepared quotation is saved only after Confirm and links the ne
   });
   await expect(proposal).toContainText('Synthetic Handling (CUS-SYN)');
   await expect(proposal).toContainText(
-    'SKU: FIX-DRIVE · Article: Synthetic drive · Quantity: 2 EA · Unit price: EUR 1200.00 · Net: EUR 2400.00',
+    'Article no.: FIX-DRIVE · Article: Synthetic drive · Quantity: 2 EA · Unit price: EUR 1200.00 · Net: EUR 2400.00',
   );
   await expect(proposal).toContainText('Total: EUR 2400.00');
   await expect(proposal).toContainText('Nothing is saved until you confirm.');
@@ -1107,7 +1107,7 @@ test('fixture: a proposed order delivery date shows its lines and is decided wit
   });
   await expect(proposal).toContainText('expected 2027-01-12');
   await expect(proposal).toContainText(
-    'SKU: NM-1000 · Article: Linear module · Quantity: 3 EA · Delivery date: 2027-01-12',
+    'Article no.: NM-1000 · Article: Linear module · Quantity: 3 EA · Delivery date: 2027-01-12',
   );
   await expect(
     proposal.getByRole('button', { name: 'Set delivery date' }),

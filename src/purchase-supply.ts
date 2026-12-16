@@ -107,6 +107,14 @@ export class PurchaseSupply {
   readonly sku = input.required<string>();
   readonly nettedAt = input.required<string>();
   readonly t = this.prefs.t;
+
+  // Procurement records only the actor ID; the session names only the
+  // current actor.
+  recordedBy(id: string) {
+    return id.toLowerCase() === this.api.actorId()?.toLowerCase()
+      ? this.t()('recordedByYou')
+      : this.t()('recordedByOther');
+  }
   readonly confirmationRoute = supplierConfirmationRoute;
   readonly lineNotices = lineNotices;
   private readonly dateReads = signal(new Map<string, LineDates>());

@@ -8,7 +8,7 @@ export const bomExplorerEn = {
   materialNeeds: 'Material needs',
   bomFindGoal: 'Find BOMs',
   bomSearchApplied: 'BOM search',
-  bomSearchLabel: 'SKU, name or revision',
+  bomSearchLabel: 'Article no., name or revision',
   bomOwnerUnavailable: 'Manufacturing could not provide BOM Explorer evidence.',
   bomNoRevisions: 'No BOM revisions match these criteria.',
   bomStatusFilter: 'Revision status',
@@ -102,7 +102,7 @@ export const bomExplorerDe: typeof bomExplorerEn = {
   materialNeeds: 'Materialbedarf',
   bomFindGoal: 'Stücklisten finden',
   bomSearchApplied: 'Stücklistensuche',
-  bomSearchLabel: 'SKU, Name oder Revision',
+  bomSearchLabel: 'Artikelnummer, Name oder Revision',
   bomOwnerUnavailable:
     'Die Fertigung konnte keine Stücklistendaten bereitstellen.',
   bomNoRevisions: 'Keine Stücklistenrevision entspricht diesen Kriterien.',

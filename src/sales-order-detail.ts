@@ -833,9 +833,11 @@ export class SalesOrderDetail {
         done: last
           ? {
               at: last.reducedAt,
-              ...(actor && last.reducedBy === actor
-                ? { by: this.t()('remainderYou') }
-                : {}),
+              ...(last.reducedByName
+                ? { by: last.reducedByName }
+                : actor && last.reducedBy === actor
+                  ? { by: this.t()('remainderYou') }
+                  : {}),
             }
           : null,
       },

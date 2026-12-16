@@ -519,11 +519,16 @@ for (const locale of ['en', 'de'] as const) {
     await page.keyboard.press('Tab');
     await expect(provenance).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(section).toContainText(requested.actor_id);
+    // Recorded actors read as people, never as raw IDs.
+    await expect(section).not.toContainText(requested.actor_id);
+    await expect(
+      section.getByText(
+        locale === 'en' ? 'Another user' : 'einer anderen Person',
+        { exact: true },
+      ),
+    ).toHaveCount(3);
     for (const commitment of [original, latest]) {
-      await expect(
-        section.getByText(commitment.actor_id, { exact: true }),
-      ).toBeVisible();
+      await expect(section).not.toContainText(commitment.actor_id);
       await expect(
         section.getByText(commitment.command_id, { exact: true }),
       ).toBeVisible();

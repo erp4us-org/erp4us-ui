@@ -1,6 +1,7 @@
 import { ownerRead, ownerRequest, ownerWrite } from './owner-client';
 import { readBoundedJson } from './bounded-json';
 import { readOwnerPdf } from './owner-pdf';
+import { actorName } from './actor-name';
 import { decodeCommercial } from './article-commercial-api';
 import {
   isDirectoryId,
@@ -75,6 +76,7 @@ export type Quotation = {
     number: string;
     issuedAt: string;
     issuedBy: string;
+    issuedByName: string | null;
     validUntil: string;
     revision: number;
   } | null;
@@ -82,12 +84,14 @@ export type Quotation = {
     outcome: 'accepted' | 'declined';
     decidedAt: string;
     recordedBy: string;
+    recordedByName: string | null;
     revision: number;
   } | null;
   conversion: {
     orderId: string;
     convertedAt: string;
     convertedBy: string;
+    convertedByName: string | null;
   } | null;
 };
 
@@ -376,6 +380,7 @@ export function decodeQuotation(value: unknown): Quotation | null {
       outcome: decision.outcome,
       decidedAt: decision.decided_at,
       recordedBy: decision.recorded_by,
+      recordedByName: actorName(decision.recorded_by_name),
       revision: decision.revision,
     };
   }
@@ -398,6 +403,7 @@ export function decodeQuotation(value: unknown): Quotation | null {
       orderId: conversion.order_id.toLowerCase(),
       convertedAt: conversion.converted_at,
       convertedBy: conversion.converted_by,
+      convertedByName: actorName(conversion.converted_by_name),
     };
   }
   return {
@@ -412,6 +418,7 @@ export function decodeQuotation(value: unknown): Quotation | null {
           number: value.quotation_number as string,
           issuedAt: value.issued_at as string,
           issuedBy: value.issued_by as string,
+          issuedByName: actorName(value.issued_by_name),
           validUntil: value.valid_until as string,
           revision: value.issued_revision as number,
         }

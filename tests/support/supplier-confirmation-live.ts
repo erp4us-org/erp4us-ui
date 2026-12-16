@@ -128,7 +128,8 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
   await expect(review).toContainText(
     'Verified against approved purchase terms',
   );
-  await expect(review).toContainText(requested_delivery.actor_id);
+  await expect(review).toContainText('Recorded by', { useInnerText: true });
+  await expect(review).not.toContainText(requested_delivery.actor_id);
   await expect(review).toContainText(
     `Terms revision of the request ${terms_revision}`,
     { useInnerText: true },

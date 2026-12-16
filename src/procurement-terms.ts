@@ -96,7 +96,7 @@ const empty = { supplier_id: '', unit_price: '' };
                     }}</time>
                     <div>
                       {{ t()('purchaseTermsDateActor') }}:
-                      {{ request.actor_id }}
+                      {{ recordedBy(request.actor_id) }}
                     </div>
                     <div>
                       {{ t()('purchaseTermsDateSourceRevision') }}:
@@ -291,6 +291,14 @@ export class ProcurementTermsPanel {
   private readonly identity = inject(BrowserIdentity);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
+
+  // Procurement records only the actor ID; the session names only the
+  // current actor.
+  recordedBy(id: string) {
+    return id.toLowerCase() === this.api.actorId()?.toLowerCase()
+      ? this.t()('recordedByYou')
+      : this.t()('recordedByOther');
+  }
   private readonly dateFormat = computed(
     () =>
       new Intl.DateTimeFormat(this.preferences.locale(), {

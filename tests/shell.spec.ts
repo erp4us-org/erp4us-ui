@@ -36,7 +36,7 @@ test('keyboard navigation, focus, unsigned context and persistent preferences', 
   await expect(nav).toBeHidden();
   const help = page.getByRole('button', { name: 'View help' });
   await help.press('Enter');
-  const panelTitle = page.getByRole('heading', { name: 'Product guide' });
+  const panelTitle = page.getByRole('heading', { name: 'Article guide' });
   await expect(panelTitle).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();
@@ -64,7 +64,7 @@ test('keyboard navigation, focus, unsigned context and persistent preferences', 
   ).toBeHidden();
   await page.reload();
   await expect(
-    page.getByRole('heading', { name: 'Produkte', exact: true }),
+    page.getByRole('heading', { name: 'Artikel', exact: true }),
   ).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');

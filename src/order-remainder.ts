@@ -214,9 +214,9 @@ interface RemainderRow {
         >
           <dt>{{ t()('remainderReducedAt') }}</dt>
           <dd>{{ format().instant(reduction.at) }}</dd>
-          @if (reduction.byYou) {
+          @if (reduction.by; as by) {
             <dt>{{ t()('remainderReducedBy') }}</dt>
-            <dd>{{ t()('remainderYou') }}</dd>
+            <dd>{{ by }}</dd>
           }
           <dt>{{ t()('remainderReason') }}</dt>
           <dd class="whitespace-pre-line">{{ reduction.reason }}</dd>
@@ -310,7 +310,11 @@ export class OrderRemainder {
     return order.reductions.map((reduction) => ({
       at: reduction.reducedAt,
       reason: reduction.reason,
-      byYou: !!actor && reduction.reducedBy === actor,
+      by:
+        reduction.reducedByName ??
+        (actor && reduction.reducedBy === actor
+          ? this.t()('remainderYou')
+          : null),
       lines: reduction.lines.map((line) => {
         const saved = order.lines.find((item) => item.id === line.lineId);
         if (saved) return { ...line, name: saved.name ?? saved.sku };

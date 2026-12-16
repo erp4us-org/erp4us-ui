@@ -46,7 +46,7 @@ export const supplierConfirmationEn = {
   supplierConfirmationRequestedSource:
     'Verified against approved purchase terms',
   supplierConfirmationTermsRevision: 'Terms revision of the request',
-  supplierConfirmationRequestActor: 'Recorded by (actor ID)',
+  supplierConfirmationRequestActor: 'Recorded by',
   supplierConfirmationPreviousDate: 'Previous confirmed date',
   supplierConfirmationNewDate: 'Recorded confirmed date',
   supplierConfirmationRevision: 'Confirmation revision',
@@ -184,7 +184,7 @@ export const supplierConfirmationDe: typeof supplierConfirmationEn = {
     'Anhand der genehmigten Einkaufsbedingungen geprüft',
   supplierConfirmationTermsRevision:
     'Revision der Bedingungen zum Wunschtermin',
-  supplierConfirmationRequestActor: 'Erfasst von (Akteur-ID)',
+  supplierConfirmationRequestActor: 'Erfasst von',
   supplierConfirmationPreviousDate: 'Bisher bestätigter Liefertermin',
   supplierConfirmationNewDate: 'Erfasster bestätigter Liefertermin',
   supplierConfirmationRevision: 'Revision der Bestätigung',

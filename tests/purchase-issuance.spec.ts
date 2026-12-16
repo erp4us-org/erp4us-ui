@@ -589,7 +589,8 @@ test('requested date stays on its exact SKU revision and an unknown save retries
   });
   const revisionA = saved.getByRole('row', { name: /^NM-ENDPLATE · A/ });
   await expect(unrevisioned).toContainText('March 12, 2027');
-  await expect(unrevisioned).toContainText(`Recorded by: ${request.actor_id}`);
+  await expect(unrevisioned).toContainText('Recorded by: Another user');
+  await expect(unrevisioned).not.toContainText(request.actor_id);
   await expect(unrevisioned).toContainText('Terms revision of the request: 2');
   await expect(revisionA).toContainText('No requested date recorded');
   await expect(saveTerms(page)).toBeDisabled();

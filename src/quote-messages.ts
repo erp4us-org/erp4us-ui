@@ -82,16 +82,17 @@ export const quoteEn = {
   quoteLookupSelected: 'Selected',
   quoteLookupClear: 'Clear selection',
   quoteLookupNext: 'Check the next supplier page',
-  quoteLookupInvalid: 'Enter the exact name or a valid SKU or supplier code.',
+  quoteLookupInvalid:
+    'Enter the exact name or a valid article no. or supplier code.',
   quoteLookupDenied: 'Reference lookup is denied in the selected scope.',
   quoteLookupUnknown: 'Unknown: no matching reference in the selected scope.',
   quoteLookupFailed: 'Reference lookup is unavailable.',
   quoteLookupPartial:
     'More supplier pages are available. Continue checking for matches.',
   quoteLookupAmbiguous:
-    'Several records match. Choose the exact SKU or supplier code.',
+    'Several records match. Choose the exact article no. or supplier code.',
   quoteLookupTooMany:
-    'More records match than are shown. Use an exact SKU or supplier code to narrow the results.',
+    'More records match than are shown. Use an exact article no. or supplier code to narrow the results.',
   quoteLookupChoose: 'Choose the exact record to use in this quote.',
   supplierQuoteDecimal:
     'Use a decimal point (e.g. 0.45), without digit grouping. Use up to 18 integer and 6 fractional digits and the scoped unit codes.',
@@ -273,7 +274,7 @@ export const quoteDe: Record<keyof typeof quoteEn, string> = {
   quoteLookupClear: 'Auswahl löschen',
   quoteLookupNext: 'Nächste Lieferantenseite prüfen',
   quoteLookupInvalid:
-    'Den genauen Namen, eine gültige SKU oder einen gültigen Lieferantencode eingeben.',
+    'Den genauen Namen, eine gültige Artikelnummer oder einen gültigen Lieferantencode eingeben.',
   quoteLookupDenied:
     'Die Suche nach Referenzen ist im gewählten Geltungsbereich nicht erlaubt.',
   quoteLookupUnknown:
@@ -282,9 +283,9 @@ export const quoteDe: Record<keyof typeof quoteEn, string> = {
   quoteLookupPartial:
     'Weitere Lieferantenseiten sind verfügbar. Die Suche dort fortsetzen.',
   quoteLookupAmbiguous:
-    'Mehrere Datensätze passen. Die genaue SKU oder den genauen Lieferantencode auswählen.',
+    'Mehrere Datensätze passen. Die genaue Artikelnummer oder den genauen Lieferantencode auswählen.',
   quoteLookupTooMany:
-    'Weitere Datensätze passen. Die Suche mit der genauen SKU oder dem genauen Lieferantencode eingrenzen.',
+    'Weitere Datensätze passen. Die Suche mit der genauen Artikelnummer oder dem genauen Lieferantencode eingrenzen.',
   quoteLookupChoose: 'Den genauen Datensatz für dieses Angebot auswählen.',
   supplierQuoteDecimal:
     'Dezimalkomma verwenden (z. B. 0,45), ohne Tausendertrennzeichen. Bis zu 18 Vor- und 6 Nachkommastellen sowie die gültigen Einheitencodes verwenden.',

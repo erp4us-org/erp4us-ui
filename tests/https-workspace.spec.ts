@@ -151,12 +151,12 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
     novaMotion['x-erp4us-organization'],
   );
   await page.getByRole('link', { name: 'Master data', exact: true }).click();
-  await page.getByRole('link', { name: 'Register product' }).click();
+  await page.getByRole('link', { name: 'Register article' }).click();
   await page.getByLabel('Article no.', { exact: true }).fill('HTTPS-PROOF');
   await page
     .getByLabel('Name', { exact: true })
     .fill('Synthetic HTTPS Article');
-  await page.getByRole('button', { name: 'Save product' }).click();
+  await page.getByRole('button', { name: 'Save article' }).click();
   await expect(page.locator('#article-status').getByRole('status')).toHaveText(
     'Article registered.',
   );
@@ -251,10 +251,10 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
   const help = page.getByRole('button', { name: 'View help' });
   await help.press('Enter');
   const articleGuide = page.getByRole('complementary', {
-    name: 'Product guide',
+    name: 'Article guide',
   });
   await expect(
-    articleGuide.getByRole('heading', { name: 'Product guide' }),
+    articleGuide.getByRole('heading', { name: 'Article guide' }),
   ).toBeFocused();
   await expect(articleGuide).toContainText(
     /Stock Keeping Unit.*internal article number/,
@@ -336,7 +336,7 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
     auditorScope['x-erp4us-organization'],
   );
   await expect(
-    page.getByRole('link', { name: 'Register product' }),
+    page.getByRole('link', { name: 'Register article' }),
   ).toHaveCount(0);
 
   const statuses = await page.evaluate(
@@ -662,12 +662,12 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   const company = page.getByLabel('Company and organization');
   await selectNovaMotion(company);
   await page.getByRole('link', { name: 'Master data', exact: true }).click();
-  await page.getByRole('link', { name: 'Register product' }).click();
+  await page.getByRole('link', { name: 'Register article' }).click();
   await page
     .getByLabel('Article no.', { exact: true })
     .fill('HTTPS-MODEL-MOTOR');
   await page.getByLabel('Name', { exact: true }).fill('DeskProof motor');
-  await page.getByRole('button', { name: 'Save product' }).click();
+  await page.getByRole('button', { name: 'Save article' }).click();
   await expect(page.locator('#article-status').getByRole('status')).toHaveText(
     'Article registered.',
   );
