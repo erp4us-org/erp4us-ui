@@ -176,7 +176,12 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                   @for (line of order.lines; track $index) {
                     <li>
                       {{ format().quantity(line.quantity, 'EA') }} ×
-                      {{ line.sku }} · {{ line.name }} ·
+                      {{ line.sku }} · {{ line.name }}
+                      @if (line.supplierArticleNumber; as number) {
+                        ({{ t()('orderPurchasingSupplierNumber') }}
+                        <bdi>{{ number }}</bdi>)
+                      }
+                      ·
                       {{ t()('orderPurchasingUnitPrice') }}
                       {{
                         format().unitPrice(
@@ -278,6 +283,10 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                             .replace('{received}', line.received)
                             .replace('{ordered}', line.quantity)
                         }}
+                        @if (line.supplierArticleNumber; as number) {
+                          · {{ t()('orderPurchasingSupplierNumber') }}
+                          <bdi>{{ number }}</bdi>
+                        }
                       </li>
                     }
                   }

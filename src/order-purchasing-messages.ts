@@ -112,6 +112,7 @@ export const orderPurchasingEn = {
     'No waiting order needed these goods; they are in stock.',
   orderPurchasingDeliveryDate: 'delivery date',
   purchasingArea: 'Purchasing',
+  orderPurchasingSupplierNumber: 'supplier no.',
   reorder: 'Reorder',
   reorderIntro:
     'Articles whose free stock plus what is on order, less what waiting Sales orders need, is below their minimum stock. The proposal buys each back up to its minimum from its preferred supplier.',
@@ -279,6 +280,7 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
       'Kein wartender Auftrag brauchte diese Ware; sie liegt am Lager.',
     orderPurchasingDeliveryDate: 'Liefertermin',
     purchasingArea: 'Einkauf',
+    orderPurchasingSupplierNumber: 'Lieferanten-Nr.',
     reorder: 'Nachbestellen',
     reorderIntro:
       'Artikel, deren freier Bestand plus Bestelltes, abzüglich des Bedarfs wartender Kundenaufträge, unter dem Mindestbestand liegt. Der Vorschlag kauft jeden beim bevorzugten Lieferanten wieder bis zum Mindestbestand.',

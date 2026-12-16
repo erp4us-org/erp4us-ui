@@ -68,6 +68,7 @@ const purchaseLine = {
   unit_price: { ...eur('240000'), per: ea('100') },
   net: eur('4800.00'),
   lead_time_days: 21,
+  supplier_article_number: 'SDW-LM/1000',
 };
 const draft = {
   purchase_order_id: '00000000-0000-4000-8000-000000000541',
@@ -302,7 +303,7 @@ test('fixture: what is missing, proposal, drafts with retry, issue and a stale c
   await expect(proposal).toContainText('Expected: Jan 5, 2027');
   await expect(proposal).toContainText('Total: EUR 4,800.00');
   await expect(proposal).toContainText(
-    '2 EA × NM-1000 · Linear module · Unit price EUR 240,000.00 / 100 EA ·',
+    '2 EA × NM-1000 · Linear module (supplier no. SDW-LM/1000) · Unit price EUR 240,000.00 / 100 EA ·',
   );
   await expect(proposal).toContainText('Lead time 21 days');
   await expect(main).toContainText(
@@ -900,6 +901,9 @@ test('fixture: reorder to the minimum stock drafts and issues a purchase order f
   await expect(main).toContainText(
     'Only the first 200 articles with a minimum stock were checked.',
   );
+  await expect(
+    main.getByRole('article', { name: 'Synthetic Drive Works' }),
+  ).toContainText('NM-1000 · Linear module (supplier no. SDW-LM/1000)');
   await main
     .getByRole('button', { name: 'Create purchase order drafts' })
     .click();

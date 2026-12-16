@@ -19,6 +19,7 @@ import {
   articleKinds,
   eurPerEach,
   isEurPerEach,
+  isSupplierArticleNumber,
   readArticleCommercial,
   setArticleCommercial,
   type ArticleCommercial,
@@ -107,6 +108,14 @@ const kindLabels: Record<ArticleKind, Message> = {
             <dd>
               {{ count(preferred.leadTimeDays) }}
               {{ t()('articleLeadTimeDays') }}
+            </dd>
+            <dt>{{ t()('articleSupplierArticleNumber') }}</dt>
+            <dd>
+              @if (preferred.supplierArticleNumber; as number) {
+                <bdi>{{ number }}</bdi>
+              } @else {
+                {{ t()('articleCommercialNotSet') }}
+              }
             </dd>
           }
           @if (known.kind !== 'service') {
@@ -205,6 +214,19 @@ const kindLabels: Record<ArticleKind, Message> = {
               <small id="article-commercial-lead-help">{{
                 t()('articleLeadTimeHelp')
               }}</small>
+              <label for="article-commercial-supplier-number">{{
+                t()('articleSupplierArticleNumberInput')
+              }}</label>
+              <input
+                id="article-commercial-supplier-number"
+                formControlName="supplierNumber"
+                maxlength="64"
+                autocomplete="off"
+                aria-describedby="article-commercial-supplier-number-help"
+              />
+              <small id="article-commercial-supplier-number-help">{{
+                t()('articleSupplierArticleNumberHelp')
+              }}</small>
             }
           </fieldset>
           @if (!service()) {
@@ -294,6 +316,7 @@ export class ArticleCommercialFacts {
     salesPrice: new FormControl('', { nonNullable: true }),
     purchasePrice: new FormControl('', { nonNullable: true }),
     leadTime: new FormControl('', { nonNullable: true }),
+    supplierNumber: new FormControl('', { nonNullable: true }),
     minimumStock: new FormControl('', { nonNullable: true }),
   });
   // Services are priced per hour and have no preferred supplier.
@@ -402,6 +425,7 @@ export class ArticleCommercialFacts {
         facts?.preferredSupplier != null
           ? String(facts.preferredSupplier.leadTimeDays)
           : '',
+      supplierNumber: facts?.preferredSupplier?.supplierArticleNumber ?? '',
       minimumStock: facts?.minimumStock ?? '',
     });
     this.chosen.set(facts?.preferredSupplier ? this.supplier() : null);
@@ -416,6 +440,9 @@ export class ArticleCommercialFacts {
   }
 
   protected chooseSupplier(partner: PartnerReference) {
+    // Another supplier has its own article number.
+    if (partner.id.toLowerCase() !== this.chosen()?.id.toLowerCase())
+      this.form.controls.supplierNumber.reset('');
     this.chosen.set(partner);
     this.keepRecorded.set(false);
   }
@@ -424,6 +451,7 @@ export class ArticleCommercialFacts {
     this.chosen.set(null);
     this.keepRecorded.set(false);
     this.form.controls.leadTime.reset('');
+    this.form.controls.supplierNumber.reset('');
   }
 
   private input(facts: ArticleCommercial | null): CommercialInput | null {
@@ -448,7 +476,13 @@ export class ArticleCommercialFacts {
     if (partnerId && value.kind !== 'service') {
       const days = value.leadTime.trim();
       if (!/^(?:\d|[1-9]\d|[12]\d\d|3[0-5]\d|36[0-5])$/.test(days)) return null;
-      supplier = { partner_id: partnerId, lead_time_days: Number(days) };
+      const number = value.supplierNumber.trim();
+      if (number && !isSupplierArticleNumber(number)) return null;
+      supplier = {
+        partner_id: partnerId,
+        lead_time_days: Number(days),
+        ...(number ? { supplier_article_number: number } : {}),
+      };
     }
     // Empty clears the minimum; a service is never stocked.
     const minimum = value.kind === 'service' ? '' : value.minimumStock.trim();

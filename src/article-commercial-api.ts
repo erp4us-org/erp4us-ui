@@ -26,7 +26,12 @@ export type ArticleCommercial = {
   kind: ArticleKind;
   salesPrice: CommercialPrice | null;
   purchasePrice: CommercialPrice | null;
-  preferredSupplier: { partnerId: string; leadTimeDays: number } | null;
+  preferredSupplier: {
+    partnerId: string;
+    leadTimeDays: number;
+    /** The supplier's own number for the article (erp4us#722). */
+    supplierArticleNumber: string | null;
+  } | null;
   /** Whole pieces (EA); null when no minimum is kept. */
   minimumStock: string | null;
   updatedAt: string | null;
@@ -39,7 +44,11 @@ export type CommercialInput = {
   kind: ArticleKind;
   sales_price?: CommercialPrice;
   purchase_price?: CommercialPrice;
-  preferred_supplier?: { partner_id: string; lead_time_days: number };
+  preferred_supplier?: {
+    partner_id: string;
+    lead_time_days: number;
+    supplier_article_number?: string;
+  };
   /** null clears the minimum; an omitted one is kept by Master Data. */
   minimum_stock?: { value: string; unit: 'EA' } | null;
 };
@@ -79,6 +88,12 @@ function decodePrice(value: unknown): CommercialPrice | null | 'invalid' {
   };
 }
 
+/** 1 to 64 characters without control characters or outer spaces. */
+export const isSupplierArticleNumber = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.length <= 64 &&
+  /^\S(?:[^\x00-\x1f\x7f]*\S)?$/.test(value);
+
 /** Commercial facts from an Article read; null when Master Data reports none. */
 export function decodeCommercial(value: unknown): CommercialRead {
   if (!object(value) || !('commercial' in value) || value.commercial == null)
@@ -104,7 +119,9 @@ export function decodeCommercial(value: unknown): CommercialRead {
       !isDirectoryId(supplier.partner_id) ||
       !Number.isInteger(supplier.lead_time_days) ||
       (supplier.lead_time_days as number) < 0 ||
-      (supplier.lead_time_days as number) > 365)
+      (supplier.lead_time_days as number) > 365 ||
+      (supplier.supplier_article_number !== undefined &&
+        !isSupplierArticleNumber(supplier.supplier_article_number)))
   )
     return 'invalid';
   const updatedAt =
@@ -120,6 +137,8 @@ export function decodeCommercial(value: unknown): CommercialRead {
       ? {
           partnerId: (supplier.partner_id as string).toLowerCase(),
           leadTimeDays: supplier.lead_time_days as number,
+          supplierArticleNumber:
+            (supplier.supplier_article_number as string | undefined) ?? null,
         }
       : null,
     minimumStock: object(minimum) ? (minimum.value as string) : null,

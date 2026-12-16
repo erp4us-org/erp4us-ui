@@ -116,7 +116,11 @@ test('Commercial facts show the owner prices and supplier and replace them at th
       currency: 'EUR',
       per: { value: '10', unit: 'EA' },
     },
-    preferred_supplier: { partner_id: supplier.id, lead_time_days: 14 },
+    preferred_supplier: {
+      partner_id: supplier.id,
+      lead_time_days: 14,
+      supplier_article_number: 'FS-4711',
+    },
     minimum_stock: { value: '20', unit: 'EA' },
     updated_at: '2026-12-01T09:00:00Z',
     updated_by: actor,
@@ -131,6 +135,7 @@ test('Commercial facts show the owner prices and supplier and replace them at th
   );
   await expect(facts).toContainText('14 days');
   await expect(facts).toContainText('Minimum stock 20 EA');
+  await expect(facts).toContainText('Supplier article numberFS-4711');
   expect(
     (await new AxeBuilder({ page }).include('#article-commercial').analyze())
       .violations,
@@ -156,6 +161,7 @@ test('Commercial facts show the owner prices and supplier and replace them at th
   await facts.getByRole('button', { name: 'Find supplier' }).click();
   await facts.getByRole('button', { name: /ALT-SUP/ }).click();
   await facts.getByLabel('Lead time in days').fill('21');
+  await facts.getByLabel('Supplier article number (optional)').fill('ALT 88/2');
   await facts.getByLabel('Minimum stock in pieces (optional)').fill('25');
   await facts.getByRole('button', { name: 'Save commercial facts' }).click();
   await expect(
@@ -171,7 +177,11 @@ test('Commercial facts show the owner prices and supplier and replace them at th
         currency: 'EUR',
         per: { value: '10', unit: 'EA' },
       },
-      preferred_supplier: { partner_id: other.id, lead_time_days: 21 },
+      preferred_supplier: {
+        partner_id: other.id,
+        lead_time_days: 21,
+        supplier_article_number: 'ALT 88/2',
+      },
       minimum_stock: { value: '25', unit: 'EA' },
     },
   ]);

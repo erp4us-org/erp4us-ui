@@ -14,6 +14,10 @@ export const articleCommercialEn = {
   articleLeadTime: 'Lead time',
   articleLeadTimeDays: 'days',
   articleLeadTimeInput: 'Lead time in days',
+  articleSupplierArticleNumber: 'Supplier article number',
+  articleSupplierArticleNumberInput: 'Supplier article number (optional)',
+  articleSupplierArticleNumberHelp:
+    'The preferred supplier’s own number for this article, up to 64 characters. It is copied onto purchase order lines.',
   articleMinimumStock: 'Minimum stock',
   articleMinimumStockInput: 'Minimum stock in pieces (optional)',
   articleMinimumStockHelp:
@@ -71,6 +75,10 @@ export const articleCommercialDe: Record<
   articleLeadTime: 'Lieferzeit',
   articleLeadTimeDays: 'Tage',
   articleLeadTimeInput: 'Lieferzeit in Tagen',
+  articleSupplierArticleNumber: 'Lieferantenartikelnummer',
+  articleSupplierArticleNumberInput: 'Lieferantenartikelnummer (optional)',
+  articleSupplierArticleNumberHelp:
+    'Die eigene Nummer des bevorzugten Lieferanten für diesen Artikel, bis 64 Zeichen. Sie wird in Bestellpositionen übernommen.',
   articleMinimumStock: 'Mindestbestand',
   articleMinimumStockInput: 'Mindestbestand in Stück (optional)',
   articleMinimumStockHelp:

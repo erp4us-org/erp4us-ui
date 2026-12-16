@@ -89,7 +89,11 @@ const commercialFacts = {
     kind: 'bought_in_part',
     sales_price: eurPerEach('289'),
     purchase_price: eurPerEach('171.4'),
-    preferred_supplier: { partner_id: id(11), lead_time_days: 14 },
+    preferred_supplier: {
+      partner_id: id(11),
+      lead_time_days: 14,
+      supplier_article_number: 'VD-SM48-750',
+    },
     minimum_stock: { value: '10', unit: 'EA' },
     updated_at: '2026-12-01T09:00:00Z',
   },

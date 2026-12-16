@@ -126,6 +126,7 @@ export function createOrderPurchasingScenario(order, supplier, today) {
     unit_price: { ...eur(price), per: ea(1) },
     net: eur((pieces * Number(price)).toFixed(2)),
     lead_time_days: lead,
+    supplier_article_number: 'VD-DM24-250',
   });
   const proposal = () => {
     const pieces = missingBought();
@@ -190,6 +191,7 @@ export function createOrderPurchasingScenario(order, supplier, today) {
       unit_price: { ...eur(sensorPrice), per: ea(1) },
       net: eur((pieces * Number(sensorPrice)).toFixed(2)),
       lead_time_days: 10,
+      supplier_article_number: 'VD-IS-M12',
     };
     return {
       complete: true,
