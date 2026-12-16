@@ -14,6 +14,9 @@ import { readBoundedJson } from './bounded-json';
 // deployment from this list; confirmations repeat the preview's target.
 
 export type ServiceOperation = 'update' | 'rollback' | 'restart';
+/** History also records whole-stack release updates (service `stack`). */
+export type HistoryOperation = ServiceOperation | 'release_update';
+export type ReleaseName = string;
 
 export interface ServiceRelease {
   readonly serviceId: string;
@@ -27,7 +30,7 @@ export interface ReleaseHistoryEntry {
   readonly at: number;
   readonly actorId: string;
   readonly serviceId: string;
-  readonly operation: ServiceOperation;
+  readonly operation: HistoryOperation;
   readonly change: { readonly from: string; readonly to: string } | null;
   readonly outcome: string;
 }
@@ -44,7 +47,31 @@ export type ReleasesState =
       deploymentId: string;
       services: ReadonlyMap<string, ServiceRelease>;
       history: readonly ReleaseHistoryEntry[];
+      /** The installed release and a newer one the host found, if any. */
+      release: ReleaseName | null;
+      availableRelease: ReleaseName | null;
+      whatsNew: readonly WhatsNew[];
     };
+
+export interface WhatsNew {
+  readonly release: ReleaseName;
+  readonly changes: readonly {
+    readonly group: string;
+    readonly text: string;
+  }[];
+}
+
+/** What updating the whole installation would change (erp4us#736). */
+export interface ReleasePreview {
+  readonly previewId: string;
+  readonly deploymentId: string;
+  readonly release: ReleaseName;
+  readonly from: ReleaseName | null;
+  readonly images: readonly string[];
+  readonly configurationChanged: boolean;
+  readonly erpctlChanged: boolean;
+  readonly expiresAt: number;
+}
 
 export interface ServicePreview {
   readonly previewId: string;
@@ -67,14 +94,21 @@ export type OperationOutcome =
   | 'state_changed'
   | 'preview_gone'
   | 'no_change'
+  | 'insufficient_space'
   | 'denied'
   | 'failed';
 
-const OPERATIONS: readonly ServiceOperation[] = [
+const OPERATIONS: readonly HistoryOperation[] = [
   'update',
   'rollback',
   'restart',
+  'release_update',
 ];
+const releaseName = /^\d{4}\.\d{1,2}\.\d{1,2}\.\d{1,4}$/;
+const releaseOf = (value: unknown): ReleaseName | null =>
+  typeof value === 'string' && releaseName.test(value) ? value : null;
+// A release update backs up, moves the checkout, updates and checks health.
+const RELEASE_TIMEOUT_MS = 65 * 60_000;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const serviceId = /^[a-z][a-z0-9-]{0,62}$/;
 const image = /^[A-Za-z0-9.:/@_-]{1,256}$/;
@@ -148,7 +182,36 @@ export function decodeReleases(
       outcome: outcome.slice(0, 40),
     });
   }
-  return { kind: 'observed', deploymentId, services, history };
+  const whatsNew: WhatsNew[] = [];
+  const notes = Array.isArray(body?.['whats_new'])
+    ? (body['whats_new'] as unknown[]).slice(0, 20)
+    : [];
+  for (const note of notes) {
+    const item = record(note);
+    const release = releaseOf(item?.['release']);
+    const changes = Array.isArray(item?.['changes'])
+      ? (item['changes'] as unknown[]).slice(0, 100).flatMap((entry) => {
+          const line = record(entry);
+          const group = line?.['group'];
+          const text = line?.['text'];
+          return typeof group === 'string' &&
+            typeof text === 'string' &&
+            text.trim()
+            ? [{ group: group.slice(0, 63), text: text.slice(0, 300) }]
+            : [];
+        })
+      : [];
+    if (release) whatsNew.push({ release, changes });
+  }
+  return {
+    kind: 'observed',
+    deploymentId,
+    services,
+    history,
+    release: releaseOf(body?.['release']),
+    availableRelease: releaseOf(body?.['available_release']),
+    whatsNew,
+  };
 }
 
 /** One shared read of the service releases; also tells the System banner
@@ -173,7 +236,8 @@ export class ServiceReleases {
   /** The operation this workspace is waiting for, if any. */
   readonly running = signal<{
     serviceId: string;
-    operation: ServiceOperation;
+    operation: ServiceOperation | 'release_update';
+    release?: ReleaseName;
   } | null>(null);
 
   constructor() {
@@ -289,6 +353,84 @@ export class ServiceReleases {
     }
   }
 
+  /** Previews updating the whole installation to the newer release. */
+  async previewRelease(
+    release: ReleaseName,
+  ): Promise<ReleasePreview | OperationOutcome> {
+    const state = untracked(() => this.state());
+    if (state.kind === 'host_unavailable') return 'host_unavailable';
+    if (state.kind !== 'observed') return 'failed';
+    const response = await this.post(
+      '/v1/admin/release-updates:preview',
+      { deployment_id: state.deploymentId, release },
+      AbortSignal.timeout(30_000),
+    );
+    if (typeof response === 'string') return response;
+    const preview = record(response.body);
+    const plan = record(preview?.['plan']);
+    const previewId = preview?.['preview_id'];
+    const expires = preview?.['expires_at_unix_ms'];
+    const images = plan?.['images'];
+    if (
+      response.status !== 200 ||
+      typeof previewId !== 'string' ||
+      !uuid.test(previewId) ||
+      preview?.['deployment_id'] !== state.deploymentId ||
+      preview?.['release'] !== release ||
+      plan?.['to'] !== release ||
+      !Array.isArray(images) ||
+      !images.every((name) => typeof name === 'string') ||
+      typeof plan?.['configuration_changed'] !== 'boolean' ||
+      typeof plan?.['erpctl_changed'] !== 'boolean' ||
+      typeof expires !== 'number'
+    )
+      return outcomeOf(response.status, response.body);
+    return {
+      previewId,
+      deploymentId: state.deploymentId,
+      release,
+      from: releaseOf(plan['from']),
+      images: (images as string[])
+        .slice(0, 32)
+        .map((name) => name.slice(0, 63)),
+      configurationChanged: plan['configuration_changed'] as boolean,
+      erpctlChanged: plan['erpctl_changed'] as boolean,
+      expiresAt: expires,
+    };
+  }
+
+  /** Confirms a release update and waits for the outcome, up to an hour.
+   * A lost answer repeats the identical confirmation. */
+  async executeRelease(preview: ReleasePreview): Promise<OperationOutcome> {
+    const body = {
+      preview_id: preview.previewId,
+      deployment_id: preview.deploymentId,
+      release: preview.release,
+      confirm_update: true,
+    };
+    this.running.set({
+      serviceId: 'stack',
+      operation: 'release_update',
+      release: preview.release,
+    });
+    try {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const response = await this.post(
+          '/v1/admin/release-updates:execute',
+          body,
+          AbortSignal.timeout(RELEASE_TIMEOUT_MS),
+        );
+        if (response === 'failed') continue;
+        if (typeof response === 'string') return response;
+        return outcomeOf(response.status, response.body);
+      }
+      return 'failed';
+    } finally {
+      this.running.set(null);
+      this.refresh();
+    }
+  }
+
   private async post(
     path: string,
     body: unknown,
@@ -359,7 +501,8 @@ function outcomeOf(status: number, value: unknown): OperationOutcome {
     reason === 'host_unavailable' ||
     reason === 'state_changed' ||
     reason === 'preview_gone' ||
-    reason === 'no_change'
+    reason === 'no_change' ||
+    reason === 'insufficient_space'
   )
     return reason;
   if (status === 410) return 'preview_gone';

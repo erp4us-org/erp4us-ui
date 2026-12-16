@@ -61,6 +61,7 @@ import {
   type ServicePreview,
   type ServiceRelease,
   ServiceReleases,
+  type HistoryOperation,
 } from './service-releases-api';
 import { TableScroll } from './table-scroll';
 import {
@@ -533,13 +534,15 @@ const OUTCOMES: Record<OperationOutcome, Message> = {
   state_changed: 'svcOutcomeStateChanged',
   preview_gone: 'svcOutcomePreviewGone',
   no_change: 'svcOutcomeNoChange',
+  insufficient_space: 'relOutcomeSpace',
   denied: 'svcOutcomeDenied',
   failed: 'svcOutcomeFailed',
 };
-const OPERATION_LABELS: Record<ServiceOperation, Message> = {
+const OPERATION_LABELS: Record<HistoryOperation, Message> = {
   update: 'svcOpUpdate',
   rollback: 'svcOpRollback',
   restart: 'svcOpRestart',
+  release_update: 'relOpUpdate',
 };
 
 @Component({

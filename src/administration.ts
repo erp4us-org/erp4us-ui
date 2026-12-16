@@ -1,3 +1,4 @@
+import { ReleaseUpdate } from './release-update';
 import {
   afterRenderEffect,
   Component,
@@ -114,6 +115,7 @@ export class AdministrationCompaniesPage {
     DiagnosticLogs,
     DiagnosticLogsV2,
     PageHeading,
+    ReleaseUpdate,
   ],
   providers: [RuntimeObservation],
   template: `
@@ -133,6 +135,7 @@ export class AdministrationCompaniesPage {
           tabindex="-1"
           [attr.aria-label]="t()('adminServices')"
         >
+          <erp-release-update />
           <erp-admin-services (viewLogs)="openLogs($event)" />
         </section>
         <section

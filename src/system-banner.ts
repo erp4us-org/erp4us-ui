@@ -50,6 +50,11 @@ export class SystemBanner {
   protected readonly message = computed(() => {
     const t = this.t();
     const running = this.releases.running();
+    if (running?.operation === 'release_update')
+      return t('bannerReleaseRunning').replace(
+        '{release}',
+        running.release ?? '',
+      );
     if (running)
       return t(
         running.operation === 'restart'
