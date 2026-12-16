@@ -16,6 +16,7 @@ import {
   LucidePackageOpen,
   LucideShoppingCart,
 } from '@lucide/angular';
+import { stepBy } from './actor-name';
 import { ArticleApi, salesOrderRead } from './article-api';
 import { partnersRoute } from './partner-api';
 import { Preferences } from './preferences';
@@ -159,7 +160,10 @@ export class PurchaseOrderEvidence {
         icon: LucideShoppingCart,
         fragment: 'purchase-order-facts',
         state: 'done',
-        done: { at: saved.issuedAt },
+        done: {
+          at: saved.issuedAt,
+          by: stepBy(t, this.api.actorId(), saved.issuedBy, saved.issuedByName),
+        },
       },
       {
         id: 'confirmation',

@@ -283,6 +283,7 @@ function initialScenario(mode) {
       multiLineOrder,
       supplier,
       new Date().toISOString().slice(0, 10),
+      session,
     ),
     stockRuns: rehearsal ? createStockRunScenario(session.actor_id) : null,
     companyProfile: createCompanyProfileScenario(session.actor_id, mode),

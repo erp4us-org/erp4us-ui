@@ -608,6 +608,9 @@ const en = {
   purchaseTermsDateActor: 'Recorded by',
   recordedByYou: 'You',
   recordedByOther: 'Another user',
+  stepByName: 'by {name}',
+  stepByYou: 'by you',
+  stepByOther: 'by another user',
   purchaseTermsDateSourceRevision: 'Terms revision of the request',
   purchaseTermsDenied: 'Procurement denied access to the draft terms.',
   purchaseTermsUnavailable:
@@ -2073,6 +2076,9 @@ const de: typeof en = {
   purchaseTermsDateActor: 'Erfasst von',
   recordedByYou: 'Ihnen',
   recordedByOther: 'einer anderen Person',
+  stepByName: 'von {name}',
+  stepByYou: 'von Ihnen',
+  stepByOther: 'von einer anderen Person',
   purchaseTermsDateSourceRevision: 'Konditionsrevision des Terminwunsches',
   purchaseTermsDenied:
     'Der Einkauf hat den Zugriff auf den Entwurf verweigert.',

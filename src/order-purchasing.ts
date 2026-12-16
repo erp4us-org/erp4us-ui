@@ -9,6 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { HlmInputImports } from '@spartan-ng/helm/input';
+import { stepBy } from './actor-name';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -258,6 +259,9 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
               <erp-status-label [tone]="purchaseStatus[order.state].tone">{{
                 t()(purchaseStatus[order.state].label)
               }}</erp-status-label>
+              @if (order.state !== 'cancelled' && by(order); as issuer) {
+                {{ issuer }}
+              }
               @if (order.overdue) {
                 <erp-status-label tone="error">{{
                   t()('orderPurchasingOverdue')
@@ -269,6 +273,9 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
               @if (order.cancellation; as cancellation) {
                 <br />{{ t()('orderPurchasingCancelReason') }}:
                 {{ cancellation.reason }}
+                @if (by(cancellation); as actor) {
+                  · {{ actor }}
+                }
               }
               @if (order.confirmation; as confirmation) {
                 <br />{{ t()('orderPurchasingConfirmedDate') }}
@@ -276,6 +283,9 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 @if (confirmation.supplierReference; as reference) {
                   · {{ t()('orderPurchasingSupplierReference') }}:
                   <bdi>{{ reference }}</bdi>
+                }
+                @if (by(confirmation); as actor) {
+                  · {{ actor }}
                 }
               }
               @if (order.state !== 'draft' && order.state !== 'cancelled') {
@@ -641,6 +651,10 @@ export class OrderPurchasing {
   private readonly permissions = computed(
     () => this.api.grant()?.permissions ?? [],
   );
+  // Who issued, confirmed or cancelled (erp4us#699).
+  protected by(step: { by: string | null; byName: string | null }) {
+    return stepBy(this.t(), this.api.actorId(), step.by, step.byName);
+  }
   private has(...names: string[]) {
     const held = this.permissions();
     return names.every((name) => held.includes(name));

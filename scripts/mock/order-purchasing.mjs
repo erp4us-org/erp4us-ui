@@ -61,7 +61,13 @@ export function orderPurchasingPermission(method, path) {
 
 /** `order` is the confirmed multi-line Sales order of the scenario; the
  * first line has a preferred supplier and price, the second has none. */
-export function createOrderPurchasingScenario(order, supplier, today) {
+// Procurement records who issued or cancelled, with the name from the token
+// (erp4us#699).
+export function createOrderPurchasingScenario(order, supplier, today, actor) {
+  const by = (key) => ({
+    ...(actor?.actor_id ? { [key]: actor.actor_id } : {}),
+    ...(actor?.display_name ? { [`${key}_name`]: actor.display_name } : {}),
+  });
   const [bought, unpriced] = order.lines;
   const reserved = 2;
   const price = '92';
@@ -427,6 +433,7 @@ export function createOrderPurchasingScenario(order, supplier, today) {
         purchase_order_number: `PO-${String(sequence).padStart(8, '0')}`,
         expected_date: addDays(lead),
         issued_at: `${today}T10:00:00Z`,
+        ...by('issued_by'),
       });
       return { status: 200, json: view(entry) };
     }
@@ -437,6 +444,7 @@ export function createOrderPurchasingScenario(order, supplier, today) {
         cancellation: {
           reason: String(body?.reason ?? ''),
           cancelled_at: `${today}T11:00:00Z`,
+          ...by('cancelled_by'),
         },
       });
       return { status: 200, json: view(entry) };

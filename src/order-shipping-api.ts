@@ -1,3 +1,4 @@
+import { actorName } from './actor-name';
 import { readBoundedJson } from './bounded-json';
 import { readOwnerPdf } from './owner-pdf';
 
@@ -100,6 +101,10 @@ function decodeShipmentWith(
     id: value['shipment_id'],
     note: value['delivery_note_number'],
     shippedAt: value['shipped_at'],
+    // Who shipped, as Inventory recorded it (erp4us#699); Sales' copy of a
+    // shipment and older shipments have no actor.
+    by: inventory && isId(value['shipped_by']) ? value['shipped_by'] : null,
+    byName: inventory ? actorName(value['shipped_by_name']) : null,
     lines: lines as ShipmentLine[],
   };
 }

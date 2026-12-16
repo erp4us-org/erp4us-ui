@@ -1,3 +1,4 @@
+import { actorName } from './actor-name';
 import { readBoundedJson } from './bounded-json';
 import {
   isPurchaseOrder,
@@ -48,6 +49,10 @@ export interface DirectoryOrder {
   planId: string;
   batchId: string;
   issuedAt: string;
+  // Who issued the batch, and their name when Procurement recorded one
+  // (erp4us#699); absent on older batches.
+  issuedBy: string | null;
+  issuedByName: string | null;
   currency: 'EUR';
   number: string | null;
   order: PurchaseOrder;
@@ -116,6 +121,8 @@ function decodeOrder(row: unknown): DirectoryOrder | null {
     plan_id,
     batch_id,
     issued_at,
+    issued_by,
+    issued_by_name,
     state,
     currency,
     purchase_order_number,
@@ -149,6 +156,8 @@ function decodeOrder(row: unknown): DirectoryOrder | null {
     planId: plan_id,
     batchId: batch_id,
     issuedAt: issued_at,
+    issuedBy: isPurchaseRecordId(issued_by) ? issued_by : null,
+    issuedByName: actorName(issued_by_name),
     currency,
     number: purchase_order_number,
     order,
