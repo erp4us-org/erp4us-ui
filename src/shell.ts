@@ -272,6 +272,10 @@ export class Shell {
     effect(() => {
       currentModule.trail.set(this.entryTrail());
     });
+    // The Menu drawer exists only on phones; a wider window closes it.
+    effect(() => {
+      if (!this.narrow()) this.menuOpen.set(false);
+    });
     // The sticky sidebar may scroll on its own when it is taller than the
     // scroll area below the header and the breadcrumb bar.
     const destroyRef = inject(DestroyRef);
