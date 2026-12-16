@@ -160,14 +160,23 @@ for (const design of designs) {
     });
     if (design.width < 400) {
       await page.setViewportSize({ width: 320, height: 720 });
-      const nav = page.getByRole('navigation', { name: 'Master data' });
-      const toggle = page.getByRole('button', { name: 'Module navigation' });
-      await expect(nav).toBeHidden();
-      await toggle.press('Enter');
-      const catalog = nav.getByRole('button', { name: 'Catalog' });
-      await expect(catalog).toBeFocused();
-      await catalog.press('Escape');
-      await expect(toggle).toBeFocused();
+      const modules = page.getByRole('navigation', { name: 'Modules' });
+      const menu = modules.getByRole('button', { name: 'Menu' });
+      const masterData = modules.getByRole('link', { name: 'Master data' });
+      await expect(masterData).toBeHidden();
+      await menu.press('Enter');
+      await expect(menu).toHaveAttribute('aria-expanded', 'true');
+      await expect(masterData).toBeVisible();
+      await menu.press('Escape');
+      await expect(masterData).toBeHidden();
+      // With a single page in the module the bar names the module instead of a select.
+      await expect(modules).toContainText('Master data');
+      await expect(
+        page.getByRole('combobox', { name: 'Module navigation' }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole('button', { name: 'Module navigation' }),
+      ).toBeHidden();
       expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBe(
         320,
       );

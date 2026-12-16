@@ -342,6 +342,12 @@ fieldset:disabled button:where(:not([data-slot])) {
 .rail-toggle {
   align-self: start;
 }
+.module-links {
+  display: contents;
+}
+.narrow-bar {
+  display: none;
+}
 .module-link {
   display: flex;
   align-items: center;
@@ -670,11 +676,49 @@ dd {
     flex-direction: column;
   }
   .rail {
-    flex-direction: row;
-    flex-wrap: wrap;
     border-inline-end: 0;
     border-block-end: 1px solid var(--edge);
-    padding: 0.35rem var(--space-3);
+    padding: var(--space-2) var(--space-3);
+  }
+  .rail-toggle,
+  .page-controls button[aria-controls='secondary'],
+  .secondary-nav {
+    display: none;
+  }
+  .narrow-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  .narrow-bar .menu-button {
+    min-block-size: 44px;
+  }
+  .narrow-bar select {
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: 44px;
+  }
+  .narrow-module {
+    font-weight: 600;
+  }
+  .module-links {
+    display: none;
+  }
+  .rail-collapsed .module-link {
+    justify-content: start;
+  }
+  .rail-collapsed .module-label {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+  .menu-open .module-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1);
   }
   .module-link {
     display: flex;

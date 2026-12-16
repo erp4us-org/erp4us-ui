@@ -909,6 +909,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   await expect(
     page.getByRole('link', { name: 'HTTPS-MODEL-MOTOR — DeskProof motor' }),
   ).toBeVisible();
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('link', { name: 'Administration', exact: true }).click();
   await openAdministrationArea(page, 'AI & models');
   await expect(page).toHaveURL(workspace + modelsPage);
