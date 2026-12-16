@@ -219,6 +219,8 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
   page,
   baseURL,
 }) => {
+  // Three denied bookmarks each sign in again.
+  test.setTimeout(60_000);
   const { fixture, reads, unexpected, signIn } = await shipmentFixture(
     page,
     baseURL,
