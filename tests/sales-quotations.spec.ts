@@ -1059,6 +1059,20 @@ test('The quotation shows its sales flow and owner-backed tasks without implying
   await expect(phase).toHaveText(
     /^Quotation · Done · 3 steps · Accepted · by Jordan Example$/,
   );
+  // Two lines in the narrow steps column: the phase, then a muted summary
+  // that ends in an ellipsis rather than wrapping; the title has it all.
+  await expect(phase).toHaveAttribute(
+    'title',
+    'Quotation · 3 steps · Accepted · by Jordan Example',
+  );
+  const summaryLine = phase.getByText('3 steps · Accepted · by Jordan Example');
+  await expect(summaryLine).toHaveCSS('text-overflow', 'ellipsis');
+  await expect(summaryLine).toHaveCSS('white-space', 'nowrap');
+  const phaseBox = await phase.boundingBox();
+  const summaryBox = await summaryLine.boundingBox();
+  if (!phaseBox || !summaryBox) throw new Error('phase not laid out');
+  expect(summaryBox.height).toBeLessThan(20);
+  expect(phaseBox.height).toBeLessThan(44);
   await expect(tasks.getByRole('listitem').nth(1)).toHaveText(
     /Order draft\s*Open/,
   );

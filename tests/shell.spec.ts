@@ -187,11 +187,30 @@ for (const design of designs) {
       const menu = modules.getByRole('button', { name: 'Menu' });
       const masterData = modules.getByRole('link', { name: 'Master data' });
       await expect(masterData).toBeHidden();
+      // The Menu opens a modal drawer over the content: nothing below moves,
+      // focus starts in the drawer and comes back to the Menu button.
+      const content = page.locator('#content');
+      const before = await content.boundingBox();
       await menu.press('Enter');
       await expect(menu).toHaveAttribute('aria-expanded', 'true');
+      const menuDrawer = page.getByRole('dialog', { name: 'Menu' });
+      await expect(
+        menuDrawer.getByRole('button', { name: 'Close', exact: true }),
+      ).toBeFocused();
       await expect(masterData).toBeVisible();
-      await menu.press('Escape');
+      expect(await content.boundingBox()).toEqual(before);
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      await page.keyboard.press('Escape');
+      await expect(menuDrawer).toBeHidden();
       await expect(masterData).toBeHidden();
+      await expect(menu).toHaveAttribute('aria-expanded', 'false');
+      await expect(menu).toBeFocused();
+      // A click on the backdrop beside the drawer closes it as well.
+      await menu.click();
+      await expect(menuDrawer).toBeVisible();
+      await page.mouse.click(310, 400);
+      await expect(menuDrawer).toBeHidden();
+      await expect(menu).toBeFocused();
       // The bar beside the Menu button names the module.
       await expect(modules).toContainText('Master data');
       expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBe(
@@ -239,6 +258,14 @@ for (const design of designs) {
       await expect(status).toBeHidden();
       await expect(details).toHaveAttribute('aria-expanded', 'false');
       await expect(details).toBeFocused();
+      // Following a link in the drawer closes it and opens the page.
+      await menu.click();
+      await menuDrawer
+        .getByRole('link', { name: 'Workspace', exact: true })
+        .click();
+      await expect(page).toHaveURL(/\/$/);
+      await expect(menuDrawer).toBeHidden();
+      await expect(menu).toHaveAttribute('aria-expanded', 'false');
     }
   });
 }

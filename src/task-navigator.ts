@@ -140,22 +140,29 @@ const stateText: Record<TaskState, Message> = {
                 <div
                   class="flex min-h-7 min-w-0 flex-col justify-center text-sm"
                 >
+                  @let detail = phaseSummary(row.tasks);
+                  <!-- Two lines in any column width: the phase, then its
+                       muted summary cut with an ellipsis (full in the title). -->
                   <button
                     hlmBtn
                     variant="ghost"
                     size="sm"
                     type="button"
-                    class="-ms-2 h-auto min-h-7 max-w-full justify-start px-2 text-start font-normal whitespace-normal"
+                    class="-ms-2 h-auto min-h-7 max-w-full min-w-0 flex-col items-start justify-center gap-0 px-2 py-0.5 text-start font-normal"
                     [attr.aria-expanded]="shown"
                     [attr.aria-controls]="id() + '-' + row.id"
+                    [title]="row.label + ' · ' + detail"
                     (click)="unfold(row.id)"
                   >
-                    <span
-                      ><span class="font-semibold">{{ row.label }}</span
-                      ><span class="sr-only"> · {{ states().done }}</span
-                      ><span class="text-muted-foreground">{{
-                        phaseSummary(row.tasks)
-                      }}</span></span
+                    <span class="max-w-full truncate font-semibold"
+                      >{{ row.label
+                      }}<span class="sr-only">
+                        · {{ states().done }}</span
+                      ></span
+                    ><span class="sr-only"> · </span
+                    ><span
+                      class="block max-w-full truncate text-xs text-muted-foreground"
+                      >{{ detail }}</span
                     >
                   </button>
                   <ol
@@ -291,8 +298,8 @@ export class TaskNavigator {
   protected readonly rowClass =
     'relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-2 not-last:after:absolute not-last:after:start-3.5 not-last:after:top-7 not-last:after:-bottom-2 not-last:after:border-s not-last:after:border-muted-foreground/40';
   // The current phase stays in full; each finished phase of several steps
-  // folds into one line ("Quotation · 3 steps · Accepted · by …") that
-  // unfolds on demand. A phase is a run of steps with the same name.
+  // folds into one entry (the phase name over a muted "3 steps · Accepted ·
+  // by …") that unfolds on demand. A phase is a run of steps with the same name.
   protected readonly rows = computed<readonly Row[]>(() => {
     const runs: { phase: string | undefined; tasks: WorkTask[] }[] = [];
     for (const task of this.tasks()) {
@@ -339,13 +346,12 @@ export class TaskNavigator {
     });
   }
 
-  // " · 3 steps · Accepted · by …": the count, then the last step's
-  // outcome (else its name) and who did it.
+  // "3 steps · Accepted · by …": the count, then the last step's outcome
+  // (else its name) and who did it.
   protected phaseSummary(tasks: readonly WorkTask[]) {
     const t = this.t();
     const last = tasks.at(-1);
     return [
-      '',
       tasks.length === 1
         ? t('taskPhaseStep')
         : t('taskPhaseSteps').replace('{count}', `${tasks.length}`),

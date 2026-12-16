@@ -1,5 +1,14 @@
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
-import { Component, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  type ElementRef,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucidePanelLeftClose, LucidePanelLeftOpen } from '@lucide/angular';
 import type { ModuleManifest } from './navigation';
@@ -10,7 +19,7 @@ import { Preferences } from './preferences';
  * sub-areas below it as a text-only tree. Collapsed, it is a 56 px icon rail
  * whose modules open their sub-areas in a popover (click, touch or keyboard;
  * Escape or a click outside closes it). On a phone the Menu button opens the
- * same tree as a drawer.
+ * same tree in a modal drawer over the content.
  */
 @Component({
   selector: 'erp-shell-sidebar',
@@ -23,7 +32,6 @@ import { Preferences } from './preferences';
   ],
   host: {
     '[class.collapsed]': 'collapsed()',
-    '[class.menu-open]': 'menuOpen()',
   },
   template: `
     <nav
@@ -33,9 +41,11 @@ import { Preferences } from './preferences';
     >
       <div class="narrow-bar">
         <button
+          #menuButton
           type="button"
           class="menu-button"
-          aria-controls="sidebar-modules"
+          aria-haspopup="dialog"
+          aria-controls="sidebar-drawer"
           [attr.aria-expanded]="menuOpen()"
           (click)="menuToggle.emit(!menuOpen())"
         >
@@ -60,13 +70,47 @@ import { Preferences } from './preferences';
           <svg lucidePanelLeftClose aria-hidden="true"></svg>
         }
       </button>
-      <ul id="sidebar-modules" class="modules" role="list">
+      <ng-container
+        *ngTemplateOutlet="
+          moduleList;
+          context: { rail: collapsed(), listId: 'sidebar-modules' }
+        "
+      />
+      <!-- Phone: the same tree in a modal drawer over the content. -->
+      <dialog
+        #drawer
+        id="sidebar-drawer"
+        class="drawer"
+        aria-labelledby="sidebar-drawer-title"
+        (click)="drawerClick($event)"
+        (close)="drawerClosed()"
+      >
+        <div class="drawer-body">
+          <div class="drawer-heading">
+            <h2 id="sidebar-drawer-title">{{ t()('shellMenu') }}</h2>
+            <button type="button" autofocus (click)="menuToggle.emit(false)">
+              {{ t()('shellClose') }}
+            </button>
+          </div>
+          @if (menuOpen()) {
+            <ng-container
+              *ngTemplateOutlet="
+                moduleList;
+                context: { rail: false, listId: 'sidebar-drawer-modules' }
+              "
+            />
+          }
+        </div>
+      </dialog>
+    </nav>
+    <ng-template #moduleList let-rail="rail" let-listId="listId">
+      <ul class="modules" role="list" [attr.id]="listId">
         @for (module of modules(); track module.id) {
           @let active = current()?.id === module.id;
           @let entries = hasEntries(module);
           @let name = t()(module.label);
           <li class="module" [class.active]="active">
-            @if (collapsed() && entries) {
+            @if (rail && entries) {
               <!-- Rail: the module opens its sub-areas in a popover. -->
               <button
                 #invoker
@@ -106,7 +150,7 @@ import { Preferences } from './preferences';
                 class="module-link"
                 [routerLink]="module.route"
                 [attr.aria-current]="active && !activeEntry() ? 'page' : null"
-                [attr.title]="collapsed() ? name : null"
+                [attr.title]="rail ? name : null"
               >
                 <span class="icon" aria-hidden="true"
                   ><ng-container *ngComponentOutlet="module.icon"
@@ -124,7 +168,7 @@ import { Preferences } from './preferences';
           </li>
         }
       </ul>
-    </nav>
+    </ng-template>
     <ng-template #groups let-module>
       @let single = module.groups.length === 1;
       @for (group of module.groups; track group.id) {
@@ -323,6 +367,49 @@ import { Preferences } from './preferences';
       background: var(--accent-soft);
     }
 
+    /* Phone: the Menu button opens the same tree in a modal drawer that
+       overlays the content; the backdrop, Escape and Close dismiss it. */
+    .drawer {
+      inset: 0 auto 0 0;
+      margin: 0;
+      padding: 0;
+      inline-size: min(20rem, calc(100vw - 3rem));
+      max-inline-size: 100%;
+      block-size: 100%;
+      max-block-size: 100%;
+      border: 0;
+      border-inline-end: 1px solid var(--edge-strong);
+      background: var(--nav);
+      color: var(--ink);
+      box-shadow: var(--elevation);
+    }
+    .drawer:dir(rtl) {
+      inset: 0 0 0 auto;
+    }
+    .drawer::backdrop {
+      background: color-mix(in srgb, var(--bg) 75%, transparent);
+    }
+    .drawer-body {
+      display: grid;
+      align-content: start;
+      gap: var(--space-2);
+      min-block-size: 100%;
+      padding: var(--space-3);
+    }
+    .drawer-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+    .drawer-heading h2 {
+      margin: 0;
+      font-size: 1rem;
+    }
+    .drawer-heading button {
+      min-block-size: 44px;
+    }
+
     /* Phone: the Menu button opens the same tree as a drawer. */
     @media (max-width: 760px) {
       :host {
@@ -348,12 +435,8 @@ import { Preferences } from './preferences';
         font-weight: 600;
       }
       .rail-toggle,
-      .modules {
+      .sidebar > .modules {
         display: none;
-      }
-      :host(.menu-open) .modules {
-        display: grid;
-        margin-block-start: var(--space-2);
       }
       .module-link,
       .entries a {
@@ -375,6 +458,36 @@ export class ShellSidebar {
   protected readonly t = inject(Preferences).t;
   // The rail module whose popover is open.
   protected readonly flyout = signal<string | null>(null);
+  private readonly drawer =
+    viewChild.required<ElementRef<HTMLDialogElement>>('drawer');
+  private readonly menuButton =
+    viewChild.required<ElementRef<HTMLButtonElement>>('menuButton');
+
+  constructor() {
+    // The shell owns the open state (navigation closes the menu); the modal
+    // drawer follows it. Opening moves focus to its Close button.
+    effect(() => {
+      const drawer = this.drawer().nativeElement;
+      if (this.menuOpen() && !drawer.open) drawer.showModal();
+      else if (!this.menuOpen() && drawer.open) drawer.close();
+    });
+  }
+
+  // A click on the backdrop (the dialog box itself, outside its body) or on
+  // a link closes the drawer; the link then navigates.
+  protected drawerClick(event: MouseEvent) {
+    const target = event.target as Element;
+    if (target === event.currentTarget || target.closest('a'))
+      this.drawer().nativeElement.close();
+  }
+
+  // However the drawer closed (Escape, backdrop, Close, a link or a
+  // navigation), focus returns to the Menu button; a completed navigation
+  // then moves it on to the new page as everywhere else.
+  protected drawerClosed() {
+    this.menuToggle.emit(false);
+    this.menuButton().nativeElement.focus();
+  }
 
   // Places an opened popover beside its rail button and moves focus into it,
   // so keyboard users continue in the sub-areas.
