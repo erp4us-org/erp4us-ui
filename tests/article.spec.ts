@@ -106,7 +106,7 @@ test('a direct article link displays pending and API error states without invent
   await expect(page.getByRole('definition')).toHaveCount(0);
 });
 
-test('fixture: article help explains the SKU without submitting or clearing the form', async ({
+test('fixture: article help explains the article no. without submitting or clearing the form', async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -117,7 +117,7 @@ test('fixture: article help explains the SKU without submitting or clearing the 
   await page.goto('/products/new');
   const sku = page.getByLabel('Article no.', { exact: true });
   await expect(sku).toHaveAccessibleDescription(
-    /Stock Keeping Unit.*internal article number.*BOLT-08.*1–32/,
+    /internal number.*BOLT-08.*1–32/,
   );
   const name = page.getByLabel('Name', { exact: true });
   await expect(name).toHaveAccessibleDescription(/120 characters.*M8 bolt/);
@@ -139,9 +139,9 @@ test('fixture: article help explains the SKU without submitting or clearing the 
 
   await page.setViewportSize({ width: 320, height: 720 });
   await setWorkspaceLanguage(page, 'de');
-  await expect(sku).toHaveAccessibleDescription(
-    /Stock Keeping Unit.*interne Artikelnummer.*BOLT-08.*1–32/,
-  );
+  await expect(
+    page.getByLabel('Artikelnr.', { exact: true }),
+  ).toHaveAccessibleDescription(/interne Nummer.*BOLT-08.*1–32/);
   const germanHelp = page.getByRole('button', { name: 'Hilfe zum Bereich' });
   await germanHelp.press('Enter');
   const germanGuide = page.getByRole('complementary', { name: 'Artikelhilfe' });

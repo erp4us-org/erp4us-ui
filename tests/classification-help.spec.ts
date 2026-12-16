@@ -37,7 +37,6 @@ test('classification pages provide keyboard-accessible help without business req
         : 'Article guide';
       const guide = page.getByRole('complementary', { name: title });
       await expect(guide.getByRole('heading', { name: title })).toBeFocused();
-      await expect(guide).toContainText('Stock Keeping Unit');
       await expect(guide).toContainText(
         'Zero and No (false) are actual values',
       );
@@ -73,7 +72,6 @@ test.describe('German classification help on mobile', () => {
     await expect(guide).toContainText(
       'Spätere Revisionen lassen diese früheren Datensätze unverändert.',
     );
-    await expect(guide).toContainText('Stock Keeping Unit');
     expect(
       await page.locator('html').evaluate((html) => html.scrollWidth),
     ).toBe(320);

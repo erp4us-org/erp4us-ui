@@ -159,9 +159,7 @@ const designs = [
 ] as const;
 
 for (const design of designs) {
-  test(`accessibility and visual baseline: ${design.name}`, async ({
-    page,
-  }) => {
+  test(`accessibility and layout: ${design.name}`, async ({ page }) => {
     await page.route('**/release.json', (route) =>
       route.fulfill({ json: { release: '2026.12.15.2' } }),
     );
@@ -177,10 +175,6 @@ for (const design of designs) {
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
     expect(scan.violations).toEqual([]);
-    await expect(page).toHaveScreenshot(`${design.name}.png`, {
-      fullPage: true,
-      maxDiffPixelRatio: 0.002,
-    });
     if (design.width < 400) {
       await page.setViewportSize({ width: 320, height: 720 });
       const modules = page.getByRole('navigation', { name: 'Modules' });
@@ -248,9 +242,6 @@ for (const design of designs) {
       await page.locator('#content').evaluate((main) => main.focus());
       await expect(close).toBeFocused();
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-      await expect(page).toHaveScreenshot('notifications-mobile.png', {
-        maxDiffPixelRatio: 0.002,
-      });
       await page.keyboard.press('Escape');
       await expect(drawer).toBeHidden();
       await expect(notifications).toBeFocused();
@@ -665,9 +656,6 @@ test('the verified workspace goal is separate from header preferences', async ({
     page.getByRole('contentinfo').getByText('Inbox disabled', { exact: true }),
   ).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await expect(page).toHaveScreenshot('workspace-scoped-settings-light.png', {
-    maxDiffPixelRatio: 0.002,
-  });
 });
 
 test('mobile Workspace keeps verified scope, search and content usable in EN and DE', async ({

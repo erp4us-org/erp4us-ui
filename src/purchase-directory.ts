@@ -147,7 +147,6 @@ export class PurchaseDirectory {
       ? [
           {
             label: 'purchaseDirectory',
-            placeholder: 'searchPlaceholderPurchaseOrders',
             route: purchaseDirectoryRoute,
             queryParams: recordScopeQuery(
               scope && scope !== 'invalid' ? scope : undefined,
@@ -187,6 +186,7 @@ export class PurchaseDirectory {
     viewChild<TemplateRef<unknown>>('searchFilters');
   private readonly pageSearchContext: PageSearchContext = {
     label: 'purchaseDirectory',
+    placeholder: 'searchPlaceholderPurchaseOrders',
     // Directory links accept only the verified scope.
     url: 'memory',
     available: computed(() => !!this.access().grant),

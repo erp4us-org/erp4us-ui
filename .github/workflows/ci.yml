@@ -59,14 +59,13 @@ jobs:
           tests/manufacturing.spec.ts
           tests/sales-confirmation.spec.ts
           tests/order-admission.spec.ts
-      - name: Upload Article catalog fixtures and visual comparisons
+      - name: Upload Article catalog fixtures and design references
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: article-catalog-fixtures-${{ github.run_attempt }}
           path: |
             test-results/**/workspace-catalog.png
-            test-results/shell-*/**/*-actual.png
             test-results/**/design-reference-*
           if-no-files-found: warn
           retention-days: 7

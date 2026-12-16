@@ -80,6 +80,9 @@ async function openSales(
       }
     },
   );
+  // Phones open the module tree from the Menu drawer.
+  if ((page.viewportSize()?.width ?? 1280) <= 760)
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('link', { name: 'Sales', exact: true }).click();
   return unexpected;
 }
@@ -373,7 +376,7 @@ test('fixture: combined Sales rows keep their kind, filter and owner page throug
   await page.goBack();
   await expect(partialLink).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Remove filter: SKU: NM-1000' }),
+    page.getByRole('button', { name: 'Remove filter: Article no.: NM-1000' }),
   ).toBeVisible();
   const pageQuery = new URLSearchParams({
     limit: '25',
@@ -507,8 +510,9 @@ test('fixture: a saved result opens the exact live status through history and si
   await expect(navigator.locator('[aria-current="step"]')).toHaveText(
     /Order\s*·\s*in progress/,
   );
-  // Sales reports no quotation, reservation or shipment for this draft.
-  await expect(navigator.getByRole('link')).toHaveCount(1);
+  // Sales reports no quotation, reservation or shipment for this draft;
+  // its parent list is linked from the breadcrumb bar.
+  await expect(navigator.getByRole('link')).toHaveCount(0);
   await expect(
     main.getByRole('heading', { name: 'Status: Draft' }),
   ).toBeVisible();

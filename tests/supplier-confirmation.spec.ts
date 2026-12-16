@@ -395,9 +395,7 @@ test('fixture: direct entry and paste review the same facts before an explicit a
   await expect(review).toContainText('Terms revision of the request 2', {
     useInnerText: true,
   });
-  await expect(
-    review.getByText(requested.actor_id, { exact: true }),
-  ).toBeVisible();
+  await expect(review.getByText('Another user', { exact: true })).toBeVisible();
   expect(await page.locator('html').evaluate((html) => html.scrollWidth)).toBe(
     320,
   );

@@ -795,6 +795,7 @@ test('fixture: the compact Workspace search opens and closes by keyboard on ever
   const scan = await new AxeBuilder({ page }).analyze();
   expect(scan.violations).toEqual([]);
 
+  await page.getByRole('button', { name: 'Menü', exact: true }).click();
   await page.getByRole('link', { name: 'Stammdaten', exact: true }).click();
   await expect(page).toHaveURL(/\/products$/);
   await expect(trigger).toBeVisible();
