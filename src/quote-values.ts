@@ -15,7 +15,8 @@ const currencyScale: Record<QuoteCurrency, number> = {
   GBP: 2,
   CNY: 2,
 };
-export const defaultLineRounding = { version: 'half-even-v1' } as const;
+// Commercial rounding (ADR 0009): what the owner uses for new calculations.
+export const defaultLineRounding = { version: 'half-up-v2' } as const;
 const integerLimit = 10n ** 18n;
 
 export const packEvidence = {
@@ -162,9 +163,8 @@ function roundLine(value: Ratio, scale: number): Value<Decimal> {
   const scaled = value.numerator * 10n ** BigInt(scale);
   const floor = scaled / value.denominator;
   const twiceRemainder = (scaled % value.denominator) * 2n;
-  const roundUp =
-    twiceRemainder > value.denominator ||
-    (twiceRemainder === value.denominator && floor % 2n !== 0n);
+  // Half-up: a tie goes away from zero (all preview values are positive).
+  const roundUp = twiceRemainder >= value.denominator;
   const rounded = { coefficient: floor + (roundUp ? 1n : 0n), scale };
   return fitsWidth(rounded)
     ? { status: 'known', value: rounded }
