@@ -78,6 +78,21 @@ export const documentFormats: readonly DocumentFormat[] = [
   },
 ];
 
+// Kinds every organization has in Documents 1.7; configured categories add
+// to these. Their names are translated here rather than taken from the owner.
+export const builtInFileKinds = {
+  drawing: 'fileKindDrawing',
+  'supplier-quote': 'fileKindSupplierQuote',
+  'data-sheet': 'fileKindDataSheet',
+} as const satisfies Record<string, Message>;
+export const drawingKind = 'drawing';
+
+export function builtInFileKind(code: string | null): Message | null {
+  return code && Object.hasOwn(builtInFileKinds, code)
+    ? builtInFileKinds[code as keyof typeof builtInFileKinds]
+    : null;
+}
+
 const unknownFormat: DocumentFormat = {
   mediaType: '',
   label: 'documentTypeOther',

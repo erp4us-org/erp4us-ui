@@ -514,8 +514,8 @@ test('fixture: several dropped files upload one by one; oversized Outlook mail a
     'Outlook e-mail files (.msg) can be at most 4 MiB.',
   );
   await expect(files).toContainText('This file type is not supported.');
-  await page.getByText('Category and description (optional)').click();
-  await page.getByLabel('Category').selectOption('test-report');
+  // On an article the kind is asked up front.
+  await page.getByLabel('Kind', { exact: true }).selectOption('test-report');
   await page.getByRole('button', { name: 'Upload and publish all' }).click();
   await expect(
     page.getByText('Documents confirmed the publications.'),
@@ -823,7 +823,9 @@ test('fixture: article cards preview a CSV as a table and a PDF inline, verified
   );
   await openArticleDocuments(page, motor);
   const log = page.getByRole('button', { name: /^Winding test log/ });
-  await expect(log).toContainText('Test report');
+  await expect(page.getByRole('row').filter({ has: log })).toContainText(
+    'Test report',
+  );
   await log.click();
   const csvPreview = page.getByRole('dialog', { name: 'Winding test log' });
   const table = csvPreview.getByRole('table', { name: 'Winding test log' });

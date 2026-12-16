@@ -31,6 +31,7 @@ const permissions = [
   'inventory.warehouse-stock.settle',
   'inventory.warehouse-stock.transfer',
   'inventory.warehouse-stock.journal.read',
+  'inventory.warehouse-stock.directory.read',
   'inventory.kanban.read',
   'inventory.kanban.setup',
   'inventory.kanban.signal',
@@ -118,6 +119,11 @@ export const articles = [
   ['NM-PACKER', 'Packaging station'],
   ['NM-DRIVE', 'Drive module'],
   ['NM-FERRULE', 'Cable ferrule'],
+  // A three-level bill of materials (erp4us-ui#385): the gearbox sits in the
+  // drive module, which sits in the packaging station.
+  ['NM-GEARBOX', 'Planetary gearbox 1:10'],
+  ['NM-SHAFT', 'Output shaft 20 mm'],
+  ['NM-BEARING', 'Ball bearing 6204'],
 ].map(([sku, name], index) => ({
   id: id(index + 1),
   sku,
@@ -147,6 +153,17 @@ export const stock = [
     held: '4',
   },
 ];
+
+// The stock directory also covers the parts of the packaging station, so its
+// bill of materials shows in stock, short and on order.
+export const directoryStock = [
+  ...stock,
+  { sku: 'NM-SENSOR', revision: 'A', available: '24', physical: '24' },
+  { sku: 'NM-ENDPLATE', revision: 'A', available: '2', physical: '2' },
+  { sku: 'NM-FERRULE', revision: 'A', available: '40', physical: '40' },
+  { sku: 'NM-SHAFT', revision: 'A', available: '6', physical: '6' },
+  { sku: 'NM-BEARING', revision: 'A', available: '1', physical: '1' },
+].sort((a, b) => a.sku.localeCompare(b.sku));
 
 export const orderNumber = 'SO-00000001';
 export const customer = {

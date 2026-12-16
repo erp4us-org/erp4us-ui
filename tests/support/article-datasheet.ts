@@ -36,7 +36,7 @@ export async function openArticleDocuments(
   await openCatalogArticle(page, article);
   await page
     .getByRole('navigation', { name: 'Article sections' })
-    .getByRole('link', { name: 'Documents', exact: true })
+    .getByRole('link', { name: 'Files', exact: true })
     .click();
 }
 

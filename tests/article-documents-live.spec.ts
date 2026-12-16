@@ -101,10 +101,10 @@ print(json.dumps({
   await expect(page).toHaveURL(linked);
   await page
     .getByRole('navigation', { name: 'Article sections' })
-    .getByRole('link', { name: 'Documents', exact: true })
+    .getByRole('link', { name: 'Files', exact: true })
     .press('Enter');
   await expect(
-    main.getByText('No documents for this record yet.'),
+    main.getByText('No files yet. Drop drawings, quotes or data sheets here.'),
   ).toBeVisible();
   const title = 'Servo motor PDF datasheet';
   await uploadDatasheet(page, 'A', title);

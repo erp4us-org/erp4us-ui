@@ -33,6 +33,7 @@ import {
 } from './article-api';
 import { ArticleCommercialFacts } from './article-commercial';
 import { ArticleCatalog } from './article-catalog';
+import { ArticleBom } from './article-bom';
 import { bomExplorerRoute } from './bom-explorer-api';
 import { validSku } from './bom-revision-api';
 import { ArticleManagement } from './article-management';
@@ -313,6 +314,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
     ArticleAssignmentSection,
     ArticleManagement,
     BusinessDocuments,
+    ArticleBom,
     ArticleFacts,
     ArticleHistory,
     PageTabs,
@@ -493,7 +495,19 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
                 kind="article"
                 [entityId]="article.id"
                 [scope]="api.grant()"
+                [files]="true"
               />
+            </div>
+          }
+        }
+        @if (
+          bomScope(record.sku) && record.id.toLowerCase() === id().toLowerCase()
+        ) {
+          @for (article of [record]; track article.id) {
+            <div [id]="'article-' + 'bom'" [hidden]="section() !== 'bom'">
+              @if (section() === 'bom') {
+                <erp-article-bom [sku]="article.sku" />
+              }
             </div>
           }
         }
@@ -642,8 +656,13 @@ export class ProductDetail {
         shown: this.identity.available()?.articleUnitRoles === true,
       },
       {
+        fragment: 'bom',
+        label: t('articleBomTab'),
+        shown: !!this.bomScope(this.resultArticle()?.sku ?? ''),
+      },
+      {
         fragment: 'documents',
-        label: t('articleDocumentsTab'),
+        label: t('articleFilesTab'),
         shown: this.canReadDocuments(),
       },
       {

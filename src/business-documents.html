@@ -1,6 +1,6 @@
 @let shown = view();
 @let subjectValue = subject();
-<erp-section [title]="t()('articleDocuments')">
+<erp-section [title]="t()(files() ? 'articleFiles' : 'articleDocuments')">
   <div #status tabindex="-1">
     @if (blocked(); as reason) {
       <erp-feedback tone="error" [message]="t()(reason)" />
@@ -43,10 +43,18 @@
         (detached)="detached()"
       />
     } @else {
-      @if (uploading(); as files) {
+      @if (versionOf(); as target) {
         <erp-document-upload
           [subject]="subjectValue"
-          [initialFiles]="files"
+          [target]="target"
+          (closed)="closeUpload()"
+          (published)="showPublished($event)"
+        />
+      } @else if (uploading(); as chosen) {
+        <erp-document-upload
+          [subject]="subjectValue"
+          [initialFiles]="chosen"
+          [askKind]="files()"
           (closed)="closeUpload()"
           (published)="showPublished($event)"
         />
@@ -61,16 +69,33 @@
           <h3 id="record-documents" class="sr-only">
             {{ t()('articleDocuments') }}
           </h3>
-          <erp-document-cards
-            labelledBy="record-documents"
-            [rows]="shown.page.items"
-            (opened)="preview.open($event)"
-          />
+          @if (files()) {
+            <erp-document-file-list
+              labelledBy="record-documents"
+              [rows]="shown.page.items"
+              [link]="link"
+              [canUpload]="canUpload() && !uploading() && !versionOf()"
+              [canDownload]="canDownload()"
+              (opened)="preview.open($event)"
+              (download)="downloadLatest($event)"
+              (newVersion)="openVersion($event)"
+            />
+          } @else {
+            <erp-document-cards
+              labelledBy="record-documents"
+              [rows]="shown.page.items"
+              (opened)="preview.open($event)"
+            />
+          }
         } @else {
           <p>
             {{
               t()(
-                shown.page.nextCursor ? 'documentsEmptyPage' : 'documentsEmpty'
+                shown.page.nextCursor
+                  ? 'documentsEmptyPage'
+                  : files()
+                    ? 'fileNone'
+                    : 'documentsEmpty'
               )
             }}
           </p>
@@ -87,19 +112,21 @@
               {{ t()('documentsNext') }}
             </button>
           }
-          @if (canUpload() && !uploading() && shown.kind === 'list') {
+          @if (
+            canUpload() && !uploading() && !versionOf() && shown.kind === 'list'
+          ) {
             <button type="button" class="primary" (click)="openUpload()">
-              {{ t()('documentsNew') }}
+              {{ t()(files() ? 'filesAdd' : 'documentsNew') }}
             </button>
           }
-          @if (!uploading()) {
+          @if (!uploading() && !versionOf()) {
             <button
               type="button"
               class="tertiary"
               (click)="refresh()"
               [disabled]="downloading() !== null"
             >
-              {{ t()('documentsRefresh') }}
+              {{ t()(files() ? 'filesRefresh' : 'documentsRefresh') }}
             </button>
           }
         </div>

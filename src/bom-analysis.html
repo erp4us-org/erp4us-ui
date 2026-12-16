@@ -126,8 +126,11 @@
       }
       <div class="structure-review">
         <erp-section [title]="t()('structure')">
-          <erp-bom-hierarchy
+          <erp-bom-tree
             [nodes]="structure.tree"
+            [label]="t()('structure') + ' · ' + structure.root.identifier"
+            [pieces]="structure.quantity"
+            [inspectable]="true"
             (selected)="inspect($event)"
           />
         </erp-section>

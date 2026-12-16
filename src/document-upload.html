@@ -7,7 +7,7 @@
       {{ document.current.file_name }}
     </p>
   } @else {
-    <h3>{{ t()('documentsNew') }}</h3>
+    <h3>{{ t()(askKind() ? 'filesAdd' : 'documentsNew') }}</h3>
   }
   <div #status tabindex="-1">
     @if (message(); as notice) {
@@ -152,23 +152,36 @@
         }
       </ul>
     }
+    @let categories = documents.categories();
+    @if (!document && !started() && items().length && askKind()) {
+      <label for="document-upload-kind">{{ t()('fileKind') }}</label>
+      <select id="document-upload-kind" [formControl]="category">
+        @for (option of kindOptions(); track option.code) {
+          <option [value]="option.code">{{ option.name }}</option>
+        }
+        <option value="">{{ t()('fileKindOther') }}</option>
+      </select>
+    }
     @if (!document && !started() && items().length) {
       <details>
-        <summary>{{ t()('documentsMoreDetails') }}</summary>
-        <label for="document-upload-category">{{
-          t()('documentsCategory')
-        }}</label>
-        @let categories = documents.categories();
-        <select id="document-upload-category" [formControl]="category">
-          <option value="">{{ t()('documentsNoCategory') }}</option>
-          @if (categories.kind === 'ready') {
-            @for (option of categories.items; track option.code) {
-              <option [value]="option.code">{{ option.name }}</option>
+        <summary>
+          {{ t()(askKind() ? 'fileMoreDetails' : 'documentsMoreDetails') }}
+        </summary>
+        @if (!askKind()) {
+          <label for="document-upload-category">{{
+            t()('documentsCategory')
+          }}</label>
+          <select id="document-upload-category" [formControl]="category">
+            <option value="">{{ t()('documentsNoCategory') }}</option>
+            @if (categories.kind === 'ready') {
+              @for (option of categories.items; track option.code) {
+                <option [value]="option.code">{{ option.name }}</option>
+              }
             }
+          </select>
+          @if (categories.kind === 'unavailable') {
+            <small>{{ t()('documentsCategoriesUnavailable') }}</small>
           }
-        </select>
-        @if (categories.kind === 'unavailable') {
-          <small>{{ t()('documentsCategoriesUnavailable') }}</small>
         }
         <label for="document-upload-description">{{
           t()('documentsDescription')

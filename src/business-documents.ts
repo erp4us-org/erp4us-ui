@@ -15,6 +15,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DocumentDetail } from './document-detail';
 import { DocumentDropZone } from './document-drop-zone';
 import { DocumentCards } from './document-cards';
+import { DocumentFileList } from './document-file-list';
 import { DocumentPreview } from './document-preview';
 import type { DocumentLink } from './document-table';
 import { subjectType } from './document-types';
@@ -63,6 +64,7 @@ export function documentFragment(fragment: string | null) {
     DocumentCards,
     DocumentDetail,
     DocumentDropZone,
+    DocumentFileList,
     DocumentPreview,
     DocumentUpload,
     Feedback,
@@ -75,6 +77,9 @@ export class BusinessDocuments {
   readonly kind = input.required<string>();
   readonly entityId = input.required<string>();
   readonly scope = input.required<DocumentScope | undefined>();
+  // As the files of an article: a list with kind, version and uploader, and
+  // the kind asked on upload.
+  readonly files = input(false);
   protected readonly documents = inject(DocumentsContext);
   protected readonly t = inject(Preferences).t;
   private readonly router = inject(Router);
@@ -129,6 +134,11 @@ export class BusinessDocuments {
   protected readonly uploading = linkedSignal({
     source: this.selection,
     computation: (): readonly File[] | null => null,
+  });
+  // The document a new version is being uploaded to, from the list.
+  protected readonly versionOf = linkedSignal({
+    source: this.selection,
+    computation: (): DocumentRecord | null => null,
   });
   // The documents of the last publication; cleared on a scope change.
   private readonly published = linkedSignal({
@@ -227,11 +237,24 @@ export class BusinessDocuments {
 
   protected closeUpload() {
     this.uploading.set(null);
+    this.versionOf.set(null);
     this.refresh();
+  }
+
+  protected openVersion(document: DocumentRecord) {
+    if (!this.canUpload() || this.selected() || this.uploading()) return;
+    this.published.set([]);
+    this.versionOf.set(document);
   }
 
   protected showPublished(published: readonly PublishedDocument[]) {
     this.uploading.set(null);
+    if (this.versionOf()) {
+      this.versionOf.set(null);
+      this.published.set(published.map(({ documentId }) => documentId));
+      this.refresh();
+      return;
+    }
     this.published.set(published.map(({ documentId }) => documentId));
     const [single, ...others] = published;
     if (single && !others.length)

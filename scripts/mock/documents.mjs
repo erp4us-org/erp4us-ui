@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { deflateSync } from 'node:zlib';
 
 // In-memory Documents owner for `start:mock`, following documents-v1.yaml
 // 1.2.0 (Backend erp4us#622). The simulation passes the owner records it
@@ -44,8 +45,12 @@ const formats = {
     bytes.length <= msgLimit &&
     bytes.subarray(0, 8).equals(Buffer.from('d0cf11e0a1b11ae1', 'hex')),
 };
+// Documents 1.7 has the kinds drawing, supplier quote and data sheet in every
+// organization; the others are configured.
 const categories = [
-  { code: 'datasheet', name: 'Datasheet', description: null },
+  { code: 'data-sheet', name: 'Data sheet', description: null },
+  { code: 'drawing', name: 'Drawing', description: null },
+  { code: 'supplier-quote', name: 'Supplier quote', description: null },
   { code: 'certificate', name: 'Certificate', description: null },
   { code: 'test-report', name: 'Test report', description: null },
   { code: 'correspondence', name: 'Correspondence', description: null },
@@ -60,73 +65,249 @@ function utf8(bytes) {
   }
 }
 
-function syntheticPdf(title) {
-  const body = `%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Title (${title}) >>\nendobj\n`;
-  return Buffer.from(
-    `${body}xref\n0 1\n0000000000 65535 f \ntrailer\n<< /Size 1 >>\nstartxref\n${body.length}\n%%EOF\n`,
-  );
+// A one-page PDF a browser can show: a framed sheet with a title block and
+// a few synthetic outlines, like a simple part drawing.
+function drawingPdf(title, subtitle) {
+  const text = (value) => value.replace(/[()\\]/g, '');
+  const content = [
+    '0.2 0.2 0.2 RG 1 w 20 20 802 555 re S',
+    '0.6 w 562 20 260 70 re S 562 55 m 822 55 l S',
+    'BT /F1 14 Tf 572 66 Td (' + text(title) + ') Tj ET',
+    'BT /F1 9 Tf 572 32 Td (' + text(subtitle) + ') Tj ET',
+    '0.1 0.3 0.6 RG 1.4 w 120 200 360 220 re S',
+    '300 310 m 300 330 l S 290 320 m 310 320 l S',
+    '160 380 m 166 380 l S 440 380 m 446 380 l S',
+    '160 240 m 166 240 l S 440 240 m 446 240 l S',
+    '[4 3] 0 d 300 170 m 300 450 l S 90 310 m 510 310 l S [] 0 d',
+    '0.6 w 120 160 m 480 160 l S 120 155 m 120 165 l S 480 155 m 480 165 l S',
+    'BT /F1 9 Tf 285 147 Td (360) Tj ET',
+    '560 200 m 760 200 l 760 420 l 560 420 l h S',
+    '600 240 m 720 240 l 720 380 l 600 380 l h S',
+  ].join('\n');
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ];
+  let body = '%PDF-1.4\n';
+  const offsets = objects.map((object, index) => {
+    const offset = body.length;
+    body += `${index + 1} 0 obj\n${object}\nendobj\n`;
+    return offset;
+  });
+  const xref = body.length;
+  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets)
+    body += `${String(offset).padStart(10, '0')} 00000 n \n`;
+  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(body, 'latin1');
 }
 
+// A small PNG drawing of an end plate: outline, bore and four holes.
+function drawingPng() {
+  const width = 480;
+  const height = 320;
+  const pixels = Buffer.alloc(height * (1 + width * 3), 255);
+  const set = (x, y) => {
+    if (x < 0 || y < 0 || x >= width || y >= height) return;
+    const at = y * (1 + width * 3) + 1 + x * 3;
+    pixels[at] = 30;
+    pixels[at + 1] = 70;
+    pixels[at + 2] = 150;
+  };
+  for (let y = 0; y < height; y++) pixels[y * (1 + width * 3)] = 0;
+  for (let x = 60; x <= 420; x++) for (const y of [40, 41, 280, 281]) set(x, y);
+  for (let y = 40; y <= 281; y++) for (const x of [60, 61, 420, 421]) set(x, y);
+  const circle = (cx, cy, r) => {
+    for (let a = 0; a < 720; a++) {
+      const t = (a * Math.PI) / 360;
+      set(Math.round(cx + r * Math.cos(t)), Math.round(cy + r * Math.sin(t)));
+    }
+  };
+  circle(240, 160, 70);
+  circle(240, 160, 71);
+  for (const [x, y] of [
+    [110, 85],
+    [370, 85],
+    [110, 235],
+    [370, 235],
+  ])
+    circle(x, y, 12);
+  for (let x = 150; x <= 330; x += 6) set(x, 160);
+  for (let y = 70; y <= 250; y += 6) set(240, y);
+  const chunk = (type, data) => {
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8;
+  header[9] = 2;
+  return Buffer.concat([
+    Buffer.from('89504e470d0a1a0a', 'hex'),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(pixels)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+function crc32(bytes) {
+  let crc = ~0;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++)
+      crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+  }
+  return ~crc >>> 0;
+}
+
+// A colleague who uploaded some of the synthetic files.
+const colleague = {
+  id: '5b0f7a3e-2c41-4d8e-9a6b-1f2e3d4c5b6a',
+  name: 'Jonas Becker',
+};
+
 // Synthetic records so the overview and detail are not empty on start.
+// `articleIds` maps article numbers to their IDs.
 export function newDocumentsScenario(
   scope,
   actor,
-  articleIds = [],
+  articleIds = {},
   purchase = null,
+  actorName = null,
 ) {
   const documents = new Map();
   const auditLog = new Map();
-  const [motor24, motor48] = articleIds;
+  const motor24 = articleIds['NM-MOTOR-24'];
+  const motor48 = articleIds['NM-MOTOR-48'];
   const article = (id) => ({ kind: 'article', id });
-  const seed = (title, category, fileName, mediaType, bytes, refs, at) => {
+  // `versions` are [fileName, bytes, at, uploader] from oldest to newest.
+  const seed = (title, category, mediaType, refs, versions) => {
     const id = randomUUID();
+    const first = versions[0][2];
+    const last = versions.at(-1)[2];
     documents.set(id, {
       id,
       scope,
       title,
       description: null,
       category,
-      revision: 1,
-      createdAt: at,
-      updatedAt: at,
-      references: refs.map((ref) => ({ ...ref, linked_at: at })),
-      versions: [
-        {
-          document_id: id,
-          version: 1,
-          file_name: fileName,
-          media_type: mediaType,
-          size_bytes: bytes.length,
-          sha256: hash(bytes),
-          released_at: at,
-          released_by: actor,
-          bytes,
-        },
-      ],
+      revision: versions.length,
+      createdAt: first,
+      updatedAt: last,
+      references: refs.map((ref) => ({ ...ref, linked_at: first })),
+      versions: versions.map(([fileName, bytes, at, by], index) => ({
+        document_id: id,
+        version: index + 1,
+        file_name: fileName,
+        media_type: mediaType,
+        size_bytes: bytes.length,
+        sha256: hash(bytes),
+        released_at: at,
+        released_by: by?.id ?? actor,
+        released_by_name: by ? by.name : actorName,
+        bytes,
+      })),
     });
-    auditLog.set(id, [
-      {
-        at,
-        actor_id: actor,
-        action: 'version.release',
-        outcome: 'released',
-        reason: null,
-        version: 1,
-      },
-    ]);
+    auditLog.set(
+      id,
+      versions
+        .map(([, , at, by], index) => ({
+          at,
+          actor_id: by?.id ?? actor,
+          action: 'version.release',
+          outcome: 'released',
+          reason: null,
+          version: index + 1,
+        }))
+        .reverse(),
+    );
   };
+  const one = (title, category, fileName, mediaType, bytes, refs, at, by) =>
+    seed(title, category, mediaType, refs, [[fileName, bytes, at, by]]);
+  const part = (sku) => articleIds[sku];
+  if (part('NM-ENDPLATE'))
+    one(
+      'End plate drawing',
+      'drawing',
+      'nm-endplate.png',
+      'image/png',
+      drawingPng(),
+      [article(part('NM-ENDPLATE'))],
+      '2026-11-20T08:30:00Z',
+      colleague,
+    );
+  if (part('NM-DRIVE'))
+    one(
+      'Drive module assembly drawing',
+      'drawing',
+      'nm-drive-assembly.pdf',
+      'application/pdf',
+      drawingPdf('NM-DRIVE Drive module', 'Assembly drawing, synthetic'),
+      [article(part('NM-DRIVE'))],
+      '2026-11-24T13:05:00Z',
+      colleague,
+    );
+  if (part('NM-GEARBOX'))
+    one(
+      'Gearbox drawing',
+      'drawing',
+      'nm-gearbox.pdf',
+      'application/pdf',
+      drawingPdf('NM-GEARBOX Planetary gearbox', 'Part drawing, synthetic'),
+      [article(part('NM-GEARBOX'))],
+      '2026-11-26T10:40:00Z',
+      null,
+    );
   if (motor48) {
     seed(
+      'Servo motor 48 V drawing',
+      'drawing',
+      'application/pdf',
+      [article(motor48)],
+      [
+        [
+          'nm-motor-48-v1.pdf',
+          drawingPdf('NM-MOTOR-48 Servo motor', 'Version 1, synthetic'),
+          '2026-10-14T09:00:00Z',
+          colleague,
+        ],
+        [
+          'nm-motor-48-v2.pdf',
+          drawingPdf('NM-MOTOR-48 Servo motor', 'Version 2, flange changed'),
+          '2026-12-01T15:20:00Z',
+          null,
+        ],
+      ],
+    );
+    one(
+      'VectorDrive quote 2026-114',
+      'supplier-quote',
+      'vectordrive-quote-2026-114.pdf',
+      'application/pdf',
+      drawingPdf('Quote 2026-114', 'VectorDrive Components, synthetic'),
+      [article(motor48)],
+      '2026-11-28T11:10:00Z',
+      colleague,
+    );
+    one(
       'Servo motor 48 V datasheet',
-      'datasheet',
+      'data-sheet',
       'nm-motor-48-datasheet.pdf',
       'application/pdf',
-      syntheticPdf('Synthetic servo motor datasheet'),
+      drawingPdf('NM-MOTOR-48 data sheet', 'Servo motor 48 V, synthetic'),
       [article(motor48)],
       '2026-12-02T09:15:00Z',
     );
     if (motor24)
-      seed(
+      one(
         'Winding resistance test log',
         'test-report',
         'winding-test.csv',
@@ -137,7 +318,7 @@ export function newDocumentsScenario(
       );
   }
   if (purchase)
-    seed(
+    one(
       'Supplier order confirmation',
       'correspondence',
       'supplier-confirmation.eml',
@@ -160,11 +341,25 @@ export function newDocumentsScenario(
       ],
       '2026-12-10T09:20:00Z',
     );
-  return { documents, uploads: new Map(), grants: new Map(), audit: auditLog };
+  return {
+    documents,
+    uploads: new Map(),
+    grants: new Map(),
+    audit: auditLog,
+    actorName,
+  };
 }
 
 function documentView(item) {
-  const { version, file_name, media_type, size_bytes } = item.versions.at(-1);
+  const {
+    version,
+    file_name,
+    media_type,
+    size_bytes,
+    released_at,
+    released_by,
+    released_by_name,
+  } = item.versions.at(-1);
   return {
     document_id: item.id,
     title: item.title,
@@ -172,7 +367,15 @@ function documentView(item) {
     category: item.category,
     revision: item.revision,
     references: item.references,
-    current: { version, file_name, media_type, size_bytes },
+    current: {
+      version,
+      file_name,
+      media_type,
+      size_bytes,
+      released_at,
+      released_by,
+      released_by_name: released_by_name ?? null,
+    },
     created_at: item.createdAt,
     updated_at: item.updatedAt,
   };
@@ -431,6 +634,7 @@ export async function simulateDocuments(
           sha256: item.declaration.sha256,
           released_at: at,
           released_by: actor,
+          released_by_name: state.actorName ?? null,
         };
         document.versions.push({ ...release, bytes: item.bytes });
         document.updatedAt = at;

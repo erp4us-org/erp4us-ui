@@ -19,7 +19,7 @@ import {
 } from './bom-analysis-api';
 import { bomExplorerAccess } from './bom-explorer-access';
 import { bomExplorerRoute } from './bom-explorer-api';
-import { BomHierarchy, type BomNodeSelection } from './bom-hierarchy';
+import { BomTree, type BomNodeSelection } from './bom-tree';
 import { BomProcess } from './bom-process';
 import { validRevision, validSku } from './bom-revision-api';
 import { Preferences } from './preferences';
@@ -39,7 +39,7 @@ type AnalysisResult =
 
 @Component({
   imports: [
-    BomHierarchy,
+    BomTree,
     BomProcess,
     ContextPanel,
     Feedback,

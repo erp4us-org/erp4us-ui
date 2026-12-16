@@ -161,7 +161,7 @@ test('fixture: recover a lost declaration, upload and publication without duplic
   );
   await openArticleDocuments(page, article);
   await expect(
-    page.getByText('No documents for this record yet.'),
+    page.getByText('No files yet. Drop drawings, quotes or data sheets here.'),
   ).toBeVisible();
   await uploadDatasheet(page, 'A', documentTitle);
   await expect(
