@@ -20,6 +20,7 @@ import {
   createDrafts,
   issueOrderPurchaseOrder,
   listOrderPurchaseOrders,
+  orderPurchasePdfPath,
   orderPurchasingGrants as grants,
   readAvailability,
   readProposal,
@@ -44,6 +45,7 @@ import { purchaseProcess } from './process-stages';
 import { ProcessStrip } from './process-strip';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { Feedback, StatusLabel } from './ui';
+import { RecordMail } from './record-mail';
 
 const writeFailures = {
   denied: 'orderPurchasingWriteDenied',
@@ -79,6 +81,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
     ProcessStrip,
     StatusLabel,
     RecordCell,
+    RecordMail,
     RecordList,
   ],
   template: `
@@ -291,6 +294,16 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     }
                   }
                 </ul>
+              }
+              @if (order.number && order.state !== 'draft') {
+                <erp-record-mail
+                  [record]="{ kind: 'order-purchase-order', id: order.id }"
+                  [number]="order.number"
+                  [partnerId]="order.supplier.id"
+                  [pdfPath]="pdfPath(order)"
+                  [sendable]="order.state !== 'cancelled'"
+                  audience="supplier"
+                />
               }
               @if (open(order) && (canConfirm() || canReceive())) {
                 <span class="row-actions">
@@ -998,4 +1011,5 @@ export class OrderPurchasing {
   }
 
   protected readonly purchaseStatus = statuses.purchaseOrder;
+  protected readonly pdfPath = orderPurchasePdfPath;
 }

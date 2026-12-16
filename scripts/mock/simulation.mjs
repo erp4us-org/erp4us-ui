@@ -1,3 +1,4 @@
+import { createMailScenario, mailPermission } from './mail.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { articleAnswer } from '../../tests/fixtures/assistant-evidence.mjs';
@@ -159,7 +160,7 @@ function partnerRecords() {
           ...partner,
           revision: 1,
           profile: {
-            contact: 'Mara Lind',
+            contact: 'Mara Lind <mara.lind@atlas.example>',
             currency: 'EUR',
             language: 'de',
             payment_days: 30,
@@ -168,7 +169,19 @@ function partnerRecords() {
           },
           addresses: { billing: customerAddress, delivery: customerDelivery },
         }
-      : { ...partner, revision: 1 },
+      : {
+          ...partner,
+          revision: 1,
+          profile: {
+            contact: 'Jonas Weber, einkauf@vectordrive.example',
+            currency: 'EUR',
+            language: 'de',
+            payment_days: 30,
+            address: customerAddress,
+            delivery_address: customerAddress,
+          },
+          addresses: { billing: customerAddress, delivery: customerAddress },
+        },
   );
 }
 
@@ -256,6 +269,7 @@ function initialScenario(mode) {
       : mode === 'order-purchasing'
         ? withPermissions(orderPurchasingPermissions)
         : session,
+    mail: createMailScenario(new Date().toISOString().slice(0, 10)),
     orderPurchasing: createOrderPurchasingScenario(
       multiLineOrder,
       supplier,
@@ -626,6 +640,13 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           });
           return response.end(result.png);
         }
+        return send(response, result.status, result.json);
+      });
+    const mailAccess = mailPermission(method, path);
+    if (mailAccess && grant.tenant_id === tenant)
+      return scoped(mailAccess, async () => {
+        const body = get ? undefined : await json(request);
+        const result = activeScenario.mail(method, path, query, body);
         return send(response, result.status, result.json);
       });
     if (path === '/v1/documents' || path.startsWith('/v1/documents/'))
@@ -1039,6 +1060,15 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           query,
           body,
         );
+        if (result.pdf) {
+          response.writeHead(200, {
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+            'Content-Type': 'application/pdf',
+            'Content-Disposition': `inline; filename="${result.name}.pdf"`,
+          });
+          return response.end(result.pdf);
+        }
         return send(response, result.status, result.json);
       });
     if (

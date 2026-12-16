@@ -41,6 +41,7 @@ import { stockRunGrants, stockRunsRoute } from './stock-run-api';
 import { supplierQuoteRoute } from './supplier-quote-api';
 import { issuedPurchaseRoute } from './purchase-batch-api';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
+import { mailGrants, mailRoute } from './mail-api';
 import {
   orderPurchasingGrants,
   reorderRoute,
@@ -370,6 +371,12 @@ const registration: ShellRegistration = {
               permissions: [companyProfileRead],
             },
             {
+              id: 'mail',
+              label: 'mailSettings',
+              route: mailRoute,
+              anyPermission: [mailGrants.read, mailGrants.manage],
+            },
+            {
               id: 'ai-models',
               label: 'adminModels',
               route: workspaceModelsRoute,
@@ -390,6 +397,8 @@ const registration: ShellRegistration = {
         identityDirectoryGrant,
         usersManageGrant,
         companyProfileRead,
+        mailGrants.read,
+        mailGrants.manage,
       ],
     },
   ],
@@ -931,6 +940,12 @@ const routes: Routes = [
     path: companyProfileRoute.slice(1),
     loadComponent: () =>
       import('./company-profile').then((page) => page.CompanyProfilePage),
+    data: { module: 'administration' },
+  },
+  {
+    path: mailRoute.slice(1),
+    loadComponent: () =>
+      import('./mail-settings').then((page) => page.MailSettings),
     data: { module: 'administration' },
   },
   {

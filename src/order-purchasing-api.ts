@@ -535,6 +535,10 @@ function orderCommand(
   );
 }
 
+/** The printed order (A4 PDF) of an issued or cancelled purchase order. */
+export const orderPurchasePdfPath = (order: OrderPurchaseOrder) =>
+  `${root}/order-purchase-orders/${encodeURIComponent(order.id)}/pdf`;
+
 export function issueOrderPurchaseOrder(
   order: OrderPurchaseOrder,
   commandId: string,
