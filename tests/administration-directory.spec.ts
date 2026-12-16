@@ -1,5 +1,8 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { openAdministrationArea } from './support/administration';
+import {
+  navigateInApp,
+  openAdministrationArea,
+} from './support/administration';
 import { openWorkspaceAccess } from './support/workspace-preferences';
 import { searchPage } from './support/workspace-search';
 
@@ -56,13 +59,13 @@ async function serve(page: Page, permissions: string[], directory: Directory) {
     }
     return route.fulfill({ status: 403 });
   });
-  await page.goto('/administration#users');
+  await page.goto('/administration/users');
   await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill('synthetic-administrator');
   await page.getByRole('button', { name: 'Use for this session' }).click();
   await expect(page.getByLabel('Company and organization')).toBeVisible();
   await page.goBack();
-  await expect(page).toHaveURL(/\/administration#users$/);
+  await expect(page).toHaveURL(/\/administration\/users$/);
   return requested;
 }
 
@@ -164,7 +167,7 @@ test('fixture: the identity directory lists members and organizations read-only 
     '/v1/admin/identity/users?limit=20&q=nobody',
   ]);
 
-  await openAdministrationArea(page, 'Companies & organizations');
+  await openAdministrationArea(page, 'Companies');
   const listed = page.getByRole('table', { name: 'Organization directory' });
   await expect(
     listed.getByRole('row', { name: /NovaMotion GmbH \/ Plant North/ }),
@@ -209,7 +212,7 @@ test('fixture: disabled adapter, unreachable owner, malformed pages and a missin
   ).toBeVisible();
   await expect(directory.getByRole('table')).toHaveCount(0);
 
-  await openAdministrationArea(page, 'Companies & organizations');
+  await openAdministrationArea(page, 'Companies');
   await expect(
     page
       .getByRole('region', { name: 'Organization directory' })
@@ -232,7 +235,7 @@ test('fixture: without the directory grant no directory request is sent', async 
         'Your verified session has no identity directory permission in this organization.',
       ),
   ).toBeVisible();
-  await openAdministrationArea(page, 'Companies & organizations');
+  await navigateInApp(page, '/administration/companies');
   await expect(
     page.getByRole('region', { name: 'Organization directory' }),
   ).toContainText('no identity directory permission');

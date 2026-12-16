@@ -87,7 +87,7 @@ async function open(
   await page.getByLabel('Demo token').fill('synthetic-operator');
   await page.getByRole('button', { name: 'Use for this session' }).click();
   await page.goBack();
-  await expect(page).toHaveURL(/\/administration#logs$/);
+  await expect(page).toHaveURL(/\/administration\/system#logs$/);
   const panel = page.getByRole('region', { name: 'Structured service events' });
   return {
     panel,

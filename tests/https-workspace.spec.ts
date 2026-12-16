@@ -685,11 +685,8 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   expect(methods).toEqual([]);
   const main = page.getByRole('main');
   await page.getByRole('link', { name: 'Administration', exact: true }).click();
-  await openAdministrationArea(page, 'AI & Models');
   const initialPolicy = page.waitForResponse(workspace + modelPolicyPath);
-  await main
-    .getByRole('link', { name: 'Manage routing, status and budget' })
-    .press('Enter');
+  await openAdministrationArea(page, 'AI & models');
   const initialReply = await initialPolicy;
   expect(initialReply.status()).toBe(200);
   expect(initialReply.headers()['cache-control']).toBe('no-store');
@@ -849,11 +846,8 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   ).toBeVisible();
 
   await page.getByRole('link', { name: 'Administration', exact: true }).click();
-  await openAdministrationArea(page, 'AI & Models');
   const modelStatus = page.waitForResponse(workspace + modelPath);
-  await main
-    .getByRole('link', { name: 'Manage routing, status and budget' })
-    .press('Enter');
+  await openAdministrationArea(page, 'AI & models');
   await expect(page).toHaveURL(workspace + modelsPage);
   const statusReply = await modelStatus;
   expect(statusReply.status()).toBe(200);
@@ -916,10 +910,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     page.getByRole('link', { name: 'HTTPS-MODEL-MOTOR — DeskProof motor' }),
   ).toBeVisible();
   await page.getByRole('link', { name: 'Administration', exact: true }).click();
-  await openAdministrationArea(page, 'AI & Models');
-  await main
-    .getByRole('link', { name: 'Manage routing, status and budget' })
-    .press('Enter');
+  await openAdministrationArea(page, 'AI & models');
   await expect(page).toHaveURL(workspace + modelsPage);
   await expect(
     routes.getByRole('row', { name: 'Reasoning mock-deep No route' }),

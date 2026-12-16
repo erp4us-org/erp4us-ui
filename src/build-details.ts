@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideX } from '@lucide/angular';
+import { systemRoute } from './administration-routes';
 import { ArticleApi } from './article-api';
 import { readBoundedJson } from './bounded-json';
 import type { Message } from './messages';
@@ -189,7 +190,7 @@ let dialogCount = 0;
       @if (overview()?.availableRelease; as newer) {
         <p class="update">
           {{ t()('versionUpdateAvailable') }} <b>{{ newer }}</b> ·
-          <a routerLink="/administration" (click)="dialog.close()">{{
+          <a [routerLink]="systemRoute" (click)="dialog.close()">{{
             t()('versionOpenSystem')
           }}</a>
         </p>
@@ -388,6 +389,7 @@ let dialogCount = 0;
 })
 export class BuildDetails {
   protected readonly titleId = `build-details-${++dialogCount}`;
+  protected readonly systemRoute = systemRoute;
   protected readonly t = inject(Preferences).t;
   private readonly preferences = inject(Preferences);
   private readonly api = inject(ArticleApi);

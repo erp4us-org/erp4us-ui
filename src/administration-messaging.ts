@@ -5,7 +5,6 @@ import {
   observedTime,
   ADMINISTRATION_DETAILS_STYLE,
 } from './administration-format';
-import { AdministrationGaps, OWNER_GAPS } from './administration-gaps';
 import {
   ApplicationHealth,
   PIPELINE_CONSUMERS,
@@ -33,7 +32,7 @@ export function heartbeatStatus(state: HeartbeatState) {
 
 @Component({
   selector: 'erp-administration-messaging',
-  imports: [AdministrationGaps, Feedback, StatusLabel, TableScroll],
+  imports: [Feedback, StatusLabel, TableScroll],
   template: `
     <section class="card" aria-labelledby="messaging-title">
       <h2 id="messaging-title">{{ t()('jetstreamCounters') }}</h2>
@@ -131,7 +130,6 @@ export function heartbeatStatus(state: HeartbeatState) {
         }
       }
     </section>
-    <erp-administration-gaps headingId="messaging-gaps-title" [gaps]="gaps" />
   `,
   styles: [
     ADMINISTRATION_DETAILS_STYLE,
@@ -156,7 +154,6 @@ export class AdministrationMessaging {
   readonly health = inject(ApplicationHealth);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
-  readonly gaps = OWNER_GAPS.messaging;
   readonly heartbeatStatus = heartbeatStatus;
   readonly report = computed(() => {
     const state = this.health.state();

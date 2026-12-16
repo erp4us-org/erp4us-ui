@@ -422,24 +422,6 @@ const en = {
   relayHeartbeatInstance: 'Relay instance',
   relayHeartbeatAge: 'Seconds since last receipt',
   serviceNotObserved: 'Unknown — no observation for this service',
-  serviceLifecycle: 'Deployment and lifecycle',
-  serviceDeploymentEvidence: 'Image, version and deployment details',
-  serviceDeploymentUnavailable:
-    'Unavailable — the observer reports container presence and state only. It provides no image, version, release, override, uptime, resource or dependency data.',
-  serviceRestart: 'Manufacturing restart preview',
-  serviceRestartDenied:
-    'Access denied — a dedicated platform restart grant is required.',
-  serviceRestartUnavailable:
-    'Unavailable — this workspace has no verified restart preview for the registered operator and deployment. Restart execution is disabled.',
-  serviceRestartProofIssue: 'Restart qualification (erp4us #324)',
-  serviceSelectiveUpdate: 'Selective update',
-  serviceSelectiveUpdateUnavailable:
-    'Unavailable — no authorized erpctl management API for candidates, exact-plan approval, application or progress.',
-  serviceReset: 'Reset demonstrator',
-  serviceResetUnavailable:
-    'Unavailable — no authorized erpctl management API for a reset scoped to the demonstrator.',
-  serviceLifecycleIssue: 'Shared lifecycle controls (erp4us #154)',
-  servicePlanIssue: 'Selective update plan (Platform #74)',
   runtimeObservedAt: 'Runtime scan observed at',
   runtimeExpiresAt: 'Runtime scan expires at',
   runtimeRestricted: 'Runtime: platform access required',
@@ -1041,7 +1023,6 @@ const en = {
   shellWorkspaceGoal: 'Workspace goal',
   shellCollapseRail: 'Collapse module labels',
   shellExpandRail: 'Expand module labels',
-  shellUiVersion: 'UI version',
   buildDetails: 'Build details',
   buildCommit: 'Build',
   buildTime: 'Built on',
@@ -1890,24 +1871,6 @@ const de: typeof en = {
   relayHeartbeatInstance: 'Relay-Instanz',
   relayHeartbeatAge: 'Sekunden seit letztem Empfang',
   serviceNotObserved: 'Unbekannt — keine Beobachtung für diesen Dienst',
-  serviceLifecycle: 'Bereitstellung und Lebenszyklus',
-  serviceDeploymentEvidence: 'Image, Version und Bereitstellungsdetails',
-  serviceDeploymentUnavailable:
-    'Nicht verfügbar — die Beobachtung erfasst nur, ob Container vorhanden sind und in welchem Zustand sie sich befinden. Angaben zu Image, Version, Release, Abweichungen, Laufzeitdauer, Ressourcen und Abhängigkeiten fehlen.',
-  serviceRestart: 'Neustartvorschau für die Fertigung',
-  serviceRestartDenied:
-    'Zugriff verweigert — eine eigene Plattformberechtigung für Neustarts ist erforderlich.',
-  serviceRestartUnavailable:
-    'Nicht verfügbar — für den registrierten Betreiber und die Bereitstellung liegt in diesem Arbeitsbereich keine verifizierte Neustartvorschau vor. Die Ausführung ist deaktiviert.',
-  serviceRestartProofIssue: 'Nachweis für Neustarts (erp4us #324)',
-  serviceSelectiveUpdate: 'Selektives Update',
-  serviceSelectiveUpdateUnavailable:
-    'Nicht verfügbar — keine autorisierte erpctl-Verwaltungs-API für Update-Kandidaten, Freigabe des konkreten Plans, Ausführung oder Fortschritt.',
-  serviceReset: 'Demonstrator zurücksetzen',
-  serviceResetUnavailable:
-    'Nicht verfügbar — keine autorisierte erpctl-Verwaltungs-API für einen auf den Demonstrator beschränkten Reset.',
-  serviceLifecycleIssue: 'Gemeinsame Lebenszyklusaktionen (erp4us #154)',
-  servicePlanIssue: 'Selektiver Updateplan (Platform #74)',
   runtimeObservedAt: 'Containerzustände beobachtet um',
   runtimeExpiresAt: 'Containerbeobachtung gültig bis',
   runtimeRestricted: 'Laufzeit: Plattformzugriff erforderlich',
@@ -2537,7 +2500,6 @@ const de: typeof en = {
   shellWorkspaceGoal: 'Arbeitsbereichsziel',
   shellCollapseRail: 'Modulbeschriftungen einklappen',
   shellExpandRail: 'Modulbeschriftungen ausklappen',
-  shellUiVersion: 'UI-Version',
   buildDetails: 'Build-Details',
   buildCommit: 'Build',
   buildTime: 'Gebaut am',

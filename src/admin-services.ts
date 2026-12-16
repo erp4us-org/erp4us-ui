@@ -10,13 +10,24 @@ import {
   signal,
   type Signal,
   type TemplateRef,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
-import { LucideFileText, LucideRotateCw } from '@lucide/angular';
+import {
+  LucideHeartPulse,
+  LucideRefreshCw,
+  LucideSearchCheck,
+  LucideShieldCheck,
+} from '@lucide/angular';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { systemRoute } from './administration-routes';
+import { RecordLayout } from './record-layout';
+import { TaskNavigator, type WorkTask } from './task-navigator';
+import { formatInstant } from './values';
 import {
   decodeServices,
   type Observation,
@@ -44,6 +55,13 @@ import type { Message } from './messages';
 import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
 import { RuntimeObservation } from './runtime-diagnostics';
+import {
+  type OperationOutcome,
+  type ServiceOperation,
+  type ServicePreview,
+  type ServiceRelease,
+  ServiceReleases,
+} from './service-releases-api';
 import { TableScroll } from './table-scroll';
 import {
   type Crumb,
@@ -71,6 +89,29 @@ export interface ServiceView {
   attention: boolean;
   runtime: Message;
   logs: LogService | null;
+  release: ServiceRelease | null;
+}
+
+export const OPERATIONS_GUIDE =
+  'https://github.com/erp4us-org/erp4us-platform/blob/main/docs/operations.md';
+
+/** The tag of an image reference, e.g. the backend commit. */
+export function imageTag(reference: string): string {
+  const name = reference.split('@')[0];
+  const colon = name.lastIndexOf(':');
+  return colon > name.lastIndexOf('/') ? name.slice(colon + 1) : name;
+}
+
+export function versionHint(
+  row: ServiceView,
+  t: (key: Message) => string,
+): string {
+  const release = row.release;
+  if (!release) return '';
+  return [
+    `${t('svcAvailableVersion')}: ${release.available ? imageTag(release.available) : t('svcNone')}`,
+    `${t('svcPreviousVersion')}: ${release.previous ? imageTag(release.previous) : t('svcNone')}`,
+  ].join('\n');
 }
 
 // Rows come from the owner's service catalog; without it, from the services
@@ -79,6 +120,7 @@ export function serviceViews(
   catalog: { state: Signal<Observation<ServiceRow[]>> },
   health: ApplicationHealth,
   runtime: RuntimeObservation,
+  releases: ServiceReleases,
   canReadLogs: boolean,
   t: (key: Message) => string,
 ): { source: 'catalog' | 'health' | 'none'; rows: ServiceView[] } {
@@ -95,13 +137,17 @@ export function serviceViews(
             ? 'svcNotPermitted'
             : 'svcNotObserved';
   const logsOf = (id: string) => (canReadLogs && isLogService(id) ? id : null);
+  const installed = (id: string) => {
+    const release = releases.release(id);
+    return release ? imageTag(release.installed) : null;
+  };
   if ((state.kind === 'observed' || state.kind === 'stale') && state.value) {
     return {
       source: 'catalog',
       rows: state.value.map((service) => ({
         id: service.id,
         name: service.displayName,
-        version: service.version,
+        version: installed(service.id) ?? service.version,
         health:
           state.kind === 'stale'
             ? { label: 'svcStale', tone: 'neutral' }
@@ -109,6 +155,7 @@ export function serviceViews(
         attention: service.readiness !== 'ready',
         runtime: runtimeOf(service.id),
         logs: logsOf(service.id),
+        release: releases.release(service.id),
       })),
     };
   }
@@ -121,7 +168,7 @@ export function serviceViews(
       return {
         id: check.service,
         name: label ? t(label) : check.service,
-        version: null,
+        version: installed(check.service),
         health: {
           label: READINESS_LABELS[check.readiness],
           tone:
@@ -134,6 +181,7 @@ export function serviceViews(
         attention: check.readiness !== 'ready',
         runtime: runtimeOf(check.service),
         logs: logsOf(check.service),
+        release: releases.release(check.service),
       };
     }),
   };
@@ -146,8 +194,6 @@ export function serviceViews(
     Feedback,
     ListPanel,
     RuntimeV2Panel,
-    LucideFileText,
-    LucideRotateCw,
     ReactiveFormsModule,
     RouterLink,
     StatusLabel,
@@ -203,13 +249,8 @@ export function serviceViews(
     >
       <div class="observed">
         <span role="status">{{ observedLabel() }}</span>
-        <button
-          type="button"
-          [attr.aria-label]="t()('svcRefresh')"
-          [title]="t()('svcRefresh')"
-          (click)="refresh()"
-        >
-          <svg lucideRotateCw aria-hidden="true"></svg>
+        <button type="button" class="tertiary" (click)="refresh()">
+          {{ t()('svcRefresh') }}
         </button>
       </div>
       <ng-template #searchFilters>
@@ -238,6 +279,14 @@ export function serviceViews(
       @if (notice(); as message) {
         <erp-feedback [message]="t()(message)" />
       }
+      @if (hostAgentMissing()) {
+        <p class="agent" role="status">
+          {{ t()('svcHostAgent') }}
+          <a [href]="operationsGuide" target="_blank" rel="noopener">{{
+            t()('svcOperationsGuide')
+          }}</a>
+        </p>
+      }
       @if (rows().length) {
         <erp-table-scroll labelledBy="admin-services-title">
           <table class="workspace-table">
@@ -248,10 +297,6 @@ export function serviceViews(
                 <th scope="col">{{ t()('svcUpdate') }}</th>
                 <th scope="col">{{ t()('svcHealth') }}</th>
                 <th scope="col">{{ t()('svcRuntime') }}</th>
-                <th scope="col" class="numeric">{{ t()('svcCpu') }}</th>
-                <th scope="col" class="numeric">{{ t()('svcMemory') }}</th>
-                <th scope="col" class="numeric">{{ t()('svcUptime') }}</th>
-                <th scope="col" class="numeric">{{ t()('svcRestarts') }}</th>
                 <th scope="col">
                   <span class="sr-only">{{ t()('svcActions') }}</span>
                 </th>
@@ -265,24 +310,34 @@ export function serviceViews(
                   </th>
                   <td [class.unknown]="!row.version">
                     @if (row.version; as version) {
-                      <span class="version">{{ version }}</span>
+                      <span class="version" [title]="versionHint(row)">{{
+                        version
+                      }}</span>
                     } @else {
                       {{ t()('svcUnknown') }}
                     }
                   </td>
-                  <td class="unknown">{{ t()('svcNotReported') }}</td>
+                  <td [class.unknown]="!row.release">
+                    @if (row.release; as release) {
+                      @if (release.updateAvailable) {
+                        <erp-status-label tone="warning">{{
+                          t()('svcUpdateAvailable')
+                        }}</erp-status-label>
+                      } @else {
+                        {{ t()('svcUpToDate') }}
+                      }
+                    } @else if (releasesObserved()) {
+                      {{ t()('svcWithInstallation') }}
+                    } @else {
+                      {{ t()('svcUnknown') }}
+                    }
+                  </td>
                   <td>
                     <erp-status-label [tone]="row.health.tone">{{
                       t()(row.health.label)
                     }}</erp-status-label>
                   </td>
                   <td>{{ t()(row.runtime) }}</td>
-                  @for (metric of metrics; track metric) {
-                    <td class="numeric unknown">
-                      <span aria-hidden="true">—</span
-                      ><span class="sr-only">{{ t()('svcNotReported') }}</span>
-                    </td>
-                  }
                   <td>
                     <div class="row-actions">
                       <a [routerLink]="[servicesRoute, row.id]">{{
@@ -294,8 +349,7 @@ export function serviceViews(
                           class="tertiary"
                           (click)="viewLogs.emit(source)"
                         >
-                          <svg lucideFileText aria-hidden="true"></svg
-                          >{{ t()('svcLogs') }}
+                          {{ t()('svcLogs') }}
                         </button>
                       }
                     </div>
@@ -305,9 +359,6 @@ export function serviceViews(
             </tbody>
           </table>
         </erp-table-scroll>
-        @if (source() === 'catalog') {
-          <p class="observed">{{ t()('svcMetricsPending') }}</p>
-        }
       }
     </section>
     <erp-runtime-v2 />
@@ -322,7 +373,17 @@ export class AdminServices {
   private readonly health = inject(ApplicationHealth);
   private readonly runtime = inject(RuntimeObservation);
   protected readonly servicesRoute = adminServicesRoute;
-  protected readonly metrics = ['cpu', 'memory', 'uptime', 'restarts'];
+  private readonly releases = inject(ServiceReleases);
+  protected readonly operationsGuide = OPERATIONS_GUIDE;
+  protected readonly hostAgentMissing = computed(
+    () => this.releases.state().kind === 'host_unavailable',
+  );
+  protected readonly releasesObserved = computed(
+    () => this.releases.state().kind === 'observed',
+  );
+  protected versionHint(row: ServiceView) {
+    return versionHint(row, this.t());
+  }
   private readonly catalog = platformObservation(
     '/v1/admin/services',
     'platform.services.read',
@@ -346,6 +407,7 @@ export class AdminServices {
       this.catalog,
       this.health,
       this.runtime,
+      this.releases,
       this.api.canReadLogs(),
       this.t(),
     ),
@@ -361,16 +423,12 @@ export class AdminServices {
           row.id.includes(query)) &&
         (state !== 'attention' || row.attention) &&
         (state !== 'ready' || !row.attention) &&
-        // No owner reports update candidates yet, so none match.
-        updates !== 'available',
+        (updates !== 'available' || !!row.release?.updateAvailable),
     );
   });
   protected readonly notice = computed<Message | null>(() => {
     const state = this.catalog.state();
-    if (this.all().rows.length && !this.rows().length)
-      return this.applied().updates === 'available'
-        ? 'svcNoUpdateData'
-        : 'svcNoMatch';
+    if (this.all().rows.length && !this.rows().length) return 'svcNoMatch';
     if (state.kind === 'loading') return 'busy';
     if (this.source() === 'health')
       return state.kind === 'denied' || state.kind === 'restricted'
@@ -458,21 +516,47 @@ export class AdminServices {
   }
 }
 
+type Step = 'check' | 'confirm' | 'update' | 'healthy';
+type Flow =
+  | { step: 'check'; outcome: OperationOutcome | null }
+  | { step: 'previewing'; operation: ServiceOperation }
+  | { step: 'confirm'; preview: ServicePreview; operation: ServiceOperation }
+  | { step: 'update'; operation: ServiceOperation }
+  | { step: 'healthy'; outcome: OperationOutcome };
+
+const OUTCOMES: Record<OperationOutcome, Message> = {
+  updated: 'svcOutcomeUpdated',
+  restarted: 'svcOutcomeRestarted',
+  rolled_back: 'svcOutcomeRolledBack',
+  recovery_required: 'svcOutcomeRecovery',
+  host_unavailable: 'svcHostAgent',
+  state_changed: 'svcOutcomeStateChanged',
+  preview_gone: 'svcOutcomePreviewGone',
+  no_change: 'svcOutcomeNoChange',
+  denied: 'svcOutcomeDenied',
+  failed: 'svcOutcomeFailed',
+};
+const OPERATION_LABELS: Record<ServiceOperation, Message> = {
+  update: 'svcOpUpdate',
+  rollback: 'svcOpRollback',
+  restart: 'svcOpRestart',
+};
+
 @Component({
-  imports: [Feedback, LucideFileText, PageHeading, RouterLink, StatusLabel],
+  imports: [
+    Feedback,
+    HlmButtonImports,
+    PageHeading,
+    RecordLayout,
+    RouterLink,
+    StatusLabel,
+    TableScroll,
+    TaskNavigator,
+  ],
   providers: [RuntimeObservation],
   styles: [
     ADMINISTRATION_DETAILS_STYLE,
     `
-      :host {
-        display: grid;
-        gap: var(--content-gap);
-      }
-      .sections {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-        gap: var(--content-gap);
-      }
       .card {
         display: grid;
         align-content: start;
@@ -482,27 +566,45 @@ export class AdminServices {
         margin: 0;
         font-size: 1.05rem;
       }
+      .card p {
+        margin: 0;
+      }
       .muted {
         color: var(--muted);
       }
-      code {
+      .version {
         font-family: var(--font-mono);
         font-size: 0.85rem;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
       }
     `,
   ],
   template: `
     <erp-page-heading [title]="service()?.name ?? id()" [crumbs]="crumbs">
-      @if (service()?.logs; as source) {
-        <a class="button" [routerLink]="adminRoute" fragment="logs">
-          <svg lucideFileText aria-hidden="true"></svg>{{ t()('svcLogs') }}
-        </a>
+      @if (service()?.logs) {
+        <a class="button" [routerLink]="systemRoute" fragment="logs">{{
+          t()('svcLogs')
+        }}</a>
       }
     </erp-page-heading>
     @if (notice(); as message) {
       <erp-feedback [message]="t()(message)" />
     }
-    <div class="sections">
+    <erp-record-layout>
+      @if (canOperate()) {
+        <erp-task-navigator
+          aside
+          id="service-steps"
+          [label]="t()('svcSteps')"
+          [tasks]="tasks()"
+          [current]="step()"
+          [expanded]="wide"
+        />
+      }
       <section class="card" aria-labelledby="svc-overview">
         <h2 id="svc-overview">{{ t()('svcOverview') }}</h2>
         <dl class="entity-details">
@@ -517,87 +619,170 @@ export class AdminServices {
             }
           </dd>
           <dt>{{ t()('svcRuntime') }}</dt>
-          <dd>{{ t()(service()?.runtime ?? 'svcNotObserved') }}</dd>
-          <dt>{{ t()('svcObservation') }}</dt>
-          <dd class="muted">{{ observed() }}</dd>
-        </dl>
-      </section>
-      <section class="card" aria-labelledby="svc-resources">
-        <h2 id="svc-resources">{{ t()('svcResources') }}</h2>
-        <dl class="entity-details">
-          <dt>{{ t()('svcCpu') }}</dt>
-          <dd class="muted">{{ t()('svcNotReported') }}</dd>
-          <dt>{{ t()('svcMemory') }}</dt>
-          <dd class="muted">{{ t()('svcNotReported') }}</dd>
-          <dt>{{ t()('svcUptime') }}</dt>
-          <dd class="muted">{{ t()('svcNotReported') }}</dd>
-          <dt>{{ t()('svcRestarts') }}</dt>
-          <dd class="muted">{{ t()('svcNotReported') }}</dd>
-        </dl>
-        <p class="muted">{{ t()('svcResourcesPending') }}</p>
-      </section>
-      <section class="card" aria-labelledby="svc-version">
-        <h2 id="svc-version">{{ t()('svcVersionBuild') }}</h2>
-        <dl class="entity-details">
+          <dd>{{ service() ? t()(service()!.runtime) : '—' }}</dd>
           <dt>{{ t()('svcVersion') }}</dt>
-          <dd [class.muted]="!service()?.version">
+          <dd>
             @if (service()?.version; as version) {
-              <code>{{ version }}</code>
+              <span class="version">{{ version }}</span>
             } @else {
-              {{ t()('svcUnknown') }}
+              <span class="muted">{{ t()('svcUnknown') }}</span>
             }
           </dd>
-          <dt>{{ t()('svcImage') }}</dt>
-          <dd class="muted">{{ t()('svcNotReported') }}</dd>
-          <dt>{{ t()('svcCommit') }}</dt>
-          <dd class="muted">{{ t()('svcNotReported') }}</dd>
-        </dl>
-        <details>
-          <summary>{{ t()('svcTechnical') }}</summary>
-          <dl class="entity-details">
-            <dt>{{ t()('svcId') }}</dt>
-            <dd>
-              <code>{{ id() }}</code>
+          @if (release(); as release) {
+            <dt>{{ t()('svcAvailableVersion') }}</dt>
+            <dd class="version">
+              {{ release.available ? tag(release.available) : t()('svcNone') }}
             </dd>
-          </dl>
-        </details>
-      </section>
-      <section class="card" aria-labelledby="svc-sdk">
-        <h2 id="svc-sdk">{{ t()('svcSdk') }}</h2>
-        <p class="muted">{{ t()('svcSdkPending') }}</p>
-      </section>
-      <section class="card" aria-labelledby="svc-interfaces">
-        <h2 id="svc-interfaces">{{ t()('svcInterfaces') }}</h2>
-        <dl class="entity-details">
-          <dt>REST</dt>
-          <dd class="muted">{{ t()('svcNotReported') }}</dd>
-          <dt>NATS</dt>
-          <dd class="muted">{{ t()('svcNotReported') }}</dd>
+            <dt>{{ t()('svcPreviousVersion') }}</dt>
+            <dd class="version">
+              {{ release.previous ? tag(release.previous) : t()('svcNone') }}
+            </dd>
+          } @else if (releasesObserved()) {
+            <dt>{{ t()('svcUpdate') }}</dt>
+            <dd>{{ t()('svcWithInstallation') }}</dd>
+          }
+          <dt>{{ t()('svcObservation') }}</dt>
+          <dd>{{ observed() }}</dd>
         </dl>
       </section>
-      <section class="card" aria-labelledby="svc-diagnostics">
-        <h2 id="svc-diagnostics">{{ t()('svcDiagnostics') }}</h2>
-        @if (service()?.logs) {
-          <p>{{ t()('svcLogsAvailable') }}</p>
-          <a [routerLink]="adminRoute" fragment="logs">{{ t()('svcLogs') }}</a>
-        } @else {
-          <p class="muted">{{ t()('svcLogsNone') }}</p>
-        }
-      </section>
-      <section class="card" aria-labelledby="svc-lifecycle">
-        <h2 id="svc-lifecycle">{{ t()('svcLifecycle') }}</h2>
-        <dl class="entity-details">
-          <dt>{{ t()('svcUpdate') }}</dt>
-          <dd class="muted">{{ t()('svcNotReported') }}</dd>
-          <dt>{{ t()('svcRestart') }}</dt>
-          <dd class="muted">
-            {{
-              t()(api.hasRestartGrant() ? 'svcNotOffered' : 'svcNotPermitted')
-            }}
-          </dd>
-        </dl>
-      </section>
-    </div>
+      @if (canOperate()) {
+        <section class="card" aria-labelledby="svc-lifecycle">
+          <h2 id="svc-lifecycle">{{ t()('svcLifecycle') }}</h2>
+          @if (hostAgentMissing()) {
+            <p role="status">
+              {{ t()('svcHostAgent') }}
+              <a [href]="operationsGuide" target="_blank" rel="noopener">{{
+                t()('svcOperationsGuide')
+              }}</a>
+            </p>
+          } @else {
+            @switch (flow().step) {
+              @case ('confirm') {
+                @if (confirming(); as current) {
+                  <dl class="entity-details">
+                    @if (current.preview.change; as change) {
+                      <dt>{{ t()('svcFrom') }}</dt>
+                      <dd class="version">{{ tag(change.from) }}</dd>
+                      <dt>{{ t()('svcTo') }}</dt>
+                      <dd class="version">{{ tag(change.to) }}</dd>
+                    }
+                    <dt>{{ t()('svcRuntime') }}</dt>
+                    <dd>
+                      {{
+                        t()(
+                          current.preview.running ? 'svcRunning' : 'svcStopped'
+                        )
+                      }}
+                    </dd>
+                  </dl>
+                  <p>
+                    {{
+                      t()(
+                        current.operation === 'restart'
+                          ? 'svcConfirmRestart'
+                          : 'svcConfirmUpdate'
+                      )
+                    }}
+                    {{ t()('svcConfirmUntil') }}
+                  </p>
+                  <div class="actions">
+                    <button hlmBtn type="button" (click)="confirm()">
+                      {{ t()('svcConfirm') }}
+                    </button>
+                    <button
+                      hlmBtn
+                      variant="outline"
+                      type="button"
+                      (click)="cancel()"
+                    >
+                      {{ t()('svcCancel') }}
+                    </button>
+                  </div>
+                }
+              }
+              @case ('update') {
+                <p role="status">{{ t()('svcWorking') }}</p>
+              }
+              @case ('previewing') {
+                <p role="status">{{ t()('busy') }}</p>
+              }
+              @default {
+                @if (outcome(); as result) {
+                  <erp-feedback
+                    [tone]="outcomeTone(result)"
+                    [message]="t()(outcomeText[result])"
+                  />
+                } @else {
+                  <p>{{ t()('svcCheckIntro') }}</p>
+                }
+                <div class="actions">
+                  @if (canUpdate() && release()?.updateAvailable) {
+                    <button hlmBtn type="button" (click)="check('update')">
+                      {{ t()('svcActionUpdate') }}
+                    </button>
+                  }
+                  @if (canUpdate() && release()?.previous) {
+                    <button
+                      hlmBtn
+                      variant="outline"
+                      type="button"
+                      (click)="check('rollback')"
+                    >
+                      {{ t()('svcActionRollback') }}
+                    </button>
+                  }
+                  @if (canRestart() && release()) {
+                    <button
+                      hlmBtn
+                      variant="outline"
+                      type="button"
+                      (click)="check('restart')"
+                    >
+                      {{ t()('svcActionRestart') }}
+                    </button>
+                  }
+                </div>
+              }
+            }
+          }
+        </section>
+      }
+      @if (history(); as entries) {
+        <section class="card" aria-labelledby="svc-history">
+          <h2 id="svc-history">{{ t()('svcHistory') }}</h2>
+          @if (entries.length) {
+            <erp-table-scroll labelledBy="svc-history">
+              <table class="workspace-table" aria-labelledby="svc-history">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ t()('svcHistoryWhen') }}</th>
+                    <th scope="col">{{ t()('svcHistoryWhat') }}</th>
+                    <th scope="col">{{ t()('svcHistoryBy') }}</th>
+                    <th scope="col">{{ t()('svcHistoryResult') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (entry of entries; track $index) {
+                    <tr>
+                      <td>
+                        <time [attr.datetime]="entry.iso">{{
+                          entry.when
+                        }}</time>
+                      </td>
+                      <td>{{ entry.what }}</td>
+                      <td>{{ entry.by }}</td>
+                      <td>{{ entry.result }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </erp-table-scroll>
+          } @else {
+            <p class="muted">{{ t()('svcHistoryEmpty') }}</p>
+          }
+        </section>
+      }
+    </erp-record-layout>
   `,
 })
 export class AdminServiceDetail {
@@ -606,7 +791,14 @@ export class AdminServiceDetail {
   protected readonly api = inject(ArticleApi);
   private readonly health = inject(ApplicationHealth);
   private readonly runtime = inject(RuntimeObservation);
-  protected readonly adminRoute = '/administration';
+  private readonly releases = inject(ServiceReleases);
+  protected readonly systemRoute = systemRoute;
+  protected readonly operationsGuide = OPERATIONS_GUIDE;
+  protected readonly outcomeText = OUTCOMES;
+  protected readonly wide =
+    typeof matchMedia === 'function'
+      ? matchMedia('(min-width: 64rem)').matches
+      : true;
   protected readonly id = toSignal(
     inject(ActivatedRoute).paramMap.pipe(
       map((params) => params.get('id') ?? ''),
@@ -621,13 +813,14 @@ export class AdminServiceDetail {
   );
   protected readonly crumbs: Crumb[] = [
     { label: 'administration', route: '/administration' },
-    { label: 'adminServices', route: '/administration', fragment: 'services' },
+    { label: 'adminSystem', route: systemRoute },
   ];
   private readonly views = computed(() =>
     serviceViews(
       this.catalog,
       this.health,
       this.runtime,
+      this.releases,
       this.api.canReadLogs(),
       this.t(),
     ),
@@ -635,6 +828,79 @@ export class AdminServiceDetail {
   protected readonly service = computed(() =>
     this.views().rows.find((row) => row.id === this.id()),
   );
+  protected readonly release = computed(() => this.releases.release(this.id()));
+  protected readonly releasesObserved = computed(
+    () => this.releases.state().kind === 'observed',
+  );
+  protected readonly hostAgentMissing = computed(
+    () => this.releases.state().kind === 'host_unavailable',
+  );
+  protected readonly canUpdate = this.releases.canUpdate;
+  protected readonly canRestart = this.releases.canRestart;
+  protected readonly canOperate = computed(
+    () =>
+      (this.canUpdate() || this.canRestart()) &&
+      (this.hostAgentMissing() || !!this.release()),
+  );
+  protected readonly flow = signal<Flow>({ step: 'check', outcome: null });
+  protected readonly confirming = computed(() => {
+    const flow = this.flow();
+    return flow.step === 'confirm' ? flow : null;
+  });
+  protected readonly outcome = computed(() => {
+    const flow = this.flow();
+    return flow.step === 'check' || flow.step === 'healthy'
+      ? flow.outcome
+      : null;
+  });
+  protected readonly step = computed((): Step => {
+    const step = this.flow().step;
+    return step === 'previewing' ? 'check' : step;
+  });
+  protected readonly tasks = computed((): WorkTask[] => {
+    const t = this.t();
+    const order: Step[] = ['check', 'confirm', 'update', 'healthy'];
+    const at = order.indexOf(this.step());
+    const outcome = this.outcome();
+    const failed =
+      outcome !== null && outcome !== 'updated' && outcome !== 'restarted';
+    const state = (index: number) =>
+      index < at ? 'done' : failed && index === at ? 'blocked' : 'open';
+    return [
+      { id: 'check', label: t('svcStepCheck'), icon: LucideSearchCheck },
+      { id: 'confirm', label: t('svcStepConfirm'), icon: LucideShieldCheck },
+      { id: 'update', label: t('svcStepUpdate'), icon: LucideRefreshCw },
+      { id: 'healthy', label: t('svcStepHealthy'), icon: LucideHeartPulse },
+    ].map((task, index) => ({
+      ...task,
+      state:
+        index === 3 && at === 3 && !failed ? ('done' as const) : state(index),
+    }));
+  });
+  protected readonly history = computed(() => {
+    const state = this.releases.state();
+    if (state.kind !== 'observed') return null;
+    const t = this.t();
+    const actor = this.api.actorId();
+    return state.history
+      .filter((entry) => entry.serviceId === this.id())
+      .map((entry) => {
+        const iso = new Date(entry.at).toISOString();
+        const change = entry.change
+          ? ` · ${imageTag(entry.change.from)} → ${imageTag(entry.change.to)}`
+          : '';
+        const known = (
+          ['updated', 'restarted', 'rolled_back', 'recovery_required'] as const
+        ).find((outcome) => outcome === entry.outcome);
+        return {
+          iso,
+          when: formatInstant(this.locale(), iso),
+          what: `${t(OPERATION_LABELS[entry.operation])}${change}`,
+          by: entry.actorId === actor ? t('svcByYou') : t('svcByOther'),
+          result: known ? t(OUTCOMES[known]) : entry.outcome,
+        };
+      });
+  });
   protected readonly notice = computed<Message | null>(() => {
     const views = this.views();
     const state = this.catalog.state();
@@ -649,4 +915,52 @@ export class AdminServiceDetail {
       ? `${this.t()(state.kind === 'stale' ? 'svcStaleSince' : 'svcObservedAt')} ${observedTime(this.locale(), state.observedAt).label}`
       : this.t()('svcAutoRefresh');
   });
+
+  constructor() {
+    // Another service starts at its first step.
+    effect(() => {
+      this.id();
+      untracked(() => this.flow.set({ step: 'check', outcome: null }));
+    });
+  }
+
+  protected tag(reference: string) {
+    return imageTag(reference);
+  }
+
+  protected outcomeTone(outcome: OperationOutcome) {
+    return outcome === 'updated' || outcome === 'restarted'
+      ? ('success' as const)
+      : outcome === 'no_change'
+        ? ('neutral' as const)
+        : ('error' as const);
+  }
+
+  protected async check(operation: ServiceOperation) {
+    this.flow.set({ step: 'previewing', operation });
+    const preview = await this.releases.preview(this.id(), operation);
+    if (typeof preview === 'string')
+      this.flow.set({ step: 'check', outcome: preview });
+    else this.flow.set({ step: 'confirm', preview, operation });
+  }
+
+  protected async confirm() {
+    const current = this.confirming();
+    if (!current) return;
+    if (Date.now() > current.preview.expiresAt) {
+      this.flow.set({ step: 'check', outcome: 'preview_gone' });
+      return;
+    }
+    this.flow.set({ step: 'update', operation: current.operation });
+    const outcome = await this.releases.execute(current.preview);
+    this.flow.set(
+      outcome === 'updated' || outcome === 'restarted'
+        ? { step: 'healthy', outcome }
+        : { step: 'check', outcome },
+    );
+  }
+
+  protected cancel() {
+    this.flow.set({ step: 'check', outcome: null });
+  }
 }

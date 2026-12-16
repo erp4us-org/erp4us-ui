@@ -91,7 +91,7 @@ test('announces independent capability results, legacy status, denial and recove
     await route.fulfill(response);
   });
   await openAdministration(page, [health]);
-  await openAdministrationArea(page, 'AI & Models');
+  await openAdministrationArea(page, 'AI & models');
   const panel = page.getByRole('region', {
     name: 'Optional model capabilities',
   });
@@ -240,9 +240,11 @@ test('a scoped business reader cannot read model status and can still search cla
     });
   });
   await openAdministration(page, []);
-  await expect(page).toHaveURL(/\/administration$/);
+  await expect(page).toHaveURL(/\/administration\/system$/);
   await expect(
-    page.getByText('A platform diagnostics permission is required.'),
+    page.getByText('Your account does not include the system view.', {
+      exact: false,
+    }),
   ).toBeVisible();
   await expect(
     page.getByRole('region', { name: 'Optional model capabilities' }),

@@ -67,7 +67,7 @@ async function openCompany(page: Page) {
     .getByRole('navigation', { name: 'Modules' })
     .getByRole('link', { name: 'Administration' })
     .click();
-  await page.getByRole('link', { name: 'Company letterhead' }).click();
+  await page.getByRole('link', { name: 'Letterhead', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Company letterhead', level: 1 }),
   ).toBeVisible();

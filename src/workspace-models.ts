@@ -1,3 +1,5 @@
+import { ApplicationHealth } from './application-health';
+import { ModelCapabilityStatus } from './model-capability-status';
 import {
   Component,
   DestroyRef,
@@ -74,6 +76,7 @@ type Probe = { role: ModelRole; result: ModelTestResult | { kind: 'loading' } };
 @Component({
   imports: [
     Feedback,
+    ModelCapabilityStatus,
     PageHeading,
     Section,
     StatusLabel,
@@ -126,6 +129,7 @@ export class WorkspaceModels {
         maximumFractionDigits: 6,
       }),
   );
+  readonly health = inject(ApplicationHealth);
   readonly t = this.preferences.t;
   readonly crumbs: readonly Crumb[] = [
     { label: 'administration', route: '/administration' },

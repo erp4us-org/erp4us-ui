@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import {
   administrationArea,
+  navigateInApp,
   openAdministrationArea,
 } from './support/administration';
 import { capture, test } from './support/ui-audit';
@@ -24,7 +25,11 @@ const session = {
       organization_id: organization,
       tenant_name: 'NovaMotion GmbH',
       organization_name: 'Plant North',
-      permissions: ['registry.workspace-model.admin', 'sales.order.read'],
+      permissions: [
+        'master-data.identity-directory.read',
+        'registry.workspace-model.admin',
+        'sales.order.read',
+      ],
     },
     {
       tenant_id: tenant,
@@ -34,18 +39,7 @@ const session = {
   ],
   platform_permissions: ['platform.health.read', 'platform.synthetic.fixture'],
 };
-const areas = [
-  'Overview',
-  'Users & roles',
-  'Companies & organizations',
-  'Services & containers',
-  'AI & Models',
-  'MongoDB',
-  'NATS & JetStream',
-  'Interfaces',
-  'Diagnostics & logs',
-  'Updates & maintenance',
-];
+const areas = ['Users & roles', 'Companies', 'AI & models', 'System'];
 
 async function useCredential(page: Page) {
   await openWorkspaceAccess(page);
@@ -54,11 +48,7 @@ async function useCredential(page: Page) {
   await expect(page.getByLabel('Company and organization')).toBeVisible();
 }
 
-function requirement(page: Page, issue: string) {
-  return page.getByRole('main').getByRole('link', { name: issue });
-}
-
-test('administration areas show owner-backed evidence and name every missing owner interface', async ({
+test('administration lists its areas in the module navigation and shows the system on one page', async ({
   page,
 }) => {
   const requested = new Set<string>();
@@ -103,18 +93,19 @@ test('administration areas show owner-backed evidence and name every missing own
     return route.fulfill({ status: 403 });
   });
 
-  await test.step('a direct area link opens and focuses that area after sign-in', async () => {
+  await test.step('a former tab link opens its new place and focuses it after sign-in', async () => {
     await page.goto('/administration#messaging');
     await useCredential(page);
     await page.goBack();
-    await expect(page).toHaveURL(/\/administration#messaging$/);
+    await expect(page).toHaveURL(/\/administration\/system#messaging$/);
     await expect(
-      page.getByRole('navigation', { name: 'Administration areas' }),
+      page.getByRole('navigation', { name: 'Administration', exact: true }),
     ).toContainText(areas.join(''));
-    await expect(administrationArea(page, 'NATS & JetStream')).toHaveAttribute(
+    await expect(administrationArea(page, 'System')).toHaveAttribute(
       'aria-current',
-      'location',
+      'page',
     );
+    await expect(page.getByRole('tablist')).toHaveCount(0);
     await expect(page.locator('#messaging')).toBeFocused();
     const messaging = page.getByRole('region', { name: 'JetStream counters' });
     await expect(messaging).toContainText('10,079');
@@ -126,15 +117,11 @@ test('administration areas show owner-backed evidence and name every missing own
       messaging.getByRole('row', { name: /Material plans to Procurement/ }),
     ).toContainText('No current observation');
     await expect(messaging).toContainText('Heartbeat received recently');
-    await expect(requirement(page, 'erp4us #392')).toHaveAttribute(
-      'href',
-      'https://github.com/erp4us-org/erp4us/issues/392',
-    );
+    await expect(page.getByRole('main')).not.toContainText(/#\d{2,}/);
     await capture(page, 'administration-messaging');
   });
 
-  await test.step('the overview summarizes each owner observation separately', async () => {
-    await openAdministrationArea(page, 'Overview');
+  await test.step('the health summary on top summarizes each observation separately', async () => {
     const state = page.getByRole('region', { name: 'System state' });
     const tile = (name: string) =>
       state
@@ -147,15 +134,11 @@ test('administration areas show owner-backed evidence and name every missing own
     await expect(tile('Container runtime')).toContainText(
       'Runtime: platform access required',
     );
-    await expect(tile('Diagnostics & logs')).toContainText(
-      'Logs: platform access required',
-    );
-    await expect(tile('AI & Models')).toContainText(
-      'Model administration available',
-    );
     for (const name of ['Master data', 'Manufacturing', 'NATS JetStream'])
       await expect(
-        page.getByRole('rowheader', { name, exact: true }),
+        page
+          .getByRole('table', { name: 'Application health' })
+          .getByRole('rowheader', { name, exact: true }),
       ).toBeVisible();
     await capture(page, 'administration-overview');
   });
@@ -180,15 +163,10 @@ test('administration areas show owner-backed evidence and name every missing own
     await expect(row('Other platform permission')).toContainText(
       'platform.synthetic.fixture',
     );
-    await expect(requirement(page, 'erp4us #389').first()).toHaveAttribute(
-      'href',
-      'https://github.com/erp4us-org/erp4us/issues/389',
-    );
-    await expect(requirement(page, 'erp4us #390')).toBeVisible();
   });
 
   await test.step('companies follow the header scope without moving focus', async () => {
-    await openAdministrationArea(page, 'Companies & organizations');
+    await openAdministrationArea(page, 'Companies');
     const scopes = page.getByRole('table', {
       name: 'Verified companies and organizations',
     });
@@ -213,29 +191,19 @@ test('administration areas show owner-backed evidence and name every missing own
     await picker.selectOption('0');
   });
 
-  await test.step('database, interfaces and maintenance name their owner gaps', async () => {
-    await openAdministrationArea(page, 'MongoDB');
-    await expect(
-      page.getByRole('region', { name: 'Database evidence' }),
-    ).toContainText('Reachable (Master Data ready)');
-    await expect(requirement(page, 'erp4us #391')).toBeVisible();
-    await openAdministrationArea(page, 'Interfaces');
-    await expect(
-      page.getByRole('heading', { name: 'Registry observer registrations' }),
-    ).toBeVisible();
-    await expect(requirement(page, 'erp4us #390')).toBeVisible();
-    await openAdministrationArea(page, 'Updates & maintenance');
-    await expect(page.getByRole('region', { name: 'Versions' })).toContainText(
-      'Unavailable — no owner interface reports deployed service versions.',
-    );
-    await expect(
-      page.getByRole('region', { name: 'Deployment and lifecycle' }),
-    ).toContainText('Access denied — a dedicated platform restart grant');
-    await expect(requirement(page, 'erp4us #154').first()).toBeVisible();
+  await test.step('former tab links redirect to their new entry', async () => {
+    for (const [from, to] of [
+      ['/administration#maintenance', /\/administration\/system#services$/],
+      ['/administration#organizations', /\/administration\/companies$/],
+      ['/administration#models', /\/administration\/ai-models$/],
+    ] as const) {
+      await navigateInApp(page, from);
+      await expect(page).toHaveURL(to);
+    }
   });
 
   await test.step('service rows open the matching service detail', async () => {
-    await openAdministrationArea(page, 'Services & containers');
+    await openAdministrationArea(page, 'System');
     await page
       .getByRole('rowheader', { name: 'NATS JetStream', exact: true })
       .getByRole('link', { name: 'NATS JetStream' })
@@ -244,18 +212,20 @@ test('administration areas show owner-backed evidence and name every missing own
     await expect(
       page.getByRole('heading', { level: 1, name: 'NATS JetStream' }),
     ).toBeVisible();
+    // Without update or restart permissions the actions stay hidden.
     await expect(
-      page.getByRole('region', { name: 'Lifecycle and updates' }),
-    ).toContainText('Not permitted');
+      page.getByRole('region', { name: 'Update and restart' }),
+    ).toHaveCount(0);
     await page.goBack();
-    await expect(
-      administrationArea(page, 'Services & containers'),
-    ).toHaveAttribute('aria-current', 'location');
+    await expect(administrationArea(page, 'System')).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 
   await test.step('German, dark and narrow layouts stay readable and accessible', async () => {
     await setWorkspaceLanguage(page, 'de');
-    await openAdministrationArea(page, 'NATS & JetStream');
+    await openAdministrationArea(page, 'System');
     const messaging = page.getByRole('region', { name: 'JetStream-Zähler' });
     await expect(messaging).toContainText('10.079');
     await expect(messaging).toContainText(/13,9\sMB \(13\.916\.312 Byte\)/);
@@ -263,14 +233,15 @@ test('administration areas show owner-backed evidence and name every missing own
     await page.getByLabel('Farbschema').selectOption('dark');
     await personalSettings(page).click();
     await page.setViewportSize({ width: 360, height: 800 });
-    for (const name of [
-      'Übersicht',
-      'Benutzer & Rollen',
-      'Mandanten & Organisationen',
-      'NATS & JetStream',
-      'Updates & Wartung',
+    for (const [route, title] of [
+      ['/administration/users', 'Benutzer & Rollen'],
+      ['/administration/companies', 'Firmen'],
+      ['/administration/system', 'System'],
     ]) {
-      await openAdministrationArea(page, name);
+      await navigateInApp(page, route);
+      await expect(
+        page.getByRole('heading', { level: 1, name: title }),
+      ).toBeVisible();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBe(360);
@@ -281,6 +252,11 @@ test('administration areas show owner-backed evidence and name every missing own
 
   expect([...requested].sort()).toEqual([
     'GET /v1/admin/application-health',
+    'GET /v1/admin/identity/organizations',
+    'GET /v1/admin/identity/users',
+    // The former models tab now opens AI & models, which reads its settings.
+    'GET /v1/admin/workspace-models',
+    'GET /v1/admin/workspace-models/policy',
     'GET /v1/session',
   ]);
   // The footer keeps polling health; let a request still in flight end quietly.

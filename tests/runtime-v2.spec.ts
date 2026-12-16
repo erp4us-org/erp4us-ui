@@ -98,7 +98,7 @@ async function open(
   await page.getByLabel('Demo token').fill('synthetic-operator');
   await page.getByRole('button', { name: 'Use for this session' }).click();
   await page.goBack();
-  await expect(page).toHaveURL(/\/administration#services$/);
+  await expect(page).toHaveURL(/\/administration\/system#services$/);
   return {
     panel: page.getByRole('region', { name: 'Configured runtime' }),
     reads: () => reads,
