@@ -138,6 +138,9 @@ for (const design of designs) {
   test(`accessibility and visual baseline: ${design.name}`, async ({
     page,
   }) => {
+    await page.route('**/release.json', (route) =>
+      route.fulfill({ json: { release: '2026.12.15.2' } }),
+    );
     await page.setViewportSize({ width: design.width, height: design.height });
     await page.emulateMedia({
       colorScheme: design.color,
@@ -186,7 +189,7 @@ for (const design of designs) {
       await details.press('Enter');
       await expect(details).toHaveAttribute('aria-expanded', 'true');
       await expect(status).toBeVisible();
-      await expect(status).toContainText('UI version');
+      await expect(status).toContainText('Release 2026.12.15.2');
       await expect(status).not.toContainText(/Environment|Background activity/);
       const notifications = footer.getByRole('button', {
         name: 'Notifications',

@@ -3,6 +3,8 @@
 // only; no company selectors.
 import { randomUUID } from 'node:crypto';
 
+import { releaseFields } from './releases.mjs';
+
 export const platformPermissions = [
   'platform.database.read',
   'platform.health.read',
@@ -235,8 +237,10 @@ export async function simulateAdministration(
         available: release.available,
         previous: release.previous,
         update_available: release.available !== release.installed,
+        differs_from_release: release.previous !== null,
       })),
       history: state.history,
+      ...releaseFields,
     });
   }
   const preview = /^\/v1\/admin\/service-(updates|restarts):preview$/.exec(

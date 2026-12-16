@@ -26,6 +26,7 @@ import {
   kanbanPermission,
   kanbanPoint,
 } from './kanban.mjs';
+import { releaseBody, releasePath } from './releases.mjs';
 import {
   effectiveModelStatus,
   initialModelPolicy,
@@ -406,6 +407,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         'X-Erp4us-Workspace-Assistant-Contract': 'assistant-v1',
         'X-Erp4us-Workspace-Article-Evidence-Contract': 'article-evidence-v1',
       });
+    if (get && path === releasePath) return reply(releaseBody);
     if (!/^\/v\d+\//.test(path)) return unsupported();
     if (request.headers.authorization !== `Bearer ${token}`)
       return reject(401, 'simulation_sign_in_required');
