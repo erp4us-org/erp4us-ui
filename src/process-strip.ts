@@ -15,6 +15,7 @@ import {
   LucideMinus,
 } from '@lucide/angular';
 import type { Message } from './messages';
+import { LayoutPreview } from './layout-preview';
 import { Preferences } from './preferences';
 
 // Owner-reported progress of one stage for this record. Absent means the page
@@ -69,6 +70,7 @@ const stateText: Record<StageState, Message> = {
     NgTemplateOutlet,
     RouterLink,
   ],
+  host: { '[class.compact]': 'compact()' },
   template: `
     <nav [attr.aria-label]="label()">
       @if (parent(); as up) {
@@ -313,6 +315,60 @@ const stateText: Record<StageState, Message> = {
         max-inline-size: none;
       }
     }
+    /* Layout preview B: one slim row of small icons with their names. */
+    @container (min-width: 34rem) {
+      :host(.compact) ol {
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--space-1);
+        min-block-size: 2.75rem;
+        padding: var(--space-1) var(--space-2);
+        border: var(--border-width) solid var(--edge);
+        border-radius: var(--radius);
+        background: var(--surface);
+      }
+      :host(.compact) li {
+        flex: 0 1 auto;
+        align-items: center;
+        gap: var(--space-1);
+      }
+      :host(.compact) li + li::before {
+        position: static;
+        flex: none;
+        inline-size: 1.25rem;
+      }
+      :host(.compact) .node {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.2rem 0.6rem 0.2rem 0.2rem;
+        border-radius: 999px;
+      }
+      :host(.compact) li.here .node {
+        background: var(--accent-soft);
+      }
+      :host(.compact) .dot {
+        inline-size: 1.6rem;
+        block-size: 1.6rem;
+      }
+      :host(.compact) .dot > :first-child {
+        inline-size: 0.85rem;
+        block-size: 0.85rem;
+      }
+      :host(.compact) .badge {
+        inline-size: 0.7rem;
+        block-size: 0.7rem;
+      }
+      :host(.compact) .caption {
+        max-inline-size: none;
+        text-align: start;
+        white-space: nowrap;
+      }
+      :host(.compact) .caption > span {
+        display: inline;
+        margin-inline-start: var(--space-1);
+      }
+    }
   `,
 })
 export class ProcessStrip {
@@ -321,6 +377,7 @@ export class ProcessStrip {
   readonly current = input.required<string>();
   readonly parent = input<ProcessParent>();
   protected readonly t = inject(Preferences).t;
+  protected readonly compact = inject(LayoutPreview).compact;
   protected readonly listId = `process-steps-${++strips}`;
   protected readonly expanded = signal(false);
   // "Business flow: Order", or the bar's name where no step is the location.

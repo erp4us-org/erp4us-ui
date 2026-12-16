@@ -745,3 +745,13 @@ dd {
     white-space: nowrap;
   }
 }
+/* Layout preview B (?layout=b): one sidebar beside the content. */
+.shell-body.layout-b {
+  grid-template-columns: 13.5rem minmax(0, 1fr);
+}
+.shell-body.layout-b.rail-collapsed {
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+}
+.shell-body.layout-b > .content {
+  grid-column: 2;
+}

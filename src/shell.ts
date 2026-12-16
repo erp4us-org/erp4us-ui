@@ -70,6 +70,8 @@ import { SystemBanner } from './system-banner';
 import { recordReturnTarget } from './record-links';
 import { extendedSearchRoute } from './workspace-search-state';
 import { simulatedWorkspace } from './loopback-profile';
+import { LayoutPreview } from './layout-preview';
+import { ShellSidebar } from './shell-sidebar';
 
 const narrowScreen = '(max-width: 760px)';
 
@@ -101,6 +103,7 @@ const narrowScreen = '(max-width: 760px)';
     LucideShoppingCart,
     LucideTag,
     LucideX,
+    ShellSidebar,
     WorkspaceGoalInput,
     WorkspaceStatus,
   ],
@@ -109,6 +112,7 @@ const narrowScreen = '(max-width: 760px)';
 export class Shell {
   private readonly registration = inject(SHELL_REGISTRATION);
   readonly prefs = inject(Preferences);
+  readonly layout = inject(LayoutPreview);
   readonly loopback = this.registration.localSetup;
   readonly simulatedWorkspace = simulatedWorkspace;
   readonly t = this.prefs.t;
@@ -223,6 +227,36 @@ export class Shell {
     for (const group of this.current()?.groups ?? []) visit(group.entries);
     return best?.id;
   });
+  // Module, then the nav entries down to the active one: the route part of
+  // the full breadcrumb in layout preview B.
+  readonly entryTrail = computed(() => {
+    const module = this.current();
+    if (!module) return [];
+    const target = this.activeEntry();
+    const find = (
+      entries: readonly NavEntry[],
+      path: readonly NavEntry[],
+    ): readonly NavEntry[] | undefined => {
+      for (const entry of entries) {
+        const next = [...path, entry];
+        if (entry.id === target) return next;
+        const found = entry.children && find(entry.children, next);
+        if (found) return found;
+      }
+      return undefined;
+    };
+    const chain = target
+      ? module.groups
+          .map((group) => find(group.entries, []))
+          .find((found) => found)
+      : undefined;
+    return [
+      { label: module.label, route: module.route },
+      ...(chain ?? [])
+        .filter((entry) => entry.route !== module.route)
+        .map(({ label, route }) => ({ label, route })),
+    ];
+  });
   readonly contextPanel = computed(() =>
     this.registration.panels.find(
       (panel) =>
@@ -280,6 +314,7 @@ export class Shell {
           ? { label: module.label, route: module.route }
           : undefined,
       );
+      currentModule.trail.set(this.entryTrail());
     });
     // Let the callback remove the authorization code before loading config.
     if (location.pathname !== authCallbackPath)
@@ -303,6 +338,7 @@ export class Shell {
         this.mobileNav.set(false);
         this.menuOpen.set(false);
         this.url.set(this.router.url);
+        this.layout.read(this.router.url.split('?')[1] ?? '');
         const previous =
           this.router.lastSuccessfulNavigation()?.previousNavigation;
         const searchControlsChanged =

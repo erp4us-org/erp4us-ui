@@ -39,6 +39,8 @@ export const navigatorEn = {
   processShowSteps: 'Show all steps',
   processFlowAt: 'Business flow: {label}',
   processBackToOrder: 'Sales order',
+  taskPhaseStep: '1 step',
+  taskPhaseSteps: '{count} steps',
 };
 
 export const navigatorDe: Record<keyof typeof navigatorEn, string> = {
@@ -83,4 +85,6 @@ export const navigatorDe: Record<keyof typeof navigatorEn, string> = {
   processShowSteps: 'Alle Schritte zeigen',
   processFlowAt: 'Geschäftsablauf: {label}',
   processBackToOrder: 'Kundenauftrag',
+  taskPhaseStep: '1 Schritt',
+  taskPhaseSteps: '{count} Schritte',
 };

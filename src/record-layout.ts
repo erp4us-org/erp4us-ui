@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { LayoutPreview } from './layout-preview';
 
 /**
  * Record page body: a slim task column beside the work on wide screens,
@@ -7,6 +8,7 @@ import { Component } from '@angular/core';
  */
 @Component({
   selector: 'erp-record-layout',
+  host: { '[class.compact]': 'compact()' },
   template: `
     <div class="frame">
       <div class="aside"><ng-content select="[aside]" /></div>
@@ -43,9 +45,20 @@ import { Component } from '@angular/core';
         inset-block-start: var(--space-4);
       }
     }
+    /* Layout preview B: below 1100px the steps sit under the record header. */
+    @media (max-width: 1099.98px) {
+      :host(.compact) .frame {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      :host(.compact) .aside {
+        position: static;
+      }
+    }
   `,
 })
-export class RecordLayout {}
+export class RecordLayout {
+  protected readonly compact = inject(LayoutPreview).compact;
+}
 
 /**
  * Labelled record facts in a responsive grid of groups: two columns when the

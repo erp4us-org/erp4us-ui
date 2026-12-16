@@ -625,9 +625,12 @@ export class SalesQuotationDetail {
     const offer = (...ids: (typeof actions)[number][]) =>
       ids.flatMap((id) => (actions.includes(id) ? [this.stepActions[id]] : []));
     const decision = saved.decision;
+    // The process bar's names; layout preview B folds finished phases.
+    const phases = { quotation: t('stageQuotation'), order: t('stageOrder') };
     const tasks: WorkTask[] = [
       {
         id: 'offer',
+        phase: phases.quotation,
         label: t('taskOffer'),
         icon: LucideFileText,
         fragment: 'quotation-offer',
@@ -636,6 +639,7 @@ export class SalesQuotationDetail {
       },
       {
         id: 'issue',
+        phase: phases.quotation,
         label: t('taskIssue'),
         icon: LucideSend,
         state: issued ? 'done' : 'open',
@@ -647,6 +651,7 @@ export class SalesQuotationDetail {
       },
       {
         id: 'decision',
+        phase: phases.quotation,
         label: t('taskDecision'),
         icon: LucideUserCheck,
         state: decision
@@ -664,6 +669,7 @@ export class SalesQuotationDetail {
       },
       {
         id: 'order',
+        phase: phases.order,
         label: t('taskOrderDraft'),
         icon: LucideClipboardList,
         ...(saved.conversion && this.canReadOrders() && this.scopeQuery()

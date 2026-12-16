@@ -89,4 +89,8 @@ export class CurrentModule {
   readonly crumb = signal<
     { readonly label: Message; readonly route: string } | undefined
   >(undefined);
+  /** Layout preview B: the module and its nav entries down to this page. */
+  readonly trail = signal<
+    readonly { readonly label: Message; readonly route: string }[]
+  >([]);
 }
