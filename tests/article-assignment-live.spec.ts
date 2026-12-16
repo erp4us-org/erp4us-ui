@@ -306,8 +306,11 @@ print(json.dumps({
   await catalog
     .getByLabel('Preferred part', { exact: true })
     .selectOption('no');
+  // The central search's own suggestions may still be answering.
   const pimSearch = page.waitForResponse(
-    (response) => new URL(response.url()).pathname === '/v1/articles:catalog',
+    (response) =>
+      new URL(response.url()).pathname === '/v1/articles:catalog' &&
+      response.request().postDataJSON()?.filters?.lifecycle !== undefined,
   );
   await find.press('Enter');
   const pim = await pimSearch;
