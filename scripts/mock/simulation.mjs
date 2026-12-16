@@ -303,11 +303,12 @@ function initialScenario(mode) {
       session.actor_id,
       session.display_name,
     ),
-    remainder: createRemainderScenario(session.actor_id),
+    remainder: createRemainderScenario(session.actor_id, session.display_name),
     quotations: createQuotationScenario(
       session.actor_id,
       customer,
       salesOrder.id,
+      session.display_name,
     ),
   };
 }

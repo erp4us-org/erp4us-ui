@@ -4,7 +4,7 @@ export const stockRunEn = {
     'Record the measured pieces from a standalone batch, then post its stock in a separate Inventory step.',
   stockRunBrowse: 'Choose a released BOM',
   stockRunBrowseHint:
-    'Open an authored, released revision in BOM Explorer and choose Record production actuals. Use the Workspace goal to find a BOM by SKU or name.',
+    'Open an authored, released revision in BOM Explorer and choose Record production actuals. Use the Workspace goal to find a BOM by article no. or name.',
   stockRunLookup: 'Reopen a recorded or attempted run',
   stockRunId: 'Run ID',
   stockRunOpen: 'Open run',
@@ -88,7 +88,7 @@ export const stockRunDe: typeof stockRunEn = {
     'Erfassen Sie die gemessenen Stückzahlen eines eigenständigen Laufs und buchen Sie den Bestand anschließend separat.',
   stockRunBrowse: 'Freigegebene Stückliste auswählen',
   stockRunBrowseHint:
-    'Öffnen Sie eine erstellte und freigegebene Revision im Stücklisten-Explorer und wählen Sie „Fertigungs-Istwerte erfassen“. Suchen Sie nach SKU oder Name über das zentrale Eingabefeld.',
+    'Öffnen Sie eine erstellte und freigegebene Revision im Stücklisten-Explorer und wählen Sie „Fertigungs-Istwerte erfassen“. Suchen Sie nach Artikelnummer oder Name über das zentrale Eingabefeld.',
   stockRunLookup: 'Erfassten oder begonnenen Lauf wieder öffnen',
   stockRunId: 'Lauf-ID',
   stockRunOpen: 'Lauf öffnen',

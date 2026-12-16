@@ -16,9 +16,9 @@ export const quotationEn = {
   quotationEdit: 'Edit draft',
   quotationSaveChanges: 'Save changes',
   quotationChooseCustomer: 'Find and choose a customer first.',
-  quotationChooseProduct: 'Choose a product',
+  quotationChooseProduct: 'Choose an article',
   quotationNoProductMatch:
-    'No product matches. An exact article SKU is looked up in Master Data.',
+    'No article matches. An exact article no. is looked up in Master Data.',
   quotationPiecesHelp: 'Whole pieces from 1 to 1,000.',
   quotationPriceByOwner:
     'Sales takes the customer details and catalog prices from their owners and computes every net amount and total when it saves the draft.',
@@ -30,7 +30,7 @@ export const quotationEn = {
   quotationUnitPriceHelp:
     'Empty uses the catalog price when Sales saves the draft. An entered price is per 1 EA, with up to six decimals.',
   quotationSavedPrice: 'Saved price',
-  quotationArticleMissing: 'Master Data has no article with this SKU.',
+  quotationArticleMissing: 'Master Data has no article with this number.',
   quotationArticleUnpriced:
     'This article has no EUR sales price per EA or per hour in Master Data, so Sales cannot price it.',
   quotationArticleDenied: 'You may not read Master Data articles.',
@@ -45,9 +45,9 @@ export const quotationEn = {
     'Reading quotations requires the sales quotation read permission in the selected company.',
   quotationSignIn: 'Sign in to read sales quotations.',
   quotationWriteDenied:
-    'Sales refused the change. Your permissions for quotations, customers or products may have changed.',
+    'Sales refused the change. Your permissions for quotations, customers or articles may have changed.',
   quotationInvalid:
-    'Sales did not accept this offer. Check customer, product revisions, quantities, prices and discounts.',
+    'Sales did not accept this offer. Check customer, article revisions, quantities, prices and discounts.',
   quotationIdConflict:
     'Sales already holds a different quotation with this ID. Save again to use a new one.',
   quotationAnyStatus: 'Any status',
@@ -111,11 +111,12 @@ export const quotationEn = {
   quotationRevision: 'Revision',
   quotationUpdated: 'Last changed',
   quotationByYou: 'by you',
+  quotationByName: 'by {name}',
   quotationByOtherActor: 'by another user',
   quotationGuideLifecycle:
     'A quotation moves from draft to issued. The customer’s answer makes it accepted or declined; without an answer it expires after its validity date. Only an accepted quotation becomes an order draft.',
   quotationGuideSearch:
-    'Sales lists quotations by ID, not by date. The search filters the loaded quotations by number, customer or product.',
+    'Sales lists quotations by ID, not by date. The search filters the loaded quotations by number, customer or article.',
 };
 
 export const quotationDe: Record<keyof typeof quotationEn, string> = {
@@ -136,9 +137,9 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationEdit: 'Entwurf bearbeiten',
   quotationSaveChanges: 'Änderungen speichern',
   quotationChooseCustomer: 'Zuerst einen Kunden suchen und auswählen.',
-  quotationChooseProduct: 'Produkt auswählen',
+  quotationChooseProduct: 'Artikel auswählen',
   quotationNoProductMatch:
-    'Kein Produkt passt. Eine genaue Artikel-SKU wird in den Stammdaten gesucht.',
+    'Kein Artikel passt. Eine genaue Artikelnummer wird in den Stammdaten gesucht.',
   quotationPiecesHelp: 'Ganze Stück von 1 bis 1.000.',
   quotationPriceByOwner:
     'Sales übernimmt Kundendaten und Katalogpreise beim Speichern von den zuständigen Stammdaten und berechnet alle Nettobeträge und Summen.',
@@ -151,7 +152,7 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
     'Leer übernimmt Sales beim Speichern den Katalogpreis. Ein eingegebener Preis gilt pro 1 EA, mit bis zu sechs Nachkommastellen.',
   quotationSavedPrice: 'Gespeicherter Preis',
   quotationArticleMissing:
-    'Die Stammdaten kennen keinen Artikel mit dieser SKU.',
+    'Die Stammdaten kennen keinen Artikel mit dieser Artikelnummer.',
   quotationArticleUnpriced:
     'Dieser Artikel hat in den Stammdaten keinen Verkaufspreis in EUR pro EA oder Stunde, daher kann Sales ihn nicht bepreisen.',
   quotationArticleDenied: 'Sie dürfen keine Stammdaten-Artikel lesen.',
@@ -168,9 +169,9 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
     'Zum Lesen von Angeboten ist die Leseberechtigung für Angebote in der gewählten Firma nötig.',
   quotationSignIn: 'Anmelden, um Angebote zu lesen.',
   quotationWriteDenied:
-    'Sales hat die Änderung abgelehnt. Ihre Berechtigungen für Angebote, Kunden oder Produkte haben sich möglicherweise geändert.',
+    'Sales hat die Änderung abgelehnt. Ihre Berechtigungen für Angebote, Kunden oder Artikel haben sich möglicherweise geändert.',
   quotationInvalid:
-    'Sales hat dieses Angebot nicht angenommen. Kunde, Produktrevisionen, Mengen, Preise und Rabatte prüfen.',
+    'Sales hat dieses Angebot nicht angenommen. Kunde, Artikelrevisionen, Mengen, Preise und Rabatte prüfen.',
   quotationIdConflict:
     'Sales führt bereits ein anderes Angebot mit dieser ID. Erneut speichern, um eine neue zu verwenden.',
   quotationAnyStatus: 'Alle Status',
@@ -183,7 +184,7 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationRetry: 'Angebot erneut lesen',
   quotationTotal: 'Angebotssumme',
   quotationLines: 'Positionen',
-  quotationLineProduct: 'Produkt',
+  quotationLineProduct: 'Artikel',
   quotationLineDiscount: 'Rabatt',
   quotationLineNet: 'Netto',
   quotationSubtotal: 'Zwischensumme',
@@ -234,9 +235,10 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationRevision: 'Revision',
   quotationUpdated: 'Zuletzt geändert',
   quotationByYou: 'von Ihnen',
+  quotationByName: 'von {name}',
   quotationByOtherActor: 'von einer anderen Person',
   quotationGuideLifecycle:
     'Ein Angebot geht vom Entwurf in die Ausgabe. Die Antwort des Kunden macht es angenommen oder abgelehnt; ohne Antwort läuft es nach dem Gültigkeitsdatum ab. Nur ein angenommenes Angebot wird zum Auftragsentwurf.',
   quotationGuideSearch:
-    'Sales listet Angebote nach ID. Die Suche filtert die geladenen Angebote nach Nummer, Kunde oder Produkt.',
+    'Sales listet Angebote nach ID. Die Suche filtert die geladenen Angebote nach Nummer, Kunde oder Artikel.',
 };

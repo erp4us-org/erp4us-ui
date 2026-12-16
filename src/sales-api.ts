@@ -5,6 +5,7 @@ import { decodeFulfillment, isServiceHours } from './order-shipping-api';
 export { isServiceHours };
 import { readOwnerPdf } from './owner-pdf';
 import { receiptId } from './purchase-receipt-api';
+import { actorName } from './actor-name';
 
 export const salesOrdersRoute = '/sales/orders';
 export const salesAllocationSegment = 'warehouse-allocation';
@@ -373,6 +374,8 @@ export interface OrderReduction {
   reason: string;
   reducedAt: string;
   reducedBy: string;
+  /** The name Sales recorded with the step (erp4us#699), if any. */
+  reducedByName: string | null;
   lines: {
     lineId: string;
     sku: string | null;
@@ -427,6 +430,7 @@ function decodeReductions(value: unknown): OrderReduction[] {
             reason: entry['reason'],
             reducedAt: entry['reduced_at'],
             reducedBy: entry['reduced_by'],
+            reducedByName: actorName(entry['reduced_by_name']),
             lines,
           },
         ]

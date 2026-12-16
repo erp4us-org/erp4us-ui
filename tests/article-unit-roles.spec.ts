@@ -293,7 +293,7 @@ test('keyboard steward saves EA increment and pins the owner CASE rule; mobile G
   await page.getByRole('button', { name: 'Hilfe zum Bereich' }).press('Enter');
   await expect(
     page
-      .getByRole('complementary', { name: 'Produkthilfe' })
+      .getByRole('complementary', { name: 'Artikelhilfe' })
       .getByText(/2 CASE genau 24 EA/),
   ).toBeVisible();
 });

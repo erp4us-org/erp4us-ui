@@ -261,7 +261,7 @@ export const classificationEn = {
   assignmentTitle: 'Nominal classification',
   assignmentGoal: 'Assign article classification',
   assignmentFindArticle:
-    'Find the existing article by SKU or exact name in the Workspace search, then open its details to assign nominal values.',
+    'Find the existing article by article no. or exact name in the Workspace search, then open its details to assign nominal values.',
   assignmentNone: 'No classification has been assigned to this article.',
   assignmentRevisionMissing: 'This assignment revision was not found.',
   assignmentInvalidLink:

@@ -642,7 +642,7 @@ export class SalesQuotationDetail {
         actions: offer('issue', 'edit'),
         done: saved.issuance && {
           at: saved.issuance.issuedAt,
-          by: this.actor(saved.issuance.issuedBy),
+          by: this.actor(saved.issuance.issuedBy, saved.issuance.issuedByName),
         },
       },
       {
@@ -659,7 +659,7 @@ export class SalesQuotationDetail {
         actions: offer('accept', 'decline'),
         done: decision && {
           at: decision.decidedAt,
-          by: `${t(this.quotations[decision.outcome].label)} · ${this.actor(decision.recordedBy)}`,
+          by: `${t(this.quotations[decision.outcome].label)} · ${this.actor(decision.recordedBy, decision.recordedByName)}`,
         },
       },
       {
@@ -680,7 +680,10 @@ export class SalesQuotationDetail {
         actions: offer('convert'),
         done: saved.conversion && {
           at: saved.conversion.convertedAt,
-          by: this.actor(saved.conversion.convertedBy),
+          by: this.actor(
+            saved.conversion.convertedBy,
+            saved.conversion.convertedByName,
+          ),
         },
       },
     ];
@@ -853,8 +856,10 @@ export class SalesQuotationDetail {
       .slice(0, 10);
   }
 
-  // Recorded actor IDs are evidence; the session only names the current actor.
-  protected actor(id: string) {
+  // Sales records the actor's name with the step (erp4us#699); older steps
+  // have only the actor ID, and the session names only the current actor.
+  protected actor(id: string, name: string | null) {
+    if (name) return this.t()('quotationByName').replace('{name}', name);
     return id === this.api.actorId()
       ? this.t()('quotationByYou')
       : this.t()('quotationByOtherActor');

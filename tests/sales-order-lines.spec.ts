@@ -502,7 +502,7 @@ test('fixture: a change adds a new line from the catalog with an optional price 
   );
   const save = change.getByRole('button', { name: 'Save change' });
   await save.click();
-  await expect(main).toContainText('Choose a product for every new line');
+  await expect(main).toContainText('Choose an article for every new line');
   await added.getByLabel('Article').selectOption('NM-3000@B');
   await added.getByLabel('Pieces').fill('3');
   await added.getByLabel('Unit price in EUR (optional)').fill('950,5');

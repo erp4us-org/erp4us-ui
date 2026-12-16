@@ -56,11 +56,12 @@ export const pimEn = {
   pimApplicability: 'Applicability',
   pimValidFrom: 'Valid from',
   pimValidUntil: 'Valid until',
-  pimReplacementSku: 'Replacement SKU',
+  pimReplacementSku: 'Replacement article no.',
   pimReplacementHint:
-    'Type the exact SKU of the replacement in the search at the top.',
+    'Type the exact article no. of the replacement in the search at the top.',
   pimReplacementSearched: 'Search:',
-  pimReplacementSkuInvalid: 'Enter the exact SKU of a different article.',
+  pimReplacementSkuInvalid:
+    'Enter the exact article no. of a different article.',
   pimAddReplacement: 'Add replacement',
   pimEditReplacement: 'Edit replacement',
   pimReplacementInvalid:

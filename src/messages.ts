@@ -127,13 +127,14 @@ const en = {
     'Your session expired. Sign in again and read the exact revision in its original scope to check an earlier save.',
   bomCreateGrant:
     'To create a revision, the same scope also requires manufacturing.bom-revision.create and master-data.article.read.',
-  bomFind: 'Find an article by SKU',
+  bomFind: 'Find an article by article no.',
   bomFindHelp:
-    'Type the SKU of the output or a component in the search at the top.',
+    'Type the article no. of the output or a component in the search at the top.',
   bomSearched: 'Search:',
-  bomArticleSelected: 'Article selected. You can search for the next SKU.',
+  bomArticleSelected:
+    'Article selected. You can search for the next article no.',
   bomSkuInvalid:
-    'Enter the exact article SKU (1–32 uppercase letters, digits or hyphens).',
+    'Enter the exact article no. (1–32 uppercase letters, digits or hyphens).',
   bomOutput: 'Output article',
   bomUseOutput: 'Use as output',
   bomUseComponent: 'Add component',
@@ -156,11 +157,11 @@ const en = {
   bomOpen: 'Read an exact saved revision',
   bomCheckSave: 'Check the exact revision',
   bomDuplicate:
-    'That SKU and revision are already in use. The existing definition was not changed.',
+    'That article no. and revision are already in use. The existing definition was not changed.',
   bomRejected:
     'Manufacturing rejected the definition. Check the articles, exact pins, quantities and any circular references.',
   bomUnknown:
-    'The save outcome is unknown. Check the exact SKU and revision before attempting another save.',
+    'The save outcome is unknown. Check the exact article no. and revision before attempting another save.',
   bomReadbackPending:
     'The save was acknowledged. Read the exact revision to verify the stored definition.',
   bomStillMissing:
@@ -172,8 +173,8 @@ const en = {
     'This pin contains a different definition. Review the stored revision; your submitted definition was not verified.',
   bomStored: 'Saved Manufacturing revision',
   bomReadMissing:
-    'Manufacturing has no authored definition for that exact SKU and revision in this scope.',
-  bomPinInvalid: 'Enter the exact article SKU and a valid BOM revision code.',
+    'Manufacturing has no authored definition for that exact article no. and revision in this scope.',
+  bomPinInvalid: 'Enter the exact article no. and a valid BOM revision code.',
   bomDenied:
     'Manufacturing workflow access was denied or your session expired.',
   bomContextChanged:
@@ -205,7 +206,7 @@ const en = {
     'Save draft records an internal purchase request for review. It does not record a supplier quote, approve spending, place an order or receive stock. Reopen reads the saved draft in the same scope.',
   plannedPurchaseGuide: 'Planned purchasing and receiving guide',
   plannedPurchaseGuideDraft:
-    'Sending the material shortages to Procurement requests an internal draft. Where saved offers are available, finding or reviewing one only reads evidence for the selected SKU and material revision. Confirming a quote selection or saving draft purchase terms creates a new revision without issuing an order.',
+    'Sending the material shortages to Procurement requests an internal draft. Where saved offers are available, finding or reviewing one only reads evidence for the selected article no. and material revision. Confirming a quote selection or saving draft purchase terms creates a new revision without issuing an order.',
   plannedPurchaseGuideApproval:
     'Approval applies to the exact saved revision. If terms change or a quote is reselected, review the new revision and obtain all required approvals again. A quote marked review-only cannot be approved or issued on that revision.',
   plannedPurchaseGuideIssue:
@@ -230,9 +231,9 @@ const en = {
   plannedPurchasePriceHint:
     'Enter the price in EUR for 1 piece (EA), for example 12.50. This field does not take a pack price or a price per 100.',
   plannedQuoteLineHint:
-    'Select the SKU and material revision that match the planned shortage.',
+    'Select the article no. and material revision that match the planned shortage.',
   receiptLineHint:
-    'Match the delivery to the issued order line by SKU and material revision. The ordered quantity shown here is the original quantity.',
+    'Match the delivery to the issued order line by article no. and material revision. The ordered quantity shown here is the original quantity.',
   receiptPartialHint:
     'Count this delivery only. For example, if 12 pieces were ordered and 6 arrived, enter 6.',
   ...plannedQuoteEn,
@@ -303,7 +304,8 @@ const en = {
   articleNameSearchHint: 'Enter the stored article name exactly as written.',
   articleSearchSubmit: 'Search',
   articleSearchResults: 'Search results',
-  articleSearchReady: 'Try a SKU like NM-1000 or “Find article named Gearbox”.',
+  articleSearchReady:
+    'Try an article no. like NM-1000 or “Find article named Gearbox”.',
   articleSearchUseWorkspace: 'Enter your search in the Workspace input above.',
   articleSearchPending: 'Searching …',
   articleSearchFound: 'Matching articles',
@@ -311,34 +313,36 @@ const en = {
   articleSearchDenied: 'Article search requires a verified read permission.',
   articleSearchUnavailable: 'Article search unavailable. Try again.',
   articleSearchInvalid:
-    'Enter an article SKU or name with up to 120 characters and eight terms.',
+    'Enter an article no. or name with up to 120 characters and eight terms.',
   articleSearchLiteralHint:
-    'Try a partial SKU or article name, such as NM-10 or Motro 48V.',
+    'Try part of an article no. or name, such as NM-10 or Motro 48V.',
   articleSearchQuery: 'Article search text',
   articleSearchIncomplete:
-    'Search results may be incomplete. Narrow your search by SKU or name.',
+    'Search results may be incomplete. Narrow your search by article no. or name.',
   articleSearchStale:
     'Access changed. Search again in the current organization.',
   articleSearchFilter: 'Interpreted filter',
   articleSearchValue: 'Value',
   articleSearchScope: 'Organization',
   articleSearchMore:
-    'More matches exist. There is no next page; search by exact SKU to narrow the results.',
+    'More matches exist. There is no next page; search by exact article no. to narrow the results.',
   articleContinuationOrigin: 'Exact-name search',
   articleFollowUp: 'Follow-up',
-  articleFollowUpHint: 'Use “Only SKU <SKU>” with a displayed SKU.',
+  articleFollowUpHint:
+    'Use “Only article no. NM-1000” with a displayed article no.',
   articleFollowUpSubmit: 'Run follow-up',
-  articleSelectSku: 'Choose a displayed SKU',
-  articleSelectPlaceholder: 'Select a SKU',
-  articleSelectionSubmit: 'Check selected SKU',
+  articleSelectSku: 'Choose a displayed article no.',
+  articleSelectPlaceholder: 'Select an article no.',
+  articleSelectionSubmit: 'Check selected article no.',
   articleContinuationClear: 'Clear search context',
-  articleContinuationChoose: 'Several articles match. Choose one by SKU.',
+  articleContinuationChoose:
+    'Several articles match. Choose one by article no.',
   articleContinuationPending: 'Checking the selected article …',
   articleContinuationConfirmed: 'Selected article verified.',
   articleContinuationUnsupported:
-    'Use “Only SKU <SKU>” or choose a displayed SKU.',
+    'Use “Only article no. NM-1000” or choose a displayed article no.',
   articleContinuationUnshown:
-    'That SKU was not displayed. Use a separate SKU search.',
+    'That article no. was not displayed. Search for it separately.',
   articleContinuationStale:
     'The selected article changed or is no longer available. Search again.',
   articleContinuationExpired: 'The search context expired. Search again.',
@@ -478,7 +482,7 @@ const en = {
   salesNumberUnavailable: 'Order number unavailable',
   salesSearchField: 'Search orders by',
   salesExactHelp:
-    'Choose one exact reference. Order numbers, customer codes and SKUs are case-sensitive. To use a customer name, find the customer first.',
+    'Choose one exact reference. Order numbers, customer codes and article nos. are case-sensitive. To use a customer name, find the customer first.',
   salesExactValue: 'Exact reference',
   salesFindOrders: 'Find orders',
   salesBrowseOrders: 'Browse all orders',
@@ -602,6 +606,8 @@ const en = {
     'Enter a calendar date, for example March 12, 2027. Leave the field blank to keep the saved request or leave it unrecorded.',
   purchaseTermsDateNotRecorded: 'No requested date recorded',
   purchaseTermsDateActor: 'Recorded by',
+  recordedByYou: 'You',
+  recordedByOther: 'Another user',
   purchaseTermsDateSourceRevision: 'Terms revision of the request',
   purchaseTermsDenied: 'Procurement denied access to the draft terms.',
   purchaseTermsUnavailable:
@@ -773,7 +779,7 @@ const en = {
   purchaseReviewRetry: 'Review purchase issuance retry',
   purchaseRetry: 'Retry the same purchase issuance',
   salesInvalid:
-    'Choose an eligible customer and product and enter 1–1,000 whole pieces.',
+    'Choose an eligible customer and article and enter 1–1,000 whole pieces.',
   partners: 'Business partners',
   partnersIntro:
     'Browse or find customers and suppliers in the selected organization.',
@@ -883,7 +889,7 @@ const en = {
   calculatePlan: 'Calculate gross needs',
   structure: 'Bill of materials',
   grossMaterials: 'Gross material requirements',
-  planningReady: 'Choose a product and quantity.',
+  planningReady: 'Choose an article and quantity.',
   planningEmpty: 'No manufacturing catalog is installed for this organization.',
   planningInvalid: 'Enter 1 to 1,000 whole pieces.',
   planCalculated: 'Gross requirements calculated.',
@@ -971,19 +977,19 @@ const en = {
   bomGuidePurpose:
     'The BOM Explorer shows what an assembly is made of and where a component is used.',
   bomGuideWork:
-    'Search by SKU or name in the central search. Open a revision for its structure, or use Where used to see affected assemblies.',
+    'Search by article no. or name in the central search. Open a revision for its structure, or use Where used to see affected assemblies.',
   manufacturingGuidePurpose:
-    'Calculate which components a quantity of a product needs, based on its released BOM.',
+    'Calculate which components a quantity of an article needs, based on its released BOM.',
   manufacturingGuideWork:
     'The calculation is read-only: stock and purchase orders are not changed.',
   purchaseDirectoryGuidePurpose:
     'Purchase orders lists orders that were issued to suppliers in this organization.',
   purchaseDirectoryGuideWork:
-    'Search by order number, supplier or SKU in the central search. Drafts remain in their own workflows.',
+    'Search by order number, supplier or article no. in the central search. Drafts remain in their own workflows.',
   salesListGuidePurpose:
     'Sales orders lists saved and confirmed orders; a new draft starts from the page action.',
   salesListGuideWork:
-    'Search by customer, order number or SKU in the central search. Confirmed lines are reserved separately by Inventory.',
+    'Search by customer, order number or article no. in the central search. Confirmed lines are reserved separately by Inventory.',
   stockGuidePurpose:
     'Check which articles in a warehouse are below a quantity you choose. Articles without a recorded balance are not counted as zero.',
   supplierPricesGuidePurpose:
@@ -1145,7 +1151,7 @@ const en = {
     'The article has changed. Retrieve the current revision before editing again.',
   articleRenameUnverified:
     'The change could not be verified. Retrieve the current article before editing again.',
-  catalogQuery: 'Search by SKU or name',
+  catalogQuery: 'Search by article no. or name',
   catalogClear: 'Clear filters',
   applyFilters: 'Apply filters',
   additionalFilters: 'Additional filters',
@@ -1182,7 +1188,7 @@ const en = {
   catalogLegacySearch:
     'This service offers only a limited lookup in its default order, without more pages or sorting.',
   catalogSortUnavailable:
-    'Name sorting is unavailable. Select SKU to browse this catalog.',
+    'Name sorting is unavailable. Sort by article no. to browse this catalog.',
   catalogPageEmpty:
     'No results remain on this page. Go back or start a new search.',
   catalogPrevious: 'Previous page',
@@ -1197,7 +1203,7 @@ const en = {
   workspaceGoalConfirmationExample: 'Record supplier confirmation',
   workspaceGoalShortagesExample: 'Explain material shortages',
   workspaceGoalStockExample: 'Which items have fewer than 10 pieces available?',
-  workspaceGoalMissingSku: 'Add the exact article SKU.',
+  workspaceGoalMissingSku: 'Add the exact article no.',
   workspaceGoalMissingName: 'Add the exact article name.',
   workspaceGoalMissingThreshold:
     'Specify the threshold in whole pieces or open the stock form to set the threshold and choose a warehouse.',
@@ -1210,7 +1216,7 @@ const en = {
   pilotLoading: 'Waiting for the workspace pilot…',
   pilotUnsupported: 'This question needs clarification. Edit it and try again.',
   pilotReorder: 'A stock observation cannot tell you what to reorder.',
-  pilotArticleFilter: 'Specify an exact article SKU in the Workspace input.',
+  pilotArticleFilter: 'Specify an exact article no. in the Workspace input.',
   pilotDenied: 'The workspace pilot denied access in the selected scope.',
   pilotFixtureRouteUnavailable: 'The workspace fixture route is unavailable.',
   pilotRouteUnavailable: 'The workspace gateway route is unavailable.',
@@ -1248,7 +1254,7 @@ const en = {
   stockPhysical: 'Physical',
   stockHeld: 'Held',
   stockNotEvidenced: 'Not evidenced',
-  stockLookUp: 'Find article by SKU',
+  stockLookUp: 'Find an article by article no.',
   stockMatches: 'Inventory found recorded balances below this threshold.',
   stockEmpty:
     'Inventory checked recorded balances. None are below this threshold.',
@@ -1299,7 +1305,7 @@ const en = {
   shortagesPathsMissing:
     'Pinned assembly paths are unavailable for this saved plan.',
   shortagesSource: 'Source: frozen Inventory material plan',
-  shortagesProductRevision: 'Pinned product / revision',
+  shortagesProductRevision: 'Pinned article / revision',
   shortagesCreated: 'Plan created',
   shortagesSalesEvent: 'Sales confirmation event ID',
   shortagesOpenSource: 'Open source material plan',
@@ -1365,9 +1371,10 @@ const en = {
     'Procurement returned an incomplete response. No issued quantities or dates can be verified from it.',
   purchaseSupplyNoBatch:
     'No issued batch was found for this plan in the selected company and organization.',
-  purchaseSupplyNoLines: 'No matching issued lines for this SKU in this batch.',
+  purchaseSupplyNoLines:
+    'No matching issued lines for this article no. in this batch.',
   purchaseSupplyRevisionOnly:
-    'This batch has only revision-specific issued lines for this SKU. They cannot be matched to the shortage.',
+    'This batch has only revision-specific issued lines for this article no. They cannot be matched to the shortage.',
   purchaseSupplyRevisionExcluded:
     'Revision-specific issued lines are excluded because this shortage has no material revision.',
   purchaseSupplyBalancePartial:
@@ -1404,29 +1411,29 @@ const en = {
   workspaceGoalNotOpened: 'The workspace could not open this goal. Try again.',
   masterData: 'Master data',
   products: 'Articles',
-  openProducts: 'Open products',
+  openProducts: 'Open articles',
   productIntro:
-    'Browse articles here, or use Workspace search above to find a SKU or name.',
+    'Browse articles here, or use Workspace search above to find an article no. or name.',
   tasks: 'My tasks',
   tasksUnavailable: 'Tasks are unavailable.',
   favorites: 'Favorites',
   favoritesUnavailable: 'Saved favorites are unavailable.',
-  productGuide: 'Product guide',
+  productGuide: 'Article guide',
   scopeMeaning:
     'The company and organization selected in the header set the scope for these records. If a saved link asks for a different scope, select the named company and organization if you have access.',
   guideLookup:
-    'Type a SKU or part of a name into the central search (Ctrl K). On this page it filters the catalog; elsewhere it shows matching articles with a preview.',
+    'Type an article no. or part of a name into the central search (Ctrl K). On this page it filters the catalog; elsewhere it shows matching articles with a preview.',
   guideArticleSearchLimit:
-    'An exact name search shows up to 5 matches, with no next page. If more matches exist, search by exact SKU to identify the article.',
+    'An exact name search shows up to 5 matches, with no next page. If more matches exist, search by exact article no. to identify the article.',
   guideArticleApproximateSearch:
-    'SKU and name searches show up to 20 matches, with no next page. If the results are incomplete, enter more of the SKU or name to narrow the search.',
+    'Article no. and name searches show up to 20 matches, with no next page. If the results are incomplete, enter more of the article no. or name to narrow the search.',
   guideRegister:
-    'Enter an internal article number (SKU) and a name people can recognize. Save product creates the article in Master Data; it does not set units or post inventory.',
+    'Enter an internal article no. and a name people can recognize. Save article creates the article in Master Data; it does not set units or post inventory.',
   glossary: 'Glossary',
   skuMeaning: 'Your internal number for this article.',
   skuExample: 'Example: BOLT-08.',
   articleIdMeaning:
-    'Master Data assigns this technical ID (UUID). It is separate from the SKU you enter when registering an article.',
+    'Master Data assigns this technical ID (UUID). It is separate from the article no. you enter when registering an article.',
   articleIdExample:
     'Copy the article ID from the details page to retrieve the same record later.',
   stockUnitMeaning:
@@ -1448,7 +1455,7 @@ const en = {
   credentialReady:
     'Credential stored for this session. The service verifies it on request.',
   credentialCleared: 'Session credential cleared.',
-  register: 'Register product',
+  register: 'Register article',
   lookup: 'Find by article ID',
   retrieve: 'Retrieve article',
   sku: 'Article no.',
@@ -1457,16 +1464,16 @@ const en = {
   skuHint: '1–32 characters: A–Z, digits or hyphens.',
   listUnavailable:
     'This article catalog operation is unavailable on the current service.',
-  registerIntro: 'Create an article with a SKU and name.',
+  registerIntro: 'Create an article with an article no. and name.',
   articleNameHint:
     'Use a recognizable name (up to 120 characters), such as M8 bolt.',
   general: 'General information',
-  save: 'Save product',
+  save: 'Save article',
   cancel: 'Cancel',
-  discard: 'Discard unsaved product changes?',
-  details: 'Product details',
+  discard: 'Discard unsaved article changes?',
+  details: 'Article details',
   revision: 'Revision',
-  backToProducts: 'Back to products',
+  backToProducts: 'Back to articles',
   saved: 'Article registered.',
   loaded: 'Article retrieved.',
   pimHeading: 'Article management and image',
@@ -1500,9 +1507,9 @@ const en = {
   pimNoImage: 'No primary image is recorded.',
   busy: 'Request in progress …',
   tokenMissing: 'Sign in to continue.',
-  invalid: 'Check the SKU and name.',
+  invalid: 'Check the article no. and name.',
   invalidId: 'Enter a valid article ID (UUID).',
-  duplicate: 'This SKU already exists. Please change the SKU.',
+  duplicate: 'This article no. already exists. Please change the article no.',
   denied: 'Access denied in this company and organization.',
   missing: 'No article found with this ID.',
   unavailable: 'Request failed. Check the local API service and try again.',
@@ -1746,7 +1753,7 @@ const de: typeof en = {
   articleSearchSubmit: 'Suchen',
   articleSearchResults: 'Suchergebnisse',
   articleSearchReady:
-    'Versuche eine SKU wie NM-1000 oder „Finde Artikel mit Bezeichnung Getriebe“.',
+    'Versuche eine Artikelnummer wie NM-1000 oder „Finde Artikel mit Bezeichnung Getriebe“.',
   articleSearchUseWorkspace: 'Gib deine Suche oben im Arbeitsbereich ein.',
   articleSearchPending: 'Suche läuft …',
   articleSearchFound: 'Passende Artikel',
@@ -1755,35 +1762,36 @@ const de: typeof en = {
     'Die Artikelsuche erfordert eine verifizierte Leseberechtigung.',
   articleSearchUnavailable: 'Artikelsuche nicht verfügbar. Versuche es erneut.',
   articleSearchInvalid:
-    'Gib eine Artikel-SKU oder -bezeichnung mit bis zu 120 Zeichen und acht Suchbegriffen ein.',
+    'Gib eine Artikelnummer oder -bezeichnung mit bis zu 120 Zeichen und acht Suchbegriffen ein.',
   articleSearchLiteralHint:
-    'Versuche eine Teil-SKU oder einen Artikelnamen, etwa NM-10 oder Getribe.',
+    'Versuche einen Teil der Artikelnummer oder einen Artikelnamen, etwa NM-10 oder Getribe.',
   articleSearchQuery: 'Suchtext für Artikel',
   articleSearchIncomplete:
-    'Die Suchergebnisse können unvollständig sein. Grenze die Suche nach SKU oder Bezeichnung ein.',
+    'Die Suchergebnisse können unvollständig sein. Grenze die Suche nach Artikelnummer oder Bezeichnung ein.',
   articleSearchStale:
     'Der Zugriff hat sich geändert. Suche erneut in der aktuellen Organisation.',
   articleSearchFilter: 'Interpretierter Filter',
   articleSearchValue: 'Wert',
   articleSearchScope: 'Organisation',
   articleSearchMore:
-    'Es gibt weitere Treffer, aber keine Folgeseite. Grenze die Suche mit der genauen SKU ein.',
+    'Es gibt weitere Treffer, aber keine Folgeseite. Grenze die Suche mit der genauen Artikelnummer ein.',
   articleContinuationOrigin: 'Suche nach exakter Bezeichnung',
   articleFollowUp: 'Folgeabfrage',
-  articleFollowUpHint: 'Verwende „Nur SKU <SKU>“ mit einer angezeigten SKU.',
+  articleFollowUpHint:
+    'Verwende „Nur Artikelnummer NM-1000“ mit einer angezeigten Artikelnummer.',
   articleFollowUpSubmit: 'Folgeabfrage ausführen',
-  articleSelectSku: 'Angezeigte SKU wählen',
-  articleSelectPlaceholder: 'SKU auswählen',
-  articleSelectionSubmit: 'Gewählte SKU prüfen',
+  articleSelectSku: 'Angezeigte Artikelnummer wählen',
+  articleSelectPlaceholder: 'Artikelnummer auswählen',
+  articleSelectionSubmit: 'Gewählte Artikelnummer prüfen',
   articleContinuationClear: 'Suchkontext löschen',
   articleContinuationChoose:
-    'Mehrere Artikel passen. Wähle einen anhand der SKU.',
+    'Mehrere Artikel passen. Wähle einen anhand der Artikelnummer.',
   articleContinuationPending: 'Der gewählte Artikel wird geprüft …',
   articleContinuationConfirmed: 'Gewählter Artikel verifiziert.',
   articleContinuationUnsupported:
-    'Verwende „Nur SKU <SKU>“ oder wähle eine angezeigte SKU.',
+    'Verwende „Nur Artikelnummer NM-1000“ oder wähle eine angezeigte Artikelnummer.',
   articleContinuationUnshown:
-    'Diese SKU wurde nicht angezeigt. Starte eine separate SKU-Suche.',
+    'Diese Artikelnummer wurde nicht angezeigt. Suche separat danach.',
   articleContinuationStale:
     'Der gewählte Artikel hat sich geändert oder ist nicht mehr verfügbar. Suche erneut.',
   articleContinuationExpired: 'Der Suchkontext ist abgelaufen. Suche erneut.',
@@ -2062,6 +2070,8 @@ const de: typeof en = {
     'Gib ein Kalenderdatum ein, zum Beispiel den 12. März 2027. Lass das Feld leer, um den gespeicherten Wunsch beizubehalten oder weiterhin keinen Termin zu hinterlegen.',
   purchaseTermsDateNotRecorded: 'Kein gewünschter Termin erfasst',
   purchaseTermsDateActor: 'Erfasst von',
+  recordedByYou: 'Ihnen',
+  recordedByOther: 'einer anderen Person',
   purchaseTermsDateSourceRevision: 'Konditionsrevision des Terminwunsches',
   purchaseTermsDenied:
     'Der Einkauf hat den Zugriff auf den Entwurf verweigert.',
@@ -2245,7 +2255,7 @@ const de: typeof en = {
   purchaseReviewRetry: 'Erneute Bestellauslösung prüfen',
   purchaseRetry: 'Dieselbe Bestellauslösung erneut versuchen',
   salesInvalid:
-    'Wähle einen berechtigten Kunden und ein Produkt und gib 1–1.000 ganze Stück ein.',
+    'Wähle einen berechtigten Kunden und einen Artikel und gib 1–1.000 ganze Stück ein.',
   partners: 'Geschäftspartner',
   partnersIntro:
     'Durchsuche den Katalog oder finde Kunden und Lieferanten in der ausgewählten Organisation.',
@@ -2353,12 +2363,12 @@ const de: typeof en = {
     'Löse eine freigegebene Stückliste auf und prüfe den Bruttobedarf. Bestände und Bestellungen bleiben unverändert.',
   noPlanningGrant:
     'Melde dich mit Leseberechtigung für die Fertigungsplanung dieser Organisation an.',
-  planningProduct: 'Produkt und Revision',
+  planningProduct: 'Artikel und Revision',
   planningPieces: 'Stück',
   calculatePlan: 'Bruttobedarf berechnen',
   structure: 'Stückliste',
   grossMaterials: 'Bruttomaterialbedarf',
-  planningReady: 'Wähle ein Produkt und eine Menge.',
+  planningReady: 'Wähle einen Artikel und eine Menge.',
   planningEmpty:
     'Für diese Organisation ist kein Fertigungskatalog eingerichtet.',
   planningInvalid: 'Gib 1 bis 1.000 ganze Stück ein.',
@@ -2451,7 +2461,7 @@ const de: typeof en = {
   bomGuideWork:
     'Suche über die zentrale Suche nach Artikelnummer oder Name. Öffne eine Revision für ihre Struktur oder nutze den Verwendungsnachweis für betroffene Baugruppen.',
   manufacturingGuidePurpose:
-    'Berechne, welche Komponenten eine Menge eines Produkts laut freigegebener Stückliste braucht.',
+    'Berechne, welche Komponenten eine Menge eines Artikels laut freigegebener Stückliste braucht.',
   manufacturingGuideWork:
     'Die Berechnung liest nur: Bestand und Bestellungen bleiben unverändert.',
   purchaseDirectoryGuidePurpose:
@@ -2628,7 +2638,7 @@ const de: typeof en = {
     'Der Artikel wurde geändert. Vor dem Bearbeiten die aktuelle Revision abrufen.',
   articleRenameUnverified:
     'Die Änderung konnte nicht bestätigt werden. Vor dem Bearbeiten den aktuellen Artikel abrufen.',
-  catalogQuery: 'Nach SKU oder Name suchen',
+  catalogQuery: 'Nach Artikelnummer oder Name suchen',
   catalogClear: 'Filter löschen',
   applyFilters: 'Filter anwenden',
   additionalFilters: 'Weitere Filter',
@@ -2669,7 +2679,7 @@ const de: typeof en = {
   catalogLegacySearch:
     'Dieser Dienst bietet nur eine begrenzte Suche in seiner Standardreihenfolge, ohne weitere Seiten oder Sortierung.',
   catalogSortUnavailable:
-    'Sortieren nach Name ist nicht verfügbar. Wähle SKU, um den Katalog zu durchsuchen.',
+    'Sortieren nach Name ist nicht verfügbar. Sortiere nach Artikelnummer, um den Katalog zu durchsuchen.',
   catalogPageEmpty:
     'Auf dieser Seite sind keine Treffer mehr. Gehe zurück oder starte eine neue Suche.',
   catalogPrevious: 'Vorherige Seite',
@@ -2685,7 +2695,7 @@ const de: typeof en = {
   workspaceGoalShortagesExample: 'Materialengpässe erklären',
   workspaceGoalStockExample:
     'Welche Artikel haben weniger als 10 Stück auf Lager?',
-  workspaceGoalMissingSku: 'Ergänze die genaue Artikel-SKU.',
+  workspaceGoalMissingSku: 'Ergänze die genaue Artikelnummer.',
   workspaceGoalMissingName: 'Ergänze die genaue Artikelbezeichnung.',
   workspaceGoalMissingThreshold:
     'Gib die Grenze in ganzen Stückzahlen an oder öffne das Bestandsformular, um die Grenze festzulegen und ein Lager auszuwählen.',
@@ -2700,7 +2710,7 @@ const de: typeof en = {
     'Diese Frage muss präzisiert werden. Passe sie an und versuche es erneut.',
   pilotReorder:
     'Eine Bestandsabfrage sagt nicht, was nachbestellt werden sollte.',
-  pilotArticleFilter: 'Gib eine genaue Artikel-SKU im Arbeitsbereich ein.',
+  pilotArticleFilter: 'Gib eine genaue Artikelnummer im Arbeitsbereich ein.',
   pilotDenied:
     'Der Workspace-Pilot hat den Zugriff im gewählten Bereich verweigert.',
   pilotFixtureRouteUnavailable: 'Die Workspace-Testroute ist nicht verfügbar.',
@@ -2742,7 +2752,7 @@ const de: typeof en = {
   stockPhysical: 'Physisch',
   stockHeld: 'Gebunden',
   stockNotEvidenced: 'Nicht belegt',
-  stockLookUp: 'Artikel nach SKU suchen',
+  stockLookUp: 'Artikel nach Artikelnummer suchen',
   stockMatches:
     'Die Bestandsführung hat erfasste Bestände unter dieser Grenze gefunden.',
   stockEmpty:
@@ -2796,7 +2806,7 @@ const de: typeof en = {
     'Für diesen gespeicherten Plan sind keine festgeschriebenen Baugruppenpfade verfügbar.',
   shortagesSource:
     'Quelle: festgeschriebener Materialplan der Bestandsverwaltung',
-  shortagesProductRevision: 'Festgeschriebenes Produkt / Revision',
+  shortagesProductRevision: 'Festgeschriebener Artikel / Revision',
   shortagesCreated: 'Plan erstellt',
   shortagesSalesEvent: 'Ereignis-ID der Auftragsbestätigung',
   shortagesOpenSource: 'Quellmaterialplan öffnen',
@@ -2909,31 +2919,31 @@ const de: typeof en = {
     'Der Arbeitsbereich konnte dieses Ziel nicht öffnen. Versuche es erneut.',
   masterData: 'Stammdaten',
   products: 'Artikel',
-  openProducts: 'Produkte öffnen',
+  openProducts: 'Artikel öffnen',
   productIntro:
-    'Durchstöbere hier die Artikel oder suche oben im Arbeitsbereich nach SKU oder Bezeichnung.',
+    'Durchstöbere hier die Artikel oder suche oben im Arbeitsbereich nach Artikelnummer oder Bezeichnung.',
   tasks: 'Meine Aufgaben',
   tasksUnavailable: 'Aufgaben sind nicht verfügbar.',
   favorites: 'Favoriten',
   favoritesUnavailable: 'Gespeicherte Favoriten sind nicht verfügbar.',
-  productGuide: 'Produkthilfe',
+  productGuide: 'Artikelhilfe',
   scopeMeaning:
     'Das in der Kopfzeile ausgewählte Unternehmen und die Organisation bestimmen den Bereich für diese Datensätze. Verlangt ein gespeicherter Link einen anderen Bereich, wähle das genannte Unternehmen und die Organisation aus, sofern du darauf Zugriff hast.',
   guideLookup:
-    'Gib eine SKU oder einen Teil der Bezeichnung in die zentrale Suche ein (Strg K). Auf dieser Seite filtert sie den Katalog, sonst zeigt sie passende Artikel mit Vorschau.',
+    'Gib eine Artikelnummer oder einen Teil der Bezeichnung in die zentrale Suche ein (Strg K). Auf dieser Seite filtert sie den Katalog, sonst zeigt sie passende Artikel mit Vorschau.',
   guideArticleSearchLimit:
-    'Die Suche nach der genauen Bezeichnung zeigt bis zu 5 Treffer und hat keine Folgeseite. Gibt es weitere Treffer, suche mit der genauen SKU nach dem Artikel.',
+    'Die Suche nach der genauen Bezeichnung zeigt bis zu 5 Treffer und hat keine Folgeseite. Gibt es weitere Treffer, suche mit der genauen Artikelnummer nach dem Artikel.',
   guideArticleApproximateSearch:
-    'Die Suche nach einem Teil der SKU oder einer ähnlichen Bezeichnung zeigt bis zu 20 Treffer und hat keine Folgeseite. Grenze unvollständige Ergebnisse mit mehr Zeichen aus der SKU oder Bezeichnung ein.',
+    'Die Suche nach einem Teil der Artikelnummer oder einer ähnlichen Bezeichnung zeigt bis zu 20 Treffer und hat keine Folgeseite. Grenze unvollständige Ergebnisse mit mehr Zeichen aus der Artikelnummer oder Bezeichnung ein.',
   guideRegister:
-    'Gib eine interne Artikelnummer (SKU) und eine verständliche Bezeichnung ein. „Produkt speichern“ legt den Artikel in den Stammdaten an. Dabei werden keine Einheiten festgelegt und keine Bestände gebucht.',
+    'Gib eine interne Artikelnummer und eine verständliche Bezeichnung ein. „Artikel speichern“ legt den Artikel in den Stammdaten an. Dabei werden keine Einheiten festgelegt und keine Bestände gebucht.',
   glossary: 'Glossar',
   skuMeaning: 'Ihre interne Nummer für diesen Artikel.',
   skuExample: 'Beispiel: BOLT-08.',
   articleIdMeaning:
-    'Die Stammdaten vergeben diese technische ID (UUID). Sie ist von der SKU getrennt, die du beim Anlegen eingibst.',
+    'Die Stammdaten vergeben diese technische ID (UUID). Sie ist von der Artikelnummer getrennt, die du beim Anlegen eingibst.',
   articleIdExample:
-    'Kopiere die Artikel-ID aus den Produktdetails, um denselben Datensatz später abzurufen.',
+    'Kopiere die Artikel-ID aus den Artikeldetails, um denselben Datensatz später abzurufen.',
   stockUnitMeaning:
     'Die Bestandseinheit ist die Basiseinheit für Bestandsmengen. Wenn die Artikeleinheiten aktiviert sind, legst du dort die Einheit und Schrittweite fest. Das Speichern dieser Einstellungen bucht keinen Bestand.',
   stockUnitExample: 'Beispiel: EA für einzelne Stücke.',
@@ -2953,7 +2963,7 @@ const de: typeof en = {
   credentialReady:
     'Zugang für diese Sitzung hinterlegt. Der Dienst prüft ihn bei einer Anfrage.',
   credentialCleared: 'Sitzungszugang gelöscht.',
-  register: 'Produkt anlegen',
+  register: 'Artikel anlegen',
   lookup: 'Über Artikel-ID finden',
   retrieve: 'Artikel abrufen',
   sku: 'Artikelnr.',
@@ -2962,16 +2972,16 @@ const de: typeof en = {
   skuHint: '1–32 Zeichen: A–Z, Ziffern oder Bindestrich.',
   listUnavailable:
     'Dieser Vorgang im Artikelkatalog ist beim aktuellen Dienst nicht verfügbar.',
-  registerIntro: 'Lege einen Artikel mit SKU und Bezeichnung an.',
+  registerIntro: 'Lege einen Artikel mit Artikelnummer und Bezeichnung an.',
   articleNameHint:
     'Gib eine verständliche Bezeichnung mit bis zu 120 Zeichen ein, zum Beispiel Schraube M8.',
   general: 'Allgemeine Informationen',
-  save: 'Produkt speichern',
+  save: 'Artikel speichern',
   cancel: 'Abbrechen',
-  discard: 'Nicht gespeicherte Produktänderungen verwerfen?',
-  details: 'Produktdetails',
+  discard: 'Nicht gespeicherte Artikeländerungen verwerfen?',
+  details: 'Artikeldetails',
   revision: 'Revision',
-  backToProducts: 'Zurück zu Produkten',
+  backToProducts: 'Zurück zu Artikeln',
   saved: 'Artikel angelegt.',
   loaded: 'Artikel abgerufen.',
   pimHeading: 'Artikelverwaltung und Bild',
@@ -3006,9 +3016,10 @@ const de: typeof en = {
   pimNoImage: 'Kein Hauptbild hinterlegt.',
   busy: 'Anfrage läuft …',
   tokenMissing: 'Melde dich an, um fortzufahren.',
-  invalid: 'Bitte SKU und Bezeichnung prüfen.',
+  invalid: 'Bitte Artikelnummer und Bezeichnung prüfen.',
   invalidId: 'Bitte eine gültige Artikel-ID (UUID) eingeben.',
-  duplicate: 'Diese SKU ist bereits vergeben. Bitte ändere die SKU.',
+  duplicate:
+    'Diese Artikelnummer ist bereits vergeben. Bitte ändere die Artikelnummer.',
   denied: 'Zugriff in diesem Mandanten und dieser Organisation verweigert.',
   missing: 'Kein Artikel mit dieser ID gefunden.',
   unavailable:

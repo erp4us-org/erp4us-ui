@@ -138,7 +138,15 @@ const catalogLine = (sku, pieces, extra = {}) => ({
 });
 const iso = (time) => new Date(time).toISOString().replace('.000Z', 'Z');
 
-export function createQuotationScenario(actor, customer, linkedOrderId) {
+// Sales records the actor's name from the token with each step (erp4us#699);
+// the seeded conversion has none, like a step recorded before names.
+export function createQuotationScenario(
+  actor,
+  customer,
+  linkedOrderId,
+  actorName,
+) {
+  const named = (key) => (actorName ? { [key]: actorName } : {});
   const now = Date.now();
   const other = '6a1c3f2e-5b7d-4e8f-9a0b-1c2d3e4f5a6b';
   // Sales 3.0 reads single-line quotations in the multi-line shape too.
@@ -148,6 +156,7 @@ export function createQuotationScenario(actor, customer, linkedOrderId) {
     quotation_number: number,
     issued_at: iso(at),
     issued_by: actor,
+    ...named('issued_by_name'),
     issued_revision: revision,
     valid_until: iso(validUntil),
   });
@@ -155,6 +164,7 @@ export function createQuotationScenario(actor, customer, linkedOrderId) {
     outcome,
     decided_at: iso(now - day),
     recorded_by: other,
+    recorded_by_name: 'Jordan Example',
     revision,
   });
   const created = iso(now - 5 * day);
@@ -395,6 +405,7 @@ export function createQuotationScenario(actor, customer, linkedOrderId) {
         quotation_number: `SQ-${String(numbers).padStart(8, '0')}`,
         issued_at: time,
         issued_by: actor,
+        ...named('issued_by_name'),
         issued_revision: row.revision + 1,
         valid_until: iso(cutoff),
       });
@@ -411,6 +422,7 @@ export function createQuotationScenario(actor, customer, linkedOrderId) {
           outcome,
           decided_at: time,
           recorded_by: actor,
+          ...named('recorded_by_name'),
           revision: row.revision + 1,
         },
       });
@@ -430,6 +442,7 @@ export function createQuotationScenario(actor, customer, linkedOrderId) {
         order_id: body.order_id,
         converted_at: time,
         converted_by: actor,
+        ...named('converted_by_name'),
       };
       return result(201, { id: body.order_id, status: 'draft', revision: 1 });
     }

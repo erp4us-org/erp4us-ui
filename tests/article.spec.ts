@@ -31,10 +31,12 @@ test('real API: keyboard registration, duplicate recovery and retrieval after re
   await page.goto('/');
   await setDemoAccess(page, token);
   await openProductsPage(page);
-  await page.getByRole('link', { name: 'Register product' }).press('Enter');
-  const save = page.getByRole('button', { name: 'Save product' });
+  await page.getByRole('link', { name: 'Register article' }).press('Enter');
+  const save = page.getByRole('button', { name: 'Save article' });
   await save.press('Enter');
-  await expect(page.getByRole('status')).toHaveText('Check the SKU and name.');
+  await expect(page.getByRole('status')).toHaveText(
+    'Check the article no. and name.',
+  );
   const skuInput = page.getByLabel('Article no.', { exact: true });
   const nameInput = page.getByLabel('Name', { exact: true });
   await expect(skuInput).toBeFocused();
@@ -52,11 +54,13 @@ test('real API: keyboard registration, duplicate recovery and retrieval after re
   await page.goto('/products/new');
   await setDemoAccess(page, token);
   await openProductsPage(page);
-  await page.getByRole('link', { name: 'Register product' }).click();
+  await page.getByRole('link', { name: 'Register article' }).click();
   await skuInput.fill(sku);
   await nameInput.fill('Steel bracket');
   await save.press('Enter');
-  await expect(page.getByRole('status')).toHaveText(/SKU already exists/);
+  await expect(page.getByRole('status')).toHaveText(
+    /article no\. already exists/,
+  );
   await expect(skuInput).toBeFocused();
   await expect(nameInput).toHaveValue('Steel bracket');
 
@@ -122,9 +126,9 @@ test('fixture: article help explains the SKU without submitting or clearing the 
 
   const help = page.getByRole('button', { name: 'View help' });
   await help.press('Enter');
-  const guide = page.getByRole('complementary', { name: 'Product guide' });
+  const guide = page.getByRole('complementary', { name: 'Article guide' });
   await expect(
-    guide.getByRole('heading', { name: 'Product guide' }),
+    guide.getByRole('heading', { name: 'Article guide' }),
   ).toBeFocused();
   await expect(guide).toContainText('2 CASE correspond to 24 EA');
   await expect(guide).toContainText('Revision 2');
@@ -140,7 +144,7 @@ test('fixture: article help explains the SKU without submitting or clearing the 
   );
   const germanHelp = page.getByRole('button', { name: 'Hilfe zum Bereich' });
   await germanHelp.press('Enter');
-  const germanGuide = page.getByRole('complementary', { name: 'Produkthilfe' });
+  const germanGuide = page.getByRole('complementary', { name: 'Artikelhilfe' });
   await expect(germanGuide).toContainText('keine Bestände gebucht');
   await expect(germanGuide).toContainText('2 CASE genau 24 EA');
   await expect(germanGuide).toContainText('Version 2 desselben Datensatzes');

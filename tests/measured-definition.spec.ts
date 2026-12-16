@@ -568,15 +568,15 @@ test('fixture: an absent definition is released explicitly with named materials'
   await searchPage(page, 'NM-GRANULATE R1');
   await expect(panel).toContainText('No released definition');
   const form = panel.getByRole('form', { name: /Release a new definition/ });
-  await form.getByLabel('Input SKU 1').fill('NM-GRANULATE');
+  await form.getByLabel('Input article no. 1').fill('NM-GRANULATE');
   const submit = form.getByRole('button', { name: 'Release definition' });
   await expect(submit).toHaveAccessibleDescription(/cannot be changed/);
   await submit.click();
-  await expect(form).toContainText('each SKU only once');
+  await expect(form).toContainText('each article no. only once');
   expect(puts).toEqual([]);
 
-  await form.getByLabel('Input SKU 1').fill('NM-PELLETS');
-  await form.getByLabel(/Stockable residue SKUs/).fill('NM-FINES');
+  await form.getByLabel('Input article no. 1').fill('NM-PELLETS');
+  await form.getByLabel(/Stockable residue article nos\./).fill('NM-FINES');
   await submit.click();
   await expect(form).toContainText('Manufacturing rejected the definition');
   await submit.click();

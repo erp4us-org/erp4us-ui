@@ -122,6 +122,14 @@ export class SupplierConfirmation {
   private readonly injector = inject(Injector);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
+
+  // Procurement records only the actor ID; the session names only the
+  // current actor.
+  recordedBy(id: string) {
+    return id.toLowerCase() === this.api.actorId()?.toLowerCase()
+      ? this.t()('recordedByYou')
+      : this.t()('recordedByOther');
+  }
   protected readonly format = inject(Values).format;
   private readonly route = inject(ActivatedRoute);
   readonly form = new FormGroup({

@@ -34,7 +34,7 @@ test('UI inventory: local access, classic navigation and preferences', async ({
     await page.getByLabel('Anzeigedichte').selectOption('compact');
     await preferences.click();
     await expect(
-      page.getByRole('heading', { name: 'Produkte', exact: true }),
+      page.getByRole('heading', { name: 'Artikel', exact: true }),
     ).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute(
       'data-density',

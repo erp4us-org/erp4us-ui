@@ -34,14 +34,14 @@ test('classification pages provide keyboard-accessible help without business req
       await help.press('Enter');
       const title = path.startsWith(catalog)
         ? 'Article classification guide'
-        : 'Product guide';
+        : 'Article guide';
       const guide = page.getByRole('complementary', { name: title });
       await expect(guide.getByRole('heading', { name: title })).toBeFocused();
       await expect(guide).toContainText('Stock Keeping Unit');
       await expect(guide).toContainText(
         'Zero and No (false) are actual values',
       );
-      if (title === 'Product guide') {
+      if (title === 'Article guide') {
         await expect(guide).toContainText(
           'Apply saves it as a new assignment revision.',
         );

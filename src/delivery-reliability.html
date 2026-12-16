@@ -105,7 +105,7 @@
           <dt>{{ t()('supplierConfirmationTermsRevision') }}</dt>
           <dd>{{ request.terms_revision }}</dd>
           <dt>{{ t()('supplierConfirmationRequestActor') }}</dt>
-          <dd class="technical">{{ request.actor_id }}</dd>
+          <dd>{{ recordedBy(request.actor_id) }}</dd>
         </dl>
       }
       @for (commitment of commitments(); track commitment.label) {
@@ -121,7 +121,7 @@
               }}</time>
             </dd>
             <dt>{{ t()('supplierConfirmationRequestActor') }}</dt>
-            <dd class="technical">{{ record.actor_id }}</dd>
+            <dd>{{ recordedBy(record.actor_id) }}</dd>
             <dt>{{ t()('deliveryReliabilityCommand') }}</dt>
             <dd class="technical">{{ record.command_id }}</dd>
           </dl>

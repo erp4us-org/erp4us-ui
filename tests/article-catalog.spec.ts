@@ -270,7 +270,9 @@ for (const viewport of [
     if (viewport.width < 760)
       await page.getByRole('button', { name: 'Menu', exact: true }).click();
     await page.getByRole('link', { name: 'Master data', exact: true }).click();
-    await expect(main.getByLabel('Search by SKU or name')).toHaveCount(0);
+    await expect(main.getByLabel('Search by article no. or name')).toHaveCount(
+      0,
+    );
     await expect(main.getByLabel('SKU starts with')).toHaveCount(0);
 
     await expect(main.getByRole('link', { name: 'NM-01' })).toBeVisible();
@@ -352,7 +354,7 @@ for (const viewport of [
     await detail.click();
     await main.getByRole('button', { name: 'Edit name' }).click();
     await main.getByLabel('Name', { exact: true }).fill('Motor 48 V');
-    await main.getByRole('button', { name: 'Save product' }).click();
+    await main.getByRole('button', { name: 'Save article' }).click();
     await expect(
       main.getByRole('heading', { name: 'Motor 48 V' }),
     ).toBeVisible();
@@ -388,9 +390,9 @@ for (const viewport of [
       header.getByText('Recent searches and goals', { exact: true }),
     ).toHaveCount(0);
     await closeWorkspaceSearch(page);
-    await main.getByRole('link', { name: 'Back to products' }).click();
+    await main.getByRole('link', { name: 'Back to articles' }).click();
     await expect(
-      main.getByRole('link', { name: 'Register product' }),
+      main.getByRole('link', { name: 'Register article' }),
     ).toHaveCount(0);
     await expect(
       main.getByRole('region', { name: 'Article catalog' }).getByRole('status'),

@@ -87,7 +87,7 @@ export const masterDataImportEn = {
   importErrorCodeMissing: 'Customer/supplier number missing',
   importErrorCode:
     'Customer/supplier number: up to 32 letters, digits or hyphens',
-  importErrorSku: 'SKU: up to 32 letters, digits or hyphens',
+  importErrorSku: 'Article no.: up to 32 letters, digits or hyphens',
   importErrorName: 'Name missing or too long',
   importErrorRoles: 'Role must be customer, supplier or both',
   importErrorKind:
@@ -207,7 +207,8 @@ export const masterDataImportDe: typeof masterDataImportEn = {
   importErrorCodeMissing: 'Kunden-/Lieferantennummer fehlt',
   importErrorCode:
     'Kunden-/Lieferantennummer: bis zu 32 Buchstaben, Ziffern oder Bindestriche',
-  importErrorSku: 'SKU: bis zu 32 Buchstaben, Ziffern oder Bindestriche',
+  importErrorSku:
+    'Artikelnummer: bis zu 32 Buchstaben, Ziffern oder Bindestriche',
   importErrorName: 'Name fehlt oder ist zu lang',
   importErrorRoles: 'Rolle muss customer, supplier oder both sein',
   importErrorKind:

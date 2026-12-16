@@ -141,7 +141,7 @@ print(json.dumps({
     .click();
   expect((await foreign).status()).toBe(404);
   await expect(
-    page.getByText(/no authored definition for that exact SKU/),
+    page.getByText(/no authored definition for that exact article no\./),
   ).toBeVisible();
 });
 import {

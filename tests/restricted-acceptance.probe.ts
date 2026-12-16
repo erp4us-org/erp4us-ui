@@ -188,14 +188,14 @@ test('restricted published-pair acceptance', async () => {
         await page
           .getByRole('link', { name: 'Master data', exact: true })
           .click();
-        await page.getByRole('link', { name: 'Register product' }).click();
+        await page.getByRole('link', { name: 'Register article' }).click();
         await page.getByLabel('Article no.', { exact: true }).fill(sku);
         await page.getByLabel('Name', { exact: true }).fill(name);
         expect(traffic.rejected).toBe(0);
         traffic.armRegistration();
         const [registered] = await Promise.all([
           ownerResponse(page, articleRegistration, 'POST'),
-          page.getByRole('button', { name: 'Save product' }).click(),
+          page.getByRole('button', { name: 'Save article' }).click(),
         ]);
         expect(registered.status()).toBe(201);
         await expect(page.locator('#article-status')).toHaveText(

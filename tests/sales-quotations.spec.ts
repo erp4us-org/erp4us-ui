@@ -160,6 +160,7 @@ function seed() {
           outcome: 'accepted',
           decided_at: '2026-12-02T09:00:00Z',
           recorded_by: otherActor,
+          recorded_by_name: 'Jordan Example',
           revision: 3,
         },
       },
@@ -837,7 +838,7 @@ test('A Master Data article is quoted by SKU without a product revision', async 
   // No catalog product matches, so the exact SKU is asked of Master Data.
   await product.fill('PRT-9999');
   await expect(
-    page.getByText('Master Data has no article with this SKU.'),
+    page.getByText('Master Data has no article with this number.'),
   ).toBeVisible();
   await product.fill('MCH-0001');
   await expect(
@@ -1053,6 +1054,12 @@ test('The quotation shows its sales flow and owner-backed tasks without implying
   );
   await expect(tasks.getByRole('listitem').nth(3)).toHaveText(
     /Order draft\s*Open/,
+  );
+  // Sales records the actor's name with the step (erp4us#699); a step
+  // without one names only the current actor.
+  await expect(tasks.getByRole('listitem').nth(1)).toContainText('by you');
+  await expect(tasks.getByRole('listitem').nth(2)).toContainText(
+    'Accepted · by Jordan Example',
   );
 });
 

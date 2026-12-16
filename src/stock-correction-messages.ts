@@ -4,7 +4,7 @@ export const stockCorrectionEn = {
   stockImportIntro:
     'Opening stock or counted stock from a spreadsheet. Nothing is booked before you book it.',
   stockImportHint:
-    'One row per SKU with the counted pieces. Without a reason, new articles are booked as "Opening stock", others as "Stock count".',
+    'One row per article no. with the counted pieces. Without a reason, new articles are booked as "Opening stock", others as "Stock count".',
   stockImportDropHint:
     'Drop a CSV or Excel file (XLSX) here, at most 1000 rows and 1 MB.',
   stockImportTooLarge:
@@ -25,8 +25,8 @@ export const stockCorrectionEn = {
   stockOrderHidden: 'A sales order you cannot open',
   stockDelivery: 'delivery {date}',
   stockNoWarehouse: 'This company has no warehouse yet. Set one up first.',
-  stockErrorSkuMissing: 'SKU missing',
-  stockErrorSku: '{sku} is not a valid SKU',
+  stockErrorSkuMissing: 'Article no. missing',
+  stockErrorSku: '{sku} is not a valid article no.',
   stockErrorRevision: 'Material revision is not valid',
   stockErrorQuantityMissing: 'Quantity missing',
   stockErrorQuantity: 'Quantity {value}: whole pieces from 0 to 1000000',
@@ -50,7 +50,7 @@ export const stockCorrectionEn = {
   stockCheck: 'Check',
   stockChecking: 'Checking…',
   stockInvalidSku:
-    'Enter the SKU: up to 32 capital letters, digits or hyphens.',
+    'Enter the article no.: up to 32 capital letters, digits or hyphens.',
   stockInvalidRevision: 'Enter a material revision or leave it empty.',
   stockInvalidCounted: 'Enter whole pieces from 0 to 1000000.',
   stockInvalidReason: 'Enter a reason of up to 200 characters.',
@@ -85,7 +85,7 @@ export const stockCorrectionDe: typeof stockCorrectionEn = {
   stockImportIntro:
     'Anfangsbestand oder gezählter Bestand aus einer Tabelle. Gebucht wird erst, wenn Sie buchen.',
   stockImportHint:
-    'Eine Zeile pro SKU mit den gezählten Stück. Ohne Grund werden neue Artikel als „Anfangsbestand“ gebucht, andere als „Inventur“.',
+    'Eine Zeile pro Artikelnummer mit den gezählten Stück. Ohne Grund werden neue Artikel als „Anfangsbestand“ gebucht, andere als „Inventur“.',
   stockImportDropHint:
     'CSV- oder Excel-Datei (XLSX) hier ablegen, höchstens 1000 Zeilen und 1 MB.',
   stockImportTooLarge:
@@ -109,8 +109,8 @@ export const stockCorrectionDe: typeof stockCorrectionEn = {
   stockDelivery: 'Lieferung {date}',
   stockNoWarehouse:
     'Diese Firma hat noch kein Lager. Bitte zuerst eines einrichten.',
-  stockErrorSkuMissing: 'SKU fehlt',
-  stockErrorSku: '{sku} ist keine gültige SKU',
+  stockErrorSkuMissing: 'Artikelnummer fehlt',
+  stockErrorSku: '{sku} ist keine gültige Artikelnummer',
   stockErrorRevision: 'Materialrevision ist ungültig',
   stockErrorQuantityMissing: 'Menge fehlt',
   stockErrorQuantity: 'Menge {value}: ganze Stück von 0 bis 1000000',
@@ -135,7 +135,7 @@ export const stockCorrectionDe: typeof stockCorrectionEn = {
   stockCheck: 'Prüfen',
   stockChecking: 'Wird geprüft…',
   stockInvalidSku:
-    'SKU eingeben: bis zu 32 Großbuchstaben, Ziffern oder Bindestriche.',
+    'Artikelnummer eingeben: bis zu 32 Großbuchstaben, Ziffern oder Bindestriche.',
   stockInvalidRevision: 'Materialrevision eingeben oder leer lassen.',
   stockInvalidCounted: 'Ganze Stück von 0 bis 1000000 eingeben.',
   stockInvalidReason: 'Einen Grund mit bis zu 200 Zeichen eingeben.',

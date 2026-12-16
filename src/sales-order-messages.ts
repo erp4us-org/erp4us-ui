@@ -22,7 +22,7 @@ export const salesOrderEn = {
   salesOrderNewLineHelp:
     'Without a price, Sales prices a new line from the catalog when it saves the change. Review the line and total after saving.',
   salesOrderNewLineInvalid:
-    'Choose a product for every new line, with whole pieces from 1 to 1000 and a valid price and discount.',
+    'Choose an article for every new line, with whole pieces from 1 to 1000 and a valid price and discount.',
   salesOrderSaveChange: 'Save change',
   salesOrderChangeInvalid:
     'Enter whole pieces from 1 to 1000 and keep at least one line.',
@@ -66,7 +66,7 @@ export const salesOrderDe: Record<keyof typeof salesOrderEn, string> = {
   salesOrderNewLineHelp:
     'Ohne Preis bepreist Sales eine neue Position beim Speichern aus dem Katalog. Prüfe Position und Summe nach dem Speichern.',
   salesOrderNewLineInvalid:
-    'Wähle für jede neue Position ein Produkt, ganze Stück von 1 bis 1000 sowie einen gültigen Preis und Rabatt.',
+    'Wähle für jede neue Position einen Artikel, ganze Stück von 1 bis 1000 sowie einen gültigen Preis und Rabatt.',
   salesOrderSaveChange: 'Änderung speichern',
   salesOrderChangeInvalid:
     'Gib ganze Stück von 1 bis 1000 ein und behalte mindestens eine Position.',

@@ -179,13 +179,15 @@ test('English follow-up only reads a displayed ID and can be cleared', async ({
     return route.fulfill({ json: first });
   });
   await followUp(page, 'Only SKU NM-6');
-  await expect(page.getByRole('status')).toContainText('SKU was not displayed');
+  await expect(page.getByRole('status')).toContainText(
+    'article no. was not displayed',
+  );
   await followUp(page, 'Only SKU NM-1 or NM-2');
   await expect(page.getByRole('status')).toContainText(
-    'choose a displayed SKU',
+    'choose a displayed article no.',
   );
   expect(reads).toEqual([]);
-  await followUp(page, 'Only SKU nm-1');
+  await followUp(page, 'Only article no. nm-1');
   await expect(page.getByRole('status')).toHaveText(confirmation);
   expect(reads).toEqual([`/v1/articles/${first.id}`]);
   await expect(
@@ -211,7 +213,7 @@ test('English follow-up only reads a displayed ID and can be cleared', async ({
 test.describe('German article continuation', () => {
   test.use({ locale: 'de-DE' });
 
-  test('supports Nur SKU and keyboard selection with the same owner read', async ({
+  test('supports Nur Artikelnummer and keyboard selection with the same owner read', async ({
     page,
   }) => {
     const ids: string[] = [];
@@ -223,14 +225,16 @@ test.describe('German article continuation', () => {
       ids.push(article.id);
       return route.fulfill({ json: article });
     });
-    await followUp(page, 'Nur SKU NM-2');
+    await followUp(page, 'Nur Artikelnummer NM-2');
     const status = page.getByRole('status');
     await expect(status).toHaveText('Gewählter Artikel verifiziert.');
-    const select = page.getByLabel('Angezeigte SKU wählen');
+    const select = page.getByLabel('Angezeigte Artikelnummer wählen');
     await select.focus();
     await select.press('ArrowDown');
     await expect(select).toHaveValue(first.sku);
-    const check = page.getByRole('button', { name: 'Gewählte SKU prüfen' });
+    const check = page.getByRole('button', {
+      name: 'Gewählte Artikelnummer prüfen',
+    });
     await expect(check).toBeEnabled();
     await check.press('Enter');
     await expect(status).toHaveText('Gewählter Artikel verifiziert.');
@@ -458,7 +462,7 @@ test('Products search uses the exact name in the selected scope', async ({
   await expect(link).toHaveAttribute('href', detailUrl);
   const help = page.getByRole('button', { name: 'View help' });
   await help.press('Enter');
-  const guide = page.getByRole('complementary', { name: 'Product guide' });
+  const guide = page.getByRole('complementary', { name: 'Article guide' });
   await expect(guide).toContainText('up to 5 matches, with no next page');
   await expect(guide).toContainText('company and organization selected');
   await expect(link).toHaveAttribute('href', detailUrl);

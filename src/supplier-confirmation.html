@@ -179,7 +179,7 @@
           <dt>{{ t()('supplierConfirmationTermsRevision') }}</dt>
           <dd>{{ request.terms_revision }}</dd>
           <dt>{{ t()('supplierConfirmationRequestActor') }}</dt>
-          <dd class="technical">{{ request.actor_id }}</dd>
+          <dd>{{ recordedBy(request.actor_id) }}</dd>
         </dl>
       }
       <h3>{{ t()('supplierConfirmationExtracted') }}</h3>
