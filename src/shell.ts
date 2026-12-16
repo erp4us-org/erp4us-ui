@@ -256,7 +256,7 @@ export class Shell {
     for (const group of this.current()?.groups ?? []) walk(group.entries, 0);
     return rows;
   });
-  readonly activeEntry = computed(() => {
+  readonly activeRoute = computed(() => {
     const path = this.url().split(/[?#]/u)[0];
     return this.moduleEntries()
       .map(({ route }) => route)
