@@ -590,9 +590,10 @@ test('a release update shows what changes, runs after confirmation and reports a
       },
     }),
   );
+  let releaseReads = 0;
   await page.route('**/v1/admin/**', async (route) => {
     const { pathname } = new URL(route.request().url());
-    if (pathname === '/v1/admin/service-releases')
+    if (pathname === '/v1/admin/service-releases' && ++releaseReads)
       return route.fulfill({
         json: {
           deployment_id: deployment,
@@ -608,7 +609,14 @@ test('a release update shows what changes, runs after confirmation and reports a
             { release: '2026.12.15.2', changes: [] },
           ],
           components: [],
-          builds: [],
+          builds: [
+            { service: 'diagnostics', commit: null, built_at: null },
+            {
+              service: 'sales',
+              commit: '7'.repeat(40),
+              built_at: '2026-12-15T08:12:00Z',
+            },
+          ],
         },
       });
     if (pathname === '/v1/admin/release-updates:preview') {
@@ -647,6 +655,22 @@ test('a release update shows what changes, runs after confirmation and reports a
   await expect(card).toContainText(
     'Release 2026.12.16.1 is available. This installation runs 2026.12.15.2.',
   );
+  // No service has a newer image, but the summary still names the release.
+  await expect(
+    page.getByRole('region', { name: 'System state' }),
+  ).toContainText('Update available: 2026.12.16.1');
+  // The footer's version panel shows the builds of the same observation.
+  const reads = releaseReads;
+  await page.locator('.desktop-status .version-trigger').click();
+  const panel = page.getByRole('dialog');
+  await expect(
+    panel.getByRole('rowheader', { name: 'Diagnostics' }),
+  ).toBeVisible();
+  await expect(panel.getByRole('rowheader', { name: 'Sales' })).toBeVisible();
+  await expect(panel).toContainText('Update available: 2026.12.16.1');
+  await expect(panel).not.toContainText('host agent');
+  expect(releaseReads).toBe(reads);
+  await page.keyboard.press('Escape');
   await expect(card).toContainText('Lists remember their sort.');
   await card
     .getByRole('button', { name: 'Update to release 2026.12.16.1' })

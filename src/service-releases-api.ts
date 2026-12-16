@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { ArticleApi } from './article-api';
 import { readBoundedJson } from './bounded-json';
+import { releaseOverview, type ReleaseOverview } from './release-overview';
 
 // Diagnostics: installed, available and previous image of each service the
 // host agent can update, and the agent's latest operations. Previews name the
@@ -51,7 +52,22 @@ export type ReleasesState =
       release: ReleaseName | null;
       availableRelease: ReleaseName | null;
       whatsNew: readonly WhatsNew[];
+      /** Builds, components and notes for the footer's version panel. */
+      overview: ReleaseOverview | null;
     };
+
+/** What the installation could update: a newer release the host found and
+ * the services with a newer image. "Up to date" needs neither. */
+export function pendingUpdates(state: ReleasesState) {
+  return state.kind === 'observed'
+    ? {
+        release: state.availableRelease,
+        services: [...state.services.values()].filter(
+          (row) => row.updateAvailable,
+        ).length,
+      }
+    : null;
+}
 
 export interface WhatsNew {
   readonly release: ReleaseName;
@@ -211,6 +227,7 @@ export function decodeReleases(
     release: releaseOf(body?.['release']),
     availableRelease: releaseOf(body?.['available_release']),
     whatsNew,
+    overview: releaseOverview(value),
   };
 }
 

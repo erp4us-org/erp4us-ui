@@ -421,7 +421,10 @@ export function createAdministrationScenario(mode, actor, name = 'Admin') {
         id,
         {
           installed: image(id, installed),
-          available: image(id, available ?? installed),
+          available: image(
+            id,
+            mode === 'fresh-install' ? installed : (available ?? installed),
+          ),
           previous: previous ? image(id, previous) : null,
         },
       ]),

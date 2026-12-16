@@ -870,7 +870,7 @@ const en = {
     'Use your organization’s account. After signing in, check your company and organization. Sign out before switching accounts.',
   signInUnavailable: 'Sign-in is unavailable. Contact your administrator.',
   selectScope: 'Company and organization',
-  shellScopeNameUnavailable: 'Scope name unavailable',
+  shellScopeCompany: 'Company',
   manufacturing: 'Manufacturing',
   productionRunReview: 'Saved production run',
   shipmentReview: 'Saved shipment review',
@@ -1021,8 +1021,9 @@ const en = {
   versionOpenSystem: 'Administration → System',
   versionWhatsNew: "What's new",
   versionNoChanges: 'No user-visible changes.',
-  versionServicesUnavailable:
-    'Service builds appear when Diagnostics and the host agent (erpctl agent) are running.',
+  versionBuildsNotReported: 'Service builds are not reported right now.',
+  versionBuildsHostAgent:
+    'Service builds are reported once the host agent (erpctl agent) answers.',
   versionWorkspaceUi: 'Workspace UI',
   versionDiagnostics: 'Diagnostics',
   versionRegistry: 'Registry',
@@ -2345,7 +2346,7 @@ const de: typeof en = {
   signInUnavailable:
     'Die Anmeldung ist nicht verfügbar. Wende dich an deine Administration.',
   selectScope: 'Mandant und Organisation',
-  shellScopeNameUnavailable: 'Bereichsname nicht verfügbar',
+  shellScopeCompany: 'Firma',
   manufacturing: 'Fertigung',
   productionRunReview: 'Gespeicherter Fertigungslauf',
   shipmentReview: 'Gespeicherter Versand',
@@ -2499,8 +2500,10 @@ const de: typeof en = {
   versionOpenSystem: 'Administration → System',
   versionWhatsNew: 'Neu',
   versionNoChanges: 'Keine sichtbaren Änderungen.',
-  versionServicesUnavailable:
-    'Die Builds der Dienste erscheinen, wenn Diagnostics und der Host-Agent (erpctl agent) laufen.',
+  versionBuildsNotReported:
+    'Die Builds der Dienste werden gerade nicht gemeldet.',
+  versionBuildsHostAgent:
+    'Die Builds der Dienste erscheinen, sobald der Host-Agent (erpctl agent) antwortet.',
   versionWorkspaceUi: 'Workspace-UI',
   versionDiagnostics: 'Diagnostics',
   versionRegistry: 'Registry',

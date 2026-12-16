@@ -67,7 +67,7 @@ test('find an article from the workspace and open its details', async ({
       ).toBeVisible();
       await expect(
         page.locator('dd').filter({
-          hasText: /^Scope name unavailable \(1\)$/,
+          hasText: /^Company \(1\)$/,
         }),
       ).toBeVisible();
       await expect(result).toHaveAttribute('href', scopedDetail);
