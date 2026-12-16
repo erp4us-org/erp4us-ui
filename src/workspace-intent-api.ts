@@ -1,3 +1,4 @@
+import { readEventStream } from './event-stream';
 import type { ArticleQuery } from './article-query';
 import {
   articleSearchEvidence,
@@ -295,6 +296,9 @@ export async function requestWorkspaceGoal(
   headers: Record<string, string>,
   abort: AbortSignal,
   isCurrent: () => boolean,
+  // Steps a running goal reports while it works (erp4us#735); without a
+  // listener, or when Registry answers with JSON, the answer comes at once.
+  onStep?: (step: unknown) => void,
 ): Promise<{ value: unknown } | { message: Message } | { status: number }> {
   const deadline = AbortSignal.timeout(
     mode === 'assistant' || mode === 'article-evidence' ? 30_000 : 10_000,
@@ -344,18 +348,24 @@ export async function requestWorkspaceGoal(
     const response = await fetch(endpoint, {
       ...options,
       method: 'POST',
-      headers: { ...headers, 'Content-Type': 'application/json' },
+      headers: {
+        ...headers,
+        'Content-Type': 'application/json',
+        ...(onStep ? { Accept: 'text/event-stream, application/json' } : {}),
+      },
       body: JSON.stringify(body),
     });
     if (response.status !== 200) return { status: response.status };
-    if (
-      response.headers
-        .get('Content-Type')
-        ?.split(';', 1)[0]
-        .trim()
-        .toLowerCase() !== 'application/json'
-    )
-      return { message: 'pilotInvalidEvidence' };
+    const type = response.headers
+      .get('Content-Type')
+      ?.split(';', 1)[0]
+      .trim()
+      .toLowerCase();
+    if (onStep && type === 'text/event-stream')
+      return await readSteps(response, onStep, isCurrent).catch(() => ({
+        message: deadline.aborted ? 'pilotTimeout' : 'pilotInvalidEvidence',
+      }));
+    if (type !== 'application/json') return { message: 'pilotInvalidEvidence' };
     try {
       return { value: await readBoundedJson(response, 257 * 1024) };
     } catch {
@@ -366,4 +376,33 @@ export async function requestWorkspaceGoal(
   } catch {
     return { message: deadline.aborted ? 'pilotTimeout' : 'pilotUnavailable' };
   }
+}
+
+// The answer arrives as the last event; an error event carries a problem.
+async function readSteps(
+  response: Response,
+  onStep: (step: unknown) => void,
+  isCurrent: () => boolean,
+): Promise<{ value: unknown } | { message: Message } | { status: number }> {
+  let outcome:
+    { value: unknown } | { message: Message } | { status: number } | null =
+    null;
+  await readEventStream(response, 512 * 1024, ({ event, data }) => {
+    if (outcome) return;
+    const value = JSON.parse(data) as unknown;
+    if (event === 'step') {
+      if (isCurrent()) onStep(value);
+    } else if (event === 'result') outcome = { value };
+    else if (event === 'error') {
+      const status =
+        value !== null &&
+        typeof value === 'object' &&
+        'status' in value &&
+        typeof value.status === 'number'
+          ? value.status
+          : 502;
+      outcome = { status };
+    }
+  });
+  return outcome ?? { message: 'pilotInvalidEvidence' };
 }

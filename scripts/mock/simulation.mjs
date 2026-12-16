@@ -1420,13 +1420,67 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           !activeScenario.modelPolicy.active[role]
         )
           return reply({ kind: 'clarification', reason: 'model_disabled' });
-        if (
-          !/^(?:which parts have motor in their description|welche teile haben motor in ihrer bezeichnung)\??$/i.test(
-            body.text.trim(),
-          )
-        )
-          return reply({ kind: 'clarification', reason: 'unsupported' });
-        return reply(articleAnswer('motor', search('motor')));
+        const text = body.text.trim();
+        const motorQuestion =
+          /^(?:which parts have motor in their description|welche teile haben motor in ihrer bezeichnung)\??$/i.test(
+            text,
+          );
+        const stockQuestion =
+          /^(?:how much (?:motor )?stock do we have|wie viel (?:motor-?)?bestand haben wir)\??$/i.test(
+            text,
+          );
+        if (!motorQuestion && !stockQuestion)
+          return reply({
+            kind: 'clarification',
+            reason: 'unsupported',
+            examples: [
+              'Which parts have motor in their description?',
+              'How much motor stock do we have?',
+            ],
+          });
+        const matches = search('motor');
+        const answer = articleAnswer('motor', matches);
+        if (stockQuestion) {
+          answer.answer = `${stock.length} motor articles have stock; NM-MOTOR-24 has the fewest available.`;
+          answer.result = {
+            kind: 'article_stock',
+            columns: [
+              { key: 'sku', label: 'Article number', type: 'id' },
+              { key: 'name', label: 'Name', type: 'text' },
+              { key: 'available', label: 'Available', type: 'quantity' },
+              { key: 'physical', label: 'On hand', type: 'quantity' },
+            ],
+            rows: stock.map(({ sku, available, physical }) => ({
+              sku,
+              name: records.find((item) => item.sku === sku)?.name,
+              available: { value: available, unit: 'EA' },
+              physical: { value: physical, unit: 'EA' },
+            })),
+            total: stock.length,
+            query: { tool: 'article_stock', arguments: { query: 'motor' } },
+          };
+        }
+        // Registry streams its steps when asked (erp4us#735).
+        if (!request.headers.accept?.includes('text/event-stream'))
+          return reply(answer);
+        response.writeHead(200, {
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Content-Type': 'text/event-stream',
+        });
+        const event = (name, value) =>
+          response.write(`event: ${name}\ndata: ${JSON.stringify(value)}\n\n`);
+        const steps = [
+          ['1', 'search_articles', matches.length],
+          ...(stockQuestion ? [['2', 'read_stock', stock.length]] : []),
+        ];
+        for (const [id, kind, count] of steps) {
+          event('step', { id, kind, state: 'running' });
+          await delay(900);
+          event('step', { id, kind, count, state: 'done' });
+        }
+        event('result', answer);
+        return response.end();
       });
     return unsupported();
   };

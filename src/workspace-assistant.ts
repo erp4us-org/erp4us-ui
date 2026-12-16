@@ -2,6 +2,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   effect,
   inject,
   input,
@@ -20,12 +21,45 @@ import {
   askWorkspaceAssistant,
   validAssistantQuestion,
   type AssistantResult,
+  type AssistantStep,
 } from './workspace-assistant-api';
+import { AssistantTable } from './workspace-assistant-table';
 import type { ProposalCandidate } from './workspace-proposal-api';
 import { WorkspaceDocumentSources } from './workspace-document-sources';
 import { WorkspaceProposal } from './workspace-proposal';
 
-type Turn = { question: string; result: AssistantResult };
+type Turn = {
+  question: string;
+  result: AssistantResult;
+  steps: AssistantStep[];
+};
+const stepNames: Readonly<
+  Record<AssistantStep['kind'], readonly [Message, Message]>
+> = {
+  search_articles: [
+    'assistantStepSearchArticles',
+    'assistantStepSearchArticlesDone',
+  ],
+  search_partners: [
+    'assistantStepSearchPartners',
+    'assistantStepSearchPartnersDone',
+  ],
+  read_documents: [
+    'assistantStepReadDocuments',
+    'assistantStepReadDocumentsDone',
+  ],
+  read_orders: ['assistantStepReadOrders', 'assistantStepReadOrdersDone'],
+  read_stock: ['assistantStepReadStock', 'assistantStepReadStockDone'],
+  read_purchases: [
+    'assistantStepReadPurchases',
+    'assistantStepReadPurchasesDone',
+  ],
+  prepare_proposal: [
+    'assistantStepPrepareProposal',
+    'assistantStepPrepareProposalDone',
+  ],
+  other: ['assistantStepOther', 'assistantStepOtherDone'],
+};
 const sourceNames: Readonly<Record<string, Message | undefined>> = {
   sales_order: 'assistantSourceSalesOrder',
   sales_order_availability: 'assistantSourceAvailability',
@@ -76,6 +110,7 @@ export function rephrase(
 @Component({
   selector: 'erp-workspace-assistant',
   imports: [
+    AssistantTable,
     LucideTrash2,
     LucideX,
     RouterLink,
@@ -104,6 +139,7 @@ export function rephrase(
           class="feedback"
           [class.sr-only]="
             !message ||
+            message === 'assistantLoading' ||
             message === 'workspaceHistoryAssistAnswered' ||
             message === lastNotice()
           "
@@ -118,15 +154,52 @@ export function rephrase(
           <ol class="assistant-turns">
             @for (turn of turns(); track turn) {
               <li>
-                <h3 dir="auto">{{ turn.question }}</h3>
+                <h3 class="question" dir="auto">{{ turn.question }}</h3>
+                @if (turn.steps.length) {
+                  <details class="steps-taken">
+                    <summary>
+                      {{
+                        t()('assistantStepsTaken').replace(
+                          '{count}',
+                          '' + turn.steps.length
+                        )
+                      }}
+                    </summary>
+                    <ol class="steps">
+                      @for (step of turn.steps; track step.id) {
+                        <li class="done">{{ stepText(step) }}</li>
+                      }
+                    </ol>
+                  </details>
+                }
                 @let result = turn.result;
                 @if (result.kind === 'notice') {
                   <p>{{ t()(result.message) }}</p>
+                  @if (result.examples; as examples) {
+                    <p>{{ t()('assistantExamples') }}</p>
+                    <ul class="candidates">
+                      @for (example of examples; track $index) {
+                        <li>
+                          <button
+                            type="button"
+                            class="secondary"
+                            dir="auto"
+                            (click)="draft.emit(example)"
+                          >
+                            {{ example }}
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                  }
                 } @else {
                   @if (result.kind === 'answer') {
-                    <p dir="auto">
+                    <p class="answer" dir="auto">
                       {{ result.answer ?? t()('assistantWithheld') }}
                     </p>
+                    @if (result.table; as table) {
+                      <erp-assistant-table [table]="table" />
+                    }
                     @if (result.missingPermissions.length) {
                       <p class="note">
                         {{
@@ -246,6 +319,28 @@ export function rephrase(
             }
           </ol>
         }
+        @if (pending()) {
+          <section class="running" aria-labelledby="assistant-running">
+            <h3 id="assistant-running" class="question" dir="auto">
+              {{ asking() }}
+            </h3>
+            <p class="working">
+              <span class="dots" aria-hidden="true"
+                ><span></span><span></span><span></span
+              ></span>
+              {{ t()('assistantWorking') }}
+            </p>
+            @if (steps().length) {
+              <ol class="steps">
+                @for (step of steps(); track step.id) {
+                  <li [class.done]="step.state === 'done'">
+                    {{ stepText(step) }}
+                  </li>
+                }
+              </ol>
+            }
+          </section>
+        }
       } @else {
         <p>{{ t()('workspaceAiUnavailable') }}</p>
       }
@@ -271,8 +366,133 @@ export function rephrase(
       padding-block-start: var(--space-3);
     }
 
-    .assistant-turns h3 {
+    .assistant-turns h3,
+    .running h3 {
       font-size: 1rem;
+    }
+
+    /* Long questions and answers wrap; an answer keeps its line breaks. */
+    .question,
+    .answer {
+      overflow-wrap: anywhere;
+      max-inline-size: 72ch;
+    }
+
+    .answer {
+      white-space: pre-line;
+    }
+
+    .question {
+      margin-block-end: var(--space-2);
+    }
+
+    .running {
+      margin-block-start: var(--space-4);
+      padding: var(--space-3) var(--space-4);
+      border: var(--border-width) solid var(--edge);
+      border-radius: var(--radius);
+      background: var(--nav);
+    }
+
+    .working {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      margin: 0;
+      font-weight: 600;
+    }
+
+    .dots {
+      display: inline-flex;
+      gap: 0.3rem;
+    }
+
+    .dots span {
+      inline-size: 0.45rem;
+      block-size: 0.45rem;
+      border-radius: 50%;
+      background: var(--accent, currentColor);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    .dots span:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .dots span:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes pulse {
+      0%,
+      80%,
+      100% {
+        opacity: 0.35;
+        transform: scale(0.8);
+      }
+      40% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .dots span {
+        animation: none;
+        opacity: 0.6;
+      }
+    }
+
+    .steps {
+      list-style: none;
+      margin: var(--space-2) 0 0;
+      padding: 0;
+      display: grid;
+      gap: var(--space-1);
+    }
+
+    .steps li {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .steps li::before {
+      content: '';
+      flex: none;
+      inline-size: 0.5rem;
+      block-size: 0.5rem;
+      border-radius: 50%;
+      border: 2px solid var(--accent, currentColor);
+    }
+
+    .running .steps li:not(.done)::before {
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .running .steps li::before {
+        animation: none;
+      }
+    }
+
+    .steps li.done {
+      color: var(--muted);
+    }
+
+    .steps li.done::before {
+      background: var(--muted);
+      border-color: var(--muted);
+    }
+
+    .steps-taken {
+      margin-block-end: var(--space-2);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .steps-taken summary {
+      cursor: pointer;
     }
 
     .candidates {
@@ -290,6 +510,7 @@ export function rephrase(
 })
 export class WorkspaceAssistant {
   protected readonly api = inject(ArticleApi);
+  private readonly host = inject(ElementRef);
   protected readonly t = inject(Preferences).t;
   readonly open = input.required<boolean>();
   readonly focusPrompt = output();
@@ -313,6 +534,10 @@ export class WorkspaceAssistant {
     return transcript?.context === this.context() ? transcript.turns : [];
   });
   protected readonly pending = signal<AbortController | null>(null);
+  protected readonly asking = signal('');
+  protected readonly steps = signal<AssistantStep[]>([]);
+  // The conversation key: a follow-up may refer to the last result.
+  private session = crypto.randomUUID();
   readonly working = computed(() => this.pending() !== null);
   private readonly announcement = signal<Message | null>(null);
   // The latest turn already shows its notice; the status only announces it.
@@ -330,6 +555,7 @@ export class WorkspaceAssistant {
       this.stop();
       this.transcript.set(null);
       this.announcement.set(null);
+      this.session = crypto.randomUUID();
     });
     effect(() => {
       if (!this.open()) {
@@ -338,6 +564,14 @@ export class WorkspaceAssistant {
       }
     });
     inject(DestroyRef).onDestroy(() => this.stop());
+  }
+
+  protected stepText(step: AssistantStep): string {
+    const [running, done] = stepNames[step.kind];
+    const text = this.t()(step.state === 'done' ? done : running);
+    return step.count === null
+      ? text
+      : `${text}: ${this.t()('assistantStepCount').replace('{count}', String(step.count))}`;
   }
 
   protected sourceName(resource: string): Message {
@@ -374,6 +608,7 @@ export class WorkspaceAssistant {
   protected clear() {
     this.stop();
     this.transcript.set(null);
+    this.session = crypto.randomUUID();
     this.announcement.set('assistantCleared');
   }
 
@@ -402,7 +637,10 @@ export class WorkspaceAssistant {
       this.context() === context &&
       this.api.credentialStillCurrent();
     this.pending.set(controller);
+    this.asking.set(file ? `${question}: ${file.name}` : question);
+    this.steps.set([]);
     this.announcement.set(null);
+    this.reveal('.running');
     let result: AssistantResult;
     const upload = file
       ? await checkImport(file, this.api.requestHeaders(), controller.signal)
@@ -418,6 +656,7 @@ export class WorkspaceAssistant {
         missingPermissions: [],
         proposal: null,
         candidates: [],
+        table: null,
       };
     else if (upload && upload.kind !== 'ok')
       result = {
@@ -440,18 +679,45 @@ export class WorkspaceAssistant {
         controller.signal,
         isCurrent,
         upload?.value.id,
+        upload ? undefined : this.session,
+        (step) =>
+          this.steps.update((steps) =>
+            steps.some(({ id }) => id === step.id)
+              ? steps.map((known) => (known.id === step.id ? step : known))
+              : [...steps, step].slice(-12),
+          ),
       );
     if (!isCurrent()) return;
     this.pending.set(null);
     const shown = file ? `${question}: ${file.name}` : question;
     this.transcript.set({
       context,
-      turns: [...this.turns(), { question: shown, result }].slice(-10),
+      turns: [
+        ...this.turns(),
+        {
+          question: shown,
+          result,
+          steps: this.steps().map((step) => ({
+            ...step,
+            state: 'done' as const,
+          })),
+        },
+      ].slice(-10),
     });
     this.announcement.set(
       result.kind === 'notice'
         ? result.message
         : 'workspaceHistoryAssistAnswered',
+    );
+    this.reveal('.assistant-turns > li:last-child');
+  }
+
+  // Bring the newest question into view once it is drawn.
+  private reveal(selector: string) {
+    setTimeout(() =>
+      (this.host.nativeElement as HTMLElement)
+        .querySelector(selector)
+        ?.scrollIntoView({ block: 'start', behavior: 'smooth' }),
     );
   }
 }
