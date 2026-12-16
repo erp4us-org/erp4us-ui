@@ -269,6 +269,7 @@ test('opens the authorized order, replays the same request and reads the scoped 
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const fixture = await setup(page, baseURL);
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('link', { name: 'Sales', exact: true }).click();
   await page.getByRole('link', { name: 'Order number unavailable' }).click();
   await expect(

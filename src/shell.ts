@@ -207,6 +207,35 @@ export class Shell {
     () => Boolean(this.contextPanel()) && this.prefs.panel() === 'open',
   );
   readonly groups = signal<ReadonlySet<string>>(new Set());
+  readonly menuOpen = signal(false);
+  private readonly url = signal('');
+  // Flattened module entries for the compact select on narrow screens.
+  readonly moduleEntries = computed(() => {
+    const rows: { label: Message; route: string; depth: number }[] = [];
+    const walk = (
+      entries: readonly {
+        label: Message;
+        route: string;
+        children?: readonly unknown[];
+      }[],
+      depth: number,
+    ) => {
+      for (const entry of entries) {
+        rows.push({ label: entry.label, route: entry.route, depth });
+        if (entry.children?.length)
+          walk(entry.children as typeof entries, depth + 1);
+      }
+    };
+    for (const group of this.current()?.groups ?? []) walk(group.entries, 0);
+    return rows;
+  });
+  readonly activeEntry = computed(() => {
+    const path = this.url().split(/[?#]/u)[0];
+    return this.moduleEntries()
+      .map(({ route }) => route)
+      .filter((route) => path === route || path.startsWith(route + '/'))
+      .sort((a, b) => b.length - a.length)[0];
+  });
   private readonly router = inject(Router);
   readonly accessQuery = computed(() => ({
     returnTo: recordReturnTarget(
@@ -233,6 +262,8 @@ export class Shell {
         }
         this.routeData.set(data);
         this.mobileNav.set(false);
+        this.menuOpen.set(false);
+        this.url.set(this.router.url);
         const previous =
           this.router.lastSuccessfulNavigation()?.previousNavigation;
         const searchControlsChanged =
@@ -258,6 +289,10 @@ export class Shell {
   private setNavigation(open: boolean) {
     if (this.narrow()) this.mobileNav.set(open);
     else this.prefs.secondary.set(open ? 'open' : 'closed');
+  }
+
+  openEntry(route: string) {
+    if (route) void this.router.navigateByUrl(route);
   }
 
   toggleRail() {

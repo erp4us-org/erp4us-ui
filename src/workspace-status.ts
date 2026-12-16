@@ -228,6 +228,10 @@ import { WorkspaceNotifications } from './workspace-notifications';
         display: none;
       }
 
+      .notifications-control .desktop-status {
+        display: inline;
+      }
+
       button.mobile-status {
         display: inline-flex;
       }

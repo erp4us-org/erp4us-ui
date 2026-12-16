@@ -267,6 +267,8 @@ for (const viewport of [
     await main.getByRole('button', { name: 'Clear filters' }).click();
     await expect(page).not.toHaveURL(/lifecycle=active/);
 
+    if (viewport.width < 760)
+      await page.getByRole('button', { name: 'Menu', exact: true }).click();
     await page.getByRole('link', { name: 'Master data', exact: true }).click();
     await expect(main.getByLabel('Search by SKU or name')).toHaveCount(0);
     await expect(main.getByLabel('SKU starts with')).toHaveCount(0);

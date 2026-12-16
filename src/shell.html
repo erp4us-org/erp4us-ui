@@ -230,7 +230,49 @@
 
 <div class="shell-scroll">
   <div class="shell-body" [class.rail-collapsed]="prefs.rail() === 'closed'">
-    <nav class="rail" [attr.aria-label]="t()('modules')">
+    <nav
+      class="rail"
+      [class.menu-open]="menuOpen()"
+      [attr.aria-label]="t()('modules')"
+      (keydown.escape)="menuOpen.set(false)"
+    >
+      <div class="narrow-bar">
+        <button
+          type="button"
+          class="menu-button"
+          aria-controls="module-links"
+          [attr.aria-expanded]="menuOpen()"
+          (click)="menuOpen.set(!menuOpen())"
+        >
+          {{ t()('shellMenu') }}
+        </button>
+        @if (current(); as module) {
+          @if (moduleEntries().length > 1) {
+            <label class="sr-only" for="module-select">{{
+              t()('navigation')
+            }}</label>
+            <select
+              id="module-select"
+              #moduleSelect
+              (change)="openEntry(moduleSelect.value)"
+            >
+              @if (!activeEntry()) {
+                <option value="">{{ t()(module.label) }}</option>
+              }
+              @for (entry of moduleEntries(); track $index) {
+                <option
+                  [value]="entry.route"
+                  [selected]="entry.route === activeEntry()"
+                >
+                  {{ entry.depth ? '– ' : '' }}{{ t()(entry.label) }}
+                </option>
+              }
+            </select>
+          } @else {
+            <span class="narrow-module">{{ t()(module.label) }}</span>
+          }
+        }
+      </div>
       @let railAction =
         t()(
           prefs.rail() === 'closed' ? 'shellExpandRail' : 'shellCollapseRail'
@@ -248,20 +290,22 @@
           <svg lucidePanelLeftClose aria-hidden="true"></svg>
         }
       </button>
-      @for (module of visible(); track module.id) {
-        <a
-          class="module-link"
-          [routerLink]="module.route"
-          [class.selected]="current()?.id === module.id"
-          [attr.aria-current]="current()?.id === module.id ? 'true' : null"
-          [attr.title]="prefs.rail() === 'closed' ? t()(module.label) : null"
-        >
-          <span aria-hidden="true"
-            ><ng-container *ngComponentOutlet="module.icon"
-          /></span>
-          <span class="module-label">{{ t()(module.label) }}</span>
-        </a>
-      }
+      <div id="module-links" class="module-links">
+        @for (module of visible(); track module.id) {
+          <a
+            class="module-link"
+            [routerLink]="module.route"
+            [class.selected]="current()?.id === module.id"
+            [attr.aria-current]="current()?.id === module.id ? 'true' : null"
+            [attr.title]="prefs.rail() === 'closed' ? t()(module.label) : null"
+          >
+            <span aria-hidden="true"
+              ><ng-container *ngComponentOutlet="module.icon"
+            /></span>
+            <span class="module-label">{{ t()(module.label) }}</span>
+          </a>
+        }
+      </div>
     </nav>
     @if (current(); as module) {
       @if (module.groups.length) {
