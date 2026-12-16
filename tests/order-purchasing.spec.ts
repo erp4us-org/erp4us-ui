@@ -979,3 +979,99 @@ test('fixture: reorder to the minimum stock drafts, issues and mails a purchase 
   expect(posts[1].body.expected_revision).toBe(1);
   expect(unexpected).toEqual([]);
 });
+
+test('fixture: the goods receipt shows expected, each booking by name and ordered against received', async ({
+  page,
+  baseURL,
+}) => {
+  const lineId = '00000000-0000-4000-8000-000000000542';
+  const purchase = {
+    ...issued,
+    state: 'partly_received',
+    overdue: false,
+    lines: [{ ...purchaseLine, line_id: lineId, received: ea('1') }],
+    confirmation: null,
+  };
+  const receiptId = '00000000-0000-4000-8000-000000000561';
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['procurement.purchase-order.read', 'inventory.reservation.read'],
+    (route, url) => {
+      const path = url.pathname;
+      if (path === '/v1/procurement/order-purchase-orders')
+        return route.fulfill({
+          json: { items: [purchase], next_cursor: null },
+        });
+      if (
+        path ===
+        `/v1/procurement/order-purchase-orders/${purchase.purchase_order_id}`
+      )
+        return route.fulfill({ json: purchase });
+      if (
+        path ===
+        `/v1/inventory/purchase-orders/${purchase.purchase_order_id}/receipts`
+      )
+        return route.fulfill({
+          json: {
+            purchase_order_id: purchase.purchase_order_id,
+            purchase_order_number: 'PO-00000042',
+            sales_order_id: orderId,
+            state: 'open',
+            expected_date: '2027-01-06',
+            lines: [
+              {
+                line_id: lineId,
+                sku: 'NM-1000',
+                product_revision: 'A',
+                ordered: ea('2'),
+                received: ea('1'),
+                open: ea('1'),
+              },
+            ],
+            receipts: [
+              {
+                receipt_id: receiptId,
+                purchase_order_id: purchase.purchase_order_id,
+                purchase_order_number: 'PO-00000042',
+                recorded_at: '2026-12-18T07:45:00Z',
+                recorded_by: '00000000-0000-4000-8000-000000000571',
+                recorded_by_name: 'Sam Receiver',
+                lines: [
+                  {
+                    line_id: lineId,
+                    sku: 'NM-1000',
+                    product_revision: 'A',
+                    quantity: ea('1'),
+                    received_total: ea('1'),
+                    ordered: ea('2'),
+                  },
+                ],
+                allocations: [],
+              },
+            ],
+          },
+        });
+      return undefined;
+    },
+  );
+  await visit(
+    page,
+    `/goods-receipts?tenant=${scope.tenant_id}&organization=${scope.organization_id}`,
+  );
+  const main = page.getByRole('main');
+  await main.getByRole('link', { name: 'PO-00000042' }).click();
+  await expect(
+    main.getByRole('heading', { name: 'Goods receipt PO-00000042' }),
+  ).toBeVisible();
+  const steps = main.getByRole('navigation', { name: 'Tasks' });
+  await expect(steps).toContainText('Goods expected');
+  await expect(steps).toContainText('by Alex Example');
+  await expect(steps).toContainText('Received and booked');
+  await expect(steps).toContainText('by Sam Receiver');
+  await expect(steps).toContainText('Remaining goods');
+  const row = main.getByRole('row', { name: /Linear module/ });
+  await expect(row).toContainText('NM-1000');
+  await expect(row.getByRole('cell')).toHaveText(['2 EA', '1 EA', '1 EA']);
+  expect(unexpected).toEqual([]);
+});

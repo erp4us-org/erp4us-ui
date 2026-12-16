@@ -37,6 +37,7 @@ import {
   type PurchasingWrite,
   type UnresolvedReason,
 } from './order-purchasing-api';
+import { goodsReceiptGrants, goodsReceiptRoute } from './goods-receipt-route';
 import { Preferences } from './preferences';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { statuses, Values } from './values';
@@ -308,6 +309,13 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     }
                   }
                 </ul>
+                @if (canReadReceipts()) {
+                  <a
+                    [routerLink]="[goodsReceiptRoute, order.id]"
+                    [queryParams]="scopeQuery()"
+                    >{{ t()('goodsReceiptOpenFromOrder') }}</a
+                  >
+                }
               }
               @if (order.number && order.state !== 'draft') {
                 <erp-record-mail
@@ -672,6 +680,10 @@ export class OrderPurchasing {
   protected readonly canConfirm = computed(() =>
     this.has(grants.read, grants.confirm),
   );
+  protected readonly canReadReceipts = computed(() =>
+    this.has(...goodsReceiptGrants),
+  );
+  protected readonly goodsReceiptRoute = goodsReceiptRoute;
   protected readonly canReceive = computed(() =>
     this.has(grants.reservation, grants.receive),
   );

@@ -144,6 +144,7 @@ import { materialShortagesRoute } from './material-shortages-api';
 import { StockThreshold } from './stock-threshold';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { warehouseReaders, warehouseRoute } from './warehouse-api';
+import { goodsReceiptGrants, goodsReceiptRoute } from './goods-receipt-route';
 import { kanbanGrants, kanbanRoute } from './kanban-api';
 import {
   workspaceModelsGrant,
@@ -210,6 +211,12 @@ const registration: ShellRegistration = {
               label: 'warehouseWorkspace',
               route: warehouseRoute,
               anyPermission: [...warehouseReaders, kanbanGrants.read],
+            },
+            {
+              id: 'goods-receipts',
+              label: 'goodsReceipts',
+              route: goodsReceiptRoute,
+              permissions: [...goodsReceiptGrants],
             },
             {
               id: 'kanban',
@@ -569,6 +576,8 @@ const loadClassComposer = () =>
   import('./compose-article-class').then((page) => page.ComposeArticleClass);
 const loadWarehouse = () =>
   import('./warehouse-workspace').then((page) => page.WarehouseWorkspace);
+const loadGoodsReceipt = () =>
+  import('./goods-receipt').then((page) => page.GoodsReceipt);
 const loadKanban = () =>
   import('./kanban-workspace').then((page) => page.KanbanWorkspace);
 const loadPurchaseDirectory = () =>
@@ -615,6 +624,21 @@ const routes: Routes = [
     path: warehouseRoute.slice(1),
     loadComponent: loadWarehouse,
     data: { module: 'inventory', panel: 'warehouse-guide' },
+  },
+  {
+    path: goodsReceiptRoute.slice(1),
+    loadComponent: loadGoodsReceipt,
+    data: { module: 'inventory' },
+  },
+  {
+    path: `${goodsReceiptRoute.slice(1)}/:id`,
+    loadComponent: loadGoodsReceipt,
+    data: { module: 'inventory' },
+  },
+  {
+    path: `${goodsReceiptRoute.slice(1)}/:id/:receipt`,
+    loadComponent: loadGoodsReceipt,
+    data: { module: 'inventory' },
   },
   {
     path: kanbanRoute.slice(1),

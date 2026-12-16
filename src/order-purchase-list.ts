@@ -17,6 +17,7 @@ import {
   orderPurchasingGrants,
   type OrderPurchaseOrder,
 } from './order-purchasing-api';
+import { goodsReceiptGrants, goodsReceiptRoute } from './goods-receipt-route';
 import { Preferences } from './preferences';
 import { status, Values } from './values';
 import { recordScopeQuery } from './record-links';
@@ -234,12 +235,25 @@ export class OrderPurchaseList {
     (): RecordColumn<OrderPurchaseOrder>[] => {
       const t = this.t();
       const format = this.format();
+      const held = this.api.grant()?.permissions ?? [];
+      const receipts = goodsReceiptGrants.every((grant) =>
+        held.includes(grant),
+      );
+      const scope = recordScopeQuery(this.api.grant());
       return [
         {
           key: 'number',
           label: t('orderPurchaseListOrder'),
           header: true,
           value: (order) => order.number ?? t('orderPurchasingDraft'),
+          // Issued orders open their goods receipt (ordered and received).
+          link: (order) =>
+            receipts && order.number && order.state !== 'cancelled'
+              ? {
+                  route: [goodsReceiptRoute, order.id],
+                  queryParams: scope ?? undefined,
+                }
+              : null,
         },
         {
           key: 'supplier',

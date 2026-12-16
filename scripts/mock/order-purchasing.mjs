@@ -14,6 +14,13 @@ export const orderPurchasingPermissions = [
 ];
 
 export function orderPurchasingPermission(method, path) {
+  // Inventory's receipts of a purchase order (erp4us#664, names #748).
+  if (
+    method === 'GET' &&
+    path.startsWith('/v1/inventory/purchase-orders/') &&
+    path.endsWith('/receipts')
+  )
+    return ['inventory.reservation.read'];
   if (
     !path.startsWith(`${root}/sales-orders/`) &&
     !path.startsWith(`${root}/order-purchase-orders`) &&
@@ -162,6 +169,109 @@ export function createOrderPurchasingScenario(order, supplier, today, actor) {
       ],
     };
   };
+  // One purchase order for stock, partly received in two receipts: the
+  // first booked by a colleague, the second by the signed-in user.
+  const received = {
+    purchase_order_id: id(801),
+    purchase_order_number: 'PO-00000801',
+    sales_order_id: null,
+    revision: 4,
+    state: 'partly_received',
+    supplier,
+    currency: 'EUR',
+    total: eur('1290.00'),
+    expected_date: addDays(-2),
+    lines: [
+      {
+        ...line(10),
+        line_id: id(8011),
+        received: ea(10),
+      },
+      {
+        sku: 'NM-ENDPLATE',
+        product_revision: 'A',
+        name: 'Motor mounting end plate',
+        quantity: ea(20),
+        unit_price: { ...eur('18.50'), per: ea(1) },
+        net: eur('370.00'),
+        lead_time_days: 7,
+        line_id: id(8012),
+        received: ea(12),
+      },
+    ],
+    created_at: `${addDays(-16)}T08:30:00Z`,
+    issued_at: `${addDays(-16)}T09:10:00Z`,
+    ...by('issued_by'),
+    confirmation: {
+      delivery_date: addDays(-2),
+      supplier_reference: 'VD-AB-55120',
+      confirmed_at: `${addDays(-15)}T13:00:00Z`,
+      lines: [],
+    },
+    cancellation: null,
+  };
+  purchaseOrders.push(received);
+  const colleague = {
+    recorded_by: id(951),
+    recorded_by_name: 'Jonas Weber',
+  };
+  const receiptLine = (entryLine, quantity, total) => ({
+    line_id: entryLine.line_id,
+    sku: entryLine.sku,
+    product_revision: entryLine.product_revision,
+    quantity: ea(quantity),
+    received_total: ea(total),
+    ordered: entryLine.quantity,
+  });
+  const [first, second] = received.lines;
+  const receipts = new Map([
+    [
+      received.purchase_order_id,
+      [
+        {
+          receipt_id: id(8101),
+          purchase_order_id: received.purchase_order_id,
+          purchase_order_number: received.purchase_order_number,
+          recorded_at: `${addDays(-3)}T07:45:00Z`,
+          ...colleague,
+          lines: [receiptLine(first, 6, 6), receiptLine(second, 12, 12)],
+          allocations: [],
+        },
+        {
+          receipt_id: id(8102),
+          purchase_order_id: received.purchase_order_id,
+          purchase_order_number: received.purchase_order_number,
+          recorded_at: `${addDays(-1)}T10:20:00Z`,
+          ...by('recorded_by'),
+          lines: [receiptLine(first, 4, 10)],
+          allocations: [],
+        },
+      ],
+    ],
+  ]);
+  const receiptView = (entry) => ({
+    purchase_order_id: entry.purchase_order_id,
+    purchase_order_number: entry.purchase_order_number,
+    sales_order_id: entry.sales_order_id,
+    state:
+      entry.state === 'received'
+        ? 'received'
+        : entry.state === 'cancelled'
+          ? 'cancelled'
+          : 'open',
+    expected_date: entry.confirmation?.delivery_date ?? entry.expected_date,
+    lines: entry.lines.map((entryLine) => ({
+      line_id: entryLine.line_id,
+      sku: entryLine.sku,
+      product_revision: entryLine.product_revision,
+      ordered: entryLine.quantity,
+      received: entryLine.received,
+      open: ea(
+        Number(entryLine.quantity.value) - Number(entryLine.received.value),
+      ),
+    })),
+    receipts: receipts.get(entry.purchase_order_id) ?? [],
+  });
   const view = (entry) => ({
     ...entry,
     overdue: entry.state === 'issued' && entry.expected_date < today,
@@ -277,6 +387,21 @@ export function createOrderPurchasingScenario(order, supplier, today, actor) {
   };
 
   return (method, path, query, body) => {
+    if (path.startsWith('/v1/inventory/purchase-orders/')) {
+      const entry = purchaseOrders.find(
+        (item) =>
+          path ===
+            `/v1/inventory/purchase-orders/${item.purchase_order_id}/receipts` &&
+          item.state !== 'draft' &&
+          item.lines.every((entryLine) => entryLine.sku),
+      );
+      return entry
+        ? { status: 200, json: receiptView(entry) }
+        : {
+            status: 404,
+            json: { type: 'about:blank', title: 'Not Found', status: 404 },
+          };
+    }
     if (method === 'GET' && path === `${root}/reorder-proposal`)
       return { status: 200, json: reorderProposal() };
     if (method === 'POST' && path === `${root}/reorder-purchase-orders`) {
