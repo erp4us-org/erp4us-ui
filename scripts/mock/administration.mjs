@@ -28,10 +28,356 @@ const SERVICES = [
   ['manufacturing', 'Manufacturing', 'c21f7a9', 'd09e3b5', null],
 ];
 
-export function createAdministrationScenario(mode, actor) {
+export const usersManagePermission = 'registry.users.manage';
+
+// Users and roles (registry-access-v1): synthetic people, the release's
+// permissions by business area and the predefined roles.
+const AREAS = [
+  [
+    'sales',
+    'Sales',
+    [
+      ['sales.quotation.read', 'View quotations'],
+      ['sales.quotation.issue', 'Create and issue quotations'],
+      ['sales.order.read', 'View sales orders'],
+      ['sales.order.change', 'Change sales orders'],
+      ['sales.order.cancel', 'Cancel sales orders'],
+    ],
+  ],
+  [
+    'purchasing',
+    'Purchasing',
+    [
+      ['procurement.purchase-order.read', 'View purchase orders'],
+      ['procurement.purchase-order.issue', 'Issue purchase orders'],
+      ['procurement.receipt.post', 'Post goods receipts'],
+    ],
+  ],
+  [
+    'warehouse',
+    'Warehouse',
+    [
+      ['inventory.stock.read', 'View stock'],
+      ['inventory.reservation.write', 'Reserve stock for orders'],
+      ['inventory.count.post', 'Post stock counts'],
+    ],
+  ],
+  [
+    'production',
+    'Production',
+    [
+      ['manufacturing.bom.read', 'View bills of materials'],
+      [
+        'manufacturing.bom-revision.release',
+        'Release bill of materials revisions',
+      ],
+    ],
+  ],
+  [
+    'master_data',
+    'Master data',
+    [
+      ['master-data.article.read', 'View articles'],
+      ['master-data.article.register', 'Register and rename articles'],
+      ['master-data.import.apply', 'Import master data'],
+    ],
+  ],
+  ['documents', 'Documents', [['documents.read', 'View documents']]],
+  [
+    'administration',
+    'Administration',
+    [
+      [usersManagePermission, 'Manage users and roles'],
+      ['master-data.company-profile.write', 'Edit the company letterhead'],
+    ],
+  ],
+].map(([id, label, permissions]) => ({
+  id,
+  label,
+  permissions: permissions.map(([pid, plabel]) => ({ id: pid, label: plabel })),
+}));
+const ALL = AREAS.flatMap((area) => area.permissions.map(({ id }) => id));
+const byPrefix = (...prefixes) =>
+  ALL.filter((id) => prefixes.some((prefix) => id.startsWith(prefix)));
+
+const mail = (first, last) =>
+  `${first}.${last.split(/\s+/).at(-1)}@example.com`
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[^a-z.@]/g, '');
+
+function createAccess(actor, name) {
+  const role = (id, roleName, permissions, extra = {}) => ({
+    id,
+    name: roleName,
+    predefined: true,
+    modified: false,
+    permissions,
+    new_permissions: [],
+    ...extra,
+  });
+  const person = (id, first, last, roles, enabled = true, signedIn = 0) => ({
+    id,
+    username: mail(first, last),
+    first_name: first,
+    last_name: last,
+    email: mail(first, last),
+    enabled,
+    roles,
+    last_sign_in: signedIn
+      ? new Date(Date.now() - signedIn * 3600_000).toISOString()
+      : null,
+  });
+  const [first, ...rest] = name.split(' ');
+  return {
+    seconds: 30,
+    roles: [
+      role('administrator', 'Administrator', [...ALL]),
+      role(
+        'sales',
+        'Sales',
+        [
+          'sales.quotation.read',
+          'sales.quotation.issue',
+          'sales.order.read',
+          'sales.order.change',
+          'master-data.article.read',
+          'documents.read',
+        ],
+        { modified: true, new_permissions: ['sales.order.cancel'] },
+      ),
+      role('purchasing', 'Purchasing', [
+        ...byPrefix('procurement.'),
+        'master-data.article.read',
+        'documents.read',
+      ]),
+      role('warehouse', 'Warehouse', [
+        ...byPrefix('inventory.'),
+        'procurement.receipt.post',
+        'master-data.article.read',
+      ]),
+      role(
+        'shift-lead',
+        'Shift lead',
+        [
+          'inventory.stock.read',
+          'manufacturing.bom.read',
+          'master-data.article.read',
+        ],
+        { predefined: false },
+      ),
+    ],
+    users: [
+      {
+        ...person(
+          actor,
+          first,
+          rest.join(' ') || 'Admin',
+          ['administrator'],
+          true,
+          1,
+        ),
+      },
+      person(
+        '2f9d4c6a-8b1e-4d3f-a5c7-9e0b1d2f3a4c',
+        'Jonas',
+        'Weber',
+        ['sales'],
+        true,
+        20,
+      ),
+      person(
+        '8c3e1f5b-6d2a-4b9e-8f7c-1a2b3c4d5e6f',
+        'Mira',
+        'Okafor',
+        ['warehouse', 'shift-lead'],
+        true,
+        3,
+      ),
+      person(
+        '4d6b8a2c-1e3f-4a5b-9c8d-7e6f5a4b3c2d',
+        'Lena',
+        'Brandt',
+        ['purchasing'],
+        false,
+        400,
+      ),
+      person('9b2c7e1d-3f4a-4b5c-8d6e-0f1a2b3c4d5e', 'Tom', 'Schulz', []),
+    ],
+  };
+}
+
+const firstPassword = () => `Nm-${randomUUID().replace(/-/g, '').slice(0, 12)}`;
+const problem = (status, title, extra = {}) => ({ status, title, ...extra });
+const lockout = {
+  type: 'https://erp4us.org/problems/access',
+  detail:
+    'This change would leave nobody who can manage users and roles. Give another enabled person the Administrator role first.',
+};
+
+function managers(access, users = access.users) {
+  const managing = new Set(
+    access.roles
+      .filter((role) => role.permissions.includes(usersManagePermission))
+      .map((role) => role.id),
+  );
+  return users.filter(
+    (user) => user.enabled && user.roles.some((role) => managing.has(role)),
+  ).length;
+}
+
+function simulateAccess({ method, path, json, respond }, access) {
+  const fail = (status, title, extra) =>
+    respond(status, problem(status, title, extra));
+  if (method === 'GET' && path === '/v1/admin/permissions')
+    return respond(200, {
+      areas: AREAS,
+      takes_effect_within_seconds: access.seconds,
+    });
+  if (method === 'GET' && path === '/v1/admin/roles')
+    return respond(200, { roles: access.roles });
+  if (method === 'GET' && path === '/v1/admin/users')
+    return respond(200, {
+      users: access.users,
+      takes_effect_within_seconds: access.seconds,
+    });
+  const roleNameTaken = (name, except) =>
+    access.roles.some(
+      (role) =>
+        role.id !== except && role.name.toLowerCase() === name.toLowerCase(),
+    );
+  const validRole = (body) =>
+    typeof body?.name === 'string' &&
+    body.name.trim().length > 0 &&
+    body.name.trim().length <= 60 &&
+    Array.isArray(body.permissions) &&
+    body.permissions.every((id) => ALL.includes(id));
+  return (async () => {
+    if (method === 'POST' && path === '/v1/admin/roles') {
+      const body = await json();
+      if (!validRole(body)) return fail(422, 'Invalid role');
+      if (roleNameTaken(body.name.trim())) return fail(409, 'Role exists');
+      const role = {
+        id: `role-${randomUUID().slice(0, 8)}`,
+        name: body.name.trim(),
+        predefined: false,
+        modified: false,
+        permissions: [...new Set(body.permissions)],
+        new_permissions: [],
+      };
+      access.roles.push(role);
+      return respond(201, role);
+    }
+    const roleMatch = /^\/v1\/admin\/roles\/([^/]+)$/.exec(path);
+    if (roleMatch) {
+      const index = access.roles.findIndex(
+        (role) => role.id === decodeURIComponent(roleMatch[1]),
+      );
+      if (index < 0) return fail(404, 'No such role');
+      const role = access.roles[index];
+      if (method === 'DELETE') {
+        if (role.predefined) return fail(409, 'Predefined role');
+        if (access.users.some((user) => user.roles.includes(role.id)))
+          return fail(409, 'Role in use');
+        access.roles.splice(index, 1);
+        return respond(204);
+      }
+      if (method === 'PUT') {
+        const body = await json();
+        if (!validRole(body)) return fail(422, 'Invalid role');
+        if (roleNameTaken(body.name.trim(), role.id))
+          return fail(409, 'Role exists');
+        const next = {
+          ...role,
+          name: body.name.trim(),
+          permissions: [...new Set(body.permissions)],
+          modified: role.predefined,
+          new_permissions: [],
+        };
+        const roles = access.roles.map((row, i) => (i === index ? next : row));
+        if (managers({ ...access, roles }) === 0)
+          return fail(409, 'Lockout', lockout);
+        access.roles = roles;
+        return respond(200, next);
+      }
+    }
+    if (method === 'POST' && path === '/v1/admin/users') {
+      const body = await json();
+      const email = typeof body?.email === 'string' ? body.email.trim() : '';
+      if (
+        !body?.first_name?.trim?.() ||
+        !body?.last_name?.trim?.() ||
+        !/^[^@\s]+@[^@\s]+$/.test(email)
+      )
+        return fail(422, 'Invalid user');
+      if (access.users.some((user) => user.email === email.toLowerCase()))
+        return fail(409, 'Duplicate e-mail');
+      const roles = Array.isArray(body.roles) ? body.roles : [];
+      if (roles.some((id) => !access.roles.some((role) => role.id === id)))
+        return fail(422, 'Unknown role');
+      const user = {
+        id: randomUUID(),
+        username: email.toLowerCase(),
+        first_name: body.first_name.trim(),
+        last_name: body.last_name.trim(),
+        email: email.toLowerCase(),
+        enabled: true,
+        roles,
+        last_sign_in: null,
+      };
+      access.users.push(user);
+      return respond(201, {
+        user,
+        first_password: firstPassword(),
+        takes_effect_within_seconds: access.seconds,
+      });
+    }
+    const userMatch =
+      /^\/v1\/admin\/users\/([0-9a-f-]{36})(?:\/(roles|disable|enable|password-reset))?$/.exec(
+        path,
+      );
+    if (!userMatch) return undefined;
+    const index = access.users.findIndex((user) => user.id === userMatch[1]);
+    if (index < 0) return fail(404, 'No such user');
+    const user = access.users[index];
+    const action = userMatch[2];
+    const withUser = (next) =>
+      access.users.map((row, i) => (i === index ? next : row));
+    if (method === 'PUT' && action === 'roles') {
+      const body = await json();
+      const roles = Array.isArray(body?.roles) ? body.roles : null;
+      if (!roles || roles.some((id) => !access.roles.some((r) => r.id === id)))
+        return fail(422, 'Unknown role');
+      const next = { ...user, roles };
+      if (managers(access, withUser(next)) === 0)
+        return fail(409, 'Lockout', lockout);
+      access.users = withUser(next);
+      return respond(200, next);
+    }
+    if (method === 'POST' && (action === 'disable' || action === 'enable')) {
+      const next = { ...user, enabled: action === 'enable' };
+      if (managers(access, withUser(next)) === 0)
+        return fail(409, 'Lockout', lockout);
+      access.users = withUser(next);
+      return respond(204);
+    }
+    if (method === 'POST' && action === 'password-reset')
+      return respond(200, { first_password: firstPassword() });
+    if (method === 'DELETE' && !action) {
+      const users = access.users.filter((_, i) => i !== index);
+      if (managers(access, users) === 0) return fail(409, 'Lockout', lockout);
+      access.users = users;
+      return respond(204);
+    }
+    return undefined;
+  })();
+}
+
+export function createAdministrationScenario(mode, actor, name = 'Admin') {
   const now = Date.now();
   return {
     mode,
+    access: createAccess(actor, name),
     deploymentId: '0b6f3c1e-5a2d-4e8f-9c71-3d2a6b8e4f10',
     releases: new Map(
       SERVICES.map(([id, , installed, available, previous]) => [
@@ -89,6 +435,10 @@ export async function simulateAdministration(
 ) {
   const get = method === 'GET';
   const post = method === 'POST';
+  if (/^\/v1\/admin\/(?:users|roles|permissions)(?:\/|$)/.test(path)) {
+    if (!tenant || !organization) return respond(400, problem(400, 'Scope'));
+    return simulateAccess({ method, path, json, respond }, state.access);
+  }
   if (get && path === '/v1/admin/runtime') {
     const now = Date.now();
     return respond(200, {

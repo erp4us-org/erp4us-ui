@@ -50,6 +50,7 @@ const permissions = [
   'master-data.company-profile.read',
   'master-data.company-profile.write',
   'master-data.identity-directory.read',
+  'registry.users.manage',
   'master-data.import.check',
   'master-data.import.apply',
   modelAdmin,

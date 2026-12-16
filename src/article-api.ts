@@ -340,6 +340,32 @@ export class ArticleApi {
     )
       return false;
     if (!next || next.actorId !== previous.actorId) return false;
+    if (!this.applySession(next)) return false;
+    this.setSessionToken(token);
+    return true;
+  }
+
+  /** Reads /v1/session again with the current token, e.g. after an
+   * administrator changed their own roles. */
+  async reloadSession(): Promise<boolean> {
+    const token = this.credential();
+    const generation = this.credentialGeneration();
+    const previous = this.verifiedSession();
+    if (!token || !previous) return false;
+    const next = await this.verifySession(token, new AbortController().signal);
+    if (
+      !next ||
+      generation !== this.credentialGeneration() ||
+      token !== this.credential() ||
+      next.actorId !== previous.actorId
+    )
+      return false;
+    return this.applySession(next);
+  }
+
+  private applySession(next: VerifiedSession): boolean {
+    const actorId = next.actorId;
+    if (!actorId) return false;
     const selected = this.verifiedGrants()[this.selected()];
     const selectedIndex = selected
       ? next.grants.findIndex(
@@ -363,11 +389,7 @@ export class ArticleApi {
       this.verifiedPlatform.set(next.platform);
       this.selected.set(selectedIndex);
     }
-    this.verifiedSession.set({
-      actorId: next.actorId,
-      displayName: next.displayName,
-    });
-    this.setSessionToken(token);
+    this.verifiedSession.set({ actorId, displayName: next.displayName });
     return true;
   }
 

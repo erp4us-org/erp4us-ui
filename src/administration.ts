@@ -13,9 +13,10 @@ import { AdminDatabases, AdminNats } from './admin-data';
 import { AdminServices } from './admin-services';
 import { ADMINISTRATION_DETAILS_STYLE } from './administration-format';
 import {
-  AdministrationOrganizations,
+  AdministrationRoles,
   AdministrationUsers,
-} from './administration-identity';
+} from './administration-access';
+import { AdministrationOrganizations } from './administration-identity';
 import { AdministrationMessaging } from './administration-messaging';
 import {
   AdministrationOverview,
@@ -52,6 +53,28 @@ const crumbs: readonly Crumb[] = [
   `,
 })
 export class AdministrationUsersPage {
+  readonly t = inject(Preferences).t;
+  readonly crumbs = crumbs;
+}
+
+@Component({
+  imports: [AdministrationRoles, PageHeading],
+  template: `
+    <erp-page-heading
+      [title]="t()('adminRoles')"
+      [description]="t()('adminRolesIntro')"
+      [crumbs]="crumbs"
+    />
+    <erp-administration-roles />
+  `,
+  styles: `
+    :host {
+      display: grid;
+      gap: var(--content-gap);
+    }
+  `,
+})
+export class AdministrationRolesPage {
   readonly t = inject(Preferences).t;
   readonly crumbs = crumbs;
 }
