@@ -192,7 +192,7 @@ function assemblies(nodes: readonly GrossNode[], depth: number): string[] {
             {{ number(node.quantity) }}
             <span class="cell-label">{{ t()('bomTreeInTotal') }}</span>
           </span>
-          <span class="cell unit">{{ t()('unitEach') }}</span>
+          <span class="cell unit">{{ node.unit }}</span>
           <span class="cell">
             @if (node.kind === 'component' && fact?.status; as status) {
               <erp-status-label [tone]="tone[status]">{{
@@ -208,7 +208,7 @@ function assemblies(nodes: readonly GrossNode[], depth: number): string[] {
                 [routerLink]="files.route"
                 [queryParams]="files.queryParams"
                 [fragment]="files.fragment"
-                [attr.title]="t()('bomTreeDrawing')"
+                [attr.title]="t()('bomTreeDrawingAvailable')"
                 [attr.aria-label]="
                   t()('bomTreeOpenDrawing').replace('{sku}', node.sku)
                 "

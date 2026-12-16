@@ -111,6 +111,8 @@ print(json.dumps({
   await expect(
     main.getByText('Documents confirmed the publication.'),
   ).toBeVisible();
+  // The files list reloads; the new file's versions open from its row.
+  await main.getByRole('link', { name: `All versions · ${title}` }).click();
   await expect(main.getByRole('heading', { name: title })).toBeVisible();
   await capture('published');
   const bookmark = page.url();

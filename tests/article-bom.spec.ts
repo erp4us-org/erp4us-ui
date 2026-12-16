@@ -224,7 +224,9 @@ test('fixture: an assembly shows its bill of materials as a tree a keyboard can 
   await expect(row(`${drivePath}>REF-MOTOR`)).toContainText('In stock');
   await expect(row(`${root}>REF-SENSOR`)).toContainText('Short');
   await expect(
-    row(gearPath).getByRole('link', { name: 'Open the drawing of REF-GEAR' }),
+    row(gearPath).getByRole('link', {
+      name: 'Drawing available, open the files of REF-GEAR',
+    }),
   ).toBeVisible();
 
   // Arrow keys move and open like a file tree.

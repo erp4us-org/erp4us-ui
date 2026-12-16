@@ -249,7 +249,8 @@ export class BusinessDocuments {
 
   protected showPublished(published: readonly PublishedDocument[]) {
     this.uploading.set(null);
-    if (this.versionOf()) {
+    // Files stay in the list: it reloads instead of opening one document.
+    if (this.versionOf() || this.files()) {
       this.versionOf.set(null);
       this.published.set(published.map(({ documentId }) => documentId));
       this.refresh();

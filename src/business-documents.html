@@ -113,20 +113,27 @@
             </button>
           }
           @if (
-            canUpload() && !uploading() && !versionOf() && shown.kind === 'list'
+            !files() &&
+            canUpload() &&
+            !uploading() &&
+            !versionOf() &&
+            shown.kind === 'list'
           ) {
             <button type="button" class="primary" (click)="openUpload()">
-              {{ t()(files() ? 'filesAdd' : 'documentsNew') }}
+              {{ t()('documentsNew') }}
             </button>
           }
-          @if (!uploading() && !versionOf()) {
+          <!-- Files reload by themselves after an upload; retry after a failure. -->
+          @if (
+            !uploading() && !versionOf() && (!files() || shown.kind === 'error')
+          ) {
             <button
               type="button"
               class="tertiary"
               (click)="refresh()"
               [disabled]="downloading() !== null"
             >
-              {{ t()(files() ? 'filesRefresh' : 'documentsRefresh') }}
+              {{ t()('documentsRefresh') }}
             </button>
           }
         </div>
