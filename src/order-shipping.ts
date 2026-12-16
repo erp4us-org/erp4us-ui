@@ -16,6 +16,7 @@ import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import {
   orderShippingGrants as grants,
+  isSerialNumber,
   readDeliveryNote,
   readOrderShipments,
   shipOrder,
@@ -55,7 +56,11 @@ const writeFailures = {
   conflict: 'orderShippingConflict',
   invalid: 'orderShippingInvalid',
   unknown: 'orderShippingUnknown',
+  serialTaken: 'orderShippingSerialTaken',
+  serialRefused: 'orderShippingSerialRefused',
 } as const satisfies Record<Exclude<ShippingWrite['kind'], 'ok'>, Message>;
+/** Inventory takes at most 200 serial numbers in one shipment. */
+const maxSerials = 200;
 
 // Shipped and open quantities as Sales reports them, the delivery note per
 // shipment, and an explicit shipment from Inventory's reserved stock. The page
@@ -112,6 +117,15 @@ const writeFailures = {
                     <li>
                       {{ lineName(line.lineId) }}:
                       {{ format().quantity(line.quantity, 'EA') }}
+                      @if (line.serialNumbers.length) {
+                        <br />
+                        <small class="serial-list">{{
+                          t()('orderShippingSerialList').replace(
+                            '{serials}',
+                            line.serialNumbers.join(', ')
+                          )
+                        }}</small>
+                      }
                     </li>
                   }
                 </ul>
@@ -201,6 +215,42 @@ const writeFailures = {
                   />
                 </ng-template>
               </erp-record-list>
+              @for (line of current.lines; track line.lineId; let i = $index) {
+                @if (line.serialNumbered && serials.at(i).length) {
+                  <fieldset class="serials">
+                    <legend>
+                      {{
+                        t()('orderShippingSerials').replace(
+                          '{line}',
+                          lineName(line.lineId)
+                        )
+                      }}
+                    </legend>
+                    <small>{{ t()('orderShippingSerialsHelp') }}</small>
+                    @for (
+                      control of serials.at(i).controls;
+                      track $index;
+                      let n = $index
+                    ) {
+                      <label [for]="'order-shipping-serial-' + i + '-' + n">{{
+                        t()('orderShippingSerialUnit').replace(
+                          '{n}',
+                          String(n + 1)
+                        )
+                      }}</label>
+                      <input
+                        hlmInput
+                        [id]="'order-shipping-serial-' + i + '-' + n"
+                        [formControl]="control"
+                        maxlength="64"
+                        autocomplete="off"
+                        spellcheck="false"
+                        [readonly]="busy()"
+                      />
+                    }
+                  </fieldset>
+                }
+              }
               <div class="mt-3 flex flex-wrap items-center gap-2">
                 <button
                   hlmBtn
@@ -245,7 +295,11 @@ const writeFailures = {
                   ? 'neutral'
                   : 'error'
               "
-              [message]="panelMessage() ? t()(panelMessage()!) : ''"
+              [message]="
+                panelMessage()
+                  ? t()(panelMessage()!).replace('{serial}', takenSerial())
+                  : ''
+              "
             />
           }
           @if (readFailed()) {
@@ -275,6 +329,15 @@ const writeFailures = {
     }
     .shipments button {
       margin-block-start: var(--space-1);
+    }
+    .serials {
+      display: grid;
+      gap: var(--space-1);
+      grid-template-columns: minmax(0, 24rem);
+      margin-block-start: var(--space-3);
+    }
+    .serial-list {
+      color: var(--muted-foreground, inherit);
     }
     .panel {
       border-block-start: 1px solid var(--edge);
@@ -351,6 +414,11 @@ export class OrderShipping {
   protected readonly noteBusy = signal<string | null>(null);
   protected readonly noteMessage = signal<Message | null>(null);
   protected readonly quantities = new FormArray<FormControl<string>>([]);
+  /** Per shippable line: one field per unit of a serial-numbered article. */
+  protected readonly serials = new FormArray<FormArray<FormControl<string>>>(
+    [],
+  );
+  protected readonly takenSerial = signal('');
   private readonly values = signal<string[]>([]);
   protected readonly total = computed(() =>
     this.values().reduce(
@@ -366,9 +434,10 @@ export class OrderShipping {
   private retry: { key: string; id: string } | null = null;
 
   constructor() {
-    this.quantities.valueChanges.subscribe(() =>
-      this.values.set(this.quantities.getRawValue()),
-    );
+    this.quantities.valueChanges.subscribe(() => {
+      this.values.set(this.quantities.getRawValue());
+      this.syncSerials();
+    });
     effect(() => {
       this.order().id;
       this.api.scopedContext();
@@ -421,28 +490,82 @@ export class OrderShipping {
         emitEvent: false,
       });
     this.values.set(this.quantities.getRawValue());
+    this.serials.clear({ emitEvent: false });
+    for (const _ of result.value.lines)
+      this.serials.push(new FormArray<FormControl<string>>([]), {
+        emitEvent: false,
+      });
     this.shippable.set(result.value);
+    this.syncSerials();
     this.panelMessage.set(null);
   }
 
-  private chosen() {
+  /** One serial number field per unit to ship of a serial-numbered line. */
+  private syncSerials() {
     const current = this.shippable();
-    if (!current) return null;
-    const lines: { lineId: string; quantity: string }[] = [];
+    if (!current) return;
+    for (const [index, line] of current.lines.entries()) {
+      const fields = this.serials.at(index);
+      if (!fields) continue;
+      const value = this.quantities.at(index)?.value.trim() ?? '';
+      const units =
+        line.serialNumbered &&
+        /^(?:0|[1-9]\d{0,6})$/.test(value) &&
+        +value <= +line.ready
+          ? Math.min(+value, maxSerials)
+          : 0;
+      while (fields.length > units) fields.removeAt(fields.length - 1);
+      while (fields.length < units)
+        fields.push(new FormControl('', { nonNullable: true }));
+    }
+  }
+
+  private chosen():
+    { lineId: string; quantity: string; serialNumbers?: string[] }[] | Message {
+    const current = this.shippable();
+    if (!current) return 'orderShippingInvalidQuantity';
+    const lines: {
+      lineId: string;
+      quantity: string;
+      serialNumbers?: string[];
+    }[] = [];
+    const seen = new Set<string>();
     for (const [index, line] of current.lines.entries()) {
       const value = this.quantities.at(index).value.trim();
       if (!/^(?:0|[1-9]\d{0,6})$/.test(value) || +value > +line.ready)
-        return null;
-      if (value !== '0') lines.push({ lineId: line.lineId, quantity: value });
+        return 'orderShippingInvalidQuantity';
+      if (value === '0') continue;
+      if (!line.serialNumbered) {
+        lines.push({ lineId: line.lineId, quantity: value });
+        continue;
+      }
+      const numbers = this.serials
+        .at(index)
+        .getRawValue()
+        .map((serial) => serial.trim());
+      if (
+        numbers.length !== +value ||
+        !numbers.every((serial) => isSerialNumber(serial))
+      )
+        return 'orderShippingSerialsMissing';
+      for (const serial of numbers) {
+        if (seen.has(serial)) return 'orderShippingSerialsTwice';
+        seen.add(serial);
+      }
+      lines.push({
+        lineId: line.lineId,
+        quantity: value,
+        serialNumbers: numbers,
+      });
     }
-    return lines.length ? lines : null;
+    return lines.length ? lines : 'orderShippingInvalidQuantity';
   }
 
   protected async ship() {
     if (this.busy()) return;
     const lines = this.chosen();
-    if (!lines) {
-      this.panelMessage.set('orderShippingInvalidQuantity');
+    if (typeof lines === 'string') {
+      this.panelMessage.set(lines);
       return;
     }
     const id = this.order().id;
@@ -469,6 +592,12 @@ export class OrderShipping {
       this.panelOpen.set(false);
       this.panelMessage.set(null);
       this.shipped.emit(result.value);
+      return;
+    }
+    // Keep what was entered so the actor can correct the serial numbers.
+    if (result.kind === 'serialTaken') {
+      this.takenSerial.set(result.serial);
+      this.panelMessage.set(writeFailures[result.kind]);
       return;
     }
     // Refused or stale: show Inventory's current figures with the reason.

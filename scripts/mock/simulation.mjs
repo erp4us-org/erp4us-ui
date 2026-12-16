@@ -71,6 +71,10 @@ import {
   createRemainderScenario,
   isRemainderCancellation,
 } from './order-remainder.mjs';
+import {
+  createSerialShippingScenario,
+  serialShippingPermission,
+} from './serial-shipping.mjs';
 import { deliveryProposal, orderDeliveryProposal } from './delivery-dates.mjs';
 import {
   createOrderPurchasingScenario,
@@ -314,6 +318,10 @@ function initialScenario(mode) {
       session.display_name,
     ),
     remainder: createRemainderScenario(session.actor_id, session.display_name),
+    serialShipping: createSerialShippingScenario(
+      session.actor_id,
+      session.display_name,
+    ),
     quotations: createQuotationScenario(
       session.actor_id,
       customer,
@@ -971,6 +979,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                   ...extraOrders,
                   activeScenario.services.entry,
                   activeScenario.remainder.entry,
+                  activeScenario.serialShipping.entry,
                 ].map((entry) => ({ kind: 'legacy', ...entry })),
               ];
         if (combined && activeMode === 'partial-fulfillment')
@@ -1031,6 +1040,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           ...extraOrders,
           activeScenario.services.entry,
           activeScenario.remainder.entry,
+          activeScenario.serialShipping.entry,
         ].find(({ order }) => order.id === orderDelivery[1]);
         if (!entry) return send(response, 404, { code: 'not_found' });
         if (entry.order.status === 'cancelled')
@@ -1056,6 +1066,22 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             })),
           ),
         );
+      });
+    const serialShipping = serialShippingPermission(method, path);
+    if (serialShipping && activeMode !== 'empty' && grant.tenant_id === tenant)
+      return scoped([serialShipping], async () => {
+        const body = get ? undefined : await json(request);
+        const result = activeScenario.serialShipping.handle(method, path, body);
+        if (result.pdf) {
+          response.writeHead(200, {
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+            'Content-Type': 'application/pdf',
+            'Content-Disposition': `inline; filename="${result.name}.pdf"`,
+          });
+          return response.end(result.pdf);
+        }
+        return send(response, result.status, result.json);
       });
     const purchasingAccess = orderPurchasingPermission(method, path);
     if (
@@ -1105,6 +1131,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           ...extraOrders,
           activeScenario.services.entry,
           activeScenario.remainder.entry,
+          activeScenario.serialShipping.entry,
         ].find(({ order }) => order.id === orderChange[1]);
         if (!entry) return send(response, 404, { code: 'not_found' });
         const { order } = entry;

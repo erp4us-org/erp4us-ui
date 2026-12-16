@@ -128,6 +128,18 @@ const kindLabels: Record<ArticleKind, Message> = {
               }
             </dd>
           }
+          @if (known.kind !== 'service') {
+            <dt>{{ t()('articleSerialNumbered') }}</dt>
+            <dd>
+              {{
+                t()(
+                  known.serialNumbered
+                    ? 'articleSerialNumberedYes'
+                    : 'articleSerialNumberedNo'
+                )
+              }}
+            </dd>
+          }
           @if (known.updatedAt; as at) {
             <dt>{{ t()('articleCommercialChanged') }}</dt>
             <dd>
@@ -243,6 +255,18 @@ const kindLabels: Record<ArticleKind, Message> = {
             <small id="article-commercial-minimum-help">{{
               t()('articleMinimumStockHelp')
             }}</small>
+            <label class="check" for="article-commercial-serial">
+              <input
+                id="article-commercial-serial"
+                type="checkbox"
+                formControlName="serialNumbered"
+                aria-describedby="article-commercial-serial-help"
+              />
+              {{ t()('articleSerialNumbered') }}
+            </label>
+            <small id="article-commercial-serial-help">{{
+              t()('articleSerialNumberedHelp')
+            }}</small>
           }
           <p>{{ t()('articleCommercialReplaces') }}</p>
           <div class="actions">
@@ -266,6 +290,19 @@ const kindLabels: Record<ArticleKind, Message> = {
     </erp-section>
   `,
   styles: `
+    .check {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+    .check input {
+      inline-size: 1.1rem;
+      block-size: 1.1rem;
+      min-height: 0;
+      margin: 0;
+      padding: 0;
+      flex: none;
+    }
     fieldset {
       display: grid;
       gap: var(--space-2);
@@ -318,6 +355,7 @@ export class ArticleCommercialFacts {
     leadTime: new FormControl('', { nonNullable: true }),
     supplierNumber: new FormControl('', { nonNullable: true }),
     minimumStock: new FormControl('', { nonNullable: true }),
+    serialNumbered: new FormControl(false, { nonNullable: true }),
   });
   // Services are priced per hour and have no preferred supplier.
   protected readonly service = toSignal(
@@ -427,6 +465,7 @@ export class ArticleCommercialFacts {
           : '',
       supplierNumber: facts?.preferredSupplier?.supplierArticleNumber ?? '',
       minimumStock: facts?.minimumStock ?? '',
+      serialNumbered: facts?.serialNumbered ?? false,
     });
     this.chosen.set(facts?.preferredSupplier ? this.supplier() : null);
     this.keepRecorded.set(!!facts?.preferredSupplier && !this.supplier());
@@ -490,6 +529,8 @@ export class ArticleCommercialFacts {
     return {
       kind: value.kind,
       minimum_stock: minimum ? { value: minimum, unit: 'EA' } : null,
+      // A service never ships, so it has no serial numbers.
+      serial_numbered: value.kind !== 'service' && value.serialNumbered,
       ...(sales ? { sales_price: sales } : {}),
       ...(purchase ? { purchase_price: purchase } : {}),
       ...(supplier ? { preferred_supplier: supplier } : {}),

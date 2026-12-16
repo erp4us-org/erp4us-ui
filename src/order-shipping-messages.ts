@@ -48,6 +48,18 @@ export const orderShippingEn = {
   orderShippingUnknown:
     'The answer from Inventory was lost. Ship again: the same shipment is not recorded twice.',
   orderShippingRetry: 'Read shipping again',
+  orderShippingSerials: 'Serial numbers for {line}',
+  orderShippingSerialsHelp:
+    'Enter the serial number of each unit that ships now. The delivery note lists them.',
+  orderShippingSerialUnit: 'Unit {n}',
+  orderShippingSerialList: 'S/N: {serials}',
+  orderShippingSerialsMissing:
+    'Enter one serial number per unit, up to 64 characters each.',
+  orderShippingSerialsTwice: 'Each serial number can be entered only once.',
+  orderShippingSerialTaken:
+    'Serial number {serial} already shipped for this article. Check the number.',
+  orderShippingSerialRefused:
+    'Inventory refused the serial numbers: an article now needs them or no longer takes them. The figures were read again.',
 };
 
 export const orderShippingDe: Record<keyof typeof orderShippingEn, string> = {
@@ -102,4 +114,16 @@ export const orderShippingDe: Record<keyof typeof orderShippingEn, string> = {
   orderShippingUnknown:
     'Die Antwort von Inventory ging verloren. Versende erneut: Dieselbe Sendung wird nicht doppelt erfasst.',
   orderShippingRetry: 'Versand neu lesen',
+  orderShippingSerials: 'Seriennummern für {line}',
+  orderShippingSerialsHelp:
+    'Gib die Seriennummer jedes Stücks ein, das jetzt versandt wird. Der Lieferschein führt sie auf.',
+  orderShippingSerialUnit: 'Stück {n}',
+  orderShippingSerialList: 'Seriennr.: {serials}',
+  orderShippingSerialsMissing:
+    'Gib je Stück eine Seriennummer ein, jeweils bis 64 Zeichen.',
+  orderShippingSerialsTwice: 'Jede Seriennummer darf nur einmal vorkommen.',
+  orderShippingSerialTaken:
+    'Seriennummer {serial} wurde für diesen Artikel schon versandt. Prüfe die Nummer.',
+  orderShippingSerialRefused:
+    'Inventory hat die Seriennummern abgelehnt: Ein Artikel braucht sie jetzt oder nimmt keine mehr. Die Zahlen wurden neu gelesen.',
 };
