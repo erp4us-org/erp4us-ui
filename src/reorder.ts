@@ -112,8 +112,9 @@ import { Values } from './values';
               <ul class="my-1 ps-4">
                 @for (line of order.lines; track $index) {
                   <li>
-                    {{ format().quantity(line.quantity, 'EA') }} ×
-                    {{ line.sku }} · {{ line.name }}
+                    {{ format().quantity(line.quantity, 'EA') }} × {{ line.sku
+                    }}{{ line.version ? ' · ' + line.version.label : '' }} ·
+                    {{ line.name }}
                     @if (line.supplierArticleNumber; as number) {
                       ({{ t()('orderPurchasingSupplierNumber') }}
                       <bdi>{{ number }}</bdi>)

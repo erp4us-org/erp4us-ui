@@ -337,6 +337,9 @@ export function sendRecordMail(
   mail: { to: string; subject: string; text: string },
   headers: Record<string, string>,
   signal: AbortSignal,
+  // Stored Documents versions sent along, such as the drawings of the
+  // ordered article versions (erp4us#753).
+  files: { document_id: string; version: number }[] = [],
 ) {
   return ownerWrite(
     `${root}/mail/outbound`,
@@ -345,7 +348,7 @@ export function sendRecordMail(
       to: [mail.to],
       subject: mail.subject,
       text: mail.text,
-      attachments: [record],
+      attachments: [record, ...files],
       about: record,
     },
     { headers, signal, timeout: 45000 },

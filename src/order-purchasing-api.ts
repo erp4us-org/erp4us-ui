@@ -209,7 +209,10 @@ function decodeLine(value: unknown, code: string, textAllowed = false) {
   const lead = value['lead_time_days'];
   // The supplier's own article number, a snapshot on the line (erp4us#722).
   const supplierNumber = value['supplier_article_number'];
+  // The ordered article version (erp4us#753); older lines have none.
+  const version = decodeLineVersion(value['article_version']);
   return key &&
+    version !== false &&
     (supplierNumber === undefined || text(supplierNumber, 64)) &&
     text(value['name']) &&
     quantity !== null &&
@@ -228,8 +231,36 @@ function decodeLine(value: unknown, code: string, textAllowed = false) {
         net,
         leadTimeDays: lead as number,
         supplierArticleNumber: (supplierNumber as string | undefined) ?? null,
+        version: version as LineVersion | null,
       }
     : null;
+}
+
+/** The article versions an order's lines order, for the supplier mail. */
+export function orderedVersions(lines: { version: LineVersion | null }[]) {
+  return lines.flatMap((line) => (line.version ? [line.version] : []));
+}
+
+/** The article version a line orders, as Procurement keeps it on the line. */
+export interface LineVersion {
+  articleId: string;
+  versionId: string;
+  /** `v1.1`. */
+  label: string;
+}
+function decodeLineVersion(value: unknown): LineVersion | null | false {
+  if (value === undefined || value === null) return null;
+  return object(value) &&
+    isId(value['article_id']) &&
+    isId(value['version_id']) &&
+    typeof value['label'] === 'string' &&
+    /^v\d{1,6}\.\d{1,6}$/.test(value['label'])
+    ? {
+        articleId: value['article_id'],
+        versionId: value['version_id'],
+        label: value['label'],
+      }
+    : false;
 }
 /** A line of a purchase order; text lines have no SKU. */
 export type PurchaseLine = NonNullable<ReturnType<typeof decodeLine>>;

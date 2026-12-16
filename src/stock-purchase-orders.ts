@@ -14,6 +14,7 @@ import {
   orderPurchasePdfPath,
   orderPurchasingGrants as grants,
   type OrderPurchaseOrder,
+  orderedVersions,
 } from './order-purchasing-api';
 import { Preferences } from './preferences';
 import { Feedback, StatusLabel } from './ui';
@@ -45,6 +46,9 @@ import { statuses, Values } from './values';
                 {{ format().quantity(line.quantity, 'EA') }} ×
                 @if (line.sku) {
                   {{ line.sku }} ·
+                  @if (line.version; as version) {
+                    {{ version.label }} ·
+                  }
                 }
                 {{ line.name }}
                 @if (line.supplierArticleNumber; as number) {
@@ -70,6 +74,7 @@ import { statuses, Values } from './values';
               [partnerId]="order.supplier.id"
               [pdfPath]="pdfPath(order)"
               [sendable]="order.state !== 'cancelled'"
+              [articleVersions]="orderedVersions(order.lines)"
               audience="supplier"
             />
           }
@@ -119,6 +124,7 @@ export class StockPurchaseOrders {
   private readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
   protected readonly format = inject(Values).format;
+  protected readonly orderedVersions = orderedVersions;
   protected readonly purchaseStatus = statuses.purchaseOrder;
   protected readonly pdfPath = orderPurchasePdfPath;
   readonly orders = model.required<OrderPurchaseOrder[]>();

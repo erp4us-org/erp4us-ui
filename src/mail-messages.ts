@@ -43,6 +43,8 @@ export const mailEn = {
   mailSendCustomer: 'Send to customer',
   mailSendSupplier: 'Send to supplier',
   mailTo: 'To',
+  mailDrawingsAttached:
+    'With the PDF: {count} drawing(s) of the ordered article versions.',
   mailSubject: 'Subject',
   mailText: 'Text',
   mailSendHelp:
@@ -142,6 +144,8 @@ export const mailDe: Record<keyof typeof mailEn, string> = {
   mailSendCustomer: 'An Kunden senden',
   mailSendSupplier: 'An Lieferanten senden',
   mailTo: 'An',
+  mailDrawingsAttached:
+    'Mit der PDF: {count} Zeichnung(en) der bestellten Artikelversionen.',
   mailSubject: 'Betreff',
   mailText: 'Text',
   mailSendHelp:
