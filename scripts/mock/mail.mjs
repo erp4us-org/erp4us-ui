@@ -5,11 +5,14 @@ export const mailPermissions = [
   'documents.mail.read',
   'documents.mail.send',
   'documents.mailbox.manage',
+  'documents.mail.configure',
 ];
 
 export function mailPermission(method, path) {
   if (path === '/v1/documents/mailbox/test')
     return ['documents.mailbox.manage'];
+  if (path === '/v1/documents/mailbox/settings')
+    return ['documents.mail.configure'];
   if (path === '/v1/documents/mail/outbound') return ['documents.mail.send'];
   if (path === '/v1/documents/mailbox' || path.startsWith('/v1/documents/mail'))
     return method === 'GET' ? ['documents.mail.read'] : null;
@@ -56,7 +59,94 @@ export function createMailScenario(today) {
     last_success_at: `${today}T08:00:00Z`,
     last_error: null,
   };
+  // Set in Administration; a password "wrong" fails that side's login.
+  let settings = {
+    source: 'panel',
+    editable: true,
+    imap: { ...mailbox.imap, password_set: true },
+    smtp: { ...mailbox.smtp, password_set: true },
+    updated_at: `${today}T07:30:00Z`,
+  };
+  const refused = (side, value) =>
+    value.password === 'wrong'
+      ? { ok: false, error: 'The server rejected the user name or password' }
+      : { ok: true, error: null };
+  const saveSettings = (body) => {
+    const imap = body?.imap;
+    const smtp = body?.smtp;
+    if (
+      !imap?.host ||
+      !smtp?.host ||
+      !imap.user ||
+      !smtp.user ||
+      !/^[^@\s]+@[^@\s]+$/.test(smtp.from ?? '')
+    )
+      return {
+        status: 422,
+        json: {
+          type: 'about:blank',
+          title: 'Unprocessable Entity',
+          status: 422,
+          detail:
+            'Enter the sender as an email address such as office@example.com',
+        },
+      };
+    if (
+      (!imap.password && !settings.imap?.password_set) ||
+      (!smtp.password && !settings.smtp?.password_set)
+    )
+      return {
+        status: 422,
+        json: {
+          type: 'about:blank',
+          title: 'Unprocessable Entity',
+          status: 422,
+          detail: `Enter the ${imap.password || settings.imap?.password_set ? 'SMTP' : 'IMAP'} password`,
+        },
+      };
+    const checks = { imap: refused('imap', imap), smtp: refused('smtp', smtp) };
+    if (!checks.imap.ok || !checks.smtp.ok)
+      return {
+        status: 422,
+        json: {
+          type: 'about:blank',
+          title: 'Unprocessable Entity',
+          status: 422,
+          detail: 'The settings were not saved.',
+          ...checks,
+        },
+      };
+    const { password: _imapPassword, ...imapView } = imap;
+    const { password: _smtpPassword, ...smtpView } = smtp;
+    settings = {
+      source: 'panel',
+      editable: true,
+      imap: { ...imapView, folder: imap.folder || 'INBOX', password_set: true },
+      smtp: { ...smtpView, password_set: true },
+      updated_at: new Date().toISOString(),
+    };
+    mailbox.configured = true;
+    mailbox.imap = { ...imapView, folder: settings.imap.folder };
+    mailbox.smtp = smtpView;
+    mailbox.last_error = null;
+    return { status: 200, json: settings };
+  };
   return (method, path, query, body) => {
+    if (path === '/v1/documents/mailbox/settings') {
+      if (method === 'GET') return { status: 200, json: settings };
+      if (method === 'PUT') return saveSettings(body);
+      if (method === 'DELETE') {
+        settings = {
+          source: 'none',
+          editable: true,
+          imap: null,
+          smtp: null,
+          updated_at: null,
+        };
+        Object.assign(mailbox, { configured: false, imap: null, smtp: null });
+        return { status: 204 };
+      }
+    }
     if (path === '/v1/documents/mailbox') return { status: 200, json: mailbox };
     if (path === '/v1/documents/mailbox/test')
       return {
