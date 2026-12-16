@@ -1,3 +1,4 @@
+import { actorName } from './actor-name';
 import { isArticleId, type Article } from './article-api';
 import { pimRequest } from './article-pim-editor';
 import {
@@ -54,6 +55,13 @@ export interface DocumentReference {
   id: string;
   linked_at: string;
 }
+// Who released the current version and when (Documents 1.7); null on older
+// documents and owners.
+export interface CurrentRelease {
+  at: string | null;
+  by: string | null;
+  byName: string | null;
+}
 export interface DocumentRecord {
   document_id: string;
   title: string;
@@ -61,6 +69,7 @@ export interface DocumentRecord {
   category: string | null;
   revision: number;
   current: DocumentFile;
+  released?: CurrentRelease;
   references: DocumentReference[];
   created_at: string;
   updated_at: string;
@@ -70,6 +79,7 @@ export type DocumentVersion = DocumentFile & {
   sha256: string;
   released_at: string;
   released_by: string | null;
+  released_by_name?: string | null;
 };
 export interface DocumentPage {
   items: DocumentRecord[];
@@ -259,6 +269,15 @@ function documentFile(value: unknown): DocumentFile {
   return { version, file_name, media_type, size_bytes };
 }
 
+function currentRelease(value: unknown): CurrentRelease {
+  const { released_at, released_by, released_by_name } = object(value);
+  return {
+    at: date(released_at) ? released_at : null,
+    by: id(released_by) ? released_by.toLowerCase() : null,
+    byName: actorName(released_by_name),
+  };
+}
+
 function reference(value: unknown): DocumentReference {
   const { kind, id: entity, linked_at } = object(value);
   if (!validEntityKind(kind) || !id(entity) || !date(linked_at))
@@ -314,6 +333,7 @@ function documentRecord(
     category,
     revision,
     current: documentFile(raw['current']),
+    released: currentRelease(raw['current']),
     references: linked,
     created_at,
     updated_at,
@@ -321,7 +341,8 @@ function documentRecord(
 }
 
 function documentVersion(value: unknown, documentId: string): DocumentVersion {
-  const { document_id, sha256, released_at, released_by } = object(value);
+  const { document_id, sha256, released_at, released_by, released_by_name } =
+    object(value);
   if (
     document_id !== documentId ||
     !checksum(sha256) ||
@@ -335,6 +356,7 @@ function documentVersion(value: unknown, documentId: string): DocumentVersion {
     sha256,
     released_at,
     released_by: released_by ?? null,
+    released_by_name: actorName(released_by_name),
   };
 }
 

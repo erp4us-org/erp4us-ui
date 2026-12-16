@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   input,
@@ -12,7 +13,12 @@ import {
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DocumentDropZone } from './document-drop-zone';
-import { documentFormat, formatForFile } from './document-types';
+import {
+  builtInFileKinds,
+  documentFormat,
+  drawingKind,
+  formatForFile,
+} from './document-types';
 import { UploadTask, type UploadTaskOwner } from './document-upload-task';
 import {
   documentByteLimit,
@@ -92,6 +98,9 @@ export class DocumentUpload {
   // Set to add an immutable version to this document instead of new documents.
   readonly target = input<DocumentRecord>();
   readonly initialFiles = input<readonly File[]>([]);
+  // Asks for the file kind up front (Drawing, Supplier quote, …) instead of
+  // an optional category under more details.
+  readonly askKind = input(false);
   readonly closed = output<void>();
   readonly published = output<readonly PublishedDocument[]>();
   protected readonly documents = inject(DocumentsContext);
@@ -132,6 +141,20 @@ export class DocumentUpload {
       })
     );
   });
+  // The built-in kinds first, in a fixed order, then configured categories.
+  protected readonly kindOptions = computed(() => {
+    const state = this.documents.categories();
+    if (state.kind !== 'ready') return [];
+    const builtIn = Object.keys(builtInFileKinds);
+    const rank = (code: string) =>
+      builtIn.includes(code) ? builtIn.indexOf(code) : builtIn.length;
+    return [...state.items]
+      .sort((a, b) => rank(a.code) - rank(b.code))
+      .map((option) => ({
+        code: option.code,
+        name: this.documents.categoryName(option.code),
+      }));
+  });
   protected readonly uploadable = computed(
     () => this.items().filter((item) => !item.unsupported).length,
   );
@@ -143,6 +166,17 @@ export class DocumentUpload {
       if (!this.items().length) this.dropZone()?.focus();
     });
     this.documents.loadCategories();
+    // Most files on an article are drawings; the person can change it.
+    effect(() => {
+      const options = this.kindOptions();
+      if (
+        this.askKind() &&
+        !this.category.dirty &&
+        !this.category.value &&
+        options.some((option) => option.code === drawingKind)
+      )
+        this.category.setValue(drawingKind);
+    });
   }
 
   private current(): boolean {

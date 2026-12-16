@@ -53,6 +53,7 @@ import {
   session,
   shortagePath,
   stock,
+  directoryStock,
   supplier,
   tenant,
   warehouse,
@@ -298,15 +299,14 @@ function initialScenario(mode) {
     documents: newDocumentsScenario(
       `${tenant}/${organization}`,
       session.actor_id,
-      ['NM-MOTOR-24', 'NM-MOTOR-48'].map(
-        (sku) => articles.find((article) => article.sku === sku)?.id,
-      ),
+      Object.fromEntries(articles.map((article) => [article.sku, article.id])),
       {
         id: purchaseOrder.order.purchase_order_id,
         number: purchaseOrder.purchase_order_number,
         supplierId: purchaseOrder.order.supplier.id,
         supplierCode: purchaseOrder.order.supplier.code,
       },
+      session.display_name,
     ),
     partners: partnerRecords(),
     partialFulfillment: createPartialScenario(session.actor_id),
@@ -936,6 +936,26 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         return reply(found);
       });
 
+    // The stock directory by article number prefix, one warehouse.
+    if (get && path === '/v1/inventory/stock')
+      return scoped(['inventory.warehouse-stock.directory.read'], () => {
+        const prefix = query.get('sku_prefix') ?? '';
+        return reply({
+          rows:
+            activeMode === 'empty' || query.has('after')
+              ? []
+              : directoryStock
+                  .filter(({ sku }) => sku.startsWith(prefix))
+                  .map(({ sku, revision, available, physical }) => ({
+                    warehouse_id: warehouse,
+                    sku,
+                    revision,
+                    available,
+                    physical,
+                  })),
+          next_after: null,
+        });
+      });
     if (get && path === stockPath)
       return scoped(['inventory.stock-threshold.read'], () => {
         const threshold = query.get('threshold');

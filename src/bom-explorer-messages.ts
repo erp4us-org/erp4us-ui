@@ -53,7 +53,6 @@ export const bomExplorerEn = {
   bomUsageIncomplete:
     'Manufacturing stopped at a search limit. These results are incomplete.',
   bomUsageEmpty: 'No released usage matches this selection.',
-  bomInspect: 'Inspect',
   bomPath: 'Design path',
   bomPathCount: 'Paths',
   bomPerParent: 'per parent',
@@ -148,7 +147,6 @@ export const bomExplorerDe: typeof bomExplorerEn = {
   bomUsageIncomplete:
     'Die Fertigung hat eine Suchgrenze erreicht. Diese Ergebnisse sind unvollständig.',
   bomUsageEmpty: 'Keine freigegebene Verwendung entspricht dieser Auswahl.',
-  bomInspect: 'Details zu',
   bomPath: 'Konstruktionspfad',
   bomPathCount: 'Pfade',
   bomPerParent: 'pro übergeordneter Baugruppe',

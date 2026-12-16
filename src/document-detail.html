@@ -212,7 +212,9 @@
             <time [attr.datetime]="version.released_at">{{
               documents.date(version.released_at)
             }}</time>
-            @if (version.released_by) {
+            @if (version.released_by_name) {
+              · {{ version.released_by_name }}
+            } @else if (version.released_by) {
               · {{ actor(version.released_by) }}
             }
           </small>

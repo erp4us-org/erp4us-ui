@@ -144,16 +144,16 @@ print(json.dumps({
   await expect(grossHeading).toContainText('MACHINE-A/A × 10');
   await expect(gross.getByText('20 EA', { exact: true })).toBeVisible();
   await expect(gross.getByText('360 EA', { exact: true })).toBeVisible();
-  const drive = page
-    .locator('summary')
-    .filter({ hasText: 'DRIVE/A · Drive module' });
-  await expect(drive).toBeVisible();
-  await drive.press('Enter');
-  const inspectScrew = drive
-    .locator('..')
-    .getByRole('button', { name: 'Inspect SCREW-M8', exact: true });
+  const tree = page.getByRole('tree');
+  // Assemblies of the first level start open.
+  await expect(
+    tree.locator('[data-path="MACHINE-A/A>DRIVE/A"]'),
+  ).toHaveAttribute('aria-expanded', 'true');
+  const inspectScrew = tree.locator(
+    '[data-path="MACHINE-A/A>DRIVE/A>SCREW-M8"]',
+  );
   await expect(inspectScrew).toBeVisible();
-  await inspectScrew.press('Enter');
+  await inspectScrew.getByRole('link', { name: 'SCREW-M8' }).click();
   const panel = page.getByRole('region', { name: 'M8 screw', exact: true });
   await expect(panel).toContainText('MACHINE-A/A>DRIVE/A>SCREW-M8');
   await capture(page, info, 'gross-hierarchy');

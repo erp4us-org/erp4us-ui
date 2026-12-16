@@ -161,7 +161,7 @@ test('fixture: recover a lost declaration, upload and publication without duplic
   );
   await openArticleDocuments(page, article);
   await expect(
-    page.getByText('No documents for this record yet.'),
+    page.getByText('No files yet. Drop drawings, quotes or data sheets here.'),
   ).toBeVisible();
   await uploadDatasheet(page, 'A', documentTitle);
   await expect(
@@ -200,10 +200,10 @@ test('fixture: recover a lost declaration, upload and publication without duplic
   await expect(
     page.getByText('Documents confirmed the publication.'),
   ).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: documentTitle }),
-  ).toBeVisible();
-  await expect(page).toHaveURL(`${bookmark}#document-${documentId}`);
+  // The files list reloads after the publication.
+  await expect
+    .poll(() => calls.filter((call) => call === `GET ${root}`).length)
+    .toBeGreaterThan(1);
   expect(calls.filter((call) => call.startsWith('PUT'))).toEqual([
     `PUT ${uploadPath}/content`,
   ]);

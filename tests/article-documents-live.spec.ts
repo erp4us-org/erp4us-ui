@@ -101,16 +101,18 @@ print(json.dumps({
   await expect(page).toHaveURL(linked);
   await page
     .getByRole('navigation', { name: 'Article sections' })
-    .getByRole('link', { name: 'Documents', exact: true })
+    .getByRole('link', { name: 'Files', exact: true })
     .press('Enter');
   await expect(
-    main.getByText('No documents for this record yet.'),
+    main.getByText('No files yet. Drop drawings, quotes or data sheets here.'),
   ).toBeVisible();
   const title = 'Servo motor PDF datasheet';
   await uploadDatasheet(page, 'A', title);
   await expect(
     main.getByText('Documents confirmed the publication.'),
   ).toBeVisible();
+  // The files list reloads; the new file's versions open from its row.
+  await main.getByRole('link', { name: `All versions · ${title}` }).click();
   await expect(main.getByRole('heading', { name: title })).toBeVisible();
   await capture('published');
   const bookmark = page.url();

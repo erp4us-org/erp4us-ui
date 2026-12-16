@@ -10,7 +10,7 @@ import {
   type DocumentVersion,
   downloadName,
 } from './documents-api';
-import { documentFormat } from './document-types';
+import { builtInFileKind, documentFormat } from './document-types';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 
@@ -126,6 +126,8 @@ export class DocumentsContext {
 
   categoryName(code: string | null): string {
     if (!code) return '';
+    const builtIn = builtInFileKind(code);
+    if (builtIn) return this.preferences.t()(builtIn);
     const state = this.categories();
     return (
       (state.kind === 'ready' &&
