@@ -59,6 +59,7 @@ import {
   type ArticleSearchSelection,
   catalogSearchTerm,
 } from './workspace-search-state';
+import { formatMoney } from './values';
 
 const browse: CatalogFilter = { kind: 'browse', skuPrefix: '', name: '' };
 type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
@@ -478,6 +479,7 @@ export class ArticleCatalog implements OnInit {
     this.pageSearch.register(
       {
         label: 'products',
+        placeholder: 'searchPlaceholderArticles',
         url: 'shared',
         available: this.api.canSearchArticles,
         query: this.query,
@@ -502,13 +504,7 @@ export class ArticleCatalog implements OnInit {
   }
 
   protected money(amount: string, currency: string) {
-    const value = Number(amount);
-    return Number.isFinite(value)
-      ? new Intl.NumberFormat(this.prefs.locale(), {
-          style: 'currency',
-          currency,
-        }).format(value)
-      : `${currency} ${amount}`;
+    return formatMoney(this.prefs.locale(), amount, currency);
   }
 
   protected clear() {

@@ -475,6 +475,7 @@ export class Partners implements OnInit {
     this.pageSearch.register(
       {
         label: 'partners',
+        placeholder: 'searchPlaceholderPartners',
         url: 'shared',
         available: this.api.canReadPartners,
         query: computed(() => this.view().text),

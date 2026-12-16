@@ -69,7 +69,13 @@ import { OrderServices } from './order-services';
 import { OrderShipping } from './order-shipping';
 import { orderShippingGrants, type Shipment } from './order-shipping-api';
 import { orderPurchasingGrants } from './order-purchasing-api';
-import { Feedback, PageHeading, Section, StatusLabel } from './ui';
+import {
+  Feedback,
+  PageHeading,
+  parentCrumbs,
+  Section,
+  StatusLabel,
+} from './ui';
 
 type ReadResult =
   | Awaited<ReturnType<typeof readSalesOrderDetail>>
@@ -101,6 +107,7 @@ type ReadResult =
   template: `
     <erp-page-heading
       [title]="orderReference() || t()('salesOrderDetail')"
+      [crumbs]="crumbs()"
       [description]="
         order()?.customer.name ??
         partialOrder()?.customer.name ??
@@ -109,7 +116,6 @@ type ReadResult =
     />
     <erp-process-strip
       [label]="t()('salesNavigation')"
-      [parent]="parent()"
       [stages]="stages()"
       current="order"
     />
@@ -996,8 +1002,9 @@ export class SalesOrderDetail {
     lines?.setAttribute('tabindex', '-1');
     lines?.focus({ preventScroll: true });
   }
+  protected readonly crumbs = computed(() => parentCrumbs(this.parent()));
   protected readonly parent = computed(() => ({
-    label: this.t()('salesOrders'),
+    label: this.t()('salesOrderList'),
     route: [salesOrdersRoute],
   }));
   // The sales flow around this order. Only Sales facts set a state: the

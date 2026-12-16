@@ -32,7 +32,7 @@ import {
   shipmentLookupRoute,
 } from './record-links';
 import { salesOrdersRoute } from './sales-api';
-import { Feedback, PageHeading } from './ui';
+import { Feedback, PageHeading, parentCrumbs } from './ui';
 import { Values } from './values';
 
 type ReadResult = Awaited<ReturnType<typeof readSavedReceiptTiming>>;
@@ -40,11 +40,10 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptTiming>>;
 @Component({
   imports: [HlmButtonImports, Feedback, PageHeading, ProcessStrip, RouterLink],
   template: `
-    <erp-page-heading [title]="title()" />
+    <erp-page-heading [title]="title()" [crumbs]="crumbs()" />
     @if (access().selection) {
       <erp-process-strip
         [label]="t()('purchaseFlow')"
-        [parent]="salesOrder()"
         [stages]="stages()"
         current="receipt"
       />
@@ -249,6 +248,7 @@ export class ReceiptCheckpointDetail {
     });
   });
   // The purchase serves this Sales order; the bar leads back to it.
+  protected readonly crumbs = computed(() => parentCrumbs(this.salesOrder()));
   protected readonly salesOrder = computed(() => {
     const plan = this.access().selection?.plan;
     const query = this.scopeQuery();

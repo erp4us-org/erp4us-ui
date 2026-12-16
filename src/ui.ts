@@ -1,12 +1,15 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
 import { HlmBadge } from '@spartan-ng/helm/badge';
+import { CurrentModule } from './navigation';
 import { Preferences } from './preferences';
 import type { Message } from './messages';
 
+/** One breadcrumb: a translated label, or a record's own text. */
 export interface Crumb {
-  readonly label: Message;
-  readonly route: string;
+  readonly label?: Message;
+  readonly text?: string;
+  readonly route: string | readonly string[];
   readonly queryParams?: Params;
   readonly fragment?: string;
 }
@@ -32,17 +35,19 @@ export interface ListPage<Row> {
   template: `
     <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div class="min-w-0">
-        @if (crumbs().length) {
+        @if (trail().length) {
           <nav class="mb-1 text-sm" [attr.aria-label]="t()('breadcrumbs')">
             <ol class="m-0 flex list-none flex-wrap gap-1 p-0">
-              @for (item of crumbs(); track $index) {
+              @for (item of trail(); track $index) {
                 <li class="text-muted-foreground">
                   <a
                     class="text-muted-foreground hover:text-foreground"
                     [routerLink]="item.route"
                     [queryParams]="item.queryParams"
                     [fragment]="item.fragment"
-                    >{{ t()(item.label) }}</a><span aria-hidden="true"> /</span>
+                    >{{
+                      item.text ?? (item.label ? t()(item.label) : '')
+                    }}</a><span aria-hidden="true"> /</span>
                 </li>
               }
             </ol>
@@ -61,11 +66,24 @@ export interface ListPage<Row> {
     </div>
   `,
 })
+/**
+ * The one page header: breadcrumb (module first, then the given parents),
+ * title, description and the page's actions in one row. The module crumb is
+ * added here, so pages pass only the parents below their module.
+ */
 export class PageHeading {
   readonly title = input.required<string>();
   readonly description = input<string>();
   readonly crumbs = input<readonly Crumb[]>([]);
   readonly t = inject(Preferences).t;
+  private readonly module = inject(CurrentModule).crumb;
+  protected readonly trail = computed<readonly Crumb[]>(() => {
+    const module = this.module();
+    const parents = this.crumbs().filter(
+      (crumb) => !module || crumb.label !== module.label,
+    );
+    return module ? [module, ...parents] : parents;
+  });
 }
 
 @Component({
@@ -173,4 +191,25 @@ export class Feedback {
   } as const;
   readonly message = input('');
   readonly tone = input<'neutral' | 'success' | 'error'>('neutral');
+}
+
+/** A parent record link (as the process bar used to show it) as a crumb. */
+export function parentCrumbs(
+  parent:
+    | {
+        readonly label: string;
+        readonly route: readonly string[];
+        readonly queryParams?: Params;
+      }
+    | undefined,
+): readonly Crumb[] {
+  return parent
+    ? [
+        {
+          text: parent.label,
+          route: parent.route,
+          queryParams: parent.queryParams,
+        },
+      ]
+    : [];
 }

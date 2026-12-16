@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
 import {
-  LucideArrowUpLeft,
   LucideCheck,
   LucideChevronDown,
   LucideLock,
@@ -62,7 +61,6 @@ const stateText: Record<StageState, Message> = {
 @Component({
   selector: 'erp-process-strip',
   imports: [
-    LucideArrowUpLeft,
     LucideCheck,
     LucideChevronDown,
     LucideLock,
@@ -79,7 +77,7 @@ const stateText: Record<StageState, Message> = {
           [routerLink]="up.route"
           [queryParams]="up.queryParams"
         >
-          <svg lucideArrowUpLeft aria-hidden="true"></svg>{{ up.label }}
+          {{ up.label }}
         </a>
       }
       <!-- On a phone the bar collapses to "Business flow: Order". -->

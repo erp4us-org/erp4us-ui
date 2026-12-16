@@ -30,6 +30,7 @@ import { Preferences } from './preferences';
 import { recordLinkScope } from './record-links';
 import { TableScroll } from './table-scroll';
 import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
+import { Values } from './values';
 
 @Component({
   imports: [
@@ -60,6 +61,7 @@ import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
   `,
 })
 export class BomDirectory {
+  protected readonly format = inject(Values).format;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly t = inject(Preferences).t;
@@ -158,6 +160,7 @@ export class BomDirectory {
     });
     inject(PageSearch).register({
       label: 'bomExplorer',
+      placeholder: 'searchPlaceholderBoms',
       url: 'page',
       available: computed(() => !!this.access.context()),
       query: computed(() => this.criteria().q ?? ''),

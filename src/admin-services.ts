@@ -469,6 +469,7 @@ export class AdminServices {
     viewChild<TemplateRef<unknown>>('searchFilters');
   private readonly pageSearchContext: PageSearchContext = {
     label: 'adminServices',
+    placeholder: 'searchPlaceholderServices',
     url: 'shared',
     query: this.query,
     filters: this.searchFilters,

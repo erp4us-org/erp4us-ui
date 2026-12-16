@@ -123,6 +123,7 @@ export class DocumentsDirectory {
       ? [
           {
             label: 'documentsDirectory',
+            placeholder: 'searchPlaceholderDocuments',
             route: documentsRoute,
             queryParams: this.scopeQuery(),
           },

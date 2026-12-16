@@ -121,3 +121,38 @@ export class StockGuide {
 export class SupplierPricesGuide {
   protected readonly t = inject(Preferences).t;
 }
+
+@Component({
+  selector: 'erp-import-guide',
+  template: `<p>{{ t()('importGuidePurpose') }}</p>`,
+})
+export class ImportGuide {
+  protected readonly t = inject(Preferences).t;
+}
+
+@Component({
+  selector: 'erp-reorder-guide',
+  template: `<p>{{ t()('reorderGuidePurpose') }}</p>`,
+})
+export class ReorderGuide {
+  protected readonly t = inject(Preferences).t;
+}
+
+@Component({
+  selector: 'erp-documents-guide',
+  template: `<p>{{ t()('documentsGuidePurpose') }}</p>`,
+})
+export class DocumentsGuide {
+  protected readonly t = inject(Preferences).t;
+}
+
+@Component({
+  selector: 'erp-administration-guide',
+  template: `
+    <p>{{ t()('administrationGuidePurpose') }}</p>
+    <p>{{ t()('administrationGuideWork') }}</p>
+  `,
+})
+export class AdministrationGuide {
+  protected readonly t = inject(Preferences).t;
+}

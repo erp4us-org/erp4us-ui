@@ -22,6 +22,7 @@ import {
 } from './stock-run-api';
 import { Feedback, PageHeading, Section, StatusLabel, type Crumb } from './ui';
 import { warehouseGrants } from './warehouse-api';
+import { Values } from './values';
 
 @Component({
   imports: [
@@ -48,6 +49,7 @@ import { warehouseGrants } from './warehouse-api';
   `,
 })
 export class BomDetail {
+  protected readonly format = inject(Values).format;
   private readonly api = inject(ArticleApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

@@ -18,7 +18,7 @@ import { ProcessStrip } from './process-strip';
 import { salesProcess } from './process-stages';
 import { FactGrid } from './record-layout';
 import { salesOrdersRoute } from './sales-api';
-import { Feedback, PageHeading, StatusLabel } from './ui';
+import { Feedback, PageHeading, parentCrumbs, StatusLabel } from './ui';
 import {
   recordLinkScope,
   recordScopeQuery,
@@ -65,11 +65,11 @@ interface Access {
   template: `
     <erp-page-heading
       [title]="t()('reservationLink')"
+      [crumbs]="crumbs()"
       [description]="t()('reservationIntro')"
     />
     <erp-process-strip
       [label]="t()('salesNavigation')"
-      [parent]="parent()"
       [stages]="stages()"
       current="reservation"
     />
@@ -327,6 +327,7 @@ export class OrderReservation {
       ? recordScopeQuery(grant)
       : undefined;
   });
+  protected readonly crumbs = computed(() => parentCrumbs(this.parent()));
   protected readonly parent = computed(() => {
     const reference = this.reference();
     const scope = this.orderScope();

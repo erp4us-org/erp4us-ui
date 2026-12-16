@@ -579,6 +579,7 @@ export class AdministrationUsers {
 
   private readonly searchContext: PageSearchContext = {
     label: 'accessPeople',
+    placeholder: 'searchPlaceholderUsers',
     url: 'memory',
     available: computed(() => this.context().granted),
     query: this.query.asReadonly(),

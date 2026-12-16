@@ -146,6 +146,7 @@ export class PurchaseDirectory {
       ? [
           {
             label: 'purchaseDirectory',
+            placeholder: 'searchPlaceholderPurchaseOrders',
             route: purchaseDirectoryRoute,
             queryParams: recordScopeQuery(
               scope && scope !== 'invalid' ? scope : undefined,

@@ -152,8 +152,7 @@ export class PurchaseSupply {
     () =>
       new Intl.DateTimeFormat(this.locale(), {
         dateStyle: 'medium',
-        timeStyle: 'long',
-        timeZone: 'UTC',
+        timeStyle: 'short',
       }),
   );
   private readonly piecesFormat = computed(

@@ -99,7 +99,7 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
   ],
   template: `
     <erp-page-heading
-      [title]="t()('companyProfile')"
+      [title]="t()('adminLetterhead')"
       [description]="t()('companyProfileIntro')"
     />
     @let state = loaded();

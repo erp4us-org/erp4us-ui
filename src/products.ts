@@ -74,11 +74,7 @@ interface RegistrationNotice {
   context: ReturnType<ArticleApi['scopedContext']>;
 }
 
-const workspaceCrumb = [
-  { label: 'workspace', route: '/' },
-] as const satisfies readonly Crumb[];
 const productsCrumb = [
-  ...workspaceCrumb,
   { label: 'products', route: '/products' },
 ] as const satisfies readonly Crumb[];
 
@@ -142,7 +138,6 @@ export class ClassifiedProductGuide {}
     <erp-page-heading
       [title]="t()('products')"
       [description]="t()('productIntro')"
-      [crumbs]="crumbs"
     >
       @if (api.canRegisterArticles()) {
         <a class="button primary" routerLink="/products/new">{{
@@ -156,7 +151,6 @@ export class ClassifiedProductGuide {}
 export class Products {
   readonly api = inject(ArticleApi);
   readonly t = inject(Preferences).t;
-  readonly crumbs = workspaceCrumb;
 }
 
 @Component({

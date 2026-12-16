@@ -61,11 +61,11 @@
         <dd>{{ item.version }}</dd>
         @if (item.valid_from; as from) {
           <dt>{{ t()('bomValidFrom') }}</dt>
-          <dd>{{ from }}</dd>
+          <dd>{{ format().date(from) }}</dd>
         }
         @if (item.valid_to; as to) {
           <dt>{{ t()('bomValidTo') }}</dt>
-          <dd>{{ to }}</dd>
+          <dd>{{ format().date(to) }}</dd>
         }
         @if (item.based_on_revision; as from) {
           <dt>{{ t()('bomBasedOn') }}</dt>

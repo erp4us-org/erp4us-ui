@@ -30,6 +30,7 @@ import { Preferences } from './preferences';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { recordScopeQuery } from './record-links';
 import { StatusLabel } from './ui';
+import { formatMoney } from './values';
 
 type ManagementFacts = {
   lifecycle: keyof typeof lifecycleLabels;
@@ -282,12 +283,6 @@ export class ArticleFacts {
   }
 
   protected money(amount: string, currency: string) {
-    const value = Number(amount);
-    return Number.isFinite(value)
-      ? new Intl.NumberFormat(this.locale(), {
-          style: 'currency',
-          currency,
-        }).format(value)
-      : `${currency} ${amount}`;
+    return formatMoney(this.locale(), amount, currency);
   }
 }

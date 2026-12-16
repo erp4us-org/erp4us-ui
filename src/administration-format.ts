@@ -12,7 +12,7 @@ export function observedTime(locale: string, ms: number): ObservedTime {
     iso: new Date(ms).toISOString(),
     label: new Intl.DateTimeFormat(locale, {
       dateStyle: 'medium',
-      timeStyle: 'long',
+      timeStyle: 'short',
     }).format(ms),
   };
 }

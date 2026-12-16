@@ -205,6 +205,10 @@ export class ArticleClassification {
   private readonly pageSearchContext: PageSearchContext = {
     label:
       this.catalog === 'classes' ? 'articleClasses' : 'attributeDefinitions',
+    placeholder:
+      this.catalog === 'classes'
+        ? 'searchPlaceholderArticleClasses'
+        : undefined,
     url: 'memory',
     available: computed(() => !this.accessError()),
     query: computed(() => this.term()?.text ?? ''),
