@@ -55,7 +55,7 @@ async function signIn(
     }),
   );
   await page.goto(destination);
-  await openWorkspaceAccess(page);
+  await openWorkspaceAccess(page, { returning: true });
   await page.getByLabel('Demo token').fill('synthetic-attribute-authoring');
   await page
     .getByRole('button', { name: 'Use for this session' })

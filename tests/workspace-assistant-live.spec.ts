@@ -37,7 +37,7 @@ from identity_fixture import TENANT, ORGANIZATION, OTHER_TENANT, token
 print(json.dumps({
     "writer": token(subject="synthetic-ui-pim-steward"),
     "reader": token(subject="synthetic-ui-pim-reader"),
-    "denied": token(subject="synthetic-planning-reader"),
+    "denied": token(subject="synthetic-planning-no-bom"),
     "tenant": TENANT,
     "organization": ORGANIZATION,
     "otherTenant": OTHER_TENANT,
