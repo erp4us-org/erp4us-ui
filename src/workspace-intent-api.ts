@@ -300,9 +300,7 @@ export async function requestWorkspaceGoal(
   // listener, or when Registry answers with JSON, the answer comes at once.
   onStep?: (step: unknown) => void,
 ): Promise<{ value: unknown } | { message: Message } | { status: number }> {
-  const deadline = AbortSignal.timeout(
-    mode === 'assistant' ? 30_000 : 10_000,
-  );
+  const deadline = AbortSignal.timeout(mode === 'assistant' ? 30_000 : 10_000);
   const signal = AbortSignal.any([abort, deadline]);
   const options = {
     cache: 'no-store',
