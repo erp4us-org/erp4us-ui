@@ -41,6 +41,7 @@ import { BusinessDocuments, documentFragment } from './business-documents';
 import { ArticleFacts } from './article-facts';
 import { ArticleHistory } from './article-history';
 import { PageTabs } from './page-tabs';
+import { ArticleVersions } from './article-versions';
 import { documentReadGrant } from './documents-api';
 import { Preferences } from './preferences';
 import { BrowserIdentity } from './browser-identity';
@@ -318,11 +319,12 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
     ArticleFacts,
     ArticleHistory,
     PageTabs,
+    ArticleVersions,
   ],
   template: `
     <erp-page-heading
       [title]="resultArticle()?.name ?? t()('details')"
-      [description]="resultArticle()?.sku"
+      [description]="headingSku()"
       [crumbs]="crumbs"
     >
       @if (resultArticle(); as record) {
@@ -478,6 +480,19 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
         }
         @if (
           canReadManagement() &&
+          section() === 'versions' &&
+          record.id.toLowerCase() === id().toLowerCase()
+        ) {
+          <div [id]="'article-' + 'versions'">
+            <erp-article-versions
+              [articleId]="record.id"
+              [sku]="record.sku"
+              (released)="acceptVersion($event)"
+            />
+          </div>
+        }
+        @if (
+          canReadManagement() &&
           section() === 'history' &&
           record.id.toLowerCase() === id().toLowerCase()
         ) {
@@ -617,6 +632,13 @@ export class ProductDetail {
       ? null
       : 'denied';
   });
+  // `NM-PLATE-12 · v1.1`: the article number with its current version.
+  protected readonly headingSku = computed(() => {
+    const record = this.resultArticle();
+    if (!record) return undefined;
+    const version = record.currentVersion?.label;
+    return version ? `${record.sku} · ${version}` : record.sku;
+  });
   protected readonly canReadManagement = computed(
     () => this.api.canSearchArticles() && !this.accessError(),
   );
@@ -664,6 +686,11 @@ export class ProductDetail {
         fragment: 'documents',
         label: t('articleFilesTab'),
         shown: this.canReadDocuments(),
+      },
+      {
+        fragment: 'versions',
+        label: t('articleVersionsTab'),
+        shown: this.canReadManagement(),
       },
       {
         fragment: 'history',
@@ -746,6 +773,13 @@ export class ProductDetail {
     this.renameRequiresRead.set(false);
     this.statusArea().nativeElement.focus();
     void this.fetch(this.id());
+  }
+
+  // A release changes only the current version, not the article revision.
+  protected acceptVersion(version: { id: string; label: string }) {
+    this.resultArticle.update(
+      (article) => article && { ...article, currentVersion: version },
+    );
   }
 
   protected acceptManagementReadback(article: Article) {

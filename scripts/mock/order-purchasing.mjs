@@ -70,7 +70,14 @@ export function orderPurchasingPermission(method, path) {
  * first line has a preferred supplier and price, the second has none. */
 // Procurement records who issued or cancelled, with the name from the token
 // (erp4us#699).
-export function createOrderPurchasingScenario(order, supplier, today, actor) {
+// `versionOf(sku)` is the article version a new line orders (erp4us#753).
+export function createOrderPurchasingScenario(
+  order,
+  supplier,
+  today,
+  actor,
+  versionOf = () => null,
+) {
   const by = (key) => ({
     ...(actor?.actor_id ? { [key]: actor.actor_id } : {}),
     ...(actor?.display_name ? { [`${key}_name`]: actor.display_name } : {}),
@@ -272,10 +279,48 @@ export function createOrderPurchasingScenario(order, supplier, today, actor) {
     })),
     receipts: receipts.get(entry.purchase_order_id) ?? [],
   });
-  const view = (entry) => ({
-    ...entry,
-    overdue: entry.state === 'issued' && entry.expected_date < today,
-  });
+  // A line keeps the version it ordered; lines without one get the current.
+  const stamp = () => {
+    for (const entry of purchaseOrders)
+      for (const entryLine of entry.lines)
+        if (entryLine.sku && !('article_version' in entryLine))
+          entryLine.article_version = versionOf(entryLine.sku);
+  };
+  const otherVersionLines = (sku, versionId) => {
+    const items = purchaseOrders
+      .filter((entry) =>
+        ['draft', 'issued', 'partly_received'].includes(entry.state),
+      )
+      .flatMap((entry) =>
+        entry.lines
+          .filter(
+            (entryLine) =>
+              entryLine.sku === sku &&
+              entryLine.article_version?.version_id !== versionId &&
+              Number(entryLine.received?.value ?? 0) <
+                Number(entryLine.quantity.value),
+          )
+          .map((entryLine) => ({
+            purchase_order_id: entry.purchase_order_id,
+            purchase_order_number: entry.purchase_order_number,
+            state: entry.state,
+            supplier: entry.supplier,
+            line_id: entryLine.line_id,
+            name: entryLine.name,
+            quantity: entryLine.quantity,
+            received: entryLine.received ?? ea(0),
+            article_version: entryLine.article_version ?? null,
+          })),
+      );
+    return { items, truncated: false };
+  };
+  const view = (entry) => {
+    stamp();
+    return {
+      ...entry,
+      overdue: entry.state === 'issued' && entry.expected_date < today,
+    };
+  };
   const find = (path) =>
     purchaseOrders.find((entry) =>
       path.startsWith(
@@ -386,7 +431,22 @@ export function createOrderPurchasingScenario(order, supplier, today, actor) {
     return entry;
   };
 
+  stamp();
   return (method, path, query, body) => {
+    stamp();
+    if (
+      method === 'GET' &&
+      path === `${root}/order-purchase-orders:other-version-lines`
+    )
+      return query.get('sku') && query.get('version_id')
+        ? {
+            status: 200,
+            json: otherVersionLines(query.get('sku'), query.get('version_id')),
+          }
+        : {
+            status: 400,
+            json: { type: 'about:blank', title: 'Bad Request', status: 400 },
+          };
     if (path.startsWith('/v1/inventory/purchase-orders/')) {
       const entry = purchaseOrders.find(
         (item) =>

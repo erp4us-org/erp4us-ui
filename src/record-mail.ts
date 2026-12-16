@@ -24,6 +24,7 @@ import {
 import type { Message } from './messages';
 import { openPdfBlob, readOwnerPdf } from './owner-pdf';
 import { readPartner } from './partner-api';
+import { versionAttachments } from './article-versions-api';
 import { Preferences } from './preferences';
 import { Feedback } from './ui';
 import { Values } from './values';
@@ -76,6 +77,16 @@ const subjectPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
         <p class="m-0">
           {{ t()('mailTo') }}: <bdi>{{ mail.to }}</bdi>
         </p>
+        @if (mail.files.length) {
+          <p class="m-0">
+            {{
+              t()('mailDrawingsAttached').replace(
+                '{count}',
+                mail.files.length.toString()
+              )
+            }}
+          </p>
+        }
         <label class="grid gap-1">
           {{ t()('mailSubject') }}
           <input
@@ -151,6 +162,10 @@ export class RecordMail {
   readonly pdfPath = input<string | null>(null);
   /** false: only the PDF, such as for a cancelled order. */
   readonly sendable = input(true);
+  /** Article versions the record orders; their drawings go with the PDF. */
+  readonly articleVersions = input<{ articleId: string; versionId: string }[]>(
+    [],
+  );
   protected readonly stateLabel = {
     received: 'mailReceived',
     sending: 'mailSending',
@@ -166,7 +181,10 @@ export class RecordMail {
       this.permissions().includes(mailGrants.send) &&
       this.api.canReadPartners(),
   );
-  protected readonly draft = signal<{ to: string } | null>(null);
+  protected readonly draft = signal<{
+    to: string;
+    files: { document_id: string; version: number }[];
+  } | null>(null);
   protected readonly subject = new FormControl('', { nonNullable: true });
   protected readonly text = new FormControl('', { nonNullable: true });
   protected readonly busy = signal(false);
@@ -241,6 +259,14 @@ export class RecordMail {
       this.notice.set({ key: 'mailPartnerUnavailable', tone: 'error' });
       return;
     }
+    // Documents mails at most five attachments: the PDF and four drawings.
+    const files = await versionAttachments(
+      this.articleVersions(),
+      this.api.requestHeaders(),
+      signal,
+      4,
+    );
+    if (signal.aborted) return;
     const { partner } = result;
     const to = partner.profile ? mailAddress(partner.profile.contact) : null;
     if (!to) {
@@ -256,7 +282,7 @@ export class RecordMail {
     this.subject.setValue(template.subject);
     this.text.setValue(template.text);
     this.notice.set(null);
-    this.draft.set({ to });
+    this.draft.set({ to, files });
   }
 
   protected async send() {
@@ -269,7 +295,7 @@ export class RecordMail {
       return;
     }
     const record = this.record();
-    const key = JSON.stringify([record, draft.to, subject, text]);
+    const key = JSON.stringify([record, draft, subject, text]);
     if (this.retry?.key !== key) this.retry = { key, id: crypto.randomUUID() };
     const signal = this.lifetime.signal;
     this.busy.set(true);
@@ -280,6 +306,7 @@ export class RecordMail {
       { to: draft.to, subject, text },
       this.api.requestHeaders(),
       signal,
+      draft.files,
     );
     if (signal.aborted) return;
     this.busy.set(false);

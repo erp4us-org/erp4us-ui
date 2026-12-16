@@ -11,6 +11,8 @@ export interface Registration {
 export interface Article extends Registration {
   id: string;
   revision: number;
+  /** The highest released version (erp4us#753); absent from older owners. */
+  currentVersion?: { id: string; label: string };
 }
 export type Result = { article: Article } | { error: Message };
 export const isArticleId = (id: string) =>
@@ -32,7 +34,24 @@ export function decodeArticle(value: unknown): Article | null {
     revision < 1
   )
     return null;
-  return { id, sku, name, revision };
+  const current = (value as { current_version?: unknown }).current_version;
+  const version =
+    current && typeof current === 'object'
+      ? (current as { id?: unknown; label?: unknown })
+      : null;
+  return version &&
+    typeof version.id === 'string' &&
+    isArticleId(version.id) &&
+    typeof version.label === 'string' &&
+    /^v\d{1,6}\.\d{1,6}$/.test(version.label)
+    ? {
+        id,
+        sku,
+        name,
+        revision,
+        currentVersion: { id: version.id, label: version.label },
+      }
+    : { id, sku, name, revision };
 }
 
 interface RenameArticle {

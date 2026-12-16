@@ -54,6 +54,7 @@ import { measuredDe, measuredEn } from './measured-definition-messages';
 import { salesOrderDe, salesOrderEn } from './sales-order-messages';
 import { releaseUpdateDe, releaseUpdateEn } from './release-update-messages';
 import { mailDe, mailEn } from './mail-messages';
+import { articleVersionDe, articleVersionEn } from './article-version-messages';
 import {
   orderPurchasingDe,
   orderPurchasingEn,
@@ -109,6 +110,7 @@ const en = {
   ...orderPurchasingEn,
   ...releaseUpdateEn,
   ...mailEn,
+  ...articleVersionEn,
   ...orderShippingEn,
   ...workspaceAssistantEn,
   ...logsV2En,
@@ -939,6 +941,7 @@ const en = {
   insightOrdered: 'On order',
   insightLastPrice: 'Last purchase price',
   insightWarehouses: 'Warehouses with stock',
+  insightOrder: 'issued purchase order',
   insightOrders: 'issued purchase orders',
   termBom: 'BOM (bill of materials)',
   termBomMeaning:
@@ -1555,6 +1558,7 @@ const de: typeof en = {
   ...orderPurchasingDe,
   ...releaseUpdateDe,
   ...mailDe,
+  ...articleVersionDe,
   ...orderShippingDe,
   ...workspaceAssistantDe,
   ...logsV2De,
@@ -2426,6 +2430,7 @@ const de: typeof en = {
   insightOrdered: 'Bestellt',
   insightLastPrice: 'Letzter Einkaufspreis',
   insightWarehouses: 'Lager mit Bestand',
+  insightOrder: 'erteilte Bestellung',
   insightOrders: 'erteilte Bestellungen',
   termBom: 'Stückliste (BOM)',
   termBomMeaning:

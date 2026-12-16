@@ -82,7 +82,10 @@ type ManagementFacts = {
               @if (figure.orders) {
                 <a [routerLink]="purchaseRoute" [queryParams]="scope()"
                   >{{ count(figure.pieces) }}{{ figure.more ? '+' : '' }} EA ·
-                  {{ figure.orders }} {{ t()('insightOrders') }}</a
+                  {{ figure.orders }}
+                  {{
+                    t()(figure.orders === 1 ? 'insightOrder' : 'insightOrders')
+                  }}</a
                 >
               } @else {
                 <span class="muted">0</span>

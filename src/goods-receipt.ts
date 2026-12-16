@@ -212,7 +212,9 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
                       <span
                         class="block font-mono text-xs text-muted-foreground"
                         ><bdi>{{ line.sku }}</bdi>
-                        @if (line.revision) {
+                        @if (line.version) {
+                          · <bdi>{{ line.version }}</bdi>
+                        } @else if (line.revision) {
                           · <bdi>{{ line.revision }}</bdi>
                         }
                       </span>
@@ -387,8 +389,17 @@ export class GoodsReceipt {
     if (!saved) return [];
     const receipt = this.selected();
     const names = this.names();
+    // The ordered article version (erp4us#753) comes from the purchase order.
+    const versions = new Map(
+      saved.order.lines.flatMap((line) =>
+        line.lineId && line.version
+          ? [[line.lineId, line.version.label] as const]
+          : [],
+      ),
+    );
     return saved.receipts.lines.map((line) => ({
       ...line,
+      version: versions.get(line.lineId) ?? null,
       name: names.get(line.lineId) ?? line.sku,
       now:
         receipt?.lines.find((entry) => entry.lineId === line.lineId)

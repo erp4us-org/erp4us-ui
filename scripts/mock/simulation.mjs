@@ -93,6 +93,11 @@ import {
   stockRunPermission,
   stockRunPermissions,
 } from './stock-runs.mjs';
+import {
+  articleVersionPath,
+  articleVersionWrite,
+  createArticleVersionScenario,
+} from './article-versions.mjs';
 
 const issuer = '/__mock/identity';
 const clientId = 'erp4us-workspace';
@@ -108,6 +113,8 @@ const modes = [
   'kanban',
   'stock-runs',
   'order-purchasing',
+  // Article versions (erp4us#753): a draft end plate ready for release.
+  'article-versions',
   'host-agent-missing',
   // A fresh erpctl install: one unnamed company, a newer release, no service updates.
   'fresh-install',
@@ -248,7 +255,9 @@ function controls(response, mode) {
             ? '<p><a href="/manufacturing/stock-runs">Open stockable production runs</a></p>'
             : mode === 'order-purchasing'
               ? `<p><a href="/sales/orders/${multiLineOrder.id}?tenant=${tenant}&amp;organization=${organization}">Open SO-00000002 and order the missing parts</a></p>`
-              : ''
+              : mode === 'article-versions'
+                ? `<p><a href="/products/${articles[0].id}?tenant=${tenant}&amp;organization=${organization}#versions">Open the end plate versions</a></p>`
+                : ''
     }</html>`);
 }
 
@@ -270,6 +279,32 @@ function unnamedCompany() {
 
 function initialScenario(mode) {
   const rehearsal = mode === 'stock-runs';
+  const documents = newDocumentsScenario(
+    `${tenant}/${organization}`,
+    session.actor_id,
+    Object.fromEntries(articles.map((article) => [article.sku, article.id])),
+    {
+      id: purchaseOrder.order.purchase_order_id,
+      number: purchaseOrder.purchase_order_number,
+      supplierId: purchaseOrder.order.supplier.id,
+      supplierCode: purchaseOrder.order.supplier.code,
+    },
+    session.display_name,
+  );
+  const articleVersions = createArticleVersionScenario(
+    articles,
+    (articleId) => {
+      for (const item of documents.documents.values())
+        if (
+          item.category === 'drawing' &&
+          item.references.some((ref) => ref.id === articleId)
+        )
+          return { id: item.id, version: item.versions.length };
+      return null;
+    },
+    session,
+    mode === 'article-versions',
+  );
   return {
     mode,
     catalog: structuredClone(
@@ -280,15 +315,21 @@ function initialScenario(mode) {
       ? withPermissions(stockRunPermissions)
       : mode === 'order-purchasing'
         ? withPermissions(orderPurchasingPermissions)
-        : mode === 'fresh-install'
-          ? unnamedCompany()
-          : session,
+        : mode === 'article-versions'
+          ? withPermissions([articleVersionWrite])
+          : mode === 'fresh-install'
+            ? unnamedCompany()
+            : session,
     mail: createMailScenario(new Date().toISOString().slice(0, 10)),
     orderPurchasing: createOrderPurchasingScenario(
       multiLineOrder,
       supplier,
       new Date().toISOString().slice(0, 10),
       session,
+      (sku) => {
+        const found = articles.find((article) => article.sku === sku);
+        return found ? articleVersions.ordered(found.id) : null;
+      },
     ),
     stockRuns: rehearsal ? createStockRunScenario(session.actor_id) : null,
     companyProfile: createCompanyProfileScenario(session.actor_id, mode),
@@ -296,18 +337,8 @@ function initialScenario(mode) {
     stockCorrections: null,
     notificationState: 'unread',
     modelPolicy: initialModelPolicy(mode),
-    documents: newDocumentsScenario(
-      `${tenant}/${organization}`,
-      session.actor_id,
-      Object.fromEntries(articles.map((article) => [article.sku, article.id])),
-      {
-        id: purchaseOrder.order.purchase_order_id,
-        number: purchaseOrder.purchase_order_number,
-        supplierId: purchaseOrder.order.supplier.id,
-        supplierCode: purchaseOrder.order.supplier.code,
-      },
-      session.display_name,
-    ),
+    documents,
+    articleVersions,
     partners: partnerRecords(),
     partialFulfillment: createPartialScenario(session.actor_id),
     kanban: createKanbanScenario(session.actor_id),
@@ -860,11 +891,33 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             })
           : missing();
       });
+    const versionMatch = articleVersionPath.exec(path);
+    if (versionMatch)
+      return scoped(
+        get ? [articleRead] : [articleRead, articleVersionWrite],
+        async () => {
+          const body = get ? undefined : await json(request);
+          const result = activeScenario.articleVersions.handle(
+            method,
+            versionMatch,
+            body,
+            activeMode === 'conflict',
+          );
+          return send(response, result.status, result.json);
+        },
+      );
     const article = articlePath.exec(path);
     if (get && article && !article[2])
       return scoped([articleRead], () => {
         const found = records.find(({ id }) => id === article[1]);
-        return found ? reply(found) : missing();
+        return found
+          ? reply({
+              ...found,
+              current_version: activeScenario.articleVersions.currentVersion(
+                found.id,
+              ),
+            })
+          : missing();
       });
     if (method === 'POST' && article?.[2] === '/set-commercial')
       return scoped(['master-data.article-commercial.write'], async () => {

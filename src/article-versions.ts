@@ -1,0 +1,729 @@
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { ArticleApi } from './article-api';
+import {
+  draftVersion,
+  purchaseLinesRead,
+  readOtherVersionLines,
+  readVersions,
+  releaseVersion,
+  setVersionFiles,
+  versionWrite,
+  type ArticleVersion,
+  type OtherVersionLine,
+  type VersionFile,
+} from './article-versions-api';
+import { documentReadGrant, listDocuments } from './documents-api';
+import type { Message } from './messages';
+import { goodsReceiptRoute } from './goods-receipt-route';
+import { Preferences } from './preferences';
+import { recordScopeQuery } from './record-links';
+import { TableScroll } from './table-scroll';
+import { Feedback, StatusLabel } from './ui';
+import { Values } from './values';
+
+interface Drawing {
+  id: string;
+  title: string;
+  version: number;
+}
+
+/** `v1.1` → the label a release gives with each answer. */
+function nextLabels(current: string | null) {
+  const match = /^v(\d+)\.(\d+)$/.exec(current ?? '');
+  if (!match) return { yes: 'v1.0', no: 'v1.0' };
+  const line = Number(match[1]);
+  const order = Number(match[2]);
+  return { yes: `v${line}.${order + 1}`, no: `v${line + 1}.0` };
+}
+
+// The versions of one article (erp4us#753): the list with state, reason,
+// release and drawing, a draft for the next version and its release with the
+// one question. After a release, the open purchase orders still on an older
+// version are listed here so the buyer can tell the suppliers.
+@Component({
+  selector: 'erp-article-versions',
+  imports: [
+    Feedback,
+    HlmButtonImports,
+    HlmInputImports,
+    ReactiveFormsModule,
+    RouterLink,
+    StatusLabel,
+    TableScroll,
+  ],
+  template: `
+    <section class="card" aria-labelledby="article-versions-title">
+      <h2 id="article-versions-title">{{ t()('articleVersionsTab') }}</h2>
+      <p class="muted">{{ t()('articleVersionsHelp') }}</p>
+      @switch (state()) {
+        @case ('loading') {
+          <erp-feedback [message]="t()('busy')" />
+        }
+        @case ('denied') {
+          <erp-feedback [message]="t()('articleVersionsDenied')" />
+        }
+        @case ('unavailable') {
+          <erp-feedback
+            tone="error"
+            [message]="t()('articleVersionsUnavailable')"
+          />
+          <div>
+            <button hlmBtn variant="outline" type="button" (click)="reload()">
+              {{ t()('retryArticle') }}
+            </button>
+          </div>
+        }
+      }
+      @if (versions().length) {
+        <erp-table-scroll labelledBy="article-versions-title">
+          <table class="workspace-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ t()('articleVersionColumn') }}</th>
+                <th scope="col">{{ t()('articleVersionStateColumn') }}</th>
+                <th scope="col">{{ t()('articleVersionReasonColumn') }}</th>
+                <th scope="col">{{ t()('articleVersionReleasedColumn') }}</th>
+                <th scope="col">{{ t()('articleVersionDrawingColumn') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (version of versions(); track version.id) {
+                <tr [attr.data-version]="version.label ?? 'draft'">
+                  <th scope="row" class="font-mono">
+                    {{ version.label ?? t()('articleVersionDraft') }}
+                  </th>
+                  <td>
+                    <erp-status-label
+                      [tone]="
+                        version.id === currentId()
+                          ? 'success'
+                          : version.state === 'draft'
+                            ? 'warning'
+                            : 'neutral'
+                      "
+                      >{{
+                        version.id === currentId()
+                          ? t()('articleVersionCurrent')
+                          : t()(
+                              version.state === 'draft'
+                                ? 'articleVersionStateDraft'
+                                : 'articleVersionStateReleased'
+                            )
+                      }}</erp-status-label
+                    >
+                  </td>
+                  <td [class.muted]="!version.reason">
+                    {{
+                      version.reason ??
+                        (version.label === 'v1.0'
+                          ? t()('articleVersionFirst')
+                          : '—')
+                    }}
+                  </td>
+                  <td>
+                    @if (version.releasedAt; as at) {
+                      <time [attr.datetime]="at">{{
+                        format().instant(at)
+                      }}</time>
+                      @if (version.releasedByName; as name) {
+                        · <bdi>{{ name }}</bdi>
+                      }
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td>
+                    @for (file of version.files; track file.documentId) {
+                      <a
+                        [routerLink]="[]"
+                        queryParamsHandling="preserve"
+                        [fragment]="'document-' + file.documentId"
+                        >{{ drawingTitle(file) }}</a
+                      >
+                    } @empty {
+                      @if (canWrite() && drawings().length) {
+                        @if (linking() === version.id) {
+                          <span class="flex flex-wrap items-center gap-2">
+                            <select
+                              [formControl]="linkDrawing"
+                              [attr.aria-label]="
+                                t()('articleVersionDrawingLabel')
+                              "
+                            >
+                              @for (drawing of drawings(); track drawing.id) {
+                                <option [value]="drawing.id">
+                                  {{ drawing.title }}
+                                </option>
+                              }
+                            </select>
+                            <button
+                              hlmBtn
+                              size="sm"
+                              type="button"
+                              [disabled]="busy()"
+                              (click)="saveLink(version)"
+                            >
+                              {{ t()('articleVersionSaveDrawing') }}
+                            </button>
+                          </span>
+                        } @else {
+                          <button
+                            hlmBtn
+                            variant="ghost"
+                            size="sm"
+                            type="button"
+                            (click)="startLink(version)"
+                          >
+                            {{ t()('articleVersionLinkDrawing') }}
+                          </button>
+                        }
+                      } @else {
+                        <span class="muted">{{
+                          t()('articleVersionNoDrawing')
+                        }}</span>
+                      }
+                    }
+                    @if (version.state === 'draft' && canWrite()) {
+                      <div class="mt-1">
+                        <button
+                          hlmBtn
+                          size="sm"
+                          type="button"
+                          [disabled]="busy()"
+                          (click)="openRelease(version)"
+                        >
+                          {{ t()('articleVersionRelease') }}
+                        </button>
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </erp-table-scroll>
+      }
+      <erp-feedback
+        [tone]="notice()?.tone ?? 'neutral'"
+        [message]="message()"
+      />
+
+      @if (affected(); as list) {
+        <section
+          class="affected"
+          aria-labelledby="article-versions-affected"
+          tabindex="-1"
+          #affectedSection
+        >
+          <h3 id="article-versions-affected">
+            {{ t()('articleVersionAffected') }}
+          </h3>
+          @switch (list.kind) {
+            @case ('loading') {
+              <erp-feedback [message]="t()('busy')" />
+            }
+            @case ('unavailable') {
+              <erp-feedback
+                tone="error"
+                [message]="t()('articleVersionAffectedUnavailable')"
+              />
+            }
+            @case ('ok') {
+              @if (list.items.length) {
+                <p class="m-0">
+                  {{
+                    t()('articleVersionAffectedHelp').replace(
+                      '{label}',
+                      list.label
+                    )
+                  }}
+                </p>
+                <ul class="m-0 ps-4">
+                  @for (line of list.items; track $index) {
+                    <li>
+                      <a
+                        [routerLink]="[goodsReceiptRoute, line.purchaseOrderId]"
+                        [queryParams]="scopeQuery()"
+                        >{{
+                          line.number ?? t()('articleVersionPurchaseDraft')
+                        }}</a
+                      >
+                      · <bdi>{{ line.supplier }}</bdi> ·
+                      <span class="font-mono">{{
+                        line.label ?? t()('articleVersionBeforeVersions')
+                      }}</span>
+                      ·
+                      {{
+                        t()('articleVersionAffectedReceived')
+                          .replace('{received}', line.received)
+                          .replace('{quantity}', line.quantity)
+                      }}
+                    </li>
+                  }
+                </ul>
+                @if (list.truncated) {
+                  <p class="m-0 muted">
+                    {{ t()('articleVersionAffectedTruncated') }}
+                  </p>
+                }
+              } @else {
+                <p class="m-0">{{ t()('articleVersionAffectedNone') }}</p>
+              }
+            }
+          }
+        </section>
+      }
+
+      @if (canWrite() && state() === 'ready' && !draft()) {
+        @if (composing()) {
+          <form
+            class="grid max-w-2xl gap-2"
+            (submit)="$event.preventDefault(); saveDraft()"
+          >
+            <h3 class="m-0">{{ t()('articleVersionNew') }}</h3>
+            <label class="grid gap-1">
+              {{ t()('articleVersionReasonLabel') }}
+              <textarea
+                hlmInput
+                class="min-h-20 font-normal"
+                [formControl]="reason"
+                maxlength="500"
+                aria-describedby="article-version-reason-hint"
+              ></textarea>
+            </label>
+            <p id="article-version-reason-hint" class="m-0 muted">
+              {{ t()('articleVersionReasonHint') }}
+            </p>
+            <label class="grid gap-1">
+              {{ t()('articleVersionDrawingLabel') }}
+              <select [formControl]="drawing">
+                <option value="">
+                  {{ t()('articleVersionNoDrawingOption') }}
+                </option>
+                @for (item of drawings(); track item.id) {
+                  <option [value]="item.id">{{ item.title }}</option>
+                }
+              </select>
+            </label>
+            @if (!drawings().length) {
+              <p class="m-0 muted">{{ t()('articleVersionNoDrawings') }}</p>
+            }
+            <div class="flex flex-wrap gap-2">
+              <button hlmBtn type="submit" [disabled]="busy()">
+                {{ t()('articleVersionSaveDraft') }}
+              </button>
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                [disabled]="busy()"
+                (click)="composing.set(false)"
+              >
+                {{ t()('articleVersionCancel') }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          <div>
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              (click)="startDraft()"
+            >
+              {{ t()('articleVersionNew') }}
+            </button>
+          </div>
+        }
+      }
+    </section>
+
+    <dialog
+      #releaseDialog
+      class="m-auto w-[min(36rem,calc(100vw-2rem))] flex-col gap-3 rounded-lg border bg-card p-4 text-card-foreground shadow-lg backdrop:bg-black/35 open:flex"
+      aria-labelledby="article-version-release-title"
+      (close)="releasing.set(null)"
+    >
+      @if (releasing(); as version) {
+        <form
+          class="grid gap-3"
+          (submit)="$event.preventDefault(); release(version)"
+        >
+          <h2 id="article-version-release-title" class="m-0 text-lg">
+            {{ t()('articleVersionReleaseTitle').replace('{sku}', sku()) }}
+          </h2>
+          @if (version.reason; as why) {
+            <p class="m-0 muted">{{ why }}</p>
+          }
+          <fieldset class="grid gap-2">
+            <legend class="font-medium">
+              {{ t()('articleVersionQuestion') }}
+            </legend>
+            <label class="flex items-start gap-2">
+              <input
+                type="radio"
+                name="replaces"
+                value="yes"
+                [formControl]="answer"
+              />
+              <span>
+                {{ t()('articleVersionYes') }}
+                <span class="block muted">{{
+                  t()('articleVersionYesResult').replace('{label}', next().yes)
+                }}</span>
+              </span>
+            </label>
+            <label class="flex items-start gap-2">
+              <input
+                type="radio"
+                name="replaces"
+                value="no"
+                [formControl]="answer"
+              />
+              <span>
+                {{ t()('articleVersionNo') }}
+                <span class="block muted">{{
+                  t()('articleVersionNoResult').replace('{label}', next().no)
+                }}</span>
+              </span>
+            </label>
+          </fieldset>
+          <div class="flex flex-wrap gap-2">
+            <button hlmBtn type="submit" [disabled]="busy() || !answer.value">
+              {{ t()('articleVersionReleaseConfirm') }}
+            </button>
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              (click)="releaseDialog.close()"
+            >
+              {{ t()('articleVersionCancel') }}
+            </button>
+          </div>
+        </form>
+      }
+    </dialog>
+  `,
+  styles: `
+    .card,
+    .affected {
+      display: grid;
+      gap: var(--space-3);
+    }
+    h2,
+    h3 {
+      margin: 0;
+    }
+    .muted {
+      color: var(--muted);
+    }
+    /* On a phone the table scrolls sideways instead of breaking words. */
+    table {
+      min-inline-size: 44rem;
+    }
+    td,
+    th {
+      vertical-align: top;
+    }
+    fieldset {
+      border: 0;
+      margin: 0;
+      padding: 0;
+    }
+    fieldset input {
+      inline-size: auto;
+      flex: none;
+      margin-block-start: 0.2rem;
+    }
+  `,
+})
+export class ArticleVersions {
+  readonly articleId = input.required<string>();
+  readonly sku = input.required<string>();
+  /** A release made this the article's current version. */
+  readonly released = output<{ id: string; label: string }>();
+  private readonly api = inject(ArticleApi);
+  protected readonly t = inject(Preferences).t;
+  protected readonly format = inject(Values).format;
+  protected readonly goodsReceiptRoute = goodsReceiptRoute;
+  protected readonly state = signal<
+    'loading' | 'ready' | 'denied' | 'unavailable'
+  >('loading');
+  protected readonly versions = signal<ArticleVersion[]>([]);
+  protected readonly currentId = signal<string | null>(null);
+  protected readonly drawings = signal<Drawing[]>([]);
+  protected readonly busy = signal(false);
+  protected readonly composing = signal(false);
+  protected readonly linking = signal<string | null>(null);
+  protected readonly releasing = signal<ArticleVersion | null>(null);
+  protected readonly notice = signal<{
+    key: Message;
+    tone: 'neutral' | 'success' | 'error';
+    label?: string;
+  } | null>(null);
+  protected readonly affected = signal<
+    | { kind: 'loading' | 'unavailable' }
+    | {
+        kind: 'ok';
+        label: string;
+        items: OtherVersionLine[];
+        truncated: boolean;
+      }
+    | null
+  >(null);
+  protected readonly reason = new FormControl('', { nonNullable: true });
+  protected readonly drawing = new FormControl('', { nonNullable: true });
+  protected readonly linkDrawing = new FormControl('', { nonNullable: true });
+  protected readonly answer = new FormControl<'yes' | 'no' | null>(null);
+  private readonly dialog =
+    viewChild.required<ElementRef<HTMLDialogElement>>('releaseDialog');
+  private readonly affectedSection =
+    viewChild<ElementRef<HTMLElement>>('affectedSection');
+  private readonly permissions = computed(
+    () => this.api.grant()?.permissions ?? [],
+  );
+  protected readonly canWrite = computed(() =>
+    this.permissions().includes(versionWrite),
+  );
+  protected readonly draft = computed(() =>
+    this.versions().find((version) => version.state === 'draft'),
+  );
+  protected readonly next = computed(() =>
+    nextLabels(
+      this.versions().find((version) => version.id === this.currentId())
+        ?.label ?? null,
+    ),
+  );
+  protected readonly scopeQuery = computed(() =>
+    recordScopeQuery(this.api.grant()),
+  );
+  protected readonly message = computed(() => {
+    const notice = this.notice();
+    return notice
+      ? this.t()(notice.key).replaceAll('{label}', notice.label ?? '')
+      : '';
+  });
+  private lifetime = new AbortController();
+
+  constructor() {
+    effect((onCleanup) => {
+      this.articleId();
+      this.api.scopedContext();
+      untracked(() => {
+        this.lifetime = new AbortController();
+        this.notice.set(null);
+        this.affected.set(null);
+        void this.load();
+        void this.loadDrawings();
+      });
+      onCleanup(() => this.lifetime.abort());
+    });
+  }
+
+  protected drawingTitle(file: VersionFile) {
+    const title =
+      this.drawings().find((drawing) => drawing.id === file.documentId)
+        ?.title ?? this.t()('articleVersionDrawingColumn');
+    return `${title}, ${this.t()('articleVersionDocumentVersion').replace(
+      '{version}',
+      String(file.documentVersion),
+    )}`;
+  }
+
+  protected reload() {
+    void this.load();
+  }
+
+  private async load() {
+    const signal = this.lifetime.signal;
+    this.state.set('loading');
+    const result = await readVersions(
+      this.articleId(),
+      this.api.requestHeaders(),
+      signal,
+    );
+    if (signal.aborted) return;
+    if (result.kind === 'ok') {
+      this.versions.set(result.value.items);
+      this.currentId.set(result.value.currentId);
+      this.state.set('ready');
+    } else this.state.set(result.kind === 'denied' ? 'denied' : 'unavailable');
+  }
+
+  // The article's files of kind Drawing, each at its current version.
+  private async loadDrawings() {
+    const signal = this.lifetime.signal;
+    if (!this.permissions().includes(documentReadGrant)) return;
+    const result = await listDocuments(
+      {
+        subject: { kind: 'article', id: this.articleId() },
+        category: 'drawing',
+      },
+      this.api.requestHeaders(),
+      signal,
+    );
+    if (signal.aborted || !result.ok) return;
+    this.drawings.set(
+      result.value.items.map((item) => ({
+        id: item.document_id,
+        title: item.title,
+        version: item.current.version,
+      })),
+    );
+  }
+
+  private files(documentId: string): VersionFile[] {
+    const drawing = this.drawings().find((item) => item.id === documentId);
+    return drawing
+      ? [{ documentId: drawing.id, documentVersion: drawing.version }]
+      : [];
+  }
+
+  private fail(kind: string) {
+    this.notice.set({
+      key:
+        kind === 'denied'
+          ? 'articleVersionWriteDenied'
+          : kind === 'conflict'
+            ? 'articleVersionConflict'
+            : kind === 'invalid'
+              ? 'articleVersionInvalid'
+              : 'articleVersionWriteFailed',
+      tone: 'error',
+    });
+    if (kind === 'conflict') void this.load();
+  }
+
+  protected startDraft() {
+    this.reason.reset();
+    this.drawing.setValue(this.drawings()[0]?.id ?? '');
+    this.notice.set(null);
+    this.composing.set(true);
+  }
+
+  protected async saveDraft() {
+    const reason = this.reason.value.trim();
+    if (!reason || reason.length > 500) {
+      this.notice.set({ key: 'articleVersionInvalid', tone: 'error' });
+      return;
+    }
+    const signal = this.lifetime.signal;
+    this.busy.set(true);
+    const result = await draftVersion(
+      this.articleId(),
+      { reason, files: this.files(this.drawing.value) },
+      this.api.requestHeaders(),
+      signal,
+    );
+    if (signal.aborted) return;
+    this.busy.set(false);
+    if (result.kind !== 'ok') {
+      if (result.kind === 'conflict') {
+        this.notice.set({ key: 'articleVersionDraftExists', tone: 'error' });
+        void this.load();
+      } else this.fail(result.kind);
+      return;
+    }
+    this.composing.set(false);
+    this.versions.update((list) => [result.value, ...list]);
+    this.notice.set({ key: 'articleVersionDraftSaved', tone: 'success' });
+  }
+
+  protected startLink(version: ArticleVersion) {
+    this.linkDrawing.setValue(this.drawings()[0]?.id ?? '');
+    this.linking.set(version.id);
+  }
+
+  protected async saveLink(version: ArticleVersion) {
+    const files = this.files(this.linkDrawing.value);
+    if (!files.length) return;
+    const signal = this.lifetime.signal;
+    this.busy.set(true);
+    const result = await setVersionFiles(
+      this.articleId(),
+      version,
+      files,
+      this.api.requestHeaders(),
+      signal,
+    );
+    if (signal.aborted) return;
+    this.busy.set(false);
+    this.linking.set(null);
+    if (result.kind !== 'ok') return this.fail(result.kind);
+    this.versions.update((list) =>
+      list.map((item) => (item.id === result.value.id ? result.value : item)),
+    );
+  }
+
+  protected openRelease(version: ArticleVersion) {
+    this.answer.reset();
+    this.notice.set(null);
+    this.releasing.set(version);
+    const dialog = this.dialog().nativeElement;
+    if (!dialog.open) dialog.showModal();
+  }
+
+  protected async release(version: ArticleVersion) {
+    const answer = this.answer.value;
+    if (!answer) return;
+    const signal = this.lifetime.signal;
+    this.busy.set(true);
+    const result = await releaseVersion(
+      this.articleId(),
+      version,
+      answer === 'yes',
+      this.api.requestHeaders(),
+      signal,
+    );
+    if (signal.aborted) return;
+    this.busy.set(false);
+    this.dialog().nativeElement.close();
+    if (result.kind !== 'ok') return this.fail(result.kind);
+    const released = result.value;
+    const label = released.label ?? '';
+    this.notice.set({
+      key: 'articleVersionReleasedAs',
+      tone: 'success',
+      label,
+    });
+    if (label) this.released.emit({ id: released.id, label });
+    await this.load();
+    if (signal.aborted) return;
+    void this.loadAffected(released.id, label);
+  }
+
+  private async loadAffected(versionId: string, label: string) {
+    if (!this.permissions().includes(purchaseLinesRead)) return;
+    const signal = this.lifetime.signal;
+    this.affected.set({ kind: 'loading' });
+    const result = await readOtherVersionLines(
+      this.sku(),
+      versionId,
+      this.api.requestHeaders(),
+      signal,
+    );
+    if (signal.aborted) return;
+    this.affected.set(
+      result.kind === 'ok'
+        ? { kind: 'ok', label, ...result.value }
+        : { kind: 'unavailable' },
+    );
+    queueMicrotask(() => this.affectedSection()?.nativeElement.focus());
+  }
+}

@@ -36,6 +36,7 @@ import {
   type PurchasingRead,
   type PurchasingWrite,
   type UnresolvedReason,
+  orderedVersions,
 } from './order-purchasing-api';
 import { goodsReceiptGrants, goodsReceiptRoute } from './goods-receipt-route';
 import { Preferences } from './preferences';
@@ -185,7 +186,9 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                   @for (line of order.lines; track $index) {
                     <li>
                       {{ format().quantity(line.quantity, 'EA') }} ×
-                      {{ line.sku }} · {{ line.name }}
+                      {{ line.sku
+                      }}{{ line.version ? ' · ' + line.version.label : '' }} ·
+                      {{ line.name }}
                       @if (line.supplierArticleNumber; as number) {
                         ({{ t()('orderPurchasingSupplierNumber') }}
                         <bdi>{{ number }}</bdi>)
@@ -295,7 +298,8 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                   @for (line of order.lines; track $index) {
                     @if (line.received !== null && line.sku) {
                       <li>
-                        {{ line.sku }}:
+                        {{ line.sku
+                        }}{{ line.version ? ' · ' + line.version.label : '' }}:
                         {{
                           t()('orderPurchasingReceivedOf')
                             .replace('{received}', line.received)
@@ -324,6 +328,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                   [partnerId]="order.supplier.id"
                   [pdfPath]="pdfPath(order)"
                   [sendable]="order.state !== 'cancelled'"
+                  [articleVersions]="orderedVersions(order.lines)"
                   audience="supplier"
                 />
               }
@@ -620,6 +625,7 @@ export class OrderPurchasing {
   protected readonly t = this.preferences.t;
   readonly orderId = input.required<string>();
   protected readonly format = inject(Values).format;
+  protected readonly orderedVersions = orderedVersions;
   protected readonly partKey = (part: AvailabilityPart) =>
     `${part.sku}/${part.revision ?? ''}`;
   protected readonly partColumns = computed(
