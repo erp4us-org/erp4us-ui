@@ -525,18 +525,21 @@ export class StockCorrectionPage {
     return [
       {
         id: 'count',
+        phase: t('stockPhaseCount'),
         label: t('stockStepCount'),
         icon: LucideClipboardPen,
         state: checked ? 'done' : 'open',
       },
       {
         id: 'check',
+        phase: t('stockPhaseCount'),
         label: t('stockStepCheck'),
         icon: LucideListChecks,
         state: checked ? 'done' : 'open',
       },
       {
         id: 'book',
+        phase: t('stockPhaseBook'),
         label: t('stockStepBook'),
         icon: LucidePackageCheck,
         state: booked ? 'done' : 'open',

@@ -82,11 +82,11 @@ export function visibleModules(
     }));
 }
 
-/** The module of the current page, for the first breadcrumb. The shell sets
- * it; it is absent on the module's own start page. */
+/** The route part of the breadcrumb bar: the current page's module, then its
+ * nav entries down to the active one. The shell sets it on navigation. */
 @Injectable({ providedIn: 'root' })
 export class CurrentModule {
-  readonly crumb = signal<
-    { readonly label: Message; readonly route: string } | undefined
-  >(undefined);
+  readonly trail = signal<
+    readonly { readonly label: Message; readonly route: string }[]
+  >([]);
 }

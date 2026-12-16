@@ -11,22 +11,22 @@ test('UI inventory: local access, classic navigation and preferences', async ({
   await capture(page, 'local-demo-access');
 
   await page.goto('/products');
-  const moduleNav = page.getByRole('navigation', { name: 'Master data' });
-  const toggle = page.getByRole('button', { name: 'Module navigation' });
-  const catalog = moduleNav.getByRole('button', { name: 'Catalog' });
+  // One sidebar: the active module lists its sub-areas below it; phones
+  // open the same tree from the Menu button.
+  const sidebar = page.getByRole('navigation', { name: 'Modules' });
+  const menu = sidebar.getByRole('button', { name: 'Menu', exact: true });
+  const articles = sidebar.getByRole('link', { name: 'Articles' });
   if (test.info().project.name.startsWith('mobile')) {
-    await expect(moduleNav).toBeHidden();
-    await toggle.press('Enter');
-    await expect(catalog).toBeFocused();
-  } else {
-    await catalog.focus();
+    await expect(articles).toBeHidden();
+    await menu.press('Enter');
   }
-  await expect(moduleNav.getByRole('link', { name: 'Products' })).toBeVisible();
+  await articles.focus();
+  await expect(articles).toBeVisible();
   await capture(page, 'master-data-navigation');
 
   if (test.info().project.name === 'mobile-dark') {
-    await catalog.press('Escape');
-    await expect(toggle).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
     const preferences = personalSettings(page);
     await preferences.click();
     await page.getByLabel('Language', { exact: true }).selectOption('de');

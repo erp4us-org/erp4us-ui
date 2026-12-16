@@ -283,9 +283,11 @@ test('Purchase directory distinguishes old owner, denied, empty and stale contex
   ).toBeVisible();
   expect(scopes).toEqual([organization, organization, organization]);
 
+  // The module comes first; its own list entry follows below it.
   await page
     .getByRole('navigation', { name: 'Modules' })
     .getByRole('link', { name: 'Purchase orders' })
+    .first()
     .click();
   await expect(
     page.getByText('No issued orders match these filters in this scope.'),

@@ -1,20 +1,17 @@
 import { expect, type Page } from '@playwright/test';
 
+/** An Administration area in the sidebar, below its module. */
 export function administrationArea(page: Page, name: string) {
   return page
-    .getByRole('navigation', { name: /^Administration$/ })
+    .getByRole('navigation', { name: /^Module(s)?$/ })
     .getByRole('link', { name, exact: true });
 }
 
 export async function openAdministrationArea(page: Page, name: string) {
   const link = administrationArea(page, name);
-  const narrow = page.getByRole('combobox', { name: 'Module navigation' });
-  if (await narrow.isVisible()) {
-    // Narrow screens offer the module pages as a select.
-    await narrow.selectOption({ label: name });
-    await expect(narrow).toHaveValue(/\/administration|\/workspace/);
-    return;
-  }
+  // Phones open the same sidebar tree from the Menu button.
+  const menu = page.getByRole('button', { name: /^Men(u|ü)$/ });
+  if ((await menu.isVisible()) && !(await link.isVisible())) await menu.click();
   await link.click();
   await expect(link).toHaveAttribute('aria-current', 'page');
 }

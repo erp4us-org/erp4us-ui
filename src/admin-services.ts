@@ -870,11 +870,33 @@ export class AdminServiceDetail {
       outcome !== null && outcome !== 'updated' && outcome !== 'restarted';
     const state = (index: number) =>
       index < at ? 'done' : failed && index === at ? 'blocked' : 'open';
+    const prepare = t('svcPhasePrepare');
+    const update = t('svcPhaseUpdate');
     return [
-      { id: 'check', label: t('svcStepCheck'), icon: LucideSearchCheck },
-      { id: 'confirm', label: t('svcStepConfirm'), icon: LucideShieldCheck },
-      { id: 'update', label: t('svcStepUpdate'), icon: LucideRefreshCw },
-      { id: 'healthy', label: t('svcStepHealthy'), icon: LucideHeartPulse },
+      {
+        id: 'check',
+        phase: prepare,
+        label: t('svcStepCheck'),
+        icon: LucideSearchCheck,
+      },
+      {
+        id: 'confirm',
+        phase: prepare,
+        label: t('svcStepConfirm'),
+        icon: LucideShieldCheck,
+      },
+      {
+        id: 'update',
+        phase: update,
+        label: t('svcStepUpdate'),
+        icon: LucideRefreshCw,
+      },
+      {
+        id: 'healthy',
+        phase: update,
+        label: t('svcStepHealthy'),
+        icon: LucideHeartPulse,
+      },
     ].map((task, index) => ({
       ...task,
       state:

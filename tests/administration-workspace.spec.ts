@@ -100,7 +100,7 @@ test('administration lists its areas in the module navigation and shows the syst
     await page.goBack();
     await expect(page).toHaveURL(/\/administration\/system#messaging$/);
     await expect(
-      page.getByRole('navigation', { name: 'Administration', exact: true }),
+      page.getByRole('navigation', { name: 'Modules' }),
     ).toContainText(areas.join(''));
     await expect(administrationArea(page, 'System')).toHaveAttribute(
       'aria-current',

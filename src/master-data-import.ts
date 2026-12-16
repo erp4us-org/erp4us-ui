@@ -586,12 +586,14 @@ export class MasterDataImportPage {
     return [
       {
         id: 'upload',
+        phase: t('importPhaseCheck'),
         label: t('importStepUpload'),
         icon: LucideUpload,
         state: item ? 'done' : 'open',
       },
       {
         id: 'check',
+        phase: t('importPhaseCheck'),
         label: t('importStepCheck'),
         icon: LucideListChecks,
         state: item ? 'done' : 'open',
@@ -599,6 +601,7 @@ export class MasterDataImportPage {
       },
       {
         id: 'apply',
+        phase: t(this.config.apply),
         label: t(this.config.apply),
         icon: this.config.applyIcon,
         state: item?.result ? 'done' : 'open',

@@ -6,6 +6,7 @@ import {
   input,
   linkedSignal,
   output,
+  signal,
   type Type,
 } from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
@@ -42,9 +43,28 @@ export interface WorkTask {
   readonly state?: TaskState;
   // Offered only at the current step; the page handles `(act)`.
   readonly actions?: readonly StepAction[];
-  // Who recorded a done step and when (an owner instant, shown local).
-  readonly done?: { readonly at: string; readonly by?: string } | null;
+  // Who recorded a done step and when (an owner instant, shown local), and
+  // its outcome where the step has more than one, e.g. "Accepted".
+  readonly done?: {
+    readonly at: string;
+    readonly by?: string;
+    readonly outcome?: string;
+  } | null;
+  // The business phase the step belongs to, named as on the process bar
+  // (e.g. "Quotation"). A finished phase of several steps folds into one
+  // line; steps without a phase never fold.
+  readonly phase?: string;
 }
+
+// One row of the list: a step, or a finished phase folded into one line.
+type Row =
+  | { readonly kind: 'task'; readonly id: string; readonly task: WorkTask }
+  | {
+      readonly kind: 'phase';
+      readonly id: string;
+      readonly label: string;
+      readonly tasks: readonly WorkTask[];
+    };
 
 const stateText: Record<TaskState, Message> = {
   done: 'taskComplete',
@@ -103,85 +123,135 @@ const stateText: Record<TaskState, Message> = {
           [id]="id() + '-list'"
           [hidden]="!open()"
         >
-          @for (task of tasks(); track task.id) {
-            @let here = task.id === current();
-            @let state = task.state;
-            <li
-              class="relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-2 not-last:after:absolute not-last:after:start-3.5 not-last:after:top-7 not-last:after:-bottom-2 not-last:after:border-s not-last:after:border-muted-foreground/40"
-            >
-              <span
-                aria-hidden="true"
-                class="relative z-1 grid size-7 place-items-center rounded-full border bg-card text-muted-foreground [&>svg:first-child]:size-4"
-                [class]="here ? here_ : state ? marks[state] : ''"
-              >
-                <ng-container *ngComponentOutlet="task.icon" />
-                @switch (state) {
-                  @case ('done') {
-                    <svg lucideCheck [class]="badge"></svg>
-                  }
-                  @case ('blocked') {
-                    <svg lucideLock [class]="badge"></svg>
-                  }
-                  @case ('unavailable') {
-                    <svg lucideMinus [class]="badge"></svg>
-                  }
-                }
-              </span>
-              <div class="flex min-h-7 min-w-0 flex-col justify-center text-sm">
-                <span [class.font-semibold]="here">
-                  @if (
-                    state !== 'unavailable' && (task.route || task.fragment)
-                  ) {
-                    <a
-                      [class.text-primary]="here"
-                      [routerLink]="task.route ?? []"
-                      [queryParams]="task.route ? task.queryParams : undefined"
-                      [queryParamsHandling]="task.route ? null : 'preserve'"
-                      [fragment]="task.fragment"
-                      [attr.aria-current]="here ? 'step' : null"
-                      (click)="reveal(task)"
-                      >{{ task.label }}</a
-                    >
-                  } @else {
-                    <span
-                      [class.text-muted-foreground]="state === 'unavailable'"
-                      [attr.aria-current]="here ? 'step' : null"
-                      >{{ task.label }}</span
-                    >
-                  }
-                  @if (state) {
-                    <span
-                      [class]="
-                        state === 'optional'
-                          ? 'ms-1 text-xs font-normal text-muted-foreground'
-                          : 'sr-only'
-                      "
-                    >
-                      {{ states()[state] }}</span
-                    >
-                  }
+          @for (row of rows(); track row.id) {
+            <li [class]="rowClass">
+              @if (row.kind === 'task') {
+                <ng-container
+                  *ngTemplateOutlet="step; context: { $implicit: row.task }"
+                />
+              } @else {
+                @let shown = unfolded().has(row.id);
+                <span
+                  aria-hidden="true"
+                  class="relative z-1 grid size-7 place-items-center rounded-full border border-primary bg-card text-primary [&>svg]:size-4"
+                >
+                  <svg lucideCheck></svg>
                 </span>
-                @if (state === 'done' && task.done; as done) {
-                  <span class="text-xs text-muted-foreground">
-                    <time [attr.datetime]="done.at">{{
-                      format().instant(done.at)
-                    }}</time>
-                    @if (done.by) {
-                      · {{ done.by }}
+                <div
+                  class="flex min-h-7 min-w-0 flex-col justify-center text-sm"
+                >
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    class="-ms-2 h-auto min-h-7 max-w-full justify-start px-2 text-start font-normal whitespace-normal"
+                    [attr.aria-expanded]="shown"
+                    [attr.aria-controls]="id() + '-' + row.id"
+                    (click)="unfold(row.id)"
+                  >
+                    <span
+                      ><span class="font-semibold">{{ row.label }}</span
+                      ><span class="sr-only"> · {{ states().done }}</span
+                      ><span class="text-muted-foreground">{{
+                        phaseSummary(row.tasks)
+                      }}</span></span
+                    >
+                  </button>
+                  <ol
+                    role="list"
+                    class="m-0 mt-2 grid list-none gap-2 p-0"
+                    [id]="id() + '-' + row.id"
+                    [hidden]="!shown"
+                  >
+                    @for (task of row.tasks; track task.id) {
+                      <li [class]="rowClass">
+                        <ng-container
+                          *ngTemplateOutlet="step; context: { $implicit: task }"
+                        />
+                      </li>
                     }
-                  </span>
-                }
-                @if (here && open()) {
-                  <ng-container
-                    *ngTemplateOutlet="work; context: { $implicit: task }"
-                  />
-                }
-              </div>
+                  </ol>
+                </div>
+              }
             </li>
           }
         </ol>
       </nav>
     }
+    <ng-template #step let-task>
+      @let here = task.id === current();
+      @let state = stateOf(task);
+      <span
+        aria-hidden="true"
+        class="relative z-1 grid size-7 place-items-center rounded-full border bg-card text-muted-foreground [&>svg:first-child]:size-4"
+        [class]="here ? here_ : state ? marks[state] : ''"
+      >
+        <ng-container *ngComponentOutlet="task.icon" />
+        @switch (state) {
+          @case ('done') {
+            <svg lucideCheck [class]="badge"></svg>
+          }
+          @case ('blocked') {
+            <svg lucideLock [class]="badge"></svg>
+          }
+          @case ('unavailable') {
+            <svg lucideMinus [class]="badge"></svg>
+          }
+        }
+      </span>
+      <div class="flex min-h-7 min-w-0 flex-col justify-center text-sm">
+        <span [class.font-semibold]="here">
+          @if (state !== 'unavailable' && (task.route || task.fragment)) {
+            <a
+              [class.text-primary]="here"
+              [routerLink]="task.route ?? []"
+              [queryParams]="task.route ? task.queryParams : undefined"
+              [queryParamsHandling]="task.route ? null : 'preserve'"
+              [fragment]="task.fragment"
+              [attr.aria-current]="here ? 'step' : null"
+              (click)="reveal(task)"
+              >{{ task.label }}</a
+            >
+          } @else {
+            <span
+              [class.text-muted-foreground]="state === 'unavailable'"
+              [attr.aria-current]="here ? 'step' : null"
+              >{{ task.label }}</span
+            >
+          }
+          @if (state) {
+            <span
+              [class]="
+                state === 'optional'
+                  ? 'ms-1 text-xs font-normal text-muted-foreground'
+                  : 'sr-only'
+              "
+            >
+              {{ states()[state] }}</span
+            >
+          }
+        </span>
+        @if (state === 'done' && task.done; as done) {
+          <span class="text-xs text-muted-foreground">
+            <time [attr.datetime]="done.at">{{
+              format().instant(done.at)
+            }}</time>
+            @if (done.outcome) {
+              · {{ done.outcome }}
+            }
+            @if (done.by) {
+              · {{ done.by }}
+            }
+          </span>
+        }
+        @if (here && open()) {
+          <ng-container
+            *ngTemplateOutlet="work; context: { $implicit: task }"
+          />
+        }
+      </div>
+    </ng-template>
     <ng-template #work let-task>
       @if (task.actions?.length) {
         <div class="mt-2 flex flex-wrap gap-2">
@@ -216,6 +286,28 @@ export class TaskNavigator {
   readonly expanded = input(true);
   readonly act = output<string>();
   protected readonly open = linkedSignal(() => this.expanded());
+  // Finished phases the user unfolded.
+  protected readonly unfolded = signal<ReadonlySet<string>>(new Set());
+  protected readonly rowClass =
+    'relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-2 not-last:after:absolute not-last:after:start-3.5 not-last:after:top-7 not-last:after:-bottom-2 not-last:after:border-s not-last:after:border-muted-foreground/40';
+  // The current phase stays in full; each finished phase of several steps
+  // folds into one line ("Quotation · 3 steps · Accepted · by …") that
+  // unfolds on demand. A phase is a run of steps with the same name.
+  protected readonly rows = computed<readonly Row[]>(() => {
+    const runs: { phase: string | undefined; tasks: WorkTask[] }[] = [];
+    for (const task of this.tasks()) {
+      const run = runs.at(-1);
+      if (run && task.phase && run.phase === task.phase) run.tasks.push(task);
+      else runs.push({ phase: task.phase, tasks: [task] });
+    }
+    return runs.flatMap(({ phase, tasks }): Row[] =>
+      phase &&
+      tasks.length > 1 &&
+      tasks.every((task) => task.state === 'done' && task.id !== this.current())
+        ? [{ kind: 'phase', id: `phase-${tasks[0].id}`, label: phase, tasks }]
+        : tasks.map((task) => ({ kind: 'task', id: task.id, task })),
+    );
+  });
   private readonly t = inject(Preferences).t;
   protected readonly format = inject(Values).format;
   protected readonly currentTask = computed(() =>
@@ -232,6 +324,37 @@ export class TaskNavigator {
           .replace('{count}', `${tasks.length}`)
           .replace('{label}', tasks[at].label);
   });
+
+  // Typed access for the step template, whose context is untyped.
+  protected stateOf(task: WorkTask): TaskState | undefined {
+    return task.state;
+  }
+
+  protected unfold(id: string) {
+    this.unfolded.update((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  // " · 3 steps · Accepted · by …": the count, then the last step's
+  // outcome (else its name) and who did it.
+  protected phaseSummary(tasks: readonly WorkTask[]) {
+    const t = this.t();
+    const last = tasks.at(-1);
+    return [
+      '',
+      tasks.length === 1
+        ? t('taskPhaseStep')
+        : t('taskPhaseSteps').replace('{count}', `${tasks.length}`),
+      last?.done?.outcome ?? last?.label,
+      last?.done?.by,
+    ]
+      .filter((part) => part !== undefined)
+      .join(' · ');
+  }
 
   // The router does not scroll to fragments; move to the section and its
   // heading so keyboard users continue there.

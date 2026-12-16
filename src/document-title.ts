@@ -32,6 +32,10 @@ export class DocumentTitle {
   private readonly records = signal<
     readonly Signal<string | null | undefined>[]
   >([]);
+  /** The label of the record the current page shows, once it is known. */
+  readonly recordLabel = computed(
+    () => this.records().at(-1)?.()?.trim() || undefined,
+  );
   /** The route's own `title`, set by the router after each navigation. */
   readonly routeTitle = signal<string | undefined>(undefined);
 

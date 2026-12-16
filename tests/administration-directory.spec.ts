@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import {
+  administrationArea,
   navigateInApp,
   openAdministrationArea,
 } from './support/administration';
@@ -153,11 +154,7 @@ test('fixture: without the directory grant no directory request is sent', async 
     page.getByRole('region', { name: 'Organization directory' }),
   ).toContainText('You may not view the people and organizations');
   // Users and roles stay out of the navigation without the manage grant.
-  await expect(
-    page
-      .getByRole('navigation', { name: /^Administration$/ })
-      .getByRole('link', { name: 'Users', exact: true }),
-  ).toHaveCount(0);
+  await expect(administrationArea(page, 'Users')).toHaveCount(0);
   await navigateInApp(page, '/administration/users');
   await expect(page.getByRole('main')).toContainText(
     'Your session may not manage users and roles in this company.',

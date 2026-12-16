@@ -1015,7 +1015,7 @@ test('The quotation shows its sales flow and owner-backed tasks without implying
   await visit(page, `/sales/quotations/${ids.issued}?${scope}`);
   const flow = main.getByRole('navigation', { name: 'Quotation steps' });
   await expect(
-    main
+    page
       .getByRole('navigation', { name: 'Breadcrumbs' })
       .getByRole('link', { name: 'Quotations', exact: true }),
   ).toHaveAttribute('href', `/sales/quotations?${scope}`);
@@ -1052,15 +1052,44 @@ test('The quotation shows its sales flow and owner-backed tasks without implying
   await expect(flow.locator('[aria-current="step"]')).toHaveText(
     /Quotation\s*·\s*recorded as done/,
   );
-  await expect(tasks.getByRole('listitem').nth(3)).toHaveText(
+  // The finished quotation phase folds into one line; the current phase
+  // stays in full.
+  const phase = tasks.getByRole('button', { name: /^Quotation/ });
+  await expect(phase).toHaveAttribute('aria-expanded', 'false');
+  await expect(phase).toHaveText(
+    /^Quotation · Done · 3 steps · Accepted · by Jordan Example$/,
+  );
+  await expect(tasks.getByRole('listitem').nth(1)).toHaveText(
     /Order draft\s*Open/,
   );
+  await phase.click();
+  await expect(phase).toHaveAttribute('aria-expanded', 'true');
   // Sales records the actor's name with the step (erp4us#699); a step
   // without one names only the current actor.
-  await expect(tasks.getByRole('listitem').nth(1)).toContainText('by you');
-  await expect(tasks.getByRole('listitem').nth(2)).toContainText(
+  await expect(tasks.getByRole('listitem').nth(2)).toContainText('by you');
+  await expect(tasks.getByRole('listitem').nth(3)).toContainText(
     'Accepted · by Jordan Example',
   );
+
+  // The breadcrumb bar and the process bar stay in place while the body
+  // scrolls, and an anchor stops below the bars.
+  const crumbs = page.locator('erp-breadcrumb-bar');
+  const strip = page.locator('erp-process-strip');
+  const scroller = page.locator('.shell-scroll');
+  await page.setViewportSize({ width: 1280, height: 480 });
+  await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(crumbs).toBeInViewport();
+  await expect(strip).toBeInViewport();
+  const crumbBox = await crumbs.boundingBox();
+  const stripBox = await strip.boundingBox();
+  if (!crumbBox || !stripBox) throw new Error('bars not laid out');
+  expect(crumbBox.height).toBeLessThanOrEqual(32);
+  expect(Math.abs(stripBox.y - crumbBox.y - crumbBox.height)).toBeLessThan(2);
+  await tasks.getByRole('link', { name: 'Draft', exact: true }).click();
+  await expect(page.locator('#quotation-offer')).toBeFocused();
+  const target = await page.locator('#quotation-offer').boundingBox();
+  if (!target) throw new Error('offer not laid out');
+  expect(target.y).toBeGreaterThanOrEqual(stripBox.y + stripBox.height);
 });
 
 test('On a phone the task list starts collapsed and keeps an accessible toggle', async ({

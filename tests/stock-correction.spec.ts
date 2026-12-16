@@ -145,11 +145,11 @@ test('A count is checked against the expected stock and booked on request', asyn
   await main.getByLabel('Article no.').fill('nm-1000');
   await main.getByLabel('Material revision').fill('A');
   await main.getByLabel('Counted pieces (EA)').fill('7');
-  await main.getByRole('button', { name: 'Check' }).click();
+  await main.getByRole('button', { name: 'Check', exact: true }).click();
   // The reason is asked for before anything is checked.
   await expect(main.getByLabel('Reason')).toBeFocused();
   await main.getByLabel('Reason').fill('Broken in transport');
-  await main.getByRole('button', { name: 'Check' }).click();
+  await main.getByRole('button', { name: 'Check', exact: true }).click();
 
   const facts = main.getByRole('region', { name: /What would be booked/ });
   await expect(facts.getByRole('definition')).toHaveText([
@@ -179,7 +179,7 @@ test('A count is checked against the expected stock and booked on request', asyn
   await expect(
     facts.getByRole('button', { name: 'Book correction' }),
   ).toHaveCount(0);
-  await main.getByRole('button', { name: 'Check' }).click();
+  await main.getByRole('button', { name: 'Check', exact: true }).click();
   await facts.getByRole('button', { name: 'Book correction' }).click();
   await expect(facts.getByText(/Booked \w/)).toBeVisible();
 
@@ -330,7 +330,7 @@ test('Reading stock without the booking grant checks counts but books nothing', 
   await main.getByLabel('Article no.').fill('NM-1000');
   await main.getByLabel('Counted pieces (EA)').fill('3');
   await main.getByLabel('Reason').fill('Stock count');
-  await main.getByRole('button', { name: 'Check' }).click();
+  await main.getByRole('button', { name: 'Check', exact: true }).click();
   await expect(
     main.getByText(/Cannot book now: the company has no warehouse yet/),
   ).toBeVisible();
