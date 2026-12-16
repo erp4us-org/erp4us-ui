@@ -9,115 +9,11 @@ import {
 import { RouterLink } from '@angular/router';
 import { LucideX } from '@lucide/angular';
 import { systemRoute } from './administration-routes';
-import { ArticleApi } from './article-api';
 import { readBoundedJson } from './bounded-json';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-
-export interface Build {
-  service: string;
-  commit: string | null;
-  builtAt: string | null;
-}
-
-export interface Change {
-  group: string;
-  text: string;
-}
-
-/** What Diagnostics reports in GET /v1/admin/service-releases. */
-export interface ReleaseOverview {
-  release: string | null;
-  availableRelease: string | null;
-  builds: Build[];
-  differs: string[];
-  components: { id: string; version: string }[];
-  whatsNew: { release: string; changes: Change[] }[];
-}
-
-const RELEASE = /^\d{4}\.\d{1,2}\.\d{1,2}\.\d{1,4}$/;
-const ID = /^[a-z][a-z0-9-]{0,62}$/;
-const COMMIT = /^[0-9a-f]{40}$/;
-const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
-const TEXT = /^[^\p{Cc}]{1,300}$/u;
-
-function record(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-}
-
-function text(value: unknown, pattern: RegExp): string | null {
-  return typeof value === 'string' && pattern.test(value) ? value : null;
-}
-
-function list<T>(value: unknown, read: (item: unknown) => T | null): T[] {
-  return Array.isArray(value)
-    ? value.slice(0, 100).flatMap((item) => read(item) ?? [])
-    : [];
-}
-
-export function releaseName(value: unknown): string | null {
-  return text(record(value)?.['release'], RELEASE);
-}
-
-export function uiBuild(value: unknown): Build | null {
-  const body = record(value);
-  return body
-    ? {
-        service: 'ui',
-        commit: text(body['git_sha'], COMMIT),
-        builtAt: text(body['built_at'], TIME),
-      }
-    : null;
-}
-
-export function releaseOverview(value: unknown): ReleaseOverview | null {
-  const body = record(value);
-  if (!body || !Array.isArray(body['services'])) return null;
-  return {
-    release: text(body['release'], RELEASE),
-    availableRelease: text(body['available_release'], RELEASE),
-    builds: list(body['builds'], (item) => {
-      const build = record(item);
-      const service = text(build?.['service'], ID);
-      return service
-        ? {
-            service,
-            commit: text(build?.['commit'], COMMIT),
-            builtAt: text(build?.['built_at'], TIME),
-          }
-        : null;
-    }),
-    differs: list(body['services'], (item) => {
-      const row = record(item);
-      return row?.['differs_from_release'] === true
-        ? text(row['service_id'], ID)
-        : null;
-    }),
-    components: list(body['components'], (item) => {
-      const component = record(item);
-      const id = text(component?.['id'], ID);
-      const version = text(component?.['version'], /^[0-9A-Za-z.+-]{1,64}$/);
-      return id && version ? { id, version } : null;
-    }),
-    whatsNew: list(body['whats_new'], (item) => {
-      const notes = record(item);
-      const release = text(notes?.['release'], RELEASE);
-      return release
-        ? {
-            release,
-            changes: list(notes?.['changes'], (entry) => {
-              const change = record(entry);
-              const group = text(change?.['group'], ID);
-              const line = text(change?.['text'], TEXT);
-              return group && line ? { group, text: line } : null;
-            }),
-          }
-        : null;
-    }),
-  };
-}
+import { releaseName, uiBuild, type Build } from './release-overview';
+import { ServiceReleases } from './service-releases-api';
 
 const NAMES: Record<string, Message> = {
   ui: 'versionWorkspaceUi',
@@ -232,13 +128,8 @@ let dialogCount = 0;
           }
         </tbody>
       </table>
-      @switch (state()) {
-        @case ('loading') {
-          <p class="muted note">{{ t()('busy') }}</p>
-        }
-        @case ('unavailable') {
-          <p class="muted note">{{ t()('versionServicesUnavailable') }}</p>
-        }
+      @if (notice(); as text) {
+        <p class="muted note">{{ t()(text) }}</p>
       }
       @if (overview()?.whatsNew?.length) {
         <h3>{{ t()('versionWhatsNew') }}</h3>
@@ -392,17 +283,30 @@ export class BuildDetails {
   protected readonly systemRoute = systemRoute;
   protected readonly t = inject(Preferences).t;
   private readonly preferences = inject(Preferences);
-  private readonly api = inject(ArticleApi);
-  protected readonly administrator = computed(() =>
-    this.api.diagnosticsPermissions().includes('platform.services.read'),
-  );
-  protected readonly overview = signal<ReleaseOverview | null>(null);
+  // The same observation System shows: one request, one permission, one
+  // answer for the whole workspace.
+  private readonly releases = inject(ServiceReleases);
+  protected readonly administrator = this.releases.allowed;
+  protected readonly overview = computed(() => {
+    const state = this.releases.state();
+    return state.kind === 'observed' ? state.overview : null;
+  });
+  /** Why no service builds are listed; nothing while they are. */
+  protected readonly notice = computed<Message | null>(() => {
+    const kind = this.releases.state().kind;
+    return kind === 'loading'
+      ? 'busy'
+      : kind === 'host_unavailable'
+        ? 'versionBuildsHostAgent'
+        : kind === 'observed' && this.overview()
+          ? null
+          : 'versionBuildsNotReported';
+  });
   private readonly ui = signal<Build | null>(null);
   private readonly served = signal<string | null>(null);
   protected readonly release = computed(
     () => this.served() ?? this.overview()?.release ?? null,
   );
-  protected readonly state = signal<'idle' | 'loading' | 'unavailable'>('idle');
   protected readonly builds = computed(() => [
     this.ui() ?? { service: 'ui', commit: null, builtAt: null },
     ...(this.overview()?.builds ?? []),
@@ -421,30 +325,16 @@ export class BuildDetails {
 
   protected open() {
     this.dialog().nativeElement.showModal();
-    if (this.state() === 'loading') return;
-    this.state.set('loading');
-    void Promise.all([
-      this.read('/build-info.json', 4096),
-      this.read(
-        '/v1/admin/service-releases',
-        128 * 1024,
-        this.api.bearerHeaders(),
-      ),
-    ]).then(([build, releases]) => {
-      this.ui.set(uiBuild(build));
-      const overview = releaseOverview(releases);
-      if (overview) this.overview.set(overview);
-      this.state.set(overview ? 'idle' : 'unavailable');
-    });
+    // A missed answer is asked again now rather than at the next poll.
+    if (!['loading', 'observed'].includes(this.releases.state().kind))
+      this.releases.refresh();
+    void this.read('/build-info.json', 4096).then((build) =>
+      this.ui.set(uiBuild(build)),
+    );
   }
 
-  private read(
-    path: string,
-    limit: number,
-    headers: Record<string, string> = {},
-  ): Promise<unknown> {
+  private read(path: string, limit: number): Promise<unknown> {
     return fetch(path, {
-      headers,
       cache: 'no-store',
       credentials: 'omit',
       redirect: 'error',
