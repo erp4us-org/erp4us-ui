@@ -300,28 +300,6 @@ const en = {
   articleSearchReady: 'Try a SKU like NM-1000 or “Find article named Gearbox”.',
   articleSearchUseWorkspace: 'Enter your search in the Workspace input above.',
   articleSearchPending: 'Searching …',
-  articleEvidenceComplete: 'Complete within the preview limits.',
-  articleEvidenceIncomplete:
-    'Incomplete: some evidence could not be verified or included.',
-  articleEvidenceDisabled: 'Synthetic evidence is disabled for this scope.',
-  articleEvidenceUnavailable: 'Synthetic evidence sources are unavailable.',
-  articleEvidenceRequestUnavailable:
-    'The Article evidence preview could not be read.',
-  articleEvidenceInvalid:
-    'The preview did not return verifiable Article evidence.',
-  articleEvidenceTitle: 'Article evidence preview',
-  articleEvidenceIntro: 'Synthetic collection preview. No model is used.',
-  articleEvidenceInput:
-    'Enter an Article keyword or SKU in the global search to preview synthetic evidence.',
-  articleEvidenceNeedsAccess:
-    'Article read access in a verified company and organization is required.',
-  articleEvidenceOpen: 'Preview synthetic evidence',
-  articleEvidenceReread:
-    'Opening a reference reads the current Article from Master Data.',
-  articleEvidenceArticle: 'Article',
-  articleEvidenceObserved: 'Verified at (UTC)',
-  articleEvidenceClassic: 'Classic Article results',
-  articleEvidenceEmpty: 'No verified references were found.',
   articleSearchFound: 'Matching Articles',
   articleSearchEmpty: 'No matching Articles in this organization.',
   articleSearchDenied: 'Article search requires a verified read permission.',
@@ -1145,8 +1123,7 @@ const en = {
   assistantLimit: 'The answer exceeded the assistant’s processing limits.',
   assistantBudget: 'The assistant reached a budget or usage limit.',
   assistantInvalid: 'The assistant did not return usable owner evidence.',
-  assistantWithheld: 'The answer was withheld. Check the owner evidence below.',
-  assistantEvidence: 'Owner evidence',
+  assistantWithheld: 'The answer was withheld. Check the sources below.',
   assistantEvidenceMissing: 'The owner did not return evidence for this read.',
   assistantEvidenceRejected: 'The owner rejected this read.',
   assistantEvidenceLimited: 'Only part of the evidence is shown.',
@@ -1763,30 +1740,6 @@ const de: typeof en = {
     'Versuche eine SKU wie NM-1000 oder „Finde Artikel mit Bezeichnung Getriebe“.',
   articleSearchUseWorkspace: 'Gib deine Suche oben im Arbeitsbereich ein.',
   articleSearchPending: 'Suche läuft …',
-  articleEvidenceComplete: 'Vollständig innerhalb der Vorschaugrenzen.',
-  articleEvidenceIncomplete:
-    'Unvollständig: Einige Belege konnten nicht geprüft oder angezeigt werden.',
-  articleEvidenceDisabled:
-    'Synthetische Belege sind für diesen Bereich deaktiviert.',
-  articleEvidenceUnavailable:
-    'Die Quellen für synthetische Belege sind nicht verfügbar.',
-  articleEvidenceRequestUnavailable:
-    'Die Artikelbeleg-Vorschau konnte nicht gelesen werden.',
-  articleEvidenceInvalid:
-    'Die Vorschau hat keine überprüfbaren Artikelbelege zurückgegeben.',
-  articleEvidenceTitle: 'Artikelbeleg-Vorschau',
-  articleEvidenceIntro: 'Vorschau einer synthetischen Sammlung. Ohne Modell.',
-  articleEvidenceInput:
-    'Gib einen Suchbegriff oder eine Artikelnummer in die globale Suche ein, um synthetische Belege zu prüfen.',
-  articleEvidenceNeedsAccess:
-    'Leserechte für Artikel in einem bestätigten Unternehmen und einer bestätigten Organisation sind erforderlich.',
-  articleEvidenceOpen: 'Synthetische Belege prüfen',
-  articleEvidenceReread:
-    'Ein Link liest den aktuellen Artikel erneut aus den Stammdaten.',
-  articleEvidenceArticle: 'Artikel',
-  articleEvidenceObserved: 'Geprüft um (UTC)',
-  articleEvidenceClassic: 'Klassische Artikelergebnisse',
-  articleEvidenceEmpty: 'Es wurden keine geprüften Referenzen gefunden.',
   articleSearchFound: 'Passende Artikel',
   articleSearchEmpty: 'Keine passenden Artikel in dieser Organisation.',
   articleSearchDenied:
@@ -2649,8 +2602,7 @@ const de: typeof en = {
   assistantBudget: 'Die Assistenz hat ein Budget- oder Nutzungslimit erreicht.',
   assistantInvalid: 'Die Assistenz hat keine verwendbaren Belege geliefert.',
   assistantWithheld:
-    'Die Antwort wurde zurückgehalten. Prüfe unten die Belege des Fachdienstes.',
-  assistantEvidence: 'Belege des Fachdienstes',
+    'Die Antwort wurde zurückgehalten. Prüfe unten die Quellen.',
   assistantEvidenceMissing:
     'Der Fachdienst hat für diese Abfrage keine Belege geliefert.',
   assistantEvidenceRejected: 'Der Fachdienst hat diese Abfrage abgelehnt.',

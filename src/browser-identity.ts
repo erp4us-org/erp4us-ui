@@ -31,7 +31,6 @@ interface Settings {
   bomRevisionAuthoring: boolean;
   articleUnitRoles: boolean;
   workspaceArticleSearch: boolean;
-  workspaceArticleEvidence: boolean;
   stockThresholdWarehouse: StockWarehouse | null;
   workspaceIntentFixture: boolean;
   workspaceIntentGateway: boolean;
@@ -289,12 +288,6 @@ export class BrowserIdentity {
           !executionPreview &&
           'workspaceArticleSearch' in config &&
           config.workspaceArticleSearch === true,
-        workspaceArticleEvidence:
-          !httpsMetadata &&
-          isLoopback() &&
-          !executionPreview &&
-          'workspaceArticleEvidence' in config &&
-          config.workspaceArticleEvidence === true,
         workspaceIntentFixture:
           'workspaceIntentFixture' in config &&
           config.workspaceIntentFixture === true,

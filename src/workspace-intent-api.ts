@@ -291,7 +291,7 @@ export async function evaluateWorkspaceIntent(
 }
 
 export async function requestWorkspaceGoal(
-  mode: PilotMode | 'assistant' | 'article-evidence',
+  mode: PilotMode | 'assistant',
   body: object,
   headers: Record<string, string>,
   abort: AbortSignal,
@@ -300,9 +300,7 @@ export async function requestWorkspaceGoal(
   // listener, or when Registry answers with JSON, the answer comes at once.
   onStep?: (step: unknown) => void,
 ): Promise<{ value: unknown } | { message: Message } | { status: number }> {
-  const deadline = AbortSignal.timeout(
-    mode === 'assistant' || mode === 'article-evidence' ? 30_000 : 10_000,
-  );
+  const deadline = AbortSignal.timeout(mode === 'assistant' ? 30_000 : 10_000);
   const signal = AbortSignal.any([abort, deadline]);
   const options = {
     cache: 'no-store',
@@ -317,10 +315,6 @@ export async function requestWorkspaceGoal(
     fixture: ['X-Erp4us-Workspace-Intent-Fixture', '1'],
     assistant: ['X-Erp4us-Workspace-Assistant-Contract', 'assistant-v1'],
     gateway: ['X-Erp4us-Workspace-Intent-Contract', 'read-v1'],
-    'article-evidence': [
-      'X-Erp4us-Workspace-Article-Evidence-Contract',
-      'article-evidence-v1',
-    ],
   }[mode];
   const routeUnavailable = {
     message:
