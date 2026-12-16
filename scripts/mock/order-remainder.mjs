@@ -130,6 +130,8 @@ export function createRemainderScenario(actor) {
         revision: order.revision,
         lines: reduced.map(({ item, to }) => ({
           line_id: item.id,
+          sku: item.sku,
+          name: item.name,
           from: item.quantity,
           to: { value: to, unit: item.quantity.unit },
         })),
