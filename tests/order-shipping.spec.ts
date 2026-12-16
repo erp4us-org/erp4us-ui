@@ -89,7 +89,18 @@ const inventoryView = (ready: [string, string], shipped: [string, string]) => ({
       outstanding: ea(String(2 - +shipped[1] - +ready[1])),
     },
   ],
-  shipments: [],
+  // Inventory records who shipped (erp4us#699).
+  shipments: [
+    {
+      ...partly.shipments[0],
+      sales_order_id: orderId,
+      shipped_by: '00000000-0000-4000-8000-000000000698',
+      shipped_by_name: 'Sam Example',
+      lines: [
+        { ...shipmentLine(lineIds[0], 'NM-1000', '1', '1'), ordered: ea('4') },
+      ],
+    },
+  ],
 });
 // The customer keeps the shipped module; the rest is cancelled (erp4us#710).
 const reducedOrder = {
@@ -451,6 +462,8 @@ test('fixture: the open rest of a partly shipped order is cancelled with a reaso
   await expect(page.locator('#sales-order-facts')).toContainText(
     /Linear module\s*4\sEA → 1\sEA\s*Frame kit \(removed\)\s*2\sEA → 0\sEA/,
   );
+  // Shipped now: the step names who shipped, as Inventory recorded it.
+  await expect(tasks).toContainText('by Sam Example');
   // Nothing is open any more: the button goes and the flow reads reduced.
   await expect(
     page.getByRole('button', { name: 'Cancel the rest' }),

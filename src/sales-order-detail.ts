@@ -67,7 +67,12 @@ import { deliveryDateGrants } from './delivery-date-api';
 import { DeliveryDateProposal } from './delivery-date-proposal';
 import { OrderServices } from './order-services';
 import { OrderShipping } from './order-shipping';
-import { orderShippingGrants, type Shipment } from './order-shipping-api';
+import {
+  orderShippingGrants,
+  readOrderShipments,
+  type Shipment,
+} from './order-shipping-api';
+import { stepBy } from './actor-name';
 import { orderPurchasingGrants } from './order-purchasing-api';
 import {
   Feedback,
@@ -640,6 +645,40 @@ export class SalesOrderDetail {
       held.includes(orderShippingGrants.ship)
     );
   });
+  // Who shipped the last shipment of a shipped order: Inventory records it
+  // (erp4us#699), Sales' copy does not. Read once the order is shipped.
+  private readonly shippedBy = signal<Shipment | null>(null);
+  private readonly lastShipped = computed(() => {
+    const order = this.order();
+    const shipments = order?.fulfillment?.shipments ?? [];
+    if (order?.fulfillment?.status !== 'shipped' || !shipments.length)
+      return null;
+    const last = shipments.reduce((latest, shipment) =>
+      Date.parse(shipment.shippedAt) > Date.parse(latest.shippedAt)
+        ? shipment
+        : latest,
+    );
+    return { orderId: order.id, id: last.id, at: last.shippedAt };
+  });
+  private readonly readShipper = effect((onCleanup) => {
+    const last = this.lastShipped();
+    const held = this.api.grant()?.permissions ?? [];
+    this.shippedBy.set(null);
+    if (!last || !held.includes(orderShippingGrants.read)) return;
+    const controller = new AbortController();
+    onCleanup(() => controller.abort());
+    void readOrderShipments(
+      last.orderId,
+      this.api.requestHeaders(),
+      controller.signal,
+    ).then((result) => {
+      if (controller.signal.aborted || result.kind !== 'ok') return;
+      this.shippedBy.set(
+        result.value.shipments.find((shipment) => shipment.id === last.id) ??
+          null,
+      );
+    });
+  });
   // Sales learns a shipment from Inventory's event: read now and once more.
   private shipmentReread: ReturnType<typeof setTimeout> | undefined;
   private readonly stopReread = inject(DestroyRef).onDestroy(() =>
@@ -794,6 +833,7 @@ export class SalesOrderDetail {
         label: t('taskShipment'),
         icon: LucideTruck,
         fragment: 'sales-order-shipping',
+        done: this.shipmentDone(),
         state:
           shipped === 'shipped'
             ? 'done'
@@ -815,6 +855,16 @@ export class SalesOrderDetail {
       },
       ...this.remainderTask(shipped),
     ];
+  }
+  private shipmentDone() {
+    const last = this.lastShipped();
+    if (!last) return null;
+    const shipper = this.shippedBy();
+    const by =
+      shipper?.id === last.id
+        ? stepBy(this.t(), this.api.actorId(), shipper.by, shipper.byName)
+        : undefined;
+    return { at: last.at, ...(by ? { by } : {}) };
   }
   // Shown once something shipped and while something is open, or once a
   // rest was cancelled (done, with when and by whom).

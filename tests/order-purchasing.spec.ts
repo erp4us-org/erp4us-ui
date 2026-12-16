@@ -94,6 +94,8 @@ const issued = {
   expected_date: '2027-01-06',
   overdue: true,
   issued_at: '2026-12-16T08:00:00Z',
+  issued_by: '00000000-0000-4000-8000-000000000541',
+  issued_by_name: 'Alex Example',
 };
 const all = [
   'sales.order.read',
@@ -356,6 +358,7 @@ test('fixture: what is missing, proposal, drafts with retry, issue and a stale c
   });
   await list.getByRole('button', { name: 'Issue this purchase order' }).click();
   await expect(list).toContainText('PO-00000042');
+  await expect(list).toContainText('Issued by Alex Example');
   await expect(list).toContainText('Overdue');
   expect(state.posts[2]).toEqual({
     path: `/v1/procurement/order-purchase-orders/${draft.purchase_order_id}/issue`,

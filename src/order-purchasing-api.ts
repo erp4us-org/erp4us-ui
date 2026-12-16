@@ -1,3 +1,4 @@
+import { actorName } from './actor-name';
 import {
   ownerRead,
   ownerWrite,
@@ -338,6 +339,7 @@ function decodeConfirmation(value: unknown, lineIds: (string | null)[]) {
     supplierReference: value['supplier_reference'] as string | null,
     lines: lines as { lineId: string; deliveryDate: string }[],
     confirmedAt: value['confirmed_at'],
+    ...stepActor(value, 'confirmed_by'),
   };
 }
 
@@ -405,12 +407,24 @@ export function decodeOrderPurchaseOrder(value: unknown) {
     lines,
     confirmation,
     issuedAt: issuedAt as string | null,
+    ...stepActor(value, 'issued_by'),
     cancellation: object(cancellation)
       ? {
           reason: cancellation['reason'] as string,
           cancelledAt: cancellation['cancelled_at'] as string,
+          ...stepActor(cancellation, 'cancelled_by'),
         }
       : null,
+  };
+}
+
+/** Who did a step (`<key>` and `<key>_name`), as Procurement recorded it
+ * (erp4us#699); both absent on older steps. */
+function stepActor(value: Record<string, unknown>, key: string) {
+  const id = value[key];
+  return {
+    by: isId(id) ? id : null,
+    byName: actorName(value[`${key}_name`]),
   };
 }
 
