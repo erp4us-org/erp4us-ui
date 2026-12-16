@@ -256,13 +256,13 @@
               #moduleSelect
               (change)="openEntry(moduleSelect.value)"
             >
-              @if (!activeEntry()) {
+              @if (!activeRoute()) {
                 <option value="">{{ t()(module.label) }}</option>
               }
               @for (entry of moduleEntries(); track $index) {
                 <option
                   [value]="entry.route"
-                  [selected]="entry.route === activeEntry()"
+                  [selected]="entry.route === activeRoute()"
                 >
                   {{ entry.depth ? '– ' : '' }}{{ t()(entry.label) }}
                 </option>
