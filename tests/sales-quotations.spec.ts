@@ -1010,7 +1010,9 @@ test('The quotation shows its sales flow and owner-backed tasks without implying
   await visit(page, `/sales/quotations/${ids.issued}?${scope}`);
   const flow = main.getByRole('navigation', { name: 'Quotation steps' });
   await expect(
-    flow.getByRole('link', { name: 'Sales quotations' }),
+    main
+      .getByRole('navigation', { name: 'Breadcrumbs' })
+      .getByRole('link', { name: 'Quotations', exact: true }),
   ).toHaveAttribute('href', `/sales/quotations?${scope}`);
   await expect(flow.locator('[aria-current="step"]')).toHaveText(
     /Quotation\s*·\s*in progress/,

@@ -29,8 +29,9 @@ test('keyboard navigation, focus, unsigned context and persistent preferences', 
     .press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
   const nav = page.getByRole('navigation', { name: 'Master data' });
-  await nav.getByRole('button', { name: 'Catalog' }).click();
-  await expect(nav.getByRole('link', { name: 'Products' })).toBeHidden();
+  // A single group has no heading or collapse control of its own.
+  await expect(nav.getByRole('button')).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Articles' })).toBeVisible();
   await page.getByRole('button', { name: 'Module navigation' }).click();
   await expect(nav).toBeHidden();
   const help = page.getByRole('button', { name: 'View help' });
