@@ -23,6 +23,7 @@ import {
 import { Feedback, PageHeading, Section, StatusLabel, type Crumb } from './ui';
 import { warehouseGrants } from './warehouse-api';
 import { Values } from './values';
+import { DocumentTitle } from './document-title';
 
 @Component({
   imports: [
@@ -113,6 +114,7 @@ export class BomDetail {
   };
 
   constructor() {
+    inject(DocumentTitle).record(() => this.detail()?.identifier);
     effect((onCleanup) => {
       const pin = this.pin();
       this.refresh();

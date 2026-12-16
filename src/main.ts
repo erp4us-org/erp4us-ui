@@ -16,7 +16,13 @@ import {
 import { stockCorrectionRoute } from './stock-correction-api';
 import { identityDirectoryGrant } from './identity-directory-api';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { provideRouter, Router, type Routes } from '@angular/router';
+import {
+  provideRouter,
+  Router,
+  TitleStrategy,
+  type Routes,
+} from '@angular/router';
+import { PageTitleStrategy } from './document-title';
 import { inject } from '@angular/core';
 import {
   LucideActivity,
@@ -1025,6 +1031,7 @@ const routes: Routes = [
 bootstrapApplication(Shell, {
   providers: [
     provideRouter(routes),
+    { provide: TitleStrategy, useClass: PageTitleStrategy },
     { provide: SHELL_REGISTRATION, useValue: registration },
   ],
 }).catch(() => console.error('Workspace startup failed.'));

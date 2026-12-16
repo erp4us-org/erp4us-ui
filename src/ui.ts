@@ -1,6 +1,15 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  output,
+  type OnInit,
+} from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
 import { HlmBadge } from '@spartan-ng/helm/badge';
+import { DocumentTitle } from './document-title';
 import { CurrentModule } from './navigation';
 import { Preferences } from './preferences';
 import type { Message } from './messages';
@@ -71,7 +80,7 @@ export interface ListPage<Row> {
  * title, description and the page's actions in one row. The module crumb is
  * added here, so pages pass only the parents below their module.
  */
-export class PageHeading {
+export class PageHeading implements OnInit {
   readonly title = input.required<string>();
   readonly description = input<string>();
   readonly crumbs = input<readonly Crumb[]>([]);
@@ -84,6 +93,26 @@ export class PageHeading {
     );
     return module ? [module, ...parents] : parents;
   });
+
+  private readonly documentTitle = inject(DocumentTitle);
+  private readonly destroyRef = inject(DestroyRef);
+
+  // The browser tab follows this header: its title, and on record pages the
+  // list page named by the last breadcrumb. Registered once inputs are set.
+  ngOnInit(): void {
+    this.documentTitle.page(
+      {
+        title: this.title,
+        parent: computed(() => {
+          const crumb = this.crumbs().at(-1);
+          return (
+            crumb?.text ?? (crumb?.label ? this.t()(crumb.label) : undefined)
+          );
+        }),
+      },
+      this.destroyRef,
+    );
+  }
 }
 
 @Component({

@@ -58,6 +58,7 @@ import {
   recordScopeQuery,
   recordScopeStatus,
 } from './record-links';
+import { DocumentTitle } from './document-title';
 
 interface RegistrationNotice {
   registered: Article;
@@ -672,6 +673,7 @@ export class ProductDetail {
   private active?: AbortController;
 
   constructor() {
+    inject(DocumentTitle).record(() => this.resultArticle()?.sku);
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
       this.active?.abort();

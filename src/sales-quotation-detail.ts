@@ -64,6 +64,7 @@ import { Feedback, PageHeading, parentCrumbs, StatusLabel } from './ui';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { DocumentTitle } from './document-title';
 
 type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
 
@@ -803,6 +804,12 @@ export class SalesQuotationDetail {
   );
 
   constructor() {
+    inject(DocumentTitle).record(() => {
+      const saved = this.quotation();
+      return saved
+        ? (saved.issuance?.number ?? this.t()('quotationUnnumbered'))
+        : undefined;
+    });
     effect((onCleanup) => {
       const access = this.access();
       this.retry();

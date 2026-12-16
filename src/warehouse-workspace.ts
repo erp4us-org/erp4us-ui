@@ -70,6 +70,7 @@ import { movementLabel, referenceLabels } from './warehouse-messages';
 import { WarehouseReservation } from './warehouse-reservation';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { HlmButton } from '@spartan-ng/helm/button';
+import { DocumentTitle } from './document-title';
 
 type Permission = keyof typeof warehouseGrants;
 const warehouseSections = [
@@ -489,6 +490,7 @@ export class WarehouseWorkspace {
   };
 
   constructor() {
+    inject(DocumentTitle).record(() => this.warehouse()?.code);
     const pageSearch = inject(PageSearch);
     effect(() => {
       pageSearch.claim(
