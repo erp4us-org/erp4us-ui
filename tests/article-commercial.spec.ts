@@ -117,6 +117,7 @@ test('Commercial facts show the owner prices and supplier and replace them at th
       per: { value: '10', unit: 'EA' },
     },
     preferred_supplier: { partner_id: supplier.id, lead_time_days: 14 },
+    minimum_stock: { value: '20', unit: 'EA' },
     updated_at: '2026-12-01T09:00:00Z',
     updated_by: actor,
   });
@@ -129,6 +130,7 @@ test('Commercial facts show the owner prices and supplier and replace them at th
     `/partners/${supplier.id}?${scope}`,
   );
   await expect(facts).toContainText('14 days');
+  await expect(facts).toContainText('Minimum stock 20 EA');
   expect(
     (await new AxeBuilder({ page }).include('#article-commercial').analyze())
       .violations,
@@ -154,6 +156,7 @@ test('Commercial facts show the owner prices and supplier and replace them at th
   await facts.getByRole('button', { name: 'Find supplier' }).click();
   await facts.getByRole('button', { name: /ALT-SUP/ }).click();
   await facts.getByLabel('Lead time in days').fill('21');
+  await facts.getByLabel('Minimum stock in pieces (optional)').fill('25');
   await facts.getByRole('button', { name: 'Save commercial facts' }).click();
   await expect(
     facts.getByText('Master Data saved the commercial facts.'),
@@ -169,6 +172,7 @@ test('Commercial facts show the owner prices and supplier and replace them at th
         per: { value: '10', unit: 'EA' },
       },
       preferred_supplier: { partner_id: other.id, lead_time_days: 21 },
+      minimum_stock: { value: '25', unit: 'EA' },
     },
   ]);
   await expect(facts).toContainText('Spare part');
@@ -212,6 +216,8 @@ test('Removing the supplier clears it and a stale revision asks for a fresh read
   await expect(
     facts.getByText('Master Data saved the commercial facts.'),
   ).toBeVisible();
-  expect(writes).toEqual([{ expected_revision: 4, kind: 'machine' }]);
+  expect(writes).toEqual([
+    { expected_revision: 4, kind: 'machine', minimum_stock: null },
+  ]);
   await expect(facts).toContainText('Not set');
 });

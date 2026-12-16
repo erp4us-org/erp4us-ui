@@ -8,7 +8,9 @@ import type { Message } from './messages';
 
 // Purchasing for a confirmed Sales order (erp4us#660, procurement 1.14.0):
 // what is missing, the proposal per preferred supplier, drafts, and the
-// order purchase orders with issue and cancellation.
+// order purchase orders with issue and cancellation. Purchase orders for
+// stock (erp4us#717/#720/#721) have no Sales order; their text lines name
+// no article.
 export const orderPurchasingGrants = {
   read: 'procurement.purchase-order.read',
   reservation: 'inventory.reservation.read',
@@ -19,6 +21,10 @@ export const orderPurchasingGrants = {
   confirm: 'procurement.purchase-order.confirmation.write',
   receive: 'inventory.purchase-receipt.write',
 } as const;
+
+/** Purchasing sub-areas for stock: the reorder proposal and a stated order. */
+export const reorderRoute = '/purchasing/reorder';
+export const stockOrderRoute = '/purchasing/new-order';
 
 const root = '/v1/procurement';
 const idPattern =
@@ -158,6 +164,7 @@ const unresolvedReasons = [
 ] as const;
 export type UnresolvedReason = (typeof unresolvedReasons)[number];
 
+export type UnresolvedPart = NonNullable<ReturnType<typeof decodeUnresolved>>;
 function decodeUnresolved(value: unknown) {
   if (!object(value)) return null;
   const key = part(value);
@@ -187,9 +194,14 @@ function decodeSupplier(value: unknown) {
     : null;
 }
 
-function decodeLine(value: unknown, code: string) {
+function decodeLine(value: unknown, code: string, textAllowed = false) {
   if (!object(value)) return null;
-  const key = part(value);
+  // A text line (bought, never stocked) names no article.
+  const textLine =
+    textAllowed &&
+    value['sku'] === undefined &&
+    value['product_revision'] === undefined;
+  const key = textLine ? { sku: null, revision: null } : part(value);
   const quantity = count(value['quantity']);
   const price = unitPrice(value['unit_price'], code);
   const net = money(value['net'], code);
@@ -214,13 +226,34 @@ function decodeLine(value: unknown, code: string) {
       }
     : null;
 }
+/** A line of a purchase order; text lines have no SKU. */
 export type PurchaseLine = NonNullable<ReturnType<typeof decodeLine>>;
+/** A proposed line always names an article. */
+export type ProposedLine = PurchaseLine & { sku: string };
 
-function decodeLines(value: unknown, code: string) {
+function decodeLines(value: unknown, code: string, textAllowed = false) {
   if (!Array.isArray(value) || !value.length || value.length > 200) return null;
-  const lines = value.map((line) => decodeLine(line, code));
+  const lines = value.map((line) => decodeLine(line, code, textAllowed));
   return lines.some((line) => !line) ? null : (lines as PurchaseLine[]);
 }
+
+function decodeProposedOrder(order: unknown) {
+  if (!object(order) || !currency(order['currency'])) return null;
+  const code = order['currency'];
+  const supplier = decodeSupplier(order['supplier']);
+  const total = money(order['total'], code);
+  const lines = decodeLines(order['lines'], code);
+  return supplier && total !== null && lines && isDate(order['expected_date'])
+    ? {
+        supplier,
+        currency: code,
+        expectedDate: order['expected_date'],
+        total,
+        lines: lines as ProposedLine[],
+      }
+    : null;
+}
+export type ProposedOrder = NonNullable<ReturnType<typeof decodeProposedOrder>>;
 
 export type Proposal = NonNullable<ReturnType<typeof decodeProposal>>;
 export function decodeProposal(value: unknown, orderId: string) {
@@ -231,28 +264,13 @@ export function decodeProposal(value: unknown, orderId: string) {
     !Array.isArray(value['unresolved'])
   )
     return null;
-  const orders = value['purchase_orders'].map((order: unknown) => {
-    if (!object(order) || !currency(order['currency'])) return null;
-    const code = order['currency'];
-    const supplier = decodeSupplier(order['supplier']);
-    const total = money(order['total'], code);
-    const lines = decodeLines(order['lines'], code);
-    return supplier && total !== null && lines && isDate(order['expected_date'])
-      ? {
-          supplier,
-          currency: code,
-          expectedDate: order['expected_date'],
-          total,
-          lines,
-        }
-      : null;
-  });
+  const orders = value['purchase_orders'].map(decodeProposedOrder);
   const unresolved = value['unresolved'].map(decodeUnresolved);
   if (orders.some((order) => !order) || unresolved.some((entry) => !entry))
     return null;
   return {
-    purchaseOrders: orders as NonNullable<(typeof orders)[number]>[],
-    unresolved: unresolved as NonNullable<(typeof unresolved)[number]>[],
+    purchaseOrders: orders as ProposedOrder[],
+    unresolved: unresolved as UnresolvedPart[],
   };
 }
 
@@ -330,7 +348,7 @@ export function decodeOrderPurchaseOrder(value: unknown) {
   const revision = value['revision'];
   const supplier = decodeSupplier(value['supplier']);
   const total = money(value['total'], code);
-  const purchaseLines = decodeLines(value['lines'], code);
+  const purchaseLines = decodeLines(value['lines'], code, true);
   const lines = purchaseLines
     ? decodeReceivedLines(value['lines'], purchaseLines)
     : null;
@@ -344,7 +362,7 @@ export function decodeOrderPurchaseOrder(value: unknown) {
   const issuedAt = value['issued_at'];
   if (
     !isId(value['purchase_order_id']) ||
-    !isId(value['sales_order_id']) ||
+    (value['sales_order_id'] !== null && !isId(value['sales_order_id'])) ||
     !orderStates.includes(state as OrderPurchaseState) ||
     confirmation === undefined ||
     (number !== null &&
@@ -371,7 +389,8 @@ export function decodeOrderPurchaseOrder(value: unknown) {
   return {
     id: value['purchase_order_id'],
     number: number as string | null,
-    salesOrderId: value['sales_order_id'],
+    /** null: a purchase order for stock. */
+    salesOrderId: value['sales_order_id'] as string | null,
     revision: revision as number,
     state: state as OrderPurchaseState,
     supplier,
@@ -706,6 +725,149 @@ export function receiveGoods(
     (body) => {
       const receipt = decodeReceipt(body, purchaseOrderId);
       return receipt?.id === commandId ? receipt : null;
+    },
+  );
+}
+
+// Reorder to the minimum stock (erp4us#717/#720): the articles below their
+// minimum and the proposed purchase orders for stock per preferred supplier.
+function decodeReorderArticle(value: unknown) {
+  if (!object(value)) return null;
+  const key = part(value);
+  const figures = {
+    minimum: count(value['minimum_stock']),
+    available: count(value['available']),
+    onOrder: count(value['on_order']),
+    waiting: count(value['waiting']),
+    reorder: count(value['reorder']),
+  };
+  return key &&
+    text(value['name']) &&
+    Object.values(figures).every((figure) => figure !== null)
+    ? {
+        ...key,
+        name: value['name'] as string,
+        ...(figures as Record<keyof typeof figures, string>),
+      }
+    : null;
+}
+export type ReorderArticle = NonNullable<
+  ReturnType<typeof decodeReorderArticle>
+>;
+
+export type ReorderProposal = NonNullable<
+  ReturnType<typeof decodeReorderProposal>
+>;
+export function decodeReorderProposal(value: unknown) {
+  if (
+    !object(value) ||
+    typeof value['complete'] !== 'boolean' ||
+    !Array.isArray(value['articles']) ||
+    value['articles'].length > 200 ||
+    !Array.isArray(value['purchase_orders']) ||
+    !Array.isArray(value['unresolved'])
+  )
+    return null;
+  const articles = value['articles'].map(decodeReorderArticle);
+  const orders = value['purchase_orders'].map(decodeProposedOrder);
+  const unresolved = value['unresolved'].map(decodeUnresolved);
+  if (
+    articles.some((entry) => !entry) ||
+    orders.some((entry) => !entry) ||
+    unresolved.some((entry) => !entry)
+  )
+    return null;
+  return {
+    complete: value['complete'],
+    articles: articles as ReorderArticle[],
+    purchaseOrders: orders as ProposedOrder[],
+    unresolved: unresolved as UnresolvedPart[],
+  };
+}
+
+export function readReorderProposal(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return ownerRead(
+    `${root}/reorder-proposal`,
+    { headers, signal },
+    decodeReorderProposal,
+  );
+}
+
+/** Saves the current reorder proposal as drafts for stock; nothing is sent
+ * to a supplier. */
+export function createReorderDrafts(
+  commandId: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return ownerWrite(
+    `${root}/reorder-purchase-orders`,
+    { command_id: commandId },
+    { headers, signal },
+    (body) => {
+      if (
+        !object(body) ||
+        body['command_id'] !== commandId ||
+        !Array.isArray(body['purchase_orders']) ||
+        !Array.isArray(body['unresolved'])
+      )
+        return null;
+      const orders = body['purchase_orders'].map(decodeOrderPurchaseOrder);
+      const unresolved = body['unresolved'].map(decodeUnresolved);
+      return orders.every(
+        (order) => order?.salesOrderId === null && order.state === 'draft',
+      ) && unresolved.every(Boolean)
+        ? {
+            purchaseOrders: orders as OrderPurchaseOrder[],
+            unresolved: unresolved as UnresolvedPart[],
+          }
+        : null;
+    },
+  );
+}
+
+/** A line of a purchase order for stock: an article by SKU, or a text line
+ * that is bought but never stocked. Prices are EUR per piece. */
+export type StockOrderLine =
+  | { sku: string; quantity: string; unitPrice?: string }
+  | { text: string; quantity: string; unitPrice: string };
+
+const eurPerPiece = (amount: string) => ({
+  amount,
+  currency: 'EUR',
+  per: { value: '1', unit: 'EA' },
+});
+
+/** Drafts one purchase order for stock with exactly the stated lines. */
+export function createStockPurchaseOrder(
+  commandId: string,
+  supplierId: string,
+  lines: StockOrderLine[],
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return ownerWrite(
+    `${root}/order-purchase-orders`,
+    {
+      command_id: commandId,
+      supplier_id: supplierId,
+      lines: lines.map((line) => ({
+        ...('sku' in line ? { sku: line.sku } : { text: line.text }),
+        quantity: { value: line.quantity, unit: 'EA' },
+        ...(line.unitPrice ? { unit_price: eurPerPiece(line.unitPrice) } : {}),
+      })),
+    },
+    { headers, signal },
+    (body) => {
+      const order = decodeOrderPurchaseOrder(body);
+      return order?.salesOrderId === null &&
+        order.state === 'draft' &&
+        order.supplier.id === supplierId
+        ? order
+        : null;
     },
   );
 }

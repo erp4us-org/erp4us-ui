@@ -1,12 +1,14 @@
 // Purchasing for a confirmed Sales order (erp4us#660, erp4us-ui#349).
 export const orderPurchasingEn = {
-  orderPurchaseList: 'Purchase orders for Sales orders',
-  orderPurchaseListRetry: 'Read purchase orders for Sales orders again',
-  orderPurchaseListEmpty: 'No purchase orders were raised for Sales orders.',
+  orderPurchaseList: 'Purchase orders for Sales orders and stock',
+  orderPurchaseListRetry: 'Read these purchase orders again',
+  orderPurchaseListEmpty:
+    'No purchase orders were raised for Sales orders or for stock.',
   orderPurchaseListNoOverdue: 'No purchase order is overdue.',
   orderPurchaseListOrder: 'Purchase order',
   orderPurchaseListSupplier: 'Supplier',
-  orderPurchaseListSalesOrder: 'Sales order',
+  orderPurchaseListSalesOrder: 'Bought for',
+  orderPurchaseListForStock: 'For stock',
   orderPurchaseListOpenSalesOrder: 'Open Sales order',
   orderPurchasing: 'What is missing',
   orderPurchasingPart: 'Part',
@@ -109,18 +111,70 @@ export const orderPurchasingEn = {
   orderPurchasingServedNone:
     'No waiting order needed these goods; they are in stock.',
   orderPurchasingDeliveryDate: 'delivery date',
+  purchasingArea: 'Purchasing',
+  reorder: 'Reorder',
+  reorderIntro:
+    'Articles whose free stock plus what is on order, less what waiting Sales orders need, is below their minimum stock. The proposal buys each back up to its minimum from its preferred supplier.',
+  reorderArticles: 'Below minimum stock',
+  reorderArticle: 'Article',
+  reorderMinimum: 'Minimum',
+  reorderOnOrder: 'On order',
+  reorderWaiting: 'Needed',
+  reorderQuantity: 'Reorder',
+  reorderNothing: 'No article is below its minimum stock.',
+  reorderIncomplete:
+    'Only the first 200 articles with a minimum stock were checked.',
+  reorderProposal: 'Proposed purchase orders',
+  reorderCreate: 'Create purchase order drafts',
+  reorderCreateHelp:
+    'Saves each proposed purchase order as a draft for stock. Nothing is sent to a supplier.',
+  reorderChanged:
+    'What is on order changed meanwhile. The proposal was read again; check it and create the drafts again.',
+  reorderDenied: 'Your role cannot read the reorder proposal.',
+  reorderUnavailable: 'The reorder proposal could not be read. Try again.',
+  reorderRetry: 'Read the proposal again',
+  reorderSetMinimum:
+    'Set a minimum stock in an article’s commercial facts to have it reordered.',
+  stockOrders: 'Purchase orders for stock',
+  stockOrdersCreated: 'Drafts created',
+  stockOrderNew: 'New purchase order for stock',
+  stockOrderNewIntro:
+    'A purchase order without a Sales order, with exactly the lines you enter. Article lines go into the warehouse; text lines are bought but never stocked.',
+  stockOrderSupplier: 'Supplier',
+  stockOrderSupplierChoose: 'Choose the supplier.',
+  stockOrderLines: 'Lines',
+  stockOrderLineKind: 'Line kind',
+  stockOrderLineArticle: 'Article',
+  stockOrderLineText: 'Text line',
+  stockOrderSku: 'SKU',
+  stockOrderText: 'Description',
+  stockOrderQuantity: 'Quantity (pieces)',
+  stockOrderPrice: 'Unit price in EUR per piece',
+  stockOrderPriceHelp:
+    'Optional for an article: empty uses its purchase price. Required for a text line.',
+  stockOrderAddLine: 'Add line',
+  stockOrderRemoveLine: 'Remove line',
+  stockOrderCreate: 'Create draft',
+  stockOrderInvalid:
+    'Choose a supplier and enter each line: an SKU or a description, whole pieces and a price of up to 3 decimals.',
+  stockOrderRefused:
+    'Procurement refused the draft: an unknown article, a missing purchase price, more than one currency or a partner that is not a supplier.',
+  stockOrderDenied: 'Your role cannot draft purchase orders.',
+  stockOrderCreated: 'The draft was saved. Issue it when it is complete.',
+  stockOrderIssued: 'The purchase order was issued.',
 };
 
 export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
   {
-    orderPurchaseList: 'Bestellungen zu Kundenaufträgen',
-    orderPurchaseListRetry: 'Bestellungen zu Kundenaufträgen neu lesen',
+    orderPurchaseList: 'Bestellungen zu Kundenaufträgen und für das Lager',
+    orderPurchaseListRetry: 'Diese Bestellungen neu lesen',
     orderPurchaseListEmpty:
-      'Für Kundenaufträge wurden keine Bestellungen angelegt.',
+      'Für Kundenaufträge und das Lager wurden keine Bestellungen angelegt.',
     orderPurchaseListNoOverdue: 'Keine Bestellung ist überfällig.',
     orderPurchaseListOrder: 'Bestellung',
     orderPurchaseListSupplier: 'Lieferant',
-    orderPurchaseListSalesOrder: 'Kundenauftrag',
+    orderPurchaseListSalesOrder: 'Bestellt für',
+    orderPurchaseListForStock: 'Für das Lager',
     orderPurchaseListOpenSalesOrder: 'Kundenauftrag öffnen',
     orderPurchasing: 'Was fehlt',
     orderPurchasingPart: 'Teil',
@@ -224,4 +278,57 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchasingServedNone:
       'Kein wartender Auftrag brauchte diese Ware; sie liegt am Lager.',
     orderPurchasingDeliveryDate: 'Liefertermin',
+    purchasingArea: 'Einkauf',
+    reorder: 'Nachbestellen',
+    reorderIntro:
+      'Artikel, deren freier Bestand plus Bestelltes, abzüglich des Bedarfs wartender Kundenaufträge, unter dem Mindestbestand liegt. Der Vorschlag kauft jeden beim bevorzugten Lieferanten wieder bis zum Mindestbestand.',
+    reorderArticles: 'Unter Mindestbestand',
+    reorderArticle: 'Artikel',
+    reorderMinimum: 'Mindestbestand',
+    reorderOnOrder: 'Bestellt',
+    reorderWaiting: 'Bedarf',
+    reorderQuantity: 'Nachbestellen',
+    reorderNothing: 'Kein Artikel liegt unter seinem Mindestbestand.',
+    reorderIncomplete:
+      'Nur die ersten 200 Artikel mit Mindestbestand wurden geprüft.',
+    reorderProposal: 'Vorgeschlagene Bestellungen',
+    reorderCreate: 'Bestellentwürfe anlegen',
+    reorderCreateHelp:
+      'Speichert jede vorgeschlagene Bestellung als Entwurf für das Lager. An Lieferanten wird nichts gesendet.',
+    reorderChanged:
+      'Das Bestellte hat sich inzwischen geändert. Der Vorschlag wurde neu gelesen; prüfen Sie ihn und legen Sie die Entwürfe erneut an.',
+    reorderDenied: 'Ihre Rolle darf den Nachbestellvorschlag nicht lesen.',
+    reorderUnavailable:
+      'Der Nachbestellvorschlag konnte nicht gelesen werden. Versuchen Sie es erneut.',
+    reorderRetry: 'Vorschlag neu lesen',
+    reorderSetMinimum:
+      'Hinterlegen Sie in den kaufmännischen Daten eines Artikels einen Mindestbestand, damit er nachbestellt wird.',
+    stockOrders: 'Bestellungen für das Lager',
+    stockOrdersCreated: 'Angelegte Entwürfe',
+    stockOrderNew: 'Neue Bestellung für das Lager',
+    stockOrderNewIntro:
+      'Eine Bestellung ohne Kundenauftrag, mit genau den Positionen, die Sie eingeben. Artikelpositionen gehen ins Lager; Textpositionen werden gekauft, aber nie eingelagert.',
+    stockOrderSupplier: 'Lieferant',
+    stockOrderSupplierChoose: 'Wählen Sie den Lieferanten.',
+    stockOrderLines: 'Positionen',
+    stockOrderLineKind: 'Positionsart',
+    stockOrderLineArticle: 'Artikel',
+    stockOrderLineText: 'Textposition',
+    stockOrderSku: 'SKU',
+    stockOrderText: 'Beschreibung',
+    stockOrderQuantity: 'Menge (Stück)',
+    stockOrderPrice: 'Stückpreis in EUR',
+    stockOrderPriceHelp:
+      'Für einen Artikel optional: leer nimmt seinen Einkaufspreis. Für eine Textposition erforderlich.',
+    stockOrderAddLine: 'Position hinzufügen',
+    stockOrderRemoveLine: 'Position entfernen',
+    stockOrderCreate: 'Entwurf anlegen',
+    stockOrderInvalid:
+      'Wählen Sie einen Lieferanten und füllen Sie jede Position aus: eine SKU oder eine Beschreibung, ganze Stück und einen Preis mit höchstens 3 Nachkommastellen.',
+    stockOrderRefused:
+      'Der Einkauf hat den Entwurf abgelehnt: unbekannter Artikel, fehlender Einkaufspreis, mehr als eine Währung oder ein Partner, der kein Lieferant ist.',
+    stockOrderDenied: 'Ihre Rolle darf keine Bestellungen entwerfen.',
+    stockOrderCreated:
+      'Der Entwurf wurde gespeichert. Lösen Sie ihn aus, wenn er vollständig ist.',
+    stockOrderIssued: 'Die Bestellung wurde ausgelöst.',
   };

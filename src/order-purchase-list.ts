@@ -24,8 +24,9 @@ import { salesOrdersRoute } from './sales-api';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { Feedback, StatusLabel } from './ui';
 
-// Purchase orders raised for Sales orders (erp4us#660), optionally only the
-// overdue ones: issued, past the expected date and not fully received.
+// Purchase orders raised for Sales orders (erp4us#660) and for stock
+// (erp4us#720), optionally only the overdue ones: issued, past the expected
+// date and not fully received.
 @Component({
   selector: 'erp-order-purchase-list',
   imports: [
@@ -76,7 +77,9 @@ import { Feedback, StatusLabel } from './ui';
             }
           </ng-template>
           <ng-template erpCell="sales" let-order>
-            @if (salesScope(); as scope) {
+            @if (!order.salesOrderId) {
+              {{ t()('orderPurchaseListForStock') }}
+            } @else if (salesScope(); as scope) {
               <a
                 [routerLink]="[salesOrdersRoute, order.salesOrderId]"
                 [queryParams]="scope"

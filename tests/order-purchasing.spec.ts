@@ -610,6 +610,25 @@ test('fixture: purchase orders for Sales orders page by cursor and filter overdu
     purchase_order_number: 'PO-00000043',
     overdue: false,
   };
+  // A purchase order for stock: no Sales order, one text line.
+  const forStock = {
+    ...second,
+    purchase_order_id: '00000000-0000-4000-8000-000000000544',
+    purchase_order_number: 'PO-00000044',
+    sales_order_id: null,
+    lines: [
+      ...second.lines,
+      {
+        name: 'Calibration service',
+        quantity: ea('1'),
+        unit_price: { ...eur('80'), per: ea('1') },
+        net: eur('80.00'),
+        lead_time_days: 0,
+        line_id: '00000000-0000-4000-8000-000000000545',
+        received: ea('0'),
+      },
+    ],
+  };
   const unexpected = await openFixtureWorkspace(
     page,
     baseURL,
@@ -625,7 +644,9 @@ test('fixture: purchase orders for Sales orders page by cursor and filter overdu
       if (overdue)
         return route.fulfill({ json: { items: [issued], next_cursor: null } });
       return url.searchParams.has('after')
-        ? route.fulfill({ json: { items: [second], next_cursor: null } })
+        ? route.fulfill({
+            json: { items: [second, forStock], next_cursor: null },
+          })
         : route.fulfill({
             json: { items: [draft], next_cursor: draft.purchase_order_id },
           });
@@ -635,9 +656,11 @@ test('fixture: purchase orders for Sales orders page by cursor and filter overdu
   const main = page.getByRole('main');
   // One list of purchase orders; Sales order purchases are one of its views.
   const show = main.getByRole('group', { name: 'Show' });
-  await show.getByRole('button', { name: 'For Sales orders' }).click();
+  await show
+    .getByRole('button', { name: 'For Sales orders and stock' })
+    .click();
   const table = main.getByRole('table', {
-    name: 'Purchase orders for Sales orders',
+    name: 'Purchase orders for Sales orders and stock',
   });
   await expect(table.getByRole('row', { name: /Draft/ })).toContainText(
     'Synthetic Drive Works',
@@ -647,6 +670,9 @@ test('fixture: purchase orders for Sales orders page by cursor and filter overdu
   ).toHaveAttribute('href', new RegExp(`/sales/orders/${orderId}\\?`));
   await main.getByRole('button', { name: 'Next page' }).last().click();
   await expect(table).toContainText('PO-00000043');
+  await expect(table.getByRole('row', { name: /PO-00000044/ })).toContainText(
+    'For stock',
+  );
   await main.getByRole('button', { name: 'Previous page' }).last().click();
   await expect(table.getByRole('row', { name: /Draft/ })).toBeVisible();
 
@@ -790,4 +816,100 @@ test('fixture: a line without a lead time leaves the order date unknown', async 
   await expect(
     panel.getByRole('button', { name: 'Use this date' }),
   ).toHaveCount(0);
+});
+
+test('fixture: reorder to the minimum stock drafts and issues a purchase order for stock', async ({
+  page,
+  baseURL,
+}) => {
+  const posts: { path: string; body: Record<string, unknown> }[] = [];
+  const stockDraft = {
+    ...draft,
+    sales_order_id: null,
+    lines: [
+      {
+        ...purchaseLine,
+        line_id: '00000000-0000-4000-8000-000000000542',
+        received: ea('0'),
+      },
+    ],
+  };
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    all,
+    (route, url) => {
+      const method = route.request().method();
+      if (
+        method === 'GET' &&
+        url.pathname === '/v1/procurement/reorder-proposal'
+      )
+        return route.fulfill({
+          json: {
+            complete: false,
+            articles: [
+              {
+                sku: 'NM-1000',
+                product_revision: 'A',
+                name: 'Linear module',
+                minimum_stock: ea('5'),
+                available: ea('1'),
+                on_order: ea('0'),
+                waiting: ea('0'),
+                reorder: ea('4'),
+              },
+            ],
+            purchase_orders: [
+              {
+                supplier,
+                currency: 'EUR',
+                expected_date: '2027-01-05',
+                total: eur('4800.00'),
+                lines: [purchaseLine],
+              },
+            ],
+            unresolved: [],
+          },
+        });
+      if (method !== 'POST') return undefined;
+      const body = route.request().postDataJSON();
+      posts.push({ path: url.pathname, body });
+      if (url.pathname === '/v1/procurement/reorder-purchase-orders')
+        return route.fulfill({
+          status: 201,
+          json: {
+            command_id: body.command_id,
+            purchase_orders: [stockDraft],
+            unresolved: [],
+          },
+        });
+      return route.fulfill({
+        json: { ...stockDraft, ...issued, sales_order_id: null },
+      });
+    },
+  );
+  await visit(page, '/purchasing/reorder');
+  const main = page.getByRole('main');
+  const below = main.getByRole('table', { name: 'Below minimum stock' });
+  await expect(
+    below
+      .getByRole('row', { name: /NM-1000/ })
+      .getByRole('cell')
+      .last(),
+  ).toHaveText('4');
+  await expect(main).toContainText(
+    'Only the first 200 articles with a minimum stock were checked.',
+  );
+  await main
+    .getByRole('button', { name: 'Create purchase order drafts' })
+    .click();
+  const created = main.getByRole('region', { name: 'Drafts created' });
+  await created.getByRole('button', { name: 'Issue' }).click();
+  await expect(created).toContainText('PO-00000042');
+  expect(posts.map((post) => post.path)).toEqual([
+    '/v1/procurement/reorder-purchase-orders',
+    `/v1/procurement/order-purchase-orders/${draft.purchase_order_id}/issue`,
+  ]);
+  expect(posts[1].body.expected_revision).toBe(1);
+  expect(unexpected).toEqual([]);
 });

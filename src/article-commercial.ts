@@ -109,6 +109,16 @@ const kindLabels: Record<ArticleKind, Message> = {
               {{ t()('articleLeadTimeDays') }}
             </dd>
           }
+          @if (known.kind !== 'service') {
+            <dt>{{ t()('articleMinimumStock') }}</dt>
+            <dd>
+              @if (known.minimumStock !== null) {
+                {{ count(+known.minimumStock) }} EA
+              } @else {
+                {{ t()('articleCommercialNotSet') }}
+              }
+            </dd>
+          }
           @if (known.updatedAt; as at) {
             <dt>{{ t()('articleCommercialChanged') }}</dt>
             <dd>
@@ -197,6 +207,21 @@ const kindLabels: Record<ArticleKind, Message> = {
               }}</small>
             }
           </fieldset>
+          @if (!service()) {
+            <label for="article-commercial-minimum">{{
+              t()('articleMinimumStockInput')
+            }}</label>
+            <input
+              id="article-commercial-minimum"
+              formControlName="minimumStock"
+              inputmode="numeric"
+              autocomplete="off"
+              aria-describedby="article-commercial-minimum-help"
+            />
+            <small id="article-commercial-minimum-help">{{
+              t()('articleMinimumStockHelp')
+            }}</small>
+          }
           <p>{{ t()('articleCommercialReplaces') }}</p>
           <div class="actions">
             <button type="submit" class="primary" [disabled]="busy()">
@@ -269,6 +294,7 @@ export class ArticleCommercialFacts {
     salesPrice: new FormControl('', { nonNullable: true }),
     purchasePrice: new FormControl('', { nonNullable: true }),
     leadTime: new FormControl('', { nonNullable: true }),
+    minimumStock: new FormControl('', { nonNullable: true }),
   });
   // Services are priced per hour and have no preferred supplier.
   protected readonly service = toSignal(
@@ -376,6 +402,7 @@ export class ArticleCommercialFacts {
         facts?.preferredSupplier != null
           ? String(facts.preferredSupplier.leadTimeDays)
           : '',
+      minimumStock: facts?.minimumStock ?? '',
     });
     this.chosen.set(facts?.preferredSupplier ? this.supplier() : null);
     this.keepRecorded.set(!!facts?.preferredSupplier && !this.supplier());
@@ -423,8 +450,12 @@ export class ArticleCommercialFacts {
       if (!/^(?:\d|[1-9]\d|[12]\d\d|3[0-5]\d|36[0-5])$/.test(days)) return null;
       supplier = { partner_id: partnerId, lead_time_days: Number(days) };
     }
+    // Empty clears the minimum; a service is never stocked.
+    const minimum = value.kind === 'service' ? '' : value.minimumStock.trim();
+    if (minimum && !/^(?:0|[1-9]\d{0,8})$/.test(minimum)) return null;
     return {
       kind: value.kind,
+      minimum_stock: minimum ? { value: minimum, unit: 'EA' } : null,
       ...(sales ? { sales_price: sales } : {}),
       ...(purchase ? { purchase_price: purchase } : {}),
       ...(supplier ? { preferred_supplier: supplier } : {}),
