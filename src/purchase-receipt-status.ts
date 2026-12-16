@@ -114,8 +114,7 @@ export class PurchaseReceiptStatus {
     () =>
       new Intl.DateTimeFormat(this.preferences.locale(), {
         dateStyle: 'medium',
-        timeStyle: 'medium',
-        timeZone: 'UTC',
+        timeStyle: 'short',
       }),
   );
   protected readonly access = computed(() => {

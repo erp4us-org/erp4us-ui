@@ -134,6 +134,7 @@ export class BomRevision {
   // Articles for the BOM are found through the central search by SKU.
   private readonly pageSearchContext: PageSearchContext = {
     label: 'bomFind',
+    placeholder: 'searchPlaceholderBoms',
     url: 'memory',
     available: computed(() => this.canCreate()),
     query: this.searched,

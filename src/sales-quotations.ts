@@ -52,10 +52,8 @@ export function quotationValidity(
     cutoff.getMilliseconds() === 0;
   return midnight
     ? `${through} ${new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(cutoff.getTime() - 1))}`
-    : new Intl.DateTimeFormat(locale, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      }).format(cutoff);
+    : // A validity is a day; its time of day would only distract.
+      new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(cutoff);
 }
 
 type Loaded =
@@ -80,7 +78,7 @@ type Loaded =
   ],
   template: `
     <erp-page-heading
-      [title]="t()('salesQuotations')"
+      [title]="t()('salesQuotationList')"
       [description]="t()('salesQuotationsIntro')"
     >
       @if (canRead() && canWrite() && !drafting()) {
@@ -292,6 +290,7 @@ export class SalesQuotations {
     viewChild<TemplateRef<unknown>>('searchFilters');
   private readonly pageSearchContext: PageSearchContext = {
     label: 'salesQuotations',
+    placeholder: 'searchPlaceholderQuotations',
     // Numbers and customer words stay in the link as `q`.
     url: 'shared',
     available: this.canRead,
@@ -331,7 +330,7 @@ export class SalesQuotations {
             : '';
           const more =
             lines.length > 1
-              ? ` + ${lines.length - 1} ${t('quotationMoreLines')}`
+              ? ` + ${lines.length - 1} ${t(lines.length === 2 ? 'moreLinesOne' : 'quotationMoreLines')}`
               : '';
           return `${first.sku}${revision} · ${format.quantity(first.pieces, first.unit)}${more}`;
         },

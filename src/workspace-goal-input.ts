@@ -944,11 +944,10 @@ export class WorkspaceGoalInput {
     const context = this.pageSearch();
     return context ? this.t()(context.label) : '';
   });
-  protected readonly placeholder = computed(() =>
-    this.pageLabel()
-      ? `${this.t()('pageSearchIn')} ${this.pageLabel()}`
-      : this.t()('workspaceGoalPlaceholder'),
-  );
+  protected readonly placeholder = computed(() => {
+    const placeholder = this.pageSearch()?.placeholder;
+    return this.t()(placeholder ?? 'workspaceGoalPlaceholder');
+  });
   protected readonly pageFilters = computed(() =>
     this.pageSearch()?.filters?.(),
   );

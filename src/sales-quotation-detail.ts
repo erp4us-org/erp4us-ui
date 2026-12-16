@@ -65,7 +65,7 @@ import {
 import { quotationValidity } from './sales-quotations';
 import { openPdfBlob } from './owner-pdf';
 import { RecordMail } from './record-mail';
-import { Feedback, PageHeading, StatusLabel } from './ui';
+import { Feedback, PageHeading, parentCrumbs, StatusLabel } from './ui';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
@@ -95,13 +95,13 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
   template: `
     <erp-page-heading
       [title]="reference()"
+      [crumbs]="crumbs()"
       [description]="
         quotation()?.offer?.customer?.name ?? t()('quotationDetailIntro')
       "
     />
     <erp-process-strip
       [label]="t()('quotationNavigation')"
-      [parent]="parent()"
       [stages]="stages()"
       current="quotation"
     />
@@ -305,7 +305,13 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
             </p>
           }
           @if (saved.issuance) {
-            <div class="mt-3 flex flex-wrap gap-2">
+            <erp-record-mail
+              class="mt-3 block"
+              [record]="{ kind: 'sales-quotation', id: saved.id }"
+              [number]="saved.issuance.number"
+              [partnerId]="saved.offer.customer.id"
+              audience="customer"
+            >
               <button
                 hlmBtn
                 variant="outline"
@@ -315,16 +321,10 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               >
                 {{ t()('quotationOpenPdf') }}
               </button>
-            </div>
+            </erp-record-mail>
             <erp-feedback
               [tone]="pdfMessage() === 'busy' ? 'neutral' : 'error'"
               [message]="pdfMessage() ? t()(pdfMessage()!) : ''"
-            />
-            <erp-record-mail
-              [record]="{ kind: 'sales-quotation', id: saved.id }"
-              [number]="saved.issuance.number"
-              [partnerId]="saved.offer.customer.id"
-              audience="customer"
             />
           }
         </section>
@@ -582,8 +582,9 @@ export class SalesQuotationDetail {
       actions.push('convert');
     return actions;
   });
+  protected readonly crumbs = computed(() => parentCrumbs(this.parent()));
   protected readonly parent = computed(() => ({
-    label: this.t()('salesQuotations'),
+    label: this.t()('salesQuotationList'),
     route: [salesQuotationsRoute],
     queryParams: this.scopeQuery(),
   }));

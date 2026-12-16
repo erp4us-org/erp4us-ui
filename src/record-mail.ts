@@ -37,39 +37,39 @@ const subjectPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
   selector: 'erp-record-mail',
   imports: [HlmButtonImports, HlmInputImports, Feedback, ReactiveFormsModule],
   template: `
-    @if (pdfPath() || canSend()) {
-      <div class="flex flex-wrap items-center gap-2">
-        @if (pdfPath()) {
-          <button
-            hlmBtn
-            variant="outline"
-            type="button"
-            [disabled]="busy()"
-            (click)="openPdf()"
-          >
-            {{ t()('mailOpenPdf') }}
-          </button>
-        }
-        @if (canSend()) {
-          <button
-            hlmBtn
-            variant="outline"
-            type="button"
-            [attr.aria-expanded]="!!draft()"
-            [disabled]="busy()"
-            (click)="prepare()"
-          >
-            {{
-              t()(
-                audience() === 'customer'
-                  ? 'mailSendCustomer'
-                  : 'mailSendSupplier'
-              )
-            }}
-          </button>
-        }
-      </div>
-    }
+    <!-- The record's other actions join this row (one row, not a stack). -->
+    <div class="flex flex-wrap items-center gap-2 empty:hidden">
+      <ng-content />
+      @if (pdfPath()) {
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          [disabled]="busy()"
+          (click)="openPdf()"
+        >
+          {{ t()('mailOpenPdf') }}
+        </button>
+      }
+      @if (canSend()) {
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          [attr.aria-expanded]="!!draft()"
+          [disabled]="busy()"
+          (click)="prepare()"
+        >
+          {{
+            t()(
+              audience() === 'customer'
+                ? 'mailSendCustomer'
+                : 'mailSendSupplier'
+            )
+          }}
+        </button>
+      }
+    </div>
     @if (draft(); as mail) {
       <div class="mt-2 grid max-w-2xl gap-2">
         <p class="m-0" [id]="id('help')">{{ t()('mailSendHelp') }}</p>

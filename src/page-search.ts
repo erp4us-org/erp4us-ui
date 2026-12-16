@@ -11,6 +11,9 @@ import type { Message } from './messages';
 // A list page lends the central Workspace search its own query and variables.
 export interface PageSearchContext {
   label: Message;
+  // The central search's placeholder in plain words ("Search users");
+  // without one it shows the generic placeholder.
+  placeholder?: Message;
   query: Signal<string>;
   search(text: string): void;
   filters?: Signal<TemplateRef<unknown> | undefined>;

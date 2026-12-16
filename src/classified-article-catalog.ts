@@ -323,6 +323,7 @@ export class ClassifiedArticleCatalog {
   // Text comes from the central search; the page keeps only its filters.
   private readonly pageSearchContext: PageSearchContext = {
     label: 'findArticlesByClassification',
+    placeholder: 'searchPlaceholderArticles',
     url: 'memory',
     query: computed(() => this.selection()?.query ?? ''),
     search: (text) => this.searchText(text),

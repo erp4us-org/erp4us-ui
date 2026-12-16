@@ -1,4 +1,4 @@
-import { InjectionToken, type Type } from '@angular/core';
+import { Injectable, InjectionToken, signal, type Type } from '@angular/core';
 import type { Message } from './messages';
 
 export interface Access {
@@ -80,4 +80,13 @@ export function visibleModules(
         }))
         .filter((group) => group.entries.length),
     }));
+}
+
+/** The module of the current page, for the first breadcrumb. The shell sets
+ * it; it is absent on the module's own start page. */
+@Injectable({ providedIn: 'root' })
+export class CurrentModule {
+  readonly crumb = signal<
+    { readonly label: Message; readonly route: string } | undefined
+  >(undefined);
 }

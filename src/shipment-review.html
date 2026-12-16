@@ -3,6 +3,7 @@
 @let evidence = review();
 <erp-page-heading
   [title]="t()('shipmentReview')"
+  [crumbs]="crumbs()"
   [description]="labels.shipmentReviewIntro"
 />
 @if (selection.security; as security) {
@@ -15,7 +16,6 @@
 } @else if (selection.ref; as ref) {
   <erp-process-strip
     [label]="t()('salesNavigation')"
-    [parent]="parent()"
     [stages]="stages()"
     current="shipment"
   />

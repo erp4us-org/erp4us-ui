@@ -39,6 +39,7 @@ import {
 import { supplierPricesDe, supplierPricesEn } from './supplier-prices-messages';
 
 import { warehouseDe, warehouseEn } from './warehouse-messages';
+import { pagePatternsDe, pagePatternsEn } from './page-patterns-messages';
 import { kanbanDe, kanbanEn } from './kanban-messages';
 import { quotationDe, quotationEn } from './quotation-messages';
 import { navigatorDe, navigatorEn } from './navigator-messages';
@@ -77,6 +78,7 @@ import {
 } from './partial-fulfillment-messages';
 
 const en = {
+  ...pagePatternsEn,
   ...bomExplorerEn,
   ...stockRunEn,
   ...aiModelsEn,
@@ -1400,7 +1402,7 @@ const en = {
     'This goal is not available in the selected access scope.',
   workspaceGoalNotOpened: 'The workspace could not open this goal. Try again.',
   masterData: 'Master data',
-  products: 'Products',
+  products: 'Articles',
   openProducts: 'Open products',
   productIntro:
     'Browse Articles here, or use Workspace search above to find a SKU or name.',
@@ -1509,6 +1511,7 @@ const en = {
     'The access context changed. Retrieve the article again in the selected context.',
 };
 const de: typeof en = {
+  ...pagePatternsDe,
   ...bomExplorerDe,
   ...stockRunDe,
   ...aiModelsDe,
@@ -2904,7 +2907,7 @@ const de: typeof en = {
   workspaceGoalNotOpened:
     'Der Arbeitsbereich konnte dieses Ziel nicht öffnen. Versuche es erneut.',
   masterData: 'Stammdaten',
-  products: 'Produkte',
+  products: 'Artikel',
   openProducts: 'Produkte öffnen',
   productIntro:
     'Durchstöbere hier die Artikel oder suche oben im Arbeitsbereich nach SKU oder Bezeichnung.',

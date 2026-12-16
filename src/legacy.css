@@ -86,9 +86,8 @@ button:where(:not([data-slot])).danger,
   max-inline-size: 100%;
   text-wrap: balance;
 }
-.secondary:is(button, .button) {
-  background: var(--nav);
-}
+/* Secondary is the plain outlined button; primary and text (tertiary) are
+   the other two levels. */
 .tertiary:is(button, .button) {
   background: transparent;
   border-color: transparent;
@@ -117,9 +116,6 @@ button:where(:not([data-slot])).danger,
   border-block-end: var(--border-width) solid var(--edge);
   text-align: start;
   vertical-align: top;
-}
-.record-table thead {
-  background: var(--nav);
 }
 button:where(:not([data-slot])):hover:not(:disabled),
 .button:hover {
@@ -589,9 +585,6 @@ legend {
   border-block-end: var(--border-width) solid var(--edge);
   padding: var(--table-cell-block) var(--table-cell-inline);
   text-align: start;
-}
-.workspace-table thead {
-  background: var(--nav);
 }
 .workspace-table tr:focus-within {
   background: var(--accent-soft);

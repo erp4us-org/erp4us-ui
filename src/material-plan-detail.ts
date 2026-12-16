@@ -100,8 +100,7 @@ export class MaterialPlanDetail {
     () =>
       new Intl.DateTimeFormat(this.preferences.locale(), {
         dateStyle: 'medium',
-        timeStyle: 'long',
-        timeZone: 'UTC',
+        timeStyle: 'short',
       }),
   );
   protected readonly createdDate = Date.parse;

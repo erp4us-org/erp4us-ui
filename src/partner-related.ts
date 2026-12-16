@@ -20,6 +20,7 @@ import { recordScopeQuery } from './record-links';
 import { salesOrdersRoute } from './sales-api';
 import { readSalesDirectory } from './sales-directory-api';
 import { Feedback, StatusLabel } from './ui';
+import { formatMoney } from './values';
 
 const limit = 5;
 
@@ -129,13 +130,6 @@ export class PartnerRelated {
     this.api.grant()?.permissions.includes(permission) ?? false;
   private readonly sales = signal<Group>({ kind: 'loading' });
   private readonly purchases = signal<Group>({ kind: 'loading' });
-  private readonly money = computed(
-    () =>
-      new Intl.NumberFormat(this.preferences.locale(), {
-        style: 'currency',
-        currency: 'EUR',
-      }),
-  );
   protected readonly groups = computed(() => {
     const roles = this.partner().roles;
     const groups: {
@@ -198,7 +192,9 @@ export class PartnerRelated {
             return {
               id: `${row.kind}:${order.id}`,
               label: number,
-              detail: total ? this.money().format(+total) : '',
+              detail: total
+                ? formatMoney(this.preferences.locale(), total)
+                : '',
               route: [salesOrdersRoute, order.id],
               status: t(
                 order.status === 'confirmed'
@@ -236,7 +232,7 @@ export class PartnerRelated {
             rows: result.items.map((item) => ({
               id: item.order.purchase_order_id,
               label: item.number ?? t('purchaseDirectoryUnnumbered'),
-              detail: this.money().format(+item.order.total),
+              detail: formatMoney(this.preferences.locale(), item.order.total),
               route: [
                 purchaseDirectoryRoute,
                 item.number ?? item.order.purchase_order_id,

@@ -23,6 +23,7 @@ import {
   type ModelStatusResult,
   type ModelTestResult,
 } from './workspace-models-api';
+import { formatMoney } from './values';
 
 const profileReasons = {
   disabled: 'modelReasonDisabled',
@@ -117,15 +118,6 @@ export class WorkspaceModels {
     null,
   );
   private readonly scope = this.api.diagnosticsContext;
-  private readonly money = computed(
-    () =>
-      new Intl.NumberFormat(this.preferences.locale(), {
-        style: 'currency',
-        currency: 'EUR',
-        minimumFractionDigits: 6,
-        maximumFractionDigits: 6,
-      }),
-  );
   readonly health = inject(ApplicationHealth);
   readonly t = this.preferences.t;
   readonly crumbs: readonly Crumb[] = [
@@ -195,13 +187,7 @@ export class WorkspaceModels {
   }
 
   euro(amount: `${number}`) {
-    const decimal = amount.indexOf('.');
-    const integer = BigInt(amount.slice(0, decimal));
-    const fraction = amount.slice(decimal + 1);
-    return this.money()
-      .formatToParts(integer)
-      .map((part) => (part.type === 'fraction' ? fraction : part.value))
-      .join('');
+    return formatMoney(this.preferences.locale(), amount);
   }
 
   refresh() {

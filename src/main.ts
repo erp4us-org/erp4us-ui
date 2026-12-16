@@ -94,10 +94,14 @@ import { quotationGrants, salesQuotationsRoute } from './sales-quotation-api';
 import { salesAllocationSegment, salesOrdersRoute } from './sales-api';
 import { SalesOrderDetail, SalesOrderGuide } from './sales-order-detail';
 import {
+  AdministrationGuide,
   BomGuide,
+  DocumentsGuide,
+  ImportGuide,
   KanbanGuide,
   ManufacturingGuide,
   PurchaseDirectoryGuide,
+  ReorderGuide,
   SalesListGuide,
   StockGuide,
   SupplierPricesGuide,
@@ -403,6 +407,18 @@ const registration: ShellRegistration = {
     },
   ],
   panels: [
+    { id: 'import-guide', title: 'importGuide', component: ImportGuide },
+    { id: 'reorder-guide', title: 'reorderGuide', component: ReorderGuide },
+    {
+      id: 'documents-guide',
+      title: 'documentsGuide',
+      component: DocumentsGuide,
+    },
+    {
+      id: 'administration-guide',
+      title: 'administrationGuide',
+      component: AdministrationGuide,
+    },
     {
       id: 'warehouse-guide',
       title: 'warehouseGuide',
@@ -555,7 +571,7 @@ const routes: Routes = [
   {
     path: reorderRoute.slice(1),
     loadComponent: () => import('./reorder').then((page) => page.Reorder),
-    data: { module: 'procurement' },
+    data: { module: 'procurement', panel: 'reorder-guide' },
   },
   {
     path: stockOrderRoute.slice(1),
@@ -566,12 +582,12 @@ const routes: Routes = [
   {
     path: documentsRoute.slice(1),
     loadComponent: loadDocuments,
-    data: { module: 'documents' },
+    data: { module: 'documents', panel: 'documents-guide' },
   },
   {
     path: `${documentsRoute.slice(1)}/:id`,
     loadComponent: loadDocuments,
-    data: { module: 'documents' },
+    data: { module: 'documents', panel: 'documents-guide' },
   },
   {
     path: warehouseRoute.slice(1),
@@ -907,7 +923,7 @@ const routes: Routes = [
     path: importRoute.slice(1),
     loadComponent: () =>
       import('./master-data-import').then((page) => page.MasterDataImportPage),
-    data: { module: 'master-data' },
+    data: { module: 'master-data', panel: 'import-guide' },
   },
   {
     path: `${stockImportRoute.slice(1)}/:importId`,
@@ -920,7 +936,7 @@ const routes: Routes = [
     path: stockImportRoute.slice(1),
     loadComponent: () =>
       import('./master-data-import').then((page) => page.MasterDataImportPage),
-    data: { module: 'inventory', source: 'stock' },
+    data: { module: 'inventory', source: 'stock', panel: 'import-guide' },
   },
   {
     // The assistant links a booked correction by its article.
@@ -940,19 +956,19 @@ const routes: Routes = [
     path: companyProfileRoute.slice(1),
     loadComponent: () =>
       import('./company-profile').then((page) => page.CompanyProfilePage),
-    data: { module: 'administration' },
+    data: { module: 'administration', panel: 'administration-guide' },
   },
   {
     path: mailRoute.slice(1),
     loadComponent: () =>
       import('./mail-settings').then((page) => page.MailSettings),
-    data: { module: 'administration' },
+    data: { module: 'administration', panel: 'administration-guide' },
   },
   {
     path: workspaceModelsRoute.slice(1),
     loadComponent: () =>
       import('./workspace-models').then((page) => page.WorkspaceModels),
-    data: { module: 'administration' },
+    data: { module: 'administration', panel: 'administration-guide' },
   },
   {
     path: 'administration',
@@ -963,19 +979,19 @@ const routes: Routes = [
     path: systemRoute.slice(1),
     loadComponent: () =>
       import('./administration').then((page) => page.AdministrationSystem),
-    data: { module: 'administration' },
+    data: { module: 'administration', panel: 'administration-guide' },
   },
   {
     path: usersRoute.slice(1),
     loadComponent: () =>
       import('./administration').then((page) => page.AdministrationUsersPage),
-    data: { module: 'administration' },
+    data: { module: 'administration', panel: 'administration-guide' },
   },
   {
     path: rolesRoute.slice(1),
     loadComponent: () =>
       import('./administration').then((page) => page.AdministrationRolesPage),
-    data: { module: 'administration' },
+    data: { module: 'administration', panel: 'administration-guide' },
   },
   {
     path: companiesRoute.slice(1),
@@ -983,13 +999,13 @@ const routes: Routes = [
       import('./administration').then(
         (page) => page.AdministrationCompaniesPage,
       ),
-    data: { module: 'administration' },
+    data: { module: 'administration', panel: 'administration-guide' },
   },
   {
     path: 'administration/services/:id',
     loadComponent: () =>
       import('./admin-services').then((page) => page.AdminServiceDetail),
-    data: { module: 'administration' },
+    data: { module: 'administration', panel: 'administration-guide' },
   },
   { path: '**', redirectTo: '' },
 ];

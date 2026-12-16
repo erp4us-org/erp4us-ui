@@ -191,6 +191,7 @@ export class KanbanBoard implements OnInit {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
     inject(PageSearch).register({
       label: 'kanbanRequests',
+      placeholder: 'searchPlaceholderKanban',
       url: 'memory',
       available: computed(
         () =>
@@ -242,7 +243,7 @@ export class KanbanBoard implements OnInit {
   protected date(value: string) {
     return new Intl.DateTimeFormat(this.prefs.locale(), {
       dateStyle: 'medium',
-      timeStyle: 'medium',
+      timeStyle: 'short',
     }).format(new Date(value));
   }
 

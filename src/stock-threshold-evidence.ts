@@ -97,8 +97,7 @@ export class StockThresholdEvidence {
     () =>
       new Intl.DateTimeFormat(this.preferences.locale(), {
         dateStyle: 'medium',
-        timeStyle: 'long',
-        timeZone: 'UTC',
+        timeStyle: 'short',
       }),
   );
   protected readonly numberFormat = computed(

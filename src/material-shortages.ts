@@ -40,7 +40,7 @@ import {
 import { PurchaseSupply } from './purchase-supply';
 import { ShortagePaths } from './shortage-paths';
 import { supplierQuoteRead } from './supplier-quote-api';
-import { Feedback, PageHeading } from './ui';
+import { Feedback, PageHeading, parentCrumbs } from './ui';
 import { purchaseProcess } from './process-stages';
 import { ProcessStrip } from './process-strip';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
@@ -220,6 +220,7 @@ export class MaterialShortages {
       need: { state: this.active()?.selection ? 'current' : undefined },
     }),
   );
+  protected readonly crumbs = computed(() => parentCrumbs(this.salesOrder()));
   readonly salesOrder = computed(() => {
     const selection = this.active()?.selection;
     const scope = this.reservationScope();

@@ -69,7 +69,7 @@ async function openCompany(page: Page) {
     .click();
   await page.getByRole('link', { name: 'Letterhead', exact: true }).click();
   await expect(
-    page.getByRole('heading', { name: 'Company letterhead', level: 1 }),
+    page.getByRole('heading', { name: 'Letterhead', level: 1 }),
   ).toBeVisible();
 }
 

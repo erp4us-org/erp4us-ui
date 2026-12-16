@@ -274,20 +274,27 @@
           (keydown.escape)="closeNavigation($event)"
         >
           <p class="nav-title">{{ t()(module.label) }}</p>
+          @let single = module.groups.length === 1;
           @for (group of module.groups; track group.id) {
-            <button
-              type="button"
-              class="group-button"
-              [attr.aria-controls]="'group-' + group.id"
-              [attr.aria-expanded]="!groups().has(group.id)"
-              (click)="toggleGroup(group.id)"
+            <!-- One group needs no heading of its own and cannot collapse. -->
+            @if (!single) {
+              <button
+                type="button"
+                class="group-button"
+                [attr.aria-controls]="'group-' + group.id"
+                [attr.aria-expanded]="!groups().has(group.id)"
+                (click)="toggleGroup(group.id)"
+              >
+                {{ t()(group.label) }}
+                <span aria-hidden="true">{{
+                  groups().has(group.id) ? '+' : '−'
+                }}</span>
+              </button>
+            }
+            <div
+              [id]="'group-' + group.id"
+              [hidden]="!single && groups().has(group.id)"
             >
-              {{ t()(group.label) }}
-              <span aria-hidden="true">{{
-                groups().has(group.id) ? '+' : '−'
-              }}</span>
-            </button>
-            <div [id]="'group-' + group.id" [hidden]="groups().has(group.id)">
               <ng-template #tree let-entries>
                 <ul class="nav-tree">
                   @for (entry of entries; track entry.id) {

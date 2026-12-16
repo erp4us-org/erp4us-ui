@@ -1,10 +1,10 @@
 <erp-page-heading
   [title]="t()('materialShortages')"
+  [crumbs]="crumbs()"
   [description]="t()('shortagesIntro')"
 />
 <erp-process-strip
   [label]="t()('purchaseFlow')"
-  [parent]="salesOrder()"
   [stages]="stages()"
   current="need"
 />

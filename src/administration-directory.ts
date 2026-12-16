@@ -139,7 +139,13 @@ export const ShownAdministrationArea = new InjectionToken<{
                         <details>
                           <summary>
                             {{ user.permissions.length }}
-                            {{ t()('adminPermissionCount') }}
+                            {{
+                              t()(
+                                user.permissions.length === 1
+                                  ? 'permissionCountOne'
+                                  : 'adminPermissionCount'
+                              )
+                            }}
                           </summary>
                           <ul class="technical">
                             @for (
@@ -279,6 +285,7 @@ export class AdministrationDirectory {
   // The central search narrows the directory.
   private readonly pageSearchContext: PageSearchContext = {
     label: 'adminUserDirectory',
+    placeholder: 'searchPlaceholderUsers',
     url: 'memory',
     available: this.granted,
     query: this.searched.asReadonly(),
@@ -294,10 +301,13 @@ export class AdministrationDirectory {
         pageSearch.release(this.pageSearchContext);
         return;
       }
-      this.pageSearchContext.label =
-        this.kind() === 'users'
-          ? 'adminUserDirectory'
-          : 'adminOrganizationDirectory';
+      const users = this.kind() === 'users';
+      this.pageSearchContext.label = users
+        ? 'adminUserDirectory'
+        : 'adminOrganizationDirectory';
+      this.pageSearchContext.placeholder = users
+        ? 'searchPlaceholderUsers'
+        : 'searchPlaceholderCompanies';
       pageSearch.claim(this.pageSearchContext);
     });
     inject(DestroyRef).onDestroy(() =>

@@ -37,7 +37,13 @@ import { ListPanel, StatusLabel } from './ui';
                     <details>
                       <summary>
                         {{ count(scope.permissions.length) }}
-                        {{ t()('adminPermissionCount') }}
+                        {{
+                          t()(
+                            scope.permissions.length === 1
+                              ? 'permissionCountOne'
+                              : 'adminPermissionCount'
+                          )
+                        }}
                       </summary>
                       <ul class="technical">
                         @for (

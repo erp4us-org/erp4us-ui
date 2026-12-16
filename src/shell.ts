@@ -5,6 +5,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   signal,
@@ -37,7 +38,12 @@ import {
   LucideX,
 } from '@lucide/angular';
 import { map } from 'rxjs';
-import { SHELL_REGISTRATION, permits, visibleModules } from './navigation';
+import {
+  CurrentModule,
+  SHELL_REGISTRATION,
+  permits,
+  visibleModules,
+} from './navigation';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { ArticleApi } from './article-api';
@@ -177,6 +183,7 @@ export class Shell {
     }));
   });
   readonly routeData = signal<Record<string, unknown>>({});
+  private readonly routePath = signal('/');
   private readonly breakpoints = inject(BreakpointObserver);
   private readonly mobileNav = signal(false);
   private readonly narrow = toSignal(
@@ -216,6 +223,15 @@ export class Shell {
   private readonly focus = inject(FocusMonitor);
 
   constructor() {
+    const currentModule = inject(CurrentModule);
+    effect(() => {
+      const module = this.current();
+      currentModule.crumb.set(
+        module && module.route !== this.routePath()
+          ? { label: module.label, route: module.route }
+          : undefined,
+      );
+    });
     // Let the callback remove the authorization code before loading config.
     if (location.pathname !== authCallbackPath)
       void this.identity.restore(
@@ -232,6 +248,9 @@ export class Shell {
           data = { ...data, ...route.data };
         }
         this.routeData.set(data);
+        this.routePath.set(
+          this.router.url.split(/[?#]/u)[0].replace(/\/$/u, '') || '/',
+        );
         this.mobileNav.set(false);
         const previous =
           this.router.lastSuccessfulNavigation()?.previousNavigation;

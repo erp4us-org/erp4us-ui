@@ -664,7 +664,9 @@ test('the confirmed order shows its supply from the line reservation', async ({
     name: 'Sales order navigation',
   });
   await expect(
-    lineFlow.getByRole('link', { name: 'Saved customer order' }),
+    page
+      .getByRole('navigation', { name: 'Breadcrumbs' })
+      .getByRole('link', { name: 'Saved customer order' }),
   ).toHaveAttribute('href', orderHref);
   await expect(lineFlow.getByRole('link', { name: /Order/ })).toHaveAttribute(
     'href',

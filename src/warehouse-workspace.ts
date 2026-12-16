@@ -472,6 +472,7 @@ export class WarehouseWorkspace {
   );
   private readonly pageSearchContext: PageSearchContext = {
     label: 'warehouseCatalog',
+    placeholder: 'searchPlaceholderWarehouses',
     // Warehouse links accept only scope and `prefix`.
     url: 'memory',
     available: computed(
@@ -485,6 +486,7 @@ export class WarehouseWorkspace {
   };
   private readonly stockSearchContext: PageSearchContext = {
     label: 'warehouseStock',
+    placeholder: 'searchPlaceholderStock',
     url: 'memory',
     available: computed(() => this.can('directory')),
     query: this.stockPrefix.asReadonly(),

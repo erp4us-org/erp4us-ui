@@ -145,7 +145,7 @@ class SalesDirectoryHistory {
   ],
   template: `
     <erp-page-heading
-      [title]="t()('salesOrders')"
+      [title]="t()('salesOrderList')"
       [description]="t()('salesIntro')"
     >
       @if (canReadOrders() && api.canCreateSalesDraft() && !draftOpen()) {
@@ -661,7 +661,7 @@ export class SalesOrders {
               : '';
             const more =
               lines.length > 1
-                ? ` + ${lines.length - 1} ${t('quotationMoreLines')}`
+                ? ` + ${lines.length - 1} ${t(lines.length === 2 ? 'moreLinesOne' : 'quotationMoreLines')}`
                 : '';
             return `${first.sku}${revision} · ${format.quantity(first.pieces, first.unit)}${more}`;
           },
@@ -706,6 +706,7 @@ export class SalesOrders {
     viewChild<TemplateRef<unknown>>('searchFilters');
   private readonly pageSearchContext: PageSearchContext = {
     label: 'salesOrders',
+    placeholder: 'searchPlaceholderOrders',
     url: 'shared',
     available: this.api.canReadSales,
     query: computed(() =>

@@ -29,7 +29,7 @@ import {
 } from './record-links';
 import { decodeSavedDispatch, salesDispatchPath } from './sales-dispatch-api';
 import { salesOrdersRoute } from './sales-api';
-import { Feedback, PageHeading } from './ui';
+import { Feedback, PageHeading, parentCrumbs } from './ui';
 
 type Review =
   | { dispatch: ReturnType<typeof decodeSavedDispatch>; failure?: never }
@@ -113,6 +113,7 @@ export class ShipmentReview {
   private readonly flowQuery = computed(() =>
     this.access().ref ? recordScopeQuery(this.api.grant()) : undefined,
   );
+  protected readonly crumbs = computed(() => parentCrumbs(this.parent()));
   protected readonly parent = computed(() => {
     const ref = this.access().ref;
     const query = this.flowQuery();

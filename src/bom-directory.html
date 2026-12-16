@@ -125,10 +125,14 @@
                   </td>
                   <td>
                     @if (row.valid_from; as from) {
-                      <div>{{ t()('bomValidFrom') }}: {{ from }}</div>
+                      <div>
+                        {{ t()('bomValidFrom') }}: {{ format().date(from) }}
+                      </div>
                     }
                     @if (row.valid_to; as to) {
-                      <div>{{ t()('bomValidTo') }}: {{ to }}</div>
+                      <div>
+                        {{ t()('bomValidTo') }}: {{ format().date(to) }}
+                      </div>
                     }
                     @if (row.effective !== undefined) {
                       <div>

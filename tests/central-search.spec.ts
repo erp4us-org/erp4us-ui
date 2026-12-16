@@ -87,7 +87,7 @@ test('fixture: searching purchase orders from the header keeps the scoped link; 
   await expect(page.getByRole('link', { name: number })).toBeVisible();
 
   await expect(
-    page.getByRole('button', { name: 'Search Purchase orders' }),
+    page.getByRole('button', { name: 'Search purchase orders' }),
   ).toBeVisible();
   let goal = await openWorkspaceSearch(page);
   await page.locator('#directory-search-by').selectOption('supplier');
