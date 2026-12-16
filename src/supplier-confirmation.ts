@@ -17,12 +17,6 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import {
-  LucideArrowUpRight,
-  LucideCalendarCheck,
-  LucideClipboardCheck,
-  LucideRefreshCw,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
 import { DeliveryReliability } from './delivery-reliability';
@@ -84,10 +78,6 @@ interface PendingCommand {
     ProcessStrip,
     ReactiveFormsModule,
     RouterLink,
-    LucideArrowUpRight,
-    LucideCalendarCheck,
-    LucideClipboardCheck,
-    LucideRefreshCw,
   ],
   templateUrl: './supplier-confirmation.html',
   styleUrl: './procurement-review.css',

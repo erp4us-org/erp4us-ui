@@ -13,13 +13,6 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import {
-  LucideArrowLeft,
-  LucideCheck,
-  LucideClipboardCheck,
-  LucideRefreshCw,
-  LucideX,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { positivePieces } from './order-admission-api';
@@ -56,17 +49,7 @@ type Receipt = NonNullable<ReturnType<typeof decodeReplenishment>>;
 
 @Component({
   selector: 'erp-partial-replenishment',
-  imports: [
-    Feedback,
-    LucideArrowLeft,
-    LucideCheck,
-    LucideClipboardCheck,
-    LucideRefreshCw,
-    LucideX,
-    PartialWarehousePicker,
-    ReactiveFormsModule,
-    RouterLink,
-  ],
+  imports: [Feedback, PartialWarehousePicker, ReactiveFormsModule, RouterLink],
   templateUrl: './partial-replenishment.html',
   styleUrl: './partial-fulfillment.css',
 })

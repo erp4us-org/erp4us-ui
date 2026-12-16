@@ -77,8 +77,7 @@
       @case ('error') {
         <erp-feedback tone="error" [message]="t()(current.message)" />
         <button type="button" (click)="retry()">
-          <svg lucideRefreshCw aria-hidden="true"></svg
-          >{{ t()('documentsRefresh') }}
+          {{ t()('documentsRefresh') }}
         </button>
       }
       @case ('ready') {
@@ -112,13 +111,11 @@
               (click)="previous()"
               [disabled]="cursors().length < 2"
             >
-              <svg lucideChevronLeft aria-hidden="true"></svg
-              >{{ t()('documentsPrevious') }}
+              {{ t()('documentsPrevious') }}
             </button>
             @if (current.page.nextCursor; as cursor) {
               <button type="button" (click)="next(cursor)">
-                <svg lucideChevronRight aria-hidden="true"></svg
-                >{{ t()('documentsNext') }}
+                {{ t()('documentsNext') }}
               </button>
             }
           </div>

@@ -18,14 +18,11 @@ import {
   LucideClipboardList,
   LucideFileText,
   LucideFiles,
-  LucideList,
   LucidePencil,
-  LucideRefreshCw,
   LucideSend,
   LucideShoppingCart,
   LucideUserCheck,
   LucideX,
-  LucideCalendarCheck,
 } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
 import { BusinessDocuments } from './business-documents';
@@ -78,17 +75,10 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
   imports: [
     BusinessDocuments,
     DeliveryDateProposal,
-    LucideCalendarCheck,
     Feedback,
     HlmButtonImports,
     HlmInputImports,
     HlmLabelImports,
-    LucideCheck,
-    LucideFileText,
-    LucideRefreshCw,
-    LucideSend,
-    LucideShoppingCart,
-    LucideX,
     PageHeading,
     ProcessStrip,
     QuotationOfferForm,
@@ -120,7 +110,6 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
       }
       @if (status === 'quotationUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="retryRead()">
-          <svg lucideRefreshCw aria-hidden="true"></svg>
           {{ t()('quotationRetry') }}
         </button>
       }
@@ -163,8 +152,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                 <p class="my-1">{{ t()('quotationIssueNote') }}</p>
                 <div class="flex flex-wrap gap-2">
                   <button hlmBtn type="submit" [disabled]="busy()">
-                    <svg lucideSend aria-hidden="true"></svg
-                    >{{ t()('quotationIssueConfirm') }}
+                    {{ t()('quotationIssueConfirm') }}
                   </button>
                   <button
                     hlmBtn
@@ -173,7 +161,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                     (click)="pending.set(null)"
                     [disabled]="busy()"
                   >
-                    <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+                    {{ t()('cancel') }}
                   </button>
                 </div>
               </form>
@@ -187,8 +175,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   (click)="decide(saved, 'accept')"
                   [disabled]="busy()"
                 >
-                  <svg lucideCheck aria-hidden="true"></svg
-                  >{{ t()('quotationAcceptConfirm') }}
+                  {{ t()('quotationAcceptConfirm') }}
                 </button>
                 <button
                   hlmBtn
@@ -197,7 +184,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   (click)="pending.set(null)"
                   [disabled]="busy()"
                 >
-                  <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+                  {{ t()('cancel') }}
                 </button>
               </div>
             }
@@ -210,8 +197,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   (click)="decide(saved, 'decline')"
                   [disabled]="busy()"
                 >
-                  <svg lucideX aria-hidden="true"></svg
-                  >{{ t()('quotationDeclineConfirm') }}
+                  {{ t()('quotationDeclineConfirm') }}
                 </button>
                 <button
                   hlmBtn
@@ -243,8 +229,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   (click)="convert(saved)"
                   [disabled]="busy()"
                 >
-                  <svg lucideShoppingCart aria-hidden="true"></svg
-                  >{{ t()('quotationConvertConfirm') }}
+                  {{ t()('quotationConvertConfirm') }}
                 </button>
                 <button
                   hlmBtn
@@ -253,7 +238,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   (click)="pending.set(null)"
                   [disabled]="busy()"
                 >
-                  <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+                  {{ t()('cancel') }}
                 </button>
               </div>
             }
@@ -326,8 +311,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                 (click)="openPdf(saved)"
                 [disabled]="pdfBusy()"
               >
-                <svg lucideFileText aria-hidden="true"></svg
-                >{{ t()('quotationOpenPdf') }}
+                {{ t()('quotationOpenPdf') }}
               </button>
             </div>
             <erp-feedback
@@ -392,8 +376,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                 [attr.aria-expanded]="deliveryOpen()"
                 (click)="deliveryOpen.set(!deliveryOpen())"
               >
-                <svg lucideCalendarCheck aria-hidden="true"></svg
-                >{{ t()('deliveryAsk') }}
+                {{ t()('deliveryAsk') }}
               </button>
             </div>
             @if (deliveryOpen()) {
@@ -416,7 +399,6 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               type="button"
               (click)="retryRead()"
             >
-              <svg lucideRefreshCw aria-hidden="true"></svg>
               {{ t()('quotationReload') }}
             </button>
           }

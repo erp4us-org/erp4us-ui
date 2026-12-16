@@ -8,12 +8,6 @@ import {
   untracked,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import {
-  LucideArrowLeft,
-  LucideArrowRight,
-  LucideRefreshCw,
-  LucideSearch,
-} from '@lucide/angular';
 import { decodeServices, platformObservation } from './admin-platform-api';
 import { observedTime } from './administration-format';
 import { ArticleApi } from './article-api';
@@ -68,16 +62,7 @@ const failures = {
 
 @Component({
   selector: 'erp-diagnostic-logs-v2',
-  imports: [
-    Feedback,
-    ListPanel,
-    LucideArrowLeft,
-    LucideArrowRight,
-    LucideRefreshCw,
-    LucideSearch,
-    ReactiveFormsModule,
-    TableScroll,
-  ],
+  imports: [Feedback, ListPanel, ReactiveFormsModule, TableScroll],
   template: `
     <section
       erpListPanel
@@ -88,31 +73,23 @@ const failures = {
       <p>{{ t()('logsV2Intro') }}</p>
       <form class="logs-v2-form" (submit)="$event.preventDefault(); read()">
         <label for="logs-v2-service">{{ t()('logsV2Service') }}</label>
-        <input
-          id="logs-v2-service"
-          class="technical"
-          [formControl]="service"
-          maxlength="63"
-          autocomplete="off"
-          spellcheck="false"
-          list="logs-v2-services"
-          aria-describedby="logs-v2-service-hint"
-        />
-        <datalist id="logs-v2-services">
-          @for (id of catalog(); track id) {
-            <option [value]="id"></option>
+        <select id="logs-v2-service" [formControl]="service">
+          <option value="">{{ t()('logsV2Choose') }}</option>
+          @for (row of catalog(); track row.id) {
+            <option [value]="row.id">{{ row.displayName }}</option>
           }
-        </datalist>
-        <small id="logs-v2-service-hint">{{ t()('logsV2ServiceHint') }}</small>
+        </select>
         <button type="submit" [disabled]="busy()">
-          <svg lucideSearch aria-hidden="true"></svg>{{ t()('logsV2Read') }}
+          {{ t()('logsV2Read') }}
         </button>
       </form>
+      @if (!catalog().length) {
+        <p>{{ t()('logsV2NoServices') }}</p>
+      }
       <erp-feedback [tone]="feedback().tone" [message]="feedback().message" />
       @if (report(); as current) {
         <p role="status">
-          <span class="technical">{{ current.id }}</span>
-          · {{ t()(states[current.state]) }}
+          {{ serviceName(current.id) }} · {{ t()(states[current.state]) }}
         </p>
         <dl class="entity-details">
           @if (times().started; as started) {
@@ -180,8 +157,7 @@ const failures = {
                 [disabled]="busy()"
                 (click)="load(current.id, before)"
               >
-                <svg lucideArrowLeft aria-hidden="true"></svg
-                >{{ t()('logsV2Earlier') }}
+                {{ t()('logsV2Earlier') }}
               </button>
             }
             <button
@@ -189,8 +165,7 @@ const failures = {
               [disabled]="busy()"
               (click)="load(current.id, page.after)"
             >
-              <svg lucideArrowRight aria-hidden="true"></svg
-              >{{ t()('logsV2Newer') }}
+              {{ t()('logsV2Newer') }}
             </button>
           </div>
         } @else {
@@ -199,8 +174,7 @@ const failures = {
             [disabled]="busy()"
             (click)="load(current.id, null)"
           >
-            <svg lucideRefreshCw aria-hidden="true"></svg
-            >{{ t()('logsV2Refresh') }}
+            {{ t()('logsV2Refresh') }}
           </button>
         }
       }
@@ -241,7 +215,7 @@ export class DiagnosticLogsV2 {
     nonNullable: true,
     validators: [Validators.required, Validators.pattern(serviceIdPattern)],
   });
-  // Optional suggestions from the services read; the owner still decides.
+  // The services to choose from; the owner still decides.
   private readonly services = platformObservation(
     '/v1/admin/services',
     'platform.services.read',
@@ -251,9 +225,12 @@ export class DiagnosticLogsV2 {
   protected readonly catalog = computed(() => {
     const state = this.services.state();
     return state.kind === 'observed' || state.kind === 'stale'
-      ? state.value.map((row) => row.id)
+      ? state.value
       : [];
   });
+  protected serviceName(id: string) {
+    return this.catalog().find((row) => row.id === id)?.displayName ?? id;
+  }
   protected readonly report = signal<LogReportV2 | null>(null);
   protected readonly notice = signal<Message | null>(null);
   protected readonly busy = signal(false);

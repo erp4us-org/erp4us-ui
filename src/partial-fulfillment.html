@@ -29,7 +29,6 @@
                 "
                 (click)="select(line)"
               >
-                <svg lucideArrowRight aria-hidden="true"></svg>
                 {{ line.sku }} / {{ line.product_revision }}
               </button>
               <small>{{ line.name }}</small>
@@ -64,7 +63,6 @@
   @if (canRead() && !state().receipt && !state().review) {
     <div class="actions">
       <button type="button" [disabled]="state().busy" (click)="refresh()">
-        <svg lucideRefreshCw aria-hidden="true"></svg>
         {{ t()('partialRefresh') }}
       </button>
     </div>
@@ -155,7 +153,6 @@
       }
       <div class="actions">
         <button type="button" [disabled]="state().busy" (click)="submit()">
-          <svg lucideCheck aria-hidden="true"></svg>
           @if (state().uncertain) {
             {{ t()('partialRetryExact') }}
           } @else if (review.kind === 'admit') {
@@ -172,12 +169,11 @@
         </button>
         @if (state().uncertain) {
           <button type="button" [disabled]="state().busy" (click)="refresh()">
-            <svg lucideRefreshCw aria-hidden="true"></svg>
             {{ t()('partialCheckOutcome') }}
           </button>
         } @else {
           <button type="button" [disabled]="state().busy" (click)="cancel()">
-            <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+            {{ t()('cancel') }}
           </button>
         }
       </div>
@@ -213,8 +209,7 @@
             [disabled]="state().busy || !dispatchQuantity()"
             (click)="reviewPosting('dispatch')"
           >
-            <svg lucideClipboardCheck aria-hidden="true"></svg
-            >{{ t()('partialReviewDispatch') }}
+            {{ t()('partialReviewDispatch') }}
           </button>
         }
         @if (current.position.backordered !== '0' && canAllocate()) {
@@ -223,8 +218,7 @@
             [disabled]="state().busy"
             (click)="reviewPosting('allocate')"
           >
-            <svg lucideClipboardCheck aria-hidden="true"></svg
-            >{{ t()('partialReviewAllocate') }}
+            {{ t()('partialReviewAllocate') }}
           </button>
         }
         @if (current.position.backordered !== '0' && canReceive()) {
@@ -233,8 +227,7 @@
             [disabled]="state().busy"
             (click)="showReceipt()"
           >
-            <svg lucideArrowRight aria-hidden="true"></svg
-            >{{ t()('partialReceive') }}
+            {{ t()('partialReceive') }}
           </button>
         }
       </div>
@@ -285,13 +278,11 @@
         [disabled]="state().busy || !state().warehouse"
         (click)="reviewAdmission()"
       >
-        <svg lucideClipboardCheck aria-hidden="true"></svg
-        >{{ t()('admissionReview') }}
+        {{ t()('admissionReview') }}
       </button>
     } @else {
       <button type="button" [disabled]="state().busy" (click)="showPicker()">
-        <svg lucideArrowRight aria-hidden="true"></svg
-        >{{ t()('partialChooseWarehouse') }}
+        {{ t()('partialChooseWarehouse') }}
       </button>
     }
   }
@@ -364,7 +355,6 @@
             [disabled]="receiptJournal.isLoading()"
             (click)="receiptJournal.reload()"
           >
-            <svg lucideRefreshCw aria-hidden="true"></svg>
             {{ t()('partialRefreshJournal') }}
           </button>
         }
@@ -438,8 +428,7 @@
             [disabled]="journal.isLoading()"
             (click)="journal.reload()"
           >
-            <svg lucideRefreshCw aria-hidden="true"></svg
-            >{{ t()('partialRefreshJournal') }}
+            {{ t()('partialRefreshJournal') }}
           </button>
         }
         <a [routerLink]="[]" queryParamsHandling="preserve">{{

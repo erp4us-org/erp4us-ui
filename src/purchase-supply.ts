@@ -8,7 +8,6 @@ import {
 } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { RouterLink } from '@angular/router';
-import { LucideCalendarCheck, LucideSearch } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
 import type { PlanSelection } from './material-shortages-api';
@@ -72,13 +71,7 @@ const checkpointNotices: Record<
 
 @Component({
   selector: 'erp-purchase-supply',
-  imports: [
-    HlmButtonImports,
-    Feedback,
-    LucideCalendarCheck,
-    LucideSearch,
-    RouterLink,
-  ],
+  imports: [HlmButtonImports, Feedback, RouterLink],
   templateUrl: './purchase-supply.html',
   styles: `
     .issued-lines {

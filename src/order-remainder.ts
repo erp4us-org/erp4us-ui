@@ -11,7 +11,6 @@ import {
   untracked,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { LucideBan } from '@lucide/angular';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmTableImports } from '@spartan-ng/helm/table';
@@ -66,7 +65,6 @@ interface RemainderRow {
     HlmInputImports,
     HlmTableImports,
     HlmTextareaImports,
-    LucideBan,
     ReactiveFormsModule,
   ],
   template: `
@@ -81,7 +79,7 @@ interface RemainderRow {
           [disabled]="busy()"
           (click)="opened.set(!opened())"
         >
-          <svg lucideBan aria-hidden="true"></svg>{{ t()('remainderCancel') }}
+          {{ t()('remainderCancel') }}
         </button>
       </div>
       @if (opened()) {
@@ -188,8 +186,7 @@ interface RemainderRow {
                 aria-describedby="sales-order-remainder-help"
                 [disabled]="busy()"
               >
-                <svg lucideBan aria-hidden="true"></svg
-                >{{ t()('remainderConfirm') }}
+                {{ t()('remainderConfirm') }}
               </button>
               <button
                 hlmBtn

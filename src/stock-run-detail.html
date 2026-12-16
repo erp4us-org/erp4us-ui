@@ -10,7 +10,7 @@
     [disabled]="busy() || completionRead.isLoading() || postingRead.isLoading()"
     (click)="refresh()"
   >
-    <svg lucideRefreshCw aria-hidden="true"></svg>{{ t()('stockRunReadAgain') }}
+    {{ t()('stockRunReadAgain') }}
   </button>
 </erp-page-heading>
 
@@ -129,12 +129,11 @@
             "
             (click)="post()"
           >
-            <svg lucideCheck aria-hidden="true"></svg
-            >{{ t()(uncertain() ? 'stockRunReplay' : 'stockRunPost') }}
+            {{ t()(uncertain() ? 'stockRunReplay' : 'stockRunPost') }}
           </button>
           @if (!uncertain()) {
             <button type="button" [disabled]="busy()" (click)="cancel()">
-              <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+              {{ t()('cancel') }}
             </button>
           }
         </div>
@@ -143,8 +142,7 @@
         }
       } @else if (canReview()) {
         <button #reviewButton type="button" (click)="prepare()">
-          <svg lucideClipboardCheck aria-hidden="true"></svg
-          >{{ t()('stockRunPostReview') }}
+          {{ t()('stockRunPostReview') }}
         </button>
       } @else if (completion() && !canPost()) {
         <p>{{ t()('stockRunPostReadOnly') }}</p>

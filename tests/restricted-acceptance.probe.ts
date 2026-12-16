@@ -321,9 +321,11 @@ test('restricted published-pair acceptance', async () => {
           name: 'Service administration',
         });
         await expect(services).toContainText(
-          'Runtime: platform access required',
+          'Runtime details: ask an administrator for access',
         );
-        await expect(services).toContainText('Logs: platform access required');
+        await expect(services).toContainText(
+          'Logs: ask an administrator for access',
+        );
         await expect(services.getByRole('button')).toHaveCount(0);
         const lifecycle = services.getByRole('region', {
           name: 'Deployment and lifecycle',

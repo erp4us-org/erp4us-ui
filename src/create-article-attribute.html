@@ -3,8 +3,7 @@
   [description]="t()('attributeCreateIntro')"
 >
   <a class="button" [routerLink]="attributesRoute">
-    <svg lucideArrowLeft aria-hidden="true"></svg
-    >{{ t()('attributeDefinitions') }}
+    {{ t()('attributeDefinitions') }}
   </a>
 </erp-page-heading>
 
@@ -33,38 +32,32 @@
         @switch (reviewed.state) {
           @case ('review') {
             <button type="button" (click)="applyOrCheck()">
-              <svg lucideCheck aria-hidden="true"></svg
-              >{{ t()('attributeApply') }}
+              {{ t()('attributeApply') }}
             </button>
             <button type="button" (click)="edit(false)">
-              <svg lucideArrowLeft aria-hidden="true"></svg
-              >{{ t()('assignmentBack') }}
+              {{ t()('assignmentBack') }}
             </button>
           }
           @case ('invalid')
           @case ('invertedRange')
           @case ('unregisteredUnit') {
             <button type="button" (click)="edit(false)">
-              <svg lucideArrowLeft aria-hidden="true"></svg
-              >{{ t()('assignmentBack') }}
+              {{ t()('assignmentBack') }}
             </button>
           }
           @case ('matching') {
             <button type="button" (click)="edit(true)">
-              <svg lucidePlus aria-hidden="true"></svg
-              >{{ t()('attributeAnother') }}
+              {{ t()('attributeAnother') }}
             </button>
           }
           @case ('unknown') {
             <button type="button" (click)="applyOrCheck()">
-              <svg lucideRotateCw aria-hidden="true"></svg
-              >{{ t()('attributeCheck') }}
+              {{ t()('attributeCheck') }}
             </button>
           }
           @case ('readDenied') {
             <button type="button" (click)="applyOrCheck()">
-              <svg lucideRotateCw aria-hidden="true"></svg
-              >{{ t()('attributeCheck') }}
+              {{ t()('attributeCheck') }}
             </button>
           }
         }
@@ -84,8 +77,7 @@
             ]"
             [queryParams]="scopeQuery()"
           >
-            <svg lucideList aria-hidden="true"></svg
-            >{{ t()('attributeOpenExact') }}
+            {{ t()('attributeOpenExact') }}
           </a>
         }
       </div>
@@ -273,8 +265,7 @@
             id="attribute-review"
             aria-describedby="attribute-error"
           >
-            <svg lucideFileCheck aria-hidden="true"></svg
-            >{{ t()('attributeReview') }}
+            {{ t()('attributeReview') }}
           </button>
         </div>
       </form>

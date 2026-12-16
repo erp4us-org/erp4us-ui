@@ -8,15 +8,6 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import {
-  LucideCheck,
-  LucideFileCheck,
-  LucidePencil,
-  LucideRefreshCw,
-  LucideSave,
-  LucideTrash2,
-  LucideX,
-} from '@lucide/angular';
 import type { Article } from './article-api';
 import { BomArticlePicker } from './bom-article-picker';
 import {
@@ -41,19 +32,7 @@ type DraftChange = Parameters<typeof changeDraft>[2];
 
 @Component({
   selector: 'erp-bom-draft-editor',
-  imports: [
-    BomArticlePicker,
-    Feedback,
-    Section,
-    ReactiveFormsModule,
-    LucideCheck,
-    LucideFileCheck,
-    LucidePencil,
-    LucideRefreshCw,
-    LucideSave,
-    LucideTrash2,
-    LucideX,
-  ],
+  imports: [BomArticlePicker, Feedback, Section, ReactiveFormsModule],
   templateUrl: './bom-draft-editor.html',
   styles: `
     :host {

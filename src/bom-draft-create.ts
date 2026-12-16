@@ -1,7 +1,6 @@
 import { Component, DestroyRef, inject, input, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink, type Params } from '@angular/router';
-import { LucidePlus } from '@lucide/angular';
 import type { Article } from './article-api';
 import { BomArticlePicker } from './bom-article-picker';
 import { createDraft } from './bom-authoring-api';
@@ -13,13 +12,7 @@ import { Feedback } from './ui';
 
 @Component({
   selector: 'erp-bom-draft-create',
-  imports: [
-    BomArticlePicker,
-    Feedback,
-    RouterLink,
-    ReactiveFormsModule,
-    LucidePlus,
-  ],
+  imports: [BomArticlePicker, Feedback, RouterLink, ReactiveFormsModule],
   template: `
     @if (source(); as pin) {
       <p>{{ t()('bomBasedOn') }}: {{ pin.sku }}/{{ pin.revision }}</p>
@@ -49,7 +42,7 @@ import { Feedback } from './ui';
           class="primary"
           [disabled]="busy() || !!attempt() || (!source() && !article())"
         >
-          <svg lucidePlus aria-hidden="true"></svg>{{ t()('bomCreateDraft') }}
+          {{ t()('bomCreateDraft') }}
         </button>
       </div>
     </form>

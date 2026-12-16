@@ -30,7 +30,7 @@
     <p>{{ linkedScopeLabel() }}</p>
   } @else if (error === 'warehouseSignIn') {
     <a class="button" routerLink="/local-access" [queryParams]="signInQuery()">
-      <svg lucideLogIn aria-hidden="true"></svg>{{ t()('workspaceAccess') }}
+      {{ t()('workspaceAccess') }}
     </a>
   }
 } @else {
@@ -40,7 +40,6 @@
         [routerLink]="[warehouseRoute, warehouseId()]"
         [queryParams]="scopeQuery()"
       >
-        <svg lucideArrowLeft aria-hidden="true"></svg>
         {{ t()('warehouseBackToWarehouse') }}
       </a>
     }
@@ -69,7 +68,7 @@
               [routerLink]="warehouseRoute"
               [queryParams]="scopeQuery()"
             >
-              <svg lucideX aria-hidden="true"></svg>{{ t()('catalogClear') }}
+              {{ t()('catalogClear') }}
             </a>
           </div>
         }
@@ -138,7 +137,6 @@
                   [disabled]="busy()"
                   (click)="catalogPage(false)"
                 >
-                  <svg lucideArrowLeft aria-hidden="true"></svg>
                   {{ t()('warehousePrevious') }}
                 </button>
               }
@@ -149,7 +147,6 @@
                   [disabled]="busy()"
                   (click)="catalogPage(true)"
                 >
-                  <svg lucideArrowRight aria-hidden="true"></svg>
                   {{ t()('warehouseNext') }}
                 </button>
               }
@@ -160,7 +157,6 @@
                 [disabled]="busy()"
                 (click)="openEditor('create')"
               >
-                <svg lucidePlus aria-hidden="true"></svg>
                 {{ t()('warehouseCreate') }}
               </button>
             }
@@ -238,7 +234,6 @@
                   [disabled]="busy() || !!command()"
                   (click)="openEditor('warehouse')"
                 >
-                  <svg lucidePencil aria-hidden="true"></svg>
                   {{ t()('warehouseEdit') }}
                 </button>
                 @if (result.value.warehouse.active) {
@@ -248,7 +243,6 @@
                     [disabled]="busy() || !!command()"
                     (click)="openEditor('location')"
                   >
-                    <svg lucidePlus aria-hidden="true"></svg>
                     {{ t()('warehouseAddLocation') }}
                   </button>
                 }
@@ -277,7 +271,6 @@
                       "
                       (click)="openEditor('location', location)"
                     >
-                      <svg lucidePencil aria-hidden="true"></svg>
                       {{ t()('warehouseEditLocation') }}
                     </button>
                   }
@@ -538,7 +531,6 @@
             </dl>
             <div class="warehouse-toolbar">
               <button type="button" [disabled]="busy()" (click)="applyMove()">
-                <svg lucideCheck aria-hidden="true"></svg>
                 {{ t()(uncertain() ? 'warehouseReplay' : 'warehousePost') }}
               </button>
               @if (!uncertain()) {
@@ -548,7 +540,6 @@
                   [disabled]="busy()"
                   (click)="cancel()"
                 >
-                  <svg lucideX aria-hidden="true"></svg>
                   {{ t()('warehouseCancel') }}
                 </button>
               }
@@ -566,7 +557,6 @@
               aria-controls="warehouse-movement-form"
               (click)="movementFormOpen.update((open) => !open)"
             >
-              <svg lucidePencil aria-hidden="true"></svg>
               {{ t()('warehousePrepare') }}
             </button>
             <div id="warehouse-movement-form" [hidden]="!movementFormOpen()">
@@ -664,7 +654,6 @@
                 type="submit"
                 [disabled]="busy() || stock()?.kind !== 'ok'"
               >
-                <svg lucideCheck aria-hidden="true"></svg>
                 {{ t()('warehouseReview') }}
               </button>
               @if (reversal()) {
@@ -674,7 +663,6 @@
                   [disabled]="busy()"
                   (click)="cancel()"
                 >
-                  <svg lucideX aria-hidden="true"></svg>
                   {{ t()('warehouseCancel') }}
                 </button>
               }
@@ -783,7 +771,6 @@
                       [disabled]="busy() || !!command() || !!editor()"
                       (click)="startReversal(row)"
                     >
-                      <svg lucideRotateCw aria-hidden="true"></svg>
                       {{ t()('warehouseSelectReversal') }}
                     </button>
                   }
@@ -800,7 +787,6 @@
                   [disabled]="busy()"
                   (click)="journalPage(false)"
                 >
-                  <svg lucideArrowLeft aria-hidden="true"></svg>
                   {{ t()('warehousePrevious') }}
                 </button>
               }
@@ -811,7 +797,6 @@
                   [disabled]="busy()"
                   (click)="journalPage(true)"
                 >
-                  <svg lucideArrowRight aria-hidden="true"></svg>
                   {{ t()('warehouseNext') }}
                 </button>
               }
@@ -944,7 +929,7 @@
           >
         }
         <button type="submit" [disabled]="busy()">
-          <svg lucideCheck aria-hidden="true"></svg> {{ t()('warehouseSave') }}
+          {{ t()('warehouseSave') }}
         </button>
         <button
           type="button"
@@ -952,7 +937,7 @@
           [disabled]="busy()"
           (click)="cancel()"
         >
-          <svg lucideX aria-hidden="true"></svg> {{ t()('warehouseCancel') }}
+          {{ t()('warehouseCancel') }}
         </button>
       </div>
       @if (edit.kind === 'create') {

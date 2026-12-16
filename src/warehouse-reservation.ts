@@ -14,13 +14,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import {
-  LucideArrowRight,
-  LucideCheck,
-  LucideRotateCw,
-  LucideSearch,
-  LucideX,
-} from '@lucide/angular';
 import { ArticleApi, type Article } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -105,15 +98,7 @@ function sameAllocation(left: StockAllocation, right: StockAllocation) {
 
 @Component({
   selector: 'erp-warehouse-reservation',
-  imports: [
-    ReactiveFormsModule,
-    RouterLink,
-    LucideArrowRight,
-    LucideCheck,
-    LucideRotateCw,
-    LucideSearch,
-    LucideX,
-  ],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './warehouse-reservation.html',
   styleUrl: './warehouse-workspace.css',
 })

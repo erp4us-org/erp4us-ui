@@ -232,11 +232,9 @@
       <div class="actions review-actions">
         <button hlmBtn type="button" [disabled]="busy()" (click)="apply()">
           @if (uncertain()) {
-            <svg lucideRefreshCw aria-hidden="true"></svg
-            >{{ t()('supplierConfirmationRetry') }}
+            {{ t()('supplierConfirmationRetry') }}
           } @else {
-            <svg lucideCalendarCheck aria-hidden="true"></svg
-            >{{ t()('supplierConfirmationApply') }}
+            {{ t()('supplierConfirmationApply') }}
           }
         </button>
       </div>
@@ -392,11 +390,9 @@ Delivery date: 2027-03-17</pre>
             "
           >
             @if (conflict()) {
-              <svg lucideRefreshCw aria-hidden="true"></svg
-              >{{ t()('supplierConfirmationReviewAgain') }}
+              {{ t()('supplierConfirmationReviewAgain') }}
             } @else {
-              <svg lucideClipboardCheck aria-hidden="true"></svg
-              >{{ t()('supplierConfirmationPreview') }}
+              {{ t()('supplierConfirmationPreview') }}
             }
           </button>
         </div>
@@ -422,8 +418,7 @@ Delivery date: 2027-03-17</pre>
   >
     <p>{{ t()('supplierConfirmationChooseLine') }}</p>
     <a hlmBtn [routerLink]="purchaseOrdersRoute" [queryParams]="scopeQuery()">
-      <svg lucideArrowUpRight aria-hidden="true"></svg
-      >{{ t()('purchaseDirectory') }}
+      {{ t()('purchaseDirectory') }}
     </a>
   </section>
 }

@@ -18,11 +18,6 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { salesOrdersRoute } from './sales-api';
-import {
-  LucideArrowLeft,
-  LucideListChecks,
-  LucideSearch,
-} from '@lucide/angular';
 import { ArticleApi, salesOrderRead } from './article-api';
 import { BrowserIdentity } from './browser-identity';
 import { materialPlanRead } from './material-plan-api';
@@ -87,9 +82,6 @@ const partialNotices: Record<
     HlmButtonImports,
     HlmInputImports,
     HlmLabelImports,
-    LucideArrowLeft,
-    LucideListChecks,
-    LucideSearch,
     PageHeading,
     ProcessStrip,
     PurchaseSupply,

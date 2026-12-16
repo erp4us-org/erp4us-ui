@@ -1,5 +1,4 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { LucideSearch } from '@lucide/angular';
 import { parseArticleQuery } from './article-query';
 import { Preferences } from './preferences';
 import type { StockResult } from './stock-threshold-api';
@@ -8,7 +7,7 @@ import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
 @Component({
   selector: 'erp-stock-threshold-evidence',
-  imports: [LucideSearch, TableScroll],
+  imports: [TableScroll],
   template: `
     <section class="card" [attr.aria-labelledby]="headingId()">
       <h2 [id]="headingId()">{{ t()('stockAnswer') }}</h2>
@@ -48,7 +47,6 @@ import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
                     {{ row.sku }}
                     @if (canLookUp(row.sku)) {
                       <button type="button" (click)="lookUp(row.sku)">
-                        <svg lucideSearch aria-hidden="true"></svg>
                         {{ t()('stockLookUp') }} {{ row.sku }}
                       </button>
                     }

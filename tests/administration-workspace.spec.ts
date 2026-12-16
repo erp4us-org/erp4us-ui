@@ -117,7 +117,7 @@ test('administration lists its areas in the module navigation and shows the syst
     await expect(
       messaging.getByRole('row', { name: /Material plans to Procurement/ }),
     ).toContainText('No current observation');
-    await expect(messaging).toContainText('Heartbeat received recently');
+    await expect(messaging).toContainText('Reported recently');
     await expect(page.getByRole('main')).not.toContainText(/#\d{2,}/);
     await capture(page, 'administration-messaging');
   });
@@ -132,9 +132,8 @@ test('administration lists its areas in the module navigation and shows the syst
       'Application checks: warning',
     );
     await expect(tile('Application checks')).toContainText(/Unready\s*1/);
-    await expect(tile('Container runtime')).toContainText(
-      'Runtime: platform access required',
-    );
+    // Without the runtime permission the tile is left out.
+    await expect(tile('Container runtime')).toHaveCount(0);
     for (const name of ['Master data', 'Manufacturing', 'NATS JetStream'])
       await expect(
         page

@@ -13,7 +13,6 @@ import {
   Router,
   RouterLink,
 } from '@angular/router';
-import { LucideList, LucidePackage, LucideUsers } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { ArticleCatalog } from './article-catalog';
 import type { Message } from './messages';
@@ -47,9 +46,6 @@ const categoryLabels = {
     ArticleCatalog,
     Feedback,
     ListPanel,
-    LucideList,
-    LucidePackage,
-    LucideUsers,
     PageHeading,
     Partners,
     RouterLink,
@@ -85,15 +81,9 @@ const categoryLabels = {
               "
             >
               @switch (category) {
-                @case ('all') {
-                  <svg lucideList aria-hidden="true"></svg>
-                }
-                @case ('articles') {
-                  <svg lucidePackage aria-hidden="true"></svg>
-                }
-                @case ('partners') {
-                  <svg lucideUsers aria-hidden="true"></svg>
-                }
+                @case ('all') {}
+                @case ('articles') {}
+                @case ('partners') {}
               }
               {{ t()(categoryLabels[category]) }}
             </a>

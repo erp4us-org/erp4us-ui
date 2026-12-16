@@ -7,11 +7,6 @@ import {
   signal,
 } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import {
-  LucideArrowLeft,
-  LucideArrowRight,
-  LucideRefreshCw,
-} from '@lucide/angular';
 import { Feedback } from './ui';
 import { inject } from '@angular/core';
 import { Preferences } from './preferences';
@@ -24,13 +19,7 @@ import {
 
 @Component({
   selector: 'erp-partial-warehouse-picker',
-  imports: [
-    HlmButtonImports,
-    Feedback,
-    LucideArrowLeft,
-    LucideArrowRight,
-    LucideRefreshCw,
-  ],
+  imports: [HlmButtonImports, Feedback],
   template: `
     @if (page.isLoading()) {
       <erp-feedback [message]="t()('busy')" />
@@ -60,8 +49,7 @@ import {
                 [disabled]="disabled()"
                 (click)="move(null)"
               >
-                <svg lucideArrowLeft aria-hidden="true"></svg
-                >{{ t()('warehousePrevious') }}
+                {{ t()('warehousePrevious') }}
               </button>
             }
             @if (result.value.next_after; as next) {
@@ -72,8 +60,7 @@ import {
                 [disabled]="disabled()"
                 (click)="move(next)"
               >
-                <svg lucideArrowRight aria-hidden="true"></svg
-                >{{ t()('warehouseNext') }}
+                {{ t()('warehouseNext') }}
               </button>
             }
           </div>
@@ -90,8 +77,7 @@ import {
           "
         />
         <button hlmBtn variant="outline" type="button" (click)="page.reload()">
-          <svg lucideRefreshCw aria-hidden="true"></svg
-          >{{ t()('partialRefresh') }}
+          {{ t()('partialRefresh') }}
         </button>
       }
     }

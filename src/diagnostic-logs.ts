@@ -8,13 +8,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import {
-  LucideArrowLeft,
-  LucideHistory,
-  LucideRadio,
-  LucideRefreshCw,
-  LucideScrollText,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
   LOG_LIMIT,
@@ -34,15 +27,14 @@ type Load = 'recent' | 'earlier' | 'next';
 
 @Component({
   selector: 'erp-diagnostic-log-window',
-  imports: [LucideArrowLeft, LucideHistory, LucideRadio, LucideRefreshCw],
   template: `
     <div class="actions">
       @if (live()) {
         <button type="button" [disabled]="disabled()" (click)="refresh()">
-          <svg lucideRefreshCw aria-hidden="true"></svg>{{ t()('logsRefresh') }}
+          {{ t()('logsRefresh') }}
         </button>
         <button type="button" [disabled]="disabled()" (click)="browse()">
-          <svg lucideHistory aria-hidden="true"></svg>{{ t()('logsBrowse') }}
+          {{ t()('logsBrowse') }}
         </button>
       } @else {
         <button
@@ -50,10 +42,10 @@ type Load = 'recent' | 'earlier' | 'next';
           [disabled]="disabled() || !before()"
           (click)="earlier()"
         >
-          <svg lucideArrowLeft aria-hidden="true"></svg>{{ t()('logsEarlier') }}
+          {{ t()('logsEarlier') }}
         </button>
         <button type="button" [disabled]="disabled()" (click)="resume()">
-          <svg lucideRadio aria-hidden="true"></svg>{{ t()('logsResume') }}
+          {{ t()('logsResume') }}
         </button>
       }
     </div>
@@ -256,7 +248,7 @@ class DiagnosticLogWindow {
 
 @Component({
   selector: 'erp-diagnostic-logs',
-  imports: [DiagnosticLogWindow, LucideScrollText],
+  imports: [DiagnosticLogWindow],
   template: `
     <section class="card" aria-labelledby="logs-title">
       <h2 #heading id="logs-title" tabindex="-1">
@@ -269,16 +261,14 @@ class DiagnosticLogWindow {
         aria-controls="diagnostic-log-window"
         (click)="toggle()"
       >
-        <svg lucideScrollText aria-hidden="true"></svg
-        >{{ t()(open() ? 'logsHide' : 'logsShow') }}
+        {{ t()(open() ? 'logsHide' : 'logsShow') }}
       </button>
       <div id="diagnostic-log-window">
         @if (open()) {
           @if (service(); as source) {
             <p>{{ t()('logsFiltered') }}: {{ t()(labels[source]) }}</p>
             <button type="button" (click)="show(null)">
-              <svg lucideScrollText aria-hidden="true"></svg
-              >{{ t()('logsAllSources') }}
+              {{ t()('logsAllSources') }}
             </button>
           }
           <erp-diagnostic-log-window [service]="service()" />

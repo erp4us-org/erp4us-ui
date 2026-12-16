@@ -9,12 +9,7 @@ import {
   type Type,
 } from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
-import {
-  LucideCheck,
-  LucideChevronDown,
-  LucideLock,
-  LucideMinus,
-} from '@lucide/angular';
+import { LucideCheck, LucideLock, LucideMinus } from '@lucide/angular';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -72,7 +67,6 @@ const stateText: Record<TaskState, Message> = {
   selector: 'erp-task-navigator',
   imports: [
     LucideCheck,
-    LucideChevronDown,
     LucideLock,
     LucideMinus,
     HlmButtonImports,
@@ -97,12 +91,6 @@ const stateText: Record<TaskState, Message> = {
             open() ? label() : summary()
           }}</span>
           <span class="sr-only">{{ open() ? '' : ' · ' + label() }}</span>
-          <svg
-            lucideChevronDown
-            aria-hidden="true"
-            class="text-muted-foreground transition-transform"
-            [class.-rotate-90]="!open()"
-          ></svg>
         </button>
         @if (!open() && currentTask(); as task) {
           <ng-container

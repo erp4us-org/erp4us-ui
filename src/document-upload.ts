@@ -11,13 +11,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import {
-  LucideCheck,
-  LucideRefreshCw,
-  LucideTrash2,
-  LucideUpload,
-  LucideX,
-} from '@lucide/angular';
 import { DocumentDropZone } from './document-drop-zone';
 import { documentFormat, formatForFile } from './document-types';
 import { UploadTask, type UploadTaskOwner } from './document-upload-task';
@@ -56,16 +49,7 @@ function defaultTitle(name: string): string {
 
 @Component({
   selector: 'erp-document-upload',
-  imports: [
-    DocumentDropZone,
-    Feedback,
-    ReactiveFormsModule,
-    LucideCheck,
-    LucideRefreshCw,
-    LucideTrash2,
-    LucideUpload,
-    LucideX,
-  ],
+  imports: [DocumentDropZone, Feedback, ReactiveFormsModule],
   templateUrl: './document-upload.html',
   styles: `
     .upload-files {

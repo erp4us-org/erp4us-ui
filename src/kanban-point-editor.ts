@@ -9,7 +9,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { LucideCheck, LucideX } from '@lucide/angular';
 import { decodeTerms, type KanbanPoint, type KanbanSetup } from './kanban-api';
 import {
   WarehouseBinPicker,
@@ -26,13 +25,7 @@ export interface PointReview {
 
 @Component({
   selector: 'erp-kanban-point-editor',
-  imports: [
-    Feedback,
-    WarehouseBinPicker,
-    LucideCheck,
-    LucideX,
-    ReactiveFormsModule,
-  ],
+  imports: [Feedback, WarehouseBinPicker, ReactiveFormsModule],
   template: `
     <form [formGroup]="form" (ngSubmit)="review()">
       <h2>{{ t()(point() ? 'kanbanEdit' : 'kanbanNew') }}</h2>
@@ -92,12 +85,11 @@ export interface PointReview {
       </fieldset>
       <div class="actions">
         <button type="submit" #reviewTrigger>
-          <svg lucideCheck aria-hidden="true"></svg
-          >{{ t()('kanbanReviewPoint') }}
+          {{ t()('kanbanReviewPoint') }}
         </button>
         @if (point()) {
           <button type="button" class="secondary" (click)="dismissed.emit()">
-            <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+            {{ t()('cancel') }}
           </button>
         }
       </div>

@@ -68,7 +68,6 @@
       </details>
       @if (savedLink(); as link) {
         <a class="button" [routerLink]="link.path" [queryParams]="link.query">
-          <svg lucideArrowRight aria-hidden="true"></svg>
           {{ labels.openShipmentReview }}
         </a>
       }
@@ -87,6 +86,6 @@
     />
   }
   <button type="button" (click)="refresh()" [disabled]="!evidence">
-    <svg lucideRefreshCw aria-hidden="true"></svg>{{ labels.shipmentRefresh }}
+    {{ labels.shipmentRefresh }}
   </button>
 }

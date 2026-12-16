@@ -100,7 +100,7 @@ async function open(
   await page.goBack();
   await expect(page).toHaveURL(/\/administration\/system#services$/);
   return {
-    panel: page.getByRole('region', { name: 'Configured runtime' }),
+    panel: page.getByRole('region', { name: 'Service containers' }),
     reads: () => reads,
   };
 }
@@ -167,7 +167,7 @@ test('fixture: unsupported, missing, denied and malformed runtime reports stay d
   );
   const status = panel.getByRole('status');
   await expect(status).toHaveText(
-    'The configured runtime source is not set up for this installation.',
+    'Service containers are not observed in this installation.',
   );
   await page.clock.runFor(6000);
   await expect(status).toHaveText(
@@ -175,7 +175,7 @@ test('fixture: unsupported, missing, denied and malformed runtime reports stay d
   );
   await page.clock.runFor(6000);
   await expect(status).toHaveText(
-    'This installation does not provide the configured runtime.',
+    'This installation does not report its service containers.',
   );
   // A missing route is not polled again.
   await page.clock.runFor(18000);
@@ -191,7 +191,7 @@ test('fixture: without both platform permissions the runtime is not read', async
     (route) => route.fulfill({ json: fresh }),
   );
   await expect(panel).toContainText(
-    'Reading the configured runtime requires both the services and the runtime platform permission.',
+    'Viewing the service containers needs the permissions to view services and their runtime details. Ask an administrator for access.',
   );
   expect(reads()).toBe(0);
 });

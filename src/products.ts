@@ -26,17 +26,12 @@ import {
   Validators,
 } from '@angular/forms';
 import {
-  LucideCheck,
   LucideFiles,
   LucideHistory,
   LucidePackage,
-  LucidePencil,
-  LucidePlus,
-  LucideRefreshCw,
   LucideRuler,
   LucideSettings2,
   LucideTags,
-  LucideX,
 } from '@lucide/angular';
 import {
   ArticleApi,
@@ -142,7 +137,7 @@ export class ProductGuide {
 export class ClassifiedProductGuide {}
 
 @Component({
-  imports: [PageHeading, RouterLink, ArticleCatalog, LucidePlus],
+  imports: [PageHeading, RouterLink, ArticleCatalog],
   template: `
     <erp-page-heading
       [title]="t()('products')"
@@ -150,9 +145,9 @@ export class ClassifiedProductGuide {}
       [crumbs]="crumbs"
     >
       @if (api.canRegisterArticles()) {
-        <a class="button primary" routerLink="/products/new"
-          ><svg lucidePlus aria-hidden="true"></svg>{{ t()('register') }}</a
-        >
+        <a class="button primary" routerLink="/products/new">{{
+          t()('register')
+        }}</a>
       }
     </erp-page-heading>
     <erp-article-catalog />
@@ -165,7 +160,7 @@ export class Products {
 }
 
 @Component({
-  imports: [Feedback, PageHeading, ReactiveFormsModule, RouterLink, LucidePlus],
+  imports: [Feedback, PageHeading, ReactiveFormsModule, RouterLink],
   template: `
     <erp-page-heading
       [title]="t()('register')"
@@ -214,7 +209,7 @@ export class Products {
         <small id="product-name-hint">{{ t()('articleNameHint') }}</small>
         <div class="actions">
           <button type="submit" class="primary">
-            <svg lucidePlus aria-hidden="true"></svg>{{ t()('save') }}
+            {{ t()('save') }}
           </button>
           <a class="button" routerLink="/products">{{ t()('cancel') }}</a>
         </div>
@@ -329,10 +324,6 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
     Section,
     RouterLink,
     ReactiveFormsModule,
-    LucideCheck,
-    LucidePencil,
-    LucideRefreshCw,
-    LucideX,
     ArticleUnitRolesSection,
     ArticleAssignmentSection,
     ArticleManagement,
@@ -351,7 +342,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
       @if (resultArticle(); as record) {
         @if (canRename() && !editing()) {
           <button type="button" (click)="startRename(record)">
-            <svg lucidePencil aria-hidden="true"></svg>{{ t()('articleEdit') }}
+            {{ t()('articleEdit') }}
           </button>
         }
         @if (bomScope(record.sku); as scope) {
@@ -426,8 +417,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
                 <div class="actions">
                   @if (renameRequiresRead()) {
                     <button type="button" (click)="reloadRecord()">
-                      <svg lucideRefreshCw aria-hidden="true"></svg
-                      >{{ t()('retryArticle') }}
+                      {{ t()('retryArticle') }}
                     </button>
                   } @else {
                     <button
@@ -435,15 +425,14 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
                       class="primary"
                       [disabled]="renameBusy()"
                     >
-                      <svg lucideCheck aria-hidden="true"></svg
-                      >{{ t()('save') }}
+                      {{ t()('save') }}
                     </button>
                     <button
                       type="button"
                       [disabled]="renameBusy()"
                       (click)="editing.set(false)"
                     >
-                      <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+                      {{ t()('cancel') }}
                     </button>
                   }
                 </div>
@@ -531,8 +520,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           status() === 'unavailable' || status() === 'articleContextChanged'
         ) {
           <button type="button" (click)="retry()">
-            <svg lucideRefreshCw aria-hidden="true"></svg
-            >{{ t()('retryArticle') }}
+            {{ t()('retryArticle') }}
           </button>
         }
         @if (

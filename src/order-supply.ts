@@ -7,7 +7,6 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideArrowRight } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { readSavedMaterialPlan } from './material-plan-api';
 import type { Message } from './messages';
@@ -31,7 +30,7 @@ type Plan =
  */
 @Component({
   selector: 'erp-order-supply',
-  imports: [Feedback, LucideArrowRight, RouterLink, StatusLabel],
+  imports: [Feedback, RouterLink, StatusLabel],
   template: `
     <section
       class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
@@ -113,10 +112,9 @@ type Plan =
       }
       @if (state.kind !== 'denied' && state.kind !== 'loading') {
         <p class="next-step">
-          <a [routerLink]="lineStatus()" [queryParams]="scope()"
-            ><svg lucideArrowRight aria-hidden="true"></svg
-            >{{ t()('supplyOpenLine') }}</a
-          >
+          <a [routerLink]="lineStatus()" [queryParams]="scope()">{{
+            t()('supplyOpenLine')
+          }}</a>
         </p>
       }
     </section>

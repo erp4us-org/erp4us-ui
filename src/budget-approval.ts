@@ -6,7 +6,6 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { LucideCheck, LucideRefreshCw } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -42,7 +41,7 @@ const stageKey = /^[a-z][a-z0-9-]{0,31}(?![\s\S])/;
 
 @Component({
   selector: 'erp-budget-approval',
-  imports: [Feedback, LucideCheck, LucideRefreshCw],
+  imports: [Feedback],
   template: `
     <section [attr.aria-labelledby]="'budget-approval-' + planId()">
       <h4 [id]="'budget-approval-' + planId()">{{ t()('budgetApproval') }}</h4>
@@ -77,8 +76,7 @@ const stageKey = /^[a-z][a-z0-9-]{0,31}(?![\s\S])/;
               (click)="approve()"
               [disabled]="busy() || stale()"
             >
-              <svg lucideCheck aria-hidden="true"></svg
-              >{{ t()('budgetApproveStage') }}: {{ name(stage.key) }}
+              {{ t()('budgetApproveStage') }}: {{ name(stage.key) }}
             </button>
           }
         }
@@ -88,7 +86,7 @@ const stageKey = /^[a-z][a-z0-9-]{0,31}(?![\s\S])/;
         (click)="reload.update((n) => n + 1)"
         [disabled]="busy()"
       >
-        <svg lucideRefreshCw aria-hidden="true"></svg>{{ t()('budgetRefresh') }}
+        {{ t()('budgetRefresh') }}
       </button>
     </section>
   `,

@@ -12,12 +12,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
-  LucideCalculator,
-  LucideChevronLeft,
-  LucideChevronRight,
-  LucideSearch,
-} from '@lucide/angular';
-import {
   readExplosion,
   readWhereUsed,
   validBomPieces,
@@ -47,10 +41,6 @@ type AnalysisResult =
     Section,
     RouterLink,
     ReactiveFormsModule,
-    LucideCalculator,
-    LucideChevronLeft,
-    LucideChevronRight,
-    LucideSearch,
   ],
   templateUrl: './bom-analysis.html',
   styles: `

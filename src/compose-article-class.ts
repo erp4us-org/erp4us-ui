@@ -11,14 +11,6 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import {
-  LucideArrowLeft,
-  LucideCheck,
-  LucideFileCheck,
-  LucidePlus,
-  LucideRotateCw,
-  LucideTrash2,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
   attributeLocales,
@@ -71,18 +63,7 @@ const translationFields = () =>
   new FormGroup({ label: field(), synonyms: field() });
 
 @Component({
-  imports: [
-    ReactiveFormsModule,
-    RouterLink,
-    Feedback,
-    PageHeading,
-    LucideArrowLeft,
-    LucideCheck,
-    LucideFileCheck,
-    LucidePlus,
-    LucideRotateCw,
-    LucideTrash2,
-  ],
+  imports: [ReactiveFormsModule, RouterLink, Feedback, PageHeading],
   templateUrl: './compose-article-class.html',
   styles: `
     form,

@@ -7,7 +7,6 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { LucideSearch } from '@lucide/angular';
 import type { Article } from './article-api';
 import { readBomArticle } from './bom-authoring-api';
 import type { BomOwner, BomResult } from './bom-explorer-api';
@@ -19,12 +18,7 @@ import { Feedback } from './ui';
 
 @Component({
   selector: 'erp-bom-article-picker',
-  imports: [
-    BusinessReferenceChoices,
-    Feedback,
-    LucideSearch,
-    ReactiveFormsModule,
-  ],
+  imports: [BusinessReferenceChoices, Feedback, ReactiveFormsModule],
   template: `
     <form class="filter-bar" (submit)="$event.preventDefault(); find()">
       <label [for]="fieldId()">{{ t()('bomFindArticle') }}</label>
@@ -36,7 +30,7 @@ import { Feedback } from './ui';
         required
       />
       <button type="submit" [disabled]="disabled()">
-        <svg lucideSearch aria-hidden="true"></svg>{{ t()('bomFindArticle') }}
+        {{ t()('bomFindArticle') }}
       </button>
     </form>
     <erp-business-reference-choices

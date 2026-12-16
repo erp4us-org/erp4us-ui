@@ -14,10 +14,8 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   LucideClipboardPen,
-  LucideFileUp,
   LucideListChecks,
   LucidePackageCheck,
-  LucideRotateCcw,
 } from '@lucide/angular';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
@@ -81,10 +79,6 @@ const text = () => new FormControl('', { nonNullable: true });
     HlmInputImports,
     HlmLabelImports,
     HlmTableImports,
-    LucideFileUp,
-    LucideListChecks,
-    LucidePackageCheck,
-    LucideRotateCcw,
     NgTemplateOutlet,
     PageHeading,
     ReactiveFormsModule,
@@ -222,8 +216,7 @@ const text = () => new FormControl('', { nonNullable: true });
                 type="submit"
                 [disabled]="preview().kind === 'checking' || busy()"
               >
-                <svg lucideListChecks aria-hidden="true"></svg
-                >{{
+                {{
                   t()(
                     preview().kind === 'checking'
                       ? 'stockChecking'
@@ -238,7 +231,6 @@ const text = () => new FormControl('', { nonNullable: true });
                   class="px-0 no-underline"
                   [routerLink]="stockImportRoute"
                   [queryParams]="scopeQuery()"
-                  ><svg lucideFileUp aria-hidden="true"></svg
                   >{{ t()('stockImportLink') }}</a
                 >
               }
@@ -345,8 +337,7 @@ const text = () => new FormControl('', { nonNullable: true });
                       type="button"
                       (click)="another()"
                     >
-                      <svg lucideRotateCcw aria-hidden="true"></svg
-                      >{{ t()('stockAnother') }}
+                      {{ t()('stockAnother') }}
                     </button>
                   </div>
                 } @else if (outcome.difference === '0') {
@@ -365,8 +356,7 @@ const text = () => new FormControl('', { nonNullable: true });
                         [disabled]="busy()"
                         (click)="book(state)"
                       >
-                        <svg lucidePackageCheck aria-hidden="true"></svg
-                        >{{ t()(busy() ? 'stockBooking' : 'stockBook') }}
+                        {{ t()(busy() ? 'stockBooking' : 'stockBook') }}
                       </button>
                     </div>
                   }

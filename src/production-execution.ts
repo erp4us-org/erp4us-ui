@@ -10,12 +10,6 @@ import {
 import { FormControl, FormRecord, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
-  LucideClipboardCheck,
-  LucideFileCheck,
-  LucidePlay,
-  LucideRefreshCw,
-} from '@lucide/angular';
-import {
   decodeCompletion,
   decodeReadiness,
   decodeRelease,
@@ -48,15 +42,7 @@ const wholePieces = () => new FormControl('', { nonNullable: true });
 
 @Component({
   selector: 'erp-production-execution',
-  imports: [
-    Feedback,
-    ReactiveFormsModule,
-    RouterLink,
-    LucideClipboardCheck,
-    LucideFileCheck,
-    LucidePlay,
-    LucideRefreshCw,
-  ],
+  imports: [Feedback, ReactiveFormsModule, RouterLink],
   templateUrl: './production-execution.html',
   styles: `
     section {

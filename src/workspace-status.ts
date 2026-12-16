@@ -2,13 +2,10 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
-  LucideActivity,
-  LucideBell,
   LucideInfo,
   LucideLogIn,
   LucideRotateCw,
   LucideTriangleAlert,
-  LucideX,
 } from '@lucide/angular';
 import { ApplicationHealth } from './application-health';
 import { ArticleApi } from './article-api';
@@ -24,13 +21,10 @@ import { WorkspaceNotifications } from './workspace-notifications';
   imports: [
     NgTemplateOutlet,
     RouterLink,
-    LucideActivity,
-    LucideBell,
     LucideInfo,
     LucideLogIn,
     LucideRotateCw,
     LucideTriangleAlert,
-    LucideX,
     WorkspaceNotificationInbox,
     BuildDetails,
   ],
@@ -45,10 +39,7 @@ import { WorkspaceNotifications } from './workspace-notifications';
       @if (health.allowed()) {
         <a routerLink="/administration" class="health-link">
           @if (healthLabel() === 'shellHealthWarning') {
-            <svg lucideTriangleAlert aria-hidden="true"></svg>
-          } @else {
-            <svg lucideActivity aria-hidden="true"></svg>
-          }
+          } @else {}
           {{ t()(healthLabel()) }}
         </a>
         @if (relayStale()) {
@@ -132,7 +123,6 @@ import { WorkspaceNotifications } from './workspace-notifications';
         (click)="openNotifications(drawer)"
         (keydown.escape)="closeDetails(detailsToggle)"
       >
-        <svg lucideBell aria-hidden="true"></svg>
         <span class="desktop-status">{{ t()('shellNotifications') }}</span>
         @if (compactCount(); as count) {
           <span class="mobile-status" aria-hidden="true">{{ count }}</span>
@@ -151,7 +141,7 @@ import { WorkspaceNotifications } from './workspace-notifications';
           {{ t()('shellNotifications') }}
         </h2>
         <button type="button" autofocus (click)="closeNotifications(drawer)">
-          <svg lucideX aria-hidden="true"></svg>{{ t()('shellClose') }}
+          {{ t()('shellClose') }}
         </button>
       </div>
       @if (inboxOpen()) {

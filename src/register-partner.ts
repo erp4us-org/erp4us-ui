@@ -12,7 +12,6 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { LucidePlus, LucideSave, LucideX } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import {
@@ -27,7 +26,7 @@ import { Feedback } from './ui';
 
 @Component({
   selector: 'erp-register-partner',
-  imports: [Feedback, ReactiveFormsModule, LucidePlus, LucideSave, LucideX],
+  imports: [Feedback, ReactiveFormsModule],
   template: `
     <section class="card" aria-labelledby="register-partner-heading">
       <h2 id="register-partner-heading">{{ t()('partnerCreate') }}</h2>
@@ -60,10 +59,10 @@ import { Feedback } from './ui';
               class="primary"
               [disabled]="saving() || uncertain()"
             >
-              <svg lucideSave aria-hidden="true"></svg>{{ t()('partnerSave') }}
+              {{ t()('partnerSave') }}
             </button>
             <button type="button" [disabled]="saving()" (click)="cancel()">
-              <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+              {{ t()('cancel') }}
             </button>
           </div>
         </form>
@@ -74,7 +73,7 @@ import { Feedback } from './ui';
           (click)="begin()"
           [disabled]="uncertain()"
         >
-          <svg lucidePlus aria-hidden="true"></svg>{{ t()('partnerCreate') }}
+          {{ t()('partnerCreate') }}
         </button>
       }
       @let status = message();

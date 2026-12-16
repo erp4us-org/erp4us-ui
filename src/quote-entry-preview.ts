@@ -11,13 +11,6 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import {
-  LucideArrowUpRight,
-  LucideCalculator,
-  LucideCornerDownLeft,
-  LucideSave,
-  LucideSearch,
-} from '@lucide/angular';
 import { map } from 'rxjs';
 import { ArticleApi } from './article-api';
 import { Preferences } from './preferences';
@@ -75,11 +68,6 @@ const emptyQuote: QuoteEntry = {
   imports: [
     ReactiveFormsModule,
     RouterLink,
-    LucideArrowUpRight,
-    LucideCalculator,
-    LucideCornerDownLeft,
-    LucideSave,
-    LucideSearch,
     Section,
     Feedback,
     SupplierQuoteEvidenceDetails,

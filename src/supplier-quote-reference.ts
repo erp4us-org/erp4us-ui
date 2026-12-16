@@ -11,12 +11,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import {
-  LucideArrowRight,
-  LucideCheck,
-  LucideSearch,
-  LucideX,
-} from '@lucide/angular';
 import { ArticleApi, type Article } from './article-api';
 import { exactArticleName } from './article-query';
 import { BusinessReferenceSelect } from './business-reference-select';
@@ -39,15 +33,7 @@ const maxCandidates = 5;
 
 @Component({
   selector: 'erp-supplier-quote-reference',
-  imports: [
-    BusinessReferenceSelect,
-    Feedback,
-    ReactiveFormsModule,
-    LucideArrowRight,
-    LucideCheck,
-    LucideSearch,
-    LucideX,
-  ],
+  imports: [BusinessReferenceSelect, Feedback, ReactiveFormsModule],
   templateUrl: './supplier-quote-reference.html',
   styles: `
     :host {

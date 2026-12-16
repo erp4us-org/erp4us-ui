@@ -17,13 +17,6 @@ import {
   ReactiveFormsModule,
 } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import {
-  LucideArrowLeft,
-  LucideArrowRight,
-  LucidePlus,
-  LucideRotateCw,
-  LucideX,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
   readPimCatalog,
@@ -81,17 +74,7 @@ function filterRow() {
 
 @Component({
   selector: 'erp-classified-article-catalog',
-  imports: [
-    ReactiveFormsModule,
-    RouterLink,
-    Feedback,
-    ArticlePimFilters,
-    LucideArrowLeft,
-    LucideArrowRight,
-    LucidePlus,
-    LucideRotateCw,
-    LucideX,
-  ],
+  imports: [ReactiveFormsModule, RouterLink, Feedback, ArticlePimFilters],
   templateUrl: './classified-article-catalog.html',
   styles: `
     section {

@@ -14,12 +14,6 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import {
-  LucideCheck,
-  LucideClipboardCheck,
-  LucidePencil,
-  LucideRefreshCw,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { bomExplorerRoute, readBomDetail } from './bom-explorer-api';
 import type { RevisionPin } from './bom-revision-api';
@@ -59,10 +53,6 @@ interface Review {
     WarehouseBinPicker,
     RouterLink,
     ReactiveFormsModule,
-    LucideCheck,
-    LucideClipboardCheck,
-    LucidePencil,
-    LucideRefreshCw,
   ],
   templateUrl: './stock-run-record.html',
   styleUrl: './stock-run.css',

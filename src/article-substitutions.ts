@@ -14,13 +14,6 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import {
-  LucideClipboardCheck,
-  LucidePencil,
-  LucidePlus,
-  LucideRefreshCw,
-  LucideX,
-} from '@lucide/angular';
 import { ArticleApi, validSku, type Article } from './article-api';
 import { pimEditor } from './article-pim-editor';
 import { ArticlePimReview } from './article-pim-review';
@@ -46,11 +39,6 @@ import { Feedback, StatusLabel } from './ui';
     ReactiveFormsModule,
     RouterLink,
     StatusLabel,
-    LucideClipboardCheck,
-    LucidePencil,
-    LucidePlus,
-    LucideRefreshCw,
-    LucideX,
   ],
   templateUrl: './article-substitutions.html',
   styles: `

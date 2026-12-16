@@ -12,7 +12,6 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { LucideRefreshCw, LucideSave } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { Preferences } from './preferences';
 import { Feedback, Section, StatusLabel } from './ui';
@@ -35,14 +34,7 @@ type WriteNotice =
 
 @Component({
   selector: 'erp-workspace-model-policy',
-  imports: [
-    Feedback,
-    Section,
-    StatusLabel,
-    ReactiveFormsModule,
-    LucideRefreshCw,
-    LucideSave,
-  ],
+  imports: [Feedback, Section, StatusLabel, ReactiveFormsModule],
   templateUrl: './workspace-model-policy.html',
   styles: `
     :host {

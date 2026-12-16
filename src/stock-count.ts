@@ -13,15 +13,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import {
-  LucideArrowLeft,
-  LucideArrowRight,
-  LucideCheck,
-  LucideClipboardList,
-  LucideRotateCw,
-  LucideSearch,
-  LucideX,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -79,18 +70,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
 
 @Component({
   selector: 'erp-stock-count',
-  imports: [
-    Feedback,
-    ReactiveFormsModule,
-    TableScroll,
-    LucideArrowLeft,
-    LucideArrowRight,
-    LucideCheck,
-    LucideClipboardList,
-    LucideRotateCw,
-    LucideSearch,
-    LucideX,
-  ],
+  imports: [Feedback, ReactiveFormsModule, TableScroll],
   template: `
     <p>{{ t()('stockCountsIntro') }}</p>
     @if (page(); as result) {
@@ -151,8 +131,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                           [disabled]="busy()"
                           (click)="startAdjustment(row)"
                         >
-                          <svg lucideCheck aria-hidden="true"></svg
-                          >{{ t()('stockCountAdjust') }}
+                          {{ t()('stockCountAdjust') }}
                         </button>
                       }
                     </td>
@@ -172,8 +151,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
               [disabled]="busy()"
               (click)="readPage(null)"
             >
-              <svg lucideArrowLeft aria-hidden="true"></svg
-              >{{ t()('stockCountsFirst') }}
+              {{ t()('stockCountsFirst') }}
             </button>
           }
           @if (result.value.next_after; as next) {
@@ -183,8 +161,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
               [disabled]="busy()"
               (click)="readPage(next)"
             >
-              <svg lucideArrowRight aria-hidden="true"></svg
-              >{{ t()('stockCountsNext') }}
+              {{ t()('stockCountsNext') }}
             </button>
           }
           <button
@@ -193,8 +170,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
             [disabled]="busy()"
             (click)="readPage(after())"
           >
-            <svg lucideRotateCw aria-hidden="true"></svg
-            >{{ t()('warehouseRefresh') }}
+            {{ t()('warehouseRefresh') }}
           </button>
         </div>
       } @else {
@@ -236,7 +212,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
           </dl>
           <div class="warehouse-toolbar">
             <button type="button" (click)="closeAdjustment()">
-              <svg lucideX aria-hidden="true"></svg>{{ t()('close') }}
+              {{ t()('close') }}
             </button>
           </div>
         } @else {
@@ -260,8 +236,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
               [disabled]="busy()"
               (click)="postAdjustment()"
             >
-              <svg lucideCheck aria-hidden="true"></svg
-              >{{
+              {{
                 t()(
                   adjust.body
                     ? 'stockCountRetryAdjustment'
@@ -274,7 +249,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
               [disabled]="busy()"
               (click)="closeAdjustment()"
             >
-              <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+              {{ t()('cancel') }}
             </button>
           </div>
         }
@@ -284,8 +259,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
     @if (canRecord()) {
       <details [open]="countOpen()" (toggle)="toggled($event)">
         <summary>
-          <svg lucideClipboardList aria-hidden="true"></svg
-          >{{ t()('stockCountStart') }}
+          {{ t()('stockCountStart') }}
         </summary>
         @if (result(); as recorded) {
           <h3 id="stock-count-result" tabindex="-1" #resultHeading>
@@ -316,13 +290,11 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                 [disabled]="busy() || !!adjusting()"
                 (click)="startAdjustment(recorded)"
               >
-                <svg lucideCheck aria-hidden="true"></svg
-                >{{ t()('stockCountAdjust') }}
+                {{ t()('stockCountAdjust') }}
               </button>
             }
             <button type="button" [disabled]="busy()" (click)="newCount()">
-              <svg lucideClipboardList aria-hidden="true"></svg
-              >{{ t()('stockCountStart') }}
+              {{ t()('stockCountStart') }}
             </button>
           </div>
         } @else if (command(); as body) {
@@ -354,11 +326,10 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                 [disabled]="busy()"
                 (click)="recordCount()"
               >
-                <svg lucideCheck aria-hidden="true"></svg
-                >{{ t()(uncertain() ? 'stockCountRetry' : 'stockCountRecord') }}
+                {{ t()(uncertain() ? 'stockCountRetry' : 'stockCountRecord') }}
               </button>
               <button type="button" [disabled]="busy()" (click)="editCount()">
-                <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+                {{ t()('cancel') }}
               </button>
             </div>
           </section>
@@ -396,8 +367,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                 [placeholder]="t()('stockNoRevision')"
             /></label>
             <button type="submit" [disabled]="busy()">
-              <svg lucideSearch aria-hidden="true"></svg
-              >{{ t()('stockCountReadExpected') }}
+              {{ t()('stockCountReadExpected') }}
             </button>
           </form>
           @if (basis(); as read) {
@@ -443,8 +413,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                   }}</small>
                 </label>
                 <button type="submit" class="primary" [disabled]="busy()">
-                  <svg lucideArrowRight aria-hidden="true"></svg
-                  >{{ t()('stockCountReview') }}
+                  {{ t()('stockCountReview') }}
                 </button>
               </form>
             } @else {

@@ -12,11 +12,6 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import {
-  LucideChevronLeft,
-  LucideChevronRight,
-  LucideRefreshCw,
-} from '@lucide/angular';
 import { ArticleApi, purchaseOrderRead } from './article-api';
 import type { Message } from './messages';
 import { FilterBar } from './filter-bar';
@@ -64,9 +59,6 @@ const pageSize = 10;
     Feedback,
     FilterBar,
     ListPanel,
-    LucideChevronLeft,
-    LucideChevronRight,
-    LucideRefreshCw,
     PageHeading,
     PurchaseOrderEvidence,
     ReactiveFormsModule,

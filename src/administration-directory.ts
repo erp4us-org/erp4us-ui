@@ -10,7 +10,6 @@ import {
   untracked,
   type Signal,
 } from '@angular/core';
-import { LucideArrowLeft, LucideArrowRight } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
   directorySearch,
@@ -68,14 +67,7 @@ export const ShownAdministrationArea = new InjectionToken<{
 
 @Component({
   selector: 'erp-administration-directory',
-  imports: [
-    Feedback,
-    ListPanel,
-    StatusLabel,
-    TableScroll,
-    LucideArrowLeft,
-    LucideArrowRight,
-  ],
+  imports: [Feedback, ListPanel, StatusLabel, TableScroll],
   template: `
     <section
       erpListPanel
@@ -219,14 +211,12 @@ export const ShownAdministrationArea = new InjectionToken<{
           <div class="directory-pages">
             @if (cursor()) {
               <button type="button" [disabled]="busy()" (click)="first()">
-                <svg lucideArrowLeft aria-hidden="true"></svg
-                >{{ t()('adminDirectoryFirst') }}
+                {{ t()('adminDirectoryFirst') }}
               </button>
             }
             @if (result.page.next_after; as next) {
               <button type="button" [disabled]="busy()" (click)="load(next)">
-                <svg lucideArrowRight aria-hidden="true"></svg
-                >{{ t()('nextPage') }}
+                {{ t()('nextPage') }}
               </button>
             }
           </div>

@@ -166,7 +166,6 @@
                 [disabled]="!canReviewSettlement()"
                 (click)="prepareSettlement('release')"
               >
-                <svg lucideClipboardCheck aria-hidden="true"></svg>
                 {{ t()('locatedReviewRelease') }}
               </button>
               @if (result.allocated !== '0') {
@@ -175,7 +174,6 @@
                   [disabled]="!canReviewSettlement()"
                   (click)="prepareSettlement('consume')"
                 >
-                  <svg lucideClipboardCheck aria-hidden="true"></svg>
                   {{ t()('locatedReviewConsume') }}
                 </button>
               }
@@ -261,7 +259,6 @@
               [disabled]="!canSubmitSettlement()"
               (click)="submitSettlement()"
             >
-              <svg lucideCheck aria-hidden="true"></svg>
               {{
                 t()(
                   review.phase === 'uncertain'
@@ -276,7 +273,6 @@
                 [disabled]="state().busy"
                 (click)="cancelSettlement()"
               >
-                <svg lucideX aria-hidden="true"></svg>
                 {{ t()('warehouseCancel') }}
               </button>
             }
@@ -327,7 +323,6 @@
         }
         <div class="actions">
           <button type="button" [disabled]="!maySubmit()" (click)="submit()">
-            <svg lucideCheck aria-hidden="true"></svg>
             {{ t()(state().uncertain ? 'locatedReplay' : 'admissionSubmit') }}
           </button>
           @if (!state().uncertain) {
@@ -336,7 +331,6 @@
               [disabled]="state().busy"
               (click)="cancelReview()"
             >
-              <svg lucideX aria-hidden="true"></svg>
               {{ t()('warehouseCancel') }}
             </button>
           }
@@ -368,7 +362,6 @@
                   [disabled]="state().busy || !selectedWarehouse()"
                   (click)="prepare()"
                 >
-                  <svg lucideClipboardCheck aria-hidden="true"></svg>
                   {{ t()('admissionReview') }}
                 </button>
                 @if (pages().length > 1) {
@@ -377,7 +370,6 @@
                     [disabled]="state().busy"
                     (click)="changePage(false)"
                   >
-                    <svg lucideArrowLeft aria-hidden="true"></svg>
                     {{ t()('warehousePrevious') }}
                   </button>
                 }
@@ -387,7 +379,6 @@
                     [disabled]="state().busy"
                     (click)="changePage(true)"
                   >
-                    <svg lucideArrowRight aria-hidden="true"></svg>
                     {{ t()('warehouseNext') }}
                   </button>
                 }
@@ -414,7 +405,6 @@
   }
   <p>
     <button type="button" [disabled]="state().busy" (click)="refresh()">
-      <svg lucideRefreshCw aria-hidden="true"></svg>
       {{ t()('admissionRefresh') }}
     </button>
   </p>

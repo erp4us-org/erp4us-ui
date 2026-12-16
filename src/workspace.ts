@@ -2,16 +2,6 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import {
-  LucideArrowUpRight,
-  LucideCheck,
-  LucideHistory,
-  LucideLogIn,
-  LucideLogOut,
-  LucideSearch,
-  LucideSparkles,
-  LucideTrash2,
-} from '@lucide/angular';
 import { ArticleApi, purchaseOrderRead, salesOrderRead } from './article-api';
 import type { Message } from './messages';
 import { homeProcess } from './process-stages';
@@ -31,16 +21,7 @@ import { browserFixtureAccess } from './browser-fixture-profile';
 import { recordReturnTarget } from './record-links';
 
 @Component({
-  imports: [
-    HlmButtonImports,
-    PageHeading,
-    ProcessStrip,
-    RouterLink,
-    LucideArrowUpRight,
-    LucideHistory,
-    LucideSearch,
-    LucideSparkles,
-  ],
+  imports: [HlmButtonImports, PageHeading, ProcessStrip, RouterLink],
   template: `
     @if (api.freshCredential() && api.grant()) {
       <section class="search-home" aria-labelledby="search-home-title">
@@ -52,7 +33,6 @@ import { recordReturnTarget } from './record-links';
           aria-haspopup="dialog"
           (click)="search.open()"
         >
-          <svg lucideSearch aria-hidden="true"></svg>
           <span>{{ t()('workspaceGoalPlaceholder') }}</span>
           <kbd>/</kbd>
         </button>
@@ -70,8 +50,7 @@ import { recordReturnTarget } from './record-links';
                   type="button"
                   (click)="search.open(entry)"
                 >
-                  <svg lucideHistory aria-hidden="true"></svg
-                  ><bdi>{{ entry }}</bdi>
+                  <bdi>{{ entry }}</bdi>
                 </button>
               </li>
             }
@@ -84,7 +63,7 @@ import { recordReturnTarget } from './record-links';
         [description]="t()('workspaceIntro')"
       />
       <a hlmBtn routerLink="/local-access">
-        {{ t()('access') }}<svg lucideArrowUpRight aria-hidden="true"></svg>
+        {{ t()('access') }}
       </a>
     }
     @if (api.freshCredential() && api.grant()) {
@@ -107,8 +86,7 @@ import { recordReturnTarget } from './record-links';
                   type="button"
                   (click)="search.open(t()(example))"
                 >
-                  <svg lucideSparkles aria-hidden="true"></svg
-                  >{{ t()(example) }}
+                  {{ t()(example) }}
                 </button>
               </li>
             }
@@ -259,10 +237,6 @@ export class Workspace {
     PageHeading,
     ReactiveFormsModule,
     RouterLink,
-    LucideCheck,
-    LucideLogIn,
-    LucideLogOut,
-    LucideTrash2,
   ],
   template: `
     <erp-page-heading [title]="t()('workspaceAccess')" />
@@ -280,7 +254,7 @@ export class Workspace {
             aria-describedby="workspace-sign-in-hint"
             (click)="signIn()"
           >
-            <svg lucideLogIn aria-hidden="true"></svg>{{ t()('signIn') }}
+            {{ t()('signIn') }}
           </button>
           @if (api.hasCredential()) {
             <button
@@ -289,7 +263,7 @@ export class Workspace {
               type="button"
               (click)="identity.signOut()"
             >
-              <svg lucideLogOut aria-hidden="true"></svg>{{ t()('signOut') }}
+              {{ t()('signOut') }}
             </button>
           }
         </div>
@@ -312,8 +286,7 @@ export class Workspace {
           }}</small>
           <div class="mt-3 flex flex-wrap items-center gap-2">
             <button hlmBtn type="submit">
-              <svg lucideCheck aria-hidden="true"></svg
-              >{{ t()('useCredential') }}
+              {{ t()('useCredential') }}
             </button>
             <button
               hlmBtn
@@ -322,8 +295,7 @@ export class Workspace {
               [disabled]="!api.hasCredential()"
               (click)="clear()"
             >
-              <svg lucideTrash2 aria-hidden="true"></svg
-              >{{ t()('clearCredential') }}
+              {{ t()('clearCredential') }}
             </button>
           </div>
         </form>

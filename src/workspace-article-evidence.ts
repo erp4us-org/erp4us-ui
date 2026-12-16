@@ -8,7 +8,6 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideFileSearch } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { ArticleSearchEvidence } from './article-search-evidence';
 import { Preferences } from './preferences';
@@ -21,7 +20,7 @@ import {
 
 @Component({
   selector: 'erp-workspace-article-evidence',
-  imports: [ArticleSearchEvidence, Feedback, LucideFileSearch, RouterLink],
+  imports: [ArticleSearchEvidence, Feedback, RouterLink],
   template: `
     <section class="article-evidence" aria-labelledby="article-evidence-title">
       <h3 id="article-evidence-title">{{ t()('articleEvidenceTitle') }}</h3>
@@ -39,7 +38,6 @@ import {
         "
         (click)="read()"
       >
-        <svg lucideFileSearch aria-hidden="true"></svg>
         {{ t()('articleEvidenceOpen') }}
       </button>
       <erp-feedback [message]="status()" />

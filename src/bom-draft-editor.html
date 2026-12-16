@@ -30,7 +30,7 @@
   }
   @if (needsRead()) {
     <button type="button" (click)="readCurrent.emit()">
-      <svg lucideRefreshCw aria-hidden="true"></svg>{{ t()('bomReadAgain') }}
+      {{ t()('bomReadAgain') }}
     </button>
   }
   <div class="actions">
@@ -40,8 +40,7 @@
         [disabled]="busy() || needsRead()"
         (click)="validate()"
       >
-        <svg lucideFileCheck aria-hidden="true"></svg
-        >{{ t()('bomValidateDraft') }}
+        {{ t()('bomValidateDraft') }}
       </button>
     }
     @if (canRelease() && report()?.valid) {
@@ -50,7 +49,7 @@
         [disabled]="busy() || needsRead()"
         (click)="review.set({ kind: 'release' })"
       >
-        <svg lucideCheck aria-hidden="true"></svg>{{ t()('bomReviewRelease') }}
+        {{ t()('bomReviewRelease') }}
       </button>
     }
     <button
@@ -58,7 +57,7 @@
       [disabled]="busy() || needsRead()"
       (click)="review.set({ kind: 'discard' })"
     >
-      <svg lucideTrash2 aria-hidden="true"></svg>{{ t()('bomReviewDiscard') }}
+      {{ t()('bomReviewDiscard') }}
     </button>
   </div>
   @if (review(); as decision) {
@@ -82,11 +81,10 @@
           (click)="change(decision)"
           [disabled]="busy() || needsRead()"
         >
-          <svg lucideCheck aria-hidden="true"></svg
-          >{{ t()(decision.kind === 'release' ? 'bomRelease' : 'bomDiscard') }}
+          {{ t()(decision.kind === 'release' ? 'bomRelease' : 'bomDiscard') }}
         </button>
         <button type="button" (click)="review.set(null)">
-          <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+          {{ t()('cancel') }}
         </button>
       </div>
     </div>
@@ -102,7 +100,7 @@
     <textarea id="draft-note" [formControl]="note"></textarea>
     <div class="actions">
       <button type="submit" [disabled]="busy() || needsRead()">
-        <svg lucideSave aria-hidden="true"></svg>{{ t()('bomSaveProperties') }}
+        {{ t()('bomSaveProperties') }}
       </button>
     </div>
   </form>
@@ -120,8 +118,7 @@
                 (click)="edit(line, quantity)"
                 [disabled]="busy() || needsRead()"
               >
-                <svg lucidePencil aria-hidden="true"></svg
-                >{{ t()('bomEditLine') }} · {{ line.sku }}
+                {{ t()('bomEditLine') }} · {{ line.sku }}
               </button>
             }
             <button
@@ -129,8 +126,7 @@
               (click)="change({ kind: 'remove', sku: line.sku })"
               [disabled]="busy() || needsRead()"
             >
-              <svg lucideTrash2 aria-hidden="true"></svg
-              >{{ t()('bomRemoveLine') }} · {{ line.sku }}
+              {{ t()('bomRemoveLine') }} · {{ line.sku }}
             </button>
           </div>
         </li>
@@ -170,7 +166,7 @@
         class="primary"
         [disabled]="!component() || busy() || needsRead()"
       >
-        <svg lucideSave aria-hidden="true"></svg>{{ t()('bomSaveLine') }}
+        {{ t()('bomSaveLine') }}
       </button>
     </div>
   </form>

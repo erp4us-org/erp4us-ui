@@ -10,14 +10,6 @@ import {
 } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { RouterLink } from '@angular/router';
-import {
-  LucideCalendarCheck,
-  LucideCheck,
-  LucideClipboardList,
-  LucideExternalLink,
-  LucideRefreshCw,
-  LucideX,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { BudgetApproval } from './budget-approval';
 import type { Message } from './messages';
@@ -72,18 +64,7 @@ class IssuanceCommands {
 
 @Component({
   selector: 'erp-purchase-issuance',
-  imports: [
-    HlmButtonImports,
-    Feedback,
-    RouterLink,
-    LucideCalendarCheck,
-    LucideCheck,
-    LucideClipboardList,
-    LucideExternalLink,
-    LucideRefreshCw,
-    LucideX,
-    PurchaseBatchEvidence,
-  ],
+  imports: [HlmButtonImports, Feedback, RouterLink, PurchaseBatchEvidence],
   template: ` <section
     class="purchase-issuance"
     [attr.aria-labelledby]="'purchase-issuance-' + planId()"
@@ -102,7 +83,6 @@ class IssuanceCommands {
           [routerLink]="[issuedRoute, issued.plan_id, issued.batch_id]"
           [queryParams]="issuedScope()"
         >
-          <svg lucideExternalLink aria-hidden="true"></svg>
           {{ t()('purchaseOpenIssued') }}
         </a>
         <a
@@ -111,8 +91,7 @@ class IssuanceCommands {
           [routerLink]="confirmationRoute"
           [queryParams]="{ plan: issued.plan_id }"
         >
-          <svg lucideCalendarCheck aria-hidden="true"></svg
-          >{{ t()('supplierConfirmationEntry') }}
+          {{ t()('supplierConfirmationEntry') }}
         </a>
       </div>
       <erp-purchase-batch-evidence
@@ -136,8 +115,7 @@ class IssuanceCommands {
             <p>{{ t()('purchaseConfirmHelp') }}</p>
             <div class="mt-3 flex flex-wrap items-center gap-2">
               <button hlmBtn type="button" (click)="confirm()">
-                <svg lucideCheck aria-hidden="true"></svg
-                >{{ t()(isRetry() ? 'purchaseRetry' : 'purchaseConfirm') }}
+                {{ t()(isRetry() ? 'purchaseRetry' : 'purchaseConfirm') }}
               </button>
               <button
                 hlmBtn
@@ -145,8 +123,7 @@ class IssuanceCommands {
                 type="button"
                 (click)="reviewing.set(false)"
               >
-                <svg lucideX aria-hidden="true"></svg
-                >{{ t()('purchaseCancelReview') }}
+                {{ t()('purchaseCancelReview') }}
               </button>
             </div>
           </section>
@@ -157,8 +134,7 @@ class IssuanceCommands {
             type="button"
             (click)="reviewing.set(true)"
           >
-            <svg lucideClipboardList aria-hidden="true"></svg
-            >{{ t()(isRetry() ? 'purchaseReviewRetry' : 'purchaseReview') }}
+            {{ t()(isRetry() ? 'purchaseReviewRetry' : 'purchaseReview') }}
           </button>
         }
       }
@@ -169,8 +145,7 @@ class IssuanceCommands {
         (click)="refresh()"
         [disabled]="busy() || !api.freshCredential()"
       >
-        <svg lucideRefreshCw aria-hidden="true"></svg
-        >{{ t()('purchaseCheckBatch') }}
+        {{ t()('purchaseCheckBatch') }}
       </button>
     }
   </section>`,

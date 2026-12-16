@@ -66,8 +66,7 @@
     @if (canStart()) {
       @if (nextRevision()) {
         <button type="button" (click)="start()">
-          <svg lucidePencil aria-hidden="true"></svg
-          >{{ t()('assignmentStart') }}
+          {{ t()('assignmentStart') }}
         </button>
       } @else {
         <erp-feedback [message]="t()('assignmentLimit')" />
@@ -78,8 +77,7 @@
       (savedClass() && !savedSlotsResolved())
     ) {
       <button type="button" (click)="reload()">
-        <svg lucideRotateCw aria-hidden="true"></svg
-        >{{ t()('classificationRetry') }}
+        {{ t()('classificationRetry') }}
       </button>
     }
   } @else {
@@ -98,7 +96,6 @@
                   [disabled]="schemaNotice() === 'busy'"
                   (click)="editSavedClass()"
                 >
-                  <svg lucideArrowLeft aria-hidden="true"></svg>
                   {{ t()('classificationRevision') }}: {{ pin.revision }}
                 </button>
               }
@@ -128,8 +125,7 @@
                           !classChoice.value || schemaNotice() === 'busy'
                         "
                       >
-                        <svg lucideArrowRight aria-hidden="true"></svg
-                        >{{ t()('assignmentUseClass') }}
+                        {{ t()('assignmentUseClass') }}
                       </button>
                     </div>
                   </form>
@@ -143,16 +139,14 @@
                       [disabled]="!hasPrevious()"
                       (click)="loadPage('previous')"
                     >
-                      <svg lucideArrowLeft aria-hidden="true"></svg
-                      >{{ t()('partnerPrevious') }}
+                      {{ t()('partnerPrevious') }}
                     </button>
                     <button
                       type="button"
                       [disabled]="!catalog.value.next"
                       (click)="loadPage('next')"
                     >
-                      <svg lucideArrowRight aria-hidden="true"></svg
-                      >{{ t()('nextPage') }}
+                      {{ t()('nextPage') }}
                     </button>
                   </div>
                 }
@@ -160,8 +154,7 @@
                 <erp-feedback [message]="t()(schemaFailure(catalog.kind))" />
                 @if (catalog.kind === 'unavailable') {
                   <button type="button" (click)="loadPage()">
-                    <svg lucideRotateCw aria-hidden="true"></svg
-                    >{{ t()('classificationRetry') }}
+                    {{ t()('classificationRetry') }}
                   </button>
                 }
               }
@@ -354,14 +347,13 @@
               }
               <div class="actions">
                 <button type="submit">
-                  <svg lucideClipboardCheck aria-hidden="true"></svg
-                  >{{ t()('assignmentReview') }}
+                  {{ t()('assignmentReview') }}
                 </button>
               </div>
             </form>
           }
           <button type="button" (click)="reload()">
-            <svg lucideX aria-hidden="true"></svg>{{ t()('assignmentDiscard') }}
+            {{ t()('assignmentDiscard') }}
           </button>
         }
         @case ('review') {
@@ -383,12 +375,10 @@
           </dl>
           <div class="actions">
             <button type="button" (click)="back()">
-              <svg lucideArrowLeft aria-hidden="true"></svg
-              >{{ t()('assignmentBack') }}
+              {{ t()('assignmentBack') }}
             </button>
             <button type="button" (click)="apply()">
-              <svg lucideCheck aria-hidden="true"></svg
-              >{{ t()('assignmentApply') }}
+              {{ t()('assignmentApply') }}
             </button>
           </div>
         }
@@ -412,8 +402,7 @@
             >
             <div class="actions">
               <button type="button" (click)="reload()">
-                <svg lucideRotateCw aria-hidden="true"></svg
-                >{{ t()('assignmentReload') }}
+                {{ t()('assignmentReload') }}
               </button>
             </div>
           } @else {
@@ -434,8 +423,7 @@
               <erp-feedback [message]="t()('classificationUnsupported')" />
             }
             <button type="button" (click)="checkExact()">
-              <svg lucideRotateCw aria-hidden="true"></svg
-              >{{ t()('assignmentCheck') }}
+              {{ t()('assignmentCheck') }}
             </button>
           }
         }
@@ -450,8 +438,7 @@
           >
           <div class="actions">
             <button type="button" (click)="reload()">
-              <svg lucideRotateCw aria-hidden="true"></svg
-              >{{ t()('assignmentReload') }}
+              {{ t()('assignmentReload') }}
             </button>
           </div>
         }

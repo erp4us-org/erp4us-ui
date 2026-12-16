@@ -9,7 +9,6 @@ import {
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { LucideRefreshCw } from '@lucide/angular';
 import { ArticleApi, purchaseOrderRead } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -21,13 +20,7 @@ import { Feedback, PageHeading } from './ui';
 type ReadResult = Awaited<ReturnType<typeof readPurchaseBatch>>;
 
 @Component({
-  imports: [
-    HlmButtonImports,
-    Feedback,
-    LucideRefreshCw,
-    PageHeading,
-    PurchaseBatchEvidence,
-  ],
+  imports: [HlmButtonImports, Feedback, PageHeading, PurchaseBatchEvidence],
   template: `
     <erp-page-heading
       [title]="t()('purchaseIssued')"
@@ -40,7 +33,6 @@ type ReadResult = Awaited<ReturnType<typeof readPurchaseBatch>>;
       }
       @if (status === 'purchaseReviewUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="retryRead()">
-          <svg lucideRefreshCw aria-hidden="true"></svg>
           {{ t()('purchaseCheckBatch') }}
         </button>
       }

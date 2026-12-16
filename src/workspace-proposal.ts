@@ -14,7 +14,6 @@ import {
   type SalesStep,
 } from './process-stages';
 import { ProcessStrip } from './process-strip';
-import { LucideArrowRight, LucideCheck, LucideX } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { importRoute, stockImportRoute } from './master-data-import-api';
@@ -85,7 +84,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
  * Nothing is written until Confirm; the owner then checks its own grants. */
 @Component({
   selector: 'erp-workspace-proposal',
-  imports: [LucideArrowRight, LucideCheck, LucideX, ProcessStrip, RouterLink],
+  imports: [ProcessStrip, RouterLink],
   template: `
     @let item = proposal();
     @let current = state();
@@ -182,7 +181,6 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
               [queryParams]="scopeQuery()"
               (click)="checkLink($event)"
             >
-              <svg lucideArrowRight aria-hidden="true"></svg>
               {{ t()(outcomeLinks[link[0]]) }}
             </a>
           }
@@ -222,7 +220,6 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
               [disabled]="current.kind === 'working'"
               (click)="confirm()"
             >
-              <svg lucideCheck aria-hidden="true"></svg>
               {{
                 t()(
                   current.kind === 'working' && current.action === 'confirm'
@@ -238,7 +235,6 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
               [disabled]="current.kind === 'working'"
               (click)="cancel()"
             >
-              <svg lucideX aria-hidden="true"></svg>
               {{
                 t()(
                   decisions[item.command]?.cancel ?? 'assistantProposalCancel'

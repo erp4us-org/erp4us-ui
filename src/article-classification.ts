@@ -9,13 +9,6 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import {
-  LucideArrowLeft,
-  LucideArrowRight,
-  LucideList,
-  LucidePlus,
-  LucideRotateCw,
-} from '@lucide/angular';
 import { ArticleApi, classificationRead } from './article-api';
 import {
   classificationAttributesRoute,
@@ -75,11 +68,6 @@ type ViewRead = ClassificationRead<
   imports: [
     RouterLink,
     ReactiveFormsModule,
-    LucideArrowLeft,
-    LucideArrowRight,
-    LucideList,
-    LucidePlus,
-    LucideRotateCw,
     ClassifiedArticleCatalog,
     TableScroll,
     Feedback,

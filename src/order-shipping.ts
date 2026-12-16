@@ -12,7 +12,6 @@ import {
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { FormArray, FormControl, ReactiveFormsModule } from '@angular/forms';
-import { LucideFileText, LucideTruck } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import {
@@ -67,8 +66,6 @@ const writeFailures = {
     HlmInputImports,
     HlmButtonImports,
     Feedback,
-    LucideFileText,
-    LucideTruck,
     ReactiveFormsModule,
     StatusLabel,
     RecordCell,
@@ -125,8 +122,7 @@ const writeFailures = {
                   [disabled]="noteBusy() === shipment.id"
                   (click)="openNote(shipment)"
                 >
-                  <svg lucideFileText aria-hidden="true"></svg
-                  >{{
+                  {{
                     t()('orderShippingOpenNote').replace(
                       '{note}',
                       shipment.note
@@ -157,8 +153,7 @@ const writeFailures = {
             aria-controls="order-shipping-panel"
             (click)="toggle()"
           >
-            <svg lucideTruck aria-hidden="true"></svg
-            >{{ t()('orderShippingStart') }}
+            {{ t()('orderShippingStart') }}
           </button>
         </div>
       }
@@ -213,8 +208,7 @@ const writeFailures = {
                   [disabled]="busy()"
                   (click)="ship()"
                 >
-                  <svg lucideTruck aria-hidden="true"></svg
-                  >{{
+                  {{
                     t()('orderShippingConfirm').replace(
                       '{count}',
                       format().quantity(String(total()))

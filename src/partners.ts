@@ -21,11 +21,6 @@ import {
   Router,
   RouterLink,
 } from '@angular/router';
-import {
-  LucideArrowLeft,
-  LucideArrowRight,
-  LucideRotateCw,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { FilterBar } from './filter-bar';
 import type { Message } from './messages';
@@ -68,9 +63,6 @@ type CatalogView = PartnerSelection & {
     NgTemplateOutlet,
     RouterLink,
     ReactiveFormsModule,
-    LucideArrowLeft,
-    LucideArrowRight,
-    LucideRotateCw,
     Feedback,
     FilterBar,
     ListPanel,
@@ -204,23 +196,20 @@ type CatalogView = PartnerSelection & {
                 [attr.aria-disabled]="!selection.previous.length"
                 (click)="previousPage()"
               >
-                <svg lucideArrowLeft aria-hidden="true"></svg
-                >{{ t()('partnerPrevious') }}
+                {{ t()('partnerPrevious') }}
               </button>
               <button
                 type="button"
                 [attr.aria-disabled]="!next()"
                 (click)="nextPage()"
               >
-                <svg lucideArrowRight aria-hidden="true"></svg
-                >{{ t()('nextPage') }}
+                {{ t()('nextPage') }}
               </button>
             }
           }
           @if (result()?.kind === 'failed') {
             <button type="button" (click)="retry.update((value) => value + 1)">
-              <svg lucideRotateCw aria-hidden="true"></svg
-              >{{ t()(view().text ? 'partnerSearchRetry' : 'partnerRetry') }}
+              {{ t()(view().text ? 'partnerSearchRetry' : 'partnerRetry') }}
             </button>
           }
         </div>

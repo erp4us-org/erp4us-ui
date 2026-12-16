@@ -12,7 +12,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, NavigationStart, Router } from '@angular/router';
-import { LucideFilter, LucideX } from '@lucide/angular';
 import { ArticleApi, type Article } from './article-api';
 import { parseArticleContinuation, type ArticleQuery } from './article-query';
 import {
@@ -37,14 +36,7 @@ interface Continuation {
 }
 
 @Component({
-  imports: [
-    Feedback,
-    PageHeading,
-    ReactiveFormsModule,
-    ArticleSearchEvidence,
-    LucideFilter,
-    LucideX,
-  ],
+  imports: [Feedback, PageHeading, ReactiveFormsModule, ArticleSearchEvidence],
   template: `
     <erp-page-heading [title]="t()(searchLabel)" />
     @if (allowed()) {
@@ -85,7 +77,6 @@ interface Continuation {
               }}</small>
               <div class="actions">
                 <button type="submit">
-                  <svg lucideFilter aria-hidden="true"></svg>
                   {{ t()('articleFollowUpSubmit') }}
                 </button>
               </div>
@@ -102,11 +93,9 @@ interface Continuation {
               </select>
               <div class="actions">
                 <button type="submit" [disabled]="!selection.value">
-                  <svg lucideFilter aria-hidden="true"></svg>
                   {{ t()('articleSelectionSubmit') }}
                 </button>
                 <button type="button" (click)="clearContinuation()">
-                  <svg lucideX aria-hidden="true"></svg>
                   {{ t()('articleContinuationClear') }}
                 </button>
               </div>

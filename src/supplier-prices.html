@@ -27,8 +27,7 @@
         type="button"
         (click)="loadSuppliers(supplierCursor()); supplierInput.focus()"
       >
-        <svg lucideRefreshCw aria-hidden="true"></svg
-        >{{ t()('supplierPricesRetry') }}
+        {{ t()('supplierPricesRetry') }}
       </button>
     } @else if (suppliers.items.length === 0) {
       <erp-feedback [message]="t()('supplierPricesEmpty')" />
@@ -63,8 +62,7 @@
               type="button"
               (click)="loadSuppliers(null); supplierInput.focus()"
             >
-              <svg lucideArrowLeft aria-hidden="true"></svg
-              >{{ t()('supplierPricesFirstPage') }}
+              {{ t()('supplierPricesFirstPage') }}
             </button>
           }
           @if (suppliers.kind === 'ready' && suppliers.next; as next) {
@@ -72,8 +70,7 @@
               type="button"
               (click)="loadSuppliers(next); supplierInput.focus()"
             >
-              <svg lucideArrowRight aria-hidden="true"></svg
-              >{{ t()('nextPage') }}
+              {{ t()('nextPage') }}
             </button>
           }
         </div>
@@ -113,8 +110,7 @@
           [disabled]="suppliers?.kind !== 'ready' || !suppliers.items.length"
           [attr.aria-disabled]="state()?.kind === 'loading' ? 'true' : null"
         >
-          <svg lucideSearch aria-hidden="true"></svg
-          >{{ t()('supplierPricesSubmit') }}
+          {{ t()('supplierPricesSubmit') }}
         </button>
       </div>
     </form>

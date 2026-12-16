@@ -93,8 +93,7 @@
                   type="button"
                   (click)="edit(relation.article, relation)"
                 >
-                  <svg lucidePencil aria-hidden="true"></svg
-                  >{{ t()('pimEditReplacement') }}
+                  {{ t()('pimEditReplacement') }}
                   <bdi>{{ relation.article.sku }}</bdi>
                 </button>
               }
@@ -183,11 +182,10 @@
           </div>
           <div class="actions">
             <button type="submit">
-              <svg lucideClipboardCheck aria-hidden="true"></svg
-              >{{ t()('pimReview') }}
+              {{ t()('pimReview') }}
             </button>
             <button type="button" (click)="cancel(heading)">
-              <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+              {{ t()('cancel') }}
             </button>
           </div>
         </form>
@@ -200,13 +198,12 @@
         }
         <div class="actions">
           <button type="button" (click)="cancel(heading)">
-            <svg lucideX aria-hidden="true"></svg>{{ t()('cancel') }}
+            {{ t()('cancel') }}
           </button>
         </div>
       } @else {
         <button type="button" (click)="add()">
-          <svg lucidePlus aria-hidden="true"></svg
-          >{{ t()('pimAddReplacement') }}
+          {{ t()('pimAddReplacement') }}
         </button>
       }
     }
@@ -218,8 +215,7 @@
       @case ('unavailable') {
         <erp-feedback [message]="t()('pimReplacementUnavailable')" />
         <button type="button" (click)="editor.refresh()">
-          <svg lucideRefreshCw aria-hidden="true"></svg
-          >{{ t()('retryArticle') }}
+          {{ t()('retryArticle') }}
         </button>
       }
       @default {

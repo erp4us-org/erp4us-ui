@@ -6,7 +6,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { LucideRefreshCw, LucideSend } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
 import { BrowserIdentity } from './browser-identity';
 import type { Message } from './messages';
@@ -40,8 +39,6 @@ interface Access {
   selector: 'erp-procurement-handoff',
   imports: [
     Feedback,
-    LucideRefreshCw,
-    LucideSend,
     ProcurementTermsPanel,
     PurchaseIssuancePanel,
     PlannedQuotePanel,
@@ -107,14 +104,12 @@ interface Access {
               (click)="refresh.update((n) => n + 1)"
               [disabled]="busy()"
             >
-              <svg lucideRefreshCw aria-hidden="true"></svg
-              >{{ t()('procurementRefresh') }}
+              {{ t()('procurementRefresh') }}
             </button>
           }
         } @else if (hasShortages() && api.canSendMaterialPlan()) {
           <button type="button" (click)="send()" [disabled]="busy()">
-            <svg lucideSend aria-hidden="true"></svg
-            >{{ t()('procurementSend') }}
+            {{ t()('procurementSend') }}
           </button>
         } @else if (!hasShortages()) {
           <p>{{ t()('procurementNoShortages') }}</p>

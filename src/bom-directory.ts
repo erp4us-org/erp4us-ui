@@ -12,11 +12,6 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import {
-  LucideChevronLeft,
-  LucideChevronRight,
-  LucideRefreshCw,
-} from '@lucide/angular';
 import { bomExplorerAccess } from './bom-explorer-access';
 import { BomDraftCreate } from './bom-draft-create';
 import {
@@ -48,9 +43,6 @@ import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
     TableScroll,
     RouterLink,
     ReactiveFormsModule,
-    LucideChevronLeft,
-    LucideChevronRight,
-    LucideRefreshCw,
   ],
   templateUrl: './bom-directory.html',
   styles: `

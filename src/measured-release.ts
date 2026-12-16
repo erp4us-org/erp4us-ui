@@ -15,7 +15,6 @@ import {
   FormGroup,
   ReactiveFormsModule,
 } from '@angular/forms';
-import { LucidePlus, LucideStamp, LucideTrash2 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
   measuredRevision,
@@ -46,13 +45,7 @@ const inputLine = () =>
 // absent. Every material is named explicitly by the operator.
 @Component({
   selector: 'erp-measured-release',
-  imports: [
-    Feedback,
-    LucidePlus,
-    LucideStamp,
-    LucideTrash2,
-    ReactiveFormsModule,
-  ],
+  imports: [Feedback, ReactiveFormsModule],
   template: `
     <form
       class="release"
@@ -90,16 +83,14 @@ const inputLine = () =>
             </label>
             @if (inputs.length > 1) {
               <button type="button" [disabled]="busy()" (click)="remove(i)">
-                <svg lucideTrash2 aria-hidden="true"></svg
-                >{{ t()('measuredReleaseRemoveInput') }} {{ i + 1 }}
+                {{ t()('measuredReleaseRemoveInput') }} {{ i + 1 }}
               </button>
             }
           </div>
         }
         @if (inputs.length < 16) {
           <button type="button" [disabled]="busy()" (click)="add()">
-            <svg lucidePlus aria-hidden="true"></svg
-            >{{ t()('measuredReleaseAddInput') }}
+            {{ t()('measuredReleaseAddInput') }}
           </button>
         }
       </fieldset>
@@ -120,8 +111,7 @@ const inputLine = () =>
         aria-describedby="measured-release-intro"
         [disabled]="busy()"
       >
-        <svg lucideStamp aria-hidden="true"></svg
-        >{{ t()('measuredReleaseSubmit') }}
+        {{ t()('measuredReleaseSubmit') }}
       </button>
       <erp-feedback
         [tone]="message() === 'measuredReleasing' ? 'neutral' : 'error'"

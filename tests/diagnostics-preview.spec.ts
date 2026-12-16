@@ -228,10 +228,10 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
     ).toBeVisible();
     await expect(
       page.getByRole('region', { name: 'System state' }),
-    ).toContainText('Heartbeats disabled');
+    ).toContainText('Reports switched off');
     await capture(page, 'diagnostics-health');
     const messaging = page.getByRole('region', { name: 'JetStream counters' });
-    await expect(messaging).toContainText('Heartbeats disabled');
+    await expect(messaging).toContainText('Reports switched off');
     await expect(messaging).toContainText('No current observation');
     await expect(diagnosticLogs).toHaveCount(0);
     await tick();

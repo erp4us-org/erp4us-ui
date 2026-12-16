@@ -22,14 +22,11 @@ import {
 } from '@angular/router';
 import {
   LucideArrowLeft,
-  LucideArrowRight,
   LucideBuilding,
   LucideCornerDownLeft,
   LucideFileText,
   LucideFilter,
   LucidePackage,
-  LucidePaperclip,
-  LucideRotateCcw,
   LucideSearch,
   LucideSparkles,
   LucideX,
@@ -182,14 +179,11 @@ function requestedArticleTerm(text: string) {
     NgTemplateOutlet,
     RouterLink,
     LucideArrowLeft,
-    LucideArrowRight,
     LucideBuilding,
     LucideCornerDownLeft,
     LucideFileText,
     LucideFilter,
     LucidePackage,
-    LucidePaperclip,
-    LucideRotateCcw,
     LucideSearch,
     LucideSparkles,
     LucideX,
@@ -206,7 +200,6 @@ function requestedArticleTerm(text: string) {
       aria-keyshortcuts="Control+K"
       (click)="openCenter()"
     >
-      <svg lucideSearch aria-hidden="true"></svg>
       <span class="trigger-text">{{ placeholder() }}</span>
       <kbd aria-hidden="true">Ctrl K</kbd>
     </button>
@@ -315,7 +308,6 @@ function requestedArticleTerm(text: string) {
             [disabled]="busy()"
             (click)="importFile.click()"
           >
-            <svg lucidePaperclip aria-hidden="true"></svg>
             <span class="sr-only">{{ t()('assistantImportFile') }}</span>
           </button>
         }
@@ -384,13 +376,11 @@ function requestedArticleTerm(text: string) {
                 [queryParams]="navigation.searchParams(attempt.query)"
                 [info]="navigation.searchInfo(attempt.query)"
               >
-                <svg lucideArrowRight aria-hidden="true"></svg>
                 {{ t()('showAllSearchResults') }}
               </a>
             }
             @if (clarification()?.kind === 'stock') {
               <a class="button" [routerLink]="stockRoute">
-                <svg lucideSearch aria-hidden="true"></svg>
                 {{ t()('workspaceGoalStockForm') }}
               </a>
             }
@@ -405,16 +395,14 @@ function requestedArticleTerm(text: string) {
                   <ng-container [ngTemplateOutlet]="filters" />
                   <div class="actions">
                     <button type="submit" [disabled]="busy()">
-                      <svg lucideFilter aria-hidden="true"></svg
-                      >{{ t()('applyFilters') }}
+                      {{ t()('applyFilters') }}
                     </button>
                     <button
                       type="button"
                       [disabled]="busy()"
                       (click)="clearPage()"
                     >
-                      <svg lucideRotateCcw aria-hidden="true"></svg
-                      >{{ t()('catalogClear') }}
+                      {{ t()('catalogClear') }}
                     </button>
                   </div>
                 </div>

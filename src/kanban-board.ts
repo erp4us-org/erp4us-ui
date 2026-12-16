@@ -15,17 +15,6 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import {
-  LucideArrowLeft,
-  LucideArrowRight,
-  LucideCheck,
-  LucideClipboardCheck,
-  LucidePencil,
-  LucidePlus,
-  LucideRotateCw,
-  LucideSearch,
-  LucideX,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
   decodeBinStock,
@@ -96,15 +85,6 @@ const field = () => new FormControl('', { nonNullable: true });
     RouterLink,
     StatusLabel,
     TableScroll,
-    LucideArrowLeft,
-    LucideArrowRight,
-    LucideCheck,
-    LucideClipboardCheck,
-    LucidePencil,
-    LucidePlus,
-    LucideRotateCw,
-    LucideSearch,
-    LucideX,
   ],
   templateUrl: './kanban-board.html',
   styleUrl: './kanban-board.css',

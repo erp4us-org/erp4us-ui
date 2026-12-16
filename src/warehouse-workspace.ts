@@ -17,16 +17,7 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { stockCorrectionGrants } from './master-data-import-api';
 import { stockCorrectionRoute } from './stock-correction-api';
-import {
-  LucideArrowLeft,
-  LucideArrowRight,
-  LucideCheck,
-  LucideLogIn,
-  LucidePencil,
-  LucidePlus,
-  LucideRotateCw,
-  LucideX,
-} from '@lucide/angular';
+import { LucideRotateCw } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { kanbanGrants, kanbanRoute } from './kanban-api';
 import type { Message } from './messages';
@@ -177,14 +168,7 @@ interface MoveCommand {
     RecordCell,
     HlmButton,
     StockCountPanel,
-    LucideArrowLeft,
-    LucideArrowRight,
-    LucideCheck,
-    LucideLogIn,
-    LucidePencil,
-    LucidePlus,
     LucideRotateCw,
-    LucideX,
   ],
   templateUrl: './warehouse-workspace.html',
   styleUrl: './warehouse-workspace.css',

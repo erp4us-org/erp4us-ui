@@ -1,7 +1,6 @@
 import { NgComponentOutlet } from '@angular/common';
 import { Component, inject, input, output } from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
-import { LucideDownload } from '@lucide/angular';
 import { documentFormat, subjectLabel } from './document-types';
 import type { DocumentRecord } from './documents-api';
 import { DocumentsContext } from './documents-context';
@@ -18,7 +17,7 @@ export interface DocumentLink {
 // each title opens the document's own bookmarkable detail.
 @Component({
   selector: 'erp-document-table',
-  imports: [LucideDownload, NgComponentOutlet, RouterLink, TableScroll],
+  imports: [NgComponentOutlet, RouterLink, TableScroll],
   template: `
     <erp-table-scroll [labelledBy]="labelledBy()">
       <table class="workspace-table" [attr.aria-labelledby]="labelledBy()">
@@ -87,8 +86,7 @@ export interface DocumentLink {
                     "
                     (click)="busy() === null && download.emit(document)"
                   >
-                    <svg lucideDownload aria-hidden="true"></svg
-                    >{{ t()('documentsDownload') }}
+                    {{ t()('documentsDownload') }}
                   </button>
                 </td>
               }

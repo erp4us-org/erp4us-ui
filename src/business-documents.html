@@ -35,7 +35,7 @@
         queryParamsHandling="merge"
         fragment="documents"
       >
-        <svg lucideArrowLeft aria-hidden="true"></svg>{{ t()('documentsBack') }}
+        {{ t()('documentsBack') }}
       </a>
       <erp-document-detail
         [documentId]="documentId"
@@ -84,13 +84,12 @@
               (click)="refresh(cursor)"
               [disabled]="!!uploading()"
             >
-              <svg lucideArrowRight aria-hidden="true"></svg
-              >{{ t()('documentsNext') }}
+              {{ t()('documentsNext') }}
             </button>
           }
           @if (canUpload() && !uploading() && shown.kind === 'list') {
             <button type="button" class="primary" (click)="openUpload()">
-              <svg lucidePlus aria-hidden="true"></svg>{{ t()('documentsNew') }}
+              {{ t()('documentsNew') }}
             </button>
           }
           @if (!uploading()) {
@@ -100,8 +99,7 @@
               (click)="refresh()"
               [disabled]="downloading() !== null"
             >
-              <svg lucideRefreshCw aria-hidden="true"></svg
-              >{{ t()('documentsRefresh') }}
+              {{ t()('documentsRefresh') }}
             </button>
           }
         </div>

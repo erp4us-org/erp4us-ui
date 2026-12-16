@@ -50,10 +50,7 @@
         </div>
         <button type="submit" class="primary">
           @if (usageMode) {
-            <svg lucideSearch aria-hidden="true"></svg>
-          } @else {
-            <svg lucideCalculator aria-hidden="true"></svg>
-          }
+          } @else {}
           {{ t()(usageMode ? 'bomReadUsage' : 'bomCalculateGross') }}
         </button>
       </form>
@@ -277,16 +274,14 @@
             [disabled]="cursors().length < 2"
             (click)="move(null)"
           >
-            <svg lucideChevronLeft aria-hidden="true"></svg
-            >{{ t()('bomPreviousPage') }}
+            {{ t()('bomPreviousPage') }}
           </button>
           <button
             type="button"
             [disabled]="!page.next"
             (click)="move(page.next)"
           >
-            <svg lucideChevronRight aria-hidden="true"></svg
-            >{{ t()('nextPage') }}
+            {{ t()('nextPage') }}
           </button>
         </div>
       </section>

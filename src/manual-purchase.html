@@ -64,8 +64,7 @@
                   })
                 "
               >
-                <svg lucideClipboardCheck aria-hidden="true"></svg
-                >{{ article.sku }} — {{ article.name }}
+                {{ article.sku }} — {{ article.name }}
               </button>
             </li>
           }
@@ -88,11 +87,9 @@
             (click)="save(result)"
           >
             @if (uncertain()) {
-              <svg lucideRefreshCw aria-hidden="true"></svg
-              >{{ t()('manualPurchaseRetrySave') }}
+              {{ t()('manualPurchaseRetrySave') }}
             } @else {
-              <svg lucideSave aria-hidden="true"></svg
-              >{{ t()('manualPurchaseSave') }}
+              {{ t()('manualPurchaseSave') }}
             }
           </button>
         </div>
@@ -166,18 +163,15 @@
               [routerLink]="[route, draft.id]"
               [queryParams]="scopeQuery()"
             >
-              <svg lucideArrowUpRight aria-hidden="true"></svg
-              >{{ t()('manualPurchaseReopen') }}
+              {{ t()('manualPurchaseReopen') }}
             </a>
           }
           <button hlmBtn variant="outline" type="button" (click)="startNew()">
-            <svg lucideClipboardCheck aria-hidden="true"></svg
-            >{{ t()('manualPurchaseNew') }}
+            {{ t()('manualPurchaseNew') }}
           </button>
         } @else if (canWrite()) {
           <a hlmBtn variant="outline" [routerLink]="route">
-            <svg lucideClipboardCheck aria-hidden="true"></svg
-            >{{ t()('manualPurchaseNew') }}
+            {{ t()('manualPurchaseNew') }}
           </a>
         }
       </div>
@@ -266,8 +260,7 @@
                   : 'outline'
               "
             >
-              <svg lucideClipboardCheck aria-hidden="true"></svg
-              >{{ t()('manualPurchasePreview') }}
+              {{ t()('manualPurchasePreview') }}
             </button>
           </div>
         </fieldset>
@@ -280,14 +273,12 @@
       notice() === 'manualPurchaseScopeChanged')
   ) {
     <button hlmBtn type="button" (click)="reopen()">
-      <svg lucideRefreshCw aria-hidden="true"></svg
-      >{{ t()('manualPurchaseRetryOpen') }}
+      {{ t()('manualPurchaseRetryOpen') }}
     </button>
   }
   @if (canWrite() && draftId() && !saved()) {
     <a hlmBtn variant="outline" [routerLink]="route">
-      <svg lucideClipboardCheck aria-hidden="true"></svg
-      >{{ t()('manualPurchaseNew') }}
+      {{ t()('manualPurchaseNew') }}
     </a>
   }
 }

@@ -8,14 +8,6 @@ import {
   output,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {
-  LucideArrowLeft,
-  LucideArrowRight,
-  LucideCheck,
-  LucideEye,
-  LucideFileSearch,
-  LucideRefreshCw,
-} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { materialShortagesRoute } from './material-shortages-api';
 import type { Message } from './messages';
@@ -44,17 +36,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
 
 @Component({
   selector: 'erp-workspace-notification-inbox',
-  imports: [
-    RouterLink,
-    Feedback,
-    StatusLabel,
-    LucideArrowLeft,
-    LucideArrowRight,
-    LucideCheck,
-    LucideEye,
-    LucideFileSearch,
-    LucideRefreshCw,
-  ],
+  imports: [RouterLink, Feedback, StatusLabel],
   template: `
     @if (access().kind === 'disabled') {
       <p>{{ t()('notificationsDisabled') }}</p>
@@ -71,8 +53,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
         [attr.aria-disabled]="busy() || null"
         (click)="reload()"
       >
-        <svg lucideRefreshCw aria-hidden="true"></svg
-        >{{ t()('notificationsRefresh') }}
+        {{ t()('notificationsRefresh') }}
       </button>
       <erp-feedback [message]="actionMessage()" />
       <erp-feedback [message]="pageMessage()" />
@@ -106,8 +87,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
                 [attr.aria-describedby]="'notification-' + item.id"
                 (click)="followEvidence($event)"
               >
-                <svg lucideFileSearch aria-hidden="true"></svg
-                >{{ t()('notificationsEvidence') }}
+                {{ t()('notificationsEvidence') }}
               </a>
               @if (item.state !== 'acknowledged') {
                 <div class="controls">
@@ -118,8 +98,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
                       [attr.aria-describedby]="'notification-' + item.id"
                       (click)="advance(item, 'read', refresh)"
                     >
-                      <svg lucideEye aria-hidden="true"></svg
-                      >{{ t()('notificationsMarkRead') }}
+                      {{ t()('notificationsMarkRead') }}
                     </button>
                   }
                   <button
@@ -128,8 +107,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
                     [attr.aria-describedby]="'notification-' + item.id"
                     (click)="advance(item, 'acknowledged', refresh)"
                   >
-                    <svg lucideCheck aria-hidden="true"></svg
-                    >{{ t()('notificationsAcknowledge') }}
+                    {{ t()('notificationsAcknowledge') }}
                   </button>
                 </div>
               }
@@ -145,8 +123,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
               [attr.aria-disabled]="busy() || null"
               (click)="previous(refresh)"
             >
-              <svg lucideArrowLeft aria-hidden="true"></svg
-              >{{ t()('notificationsPrevious') }}
+              {{ t()('notificationsPrevious') }}
             </button>
           }
           @if (current?.kind === 'page' && current?.nextCursor; as cursor) {
@@ -155,8 +132,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
               [attr.aria-disabled]="busy() || null"
               (click)="next(cursor, refresh)"
             >
-              <svg lucideArrowRight aria-hidden="true"></svg
-              >{{ t()('notificationsNext') }}
+              {{ t()('notificationsNext') }}
             </button>
           }
         </div>

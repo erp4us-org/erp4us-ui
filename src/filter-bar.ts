@@ -6,7 +6,6 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { LucideFilter, LucideRotateCcw, LucideX } from '@lucide/angular';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 
@@ -19,7 +18,6 @@ export interface ActiveFilter {
   selector: 'erp-filter-bar',
   // A chip row without chips takes no room (and no grid gap).
   host: { '[class.hidden]': 'chipsOnly() && !active().length' },
-  imports: [LucideFilter, LucideRotateCcw, LucideX],
   template: `
     @if (!chipsOnly()) {
       <div class="filter-bar">
@@ -33,7 +31,7 @@ export interface ActiveFilter {
         <ng-content select="[list-options]" />
         <div class="actions">
           <button type="submit" [disabled]="disabled()">
-            <svg lucideFilter aria-hidden="true"></svg>{{ t()(applyLabel()) }}
+            {{ t()(applyLabel()) }}
           </button>
           <button
             #reset
@@ -41,8 +39,7 @@ export interface ActiveFilter {
             [disabled]="disabled()"
             (click)="cleared.emit()"
           >
-            <svg lucideRotateCcw aria-hidden="true"></svg
-            >{{ t()(clearLabel()) }}
+            {{ t()(clearLabel()) }}
           </button>
         </div>
       </div>
@@ -60,7 +57,6 @@ export interface ActiveFilter {
               [disabled]="disabled()"
               (click)="remove(filter.key)"
             >
-              <svg lucideX aria-hidden="true"></svg>
               <span class="sr-only">{{ t()('removeFilter') }}:</span>
               {{ filter.label }}
             </button>
