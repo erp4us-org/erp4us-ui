@@ -159,15 +159,26 @@ test('exact quote: arbitrary bases respect the price unit and retain nonterminat
   }
 });
 
-test('exact quote: round once per net line, ties to even, and reject Money overflow', () => {
+test('exact quote: round once per net line, ties away from zero, and reject Money overflow', () => {
   const quote = { ...serviceQuote, quantity: '1' };
   for (const [amount, expected] of [
-    ['0.025', '0.02'],
+    ['0.025', '0.03'],
     ['0.035', '0.04'],
-    ['0.025001', '0.03'],
-    ['999999999999999999.985', '999999999999999999.98'],
+    ['0.125', '0.13'],
+    ['0.024999', '0.02'],
+    ['999999999999999999.985', '999999999999999999.99'],
   ]) {
     const { rounded } = previewQuote({ ...quote, amount }, '.');
+    expect(
+      rounded.status === 'known' && exactText(rounded.value, '.', true),
+    ).toBe(expected);
+  }
+  // 3 × 0.333 = 0.999 and 1.5 × 0.33 = 0.495 both post 1.00 / 0.50.
+  for (const [quantity, amount, expected] of [
+    ['3', '0.333', '1.00'],
+    ['1.5', '0.33', '0.50'],
+  ]) {
+    const { rounded } = previewQuote({ ...quote, quantity, amount }, '.');
     expect(
       rounded.status === 'known' && exactText(rounded.value, '.', true),
     ).toBe(expected);
