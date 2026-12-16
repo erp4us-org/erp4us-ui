@@ -104,6 +104,8 @@ const modes = [
   'stock-runs',
   'order-purchasing',
   'host-agent-missing',
+  // A fresh erpctl install: one unnamed company, a newer release, no service updates.
+  'fresh-install',
 ];
 const articleRead = 'master-data.article.read';
 const partnerRead = 'master-data.partner.read';
@@ -256,6 +258,11 @@ function withPermissions(extra) {
   };
 }
 
+function unnamedCompany() {
+  const { tenant_name, organization_name, ...grant } = session.grants[0];
+  return { ...session, grants: [grant] };
+}
+
 function initialScenario(mode) {
   const rehearsal = mode === 'stock-runs';
   return {
@@ -268,7 +275,9 @@ function initialScenario(mode) {
       ? withPermissions(stockRunPermissions)
       : mode === 'order-purchasing'
         ? withPermissions(orderPurchasingPermissions)
-        : session,
+        : mode === 'fresh-install'
+          ? unnamedCompany()
+          : session,
     mail: createMailScenario(new Date().toISOString().slice(0, 10)),
     orderPurchasing: createOrderPurchasingScenario(
       multiLineOrder,

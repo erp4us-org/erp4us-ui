@@ -448,7 +448,8 @@ export class ArticleApi {
     }
   }
   scopeLabel(grant: Pick<Grant, 'tenant_id' | 'organization_id'>) {
-    const fallback = this.preferences.t()('shellScopeNameUnavailable');
+    // Neutral word when the session names no company or organization.
+    const fallback = this.preferences.t()('shellScopeCompany');
     if (!this.freshCredential()) return fallback;
     const grants = this.grants();
     const index = grants.findIndex(
@@ -463,7 +464,7 @@ export class ArticleApi {
     const organization = sessionDisplayName(verified.organization_name);
     if (company && organization) return `${company} / ${organization}`;
     // The ordinal only distinguishes unnamed options in this session.
-    const unnamed = `${fallback} (${index + 1})`;
+    const unnamed = grants.length > 1 ? `${fallback} (${index + 1})` : fallback;
     return company ?? organization ?? unnamed;
   }
   requestHeaders(): Record<string, string> {

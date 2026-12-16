@@ -15,7 +15,7 @@ import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { TableScroll } from './table-scroll';
 import { Feedback, StatusLabel } from './ui';
-import { ServiceReleases } from './service-releases-api';
+import { pendingUpdates, ServiceReleases } from './service-releases-api';
 import { systemRoute } from './administration-routes';
 
 type Tone = 'neutral' | 'success' | 'warning' | 'error';
@@ -23,6 +23,8 @@ interface Tile {
   readonly id: string;
   readonly title: Message;
   readonly status: Message;
+  /** Fills `{release}` in the status. */
+  readonly release?: string;
   readonly tone: Tone;
   readonly counts: readonly { label: Message; value: number }[];
   readonly link: { fragment: string; label: Message } | null;
@@ -39,11 +41,11 @@ interface Tile {
           <li>
             <h3>{{ t()(tile.title) }}</h3>
             @if (tile.tone === 'neutral') {
-              <p class="note">{{ t()(tile.status) }}</p>
+              <p class="note">{{ status(tile) }}</p>
             } @else {
               <p>
                 <erp-status-label [tone]="tile.tone">{{
-                  t()(tile.status)
+                  status(tile)
                 }}</erp-status-label>
               </p>
             }
@@ -112,6 +114,10 @@ export class AdministrationOverview {
     ...(this.releases.allowed() ? [this.updatesTile()] : []),
   ]);
 
+  status(tile: Tile) {
+    return this.t()(tile.status).replace('{release}', tile.release ?? '');
+  }
+
   count(value: number) {
     return formatCount(this.preferences.locale(), value);
   }
@@ -148,16 +154,20 @@ export class AdministrationOverview {
 
   private updatesTile(): Tile {
     const state = this.releases.state();
-    const rows = state.kind === 'observed' ? [...state.services.values()] : [];
-    const open = rows.filter((row) => row.updateAvailable).length;
+    const pending = pendingUpdates(state);
+    const open = pending?.services ?? 0;
+    const newer = pending?.release ?? null;
     return {
       id: 'updates',
       title: 'adminUpdatesSummary',
+      ...(newer ? { release: newer } : {}),
       status:
         state.kind === 'observed'
-          ? open
-            ? 'adminUpdatesSome'
-            : 'adminUpdatesNone'
+          ? newer
+            ? 'adminUpdatesRelease'
+            : open
+              ? 'adminUpdatesSome'
+              : 'adminUpdatesNone'
           : state.kind === 'host_unavailable'
             ? 'adminUpdatesAgent'
             : state.kind === 'loading'
@@ -165,7 +175,7 @@ export class AdministrationOverview {
               : 'svcReleasesUnavailable',
       tone:
         state.kind === 'observed'
-          ? open
+          ? newer || open
             ? 'warning'
             : 'success'
           : state.kind === 'host_unavailable'

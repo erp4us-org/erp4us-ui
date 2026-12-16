@@ -647,6 +647,10 @@ test('a release update shows what changes, runs after confirmation and reports a
   await expect(card).toContainText(
     'Release 2026.12.16.1 is available. This installation runs 2026.12.15.2.',
   );
+  // No service has a newer image, but the summary still names the release.
+  await expect(
+    page.getByRole('region', { name: 'System state' }),
+  ).toContainText('Update available: 2026.12.16.1');
   await expect(card).toContainText('Lists remember their sort.');
   await card
     .getByRole('button', { name: 'Update to release 2026.12.16.1' })

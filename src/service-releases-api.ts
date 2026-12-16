@@ -53,6 +53,19 @@ export type ReleasesState =
       whatsNew: readonly WhatsNew[];
     };
 
+/** What the installation could update: a newer release the host found and
+ * the services with a newer image. "Up to date" needs neither. */
+export function pendingUpdates(state: ReleasesState) {
+  return state.kind === 'observed'
+    ? {
+        release: state.availableRelease,
+        services: [...state.services.values()].filter(
+          (row) => row.updateAvailable,
+        ).length,
+      }
+    : null;
+}
+
 export interface WhatsNew {
   readonly release: ReleaseName;
   readonly changes: readonly {

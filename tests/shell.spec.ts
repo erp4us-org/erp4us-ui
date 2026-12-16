@@ -476,6 +476,24 @@ test('personal settings show only a current owner-verified session', async ({
   }
 });
 
+test('a single unnamed company shows a neutral name without a number', async ({
+  page,
+}) => {
+  await page.route('**/demo-oidc.json', (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.route('**/v1/**', (route) =>
+    route.fulfill({
+      json: { actor_id: actorId, grants: [workspaceGrants[0]] },
+    }),
+  );
+  await page.goto('/local-access');
+  await page.getByLabel('Demo token').fill('unnamed-company-fixture');
+  await page.getByRole('button', { name: 'Use for this session' }).click();
+  const scope = page.getByRole('banner').getByLabel('Company and organization');
+  await expect(scope.locator('option')).toHaveText(['Company']);
+});
+
 test('a long verified display name stays plain text and usable in the mobile settings', async ({
   page,
 }) => {
@@ -516,9 +534,7 @@ test('a long verified display name stays plain text and usable in the mobile set
   await expect(scope.locator('option').first()).toHaveText(
     `${company} / Assembly and Distribution`,
   );
-  await expect(scope.locator('option').last()).toHaveText(
-    'Scope name unavailable (2)',
-  );
+  await expect(scope.locator('option').last()).toHaveText('Company (2)');
   // The start page has its own search field; other pages use the header's.
   await openProductsPage(page);
   const search = header.locator('erp-workspace-goal .search-trigger');

@@ -265,7 +265,7 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
   await expect(main).toContainText(
     'Select the company and organization from the link',
   );
-  await expect(main).toContainText('Scope name unavailable (2)');
+  await expect(main).toContainText('Company (2)');
   expect(operations).toEqual([]);
   const scope = page.getByLabel('Company and organization');
   await scope.selectOption('1');

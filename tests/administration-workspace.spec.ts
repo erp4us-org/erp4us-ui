@@ -152,7 +152,7 @@ test('administration lists its areas in the module navigation and shows the syst
       name: /NovaMotion GmbH \/ Plant North/,
     });
     const unnamed = scopes.getByRole('row', {
-      name: /Scope name unavailable \(2\)/,
+      name: /Company \(2\)/,
     });
     await expect(named).toContainText('Selected');
     await expect(unnamed).not.toContainText('Selected');
