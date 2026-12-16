@@ -11,7 +11,7 @@ test('real API: Workspace resolves localized classifications and opens the exact
 }) => {
   test.skip(
     process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
-    'Requires the isolated pinned Article lane with localized Master Data reads.',
+    'Requires the isolated pinned article lane with localized Master Data reads.',
   );
   const { bearer, tenant, organization, attribute, motor, other } = JSON.parse(
     execFileSync(
@@ -91,7 +91,7 @@ print(json.dumps({
     .press('Enter');
   await expect(page.getByLabel('Company and organization')).toBeVisible();
   const goal = await openWorkspaceSearch(page);
-  await goal.fill('Browse Article classes');
+  await goal.fill('Browse article classes');
   await goal.press('Enter');
   const scope = `tenant=${tenant}&organization=${organization}`;
   const catalog = '/products/classifications';
@@ -196,7 +196,7 @@ test('real API: Workspace finds only the stainless M8 screw in the pinned Master
 }) => {
   test.skip(
     process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
-    'Requires the isolated pinned Article lane with the legacy NovaMotion seed.',
+    'Requires the isolated pinned article lane with the legacy NovaMotion seed.',
   );
   const { bearer, tenant, organization, classId, articleId } = JSON.parse(
     execFileSync(
@@ -241,7 +241,7 @@ print(json.dumps({
     .press('Enter');
   await expect(page.getByLabel('Company and organization')).toBeVisible();
   const goal = await openWorkspaceSearch(page);
-  await goal.fill('Find Articles by classification');
+  await goal.fill('Find articles by classification');
   await goal.press('Enter');
   const term = page.getByLabel('Exact term');
   await term.fill('NovaMotion machine screw');
@@ -256,10 +256,10 @@ print(json.dumps({
   );
   await classLink.press('Enter');
   const catalog = page.getByRole('region', {
-    name: 'Find Articles by classification',
+    name: 'Find articles by classification',
   });
   const find = catalog.getByRole('button', {
-    name: 'Find Articles',
+    name: 'Find articles',
     exact: true,
   });
 
@@ -298,7 +298,7 @@ print(json.dumps({
   await first.getByLabel('Exact value').fill(' m8 ');
   await find.press('Enter');
   await expect(
-    catalog.getByText('No Articles match this page and filter.'),
+    catalog.getByText('No articles match this page and filter.'),
   ).toBeVisible();
   await expect(screw).toHaveCount(0);
 });

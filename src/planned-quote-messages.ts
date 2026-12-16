@@ -60,7 +60,7 @@ export const plannedQuoteEn = {
   plannedQuoteMissing:
     'The quote or terms revision was not found in the selected scope.',
   plannedQuoteConflict:
-    'Procurement rejected the selection. The terms or Article evidence may be stale, the supplier or stock quantity may not match the line, or the plan may already be issued. Reload the terms before reviewing again.',
+    'Procurement rejected the selection. The terms or article evidence may be stale, the supplier or stock quantity may not match the line, or the plan may already be issued. Reload the terms before reviewing again.',
   plannedQuoteInvalid: 'Procurement rejected the selection request.',
   plannedQuoteEvidenceRetry: 'Check current quote evidence again',
   plannedQuoteUncertain:

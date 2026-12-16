@@ -2,16 +2,16 @@ export const articleUnitRolesEn = {
   unitRoles: 'Article units',
   unitRoleRevision: 'Unit configuration revision',
   unitRolesHelp:
-    'Set the unit used to track stock and the smallest allowed stock step. Purchasing and sales use that unit and step unless you set an override. A service-only Article can stay unconfigured; this setting does not create a warehouse or change existing Article fields, pack rules or quotes.',
+    'Set the unit used to track stock and the smallest allowed stock step. Purchasing and sales use that unit and step unless you set an override. A service-only article can stay unconfigured; this setting does not create a warehouse or change existing article fields, pack rules or quotes.',
   unitRolesExamples:
-    'Examples, if allowed for this Article: 1 EA (piece), 0.001 KG (kilogram) or 0.01 H (hour). Master Data checks exact multiples and does not round.',
-  unitRolesLoading: 'Reading the Article unit configuration…',
-  unitRolesMissing: 'No unit configuration is recorded for this Article.',
+    'Examples, if allowed for this article: 1 EA (piece), 0.001 KG (kilogram) or 0.01 H (hour). Master Data checks exact multiples and does not round.',
+  unitRolesLoading: 'Reading the article unit configuration…',
+  unitRolesMissing: 'No unit configuration is recorded for this article.',
   unitRolesDenied:
-    'You do not have access to this Article’s unit configuration in the selected organization.',
+    'You do not have access to this article’s unit configuration in the selected organization.',
   unitRolesUnavailable:
-    'Master Data could not verify the Article unit configuration.',
-  unitRolesEdit: 'Edit Article units',
+    'Master Data could not verify the article unit configuration.',
+  unitRolesEdit: 'Edit article units',
   unitRolesSave: 'Save unit configuration',
   unitRolesReload: 'Read current unit configuration',
   unitRolesSaving: 'Saving the unit configuration…',
@@ -47,9 +47,9 @@ export const articleUnitRolesEn = {
   pinnedPack: 'Pinned purchase pack revision',
   packLoading: 'Looking up the current purchase pack rule…',
   packRuleHelp:
-    'A purchase override uses a fixed pack rule for this Article and pins its exact revision. Master Data exposes the current rule only; choosing another historical revision requires an authorized historical lookup that the owner does not provide.',
+    'A purchase override uses a fixed pack rule for this article and pins its exact revision. Master Data exposes the current rule only; choosing another historical revision requires an authorized historical lookup that the owner does not provide.',
   packRuleMissing:
-    'To add a purchase override, Master Data must first record a purchase pack rule for this Article.',
+    'To add a purchase override, Master Data must first record a purchase pack rule for this article.',
   packRuleDenied:
     'Selecting the current pack revision requires the scoped master-data.article-pack-rule.read grant.',
   packRuleUnavailable:

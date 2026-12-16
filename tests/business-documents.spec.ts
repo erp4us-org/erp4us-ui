@@ -237,7 +237,7 @@ test('fixture: the central overview finds readable documents with owner-supporte
   expect(unexpected).toEqual([]);
 });
 
-test('fixture: an editor changes details after a conflict and links the same file to another Article', async ({
+test('fixture: an editor changes details after a conflict and links the same file to another article', async ({
   page,
   baseURL,
 }) => {
@@ -364,9 +364,9 @@ test('fixture: an editor changes details after a conflict and links the same fil
     { expected_revision: 2, description: 'Rated at 48 V.' },
   ]);
 
-  await page.getByRole('button', { name: 'Link to another Article' }).click();
-  await page.getByLabel('Find exact Article').fill(drive.sku);
-  await page.getByRole('button', { name: 'Find exact Article' }).click();
+  await page.getByRole('button', { name: 'Link to another article' }).click();
+  await page.getByLabel('Find exact article').fill(drive.sku);
+  await page.getByRole('button', { name: 'Find exact article' }).click();
   await page
     .getByRole('button', { name: new RegExp(drive.sku) })
     .first()
@@ -762,7 +762,7 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is a d
   expect(unexpected).toEqual([]);
 });
 
-test('fixture: Article cards preview a CSV as a table and a PDF inline, verified before shown', async ({
+test('fixture: article cards preview a CSV as a table and a PDF inline, verified before shown', async ({
   page,
   baseURL,
 }) => {

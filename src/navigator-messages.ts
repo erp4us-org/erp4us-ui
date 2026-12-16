@@ -18,8 +18,7 @@ export const navigatorEn = {
   stagePurchase: 'Purchase',
   homeProcessTitle: 'Quotation to shipment',
   homeExamples: 'Try asking',
-  homeTasksPending:
-    'Your tasks and favorites appear here once the services provide them.',
+  homeTasksPending: 'No tasks or favorites yet.',
   stageReceipt: 'Receipt',
   purchaseFlow: 'Purchase order steps',
   purchaseForSalesOrder: 'Planned for',

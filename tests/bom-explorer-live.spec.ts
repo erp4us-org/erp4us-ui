@@ -193,16 +193,16 @@ print(json.dumps({
     .filter({ hasText: /^\s*Create draft revision\s*$/ });
   await createDraft.press('Enter');
   const draft = createDraft.locator('..');
-  await draft.getByLabel('Find exact Article', { exact: true }).fill('UI-KIT');
-  await draft.getByRole('button', { name: 'Find exact Article' }).click();
+  await draft.getByLabel('Find exact article', { exact: true }).fill('UI-KIT');
+  await draft.getByRole('button', { name: 'Find exact article' }).click();
   await draft.getByRole('button', { name: 'UI-KIT · Service kit' }).click();
   await draft.getByLabel('New BOM revision code').fill('A');
   await draft.getByRole('button', { name: 'Create draft revision' }).click();
   await expect(
     page.getByRole('heading', { name: 'Service kit', exact: true }),
   ).toBeVisible();
-  await page.getByLabel('Find exact Article', { exact: true }).fill('SCREW-M8');
-  await page.getByRole('button', { name: 'Find exact Article' }).click();
+  await page.getByLabel('Find exact article', { exact: true }).fill('SCREW-M8');
+  await page.getByRole('button', { name: 'Find exact article' }).click();
   await page.getByRole('button', { name: 'SCREW-M8 · M8 screw' }).click();
   await page.getByLabel('Whole pieces per output (EA)').fill('3');
   await page.getByRole('button', { name: 'Save component line' }).click();
@@ -221,7 +221,7 @@ print(json.dumps({
   await expect(
     page.getByRole('button', { name: 'Save component line' }),
   ).toBeDisabled();
-  await page.getByRole('button', { name: 'Read again' }).click();
+  await page.getByRole('button', { name: 'Try again' }).click();
   await expect(
     page.getByText('Concurrent owner edit', { exact: true }).first(),
   ).toBeVisible();
@@ -236,7 +236,9 @@ print(json.dumps({
   await capture(page, info, 'release-review');
   await release.click();
   await expect(
-    page.getByText('Released revisions are immutable.'),
+    page.getByText(
+      'A released revision cannot be changed; create a new draft instead.',
+    ),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Save component line' }),
@@ -246,7 +248,7 @@ print(json.dumps({
   await enterWorkspaceGoal(page, 'Find BOMs MACHINE-B/A');
   await page.getByRole('link', { name: 'MACHINE-B/A', exact: true }).click();
   await page
-    .getByRole('link', { name: 'Resolve a released revision by effectivity' })
+    .getByRole('link', { name: 'Find the revision valid on a date' })
     .click();
   await expect(
     page.getByText(/More than one released revision applies/),

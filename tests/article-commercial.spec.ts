@@ -141,7 +141,7 @@ test('Commercial facts show the owner prices and supplier and replace them at th
       .violations,
   ).toEqual([]);
 
-  await facts.getByRole('button', { name: 'Edit commercial facts' }).click();
+  await facts.getByRole('button', { name: 'Edit prices and supplier' }).click();
   await expect(
     facts.getByLabel('Sales price in EUR per EA (optional)'),
   ).toHaveValue('18.9');
@@ -151,9 +151,9 @@ test('Commercial facts show the owner prices and supplier and replace them at th
   await facts
     .getByLabel('Sales price in EUR per EA (optional)')
     .fill('1,2345678');
-  await facts.getByRole('button', { name: 'Save commercial facts' }).click();
+  await facts.getByRole('button', { name: 'Save prices and supplier' }).click();
   await expect(
-    facts.getByText('Master Data did not accept these facts.'),
+    facts.getByText('These details were not accepted.'),
   ).toBeVisible();
   expect(writes).toEqual([]);
   await facts.getByLabel('Sales price in EUR per EA (optional)').fill('21,50');
@@ -163,10 +163,8 @@ test('Commercial facts show the owner prices and supplier and replace them at th
   await facts.getByLabel('Lead time in days').fill('21');
   await facts.getByLabel('Supplier article number (optional)').fill('ALT 88/2');
   await facts.getByLabel('Minimum stock in pieces (optional)').fill('25');
-  await facts.getByRole('button', { name: 'Save commercial facts' }).click();
-  await expect(
-    facts.getByText('Master Data saved the commercial facts.'),
-  ).toBeVisible();
+  await facts.getByRole('button', { name: 'Save prices and supplier' }).click();
+  await expect(facts.getByText('Prices and supplier saved.')).toBeVisible();
   expect(writes).toEqual([
     {
       expected_revision: 4,
@@ -203,10 +201,10 @@ test('Without the write grant or facts the section only reports what Master Data
   await serve(page, base);
   const facts = page.locator('#article-commercial');
   await expect(facts).toContainText(
-    'Master Data reports no commercial facts for this Article.',
+    'Prices and preferred supplier are not set yet.',
   );
   await expect(
-    facts.getByRole('button', { name: 'Edit commercial facts' }),
+    facts.getByRole('button', { name: 'Edit prices and supplier' }),
   ).toHaveCount(0);
 });
 
@@ -219,13 +217,11 @@ test('Removing the supplier clears it and a stale revision asks for a fresh read
   });
   const facts = page.locator('#article-commercial');
   await expect(facts.getByRole('link', { name: /FIX-SUP/ })).toBeVisible();
-  await facts.getByRole('button', { name: 'Edit commercial facts' }).click();
+  await facts.getByRole('button', { name: 'Edit prices and supplier' }).click();
   await facts.getByRole('button', { name: 'Remove supplier' }).click();
   await expect(facts.getByLabel('Lead time in days')).toHaveCount(0);
-  await facts.getByRole('button', { name: 'Save commercial facts' }).click();
-  await expect(
-    facts.getByText('Master Data saved the commercial facts.'),
-  ).toBeVisible();
+  await facts.getByRole('button', { name: 'Save prices and supplier' }).click();
+  await expect(facts.getByText('Prices and supplier saved.')).toBeVisible();
   expect(writes).toEqual([
     { expected_revision: 4, kind: 'machine', minimum_stock: null },
   ]);

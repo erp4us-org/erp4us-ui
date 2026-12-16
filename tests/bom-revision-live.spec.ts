@@ -48,7 +48,7 @@ print(json.dumps({
   await expect(page.getByRole('heading', { name: bomTitle })).toBeVisible();
 
   const save = page.getByRole('button', {
-    name: 'Save new immutable revision',
+    name: 'Save new revision',
   });
   async function saveAndRead(sku: string, component: ComponentPin) {
     const write = page.waitForResponse(
@@ -106,7 +106,7 @@ print(json.dumps({
   const exact = page.getByRole('region', {
     name: 'Read an exact saved revision',
   });
-  await exact.getByLabel('SKU', { exact: true }).fill('FIELD-KIT');
+  await exact.getByLabel('Article no.', { exact: true }).fill('FIELD-KIT');
   await exact
     .getByLabel('Saved BOM revision code', { exact: true })
     .fill('UI-A');
@@ -128,8 +128,10 @@ print(json.dumps({
 
   await selectNovaMotion(scope);
   await expect(page.getByText('30 EA · FIELD-CLIP — Clip')).toHaveCount(0);
-  await expect(exact.getByLabel('SKU', { exact: true })).toHaveValue('');
-  await exact.getByLabel('SKU', { exact: true }).fill('FIELD-KIT');
+  await expect(exact.getByLabel('Article no.', { exact: true })).toHaveValue(
+    '',
+  );
+  await exact.getByLabel('Article no.', { exact: true }).fill('FIELD-KIT');
   await exact
     .getByLabel('Saved BOM revision code', { exact: true })
     .fill('UI-A');

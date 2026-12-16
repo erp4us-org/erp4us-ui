@@ -26,14 +26,15 @@ export const bomExplorerEn = {
   bomStale:
     'The draft version changed. Read the current revision before preparing another change.',
   bomDesignBasis:
-    'Design BOM · Gross requirements. This structure does not show stock, commitments or as-built consumption.',
-  bomReadAgain: 'Read again',
+    'The parts that go into one piece. Stock and orders are not included.',
+  bomReadAgain: 'Try again',
   bomPreviousPage: 'Previous page',
   bomHistory: 'Revision history',
   bomRevision: 'BOM revision',
-  bomVersion: 'Owner version',
+  bomVersion: 'Version',
   bomLines: 'Component lines',
-  bomImmutable: 'Released revisions are immutable.',
+  bomImmutable:
+    'A released revision cannot be changed; create a new draft instead.',
   bomNoLines: 'This draft has no component lines.',
   bomNote: 'Revision note',
   bomBasedOn: 'Copied from revision',
@@ -57,9 +58,9 @@ export const bomExplorerEn = {
   bomPerParent: 'per parent',
   bomPerRoot: 'per top-level piece',
   bomExtended: 'Extended quantity',
-  bomResolve: 'Resolve a released revision by effectivity',
-  bomFindArticle: 'Find exact Article',
-  bomOpenArticle: 'Open Article',
+  bomResolve: 'Find the revision valid on a date',
+  bomFindArticle: 'Find exact article',
+  bomOpenArticle: 'Open article',
   bomCreateDraft: 'Create draft revision',
   bomSaveLine: 'Save component line',
   bomEditLine: 'Edit line',
@@ -73,7 +74,7 @@ export const bomExplorerEn = {
   bomRelease: 'Release revision',
   bomReviewRelease: 'Review release',
   bomConfirmRelease:
-    'Release makes this exact revision immutable and available to Manufacturing planning.',
+    'Once released, this revision cannot be changed and is used for material planning.',
   bomReviewDiscard: 'Review discard',
   bomDiscard: 'Discard draft',
   bomConfirmDiscard: 'Discard removes this draft revision from Manufacturing.',
@@ -84,7 +85,7 @@ export const bomExplorerEn = {
   bomComponentRevision: 'Component BOM revision code (optional)',
   bomMissingRevision: 'Manufacturing found no BOM revision for this selection.',
   bomInvalidNewDraft:
-    'Choose an output Article and enter a valid new revision code.',
+    'Choose an output article and enter a valid new revision code.',
   bomGrossAssemblies: 'Gross assembly totals',
   bomValidationUnavailable:
     'Manufacturing could not return a validation report. The draft was not changed by validation.',
@@ -119,14 +120,15 @@ export const bomExplorerDe: typeof bomExplorerEn = {
   bomStale:
     'Die Entwurfsversion wurde geändert. Rufen Sie die aktuelle Revision ab, bevor Sie eine weitere Änderung vorbereiten.',
   bomDesignBasis:
-    'Konstruktionsstückliste · Bruttobedarf. Diese Struktur zeigt keine Bestände, Reservierungen oder Ist-Verbräuche.',
-  bomReadAgain: 'Erneut abrufen',
+    'Die Teile, die in ein Stück eingehen. Bestand und Aufträge sind nicht enthalten.',
+  bomReadAgain: 'Erneut versuchen',
   bomPreviousPage: 'Vorherige Seite',
   bomHistory: 'Revisionsverlauf',
   bomRevision: 'Stücklistenrevision',
-  bomVersion: 'Version im Fachdienst',
+  bomVersion: 'Version',
   bomLines: 'Komponentenpositionen',
-  bomImmutable: 'Freigegebene Revisionen sind unveränderlich.',
+  bomImmutable:
+    'Eine freigegebene Revision kann nicht geändert werden; legen Sie stattdessen einen neuen Entwurf an.',
   bomNoLines: 'Dieser Entwurf enthält keine Komponentenpositionen.',
   bomNote: 'Revisionsnotiz',
   bomBasedOn: 'Kopiert aus Revision',
@@ -150,7 +152,7 @@ export const bomExplorerDe: typeof bomExplorerEn = {
   bomPerParent: 'pro übergeordneter Baugruppe',
   bomPerRoot: 'pro Stück der obersten Baugruppe',
   bomExtended: 'Gesamtmenge',
-  bomResolve: 'Freigegebene Revision nach Gültigkeit ermitteln',
+  bomResolve: 'Revision finden, die an einem Datum gilt',
   bomFindArticle: 'Genauen Artikel suchen',
   bomOpenArticle: 'Artikel öffnen',
   bomCreateDraft: 'Revisionsentwurf anlegen',
@@ -166,7 +168,7 @@ export const bomExplorerDe: typeof bomExplorerEn = {
   bomRelease: 'Revision freigeben',
   bomReviewRelease: 'Freigabe prüfen',
   bomConfirmRelease:
-    'Die Freigabe macht genau diese Revision unveränderlich und für die Fertigungsplanung verfügbar.',
+    'Nach der Freigabe kann diese Revision nicht mehr geändert werden und wird für die Materialplanung verwendet.',
   bomReviewDiscard: 'Verwerfen prüfen',
   bomDiscard: 'Entwurf verwerfen',
   bomConfirmDiscard:

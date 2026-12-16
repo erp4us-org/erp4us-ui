@@ -37,7 +37,11 @@ import { WorkspaceNotifications } from './workspace-notifications';
     </div>
     <div class="status-observations">
       @if (health.allowed()) {
-        <a routerLink="/administration" class="health-link">
+        <a
+          routerLink="/administration"
+          fragment="application-health"
+          class="health-link"
+        >
           @if (healthLabel() === 'shellHealthWarning') {
           } @else {}
           {{ t()(healthLabel()) }}

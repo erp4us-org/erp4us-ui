@@ -398,7 +398,7 @@ test('Quotation directory lists owner states, searches loaded rows and opens rec
     table.getByRole('row', { name: /Draft quotation/ }),
   ).toContainText('Set on issue');
   await expect(
-    main.getByText('Search and filters narrow the quotations loaded'),
+    main.getByText('The search covers the quotations shown'),
   ).toBeVisible();
 
   await searchPage(page, 'SQ-00000001');
@@ -828,7 +828,7 @@ test('A Master Data article is quoted by SKU without a product revision', async 
   await main.getByRole('button', { name: 'New quotation' }).click();
   await chooseCustomer(page);
   const first = main.getByRole('group', { name: 'Line 1' });
-  const product = first.getByRole('combobox', { name: 'Product and revision' });
+  const product = first.getByRole('combobox', { name: 'Article and revision' });
   const listbox = page.getByRole('listbox');
   // No catalog product matches, so the exact SKU is asked of Master Data.
   await product.fill('PRT-9999');
@@ -941,7 +941,7 @@ test('A Master Data service is quoted in hours with decimals', async ({
   await chooseCustomer(page);
   const first = main.getByRole('group', { name: 'Line 1' });
   await first
-    .getByRole('combobox', { name: 'Product and revision' })
+    .getByRole('combobox', { name: 'Article and revision' })
     .fill('SRV-COMM');
   await page
     .getByRole('listbox')
@@ -1112,7 +1112,7 @@ async function chooseProduct(
   option: RegExp,
 ) {
   await line
-    .getByRole('combobox', { name: 'Product and revision' })
+    .getByRole('combobox', { name: 'Article and revision' })
     .fill(search);
   await page.getByRole('option', { name: option }).click();
 }

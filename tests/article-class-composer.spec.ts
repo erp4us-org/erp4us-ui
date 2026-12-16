@@ -177,7 +177,7 @@ test('mobile keyboard composition reviews exact scope and posts once before open
   });
   await signIn(page, '/products');
   const goal = await openWorkspaceSearch(page);
-  await goal.fill('Compose an Article class');
+  await goal.fill('Compose an article class');
   await goal.press('Enter');
   await expect(page).toHaveURL(`${classes}/new?${scope}`);
   await find(page, 'Pole-pair count');

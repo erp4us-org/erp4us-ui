@@ -497,13 +497,13 @@ test('fixture: a change adds a new line from the catalog with an optional price 
   const change = main.getByRole('form', { name: 'Change order' });
   await change.getByRole('button', { name: 'Add line' }).click();
   const added = change.getByRole('group', { name: 'New line 1' });
-  await expect(added.getByLabel('Product')).toContainText(
+  await expect(added.getByLabel('Article')).toContainText(
     'NM-3000 · Linear axis (B) · EUR 980.00',
   );
   const save = change.getByRole('button', { name: 'Save change' });
   await save.click();
   await expect(main).toContainText('Choose a product for every new line');
-  await added.getByLabel('Product').selectOption('NM-3000@B');
+  await added.getByLabel('Article').selectOption('NM-3000@B');
   await added.getByLabel('Pieces').fill('3');
   await added.getByLabel('Unit price in EUR (optional)').fill('950,5');
   await added.getByLabel('Line discount in % (optional)').fill('5');

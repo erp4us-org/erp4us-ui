@@ -102,7 +102,7 @@ test('fixture: a question in the central search opens scoped owner evidence by k
     if (new URL(request.url()).pathname === goal)
       methods.push(request.method());
   });
-  const example = 'Which parts have motor in their description?';
+  const example = 'Which articles have motor in their description?';
   await intercept(page, (route) => {
     expect(route.request().postDataJSON()).toEqual({
       text: example,
@@ -265,7 +265,7 @@ test('fixture: cancel keeps the question retryable and a company switch starts e
     (request) =>
       new URL(request.url()).pathname === goal && request.method() === 'POST',
   );
-  await ask(prompt, 'Which parts have motor in their description?');
+  await ask(prompt, 'Which articles have motor in their description?');
   await sent;
   await expect(status).toHaveText(/Checking for an answer/);
   await panel.getByRole('button', { name: 'Cancel question' }).press('Enter');

@@ -11,7 +11,7 @@ export const masterDataImportEn = {
   importReading: 'Reading the import…',
   importMissing: 'This import no longer exists. Upload the file again.',
   importUnavailable: 'The import could not be read. Try again in a moment.',
-  importRetry: 'Read again',
+  importRetry: 'Try again',
   importUploadHeading: 'Upload a spreadsheet',
   importDropHint:
     'Drop a CSV or Excel file (XLSX) here, at most 2000 rows and 1 MB.',

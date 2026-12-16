@@ -5,12 +5,12 @@ import {
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 
-test('real API: a scoped steward publishes two motor class revisions and the historical Article keeps revision 1', async ({
+test('real API: a scoped steward publishes two motor class revisions and the historical article keeps revision 1', async ({
   page,
 }) => {
   test.skip(
     process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
-    'Requires the pinned Master Data Article lane and disposable synthetic grants.',
+    'Requires the pinned Master Data article lane and disposable synthetic grants.',
   );
   test.setTimeout(60_000);
   const fixture = JSON.parse(
@@ -162,13 +162,13 @@ print(json.dumps({
   };
 
   await signIn(classes, fixture.definer);
-  const compose = page.getByRole('link', { name: 'Compose an Article class' });
+  const compose = page.getByRole('link', { name: 'Compose an article class' });
   await expect(compose).toHaveAttribute('href', `${classes}/new?${scope}`);
   await compose.press('Enter');
   await expect(page).toHaveURL(`${classes}/new?${scope}`);
   await expect(
     page.getByRole('heading', {
-      name: 'Compose an Article class',
+      name: 'Compose an article class',
       exact: true,
     }),
   ).toBeVisible();

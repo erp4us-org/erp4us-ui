@@ -116,12 +116,12 @@ async function openPartialDraft(
 async function fillLines(form: ReturnType<Page['getByRole']>) {
   const first = form.getByRole('group', { name: 'Line 1' });
   await first
-    .getByLabel('Product and revision')
+    .getByLabel('Article and revision')
     .selectOption({ label: 'NM-1000 · Modular handling system (A)' });
   await first.getByLabel('Quantity (EA)').fill('10');
   const second = form.getByRole('group', { name: 'Line 2' });
   await second
-    .getByLabel('Product and revision')
+    .getByLabel('Article and revision')
     .selectOption({ label: 'NM-2000 · Servo drive assembly (A)' });
   await second.getByLabel('Quantity (EA)').fill('3');
 }

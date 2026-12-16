@@ -178,9 +178,6 @@ export const ShownAdministrationArea = new InjectionToken<{
                     <tr>
                       <th scope="row">
                         <bdi>{{ organizationLabel(organization) }}</bdi>
-                        <small class="technical">{{
-                          organization.organization_id
-                        }}</small>
                       </th>
                       <td>
                         @if (isSelected(organization)) {

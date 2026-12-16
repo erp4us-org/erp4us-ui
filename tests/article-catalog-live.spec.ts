@@ -13,7 +13,7 @@ test('real API: traverse over 128 Article matches, prioritize an exact SKU and e
 }, testInfo) => {
   test.skip(
     process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
-    'Requires the pinned Master Data Article lane.',
+    'Requires the pinned Master Data article lane.',
   );
   test.setTimeout(90_000);
   const { bearer, tenant, organization, otherOrganization } = JSON.parse(
@@ -60,7 +60,7 @@ print(json.dumps({
     'X-Erp4us-Tenant': tenant,
     'X-Erp4us-Organization': organization,
   };
-  await main.getByLabel('SKU', { exact: true }).fill(sku);
+  await main.getByLabel('Article no.', { exact: true }).fill(sku);
   await main.getByLabel('Name', { exact: true }).fill(name);
   await main.getByRole('button', { name: 'Save product' }).click();
   await expect(main.getByRole('heading', { name })).toBeVisible();
@@ -80,7 +80,7 @@ print(json.dumps({
         name: `${motorQuery} ${sequence}`,
       },
     });
-    expect(response.status(), `Seed Article ${sequence}`).toBe(201);
+    expect(response.status(), `Seed article ${sequence}`).toBe(201);
   }
   const rival = await page.request.post('/v1/articles:register', {
     headers,

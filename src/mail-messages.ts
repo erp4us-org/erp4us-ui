@@ -30,7 +30,7 @@ export const mailEn = {
   mailTestUnavailable: 'The connection test could not be run. Try again.',
   mailDenied: 'Your role cannot see the company mailbox.',
   mailUnavailable: 'The mailbox status could not be read. Try again.',
-  mailRetry: 'Read again',
+  mailRetry: 'Try again',
   mailAddress: 'E-mail',
   mailAddressNone: 'No mail address in the contact',
   mailWithPartner: 'Mail with this partner',

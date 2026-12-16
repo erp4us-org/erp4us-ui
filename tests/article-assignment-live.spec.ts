@@ -8,7 +8,7 @@ test('real API: a scoped Workspace steward saves typed nominal values and finds 
 }, testInfo) => {
   test.skip(
     process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
-    'Requires the isolated pinned Article lane with its synthetic Workspace steward.',
+    'Requires the isolated pinned article lane with its synthetic Workspace steward.',
   );
   const { bearer, tenant, organization, article, classId, comparisons } =
     JSON.parse(
@@ -121,10 +121,10 @@ print(json.dumps({
     .press('Enter');
   await expect(page.getByLabel('Company and organization')).toBeVisible();
   const goal = await openWorkspaceSearch(page);
-  await goal.fill('Assign Article classification');
+  await goal.fill('Assign article classification');
   await goal.press('Enter');
   await expect(
-    page.getByRole('heading', { name: 'Assign Article classification' }),
+    page.getByRole('heading', { name: 'Assign article classification' }),
   ).toBeVisible();
   await goal.fill(`Find article ${article.sku}`);
   await goal.press('Enter');
@@ -134,7 +134,7 @@ print(json.dumps({
   const detail = `/products/${article.id}?tenant=${tenant}&organization=${organization}`;
   await expect(page).toHaveURL(detail);
   await expect(
-    page.getByText('No classification has been assigned to this Article.'),
+    page.getByText('No classification has been assigned to this article.'),
   ).toBeVisible();
   await page
     .getByRole('button', { name: 'Edit nominal assignment' })
@@ -216,10 +216,10 @@ print(json.dumps({
     .getByRole('link', { name: 'Published class revision: 1' })
     .press('Enter');
   const catalog = page.getByRole('region', {
-    name: 'Find Articles by classification',
+    name: 'Find articles by classification',
   });
   const find = catalog.getByRole('button', {
-    name: 'Find Articles',
+    name: 'Find articles',
     exact: true,
   });
   const add = catalog.getByRole('button', { name: 'Add filter' });
@@ -324,7 +324,7 @@ print(json.dumps({
   await row(2).getByLabel('Maximum').fill('9007199254740993.000003');
   await find.press('Enter');
   await expect(
-    catalog.getByText('No Articles match this page and filter.'),
+    catalog.getByText('No articles match this page and filter.'),
   ).toBeVisible();
   expect(writes).toEqual([target, target]);
 });

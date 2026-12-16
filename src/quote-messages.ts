@@ -13,9 +13,9 @@ export const quoteEn = {
   supplierQuoteAssistMissing: 'Still to supply',
   supplierQuoteAssistTransfer: 'Use suggested terms in buyer review',
   supplierQuoteAssistTransferred:
-    'Review and edit the suggested terms. Choose the exact Article and supplier, enter the quote reference, and explicitly supply any missing unit before requesting Procurement review.',
+    'Review and edit the suggested terms. Choose the exact article and supplier, enter the quote reference, and explicitly supply any missing unit before requesting Procurement review.',
   supplierQuoteAssistPackConflict:
-    'The reported pack size does not match the current Article pack rule. Check the original quote and your Article and unit selection.',
+    'The reported pack size does not match the current article pack rule. Check the original quote and your article and unit selection.',
   quoteGoal: 'Understand a supplier quote (synthetic)',
   quoteTitle: 'Compare quantity and price basis',
   quoteIntro:
@@ -64,7 +64,7 @@ export const quoteEn = {
   supplierQuoteTitle: 'Review a supplier quote',
   supplierQuoteTerms: 'Supplier quote terms',
   supplierQuoteIntro:
-    'Choose the Article and supplier by business reference or enter known IDs, then enter the original quote terms. Procurement checks the supplier and Article pack rule in the selected scope. Save separately to record a non-binding draft.',
+    'Choose the article and supplier by business reference or enter known IDs, then enter the original quote terms. Procurement checks the supplier and article pack rule in the selected scope. Save separately to record a non-binding draft.',
   supplierQuoteDisabled:
     'Supplier quote drafts are unavailable in this workspace profile.',
   supplierQuoteReferences: 'References in the selected scope',
@@ -75,7 +75,7 @@ export const quoteEn = {
   quoteLookupBy: 'Find by',
   quoteLookupCode: 'Supplier code',
   quoteLookupName: 'Exact name',
-  quoteLookupArticleChoice: 'Matching Articles',
+  quoteLookupArticleChoice: 'Matching articles',
   quoteLookupSupplierChoice: 'Matching suppliers',
   quoteLookupPlaceholder: 'Choose a record',
   quoteLookupUse: 'Use selected record',
@@ -133,7 +133,7 @@ export const quoteEn = {
   supplierQuoteDenied:
     'Access denied for this supplier quote action in the selected scope.',
   supplierQuoteMissingRule:
-    'Unknown: Procurement found no Article pack rule in the selected scope.',
+    'Unknown: Procurement found no article pack rule in the selected scope.',
   supplierQuoteMissingDraft:
     'Unknown: the draft was not found in the selected scope.',
   supplierQuoteInvalid:
@@ -145,33 +145,33 @@ export const quoteEn = {
     'The save could not be confirmed. Retry this same draft or check it by ID.',
   supplierQuoteStaleScope:
     'The access scope changed. Review again in the selected scope.',
-  supplierQuoteConfiguredHelpTitle: 'About configured Article units',
+  supplierQuoteConfiguredHelpTitle: 'About configured article units',
   supplierQuoteConfiguredHelp:
-    'Enter the quoted quantity in the Article’s purchasing unit and the price basis in its stock or purchasing unit. Procurement checks the exact increments and shows the half-up result. Review and save are separate actions. Keep the draft ID and use the configured-units reader to reopen the frozen evidence in the original scope.',
+    'Enter the quoted quantity in the article’s purchasing unit and the price basis in its stock or purchasing unit. Procurement checks the exact increments and shows the half-up result. Review and save are separate actions. Keep the draft ID and use the configured-units reader to reopen the frozen evidence in the original scope.',
   supplierQuoteConfiguredDenied:
     'Review and save with configured units are not permitted in this scope.',
-  supplierQuoteConfiguredPreview: 'Review with configured Article units',
+  supplierQuoteConfiguredPreview: 'Review with configured article units',
   supplierQuoteConfiguredReview:
-    'Procurement review with configured Article units',
+    'Procurement review with configured article units',
   supplierQuoteConfiguredReviewed:
     'Procurement returned the configured-unit preview. Check the original terms, units and rounding before saving.',
   supplierQuoteConfiguredSave: 'Save non-binding draft with configured units',
   supplierQuoteConfiguredRead: 'Read draft with configured units',
-  supplierQuoteConfiguredSnapshot: 'Saved draft with configured Article units',
+  supplierQuoteConfiguredSnapshot: 'Saved draft with configured article units',
   supplierQuoteMissingRoles:
-    'Unknown: Procurement found no configured Article unit roles in the selected scope.',
+    'Unknown: Procurement found no configured article unit roles in the selected scope.',
   supplierQuoteConfiguredInvalid:
     'Procurement rejected the terms. Check the supplier, unit codes, exact increments and numeric limits.',
   supplierQuoteRoleRevision: 'Article unit role revision',
   supplierQuoteStockIncrement: 'Stock increment',
   supplierQuotePurchaseIncrement: 'Purchasing increment',
   supplierQuoteConfiguredRatio: 'Configured purchase-to-stock ratio',
-  supplierQuotePinnedPack: 'Pinned Article pack rule',
+  supplierQuotePinnedPack: 'Pinned article pack rule',
   supplierQuotePurchaseRole: 'Purchasing unit source',
   supplierQuoteInheritedPurchase:
     'Inherited from the stock unit (no pack rule)',
   supplierQuoteConfiguredPackConflict:
-    'The suggested pack size or unit differs from the configured ratio. Check the original quote and the Article and unit selections. Correct the terms or enter the verified pack size and review again.',
+    'The suggested pack size or unit differs from the configured ratio. Check the original quote and the article and unit selections. Correct the terms or enter the verified pack size and review again.',
   supplierQuoteConfirmedPackSize:
     'Pack size verified against the original quote',
   supplierQuotePackSizeInvalid:

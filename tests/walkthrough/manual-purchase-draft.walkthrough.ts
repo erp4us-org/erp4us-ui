@@ -144,7 +144,7 @@ test('preview a purchase request, explicitly save the draft and reopen it', asyn
       await expect(review).toBeInViewport({ ratio: 1 });
       await expect(save).toBeInViewport({ ratio: 1 });
       await caption(
-        'Check the matched Article and 20 pieces. Supplier and price are still missing.',
+        'Check the matched article and 20 pieces. Supplier and price are still missing.',
         4000,
         'poster.png',
       );

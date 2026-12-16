@@ -142,7 +142,7 @@ test('A count is checked against the expected stock and booked on request', asyn
     main.getByRole('heading', { name: 'Correct stock', level: 1 }),
   ).toBeVisible();
 
-  await main.getByLabel('SKU').fill('nm-1000');
+  await main.getByLabel('Article no.').fill('nm-1000');
   await main.getByLabel('Material revision').fill('A');
   await main.getByLabel('Counted pieces (EA)').fill('7');
   await main.getByRole('button', { name: 'Check' }).click();
@@ -327,7 +327,7 @@ test('Reading stock without the booking grant checks counts but books nothing', 
   ).toHaveCount(0);
   await page.getByRole('link', { name: 'Correct stock', exact: true }).click();
   const main = page.getByRole('main');
-  await main.getByLabel('SKU').fill('NM-1000');
+  await main.getByLabel('Article no.').fill('NM-1000');
   await main.getByLabel('Counted pieces (EA)').fill('3');
   await main.getByLabel('Reason').fill('Stock count');
   await main.getByRole('button', { name: 'Check' }).click();

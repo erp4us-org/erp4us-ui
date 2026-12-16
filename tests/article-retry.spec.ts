@@ -249,7 +249,7 @@ test('real API: a failed read can be retried for the registered article', async 
     .press('Enter');
   await openProductsPage(page);
   await page.getByRole('link', { name: 'Register product' }).press('Enter');
-  await page.getByLabel('SKU', { exact: true }).fill(sku);
+  await page.getByLabel('Article no.', { exact: true }).fill(sku);
   await page.getByLabel('Name', { exact: true }).fill('Retry proof bracket');
   await page.getByRole('button', { name: 'Save product' }).press('Enter');
   await expect(status(page)).toHaveText('Article registered.');

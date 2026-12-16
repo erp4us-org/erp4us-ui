@@ -182,7 +182,7 @@ test('real OIDC: the other tenant cannot read NovaMotion manufacturing data', as
   await checkAuditorOwnerDenials(page, authorization);
 });
 
-test('real OIDC: the workspace goal reads an Article with assistance off', async ({
+test('real OIDC: the workspace goal reads an article with assistance off', async ({
   page,
 }) => {
   test.skip(
@@ -201,7 +201,7 @@ test('real OIDC: the workspace goal reads an Article with assistance off', async
   const name = 'Workspace goal proof';
   await page.getByRole('link', { name: 'Master data', exact: true }).click();
   await page.getByRole('link', { name: 'Register product' }).click();
-  await page.getByLabel('SKU', { exact: true }).fill(sku);
+  await page.getByLabel('Article no.', { exact: true }).fill(sku);
   await page.getByLabel('Name', { exact: true }).fill(name);
   await page.getByRole('button', { name: 'Save product' }).click();
   await expect(

@@ -29,7 +29,7 @@ export const supplierPricesEn = {
   supplierPricesSource: 'Source row',
   supplierPricesProposal: 'Proposed price and date',
   supplierPricesOutcome: 'Outcome',
-  supplierPricesArticle: 'Mapped Article ID',
+  supplierPricesArticle: 'Mapped article ID',
   supplierPricesUnknown: 'Mapping found; current price unknown',
   supplierPricesDuplicate: 'Duplicate row',
   supplierPricesConflict: 'Conflicting rows',
@@ -42,19 +42,19 @@ export const supplierPricesEn = {
   supplierPricesCurrency: 'Invalid currency code',
   supplierPricesUnit: 'Invalid unit code',
   supplierPricesDate: 'Invalid effective date',
-  supplierBinding: 'Bind supplier items to Articles',
+  supplierBinding: 'Bind supplier items to articles',
   supplierBindingIntro:
-    'Enter the Article SKU for each unmapped supplier item and check it. Recording a binding is permanent: it cannot be changed or removed here.',
+    'Enter the article SKU for each unmapped supplier item and check it. Recording a binding is permanent: it cannot be changed or removed here.',
   supplierBindingLimit:
     'Only the first 20 unmapped items are shown; bind them first.',
   supplierBindingCaption: 'Unmapped supplier items',
   supplierBindingItem: 'Supplier item',
   supplierBindingSku: 'Article SKU',
   supplierBindingArticle: 'Article',
-  supplierBindingCheck: 'Check Articles',
+  supplierBindingCheck: 'Check articles',
   supplierBindingRecord: 'Record bindings',
-  supplierBindingNoSku: 'Enter at least one Article SKU.',
-  supplierBindingNoArticle: 'No Article with this SKU',
+  supplierBindingNoSku: 'Enter at least one article SKU.',
+  supplierBindingNoArticle: 'No article with this SKU',
   supplierBindingArticleDenied: 'Article read denied',
   supplierBindingSkuInvalid: 'Invalid SKU',
   supplierBindingArticleUnavailable: 'Article could not be read',
@@ -62,10 +62,10 @@ export const supplierPricesEn = {
   supplierBindingReread:
     'Bindings recorded. The preview was read again with the current bindings.',
   supplierBindingConflict:
-    'Master data rejected the batch: an item or Article is already bound differently. Nothing was recorded.',
+    'Master data rejected the batch: an item or article is already bound differently. Nothing was recorded.',
   supplierBindingRejected: 'Master data rejected the bindings as invalid.',
   supplierBindingNotFound:
-    'The supplier or an Article is not available in this organization.',
+    'The supplier or an article is not available in this organization.',
   supplierBindingDenied: 'You may not record supplier catalogue bindings here.',
   supplierBindingUnavailable:
     'Master data could not be reached. Check again; identical retries do not write twice.',

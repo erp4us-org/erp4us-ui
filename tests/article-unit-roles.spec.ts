@@ -172,7 +172,7 @@ async function lookupUnit(page: Page, id: string, code: string) {
   ).toBeVisible();
 }
 
-test('the legacy Article page makes no unit-role requests without opt-in', async ({
+test('the legacy article page makes no unit-role requests without opt-in', async ({
   page,
 }) => {
   let reads = 0;
@@ -188,7 +188,7 @@ test('the legacy Article page makes no unit-role requests without opt-in', async
   expect(reads).toBe(0);
 });
 
-test('a service-only Article stays unconfigured until a steward explicitly saves', async ({
+test('a service-only article stays unconfigured until a steward explicitly saves', async ({
   page,
 }) => {
   await page.route(rolesPath, (route) => {
@@ -202,7 +202,7 @@ test('a service-only Article stays unconfigured until a steward explicitly saves
   });
   await setup(page, permissions, true, 'Field service');
   await expect(
-    page.getByText('No unit configuration is recorded for this Article.'),
+    page.getByText('No unit configuration is recorded for this article.'),
   ).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'Field service' }),
@@ -228,9 +228,9 @@ test('keyboard steward saves EA increment and pins the owner CASE rule; mobile G
   });
   await setup(page);
   const articleUnits = page.getByRole('region', { name: 'Article units' });
-  await page.getByRole('button', { name: 'Edit Article units' }).press('Enter');
+  await page.getByRole('button', { name: 'Edit article units' }).press('Enter');
   await expect(
-    page.getByRole('heading', { name: 'Edit Article units' }),
+    page.getByRole('heading', { name: 'Edit article units' }),
   ).toBeFocused();
   await page.keyboard.press('Tab');
   // The unit lookup by record ID stays collapsed under Technical IDs.
@@ -331,7 +331,7 @@ for (const [id, code, increment, sales] of [
     await page.route(packPath, (route) =>
       missing(route, 'Article pack rule not found'),
     );
-    await page.getByRole('button', { name: 'Edit Article units' }).click();
+    await page.getByRole('button', { name: 'Edit article units' }).click();
     await expect(
       page.getByText(/must first record a purchase pack rule/),
     ).toBeVisible();
@@ -382,7 +382,7 @@ test('foreign unit evidence is discarded, and the owner can reject an exact but 
     return route.fulfill({ status: 422 });
   });
   await setup(page);
-  await page.getByRole('button', { name: 'Edit Article units' }).click();
+  await page.getByRole('button', { name: 'Edit article units' }).click();
   await openTechnicalIds(page);
   await page.getByLabel('Unit record ID').fill(foreign);
   await page.getByRole('button', { name: 'Find registered unit' }).click();
@@ -422,7 +422,7 @@ test('a reader can see the recorded pin without editor or ancillary reads', asyn
   await setup(page, [read]);
   await expect(page.getByText('Pinned purchase pack revision')).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Edit Article units' }),
+    page.getByRole('button', { name: 'Edit article units' }),
   ).toHaveCount(0);
   expect(extraRequests).toEqual([]);
 });
@@ -437,22 +437,22 @@ test('unverified endpoint absence and denial have distinct non-editable states',
   await setup(page);
   await expect(
     page.getByText(
-      'Master Data could not verify the Article unit configuration.',
+      'Master Data could not verify the article unit configuration.',
     ),
   ).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Edit Article units' }),
+    page.getByRole('button', { name: 'Edit article units' }),
   ).toHaveCount(0);
   await page
     .getByRole('button', { name: 'Read current unit configuration' })
     .click();
   await expect(
     page.getByText(
-      /You do not have access to this Article’s unit configuration/,
+      /You do not have access to this article’s unit configuration/,
     ),
   ).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Edit Article units' }),
+    page.getByRole('button', { name: 'Edit article units' }),
   ).toHaveCount(0);
 });
 
@@ -478,10 +478,10 @@ for (const { response, matches } of [
       return route.fulfill({ status: response });
     });
     await setup(page);
-    await page.getByRole('button', { name: 'Edit Article units' }).click();
+    await page.getByRole('button', { name: 'Edit article units' }).click();
     await page.getByRole('button', { name: 'Save unit configuration' }).click();
     await expect(
-      page.getByRole('button', { name: 'Edit Article units' }),
+      page.getByRole('button', { name: 'Edit article units' }),
     ).toHaveCount(0);
     await expect(
       page.getByText(
@@ -528,7 +528,7 @@ test('a scope change discards an open editor and its late pack response', async 
     await delayed;
     await route.fulfill({ status: 503 }).catch(() => undefined);
   });
-  await page.getByRole('button', { name: 'Edit Article units' }).click();
+  await page.getByRole('button', { name: 'Edit article units' }).click();
   await expect(
     page.getByText(/Looking up the current purchase pack rule/),
   ).toBeVisible();
@@ -547,7 +547,7 @@ test('a scope change discards an open editor and its late pack response', async 
   }, `/products/${article_id}?tenant=${tenant_id}&organization=${other}#units`);
   await expect(
     page.getByText(
-      /You do not have access to this Article’s unit configuration/,
+      /You do not have access to this article’s unit configuration/,
     ),
   ).toBeVisible();
   await expect(

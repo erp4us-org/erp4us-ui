@@ -19,10 +19,10 @@ export function nominalLabel(
 }
 
 export const classificationEn = {
-  classCompose: 'Compose an Article class',
+  classCompose: 'Compose an article class',
   classComposeNext: 'Compose the next class revision',
   classComposeIntro:
-    'Reuse published definitions. Publishing adds an immutable class revision; existing Article assignments keep their original revision.',
+    'Reuse published definitions. Publishing adds an immutable class revision; existing article assignments keep their original revision.',
   classSourceRevision: 'Open source revision',
   classNoLabelInheritance:
     'Enter the labels and synonyms for this revision. Earlier translations do not carry over.',
@@ -60,17 +60,17 @@ export const classificationEn = {
   classDraftCleared:
     'The access context changed. The previous draft was cleared.',
   articleClasses: 'Article classes',
-  browseArticleClasses: 'Browse Article classes',
+  browseArticleClasses: 'Browse article classes',
   classificationIntro:
     'Choose a published class to review its exact revision and typed attribute slots.',
   classifiedChooseClass:
-    'Choose a published class revision to find Articles currently assigned to it.',
+    'Choose a published class revision to find articles currently assigned to it.',
   attributeDefinitions: 'Reusable attribute definitions',
   attributeDefinitionsIntro:
     'Find immutable definitions that published classes can reuse.',
   attributeCreate: 'Create a reusable attribute',
   attributeCreateIntro:
-    'Define a nominal Article attribute for classes to reuse. Review the exact definition before applying it in the selected company and organization.',
+    'Define a nominal article attribute for classes to reuse. Review the exact definition before applying it in the selected company and organization.',
   attributeCreateSignIn:
     'Sign in through Workspace access to create an attribute definition.',
   attributeDefineRequired:
@@ -195,12 +195,12 @@ export const classificationEn = {
   classificationUnit: 'Unit',
   classificationRange: 'Inclusive bounds',
   classificationChoices: 'Allowed values',
-  findArticlesByClassification: 'Find Articles by classification',
+  findArticlesByClassification: 'Find articles by classification',
   classifiedIntro:
-    'Browse Articles currently assigned to this exact class revision, or require up to four exact values on different attributes. Unknown values never match an exact filter. Pages show independent reads.',
+    'Browse articles currently assigned to this exact class revision, or require up to four exact values on different attributes. Unknown values never match an exact filter. Pages show independent reads.',
   classifiedFilter: 'Filter',
   classifiedAttribute: 'Attribute filter',
-  classifiedNoFilter: 'All Articles in this revision',
+  classifiedNoFilter: 'All articles in this revision',
   classifiedChooseAttribute: 'Choose an attribute',
   classifiedValue: 'Exact value',
   classifiedMembershipValue: 'Exact choice ID',
@@ -218,7 +218,7 @@ export const classificationEn = {
   classifiedScope: 'Applied scope:',
   classifiedFilterApplied: 'Matching all of these filters:',
   classifiedSortHint:
-    'Applies to text results across all pages. Without text, the service lists by Article ID.',
+    'Applies to text results across all pages. Without text, the service lists by article ID.',
   classifiedInterval: 'Match a range (inclusive)',
   classifiedMinimum: 'Minimum',
   classifiedMaximum: 'Maximum',
@@ -232,16 +232,16 @@ export const classificationEn = {
   classifiedInvalidValue:
     'Enter or choose a valid exact value for this attribute.',
   classifiedGrantRequired:
-    'Finding Articles by classification also requires Article read access in this scope.',
+    'Finding articles by classification also requires article read access in this scope.',
   classifiedPageLoaded: 'Article catalog page loaded.',
-  classifiedEmpty: 'No Articles match this page and filter.',
+  classifiedEmpty: 'No articles match this page and filter.',
   classifiedDenied: 'Article catalog access was denied.',
-  classifiedUnavailable: 'The Article catalog is unavailable from Master Data.',
+  classifiedUnavailable: 'The article catalog is unavailable from Master Data.',
   classifiedUnsupported:
-    'Master Data does not support the requested Article catalog filters.',
+    'Master Data does not support the requested article catalog filters.',
   classifiedIncompatible:
     'Master Data rejected this attribute or value for the class revision. Choose another filter.',
-  classifiedRetry: 'Retry Article catalog read',
+  classifiedRetry: 'Retry article catalog read',
   classifiedFacets: 'Attribute counts',
   classifiedFacetsIntro:
     '{count} Articles of this class revision match the attribute filters.',
@@ -259,10 +259,10 @@ export const classificationEn = {
   classifiedFacetUnknown: 'Without a value',
   classifiedAssignmentRevision: 'Assignment revision',
   assignmentTitle: 'Nominal classification',
-  assignmentGoal: 'Assign Article classification',
+  assignmentGoal: 'Assign article classification',
   assignmentFindArticle:
-    'Find the existing Article by SKU or exact name in the Workspace search, then open its details to assign nominal values.',
-  assignmentNone: 'No classification has been assigned to this Article.',
+    'Find the existing article by SKU or exact name in the Workspace search, then open its details to assign nominal values.',
+  assignmentNone: 'No classification has been assigned to this article.',
   assignmentRevisionMissing: 'This assignment revision was not found.',
   assignmentInvalidLink:
     'This link does not identify a scoped assignment revision.',

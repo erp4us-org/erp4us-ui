@@ -27,7 +27,7 @@ test('authorized NovaMotion planner explores two persisted manufacturing structu
   await page.getByRole('link', { name: 'Manufacturing' }).click();
   await expect(page.getByLabel('Company and organization')).toHaveValue('0');
   await expect(
-    page.getByLabel('Product and revision').locator('option'),
+    page.getByLabel('Article and revision').locator('option'),
   ).toHaveCount(2);
   await page.getByLabel('Pieces').fill('10');
   await page.getByRole('button', { name: 'Calculate gross needs' }).click();
@@ -43,7 +43,7 @@ test('authorized NovaMotion planner explores two persisted manufacturing structu
   await expect(
     page.getByRole('row').filter({ hasText: 'NM-SCREW' }),
   ).toContainText('120 EA');
-  await page.getByLabel('Product and revision').selectOption({ index: 1 });
+  await page.getByLabel('Article and revision').selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Calculate gross needs' }).click();
   await expect(
     page.getByRole('heading', { name: 'Bill of materials: NM-2000 · A × 10' }),

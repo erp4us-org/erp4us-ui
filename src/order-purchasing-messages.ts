@@ -27,7 +27,8 @@ export const orderPurchasingEn = {
     'Sales cancelled this order. Its released lines are not shown.',
   orderPurchasingDenied:
     'This organization does not let you read what is missing for this order.',
-  orderPurchasingMissingOrder: 'Procurement does not know this order.',
+  orderPurchasingMissingOrder:
+    'No purchase has been planned for this order yet.',
   orderPurchasingUnavailable:
     'Procurement could not report what is missing. Try again later.',
   orderPurchasingPropose: 'Order the missing parts',
@@ -103,7 +104,7 @@ export const orderPurchasingEn = {
   orderPurchasingReceiveUnknown:
     'Inventory did not confirm the receipt. Book it again; the same receipt is not booked twice.',
   orderPurchasingNotInInventory:
-    'Inventory does not know this purchase order yet. Try again in a moment.',
+    'The warehouse has not received this purchase order yet. Try again in a moment.',
   orderPurchasingNothingOpen: 'Nothing is open on this purchase order.',
   orderPurchasingReceiptBooked: 'Goods receipt booked',
   orderPurchasingServed: 'These orders received the goods:',
@@ -147,7 +148,7 @@ export const orderPurchasingEn = {
   stockOrderLineKind: 'Line kind',
   stockOrderLineArticle: 'Article',
   stockOrderLineText: 'Text line',
-  stockOrderSku: 'SKU',
+  stockOrderSku: 'Article no.',
   stockOrderText: 'Description',
   stockOrderQuantity: 'Quantity (pieces)',
   stockOrderPrice: 'Unit price in EUR per piece',
@@ -194,7 +195,8 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
       'Sales hat diesen Auftrag storniert. Freigegebene Positionen werden nicht gezeigt.',
     orderPurchasingDenied:
       'Diese Organisation erlaubt dir nicht zu lesen, was für diesen Auftrag fehlt.',
-    orderPurchasingMissingOrder: 'Procurement kennt diesen Auftrag nicht.',
+    orderPurchasingMissingOrder:
+      'Für diesen Auftrag ist noch kein Einkauf geplant.',
     orderPurchasingUnavailable:
       'Procurement konnte nicht melden, was fehlt. Versuche es später erneut.',
     orderPurchasingPropose: 'Fehlende Teile bestellen',
@@ -316,7 +318,7 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     stockOrderLineKind: 'Positionsart',
     stockOrderLineArticle: 'Artikel',
     stockOrderLineText: 'Textposition',
-    stockOrderSku: 'SKU',
+    stockOrderSku: 'Artikelnr.',
     stockOrderText: 'Beschreibung',
     stockOrderQuantity: 'Menge (Stück)',
     stockOrderPrice: 'Stückpreis in EUR',

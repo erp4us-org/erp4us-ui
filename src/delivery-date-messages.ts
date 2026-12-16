@@ -26,7 +26,7 @@ export const deliveryDateEn = {
   deliveryPoDraft: 'a purchase order draft',
   deliveryDenied:
     'You cannot see stock and purchasing in this company, so no date can be proposed.',
-  deliveryMissing: 'Purchasing does not know this order yet.',
+  deliveryMissing: 'No purchase has been planned for this order yet.',
   deliveryFailed: 'The delivery date could not be checked. Try again.',
   deliverySaved: 'The delivery date was set.',
   deliveryShort: 'Delivery',
@@ -64,7 +64,7 @@ export const deliveryDateDe: typeof deliveryDateEn = {
   deliveryPoDraft: 'einem Bestellentwurf',
   deliveryDenied:
     'Sie sehen in dieser Firma Bestand und Einkauf nicht, daher kann kein Termin vorgeschlagen werden.',
-  deliveryMissing: 'Der Einkauf kennt diesen Auftrag noch nicht.',
+  deliveryMissing: 'Für diesen Auftrag ist noch kein Einkauf geplant.',
   deliveryFailed:
     'Der Liefertermin konnte nicht geprüft werden. Bitte erneut versuchen.',
   deliverySaved: 'Der Liefertermin wurde gesetzt.',

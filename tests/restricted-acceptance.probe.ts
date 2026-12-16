@@ -118,7 +118,7 @@ test('restricted published-pair acceptance', async () => {
     });
     context.setDefaultTimeout(15_000);
     const sku = `DEMO-${randomUUID().replaceAll('-', '').slice(0, 27).toUpperCase()}`;
-    const name = 'Restricted acceptance Article';
+    const name = 'Restricted acceptance article';
     const traffic = await restrictBrowserTraffic(context, sku, name);
     try {
       const page = await context.newPage();
@@ -184,12 +184,12 @@ test('restricted published-pair acceptance', async () => {
         );
       });
 
-      await test.step('production: register one synthetic Article', async () => {
+      await test.step('production: register one synthetic article', async () => {
         await page
           .getByRole('link', { name: 'Master data', exact: true })
           .click();
         await page.getByRole('link', { name: 'Register product' }).click();
-        await page.getByLabel('SKU', { exact: true }).fill(sku);
+        await page.getByLabel('Article no.', { exact: true }).fill(sku);
         await page.getByLabel('Name', { exact: true }).fill(name);
         expect(traffic.rejected).toBe(0);
         traffic.armRegistration();
@@ -264,12 +264,12 @@ test('restricted published-pair acceptance', async () => {
           return verified;
         });
 
-      await test.step('auditor: foreign Article undisclosed; Manufacturing and health denied', async () => {
+      await test.step('auditor: foreign article undisclosed; Manufacturing and health denied', async () => {
         const response = await search();
         expect(response.status()).toBe(404);
         assertScope(response, foreignScope);
         await expect(page.getByRole('status')).toContainText(
-          'No matching Articles in this organization.',
+          'No matching articles in this organization.',
         );
         await expect(result).toHaveCount(0);
         const [article] = await Promise.all([
@@ -294,7 +294,7 @@ test('restricted published-pair acceptance', async () => {
             'Sign in with permission to view manufacturing plans in this organization.',
           ),
         ).toBeVisible();
-        await expect(page.getByLabel('Product and revision')).toHaveCount(0);
+        await expect(page.getByLabel('Article and revision')).toHaveCount(0);
         await checkAdminDenied(page);
         const authorization = (await auditorSession.request().allHeaders())
           .authorization;

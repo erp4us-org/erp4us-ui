@@ -116,7 +116,7 @@ const en = {
   bomTitle: 'Define and preview a BOM revision',
   bomGoal: 'Define a BOM revision',
   bomIntro:
-    'Save a new immutable assembly definition, read its exact revision, and preview gross material requirements.',
+    'Save a new assembly with its parts, open the saved revision and preview the material it needs.',
   bomUnsupported:
     'BOM revisions are unavailable in this runtime. This workflow requires the opt-in Manufacturing owner profile.',
   bomReadGrant:
@@ -125,14 +125,14 @@ const en = {
     'Your session expired. Sign in again and read the exact revision in its original scope to check an earlier save.',
   bomCreateGrant:
     'To create a revision, the same scope also requires manufacturing.bom-revision.create and master-data.article.read.',
-  bomFind: 'Find an Article by SKU',
+  bomFind: 'Find an article by SKU',
   bomFindHelp:
     'Type the SKU of the output or a component in the search at the top.',
   bomSearched: 'Search:',
   bomArticleSelected: 'Article selected. You can search for the next SKU.',
   bomSkuInvalid:
-    'Enter the exact Article SKU (1–32 uppercase letters, digits or hyphens).',
-  bomOutput: 'Output Article',
+    'Enter the exact article SKU (1–32 uppercase letters, digits or hyphens).',
+  bomOutput: 'Output article',
   bomUseOutput: 'Use as output',
   bomUseComponent: 'Add component',
   bomComponents: 'Direct components per 1 EA of output',
@@ -150,13 +150,13 @@ const en = {
   bomDraftInvalid:
     'Choose an output, enter a valid revision code, and add 1–32 distinct components different from the output.',
   bomRemove: 'Remove component',
-  bomSave: 'Save new immutable revision',
+  bomSave: 'Save new revision',
   bomOpen: 'Read an exact saved revision',
   bomCheckSave: 'Check the exact revision',
   bomDuplicate:
     'That SKU and revision are already in use. The existing definition was not changed.',
   bomRejected:
-    'Manufacturing rejected the definition. Check the Articles, exact pins, quantities and any circular references.',
+    'Manufacturing rejected the definition. Check the articles, exact pins, quantities and any circular references.',
   bomUnknown:
     'The save outcome is unknown. Check the exact SKU and revision before attempting another save.',
   bomReadbackPending:
@@ -171,7 +171,7 @@ const en = {
   bomStored: 'Saved Manufacturing revision',
   bomReadMissing:
     'Manufacturing has no authored definition for that exact SKU and revision in this scope.',
-  bomPinInvalid: 'Enter the exact Article SKU and a valid BOM revision code.',
+  bomPinInvalid: 'Enter the exact article SKU and a valid BOM revision code.',
   bomDenied:
     'Manufacturing workflow access was denied or your session expired.',
   bomContextChanged:
@@ -198,7 +198,7 @@ const en = {
   quoteCurrencyExample: 'Example: EUR means euros; USD means US dollars.',
   manualPurchaseGuide: 'Manual purchase draft guide',
   manualPurchaseGuidePreview:
-    'Preview checks the requested whole-piece quantity and, where available, looks up the Article. A description without an Article stays unverified. Preview creates no draft.',
+    'Preview checks the requested whole-piece quantity and, where available, looks up the article. A description without an article stays unverified. Preview creates no draft.',
   manualPurchaseGuideSave:
     'Save draft records an internal purchase request for review. It does not record a supplier quote, approve spending, place an order or receive stock. Reopen reads the saved draft in the same scope.',
   plannedPurchaseGuide: 'Planned purchasing and receiving guide',
@@ -243,7 +243,7 @@ const en = {
   manualPurchaseMode: 'Request type',
   manualPurchasePrompt: 'Describe what you need to buy',
   manualPurchaseHint:
-    'Use the exact Article name: “Order 20 new input sockets for the machine” or “Bestelle 20 neue Eingangsbuchsen für die Maschine”.',
+    'Use the exact article name: “Order 20 new input sockets for the machine” or “Bestelle 20 neue Eingangsbuchsen für die Maschine”.',
   manualPurchaseFreeText: 'Use an unverified description',
   manualPurchaseDescription: 'Description',
   manualPurchasePieces: 'Number of pieces',
@@ -251,7 +251,7 @@ const en = {
   manualPurchaseUnit: 'Unit',
   manualPurchasePrice: 'Unit price',
   manualPurchaseSource: 'Source reference',
-  manualPurchaseArticle: 'Matched Article',
+  manualPurchaseArticle: 'Matched article',
   manualPurchasePreview: 'Preview request',
   manualPurchaseReview: 'Review purchase draft',
   manualPurchaseReviewReady: 'Review the interpreted request before saving.',
@@ -265,11 +265,11 @@ const en = {
   manualPurchaseUnavailable: 'The service is unavailable. Try again.',
   manualPurchaseInputInvalid:
     'Check the request format and enter a whole quantity from 1 to 999999.',
-  manualPurchaseAmbiguous: 'Several Articles match. Select one to preview it.',
-  manualPurchaseMore: 'Only the first five matching Articles are shown.',
+  manualPurchaseAmbiguous: 'Several articles match. Select one to preview it.',
+  manualPurchaseMore: 'Only the first five matching articles are shown.',
   manualPurchaseNoMatch:
-    'No matching Article in this organization. Check the exact name or use an unverified description.',
-  manualPurchaseUnverified: 'This description has no verified Article match.',
+    'No matching article in this organization. Check the exact name or use an unverified description.',
+  manualPurchaseUnverified: 'This description has no verified article match.',
   manualPurchaseUnresolved: 'Supplier and unit price are unresolved.',
   manualPurchaseNonBinding:
     'Saving creates a draft only. It does not place an order.',
@@ -297,21 +297,21 @@ const en = {
     'Access changed. Open the draft again to check it in the current organization.',
   manualPurchaseNew: 'Prepare another draft',
   articleSearch: 'Article search',
-  articleNameSearch: 'Find Articles by name',
-  articleNameSearchHint: 'Enter the stored Article name exactly as written.',
+  articleNameSearch: 'Find articles by name',
+  articleNameSearchHint: 'Enter the stored article name exactly as written.',
   articleSearchSubmit: 'Search',
   articleSearchResults: 'Search results',
   articleSearchReady: 'Try a SKU like NM-1000 or “Find article named Gearbox”.',
   articleSearchUseWorkspace: 'Enter your search in the Workspace input above.',
   articleSearchPending: 'Searching …',
-  articleSearchFound: 'Matching Articles',
-  articleSearchEmpty: 'No matching Articles in this organization.',
+  articleSearchFound: 'Matching articles',
+  articleSearchEmpty: 'No matching articles in this organization.',
   articleSearchDenied: 'Article search requires a verified read permission.',
   articleSearchUnavailable: 'Article search unavailable. Try again.',
   articleSearchInvalid:
-    'Enter an Article SKU or name with up to 120 characters and eight terms.',
+    'Enter an article SKU or name with up to 120 characters and eight terms.',
   articleSearchLiteralHint:
-    'Try a partial SKU or Article name, such as NM-10 or Motro 48V.',
+    'Try a partial SKU or article name, such as NM-10 or Motro 48V.',
   articleSearchQuery: 'Article search text',
   articleSearchIncomplete:
     'Search results may be incomplete. Narrow your search by SKU or name.',
@@ -330,15 +330,15 @@ const en = {
   articleSelectPlaceholder: 'Select a SKU',
   articleSelectionSubmit: 'Check selected SKU',
   articleContinuationClear: 'Clear search context',
-  articleContinuationChoose: 'Several Articles match. Choose one by SKU.',
-  articleContinuationPending: 'Checking the selected Article …',
-  articleContinuationConfirmed: 'Selected Article verified.',
+  articleContinuationChoose: 'Several articles match. Choose one by SKU.',
+  articleContinuationPending: 'Checking the selected article …',
+  articleContinuationConfirmed: 'Selected article verified.',
   articleContinuationUnsupported:
     'Use “Only SKU <SKU>” or choose a displayed SKU.',
   articleContinuationUnshown:
     'That SKU was not displayed. Use a separate SKU search.',
   articleContinuationStale:
-    'The selected Article changed or is no longer available. Search again.',
+    'The selected article changed or is no longer available. Search again.',
   articleContinuationExpired: 'The search context expired. Search again.',
   administration: 'Administration',
   platformContext: 'Platform operations',
@@ -876,7 +876,7 @@ const en = {
     'Expand a released bill of materials and inspect gross requirements. Stock and purchase orders are not changed.',
   noPlanningGrant:
     'Sign in with permission to view manufacturing plans in this organization.',
-  planningProduct: 'Product and revision',
+  planningProduct: 'Article and revision',
   planningPieces: 'Pieces',
   calculatePlan: 'Calculate gross needs',
   structure: 'Bill of materials',
@@ -1085,12 +1085,12 @@ const en = {
   workspaceHistoryOpened: 'Opened in Workspace.',
   workspaceHistoryAssistAnswered: 'Assistance returned a result.',
   workspaceHistoryAssistIncomplete: 'Assistance did not return a result.',
-  articleIdentityMismatch: 'The service returned a different Article.',
+  articleIdentityMismatch: 'The service returned a different article.',
   workspaceAiUnavailable:
     'AI assistance is unavailable in this scope. Search and direct navigation are still available.',
   workspaceAiUnverified:
     'Assistance is enabled for this profile. Model availability is checked when you send a supported question.',
-  assistantExample: 'Which parts have motor in their description?',
+  assistantExample: 'Which articles have motor in their description?',
   assistantSessionConsent:
     'Allow model assistance until I switch scope or sign out',
   assistantCancel: 'Cancel question',
@@ -1123,7 +1123,7 @@ const en = {
   assistantExamples: 'Questions you can ask instead:',
   assistantInputInvalid: 'Enter a question of at most 600 UTF-8 bytes.',
   assistantUnsupported:
-    'This question could not be answered here. Try a question about an Article or business partner.',
+    'This question could not be answered here. Try a question about an article or business partner.',
   assistantLimit: 'The answer exceeded the assistant’s processing limits.',
   assistantBudget: 'The assistant reached a budget or usage limit.',
   assistantInvalid: 'The assistant did not return usable owner evidence.',
@@ -1132,16 +1132,16 @@ const en = {
   assistantEvidenceRejected: 'The owner rejected this read.',
   assistantEvidenceLimited: 'Only part of the evidence is shown.',
   assistantNoMatch: 'The owner found no matching records.',
-  assistantClassic: 'Browse Articles without AI',
+  assistantClassic: 'Browse articles without AI',
   articleCatalog: 'Article catalog',
   articleEdit: 'Edit name',
   articleRenamed: 'Article name saved and read back.',
   articleRenameInvalid:
     'Enter a name of 1–120 characters without control characters.',
   articleRenameConflict:
-    'The Article has changed. Retrieve the current revision before editing again.',
+    'The article has changed. Retrieve the current revision before editing again.',
   articleRenameUnverified:
-    'The change could not be verified. Retrieve the current Article before editing again.',
+    'The change could not be verified. Retrieve the current article before editing again.',
   catalogQuery: 'Search by SKU or name',
   catalogClear: 'Clear filters',
   applyFilters: 'Apply filters',
@@ -1169,10 +1169,10 @@ const en = {
     'Master Data did not accept this search or filter combination.',
   catalogTruncated:
     'The result is limited. Refine the search to see other matches.',
-  catalogEmpty: 'No Articles match in the selected scope.',
-  catalogSignIn: 'Connect through Workspace access to browse Articles.',
-  catalogDenied: 'Access denied for Article browsing or search in this scope.',
-  catalogUnavailable: 'The service could not return the Articles. Try again.',
+  catalogEmpty: 'No articles match in the selected scope.',
+  catalogSignIn: 'Connect through Workspace access to browse articles.',
+  catalogDenied: 'Access denied for article browsing or search in this scope.',
+  catalogUnavailable: 'The service could not return the articles. Try again.',
   catalogSort: 'Sort by',
   catalogRelevance: 'Relevance',
   catalogLegacyOrder: 'Service order',
@@ -1194,20 +1194,20 @@ const en = {
   workspaceGoalConfirmationExample: 'Record supplier confirmation',
   workspaceGoalShortagesExample: 'Explain material shortages',
   workspaceGoalStockExample: 'Which items have fewer than 10 pieces available?',
-  workspaceGoalMissingSku: 'Add the exact Article SKU.',
-  workspaceGoalMissingName: 'Add the exact Article name.',
+  workspaceGoalMissingSku: 'Add the exact article SKU.',
+  workspaceGoalMissingName: 'Add the exact article name.',
   workspaceGoalMissingThreshold:
     'Specify the threshold in whole pieces or open the stock form to set the threshold and choose a warehouse.',
   workspaceGoalStockForm: 'Open stock threshold form',
   pilotTitle: 'Optional model assistance — isolated pilot',
   pilotFixtureTitle: 'Optional model assistance — browser fixture only',
   pilotDisclosure:
-    'Use synthetic text only. Sending this question lets the gateway use model assistance for an exact Article or stock read. Continue uses the classic path.',
+    'Use synthetic text only. Sending this question lets the gateway use model assistance for an exact article or stock read. Continue uses the classic path.',
   pilotSend: 'Send this question for assistance',
   pilotLoading: 'Waiting for the workspace pilot…',
   pilotUnsupported: 'This question needs clarification. Edit it and try again.',
   pilotReorder: 'A stock observation cannot tell you what to reorder.',
-  pilotArticleFilter: 'Specify an exact Article SKU in the Workspace input.',
+  pilotArticleFilter: 'Specify an exact article SKU in the Workspace input.',
   pilotDenied: 'The workspace pilot denied access in the selected scope.',
   pilotFixtureRouteUnavailable: 'The workspace fixture route is unavailable.',
   pilotRouteUnavailable: 'The workspace gateway route is unavailable.',
@@ -1245,7 +1245,7 @@ const en = {
   stockPhysical: 'Physical',
   stockHeld: 'Held',
   stockNotEvidenced: 'Not evidenced',
-  stockLookUp: 'Find Article by SKU',
+  stockLookUp: 'Find article by SKU',
   stockMatches: 'Inventory found recorded balances below this threshold.',
   stockEmpty:
     'Inventory checked recorded balances. None are below this threshold.',
@@ -1403,7 +1403,7 @@ const en = {
   products: 'Products',
   openProducts: 'Open products',
   productIntro:
-    'Browse Articles here, or use Workspace search above to find a SKU or name.',
+    'Browse articles here, or use Workspace search above to find a SKU or name.',
   tasks: 'My tasks',
   tasksUnavailable: 'Tasks are unavailable.',
   favorites: 'Favorites',
@@ -1412,26 +1412,25 @@ const en = {
   scopeMeaning:
     'The company and organization selected in the header set the scope for these records. If a saved link asks for a different scope, select the named company and organization if you have access.',
   guideLookup:
-    'Type a SKU or part of a name into the central search (Ctrl K). On this page it filters the catalog; elsewhere it shows matching Articles with a preview.',
+    'Type a SKU or part of a name into the central search (Ctrl K). On this page it filters the catalog; elsewhere it shows matching articles with a preview.',
   guideArticleSearchLimit:
-    'An exact name search shows up to 5 matches, with no next page. If more matches exist, search by exact SKU to identify the Article.',
+    'An exact name search shows up to 5 matches, with no next page. If more matches exist, search by exact SKU to identify the article.',
   guideArticleApproximateSearch:
     'SKU and name searches show up to 20 matches, with no next page. If the results are incomplete, enter more of the SKU or name to narrow the search.',
   guideRegister:
-    'Enter an internal article number (SKU) and a name people can recognize. Save product creates the Article in Master Data; it does not set units or post inventory.',
+    'Enter an internal article number (SKU) and a name people can recognize. Save product creates the article in Master Data; it does not set units or post inventory.',
   glossary: 'Glossary',
-  skuMeaning:
-    'SKU stands for Stock Keeping Unit: your internal article number.',
+  skuMeaning: 'Your internal number for this article.',
   skuExample: 'Example: BOLT-08.',
   articleIdMeaning:
-    'Master Data assigns this technical ID (UUID). It is separate from the SKU you enter when registering an Article.',
+    'Master Data assigns this technical ID (UUID). It is separate from the SKU you enter when registering an article.',
   articleIdExample:
-    'Copy the Article ID from the details page to retrieve the same record later.',
+    'Copy the article ID from the details page to retrieve the same record later.',
   stockUnitMeaning:
     'The stock unit is the base unit for expressing stock quantities. Article unit settings, where enabled, define the unit and increment; saving those settings does not post inventory.',
   stockUnitExample: 'Example: EA for individual pieces.',
   purchaseUnitMeaning:
-    'The purchasing unit is how a purchase quantity is expressed. In Article unit settings it defaults to the stock unit unless a purchasing pack is configured.',
+    'The purchasing unit is how a purchase quantity is expressed. In article unit settings it defaults to the stock unit unless a purchasing pack is configured.',
   purchaseUnitExample:
     'Example: With a configured pack of 12 pieces (EA) per case (CASE), 2 CASE correspond to 24 EA.',
   revisionMeaning:
@@ -1449,13 +1448,13 @@ const en = {
   register: 'Register product',
   lookup: 'Find by article ID',
   retrieve: 'Retrieve article',
-  sku: 'SKU',
+  sku: 'Article no.',
   name: 'Name',
   id: 'Article ID',
   skuHint: '1–32 characters: A–Z, digits or hyphens.',
   listUnavailable:
-    'This Article catalog operation is unavailable on the current service.',
-  registerIntro: 'Create an Article with a SKU and name.',
+    'This article catalog operation is unavailable on the current service.',
+  registerIntro: 'Create an article with a SKU and name.',
   articleNameHint:
     'Use a recognizable name (up to 120 characters), such as M8 bolt.',
   general: 'General information',
@@ -1548,7 +1547,7 @@ const de: typeof en = {
   bomTitle: 'Stücklistenrevision anlegen und prüfen',
   bomGoal: 'Stücklistenrevision anlegen',
   bomIntro:
-    'Eine neue unveränderliche Baugruppendefinition speichern, die exakte Revision lesen und den Bruttomaterialbedarf prüfen.',
+    'Speichern Sie eine neue Baugruppe mit ihren Teilen, öffnen Sie die gespeicherte Revision und sehen Sie den Materialbedarf.',
   bomUnsupported:
     'Stücklistenrevisionen sind in dieser Laufzeit nicht verfügbar. Der Ablauf erfordert das eigens aktivierte Fertigungsprofil.',
   bomReadGrant:
@@ -1583,7 +1582,7 @@ const de: typeof en = {
   bomDraftInvalid:
     'Eine Baugruppe wählen, einen gültigen Revisionscode eingeben und 1–32 verschiedene Komponenten hinzufügen. Die Baugruppe darf keine eigene Komponente sein.',
   bomRemove: 'Komponente entfernen',
-  bomSave: 'Neue unveränderliche Revision speichern',
+  bomSave: 'Neue Revision speichern',
   bomOpen: 'Exakte gespeicherte Revision lesen',
   bomCheckSave: 'Exakte Revision prüfen',
   bomDuplicate:
@@ -2924,7 +2923,7 @@ const de: typeof en = {
   guideRegister:
     'Gib eine interne Artikelnummer (SKU) und eine verständliche Bezeichnung ein. „Produkt speichern“ legt den Artikel in den Stammdaten an. Dabei werden keine Einheiten festgelegt und keine Bestände gebucht.',
   glossary: 'Glossar',
-  skuMeaning: 'SKU steht für Stock Keeping Unit: deine interne Artikelnummer.',
+  skuMeaning: 'Ihre interne Nummer für diesen Artikel.',
   skuExample: 'Beispiel: BOLT-08.',
   articleIdMeaning:
     'Die Stammdaten vergeben diese technische ID (UUID). Sie ist von der SKU getrennt, die du beim Anlegen eingibst.',
@@ -2952,7 +2951,7 @@ const de: typeof en = {
   register: 'Produkt anlegen',
   lookup: 'Über Artikel-ID finden',
   retrieve: 'Artikel abrufen',
-  sku: 'SKU',
+  sku: 'Artikelnr.',
   name: 'Bezeichnung',
   id: 'Artikel-ID',
   skuHint: '1–32 Zeichen: A–Z, Ziffern oder Bindestrich.',

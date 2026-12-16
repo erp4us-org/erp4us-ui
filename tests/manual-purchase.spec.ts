@@ -428,7 +428,7 @@ test('fixture: changing organization aborts a pending preview and clears a previ
   await expect(input).toHaveValue('');
   await input.fill('Order 20 new input sockets for the machine');
   await preview.click();
-  await expect(page.getByRole('status')).toContainText('No matching Article');
+  await expect(page.getByRole('status')).toContainText('No matching article');
   await expect(save).toHaveCount(0);
 });
 
@@ -470,7 +470,7 @@ test('fixture: separates unavailable, denied and ambiguous previews', async ({
   await expect(page.getByRole('status')).toContainText('requires permission');
   await preview.click();
   await expect(page.getByRole('status')).toContainText(
-    'Several Articles match',
+    'Several articles match',
   );
   await expect(
     page.getByRole('button', { name: 'NM-1 — input sockets' }),
@@ -487,7 +487,7 @@ test('fixture: separates unavailable, denied and ambiguous previews', async ({
   expect(attempt).toBe(3);
 });
 
-test('fixture: a buyer without Article access can explicitly preview an unverified description', async ({
+test('fixture: a buyer without article access can explicitly preview an unverified description', async ({
   page,
 }) => {
   const description = 'On-site calibration';
@@ -549,7 +549,7 @@ test('fixture: a buyer without Article access can explicitly preview an unverifi
   mismatchedScope = false;
   await preview.click();
   await expect(
-    page.getByText('This description has no verified Article match.'),
+    page.getByText('This description has no verified article match.'),
   ).toBeVisible();
   await expect(save).toBeEnabled();
   await page.route(draftPath, (route) => {

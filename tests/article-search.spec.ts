@@ -94,7 +94,7 @@ test('distinguishes matches, denial and empty results', async ({ page }) => {
   await expect(result).toBeFocused();
   status = 404;
   await search();
-  await expect(page.getByRole('status')).toContainText('No matching Articles');
+  await expect(page.getByRole('status')).toContainText('No matching articles');
   await expect(result).toHaveCount(0);
   await capture(page, 'search-empty');
   status = 403;
@@ -113,7 +113,7 @@ const candidates = Array.from({ length: 5 }, (_, index) => ({
   revision: 2,
 }));
 const [first, second] = candidates;
-const confirmation = 'Selected Article verified.';
+const confirmation = 'Selected article verified.';
 
 async function openNameAnswer(
   page: Page,
@@ -208,7 +208,7 @@ test('English follow-up only reads a displayed ID and can be cleared', async ({
   await expect(page.getByLabel('Follow-up', { exact: true })).toHaveCount(0);
 });
 
-test.describe('German Article continuation', () => {
+test.describe('German article continuation', () => {
   test.use({ locale: 'de-DE' });
 
   test('supports Nur SKU and keyboard selection with the same owner read', async ({
@@ -264,7 +264,7 @@ for (const [label, status, changes, message] of [
   ['older revision', 200, { revision: 1 }, 'changed or is no longer available'],
   ['newer revision', 200, { revision: 3 }, 'changed or is no longer available'],
 ] as const) {
-  test(`continuation with ${label} cannot confirm an Article`, async ({
+  test(`continuation with ${label} cannot confirm an article`, async ({
     page,
   }) => {
     await openNameAnswer(page, (route) =>
@@ -473,14 +473,14 @@ test('Products search uses the exact name in the selected scope', async ({
   );
   await help.press('Enter');
   await expect(guide).toContainText(
-    'Copy the Article ID from the details page',
+    'Copy the article ID from the details page',
   );
   await expect(guide).toContainText('The purchasing unit');
   // The detail and its commercial section each read the article once.
   await expect.poll(() => detailReads).toBe(2);
 });
 
-test('real API: global and Products Article search and exact-ID continuation', async ({
+test('real API: global and Products article search and exact-ID continuation', async ({
   page,
 }) => {
   const token = execFileSync(
@@ -546,5 +546,5 @@ test('real API: global and Products Article search and exact-ID continuation', a
   await expect(other).toBeVisible();
   await expect(result).toHaveCount(0);
   await enterWorkspaceGoal(page, 'missing ' + sku);
-  await expect(page.getByRole('status')).toContainText('No matching Articles');
+  await expect(page.getByRole('status')).toContainText('No matching articles');
 });
