@@ -64,8 +64,7 @@ export const kanbanEn = {
   kanbanReadAgain: 'Read again',
   kanbanDenied:
     'Inventory denied access to this operation in the selected scope.',
-  kanbanMissing:
-    'Inventory did not return this record or operation in the selected scope. The owner may be older.',
+  kanbanMissing: 'No Kanban record matches in this company and organization.',
   kanbanJournalMissing: 'The matching journal entry could not be read.',
   kanbanJournalIncomplete:
     'No matching posting was found in the latest 250 entries. Open the warehouse journal to browse older entries.',
@@ -150,7 +149,7 @@ export const kanbanDe: Record<keyof typeof kanbanEn, string> = {
   kanbanDenied:
     'Inventory hat den Zugriff auf diesen Vorgang im gewählten Bereich verweigert.',
   kanbanMissing:
-    'Inventory hat diesen Datensatz oder Vorgang im gewählten Bereich nicht geliefert. Der Dienst kann älter sein.',
+    'In diesem Unternehmen und dieser Organisation gibt es dazu keinen Kanban-Eintrag.',
   kanbanJournalMissing:
     'Der passende Journaleintrag konnte nicht gelesen werden.',
   kanbanJournalIncomplete:

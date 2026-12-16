@@ -594,9 +594,7 @@ test('fixture: older Inventory catalog is explicitly unavailable', async ({
     .getByRole('link', { name: 'Return to the requested view' })
     .click();
   const main = page.getByRole('main');
-  await expect(
-    main.getByText(/This installation cannot list its warehouses yet/),
-  ).toBeVisible();
+  await expect(main.getByText('No warehouses to show.')).toBeVisible();
   await expect(
     main.getByRole('link', { name: 'Check stock below a threshold' }),
   ).toHaveAttribute('href', '/stock-threshold');

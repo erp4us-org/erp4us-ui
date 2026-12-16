@@ -111,8 +111,7 @@
         }}</span>
         <details class="columns-menu">
           <summary [title]="t()('catalogColumns')">
-            <svg lucideColumns3 aria-hidden="true"></svg
-            >{{ t()('catalogColumns') }}
+            {{ t()('catalogColumns') }}
           </summary>
           <div
             class="columns-panel"
@@ -190,10 +189,7 @@
                         >
                         @if (management.preferred) {
                           <span class="symbol" [title]="t()('pimPreferred')">
-                            <svg lucideStar aria-hidden="true"></svg>
-                            <span class="sr-only">{{
-                              t()('pimPreferred')
-                            }}</span>
+                            <span class="label">{{ t()('pimPreferred') }}</span>
                           </span>
                         }
                         @if (
@@ -206,8 +202,7 @@
                               t()(standardLabels[management.standardKind])
                             "
                           >
-                            <svg lucideBadgeCheck aria-hidden="true"></svg>
-                            <span class="sr-only">{{
+                            <span class="label">{{
                               t()(standardLabels[management.standardKind])
                             }}</span>
                           </span>
@@ -217,8 +212,7 @@
                             class="symbol"
                             [title]="t()('catalogHasImages')"
                           >
-                            <svg lucideImage aria-hidden="true"></svg>
-                            <span class="sr-only">{{
+                            <span class="label">{{
                               t()('catalogHasImages')
                             }}</span>
                           </span>
@@ -241,10 +235,9 @@
                           "
                           [title]="t()('insightAvailable')"
                         >
-                          <svg lucidePackage aria-hidden="true"></svg>
-                          <span class="sr-only"
-                            >{{ t()('insightAvailable') }}:</span
-                          >
+                          <span class="label">{{
+                            t()('insightAvailable')
+                          }}</span>
                           @if (stockPart?.state === 'known') {
                             {{ count(stockPart.value.available) }}
                           } @else if (stockPart?.state === 'loading') {
@@ -261,10 +254,9 @@
                               class="chip empty"
                               [title]="t()('insightOrdered')"
                             >
-                              <svg lucideTruck aria-hidden="true"></svg>
-                              <span class="sr-only"
-                                >{{ t()('insightOrdered') }}:</span
-                              >0
+                              <span class="label">{{
+                                t()('insightOrdered')
+                              }}</span>0
                             </span>
                           } @else {
                             <a
@@ -273,9 +265,9 @@
                               [queryParams]="scope()"
                               [title]="t()('insightOrdered')"
                             >
-                              <span class="sr-only"
-                                >{{ t()('insightOrdered') }}:</span
-                              >
+                              <span class="label">{{
+                                t()('insightOrdered')
+                              }}</span>
                               {{ count(orderPart.value.pieces)
                               }}{{ orderPart.value.more ? '+' : '' }}
                             </a>
@@ -285,10 +277,9 @@
                               class="chip"
                               [title]="t()('insightLastPrice')"
                             >
-                              <svg lucideTag aria-hidden="true"></svg>
-                              <span class="sr-only"
-                                >{{ t()('insightLastPrice') }}:</span
-                              >
+                              <span class="label">{{
+                                t()('insightLastPrice')
+                              }}</span>
                               {{ money(price.amount, price.currency) }}
                             </span>
                           }
@@ -297,7 +288,7 @@
                             class="chip empty"
                             [title]="t()('insightOrdered')"
                           >
-                            <svg lucideTruck aria-hidden="true"></svg>?
+                            {{ t()('insightOrdered') }} ?
                           </span>
                         }
                       }

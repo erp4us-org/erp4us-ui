@@ -3,8 +3,6 @@ export const runtimeV2En = {
   runtimeV2: 'Service containers',
   runtimeV2Intro:
     'Replicas of the configured services as the diagnostics observer reports them. Values are shown only until the observation expires.',
-  runtimeV2Restricted:
-    'Viewing the service containers needs the permissions to view services and their runtime details. Ask an administrator for access.',
   runtimeV2Loading: 'Reading the service containers…',
   runtimeV2Fresh: 'Current observation.',
   runtimeV2Stale: 'The observation expired; its values are no longer shown.',
@@ -56,8 +54,6 @@ export const runtimeV2De: Record<keyof typeof runtimeV2En, string> = {
   runtimeV2: 'Dienstcontainer',
   runtimeV2Intro:
     'Replikate der konfigurierten Dienste laut Diagnosebeobachter. Werte werden nur bis zum Ablauf der Beobachtung angezeigt.',
-  runtimeV2Restricted:
-    'Zum Ansehen der Dienstcontainer sind die Berechtigungen für Dienste und deren Laufzeitdetails nötig. Bitten Sie eine Administratorin oder einen Administrator um Zugriff.',
   runtimeV2Loading: 'Dienstcontainer werden gelesen …',
   runtimeV2Fresh: 'Aktuelle Beobachtung.',
   runtimeV2Stale:

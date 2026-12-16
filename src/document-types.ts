@@ -1,12 +1,3 @@
-import type { Type } from '@angular/core';
-import {
-  LucideBraces,
-  LucideFile,
-  LucideFileImage,
-  LucideFileSpreadsheet,
-  LucideFileText,
-  LucideMail,
-} from '@lucide/angular';
 import type { Message } from './messages';
 
 // File formats of the Documents contract. `upload: false` marks a format the
@@ -15,7 +6,6 @@ export interface DocumentFormat {
   readonly mediaType: string;
   readonly label: Message;
   readonly extensions: readonly string[];
-  readonly icon: Type<unknown>;
   readonly upload: boolean;
   // A stricter owner limit than the general per-file limit, in bytes.
   readonly maxBytes?: number;
@@ -29,7 +19,6 @@ export const documentFormats: readonly DocumentFormat[] = [
     mediaType: 'application/pdf',
     label: 'documentTypePdf',
     extensions: ['.pdf'],
-    icon: LucideFileText,
     upload: true,
     preview: null,
   },
@@ -37,7 +26,6 @@ export const documentFormats: readonly DocumentFormat[] = [
     mediaType: 'image/png',
     label: 'documentTypePng',
     extensions: ['.png'],
-    icon: LucideFileImage,
     upload: true,
     preview: 'image',
   },
@@ -45,7 +33,6 @@ export const documentFormats: readonly DocumentFormat[] = [
     mediaType: 'image/jpeg',
     label: 'documentTypeJpeg',
     extensions: ['.jpg', '.jpeg'],
-    icon: LucideFileImage,
     upload: true,
     preview: 'image',
   },
@@ -53,7 +40,6 @@ export const documentFormats: readonly DocumentFormat[] = [
     mediaType: 'text/plain',
     label: 'documentTypeText',
     extensions: ['.txt'],
-    icon: LucideFileText,
     upload: true,
     preview: 'text',
   },
@@ -61,7 +47,6 @@ export const documentFormats: readonly DocumentFormat[] = [
     mediaType: 'text/csv',
     label: 'documentTypeCsv',
     extensions: ['.csv'],
-    icon: LucideFileSpreadsheet,
     upload: true,
     preview: 'text',
   },
@@ -69,7 +54,6 @@ export const documentFormats: readonly DocumentFormat[] = [
     mediaType: 'application/json',
     label: 'documentTypeJson',
     extensions: ['.json'],
-    icon: LucideBraces,
     upload: true,
     preview: 'text',
   },
@@ -79,7 +63,6 @@ export const documentFormats: readonly DocumentFormat[] = [
     mediaType: 'message/rfc822',
     label: 'documentTypeEml',
     extensions: ['.eml'],
-    icon: LucideMail,
     upload: true,
     preview: null,
     mail: true,
@@ -88,7 +71,6 @@ export const documentFormats: readonly DocumentFormat[] = [
     mediaType: 'application/vnd.ms-outlook',
     label: 'documentTypeMsg',
     extensions: ['.msg'],
-    icon: LucideMail,
     upload: true,
     maxBytes: 4 * 1024 * 1024,
     preview: null,
@@ -100,7 +82,6 @@ const unknownFormat: DocumentFormat = {
   mediaType: '',
   label: 'documentTypeOther',
   extensions: [],
-  icon: LucideFile,
   upload: false,
   preview: null,
 };

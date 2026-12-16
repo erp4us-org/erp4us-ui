@@ -195,7 +195,7 @@ export const documentsEn = {
   documentsSortTitleAsc: 'Title A–Z',
   documentsSortTitleDesc: 'Title Z–A',
   documentsDirectoryFilterNote:
-    'Search matches the beginning of words in titles and file names. Filters by record type or date are not offered by Documents yet.',
+    'Search matches the beginning of words in titles and file names.',
   documentsDirectoryEmpty: 'No readable documents in this organization yet.',
   documentsDirectoryNoMatch: 'No readable documents match these filters.',
   documentsFilterRejected:
@@ -462,7 +462,7 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentsSortTitleAsc: 'Titel A–Z',
   documentsSortTitleDesc: 'Titel Z–A',
   documentsDirectoryFilterNote:
-    'Die Suche findet Wortanfänge in Titeln und Dateinamen. Filter nach Datensatzart oder Datum bietet der Dokumentendienst noch nicht an.',
+    'Die Suche findet Wortanfänge in Titeln und Dateinamen.',
   documentsDirectoryEmpty:
     'In dieser Organisation gibt es noch keine lesbaren Dokumente.',
   documentsDirectoryNoMatch:

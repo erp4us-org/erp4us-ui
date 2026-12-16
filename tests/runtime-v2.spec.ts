@@ -174,10 +174,8 @@ test('fixture: unsupported, missing, denied and malformed runtime reports stay d
     'The runtime report could not be verified and is not shown.',
   );
   await page.clock.runFor(6000);
-  await expect(status).toHaveText(
-    'This installation does not report its service containers.',
-  );
-  // A missing route is not polled again.
+  // A missing route leaves no placeholder and is not polled again.
+  await expect(panel).toHaveCount(0);
   await page.clock.runFor(18000);
   expect(reads()).toBe(3);
 });
@@ -190,8 +188,7 @@ test('fixture: without both platform permissions the runtime is not read', async
     ['platform.runtime.read'],
     (route) => route.fulfill({ json: fresh }),
   );
-  await expect(panel).toContainText(
-    'Viewing the service containers needs the permissions to view services and their runtime details. Ask an administrator for access.',
-  );
+  // No placeholder: the section is left out for this account.
+  await expect(panel).toHaveCount(0);
   expect(reads()).toBe(0);
 });

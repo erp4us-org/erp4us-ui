@@ -1,6 +1,7 @@
 <erp-page-heading
   [title]="t()(usageMode ? 'bomWhereUsed' : 'bomGrossStructure')"
   [description]="t()('bomDesignBasis')"
+  [crumbs]="crumbs()"
 />
 @if (access.error(); as error) {
   <erp-feedback [message]="t()(error)" />

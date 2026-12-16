@@ -17,9 +17,8 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { stockCorrectionGrants } from './master-data-import-api';
 import { stockCorrectionRoute } from './stock-correction-api';
-import { LucideRotateCw } from '@lucide/angular';
 import { ArticleApi } from './article-api';
-import { kanbanGrants, kanbanRoute } from './kanban-api';
+import { kanbanGrants } from './kanban-api';
 import type { Message } from './messages';
 import { PageTabs } from './page-tabs';
 import { FilterBar } from './filter-bar';
@@ -168,7 +167,6 @@ interface MoveCommand {
     RecordCell,
     HlmButton,
     StockCountPanel,
-    LucideRotateCw,
   ],
   templateUrl: './warehouse-workspace.html',
   styleUrl: './warehouse-workspace.css',
@@ -190,10 +188,6 @@ export class WarehouseWorkspace {
   private lifetime = new AbortController();
   protected readonly t = inject(Preferences).t;
   protected readonly warehouseRoute = warehouseRoute;
-  protected readonly kanbanRoute = kanbanRoute;
-  protected readonly canReadKanban = computed(
-    () => this.scope()?.permissions.includes(kanbanGrants.read) ?? false,
-  );
   protected readonly stockThresholdRoute = stockThresholdRoute;
   protected readonly stockCorrectionRoute = stockCorrectionRoute;
   protected readonly canCorrect = computed(

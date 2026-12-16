@@ -5,22 +5,15 @@
   "
   [crumbs]="crumbs()"
 >
-  @if (!access() && canReadKanban() && !reservationId()) {
-    <a class="button" [routerLink]="kanbanRoute" [queryParams]="scopeQuery()">
-      {{ t()('kanbanTitle') }}
-    </a>
-  }
   @if (!access() && !reservationId()) {
     <button
       type="button"
-      class="secondary icon-button"
-      [attr.aria-label]="t()('warehouseRefresh')"
-      [title]="t()('warehouseRefresh')"
+      class="tertiary"
       [attr.aria-busy]="busy() || null"
       [disabled]="busy() || !!editor() || !!command()"
       (click)="refresh()"
     >
-      <svg lucideRotateCw aria-hidden="true"></svg>
+      {{ t()('warehouseRefresh') }}
     </button>
   }
 </erp-page-heading>
@@ -160,16 +153,11 @@
                 {{ t()('warehouseCreate') }}
               </button>
             }
+          } @else if (result.kind === 'missing') {
+            <!-- A plain empty state, not a request to the operator. -->
+            <p class="text-muted-foreground">{{ t()('warehouseLegacy') }}</p>
           } @else {
-            <erp-feedback
-              [message]="
-                t()(
-                  result.kind === 'missing'
-                    ? 'warehouseLegacy'
-                    : notices[result.kind]
-                )
-              "
-            />
+            <erp-feedback [message]="t()(notices[result.kind])" />
           }
         }
         @if (savedWarehouseLink(); as saved) {

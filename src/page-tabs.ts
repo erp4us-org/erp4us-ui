@@ -6,25 +6,7 @@ export interface PageSectionLink {
   readonly label: string;
 }
 
-@Component({
-  selector: 'erp-page-tabs',
-  imports: [RouterLink],
-  template: `
-    <nav [attr.aria-label]="label()">
-      @for (section of sections(); track section.fragment) {
-        <a
-          [routerLink]="route()"
-          [queryParams]="queryParams()"
-          [fragment]="section.fragment"
-          [attr.aria-current]="
-            section.fragment === current() ? 'location' : null
-          "
-          >{{ section.label }}</a
-        >
-      }
-    </nav>
-  `,
-  styles: `
+const tabStyles = `
     :host {
       display: block;
       margin-block: var(--section-gap);
@@ -56,12 +38,63 @@ export interface PageSectionLink {
       border-block-end-color: var(--accent);
       font-weight: 600;
     }
+`;
+
+@Component({
+  selector: 'erp-page-tabs',
+  imports: [RouterLink],
+  template: `
+    <nav [attr.aria-label]="label()">
+      @for (section of sections(); track section.fragment) {
+        <a
+          [routerLink]="route()"
+          [queryParams]="queryParams()"
+          [fragment]="section.fragment"
+          [attr.aria-current]="
+            section.fragment === current() ? 'location' : null
+          "
+          >{{ section.label }}</a
+        >
+      }
+    </nav>
   `,
+  styles: tabStyles,
 })
 export class PageTabs {
   readonly label = input.required<string>();
   readonly route = input.required<readonly string[]>();
   readonly queryParams = input<Params>();
   readonly sections = input.required<readonly PageSectionLink[]>();
+  readonly current = input<string | null>(null);
+}
+
+export interface RecordTab {
+  readonly id: string;
+  readonly label: string;
+  readonly route: readonly string[];
+  readonly queryParams?: Params;
+}
+
+/** Text tabs for 2–4 views of one record, each on its own route. */
+@Component({
+  selector: 'erp-record-tabs',
+  imports: [RouterLink],
+  template: `
+    <nav [attr.aria-label]="label()">
+      @for (tab of tabs(); track tab.id) {
+        <a
+          [routerLink]="tab.route"
+          [queryParams]="tab.queryParams"
+          [attr.aria-current]="tab.id === current() ? 'page' : null"
+          >{{ tab.label }}</a
+        >
+      }
+    </nav>
+  `,
+  styles: tabStyles,
+})
+export class RecordTabs {
+  readonly label = input.required<string>();
+  readonly tabs = input.required<readonly RecordTab[]>();
   readonly current = input<string | null>(null);
 }

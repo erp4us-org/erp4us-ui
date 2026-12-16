@@ -24,7 +24,7 @@
   @let format = formatOf(document);
   @if (embedded()) {
     <h3 #heading tabindex="-1">
-      <ng-container *ngComponentOutlet="format.icon" />{{ document.title }}
+      {{ document.title }}
     </h3>
   } @else {
     <span #heading tabindex="-1" class="sr-only">{{ document.title }}</span>

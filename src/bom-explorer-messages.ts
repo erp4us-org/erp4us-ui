@@ -5,6 +5,7 @@ export const bomExplorerEn = {
   bomExplorerSignIn:
     'Sign in to browse BOMs in your verified company and organization.',
   bomDirectory: 'BOM directory',
+  materialNeeds: 'Material needs',
   bomFindGoal: 'Find BOMs',
   bomSearchApplied: 'BOM search',
   bomSearchLabel: 'SKU, name or revision',
@@ -97,6 +98,7 @@ export const bomExplorerDe: typeof bomExplorerEn = {
   bomExplorerSignIn:
     'Melden Sie sich an, um Stücklisten im bestätigten Unternehmen und in der bestätigten Organisation zu durchsuchen.',
   bomDirectory: 'Stücklistenverzeichnis',
+  materialNeeds: 'Materialbedarf',
   bomFindGoal: 'Stücklisten finden',
   bomSearchApplied: 'Stücklistensuche',
   bomSearchLabel: 'SKU, Name oder Revision',

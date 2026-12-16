@@ -24,7 +24,14 @@ import { BomProcess } from './bom-process';
 import { validRevision, validSku } from './bom-revision-api';
 import { Preferences } from './preferences';
 import { recordLinkScope } from './record-links';
-import { ContextPanel, Feedback, ListPanel, PageHeading, Section } from './ui';
+import {
+  ContextPanel,
+  type Crumb,
+  Feedback,
+  ListPanel,
+  PageHeading,
+  Section,
+} from './ui';
 
 type AnalysisResult =
   | { kind: 'gross'; result: Awaited<ReturnType<typeof readExplosion>> }
@@ -99,6 +106,13 @@ export class BomAnalysis {
       : 'invalid';
   });
   protected readonly access = bomExplorerAccess(this.scope);
+  protected readonly crumbs = computed<readonly Crumb[]>(() => [
+    {
+      label: 'bomExplorer',
+      route: this.base,
+      queryParams: this.access.scopeQuery(),
+    },
+  ]);
   protected readonly date = new FormControl('', { nonNullable: true });
   protected readonly quantity = new FormControl('1', { nonNullable: true });
   protected readonly mode = new FormControl<UsageMode>('paths', {

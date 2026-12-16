@@ -20,7 +20,6 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmComboboxImports } from '@spartan-ng/helm/combobox';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
-import { LucideTrash2 } from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { partnerSearchQuery, type PartnerReference } from './partner-api';
@@ -103,7 +102,6 @@ const lineForm = (line?: QuotationLine): LineForm =>
     HlmComboboxImports,
     HlmInputImports,
     HlmLabelImports,
-    LucideTrash2,
     ReactiveFormsModule,
   ],
   template: `
@@ -276,14 +274,12 @@ const lineForm = (line?: QuotationLine): LineForm =>
                 <button
                   hlmBtn
                   variant="ghost"
-                  size="icon"
                   type="button"
                   (click)="removeLine(i)"
                   [disabled]="busy()"
                   [attr.aria-label]="t()('quotationRemoveLine') + ' ' + (i + 1)"
-                  [title]="t()('quotationRemoveLine')"
                 >
-                  <svg lucideTrash2 aria-hidden="true"></svg>
+                  {{ t()('quotationRemoveLine') }}
                 </button>
               </div>
             }

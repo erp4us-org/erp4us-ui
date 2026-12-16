@@ -170,7 +170,6 @@ export class PurchaseOrderEvidence {
               {
                 id: 'confirmation',
                 label: t('supplierConfirmationLineEntry'),
-                icon: LucideClipboardCheck,
                 primary: true,
               },
             ]

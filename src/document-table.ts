@@ -1,4 +1,3 @@
-import { NgComponentOutlet } from '@angular/common';
 import { Component, inject, input, output } from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
 import { documentFormat, subjectLabel } from './document-types';
@@ -17,7 +16,7 @@ export interface DocumentLink {
 // each title opens the document's own bookmarkable detail.
 @Component({
   selector: 'erp-document-table',
-  imports: [NgComponentOutlet, RouterLink, TableScroll],
+  imports: [RouterLink, TableScroll],
   template: `
     <erp-table-scroll [labelledBy]="labelledBy()">
       <table class="workspace-table" [attr.aria-labelledby]="labelledBy()">
@@ -55,7 +54,6 @@ export interface DocumentLink {
                   [queryParams]="target.queryParams"
                   [fragment]="target.fragment"
                 >
-                  <ng-container *ngComponentOutlet="format.icon" />
                   <span>{{ document.title }}</span>
                 </a>
                 <small>{{ document.current.file_name }}</small>
@@ -123,12 +121,6 @@ export interface DocumentLink {
       align-items: center;
       gap: var(--space-1);
       overflow-wrap: anywhere;
-    }
-
-    .document-title ::ng-deep svg {
-      flex: none;
-      inline-size: 1.1em;
-      block-size: 1.1em;
     }
 
     th small {

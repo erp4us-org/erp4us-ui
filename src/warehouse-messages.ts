@@ -131,8 +131,7 @@ export const warehouseEn = {
   warehouseNoCatalogGrant:
     'Your role cannot list the warehouses. Ask an administrator for access.',
   warehouseOpen: 'Open warehouse',
-  warehouseLegacy:
-    'This installation cannot list its warehouses yet. Ask your operator to update the warehouse service.',
+  warehouseLegacy: 'No warehouses to show.',
   warehouseNoLayout:
     'This warehouse has no locations yet. Add its first location below.',
   warehouseMissing:
@@ -377,8 +376,7 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseNoCatalogGrant:
     'Ihre Rolle darf die Lager nicht auflisten. Bitten Sie die Administration um Zugriff.',
   warehouseOpen: 'Lager öffnen',
-  warehouseLegacy:
-    'Diese Installation kann ihre Lager noch nicht auflisten. Bitten Sie den Betrieb, den Lagerdienst zu aktualisieren.',
+  warehouseLegacy: 'Keine Lager vorhanden.',
   warehouseNoLayout:
     'Dieses Lager hat noch keine Lagerplätze. Legen Sie unten den ersten an.',
   warehouseMissing:

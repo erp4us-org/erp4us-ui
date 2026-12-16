@@ -10,7 +10,6 @@ import {
   untracked,
   viewChild,
   HostListener,
-  type Type,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -26,14 +25,6 @@ import {
   Validators,
 } from '@angular/forms';
 import {
-  LucideFiles,
-  LucideHistory,
-  LucidePackage,
-  LucideRuler,
-  LucideSettings2,
-  LucideTags,
-} from '@lucide/angular';
-import {
   ArticleApi,
   type Article,
   isArticleId,
@@ -48,8 +39,7 @@ import { ArticleManagement } from './article-management';
 import { BusinessDocuments, documentFragment } from './business-documents';
 import { ArticleFacts } from './article-facts';
 import { ArticleHistory } from './article-history';
-import { RecordLayout } from './record-layout';
-import { TaskNavigator, type WorkTask } from './task-navigator';
+import { PageTabs } from './page-tabs';
 import { documentReadGrant } from './documents-api';
 import { Preferences } from './preferences';
 import { BrowserIdentity } from './browser-identity';
@@ -324,8 +314,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
     BusinessDocuments,
     ArticleFacts,
     ArticleHistory,
-    RecordLayout,
-    TaskNavigator,
+    PageTabs,
   ],
   template: `
     <erp-page-heading
@@ -376,15 +365,15 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           [revision]="record.revision"
         />
       }
-      <erp-record-layout>
-        <erp-task-navigator
-          aside
-          id="article-tasks"
-          [label]="t()('articleSections')"
-          [tasks]="tasks()"
-          [current]="section()"
-          [expanded]="wide()"
-        />
+      <erp-page-tabs
+        id="article-tasks"
+        [label]="t()('articleSections')"
+        [route]="['/products', id()]"
+        [queryParams]="tabQuery()"
+        [sections]="sections()"
+        [current]="section()"
+      />
+      <div class="grid min-w-0 grid-cols-[minmax(0,1fr)]">
         <div [id]="'article-' + 'overview'" [hidden]="section() !== 'overview'">
           <erp-section [title]="t()('general')" [divided]="true">
             <dl class="entity-details">
@@ -507,7 +496,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
             </div>
           }
         }
-      </erp-record-layout>
+      </div>
     } @else if (tone() === 'error') {
       <div class="actions">
         @if (
@@ -629,64 +618,46 @@ export class ProductDetail {
     const all: {
       fragment: string;
       label: string;
-      icon: Type<unknown>;
       shown: boolean;
     }[] = [
       {
         fragment: 'overview',
         label: t('articleOverview'),
-        icon: LucidePackage,
         shown: true,
       },
       {
         fragment: 'management',
         label: t('articleManagementTab'),
-        icon: LucideSettings2,
         shown: this.canReadManagement(),
       },
       {
         fragment: 'classification',
         label: t('articleClassificationTab'),
-        icon: LucideTags,
         shown: this.canReadClassification(),
       },
       {
         fragment: 'units',
         label: t('articleUnitsTab'),
-        icon: LucideRuler,
         shown: this.identity.available()?.articleUnitRoles === true,
       },
       {
         fragment: 'documents',
         label: t('articleDocumentsTab'),
-        icon: LucideFiles,
         shown: this.canReadDocuments(),
       },
       {
         fragment: 'history',
         label: t('articleHistory'),
-        icon: LucideHistory,
         shown: this.canReadManagement(),
       },
     ];
     return all.filter((section) => section.shown);
   });
-  // Sections stay bookmarkable by fragment; the vertical navigator replaces
-  // the tab row (erp4us#512). It reports no completion the owners do not.
-  protected readonly tasks = computed((): WorkTask[] =>
-    this.sections().map((section) => ({
-      id: section.fragment,
-      label: section.label,
-      icon: section.icon,
-      fragment: section.fragment,
-    })),
-  );
-  // The task list starts open beside the work and collapsed on phones.
-  protected readonly wide = signal(
-    typeof matchMedia === 'function'
-      ? matchMedia('(min-width: 64rem)').matches
-      : true,
-  );
+  // Sections stay bookmarkable by fragment, as text tabs of one record.
+  protected readonly tabQuery = computed(() => {
+    const query = this.query();
+    return Object.fromEntries(query.keys.map((key) => [key, query.get(key)]));
+  });
   protected readonly section = computed(() => {
     // Exact assignment bookmarks predate the tabs and open their section.
     // Document bookmarks (#document-<id>) open inside the documents tab.

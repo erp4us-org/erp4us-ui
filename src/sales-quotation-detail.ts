@@ -7,22 +7,17 @@ import {
   inject,
   linkedSignal,
   signal,
-  type Type,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { partnerRead, partnersRoute } from './partner-api';
 import {
-  LucideCheck,
   LucideClipboardList,
   LucideFileText,
   LucideFiles,
-  LucidePencil,
   LucideSend,
-  LucideShoppingCart,
   LucideUserCheck,
-  LucideX,
 } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
 import { BusinessDocuments } from './business-documents';
@@ -703,22 +698,20 @@ export class SalesQuotationDetail {
     const make = (
       id: 'edit' | NonNullable<Pending>,
       label: Message,
-      icon: Type<unknown>,
       primary = true,
     ): StepAction => ({
       id,
       get label() {
         return t()(label);
       },
-      icon,
       primary,
     });
     return {
-      edit: make('edit', 'quotationEdit', LucidePencil, false),
-      issue: make('issue', 'quotationIssue', LucideSend),
-      accept: make('accept', 'quotationAccept', LucideCheck),
-      decline: make('decline', 'quotationDecline', LucideX, false),
-      convert: make('convert', 'quotationConvert', LucideShoppingCart),
+      edit: make('edit', 'quotationEdit', false),
+      issue: make('issue', 'quotationIssue'),
+      accept: make('accept', 'quotationAccept'),
+      decline: make('decline', 'quotationDecline', false),
+      convert: make('convert', 'quotationConvert'),
     };
   })();
   protected onStep(id: string) {

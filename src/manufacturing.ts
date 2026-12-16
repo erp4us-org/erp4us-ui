@@ -46,7 +46,7 @@ interface Plan {
   ],
   template: `
     <erp-page-heading
-      [title]="t()('manufacturing')"
+      [title]="t()('materialNeeds')"
       [description]="t()('manufacturingIntro')"
     />
     @if (!api.canPlan()) {

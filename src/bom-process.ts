@@ -1,23 +1,18 @@
 import { Component, computed, inject, input } from '@angular/core';
 import type { Params } from '@angular/router';
-import {
-  LucideBoxes,
-  LucideFileText,
-  LucideList,
-  LucideRoute,
-} from '@lucide/angular';
 import type { BomSubject } from './bom-analysis-api';
 import { bomExplorerRoute } from './bom-explorer-api';
 import { Preferences } from './preferences';
-import { ProcessStrip, type ProcessStage } from './process-strip';
+import { RecordTabs, type RecordTab } from './page-tabs';
 
 @Component({
   selector: 'erp-bom-process',
-  imports: [ProcessStrip],
+  imports: [RecordTabs],
+  // Views of one BOM as text tabs; the directory is the breadcrumb above.
   template: `
-    <erp-process-strip
+    <erp-record-tabs
       [label]="t()('bomExplorer')"
-      [stages]="destinations()"
+      [tabs]="destinations()"
       [current]="current()"
     />
   `,
@@ -32,20 +27,11 @@ export class BomProcess {
     const t = this.t();
     const { sku, revision } = this.subject();
     const queryParams = this.scope();
-    const steps: ProcessStage[] = [
-      {
-        id: 'list',
-        label: t('bomDirectory'),
-        icon: LucideList,
-        route: [bomExplorerRoute],
-        queryParams: { ...queryParams, sku },
-      },
-    ];
+    const steps: RecordTab[] = [];
     if (revision) {
       steps.push({
         id: 'revision',
         label: t('bomRevision'),
-        icon: LucideFileText,
         route: [bomExplorerRoute, sku, revision],
         queryParams,
       });
@@ -54,7 +40,6 @@ export class BomProcess {
       steps.push({
         id: 'structure',
         label: t('bomGrossStructure'),
-        icon: LucideBoxes,
         route: revision
           ? [bomExplorerRoute, sku, revision, 'structure']
           : [bomExplorerRoute, 'explosion', sku],
@@ -64,7 +49,6 @@ export class BomProcess {
     steps.push({
       id: 'usage',
       label: t('bomWhereUsed'),
-      icon: LucideRoute,
       route: [
         bomExplorerRoute,
         'where-used',

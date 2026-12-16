@@ -301,8 +301,10 @@
                     <li>
                       <a
                         [routerLink]="entry.route"
-                        routerLinkActive="selected"
-                        ariaCurrentWhenActive="page"
+                        [class.selected]="entry.id === activeEntry()"
+                        [attr.aria-current]="
+                          entry.id === activeEntry() ? 'page' : null
+                        "
                         >{{ t()(entry.label) }}</a
                       >
                       @if (entry.children?.length) {

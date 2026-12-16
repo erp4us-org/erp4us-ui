@@ -1,4 +1,3 @@
-import { NgComponentOutlet } from '@angular/common';
 import { DocumentEvidence } from './document-evidence';
 import {
   afterNextRender,
@@ -98,7 +97,6 @@ const auditOutcomes: Record<string, Message> = {
     DocumentEvidence,
     DocumentUpload,
     Feedback,
-    NgComponentOutlet,
     ReactiveFormsModule,
     RouterLink,
     StatusLabel,
