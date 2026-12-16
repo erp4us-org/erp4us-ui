@@ -113,7 +113,12 @@ import { Values } from './values';
                 @for (line of order.lines; track $index) {
                   <li>
                     {{ format().quantity(line.quantity, 'EA') }} ×
-                    {{ line.sku }} · {{ line.name }} ·
+                    {{ line.sku }} · {{ line.name }}
+                    @if (line.supplierArticleNumber; as number) {
+                      ({{ t()('orderPurchasingSupplierNumber') }}
+                      <bdi>{{ number }}</bdi>)
+                    }
+                    ·
                     {{
                       format().unitPrice(
                         line.unitPrice,

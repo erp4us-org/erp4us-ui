@@ -206,7 +206,10 @@ function decodeLine(value: unknown, code: string, textAllowed = false) {
   const price = unitPrice(value['unit_price'], code);
   const net = money(value['net'], code);
   const lead = value['lead_time_days'];
+  // The supplier's own article number, a snapshot on the line (erp4us#722).
+  const supplierNumber = value['supplier_article_number'];
   return key &&
+    (supplierNumber === undefined || text(supplierNumber, 64)) &&
     text(value['name']) &&
     quantity !== null &&
     quantity !== '0' &&
@@ -223,6 +226,7 @@ function decodeLine(value: unknown, code: string, textAllowed = false) {
         pricePer: price.per,
         net,
         leadTimeDays: lead as number,
+        supplierArticleNumber: (supplierNumber as string | undefined) ?? null,
       }
     : null;
 }

@@ -44,7 +44,12 @@ import { statuses, Values } from './values';
                 @if (line.sku) {
                   {{ line.sku }} ·
                 }
-                {{ line.name }} ·
+                {{ line.name }}
+                @if (line.supplierArticleNumber; as number) {
+                  ({{ t()('orderPurchasingSupplierNumber') }}
+                  <bdi>{{ number }}</bdi>)
+                }
+                ·
                 {{
                   format().unitPrice(
                     line.unitPrice,
