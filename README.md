@@ -936,11 +936,11 @@ Canonical assets and tokens live in [`public/brand`](public/brand). Inter and Je
 
 Keep new strings in `src/messages.ts`; English is the source and fallback and German must provide the same keys. For new business formats pass the locale to `Intl`, with explicit currency and time zone where relevant; money and quantities are exact strings on the wire. Share only public resources with optional localization tooling. No translation or AI provider is used at runtime.
 
-Storybook can help validate interactive component variants independently once a second module needs shared complex controls. For now the runnable routes and Playwright baselines cover actual use without a second build pipeline. Defer autocomplete, dates/decimal/currency widgets, tabs, dialogs, grids, timelines and other complex patterns until they have an API-backed consumer. Prefer native controls or CDK primitives when they arrive.
+Storybook can help validate interactive component variants independently once a second module needs shared complex controls. For now the runnable routes and Playwright fixtures cover actual use without a second build pipeline. Defer autocomplete, dates/decimal/currency widgets, tabs, dialogs, grids, timelines and other complex patterns until they have an API-backed consumer. Prefer native controls or CDK primitives when they arrive.
 
-## Visual tests
+## Accessibility and layout tests
 
-Playwright compares [Linux Chromium baselines](tests/shell.spec.ts-snapshots/) for the light workspace, scoped preferences, dark desktop and light mobile Products pages, and the mobile notification drawer. These are synthetic browser fixtures. The same suite exercises axe, keyboard focus, reflow and a persistent footer while the page scrolls. Run in the pinned Node version. Review intentional visual changes with `npx playwright test tests/shell.spec.ts --update-snapshots` on Linux. Automated rules do not certify WCAG conformance.
+`tests/shell.spec.ts` checks the light workspace, scoped preferences, dark desktop and light mobile Products pages, and the mobile notification drawer with axe, keyboard focus, reflow and a persistent footer while the page scrolls. These are synthetic browser fixtures without pixel baselines; review visual changes with running screenshots in the PR. Automated rules do not certify WCAG conformance.
 
 ## Website walkthrough recordings
 

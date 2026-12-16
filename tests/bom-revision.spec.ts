@@ -289,7 +289,7 @@ test('German keyboard entry reflows on a narrow viewport', async ({ page }) => {
   ).toBeVisible();
   await expect(
     page.getByRole('button', {
-      name: 'Neue unveränderliche Revision speichern',
+      name: 'Neue Revision speichern',
     }),
   ).toBeVisible();
   await searchPage(page, clip.sku);

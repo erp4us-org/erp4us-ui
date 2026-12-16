@@ -1188,9 +1188,7 @@ test('fixture: keyboard reads delivery dates for only the linked line and opens 
   await expect(
     dates.getByText('Verified against approved purchase terms'),
   ).toBeVisible();
-  await expect(
-    dates.getByText(lineDates.requested_delivery.actor_id),
-  ).toBeVisible();
+  await expect(dates.getByText('Another user', { exact: true })).toBeVisible();
   await expect(
     dates
       .locator('dl')
@@ -1291,7 +1289,7 @@ test('fixture: line-date failures clear dates, and a same-SKU ad hoc line is nev
   const evidence = page.getByRole('region', { name: expectedSupplyHeading });
   await read.click();
   await expect(
-    evidence.getByText(lineDates.requested_delivery.actor_id),
+    evidence.getByText('Another user', { exact: true }),
   ).toBeVisible();
   for (const message of [
     'Access to purchase evidence is denied',
@@ -1311,7 +1309,7 @@ test('fixture: line-date failures clear dates, and a same-SKU ad hoc line is nev
       ),
     ).toHaveCount(0);
     await expect(
-      evidence.getByText(lineDates.requested_delivery.actor_id),
+      evidence.getByText('Another user', { exact: true }),
     ).toHaveCount(0);
   }
   await read.click();

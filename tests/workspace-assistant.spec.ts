@@ -290,7 +290,11 @@ test('fixture: streamed steps show while it works and a result table follows', a
   page,
 }) => {
   const bodies: Record<string, unknown>[] = [];
+  // Created up front: the panel can show progress before the handler runs.
   let release = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   await intercept(page, async (route) => {
     const request = route.request();
     expect(request.headers()['accept']).toContain('text/event-stream');
@@ -307,10 +311,7 @@ test('fixture: streamed steps show while it works and a result table follows', a
       }),
       event('step', { id: '2', kind: 'read_stock', state: 'running' }),
     ];
-    if (bodies.length === 1)
-      await new Promise<void>((resolve) => {
-        release = resolve;
-      });
+    if (bodies.length === 1) await released;
     await route.fulfill({
       headers: { 'Content-Type': 'text/event-stream' },
       body:

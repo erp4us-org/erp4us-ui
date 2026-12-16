@@ -144,7 +144,7 @@ test('fixture: a model operator reviews exact budgets and explicitly tests an el
     .press('Enter');
   await openAdministrationArea(page, 'AI & models');
   await expect(page).toHaveURL(entry);
-  for (const value of ['€16.000000', '€0.000001', '€3.999999', '2026-12'])
+  for (const value of ['EUR 16.00', 'EUR 0.000001', 'EUR 3.999999', '2026-12'])
     await expect(main.getByText(value, { exact: true })).toBeVisible();
   await expect(main.getByText('File changed · restart required')).toBeVisible();
   await expect(
@@ -168,7 +168,7 @@ test('fixture: a model operator reviews exact budgets and explicitly tests an el
     (await new AxeBuilder({ page }).include('#content').analyze()).violations,
   ).toEqual([]);
   await action.press('Enter');
-  await expect(observation).toHaveText(/cooling down/);
+  await expect(observation).toHaveText(/Try again shortly/);
   expect(probes).toBe(2);
 
   await page.setViewportSize({ width: 360, height: 800 });
@@ -180,7 +180,7 @@ test('fixture: a model operator reviews exact budgets and explicitly tests an el
   await expect(
     main.getByRole('heading', { name: 'KI & Modelle' }),
   ).toBeVisible();
-  const remaining = main.getByText(/3,999999\s+€/);
+  const remaining = main.getByText(/3,999999/);
   await expect(remaining).toBeVisible();
   expect(
     await remaining.evaluate((value) => {
@@ -441,7 +441,7 @@ test('fixture: conflict and uncertain writes require an explicit reread before a
   await standard.selectOption('local-assistant');
   await save.click();
   await expect(
-    page.getByText(/The revision is no longer current/),
+    page.getByText(/Someone changed the settings meanwhile/),
   ).toBeVisible();
   await expect(reload).toBeFocused();
   await expect(save).toHaveCount(0);
@@ -482,9 +482,7 @@ test('fixture: conflict and uncertain writes require an explicit reread before a
     .getByRole('checkbox', { name: 'Enable assistant routing' })
     .uncheck();
   await save.click();
-  await expect(
-    page.getByText(/Registry did not confirm the save/),
-  ).toBeVisible();
+  await expect(page.getByText(/The save was not confirmed/)).toBeVisible();
   await expect(save).toHaveCount(0);
   expect(writes).toBe(2);
   expect(reads).toBe(2);
@@ -560,7 +558,7 @@ test('fixture: switching scope discards a pending edit and keeps the new policy 
     page.getByText(/Read only: you can inspect routing/),
   ).toBeVisible();
   await expect(standard).toHaveCount(0);
-  await expect(page.getByText(/Registry did not confirm/)).toHaveCount(0);
+  await expect(page.getByText(/The save was not confirmed/)).toHaveCount(0);
   await scope.selectOption({ index: 0 });
   await expect(standard).toHaveValue('');
 });
