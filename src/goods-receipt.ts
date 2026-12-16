@@ -214,8 +214,7 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
                         ><bdi>{{ line.sku }}</bdi>
                         @if (line.version) {
                           · <bdi>{{ line.version }}</bdi>
-                        }
-                        @if (line.revision) {
+                        } @else if (line.revision) {
                           · <bdi>{{ line.revision }}</bdi>
                         }
                       </span>

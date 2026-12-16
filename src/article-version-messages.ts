@@ -1,7 +1,7 @@
 export const articleVersionEn = {
   articleVersionsTab: 'Versions',
   articleVersionsHelp:
-    'An article has versions like software: v1.0, v1.1, v2.0. Purchase orders order the current version and print it next to the article number.',
+    'Each design change gets a new version. Purchase orders order the current version and print it next to the article number.',
   articleVersionsUnavailable:
     'Master Data could not read the versions. Try again.',
   articleVersionsDenied: 'Your role may not see the versions of this article.',
@@ -64,7 +64,7 @@ export const articleVersionEn = {
 export const articleVersionDe: Record<keyof typeof articleVersionEn, string> = {
   articleVersionsTab: 'Versionen',
   articleVersionsHelp:
-    'Ein Artikel hat Versionen wie Software: v1.0, v1.1, v2.0. Bestellungen bestellen die aktuelle Version und drucken sie neben der Artikelnummer.',
+    'Jede Konstruktionsänderung bekommt eine neue Version. Bestellungen bestellen die aktuelle Version und drucken sie neben der Artikelnummer.',
   articleVersionsUnavailable:
     'Die Stammdaten konnten die Versionen nicht lesen. Versuchen Sie es erneut.',
   articleVersionsDenied:

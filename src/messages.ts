@@ -941,6 +941,7 @@ const en = {
   insightOrdered: 'On order',
   insightLastPrice: 'Last purchase price',
   insightWarehouses: 'Warehouses with stock',
+  insightOrder: 'issued purchase order',
   insightOrders: 'issued purchase orders',
   termBom: 'BOM (bill of materials)',
   termBomMeaning:
@@ -2429,6 +2430,7 @@ const de: typeof en = {
   insightOrdered: 'Bestellt',
   insightLastPrice: 'Letzter Einkaufspreis',
   insightWarehouses: 'Lager mit Bestand',
+  insightOrder: 'erteilte Bestellung',
   insightOrders: 'erteilte Bestellungen',
   termBom: 'Stückliste (BOM)',
   termBomMeaning:
