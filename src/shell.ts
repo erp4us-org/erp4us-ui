@@ -1,7 +1,8 @@
-import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
+import { NgComponentOutlet } from '@angular/common';
 import { FocusMonitor } from '@angular/cdk/a11y';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import {
+  afterNextRender,
   Component,
   computed,
   DestroyRef,
@@ -29,8 +30,6 @@ import {
   LucideListTree,
   LucideLogIn,
   LucideLogOut,
-  LucidePanelLeftClose,
-  LucidePanelLeftOpen,
   LucideSearch,
   LucideShoppingCart,
   LucideTag,
@@ -70,6 +69,8 @@ import { SystemBanner } from './system-banner';
 import { recordReturnTarget } from './record-links';
 import { extendedSearchRoute } from './workspace-search-state';
 import { simulatedWorkspace } from './loopback-profile';
+import { BreadcrumbBar } from './breadcrumb-bar';
+import { ShellSidebar } from './shell-sidebar';
 
 const narrowScreen = '(max-width: 760px)';
 
@@ -84,7 +85,6 @@ const narrowScreen = '(max-width: 760px)';
     RouterLink,
     RouterOutlet,
     NgComponentOutlet,
-    NgTemplateOutlet,
     LucideBuilding2,
     LucideCalendarCheck,
     LucideFileCheck,
@@ -95,12 +95,12 @@ const narrowScreen = '(max-width: 760px)';
     LucideListTree,
     LucideLogIn,
     LucideLogOut,
-    LucidePanelLeftClose,
-    LucidePanelLeftOpen,
     LucideSearch,
     LucideShoppingCart,
     LucideTag,
     LucideX,
+    BreadcrumbBar,
+    ShellSidebar,
     WorkspaceGoalInput,
     WorkspaceStatus,
   ],
@@ -186,21 +186,16 @@ export class Shell {
   readonly routeData = signal<Record<string, unknown>>({});
   private readonly routePath = signal('/');
   private readonly breakpoints = inject(BreakpointObserver);
-  private readonly mobileNav = signal(false);
-  private readonly narrow = toSignal(
+  readonly narrow = toSignal(
     this.breakpoints.observe(narrowScreen).pipe(map((state) => state.matches)),
     { initialValue: this.breakpoints.isMatched(narrowScreen) },
   );
-  readonly secondaryOpen = computed(() =>
-    this.narrow() ? this.mobileNav() : this.prefs.secondary() === 'open',
-  );
   readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
+  private readonly scroller =
+    viewChild.required<ElementRef<HTMLElement>>('scroller');
   readonly panelButton =
     viewChild<ElementRef<HTMLButtonElement>>('panelButton');
   readonly panelTitle = viewChild<ElementRef<HTMLElement>>('panelTitle');
-  readonly secondaryNav = viewChild<ElementRef<HTMLElement>>('secondaryNav');
-  readonly secondaryToggle =
-    viewChild<ElementRef<HTMLButtonElement>>('secondaryToggle');
   readonly current = computed(() =>
     this.visible().find((module) => module.id === this.routeData()['module']),
   );
@@ -223,6 +218,36 @@ export class Shell {
     for (const group of this.current()?.groups ?? []) visit(group.entries);
     return best?.id;
   });
+  // Module, then the nav entries down to the active one: the route part of
+  // the breadcrumb bar.
+  readonly entryTrail = computed(() => {
+    const module = this.current();
+    if (!module) return [];
+    const target = this.activeEntry();
+    const find = (
+      entries: readonly NavEntry[],
+      path: readonly NavEntry[],
+    ): readonly NavEntry[] | undefined => {
+      for (const entry of entries) {
+        const next = [...path, entry];
+        if (entry.id === target) return next;
+        const found = entry.children && find(entry.children, next);
+        if (found) return found;
+      }
+      return undefined;
+    };
+    const chain = target
+      ? module.groups
+          .map((group) => find(group.entries, []))
+          .find((found) => found)
+      : undefined;
+    return [
+      { label: module.label, route: module.route },
+      ...(chain ?? [])
+        .filter((entry) => entry.route !== module.route)
+        .map(({ label, route }) => ({ label, route })),
+    ];
+  });
   readonly contextPanel = computed(() =>
     this.registration.panels.find(
       (panel) =>
@@ -233,36 +258,7 @@ export class Shell {
   readonly panelOpen = computed(
     () => Boolean(this.contextPanel()) && this.prefs.panel() === 'open',
   );
-  readonly groups = signal<ReadonlySet<string>>(new Set());
   readonly menuOpen = signal(false);
-  private readonly url = signal('');
-  // Flattened module entries for the compact select on narrow screens.
-  readonly moduleEntries = computed(() => {
-    const rows: { label: Message; route: string; depth: number }[] = [];
-    const walk = (
-      entries: readonly {
-        label: Message;
-        route: string;
-        children?: readonly unknown[];
-      }[],
-      depth: number,
-    ) => {
-      for (const entry of entries) {
-        rows.push({ label: entry.label, route: entry.route, depth });
-        if (entry.children?.length)
-          walk(entry.children as typeof entries, depth + 1);
-      }
-    };
-    for (const group of this.current()?.groups ?? []) walk(group.entries, 0);
-    return rows;
-  });
-  readonly activeRoute = computed(() => {
-    const path = this.url().split(/[?#]/u)[0];
-    return this.moduleEntries()
-      .map(({ route }) => route)
-      .filter((route) => path === route || path.startsWith(route + '/'))
-      .sort((a, b) => b.length - a.length)[0];
-  });
   private readonly router = inject(Router);
   readonly accessQuery = computed(() => ({
     returnTo: recordReturnTarget(
@@ -274,12 +270,21 @@ export class Shell {
   constructor() {
     const currentModule = inject(CurrentModule);
     effect(() => {
-      const module = this.current();
-      currentModule.crumb.set(
-        module && module.route !== this.routePath()
-          ? { label: module.label, route: module.route }
-          : undefined,
+      currentModule.trail.set(this.entryTrail());
+    });
+    // The sticky sidebar may scroll on its own when it is taller than the
+    // scroll area below the header and the breadcrumb bar.
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const scroller = this.scroller().nativeElement;
+      const observer = new ResizeObserver(() =>
+        scroller.style.setProperty(
+          '--shell-scroll-height',
+          `${scroller.clientHeight}px`,
+        ),
       );
+      observer.observe(scroller);
+      destroyRef.onDestroy(() => observer.disconnect());
     });
     // Let the callback remove the authorization code before loading config.
     if (location.pathname !== authCallbackPath)
@@ -287,7 +292,7 @@ export class Shell {
         location.pathname + location.search + location.hash,
       );
     this.router.events
-      .pipe(takeUntilDestroyed(inject(DestroyRef)))
+      .pipe(takeUntilDestroyed(destroyRef))
       .subscribe((event) => {
         if (!(event instanceof NavigationEnd)) return;
         let route = this.router.routerState.snapshot.root;
@@ -300,9 +305,7 @@ export class Shell {
         this.routePath.set(
           this.router.url.split(/[?#]/u)[0].replace(/\/$/u, '') || '/',
         );
-        this.mobileNav.set(false);
         this.menuOpen.set(false);
-        this.url.set(this.router.url);
         const previous =
           this.router.lastSuccessfulNavigation()?.previousNavigation;
         const searchControlsChanged =
@@ -317,23 +320,6 @@ export class Shell {
       });
   }
 
-  toggleNavigation() {
-    this.setNavigation(!this.secondaryOpen());
-    if (this.secondaryOpen())
-      requestAnimationFrame(() =>
-        this.secondaryNav()?.nativeElement.querySelector('button')?.focus(),
-      );
-  }
-
-  private setNavigation(open: boolean) {
-    if (this.narrow()) this.mobileNav.set(open);
-    else this.prefs.secondary.set(open ? 'open' : 'closed');
-  }
-
-  openEntry(route: string) {
-    if (route) void this.router.navigateByUrl(route);
-  }
-
   toggleRail() {
     this.prefs.rail.update((value) => (value === 'open' ? 'closed' : 'open'));
   }
@@ -341,15 +327,6 @@ export class Shell {
   skipToContent(event: Event) {
     event.preventDefault();
     this.main().nativeElement.focus();
-  }
-
-  toggleGroup(id: string) {
-    this.groups.update((previous) => {
-      const next = new Set(previous);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
   }
 
   closePanel() {
@@ -363,11 +340,5 @@ export class Shell {
       this.prefs.panel.set('open');
       requestAnimationFrame(() => this.panelTitle()?.nativeElement.focus());
     }
-  }
-
-  closeNavigation(event: Event) {
-    event.preventDefault();
-    this.setNavigation(false);
-    this.secondaryToggle()?.nativeElement.focus();
   }
 }

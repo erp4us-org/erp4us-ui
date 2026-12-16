@@ -813,7 +813,7 @@ test('explicit local issuance reconciles an uncertain result and retries the sam
     }),
   ).toBeVisible();
   await page
-    .getByRole('main')
+    .getByRole('navigation', { name: 'Breadcrumbs' })
     .getByRole('link', { name: 'Saved customer order', exact: true })
     .click();
   await page.goBack();

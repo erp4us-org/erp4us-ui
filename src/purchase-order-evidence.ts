@@ -146,6 +146,7 @@ export class PurchaseOrderEvidence {
     const tasks: WorkTask[] = [
       {
         id: 'need',
+        phase: t('stagePurchaseOrder'),
         label: t('stageNeed'),
         icon: LucideListChecks,
         route: scope
@@ -156,17 +157,20 @@ export class PurchaseOrderEvidence {
       },
       {
         id: 'order',
+        phase: t('stagePurchaseOrder'),
         label: t('stagePurchaseOrder'),
         icon: LucideShoppingCart,
         fragment: 'purchase-order-facts',
         state: 'done',
         done: {
           at: saved.issuedAt,
+          outcome: t('taskIssued'),
           by: stepBy(t, this.api.actorId(), saved.issuedBy, saved.issuedByName),
         },
       },
       {
         id: 'confirmation',
+        phase: t('stageConfirmation'),
         label: t('stageConfirmation'),
         icon: LucideClipboardCheck,
         actions: this.awaitingConfirmation()
@@ -191,6 +195,7 @@ export class PurchaseOrderEvidence {
       },
       {
         id: 'receipt',
+        phase: t('stageGoodsReceipt'),
         label: t('stageGoodsReceipt'),
         icon: LucidePackageOpen,
         route: receipt?.route,

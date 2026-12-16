@@ -226,151 +226,23 @@
     </div>
   </div>
 </header>
+<erp-breadcrumb-bar />
 <erp-system-banner />
 
-<div class="shell-scroll">
-  <div class="shell-body" [class.rail-collapsed]="prefs.rail() === 'closed'">
-    <nav
-      class="rail"
-      [class.menu-open]="menuOpen()"
-      [attr.aria-label]="t()('modules')"
-      (keydown.escape)="menuOpen.set(false)"
-    >
-      <div class="narrow-bar">
-        <button
-          type="button"
-          class="menu-button"
-          aria-controls="module-links"
-          [attr.aria-expanded]="menuOpen()"
-          (click)="menuOpen.set(!menuOpen())"
-        >
-          {{ t()('shellMenu') }}
-        </button>
-        @if (current(); as module) {
-          @if (moduleEntries().length > 1) {
-            <label class="sr-only" for="module-select">{{
-              t()('navigation')
-            }}</label>
-            <select
-              id="module-select"
-              #moduleSelect
-              (change)="openEntry(moduleSelect.value)"
-            >
-              @if (!activeRoute()) {
-                <option value="">{{ t()(module.label) }}</option>
-              }
-              @for (entry of moduleEntries(); track $index) {
-                <option
-                  [value]="entry.route"
-                  [selected]="entry.route === activeRoute()"
-                >
-                  {{ entry.depth ? '– ' : '' }}{{ t()(entry.label) }}
-                </option>
-              }
-            </select>
-          } @else {
-            <span class="narrow-module">{{ t()(module.label) }}</span>
-          }
-        }
-      </div>
-      @let railAction =
-        t()(
-          prefs.rail() === 'closed' ? 'shellExpandRail' : 'shellCollapseRail'
-        );
-      <button
-        type="button"
-        class="rail-toggle"
-        [attr.aria-label]="railAction"
-        [attr.title]="railAction"
-        (click)="toggleRail()"
-      >
-        @if (prefs.rail() === 'closed') {
-          <svg lucidePanelLeftOpen aria-hidden="true"></svg>
-        } @else {
-          <svg lucidePanelLeftClose aria-hidden="true"></svg>
-        }
-      </button>
-      <div id="module-links" class="module-links">
-        @for (module of visible(); track module.id) {
-          <a
-            class="module-link"
-            [routerLink]="module.route"
-            [class.selected]="current()?.id === module.id"
-            [attr.aria-current]="current()?.id === module.id ? 'true' : null"
-            [attr.title]="prefs.rail() === 'closed' ? t()(module.label) : null"
-          >
-            <span aria-hidden="true"
-              ><ng-container *ngComponentOutlet="module.icon"
-            /></span>
-            <span class="module-label">{{ t()(module.label) }}</span>
-          </a>
-        }
-      </div>
-    </nav>
-    @if (current(); as module) {
-      @if (module.groups.length) {
-        <nav
-          #secondaryNav
-          class="secondary-nav"
-          id="secondary"
-          [hidden]="!secondaryOpen()"
-          [attr.aria-label]="t()(module.label)"
-          (keydown.escape)="closeNavigation($event)"
-        >
-          <p class="nav-title">{{ t()(module.label) }}</p>
-          @let single = module.groups.length === 1;
-          @for (group of module.groups; track group.id) {
-            <!-- One group needs no heading of its own and cannot collapse. -->
-            @if (!single) {
-              <button
-                type="button"
-                class="group-button"
-                [attr.aria-controls]="'group-' + group.id"
-                [attr.aria-expanded]="!groups().has(group.id)"
-                (click)="toggleGroup(group.id)"
-              >
-                {{ t()(group.label) }}
-                <span aria-hidden="true">{{
-                  groups().has(group.id) ? '+' : '−'
-                }}</span>
-              </button>
-            }
-            <div
-              [id]="'group-' + group.id"
-              [hidden]="!single && groups().has(group.id)"
-            >
-              <ng-template #tree let-entries>
-                <ul class="nav-tree">
-                  @for (entry of entries; track entry.id) {
-                    <li>
-                      <a
-                        [routerLink]="entry.route"
-                        [class.selected]="entry.id === activeEntry()"
-                        [attr.aria-current]="
-                          entry.id === activeEntry() ? 'page' : null
-                        "
-                        >{{ t()(entry.label) }}</a
-                      >
-                      @if (entry.children?.length) {
-                        <ng-container
-                          *ngTemplateOutlet="
-                            tree;
-                            context: { $implicit: entry.children }
-                          "
-                        />
-                      }
-                    </li>
-                  }
-                </ul>
-              </ng-template>
-              <ng-container
-                *ngTemplateOutlet="tree; context: { $implicit: group.entries }"
-              />
-            </div>
-          }
-        </nav>
-      }
-    }
+<div #scroller class="shell-scroll">
+  <div
+    class="shell-body"
+    [class.rail-collapsed]="prefs.rail() === 'closed' && !narrow()"
+  >
+    <erp-shell-sidebar
+      [modules]="visible()"
+      [current]="current()"
+      [activeEntry]="activeEntry()"
+      [collapsed]="prefs.rail() === 'closed' && !narrow()"
+      [menuOpen]="menuOpen()"
+      (railToggle)="toggleRail()"
+      (menuToggle)="menuOpen.set($event)"
+    />
     <div class="content" [class.with-panel]="panelOpen()">
       <main #main id="content" tabindex="-1">
         @if (simulatedWorkspace) {
@@ -383,34 +255,19 @@
             {{ t()('shellSimulation') }}
           </a>
         }
-        @if (current()?.groups?.length || contextPanel()) {
+        @if (contextPanel()) {
           <div class="page-controls">
-            @if (current()?.groups?.length) {
-              <button
-                #secondaryToggle
-                type="button"
-                aria-controls="secondary"
-                [attr.aria-expanded]="secondaryOpen()"
-                [attr.aria-label]="t()('navigation')"
-                [title]="t()('navigation')"
-                (click)="toggleNavigation()"
-              >
-                <svg lucideListTree aria-hidden="true"></svg>
-              </button>
-            }
-            @if (contextPanel()) {
-              <button
-                #panelButton
-                type="button"
-                aria-controls="context-panel"
-                [attr.aria-expanded]="panelOpen()"
-                [attr.aria-label]="t()('help')"
-                [title]="t()('help')"
-                (click)="togglePanel()"
-              >
-                <svg lucideCircleHelp aria-hidden="true"></svg>
-              </button>
-            }
+            <button
+              #panelButton
+              type="button"
+              aria-controls="context-panel"
+              [attr.aria-expanded]="panelOpen()"
+              [attr.aria-label]="t()('help')"
+              [title]="t()('help')"
+              (click)="togglePanel()"
+            >
+              <svg lucideCircleHelp aria-hidden="true"></svg>
+            </button>
           </div>
         }
         <router-outlet />

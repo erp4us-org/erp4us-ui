@@ -96,6 +96,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
           [parent]="bar.parent"
           [stages]="bar.stages"
           [current]="bar.current"
+          [sticky]="false"
         />
       }
       @if (item.summary !== answer()) {

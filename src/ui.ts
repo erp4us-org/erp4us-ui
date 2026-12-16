@@ -7,21 +7,13 @@ import {
   output,
   type OnInit,
 } from '@angular/core';
-import { RouterLink, type Params } from '@angular/router';
+import type { Params } from '@angular/router';
 import { HlmBadge } from '@spartan-ng/helm/badge';
+import { PageCrumbs, type Crumb } from './breadcrumb-bar';
 import { DocumentTitle } from './document-title';
-import { CurrentModule } from './navigation';
 import { Preferences } from './preferences';
-import type { Message } from './messages';
 
-/** One breadcrumb: a translated label, or a record's own text. */
-export interface Crumb {
-  readonly label?: Message;
-  readonly text?: string;
-  readonly route: string | readonly string[];
-  readonly queryParams?: Params;
-  readonly fragment?: string;
-}
+export type { Crumb } from './breadcrumb-bar';
 
 // The service owns filtering, ordering and page boundaries. Do not fetch a full collection to paginate it.
 export interface ListQuery<Column extends string, Filters> {
@@ -40,28 +32,9 @@ export interface ListPage<Row> {
 
 @Component({
   selector: 'erp-page-heading',
-  imports: [RouterLink],
   template: `
     <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div class="min-w-0">
-        @if (trail().length) {
-          <nav class="mb-1 text-sm" [attr.aria-label]="t()('breadcrumbs')">
-            <ol class="m-0 flex list-none flex-wrap gap-1 p-0">
-              @for (item of trail(); track $index) {
-                <li class="text-muted-foreground">
-                  <a
-                    class="text-muted-foreground hover:text-foreground"
-                    [routerLink]="item.route"
-                    [queryParams]="item.queryParams"
-                    [fragment]="item.fragment"
-                    >{{
-                      item.text ?? (item.label ? t()(item.label) : '')
-                    }}</a><span aria-hidden="true"> /</span>
-                </li>
-              }
-            </ol>
-          </nav>
-        }
         <h1 class="m-0 text-xl font-semibold tracking-tight text-foreground">
           {{ title() }}
         </h1>
@@ -76,30 +49,28 @@ export interface ListPage<Row> {
   `,
 })
 /**
- * The one page header: breadcrumb (module first, then the given parents),
- * title, description and the page's actions in one row. The module crumb is
- * added here, so pages pass only the parents below their module.
+ * The one page header: title, description and the page's actions in one row.
+ * Its parents (`crumbs`, below the module) go to the breadcrumb bar fixed
+ * below the shell header, which adds the module and its nav entries.
  */
 export class PageHeading implements OnInit {
   readonly title = input.required<string>();
   readonly description = input<string>();
   readonly crumbs = input<readonly Crumb[]>([]);
   readonly t = inject(Preferences).t;
-  private readonly module = inject(CurrentModule).crumb;
-  protected readonly trail = computed<readonly Crumb[]>(() => {
-    const module = this.module();
-    const parents = this.crumbs().filter(
-      (crumb) => !module || crumb.label !== module.label,
-    );
-    return module ? [module, ...parents] : parents;
-  });
 
   private readonly documentTitle = inject(DocumentTitle);
+  private readonly pageCrumbs = inject(PageCrumbs);
   private readonly destroyRef = inject(DestroyRef);
 
-  // The browser tab follows this header: its title, and on record pages the
-  // list page named by the last breadcrumb. Registered once inputs are set.
+  // The browser tab and the breadcrumb bar follow this header: its title,
+  // and on record pages the list page named by the last breadcrumb.
+  // Registered once inputs are set.
   ngOnInit(): void {
+    this.pageCrumbs.register(
+      { title: this.title, crumbs: this.crumbs },
+      this.destroyRef,
+    );
     this.documentTitle.page(
       {
         title: this.title,

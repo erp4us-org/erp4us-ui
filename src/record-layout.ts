@@ -1,8 +1,10 @@
 import { Component } from '@angular/core';
 
 /**
- * Record page body: a slim task column beside the work on wide screens,
- * stacked above it on narrow ones (erp4us#512, process workspace reference).
+ * Record page body: a slim task column beside the work when the content area
+ * is wide, stacked under the record header when it is narrow (a container
+ * query, so an open help panel or sidebar counts). The steps scroll with the
+ * work; only the breadcrumb and process bars stay in place.
  * Usage: `<erp-record-layout><erp-task-navigator aside … /> …work…</erp-record-layout>`.
  */
 @Component({
@@ -37,10 +39,6 @@ import { Component } from '@angular/core';
       .frame {
         grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr);
         align-items: start;
-      }
-      .aside {
-        position: sticky;
-        inset-block-start: var(--space-4);
       }
     }
   `,

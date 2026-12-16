@@ -1,7 +1,10 @@
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import {
+  afterNextRender,
   Component,
   computed,
+  DestroyRef,
+  ElementRef,
   inject,
   input,
   signal,
@@ -69,6 +72,10 @@ const stateText: Record<StageState, Message> = {
     NgTemplateOutlet,
     RouterLink,
   ],
+  host: {
+    '[class.sticky]': 'sticky()',
+    '[class.open]': 'expanded()',
+  },
   template: `
     <nav [attr.aria-label]="label()">
       @if (parent(); as up) {
@@ -154,22 +161,35 @@ const stateText: Record<StageState, Message> = {
     :host {
       display: block;
       margin-block-end: var(--section-gap);
-      container-type: inline-size;
+      container-type: inline-size scroll-state;
+    }
+    /* On a record page the bar stays below the breadcrumb bar while the
+       body scrolls; the shell keeps anchors and focus clear of it. */
+    :host(.sticky) {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 5;
+      padding-block: var(--space-2);
+      margin-block-start: calc(-1 * var(--space-2));
+      background: var(--bg);
     }
     nav {
-      display: grid;
-      gap: var(--space-2);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-1) var(--space-3);
+    }
+    @container scroll-state(stuck: top) {
+      ol {
+        box-shadow: var(--elevation);
+      }
     }
     .parent {
       display: inline-flex;
       align-items: center;
       gap: var(--space-1);
-      justify-self: start;
       font-size: 0.85rem;
-    }
-    .parent svg {
-      inline-size: 1rem;
-      block-size: 1rem;
+      white-space: nowrap;
     }
     .steps-toggle {
       display: none;
@@ -188,129 +208,166 @@ const stateText: Record<StageState, Message> = {
     .steps-toggle[aria-expanded='true'] svg {
       transform: rotate(180deg);
     }
+    /* One slim row: small icons with their names, about 40 px high. */
     ol {
+      flex: 1 1 auto;
       display: flex;
-      align-items: flex-start;
-      list-style: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-1);
+      min-block-size: 40px;
       margin: 0;
-      padding: 0;
+      padding: 0.2rem var(--space-2);
+      list-style: none;
+      border: var(--border-width) solid var(--edge);
+      border-radius: var(--radius);
+      background: var(--surface);
     }
     li {
       position: relative;
-      flex: 1 1 0;
+      flex: 0 1 auto;
       min-inline-size: 0;
       display: flex;
-      justify-content: center;
+      align-items: center;
+      gap: var(--space-1);
     }
-    /* Thin connector from the previous node's centre to this one. */
+    /* Thin connector between two steps. */
     li + li::before {
       content: '';
-      position: absolute;
-      inset-block-start: 1rem;
-      inset-inline: -50% 50%;
+      flex: none;
+      inline-size: 1.25rem;
       border-block-start: var(--border-width) solid var(--edge-strong);
-      z-index: 0;
     }
     .node {
       position: relative;
-      z-index: 1;
-      display: grid;
-      justify-items: center;
-      gap: var(--space-1);
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.15rem 0.6rem 0.15rem 0.15rem;
       color: inherit;
       text-decoration: none;
-      border-radius: var(--radius-sm);
-      padding-inline: var(--space-1);
+      border-radius: 999px;
     }
     a.node:hover .dot {
       border-color: var(--accent);
     }
+    a.node:hover .caption {
+      text-decoration: underline;
+    }
+    li.here .node {
+      background: var(--accent-soft);
+    }
     .dot {
       position: relative;
+      flex: none;
       display: grid;
       place-items: center;
-      inline-size: 2rem;
-      block-size: 2rem;
+      inline-size: 1.6rem;
+      block-size: 1.6rem;
       border: var(--border-width) solid var(--edge-strong);
       border-radius: 50%;
       background: var(--surface);
       color: var(--muted);
     }
     .dot > :first-child {
-      inline-size: 1rem;
-      block-size: 1rem;
-    }
-    .badge {
-      position: absolute;
-      inset-block-end: -0.2rem;
-      inset-inline-end: -0.3rem;
       inline-size: 0.85rem;
       block-size: 0.85rem;
+    }
+    /* The owner's state as a filled mark on the icon: check, lock, dash. */
+    .badge {
+      position: absolute;
+      inset-block-end: -0.35rem;
+      inset-inline-end: -0.4rem;
+      inline-size: 0.75rem;
+      block-size: 0.75rem;
+      padding: 0.1rem;
       border-radius: 50%;
-      background: var(--surface);
-      border: var(--border-width) solid currentColor;
-      padding: 1px;
+      border: 2px solid var(--surface);
+      box-sizing: content-box;
+      stroke-width: 3.5;
     }
     li[data-state='done'] .dot {
       border-color: var(--accent);
       color: var(--accent);
     }
+    li[data-state='done'] .badge {
+      background: var(--accent);
+      color: var(--on-accent);
+    }
     li[data-state='blocked'] .dot {
       border-color: var(--warning);
+      color: var(--warning);
+    }
+    li[data-state='blocked'] .badge {
+      background: var(--warning);
+      color: var(--surface);
     }
     li[data-state='unavailable'] .dot {
       border-style: dashed;
       opacity: 0.7;
+    }
+    li[data-state='unavailable'] .badge {
+      background: var(--muted);
+      color: var(--surface);
     }
     li.here .dot {
       border-color: var(--accent);
       background: var(--accent);
       color: var(--on-accent);
     }
+    li.here .badge {
+      border-color: var(--accent-soft);
+    }
     .caption {
       font-size: 0.8rem;
-      text-align: center;
-      overflow-wrap: anywhere;
-      max-inline-size: 10rem;
+      white-space: nowrap;
+    }
+    .caption > span {
+      display: inline;
+      margin-inline-start: var(--space-1);
     }
     li.here .caption {
       font-weight: 600;
       color: var(--accent);
     }
-    /* Narrow: the bar collapses to "Step 2 of 4" and opens as a list. */
+    /* Narrow: the bar collapses to "Business flow: Order" and opens as a
+       list with one step per row. */
     @container (max-width: 34rem) {
+      nav {
+        display: grid;
+        gap: var(--space-2);
+      }
+      .parent {
+        justify-self: start;
+      }
       .steps-toggle {
         display: inline-flex;
       }
       ol.collapsed {
         display: none;
       }
-      /* Opened on a phone: one step per row with its name. */
       ol {
         flex-direction: column;
+        align-items: stretch;
         gap: var(--space-3);
         padding: var(--space-3);
-        border: var(--border-width) solid var(--edge);
-        border-radius: var(--radius);
-        background: var(--surface);
-      }
-      li {
-        justify-content: flex-start;
       }
       li + li::before {
+        position: absolute;
         inset-block: calc(-1 * var(--space-3)) 100%;
-        inset-inline: calc(var(--space-1) + 1rem) auto;
+        inset-inline-start: calc(0.15rem + 0.8rem);
+        inline-size: 0;
         border-block-start: 0;
         border-inline-start: var(--border-width) solid var(--edge-strong);
       }
-      .node {
-        display: flex;
-        align-items: center;
-        gap: var(--space-2);
-      }
       .caption {
-        text-align: start;
-        max-inline-size: none;
+        white-space: normal;
+      }
+    }
+    /* An opened list on a phone scrolls away with the page. */
+    @media (max-width: 760px) {
+      :host(.sticky.open) {
+        position: static;
       }
     }
   `,
@@ -320,6 +377,9 @@ export class ProcessStrip {
   readonly stages = input.required<readonly ProcessStage[]>();
   readonly current = input.required<string>();
   readonly parent = input<ProcessParent>();
+  // Stays in place below the breadcrumb bar; off where the bar is part of
+  // a card or a list rather than the record page's header.
+  readonly sticky = input(true);
   protected readonly t = inject(Preferences).t;
   protected readonly listId = `process-steps-${++strips}`;
   protected readonly expanded = signal(false);
@@ -331,6 +391,32 @@ export class ProcessStrip {
       ? this.label()
       : this.t()('processFlowAt').replace('{label}', stages[at].label);
   });
+  constructor() {
+    // The shell keeps anchors and focused elements clear of a sticky bar
+    // with scroll padding of the bar's height.
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const root = document.documentElement.style;
+    const property = '--sticky-process-height';
+    let observer: ResizeObserver | undefined;
+    afterNextRender(() => {
+      if (!this.sticky()) return;
+      observer = new ResizeObserver(() =>
+        root.setProperty(
+          property,
+          getComputedStyle(host).position === 'sticky'
+            ? `${host.offsetHeight}px`
+            : '0px',
+        ),
+      );
+      observer.observe(host);
+    });
+    inject(DestroyRef).onDestroy(() => {
+      if (!observer) return;
+      observer.disconnect();
+      root.removeProperty(property);
+    });
+  }
+
   private readonly texts = computed(() => {
     const t = this.t();
     return {

@@ -40,7 +40,6 @@ export class Preferences {
     ['comfortable', 'compact'],
     'comfortable',
   );
-  readonly secondary = preference('secondary', ['open', 'closed'], 'open');
   readonly rail = preference('rail', ['open', 'closed'], 'open');
   readonly panel = preference('panel', ['open', 'closed'], 'closed');
   readonly t = computed(

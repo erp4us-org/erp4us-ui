@@ -28,25 +28,45 @@ test('keyboard navigation, focus, unsigned context and persistent preferences', 
     .getByRole('link', { name: 'Master data' })
     .press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
-  const nav = page.getByRole('navigation', { name: 'Master data' });
-  // A single group has no heading or collapse control of its own.
-  await expect(nav.getByRole('button')).toHaveCount(0);
-  await expect(nav.getByRole('link', { name: 'Articles' })).toBeVisible();
-  await page.getByRole('button', { name: 'Module navigation' }).click();
-  await expect(nav).toBeHidden();
+  // One sidebar: the active module unfolds its sub-areas below it.
+  const rail = page.getByRole('navigation', { name: 'Modules' });
+  const articles = rail.getByRole('link', { name: 'Articles', exact: true });
+  await expect(articles).toHaveAttribute('aria-current', 'page');
+  await expect(
+    rail.getByRole('link', { name: 'Users', exact: true }),
+  ).toHaveCount(0);
+  const crumbs = page.getByRole('navigation', { name: 'Breadcrumbs' });
+  await expect(crumbs).toHaveText(/Master data\s*›\s*Articles/);
+  await expect(crumbs.getByRole('link', { name: 'Master data' })).toHaveCount(
+    1,
+  );
+  await expect(crumbs.locator('[aria-current="page"]')).toHaveText('Articles');
   const help = page.getByRole('button', { name: 'View help' });
   await help.press('Enter');
   const panelTitle = page.getByRole('heading', { name: 'Article guide' });
   await expect(panelTitle).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();
-  const rail = page.getByRole('navigation', { name: 'Modules' });
-  const masterData = rail.getByRole('link', { name: 'Master data' });
   await rail
     .getByRole('button', { name: 'Collapse module labels' })
     .press('Enter');
+  // The icon rail opens a module's sub-areas in a popover by keyboard,
+  // click or touch; Escape closes it and returns to the module.
+  const masterData = rail.getByRole('button', { name: 'Master data' });
   await expect(masterData).toHaveAttribute('title', 'Master data');
-  await expect(masterData).toBeVisible();
+  await expect(articles).toBeHidden();
+  await masterData.press('Enter');
+  await expect(masterData).toHaveAttribute('aria-expanded', 'true');
+  const flyout = rail.getByRole('group', { name: 'Master data' });
+  await expect(flyout.getByRole('link', { name: 'Master data' })).toBeFocused();
+  await expect(articles).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(articles).toBeHidden();
+  await expect(masterData).toBeFocused();
+  await masterData.click();
+  await articles.click();
+  await expect(articles).toBeHidden();
+  await expect(page).toHaveURL(/\/products$/);
   const preferences = personalSettings(page);
   await preferences.press('Enter');
   await expect(
@@ -70,7 +90,10 @@ test('keyboard navigation, focus, unsigned context and persistent preferences', 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('html')).toHaveAttribute('data-density', 'compact');
   await expect(
-    page.getByRole('navigation', { name: 'Stammdaten' }),
+    page.getByRole('navigation', { name: 'Module' }).getByRole('link', {
+      name: 'Artikel',
+      exact: true,
+    }),
   ).toBeHidden();
   await expect(
     page.getByRole('button', { name: 'Modulbeschriftungen ausklappen' }),
@@ -169,14 +192,8 @@ for (const design of designs) {
       await expect(masterData).toBeVisible();
       await menu.press('Escape');
       await expect(masterData).toBeHidden();
-      // With a single page in the module the bar names the module instead of a select.
+      // The bar beside the Menu button names the module.
       await expect(modules).toContainText('Master data');
-      await expect(
-        page.getByRole('combobox', { name: 'Module navigation' }),
-      ).toHaveCount(0);
-      await expect(
-        page.getByRole('button', { name: 'Module navigation' }),
-      ).toBeHidden();
       expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBe(
         320,
       );

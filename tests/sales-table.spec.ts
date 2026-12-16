@@ -500,7 +500,7 @@ test('fixture: a saved result opens the exact live status through history and si
     name: 'Sales order navigation',
   });
   await expect(
-    main
+    page
       .getByRole('navigation', { name: 'Breadcrumbs' })
       .getByRole('link', { name: 'Orders', exact: true }),
   ).toHaveAttribute('href', ordersPath);

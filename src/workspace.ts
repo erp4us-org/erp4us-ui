@@ -73,6 +73,7 @@ import { recordReturnTarget } from './record-links';
           [label]="t()('homeProcessTitle')"
           [stages]="stages()"
           current=""
+          [sticky]="false"
         />
         @if (examples().length) {
           <h3 id="goal-home-examples">{{ t()('homeExamples') }}</h3>

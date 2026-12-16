@@ -97,6 +97,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
         [label]="t()('purchaseFlow')"
         [stages]="stages()"
         current="need"
+        [sticky]="false"
       />
       @if (availability(); as current) {
         @if (current.blocked) {

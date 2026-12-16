@@ -6,6 +6,7 @@ export const masterDataImportEn = {
   importStepUpload: 'Upload',
   importStepCheck: 'Check',
   importStepApply: 'Import',
+  importPhaseCheck: 'File check',
   importDenied:
     'You cannot import master data in this company and organization.',
   importReading: 'Reading the import…',
@@ -121,6 +122,7 @@ export const masterDataImportDe: typeof masterDataImportEn = {
   importStepUpload: 'Hochladen',
   importStepCheck: 'Prüfen',
   importStepApply: 'Importieren',
+  importPhaseCheck: 'Dateiprüfung',
   importDenied:
     'Sie können in dieser Firma und Organisation keine Stammdaten importieren.',
   importReading: 'Import wird gelesen…',

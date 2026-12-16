@@ -41,6 +41,8 @@ export const stockCorrectionEn = {
   stockStepCount: 'Count',
   stockStepCheck: 'Check',
   stockStepBook: 'Book',
+  stockPhaseCount: 'Count',
+  stockPhaseBook: 'Booking',
   stockCorrectionDenied:
     'You cannot read stock in this company and organization.',
   stockCountHeading: 'What did you count?',
@@ -126,6 +128,8 @@ export const stockCorrectionDe: typeof stockCorrectionEn = {
   stockStepCount: 'Zählen',
   stockStepCheck: 'Prüfen',
   stockStepBook: 'Buchen',
+  stockPhaseCount: 'Zählung',
+  stockPhaseBook: 'Buchung',
   stockCorrectionDenied:
     'Sie können in dieser Firma und Organisation keinen Bestand lesen.',
   stockCountHeading: 'Was haben Sie gezählt?',

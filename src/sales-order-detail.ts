@@ -761,6 +761,7 @@ export class SalesOrderDetail {
     const tasks: WorkTask[] = [
       {
         id: 'order',
+        phase: t('stageOrder'),
         label: t('taskOrder'),
         icon: LucideClipboardList,
         fragment: 'sales-order-facts',
@@ -768,6 +769,7 @@ export class SalesOrderDetail {
       },
       {
         id: 'confirm',
+        phase: t('stageOrder'),
         label: t('taskOrderConfirm'),
         icon: LucideClipboardCheck,
         fragment: 'sales-order-facts',
@@ -781,6 +783,7 @@ export class SalesOrderDetail {
     if (services.length)
       tasks.push({
         id: 'services',
+        phase: t('taskServices'),
         label: t('taskServices'),
         icon: LucideWrench,
         fragment: 'sales-order-services',
@@ -809,6 +812,7 @@ export class SalesOrderDetail {
     return [
       {
         id: 'reservation',
+        phase: t('stageReservation'),
         label: t('taskReservation'),
         icon: LucidePackageCheck,
         route: this.reservationTarget()?.route,
@@ -830,6 +834,7 @@ export class SalesOrderDetail {
       },
       {
         id: 'shipment',
+        phase: t('stageShipment'),
         label: t('taskShipment'),
         icon: LucideTruck,
         fragment: 'sales-order-shipping',
@@ -876,6 +881,7 @@ export class SalesOrderDetail {
     return [
       {
         id: 'remainder',
+        phase: this.t()('stageShipment'),
         label: this.t()('taskRemainder'),
         icon: LucideBan,
         fragment: last ? 'sales-order-reductions' : 'sales-order-facts',
@@ -961,6 +967,7 @@ export class SalesOrderDetail {
     return [
       {
         id: 'delivery-date',
+        phase: this.t()('stageOrder'),
         label: this.t()('taskDeliveryDate'),
         icon: LucideCalendarCheck,
         fragment: 'sales-order-facts',
