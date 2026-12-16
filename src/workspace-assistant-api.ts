@@ -1,6 +1,10 @@
 import { isArticleId } from './article-api';
 import { articleSearchEvidence } from './article-search-api';
 import type { Message } from './messages';
+import {
+  decodeAnswerTable,
+  type AnswerTable,
+} from './workspace-assistant-table';
 import { partnerRead, partnersRoute } from './partner-api';
 import {
   decodeCandidates,
@@ -41,8 +45,51 @@ export type DocumentCitation = {
   snippet: string | null;
   mediaType: string | null;
 };
+// What a running goal is doing (erp4us#735), in a closed list of kinds.
+export type AssistantStep = {
+  id: string;
+  kind: StepKind;
+  count: number | null;
+  state: 'running' | 'done';
+};
+const stepKinds = [
+  'search_articles',
+  'search_partners',
+  'read_documents',
+  'read_orders',
+  'read_stock',
+  'read_purchases',
+  'prepare_proposal',
+] as const;
+type StepKind = (typeof stepKinds)[number] | 'other';
+
+export function decodeAssistantStep(value: unknown): AssistantStep | null {
+  if (
+    !record(value) ||
+    typeof value['id'] !== 'string' ||
+    !/^[A-Za-z0-9_-]{1,40}$/.test(value['id']) ||
+    typeof value['kind'] !== 'string' ||
+    (value['state'] !== 'running' && value['state'] !== 'done') ||
+    (value['count'] !== undefined &&
+      (typeof value['count'] !== 'number' ||
+        !Number.isInteger(value['count']) ||
+        value['count'] < 0))
+  )
+    return null;
+  const kind = value['kind'];
+  return {
+    id: value['id'],
+    kind: (stepKinds as readonly string[]).includes(kind)
+      ? (kind as StepKind)
+      : 'other',
+    count: typeof value['count'] === 'number' ? value['count'] : null,
+    state: value['state'],
+  };
+}
+
 export type AssistantResult =
-  | { kind: 'notice'; message: Message }
+  // Examples are questions the assistant can answer, to try instead.
+  | { kind: 'notice'; message: Message; examples?: string[] }
   | { kind: 'deterministic'; evidence: Evidence[] }
   | {
       kind: 'answer';
@@ -55,6 +102,7 @@ export type AssistantResult =
       missingPermissions: string[];
       proposal: Proposal | null;
       candidates: ProposalCandidate[];
+      table: AnswerTable | null;
     };
 
 const articleGrant = 'master-data.article.read';
@@ -448,10 +496,21 @@ function decodeAnswer(value: unknown, grant: Grant): AssistantResult {
   const candidates = decodeCandidates(value['candidates']);
   const proposal =
     value['proposal'] === undefined ? null : decodeProposal(value['proposal']);
+  const table = decodeAnswerTable(value['result']);
   if (kind === 'clarification' && typeof reason === 'string') {
     const message =
       Object.hasOwn(clarifications, reason) && clarifications[reason];
-    return message ? { kind: 'notice', message } : invalid;
+    const examples = Array.isArray(value['examples'])
+      ? value['examples']
+          .filter(
+            (example): example is string =>
+              typeof example === 'string' && validAssistantQuestion(example),
+          )
+          .slice(0, 6)
+      : [];
+    return message
+      ? { kind: 'notice', message, ...(examples.length ? { examples } : {}) }
+      : invalid;
   }
   if (
     source === 'deterministic' &&
@@ -473,6 +532,7 @@ function decodeAnswer(value: unknown, grant: Grant): AssistantResult {
     !cited ||
     !missingPermissions ||
     !candidates ||
+    table === 'invalid' ||
     (value['proposal'] !== undefined && (!proposal || candidates.length)) ||
     !(grounding === 'withheld'
       ? source === 'model' && answer === null
@@ -499,6 +559,7 @@ function decodeAnswer(value: unknown, grant: Grant): AssistantResult {
     missingPermissions,
     proposal,
     candidates,
+    table,
   };
 }
 
@@ -510,6 +571,9 @@ export async function askWorkspaceAssistant(
   isCurrent: () => boolean,
   // An uploaded, checked import (erp4us#682); the answer proposes applying it.
   importId?: string,
+  // The conversation, so a follow-up can refer to the last result.
+  session?: string,
+  onStep?: (step: AssistantStep) => void,
 ): Promise<AssistantResult> {
   const result = await requestWorkspaceGoal(
     'assistant',
@@ -520,10 +584,20 @@ export async function askWorkspaceAssistant(
           allow_model: false,
           import_id: importId,
         }
-      : { text: question, mode: 'assistant_v1', allow_model: true },
+      : {
+          text: question,
+          mode: 'assistant_v1',
+          allow_model: true,
+          ...(session ? { session_id: session } : {}),
+        },
     headers,
     signal,
     isCurrent,
+    onStep &&
+      ((value) => {
+        const step = decodeAssistantStep(value);
+        if (step) onStep(step);
+      }),
   );
   if ('value' in result) return decodeAnswer(result.value, grant);
   return {

@@ -214,6 +214,7 @@ function requestedArticleTerm(text: string) {
       #center
       class="search-center"
       [class.wide]="!!preview()"
+      [class.conversing]="expanded()"
       [attr.aria-label]="t()('shellWorkspaceGoal')"
       (cancel)="$event.preventDefault(); back()"
       (close)="closed()"
@@ -609,6 +610,14 @@ function requestedArticleTerm(text: string) {
       inline-size: min(68rem, calc(100vw - 2rem));
     }
 
+    /* A conversation needs room: long questions, answers and small tables. */
+    .search-center.conversing {
+      inline-size: min(72rem, calc(100vw - 2rem));
+      block-size: calc(100dvh - 4rem);
+      max-block-size: calc(100dvh - 4rem);
+      margin: 2rem auto auto;
+    }
+
     .search-center::backdrop {
       background: rgb(17 21 27 / 40%);
       backdrop-filter: blur(3px);
@@ -701,6 +710,10 @@ function requestedArticleTerm(text: string) {
 
     .wide .center-body {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .conversing .center-body {
+      flex: 1;
     }
 
     .results {
@@ -878,7 +891,8 @@ function requestedArticleTerm(text: string) {
       }
 
       .search-center,
-      .search-center.wide {
+      .search-center.wide,
+      .search-center.conversing {
         inline-size: 100vw;
         max-inline-size: 100vw;
         block-size: 100dvh;
@@ -889,6 +903,16 @@ function requestedArticleTerm(text: string) {
 
       .wide .center-body {
         grid-template-columns: minmax(0, 1fr);
+      }
+
+      /* The question gets the whole width below the conversation chip. */
+      .conversing .center-head {
+        flex-wrap: wrap;
+      }
+
+      .conversing .center-head form {
+        order: 1;
+        flex-basis: 100%;
       }
 
       .preview {

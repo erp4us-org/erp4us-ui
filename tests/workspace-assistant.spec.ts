@@ -108,6 +108,7 @@ test('fixture: a question in the central search opens scoped owner evidence by k
       text: example,
       mode: 'assistant_v1',
       allow_model: true,
+      session_id: expect.stringMatching(/^[0-9a-f-]{36}$/) as unknown,
     });
     return route.fulfill({ json: answer });
   });
@@ -283,6 +284,82 @@ test('fixture: cancel keeps the question retryable and a company switch starts e
   await expect(prompt).toHaveValue('');
   await expect(panel).toBeHidden();
   await expect(panel.getByRole('link', { name: /FIX-MOTOR/ })).toHaveCount(0);
+});
+
+test('fixture: streamed steps show while it works and a result table follows', async ({
+  page,
+}) => {
+  const bodies: Record<string, unknown>[] = [];
+  let release = () => {};
+  await intercept(page, async (route) => {
+    const request = route.request();
+    expect(request.headers()['accept']).toContain('text/event-stream');
+    bodies.push(request.postDataJSON() as Record<string, unknown>);
+    const event = (name: string, value: unknown) =>
+      `event: ${name}\ndata: ${JSON.stringify(value)}\n\n`;
+    const steps = [
+      event('step', { id: '1', kind: 'search_articles', state: 'running' }),
+      event('step', {
+        id: '1',
+        kind: 'search_articles',
+        count: 1,
+        state: 'done',
+      }),
+      event('step', { id: '2', kind: 'read_stock', state: 'running' }),
+    ];
+    if (bodies.length === 1)
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    await route.fulfill({
+      headers: { 'Content-Type': 'text/event-stream' },
+      body:
+        steps.join('') +
+        event('result', {
+          ...answer,
+          answer: 'FIX-MOTOR has 4 available.',
+          result: {
+            kind: 'article_stock',
+            columns: [
+              { key: 'sku', label: 'Article number', type: 'id' },
+              { key: 'available', label: 'Available', type: 'quantity' },
+              { key: 'price', label: 'Price', type: 'money' },
+            ],
+            rows: [
+              {
+                sku: 'FIX-MOTOR',
+                available: { value: '4', unit: 'EA' },
+                price: { amount: '12.5', currency: 'EUR' },
+              },
+              { sku: 'FIX-OTHER' },
+            ],
+            total: 7,
+            query: { tool: 'article_stock', arguments: {} },
+          },
+        }),
+    });
+  });
+  const { prompt, panel } = await open(page);
+  await ask(prompt, 'How much motor stock do we have?');
+  await expect(panel.getByText('Working on your question')).toBeVisible();
+  release();
+  const table = panel.getByRole('table', { name: 'Result with 2 rows' });
+  await expect(table.getByRole('row')).toHaveText([
+    'Article number Available Price',
+    'FIX-MOTOR 4\u00a0EA EUR\u00a012.50',
+    'FIX-OTHER',
+  ]);
+  await expect(panel.getByText('Showing 2 of 7.')).toBeVisible();
+  await expect(panel.getByText('Working on your question')).toHaveCount(0);
+  const taken = panel.getByText('Steps taken (2)');
+  await taken.click();
+  await expect(panel.getByText('Articles searched: 1 found')).toBeVisible();
+  await expect(panel.getByText('Stock checked')).toBeVisible();
+
+  await ask(prompt, 'And which of them is cheapest?');
+  await expect(panel.getByRole('table')).toHaveCount(2);
+  expect(bodies[0]['session_id']).toMatch(/^[0-9a-f-]{36}$/);
+  expect(bodies[1]['session_id']).toBe(bodies[0]['session_id']);
 });
 
 test('fixture: a process answer shows its sources and the missing permissions', async ({
