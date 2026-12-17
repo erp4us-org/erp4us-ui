@@ -1316,6 +1316,8 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
     )
       return scoped(purchasingAccess, async () => {
         const body = get ? undefined : await json(request);
+        if (body?.amendments && !allowed('procurement.purchase-order.issue'))
+          return reject(403, 'simulation_denied');
         const result = activeScenario.orderPurchasing(
           method,
           path,
@@ -1633,19 +1635,48 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           ? reply({ observation: 'responded' })
           : send(response, 409),
       );
-    const pending = activeScenario.accountProposal;
+    const pending = activeScenario.pendingProposal;
     if (pending && pending.grant === grant) {
       const { proposal } = pending;
       if (
         method === 'DELETE' &&
         path === `/v1/workspace/proposals/${proposal.id}`
       ) {
-        delete activeScenario.accountProposal;
+        delete activeScenario.pendingProposal;
         return send(response, 204);
       }
+      if (
+        method === 'POST' &&
+        path === proposal.confirm &&
+        proposal.command === 'supplier_confirmation'
+      )
+        return scoped(
+          [proposal.permission, 'procurement.purchase-order.issue'],
+          () => {
+            delete activeScenario.pendingProposal;
+            const { path, body } = proposal.request;
+            const result = activeScenario.orderPurchasing(
+              'POST',
+              path,
+              query,
+              body,
+            );
+            if (result.status !== 200)
+              return send(response, result.status, result.json);
+            return reply({
+              proposal: { ...proposal, status: 'confirmed' },
+              replayed: false,
+              result: {
+                service: 'procurement',
+                status: 200,
+                body: result.json,
+              },
+            });
+          },
+        );
       if (method === 'POST' && path === proposal.confirm)
         return scoped([usersManagePermission], () => {
-          delete activeScenario.accountProposal;
+          delete activeScenario.pendingProposal;
           return simulateAccess(
             {
               ...proposal.request,
@@ -1732,6 +1763,109 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
               result,
             });
           });
+        if (
+          activeMode === 'order-purchasing' &&
+          grant.tenant_id === tenant &&
+          /^(?:check supplier confirmation for|prüfe die auftragsbestätigung für) PO-00000802[.?]?$/i.test(
+            text,
+          )
+        ) {
+          const permission = 'procurement.purchase-order.confirmation.write';
+          return scoped(
+            [
+              'documents.mail.read',
+              'procurement.purchase-order.read',
+              permission,
+              'procurement.purchase-order.issue',
+            ],
+            () => {
+              const path =
+                '/v1/procurement/order-purchase-orders/00000000-0000-4000-8000-000000000802';
+              const order = activeScenario.orderPurchasing(
+                'GET',
+                path,
+                query,
+              ).json;
+              const [line] = order.lines;
+              const id = randomUUID();
+              const delivery_date = new Date(
+                Date.parse(order.expected_date) + 3 * 864e5,
+              )
+                .toISOString()
+                .slice(0, 10);
+              const confirmed = {
+                delivery_date,
+                quantity: { value: '12', unit: 'EA' },
+                unit_price: { ...line.unit_price, amount: '95' },
+              };
+              const summary = /^prüfe/i.test(text)
+                ? 'Liefertermine übernehmen. Die abweichende Menge und der Preis werden in der Bestellung geändert.'
+                : 'Record the supplier’s delivery dates. The quantity and price differ and will change on the order.';
+              const proposal = {
+                id,
+                summary,
+                status: 'pending',
+                command: 'supplier_confirmation',
+                permission,
+                confirm: `/v1/workspace/proposals/${id}/confirmation`,
+                expires_at: new Date(Date.now() + 900_000).toISOString(),
+                details: {
+                  supplier: order.supplier,
+                  purchase_order: {
+                    purchase_order_number: order.purchase_order_number,
+                  },
+                  lines: [
+                    {
+                      line_id: line.line_id,
+                      supplier_article_number: line.supplier_article_number,
+                      ordered: {
+                        delivery_date: order.expected_date,
+                        quantity: line.quantity,
+                        unit_price: line.unit_price,
+                      },
+                      confirmed,
+                    },
+                  ],
+                },
+                request: {
+                  service: 'procurement',
+                  method: 'POST',
+                  path: `${path}/supplier-confirmation`,
+                  body: {
+                    command_id: randomUUID(),
+                    expected_revision: order.revision,
+                    delivery_date,
+                    lines: [{ line_id: line.line_id, delivery_date }],
+                    amendments: [
+                      {
+                        line_id: line.line_id,
+                        quantity: confirmed.quantity,
+                        unit_price: confirmed.unit_price,
+                      },
+                    ],
+                  },
+                },
+              };
+              activeScenario.pendingProposal = { grant, proposal };
+              return reply({
+                kind: 'assistant_answer',
+                source: 'deterministic',
+                grounding: 'verified',
+                answer: summary,
+                proposal,
+                sources: [],
+                steps: [
+                  {
+                    tool: 'read_confirmation',
+                    outcome: 'found',
+                    evidence: '/v1/documents/mail',
+                    data_truncated: false,
+                  },
+                ],
+              });
+            },
+          );
+        }
         const add =
           /^add ([a-z]+) ([a-z]+) \(([\w.-]+@example\.test)\) as (?:a )?buyer[.?]?$/i.exec(
             body.text,
@@ -1757,7 +1891,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                 body: { first_name, last_name, email, roles: ['purchasing'] },
               },
             };
-            activeScenario.accountProposal = { grant, proposal };
+            activeScenario.pendingProposal = { grant, proposal };
             return reply({
               kind: 'assistant_answer',
               source: 'deterministic',

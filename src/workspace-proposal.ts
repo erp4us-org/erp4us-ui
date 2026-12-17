@@ -40,6 +40,9 @@ type State =
   | { kind: 'closed'; notice: Message };
 
 const facts: Readonly<Record<ProposalFact, Message>> = {
+  supplierItem: 'assistantSupplierItem',
+  orderedTerms: 'assistantOrderedTerms',
+  confirmedTerms: 'assistantConfirmedTerms',
   sku: 'assistantFactSku',
   name: 'assistantFactName',
   quantity: 'assistantFactQuantity',
@@ -51,6 +54,7 @@ const facts: Readonly<Record<ProposalFact, Message>> = {
   net: 'assistantFactNet',
 };
 const commandTitles: Readonly<Record<Proposal['command'], Message>> = {
+  supplier_confirmation: 'assistantSupplierConfirmation',
   add_user: 'accessAddUser',
   set_user_roles: 'accessSaveRoles',
   sales_quotation: 'assistantProposalQuotation',
@@ -147,9 +151,9 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
         @if (group.lines.length) {
           <ul class="lines">
             @for (line of group.lines; track $index) {
-              <li>
+              <li [class.comparison]="item.command === 'supplier_confirmation'">
                 @for (fact of line; track fact.fact) {
-                  @if (!$first) {
+                  @if (!$first && item.command !== 'supplier_confirmation') {
                     ·
                   }
                   <span
@@ -286,6 +290,14 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
       padding-inline-start: var(--space-5);
     }
 
+    .comparison span {
+      display: block;
+    }
+
+    .comparison span:first-child {
+      font-weight: 600;
+    }
+
     .total {
       font-weight: 600;
     }
@@ -354,6 +366,8 @@ export class WorkspaceProposal {
         return sales('shipment');
       case 'purchase_order_drafts':
         return purchase('purchase-order');
+      case 'supplier_confirmation':
+        return purchase('confirmation');
       case 'goods_receipt':
         return purchase('receipt');
       default:

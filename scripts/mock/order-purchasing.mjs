@@ -9,6 +9,7 @@ const ea = (value) => ({ value: String(value), unit: 'EA' });
 const eur = (amount) => ({ amount, currency: 'EUR' });
 
 export const orderPurchasingPermissions = [
+  'procurement.purchase-order.confirmation.write',
   'procurement.purchase-order.draft.write',
   'procurement.purchase-order.issue',
 ];
@@ -35,6 +36,8 @@ export function orderPurchasingPermission(method, path) {
     'master-data.partner.read',
   ];
   if (path === `${root}/reorder-proposal`) return reorder;
+  if (method === 'POST' && path.endsWith('/supplier-confirmation'))
+    return [...read, 'procurement.purchase-order.confirmation.write'];
   if (path === `${root}/reorder-purchase-orders`)
     return [...reorder, 'procurement.purchase-order.draft.write'];
   if (method === 'POST' && path === `${root}/order-purchase-orders`)
@@ -223,7 +226,7 @@ export function createOrderPurchasingScenario(
     [802, -1],
     [803, 4],
   ]) {
-    const item = line(5);
+    const item = line(number === 802 ? 10 : 5);
     purchaseOrders.push({
       purchase_order_id: id(number),
       purchase_order_number: `PO-${String(number).padStart(8, '0')}`,
@@ -660,6 +663,39 @@ export function createOrderPurchasingScenario(
         status: 409,
         json: { type: 'about:blank', title: 'Conflict', status: 409 },
       };
+    if (
+      method === 'POST' &&
+      path ===
+        `${root}/order-purchase-orders/${entry.purchase_order_id}/supplier-confirmation` &&
+      open(entry)
+    ) {
+      if (body.amendments) {
+        const change = body.amendments[0];
+        if (
+          entry.purchase_order_id !== id(802) ||
+          body.amendments.length !== 1 ||
+          change?.line_id !== entry.lines[0].line_id ||
+          change.quantity?.value !== '12' ||
+          change.unit_price?.amount !== '95'
+        )
+          return { status: 422, json: { title: 'Unknown amendment' } };
+        entry.total = eur('1140.00');
+        Object.assign(entry.lines[0], {
+          quantity: ea(12),
+          unit_price: { ...eur('95'), per: ea(1) },
+          net: entry.total,
+        });
+      }
+      entry.revision++;
+      entry.confirmation = {
+        delivery_date: body.delivery_date,
+        supplier_reference: body.supplier_reference ?? null,
+        lines: body.lines ?? [],
+        confirmed_at: new Date().toISOString(),
+        ...by('confirmed_by'),
+      };
+      return { status: 200, json: view(entry) };
+    }
     if (path.endsWith('/issue') && entry.state === 'draft') {
       sequence += 1;
       Object.assign(entry, {
