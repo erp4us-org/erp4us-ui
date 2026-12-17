@@ -56,6 +56,7 @@ export type ActionOrder = {
   lines: {
     id: string;
     sku: string;
+    offeredVersion: string | null;
     name: string | null;
     pieces: string;
     // Hours of a service line, else whole EA.
@@ -125,11 +126,12 @@ const maxReason = 500;
         <fieldset>
           <legend>{{ t()('salesOrderLines') }}</legend>
           @for (line of order().lines; track line.id; let i = $index) {
+            @let version = line.offeredVersion ? ' ' + line.offeredVersion : '';
             <div class="line">
               <label>
                 {{ line.name ?? line.sku }} ·
                 <span class="font-mono text-muted-foreground">{{
-                  line.sku
+                  line.sku + version
                 }}</span>
                 <input
                   hlmInput
@@ -140,7 +142,8 @@ const maxReason = 500;
                   [attr.aria-label]="
                     t()(line.unit === 'H' ? 'serviceHours' : 'planningPieces') +
                     ' · ' +
-                    (line.name ?? line.sku)
+                    (line.name ?? line.sku) +
+                    version
                   "
                 />
               </label>

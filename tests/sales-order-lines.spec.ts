@@ -249,7 +249,7 @@ test('fixture: an order whose cancellation and status disagree is not shown', as
   expect(unexpected).toEqual([]);
 });
 
-test('fixture: a line without a product revision still reads (Sales 4.1)', async ({
+test('fixture: a legacy line without a product revision still reads (Sales 4.1)', async ({
   page,
   baseURL,
 }) => {
@@ -287,9 +287,62 @@ test('fixture: a line without a product revision still reads (Sales 4.1)', async
   await expect(main).toContainText('NM-1000 / A');
   await expect(main).toContainText('NM-2000');
   await expect(main).not.toContainText('NM-2000 /');
+  await expect(main).not.toContainText('NM-2000 v');
   await expect(main).toContainText('EUR 23.78 / 100 EA');
   await expect(main).not.toContainText(' / 1 EA');
   await expect(main).not.toContainText('Sales could not verify this order');
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: Sales keeps the offered version separate from product revisions and rejects invalid evidence', async ({
+  page,
+  baseURL,
+}) => {
+  const [first, second] = multi.lines;
+  const { product_revision: _omitted, ...goods } = second;
+  const version = {
+    article_id: '68000000-0000-4000-8000-000000000001',
+    version_id: '68000000-0000-4000-8000-000000000002',
+    label: 'v1.7',
+  };
+  let offered = { ...goods, article_version: version };
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['sales.order.read'],
+    (route, url) => {
+      if (
+        route.request().method() !== 'GET' ||
+        url.pathname !== '/v1/sales/order-directory'
+      )
+        return;
+      const order = { ...multi, lines: [offered, first] };
+      return route.fulfill({
+        json: {
+          items: [{ order_number: 'SO-00000101', order }],
+          next_after: null,
+        },
+      });
+    },
+  );
+  const main = page.getByRole('main');
+  await visit(page, '/sales/orders');
+  await expect(main).toContainText('NM-2000 v1.7 · 1,500 EA');
+  await visit(page, detail(multi.id));
+  await expect(main).toContainText('NM-2000 v1.7');
+  await expect(main).toContainText('NM-1000 / A');
+  for (const bad of [
+    { ...goods, article_version: { ...version, label: 'v01.7' } },
+    { ...goods, article_version: { ...version, version_id: '' } },
+    { ...second, article_version: version },
+  ]) {
+    await visit(page, '/');
+    await expect(page.locator('.search-home-input')).toBeVisible();
+    offered = bad;
+    await visit(page, detail(multi.id));
+    await expect(main).toContainText('Sales could not verify this order');
+    await expect(main).not.toContainText('NM-2000');
+  }
   expect(unexpected).toEqual([]);
 });
 

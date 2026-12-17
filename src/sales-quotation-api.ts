@@ -7,6 +7,7 @@ import {
   isDirectoryId,
   isPriceBasis,
   isServiceHours,
+  offeredVersion,
   type LineUnit,
 } from './sales-api';
 
@@ -42,6 +43,7 @@ export type QuotationLine = {
   // Absent (null) for a Master Data article sold without a Manufacturing
   // product revision (Sales 4.1, erp4us#671).
   product_revision: string | null;
+  offeredVersion: string | null;
   name: string;
   // Hours (H) for a Master Data service (erp4us#684), else whole EA.
   unit: LineUnit;
@@ -239,10 +241,12 @@ function decodeLine(line: unknown): QuotationLine | null {
   )
     return null;
   const net = eur(line.net);
-  if (net === null) return null;
+  const version = offeredVersion(line, line.quantity.unit);
+  if (net === null || version === false) return null;
   return {
     id: line.id.toLowerCase(),
     sku: line.sku,
+    offeredVersion: version,
     product_revision:
       typeof line.product_revision === 'string' ? line.product_revision : null,
     name: line.name,
@@ -322,6 +326,7 @@ function decodeOffer(value: unknown): QuotationOffer | null {
         id: null,
         sku: line.sku,
         product_revision: line.product_revision,
+        offeredVersion: null,
         name: line.name,
         unit: 'EA',
         pieces: line.pieces,

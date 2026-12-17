@@ -134,6 +134,40 @@ export function salesMoney(value: unknown): string | null {
 /** A Sales line unit: whole pieces of goods, or hours of a service. */
 export type LineUnit = 'EA' | 'H';
 
+// Only Sales knows the release that was priced. Never substitute the current
+// Master Data release, a Manufacturing revision or the version shipped.
+export function offeredVersion(
+  line: Record<string, unknown>,
+  unit: LineUnit,
+): string | null | false {
+  const version = line['article_version'];
+  if (version === undefined) return null;
+  return unit === 'EA' &&
+    line['product_revision'] === undefined &&
+    isObject(version) &&
+    isDirectoryId(version['article_id']) &&
+    isDirectoryId(version['version_id']) &&
+    typeof version['label'] === 'string' &&
+    /^v[1-9]\d{0,9}\.(?:0|[1-9]\d{0,9})$/.test(version['label'])
+    ? version['label']
+    : false;
+}
+
+export function salesArticle(
+  line: {
+    sku: string;
+    product_revision: string | null;
+    offeredVersion?: string | null;
+  },
+  view: 'detail' | 'directory' | 'review' = 'detail',
+) {
+  if (line.offeredVersion) return `${line.sku} ${line.offeredVersion}`;
+  if (!line.product_revision || view === 'review') return line.sku;
+  return view === 'directory'
+    ? `${line.sku} (${line.product_revision})`
+    : `${line.sku} / ${line.product_revision}`;
+}
+
 /** A whole number of EA a unit price applies to (Sales `per.value`). */
 export const isPriceBasis = (value: unknown): value is string =>
   typeof value === 'string' && /^[1-9]\d{0,17}$/.test(value);
@@ -231,10 +265,13 @@ function decodeLine(line: unknown, many: boolean) {
   // Order lines share the quotation line shape: whole EA up to ten digits.
   const values = salesLineValues(line, many);
   if (!values) return null;
+  const version = offeredVersion(line, values.unit);
+  if (version === false) return null;
   return {
     id: isDirectoryId(line.id) ? line.id : undefined,
     name: typeof line.name === 'string' ? line.name : null,
     sku: line.sku,
+    offeredVersion: version,
     // Absent for a Master Data article sold without a product revision.
     product_revision:
       typeof line.product_revision === 'string' ? line.product_revision : null,

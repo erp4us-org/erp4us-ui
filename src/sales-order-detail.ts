@@ -49,6 +49,7 @@ import { ExecutionPreview } from './execution-preview-api';
 import {
   readSalesOrderDetail,
   salesAllocationSegment,
+  salesArticle,
   salesOrderKindParam,
   salesOrdersRoute,
   readSalesOrderPdf,
@@ -400,12 +401,9 @@ type ReadResult =
                 @if (line.name) {
                   {{ line.name }}
                 }
-                <span class="block font-mono text-xs text-muted-foreground"
-                  >{{ line.sku
-                  }}{{
-                    line.product_revision ? ' / ' + line.product_revision : ''
-                  }}</span
-                >
+                <span class="block font-mono text-xs text-muted-foreground">{{
+                  salesArticle(line)
+                }}</span>
               </dd>
               <dt>{{ t()('planningPieces') }}</dt>
               <dd>{{ format().quantity(line.pieces, line.unit) }}</dd>
@@ -451,12 +449,9 @@ type ReadResult =
                 @if (line.name) {
                   {{ line.name }}
                 }
-                <span class="block font-mono text-xs text-muted-foreground"
-                  >{{ line.sku
-                  }}{{
-                    line.product_revision ? ' / ' + line.product_revision : ''
-                  }}</span
-                >
+                <span class="block font-mono text-xs text-muted-foreground">{{
+                  salesArticle(line)
+                }}</span>
               </ng-template>
               <ng-template [erpCellOf]="saved.lines" erpCell="links" let-line>
                 @if (line.id && line.unit === 'EA' && lineLinks(); as links) {
@@ -558,6 +553,7 @@ type ReadResult =
   `,
 })
 export class SalesOrderDetail {
+  protected readonly salesArticle = salesArticle;
   private readonly api = inject(ArticleApi);
   // Documents check the owner read again; the grant only hides the section.
   protected readonly documentScope = computed(() => this.api.grant());
@@ -828,6 +824,7 @@ export class SalesOrderDetail {
             {
               id: line.id,
               sku: line.sku,
+              offeredVersion: line.offeredVersion,
               name: line.name,
               pieces: line.pieces,
               unit: line.unit,
