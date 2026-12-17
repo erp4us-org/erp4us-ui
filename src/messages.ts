@@ -323,8 +323,7 @@ const en = {
   articleSearchUnavailable: 'Article search unavailable. Try again.',
   articleSearchInvalid:
     'Enter an article no. or name with up to 120 characters and eight terms.',
-  articleSearchLiteralHint:
-    'Try part of an article no. or name, such as NM-10 or Motro 48V.',
+  articleSearchLiteralHint: 'Try part of an article no. or name.',
   articleSearchQuery: 'Article search text',
   articleSearchIncomplete:
     'Search results may be incomplete. Narrow your search by article no. or name.',
@@ -856,8 +855,6 @@ const en = {
     'The edit could not be verified. Review the current partner before editing again.',
   partnerEditSaved: 'Partner details saved and read back.',
   partnerGoal: 'Browse business partners',
-  partnerCustomerGoal: 'Find customer NovaMotion',
-  partnerSupplierGoal: 'Find supplier NM-SUP',
   partnerDetail: 'Business partner',
   partnerProfile: 'Partner profile',
   partnerContactName: 'Contact',
@@ -1245,13 +1242,9 @@ const en = {
   perPage: 'Per page',
   workspaceGoalOpen: 'Continue',
   workspaceWorkflowLinks: 'Workspace workflows',
-  workspaceGoalExamples: 'Choose an example to fill the goal:',
   workspaceGoalEmpty: 'Enter a goal.',
-  workspaceGoalArticleExample: 'Find article NM-1000',
-  workspaceGoalPurchaseExample: 'Order 20 input sockets',
   workspaceGoalConfirmationExample: 'Record supplier confirmation',
   workspaceGoalShortagesExample: 'Explain material shortages',
-  workspaceGoalStockExample: 'Which items have fewer than 10 pieces available?',
   workspaceGoalMissingSku: 'Add the exact article no.',
   workspaceGoalMissingName: 'Add the exact article name.',
   workspaceGoalMissingThreshold:
@@ -1818,7 +1811,7 @@ const de: typeof en = {
   articleSearchInvalid:
     'Gib eine Artikelnummer oder -bezeichnung mit bis zu 120 Zeichen und acht Suchbegriffen ein.',
   articleSearchLiteralHint:
-    'Versuche einen Teil der Artikelnummer oder einen Artikelnamen, etwa NM-10 oder Getribe.',
+    'Gib einen Teil der Artikelnummer oder der Bezeichnung ein.',
   articleSearchQuery: 'Suchtext für Artikel',
   articleSearchIncomplete:
     'Die Suchergebnisse können unvollständig sein. Grenze die Suche nach Artikelnummer oder Bezeichnung ein.',
@@ -2378,8 +2371,6 @@ const de: typeof en = {
     'Die Änderung konnte nicht geprüft werden. Prüfe den aktuellen Geschäftspartner, bevor du ihn erneut bearbeitest.',
   partnerEditSaved: 'Geschäftspartnerdaten gespeichert und erneut abgerufen.',
   partnerGoal: 'Geschäftspartner durchsuchen',
-  partnerCustomerGoal: 'Finde Kunde NovaMotion',
-  partnerSupplierGoal: 'Finde Lieferant NM-SUP',
   partnerDetail: 'Geschäftspartner',
   partnerProfile: 'Geschäftspartnerprofil',
   partnerContactName: 'Kontakt',
@@ -2784,14 +2775,9 @@ const de: typeof en = {
   perPage: 'Pro Seite',
   workspaceGoalOpen: 'Weiter',
   workspaceWorkflowLinks: 'Abläufe im Arbeitsbereich',
-  workspaceGoalExamples: 'Wähle ein Beispiel für das Zielfeld:',
   workspaceGoalEmpty: 'Gib ein Ziel ein.',
-  workspaceGoalArticleExample: 'Finde Artikel NM-1000',
-  workspaceGoalPurchaseExample: 'Bestelle 20 Eingangsbuchsen',
   workspaceGoalConfirmationExample: 'Lieferantenbestätigung erfassen',
   workspaceGoalShortagesExample: 'Materialengpässe erklären',
-  workspaceGoalStockExample:
-    'Welche Artikel haben weniger als 10 Stück auf Lager?',
   workspaceGoalMissingSku: 'Ergänze die genaue Artikelnummer.',
   workspaceGoalMissingName: 'Ergänze die genaue Artikelbezeichnung.',
   workspaceGoalMissingThreshold:

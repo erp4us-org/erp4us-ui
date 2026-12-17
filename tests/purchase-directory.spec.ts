@@ -1,7 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { captureDesignReference } from './support/design-reference';
-import { openWorkspaceSearch } from './support/workspace-search';
+import {
+  closeWorkspaceSearch,
+  openWorkspaceSearch,
+  workspaceSearchDialog,
+} from './support/workspace-search';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
   personalSettings,
@@ -174,7 +178,21 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
     'href',
     `/purchase-orders?tenant=${tenant}&organization=${organization}&view=unconfirmed`,
   );
-  await link.press('Enter');
+  const readsOnHome = scopes.length;
+  const search = await openWorkspaceSearch(page);
+  const dialog = workspaceSearchDialog(page);
+  const options = dialog.getByRole('option');
+  await expect(options).toHaveCount(1);
+  await expect(options).toHaveAccessibleName(
+    '2 Purchase orders awaiting supplier confirmation',
+  );
+  await search.press('ArrowDown');
+  await expect(options).toHaveAttribute('aria-selected', 'true');
+  expect(scopes).toHaveLength(readsOnHome);
+  await search.press('Enter');
+  await expect(page).toHaveURL(
+    `/purchase-orders?tenant=${tenant}&organization=${organization}&view=unconfirmed`,
+  );
   await expect(
     main.getByText('No open purchase orders are awaiting confirmation.'),
   ).toBeVisible();
@@ -191,6 +209,12 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
   await expect(main.getByRole('heading', { name: number })).toBeVisible();
   await home.click();
   const recent = main.getByRole('region', { name: 'Recently opened' });
+  await expect(recent).toBeVisible();
+  await openWorkspaceSearch(page);
+  await expect(
+    dialog.getByRole('listbox', { name: 'Recently opened' }),
+  ).toContainText(number);
+  await closeWorkspaceSearch(page);
   await recent.getByRole('button', { name: /Add to favorites/ }).press('Enter');
   const favorites = main.getByRole('region', { name: 'Favorites' });
   await expect(favorites.getByRole('link')).toHaveAttribute(
@@ -198,10 +222,37 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
     `/purchase-orders/${number}?tenant=${tenant}&organization=${organization}`,
   );
   await expect(recent).toHaveCount(0);
+  await openWorkspaceSearch(page);
+  await expect(
+    dialog.getByRole('listbox', { name: 'Favorites' }),
+  ).toContainText(number);
+  await expect(options.filter({ hasText: number })).toHaveCount(1);
+  await options.filter({ hasText: number }).click();
+  await expect(main.getByRole('heading', { name: number })).toBeVisible();
+  await openWorkspaceSearch(page);
+  await expect(options.filter({ hasText: number })).toHaveCount(0);
+  await closeWorkspaceSearch(page);
+  await home.click();
+  await expect(favorites).toBeVisible();
+  await link.press('Enter');
+  await expect(
+    main.getByText('No open purchase orders are awaiting confirmation.'),
+  ).toBeVisible();
+  const readsOnList = scopes.length;
+  await openWorkspaceSearch(page);
+  await expect(options).toHaveCount(1);
+  await expect(options).toContainText(number);
+  expect(scopes).toHaveLength(readsOnList);
+  await closeWorkspaceSearch(page);
+  await home.click();
+  await expect(favorites).toBeVisible();
   await selectCompanyScope(picker, tenant, otherOrganization);
   await expect.poll(() => scopes.at(-1)).toBe(otherOrganization);
   await expect(today).toHaveCount(0);
   await expect(main).not.toContainText(number);
+  await openWorkspaceSearch(page);
+  await expect(options).toHaveCount(0);
+  await closeWorkspaceSearch(page);
   response = 503;
   await selectCompanyScope(picker, tenant, organization);
   await expect(today).toContainText('Could not load today');
@@ -212,6 +263,9 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
     .click();
   await expect(today).toContainText('You need permission');
   await expect(today.getByRole('link')).toHaveCount(0);
+  await openWorkspaceSearch(page);
+  await expect(options).toHaveCount(0);
+  await closeWorkspaceSearch(page);
   await selectCompanyScope(picker, tenant, restricted);
   await expect(today).toHaveCount(0);
   expect(scopes).not.toContain(restricted);

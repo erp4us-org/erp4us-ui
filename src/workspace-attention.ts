@@ -3,6 +3,7 @@ import {
   computed,
   effect,
   inject,
+  Injectable,
   linkedSignal,
   signal,
 } from '@angular/core';
@@ -19,7 +20,11 @@ import { PurchaseOrderChanges } from './purchase-order-changes';
 import { recordScopeQuery } from './record-links';
 
 const views = ['overdue', 'unconfirmed'] as const;
-type Attention = { view: (typeof views)[number]; count: number };
+type Attention = {
+  view: (typeof views)[number];
+  count: number;
+  label: 'purchaseDirectoryOverdueTitle' | 'attentionUnconfirmed';
+};
 
 function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -47,7 +52,15 @@ function decodeAttention(body: unknown): Attention[] | null {
       Object.keys(filter).length !== 1
     )
       return null;
-    if (count) pending.push({ view, count });
+    if (count)
+      pending.push({
+        view,
+        count,
+        label:
+          view === 'overdue'
+            ? 'purchaseDirectoryOverdueTitle'
+            : 'attentionUnconfirmed',
+      });
   }
   return pending;
 }
@@ -74,13 +87,7 @@ function decodeAttention(body: unknown): Attention[] | null {
                     <strong [class.late]="item.view === 'overdue'">{{
                       item.count.toLocaleString(locale())
                     }}</strong>
-                    <span>{{
-                      t()(
-                        item.view === 'overdue'
-                          ? 'purchaseDirectoryOverdueTitle'
-                          : 'attentionUnconfirmed'
-                      )
-                    }}</span>
+                    <span>{{ t()(item.label) }}</span>
                     <erp-action-icon action="next" />
                   </a>
                 </li>
@@ -154,16 +161,32 @@ function decodeAttention(body: unknown): Attention[] | null {
   `,
 })
 export class WorkspaceAttention {
-  private readonly api = inject(ArticleApi);
-  private readonly identity = inject(BrowserIdentity);
-  private readonly changes = inject(PurchaseOrderChanges);
+  private readonly feed = inject(WorkspaceAttentionFeed);
   private readonly preferences = inject(Preferences);
   protected readonly locale = this.preferences.locale;
   protected readonly t = this.preferences.t;
   protected readonly route = purchaseDirectoryRoute;
-  protected readonly retry = signal(0);
+  protected readonly request = this.feed.request;
+  protected readonly response = this.feed.response;
+  protected readonly retry = this.feed.retry;
   protected readonly increment = (n: number) => n + 1;
-  protected readonly request = computed(() => {
+
+  constructor() {
+    this.feed.watch(() => true);
+  }
+}
+
+/** Home and the open search share one scoped read, including refreshes. */
+@Injectable({ providedIn: 'root' })
+export class WorkspaceAttentionFeed {
+  private readonly api = inject(ArticleApi);
+  private readonly identity = inject(BrowserIdentity);
+  private readonly changes = inject(PurchaseOrderChanges);
+  private readonly readers = signal(0);
+  private readonly visible = computed(() => this.readers() > 0);
+  readonly retry = signal(0);
+  readonly request = computed(() => {
+    if (!this.visible()) return null;
     const query = recordScopeQuery(this.api.grant());
     return query &&
       this.api.freshCredential() &&
@@ -177,13 +200,21 @@ export class WorkspaceAttention {
         }
       : null;
   });
-  protected readonly response = linkedSignal<
-    ReturnType<WorkspaceAttention['request']>,
+  readonly response = linkedSignal<
+    ReturnType<WorkspaceAttentionFeed['request']>,
     OwnerRead<Attention[]> | null
   >({
     source: this.request,
     computation: () => null,
   });
+
+  watch(visible: () => boolean) {
+    effect((cleanup) => {
+      if (!visible()) return;
+      this.readers.update((n) => n + 1);
+      cleanup(() => this.readers.update((n) => n - 1));
+    });
+  }
 
   constructor() {
     effect((cleanup) => {

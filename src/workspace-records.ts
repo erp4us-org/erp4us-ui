@@ -54,6 +54,26 @@ export class WorkspaceRecords {
       ] as const,
   );
 
+  // Keep the user's order within each area. A list search only borrows
+  // records from that list; a global search puts the current area first.
+  suggestions(path: string, pageScoped: boolean) {
+    const here = ({ route: [area] }: OpenedRecord) =>
+      path === area || path.startsWith(`${area}/`);
+    return this.groups().map(({ label, items }) => ({
+      label,
+      items: items
+        .filter((entry) => {
+          const record = entry.route.join('/');
+          return (
+            (!pageScoped || here(entry)) &&
+            path !== record &&
+            !path.startsWith(`${record}/`)
+          );
+        })
+        .sort((a, b) => Number(here(b)) - Number(here(a))),
+    }));
+  }
+
   watch(record: () => OpenedRecord | null) {
     effect(() => {
       const item = record();

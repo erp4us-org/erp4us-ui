@@ -27,6 +27,7 @@ import {
   LucideCornerDownLeft,
   LucideFileText,
   LucideFilter,
+  LucideListChecks,
   LucidePackage,
   LucidePaperclip,
   LucideRotateCcw,
@@ -60,6 +61,7 @@ import {
 } from './article-classification-api';
 import { PageSearch } from './page-search';
 import { Preferences } from './preferences';
+import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { recordLinkScope, recordScopeQuery } from './record-links';
 import {
   readRecordHits,
@@ -71,6 +73,8 @@ import { quotationGrants } from './sales-quotation-api';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { importAccept, importGrants } from './master-data-import-api';
 import { WorkspaceAssistant } from './workspace-assistant';
+import { WorkspaceAttentionFeed } from './workspace-attention';
+import { WorkspaceRecords } from './workspace-records';
 import { validAssistantQuestion } from './workspace-assistant-api';
 import {
   missingWorkspaceField,
@@ -87,18 +91,16 @@ import {
   parseSearchOptions,
 } from './workspace-search-state';
 
-const examples = [
-  ['article', 'workspaceGoalArticleExample'],
+// Only complete a typed command. Business identifiers and quantities must
+// come from the user or a scoped owner read, never from a translated example.
+const commands = [
   ['article-classes', 'browseArticleClasses'],
   ['compose-class', 'classCompose'],
   ['classified-articles', 'findArticlesByClassification'],
   ['assign-classification', 'assignmentGoal'],
   ['partners', 'partnerGoal'],
-  ['partners', 'partnerCustomerGoal'],
   ['sales-orders', 'salesWorkspaceGoal'],
   ['sales-quotations', 'quotationWorkspaceGoal'],
-  ['partners', 'partnerSupplierGoal'],
-  ['purchase', 'workspaceGoalPurchaseExample'],
   ['confirmation', 'workspaceGoalConfirmationExample'],
   ['supplier-prices', 'supplierPricesGoal'],
   ['shortages', 'workspaceGoalShortagesExample'],
@@ -108,7 +110,6 @@ const examples = [
   ['bom-revision', 'bomGoal'],
   ['bom-explorer', 'bomFindGoal'],
   ['documents', 'documentsGoal'],
-  ['stock', 'workspaceGoalStockExample'],
   ['kanban', 'kanbanGoal'],
   ['warehouses', 'warehouseGoalExample'],
 ] as const satisfies readonly (readonly [WorkspaceGoal['kind'], Message])[];
@@ -139,7 +140,7 @@ const clarifications = {
 type Clarification = (typeof clarifications)[MissingWorkspaceField];
 interface SearchItem {
   index: number;
-  kind: 'page' | 'article' | 'partner' | 'record' | 'action' | 'ask';
+  kind: 'page' | 'article' | 'partner' | 'record' | 'action' | 'ask' | 'task';
   title: string;
   detail?: string;
   article?: CatalogArticle;
@@ -190,6 +191,7 @@ function requestedArticleTerm(text: string) {
     LucideCornerDownLeft,
     LucideFileText,
     LucideFilter,
+    LucideListChecks,
     LucidePackage,
     LucidePaperclip,
     LucideRotateCcw,
@@ -499,6 +501,9 @@ function requestedArticleTerm(text: string) {
                           @case ('record') {
                             <svg lucideFileText></svg>
                           }
+                          @case ('task') {
+                            <svg lucideListChecks></svg>
+                          }
                           @case ('ask') {
                             <svg lucideSparkles></svg>
                           }
@@ -525,7 +530,13 @@ function requestedArticleTerm(text: string) {
               </section>
             }
             @if (!input.value.trim() && !pageScoped()) {
-              <div class="group shortcuts"><ng-content /></div>
+              <details
+                class="group shortcuts"
+                [open]="!items().length && !attention.request()"
+              >
+                <summary>{{ t()('workspaceWorkflowLinks') }}</summary>
+                <ng-content />
+              </details>
             }
             @if (history().length) {
               <details class="group">
@@ -774,7 +785,7 @@ function requestedArticleTerm(text: string) {
       min-inline-size: 0;
     }
 
-    .center-head input {
+    .center-head form input {
       inline-size: 100%;
       border: 0;
       background: transparent;
@@ -782,7 +793,7 @@ function requestedArticleTerm(text: string) {
       padding-inline: 0;
     }
 
-    .center-head input:focus-visible {
+    .center-head form input:focus-visible {
       outline: none;
     }
 
@@ -965,8 +976,21 @@ function requestedArticleTerm(text: string) {
       gap: var(--space-2);
     }
 
-    .shortcuts {
-      padding-inline: var(--space-3);
+    .shortcuts:not(:has(a)) {
+      display: none;
+    }
+
+    .group summary {
+      cursor: pointer;
+      padding-block: var(--space-2);
+    }
+
+    @media (any-pointer: coarse) {
+      li[role='option'],
+      .group summary {
+        min-block-size: 44px;
+        align-content: center;
+      }
     }
 
     .conversation {
@@ -1073,6 +1097,23 @@ function requestedArticleTerm(text: string) {
       }
     }
 
+    @media (max-width: 420px) {
+      .center-head {
+        gap: var(--space-1);
+        padding-inline: var(--space-2);
+      }
+
+      .center-head form input {
+        font-size: max(1rem, 16px);
+      }
+    }
+
+    @media (max-width: 360px) {
+      .center-head .lead {
+        display: none;
+      }
+    }
+
     @media (width > 760px) and (max-height: 34rem) {
       .search-center {
         margin-block-start: var(--space-2);
@@ -1103,8 +1144,9 @@ export class WorkspaceGoalInput {
       'goalInput',
     );
   private readonly searchCenter = inject(SearchCenter);
+  protected readonly attention = inject(WorkspaceAttentionFeed);
+  private readonly records = inject(WorkspaceRecords);
   protected readonly picker = this.searchCenter.picker;
-  protected readonly active = signal(-1);
   private readonly live = signal<{
     query: string;
     articles: CatalogArticle[];
@@ -1151,6 +1193,13 @@ export class WorkspaceGoalInput {
   );
   protected readonly canGoBack = computed(
     () => this.expanded() || this.question().trim() !== '',
+  );
+  private readonly showSuggestions = computed(
+    () =>
+      this.interacting() &&
+      !this.picker() &&
+      !this.expanded() &&
+      !this.question().trim(),
   );
   protected readonly groups = computed(() => {
     if (this.expanded() || this.picker()) return [];
@@ -1241,15 +1290,49 @@ export class WorkspaceGoalInput {
         })),
       );
     }
-    add(
-      'actions',
-      t('searchActions'),
-      (this.pageScoped() && !text) || recordNumberQuery(text)
-        ? []
-        : this.availableExamples()
-            .slice(0, text ? 4 : 6)
-            .map(([, message]) => ({ kind: 'action', title: t(message) })),
-    );
+    if (this.showSuggestions()) {
+      const request = this.pageScoped() ? null : this.attention.request();
+      const today = request ? this.attention.response() : null;
+      if (
+        request &&
+        today?.kind === 'ok' &&
+        this.navigation.hasDestination('purchase-orders')
+      ) {
+        add(
+          'today',
+          t('attentionToday'),
+          today.value.map(({ count, view, label }) => ({
+            kind: 'task',
+            title: `${count.toLocaleString(this.preferences.locale())} ${t(label)}`,
+            route: [purchaseDirectoryRoute],
+            query: { ...request.query, view },
+          })),
+        );
+      }
+      const path = this.url().split(/[?#]/u)[0];
+      for (const group of this.records.suggestions(path, this.pageScoped())) {
+        const items = group.items.slice(0, 6 - index);
+        add(
+          group.label,
+          t(group.label),
+          items.map((entry) => ({
+            kind: 'record',
+            title: entry.label,
+            detail: t(entry.area),
+            route: entry.route,
+            query: entry.query,
+          })),
+        );
+      }
+    } else if (text && !recordNumberQuery(text)) {
+      add(
+        'actions',
+        t('searchActions'),
+        this.matchingCommands()
+          .slice(0, 4)
+          .map(([, message]) => ({ kind: 'action', title: t(message) })),
+      );
+    }
     const askable =
       this.assistantEnabled() &&
       validAssistantQuestion(text) &&
@@ -1263,6 +1346,11 @@ export class WorkspaceGoalInput {
   protected readonly items = computed(() =>
     this.groups().flatMap((group) => group.items),
   );
+  // A late owner response must never move Enter onto a different option.
+  protected readonly active = linkedSignal(() => {
+    this.items();
+    return -1;
+  });
   protected readonly hasPreviewResults = computed(
     () =>
       !this.expanded() &&
@@ -1433,29 +1521,31 @@ export class WorkspaceGoalInput {
       this.clarification() !== null
     );
   });
-  readonly availableExamples = computed(() => {
+  private readonly matchingCommands = computed(() => {
     const t = this.t();
-    const allowed = examples.filter(
+    const allowed = commands.filter(
       ([kind]) =>
         this.navigation.allowsGoal(kind) &&
         (kind !== 'article-classes' ||
           !this.navigation.allowsGoal('classified-articles')),
     );
-    // Suggest only goals that share a word with the typed text.
+    // A generic verb alone must not match unrelated commands once the
+    // user has also supplied a subject.
     const words = this.question()
       .toLocaleLowerCase()
       .split(/[^\p{L}\d]+/u)
       .filter((word) => word.length >= 3);
-    if (!words.length) return allowed;
+    if (!words.length) return [];
     return allowed.filter(([, message]) => {
       const label = t(message).toLocaleLowerCase();
-      return words.some(
+      return words.every(
         (word) => label.includes(word) || label.includes(word.slice(0, 5)),
       );
     });
   });
 
   constructor() {
+    this.attention.watch(() => this.showSuggestions() && !this.pageScoped());
     const activeSearch = toSignal(
       this.router.events.pipe(
         filter(
@@ -1488,6 +1578,8 @@ export class WorkspaceGoalInput {
     });
     effect(() => {
       this.api.scopedContext();
+      this.stopLive();
+      this.live.set(null);
       this.input.reset();
       this.notice.set(null);
       this.history.set([]);
@@ -1642,6 +1734,9 @@ export class WorkspaceGoalInput {
       const step = event.key === 'ArrowDown' ? 1 : -1;
       this.active.update((index) => (index + step + count + 1) % (count + 1));
       if (this.active() === count) this.active.set(-1);
+      this.center()
+        .nativeElement.querySelector(`#search-item-${this.active()}`)
+        ?.scrollIntoView({ block: 'nearest' });
     } else if (
       event.key === 'Backspace' &&
       !this.input.value &&
@@ -1659,7 +1754,12 @@ export class WorkspaceGoalInput {
   }
 
   protected async run(item: SearchItem) {
-    if (this.busy()) return;
+    if (
+      this.busy() ||
+      !this.api.credentialStillCurrent() ||
+      this.items()[item.index] !== item
+    )
+      return;
     if (item.route) {
       this.searchCenter.remember(this.input.value);
       this.closeCenter();
