@@ -980,7 +980,7 @@ test('fixture: a saved quote bookmark reopens only in its verified scope', async
 
   await page.reload();
   await expect(main).toContainText('Sign in');
-  await openWorkspaceAccess(page, { keyboard: true });
+  await openWorkspaceAccess(page, { keyboard: true, returning: true });
   await page
     .getByRole('button', { name: 'Sign in with Keycloak' })
     .press('Enter');
