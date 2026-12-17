@@ -122,14 +122,13 @@ import { WorkspaceNotifications } from './workspace-notifications';
         aria-haspopup="dialog"
         aria-controls="workspace-notifications"
         aria-describedby="workspace-notification-count"
-        [attr.aria-label]="t()('shellNotifications')"
         [title]="countLabel()"
         (click)="openNotifications(drawer)"
         (keydown.escape)="closeDetails(detailsToggle)"
       >
         <span class="desktop-status">{{ t()('shellNotifications') }}</span>
         @if (compactCount(); as count) {
-          <span class="mobile-status" aria-hidden="true">{{ count }}</span>
+          <span class="mobile-status">{{ count }}</span>
         }
       </button>
       <span id="workspace-notification-count">{{ countLabel() }}</span>

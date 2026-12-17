@@ -77,9 +77,9 @@ async function session(page: Page) {
 
 const badge = (page: Page) => page.locator('#workspace-notification-count');
 const toggle = (page: Page) =>
-  page
-    .getByRole('contentinfo')
-    .getByRole('button', { name: /^(Notifications|Benachrichtigungen)$/ });
+  page.getByRole('contentinfo').getByRole('button', {
+    name: /^(Notifications|Benachrichtigungen)(?: [\d.,]+\+?)?$/,
+  });
 const drawer = (page: Page) =>
   page.getByRole('dialog', { name: /^(Notifications|Benachrichtigungen)$/ });
 
@@ -277,6 +277,7 @@ test('fixture: pages the owner cursor and keeps the mobile German inbox keyboard
   await page.getByLabel('Farbschema').selectOption('dark');
   await personalSettings(page).click();
   await expect(badge(page)).toHaveText('1.000 ungelesen (letzte 1.000)');
+  await expect(toggle(page)).toHaveAccessibleName('Benachrichtigungen 1.000+');
   await expect(toggle(page)).toHaveAccessibleDescription(
     '1.000 ungelesen (letzte 1.000)',
   );
