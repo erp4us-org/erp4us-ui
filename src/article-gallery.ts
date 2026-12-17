@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   afterNextRender,
@@ -27,7 +28,13 @@ import { Feedback, StatusLabel } from './ui';
 
 @Component({
   selector: 'erp-article-gallery',
-  imports: [ArticlePimReview, Feedback, ReactiveFormsModule, StatusLabel],
+  imports: [
+    ActionIcon,
+    ArticlePimReview,
+    Feedback,
+    ReactiveFormsModule,
+    StatusLabel,
+  ],
   templateUrl: './article-gallery.html',
   styles: `
     img {

@@ -111,6 +111,18 @@ module.exports = {
         },
       }
     : {}),
+  '^/v1/workspace/preferences(?:[/?]|$)': {
+    target: registryTarget || 'http://127.0.0.1:8080',
+    bypass(request) {
+      if (
+        !registryTarget ||
+        !/^(?:GET|PUT) \/v1\/workspace\/preferences\/[a-z][a-z0-9._-]{0,127}$/.test(
+          `${request.method} ${request.url}`,
+        )
+      )
+        return false;
+    },
+  },
   '^/v1/workspace/notifications(?:[/?]|$)': {
     target: registryTarget || 'http://127.0.0.1:8080',
     bypass(request) {

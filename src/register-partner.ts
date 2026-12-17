@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   DestroyRef,
@@ -26,7 +27,7 @@ import { Feedback } from './ui';
 
 @Component({
   selector: 'erp-register-partner',
-  imports: [Feedback, ReactiveFormsModule],
+  imports: [ActionIcon, Feedback, ReactiveFormsModule],
   template: `
     <section class="card" aria-labelledby="register-partner-heading">
       <h2 id="register-partner-heading">{{ t()('partnerCreate') }}</h2>
@@ -59,9 +60,11 @@ import { Feedback } from './ui';
               class="primary"
               [disabled]="saving() || uncertain()"
             >
+              <erp-action-icon action="save" />
               {{ t()('partnerSave') }}
             </button>
             <button type="button" [disabled]="saving()" (click)="cancel()">
+              <erp-action-icon action="cancel" />
               {{ t()('cancel') }}
             </button>
           </div>
@@ -73,6 +76,7 @@ import { Feedback } from './ui';
           (click)="begin()"
           [disabled]="uncertain()"
         >
+          <erp-action-icon action="create" />
           {{ t()('partnerCreate') }}
         </button>
       }

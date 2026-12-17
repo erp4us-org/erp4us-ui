@@ -25,15 +25,18 @@
   "
 >
   @if (exact && catalog === 'attributes') {
-    <a class="button" [routerLink]="attributesRoute">
+    <a class="button" [routerLink]="attributesRoute"
+      ><erp-action-icon action="open" />
       {{ t()('attributeDefinitions') }}
     </a>
   } @else if (exact || catalog === 'attributes') {
-    <a class="button" [routerLink]="classesRoute">
+    <a class="button" [routerLink]="classesRoute"
+      ><erp-action-icon action="open" />
       {{ t()('articleClasses') }}
     </a>
   } @else if (!accessError()) {
-    <a class="button" [routerLink]="attributesRoute">
+    <a class="button" [routerLink]="attributesRoute"
+      ><erp-action-icon action="open" />
       {{ t()('attributeDefinitions') }}
     </a>
   }
@@ -42,7 +45,7 @@
       class="button"
       [routerLink]="createAttributeRoute"
       [queryParams]="scopeQuery()"
-    >
+      ><erp-action-icon action="create" />
       {{ t()('attributeCreate') }}
     </a>
   }
@@ -52,7 +55,7 @@
         class="button"
         [routerLink]="createClassRoute"
         [queryParams]="scopeQuery()"
-      >
+        ><erp-action-icon action="create" />
         {{ t()('classCompose') }}
       </a>
     } @else if (published() && reference(); as source) {
@@ -67,7 +70,7 @@
             'new',
           ]"
           [queryParams]="scopeQuery()"
-        >
+          ><erp-action-icon action="next" />
           {{ t()('classComposeNext') }}
         </a>
       }
@@ -142,153 +145,165 @@
     }
 
     @if (candidates().length) {
-      <erp-table-scroll labelledBy="classification-scope">
-        <table aria-labelledby="classification-scope">
-          <thead>
-            <tr>
-              <th scope="col">{{ t()('name') }}</th>
-              <th scope="col">{{ t()('revision') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (item of candidates(); track item.id) {
-              <tr>
-                <th scope="row">
-                  <a
-                    [routerLink]="[
-                      detailRoute,
-                      item.id,
-                      'revisions',
-                      item.revision,
-                    ]"
-                    [queryParams]="
-                      resolution() ? scopeQuery() : canonicalQuery()
-                    "
-                  >
-                    <bdi>{{ item.label }}</bdi>
-                    <small
-                      >{{
-                        t()(
-                          catalog === 'classes'
-                            ? 'classificationClassId'
-                            : 'classificationAttributeId'
-                        )
-                      }}: <code>{{ item.id }}</code></small
-                    >
-                  </a>
-                </th>
-                <td>{{ item.revision }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </erp-table-scroll>
+      <erp-record-list
+        listId="classification.candidates"
+        [pageOnly]="!!page()?.next || selection().previous.length > 0"
+        [caption]="scopeLabel()"
+        [hideCaption]="true"
+        [rows]="candidates()"
+        key="id"
+      >
+        <ng-template
+          [erpCellOf]="candidates()"
+          [sortValue]="(item) => item.label"
+          erpCell="name"
+          [label]="t()('name')"
+          let-item
+          ><a
+            [routerLink]="[detailRoute, item.id, 'revisions', item.revision]"
+            [queryParams]="resolution() ? scopeQuery() : canonicalQuery()"
+          >
+            <bdi>{{ item.label }}</bdi>
+            <small
+              >{{
+                t()(
+                  catalog === 'classes'
+                    ? 'classificationClassId'
+                    : 'classificationAttributeId'
+                )
+              }}: <code>{{ item.id }}</code></small
+            >
+          </a></ng-template
+        >
+        <ng-template
+          [erpCellOf]="candidates()"
+          [sortValue]="(item) => item.revision"
+          erpCell="revision"
+          [label]="t()('revision')"
+          let-item
+          numeric
+          >{{ item.revision }}</ng-template
+        >
+      </erp-record-list>
     }
 
     @if (attributes().length) {
-      <erp-table-scroll labelledBy="classification-scope">
-        <table aria-labelledby="classification-scope">
-          <thead>
-            <tr>
-              <th scope="col">{{ t()('name') }}</th>
-              @if (exact && catalog === 'classes') {
-                <th scope="col">{{ t()('classificationRequirement') }}</th>
-              }
-              <th scope="col">{{ t()('classificationType') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (slot of attributes(); track slot.id) {
-              @let definition = slot.definition;
-              <tr>
-                <th scope="row">
-                  @if (definition.kind === 'ready') {
-                    <bdi>{{ definition.value.name }}</bdi>
-                  }
-                  <small
-                    >{{ t()('classificationAttributeId') }}:
-                    <code>{{ slot.id }}</code></small
-                  >
-                </th>
-                @if (exact && catalog === 'classes') {
-                  <td>
-                    {{
-                      t()(
-                        slot.required
-                          ? 'classificationRequired'
-                          : 'classificationOptional'
-                      )
-                    }}
-                  </td>
+      <erp-record-list
+        listId="classification.attributes"
+        [caption]="scopeLabel()"
+        [hideCaption]="true"
+        [rows]="attributes()"
+        key="id"
+      >
+        <ng-template
+          [erpCellOf]="attributes()"
+          [sortValue]="
+            (slot) =>
+              slot.definition.kind === 'ready'
+                ? slot.definition.value.name
+                : null
+          "
+          erpCell="name"
+          [label]="t()('name')"
+          let-slot
+        >
+          @if (slot.definition.kind === 'ready') {
+            <bdi>{{ slot.definition.value.name }}</bdi>
+          }
+          <small
+            >{{ t()('classificationAttributeId') }}:
+            <code>{{ slot.id }}</code></small
+          ></ng-template
+        >
+        @if (exact && catalog === 'classes') {
+          <ng-template
+            [erpCellOf]="attributes()"
+            [sortValue]="(slot) => (slot.required ? 1 : 0)"
+            erpCell="classificationRequirement"
+            [label]="t()('classificationRequirement')"
+            let-slot
+            >{{
+              t()(
+                slot.required
+                  ? 'classificationRequired'
+                  : 'classificationOptional'
+              )
+            }}</ng-template
+          >
+        }
+        <ng-template
+          [erpCellOf]="attributes()"
+          [sortValue]="
+            (slot) =>
+              slot.definition.kind === 'ready'
+                ? slot.definition.value.constraint.type
+                : null
+          "
+          erpCell="classificationType"
+          [label]="t()('classificationType')"
+          let-slot
+        >
+          @if (slot.definition.kind === 'ready') {
+            @let constraint = slot.definition.value.constraint;
+            {{ t()(typeLabel[constraint.type]) }}
+            @if (constraint.type === 'decimal') {
+              <small>
+                · {{ t()('classificationUnit') }}:
+                <code>{{ constraint.unit }}</code></small
+              >
+            } @else if (
+              constraint.type === 'enum' || constraint.type === 'multi_select'
+            ) {
+              <div>
+                {{
+                  t()(
+                    constraint.type === 'enum'
+                      ? 'classificationChoices'
+                      : 'classificationChoiceIds'
+                  )
+                }}
+              </div>
+              <ul>
+                @for (
+                  choice of constraint.type === 'enum'
+                    ? constraint.choices
+                    : constraint.allowed_ids;
+                  track choice
+                ) {
+                  <li>
+                    <bdi>{{ choice }}</bdi>
+                  </li>
                 }
-                <td>
-                  @if (definition.kind === 'ready') {
-                    @let constraint = definition.value.constraint;
-                    {{ t()(typeLabel[constraint.type]) }}
-                    @if (constraint.type === 'decimal') {
-                      <small>
-                        · {{ t()('classificationUnit') }}:
-                        <code>{{ constraint.unit }}</code></small
-                      >
-                    } @else if (
-                      constraint.type === 'enum' ||
-                      constraint.type === 'multi_select'
-                    ) {
-                      <div>
-                        {{
-                          t()(
-                            constraint.type === 'enum'
-                              ? 'classificationChoices'
-                              : 'classificationChoiceIds'
-                          )
-                        }}
-                      </div>
-                      <ul>
-                        @for (
-                          choice of constraint.type === 'enum'
-                            ? constraint.choices
-                            : constraint.allowed_ids;
-                          track choice
-                        ) {
-                          <li>
-                            <bdi>{{ choice }}</bdi>
-                          </li>
-                        }
-                      </ul>
-                      @if (constraint.type === 'multi_select') {
-                        <small
-                          >{{ t()('classificationMaxSelections') }}:
-                          {{ constraint.max_selections }}</small
-                        >
-                      }
-                    }
-                    @if (
-                      constraint.type === 'integer' ||
-                      constraint.type === 'decimal'
-                    ) {
-                      @if (constraint.range; as range) {
-                        <small>
-                          {{ t()('classificationRange') }}:
-                          <code>{{ range.min }}</code> –
-                          <code>{{ range.max }}</code>
-                        </small>
-                      }
-                    }
-                  } @else {
-                    {{
-                      t()(
-                        definition.kind === 'unknown'
-                          ? 'classificationUnknownAttribute'
-                          : 'classificationUnavailableAttribute'
-                      )
-                    }}
-                  }
-                </td>
-              </tr>
+              </ul>
+              @if (constraint.type === 'multi_select') {
+                <small
+                  >{{ t()('classificationMaxSelections') }}:
+                  {{ constraint.max_selections }}</small
+                >
+              }
             }
-          </tbody>
-        </table>
-      </erp-table-scroll>
+            @if (
+              constraint.type === 'integer' || constraint.type === 'decimal'
+            ) {
+              @if (constraint.range; as range) {
+                <small>
+                  {{ t()('classificationRange') }}:
+                  <code>{{ range.min }}</code> –
+                  <code>{{ range.max }}</code>
+                </small>
+              }
+            }
+          } @else {
+            {{
+              t()(
+                slot.definition.kind === 'unknown'
+                  ? 'classificationUnknownAttribute'
+                  : 'classificationUnavailableAttribute'
+              )
+            }}
+          }
+        </ng-template>
+      </erp-record-list>
     }
 
     <div class="actions">
@@ -306,15 +321,18 @@
       }
       @if (canRetry()) {
         <button type="button" (click)="retry()">
+          <erp-action-icon action="retry" />
           {{ t()('classificationRetry') }}
         </button>
       }
       @if (canReadCanonical()) {
-        <a class="button" [routerLink]="[]" [queryParams]="canonicalQuery()">
+        <a class="button" [routerLink]="[]" [queryParams]="canonicalQuery()"
+          ><erp-action-icon action="open" />
           {{ t()('classificationReadCanonical') }}
         </a>
       } @else if (canonicalDetail()) {
-        <a class="button" [routerLink]="[]" [queryParams]="scopeQuery()">
+        <a class="button" [routerLink]="[]" [queryParams]="scopeQuery()"
+          ><erp-action-icon action="open" />
           {{ t()('classificationReadLocalized') }}
         </a>
       }

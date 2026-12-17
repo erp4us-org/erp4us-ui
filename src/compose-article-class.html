@@ -2,7 +2,8 @@
   [title]="t()(successor ? 'classComposeNext' : 'classCompose')"
   [description]="t()('classComposeIntro')"
 >
-  <a class="button" [routerLink]="classesRoute">
+  <a class="button" [routerLink]="classesRoute"
+    ><erp-action-icon action="open" />
     {{ t()('articleClasses') }}
   </a>
 </erp-page-heading>
@@ -45,6 +46,7 @@
     <erp-feedback [message]="t()(error)" />
     @if (error !== 'busy') {
       <button type="button" (click)="loadSource()">
+        <erp-action-icon action="retry" />
         {{ t()('classReadSourceAgain') }}
       </button>
     }
@@ -77,6 +79,7 @@
                     ')'
                   "
                 >
+                  <erp-action-icon action="create" />
                   {{ t()('classAddSlot') }}
                 </button>
               </li>
@@ -163,6 +166,7 @@
                 (click)="remove(slot.id, slotsHeading)"
                 [attr.aria-label]="t()('classRemoveSlot') + ': ' + slot.label"
               >
+                <erp-action-icon action="remove" />
                 {{ t()('classRemoveSlot') }}
               </button>
             }
@@ -192,6 +196,7 @@
         <div class="actions">
           @if (reviewed.state === 'review') {
             <button type="button" (click)="applyOrCheck()">
+              <erp-action-icon action="confirm" />
               {{ t()('classApply') }}
             </button>
           }
@@ -201,6 +206,7 @@
             reviewed.state === 'writeDenied'
           ) {
             <button type="button" (click)="edit()">
+              <erp-action-icon action="back" />
               {{ t()('assignmentBack') }}
             </button>
           }
@@ -208,6 +214,7 @@
             reviewed.state === 'unknown' || reviewed.state === 'readDenied'
           ) {
             <button type="button" (click)="applyOrCheck()">
+              <erp-action-icon action="review" />
               {{ t()('classCheckAgain') }}
             </button>
           }
@@ -218,7 +225,7 @@
               class="button"
               [routerLink]="[classesRoute, ref.id, 'revisions', ref.revision]"
               [queryParams]="scopeQuery()"
-            >
+              ><erp-action-icon action="open" />
               {{ t()('classOpenExact') }}
             </a>
           }
@@ -265,6 +272,7 @@
           }
           <div>
             <button type="submit" [attr.aria-disabled]="discovering() || null">
+              <erp-action-icon action="review" />
               {{ t()('classReview') }}
             </button>
           </div>

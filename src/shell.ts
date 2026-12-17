@@ -75,6 +75,7 @@ import { recordReturnTarget } from './record-links';
 import { extendedSearchRoute } from './workspace-search-state';
 import { simulatedWorkspace } from './loopback-profile';
 import { BreadcrumbBar, PageCrumbs } from './breadcrumb-bar';
+import { DirectoryColumns } from './list-columns';
 import { ShellSidebar } from './shell-sidebar';
 
 const narrowScreen = '(max-width: 760px)';
@@ -268,18 +269,24 @@ export class Shell {
         panel.id === this.routeData()['panel'] && permits(this.access(), panel),
     ),
   );
+  protected readonly directorySettings = inject(DirectoryColumns).settings;
   protected readonly pageSettings = computed(() => this.page()?.settings());
-  protected readonly settingsLabel = computed(
-    () => this.page()?.settingsLabel() ?? 'pageSettings',
+  protected readonly hasSettings = computed(
+    () => !!this.pageSettings() || !!this.directorySettings().length,
+  );
+  protected readonly settingsLabel = computed(() =>
+    !this.pageSettings() && this.directorySettings().length
+      ? 'catalogColumns'
+      : (this.page()?.settingsLabel() ?? 'pageSettings'),
   );
   protected readonly hasTools = computed(
-    () => !!this.contextPanel() || !!this.pageSettings(),
+    () => !!this.contextPanel() || this.hasSettings(),
   );
   protected readonly toolsVisible = computed(
     () => this.prefs.tools() === 'open',
   );
   protected readonly settingsOpen = linkedSignal({
-    source: this.pageSettings,
+    source: () => this.pageSettings() ?? this.directorySettings()[0],
     computation: () => false,
   });
   protected readonly helpOpen = computed(

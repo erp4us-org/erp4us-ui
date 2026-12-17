@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -20,7 +21,7 @@ import {
 } from '@lucide/angular';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmTableImports } from '@spartan-ng/helm/table';
+import { RecordList, RecordCell } from './record-list';
 import { map } from 'rxjs';
 import { ArticleApi } from './article-api';
 import { DocumentDropZone } from './document-drop-zone';
@@ -167,11 +168,13 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
   selector: 'erp-master-data-import',
   host: { class: 'block' },
   imports: [
+    ActionIcon,
     DocumentDropZone,
     Feedback,
     HlmBadge,
     HlmButtonImports,
-    HlmTableImports,
+    RecordList,
+    RecordCell,
     NgTemplateOutlet,
     PageHeading,
     RecordLayout,
@@ -209,6 +212,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
           <erp-feedback tone="error" [message]="t()('importMissing')" />
           <div>
             <button hlmBtn variant="outline" type="button" (click)="restart()">
+              <erp-action-icon action="create" />
               {{ t()('importAnother') }}
             </button>
           </div>
@@ -217,6 +221,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
           <erp-feedback tone="error" [message]="t()('importUnavailable')" />
           <div>
             <button hlmBtn variant="outline" type="button" (click)="reload()">
+              <erp-action-icon action="retry" />
               {{ t()('importRetry') }}
             </button>
           </div>
@@ -253,7 +258,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                     class="justify-self-start no-underline"
                     [href]="templates[kind]"
                     [attr.download]="kind + '.csv'"
-                  >
+                    ><erp-action-icon action="download" />
                     {{ t()(templateText[kind]) }}
                   </a>
                   <code class="text-xs text-muted-foreground">{{
@@ -304,94 +309,72 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
               }
             </div>
             @if (rows().length) {
-              <!-- Focusable so a narrow screen can scroll it by keyboard. -->
-              <div
-                hlmTableContainer
-                tabindex="0"
-                aria-labelledby="import-report"
+              <erp-record-list
+                key="row"
+                [caption]="t()(kindText[item.kind])"
+                [hideCaption]="true"
+                [rows]="shown()"
               >
-                <table hlmTable>
-                  <thead hlmTHead>
-                    <tr hlmTr>
-                      <th hlmTh scope="col" class="w-16">
-                        {{ t()('importRow') }}
-                      </th>
-                      <th hlmTh scope="col">
-                        {{
-                          t()(item.kind === 'partners' ? 'importCode' : 'sku')
-                        }}
-                      </th>
-                      @if (item.kind === 'stock') {
-                        <th hlmTh scope="col" class="hidden @xl:table-cell">
-                          {{ t()('stockChange') }}
-                        </th>
-                      }
-                      <th hlmTh scope="col">{{ t()('importStatus') }}</th>
-                      <th hlmTh scope="col" class="hidden @xl:table-cell">
-                        {{ t()('importDetails') }}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody hlmTBody>
-                    @for (row of shown(); track row.row) {
-                      <tr hlmTr>
-                        <td hlmTd class="tabular-nums">{{ row.row }}</td>
-                        <td hlmTd class="font-medium">
-                          {{ row.key }}
-                          @if (row.revision) {
-                            <div
-                              class="text-sm font-normal text-muted-foreground"
-                            >
-                              {{ row.revision }}
-                            </div>
-                          }
-                          @if (row.counted !== undefined) {
-                            <div class="font-normal tabular-nums @xl:hidden">
-                              {{ row.expected ?? 0 }} → {{ row.counted }} EA
-                            </div>
-                          }
-                        </td>
-                        @if (item.kind === 'stock') {
-                          <td hlmTd class="hidden tabular-nums @xl:table-cell">
-                            @if (row.counted !== undefined) {
-                              {{ row.expected ?? 0 }} → {{ row.counted }} EA
-                            }
-                          </td>
-                        }
-                        <td hlmTd class="whitespace-normal">
-                          <span
-                            hlmBadge
-                            variant="outline"
-                            [class]="badge[row.status]"
-                          >
-                            {{ statusLabel(row.status) }}
-                          </span>
-                          <!-- Narrow cards show the details under the status. -->
-                          <div class="mt-1 @xl:hidden">
-                            <ng-container
-                              *ngTemplateOutlet="
-                                details;
-                                context: { $implicit: row }
-                              "
-                            />
-                          </div>
-                        </td>
-                        <td
-                          hlmTd
-                          class="hidden whitespace-normal @xl:table-cell"
-                        >
-                          <ng-container
-                            *ngTemplateOutlet="
-                              details;
-                              context: { $implicit: row }
-                            "
-                          />
-                        </td>
-                      </tr>
+                <ng-template
+                  [erpCellOf]="shown()"
+                  [sortValue]="(row) => row.row"
+                  erpCell="importRow"
+                  [label]="t()('importRow')"
+                  let-row
+                >
+                  {{ row.row }}
+                </ng-template>
+                <ng-template
+                  [erpCellOf]="shown()"
+                  [sortValue]="(row) => row.key"
+                  erpCell="code"
+                  [label]="t()(item.kind === 'partners' ? 'importCode' : 'sku')"
+                  let-row
+                >
+                  {{ row.key }}
+                  @if (row.revision) {
+                    <div class="text-sm font-normal text-muted-foreground">
+                      {{ row.revision }}
+                    </div>
+                  }
+                </ng-template>
+                @if (item.kind === 'stock') {
+                  <ng-template
+                    [erpCellOf]="shown()"
+                    [sortValue]="(row) => row.counted"
+                    erpCell="stockChange"
+                    [label]="t()('stockChange')"
+                    let-row
+                    numeric
+                  >
+                    @if (row.counted !== undefined) {
+                      {{ row.expected ?? 0 }} → {{ row.counted }} EA
                     }
-                  </tbody>
-                </table>
-              </div>
+                  </ng-template>
+                }
+                <ng-template
+                  [erpCellOf]="shown()"
+                  [sortValue]="(row) => statusLabel(row.status)"
+                  erpCell="importStatus"
+                  [label]="t()('importStatus')"
+                  let-row
+                >
+                  <span hlmBadge variant="outline" [class]="badge[row.status]">
+                    {{ statusLabel(row.status) }}
+                  </span>
+                </ng-template>
+                <ng-template
+                  [erpCellOf]="shown()"
+                  [sortValue]="(row) => row.errors.length"
+                  erpCell="importDetails"
+                  [label]="t()('importDetails')"
+                  let-row
+                >
+                  <ng-container
+                    *ngTemplateOutlet="details; context: { $implicit: row }"
+                  />
+                </ng-template>
+              </erp-record-list>
               @if (rows().length > shown().length) {
                 <button
                   hlmBtn
@@ -401,6 +384,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                   class="mt-2"
                   (click)="all.set(true)"
                 >
+                  <erp-action-icon action="expand" />
                   {{ more() }}
                 </button>
               }
@@ -459,6 +443,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                     [disabled]="busy()"
                     (click)="apply(item)"
                   >
+                    <erp-action-icon action="confirm" />
                     @if (source === 'stock') {
                     } @else {}
                     {{ applyLabel(item) }}
@@ -471,6 +456,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                     type="button"
                     (click)="reload()"
                   >
+                    <erp-action-icon action="retry" />
                     {{ t()('importRetry') }}
                   </button>
                 }
@@ -481,6 +467,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                   [disabled]="busy()"
                   (click)="restart()"
                 >
+                  <erp-action-icon action="create" />
                   {{ t()('importAnother') }}
                 </button>
               </div>
@@ -493,6 +480,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                 type="button"
                 (click)="restart()"
               >
+                <erp-action-icon action="create" />
                 {{ t()('importAnother') }}
               </button>
             </div>

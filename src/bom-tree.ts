@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -70,6 +71,7 @@ function assemblies(nodes: readonly GrossNode[], depth: number): string[] {
 @Component({
   selector: 'erp-bom-tree',
   imports: [
+    ActionIcon,
     RouterLink,
     StatusLabel,
     LucideBoxes,
@@ -80,9 +82,11 @@ function assemblies(nodes: readonly GrossNode[], depth: number): string[] {
   template: `
     <div class="tools">
       <button type="button" (click)="expandAll()">
+        <erp-action-icon action="expand" />
         {{ t()('bomTreeExpandAll') }}
       </button>
       <button type="button" (click)="collapseAll()">
+        <erp-action-icon action="collapse" />
         {{ t()('bomTreeCollapseAll') }}
       </button>
     </div>

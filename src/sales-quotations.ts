@@ -166,7 +166,7 @@ type Loaded =
               [rows]="items"
               [key]="quotationKey"
             >
-              <ng-template erpCell="valid" let-item>
+              <ng-template [erpCellOf]="items" erpCell="valid" let-item>
                 @if (item.issuance) {
                   <time [attr.datetime]="item.issuance.validUntil">{{
                     validity(item.issuance.validUntil)
@@ -175,7 +175,7 @@ type Loaded =
                   {{ t()('quotationValidityOnIssue') }}
                 }
               </ng-template>
-              <ng-template erpCell="status" let-item>
+              <ng-template [erpCellOf]="items" erpCell="status" let-item>
                 @let state = quotationStatus(item.status);
                 <erp-status-label [tone]="state.tone">{{
                   t()(state.label)

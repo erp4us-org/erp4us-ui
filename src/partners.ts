@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -15,12 +16,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import {
-  ActivatedRoute,
-  NavigationStart,
-  Router,
-  RouterLink,
-} from '@angular/router';
+import { ActivatedRoute, NavigationStart, Router } from '@angular/router';
 import { ArticleApi } from './article-api';
 import { FilterBar } from './filter-bar';
 import type { Message } from './messages';
@@ -32,6 +28,7 @@ import {
   partnersRoute,
   searchPartners,
   type PartnerPage,
+  type PartnerReference,
   type PartnerPosition,
   type PartnerRole,
   type PartnerSelection,
@@ -48,7 +45,7 @@ import {
   recordLinkScope,
   recordScopeStatus,
 } from './record-links';
-import { TableScroll } from './table-scroll';
+import { RecordList, type RecordColumn } from './record-list';
 import { Feedback, ListPanel, PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { bookmarkSearchTerm } from './workspace-search-state';
@@ -61,15 +58,15 @@ type CatalogView = PartnerSelection & {
 @Component({
   selector: 'erp-partners',
   imports: [
+    ActionIcon,
     NgTemplateOutlet,
-    RouterLink,
     ReactiveFormsModule,
     Feedback,
     FilterBar,
     ListPanel,
     PageStepper,
     PageHeading,
-    TableScroll,
+    RecordList,
     RegisterPartner,
   ],
   template: `
@@ -154,6 +151,8 @@ type CatalogView = PartnerSelection & {
           <erp-filter-bar
             [chipsOnly]="true"
             [active]="pageFilters()"
+            [facets]="roleFacets()"
+            (chosen)="chooseFacet($event.value)"
             (cleared)="setRole(null); browse()"
             (removed)="$event === 'role' ? setRole(null) : browse()"
           />
@@ -164,32 +163,15 @@ type CatalogView = PartnerSelection & {
           <p>{{ t()('partnerLegacySearch') }}</p>
         }
         @if (visibleItems().length) {
-          <erp-table-scroll labelledBy="partner-page">
-            <table aria-labelledby="partner-page">
-              <thead>
-                <tr>
-                  <th scope="col">{{ t()('partnerCode') }}</th>
-                  <th scope="col">{{ t()('name') }}</th>
-                  <th scope="col">{{ t()('partnerRole') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (partner of visibleItems(); track partner.id) {
-                  <tr>
-                    <th scope="row">
-                      <a
-                        [routerLink]="[route, partner.id]"
-                        [queryParams]="detailQuery()"
-                        >{{ partner.code }}</a
-                      >
-                    </th>
-                    <td>{{ partner.name }}</td>
-                    <td>{{ roleLabels(partner.roles) }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </erp-table-scroll>
+          <erp-record-list
+            listId="partners"
+            [pageOnly]="!!next() || !!view()?.previous?.length || isLegacy()"
+            [caption]="search() ? t()('searchPartners') : t()('partnerCatalog')"
+            [hideCaption]="true"
+            [rows]="visibleItems()"
+            [columns]="columns()"
+            [key]="partnerKey"
+          />
         }
         <div class="actions">
           @if (view(); as selection) {
@@ -207,6 +189,7 @@ type CatalogView = PartnerSelection & {
           }
           @if (result()?.kind === 'failed') {
             <button type="button" (click)="retry.update((value) => value + 1)">
+              <erp-action-icon action="retry" />
               {{ t()(view().text ? 'partnerSearchRetry' : 'partnerRetry') }}
             </button>
           }
@@ -230,17 +213,6 @@ type CatalogView = PartnerSelection & {
     .searched-query {
       overflow-wrap: anywhere;
     }
-    table {
-      inline-size: 100%;
-      border-collapse: collapse;
-    }
-    td,
-    th {
-      text-align: start;
-      overflow-wrap: anywhere;
-      padding: var(--space-2);
-      border-block-end: var(--border-width) solid var(--edge);
-    }
     .actions {
       margin-block-start: var(--space-3);
     }
@@ -257,6 +229,47 @@ export class Partners implements OnInit {
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly route = partnersRoute;
+  protected readonly partnerKey = (row: PartnerReference) => row.id;
+  protected readonly columns = computed(
+    (): RecordColumn<PartnerReference>[] => [
+      {
+        key: 'code',
+        label: this.t()('partnerCode'),
+        header: true,
+        summary: 'reference',
+        value: (row) => row.code,
+        link: (row) => ({
+          route: [this.route, row.id],
+          queryParams: this.detailQuery(),
+        }),
+      },
+      {
+        key: 'name',
+        label: this.t()('name'),
+        summary: 'title',
+        value: (row) => row.name,
+      },
+      {
+        key: 'role',
+        label: this.t()('partnerRole'),
+        summary: 'status',
+        value: (row) => this.roleLabels(row.roles),
+      },
+    ],
+  );
+  protected readonly roleFacets = computed(() => [
+    {
+      key: 'role',
+      label: this.t()('partnerRole'),
+      options: (['customer', 'supplier'] as const).map((value) => ({
+        value,
+        label: this.t()(value),
+      })),
+    },
+  ]);
+  protected chooseFacet(value: string) {
+    if (value === 'customer' || value === 'supplier') void this.setRole(value);
+  }
   protected readonly canRegister = computed(
     () => this.api.grant()?.permissions.includes(partnerRegister) ?? false,
   );

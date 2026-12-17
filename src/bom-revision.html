@@ -21,6 +21,7 @@
             <strong>{{ article.sku }} — {{ article.name }}</strong>
           </p>
           <button type="button" (click)="chooseOutput()">
+            <erp-action-icon action="choose" />
             {{ t()('bomUseOutput') }}
           </button>
           <label for="bom-component-kind">{{ t()('bomComponentType') }}</label>
@@ -51,6 +52,7 @@
           />
           <div class="actions">
             <button type="button" (click)="addComponent()">
+              <erp-action-icon action="choose" />
               {{ t()('bomUseComponent') }}
             </button>
           </div>
@@ -78,6 +80,7 @@
                   (click)="removeComponent(part.sku)"
                   [attr.aria-label]="t()('bomRemove') + ': ' + part.sku"
                 >
+                  <erp-action-icon action="remove" />
                   {{ t()('bomRemove') }}
                 </button>
               </li>
@@ -95,6 +98,7 @@
         />
         <div class="actions">
           <button type="button" class="primary" (click)="save()">
+            <erp-action-icon action="save" />
             {{ t()('bomSave') }}
           </button>
         </div>
@@ -127,6 +131,7 @@
         />
         <div class="actions">
           <button type="submit">
+            <erp-action-icon action="save" />
             {{ t()(attempt() ? 'bomCheckSave' : 'bomOpen') }}
           </button>
         </div>
@@ -162,6 +167,7 @@
           />
           <div class="actions">
             <button type="submit" class="primary">
+              <erp-action-icon action="preview" />
               {{ t()('bomPreview') }}
             </button>
           </div>

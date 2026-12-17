@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -28,12 +29,19 @@ import { PageSearch } from './page-search';
 import { Term } from './master-data-glossary';
 import { Preferences } from './preferences';
 import { recordLinkScope } from './record-links';
-import { TableScroll } from './table-scroll';
+import {
+  RecordList,
+  RecordCell,
+  RecordHeading,
+  type RecordColumn,
+} from './record-list';
+import { PageStepper, type PageSize } from './page-stepper';
 import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
 import { Values } from './values';
 
 @Component({
   imports: [
+    ActionIcon,
     Term,
     BomDraftCreate,
     Feedback,
@@ -41,7 +49,10 @@ import { Values } from './values';
     ListPanel,
     PageHeading,
     StatusLabel,
-    TableScroll,
+    RecordList,
+    RecordCell,
+    RecordHeading,
+    PageStepper,
     RouterLink,
     ReactiveFormsModule,
   ],
@@ -51,9 +62,6 @@ import { Values } from './values';
       display: block;
       min-inline-size: 0;
       overflow-wrap: anywhere;
-    }
-    .workspace-table {
-      min-inline-size: 30rem;
     }
     :host > details {
       margin-block-end: var(--section-gap);
@@ -66,6 +74,88 @@ export class BomDirectory {
   private readonly router = inject(Router);
   protected readonly t = inject(Preferences).t;
   protected readonly base = bomExplorerRoute;
+  protected readonly pageSize = signal<PageSize>(10);
+  protected readonly rowKey = (row: BomPage['items'][number]) => row.identifier;
+  protected readonly columns = computed(
+    (): RecordColumn<BomPage['items'][number]>[] => {
+      const t = this.t();
+      return [
+        {
+          key: 'revision',
+          label: t('bomRevision'),
+          header: true,
+          summary: 'reference',
+          value: (row) => row.identifier,
+          link: (row) => ({
+            route: [this.base, row.sku, row.revision],
+            queryParams: this.access.scopeQuery(),
+          }),
+        },
+        {
+          key: 'name',
+          label: t('name'),
+          summary: 'title',
+          value: (row) => row.name,
+        },
+        {
+          key: 'status',
+          label: t('bomStatusFilter'),
+          summary: 'status',
+          sort: (row) => row.status,
+        },
+        {
+          key: 'usage',
+          label: t('bomUsage'),
+          value: (row) =>
+            t(row.usage === 'top_level' ? 'bomTopLevel' : 'bomSubassembly'),
+        },
+        {
+          key: 'effectivity',
+          label: t('bomEffectiveOn'),
+          sort: (row) => row.valid_from,
+        },
+      ];
+    },
+  );
+  protected readonly facets = computed(() => {
+    const t = this.t();
+    return [
+      ...(this.access.canDraft()
+        ? [
+            {
+              key: 'status',
+              label: t('bomStatusFilter'),
+              options: [
+                { value: 'released', label: t('bomReleasedStatus') },
+                { value: 'draft', label: t('bomDraftStatus') },
+                { value: 'all', label: t('bomAllStatuses') },
+              ],
+            },
+          ]
+        : []),
+      {
+        key: 'sort',
+        label: t('bomOrderBy'),
+        options: [
+          { value: 'sku', label: t('sku') },
+          { value: 'name', label: t('name') },
+        ],
+      },
+    ];
+  });
+  protected choose({ key, value }: { key: string; value: string }) {
+    if (
+      key === 'status' &&
+      this.access.canDraft() &&
+      (value === 'draft' || value === 'all' || value === 'released')
+    ) {
+      this.status.setValue(value);
+      this.criteria.update((current) => ({ ...current, status: value }));
+    } else if (key === 'sort' && (value === 'sku' || value === 'name')) {
+      this.sort.setValue(value);
+      this.criteria.update((current) => ({ ...current, sort: value }));
+    }
+  }
   private readonly params = toSignal(this.route.queryParamMap, {
     requireSync: true,
   });
@@ -110,10 +200,12 @@ export class BomDirectory {
     }),
   });
   protected readonly activeFilters = computed(() => {
-    const { status, asOf, q } = this.criteria();
+    const { status, asOf, q, sort } = this.criteria();
     const t = this.t();
     const filters: ActiveFilter[] = [];
     if (q) filters.push({ key: 'q', label: `“${q}”` });
+    if (sort === 'name')
+      filters.push({ key: 'sort', label: `${t('bomOrderBy')}: ${t('name')}` });
     if (status !== 'released')
       filters.push({
         key: 'status',
@@ -124,7 +216,7 @@ export class BomDirectory {
     return filters;
   });
   protected readonly cursors = linkedSignal({
-    source: this.criteria,
+    source: () => [this.criteria(), this.pageSize()],
     computation: (): (BomCursor | null)[] => [null],
   });
   protected readonly result = signal<BomResult<BomPage> | null>(null);
@@ -181,9 +273,11 @@ export class BomDirectory {
       onCleanup(() => active.abort());
       const owner = this.access.owner(active.signal);
       if (!owner.current()) return;
-      void readBomDirectory(owner, filters, cursor).then((result) => {
-        if (owner.current()) this.result.set(result);
-      });
+      void readBomDirectory(owner, filters, cursor, this.pageSize()).then(
+        (result) => {
+          if (owner.current()) this.result.set(result);
+        },
+      );
     });
   }
 
@@ -216,6 +310,8 @@ export class BomDirectory {
     if (key === 'q') {
       this.query.reset();
       this.apply();
+    } else if (key === 'sort') {
+      this.choose({ key, value: 'sku' });
     } else if (key === 'status') {
       this.status.reset();
       this.criteria.update((value) => ({

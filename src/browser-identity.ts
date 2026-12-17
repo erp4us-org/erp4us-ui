@@ -36,6 +36,7 @@ interface Settings {
   workspaceIntentGateway: boolean;
   workspaceAssistant: boolean;
   workspaceNotifications: boolean;
+  workspacePreferences: boolean;
 }
 interface Pending {
   issuer: string;
@@ -83,6 +84,7 @@ const HTTPS_METADATA_FIELDS = new Set([
   'workspaceOrigin',
   'workspaceAssistant',
   'workspaceNotifications',
+  'workspacePreferences',
 ]);
 
 function isHttpsOrigin(value: string): boolean {
@@ -191,6 +193,10 @@ export class BrowserIdentity {
         'workspaceNotifications' in config
           ? config.workspaceNotifications
           : undefined;
+      const preferencesFlag =
+        'workspacePreferences' in config
+          ? config.workspacePreferences
+          : undefined;
       if (httpsMetadata) {
         // The ingress serves this file from an administrator-owned read-only mount.
         // HTTPS installations cannot activate any loopback preview or fixture flags.
@@ -200,6 +206,8 @@ export class BrowserIdentity {
           !isHttpsIssuer(issuer) ||
           Object.keys(config).some((key) => !HTTPS_METADATA_FIELDS.has(key)) ||
           (assistantFlag !== undefined && typeof assistantFlag !== 'boolean') ||
+          (preferencesFlag !== undefined &&
+            typeof preferencesFlag !== 'boolean') ||
           (notificationsFlag !== undefined &&
             typeof notificationsFlag !== 'boolean')
         )
@@ -299,6 +307,7 @@ export class BrowserIdentity {
           !executionPreview &&
           assistantFlag === true,
         workspaceNotifications: !executionPreview && notificationsFlag === true,
+        workspacePreferences: !executionPreview && preferencesFlag === true,
         stockThresholdWarehouse: decodeStockWarehouse(
           'stockThresholdWarehouse' in config
             ? config.stockThresholdWarehouse

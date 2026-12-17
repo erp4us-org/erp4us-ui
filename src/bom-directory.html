@@ -67,6 +67,8 @@
     </ng-template>
     <erp-filter-bar
       [chipsOnly]="true"
+      [facets]="facets()"
+      (chosen)="choose($event)"
       [active]="activeFilters()"
       (cleared)="clearFilters()"
       (removed)="removeFilter($event)"
@@ -75,105 +77,73 @@
       <erp-feedback [message]="t()(message)" />
       @if (message !== 'busy' && message !== 'bomNoRevisions') {
         <button type="button" (click)="retry()">
+          <erp-action-icon action="retry" />
           {{ t()('bomReadAgain') }}
         </button>
       }
     }
-    @if (page(); as current) {
-      @if (current.items.length) {
-        <erp-table-scroll labelledBy="bom-directory-heading">
-          <table class="workspace-table">
-            <thead>
-              <tr>
-                <th scope="col">{{ t()('bomRevision') }}</th>
-                <th scope="col">{{ t()('name') }}</th>
-                <th scope="col">{{ t()('bomStatusFilter') }}</th>
-                <th scope="col">{{ t()('bomUsage') }}</th>
-                <th scope="col"><erp-term term="effectivity" /></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of current.items; track row.identifier) {
-                <tr>
-                  <th scope="row" class="nowrap">
-                    <a
-                      [routerLink]="[base, row.sku, row.revision]"
-                      [queryParams]="access.scopeQuery()"
-                      >{{ row.identifier }}</a
-                    >
-                  </th>
-                  <td>{{ row.name }}</td>
-                  <td>
-                    <erp-status-label
-                      [tone]="row.status === 'released' ? 'success' : 'neutral'"
-                      >{{
-                        t()(
-                          row.status === 'draft'
-                            ? 'bomDraftStatus'
-                            : 'bomReleasedStatus'
-                        )
-                      }}</erp-status-label
-                    >
-                  </td>
-                  <td>
-                    {{
-                      t()(
-                        row.usage === 'top_level'
-                          ? 'bomTopLevel'
-                          : 'bomSubassembly'
-                      )
-                    }}
-                  </td>
-                  <td>
-                    @if (row.valid_from; as from) {
-                      <div>
-                        {{ t()('bomValidFrom') }}: {{ format().date(from) }}
-                      </div>
-                    }
-                    @if (row.valid_to; as to) {
-                      <div>
-                        {{ t()('bomValidTo') }}: {{ format().date(to) }}
-                      </div>
-                    }
-                    @if (row.effective !== undefined) {
-                      <div>
-                        {{
-                          t()(
-                            row.effective ? 'bomEffective' : 'bomNotEffective'
-                          )
-                        }}
-                      </div>
-                    }
-                    @if (
-                      !row.valid_from &&
-                      !row.valid_to &&
-                      row.effective === undefined
-                    ) {
-                      <span aria-hidden="true">—</span>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </erp-table-scroll>
-      }
-      <div class="actions">
-        <button
-          type="button"
-          [disabled]="cursors().length < 2"
-          (click)="move(null)"
+    @if (page()?.items?.length || notice() === 'busy') {
+      <erp-record-list
+        listId="bom-revisions"
+        [pageOnly]="cursors().length > 1 || !!page()?.next_after"
+        [caption]="t()('bomDirectory')"
+        [hideCaption]="true"
+        [columns]="columns()"
+        [rows]="page()?.items ?? null"
+        [key]="rowKey"
+      >
+        <ng-template erpColumnHeading="effectivity"
+          ><erp-term term="effectivity"
+        /></ng-template>
+        <ng-template
+          [erpCellOf]="page()?.items ?? null"
+          erpCell="status"
+          let-row
         >
-          {{ t()('bomPreviousPage') }}
-        </button>
-        <button
-          type="button"
-          [disabled]="!current.next_after"
-          (click)="move(current.next_after)"
+          <erp-status-label
+            [tone]="row.status === 'released' ? 'success' : 'neutral'"
+            >{{
+              t()(
+                row.status === 'draft' ? 'bomDraftStatus' : 'bomReleasedStatus'
+              )
+            }}</erp-status-label
+          >
+        </ng-template>
+        <ng-template
+          [erpCellOf]="page()?.items ?? null"
+          erpCell="effectivity"
+          let-row
         >
-          {{ t()('nextPage') }}
-        </button>
-      </div>
+          @if (row.valid_from; as from) {
+            <div>{{ t()('bomValidFrom') }}: {{ format().date(from) }}</div>
+          }
+          @if (row.valid_to; as to) {
+            <div>{{ t()('bomValidTo') }}: {{ format().date(to) }}</div>
+          }
+          @if (row.effective !== undefined) {
+            <div>
+              {{ t()(row.effective ? 'bomEffective' : 'bomNotEffective') }}
+            </div>
+          }
+          @if (
+            !row.valid_from && !row.valid_to && row.effective === undefined
+          ) {
+            <span aria-hidden="true">—</span>
+          }
+        </ng-template>
+      </erp-record-list>
+    }
+    @if (page() || notice() === 'busy') {
+      <erp-page-stepper
+        [page]="cursors().length"
+        [pageSize]="pageSize()"
+        (pageSizeChange)="pageSize.set($event)"
+        [busy]="notice() === 'busy'"
+        [complete]="!!page()"
+        [hasNext]="!!page()?.next_after"
+        (previous)="move(null)"
+        (next)="move(page()?.next_after ?? null)"
+      />
     }
   </section>
 }

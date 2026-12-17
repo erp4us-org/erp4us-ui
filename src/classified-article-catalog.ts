@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -76,6 +77,7 @@ function filterRow() {
 @Component({
   selector: 'erp-classified-article-catalog',
   imports: [
+    ActionIcon,
     ReactiveFormsModule,
     RouterLink,
     Feedback,

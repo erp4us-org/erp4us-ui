@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   afterNextRender,
   Component,
@@ -13,6 +14,7 @@ import type { Message } from './messages';
 import { Preferences } from './preferences';
 
 @Component({
+  imports: [ActionIcon],
   selector: 'erp-article-pim-review',
   template: `
     <div class="card">
@@ -29,9 +31,11 @@ import { Preferences } from './preferences';
       </ul>
       <div class="actions">
         <button type="button" class="primary" (click)="confirm.emit()">
+          <erp-action-icon action="confirm" />
           {{ t()('pimConfirm') }}
         </button>
         <button type="button" (click)="cancel.emit()">
+          <erp-action-icon action="cancel" />
           {{ t()('cancel') }}
         </button>
       </div>

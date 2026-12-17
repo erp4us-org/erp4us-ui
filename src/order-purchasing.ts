@@ -118,7 +118,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
             [rows]="current.parts"
             [key]="partKey"
           >
-            <ng-template erpCell="missing" let-part>
+            <ng-template [erpCellOf]="current.parts" erpCell="missing" let-part>
               <strong>{{ format().quantity(part.missing) }}</strong>
             </ng-template>
           </erp-record-list>

@@ -66,6 +66,7 @@
     @if (canStart()) {
       @if (nextRevision()) {
         <button type="button" (click)="start()">
+          <erp-action-icon action="create" />
           {{ t()('assignmentStart') }}
         </button>
       } @else {
@@ -77,6 +78,7 @@
       (savedClass() && !savedSlotsResolved())
     ) {
       <button type="button" (click)="reload()">
+        <erp-action-icon action="retry" />
         {{ t()('classificationRetry') }}
       </button>
     }
@@ -96,6 +98,7 @@
                   [disabled]="schemaNotice() === 'busy'"
                   (click)="editSavedClass()"
                 >
+                  <erp-action-icon action="open" />
                   {{ t()('classificationRevision') }}: {{ pin.revision }}
                 </button>
               }
@@ -125,6 +128,7 @@
                           !classChoice.value || schemaNotice() === 'busy'
                         "
                       >
+                        <erp-action-icon action="choose" />
                         {{ t()('assignmentUseClass') }}
                       </button>
                     </div>
@@ -139,6 +143,7 @@
                       [disabled]="!hasPrevious()"
                       (click)="loadPage('previous')"
                     >
+                      <erp-action-icon action="back" />
                       {{ t()('partnerPrevious') }}
                     </button>
                     <button
@@ -146,6 +151,7 @@
                       [disabled]="!catalog.value.next"
                       (click)="loadPage('next')"
                     >
+                      <erp-action-icon action="next" />
                       {{ t()('nextPage') }}
                     </button>
                   </div>
@@ -154,6 +160,7 @@
                 <erp-feedback [message]="t()(schemaFailure(catalog.kind))" />
                 @if (catalog.kind === 'unavailable') {
                   <button type="button" (click)="loadPage()">
+                    <erp-action-icon action="retry" />
                     {{ t()('classificationRetry') }}
                   </button>
                 }
@@ -347,12 +354,14 @@
               }
               <div class="actions">
                 <button type="submit">
+                  <erp-action-icon action="review" />
                   {{ t()('assignmentReview') }}
                 </button>
               </div>
             </form>
           }
           <button type="button" (click)="reload()">
+            <erp-action-icon action="undo" />
             {{ t()('assignmentDiscard') }}
           </button>
         }
@@ -375,9 +384,11 @@
           </dl>
           <div class="actions">
             <button type="button" (click)="back()">
+              <erp-action-icon action="back" />
               {{ t()('assignmentBack') }}
             </button>
             <button type="button" (click)="apply()">
+              <erp-action-icon action="confirm" />
               {{ t()('assignmentApply') }}
             </button>
           </div>
@@ -402,6 +413,7 @@
             >
             <div class="actions">
               <button type="button" (click)="reload()">
+                <erp-action-icon action="retry" />
                 {{ t()('assignmentReload') }}
               </button>
             </div>
@@ -423,6 +435,7 @@
               <erp-feedback [message]="t()('classificationUnsupported')" />
             }
             <button type="button" (click)="checkExact()">
+              <erp-action-icon action="review" />
               {{ t()('assignmentCheck') }}
             </button>
           }
@@ -438,6 +451,7 @@
           >
           <div class="actions">
             <button type="button" (click)="reload()">
+              <erp-action-icon action="retry" />
               {{ t()('assignmentReload') }}
             </button>
           </div>

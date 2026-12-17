@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -80,7 +81,7 @@ function reference({
 
 @Component({
   selector: 'erp-article-assignment',
-  imports: [Section, Feedback, ReactiveFormsModule, RouterLink],
+  imports: [ActionIcon, Section, Feedback, ReactiveFormsModule, RouterLink],
   templateUrl: './article-assignment.html',
   styles: `
     :host {

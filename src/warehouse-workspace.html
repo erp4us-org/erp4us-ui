@@ -309,7 +309,11 @@
                   )
                 "
               >
-                <ng-template erpCell="actions" let-row>
+                <ng-template
+                  [erpCellOf]="list.kind === 'ok' ? list.value.rows : null"
+                  erpCell="actions"
+                  let-row
+                >
                   <span class="flex flex-wrap gap-2">
                     <button
                       hlmBtn

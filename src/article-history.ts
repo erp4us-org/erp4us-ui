@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -17,7 +18,7 @@ import {
 } from './article-pim';
 import { readBoundedJson } from './bounded-json';
 import { Preferences } from './preferences';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import { Feedback } from './ui';
 
 interface Snapshot {
@@ -84,7 +85,7 @@ function entry(value: unknown): HistoryEntry | null {
 // Lifecycle and policy changes of one Article, newest first, from Master Data.
 @Component({
   selector: 'erp-article-history',
-  imports: [Feedback, TableScroll],
+  imports: [ActionIcon, Feedback, RecordList, RecordCell],
   template: `
     <section class="card" aria-labelledby="article-history-title">
       <h2 id="article-history-title">{{ t()('articleHistory') }}</h2>
@@ -98,36 +99,58 @@ function entry(value: unknown): HistoryEntry | null {
       } @else if (!entries().length) {
         <p>{{ t()('articleHistoryEmpty') }}</p>
       } @else {
-        <erp-table-scroll labelledBy="article-history-title">
-          <table class="workspace-table">
-            <thead>
-              <tr>
-                <th scope="col">{{ t()('articleHistoryWhen') }}</th>
-                <th scope="col">{{ t()('revision') }}</th>
-                <th scope="col">{{ t()('articleHistoryChange') }}</th>
-                <th scope="col">{{ t()('articleHistoryReason') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of entries(); track item.revision) {
-                <tr>
-                  <td>
-                    <time [attr.datetime]="item.at">{{ when(item.at) }}</time>
-                  </td>
-                  <td>{{ item.revision }}</td>
-                  <td>
-                    @for (change of changes(item); track change) {
-                      <div>{{ change }}</div>
-                    }
-                  </td>
-                  <td [class.muted]="!item.reason">{{ item.reason ?? '—' }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </erp-table-scroll>
+        <erp-record-list
+          listId="article-history"
+          [pageOnly]="next() !== null"
+          [caption]="t()('articleHistory')"
+          [hideCaption]="true"
+          [rows]="entries()"
+          key="revision"
+        >
+          <ng-template
+            [erpCellOf]="entries()"
+            [sortValue]="(item) => item.at"
+            erpCell="articleHistoryWhen"
+            [label]="t()('articleHistoryWhen')"
+            let-item
+            ><time [attr.datetime]="item.at">{{
+              when(item.at)
+            }}</time></ng-template
+          >
+          <ng-template
+            [erpCellOf]="entries()"
+            [sortValue]="(item) => item.revision"
+            erpCell="revision"
+            [label]="t()('revision')"
+            let-item
+            numeric
+            >{{ item.revision }}</ng-template
+          >
+          <ng-template
+            [erpCellOf]="entries()"
+            [sortValue]="(item) => changes(item).join(' ')"
+            erpCell="articleHistoryChange"
+            [label]="t()('articleHistoryChange')"
+            let-item
+          >
+            @for (change of changes(item); track change) {
+              <div>{{ change }}</div>
+            }
+          </ng-template>
+          <ng-template
+            [erpCellOf]="entries()"
+            [sortValue]="(item) => item.reason"
+            erpCell="articleHistoryReason"
+            [label]="t()('articleHistoryReason')"
+            let-item
+            ><span [class.muted]="!item.reason">{{
+              item.reason ?? '—'
+            }}</span></ng-template
+          >
+        </erp-record-list>
         @if (next() !== null) {
           <button type="button" (click)="more()">
+            <erp-action-icon action="history" />
             {{ t()('articleHistoryMore') }}
           </button>
         }
@@ -144,9 +167,6 @@ function entry(value: unknown): HistoryEntry | null {
     }
     .muted {
       color: var(--muted);
-    }
-    td {
-      vertical-align: top;
     }
   `,
 })

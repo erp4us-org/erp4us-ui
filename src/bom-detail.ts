@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -27,6 +28,7 @@ import { DocumentTitle } from './document-title';
 
 @Component({
   imports: [
+    ActionIcon,
     BomProcess,
     BomDraftCreate,
     BomDraftEditor,

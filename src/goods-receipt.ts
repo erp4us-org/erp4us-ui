@@ -312,7 +312,7 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
           [key]="orderKey"
           [emptyText]="t()('goodsReceiptsEmpty')"
         >
-          <ng-template erpCell="state" let-order>
+          <ng-template [erpCellOf]="list()" erpCell="state" let-order>
             @let state = stateOf(order.state);
             <erp-status-label [tone]="state.tone">{{
               t()(state.label)

@@ -270,7 +270,7 @@
       [attr.aria-label]="t()('pageTools')"
       [hidden]="!toolsVisible()"
     >
-      @if (pageSettings()) {
+      @if (hasSettings()) {
         <button
           #settingsButton
           type="button"
@@ -358,7 +358,13 @@
           <!-- Keep the dynamic help outlet in the HTML namespace after the close icon. -->
           <div>
             @if (settingsOpen()) {
-              <ng-container [ngTemplateOutlet]="pageSettings()" />
+              @if (pageSettings(); as settings) {
+                <ng-container [ngTemplateOutlet]="settings" />
+              } @else {
+                @for (chooser of directorySettings(); track chooser) {
+                  <ng-container [ngTemplateOutlet]="chooser" />
+                }
+              }
             } @else if (contextPanel(); as panel) {
               @if (page()?.description(); as description) {
                 <p class="mb-(--section-gap)">{{ description }}</p>

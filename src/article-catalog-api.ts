@@ -17,6 +17,10 @@ export type CatalogFilter =
   | { kind: 'pim'; query: string; filters: PimFilters };
 
 export type PimFilters = { lifecycle?: Lifecycle; preferred?: boolean };
+type CatalogClassification = {
+  reference: ClassificationReference;
+  filters: readonly ClassificationFilter[];
+};
 export type CatalogArticle = Article & {
   management?: {
     lifecycle: Lifecycle;
@@ -56,16 +60,17 @@ export async function readArticleCatalog(
   headers: Record<string, string>,
   signal: AbortSignal,
   pageSize = lookupLimit,
+  classification?: CatalogClassification,
 ): Promise<CatalogResult> {
-  if (filter.kind === 'pim')
+  if (filter.kind === 'pim' || classification)
     return readPimCatalog(
-      filter.query,
-      filter.filters,
+      filter.kind === 'browse' ? '' : filter.query,
+      filter.kind === 'pim' ? filter.filters : {},
       after,
       sort,
       headers,
       signal,
-      undefined,
+      classification,
       pageSize,
     );
   // Browsing uses the catalog read for Article traits when the owner offers it.
@@ -166,10 +171,7 @@ export async function readPimCatalog(
   sort: ArticleSort,
   headers: Record<string, string>,
   signal: AbortSignal,
-  classification?: {
-    reference: ClassificationReference;
-    filters: readonly ClassificationFilter[];
-  },
+  classification?: CatalogClassification,
   pageSize = lookupLimit,
 ): Promise<CatalogResult> {
   const criteria = classification?.filters.map(

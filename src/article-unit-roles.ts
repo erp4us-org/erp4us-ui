@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -35,7 +36,13 @@ const field = () => new FormControl('', { nonNullable: true });
 
 @Component({
   selector: 'erp-article-unit-roles',
-  imports: [Feedback, Section, ReactiveFormsModule, BusinessReferenceSelect],
+  imports: [
+    ActionIcon,
+    Feedback,
+    Section,
+    ReactiveFormsModule,
+    BusinessReferenceSelect,
+  ],
   templateUrl: './article-unit-roles.html',
   styles: `
     erp-business-reference-select {

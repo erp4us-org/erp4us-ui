@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -39,6 +40,7 @@ type AnalysisResult =
 
 @Component({
   imports: [
+    ActionIcon,
     BomTree,
     BomProcess,
     ContextPanel,

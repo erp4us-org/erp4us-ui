@@ -172,6 +172,7 @@
         }
         @if (attribute || filters.length > 1) {
           <button type="button" (click)="removeFilter(searchForm, index)">
+            <erp-action-icon action="remove" />
             {{ t()('classifiedRemove') }}
             {{ index + 1 }}
           </button>
@@ -180,6 +181,7 @@
     }
     <div class="catalog-actions">
       <button type="submit" [disabled]="hasUnsupported()">
+        <erp-action-icon action="confirm" />
         {{ t()('classifiedApply') }}
       </button>
       <button
@@ -187,9 +189,11 @@
         [disabled]="!canAdd()"
         (click)="addFilter(searchForm)"
       >
+        <erp-action-icon action="create" />
         {{ t()('classifiedAdd') }}
       </button>
       <button type="button" (click)="resetFilters(searchForm)">
+        <erp-action-icon action="reset" />
         {{ t()('classifiedReset') }}
       </button>
     </div>
@@ -298,6 +302,7 @@
       />
       @if (canRetry()) {
         <button type="button" (click)="retry()">
+          <erp-action-icon action="retry" />
           {{ t()('classifiedRetry') }}
         </button>
       }

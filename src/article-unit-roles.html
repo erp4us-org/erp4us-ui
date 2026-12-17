@@ -51,6 +51,7 @@
     }
     @if (state().kind === 'unavailable' || state().kind === 'refresh') {
       <button type="button" (click)="load(true)">
+        <erp-action-icon action="retry" />
         {{ t()('unitRolesReload') }}
       </button>
     }
@@ -79,6 +80,7 @@
                   (click)="findUnit()"
                   [disabled]="lookup() === 'unitLookupPending'"
                 >
+                  <erp-action-icon action="search" />
                   {{ t()('unitLookupAction') }}
                 </button>
               </div>
@@ -166,6 +168,7 @@
                 @default {
                   <erp-feedback [message]="t()('packRuleUnavailable')" />
                   <button type="button" (click)="readPack()">
+                    <erp-action-icon action="open" />
                     {{ t()('packRuleRead') }}
                   </button>
                 }
@@ -236,14 +239,17 @@
             (click)="save()"
             [disabled]="saving()"
           >
+            <erp-action-icon action="save" />
             {{ t()('unitRolesSave') }}
           </button>
           <button type="button" (click)="cancel()" [disabled]="saving()">
+            <erp-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
         </div>
       } @else {
         <button #editButton type="button" (click)="edit()">
+          <erp-action-icon action="edit" />
           {{ t()('unitRolesEdit') }}
         </button>
       }

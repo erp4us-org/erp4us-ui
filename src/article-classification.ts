@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -39,7 +40,7 @@ import {
   recordScopeQuery,
   recordScopeStatus,
 } from './record-links';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import { PageStepper, type PageSize } from './page-stepper';
 import { Feedback, PageHeading } from './ui';
 import { PageSearch, type PageSearchContext } from './page-search';
@@ -67,10 +68,12 @@ type ViewRead = ClassificationRead<
 
 @Component({
   imports: [
+    ActionIcon,
     RouterLink,
     ReactiveFormsModule,
     ClassifiedArticleCatalog,
-    TableScroll,
+    RecordList,
+    RecordCell,
     Feedback,
     PageStepper,
     PageHeading,
@@ -91,22 +94,11 @@ type ViewRead = ClassificationRead<
       min-inline-size: 0;
     }
     form small,
-    th small {
+    small {
       display: block;
     }
-    th small {
+    small {
       font-weight: normal;
-    }
-    table {
-      inline-size: 100%;
-      border-collapse: collapse;
-    }
-    th,
-    td {
-      padding: var(--space-2);
-      border-block-end: var(--border-width) solid var(--edge);
-      text-align: start;
-      vertical-align: top;
     }
     .actions {
       margin-block-start: var(--space-3);

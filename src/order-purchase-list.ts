@@ -66,7 +66,7 @@ import { Feedback, StatusLabel } from './ui';
           [rows]="list"
           [key]="orderKey"
         >
-          <ng-template erpCell="state" let-order>
+          <ng-template [erpCellOf]="list" erpCell="state" let-order>
             @let state = purchaseStatus(order.state);
             <erp-status-label [tone]="state.tone">{{
               t()(state.label)
@@ -77,7 +77,7 @@ import { Feedback, StatusLabel } from './ui';
               }}</erp-status-label>
             }
           </ng-template>
-          <ng-template erpCell="sales" let-order>
+          <ng-template [erpCellOf]="list" erpCell="sales" let-order>
             @if (!order.salesOrderId) {
               {{ t()('orderPurchaseListForStock') }}
             } @else if (salesScope(); as scope) {

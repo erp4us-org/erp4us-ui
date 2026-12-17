@@ -2,9 +2,11 @@
   <ng-template #columnSettings>
     <erp-column-chooser
       [choices]="columnChoices()"
-      [visible]="columns.visible()"
-      (changed)="columns.toggle($event.id, $event.visible)"
-      (reset)="columns.reset()"
+      [loading]="columns.loading() || traits.columns.loading()"
+      [notice]="columns.notice() ?? traits.columns.notice()"
+      [visible]="visibleColumns()"
+      (changed)="toggleColumn($event)"
+      (reset)="columns.reset(); traits.columns.reset()"
     />
   </ng-template>
 }
@@ -93,6 +95,9 @@
     } @else {
       <erp-filter-bar
         [chipsOnly]="true"
+        [facets]="facets()"
+        (chosen)="choose($event)"
+        (ranged)="range($event)"
         [active]="activeFilters()"
         (cleared)="clear()"
         (removed)="remove($event)"
@@ -100,6 +105,12 @@
     }
   }
   @let message = status();
+  @if (traits.discoveryFailed()) {
+    <erp-feedback [message]="t()('catalogCategoriesUnavailable')" />
+  }
+  @if (traits.unavailable()) {
+    <erp-feedback [message]="t()('classifiedFacetsUnavailable')" />
+  }
   <div class="contents">
     <erp-feedback
       [tone]="loadFailed() ? 'error' : 'neutral'"
@@ -107,6 +118,7 @@
     />
     @if (loadFailed()) {
       <button type="button" (click)="retry()">
+        <erp-action-icon action="retry" />
         {{ t()('retryArticle') }}
       </button>
     }
@@ -116,228 +128,100 @@
       <p>{{ t()('catalogLegacySearch') }}</p>
     }
     @if (result.items.length) {
-      <span class="sr-only" id="catalog-results">{{
-        t()('catalogResults')
-      }}</span>
-      <erp-table-scroll labelledBy="catalog-results">
-        <table class="workspace-table" aria-labelledby="catalog-heading">
-          <thead>
-            <tr>
-              <th scope="col"><erp-term term="sku" /> · {{ t()('name') }}</th>
-              @if (columns.shows('traits')) {
-                <th scope="col">{{ t()('catalogTraits') }}</th>
-              }
-              @if (situationColumn()) {
-                <th scope="col">{{ t()('catalogSituation') }}</th>
-              }
-              @if (columns.shows('stock') && showStock()) {
-                <th scope="col" class="numeric">
-                  {{ t()('insightAvailable') }}
-                </th>
-              }
-              @if (columns.shows('ordered') && showOrders()) {
-                <th scope="col" class="numeric">{{ t()('insightOrdered') }}</th>
-              }
-              @if (columns.shows('price') && showOrders()) {
-                <th scope="col" class="numeric">
-                  {{ t()('insightLastPrice') }}
-                </th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (article of result.items; track article.id) {
-              @let stockPart = stock().get(article.sku);
-              @let orderPart = orders().get(article.sku);
-              <tr>
-                <th scope="row">
-                  <span class="article-cell">
-                    <a
-                      [routerLink]="['/products', article.id]"
-                      [queryParams]="scope()"
-                      >{{ article.sku }}</a
-                    >
-                    <bdi>{{ article.name }}</bdi>
-                  </span>
-                </th>
-                @if (columns.shows('traits')) {
-                  <td>
-                    <span class="symbols">
-                      @if (article.management; as management) {
-                        <erp-status-label
-                          [tone]="lifecycleTone(management.lifecycle)"
-                          >{{
-                            t()(lifecycleLabels[management.lifecycle])
-                          }}</erp-status-label
-                        >
-                        @if (management.preferred) {
-                          <span
-                            class="inline-flex"
-                            [title]="t()('pimPreferred')"
-                          >
-                            <svg
-                              lucideStar
-                              class="fill-current text-(--accent)"
-                              aria-hidden="true"
-                            ></svg>
-                            <span class="sr-only">{{
-                              t()('pimPreferred')
-                            }}</span>
-                          </span>
-                        }
-                        @if (
-                          management.standardKind &&
-                          management.standardKind !== 'regular'
-                        ) {
-                          <span
-                            class="symbol"
-                            [title]="
-                              t()(standardLabels[management.standardKind])
-                            "
-                          >
-                            <span class="label">{{
-                              t()(standardLabels[management.standardKind])
-                            }}</span>
-                          </span>
-                        }
-                        @if (management.images) {
-                          <span
-                            class="symbol"
-                            [title]="t()('catalogHasImages')"
-                          >
-                            <span class="label">{{
-                              t()('catalogHasImages')
-                            }}</span>
-                          </span>
-                        }
-                      } @else {
-                        <span class="unknown">{{ t()('svcUnknown') }}</span>
-                      }
-                    </span>
-                  </td>
-                }
-                @if (situationColumn()) {
-                  <td>
-                    <span class="symbols">
-                      @if (showStock()) {
-                        <span
-                          class="chip"
-                          [class.empty]="
-                            stockPart?.state === 'known' &&
-                            stockPart.value.available === 0
-                          "
-                          [title]="t()('insightAvailable')"
-                        >
-                          <svg lucideWarehouse aria-hidden="true"></svg>
-                          <span class="sr-only">{{
-                            t()('insightAvailable')
-                          }}</span>
-                          @if (stockPart?.state === 'known') {
-                            {{ count(stockPart.value.available) }}
-                          } @else if (stockPart?.state === 'loading') {
-                            …
-                          } @else {
-                            ?
-                          }
-                        </span>
-                      }
-                      @if (showOrders()) {
-                        @if (orderPart?.state === 'known') {
-                          @if (!orderPart.value.orders) {
-                            <span
-                              class="chip empty"
-                              [title]="t()('insightOrdered')"
-                            >
-                              <svg lucideShoppingCart aria-hidden="true"></svg>
-                              <span class="sr-only">{{
-                                t()('insightOrdered')
-                              }}</span>0
-                            </span>
-                          } @else {
-                            <a
-                              class="chip"
-                              [routerLink]="purchaseRoute"
-                              [queryParams]="scope()"
-                              [title]="t()('insightOrdered')"
-                            >
-                              <svg lucideShoppingCart aria-hidden="true"></svg>
-                              <span class="sr-only">{{
-                                t()('insightOrdered')
-                              }}</span>
-                              {{ count(orderPart.value.pieces)
-                              }}{{ orderPart.value.more ? '+' : '' }}
-                            </a>
-                          }
-                          @if (orderPart.value.lastPrice; as price) {
-                            <span
-                              class="chip"
-                              [title]="t()('insightLastPrice')"
-                            >
-                              <svg lucideTag aria-hidden="true"></svg>
-                              <span class="sr-only">{{
-                                t()('insightLastPrice')
-                              }}</span>
-                              {{ money(price.amount, price.currency) }}
-                            </span>
-                          }
-                        } @else if (orderPart?.state !== 'loading') {
-                          <span
-                            class="chip empty"
-                            [title]="t()('insightOrdered')"
-                          >
-                            <svg lucideShoppingCart aria-hidden="true"></svg>
-                            <span class="sr-only">{{
-                              t()('insightOrdered')
-                            }}</span>
-                            ?
-                          </span>
-                        }
-                      }
-                    </span>
-                  </td>
-                }
-                @if (columns.shows('stock') && showStock()) {
-                  <td class="numeric">
-                    @if (stockPart?.state === 'known') {
-                      <span [class.unknown]="stockPart.value.available === 0"
-                        >{{ count(stockPart.value.available) }} EA</span
-                      >
-                    } @else if (stockPart?.state === 'loading') {
-                      <span class="unknown">…</span>
-                    } @else {
-                      <span class="unknown">{{ t()('svcUnknown') }}</span>
-                    }
-                  </td>
-                }
-                @if (columns.shows('ordered') && showOrders()) {
-                  <td class="numeric">
-                    @if (orderPart?.state === 'known') {
-                      {{ count(orderPart.value.pieces)
-                      }}{{ orderPart.value.more ? '+' : '' }} EA
-                    } @else {
-                      <span class="unknown">{{
-                        orderPart?.state === 'loading' ? '…' : t()('svcUnknown')
-                      }}</span>
-                    }
-                  </td>
-                }
-                @if (columns.shows('price') && showOrders()) {
-                  <td class="numeric">
-                    @if (
-                      orderPart?.state === 'known' && orderPart.value.lastPrice;
-                      as price
-                    ) {
-                      {{ money(price.amount, price.currency) }}
-                    } @else {
-                      <span class="unknown">—</span>
-                    }
-                  </td>
-                }
-              </tr>
+      <erp-record-list
+        [caption]="t()(search() ? 'searchArticles' : 'articleCatalog')"
+        [hideCaption]="true"
+        [key]="rowKey"
+        [rows]="result.items"
+        [pageOnly]="!!result.next || result.truncated || pageNumber() > 1"
+        [columns]="tableColumns()"
+      >
+        <ng-template erpColumnHeading="sku"
+          ><erp-term term="sku"
+        /></ng-template>
+        <ng-template erpColumnHeading="stock">
+          <span class="fact" [title]="t()('insightAvailable')">
+            <svg lucideWarehouse aria-hidden="true"></svg>
+            <span class="caption">{{ t()('insightAvailable') }}</span>
+          </span>
+        </ng-template>
+        <ng-template erpColumnHeading="ordered">
+          <span class="fact" [title]="t()('insightOrdered')">
+            <svg lucideShoppingCart aria-hidden="true"></svg>
+            <span class="caption">{{ t()('insightOrdered') }}</span>
+          </span>
+        </ng-template>
+        <ng-template erpColumnHeading="price">
+          <span class="fact" [title]="t()('insightLastPrice')">
+            <svg lucideTag aria-hidden="true"></svg>
+            <span class="caption">{{ t()('insightLastPrice') }}</span>
+          </span>
+        </ng-template>
+        <ng-template [erpCellOf]="result.items" erpCell="sku" let-article>
+          <span class="reference">
+            <a
+              [routerLink]="['/products', article.id]"
+              [queryParams]="scope()"
+              >{{ article.sku }}</a
+            >
+            @if (article.management?.preferred) {
+              <span class="inline-flex" [title]="t()('pimPreferred')">
+                <svg lucideStar class="fill-current" aria-hidden="true"></svg>
+                <span class="sr-only">{{ t()('pimPreferred') }}</span>
+              </span>
             }
-          </tbody>
-        </table>
-      </erp-table-scroll>
+          </span>
+        </ng-template>
+        <ng-template [erpCellOf]="result.items" erpCell="status" let-article>
+          @if (article.management; as management) {
+            <erp-status-label [tone]="lifecycleTone(management.lifecycle)">{{
+              lifecycleLabel(management.lifecycle)
+            }}</erp-status-label>
+          } @else {
+            {{ t()('svcUnknown') }}
+          }
+        </ng-template>
+        <ng-template [erpCellOf]="result.items" erpCell="stock" let-article>
+          @let part = stock().get(article.sku);
+          @if (part?.state === 'known') {
+            {{ count(part.value.available) }}
+          } @else {
+            {{ part?.state === 'loading' ? '…' : t()('svcUnknown') }}
+          }
+        </ng-template>
+        <ng-template [erpCellOf]="result.items" erpCell="ordered" let-article>
+          @let part = orders().get(article.sku);
+          @if (part?.state === 'known') {
+            @if (part.value.orders) {
+              <a
+                [routerLink]="purchaseRoute"
+                [queryParams]="scope()"
+                [title]="t()('insightOrdered')"
+              >
+                <span class="sr-only">{{ t()('insightOrdered') }} </span>{{
+                  count(part.value.pieces)
+                }}{{ part.value.more ? '+' : '' }}
+              </a>
+            } @else {
+              0
+            }
+          } @else {
+            {{ part?.state === 'loading' ? '…' : t()('svcUnknown') }}
+          }
+        </ng-template>
+        <ng-template [erpCellOf]="result.items" erpCell="price" let-article>
+          @let part = orders().get(article.sku);
+          @if (part?.state === 'known') {
+            @if (part.value.lastPrice; as price) {
+              {{ money(price.amount, price.currency) }}
+            } @else {
+              —
+            }
+          } @else {
+            {{ part?.state === 'loading' ? '…' : t()('svcUnknown') }}
+          }
+        </ng-template>
+      </erp-record-list>
     }
   }
   @if (canRead() && !page()?.legacy) {

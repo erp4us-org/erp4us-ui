@@ -44,8 +44,8 @@ export function selectedPimFilters(
           <label for="catalog-pim-preferred">{{ t()('pimPreferred') }}</label>
           <select id="catalog-pim-preferred" formControlName="preferred">
             <option value="">{{ t()('pimAny') }}</option>
-            <option value="yes">{{ t()('pimPreferredYes') }}</option>
-            <option value="no">{{ t()('pimPreferredNo') }}</option>
+            <option value="yes">{{ t()('classificationTrue') }}</option>
+            <option value="no">{{ t()('classificationFalse') }}</option>
           </select>
         </div>
       }
