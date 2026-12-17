@@ -7,6 +7,8 @@ import { stockCorrectionRoute, stockSku } from './stock-correction-api';
 // contracts/openapi/registry-workspace-proposals-v1.yaml). Nothing is written
 // before the person confirms; the owner checks its own permission then.
 export type ProposalCommand =
+  | 'add_user'
+  | 'set_user_roles'
   | 'sales_quotation'
   | 'sales_order_from_quotation'
   | 'purchase_order_drafts'
@@ -57,6 +59,7 @@ export type ProposalCandidate = {
 };
 // What a confirmation created, with a Workspace page where one exists.
 export type ProposalOutcome = {
+  firstPassword?: string;
   text: string | null;
   link: readonly [string, string] | null;
 };
@@ -76,6 +79,8 @@ export type ConfirmResult =
   | { kind: 'failed'; status: number };
 
 const commands: readonly ProposalCommand[] = [
+  'add_user',
+  'set_user_roles',
   'sales_quotation',
   'sales_order_from_quotation',
   'purchase_order_drafts',
@@ -361,13 +366,27 @@ export async function confirmProposal(
       if (!record(value) || !record(value['result']))
         return { kind: 'failed', status: 0 };
       const confirmed = decodeProposal(value['proposal']);
-      if (!confirmed || confirmed.id !== proposal.id)
+      if (
+        !confirmed ||
+        confirmed.id !== proposal.id ||
+        confirmed.command !== proposal.command
+      )
         return { kind: 'failed', status: 0 };
+      const body = value['result']['body'];
+      const result = outcome(confirmed.command, body);
+      if (
+        confirmed.command === 'add_user' &&
+        value['result']['service'] === 'registry' &&
+        value['replayed'] === false &&
+        record(body) &&
+        typeof body['first_password'] === 'string'
+      )
+        result.firstPassword = body['first_password'];
       return {
         kind: 'confirmed',
         proposal: confirmed,
         replayed: value['replayed'] === true,
-        outcome: outcome(confirmed.command, value['result']['body']),
+        outcome: result,
       };
     }
     if (isJson(response, 'application/problem+json')) {

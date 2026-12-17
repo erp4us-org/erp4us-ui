@@ -626,6 +626,59 @@ async function routeProposal(
   return calls;
 }
 
+test('fixture: account confirmation shows the first password only on the original answer', async ({
+  page,
+}) => {
+  const proposal = {
+    ...quotationProposal(),
+    command: 'add_user',
+    summary: 'Add Pat Test (pat@example.test) with these roles: Purchasing.',
+    details: {},
+    permission: 'registry.users.manage',
+    request: {
+      method: 'POST',
+      service: 'registry',
+      path: '/v1/admin/users',
+      body: { roles: ['purchasing'] },
+    },
+  };
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: proposalAnswer({ answer: proposal.summary, proposal }),
+    }),
+  );
+  const calls = await routeProposal(page, (route, attempt) =>
+    route.fulfill({
+      json: {
+        proposal: { ...proposal, status: 'confirmed' },
+        replayed: attempt > 1,
+        result: {
+          service: 'registry',
+          status: 201,
+          body: { first_password: 'synthetic-once' },
+        },
+      },
+    }),
+  );
+  const { prompt, panel } = await open(page, ['registry.users.manage']);
+  const question = 'Add Pat Test (pat@example.test) as buyer';
+  await ask(prompt, question);
+  const confirm = panel.getByRole('button', { name: 'Confirm', exact: true });
+  await expect(panel).toContainText('Purchasing');
+  await expect(panel.locator('erp-first-password')).toHaveCount(0);
+  expect(calls).toHaveLength(0);
+  await confirm.click();
+  await expect(panel.locator('erp-first-password')).toContainText(
+    'synthetic-once',
+  );
+  await ask(prompt, question);
+  await confirm.click();
+  await expect(
+    panel.getByText('Already confirmed', { exact: false }),
+  ).toBeVisible();
+  await expect(panel.locator('erp-first-password')).toHaveCount(1);
+});
+
 test('fixture: a prepared quotation is saved only after Confirm and links the new draft', async ({
   page,
 }, testInfo) => {

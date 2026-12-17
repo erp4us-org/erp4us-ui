@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { FirstPassword } from './administration-access';
 import {
   purchaseProcess,
   salesProcess,
@@ -50,6 +51,8 @@ const facts: Readonly<Record<ProposalFact, Message>> = {
   net: 'assistantFactNet',
 };
 const commandTitles: Readonly<Record<Proposal['command'], Message>> = {
+  add_user: 'accessAddUser',
+  set_user_roles: 'accessSaveRoles',
   sales_quotation: 'assistantProposalQuotation',
   sales_order_from_quotation: 'assistantProposalOrder',
   purchase_order_drafts: 'assistantProposalPurchase',
@@ -85,7 +88,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
  * Nothing is written until Confirm; the owner then checks its own grants. */
 @Component({
   selector: 'erp-workspace-proposal',
-  imports: [ActionIcon, ProcessStrip, RouterLink],
+  imports: [ActionIcon, FirstPassword, ProcessStrip, RouterLink],
   template: `
     @let item = proposal();
     @let current = state();
@@ -176,6 +179,12 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
               <bdi>{{ reference }}</bdi>
             }
           </p>
+          @if (current.outcome.firstPassword; as password) {
+            <erp-first-password
+              [password]="password"
+              [label]="t()('accessNewPassword')"
+            />
+          }
           @if (current.outcome.link; as link) {
             <a
               class="button"
@@ -391,7 +400,7 @@ export class WorkspaceProposal {
       this.api.requestHeaders(),
       this.abort.signal,
     );
-    if (this.abort.signal.aborted) return;
+    if (!this.current()) return;
     this.state.set(this.settle(result));
   }
 

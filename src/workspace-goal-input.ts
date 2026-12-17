@@ -166,6 +166,8 @@ const goalPrefix =
 // A sentence about one Sales order ("The customer no longer wants the rest of
 // order SO-00000043") is for the assistant, not a catalog search.
 const orderSentence = /^(?=.*\bSO-\d{8}\b)(?:\S+\s+){3,}\S+$/iu;
+const accountChange =
+  /^(?:add .+ as |grant .+ to |(?:set|change) roles for .+ to |füge .+ als |gib .+ die rolle |ändere die rollen von .+ auf )/iu;
 
 function requestedArticleTerm(text: string) {
   const command = /^([\p{L}\d][\p{L}\d .-]{0,80}) suchen[.!]?$/iu.exec(
@@ -1941,6 +1943,7 @@ export class WorkspaceGoalInput {
       (!parseWorkspaceGoal(trimmed) &&
         !missingWorkspaceField(trimmed) &&
         !goalPrefix.test(trimmed) &&
+        !accountChange.test(trimmed) &&
         !trimmed.endsWith('?') &&
         trimmed.split(/\s+/u).length <= 4)
     );
@@ -1958,6 +1961,7 @@ export class WorkspaceGoalInput {
     return (
       !goalPrefix.test(text.trim()) &&
       !orderSentence.test(text.trim()) &&
+      !accountChange.test(text.trim()) &&
       !text.trimEnd().endsWith('?') &&
       !pilotQuote(text) &&
       pilotRead(text)?.source !== 'model'
