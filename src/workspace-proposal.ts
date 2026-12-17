@@ -8,6 +8,10 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { PurchaseOrderChanges } from './purchase-order-changes';
+import { SupplierTermsTable } from './supplier-terms-table';
+import { FirstPassword } from './administration-access';
 import {
   purchaseProcess,
   salesProcess,
@@ -50,6 +54,9 @@ const facts: Readonly<Record<ProposalFact, Message>> = {
   net: 'assistantFactNet',
 };
 const commandTitles: Readonly<Record<Proposal['command'], Message>> = {
+  supplier_confirmation: 'assistantSupplierConfirmation',
+  add_user: 'accessAddUser',
+  set_user_roles: 'accessSaveRoles',
   sales_quotation: 'assistantProposalQuotation',
   sales_order_from_quotation: 'assistantProposalOrder',
   purchase_order_drafts: 'assistantProposalPurchase',
@@ -85,11 +92,22 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
  * Nothing is written until Confirm; the owner then checks its own grants. */
 @Component({
   selector: 'erp-workspace-proposal',
-  imports: [ActionIcon, ProcessStrip, RouterLink],
+  imports: [
+    ActionIcon,
+    FirstPassword,
+    HlmButton,
+    ProcessStrip,
+    RouterLink,
+    SupplierTermsTable,
+  ],
   template: `
     @let item = proposal();
     @let current = state();
-    <section class="proposal" [attr.aria-labelledby]="headingId">
+    <section
+      class="proposal"
+      [class.comparing]="item.comparisons.length > 0"
+      [attr.aria-labelledby]="headingId"
+    >
       <h4 [id]="headingId">{{ t()(commandTitles[item.command]) }}</h4>
       @if (process(); as bar) {
         <erp-process-strip
@@ -126,6 +144,9 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
             </dd>
           }
         </dl>
+      }
+      @for (comparison of item.comparisons; track $index) {
+        <erp-supplier-terms-table [comparison]="comparison" />
       }
       @for (group of item.groups; track $index) {
         @if (group.party || group.expected || group.total) {
@@ -176,6 +197,12 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
               <bdi>{{ reference }}</bdi>
             }
           </p>
+          @if (current.outcome.firstPassword; as password) {
+            <erp-first-password
+              [password]="password"
+              [label]="t()('accessNewPassword')"
+            />
+          }
           @if (current.outcome.link; as link) {
             <a
               class="button"
@@ -218,7 +245,8 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
           <div class="actions">
             <button
               type="button"
-              class="primary"
+              hlmBtn
+              size="sm"
               [disabled]="current.kind === 'working'"
               (click)="confirm()"
             >
@@ -234,7 +262,9 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
             </button>
             <button
               type="button"
-              class="secondary"
+              hlmBtn
+              size="sm"
+              variant="outline"
               [disabled]="current.kind === 'working'"
               (click)="cancel()"
             >
@@ -277,6 +307,20 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
       padding-inline-start: var(--space-5);
     }
 
+    .comparing h4 {
+      margin-block-end: var(--space-2);
+    }
+
+    @media (width > 760px) {
+      .comparing dl {
+        grid-template-columns: max-content minmax(0, 1fr) max-content auto;
+      }
+    }
+
+    .comparing .actions {
+      margin-block-start: var(--space-2);
+    }
+
     .total {
       font-weight: 600;
     }
@@ -303,6 +347,7 @@ export class WorkspaceProposal {
   protected readonly outcomeLinks = outcomeLinks;
   protected readonly state = signal<State>({ kind: 'open', notice: null });
   private readonly grant = this.api.grant();
+  private readonly purchases = inject(PurchaseOrderChanges);
   protected readonly scopeQuery = computed(() => recordScopeQuery(this.grant));
   // The step this proposal prepares, on the same bar as the process pages.
   // A confirmed record links its own page from the button below; the bar
@@ -345,6 +390,8 @@ export class WorkspaceProposal {
         return sales('shipment');
       case 'purchase_order_drafts':
         return purchase('purchase-order');
+      case 'supplier_confirmation':
+        return purchase('confirmation');
       case 'goods_receipt':
         return purchase('receipt');
       default:
@@ -391,7 +438,12 @@ export class WorkspaceProposal {
       this.api.requestHeaders(),
       this.abort.signal,
     );
-    if (this.abort.signal.aborted) return;
+    if (!this.current()) return;
+    if (
+      result.kind === 'confirmed' &&
+      result.proposal.command === 'supplier_confirmation'
+    )
+      this.purchases.refresh();
     this.state.set(this.settle(result));
   }
 

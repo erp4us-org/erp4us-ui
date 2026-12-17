@@ -626,6 +626,251 @@ async function routeProposal(
   return calls;
 }
 
+test('fixture: a reader cannot act on a user proposal returned without the management grant', async ({
+  page,
+}) => {
+  const proposal = {
+    ...quotationProposal(),
+    command: 'set_user_roles',
+    summary:
+      'Set the complete list of roles for pat@example.test to: Purchasing.',
+    details: { person: 'pat@example.test', roles: ['purchasing'] },
+    permission: 'registry.users.manage',
+    request: {
+      method: 'PUT',
+      service: 'registry',
+      path: `/v1/admin/users/${customerId}/roles`,
+      body: { roles: ['purchasing'] },
+    },
+  };
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: proposalAnswer({ answer: proposal.summary, proposal }),
+    }),
+  );
+  const { prompt, panel } = await open(page);
+  await ask(prompt, 'Grant buyer to pat@example.test');
+  await expect(panel).toContainText(
+    'The assistant did not return usable owner evidence.',
+  );
+  await expect(panel.locator('erp-workspace-proposal')).toHaveCount(0);
+});
+
+test('fixture: account confirmation shows the first password only on the original answer', async ({
+  page,
+}) => {
+  const proposal = {
+    ...quotationProposal(),
+    command: 'add_user',
+    summary: 'Add Pat Test (pat@example.test) with these roles: Purchasing.',
+    details: {},
+    permission: 'registry.users.manage',
+    request: {
+      method: 'POST',
+      service: 'registry',
+      path: '/v1/admin/users',
+      body: { roles: ['purchasing'] },
+    },
+  };
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: proposalAnswer({ answer: proposal.summary, proposal }),
+    }),
+  );
+  const calls = await routeProposal(page, (route, attempt) =>
+    route.fulfill({
+      json: {
+        proposal: { ...proposal, status: 'confirmed' },
+        replayed: attempt > 1,
+        result: {
+          service: 'registry',
+          status: 201,
+          body: { first_password: 'synthetic-once' },
+        },
+      },
+    }),
+  );
+  const { prompt, panel } = await open(page, ['registry.users.manage']);
+  const question = 'Add Pat Test (pat@example.test) as buyer';
+  await ask(prompt, question);
+  const confirm = panel.getByRole('button', { name: 'Confirm', exact: true });
+  await expect(panel).toContainText('Purchasing');
+  await expect(panel.locator('erp-first-password')).toHaveCount(0);
+  expect(calls).toHaveLength(0);
+  await confirm.click();
+  await expect(panel.locator('erp-first-password')).toContainText(
+    'synthetic-once',
+  );
+  await ask(prompt, question);
+  await confirm.click();
+  await expect(
+    panel.getByText('Already confirmed', { exact: false }),
+  ).toBeVisible();
+  await expect(panel.locator('erp-first-password')).toHaveCount(1);
+});
+
+test('fixture: compare a supplier confirmation before accepting the changes', async ({
+  page,
+}) => {
+  const terms = (delivery_date: string, value: string, price: string) => ({
+    delivery_date,
+    quantity: { value, unit: 'EA' },
+    unit_price: {
+      amount: price,
+      currency: 'EUR',
+      per: { value: '100', unit: 'EA' },
+    },
+  });
+  const proposal = {
+    ...quotationProposal(),
+    command: 'supplier_confirmation',
+    summary: 'The quantity and price will change.',
+    details: {
+      supplier: { code: 'SYN', name: 'Synthetic Works' },
+      purchase_order: { purchase_order_number: 'PO-00000042' },
+      lines: [
+        {
+          line_id: customerId,
+          supplier_article_number: 'SUP-A',
+          ordered: terms('2027-01-03', '2', '125'),
+          confirmed: terms('2027-01-05', '3', '130'),
+        },
+        {
+          line_id: motor.id,
+          supplier_article_number: 'SUP-B',
+          ordered: terms('2027-01-03', '1500', '10.1'),
+          confirmed: terms('2027-01-02', '1500', '10.099999'),
+        },
+      ],
+    },
+    permission: 'procurement.purchase-order.confirmation.write',
+    request: {
+      method: 'POST',
+      service: 'procurement',
+      path: `/v1/procurement/order-purchase-orders/${quotationId}/supplier-confirmation`,
+      body: {
+        command_id: proposalId,
+        expected_revision: 2,
+        delivery_date: '2027-01-05',
+        lines: [
+          { line_id: customerId, delivery_date: '2027-01-05' },
+          { line_id: motor.id, delivery_date: '2027-01-02' },
+        ],
+        amendments: [
+          {
+            line_id: customerId,
+            quantity: { value: '3', unit: 'EA' },
+            unit_price: terms('2027-01-05', '3', '130').unit_price,
+          },
+          {
+            line_id: motor.id,
+            quantity: { value: '1500', unit: 'EA' },
+            unit_price: terms('2027-01-02', '1500', '10.099999').unit_price,
+          },
+        ],
+      },
+    },
+  };
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: proposalAnswer({ answer: proposal.summary, proposal }),
+    }),
+  );
+  const calls = await routeProposal(page, (route) =>
+    route.fulfill({
+      json: {
+        proposal: { ...proposal, status: 'confirmed' },
+        replayed: false,
+        result: { service: 'procurement', status: 200, body: {} },
+      },
+    }),
+  );
+  const { prompt, panel } = await open(page, [
+    'documents.mail.read',
+    'procurement.purchase-order.read',
+    proposal.permission,
+    'procurement.purchase-order.issue',
+  ]);
+  await ask(prompt, 'Check supplier confirmation for PO-00000042');
+  const review = panel.getByRole('region', {
+    name: 'Review supplier confirmation',
+  });
+  const first = review.getByRole('table', { name: 'Supplier item: SUP-A' });
+  await expect(first.getByRole('columnheader')).toHaveText([
+    'SUP-A',
+    'Ordered',
+    'Confirmed',
+    'Difference',
+  ]);
+  await expect(first.getByRole('rowheader')).toHaveText([
+    'Delivery date',
+    'Quantity',
+    'Price per 100 pieces',
+  ]);
+  await expect(first.getByRole('cell')).toHaveText([
+    'Jan 3, 2027',
+    'Jan 5, 2027',
+    '2 days later',
+    '2 pieces',
+    '3 pieces',
+    '+1 piece',
+    '€125.00',
+    '€130.00',
+    '+€5.00',
+  ]);
+  const second = review.getByRole('table', { name: 'Supplier item: SUP-B' });
+  await expect(second.getByRole('cell')).toHaveText([
+    'Jan 3, 2027',
+    'Jan 2, 2027',
+    '1 day earlier',
+    '1,500 pieces',
+    '1,500 pieces',
+    'Unchanged',
+    '€10.10',
+    '€10.099999',
+    '−€0.000001',
+  ]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  await expect(second.getByRole('cell', { name: '−€0.000001' })).toBeVisible();
+  for (const table of [first, second])
+    expect(await table.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    );
+  expect(calls).toHaveLength(0);
+  await review.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(review).toContainText('Confirmed and saved.');
+  expect(calls).toHaveLength(1);
+  // An amount without its price basis cannot be compared to EUR 125 / 100 EA.
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: proposalAnswer({
+        answer: proposal.summary,
+        proposal: {
+          ...proposal,
+          details: {
+            ...proposal.details,
+            lines: proposal.details.lines.map((line) => ({
+              ...line,
+              confirmed: {
+                ...line.confirmed,
+                unit_price: { currency: 'EUR', amount: '130' },
+              },
+            })),
+          },
+        },
+      }),
+    }),
+  );
+  await ask(prompt, 'Check supplier confirmation for PO-00000042');
+  await expect(panel).toContainText(
+    'The assistant did not return usable owner evidence.',
+  );
+  await expect(
+    panel.getByRole('button', { name: 'Confirm', exact: true }),
+  ).toHaveCount(0);
+  expect(calls).toHaveLength(1);
+});
+
 test('fixture: a prepared quotation is saved only after Confirm and links the new draft', async ({
   page,
 }, testInfo) => {

@@ -215,6 +215,7 @@ test('fixture: localized discovery shows exact scoped candidates and reopens the
   const goal = await openWorkspaceSearch(page);
   await goal.fill('Browse article classes');
   await goal.press('Enter');
+  await expect(page).toHaveURL(catalog);
   await searchPage(page, 'Drive motors');
   await expect(
     page.getByText('No candidates match this exact term in this scope.'),
@@ -282,7 +283,7 @@ test('fixture: localized discovery shows exact scoped candidates and reopens the
     'Text',
   );
   await page.reload();
-  await openWorkspaceAccess(page);
+  await openWorkspaceAccess(page, { returning: true });
   await connect(page);
   await page.getByRole('link', { name: /angeforderten Ansicht/ }).click();
   await expect(page).toHaveURL(attributeBookmark);

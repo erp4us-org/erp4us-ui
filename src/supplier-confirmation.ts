@@ -23,7 +23,7 @@ import { BrowserIdentity } from './browser-identity';
 import { DeliveryReliability } from './delivery-reliability';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { Values } from './values';
+import { deliveryDifference, Values } from './values';
 import { receiptId } from './purchase-receipt-api';
 import {
   applySupplierConfirmation,
@@ -295,23 +295,12 @@ export class SupplierConfirmation {
     const proposed = preview?.fields.proposed_delivery_date.value;
     const t = this.t();
     if (!requested || !proposed) return t('supplierConfirmationUnknown');
-    // Both dates have been validated as Gregorian dates; UTC midnights make
-    // the comparison independent of the browser's timezone and DST.
-    const days =
-      (Date.parse(`${proposed}T00:00:00Z`) -
-        Date.parse(`${requested}T00:00:00Z`)) /
-      86_400_000;
-    if (days === 0) return t('supplierConfirmationSameDay');
-    if (days === 1) return t('supplierConfirmationOneDayLater');
-    if (days === -1) return t('supplierConfirmationOneDayEarlier');
-    const formatted = new Intl.NumberFormat(this.preferences.locale()).format(
-      Math.abs(days),
+    return deliveryDifference(
+      requested,
+      proposed,
+      this.preferences.locale(),
+      t,
     );
-    return t(
-      days > 0
-        ? 'supplierConfirmationDaysLater'
-        : 'supplierConfirmationDaysEarlier',
-    ).replace('{days}', formatted);
   });
 
   constructor() {

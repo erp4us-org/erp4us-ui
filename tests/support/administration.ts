@@ -11,9 +11,18 @@ export async function openAdministrationArea(page: Page, name: string) {
   const link = administrationArea(page, name);
   // Phones open the same sidebar tree from the Menu button.
   const menu = page.getByRole('button', { name: /^Men(u|ü)$/ });
-  if ((await menu.isVisible()) && !(await link.isVisible())) await menu.click();
+  const phone = await menu.isVisible();
+  if (phone && !(await link.isVisible())) await menu.click();
   await link.click();
-  await expect(link).toHaveAttribute('aria-current', 'page');
+  if (phone) {
+    // Navigation removes the drawer tree. The breadcrumb stays on screen.
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await expect(
+      page.locator('erp-breadcrumb-bar [aria-current="page"]'),
+    ).toHaveText(name);
+  } else {
+    await expect(link).toHaveAttribute('aria-current', 'page');
+  }
 }
 
 /** Client-side navigation keeps the verified session in memory. */

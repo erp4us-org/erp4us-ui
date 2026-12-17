@@ -15,6 +15,7 @@ import { BrowserIdentity } from './browser-identity';
 import { ownerRead, type OwnerRead } from './owner-client';
 import { Preferences } from './preferences';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
+import { PurchaseOrderChanges } from './purchase-order-changes';
 import { recordScopeQuery } from './record-links';
 
 const views = ['overdue', 'unconfirmed'] as const;
@@ -155,6 +156,7 @@ function decodeAttention(body: unknown): Attention[] | null {
 export class WorkspaceAttention {
   private readonly api = inject(ArticleApi);
   private readonly identity = inject(BrowserIdentity);
+  private readonly changes = inject(PurchaseOrderChanges);
   private readonly preferences = inject(Preferences);
   protected readonly locale = this.preferences.locale;
   protected readonly t = this.preferences.t;
@@ -167,7 +169,12 @@ export class WorkspaceAttention {
       this.api.freshCredential() &&
       this.api.canReadPurchaseOrders() &&
       this.identity.available()?.workspaceAttention
-      ? { context: this.api.scopedContext(), query, attempt: this.retry() }
+      ? {
+          context: this.api.scopedContext(),
+          query,
+          attempt: this.retry(),
+          revision: this.changes.revision(),
+        }
       : null;
   });
   protected readonly response = linkedSignal<

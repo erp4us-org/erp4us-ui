@@ -209,6 +209,11 @@
             @if (editor()) {
               <ng-container [ngTemplateOutlet]="layoutEditor" />
             }
+            @if (binUsage(); as usage) {
+              @if (usage.kind !== 'ok') {
+                <erp-feedback [message]="t()(notices[usage.kind])" />
+              }
+            }
             <ul class="warehouse-list">
               @for (location of result.value.locations; track location.id) {
                 <li class="warehouse-location">
@@ -218,6 +223,24 @@
                     @if (!location.active) {
                       · {{ t()('warehouseInactive') }}
                     }
+                    <div>
+                      @if (location.capacity; as capacity) {
+                        @let usage = binUsage();
+                        @let used =
+                          usage?.kind === 'ok'
+                            ? usage.value.get(location.id)
+                            : undefined;
+                        @if (used !== undefined) {
+                          {{ t()('warehouseUsed') }}: {{ used }} /
+                          {{ capacity.value }} {{ capacity.unit }}
+                        } @else {
+                          {{ t()('warehouseCapacity') }}: {{ capacity.value }}
+                          {{ capacity.unit }}
+                        }
+                      } @else {
+                        {{ t()('warehouseCapacityUnset') }}
+                      }
+                    </div>
                   </div>
                   @if (can('edit') && !editor()) {
                     <button
@@ -863,23 +886,33 @@
         @if (edit.kind === 'create' || !edit.row) {
           <label
             >{{ t()('warehouseCode')
-            }}<input formControlName="code" maxlength="32" required
+            }}<input hlmInput formControlName="code" maxlength="32" required
           /></label>
         }
         <label
           >{{ t()('warehouseName')
-          }}<input formControlName="name" maxlength="240" required
+          }}<input hlmInput formControlName="name" maxlength="240" required
         /></label>
         @if (edit.kind === 'create') {
           <details class="record-provenance">
             <summary>{{ t()('warehouseAdoptExisting') }}</summary>
             <label
               >{{ t()('warehouseAdoptId')
-              }}<input formControlName="adopt" maxlength="36"
+              }}<input hlmInput formControlName="adopt" maxlength="36"
             /></label>
           </details>
         }
         @if (edit.kind === 'location') {
+          <label
+            >{{ t()('warehouseCapacityPieces') }}
+            <input
+              hlmInput
+              formControlName="capacity"
+              inputmode="numeric"
+              maxlength="10"
+              pattern="[1-9][0-9]*"
+            />
+          </label>
           <label
             >{{ t()('warehouseParent') }}
             <select formControlName="parent">
@@ -900,13 +933,15 @@
             {{ t()('warehouseActive') }}</label
           >
         }
-        <button type="submit" [disabled]="busy()">
+        <button hlmBtn size="sm" type="submit" [disabled]="busy()">
           <erp-action-icon action="save" />
           {{ t()('warehouseSave') }}
         </button>
         <button
           type="button"
-          class="secondary"
+          hlmBtn
+          size="sm"
+          variant="outline"
           [disabled]="busy()"
           (click)="cancel()"
         >

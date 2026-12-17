@@ -223,7 +223,10 @@ test('mock profile: capture the running two-stage stock run', async ({
     .getByRole('link', { name: 'Workspace access' })
     .click();
   // Workspace access forwards straight to the provider and back.
-  await expect(page).toHaveURL(/\/manufacturing\/stock-runs/);
+  await expect(page).toHaveURL(
+    (url) => url.pathname === '/manufacturing/stock-runs',
+    { timeout: 20_000 },
+  );
   const main = page.getByRole('main');
   const capture = (name: string) =>
     captureDesignReference(

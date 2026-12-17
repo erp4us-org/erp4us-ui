@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { PurchaseOrderChanges } from './purchase-order-changes';
 import {
   Component,
   computed,
@@ -313,10 +314,12 @@ export class PurchaseDirectory {
     ];
   });
   private readonly reload = signal(0);
+  private readonly changes = inject(PurchaseOrderChanges);
   private readonly request = computed(() => ({
     access: this.access(),
     search: this.search(),
     revision: this.reload(),
+    purchaseRevision: this.changes.revision(),
   }));
   protected readonly result = linkedSignal<
     ReturnType<PurchaseDirectory['request']>,

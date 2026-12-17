@@ -14,7 +14,10 @@ import {
   openProductsPage,
   selectNovaMotion,
 } from './support/workspace-preferences';
-import { openAdministrationArea } from './support/administration';
+import {
+  administrationArea,
+  openAdministrationArea,
+} from './support/administration';
 import {
   closeWorkspaceSearch,
   openWorkspaceSearch,
@@ -256,9 +259,14 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
   await expect(
     articleGuide.getByRole('heading', { name: 'Article guide' }),
   ).toBeFocused();
-  await expect(articleGuide).toContainText(
-    /Stock Keeping Unit.*internal article number/,
-  );
+  await expect(
+    articleGuide.getByText('Article no.', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    articleGuide.getByText('Your internal number for this article.', {
+      exact: true,
+    }),
+  ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();
   await expect(article).toBeVisible();
@@ -284,8 +292,13 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
   await expect(
     page.getByRole('heading', { name: 'Business partners', exact: true }),
   ).toBeVisible();
-  const role = page.getByLabel('Role', { exact: true });
-  await expect(role).toHaveValue('supplier');
+  const supplierFilter = page
+    .getByRole('region', { name: 'Partner catalog' })
+    .getByRole('button', {
+      name: 'Remove filter: Role: Supplier',
+      exact: true,
+    });
+  await expect(supplierFilter).toBeVisible();
   await help.press('Enter');
   const partnerGuide = page.getByRole('complementary', {
     name: 'Business partner guide',
@@ -296,7 +309,7 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
   await expect(partnerGuide).toContainText('a 30-day payment period');
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();
-  await expect(role).toHaveValue('supplier');
+  await expect(supplierFilter).toBeVisible();
 
   await settings.press('Enter');
   const logoutRequest = page.waitForRequest((request) =>
@@ -637,6 +650,15 @@ test('real HTTPS: browse classification catalogs and deny a foreign organization
   expect(denied).toBe(403);
 });
 
+// Phone cards add column labels to the accessible row name.
+function reasoningCells(page: Page) {
+  return page
+    .getByRole('table', { name: 'Saved and active assistant routes' })
+    .getByRole('row')
+    .filter({ has: page.getByRole('rowheader', { name: 'Reasoning' }) })
+    .getByRole('cell');
+}
+
 test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Registry', async ({
   page,
   browser,
@@ -701,6 +723,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   const deep = main.getByRole('combobox', { name: 'Reasoning' });
   const save = main.getByRole('button', { name: 'Save routing' });
   const edit = main.getByRole('button', { name: 'Change routing' });
+  const refresh = main.getByRole('button', { name: 'Refresh', exact: true });
   await edit.press('Enter');
   await enabled.check();
   await standard.selectOption('mock');
@@ -752,10 +775,21 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   await save.press('Enter');
   expect((await stale).status()).toBe(409);
   await expect(
-    main.getByText(/The revision is no longer current/),
+    main.getByText(/Someone changed the settings meanwhile/),
   ).toBeVisible();
   await expect(save).toHaveCount(0);
-  await main.getByRole('button', { name: 'Refresh' }).press('Enter');
+  // The conflict starts a status read. Enter is ignored until Refresh is enabled.
+  await expect(refresh).toBeEnabled();
+  const [reread] = await Promise.all([
+    page.waitForResponse(workspace + modelPolicyPath),
+    refresh.press('Enter'),
+  ]);
+  expect(reread.status()).toBe(200);
+  expect(await reread.json()).toMatchObject({
+    revision: winner.policy.revision,
+    saved: winner.policy.saved,
+  });
+  await expect(edit).toBeVisible();
   await edit.press('Enter');
   await expect(enabled).not.toBeChecked();
   await expect(deep).toHaveValue('mock-deep');
@@ -766,12 +800,8 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   await standard.selectOption('mock');
   await save.press('Enter');
   await expect(main.getByText('Assistant routing saved.')).toBeVisible();
-  const routes = main.getByRole('table', {
-    name: 'Saved and active assistant routes',
-  });
-  await expect(
-    routes.getByRole('row', { name: 'Reasoning mock-deep mock-deep' }),
-  ).toBeVisible();
+  const reasoningProfiles = reasoningCells(page);
+  await expect(reasoningProfiles).toHaveText(['mock-deep', 'mock-deep']);
   expect(policyWrites).toEqual([initial.revision, winner.policy.revision]);
   await captureDesignReference(
     page,
@@ -857,7 +887,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   const before = await statusReply.json();
   const assistant = main.getByRole('article', { name: 'Workspace assistant' });
   await expect(assistant).toContainText('https-workspace-mock');
-  await expect(main.getByText('€0.000000', { exact: true })).toHaveCount(2);
+  await expect(main.getByText('EUR 0.00', { exact: true })).toHaveCount(2);
   const connection = page.waitForResponse(
     `${workspace}${modelPath}/assistant/connection-test`,
   );
@@ -889,21 +919,18 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     sourceSha,
   );
 
+  await expect(refresh).toBeEnabled();
   const [refreshedStatus] = await Promise.all([
     page.waitForResponse(workspace + modelPath),
-    main.getByRole('button', { name: 'Refresh', exact: true }).press('Enter'),
+    refresh.press('Enter'),
   ]);
   expect(refreshedStatus.status()).toBe(200);
   expect(await refreshedStatus.json()).toEqual(before);
-  await expect(
-    routes.getByRole('row', { name: 'Reasoning mock-deep mock-deep' }),
-  ).toBeVisible();
+  await expect(reasoningProfiles).toHaveText(['mock-deep', 'mock-deep']);
   await edit.press('Enter');
   await enabled.uncheck();
   await save.press('Enter');
-  await expect(
-    routes.getByRole('row', { name: 'Reasoning mock-deep No route' }),
-  ).toBeVisible();
+  await expect(reasoningProfiles).toHaveText(['mock-deep', 'No route']);
   await expect(
     assistant.getByRole('button', { name: 'Test the connection' }),
   ).toHaveCount(0);
@@ -913,13 +940,17 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   await expect(
     page.getByRole('link', { name: 'HTTPS-MODEL-MOTOR — DeskProof motor' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Menu', exact: true }).click();
-  await page.getByRole('link', { name: 'Administration', exact: true }).click();
+  await closeWorkspaceSearch(page);
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  await menu.click();
+  await page
+    .getByRole('dialog', { name: 'Menu' })
+    .getByRole('link', { name: 'Administration', exact: true })
+    .click();
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await openAdministrationArea(page, 'AI & models');
   await expect(page).toHaveURL(workspace + modelsPage);
-  await expect(
-    routes.getByRole('row', { name: 'Reasoning mock-deep No route' }),
-  ).toBeVisible();
+  await expect(reasoningProfiles).toHaveText(['mock-deep', 'No route']);
 
   const foreignStatus = page.waitForResponse(`${workspace}${modelPath}`);
   const foreignPolicy = page.waitForResponse(`${workspace}${modelPolicyPath}`);
@@ -955,8 +986,14 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     await expect(
       reader.getByRole('main').getByText('Access denied to model status.'),
     ).toBeVisible();
+    // The production fixture can read the company letterhead, not models.
+    await expect(administrationArea(reader, 'Letterhead')).toBeVisible();
+    await expect(administrationArea(reader, 'AI & models')).toHaveCount(0);
     await expect(
-      reader.locator('.module-link').filter({ hasText: 'Administration' }),
+      reader.getByRole('button', { name: 'Test the connection' }),
+    ).toHaveCount(0);
+    await expect(
+      reader.getByRole('button', { name: 'Change routing' }),
     ).toHaveCount(0);
     const statuses = await reader.evaluate(
       async ({ path, authorization, scope }) => {
@@ -991,9 +1028,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     await expect(
       reader.getByRole('button', { name: 'Save routing' }),
     ).toHaveCount(0);
-    await expect(
-      reader.getByRole('row', { name: 'Reasoning mock-deep No route' }),
-    ).toBeVisible();
+    await expect(reasoningCells(reader)).toHaveText(['mock-deep', 'No route']);
     const denied = await reader.evaluate(
       async ({ path, authorization, scope }) => {
         const headers = { authorization, ...scope };

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { organization, tenant } from './novamotion.mjs';
 
-const warehouse = {
+const warehouseSeed = {
   id: '90909090-9090-4090-8090-909090909091',
   code: 'WORKSHOP',
   name: 'Machining warehouse',
@@ -9,17 +9,19 @@ const warehouse = {
   active: true,
   linked_existing: false,
 };
-const bin = {
+const binSeed = {
   id: '90909090-9090-4090-8090-909090909092',
   code: 'CELL-01',
   name: 'Shaft cell',
+  capacity: { value: '40', unit: 'EA' },
   parent_id: null,
   active: true,
 };
-const root = `/v1/inventory/warehouses/${warehouse.id}`;
+const root = `/v1/inventory/warehouses/${warehouseSeed.id}`;
 const stockRuns =
   /^\/v1\/(manufacturing|inventory)\/stock-runs\/([a-f0-9-]{36})\/(completion|posting)$/;
 export const stockRunPermissions = [
+  'inventory.warehouse.write',
   'manufacturing.stock-run.read',
   'manufacturing.stock-run.complete',
   'master-data.article-unit-roles.read',
@@ -76,6 +78,13 @@ export const stockRunBoms = [
 });
 
 export function stockRunPermission(method, path) {
+  if (method === 'PUT' && path === `${root}/locations/${binSeed.id}`)
+    return ['inventory.warehouse.write'];
+  if (method === 'GET' && path === `${root}/bin-usage`)
+    return [
+      'inventory.warehouse.read',
+      'inventory.warehouse-stock.directory.read',
+    ];
   const route = stockRuns.exec(path);
   if (route?.[1] === 'manufacturing' && route[3] === 'completion')
     return method === 'POST'
@@ -116,6 +125,8 @@ const itemKey = ({ sku, revision }) => `${sku}/${revision ?? ''}`;
 const pieces = (value) => /^(?:[1-9]\d{0,5}|1000000)$/.test(value);
 
 export function createStockRunScenario(actor) {
+  const warehouse = structuredClone(warehouseSeed);
+  const bin = structuredClone(binSeed);
   const completions = new Map();
   const postings = new Map();
   const stock = new Map([
@@ -231,6 +242,29 @@ export function createStockRunScenario(actor) {
     if (path === '/v1/inventory/warehouses')
       return reply({ rows: [warehouse], next_after: null });
     if (path === root) return reply(warehouse);
+    if (path === `${root}/locations/${bin.id}` && method === 'PUT') {
+      if (body?.expected_revision !== warehouse.revision || !body.active)
+        return rejected(409);
+      if (body.capacity !== undefined) bin.capacity = body.capacity;
+      bin.name = body.name;
+      warehouse.revision++;
+      return reply({ ...bin, warehouse_revision: warehouse.revision });
+    }
+    if (path === `${root}/bin-usage`)
+      return reply({
+        warehouse_revision: warehouse.revision,
+        rows: [
+          {
+            warehouse: warehouse.code,
+            location_id: bin.id,
+            code: bin.code,
+            capacity: bin.capacity,
+            used: bin.capacity
+              ? String([...stock.values()].reduce((a, b) => a + b, 0))
+              : null,
+          },
+        ],
+      });
     if (path === `${root}/locations`)
       return reply({
         rows: [bin],

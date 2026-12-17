@@ -243,6 +243,8 @@ test('saved Manufacturing run links reopen only verified owner evidence', async 
   page,
   baseURL,
 }) => {
+  // Four signed-out returns and three denied bookmarks each sign in again.
+  test.setTimeout(60_000);
   const { fixture, reads, unexpected, signIn } = await runFixture(
     page,
     baseURL,

@@ -1,34 +1,7 @@
-# Keycloak login theme — handoff for Platform
+# Optional sign-in theme
 
-**Status:** candidate for review in the UI repository. It is not mounted or
-selected in any provider. Platform owns packaging, the rehearsal and the
-recipe; the identity image and realm owners decide adoption
-([UI #152](https://github.com/erp4us-org/erp4us-ui/issues/152),
-[Platform #41](https://github.com/erp4us-org/erp4us-platform/issues/41),
-[central #191](https://github.com/erp4us-org/erp4us/issues/191)).
-
-## What exists and how this builds on it
-
-Platform's [`erp4us-v1`](https://github.com/erp4us-org/erp4us-platform/tree/61e6cb544c684e6495cf882ace62f1bdb948a0ac/infrastructure/keycloak)
-is a CSS-only child of `keycloak.v2`: the ERP4US symbol, a decorative network
-image on wide screens and an `erp4us` title. Its rehearsal
-(`tests/integration/keycloak-theme.sh`) builds the pinned Keycloak 26.8.2
-source image and bind-mounts the theme read-only into a disposable realm.
-
-`erp4us` keeps that approach (same parent, native page templates, read-only
-folder mount, the same symbol) and adds:
-
-- Workspace tokens from `public/brand/tokens.css`, Inter and JetBrains Mono,
-  light and dark;
-- a split frame with brand panel and original illustration on large screens,
-  and a compact full-width layout on phones;
-- consistent inputs, buttons, links, focus rings and error/warning/success/info
-  feedback for all native pages;
-- installation branding from allowlisted settings;
-- ERP4US wording in English and German and a sign-in hint;
-- accessibility fixes for upstream issues found in the rehearsal (below).
-
-`erp4us-v1` can stay installed next to it as the rollback target.
+These settings describe the [theme in this repository](../../keycloak-theme/README.md).
+For the installed defaults see [Platform](https://github.com/erp4us-org/erp4us-platform/tree/main/infrastructure/keycloak).
 
 ## Files
 

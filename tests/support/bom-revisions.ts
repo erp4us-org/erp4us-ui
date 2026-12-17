@@ -57,8 +57,11 @@ export async function draftBom(
   revision = 'UI-A',
 ) {
   const author = page.getByRole('region', { name: 'Define a BOM revision' });
+  // The central search only targets BOM articles once the editor is ready.
+  await expect(author).toBeVisible();
   await findBomArticle(page, output);
   await page.getByRole('button', { name: 'Use as output' }).press('Enter');
+  await expect(author).toContainText(`Output article: ${output} —`);
   await findBomArticle(page, component);
   if (componentRevision) {
     await page.getByLabel('Component type').selectOption('assembly');

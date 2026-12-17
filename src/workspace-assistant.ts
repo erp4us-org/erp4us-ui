@@ -467,6 +467,10 @@ class AssistantSteps {
       white-space: pre-line;
     }
 
+    .answer:has(+ erp-workspace-proposal) {
+      max-inline-size: none;
+    }
+
     .question {
       margin: 0 0 var(--space-4);
       padding: var(--space-2) var(--space-4);
