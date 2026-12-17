@@ -157,6 +157,7 @@ const registration: ShellRegistration = {
     {
       schemaVersion: 1,
       id: 'workspace',
+      section: 'workspace',
       label: 'workspace',
       icon: LucideLayoutDashboard,
       route: '/',
@@ -165,6 +166,7 @@ const registration: ShellRegistration = {
     {
       schemaVersion: 1,
       id: 'master-data',
+      section: 'workspace',
       label: 'masterData',
       icon: LucideDatabase,
       route: '/products',
@@ -198,7 +200,120 @@ const registration: ShellRegistration = {
     },
     {
       schemaVersion: 1,
+      id: 'sales',
+      section: 'operations',
+      label: 'salesModule',
+      icon: LucideShoppingCart,
+      route: salesOrdersRoute,
+      groups: [
+        {
+          id: 'sales-documents',
+          label: 'salesArea',
+          entries: [
+            {
+              id: 'sales-quotations',
+              label: 'salesQuotationList',
+              route: salesQuotationsRoute,
+              permissions: [quotationGrants.read],
+            },
+            {
+              id: 'sales-orders',
+              label: 'salesOrderList',
+              route: salesOrdersRoute,
+              permissions: [salesOrderRead],
+            },
+          ],
+        },
+      ],
+      anyPermission: [salesOrderRead, quotationGrants.read],
+    },
+    {
+      schemaVersion: 1,
+      id: 'manufacturing',
+      section: 'operations',
+      label: 'manufacturing',
+      icon: LucideFactory,
+      route: '/manufacturing',
+      groups: [
+        {
+          id: 'manufacturing-structure',
+          label: 'manufacturing',
+          entries: [
+            {
+              id: 'material-needs',
+              label: 'materialNeeds',
+              route: '/manufacturing',
+              permissions: ['manufacturing.plan.read'],
+            },
+            {
+              id: 'bom-explorer',
+              label: 'bomExplorer',
+              route: bomExplorerRoute,
+              permissions: ['manufacturing.plan.read'],
+            },
+            {
+              id: 'stock-runs',
+              label: 'stockRuns',
+              route: stockRunsRoute,
+              anyPermission: [stockRunGrants.read, stockRunGrants.posting],
+            },
+          ],
+        },
+      ],
+      anyPermission: [
+        'manufacturing.plan.read',
+        stockRunGrants.read,
+        stockRunGrants.posting,
+      ],
+    },
+    {
+      schemaVersion: 1,
+      id: 'procurement',
+      section: 'operations',
+      label: 'purchaseDirectory',
+      icon: LucideClipboardList,
+      route: purchaseDirectoryRoute,
+      groups: [
+        {
+          id: 'purchasing',
+          label: 'purchasingArea',
+          entries: [
+            {
+              id: 'purchase-orders',
+              label: 'purchaseDirectory',
+              route: purchaseDirectoryRoute,
+              permissions: [purchaseOrderRead],
+            },
+            {
+              id: 'reorder',
+              label: 'reorder',
+              route: reorderRoute,
+              permissions: [
+                orderPurchasingGrants.read,
+                orderPurchasingGrants.reservation,
+                orderPurchasingGrants.article,
+                orderPurchasingGrants.partner,
+              ],
+            },
+            {
+              id: 'stock-order',
+              label: 'stockOrderNew',
+              route: stockOrderRoute,
+              permissions: [
+                orderPurchasingGrants.draft,
+                orderPurchasingGrants.article,
+                orderPurchasingGrants.partner,
+              ],
+            },
+          ],
+        },
+      ],
+      permissions: [purchaseOrderRead],
+    },
+    {
+      schemaVersion: 1,
       id: 'inventory',
+      section: 'operations',
       label: 'warehouseWorkspace',
       icon: LucideWarehouse,
       route: warehouseRoute,
@@ -249,116 +364,8 @@ const registration: ShellRegistration = {
     },
     {
       schemaVersion: 1,
-      id: 'manufacturing',
-      label: 'manufacturing',
-      icon: LucideFactory,
-      route: '/manufacturing',
-      groups: [
-        {
-          id: 'manufacturing-structure',
-          label: 'manufacturing',
-          entries: [
-            {
-              id: 'material-needs',
-              label: 'materialNeeds',
-              route: '/manufacturing',
-              permissions: ['manufacturing.plan.read'],
-            },
-            {
-              id: 'bom-explorer',
-              label: 'bomExplorer',
-              route: bomExplorerRoute,
-              permissions: ['manufacturing.plan.read'],
-            },
-            {
-              id: 'stock-runs',
-              label: 'stockRuns',
-              route: stockRunsRoute,
-              anyPermission: [stockRunGrants.read, stockRunGrants.posting],
-            },
-          ],
-        },
-      ],
-      anyPermission: [
-        'manufacturing.plan.read',
-        stockRunGrants.read,
-        stockRunGrants.posting,
-      ],
-    },
-    {
-      schemaVersion: 1,
-      id: 'procurement',
-      label: 'purchaseDirectory',
-      icon: LucideClipboardList,
-      route: purchaseDirectoryRoute,
-      groups: [
-        {
-          id: 'purchasing',
-          label: 'purchasingArea',
-          entries: [
-            {
-              id: 'purchase-orders',
-              label: 'purchaseDirectory',
-              route: purchaseDirectoryRoute,
-              permissions: [purchaseOrderRead],
-            },
-            {
-              id: 'reorder',
-              label: 'reorder',
-              route: reorderRoute,
-              permissions: [
-                orderPurchasingGrants.read,
-                orderPurchasingGrants.reservation,
-                orderPurchasingGrants.article,
-                orderPurchasingGrants.partner,
-              ],
-            },
-            {
-              id: 'stock-order',
-              label: 'stockOrderNew',
-              route: stockOrderRoute,
-              permissions: [
-                orderPurchasingGrants.draft,
-                orderPurchasingGrants.article,
-                orderPurchasingGrants.partner,
-              ],
-            },
-          ],
-        },
-      ],
-      permissions: [purchaseOrderRead],
-    },
-    {
-      schemaVersion: 1,
-      id: 'sales',
-      label: 'salesModule',
-      icon: LucideShoppingCart,
-      route: salesOrdersRoute,
-      groups: [
-        {
-          id: 'sales-documents',
-          label: 'salesArea',
-          entries: [
-            {
-              id: 'sales-quotations',
-              label: 'salesQuotationList',
-              route: salesQuotationsRoute,
-              permissions: [quotationGrants.read],
-            },
-            {
-              id: 'sales-orders',
-              label: 'salesOrderList',
-              route: salesOrdersRoute,
-              permissions: [salesOrderRead],
-            },
-          ],
-        },
-      ],
-      anyPermission: [salesOrderRead, quotationGrants.read],
-    },
-    {
-      schemaVersion: 1,
       id: 'documents',
+      section: 'support',
       label: 'documentsDirectory',
       icon: LucideFiles,
       route: documentsRoute,
@@ -368,6 +375,7 @@ const registration: ShellRegistration = {
     {
       schemaVersion: 1,
       id: 'administration',
+      section: 'support',
       label: 'administration',
       icon: LucideActivity,
       route: '/administration',

@@ -18,6 +18,7 @@ interface Entry extends Restricted {
 }
 export interface ModuleManifest extends Restricted {
   readonly schemaVersion: 1;
+  readonly section: 'workspace' | 'operations' | 'support';
   readonly id: string;
   readonly label: Message;
   readonly icon: Type<unknown>;

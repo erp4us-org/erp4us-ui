@@ -110,7 +110,13 @@ import { Preferences } from './preferences';
           @let active = current()?.id === module.id;
           @let entries = hasEntries(module);
           @let name = t()(module.label);
-          <li class="module" [class.active]="active">
+          <li
+            class="module"
+            [class.active]="active"
+            [class.section-start]="
+              !$first && module.section !== modules()[$index - 1]?.section
+            "
+          >
             @if (rail && entries) {
               <!-- Rail: the module opens its sub-areas in a popover. -->
               <button
@@ -237,6 +243,11 @@ import { Preferences } from './preferences';
     }
     .module {
       position: relative;
+    }
+    .section-start {
+      margin-block-start: var(--space-2);
+      padding-block-start: var(--space-2);
+      border-block-start: 1px solid var(--edge);
     }
     .module-link {
       display: flex;
