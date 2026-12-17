@@ -75,6 +75,19 @@ button:where(:not([data-slot])),
   text-decoration: none;
   cursor: pointer;
 }
+button:where(:not([data-slot])):is(
+    :has(> erp-action-icon),
+    .primary,
+    .secondary,
+    .tertiary,
+    .danger
+  ),
+.button {
+  min-height: var(--action-height);
+  font-size: var(--action-font);
+  line-height: var(--action-line-height);
+  padding: 0.2rem var(--action-padding);
+}
 button:where(:not([data-slot])).primary,
 .button.primary,
 button:where(:not([data-slot])).secondary,
@@ -96,8 +109,8 @@ button:where(:not([data-slot])).danger,
   border-color: var(--error);
   color: var(--error);
 }
-.icon-button:is(button, .button) {
-  min-inline-size: var(--control);
+.icon-button:is(button, .button):where(:not([data-slot])) {
+  min-inline-size: var(--action-height);
   padding-inline: var(--space-2);
 }
 .record-section {
@@ -552,6 +565,12 @@ legend {
 }
 .form-width {
   max-width: 42rem;
+}
+:is(button, a):has(> erp-action-icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
 }
 .actions {
   display: flex;

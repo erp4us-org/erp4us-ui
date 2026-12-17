@@ -16,6 +16,7 @@ import {
 import { stockCorrectionRoute } from './stock-correction-api';
 import { identityDirectoryGrant } from './identity-directory-api';
 import { bootstrapApplication } from '@angular/platform-browser';
+import { provideBrnButtonConfig } from '@spartan-ng/helm/button';
 import {
   provideRouter,
   Router,
@@ -1074,6 +1075,7 @@ const routes: Routes = [
 bootstrapApplication(Shell, {
   providers: [
     provideRouter(routes),
+    provideBrnButtonConfig({ size: 'sm' }),
     { provide: TitleStrategy, useClass: PageTitleStrategy },
     { provide: SHELL_REGISTRATION, useValue: registration },
   ],

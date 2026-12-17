@@ -1,0 +1,167 @@
+import { NgComponentOutlet } from '@angular/common';
+import { Component, input, type Type } from '@angular/core';
+import {
+  LucideArrowLeft,
+  LucideCalculator,
+  LucideCalendarCheck,
+  LucideX,
+  LucideCheckCheck,
+  LucideCheck,
+  LucideChevronUp,
+  LucideCircleCheck,
+  LucideCopy,
+  LucidePlus,
+  LucideTrash2,
+  LucideTruck,
+  LucideDownload,
+  LucidePencil,
+  LucideChevronDown,
+  LucideFileText,
+  LucideListFilter,
+  LucideHistory,
+  LucideInfo,
+  LucideLink2,
+  LucideLockKeyhole,
+  LucideLogIn,
+  LucideLogOut,
+  LucideMail,
+  LucideArrowDown,
+  LucideArrowUp,
+  LucideArrowRight,
+  LucideBell,
+  LucideFolderOpen,
+  LucidePower,
+  LucideEye,
+  LucideEllipsis,
+  LucideFileCheck,
+  LucidePackageCheck,
+  LucideMinus,
+  LucideWarehouse,
+  LucideRotateCcw,
+  LucideRefreshCw,
+  LucideClipboardCheck,
+  LucideSave,
+  LucideSearch,
+  LucideSearchCheck,
+  LucideSend,
+  LucideStar,
+  LucideBan,
+  LucideUndo2,
+  LucideUnlink,
+  LucideUpload,
+} from '@lucide/angular';
+
+const icons = {
+  back: LucideArrowLeft,
+  calculate: LucideCalculator,
+  deliveryDate: LucideCalendarCheck,
+  cancel: LucideX,
+  check: LucideCheckCheck,
+  choose: LucideCheck,
+  collapse: LucideChevronUp,
+  confirm: LucideCircleCheck,
+  copy: LucideCopy,
+  create: LucidePlus,
+  delete: LucideTrash2,
+  dispatch: LucideTruck,
+  download: LucideDownload,
+  edit: LucidePencil,
+  expand: LucideChevronDown,
+  file: LucideFileText,
+  filter: LucideListFilter,
+  history: LucideHistory,
+  info: LucideInfo,
+  link: LucideLink2,
+  lock: LucideLockKeyhole,
+  login: LucideLogIn,
+  logout: LucideLogOut,
+  mail: LucideMail,
+  moveDown: LucideArrowDown,
+  more: LucideEllipsis,
+  moveUp: LucideArrowUp,
+  next: LucideArrowRight,
+  notifications: LucideBell,
+  open: LucideFolderOpen,
+  power: LucidePower,
+  preview: LucideEye,
+  publish: LucideFileCheck,
+  receive: LucidePackageCheck,
+  remove: LucideMinus,
+  reserve: LucideWarehouse,
+  reservation: LucideSearchCheck,
+  reset: LucideRotateCcw,
+  retry: LucideRefreshCw,
+  review: LucideClipboardCheck,
+  save: LucideSave,
+  search: LucideSearch,
+  send: LucideSend,
+  star: LucideStar,
+  stop: LucideBan,
+  undo: LucideUndo2,
+  unlink: LucideUnlink,
+  upload: LucideUpload,
+};
+
+export type ActionName = keyof typeof icons;
+
+/** Give a native action its symbol without changing its name or behaviour. */
+@Component({
+  selector: 'erp-action-icon',
+  host: { 'aria-hidden': 'true' },
+  imports: [NgComponentOutlet],
+  template: ` <ng-container *ngComponentOutlet="icons[action()]" /> `,
+  styles: `
+    :host {
+      display: inline-flex;
+      align-items: center;
+      flex: none;
+      pointer-events: none;
+    }
+    :host ::ng-deep svg {
+      inline-size: var(--action-icon-size, 1rem);
+      block-size: var(--action-icon-size, 1rem);
+    }
+  `,
+})
+export class ActionIcon {
+  readonly action = input.required<ActionName>();
+  protected readonly icons: Record<ActionName, Type<unknown>> = icons;
+}
+
+/** Compact row command. The native link still owns navigation and focus. */
+@Component({
+  selector: 'a[erpRowAction]',
+  imports: [ActionIcon],
+  host: {
+    '[attr.aria-label]': 'label()',
+    '[attr.title]': 'label()',
+  },
+  template: `<erp-action-icon [action]="erpRowAction()" />`,
+  styles: `
+    :host {
+      --action-icon-size: 1.25rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: 2rem;
+      min-block-size: 1.75rem;
+      vertical-align: middle;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+    }
+    :host(:hover),
+    :host(:focus-visible) {
+      background: var(--accent-soft);
+    }
+    @media (max-width: 760px) {
+      :host {
+        min-inline-size: 44px;
+        min-block-size: 44px;
+      }
+    }
+  `,
+})
+export class RowAction {
+  readonly erpRowAction = input.required<ActionName>();
+  readonly label = input.required<string>();
+}

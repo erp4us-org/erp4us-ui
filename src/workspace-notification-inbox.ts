@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -36,7 +37,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
 
 @Component({
   selector: 'erp-workspace-notification-inbox',
-  imports: [RouterLink, Feedback, StatusLabel],
+  imports: [ActionIcon, RouterLink, Feedback, StatusLabel],
   template: `
     @if (access().kind === 'disabled') {
       <p>{{ t()('notificationsDisabled') }}</p>
@@ -53,6 +54,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
         [attr.aria-disabled]="busy() || null"
         (click)="reload()"
       >
+        <erp-action-icon action="retry" />
         {{ t()('notificationsRefresh') }}
       </button>
       <erp-feedback [message]="actionMessage()" />
@@ -86,7 +88,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
                 [queryParams]="scopeQuery()"
                 [attr.aria-describedby]="'notification-' + item.id"
                 (click)="followEvidence($event)"
-              >
+                ><erp-action-icon action="review" />
                 {{ t()('notificationsEvidence') }}
               </a>
               @if (item.state !== 'acknowledged') {
@@ -98,6 +100,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
                       [attr.aria-describedby]="'notification-' + item.id"
                       (click)="advance(item, 'read', refresh)"
                     >
+                      <erp-action-icon action="check" />
                       {{ t()('notificationsMarkRead') }}
                     </button>
                   }
@@ -107,6 +110,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
                     [attr.aria-describedby]="'notification-' + item.id"
                     (click)="advance(item, 'acknowledged', refresh)"
                   >
+                    <erp-action-icon action="check" />
                     {{ t()('notificationsAcknowledge') }}
                   </button>
                 </div>
@@ -123,6 +127,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
               [attr.aria-disabled]="busy() || null"
               (click)="previous(refresh)"
             >
+              <erp-action-icon action="back" />
               {{ t()('notificationsPrevious') }}
             </button>
           }
@@ -132,6 +137,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
               [attr.aria-disabled]="busy() || null"
               (click)="next(cursor, refresh)"
             >
+              <erp-action-icon action="next" />
               {{ t()('notificationsNext') }}
             </button>
           }

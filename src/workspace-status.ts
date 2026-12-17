@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -19,6 +20,7 @@ import { WorkspaceNotifications } from './workspace-notifications';
 @Component({
   selector: 'footer[erpWorkspaceStatus]',
   imports: [
+    ActionIcon,
     NgTemplateOutlet,
     RouterLink,
     LucideInfo,
@@ -126,6 +128,7 @@ import { WorkspaceNotifications } from './workspace-notifications';
         (click)="openNotifications(drawer)"
         (keydown.escape)="closeDetails(detailsToggle)"
       >
+        <erp-action-icon action="notifications" />
         <span class="desktop-status">{{ t()('shellNotifications') }}</span>
         @if (compactCount(); as count) {
           <span class="mobile-status">{{ count }}</span>
@@ -144,6 +147,7 @@ import { WorkspaceNotifications } from './workspace-notifications';
           {{ t()('shellNotifications') }}
         </h2>
         <button type="button" autofocus (click)="closeNotifications(drawer)">
+          <erp-action-icon action="cancel" />
           {{ t()('shellClose') }}
         </button>
       </div>
