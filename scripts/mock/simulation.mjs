@@ -6,6 +6,8 @@ import {
   createAdministrationScenario,
   platformPermissions,
   simulateAdministration,
+  simulateAccess,
+  usersManagePermission,
 } from './administration.mjs';
 import { simulateBom } from './bom.mjs';
 import {
@@ -1502,6 +1504,40 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           ? reply({ observation: 'responded' })
           : send(response, 409),
       );
+    const pending = activeScenario.accountProposal;
+    if (pending && pending.grant === grant) {
+      const { proposal } = pending;
+      if (
+        method === 'DELETE' &&
+        path === `/v1/workspace/proposals/${proposal.id}`
+      ) {
+        delete activeScenario.accountProposal;
+        return send(response, 204);
+      }
+      if (method === 'POST' && path === proposal.confirm)
+        return scoped([usersManagePermission], () => {
+          delete activeScenario.accountProposal;
+          return simulateAccess(
+            {
+              ...proposal.request,
+              json: () => proposal.request.body,
+              respond: (status, body) =>
+                send(
+                  response,
+                  status,
+                  status !== 201
+                    ? body
+                    : {
+                        proposal: { ...proposal, status: 'confirmed' },
+                        result: { service: 'registry', status, body },
+                        replayed: false,
+                      },
+                ),
+            },
+            activeScenario.administration.access,
+          );
+        });
+    }
     if (method === 'POST' && path === '/v1/workspace/goals')
       return scoped([articleRead], async () => {
         const body = await json(request);
@@ -1511,6 +1547,49 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           typeof body.text !== 'string'
         )
           return reject(422, 'invalid_assistant_request');
+        const add =
+          /^add ([a-z]+) ([a-z]+) \(([\w.-]+@example\.test)\) as (?:a )?buyer[.?]?$/i.exec(
+            body.text,
+          );
+        if (add)
+          return scoped([usersManagePermission], () => {
+            const [, first_name, last_name, email] = add;
+            const id = randomUUID();
+            const summary = `Add ${first_name} ${last_name} (${email}) with these roles: Purchasing.`;
+            const proposal = {
+              id,
+              summary,
+              command: 'add_user',
+              status: 'pending',
+              details: { roles: ['purchasing'] },
+              permission: usersManagePermission,
+              expires_at: new Date(Date.now() + 900_000).toISOString(),
+              confirm: `/v1/workspace/proposals/${id}/confirmation`,
+              request: {
+                service: 'registry',
+                method: 'POST',
+                path: '/v1/admin/users',
+                body: { first_name, last_name, email, roles: ['purchasing'] },
+              },
+            };
+            activeScenario.accountProposal = { grant, proposal };
+            return reply({
+              kind: 'assistant_answer',
+              source: 'deterministic',
+              grounding: 'verified',
+              answer: summary,
+              proposal,
+              sources: [],
+              steps: [
+                {
+                  tool: 'read_roles',
+                  outcome: 'found',
+                  evidence: '/v1/admin/roles',
+                  data_truncated: false,
+                },
+              ],
+            });
+          });
         const role = body.effort === 'deep' ? 'reasoning' : 'assistant';
         if (
           grant.tenant_id !== tenant ||

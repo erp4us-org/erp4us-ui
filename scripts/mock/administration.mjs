@@ -264,7 +264,7 @@ function managers(access, users = access.users) {
   ).length;
 }
 
-function simulateAccess({ method, path, json, respond }, access) {
+export function simulateAccess({ method, path, json, respond }, access) {
   const fail = (status, title, extra) =>
     respond(status, problem(status, title, extra));
   if (method === 'GET' && path === '/v1/admin/permissions')
