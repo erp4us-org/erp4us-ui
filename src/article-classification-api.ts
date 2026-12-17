@@ -16,7 +16,6 @@ export const classificationAttributePath =
   'classifications/attributes/:id/revisions/:revision';
 
 const ownerPath = '/v1/classification';
-const pageSize = 25;
 export const maxClassSlots = 16;
 const nil = '00000000-0000-0000-0000-000000000000';
 const booleanOptIn = { 'X-Erp4us-Classification-Types': 'boolean' };
@@ -615,6 +614,7 @@ function decodeItem(
 function decodePage<T extends { id: string }>(
   value: unknown,
   after: string | null,
+  pageSize: number,
   decode: (raw: unknown) => T | null,
 ): CursorPage<T> | null {
   const next = hasFields(value, 'items', 'next_after')
@@ -765,6 +765,7 @@ export function listClassification(
   catalog: ClassificationCatalog,
   name: string,
   after: string | null,
+  pageSize = 25,
 ): Promise<ClassificationRead<ClassificationPage>> {
   const query = new URLSearchParams({ limit: String(pageSize) });
   if (name) query.set('name', name);
@@ -774,7 +775,7 @@ export function listClassification(
     catalog === 'attributes' ? { ...headers, ...attributeReadOptIns } : headers,
     signal,
     (value) =>
-      decodePage(value, after, (raw) => {
+      decodePage(value, after, pageSize, (raw) => {
         const item = decodeItem(catalog, raw);
         if (
           item &&
@@ -794,6 +795,7 @@ export function listClassifiedArticles(
   { id, revision }: ClassificationReference,
   filters: readonly ClassificationFilter[],
   after: string | null,
+  pageSize = 25,
 ): Promise<ClassificationRead<ClassifiedArticlePage>> {
   const query = new URLSearchParams({ limit: String(pageSize) });
   const [filter] = filters;
@@ -830,7 +832,7 @@ export function listClassifiedArticles(
       ...(membership ? multiSelectOptIn : {}),
     },
     signal,
-    (value) => decodePage(value, after, decodeClassifiedArticle),
+    (value) => decodePage(value, after, pageSize, decodeClassifiedArticle),
     query.has('criteria') ? 'criteria-page' : 'article-page',
   );
 }
@@ -843,6 +845,7 @@ export function searchClassifiedArticles(
   query: string,
   sort: ArticleSort,
   after: ArticlePosition | null,
+  pageSize = 25,
 ): Promise<ClassificationRead<ClassifiedSearchPage>> {
   if (filters.some(({ type }) => type === 'multi_select'))
     return Promise.resolve({ kind: 'incompatible' });

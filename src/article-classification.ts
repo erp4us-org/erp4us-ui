@@ -40,6 +40,7 @@ import {
   recordScopeStatus,
 } from './record-links';
 import { TableScroll } from './table-scroll';
+import { PageStepper, type PageSize } from './page-stepper';
 import { Feedback, PageHeading } from './ui';
 import { PageSearch, type PageSearchContext } from './page-search';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
@@ -71,6 +72,7 @@ type ViewRead = ClassificationRead<
     ClassifiedArticleCatalog,
     TableScroll,
     Feedback,
+    PageStepper,
     PageHeading,
   ],
   templateUrl: './article-classification.html',
@@ -108,10 +110,6 @@ type ViewRead = ClassificationRead<
     }
     .actions {
       margin-block-start: var(--space-3);
-    }
-    button[aria-disabled='true'] {
-      color: var(--muted);
-      cursor: default;
     }
   `,
 })
@@ -200,6 +198,7 @@ export class ArticleClassification {
   });
   protected readonly appliedTerm = computed(() => this.term()?.text);
   protected readonly invalidName = signal(false);
+  protected readonly pageSize = signal<PageSize>(25);
   // The central search finds classes by canonical name or synonym; without a
   // term the page lists the canonical names.
   private readonly pageSearchContext: PageSearchContext = {
@@ -458,6 +457,7 @@ export class ArticleClassification {
             this.catalog,
             request.selection.name,
             request.selection.after,
+            this.pageSize(),
           );
           break;
       }
@@ -480,6 +480,11 @@ export class ArticleClassification {
     this.term.set(
       name ? { text: name, locale: this.preferences.locale() } : null,
     );
+  }
+
+  protected resize(size: PageSize) {
+    this.pageSize.set(size);
+    this.selection.update((view) => ({ ...view, after: null, previous: [] }));
   }
 
   protected previousPage() {

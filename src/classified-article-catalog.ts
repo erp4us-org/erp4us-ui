@@ -50,6 +50,7 @@ import {
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
+import { PageStepper, type PageSize } from './page-stepper';
 import { Feedback } from './ui';
 import { PageSearch, type PageSearchContext } from './page-search';
 
@@ -74,7 +75,13 @@ function filterRow() {
 
 @Component({
   selector: 'erp-classified-article-catalog',
-  imports: [ReactiveFormsModule, RouterLink, Feedback, ArticlePimFilters],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    Feedback,
+    ArticlePimFilters,
+    PageStepper,
+  ],
   templateUrl: './classified-article-catalog.html',
   styles: `
     section {
@@ -125,10 +132,6 @@ function filterRow() {
     }
     .facets :is(ul, p) {
       margin-block: 0;
-    }
-    button[aria-disabled='true'] {
-      color: var(--muted);
-      cursor: default;
     }
   `,
 })
@@ -211,6 +214,7 @@ export class ClassifiedArticleCatalog {
     computation: (): PageSelection | null => null,
   });
   private readonly attempt = signal(0);
+  protected readonly pageSize = signal<PageSize>(25);
   private readonly request = computed(() => {
     const context = this.context();
     const selection = this.selection();
@@ -381,6 +385,7 @@ export class ClassifiedArticleCatalog {
             headers,
             controller.signal,
             { reference, filters },
+            this.pageSize(),
           ).then((result) => {
             if ('page' in result)
               return { kind: 'ready' as const, value: result.page };
@@ -403,6 +408,7 @@ export class ClassifiedArticleCatalog {
               query,
               sort,
               typeof after === 'object' ? after : null,
+              this.pageSize(),
             )
           : listClassifiedArticles(
               headers,
@@ -410,6 +416,7 @@ export class ClassifiedArticleCatalog {
               reference,
               filters,
               typeof after === 'string' ? after : null,
+              this.pageSize(),
             );
       void readPage.then((read) => {
         if (
@@ -582,6 +589,13 @@ export class ClassifiedArticleCatalog {
   ) {
     this.invalid.set({ index, field, message });
     form.querySelector<HTMLElement>(`#classified-${field}-${index}`)?.focus();
+  }
+
+  protected resize(size: PageSize) {
+    this.pageSize.set(size);
+    this.selection.update(
+      (view) => view && { ...view, after: null, previous: [] },
+    );
   }
 
   protected previousPage() {
