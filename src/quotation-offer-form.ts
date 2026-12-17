@@ -137,6 +137,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
             [disabled]="busy()"
           >
             <hlm-combobox-input
+              class="min-h-(--control) max-[761px]:min-h-[44px]"
               [inputId]="headingId() + '-customer'"
               [placeholder]="t()('chooseCustomer')"
               [triggerAriaLabel]="t()('chooseCustomer')"
@@ -169,7 +170,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
         <!-- On wide forms the lines read as a document table. -->
         <div
           aria-hidden="true"
-          class="hidden gap-x-3 border-b pb-1 text-xs font-medium text-muted-foreground @2xl:grid @2xl:grid-cols-[minmax(0,1fr)_5rem_9rem_6rem_2rem]"
+          class="hidden gap-x-3 border-b pb-1 text-xs font-medium text-muted-foreground @2xl:grid @2xl:grid-cols-[minmax(0,1fr)_5rem_9rem_6rem_var(--action-height)]"
         >
           <span>{{ t()('quotationLineProduct') }}</span>
           <span>{{
@@ -181,7 +182,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
         @for (line of lines.controls; track line; let i = $index) {
           @let id = headingId() + '-line-' + i;
           <fieldset
-            class="relative m-0 grid min-w-0 grid-cols-1 gap-x-3 gap-y-2 rounded-md border border-border p-3 @md:grid-cols-3 @2xl:rounded-none @2xl:border-0 @2xl:border-b @2xl:px-0 @2xl:py-2 @2xl:grid-cols-[minmax(0,1fr)_5rem_9rem_6rem_2rem]"
+            class="m-0 grid min-w-0 grid-cols-1 gap-x-3 gap-y-2 rounded-md border border-border p-3 @md:grid-cols-3 @2xl:rounded-none @2xl:border-0 @2xl:border-b @2xl:px-0 @2xl:py-2 @2xl:grid-cols-[minmax(0,1fr)_5rem_9rem_6rem_var(--action-height)]"
             [formGroupName]="i"
           >
             <legend class="px-1 text-sm font-semibold @2xl:sr-only">
@@ -190,18 +191,16 @@ const lineForm = (line?: QuotationLine): LineForm =>
             <div
               class="mb-2 grid min-w-0 gap-2 @md:col-span-3 @2xl:col-span-1 @2xl:mb-0"
             >
-              <label
-                hlmLabel
-                class="me-10 @2xl:sr-only"
-                [for]="id + '-product'"
-                >{{ t()('planningProduct') }}</label
-              >
+              <label hlmLabel class="@2xl:sr-only" [for]="id + '-product'">{{
+                t()('planningProduct')
+              }}</label>
               <hlm-combobox
                 formControlName="product"
                 [itemToString]="productLabel"
                 (searchChange)="findArticle($event)"
               >
                 <hlm-combobox-input
+                  class="min-h-(--control) max-[761px]:min-h-[44px]"
                   [inputId]="id + '-product'"
                   [placeholder]="t()('quotationChooseProduct')"
                   [triggerAriaLabel]="t()('quotationChooseProduct')"
@@ -282,20 +281,22 @@ const lineForm = (line?: QuotationLine): LineForm =>
             </div>
             @if (lines.length > 1) {
               @let remove = t()('quotationRemoveLine') + ' ' + (i + 1);
-              <div class="absolute end-2 top-2 @2xl:static">
-                <button
-                  hlmBtn
-                  size="icon-sm"
-                  variant="ghost"
-                  type="button"
-                  (click)="removeLine(i)"
-                  [disabled]="busy()"
-                  [attr.aria-label]="remove"
-                  [title]="remove"
-                >
-                  <erp-action-icon action="remove" />
-                </button>
-              </div>
+              <button
+                hlmBtn
+                size="sm"
+                class="col-span-full justify-self-end self-start @2xl:col-span-1 @2xl:w-(--action-height) @2xl:px-0"
+                variant="ghost"
+                type="button"
+                (click)="removeLine(i)"
+                [disabled]="busy()"
+                [attr.aria-label]="remove"
+                [title]="remove"
+              >
+                <erp-action-icon action="remove" />
+                <span class="@2xl:sr-only">{{
+                  t()('quotationRemoveLine')
+                }}</span>
+              </button>
             }
           </fieldset>
         }
