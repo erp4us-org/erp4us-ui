@@ -14,7 +14,7 @@ import {
 } from './administration-format';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import { Feedback, ListPanel, StatusLabel } from './ui';
 
 type Tone = 'neutral' | 'success' | 'warning' | 'error';
@@ -46,13 +46,6 @@ const SHARED_STYLE = `
     color: var(--muted);
     font-size: 0.85rem;
   }
-  td.numeric,
-  th.numeric {
-    text-align: end;
-  }
-  .workspace-table td {
-    white-space: nowrap;
-  }
   .unknown {
     color: var(--muted);
   }
@@ -80,7 +73,7 @@ function readable(name: string) {
 
 @Component({
   selector: 'erp-admin-databases',
-  imports: [Feedback, ListPanel, StatusLabel, TableScroll],
+  imports: [Feedback, ListPanel, StatusLabel, RecordList, RecordCell],
   styles: [ADMINISTRATION_DETAILS_STYLE, SHARED_STYLE],
   template: `
     <section
@@ -106,51 +99,86 @@ function readable(name: string) {
           </dd>
         </dl>
         @if (rows().length) {
-          <erp-table-scroll labelledBy="admin-databases-title">
-            <table class="workspace-table">
-              <thead>
-                <tr>
-                  <th scope="col">{{ t()('dbCollection') }}</th>
-                  <th scope="col">{{ t()('dbOwner') }}</th>
-                  <th scope="col">{{ t()('dbState') }}</th>
-                  <th scope="col" class="numeric">{{ t()('dbDocuments') }}</th>
-                  <th scope="col" class="numeric">{{ t()('dbData') }}</th>
-                  <th scope="col" class="numeric">{{ t()('dbStorage') }}</th>
-                  <th scope="col" class="numeric">{{ t()('dbIndexes') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of rows(); track row.key) {
-                  <tr>
-                    <th scope="row" [title]="row.key">{{ row.label }}</th>
-                    <td [class.unknown]="!row.owner">
-                      {{ row.owner ?? t()('svcUnknown') }}
-                    </td>
-                    <td>
-                      <erp-status-label [tone]="row.tone">{{
-                        t()(row.state)
-                      }}</erp-status-label>
-                    </td>
-                    <td
-                      class="numeric"
-                      [class.unknown]="row.documents === null"
-                    >
-                      {{ row.documents ?? t()('svcUnknown') }}
-                    </td>
-                    <td class="numeric" [class.unknown]="row.data === null">
-                      {{ row.data ?? t()('svcUnknown') }}
-                    </td>
-                    <td class="numeric" [class.unknown]="row.storage === null">
-                      {{ row.storage ?? t()('svcUnknown') }}
-                    </td>
-                    <td class="numeric" [class.unknown]="row.indexes === null">
-                      {{ row.indexes ?? t()('svcUnknown') }}
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </erp-table-scroll>
+          <erp-record-list
+            listId="admin.databases"
+            [caption]="t()('dbTitle')"
+            [hideCaption]="true"
+            [rows]="rows()"
+            key="key"
+          >
+            <ng-template
+              [erpCellOf]="rows()"
+              [sortValue]="(row) => row.label"
+              erpCell="dbCollection"
+              [label]="t()('dbCollection')"
+              let-row
+              ><span [title]="row.key">{{ row.label }}</span></ng-template
+            >
+            <ng-template
+              [erpCellOf]="rows()"
+              [sortValue]="(row) => row.owner"
+              erpCell="dbOwner"
+              [label]="t()('dbOwner')"
+              let-row
+              ><span [class.unknown]="!row.owner">
+                {{ row.owner ?? t()('svcUnknown') }}
+              </span></ng-template
+            >
+            <ng-template
+              [erpCellOf]="rows()"
+              [sortValue]="(row) => t()(row.state)"
+              erpCell="dbState"
+              [label]="t()('dbState')"
+              let-row
+              ><erp-status-label [tone]="row.tone">{{
+                t()(row.state)
+              }}</erp-status-label></ng-template
+            >
+            <ng-template
+              [erpCellOf]="rows()"
+              [sortValue]="(row) => row.collection.documents"
+              erpCell="dbDocuments"
+              [label]="t()('dbDocuments')"
+              let-row
+              numeric
+              ><span [class.unknown]="row.documents === null">
+                {{ row.documents ?? t()('svcUnknown') }}
+              </span></ng-template
+            >
+            <ng-template
+              [erpCellOf]="rows()"
+              [sortValue]="(row) => row.collection.dataBytes"
+              erpCell="dbData"
+              [label]="t()('dbData')"
+              let-row
+              numeric
+              ><span [class.unknown]="row.data === null">
+                {{ row.data ?? t()('svcUnknown') }}
+              </span></ng-template
+            >
+            <ng-template
+              [erpCellOf]="rows()"
+              [sortValue]="(row) => row.collection.storageBytes"
+              erpCell="dbStorage"
+              [label]="t()('dbStorage')"
+              let-row
+              numeric
+              ><span [class.unknown]="row.storage === null">
+                {{ row.storage ?? t()('svcUnknown') }}
+              </span></ng-template
+            >
+            <ng-template
+              [erpCellOf]="rows()"
+              [sortValue]="(row) => row.collection.indexes"
+              erpCell="dbIndexes"
+              [label]="t()('dbIndexes')"
+              let-row
+              numeric
+              ><span [class.unknown]="row.indexes === null">
+                {{ row.indexes ?? t()('svcUnknown') }}
+              </span></ng-template
+            >
+          </erp-record-list>
           <p class="observed">{{ t()('dbEstimate') }}</p>
         }
       }
@@ -204,6 +232,7 @@ export class AdminDatabases {
           : collection.state === 'missing'
             ? 'warning'
             : 'error') as Tone,
+        collection,
         documents:
           collection.documents === null
             ? null
@@ -221,7 +250,7 @@ export class AdminDatabases {
 
 @Component({
   selector: 'erp-admin-nats',
-  imports: [Feedback, ListPanel, StatusLabel, TableScroll],
+  imports: [Feedback, ListPanel, StatusLabel, RecordList, RecordCell],
   styles: [ADMINISTRATION_DETAILS_STYLE, SHARED_STYLE],
   template: `
     <section
@@ -275,39 +304,64 @@ export class AdminDatabases {
           </dd>
         </dl>
         @if (value.consumers.length) {
-          <erp-table-scroll labelledBy="admin-nats-title">
-            <table class="workspace-table">
-              <thead>
-                <tr>
-                  <th scope="col">{{ t()('natsConsumer') }}</th>
-                  <th scope="col" class="numeric">{{ t()('natsPending') }}</th>
-                  <th scope="col" class="numeric">
-                    {{ t()('natsAckPending') }}
-                  </th>
-                  <th scope="col" class="numeric">
-                    {{ t()('natsRedelivered') }}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (consumer of value.consumers; track consumer.name) {
-                  <tr>
-                    <th scope="row">{{ consumer.name }}</th>
-                    @if (consumer.metrics; as metrics) {
-                      <td class="numeric">{{ count(metrics.pending) }}</td>
-                      <td class="numeric">{{ count(metrics.ackPending) }}</td>
-                      <td class="numeric">{{ count(metrics.redelivered) }}</td>
-                    } @else {
-                      <td class="numeric unknown" colspan="3">
-                        {{ t()('svcUnknown') }}
-                      </td>
-                    }
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </erp-table-scroll>
-          <p class="observed">{{ t()('natsCountersNote') }}</p>
+          <erp-record-list
+            listId="admin.messaging"
+            [caption]="t()('natsTitle')"
+            [hideCaption]="true"
+            [rows]="value.consumers"
+            key="name"
+          >
+            <ng-template
+              [erpCellOf]="value.consumers"
+              [sortValue]="(consumer) => consumer.name"
+              erpCell="natsConsumer"
+              [label]="t()('natsConsumer')"
+              let-consumer
+              >{{ consumer.name }}</ng-template
+            >
+            <ng-template
+              [erpCellOf]="value.consumers"
+              [sortValue]="(consumer) => consumer.metrics?.pending"
+              erpCell="natsPending"
+              [label]="t()('natsPending')"
+              let-consumer
+              numeric
+            >
+              @if (consumer.metrics; as metrics) {
+                {{ count(metrics.pending) }}
+              } @else {
+                {{ t()('svcUnknown') }}
+              }
+            </ng-template>
+            <ng-template
+              [erpCellOf]="value.consumers"
+              [sortValue]="(consumer) => consumer.metrics?.ackPending"
+              erpCell="natsAckPending"
+              [label]="t()('natsAckPending')"
+              let-consumer
+              numeric
+            >
+              @if (consumer.metrics; as metrics) {
+                {{ count(metrics.ackPending) }}
+              } @else {
+                {{ t()('svcUnknown') }}
+              }
+            </ng-template>
+            <ng-template
+              [erpCellOf]="value.consumers"
+              [sortValue]="(consumer) => consumer.metrics?.redelivered"
+              erpCell="natsRedelivered"
+              [label]="t()('natsRedelivered')"
+              let-consumer
+              numeric
+            >
+              @if (consumer.metrics; as metrics) {
+                {{ count(metrics.redelivered) }}
+              } @else {
+                {{ t()('svcUnknown') }}
+              }
+            </ng-template>
+          </erp-record-list>
         }
       }
     </section>

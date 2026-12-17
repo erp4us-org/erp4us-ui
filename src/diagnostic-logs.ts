@@ -1,3 +1,6 @@
+import { ActionIcon } from './action-icon';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { RecordList, RecordCell } from './record-list';
 import {
   Component,
   computed,
@@ -27,24 +30,49 @@ type Load = 'recent' | 'earlier' | 'next';
 
 @Component({
   selector: 'erp-diagnostic-log-window',
+  imports: [ActionIcon, HlmButton, RecordList, RecordCell],
   template: `
     <div class="actions">
       @if (live()) {
-        <button type="button" [disabled]="disabled()" (click)="refresh()">
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          [disabled]="disabled()"
+          (click)="refresh()"
+        >
+          <erp-action-icon action="retry" />
           {{ t()('logsRefresh') }}
         </button>
-        <button type="button" [disabled]="disabled()" (click)="browse()">
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          [disabled]="disabled()"
+          (click)="browse()"
+        >
+          <erp-action-icon action="open" />
           {{ t()('logsBrowse') }}
         </button>
       } @else {
         <button
+          hlmBtn
+          variant="outline"
           type="button"
           [disabled]="disabled() || !before()"
           (click)="earlier()"
         >
+          <erp-action-icon action="back" />
           {{ t()('logsEarlier') }}
         </button>
-        <button type="button" [disabled]="disabled()" (click)="resume()">
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          [disabled]="disabled()"
+          (click)="resume()"
+        >
+          <erp-action-icon action="next" />
           {{ t()('logsResume') }}
         </button>
       }
@@ -56,46 +84,54 @@ type Load = 'recent' | 'earlier' | 'next';
     @if (status(); as notice) {
       <p role="status">{{ t()(notice) }}</p>
     } @else {
-      <table aria-labelledby="logs-title">
-        <thead>
-          <tr>
-            <th scope="col">{{ t()('logsTime') }}</th>
-            <th scope="col">{{ t()('healthService') }}</th>
-            <th scope="col">{{ t()('logsSeverity') }}</th>
-            <th scope="col">{{ t()('logsEvent') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of visibleRows(); track $index) {
-            <tr>
-              <td>
-                <time [attr.datetime]="isoTime(row.observedAt)">{{
-                  observed(row.observedAt)
-                }}</time>
-              </td>
-              <td>{{ t()(labels[row.service]) }}</td>
-              <td>{{ t()(row.severity) }}</td>
-              <td>{{ t()(row.code) }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+      <erp-record-list
+        listId="admin.log-window"
+        [pageOnly]="true"
+        [caption]="t()('diagnosticLogs')"
+        [hideCaption]="true"
+        [rows]="visibleRows()"
+      >
+        <ng-template
+          [erpCellOf]="visibleRows()"
+          [sortValue]="(row) => row.observedAt"
+          erpCell="logsTime"
+          [label]="t()('logsTime')"
+          let-row
+        >
+          <time [attr.datetime]="isoTime(row.observedAt)">{{
+            observed(row.observedAt)
+          }}</time>
+        </ng-template>
+        <ng-template
+          [erpCellOf]="visibleRows()"
+          [sortValue]="(row) => t()(labels[row.service])"
+          erpCell="healthService"
+          [label]="t()('healthService')"
+          let-row
+        >
+          {{ t()(labels[row.service]) }}
+        </ng-template>
+        <ng-template
+          [erpCellOf]="visibleRows()"
+          [sortValue]="(row) => t()(row.severity)"
+          erpCell="logsSeverity"
+          [label]="t()('logsSeverity')"
+          let-row
+        >
+          {{ t()(row.severity) }}
+        </ng-template>
+        <ng-template
+          [erpCellOf]="visibleRows()"
+          [sortValue]="(row) => t()(row.code)"
+          erpCell="logsEvent"
+          [label]="t()('logsEvent')"
+          let-row
+        >
+          {{ t()(row.code) }}
+        </ng-template>
+      </erp-record-list>
     }
   `,
-  styles: [
-    `
-      table {
-        width: 100%;
-        border-collapse: collapse;
-      }
-      td,
-      th {
-        text-align: left;
-        padding: 0.5rem;
-        overflow-wrap: anywhere;
-      }
-    `,
-  ],
 })
 class DiagnosticLogWindow {
   private readonly api = inject(ArticleApi);
@@ -248,26 +284,31 @@ class DiagnosticLogWindow {
 
 @Component({
   selector: 'erp-diagnostic-logs',
-  imports: [DiagnosticLogWindow],
+  imports: [ActionIcon, HlmButton, DiagnosticLogWindow],
   template: `
     <section class="card" aria-labelledby="logs-title">
-      <h2 #heading id="logs-title" tabindex="-1">
-        {{ t()('diagnosticLogs') }}
-      </h2>
-      <p>{{ t()('logsIntro') }}</p>
-      <button
-        type="button"
-        [attr.aria-expanded]="open()"
-        aria-controls="diagnostic-log-window"
-        (click)="toggle()"
-      >
-        {{ t()(open() ? 'logsHide' : 'logsShow') }}
-      </button>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="m-0" #heading id="logs-title" tabindex="-1">
+          {{ t()('diagnosticLogs') }}
+        </h2>
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          [attr.aria-expanded]="open()"
+          aria-controls="diagnostic-log-window"
+          (click)="toggle()"
+        >
+          <erp-action-icon action="history" />
+          {{ t()(open() ? 'logsHide' : 'logsShow') }}
+        </button>
+      </div>
       <div id="diagnostic-log-window">
         @if (open()) {
           @if (service(); as source) {
             <p>{{ t()('logsFiltered') }}: {{ t()(labels[source]) }}</p>
-            <button type="button" (click)="show(null)">
+            <button hlmBtn variant="outline" type="button" (click)="show(null)">
+              <erp-action-icon action="filter" />
               {{ t()('logsAllSources') }}
             </button>
           }

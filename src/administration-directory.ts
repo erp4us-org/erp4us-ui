@@ -24,8 +24,9 @@ import {
 } from './identity-directory-api';
 import type { Message } from './messages';
 import { PageSearch, type PageSearchContext } from './page-search';
+import { PageStepper } from './page-stepper';
 import { Preferences } from './preferences';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import { Feedback, ListPanel, StatusLabel } from './ui';
 
 type Kind = 'users' | 'organizations';
@@ -67,7 +68,14 @@ export const ShownAdministrationArea = new InjectionToken<{
 
 @Component({
   selector: 'erp-administration-directory',
-  imports: [Feedback, ListPanel, StatusLabel, TableScroll],
+  imports: [
+    Feedback,
+    ListPanel,
+    StatusLabel,
+    RecordList,
+    RecordCell,
+    PageStepper,
+  ],
   template: `
     <section
       erpListPanel
@@ -91,103 +99,103 @@ export const ShownAdministrationArea = new InjectionToken<{
         }
         @if (rows(); as result) {
           @if (result.kind === 'users' && result.page.items.length) {
-            <erp-table-scroll [labelledBy]="kind() + '-directory-title'">
-              <table
-                class="workspace-table"
-                [attr.aria-labelledby]="kind() + '-directory-title'"
+            <erp-record-list
+              listId="admin.directory-users"
+              [pageOnly]="!!result.page.next_after || cursors().length > 0"
+              [caption]="t()('adminUserDirectory')"
+              [hideCaption]="true"
+              [rows]="result.page.items"
+              key="actor_id"
+            >
+              <ng-template
+                [erpCellOf]="result.page.items"
+                [sortValue]="(user) => user.display_name"
+                erpCell="adminAccountName"
+                [label]="t()('adminAccountName')"
+                let-user
               >
-                <thead>
-                  <tr>
-                    <th scope="col">{{ t()('adminAccountName') }}</th>
-                    <th scope="col">{{ t()('adminAccountStatus') }}</th>
-                    <th scope="col">{{ t()('adminScopePermissions') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (user of result.page.items; track user.actor_id) {
-                    <tr>
-                      <th scope="row">
-                        @if (user.display_name; as name) {
-                          <bdi>{{ name }}</bdi>
-                        } @else {
-                          {{ t()('adminDirectoryUnnamed') }}
-                        }
-                        <small class="technical">{{ user.actor_id }}</small>
-                      </th>
-                      <td>
-                        <erp-status-label
-                          [tone]="
-                            user.account_status === 'enabled'
-                              ? 'success'
-                              : 'neutral'
-                          "
-                          >{{
-                            t()(statusLabels[user.account_status])
-                          }}</erp-status-label
-                        >
-                      </td>
-                      <td>
-                        <details>
-                          <summary>
-                            {{ user.permissions.length }}
-                            {{
-                              t()(
-                                user.permissions.length === 1
-                                  ? 'permissionCountOne'
-                                  : 'adminPermissionCount'
-                              )
-                            }}
-                          </summary>
-                          <ul class="technical">
-                            @for (
-                              permission of user.permissions;
-                              track permission
-                            ) {
-                              <li>{{ permission }}</li>
-                            }
-                          </ul>
-                        </details>
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </erp-table-scroll>
+                @if (user.display_name; as name) {
+                  <bdi>{{ name }}</bdi>
+                } @else {
+                  {{ t()('adminDirectoryUnnamed') }}
+                }
+                <small class="technical">{{
+                  user.actor_id
+                }}</small></ng-template
+              >
+              <ng-template
+                [erpCellOf]="result.page.items"
+                [sortValue]="(user) => t()(statusLabels[user.account_status])"
+                erpCell="adminAccountStatus"
+                [label]="t()('adminAccountStatus')"
+                let-user
+                ><erp-status-label
+                  [tone]="
+                    user.account_status === 'enabled' ? 'success' : 'neutral'
+                  "
+                  >{{
+                    t()(statusLabels[user.account_status])
+                  }}</erp-status-label
+                ></ng-template
+              >
+              <ng-template
+                [erpCellOf]="result.page.items"
+                [sortValue]="(user) => user.permissions.length"
+                erpCell="adminScopePermissions"
+                [label]="t()('adminScopePermissions')"
+                let-user
+                ><details>
+                  <summary>
+                    {{ user.permissions.length }}
+                    {{
+                      t()(
+                        user.permissions.length === 1
+                          ? 'permissionCountOne'
+                          : 'adminPermissionCount'
+                      )
+                    }}
+                  </summary>
+                  <ul class="technical">
+                    @for (permission of user.permissions; track permission) {
+                      <li>{{ permission }}</li>
+                    }
+                  </ul>
+                </details></ng-template
+              >
+            </erp-record-list>
           } @else if (
             result.kind === 'organizations' && result.page.items.length
           ) {
-            <erp-table-scroll [labelledBy]="kind() + '-directory-title'">
-              <table
-                class="workspace-table"
-                [attr.aria-labelledby]="kind() + '-directory-title'"
+            <erp-record-list
+              listId="admin.directory-organizations"
+              [pageOnly]="!!result.page.next_after || cursors().length > 0"
+              [caption]="t()('adminOrganizationDirectory')"
+              [hideCaption]="true"
+              [rows]="result.page.items"
+              key="organization_id"
+            >
+              <ng-template
+                [erpCellOf]="result.page.items"
+                [sortValue]="(organization) => organizationLabel(organization)"
+                erpCell="adminOrganization"
+                [label]="t()('adminOrganization')"
+                let-organization
+                ><bdi>{{ organizationLabel(organization) }}</bdi></ng-template
               >
-                <thead>
-                  <tr>
-                    <th scope="col">{{ t()('adminOrganization') }}</th>
-                    <th scope="col">{{ t()('adminScopeState') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (
-                    organization of result.page.items;
-                    track organization.organization_id
-                  ) {
-                    <tr>
-                      <th scope="row">
-                        <bdi>{{ organizationLabel(organization) }}</bdi>
-                      </th>
-                      <td>
-                        @if (isSelected(organization)) {
-                          <erp-status-label tone="success">{{
-                            t()('adminScopeCurrent')
-                          }}</erp-status-label>
-                        }
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </erp-table-scroll>
+              <ng-template
+                [erpCellOf]="result.page.items"
+                [sortValue]="(organization) => +isSelected(organization)"
+                erpCell="adminScopeState"
+                [label]="t()('adminScopeState')"
+                let-organization
+              >
+                @if (isSelected(organization)) {
+                  <erp-status-label tone="success">{{
+                    t()('adminScopeCurrent')
+                  }}</erp-status-label>
+                }
+              </ng-template>
+            </erp-record-list>
           } @else {
             <p>
               {{
@@ -199,21 +207,21 @@ export const ShownAdministrationArea = new InjectionToken<{
               }}
             </p>
           }
-          @if (result.page.items.length && result.page.next_after) {
-            <p>{{ t()('adminDirectoryMoreHint') }}</p>
+          @if (result.page.next_after || cursors().length) {
+            <erp-page-stepper
+              [page]="cursors().length + 1"
+              [pageSize]="20"
+              [resizable]="false"
+              [busy]="busy()"
+              [complete]="true"
+              [hasNext]="!!result.page.next_after"
+              (next)="
+                result.page.next_after &&
+                  load([...cursors(), result.page.next_after])
+              "
+              (previous)="load(cursors().slice(0, -1))"
+            />
           }
-          <div class="directory-pages">
-            @if (cursor()) {
-              <button type="button" [disabled]="busy()" (click)="first()">
-                {{ t()('adminDirectoryFirst') }}
-              </button>
-            }
-            @if (result.page.next_after; as next) {
-              <button type="button" [disabled]="busy()" (click)="load(next)">
-                {{ t()('nextPage') }}
-              </button>
-            }
-          </div>
         }
         <erp-feedback
           [tone]="notice() && notice() !== 'busy' ? 'error' : 'neutral'"
@@ -223,22 +231,12 @@ export const ShownAdministrationArea = new InjectionToken<{
     </section>
   `,
   styles: `
-    .directory-pages {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: end;
-      gap: var(--space-2);
-    }
-    th small {
+    small {
       display: block;
       font-weight: normal;
     }
-    /* Scroll the table inside its card instead of breaking references. */
-    table {
-      overflow-wrap: normal;
-    }
-    th small,
-    td .technical,
+    small,
+    .technical,
     summary {
       white-space: nowrap;
     }
@@ -268,7 +266,7 @@ export class AdministrationDirectory {
   protected readonly busy = signal(false);
   protected readonly notice = signal<Message | null>(null);
   protected readonly rows = signal<Rows | null>(null);
-  protected readonly cursor = signal<string | null>(null);
+  protected readonly cursors = signal<readonly string[]>([]);
   private submitted = '';
   // The central search narrows the directory.
   private readonly pageSearchContext: PageSearchContext = {
@@ -315,10 +313,10 @@ export class AdministrationDirectory {
     this.busy.set(false);
     this.rows.set(null);
     this.notice.set(null);
-    this.cursor.set(null);
+    this.cursors.set([]);
     this.submitted = '';
     this.searched.set('');
-    if (context.scope && context.granted) void this.load(null);
+    if (context.scope && context.granted) void this.load([]);
   }
 
   private search(value: string) {
@@ -330,14 +328,11 @@ export class AdministrationDirectory {
     }
     this.submitted = q;
     this.searched.set(text);
-    void this.load(null);
+    void this.load([]);
   }
 
-  protected first() {
-    void this.load(null);
-  }
-
-  protected async load(after: string | null) {
+  protected async load(cursors: readonly string[]) {
+    const after = cursors.at(-1) ?? null;
     const grant = this.api.grant();
     const signal = this.lifetime.signal;
     if (!grant || !this.granted() || this.busy() || signal.aborted) return;
@@ -372,7 +367,7 @@ export class AdministrationDirectory {
     this.busy.set(false);
     if (result.kind === 'users' || result.kind === 'organizations') {
       this.rows.set(result);
-      this.cursor.set(after);
+      this.cursors.set(cursors);
       this.notice.set(null);
       return;
     }

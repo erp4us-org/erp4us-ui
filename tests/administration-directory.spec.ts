@@ -399,15 +399,26 @@ test('fixture: the roles matrix saves ticked permissions and keeps roles in use'
     name: 'Cancel sales orders – Sales',
   });
   await expect(cancel).not.toBeChecked();
+  const warning = page
+    .getByRole('group', { name: 'Permissions by role' })
+    .getByText(/no longer receives automatic permission updates/);
+  await expect(warning).toBeHidden();
   await expect(
     matrix.getByRole('row', { name: /Cancel sales orders/ }),
   ).toContainText('New');
   await cancel.check();
   await expect(page.getByText('Unsaved changes: Sales')).toBeVisible();
+  await expect(warning).toBeVisible();
+  await matrix
+    .getByRole('button', { name: 'Sales', exact: true })
+    .press('Enter');
+  await expect(cancel).toBeChecked();
+  expect(bodies).toHaveLength(0);
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByRole('main')).toContainText(
     'Saved. Takes effect within 30 seconds.',
   );
+  await expect(warning).toBeHidden();
   await expect(
     page.getByRole('row', { name: /^Sales/ }).getByText('Predefined, changed'),
   ).toBeVisible();

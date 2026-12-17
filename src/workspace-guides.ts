@@ -157,3 +157,66 @@ export class DocumentsGuide {
 export class AdministrationGuide {
   protected readonly t = inject(Preferences).t;
 }
+
+@Component({
+  selector: 'erp-roles-guide',
+  template: `
+    <p>{{ t()('accessMatrixIntro') }}</p>
+    <p>{{ t()('accessDefaultWarning') }}</p>
+  `,
+})
+export class RolesGuide {
+  protected readonly t = inject(Preferences).t;
+}
+
+@Component({
+  selector: 'erp-service-guide',
+  template: `
+    <p>{{ t()('svcCheckIntro') }}</p>
+    <h3>{{ t()('svcActionUpdate') }}</h3>
+    <p>{{ t()('svcConfirmUpdate') }}</p>
+    <h3>{{ t()('svcActionRestart') }}</h3>
+    <p>{{ t()('svcConfirmRestart') }}</p>
+  `,
+})
+export class ServiceGuide {
+  protected readonly t = inject(Preferences).t;
+}
+
+@Component({
+  selector: 'erp-models-guide',
+  template: `
+    <h3>{{ t()('aiModelPolicyTitle') }}</h3>
+    <p>{{ t()('aiModelPolicyIntro') }}</p>
+    <p>{{ t()('modelClassicSearch') }}</p>
+    <h3>{{ t()('aiModelsConfiguration') }}</h3>
+    <p>{{ t()('aiModelsHostManaged') }}</p>
+    <p>{{ t()('modelCapabilitiesIntro') }}</p>
+    <h3>{{ t()('aiModelsBudget') }}</h3>
+    <p>{{ t()('aiModelsBudgetIntro') }}</p>
+  `,
+})
+export class ModelsGuide {
+  protected readonly t = inject(Preferences).t;
+}
+
+@Component({
+  selector: 'erp-system-guide',
+  template: `
+    <h3>{{ t()('adminLogs') }}</h3>
+    <p>{{ t()('logsV2Intro') }}</p>
+    <p>{{ t()('logsIntro') }}</p>
+    <h3>{{ t()('adminChecks') }}</h3>
+    <p>{{ t()('healthIntro') }}</p>
+    <h3>{{ t()('relTitle') }}</h3>
+    <p>{{ t()('relHelp') }}</p>
+    <p>{{ t()('maintenanceHelp') }}</p>
+    <h3>{{ t()('adminMessaging') }}</h3>
+    <p>{{ t()('adminMessagingIntro') }}</p>
+    <p>{{ t()('natsCountersNote') }}</p>
+    <p>{{ t()('relayHeartbeatIntro') }}</p>
+  `,
+})
+export class SystemGuide {
+  protected readonly t = inject(Preferences).t;
+}

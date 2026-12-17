@@ -469,13 +469,81 @@ function readiness(state, id) {
     : 'ready';
 }
 
+// Keep the same observation window while paging through the synthetic log.
+function diagnosticPage(query, service, respond) {
+  const now = Date.now();
+  const cursor = query.get('cursor');
+  const match = /^(earlier|latest|end)_(\d{13})$/.exec(cursor ?? '');
+  if (cursor && !match) return respond(410);
+  const through = match ? Number(match[2]) : now;
+  const earlier = match?.[1] === 'earlier';
+  const end = match?.[1] === 'end';
+  const events = service
+    ? [
+        ['info', 'service_ready'],
+        ['debug', 'worker_started'],
+        ['info', 'job_started'],
+        ['warning', 'delivery_delayed'],
+        ['error', 'job_failed'],
+        ['info', 'retry_started'],
+        ['info', 'job_completed'],
+        ['warning', 'queue_backlog'],
+      ]
+    : [
+        ['info', 'manufacturing_listening', 'manufacturing'],
+        ['warning', 'relay_delivery_delayed', 'article-relay'],
+        ['info', 'relay_connected', 'article-relay'],
+        ['error', 'plan_read_unavailable', 'manufacturing'],
+      ];
+  const records = (end ? [] : earlier ? events.slice(0, 2) : events).map(
+    ([severity, code, source], index) => ({
+      observed_at_unix_ms: through - ((earlier ? 16 : 8) - index) * 10000,
+      severity,
+      code,
+      ...(service
+        ? {
+            replica: 1,
+            correlation_id:
+              index >= 2 && index <= 6
+                ? 'bfe38956-629a-4a81-b18b-e6b36e3e208d'
+                : null,
+          }
+        : { service: source }),
+    }),
+  );
+  const page = {
+    records,
+    before_cursor: earlier ? null : `${end ? 'latest' : 'earlier'}_${through}`,
+    after_cursor: `${earlier ? 'latest' : 'end'}_${through}`,
+    gap_before: earlier && !!service,
+  };
+  return respond(200, {
+    state: 'available',
+    page,
+    ...(service && {
+      id: service,
+      gap: null,
+      expires_at_unix_ms: now + 120000,
+      started_at_unix_ms: through - 160000,
+      through_unix_ms: through,
+    }),
+  });
+}
+
 /** Answers platform administration requests; undefined when not one. */
 export async function simulateAdministration(
-  { method, path, json, respond, actor, tenant, organization, people },
+  { method, path, query, json, respond, actor, tenant, organization, people },
   state,
 ) {
   const get = method === 'GET';
   const post = method === 'POST';
+  if (get && path === '/v2/admin/diagnostic-logs') {
+    const id = query.get('service');
+    if (!SERVICES.some(([service]) => service === id)) return respond(404);
+    return diagnosticPage(query, id, respond);
+  }
+  if (get && path === '/v1/admin/diagnostic-logs')
+    return diagnosticPage(query, null, respond);
   if (/^\/v1\/admin\/(?:users|roles|permissions)(?:\/|$)/.test(path)) {
     if (!tenant || !organization) return respond(400, problem(400, 'Scope'));
     return simulateAccess({ method, path, json, respond }, state.access);

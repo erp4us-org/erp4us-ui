@@ -10,7 +10,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { ActionIcon } from './action-icon';
 import { AdminDatabases, AdminNats } from './admin-data';
 import { AdminServices } from './admin-services';
 import { ADMINISTRATION_DETAILS_STYLE } from './administration-format';
@@ -108,6 +110,9 @@ export class AdministrationCompaniesPage {
  * Technical details disclosure at the bottom. */
 @Component({
   imports: [
+    ActionIcon,
+    HlmButton,
+    RouterLink,
     AdminDatabases,
     AdminNats,
     AdminServices,
@@ -132,6 +137,49 @@ export class AdministrationCompaniesPage {
     } @else {
       @for (context of [api.diagnosticsContext()]; track context) {
         <erp-administration-overview />
+        <div class="flex flex-wrap gap-2">
+          @if (api.canReadLogs() || api.canReadHealth()) {
+            <a
+              hlmBtn
+              variant="outline"
+              routerLink="."
+              fragment="logs"
+              (click)="showSection('logs')"
+            >
+              <erp-action-icon action="history" />{{ t()('adminLogs') }}
+            </a>
+          }
+          @if (
+            api.canReadHealth() ||
+            api.canReadRuntime() ||
+            api.diagnosticsPermissions().includes('platform.services.read')
+          ) {
+            <a
+              hlmBtn
+              variant="outline"
+              routerLink="."
+              fragment="services"
+              (click)="showSection('services')"
+            >
+              <erp-action-icon action="open" />{{ t()('adminServices') }}
+            </a>
+          }
+          @if (
+            api.canReadHealth() ||
+            api.diagnosticsPermissions().includes('platform.database.read') ||
+            api.diagnosticsPermissions().includes('platform.nats.read')
+          ) {
+            <a
+              hlmBtn
+              variant="outline"
+              routerLink="."
+              fragment="data"
+              (click)="showSection('data')"
+            >
+              <erp-action-icon action="open" />{{ t()('adminData') }}
+            </a>
+          }
+        </div>
         <erp-release-update />
         <erp-maintenance />
         <!-- Services, logs, database and messaging are for the operator:
@@ -159,12 +207,12 @@ export class AdministrationCompaniesPage {
             <h2 id="system-logs-title" class="area-title">
               {{ t()('adminLogs') }}
             </h2>
+            @if (api.canReadLogs()) {
+              <erp-diagnostic-logs-v2 />
+              <erp-diagnostic-logs />
+            }
             @if (api.canReadHealth()) {
               <erp-application-checks />
-            }
-            @if (api.canReadLogs()) {
-              <erp-diagnostic-logs />
-              <erp-diagnostic-logs-v2 />
             }
           </section>
           <section
@@ -194,7 +242,12 @@ export class AdministrationCompaniesPage {
       :host,
       .area {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--content-gap);
+      }
+      a[hlmBtn] {
+        text-decoration: none;
+        color: var(--ink);
       }
       .area:focus,
       #database:focus {
@@ -206,6 +259,7 @@ export class AdministrationCompaniesPage {
       }
       .technical-details {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--content-gap);
       }
       .technical-details > summary {
@@ -213,6 +267,13 @@ export class AdministrationCompaniesPage {
         font-family: inherit;
         font-size: 1rem;
         font-weight: 600;
+      }
+      @media (max-width: 760px) {
+        a,
+        summary {
+          min-block-size: 44px;
+          align-content: center;
+        }
       }
       .technical-details > section {
         margin-block-start: var(--content-gap);
@@ -276,12 +337,15 @@ export class AdministrationSystem {
     this.technicalOpen.set((event.target as HTMLDetailsElement).open);
   }
 
+  showSection(target: string) {
+    // The router skips a second visit to the current fragment.
+    if (this.fragment() !== target) return;
+    this.technicalOpen.set(true);
+    this.focusRequest.set({ target });
+  }
+
   openLogs(source: LogService) {
     this.technicalOpen.set(true);
-    const logs = this.logs();
-    logs?.show(source);
-    const section = this.host.nativeElement.querySelector<HTMLElement>('#logs');
-    section?.focus({ preventScroll: true });
-    section?.scrollIntoView({ block: 'start' });
+    this.logs()?.show(source);
   }
 }

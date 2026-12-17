@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -8,6 +9,11 @@ import {
   untracked,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { FilterBar } from './filter-bar';
+import { Metric } from './metric';
 import { decodeServices, platformObservation } from './admin-platform-api';
 import { observedTime } from './administration-format';
 import { ArticleApi } from './article-api';
@@ -23,8 +29,8 @@ import {
 } from './diagnostic-logs-v2-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { TableScroll } from './table-scroll';
-import { Feedback, ListPanel } from './ui';
+import { RecordList, RecordCell } from './record-list';
+import { Feedback, ListPanel, StatusLabel } from './ui';
 
 const states = {
   available: 'logsV2StateAvailable',
@@ -49,6 +55,13 @@ const severities = {
   warning: 'logsV2Warning',
   error: 'logsV2Error',
 } as const satisfies Record<LogSeverity, Message>;
+const levels = ['error', 'warning', 'info', 'debug'] as const;
+const tones = {
+  error: 'error',
+  warning: 'warning',
+  info: 'info',
+  debug: 'neutral',
+} as const;
 
 const failures = {
   denied: 'logsV2Denied',
@@ -62,7 +75,20 @@ const failures = {
 
 @Component({
   selector: 'erp-diagnostic-logs-v2',
-  imports: [Feedback, ListPanel, ReactiveFormsModule, TableScroll],
+  imports: [
+    ActionIcon,
+    Feedback,
+    FilterBar,
+    HlmButton,
+    HlmLabelImports,
+    HlmNativeSelectImports,
+    Metric,
+    StatusLabel,
+    ListPanel,
+    ReactiveFormsModule,
+    RecordList,
+    RecordCell,
+  ],
   template: `
     <section
       erpListPanel
@@ -70,16 +96,26 @@ const failures = {
       aria-labelledby="logs-v2-title"
       [title]="t()('logsV2')"
     >
-      <p>{{ t()('logsV2Intro') }}</p>
       <form class="logs-v2-form" (submit)="$event.preventDefault(); read()">
-        <label for="logs-v2-service">{{ t()('logsV2Service') }}</label>
-        <select id="logs-v2-service" [formControl]="service">
-          <option value="">{{ t()('logsV2Choose') }}</option>
+        <label hlmLabel for="logs-v2-service">{{ t()('logsV2Service') }}</label>
+        <hlm-native-select
+          selectId="logs-v2-service"
+          class="min-w-0 max-w-full"
+          selectClass="max-[761px]:min-h-[44px]"
+          [formControl]="service"
+          (valueChange)="reset()"
+        >
+          <option hlmNativeSelectOption value="">
+            {{ t()('logsV2Choose') }}
+          </option>
           @for (row of catalog(); track row.id) {
-            <option [value]="row.id">{{ row.displayName }}</option>
+            <option hlmNativeSelectOption [value]="row.id">
+              {{ row.displayName }}
+            </option>
           }
-        </select>
-        <button type="submit" [disabled]="busy()">
+        </hlm-native-select>
+        <button hlmBtn type="submit" [disabled]="busy()">
+          <erp-action-icon action="history" />
           {{ t()('logsV2Read') }}
         </button>
       </form>
@@ -88,92 +124,160 @@ const failures = {
       }
       <erp-feedback [tone]="feedback().tone" [message]="feedback().message" />
       @if (report(); as current) {
-        <p role="status">
+        <p role="status" class="text-muted-foreground">
           {{ serviceName(current.id) }} · {{ t()(states[current.state]) }}
-        </p>
-        <dl class="entity-details">
-          @if (times().started; as started) {
-            <dt>{{ t()('logsV2StartedAt') }}</dt>
-            <dd>
-              <time [attr.datetime]="started.iso">{{ started.label }}</time>
-            </dd>
-          }
           @if (times().through; as through) {
-            <dt>{{ t()('logsV2Through') }}</dt>
-            <dd>
-              <time [attr.datetime]="through.iso">{{ through.label }}</time>
-            </dd>
+            {{ t()('logsV2Through') }}
+            <time [attr.datetime]="through.iso">{{ through.label }}</time>
           }
-          @if (current.gap) {
-            <dt>{{ t()('logsV2Gap') }}</dt>
-            <dd>{{ t()(gaps[current.gap]) }}</dd>
-          }
-        </dl>
+        </p>
+        @if (current.gap) {
+          <p class="text-warning">
+            {{ t()('logsV2Gap') }}: {{ t()(gaps[current.gap]) }}
+          </p>
+        }
         @if (current.page; as page) {
           @if (page.gapBefore) {
             <p>{{ t()('logsV2Boundary') }}</p>
           }
           @if (page.records.length) {
-            <erp-table-scroll labelledBy="logs-v2-caption">
-              <table class="workspace-table logs-v2">
-                <caption id="logs-v2-caption">
-                  {{
-                    t()('logsV2Caption')
-                  }}
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{{ t()('logsV2Time') }}</th>
-                    <th scope="col">{{ t()('logsV2Replica') }}</th>
-                    <th scope="col">{{ t()('logsV2Severity') }}</th>
-                    <th scope="col">{{ t()('logsV2Code') }}</th>
-                    <th scope="col">{{ t()('logsV2Correlation') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (row of rows(); track $index) {
-                    <tr [class]="'severity-' + row.severity">
-                      <td>
-                        <time [attr.datetime]="row.time.iso">{{
-                          row.time.label
-                        }}</time>
-                      </td>
-                      <td>{{ row.replica }}</td>
-                      <td>{{ t()(severities[row.severity]) }}</td>
-                      <th scope="row" class="technical">{{ row.code }}</th>
-                      <td class="technical">{{ row.correlationId ?? '' }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </erp-table-scroll>
+            <div role="group" aria-labelledby="event-counts">
+              <h3 id="event-counts" class="mt-0 mb-2 text-sm font-medium">
+                {{ t()('logsV2Page') }} · {{ page.records.length }}
+              </h3>
+              <div class="levels">
+                @for (item of counts(); track item.level) {
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    class="h-auto min-w-0 whitespace-normal p-3"
+                    [attr.aria-pressed]="level() === item.level"
+                    [disabled]="!item.count"
+                    (click)="
+                      level.set(level() === item.level ? null : item.level)
+                    "
+                  >
+                    <erp-metric
+                      [label]="t()(severities[item.level])"
+                      [tone]="tones[item.level]"
+                      [value]="item.count"
+                      [total]="page.records.length"
+                    />
+                  </button>
+                }
+              </div>
+            </div>
+            <erp-filter-bar
+              [chipsOnly]="true"
+              [active]="chips()"
+              (removed)="level.set(null)"
+              (cleared)="level.set(null)"
+            />
+            <erp-record-list
+              listId="admin.logs"
+              [pageOnly]="true"
+              [hideCaption]="true"
+              [caption]="t()('logsV2Caption')"
+              [rows]="rows()"
+            >
+              <ng-template
+                [erpCellOf]="rows()"
+                [sortValue]="(row) => row.observedAt"
+                erpCell="logsV2Time"
+                [label]="t()('logsV2Time')"
+                let-row
+                ><time [attr.datetime]="row.time.iso">{{
+                  row.time.label
+                }}</time></ng-template
+              >
+              <ng-template
+                [erpCellOf]="rows()"
+                [sortValue]="(row) => row.replica"
+                erpCell="logsV2Replica"
+                [label]="t()('logsV2Replica')"
+                let-row
+                >{{ row.replica }}</ng-template
+              >
+              <ng-template
+                [erpCellOf]="rows()"
+                [sortValue]="(row) => levels.indexOf(row.severity)"
+                erpCell="logsV2Severity"
+                [label]="t()('logsV2Severity')"
+                let-row
+                ><erp-status-label
+                  [tone]="
+                    row.severity === 'error' || row.severity === 'warning'
+                      ? row.severity
+                      : 'neutral'
+                  "
+                  >{{ t()(severities[row.severity]) }}</erp-status-label
+                ></ng-template
+              >
+              <ng-template
+                [erpCellOf]="rows()"
+                [sortValue]="(row) => row.code"
+                erpCell="logsV2Code"
+                [label]="t()('logsV2Code')"
+                let-row
+                ><span class="technical">{{ row.code }}</span></ng-template
+              >
+              <ng-template
+                [erpCellOf]="rows()"
+                [sortValue]="(row) => row.correlationId"
+                erpCell="logsV2Correlation"
+                [label]="t()('logsV2Correlation')"
+                let-row
+                ><span class="technical">{{
+                  row.correlationId ?? ''
+                }}</span></ng-template
+              >
+            </erp-record-list>
           } @else {
             <p>{{ t()('logsV2Empty') }}</p>
           }
           <div class="logs-v2-pages">
+            @if (times().started; as started) {
+              <span class="me-auto text-muted-foreground"
+                >{{ t()('logsV2StartedAt') }}
+                <time [attr.datetime]="started.iso">{{
+                  started.label
+                }}</time></span
+              >
+            }
             @if (page.before; as before) {
               <button
+                hlmBtn
+                variant="outline"
                 type="button"
                 [disabled]="busy()"
                 (click)="load(current.id, before)"
               >
+                <erp-action-icon action="back" />
                 {{ t()('logsV2Earlier') }}
               </button>
             }
             <button
+              hlmBtn
+              variant="outline"
               type="button"
               [disabled]="busy()"
               (click)="load(current.id, page.after)"
             >
+              <erp-action-icon action="next" />
               {{ t()('logsV2Newer') }}
             </button>
           </div>
         } @else {
           <button
+            hlmBtn
+            variant="outline"
+            class="justify-self-start"
             type="button"
             [disabled]="busy()"
             (click)="load(current.id, null)"
           >
+            <erp-action-icon action="retry" />
             {{ t()('logsV2Refresh') }}
           </button>
         }
@@ -187,20 +291,48 @@ const failures = {
       align-items: center;
       gap: var(--space-2);
     }
-    .logs-v2-form small {
-      flex-basis: 100%;
-      color: var(--muted);
+    .levels {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-2);
     }
-    .logs-v2 {
-      overflow-wrap: normal;
+    .levels button[aria-pressed='true'] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
     }
-    .logs-v2 :is(th, td) {
-      white-space: nowrap;
+    .levels button:disabled {
+      opacity: 1;
+    }
+    .technical,
+    time {
+      font-variant-numeric: tabular-nums;
+    }
+    .technical {
+      font-family: var(--font-mono);
+      overflow-wrap: anywhere;
+    }
+    section {
+      container-type: inline-size;
+    }
+    @container (max-width: 34rem) {
+      .levels {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      button {
+        min-block-size: 44px;
+      }
     }
     .logs-v2-pages {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: var(--space-2);
+      border-block-start: 1px solid var(--edge);
+      padding-block-start: var(--space-2);
+      font-size: 0.875rem;
+    }
+    .logs-v2-pages button {
+      font-size: inherit;
     }
   `,
 })
@@ -211,6 +343,20 @@ export class DiagnosticLogsV2 {
   protected readonly states = states;
   protected readonly gaps = gaps;
   protected readonly severities = severities;
+  protected readonly levels = levels;
+  protected readonly tones = tones;
+  protected readonly level = signal<LogSeverity | null>(null);
+  protected readonly counts = computed(() => {
+    const records = this.report()?.page?.records ?? [];
+    return levels.map((level) => ({
+      level,
+      count: records.filter((record) => record.severity === level).length,
+    }));
+  });
+  protected readonly chips = computed(() => {
+    const level = this.level();
+    return level ? [{ key: level, label: this.t()(severities[level]) }] : [];
+  });
   protected readonly service = new FormControl('', {
     nonNullable: true,
     validators: [Validators.required, Validators.pattern(serviceIdPattern)],
@@ -255,10 +401,20 @@ export class DiagnosticLogsV2 {
   });
   protected readonly rows = computed(() => {
     const locale = this.preferences.locale();
-    return (this.report()?.page?.records ?? []).map((record) => ({
-      ...record,
-      time: observedTime(locale, record.observedAt),
-    }));
+    const level = this.level();
+    const format = new Intl.DateTimeFormat(locale, {
+      dateStyle: 'short',
+      timeStyle: 'medium',
+    });
+    return (this.report()?.page?.records ?? [])
+      .filter((record) => !level || level === record.severity)
+      .map((record) => ({
+        ...record,
+        time: {
+          iso: new Date(record.observedAt).toISOString(),
+          label: format.format(record.observedAt),
+        },
+      }));
   });
   private request: AbortController | null = null;
   private expiry: number | undefined;
@@ -313,6 +469,7 @@ export class DiagnosticLogsV2 {
     }
     if (signal.aborted) return;
     this.busy.set(false);
+    this.level.set(null);
     window.clearTimeout(this.expiry);
     if (result.kind !== 'ok') {
       this.report.set(null);
@@ -332,7 +489,8 @@ export class DiagnosticLogsV2 {
       );
   }
 
-  private reset() {
+  protected reset() {
+    this.level.set(null);
     this.request?.abort();
     this.request = null;
     window.clearTimeout(this.expiry);

@@ -2,180 +2,199 @@
   [title]="t()('adminModels')"
   [description]="t()('aiModelsIntro')"
   [crumbs]="crumbs"
->
+/>
+<div class="model-settings">
   @if (permitted()) {
-    <button
-      type="button"
-      [attr.aria-disabled]="actionPending() || null"
-      (click)="refresh()"
-    >
-      {{ t()('modelCheckStatus') }}
-    </button>
+    <erp-workspace-model-policy
+      [statusPending]="actionPending()"
+      (statusChanged)="refreshAfterPolicy()"
+    />
   }
-</erp-page-heading>
-@if (scopeLabel(); as scope) {
-  <p>
-    {{ t()('selectScope') }}:
-    <strong
-      ><bdi>{{ scope }}</bdi></strong
-    >
-  </p>
-}
-<p>{{ t()('modelClassicSearch') }}</p>
-@if (permitted()) {
-  <erp-workspace-model-policy (statusChanged)="refreshAfterPolicy()" />
-}
-@let result = status();
-@if (!signedIn()) {
-  <erp-feedback [message]="t()('aiModelsSignIn')" />
-} @else if (!permitted() || result?.kind === 'denied') {
-  <erp-feedback
-    [message]="
-      probe()?.result?.kind === 'denied'
-        ? probeMessage()
-        : t()('modelStatusDenied')
-    "
-  />
-} @else if (!result || result.kind === 'loading') {
-  <erp-feedback [message]="t()('modelStatusLoading')" />
-} @else if (result.kind === 'unavailable') {
-  <erp-feedback [message]="t()('modelStatusUnavailable')" />
-} @else if (result.kind === 'observed') {
-  <erp-section [title]="t()('aiModelsConfiguration')">
-    <p>{{ t()('aiModelsHostManaged') }}</p>
-    <erp-status-label
-      [tone]="
-        result.status.configurationFile === 'restart_required'
-          ? 'warning'
-          : 'neutral'
+  @let result = status();
+  @if (!signedIn()) {
+    <erp-feedback [message]="t()('aiModelsSignIn')" />
+  } @else if (!permitted() || result?.kind === 'denied') {
+    <erp-feedback
+      [message]="
+        probe()?.result?.kind === 'denied'
+          ? probeMessage()
+          : t()('modelStatusDenied')
       "
-    >
-      {{ t()(fileLabels[result.status.configurationFile]) }}
-    </erp-status-label>
-  </erp-section>
-  @if (result.status.effective; as effective) {
-    <erp-section [title]="t()('aiModelsBudget')">
-      <p>{{ t()('aiModelsBudgetIntro') }}</p>
-      @let budget = effective.budget;
-      @if (budget.state === 'known' && budget.warning) {
-        <p>
-          <erp-status-label tone="warning">{{
-            t()('aiModelsBudgetWarning')
-          }}</erp-status-label>
-        </p>
-      }
-      <dl class="entity-details">
-        <dt>{{ t()('aiModelsLimit') }}</dt>
-        <dd>
-          {{
-            budget.limit === null ? t()('aiModelsUnknown') : euro(budget.limit)
-          }}
-        </dd>
-        @if (budget.demoCeiling !== null) {
-          <dt>{{ t()('aiModelsDemoCeiling') }}</dt>
-          <dd>{{ euro(budget.demoCeiling) }}</dd>
+    />
+  } @else if (!result || result.kind === 'loading') {
+    <erp-feedback [message]="t()('modelStatusLoading')" />
+  } @else if (result.kind === 'unavailable') {
+    <erp-feedback [message]="t()('modelStatusUnavailable')" />
+  } @else if (result.kind === 'observed') {
+    <div class="summary">
+      <section class="card">
+        <h2>{{ t()('aiModelsConfiguration') }}</h2>
+        <erp-status-label
+          [tone]="
+            result.status.configurationFile === 'restart_required'
+              ? 'warning'
+              : 'neutral'
+          "
+        >
+          {{ t()(fileLabels[result.status.configurationFile]) }}
+        </erp-status-label>
+        @if (result.status.effective; as effective) {
+          <p>
+            {{
+              t()(
+                effective.endpointPolicy === 'loopback_no_upstream'
+                  ? 'aiModelsLoopback'
+                  : 'aiModelsTrustedHttps'
+              )
+            }}
+          </p>
         }
-        @if (budget.state === 'known') {
-          <dt>{{ t()('aiModelsMonth') }}</dt>
-          <dd>{{ budget.month }}</dd>
-          <dt>{{ t()('aiModelsSpent') }}</dt>
-          <dd>{{ euro(budget.spent) }}</dd>
-          <dt>{{ t()('aiModelsReserved') }}</dt>
-          <dd>{{ euro(budget.reserved) }}</dd>
-          <dt>{{ t()('aiModelsRemaining') }}</dt>
-          <dd>{{ euro(budget.available) }}</dd>
-        }
-      </dl>
-      @if (budget.state === 'unknown') {
-        <p>
-          {{ t()('aiModelsBudgetUnknown') }} —
-          {{ t()(budgetReasons[budget.reason]) }}
-        </p>
-      } @else if (budget.state === 'not_configured') {
-        <p>{{ t()('aiModelsBudgetNotConfigured') }}</p>
-      }
-    </erp-section>
-    <erp-section [title]="t()('aiModelsProfiles')">
-      <p>
-        {{
-          t()(
-            effective.endpointPolicy === 'loopback_no_upstream'
-              ? 'aiModelsLoopback'
-              : 'aiModelsTrustedHttps'
-          )
-        }}
-      </p>
-      <p>{{ t()('aiModelsAvailabilityIntro') }}</p>
-      <div class="profiles">
-        @for (profile of effective.profiles; track profile.role) {
-          <article [attr.aria-labelledby]="'model-role-' + profile.role">
-            <h3 [id]="'model-role-' + profile.role">
-              {{ t()(roleLabels[profile.role]) }}
-            </h3>
-            <erp-status-label [tone]="profile.usable ? 'success' : 'neutral'">
-              {{
-                t()(
-                  profile.usable
-                    ? 'modelUsableLocally'
-                    : profile.configured
-                      ? 'modelConfiguredUnusable'
-                      : 'modelNotConfigured'
-                )
-              }}
-            </erp-status-label>
-            @if (profile.reason; as reason) {
-              <p>{{ t()(profileReasons[reason]) }}</p>
+      </section>
+      @if (result.status.effective; as effective) {
+        <section class="card">
+          <h2>{{ t()('aiModelsBudget') }}</h2>
+          @let budget = effective.budget;
+          @if (budget.state === 'known' && budget.warning) {
+            <p>
+              <erp-status-label tone="warning">{{
+                t()('aiModelsBudgetWarning')
+              }}</erp-status-label>
+            </p>
+          }
+          <dl class="entity-details">
+            @if (budget.state !== 'not_configured' || budget.limit !== null) {
+              <dt>{{ t()('aiModelsLimit') }}</dt>
+              <dd>
+                {{
+                  budget.limit === null
+                    ? t()('aiModelsUnknown')
+                    : euro(budget.limit)
+                }}
+              </dd>
             }
-            @if (profile.profileId !== null) {
-              <dl class="entity-details">
-                <dt>{{ t()('aiModelsProfile') }}</dt>
-                <dd>
+            @if (budget.demoCeiling !== null) {
+              <dt>{{ t()('aiModelsDemoCeiling') }}</dt>
+              <dd>{{ euro(budget.demoCeiling) }}</dd>
+            }
+            @if (budget.state === 'known') {
+              <dt>{{ t()('aiModelsMonth') }}</dt>
+              <dd>{{ budget.month }}</dd>
+              <dt>{{ t()('aiModelsSpent') }}</dt>
+              <dd>{{ euro(budget.spent) }}</dd>
+              <dt>{{ t()('aiModelsReserved') }}</dt>
+              <dd>{{ euro(budget.reserved) }}</dd>
+              <dt>{{ t()('aiModelsRemaining') }}</dt>
+              <dd>{{ euro(budget.available) }}</dd>
+            }
+          </dl>
+          @if (budget.state === 'unknown') {
+            <p>
+              {{ t()('aiModelsBudgetUnknown') }} —
+              {{ t()(budgetReasons[budget.reason]) }}
+            </p>
+          } @else if (budget.state === 'not_configured') {
+            <p>{{ t()('aiModelsBudgetNotConfigured') }}</p>
+          }
+        </section>
+      }
+    </div>
+    @if (result.status.effective; as effective) {
+      <section class="card">
+        <h2>{{ t()('aiModelsProfiles') }}</h2>
+        <div class="profiles">
+          @for (profile of effective.profiles; track profile.role) {
+            <article [attr.aria-labelledby]="'model-role-' + profile.role">
+              <div class="profile-name">
+                <h3 [id]="'model-role-' + profile.role">
+                  {{ t()(roleLabels[profile.role]) }}
+                </h3>
+                @if (profile.profileId) {
                   <bdi>{{ profile.profileId }}</bdi>
-                </dd>
-                @if (profile.capability; as capability) {
-                  <dt>{{ t()('aiModelsCapability') }}</dt>
-                  <dd>{{ t()(capabilityLabels[capability]) }}</dd>
                 }
-                @if (profile.provider; as provider) {
-                  <dt>{{ t()('aiModelsProviderModel') }}</dt>
-                  <dd>
-                    <bdi>{{ provider.model }}</bdi>
-                  </dd>
-                  <dt>{{ t()('aiModelsInputLimit') }}</dt>
-                  <dd>{{ provider.maxInputTokens }}</dd>
-                  @if (provider.usesOperatorSecretFile) {
-                    <dt>{{ t()('aiModelsSecretReference') }}</dt>
-                    <dd>{{ t()('aiModelsOperatorFile') }}</dd>
-                  }
+              </div>
+              <div>
+                <erp-status-label
+                  [tone]="profile.usable ? 'success' : 'neutral'"
+                >
+                  {{
+                    t()(
+                      profile.usable
+                        ? 'modelUsableLocally'
+                        : profile.configured
+                          ? 'modelConfiguredUnusable'
+                          : 'modelNotConfigured'
+                    )
+                  }}
+                </erp-status-label>
+                @if (profile.reason; as reason) {
+                  <p>{{ t()(profileReasons[reason]) }}</p>
                 }
-                @if (profile.embeddingDimensions !== null) {
-                  <dt>{{ t()('aiModelsDimensions') }}</dt>
-                  <dd>{{ profile.embeddingDimensions }}</dd>
+              </div>
+              <div class="profile-actions">
+                @if (profile.connectionTestAvailable) {
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    [attr.aria-disabled]="actionPending() || null"
+                    (click)="runConnectionTest(profile.role)"
+                  >
+                    <erp-action-icon action="review" />
+                    {{ t()('aiModelsProbe') }}
+                  </button>
+                  <erp-feedback
+                    [message]="
+                      probe()?.role === profile.role ? probeMessage() : ''
+                    "
+                  />
                 }
-              </dl>
-            }
-            @if (profile.connectionTestAvailable) {
-              <button
-                type="button"
-                [attr.aria-disabled]="actionPending() || null"
-                (click)="runConnectionTest(profile.role)"
-              >
-                {{ t()('aiModelsProbe') }}
-              </button>
-              <erp-feedback
-                [message]="probe()?.role === profile.role ? probeMessage() : ''"
-              />
-            }
-          </article>
-        }
-      </div>
-    </erp-section>
-  } @else {
-    <erp-section [title]="t()('aiModelsProfiles')">
-      <p>{{ t()('aiModelsNoEffectiveModel') }}</p>
-    </erp-section>
+              </div>
+              @if (
+                profile.profileId &&
+                (profile.capability ||
+                  profile.provider ||
+                  profile.embeddingDimensions !== null)
+              ) {
+                <details>
+                  <summary>{{ t()('adminTechnicalDetails') }}</summary>
+                  <dl class="entity-details">
+                    @if (profile.capability; as capability) {
+                      <dt>{{ t()('aiModelsCapability') }}</dt>
+                      <dd>{{ t()(capabilityLabels[capability]) }}</dd>
+                    }
+                    @if (profile.provider; as provider) {
+                      <dt>{{ t()('aiModelsProviderModel') }}</dt>
+                      <dd>
+                        <bdi>{{ provider.model }}</bdi>
+                      </dd>
+                      <dt>{{ t()('aiModelsInputLimit') }}</dt>
+                      <dd>{{ provider.maxInputTokens }}</dd>
+                      @if (provider.usesOperatorSecretFile) {
+                        <dt>{{ t()('aiModelsSecretReference') }}</dt>
+                        <dd>{{ t()('aiModelsOperatorFile') }}</dd>
+                      }
+                    }
+                    @if (profile.embeddingDimensions !== null) {
+                      <dt>{{ t()('aiModelsDimensions') }}</dt>
+                      <dd>{{ profile.embeddingDimensions }}</dd>
+                    }
+                  </dl>
+                </details>
+              }
+            </article>
+          }
+        </div>
+      </section>
+    } @else {
+      <section class="card">
+        <h2>{{ t()('aiModelsProfiles') }}</h2>
+        <p>{{ t()('aiModelsNoEffectiveModel') }}</p>
+      </section>
+    }
   }
-}
-@if (health.allowed()) {
-  <erp-model-capability-status />
-}
+  @if (health.allowed()) {
+    @for (context of [diagnostics()]; track context) {
+      <erp-model-capability-status />
+    }
+  }
+</div>

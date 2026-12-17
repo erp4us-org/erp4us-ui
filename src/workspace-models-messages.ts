@@ -10,7 +10,7 @@ export const aiModelsEn = {
     'Models, connections and the budget are set up by your operator. Their changes apply after a restart.',
   aiModelPolicyTitle: 'Assistant routing',
   aiModelPolicyIntro:
-    'Choose which model answers everyday and detailed questions.',
+    'Active shows the profile in use. Saved keeps your selection even when routing is off. Choose Change routing to edit it, then save or cancel.',
   aiModelPolicySummary: 'Saved and active assistant routes',
   aiModelPolicyTask: 'Task',
   aiModelPolicySavedProfile: 'Saved profile',
@@ -112,10 +112,10 @@ export const aiModelsDe: typeof aiModelsEn = {
     'Melde dich über den Arbeitsbereichszugang an, um „KI & Modelle“ zu öffnen.',
   aiModelsConfiguration: 'Konfiguration',
   aiModelsHostManaged:
-    'Modelle, Verbindungen und Budget richtet Ihr Betrieb ein. Änderungen gelten nach einem Neustart.',
+    'Der Betrieb richtet Modelle, Verbindungen und Budget ein. Änderungen an der Konfigurationsdatei gelten nach einem Neustart.',
   aiModelPolicyTitle: 'Assistentenrouten',
   aiModelPolicyIntro:
-    'Wählen Sie, welches Modell alltägliche und ausführliche Fragen beantwortet.',
+    '„Aktiv“ zeigt das verwendete Profil. „Gespeichert“ zeigt deine Auswahl auch bei ausgeschalteten Routen. Öffne „Routen ändern“, um die Auswahl zu bearbeiten. Speichere sie oder brich ab.',
   aiModelPolicySummary: 'Gespeicherte und aktive Assistentenrouten',
   aiModelPolicyTask: 'Aufgabe',
   aiModelPolicySavedProfile: 'Gespeichert',

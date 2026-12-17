@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -89,6 +90,7 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
   selector: 'erp-company-profile',
   host: { class: 'block @container' },
   imports: [
+    ActionIcon,
     Feedback,
     HlmButtonImports,
     HlmInputImports,
@@ -116,6 +118,7 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
           [message]="t()('companyProfileUnavailable')"
         />
         <button hlmBtn variant="outline" type="button" (click)="reload()">
+          <erp-action-icon action="retry" />
           {{ t()('companyProfileRetry') }}
         </button>
       }
@@ -464,6 +467,7 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
                         aria-describedby="company-logo-hint"
                         (click)="logoFile.click()"
                       >
+                        <erp-action-icon action="upload" />
                         {{ t()('companyProfileLogoChoose') }}
                       </button>
                       <input
@@ -482,6 +486,7 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
                         type="button"
                         (click)="removeLogo()"
                       >
+                        <erp-action-icon action="remove" />
                         {{ t()('companyProfileLogoRemove') }}
                       </button>
                     }
@@ -512,6 +517,7 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
           @if (canWrite()) {
             <div class="flex flex-wrap gap-2">
               <button hlmBtn type="submit" [disabled]="busy()">
+                <erp-action-icon action="save" />
                 {{ t()('companyProfileSave') }}
               </button>
               @if (message() === 'companyProfileConflict') {
@@ -521,6 +527,7 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
                   type="button"
                   (click)="reload()"
                 >
+                  <erp-action-icon action="retry" />
                   {{ t()('companyProfileRetry') }}
                 </button>
               }

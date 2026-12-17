@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import { RuntimeV2Panel } from './runtime-v2';
 import {
   Component,
@@ -63,7 +64,7 @@ import {
   ServiceReleases,
   type HistoryOperation,
 } from './service-releases-api';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import {
   type Crumb,
   Feedback,
@@ -191,6 +192,7 @@ export function serviceViews(
 @Component({
   selector: 'erp-admin-services',
   imports: [
+    ActionIcon,
     FilterBar,
     Feedback,
     ListPanel,
@@ -198,7 +200,8 @@ export function serviceViews(
     ReactiveFormsModule,
     RouterLink,
     StatusLabel,
-    TableScroll,
+    RecordList,
+    RecordCell,
   ],
   styles: [
     ADMINISTRATION_DETAILS_STYLE,
@@ -217,15 +220,8 @@ export function serviceViews(
         border-color: transparent;
         background: transparent;
       }
-      td.unknown {
+      .unknown {
         color: var(--muted);
-      }
-      .workspace-table td {
-        white-space: nowrap;
-      }
-      td.numeric,
-      th.numeric {
-        text-align: end;
       }
       .row-actions {
         display: flex;
@@ -251,6 +247,7 @@ export function serviceViews(
       <div class="observed">
         <span role="status">{{ observedLabel() }}</span>
         <button type="button" class="tertiary" (click)="refresh()">
+          <erp-action-icon action="retry" />
           {{ t()('svcRefresh') }}
         </button>
       </div>
@@ -274,6 +271,8 @@ export function serviceViews(
       <erp-filter-bar
         [chipsOnly]="true"
         [active]="chips()"
+        [facets]="facets()"
+        (chosen)="chooseFacet($event)"
         (cleared)="clear()"
         (removed)="remove($event)"
       />
@@ -289,77 +288,104 @@ export function serviceViews(
         </p>
       }
       @if (rows().length) {
-        <erp-table-scroll labelledBy="admin-services-title">
-          <table class="workspace-table">
-            <thead>
-              <tr>
-                <th scope="col">{{ t()('svcName') }}</th>
-                <th scope="col">{{ t()('svcVersion') }}</th>
-                <th scope="col">{{ t()('svcUpdate') }}</th>
-                <th scope="col">{{ t()('svcHealth') }}</th>
-                <th scope="col">{{ t()('svcRuntime') }}</th>
-                <th scope="col">
-                  <span class="sr-only">{{ t()('svcActions') }}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of rows(); track row.id) {
-                <tr>
-                  <th scope="row">
-                    <a [routerLink]="[servicesRoute, row.id]">{{ row.name }}</a>
-                  </th>
-                  <td [class.unknown]="!row.version">
-                    @if (row.version; as version) {
-                      <span class="version" [title]="versionHint(row)">{{
-                        version
-                      }}</span>
-                    } @else {
-                      {{ t()('svcUnknown') }}
-                    }
-                  </td>
-                  <td [class.unknown]="!row.release">
-                    @if (row.release; as release) {
-                      @if (release.updateAvailable) {
-                        <erp-status-label tone="warning">{{
-                          t()('svcUpdateAvailable')
-                        }}</erp-status-label>
-                      } @else {
-                        {{ t()('svcUpToDate') }}
-                      }
-                    } @else if (releasesObserved()) {
-                      {{ t()('svcWithInstallation') }}
-                    } @else {
-                      {{ t()('svcUnknown') }}
-                    }
-                  </td>
-                  <td>
-                    <erp-status-label [tone]="row.health.tone">{{
-                      t()(row.health.label)
-                    }}</erp-status-label>
-                  </td>
-                  <td>{{ t()(row.runtime) }}</td>
-                  <td>
-                    <div class="row-actions">
-                      <a [routerLink]="[servicesRoute, row.id]">{{
-                        t()('svcDetails')
-                      }}</a>
-                      @if (row.logs; as source) {
-                        <button
-                          type="button"
-                          class="tertiary"
-                          (click)="viewLogs.emit(source)"
-                        >
-                          {{ t()('svcLogs') }}
-                        </button>
-                      }
-                    </div>
-                  </td>
-                </tr>
+        <erp-record-list
+          listId="admin.services"
+          [caption]="t()('adminServices')"
+          [hideCaption]="true"
+          [rows]="rows()"
+          key="id"
+        >
+          <ng-template
+            [erpCellOf]="rows()"
+            [sortValue]="(row) => row.name"
+            erpCell="svcName"
+            [label]="t()('svcName')"
+            let-row
+            ><a [routerLink]="[servicesRoute, row.id]">{{
+              row.name
+            }}</a></ng-template
+          >
+          <ng-template
+            [erpCellOf]="rows()"
+            [sortValue]="(row) => row.version"
+            erpCell="svcVersion"
+            [label]="t()('svcVersion')"
+            let-row
+            ><span [class.unknown]="!row.version">
+              @if (row.version; as version) {
+                <span class="version" [title]="versionHint(row)">{{
+                  version
+                }}</span>
+              } @else {
+                {{ t()('svcUnknown') }}
               }
-            </tbody>
-          </table>
-        </erp-table-scroll>
+            </span></ng-template
+          >
+          <ng-template
+            [erpCellOf]="rows()"
+            [sortValue]="
+              (row) => (row.release ? +row.release.updateAvailable : null)
+            "
+            erpCell="svcUpdate"
+            [label]="t()('svcUpdate')"
+            let-row
+            ><span [class.unknown]="!row.release">
+              @if (row.release; as release) {
+                @if (release.updateAvailable) {
+                  <erp-status-label tone="warning">{{
+                    t()('svcUpdateAvailable')
+                  }}</erp-status-label>
+                } @else {
+                  {{ t()('svcUpToDate') }}
+                }
+              } @else if (releasesObserved()) {
+                {{ t()('svcWithInstallation') }}
+              } @else {
+                {{ t()('svcUnknown') }}
+              }
+            </span></ng-template
+          >
+          <ng-template
+            [erpCellOf]="rows()"
+            [sortValue]="(row) => t()(row.health.label)"
+            erpCell="svcHealth"
+            [label]="t()('svcHealth')"
+            let-row
+            ><erp-status-label [tone]="row.health.tone">{{
+              t()(row.health.label)
+            }}</erp-status-label></ng-template
+          >
+          <ng-template
+            [erpCellOf]="rows()"
+            [sortValue]="(row) => t()(row.runtime)"
+            erpCell="svcRuntime"
+            [label]="t()('svcRuntime')"
+            let-row
+            >{{ t()(row.runtime) }}</ng-template
+          >
+          <ng-template
+            [erpCellOf]="rows()"
+            erpCell="svcActions"
+            [label]="t()('svcActions')"
+            let-row
+            hiddenLabel
+            ><div class="row-actions">
+              <a [routerLink]="[servicesRoute, row.id]">{{
+                t()('svcDetails')
+              }}</a>
+              @if (row.logs; as source) {
+                <button
+                  type="button"
+                  class="tertiary"
+                  (click)="viewLogs.emit(source)"
+                >
+                  <erp-action-icon action="history" />
+                  {{ t()('svcLogs') }}
+                </button>
+              }
+            </div></ng-template
+          >
+        </erp-record-list>
       }
     </section>
     <erp-runtime-v2 />
@@ -414,6 +440,38 @@ export class AdminServices {
     ),
   );
   protected readonly source = computed(() => this.all().source);
+  protected readonly facets = computed(() => {
+    const t = this.t();
+    const rows = this.all().rows;
+    return [
+      {
+        key: 'state',
+        label: t('svcFilterState'),
+        options: [
+          { value: 'attention', label: t('svcFilterAttention') },
+          { value: 'ready', label: t('svcReady') },
+        ],
+      },
+      ...(rows.some((row) => row.release?.updateAvailable)
+        ? [
+            {
+              key: 'updates',
+              label: t('svcUpdate'),
+              options: [{ value: 'available', label: t('svcFilterUpdates') }],
+            },
+          ]
+        : []),
+    ];
+  });
+  protected chooseFacet({ key, value }: { key: string; value: string }) {
+    if (key === 'state' && (value === 'attention' || value === 'ready')) {
+      this.stateFilter.setValue(value);
+      this.applied.update((current) => ({ ...current, state: value }));
+    } else if (key === 'updates' && value === 'available') {
+      this.updateFilter.setValue(value);
+      this.applied.update((current) => ({ ...current, updates: value }));
+    }
+  }
   protected readonly rows = computed(() => {
     const query = this.query().toLocaleLowerCase();
     const { state, updates } = this.applied();
@@ -548,13 +606,15 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
 
 @Component({
   imports: [
+    ActionIcon,
     Feedback,
     HlmButtonImports,
     PageHeading,
     RecordLayout,
     RouterLink,
     StatusLabel,
-    TableScroll,
+    RecordList,
+    RecordCell,
     TaskNavigator,
   ],
   providers: [RuntimeObservation],
@@ -590,9 +650,9 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
   template: `
     <erp-page-heading [title]="service()?.name ?? id()" [crumbs]="crumbs">
       @if (service()?.logs) {
-        <a class="button" [routerLink]="systemRoute" fragment="logs">{{
-          t()('svcLogs')
-        }}</a>
+        <a class="button" [routerLink]="systemRoute" fragment="logs"
+          ><erp-action-icon action="history" />{{ t()('svcLogs') }}</a
+        >
       }
     </erp-page-heading>
     @if (notice(); as message) {
@@ -691,6 +751,7 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
                   </p>
                   <div class="actions">
                     <button hlmBtn type="button" (click)="confirm()">
+                      <erp-action-icon action="confirm" />
                       {{ t()('svcConfirm') }}
                     </button>
                     <button
@@ -699,6 +760,7 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
                       type="button"
                       (click)="cancel()"
                     >
+                      <erp-action-icon action="cancel" />
                       {{ t()('svcCancel') }}
                     </button>
                   </div>
@@ -716,12 +778,11 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
                     [tone]="outcomeTone(result)"
                     [message]="t()(outcomeText[result])"
                   />
-                } @else {
-                  <p>{{ t()('svcCheckIntro') }}</p>
                 }
                 <div class="actions">
                   @if (canUpdate() && release()?.updateAvailable) {
                     <button hlmBtn type="button" (click)="check('update')">
+                      <erp-action-icon action="upload" />
                       {{ t()('svcActionUpdate') }}
                     </button>
                   }
@@ -732,6 +793,7 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
                       type="button"
                       (click)="check('rollback')"
                     >
+                      <erp-action-icon action="undo" />
                       {{ t()('svcActionRollback') }}
                     </button>
                   }
@@ -742,6 +804,7 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
                       type="button"
                       (click)="check('restart')"
                     >
+                      <erp-action-icon action="retry" />
                       {{ t()('svcActionRestart') }}
                     </button>
                   }
@@ -755,32 +818,47 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
         <section class="card" aria-labelledby="svc-history">
           <h2 id="svc-history">{{ t()('svcHistory') }}</h2>
           @if (entries.length) {
-            <erp-table-scroll labelledBy="svc-history">
-              <table class="workspace-table" aria-labelledby="svc-history">
-                <thead>
-                  <tr>
-                    <th scope="col">{{ t()('svcHistoryWhen') }}</th>
-                    <th scope="col">{{ t()('svcHistoryWhat') }}</th>
-                    <th scope="col">{{ t()('svcHistoryBy') }}</th>
-                    <th scope="col">{{ t()('svcHistoryResult') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (entry of entries; track $index) {
-                    <tr>
-                      <td>
-                        <time [attr.datetime]="entry.iso">{{
-                          entry.when
-                        }}</time>
-                      </td>
-                      <td>{{ entry.what }}</td>
-                      <td>{{ entry.by }}</td>
-                      <td>{{ entry.result }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </erp-table-scroll>
+            <erp-record-list
+              listId="admin.history"
+              [caption]="t()('svcHistory')"
+              [hideCaption]="true"
+              [rows]="entries"
+            >
+              <ng-template
+                [erpCellOf]="entries"
+                [sortValue]="(entry) => entry.iso"
+                erpCell="svcHistoryWhen"
+                [label]="t()('svcHistoryWhen')"
+                let-entry
+                ><time [attr.datetime]="entry.iso">{{
+                  entry.when
+                }}</time></ng-template
+              >
+              <ng-template
+                [erpCellOf]="entries"
+                [sortValue]="(entry) => entry.what"
+                erpCell="svcHistoryWhat"
+                [label]="t()('svcHistoryWhat')"
+                let-entry
+                >{{ entry.what }}</ng-template
+              >
+              <ng-template
+                [erpCellOf]="entries"
+                [sortValue]="(entry) => entry.by"
+                erpCell="svcHistoryBy"
+                [label]="t()('svcHistoryBy')"
+                let-entry
+                >{{ entry.by }}</ng-template
+              >
+              <ng-template
+                [erpCellOf]="entries"
+                [sortValue]="(entry) => entry.result"
+                erpCell="svcHistoryResult"
+                [label]="t()('svcHistoryResult')"
+                let-entry
+                >{{ entry.result }}</ng-template
+              >
+            </erp-record-list>
           } @else {
             <p class="muted">{{ t()('svcHistoryEmpty') }}</p>
           }

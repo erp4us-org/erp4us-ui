@@ -2,7 +2,8 @@
 export const logsV2En = {
   logsV2: 'Service events',
   logsV2Intro:
-    'Approved event codes of one configured service, retained for at most 24 hours. Raw output is never shown. An empty page does not prove that nothing happened.',
+    'Choose a service and read its latest events. Select a severity to filter the loaded page. The counters and bars refer to that page only. The history covers up to 24 hours of approved event codes. An empty page does not rule out earlier events.',
+  logsV2Page: 'Events on this page',
   logsV2Service: 'Service',
   logsV2Choose: 'Choose a service',
   logsV2NoServices:
@@ -41,7 +42,7 @@ export const logsV2En = {
   logsV2StartedAt: 'Retained since',
   logsV2Through: 'Observed until',
   logsV2Empty: 'No event on this page.',
-  logsV2Caption: 'Service events, oldest first',
+  logsV2Caption: 'Service events on this page',
   logsV2Time: 'Time',
   logsV2Replica: 'Replica',
   logsV2Severity: 'Severity',
@@ -56,7 +57,8 @@ export const logsV2En = {
 export const logsV2De: Record<keyof typeof logsV2En, string> = {
   logsV2: 'Dienstereignisse',
   logsV2Intro:
-    'Freigegebene Ereigniscodes eines konfigurierten Dienstes, höchstens 24 Stunden aufbewahrt. Rohausgaben werden nie angezeigt. Eine leere Seite beweist nicht, dass nichts passiert ist.',
+    'Wähle einen Dienst und lies die neuesten Ereignisse. Ein Klick auf einen Schweregrad filtert die geladene Seite. Zahlen und Balken beziehen sich nur auf diese Seite. Der Verlauf enthält freigegebene Ereigniscodes für bis zu 24 Stunden. Auch bei einer leeren Seite kann es frühere Ereignisse geben.',
+  logsV2Page: 'Ereignisse auf dieser Seite',
   logsV2Service: 'Dienst',
   logsV2Choose: 'Dienst wählen',
   logsV2NoServices:
@@ -99,7 +101,7 @@ export const logsV2De: Record<keyof typeof logsV2En, string> = {
   logsV2StartedAt: 'Aufbewahrt seit',
   logsV2Through: 'Beobachtet bis',
   logsV2Empty: 'Kein Ereignis auf dieser Seite.',
-  logsV2Caption: 'Dienstereignisse, älteste zuerst',
+  logsV2Caption: 'Dienstereignisse auf dieser Seite',
   logsV2Time: 'Zeit',
   logsV2Replica: 'Replikat',
   logsV2Severity: 'Schweregrad',

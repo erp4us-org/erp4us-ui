@@ -58,7 +58,9 @@ export const accessEn = {
     'It is not confirmed whether the change was saved. Reload the page before trying again.',
   accessMatrix: 'Permissions by role',
   accessMatrixIntro:
-    'Each column is a role. Changed predefined roles no longer follow later releases.',
+    'Each column represents a role. Select the permissions that role needs.',
+  accessDefaultWarning:
+    'Once you save a changed predefined role, it no longer receives automatic permission updates.',
   accessNew: 'New',
   accessNewHint:
     'Permissions of this release that a role was not saved with. Tick the ones the role should have and save.',
@@ -150,7 +152,9 @@ export const accessDe: typeof accessEn = {
     'Es ist nicht bestätigt, ob die Änderung gespeichert wurde. Vor einem neuen Versuch die Seite neu laden.',
   accessMatrix: 'Berechtigungen je Rolle',
   accessMatrixIntro:
-    'Jede Spalte ist eine Rolle. Geänderte vordefinierte Rollen folgen späteren Versionen nicht mehr.',
+    'Jede Spalte steht für eine Rolle. Wähle die Berechtigungen aus, die diese Rolle braucht.',
+  accessDefaultWarning:
+    'Wenn du eine vordefinierte Rolle änderst und speicherst, werden ihre Berechtigungen bei Updates nicht mehr automatisch angepasst.',
   accessNew: 'Neu',
   accessNewHint:
     'Berechtigungen dieser Version, mit denen eine Rolle noch nicht gespeichert wurde. Die passenden setzen und speichern.',

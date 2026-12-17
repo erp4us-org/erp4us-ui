@@ -97,10 +97,14 @@ test('announces independent capability results, legacy status, denial and recove
   });
   const check = panel.getByRole('button', { name: 'Check model status' });
   const liveStatus = panel.getByRole('status');
-  await expect(panel).toContainText('does not contact the provider');
-  await expect(panel).toContainText(
-    'Classic business search works without AI.',
-  );
+  await expect(panel).not.toContainText('does not contact the provider');
+  const help = page.getByRole('button', { name: 'View help' });
+  await help.press('Enter');
+  await expect(page.getByText(/does not contact the provider/)).toBeVisible();
+  await expect(
+    page.getByText('Classic business search works without AI.'),
+  ).toBeVisible();
+  await help.press('Enter');
   await expect(liveStatus).toContainText('has not been checked');
   expect(requestCount).toBe(0);
 
