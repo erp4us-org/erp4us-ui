@@ -166,7 +166,8 @@ print(json.dumps(dict(order=order, legacyNumber=headers["Sales-Order-Number"],
       opened.add(href);
     }
     if (!body.next_after) {
-      await expect(next).toHaveCount(0);
+      // The stepper keeps the last page's control in the keyboard focus order.
+      await expect(next).toBeDisabled();
       break;
     }
     const follow = readDirectory();
