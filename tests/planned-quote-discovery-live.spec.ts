@@ -137,10 +137,23 @@ print(json.dumps({
     .getByText('Filter by supplier (optional)', { exact: true })
     .click();
   const picker = panel.locator('erp-supplier-quote-reference');
-  await picker.getByLabel('Supplier code').fill(supplier.code);
-  await picker.getByRole('button', { name: 'Search', exact: true }).click();
-  await picker.getByLabel('Matching suppliers').selectOption(supplier.id);
-  await picker.getByRole('button', { name: 'Use selected record' }).click();
+  await picker.getByRole('button', { name: 'Choose supplier' }).click();
+  await page
+    .getByRole('dialog')
+    .getByLabel('Supplier code')
+    .fill(supplier.code);
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Search', exact: true })
+    .click();
+  await page
+    .getByRole('dialog')
+    .getByLabel('Matching suppliers')
+    .selectOption(supplier.id);
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Use selected record' })
+    .click();
   await expect(offers).toHaveCount(0);
   const filtered = page.waitForResponse(
     (reply) => new URL(reply.url()).pathname === path,

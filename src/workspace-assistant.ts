@@ -11,6 +11,17 @@ import {
   untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmBubbleImports } from '@spartan-ng/helm/bubble';
+import { HlmMessageImports } from '@spartan-ng/helm/message';
+import { HlmTraceImports } from '@spartan-ng/helm/trace';
+import { HlmSpinner } from '@spartan-ng/helm/spinner';
+import {
+  LucideArrowUpRight,
+  LucideCheck,
+  LucideSparkles,
+  LucideSquare,
+} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import { goodsReceiptGrants } from './goods-receipt-route';
 import {
@@ -114,9 +125,56 @@ export function rephrase(
 }
 
 @Component({
+  selector: 'erp-assistant-steps',
+  imports: [HlmTraceImports, HlmSpinner, LucideCheck],
+  template: `
+    <ol hlmTrace class="m-0 list-none gap-2 p-0 text-sm">
+      @for (step of steps(); track step.id) {
+        <li
+          hlmTraceLine
+          class="gap-2"
+          [status]="step.state === 'running' ? 'running' : undefined"
+        >
+          <span hlmTraceIcon>
+            @if (step.state === 'running') {
+              <hlm-spinner aria-hidden="true" />
+            } @else {
+              <svg lucideCheck class="text-success" aria-hidden="true"></svg>
+            }
+          </span>
+          <span hlmTraceTitle class="whitespace-normal">{{
+            stepText(step)
+          }}</span>
+        </li>
+      }
+    </ol>
+  `,
+})
+class AssistantSteps {
+  readonly steps = input.required<readonly AssistantStep[]>();
+  private readonly t = inject(Preferences).t;
+  protected stepText(step: AssistantStep): string {
+    const [running, done] = stepNames[step.kind];
+    const text = this.t()(step.state === 'done' ? done : running);
+    return step.count === null
+      ? text
+      : `${text}: ${this.t()('assistantStepCount').replace('{count}', String(step.count))}`;
+  }
+}
+
+@Component({
   selector: 'erp-workspace-assistant',
   imports: [
+    AssistantSteps,
+    HlmButton,
+    HlmMessageImports,
+    HlmBubbleImports,
+    HlmTraceImports,
+    HlmSpinner,
     AssistantTable,
+    LucideArrowUpRight,
+    LucideSparkles,
+    LucideSquare,
     RouterLink,
     WorkspaceDocumentSources,
     HandbookAnswer,
@@ -125,18 +183,6 @@ export function rephrase(
   template: `
     @if (open()) {
       @if (context().grant) {
-        <div class="actions">
-          @if (pending()) {
-            <button type="button" (click)="cancel(); focusPrompt.emit()">
-              {{ t()('assistantCancel') }}
-            </button>
-          }
-          @if (pending() || turns().length) {
-            <button type="button" (click)="clear(); cleared.emit()">
-              {{ t()('assistantClear') }}
-            </button>
-          }
-        </div>
         @let message = status();
         <p
           class="feedback"
@@ -157,180 +203,218 @@ export function rephrase(
           <ol class="assistant-turns">
             @for (turn of turns(); track turn) {
               <li>
-                <h3 class="question" dir="auto">{{ turn.question }}</h3>
-                @if (turn.steps.length) {
-                  <details class="steps-taken">
-                    <summary>
-                      {{
-                        t()('assistantStepsTaken').replace(
-                          '{count}',
-                          '' + turn.steps.length
-                        )
-                      }}
-                    </summary>
-                    <ol class="steps">
-                      @for (step of turn.steps; track step.id) {
-                        <li class="done">{{ stepText(step) }}</li>
-                      }
-                    </ol>
-                  </details>
-                }
-                @let result = turn.result;
-                @if (result.kind === 'handbook') {
-                  <erp-handbook-answer [answer]="result" />
-                } @else if (result.kind === 'notice') {
-                  <p>{{ t()(result.message) }}</p>
-                  @if (result.examples; as examples) {
-                    <p>{{ t()('assistantExamples') }}</p>
-                    <ul class="candidates">
-                      @for (example of examples; track $index) {
-                        <li>
-                          <button
-                            type="button"
-                            class="secondary"
-                            dir="auto"
-                            (click)="draft.emit(example)"
-                          >
-                            {{ example }}
-                          </button>
-                        </li>
-                      }
-                    </ul>
-                  }
-                } @else {
-                  @if (result.kind === 'answer') {
-                    <p class="answer" dir="auto">
-                      {{ result.answer ?? t()('assistantWithheld') }}
-                    </p>
-                    @if (result.table; as table) {
-                      <erp-assistant-table [table]="table" />
+                <div hlmMessage align="end" class="relative">
+                  <span class="sr-only start-0">{{ t()('assistantYou') }}</span>
+                  <div hlmBubble variant="tinted" class="max-w-4/5">
+                    <h3 hlmBubbleContent class="question" dir="auto">
+                      {{ turn.question }}
+                    </h3>
+                  </div>
+                </div>
+                <div hlmMessage>
+                  <div hlmMessageContent>
+                    <div hlmMessageHeader class="author">
+                      <svg lucideSparkles aria-hidden="true"></svg>
+                      {{ t()('assistantTitle') }}
+                    </div>
+                    @if (turn.steps.length) {
+                      <hlm-trace-collapsible class="mb-2">
+                        <button
+                          hlmTraceCollapsibleTrigger
+                          class="gap-1 px-0 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {{
+                            t()('assistantStepsTaken').replace(
+                              '{count}',
+                              '' + turn.steps.length
+                            )
+                          }}
+                        </button>
+                        <hlm-trace-collapsible-content
+                          contentInnerClasses="py-2 ps-2"
+                        >
+                          <erp-assistant-steps [steps]="turn.steps" />
+                        </hlm-trace-collapsible-content>
+                      </hlm-trace-collapsible>
                     }
-                    @if (result.missingPermissions.length) {
-                      <p class="note">
-                        {{
-                          t()('assistantMissingPermissions').replace(
-                            '{permissions}',
-                            result.missingPermissions.join(', ')
-                          )
-                        }}
-                      </p>
-                    }
-                    @if (result.proposal; as proposal) {
-                      <erp-workspace-proposal
-                        [proposal]="proposal"
-                        [answer]="result.answer"
-                      />
-                    }
-                    @if (result.candidates.length) {
-                      <p>{{ t()('assistantCandidates') }}</p>
-                      <ul class="candidates">
-                        @for (
-                          candidate of result.candidates;
-                          track candidate.id
-                        ) {
-                          <li>
-                            <button
-                              type="button"
-                              class="secondary"
-                              (click)="
-                                choose(
-                                  turn.question,
-                                  candidate,
-                                  result.candidates
-                                )
-                              "
-                            >
-                              {{
-                                t()(
-                                  candidate.resource === 'partner'
-                                    ? 'assistantCandidatePartner'
-                                    : 'assistantCandidateArticle'
-                                )
-                              }}:
-                              <bdi
-                                >{{ candidate.label }} —
-                                {{ candidate.name }}</bdi
+                    @let result = turn.result;
+                    @if (result.kind === 'handbook') {
+                      <erp-handbook-answer [answer]="result" />
+                    } @else if (result.kind === 'notice') {
+                      <p>{{ t()(result.message) }}</p>
+                      @if (result.examples; as examples) {
+                        <p class="examples-label">
+                          {{ t()('assistantExamples') }}
+                        </p>
+                        <ul class="candidates examples">
+                          @for (example of examples; track $index) {
+                            <li>
+                              <button
+                                type="button"
+                                hlmBtn
+                                variant="outline"
+                                dir="auto"
+                                (click)="draft.emit(example)"
                               >
-                            </button>
-                          </li>
-                        }
-                      </ul>
-                    }
-                    @if (
-                      result.documents.length || result.documentsIncomplete
-                    ) {
-                      <erp-workspace-document-sources
-                        [citations]="result.documents"
-                        [incomplete]="result.documentsIncomplete"
-                        [headingId]="'assistant-documents-' + $index"
-                      />
-                    }
-                  }
-                  @if (
-                    result.kind === 'deterministic' || result.evidence.length
-                  ) {
-                    @for (step of result.evidence; track $index) {
-                      @if (step.outcome === 'no_match') {
-                        <p>{{ t()('assistantNoMatch') }}</p>
-                      } @else if (step.outcome === 'no_evidence') {
-                        <p>{{ t()('assistantEvidenceMissing') }}</p>
-                      } @else if (step.outcome === 'rejected') {
-                        <p>{{ t()('assistantEvidenceRejected') }}</p>
+                                <svg
+                                  lucideArrowUpRight
+                                  aria-hidden="true"
+                                ></svg>
+                                {{ example }}
+                              </button>
+                            </li>
+                          }
+                        </ul>
                       }
-                      @if (step.truncated) {
-                        <p>{{ t()('assistantEvidenceLimited') }}</p>
+                    } @else {
+                      @if (result.kind === 'answer') {
+                        <p class="answer" dir="auto">
+                          {{ result.answer ?? t()('assistantWithheld') }}
+                        </p>
+                        @if (result.table; as table) {
+                          <erp-assistant-table [table]="table" />
+                        }
+                        @if (result.missingPermissions.length) {
+                          <p class="note">
+                            {{
+                              t()('assistantMissingPermissions').replace(
+                                '{permissions}',
+                                result.missingPermissions.join(', ')
+                              )
+                            }}
+                          </p>
+                        }
+                        @if (result.proposal; as proposal) {
+                          <erp-workspace-proposal
+                            [proposal]="proposal"
+                            [answer]="result.answer"
+                          />
+                        }
+                        @if (result.candidates.length) {
+                          <p>{{ t()('assistantCandidates') }}</p>
+                          <ul class="candidates">
+                            @for (
+                              candidate of result.candidates;
+                              track candidate.id
+                            ) {
+                              <li>
+                                <button
+                                  type="button"
+                                  hlmBtn
+                                  variant="outline"
+                                  (click)="
+                                    choose(
+                                      turn.question,
+                                      candidate,
+                                      result.candidates
+                                    )
+                                  "
+                                >
+                                  {{
+                                    t()(
+                                      candidate.resource === 'partner'
+                                        ? 'assistantCandidatePartner'
+                                        : 'assistantCandidateArticle'
+                                    )
+                                  }}:
+                                  <bdi
+                                    >{{ candidate.label }} —
+                                    {{ candidate.name }}</bdi
+                                  >
+                                </button>
+                              </li>
+                            }
+                          </ul>
+                        }
+                        @if (
+                          result.documents.length || result.documentsIncomplete
+                        ) {
+                          <erp-workspace-document-sources
+                            [citations]="result.documents"
+                            [incomplete]="result.documentsIncomplete"
+                            [headingId]="'assistant-documents-' + $index"
+                          />
+                        }
+                      }
+                      @if (
+                        result.kind === 'deterministic' ||
+                        result.evidence.length
+                      ) {
+                        @for (step of result.evidence; track $index) {
+                          @if (step.outcome === 'no_match') {
+                            <p>{{ t()('assistantNoMatch') }}</p>
+                          } @else if (step.outcome === 'no_evidence') {
+                            <p>{{ t()('assistantEvidenceMissing') }}</p>
+                          } @else if (step.outcome === 'rejected') {
+                            <p>{{ t()('assistantEvidenceRejected') }}</p>
+                          }
+                          @if (step.truncated) {
+                            <p>{{ t()('assistantEvidenceLimited') }}</p>
+                          }
+                        }
+                      }
+                      @let cited = sourceLinks(result);
+                      @if (cited.length) {
+                        <p hlmMessageFooter class="sources flex-wrap gap-1">
+                          {{ t()('assistantSources') }}:
+                          @for (source of cited; track $index) {
+                            @if (!$first) {
+                              ·
+                            }
+                            @if (source.link; as link) {
+                              <a
+                                [routerLink]="link"
+                                [queryParams]="scopeQuery()"
+                                [attr.title]="source.label"
+                                (click)="checkLink($event)"
+                                ><bdi>{{ source.text }}</bdi></a
+                              >
+                            } @else {
+                              <bdi [attr.title]="source.label">{{
+                                source.text
+                              }}</bdi>
+                            }
+                          }
+                        </p>
                       }
                     }
-                  }
-                  @let cited = sourceLinks(result);
-                  @if (cited.length) {
-                    <p class="sources">
-                      {{ t()('assistantSources') }}:
-                      @for (source of cited; track $index) {
-                        @if (!$first) {
-                          ·
-                        }
-                        @if (source.link; as link) {
-                          <a
-                            [routerLink]="link"
-                            [queryParams]="scopeQuery()"
-                            [attr.title]="source.label"
-                            (click)="checkLink($event)"
-                            ><bdi>{{ source.text }}</bdi></a
-                          >
-                        } @else {
-                          <bdi [attr.title]="source.label">{{
-                            source.text
-                          }}</bdi>
-                        }
-                      }
-                    </p>
-                  }
-                }
+                  </div>
+                </div>
               </li>
             }
           </ol>
         }
         @if (pending()) {
           <section class="running" aria-labelledby="assistant-running">
-            <h3 id="assistant-running" class="question" dir="auto">
-              {{ asking() }}
-            </h3>
+            <div hlmMessage align="end">
+              <div hlmBubble variant="tinted" class="max-w-4/5">
+                <h3
+                  hlmBubbleContent
+                  id="assistant-running"
+                  class="question"
+                  dir="auto"
+                >
+                  {{ asking() }}
+                </h3>
+              </div>
+            </div>
             <p class="working">
-              <span class="dots" aria-hidden="true"
-                ><span></span><span></span><span></span
-              ></span>
+              <hlm-spinner aria-hidden="true" />
               {{ t()('assistantWorking') }}
             </p>
             @if (steps().length) {
-              <ol class="steps">
-                @for (step of steps(); track step.id) {
-                  <li [class.done]="step.state === 'done'">
-                    {{ stepText(step) }}
-                  </li>
-                }
-              </ol>
+              <erp-assistant-steps class="mt-2 block" [steps]="steps()" />
             }
+            <button
+              hlmBtn
+              variant="outline"
+              class="cancel"
+              type="button"
+              (click)="cancel(); focusPrompt.emit()"
+            >
+              <svg lucideSquare aria-hidden="true"></svg>
+              {{ t()('assistantCancel') }}
+            </button>
           </section>
         }
       } @else {
@@ -344,28 +428,32 @@ export function rephrase(
       font-size: 0.875rem;
     }
 
-    .actions {
-      align-items: flex-start;
-    }
-
-    .actions button {
-      max-inline-size: 100%;
-      text-align: start;
+    .cancel {
+      margin-block-start: var(--space-3);
     }
 
     .assistant-turns {
-      padding-inline-start: var(--space-5);
+      margin: 0;
+      padding: 0;
+      list-style: none;
     }
 
     .assistant-turns > li + li {
-      margin-block-start: var(--space-4);
-      border-block-start: var(--border-width) solid var(--edge);
-      padding-block-start: var(--space-3);
+      margin-block-start: var(--space-6);
     }
 
-    .assistant-turns h3,
-    .running h3 {
-      font-size: 1rem;
+    .author {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      margin-block-end: var(--space-2);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    [hlmMessageContent] > p:not(.sources) {
+      color: var(--ink);
+      line-height: 1.65;
     }
 
     /* Long questions and answers wrap; an answer keeps its line breaks. */
@@ -380,15 +468,18 @@ export function rephrase(
     }
 
     .question {
-      margin-block-end: var(--space-2);
+      margin: 0 0 var(--space-4);
+      padding: var(--space-2) var(--space-4);
+      border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm)
+        var(--radius-lg);
+      background: var(--accent-soft);
+      font-weight: 500;
+      font-size: 1rem;
+      line-height: 1.55;
     }
 
     .running {
       margin-block-start: var(--space-4);
-      padding: var(--space-3) var(--space-4);
-      border: var(--border-width) solid var(--edge);
-      border-radius: var(--radius);
-      background: var(--nav);
     }
 
     .working {
@@ -399,97 +490,10 @@ export function rephrase(
       font-weight: 600;
     }
 
-    .dots {
-      display: inline-flex;
-      gap: 0.3rem;
-    }
-
-    .dots span {
-      inline-size: 0.45rem;
-      block-size: 0.45rem;
-      border-radius: 50%;
-      background: var(--accent, currentColor);
-      animation: pulse 1.2s ease-in-out infinite;
-    }
-
-    .dots span:nth-child(2) {
-      animation-delay: 0.2s;
-    }
-
-    .dots span:nth-child(3) {
-      animation-delay: 0.4s;
-    }
-
-    @keyframes pulse {
-      0%,
-      80%,
-      100% {
-        opacity: 0.35;
-        transform: scale(0.8);
+    @media (max-width: 760px) {
+      button {
+        min-block-size: 44px;
       }
-      40% {
-        opacity: 1;
-        transform: scale(1);
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .dots span {
-        animation: none;
-        opacity: 0.6;
-      }
-    }
-
-    .steps {
-      list-style: none;
-      margin: var(--space-2) 0 0;
-      padding: 0;
-      display: grid;
-      gap: var(--space-1);
-    }
-
-    .steps li {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-    }
-
-    .steps li::before {
-      content: '';
-      flex: none;
-      inline-size: 0.5rem;
-      block-size: 0.5rem;
-      border-radius: 50%;
-      border: 2px solid var(--accent, currentColor);
-    }
-
-    .running .steps li:not(.done)::before {
-      animation: pulse 1.2s ease-in-out infinite;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .running .steps li::before {
-        animation: none;
-      }
-    }
-
-    .steps li.done {
-      color: var(--muted);
-    }
-
-    .steps li.done::before {
-      background: var(--muted);
-      border-color: var(--muted);
-    }
-
-    .steps-taken {
-      margin-block-end: var(--space-2);
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-
-    .steps-taken summary {
-      cursor: pointer;
     }
 
     .candidates {
@@ -500,8 +504,24 @@ export function rephrase(
     }
 
     .candidates button {
-      max-inline-size: 100%;
       text-align: start;
+    }
+
+    .examples-label {
+      font-size: 0.9rem;
+    }
+
+    .examples {
+      margin: var(--space-2) 0 0;
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .examples button {
+      font-weight: 500;
+      color: var(--accent);
+      border-color: var(--edge);
+      border-radius: var(--radius);
     }
   `,
 })
@@ -509,7 +529,8 @@ export class WorkspaceAssistant {
   protected readonly api = inject(ArticleApi);
   private readonly handbook = inject(Handbook);
   private readonly host = inject(ElementRef);
-  protected readonly t = inject(Preferences).t;
+  private readonly preferences = inject(Preferences);
+  protected readonly t = this.preferences.t;
   readonly open = input.required<boolean>();
   readonly focusPrompt = output();
   readonly cleared = output();
@@ -537,6 +558,9 @@ export class WorkspaceAssistant {
   // The conversation key: a follow-up may refer to the last result.
   private session = crypto.randomUUID();
   readonly working = computed(() => this.pending() !== null);
+  readonly hasConversation = computed(
+    () => this.working() || this.turns().length > 0,
+  );
   private readonly announcement = signal<Message | null>(null);
   // The latest turn already shows its notice; the status only announces it.
   protected readonly lastNotice = computed(() => {
@@ -562,14 +586,6 @@ export class WorkspaceAssistant {
       }
     });
     inject(DestroyRef).onDestroy(() => this.stop());
-  }
-
-  protected stepText(step: AssistantStep): string {
-    const [running, done] = stepNames[step.kind];
-    const text = this.t()(step.state === 'done' ? done : running);
-    return step.count === null
-      ? text
-      : `${text}: ${this.t()('assistantStepCount').replace('{count}', String(step.count))}`;
   }
 
   /** Every record the answer relies on, once: owner sources and the
@@ -641,11 +657,12 @@ export class WorkspaceAssistant {
     this.announcement.set('assistantCancelled');
   }
 
-  protected clear() {
+  clear() {
     this.stop();
     this.transcript.set(null);
     this.session = crypto.randomUUID();
     this.announcement.set('assistantCleared');
+    this.cleared.emit();
   }
 
   private stop() {
@@ -717,7 +734,10 @@ export class WorkspaceAssistant {
       result = await askWorkspaceAssistant(
         question,
         context.grant,
-        this.api.requestHeaders(),
+        {
+          ...this.api.requestHeaders(),
+          'Accept-Language': this.preferences.locale(),
+        },
         controller.signal,
         isCurrent,
         upload?.value.id,
@@ -739,10 +759,8 @@ export class WorkspaceAssistant {
         {
           question: shown,
           result,
-          steps: this.steps().map((step) => ({
-            ...step,
-            state: 'done' as const,
-          })),
+          // A final answer does not confirm unfinished stream events.
+          steps: this.steps().filter((step) => step.state === 'done'),
         },
       ].slice(-10),
     });

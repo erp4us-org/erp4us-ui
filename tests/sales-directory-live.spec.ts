@@ -45,9 +45,13 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
   const draft = page
     .locator('form')
     .filter({ has: page.getByRole('heading', { name: 'New draft' }) });
-  await draft.getByLabel('Customer name or code').fill('Atlas Handling');
-  await draft.getByRole('button', { name: 'Find customer' }).click();
-  await draft
+  await draft.getByRole('button', { name: 'Choose customer' }).click();
+  const customerQuery = page.getByRole('textbox', {
+    name: 'Customer name or code',
+  });
+  await customerQuery.fill('Atlas Handling');
+  await customerQuery.press('Enter');
+  await page
     .getByRole('button', {
       name: 'CUS-ATLAS · Atlas Handling Technologies GmbH',
     })

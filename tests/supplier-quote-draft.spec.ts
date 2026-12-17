@@ -91,49 +91,63 @@ async function selectQuoteReferences(page: Page, de: boolean) {
   const name = de ? 'Genauer Name' : 'Exact name';
   const use = de ? 'Ausgewählten Datensatz übernehmen' : 'Use selected record';
 
-  await articleInput.getByLabel(mode).selectOption('name');
-  await articleInput.getByLabel(name).fill(article.name);
-  await articleInput.getByLabel(name).press('Enter');
-  await expect(articleInput.getByRole('status')).toContainText(
+  const dialog = page.getByRole('dialog');
+  await articleInput
+    .getByRole('button', { name: de ? 'Artikel auswählen' : 'Choose article' })
+    .click();
+  await dialog.getByLabel(mode).selectOption('name');
+  await page.getByRole('dialog').getByLabel(name).fill(article.name);
+  await page.getByRole('dialog').getByLabel(name).press('Enter');
+  await expect(page.getByRole('dialog').getByRole('status')).toContainText(
     de ? 'Mehrere Datensätze passen' : 'Several records match',
   );
-  const articleChoice = articleInput.getByLabel(
-    de ? 'Passende Artikel' : 'Matching articles',
-  );
+  const articleChoice = page
+    .getByRole('dialog')
+    .getByLabel(de ? 'Passende Artikel' : 'Matching articles');
   await articleChoice.focus();
   await page.keyboard.press('End');
   await expect(articleChoice).toHaveValue(article.id);
   await page.keyboard.press('Tab');
-  await expect(articleInput.getByRole('button', { name: use })).toBeFocused();
+  await expect(
+    page.getByRole('dialog').getByRole('button', { name: use }),
+  ).toBeFocused();
   await page.keyboard.press('Space');
   await expect(
     articleInput.getByText(`: ${article.sku} · ${article.name}`),
   ).toBeVisible();
 
-  await supplierInput.getByLabel(mode).selectOption('name');
-  await supplierInput.getByLabel(name).fill(supplier.name);
-  await supplierInput.getByLabel(name).press('Enter');
-  await expect(supplierInput.getByRole('status')).toContainText(
+  await supplierInput
+    .getByRole('button', {
+      name: de ? 'Lieferant auswählen' : 'Choose supplier',
+    })
+    .click();
+  await dialog.getByLabel(mode).selectOption('name');
+  await page.getByRole('dialog').getByLabel(name).fill(supplier.name);
+  await page.getByRole('dialog').getByLabel(name).press('Enter');
+  await expect(page.getByRole('dialog').getByRole('status')).toContainText(
     de ? 'Weitere Lieferantenseiten' : 'More supplier pages',
   );
-  await supplierInput
+  await page
+    .getByRole('dialog')
     .getByRole('button', {
       name: de
         ? 'Nächste Lieferantenseite prüfen'
         : 'Check the next supplier page',
     })
     .press('Enter');
-  await expect(supplierInput.getByRole('status')).toContainText(
+  await expect(page.getByRole('dialog').getByRole('status')).toContainText(
     de ? 'Mehrere Datensätze passen' : 'Several records match',
   );
-  const supplierChoice = supplierInput.getByLabel(
-    de ? 'Passende Lieferanten' : 'Matching suppliers',
-  );
+  const supplierChoice = page
+    .getByRole('dialog')
+    .getByLabel(de ? 'Passende Lieferanten' : 'Matching suppliers');
   await supplierChoice.focus();
   await page.keyboard.press('End');
   await expect(supplierChoice).toHaveValue(supplier.id);
   await page.keyboard.press('Tab');
-  await expect(supplierInput.getByRole('button', { name: use })).toBeFocused();
+  await expect(
+    page.getByRole('dialog').getByRole('button', { name: use }),
+  ).toBeFocused();
   await page.keyboard.press('Space');
   await expect(
     supplierInput.getByText(`: ${supplier.code} · ${supplier.name}`),
@@ -1287,6 +1301,7 @@ test('fixture: switching scope aborts a pending policy preview; expiry clears re
   });
   await page.getByRole('button', { name: policyPreviewButton }).press('Enter');
   await requested;
+  await page.keyboard.press('Escape');
   const scope = page.getByLabel('Company and organization');
   await scope.selectOption({ index: 1 });
   await expect(page.getByText(/access scope changed/)).toBeVisible();
@@ -1536,6 +1551,7 @@ test('fixture: a scope change discards an in-flight owner preview', async ({
   const requested = page.waitForRequest(`**${quotePreview}`);
   await page.getByRole('button', { name: previewButton }).click();
   await requested;
+  await page.keyboard.press('Escape');
   const scope = page.getByLabel('Company and organization');
   await scope.selectOption({ index: 1 });
   await expect(page.getByText(/access scope changed/)).toBeVisible();
@@ -1592,53 +1608,65 @@ test('fixture: missing, denied, foreign and stale reference evidence cannot be s
     name: 'Supplier',
     exact: true,
   });
-  const sku = articleInput.getByLabel('Article no.', { exact: true });
+  const dialog = page.getByRole('dialog');
+  await articleInput.getByRole('button', { name: 'Choose article' }).click();
+  const sku = dialog.getByLabel('Article no.', { exact: true });
   await sku.fill(article.sku);
   await sku.press('Enter');
   await expect(
-    articleInput.getByText(/Unknown: no matching reference/),
+    page.getByRole('dialog').getByText(/Unknown: no matching reference/),
   ).toBeVisible();
   skuStatus = 403;
   await sku.press('Enter');
-  await expect(articleInput.getByText(/lookup is denied/)).toBeVisible();
+  await expect(
+    page.getByRole('dialog').getByText(/lookup is denied/),
+  ).toBeVisible();
   skuStatus = 200;
-  await articleInput.getByLabel('Find by').selectOption('name');
-  const name = articleInput.getByLabel('Exact name');
+  await page.getByRole('dialog').getByLabel('Find by').selectOption('name');
+  const name = page.getByRole('dialog').getByLabel('Exact name');
   await name.fill(article.name);
   await name.press('Enter');
-  await articleInput.getByLabel('Matching articles').selectOption(article.id);
-  await articleInput
+  await page
+    .getByRole('dialog')
+    .getByLabel('Matching articles')
+    .selectOption(article.id);
+  await page
+    .getByRole('dialog')
     .getByRole('button', { name: 'Use selected record' })
     .click();
   await expect(
-    articleInput.getByText(/selected article changed/),
+    page.getByRole('dialog').getByText(/selected article changed/),
   ).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(articleInput.getByLabel('Article ID')).toHaveValue('');
 
-  const code = supplierInput.getByLabel('Supplier code');
+  await supplierInput.getByRole('button', { name: 'Choose supplier' }).click();
+  const code = page.getByRole('dialog').getByLabel('Supplier code');
   await code.fill('UNKNOWN');
   await code.press('Enter');
   await expect(
-    supplierInput.getByText(/No suppliers on this page/),
+    page.getByRole('dialog').getByText(/No suppliers on this page/),
   ).toBeVisible();
   supplierReply = 'unknown';
   await code.press('Enter');
   await expect(
-    supplierInput.getByText(/Unknown: no matching reference/),
+    page.getByRole('dialog').getByText(/Unknown: no matching reference/),
   ).toBeVisible();
   await code.fill(supplier.code);
   for (const foreign of ['organization', 'tenant'] as const) {
     supplierReply = foreign;
     await code.press('Enter');
     await expect(
-      supplierInput.getByText('Reference lookup is unavailable.'),
+      page.getByRole('dialog').getByText('Reference lookup is unavailable.'),
     ).toBeVisible();
-    await expect(supplierInput.getByLabel('Matching suppliers')).toHaveCount(0);
-    await expect(supplierInput.getByLabel('Supplier ID')).toHaveValue('');
+    await expect(
+      page.getByRole('dialog').getByLabel('Matching suppliers'),
+    ).toHaveCount(0);
+    await expect(page.locator('#quote-supplier')).toHaveValue('');
   }
 });
 
-test('fixture: editing the lookup or switching scope discards references and pending results', async ({
+test('fixture: cancelling replacement preserves the article and switching scope discards references and pending results', async ({
   page,
 }) => {
   let releaseSuppliers: () => void = () => {};
@@ -1661,12 +1689,18 @@ test('fixture: editing the lookup or switching scope discards references and pen
     name: 'Article',
     exact: true,
   });
-  const sku = articleInput.getByLabel('Article no.', { exact: true });
+  const dialog = page.getByRole('dialog');
+  await articleInput.getByRole('button', { name: 'Choose article' }).click();
+  const sku = dialog.getByLabel('Article no.', { exact: true });
   const chooseArticle = async () => {
     await sku.fill(article.sku.toLowerCase());
     await sku.press('Enter');
-    await articleInput.getByLabel('Matching articles').selectOption(article.id);
-    await articleInput
+    await page
+      .getByRole('dialog')
+      .getByLabel('Matching articles')
+      .selectOption(article.id);
+    await page
+      .getByRole('dialog')
       .getByRole('button', { name: 'Use selected record' })
       .click();
     await expect(
@@ -1674,19 +1708,24 @@ test('fixture: editing the lookup or switching scope discards references and pen
     ).toBeVisible();
   };
   await chooseArticle();
+  await articleInput.getByRole('button', { name: 'Choose article' }).click();
   await sku.fill('NM-DIFFERENT');
-  await expect(articleInput.getByLabel('Article ID')).toHaveValue('');
-  await chooseArticle();
+  await page.keyboard.press('Escape');
+  await expect(
+    articleInput.getByText(`Selected: ${article.sku}`, { exact: false }),
+  ).toBeVisible();
 
-  const code = page.getByLabel('Supplier code');
+  await page.getByRole('button', { name: 'Choose supplier' }).click();
+  const code = dialog.getByLabel('Supplier code');
   await code.fill(supplier.code);
   const requested = page.waitForRequest('**/v1/partners?*');
   await code.press('Enter');
   await requested;
+  await page.keyboard.press('Escape');
   const scope = page.getByLabel('Company and organization');
   await scope.selectOption({ index: 1 });
   await expect(page.getByLabel('Article ID')).toHaveValue('');
-  await expect(code).toHaveValue('');
+  await expect(code).toHaveCount(0);
   releaseSuppliers();
   await scope.selectOption({ index: 0 });
   await expect(page.getByLabel('Matching articles')).toHaveCount(0);
@@ -1711,13 +1750,16 @@ test('fixture: session expiry removes selected references before another sign-in
     name: 'Supplier',
     exact: true,
   });
-  const code = supplierInput.getByLabel('Supplier code');
+  await supplierInput.getByRole('button', { name: 'Choose supplier' }).click();
+  const code = page.getByRole('dialog').getByLabel('Supplier code');
   await code.fill(supplier.code);
   await code.press('Enter');
-  await supplierInput
+  await page
+    .getByRole('dialog')
     .getByLabel('Matching suppliers')
     .selectOption(supplier.id);
-  await supplierInput
+  await page
+    .getByRole('dialog')
     .getByRole('button', { name: 'Use selected record' })
     .click();
   const selected = supplierInput.getByText(`Selected: ${supplier.code}`, {
@@ -1730,7 +1772,7 @@ test('fixture: session expiry removes selected references before another sign-in
     0,
   );
   await openQuote(page, options);
-  await expect(code).toHaveValue('');
+  await expect(code).toHaveCount(0);
   await expect(selected).toHaveCount(0);
   await expect(supplierInput.getByLabel('Supplier ID')).toHaveValue('');
 });

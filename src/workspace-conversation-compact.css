@@ -1,0 +1,61 @@
+@media (max-width: 760px) {
+  .conversing .center-head,
+  .conversing .composer {
+    flex: none;
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .conversing .center-head {
+    padding-block-start: max(var(--space-2), env(safe-area-inset-top));
+  }
+
+  .conversing .chat-title {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .conversing .results {
+    padding: var(--space-2);
+    scroll-padding-block: var(--space-2);
+    overscroll-behavior: contain;
+  }
+
+  .conversing .conversation {
+    padding: 0;
+  }
+
+  .conversing .composer {
+    margin: var(--space-1) var(--space-2);
+    margin-block-end: max(var(--space-2), env(safe-area-inset-bottom));
+  }
+
+  .conversing .composer textarea {
+    min-block-size: 44px;
+    max-block-size: min(8rem, 20dvh);
+    overflow-y: auto;
+    font-size: max(1rem, 16px);
+  }
+
+  .conversing .composer:has(textarea:focus-visible) {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: var(--focus-offset);
+  }
+
+  .conversing .center-head button,
+  .conversing .composer button {
+    flex: none;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    padding-inline: var(--space-2);
+  }
+}
+
+@media (max-width: 480px) {
+  .conversing .clear-chat > span,
+  .conversing .send > span {
+    display: none;
+  }
+}

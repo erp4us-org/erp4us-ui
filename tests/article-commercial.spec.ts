@@ -157,9 +157,14 @@ test('Commercial facts show the owner prices and supplier and replace them at th
   ).toBeVisible();
   expect(writes).toEqual([]);
   await facts.getByLabel('Sales price in EUR per EA (optional)').fill('21,50');
-  await facts.getByLabel('Supplier name or code').fill('ALT');
-  await facts.getByRole('button', { name: 'Find supplier' }).click();
-  await facts.getByRole('button', { name: /ALT-SUP/ }).click();
+  await facts.getByRole('button', { name: 'Choose supplier' }).click();
+  const supplierQuery = page.getByRole('textbox', {
+    name: 'Supplier name or code',
+  });
+  await supplierQuery.fill('ALT');
+  await supplierQuery.press('Enter');
+  await page.getByRole('button', { name: /ALT-SUP/ }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
   await facts.getByLabel('Lead time in days').fill('21');
   await facts.getByLabel('Supplier article number (optional)').fill('ALT 88/2');
   await facts.getByLabel('Minimum stock in pieces (optional)').fill('25');

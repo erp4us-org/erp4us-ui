@@ -1,5 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Preferences } from './preferences';
+import { RecordList, RecordCell } from './record-list';
 import {
   formatDate,
   formatDecimal,
@@ -143,37 +144,23 @@ export function decodeAnswerTable(
 
 @Component({
   selector: 'erp-assistant-table',
+  imports: [RecordList, RecordCell],
   template: `
     @let data = table();
-    <div class="table-scroll" tabindex="0" [attr.aria-label]="caption()">
-      <table>
-        <caption class="sr-only">
-          {{
-            caption()
-          }}
-        </caption>
-        <thead>
-          <tr>
-            @for (column of data.columns; track column.key) {
-              <th scope="col" [class.end]="end(column)">
-                {{ column.label }}
-              </th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of data.rows; track $index) {
-            <tr>
-              @for (column of data.columns; track column.key) {
-                <td [class.end]="end(column)" dir="auto">
-                  {{ text(row[$index]) }}
-                </td>
-              }
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+    <erp-record-list
+      [caption]="caption()"
+      [hideCaption]="true"
+      [emptyText]="caption()"
+      [rows]="data.rows"
+      [columns]="columns()"
+      [pageOnly]="data.total > data.rows.length"
+    >
+      @for (column of columns(); track column.key; let i = $index) {
+        <ng-template [erpCell]="column.key" [erpCellOf]="data.rows" let-row>
+          <bdi>{{ text(row[i]) }}</bdi>
+        </ng-template>
+      }
+    </erp-record-list>
     @if (data.total > data.rows.length) {
       <p class="note">{{ shown() }}</p>
     }
@@ -182,50 +169,8 @@ export function decodeAnswerTable(
     :host {
       display: block;
       margin-block: var(--space-3);
-    }
-
-    .table-scroll {
-      max-block-size: 24rem;
-      overflow: auto;
-      border: var(--border-width) solid var(--edge);
-      border-radius: var(--radius);
-    }
-
-    table {
-      inline-size: 100%;
-      border-collapse: collapse;
-      font-size: 0.9rem;
-    }
-
-    th,
-    td {
-      padding: var(--space-1) var(--space-3);
-      text-align: start;
-      vertical-align: top;
-      border-block-end: var(--border-width) solid var(--edge);
-    }
-
-    th {
-      position: sticky;
-      inset-block-start: 0;
-      background: var(--nav);
-      color: var(--muted);
-      font-weight: 600;
-      white-space: nowrap;
-    }
-
-    td {
-      overflow-wrap: anywhere;
-    }
-
-    tbody tr:last-child td {
-      border-block-end: 0;
-    }
-
-    .end {
-      text-align: end;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
+      --list-max-height: 24rem;
+      --list-heading-position: sticky;
     }
 
     .note {
@@ -238,9 +183,34 @@ export function decodeAnswerTable(
 export class AssistantTable {
   private readonly preferences = inject(Preferences);
   readonly table = input.required<AnswerTable>();
+  protected readonly columns = computed(() =>
+    this.table().columns.map((column, index) => ({
+      key: `result-${index}`,
+      label: column.label,
+      numeric: this.end(column),
+      sort: (row: Cell[]) => this.sortValue(row[index]),
+    })),
+  );
+  private sortValue(cell: Cell) {
+    if (!cell) return null;
+    switch (cell.kind) {
+      case 'date':
+        return cell.date;
+      case 'money':
+        return Number(cell.amount);
+      case 'text':
+        return cell.text;
+      default:
+        return Number(cell.value);
+    }
+  }
   protected readonly caption = computed(() =>
     this.preferences
-      .t()('assistantTableCaption')
+      .t()(
+        this.table().rows.length === 1
+          ? 'assistantTableSingle'
+          : 'assistantTableCaption',
+      )
       .replace('{count}', String(this.table().rows.length)),
   );
   protected readonly shown = computed(() =>

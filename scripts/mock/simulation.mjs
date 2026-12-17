@@ -398,6 +398,22 @@ function directoryPeople(current) {
   ];
 }
 
+function prefersGerman(acceptLanguage = '') {
+  let best = 0;
+  let german = false;
+  for (const entry of acceptLanguage.toLowerCase().split(',')) {
+    const [tag, weight = '1'] = entry.trim().split(/\s*;\s*q=/);
+    const language = tag.split('-')[0];
+    if (language !== 'de' && language !== 'en') continue;
+    const quality = Number(weight);
+    if (quality > best && quality <= 1) {
+      best = quality;
+      german = language === 'de';
+    }
+  }
+  return german;
+}
+
 export function createSimulation(origin = 'http://127.0.0.1:4200') {
   const callback = `${origin}/auth/callback`;
   let scenario = initialScenario('normal');
@@ -1594,41 +1610,71 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           typeof body.text !== 'string'
         )
           return reject(422, 'invalid_assistant_request');
+        const text = body.text.trim();
         const role = body.effort === 'deep' ? 'reasoning' : 'assistant';
         if (
           grant.tenant_id !== tenant ||
           !activeScenario.modelPolicy.active[role]
         )
           return reply({ kind: 'clarification', reason: 'model_disabled' });
-        const text = body.text.trim();
+        const germanMotor =
+          /^welche teile haben motor in ihrer bezeichnung\??$/i.test(text);
+        const germanStock = /^wie viel (?:motor-?)?bestand haben wir\??$/i.test(
+          text,
+        );
+        const german =
+          germanMotor ||
+          germanStock ||
+          prefersGerman(request.headers['accept-language']);
         const motorQuestion =
-          /^(?:which parts have motor in their description|welche teile haben motor in ihrer bezeichnung)\??$/i.test(
-            text,
-          );
+          germanMotor ||
+          /^which parts have motor in their description\??$/i.test(text);
         const stockQuestion =
-          /^(?:how much (?:motor )?stock do we have|wie viel (?:motor-?)?bestand haben wir)\??$/i.test(
-            text,
-          );
+          germanStock ||
+          /^how much (?:motor )?stock do we have\??$/i.test(text);
         if (!motorQuestion && !stockQuestion)
           return reply({
             kind: 'clarification',
             reason: 'unsupported',
-            examples: [
-              'Which parts have motor in their description?',
-              'How much motor stock do we have?',
-            ],
+            examples: german
+              ? [
+                  'Welche Teile haben Motor in ihrer Bezeichnung?',
+                  'Wie viel Motorbestand haben wir?',
+                ]
+              : [
+                  'Which parts have motor in their description?',
+                  'How much motor stock do we have?',
+                ],
           });
         const matches = search('motor');
         const answer = articleAnswer('motor', matches);
         if (stockQuestion) {
-          answer.answer = `${stock.length} motor articles have stock; NM-MOTOR-24 has the fewest available.`;
+          answer.answer = german
+            ? `Wir haben ${stock.length} Motorvarianten auf Lager. Bei NM-MOTOR-24 ist die verfügbare Menge am geringsten.`
+            : `${stock.length} motor articles have stock; NM-MOTOR-24 has the fewest available.`;
           answer.result = {
             kind: 'article_stock',
             columns: [
-              { key: 'sku', label: 'Article number', type: 'id' },
-              { key: 'name', label: 'Name', type: 'text' },
-              { key: 'available', label: 'Available', type: 'quantity' },
-              { key: 'physical', label: 'On hand', type: 'quantity' },
+              {
+                key: 'sku',
+                label: german ? 'Artikelnummer' : 'Article number',
+                type: 'id',
+              },
+              {
+                key: 'name',
+                label: german ? 'Bezeichnung' : 'Name',
+                type: 'text',
+              },
+              {
+                key: 'available',
+                label: german ? 'Verfügbar' : 'Available',
+                type: 'quantity',
+              },
+              {
+                key: 'physical',
+                label: german ? 'Lagerbestand' : 'On hand',
+                type: 'quantity',
+              },
             ],
             rows: stock.map(({ sku, available, physical }) => ({
               sku,
@@ -1639,6 +1685,10 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             total: stock.length,
             query: { tool: 'article_stock', arguments: { query: 'motor' } },
           };
+        } else if (german) {
+          answer.answer = matches.length
+            ? `Diese Artikel haben „Motor“ in der Bezeichnung: ${matches.map(({ sku, name }) => `${sku} (${name})`).join(', ')}.`
+            : 'Im ausgewählten Bereich gibt es keine passenden Artikel.';
         }
         // Registry streams its steps when asked (erp4us#735).
         if (!request.headers.accept?.includes('text/event-stream'))

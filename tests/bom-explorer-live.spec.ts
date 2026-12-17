@@ -193,16 +193,26 @@ print(json.dumps({
     .filter({ hasText: /^\s*Create draft revision\s*$/ });
   await createDraft.press('Enter');
   const draft = createDraft.locator('..');
-  await draft.getByLabel('Find exact article', { exact: true }).fill('UI-KIT');
-  await draft.getByRole('button', { name: 'Find exact article' }).click();
-  await draft.getByRole('button', { name: 'UI-KIT · Service kit' }).click();
+  await draft.getByRole('button', { name: 'Choose article' }).click();
+  await page
+    .getByRole('textbox', { name: 'Find exact article' })
+    .fill('UI-KIT');
+  await page
+    .getByRole('textbox', { name: 'Find exact article' })
+    .press('Enter');
+  await page.getByRole('button', { name: 'UI-KIT · Service kit' }).click();
   await draft.getByLabel('New BOM revision code').fill('A');
   await draft.getByRole('button', { name: 'Create draft revision' }).click();
   await expect(
     page.getByRole('heading', { name: 'Service kit', exact: true }),
   ).toBeVisible();
-  await page.getByLabel('Find exact article', { exact: true }).fill('SCREW-M8');
-  await page.getByRole('button', { name: 'Find exact article' }).click();
+  await page.getByRole('button', { name: 'Choose article' }).click();
+  await page
+    .getByRole('textbox', { name: 'Find exact article' })
+    .fill('SCREW-M8');
+  await page
+    .getByRole('textbox', { name: 'Find exact article' })
+    .press('Enter');
   await page.getByRole('button', { name: 'SCREW-M8 · M8 screw' }).click();
   await page.getByLabel('Whole pieces per output (EA)').fill('3');
   await page.getByRole('button', { name: 'Save component line' }).click();

@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -29,6 +30,7 @@ import {
 import { documentFailure, DocumentsContext } from './documents-context';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { SortHeading, TableSort } from './table-sort';
 import { Feedback } from './ui';
 
 type State =
@@ -49,7 +51,15 @@ const limits = { pdf: 20 * 1024 * 1024, other: 2 * 1024 * 1024 };
 // The bytes are the owner-verified current version; markup is never rendered.
 @Component({
   selector: 'erp-document-preview',
-  imports: [Feedback, HlmButtonImports, HlmTableImports, RouterLink, LucideX],
+  imports: [
+    ActionIcon,
+    Feedback,
+    HlmButtonImports,
+    HlmTableImports,
+    RouterLink,
+    LucideX,
+    SortHeading,
+  ],
   template: `
     <dialog
       #dialog
@@ -77,7 +87,7 @@ const limits = { pdf: 20 * 1024 * 1024, other: 2 * 1024 * 1024 };
           <button
             hlmBtn
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             type="button"
             [attr.aria-label]="t()('documentsClosePreview')"
             (click)="close()"
@@ -118,8 +128,24 @@ const limits = { pdf: 20 * 1024 * 1024, other: 2 * 1024 * 1024 };
           }
           @if (csv(); as table) {
             <table hlmTable [attr.aria-label]="shown.title">
+              <thead hlmTHead>
+                <tr hlmTr>
+                  @for (key of csvColumns(); track key) {
+                    <th
+                      hlmTh
+                      scope="col"
+                      [attr.aria-sort]="order.direction(key)"
+                    >
+                      <erp-sort-heading [order]="order" [column]="key"
+                        >{{ t()('csvColumn') }}
+                        {{ $index + 1 }}</erp-sort-heading
+                      >
+                    </th>
+                  }
+                </tr>
+              </thead>
               <tbody hlmTBody>
-                @for (row of table.rows; track $index) {
+                @for (row of csvRows(); track row) {
                   <tr hlmTr>
                     @for (cell of row; track $index) {
                       <td hlmTd>{{ cell }}</td>
@@ -165,6 +191,7 @@ const limits = { pdf: 20 * 1024 * 1024, other: 2 * 1024 * 1024 };
         <div class="flex flex-wrap items-center gap-2">
           @if (canDownload()) {
             <button hlmBtn type="button" (click)="download.emit(shown)">
+              <erp-action-icon action="download" />
               {{ t()('documentsDownload') }}
             </button>
           }
@@ -177,7 +204,7 @@ const limits = { pdf: 20 * 1024 * 1024, other: 2 * 1024 * 1024 };
             [queryParams]="target.queryParams"
             [fragment]="target.fragment"
             (click)="close()"
-          >
+            ><erp-action-icon action="open" />
             {{ t()('documentsOpenDocument') }}
           </a>
         </div>
@@ -197,6 +224,18 @@ export class DocumentPreview {
   private readonly dialog =
     viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   protected readonly document = signal<DocumentRecord | null>(null);
+  protected readonly order = new TableSort();
+  // CSV does not guarantee a header. Keep every observed line as data.
+  protected readonly csvColumns = computed(() => {
+    const width = Math.max(
+      0,
+      ...(this.csv()?.rows ?? []).map((row) => row.length),
+    );
+    return Array.from({ length: width }, (_, index) => String(index));
+  });
+  protected readonly csvRows = computed(() =>
+    this.order.rows(this.csv()?.rows ?? [], (row, key) => row[Number(key)]),
+  );
   protected readonly state = signal<State>({ kind: 'loading' });
   private controller?: AbortController;
   private url?: string;

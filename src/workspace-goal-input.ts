@@ -14,6 +14,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { HlmButton } from '@spartan-ng/helm/button';
 import {
   NavigationEnd,
   NavigationStart,
@@ -27,8 +28,12 @@ import {
   LucideFileText,
   LucideFilter,
   LucidePackage,
+  LucidePaperclip,
+  LucideRotateCcw,
   LucideSearch,
+  LucideSend,
   LucideSparkles,
+  LucideTrash2,
   LucideX,
 } from '@lucide/angular';
 import { filter, map, startWith } from 'rxjs';
@@ -174,6 +179,7 @@ function requestedArticleTerm(text: string) {
 @Component({
   selector: 'erp-workspace-goal',
   imports: [
+    HlmButton,
     ReactiveFormsModule,
     NgTemplateOutlet,
     RouterLink,
@@ -183,8 +189,12 @@ function requestedArticleTerm(text: string) {
     LucideFileText,
     LucideFilter,
     LucidePackage,
+    LucidePaperclip,
+    LucideRotateCcw,
     LucideSearch,
+    LucideSend,
     LucideSparkles,
+    LucideTrash2,
     LucideX,
     ArticleSearchEvidence,
     WorkspaceAssistant,
@@ -198,13 +208,13 @@ function requestedArticleTerm(text: string) {
       aria-keyshortcuts="Control+K"
       (click)="openCenter()"
     >
+      <svg class="phone-search" lucideSearch aria-hidden="true"></svg>
       <span class="trigger-text">{{ placeholder() }}</span>
       <kbd aria-hidden="true">Ctrl K</kbd>
     </button>
     <dialog
       #center
       class="search-center"
-      [class.wide]="!!preview()"
       [class.conversing]="expanded()"
       [attr.aria-label]="t()('shellWorkspaceGoal')"
       (cancel)="$event.preventDefault(); back()"
@@ -212,7 +222,7 @@ function requestedArticleTerm(text: string) {
       (click)="closeOnBackdrop($event)"
     >
       <div class="center-head">
-        @if (canGoBack()) {
+        @if (canGoBack() && !picker()) {
           <button
             type="button"
             class="icon"
@@ -226,11 +236,25 @@ function requestedArticleTerm(text: string) {
           <svg class="lead" lucideSearch aria-hidden="true"></svg>
         }
         @if (expanded()) {
-          <span class="scope-chip"
-            ><svg lucideSparkles aria-hidden="true"></svg
-            >{{ t()('workspaceConversation') }}</span
-          >
-        } @else if (pageScoped()) {
+          <span class="chat-title">
+            <svg lucideSparkles aria-hidden="true"></svg>
+            {{ t()('assistantTitle') }}
+          </span>
+          @if (assistant()?.hasConversation()) {
+            <button
+              type="button"
+              hlmBtn
+              variant="ghost"
+              class="clear-chat"
+              [attr.aria-label]="t()('assistantClear')"
+              [title]="t()('assistantClear')"
+              (click)="assistant()?.clear()"
+            >
+              <svg lucideTrash2 aria-hidden="true"></svg>
+              <span>{{ t()('assistantClear') }}</span>
+            </button>
+          }
+        } @else if (pageScoped() && !picker()) {
           <span class="scope-chip" [title]="pageLabel()">
             <span class="scope-label">{{ pageLabel() }}</span>
             <button
@@ -243,72 +267,101 @@ function requestedArticleTerm(text: string) {
             </button>
           </span>
         }
-        <form
-          role="search"
-          [attr.aria-label]="t()('shellWorkspaceGoal')"
-          (submit)="$event.preventDefault(); enter()"
-        >
-          <label class="sr-only" for="workspace-goal">{{
-            t()('workspaceGoalLabel')
-          }}</label>
-          <input
-            #goalInput
-            id="workspace-goal"
-            [formControl]="input"
-            [attr.maxlength]="assistantEnabled() ? 600 : 560"
-            autocomplete="off"
-            enterkeyhint="go"
-            role="combobox"
-            aria-controls="search-results"
-            [attr.aria-expanded]="items().length > 0"
-            [attr.aria-activedescendant]="
-              active() >= 0 ? 'search-item-' + active() : null
+        @if (picker(); as selection) {
+          <form
+            role="search"
+            class="reference-picker"
+            (submit)="
+              $event.preventDefault(); selection.search(goalInput.value)
             "
-            [placeholder]="
-              expanded()
-                ? t()('searchFollowUp')
-                : pageScoped()
+          >
+            <input
+              #goalInput
+              type="text"
+              autocomplete="off"
+              required
+              [placeholder]="t()(selection.label)"
+              [attr.aria-label]="t()(selection.label)"
+              (input)="selection.reset()"
+            />
+            <button
+              type="submit"
+              class="icon"
+              [attr.aria-label]="t()('articleSearchSubmit')"
+            >
+              <svg lucideSearch aria-hidden="true"></svg>
+            </button>
+          </form>
+        } @else if (!expanded()) {
+          <form
+            role="search"
+            [attr.aria-label]="t()('shellWorkspaceGoal')"
+            (submit)="$event.preventDefault(); enter()"
+          >
+            <label class="sr-only" for="workspace-goal">{{
+              t()('workspaceGoalLabel')
+            }}</label>
+            <input
+              #goalInput
+              id="workspace-goal"
+              [formControl]="input"
+              [attr.maxlength]="assistantEnabled() ? 600 : 560"
+              autocomplete="off"
+              enterkeyhint="go"
+              role="combobox"
+              aria-controls="search-results"
+              [attr.aria-expanded]="items().length > 0"
+              [attr.aria-activedescendant]="
+                active() >= 0 ? 'search-item-' + active() : null
+              "
+              [placeholder]="
+                pageScoped()
                   ? t()('searchPagePlaceholder')
                   : t()('workspaceGoalPlaceholder')
-            "
-            [readOnly]="busy()"
-            [attr.aria-describedby]="
-              noticeMessage()
-                ? 'workspace-goal-instructions workspace-goal-notice'
-                : 'workspace-goal-instructions'
-            "
-            [attr.aria-invalid]="invalidInput() || null"
-            (keydown)="navigate($event)"
-            (input)="editQuery()"
-          />
-          <span class="sr-only" id="workspace-goal-instructions">{{
-            t()(
-              literalSearchEnabled()
-                ? 'articleSearchLiteralHint'
-                : 'catalogQuery'
-            )
-          }}</span>
-        </form>
-        @if (canImport()) {
-          <input
-            #importFile
-            class="sr-only"
-            type="file"
-            tabindex="-1"
-            aria-hidden="true"
-            [accept]="importAccept"
-            (change)="attach(importFile)"
-          />
-          <button
-            type="button"
-            class="icon"
-            [title]="t()('assistantImportFile')"
-            [disabled]="busy()"
-            (click)="importFile.click()"
-          >
-            <span class="sr-only">{{ t()('assistantImportFile') }}</span>
-          </button>
+              "
+              [readOnly]="busy()"
+              [attr.aria-describedby]="
+                noticeMessage()
+                  ? 'workspace-goal-instructions workspace-goal-notice'
+                  : 'workspace-goal-instructions'
+              "
+              [attr.aria-invalid]="invalidInput() || null"
+              (keydown)="navigate($event)"
+              (input)="editQuery()"
+            />
+            <span class="sr-only" id="workspace-goal-instructions">{{
+              t()(
+                literalSearchEnabled()
+                  ? 'articleSearchLiteralHint'
+                  : 'catalogQuery'
+              )
+            }}</span>
+          </form>
+          <ng-container [ngTemplateOutlet]="attachment" />
         }
+        <ng-template #attachment>
+          @if (canImport()) {
+            <input
+              #importFile
+              class="sr-only"
+              type="file"
+              tabindex="-1"
+              aria-hidden="true"
+              [accept]="importAccept"
+              (change)="attach(importFile)"
+            />
+            <button
+              type="button"
+              class="icon"
+              [title]="t()('assistantImportFile')"
+              [disabled]="busy() || assistant()?.working()"
+              (click)="importFile.click()"
+            >
+              <svg lucidePaperclip aria-hidden="true"></svg>
+              <span class="sr-only">{{ t()('assistantImportFile') }}</span>
+            </button>
+          }
+        </ng-template>
         <button
           type="button"
           class="icon"
@@ -318,7 +371,35 @@ function requestedArticleTerm(text: string) {
           <span class="sr-only">{{ t()('shellClose') }}</span><kbd>Esc</kbd>
         </button>
       </div>
-      <div class="center-body">
+      <div class="center-body" [class.with-preview]="hasPreviewResults()">
+        @if (
+          !picker() && !expanded() && pageScoped() && pageFilters();
+          as filters
+        ) {
+          <form
+            class="page-filters"
+            [attr.aria-label]="t()('searchFilterPage')"
+            (submit)="$event.preventDefault(); applyPage()"
+          >
+            <ng-container [ngTemplateOutlet]="filters" />
+            <div class="actions">
+              <button hlmBtn type="submit" [disabled]="busy()">
+                <svg lucideFilter aria-hidden="true"></svg>
+                {{ t()('applyFilters') }}
+              </button>
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                [disabled]="busy()"
+                (click)="clearPage()"
+              >
+                <svg lucideRotateCcw aria-hidden="true"></svg>
+                {{ t()('catalogClear') }}
+              </button>
+            </div>
+          </form>
+        }
         <div class="results" id="search-results">
           <p
             id="workspace-goal-notice"
@@ -348,7 +429,9 @@ function requestedArticleTerm(text: string) {
               />
             }
           </section>
-          @if (!expanded()) {
+          @if (picker(); as selection) {
+            <ng-container [ngTemplateOutlet]="selection.results" />
+          } @else if (!expanded()) {
             @if (literalAnswer(); as answer) {
               <section aria-labelledby="workspace-article-results">
                 <h3 id="workspace-article-results">
@@ -379,30 +462,6 @@ function requestedArticleTerm(text: string) {
                 {{ t()('workspaceGoalStockForm') }}
               </a>
             }
-            @if (pageScoped() && pageFilters(); as filters) {
-              <form
-                class="group page-filters"
-                [attr.aria-label]="t()('searchFilterPage')"
-                (submit)="$event.preventDefault(); applyPage()"
-              >
-                <h3>{{ t()('searchFilterPage') }}</h3>
-                <div class="filter-fields">
-                  <ng-container [ngTemplateOutlet]="filters" />
-                  <div class="actions">
-                    <button type="submit" [disabled]="busy()">
-                      {{ t()('applyFilters') }}
-                    </button>
-                    <button
-                      type="button"
-                      [disabled]="busy()"
-                      (click)="clearPage()"
-                    >
-                      {{ t()('catalogClear') }}
-                    </button>
-                  </div>
-                </div>
-              </form>
-            }
             @for (group of groups(); track group.key) {
               <section
                 class="group"
@@ -423,7 +482,6 @@ function requestedArticleTerm(text: string) {
                       role="option"
                       [id]="'search-item-' + item.index"
                       [attr.aria-selected]="active() === item.index"
-                      [class.selected]="active() === item.index"
                       (mousemove)="active.set(item.index)"
                       (mousedown)="$event.preventDefault()"
                       (click)="run(item)"
@@ -458,9 +516,7 @@ function requestedArticleTerm(text: string) {
                           >
                         }
                       </span>
-                      @if (active() === item.index) {
-                        <span class="item-hint" aria-hidden="true">↵</span>
-                      }
+                      <span class="item-hint" aria-hidden="true">↵</span>
                     </li>
                   }
                 </ul>
@@ -517,14 +573,51 @@ function requestedArticleTerm(text: string) {
           </aside>
         }
       </div>
-      <div class="center-foot">
-        <span><kbd>↑</kbd> <kbd>↓</kbd> {{ t()('searchKeysSelect') }}</span>
-        <span><kbd>↵</kbd> {{ t()('searchKeysOpen') }}</span>
-        <span><kbd>Esc</kbd> {{ t()('searchBack') }}</span>
-        <span class="foot-scope">{{ t()('searchVerifiedScope') }}</span>
-      </div>
+      @if (expanded()) {
+        <form
+          class="composer"
+          (submit)="$event.preventDefault(); sendFollowUp()"
+        >
+          <textarea
+            #goalInput
+            id="workspace-goal"
+            [formControl]="input"
+            [attr.aria-label]="t()('searchFollowUp')"
+            [placeholder]="t()('searchFollowUp')"
+            [attr.aria-invalid]="invalidInput() || null"
+            [attr.aria-describedby]="
+              noticeMessage() ? 'workspace-goal-notice' : null
+            "
+            [readOnly]="assistant()?.working()"
+            rows="2"
+            maxlength="600"
+            enterkeyhint="send"
+            (input)="notice.set(null)"
+            (keydown)="composerKey($event)"
+          ></textarea>
+          <ng-container [ngTemplateOutlet]="attachment" />
+          <button
+            type="submit"
+            hlmBtn
+            class="send"
+            [attr.aria-label]="t()('assistantSend')"
+            [disabled]="!question().trim() || assistant()?.working()"
+          >
+            <svg lucideSend aria-hidden="true"></svg>
+            <span>{{ t()('assistantSend') }}</span>
+          </button>
+        </form>
+      } @else if (!picker()) {
+        <div class="center-foot">
+          <span><kbd>↑</kbd> <kbd>↓</kbd> {{ t()('searchKeysSelect') }}</span>
+          <span><kbd>↵</kbd> {{ t()('searchKeysOpen') }}</span>
+          <span><kbd>Esc</kbd> {{ t()('searchBack') }}</span>
+          <span class="foot-scope">{{ t()('searchVerifiedScope') }}</span>
+        </div>
+      }
     </dialog>
   `,
+  styleUrl: './workspace-conversation-compact.css',
   styles: `
     :host {
       display: block;
@@ -557,6 +650,9 @@ function requestedArticleTerm(text: string) {
       cursor: text;
     }
 
+    .phone-search {
+      display: none;
+    }
     .search-trigger:hover {
       border-color: var(--accent);
     }
@@ -570,7 +666,7 @@ function requestedArticleTerm(text: string) {
     }
 
     .search-center {
-      inline-size: min(48rem, calc(100vw - 2rem));
+      inline-size: min(68rem, calc(100vw - 2rem));
       max-block-size: calc(100dvh - 8rem);
       margin: 6rem auto auto;
       padding: 0;
@@ -589,16 +685,65 @@ function requestedArticleTerm(text: string) {
       flex-direction: column;
     }
 
-    .search-center.wide {
-      inline-size: min(68rem, calc(100vw - 2rem));
+    /* Keep the same top edge and width as search; only the transcript scrolls. */
+    .search-center.conversing {
+      block-size: 44rem;
     }
 
-    /* A conversation needs room: long questions, answers and small tables. */
-    .search-center.conversing {
-      inline-size: min(72rem, calc(100vw - 2rem));
-      block-size: calc(100dvh - 4rem);
-      max-block-size: calc(100dvh - 4rem);
-      margin: 2rem auto auto;
+    .chat-title {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      margin-inline-end: auto;
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .chat-title svg {
+      color: var(--accent);
+    }
+
+    .clear-chat {
+      color: var(--muted);
+    }
+
+    .composer {
+      display: flex;
+      align-items: end;
+      gap: var(--space-2);
+      margin: var(--space-3) var(--space-5) var(--space-5);
+      padding: var(--space-3);
+      border: var(--border-width) solid var(--edge-strong);
+      border-radius: var(--radius-lg);
+      background: var(--nav);
+    }
+
+    .composer:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .composer textarea {
+      flex: 1;
+      field-sizing: content;
+      min-inline-size: 0;
+      min-block-size: 3.5rem;
+      max-block-size: 20dvh;
+      resize: none;
+      border: 0;
+      padding: var(--space-1);
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 1.1rem;
+    }
+
+    .composer textarea:focus-visible {
+      outline: none;
+    }
+
+    .composer textarea::placeholder {
+      color: var(--muted);
     }
 
     .search-center::backdrop {
@@ -616,6 +761,14 @@ function requestedArticleTerm(text: string) {
 
     .center-head form {
       flex: 1;
+      min-inline-size: 0;
+    }
+
+    .reference-picker {
+      display: flex;
+    }
+
+    .reference-picker input {
       min-inline-size: 0;
     }
 
@@ -691,8 +844,18 @@ function requestedArticleTerm(text: string) {
       overflow: hidden;
     }
 
-    .wide .center-body {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    .center-body:has(.page-filters) {
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    /* Reserve the preview track for the result set, independent of hover. */
+    @media (width > 760px) {
+      .center-body.with-preview {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      }
+      .with-preview .results {
+        min-block-size: min(16rem, 40dvh);
+      }
     }
 
     .conversing .center-body {
@@ -743,7 +906,7 @@ function requestedArticleTerm(text: string) {
       cursor: pointer;
     }
 
-    li.selected {
+    li[aria-selected='true'] {
       background: var(--accent-soft);
       box-shadow: inset 3px 0 0 var(--accent);
     }
@@ -780,16 +943,23 @@ function requestedArticleTerm(text: string) {
       color: var(--muted);
     }
 
-    .page-filters .filter-fields {
+    li[aria-selected='false'] .item-hint {
+      visibility: hidden;
+    }
+
+    .page-filters {
+      grid-column: 1 / -1;
       display: flex;
       flex-wrap: wrap;
       align-items: end;
-      gap: var(--space-2) var(--space-3);
-      padding-inline: var(--space-3);
+      gap: var(--space-2);
+      padding: var(--space-3) var(--space-4);
+      border-block-end: var(--border-width) solid var(--edge);
+      font-size: 0.9rem;
     }
 
     .page-filters .actions {
-      display: flex;
+      margin: 0;
       gap: var(--space-2);
     }
 
@@ -810,6 +980,8 @@ function requestedArticleTerm(text: string) {
     }
 
     .preview {
+      contain: size;
+      overflow-wrap: anywhere;
       overflow: auto;
       padding: var(--space-5);
       border-inline-start: var(--border-width) solid var(--edge);
@@ -833,7 +1005,7 @@ function requestedArticleTerm(text: string) {
 
     .preview dl {
       display: grid;
-      grid-template-columns: max-content 1fr;
+      grid-template-columns: fit-content(50%) minmax(0, 1fr);
       gap: var(--space-1) var(--space-4);
       margin: 0 0 var(--space-4);
     }
@@ -868,13 +1040,19 @@ function requestedArticleTerm(text: string) {
     }
 
     @media (max-width: 760px) {
+      .search-trigger {
+        padding-inline: var(--space-2);
+      }
+      .phone-search {
+        display: block;
+        color: var(--accent);
+      }
       .search-trigger kbd,
       .center-foot {
         display: none;
       }
 
       .search-center,
-      .search-center.wide,
       .search-center.conversing {
         inline-size: 100vw;
         max-inline-size: 100vw;
@@ -884,22 +1062,26 @@ function requestedArticleTerm(text: string) {
         border-radius: 0;
       }
 
-      .wide .center-body {
-        grid-template-columns: minmax(0, 1fr);
-      }
-
-      /* The question gets the whole width below the conversation chip. */
-      .conversing .center-head {
-        flex-wrap: wrap;
-      }
-
-      .conversing .center-head form {
-        order: 1;
-        flex-basis: 100%;
-      }
-
       .preview {
         display: none;
+      }
+      .center-body:has(.page-filters) {
+        display: block;
+        overflow: auto;
+      }
+    }
+
+    @media (width > 760px) and (max-height: 34rem) {
+      .search-center {
+        margin-block-start: var(--space-2);
+        max-block-size: calc(100dvh - 2 * var(--space-2));
+      }
+      .center-foot {
+        display: none;
+      }
+      .page-filters {
+        max-block-size: 35dvh;
+        overflow: auto;
       }
     }
   `,
@@ -915,8 +1097,11 @@ export class WorkspaceGoalInput {
   private readonly center =
     viewChild.required<ElementRef<HTMLDialogElement>>('center');
   private readonly goalInput =
-    viewChild.required<ElementRef<HTMLInputElement>>('goalInput');
+    viewChild.required<ElementRef<HTMLInputElement | HTMLTextAreaElement>>(
+      'goalInput',
+    );
   private readonly searchCenter = inject(SearchCenter);
+  protected readonly picker = this.searchCenter.picker;
   protected readonly active = signal(-1);
   private readonly live = signal<{
     query: string;
@@ -966,6 +1151,7 @@ export class WorkspaceGoalInput {
     () => this.expanded() || this.question().trim() !== '',
   );
   protected readonly groups = computed(() => {
+    if (this.expanded() || this.picker()) return [];
     const t = this.t();
     const text = this.question().trim();
     const live = this.live();
@@ -1075,6 +1261,11 @@ export class WorkspaceGoalInput {
   protected readonly items = computed(() =>
     this.groups().flatMap((group) => group.items),
   );
+  protected readonly hasPreviewResults = computed(
+    () =>
+      !this.expanded() &&
+      this.items().some((item) => item.article || item.partner),
+  );
   protected readonly preview = computed(() => {
     const item = this.items()[this.active()];
     const scope = recordScopeQuery(this.api.grant()) ?? {};
@@ -1152,10 +1343,11 @@ export class WorkspaceGoalInput {
   protected async attach(picker: HTMLInputElement) {
     const file = picker.files?.[0];
     picker.value = '';
-    if (!file || this.busy()) return;
+    if (!file || this.busy() || this.assistant()?.working()) return;
     this.startAssistance();
     this.expanded.set(true);
     this.active.set(-1);
+    this.focusInput();
     await this.assistant()?.ask(this.t()('assistantImportQuestion'), file);
   }
   protected readonly stockRoute = stockThresholdRoute;
@@ -1233,6 +1425,7 @@ export class WorkspaceGoalInput {
     const notice = this.notice();
     return (
       notice === 'workspaceGoalEmpty' ||
+      notice === 'assistantInputInvalid' ||
       notice === 'workspaceGoalClarify' ||
       this.noticeMessage() === 'articleSearchInvalid' ||
       this.clarification() !== null
@@ -1352,6 +1545,11 @@ export class WorkspaceGoalInput {
       const request = this.searchCenter.openRequest();
       if (request) untracked(() => this.openCenter(request.text || undefined));
     });
+    effect((onCleanup) => {
+      if (!this.picker()) return;
+      untracked(() => this.openCenter());
+      onCleanup(() => this.closeCenter());
+    });
     inject(DestroyRef).onDestroy(() => {
       this.literalRequest?.abort();
       this.liveRequest?.abort();
@@ -1397,6 +1595,8 @@ export class WorkspaceGoalInput {
   }
 
   protected closed() {
+    const picker = this.picker();
+    if (picker) this.searchCenter.finish(picker);
     this.assistant()?.cancel();
     this.expanded.set(false);
     this.interacting.set(false);
@@ -1410,6 +1610,7 @@ export class WorkspaceGoalInput {
 
   // Back steps out of the conversation, then clears the text, then closes.
   protected back() {
+    if (this.picker()) return this.closeCenter();
     if (this.expanded()) {
       this.assistant()?.cancel();
       this.expanded.set(false);
@@ -1468,13 +1669,7 @@ export class WorkspaceGoalInput {
       return;
     }
     if (item.kind === 'ask') {
-      const text = this.input.value;
-      this.startAssistance();
-      this.expanded.set(true);
-      this.active.set(-1);
-      if (!this.assistantEnabled()) return;
-      await this.assistant()?.ask(text);
-      this.input.reset();
+      this.sendFollowUp();
       return;
     }
     this.input.setValue(item.title);
@@ -1635,6 +1830,33 @@ export class WorkspaceGoalInput {
     this.clearLiteralSearch();
   }
 
+  protected composerKey(event: KeyboardEvent) {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    this.sendFollowUp();
+  }
+
+  protected sendFollowUp() {
+    const assistant = this.assistant();
+    if (!assistant || assistant.working() || this.busy()) return;
+    // The assistant contract accepts one line; keep pasted paragraphs readable.
+    const text = this.input.value.replace(/[\r\n]+/g, ' ').trim();
+    if (!text) return;
+    if (!validAssistantQuestion(text)) {
+      this.notice.set('assistantInputInvalid');
+      this.focusInput();
+      return;
+    }
+    this.stopLive();
+    this.startAssistance();
+    this.active.set(-1);
+    this.live.set(null);
+    this.expanded.set(true);
+    this.input.reset();
+    this.focusInput();
+    void assistant.ask(text);
+  }
+
   protected remember(entry: { text: string; message: Message }) {
     if (!this.api.credentialStillCurrent()) return;
     this.history.update((history) => [entry, ...history].slice(0, 10));
@@ -1700,11 +1922,7 @@ export class WorkspaceGoalInput {
         this.assistantEnabled() &&
         validAssistantQuestion(text)
       ) {
-        this.startAssistance();
-        this.expanded.set(true);
-        this.live.set(null);
-        await this.assistant()?.ask(text);
-        this.input.reset();
+        this.sendFollowUp();
         return;
       }
       this.notice.set(

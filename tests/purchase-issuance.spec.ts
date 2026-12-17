@@ -1219,10 +1219,20 @@ test('fixture: the English Workspace question sends only the selected scoped fil
     .getByText('Filter by supplier (optional)', { exact: true })
     .click();
   const lookup = panel.locator('erp-supplier-quote-reference');
-  await lookup.getByLabel('Supplier code').fill('SUP-MOTORS');
-  await lookup.getByRole('button', { name: 'Search', exact: true }).click();
-  await lookup.getByLabel('Matching suppliers').selectOption(supplierB);
-  await lookup.getByRole('button', { name: 'Use selected record' }).click();
+  await lookup.getByRole('button', { name: 'Choose supplier' }).click();
+  await page.getByRole('dialog').getByLabel('Supplier code').fill('SUP-MOTORS');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Search', exact: true })
+    .click();
+  await page
+    .getByRole('dialog')
+    .getByLabel('Matching suppliers')
+    .selectOption(supplierB);
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Use selected record' })
+    .click();
   data = { items: [], truncated: false };
   await findOffers(page).click();
   await expect(panel.getByText(/No saved offers match/)).toBeVisible();
@@ -1517,10 +1527,20 @@ test('fixture: filters saved offers by an explicitly chosen supplier and disting
     .getByText('Filter by supplier (optional)', { exact: true })
     .click();
   const picker = panel.locator('erp-supplier-quote-reference');
-  await picker.getByLabel('Supplier code').fill('sup-motors');
-  await picker.getByRole('button', { name: 'Search', exact: true }).click();
-  await picker.getByLabel('Matching suppliers').selectOption(supplierB);
-  await picker.getByRole('button', { name: 'Use selected record' }).click();
+  await picker.getByRole('button', { name: 'Choose supplier' }).click();
+  await page.getByRole('dialog').getByLabel('Supplier code').fill('sup-motors');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Search', exact: true })
+    .click();
+  await page
+    .getByRole('dialog')
+    .getByLabel('Matching suppliers')
+    .selectOption(supplierB);
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Use selected record' })
+    .click();
   await expect(picker.getByRole('status').last()).toContainText(
     'Preview Motors',
   );
@@ -1533,11 +1553,21 @@ test('fixture: filters saved offers by an explicitly chosen supplier and disting
   await expect(offers).toContainText('SUP-MOTORS · Preview Motors');
   await picker.getByRole('button', { name: 'Clear selection' }).click();
   await expect(offers).toHaveCount(0);
-  await picker.getByRole('combobox').first().selectOption('name');
-  await picker.getByRole('textbox').fill('Preview Plates');
-  await picker.getByRole('button', { name: 'Search', exact: true }).click();
-  await picker.getByLabel('Matching suppliers').selectOption(supplierA);
-  await picker.getByRole('button', { name: 'Use selected record' }).click();
+  await picker.getByRole('button', { name: 'Choose supplier' }).click();
+  await page.getByRole('dialog').getByLabel('Find by').selectOption('name');
+  await page.getByRole('dialog').getByRole('textbox').fill('Preview Plates');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Search', exact: true })
+    .click();
+  await page
+    .getByRole('dialog')
+    .getByLabel('Matching suppliers')
+    .selectOption(supplierA);
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Use selected record' })
+    .click();
   expectedSupplier = supplierA;
   items = [];
   await findOffers(page).click();

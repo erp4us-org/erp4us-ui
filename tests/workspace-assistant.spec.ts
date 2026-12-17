@@ -219,7 +219,7 @@ test('fixture: a question in the central search opens scoped owner evidence by k
     testInfo,
     'workspace-assistant-fixture-mobile',
   );
-  await panel
+  await workspaceSearchDialog(page)
     .getByRole('button', { name: 'Konversation leeren' })
     .press('Enter');
   await expect(germanPrompt).toBeFocused();
@@ -365,6 +365,8 @@ test('fixture: streamed steps show while it works and a result table follows', a
         state: 'done',
       }),
       event('step', { id: '2', kind: 'read_stock', state: 'running' }),
+      event('step', { id: '2', kind: 'read_stock', state: 'done' }),
+      event('step', { id: '3', kind: 'read_orders', state: 'running' }),
     ];
     if (bodies.length === 1) await released;
     await route.fulfill({
@@ -400,20 +402,54 @@ test('fixture: streamed steps show while it works and a result table follows', a
   await expect(panel.getByText('Working on your question')).toBeVisible();
   release();
   const table = panel.getByRole('table', { name: 'Result with 2 rows' });
-  await expect(table.getByRole('row')).toHaveText([
-    'Article number Available Price',
-    'FIX-MOTOR 4\u00a0EA EUR\u00a012.50',
-    'FIX-OTHER',
+  await expect(table.getByRole('columnheader')).toHaveText(
+    ['Article number', 'Available', 'Price'],
+    { useInnerText: true },
+  );
+  const rows = table.locator('tbody tr');
+  await expect(rows.first().getByRole('cell')).toHaveText([
+    'FIX-MOTOR',
+    '4\u00a0EA',
+    'EUR\u00a012.50',
   ]);
+  await expect(rows.last().getByRole('cell')).toHaveText(['FIX-OTHER', '', '']);
+  const article = table.getByRole('button', { name: 'Article number' });
+  await article.press('Enter');
+  await article.press('Enter');
+  await expect(rows.first()).toContainText('FIX-OTHER');
+  await table.getByRole('button', { name: 'Price' }).press('Enter');
+  await expect(rows.last()).toContainText('FIX-OTHER');
   await expect(panel.getByText('Showing 2 of 7.')).toBeVisible();
   await expect(panel.getByText('Working on your question')).toHaveCount(0);
-  const taken = panel.getByText('Steps taken (2)');
-  await taken.click();
+  const taken = panel.getByRole('button', { name: 'Steps taken (2)' });
+  await expect(taken).toHaveAttribute('aria-expanded', 'false');
+  await taken.press('Enter');
+  await expect(taken).toHaveAttribute('aria-expanded', 'true');
   await expect(panel.getByText('Articles searched: 1 found')).toBeVisible();
   await expect(panel.getByText('Stock checked')).toBeVisible();
 
-  await ask(prompt, 'And which of them is cheapest?');
+  await prompt.fill('And which');
+  await prompt.press('Shift+Enter');
+  await expect(prompt).toHaveValue('And which\n');
+  expect(bodies).toHaveLength(1);
+  await prompt.pressSequentially('of them is cheapest?');
+  await workspaceSearchDialog(page)
+    .getByRole('button', { name: 'Send', exact: true })
+    .click();
   await expect(panel.getByRole('table')).toHaveCount(2);
+  await expect(prompt).toBeFocused();
+  await page.setViewportSize({ width: 360, height: 800 });
+  const sort = panel.getByRole('combobox', { name: /Result with 2 rows/ });
+  await expect(sort).toHaveCount(2);
+  await sort.last().selectOption({ label: 'Article number · Descending' });
+  await expect(rows.first()).toContainText('FIX-MOTOR');
+  await expect(
+    panel.getByRole('table').last().locator('tbody tr').first(),
+  ).toContainText('FIX-OTHER');
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  expect(bodies[1]['text']).toBe('And which of them is cheapest?');
   expect(bodies[0]['session_id']).toMatch(/^[0-9a-f-]{36}$/);
   expect(bodies[1]['session_id']).toBe(bodies[0]['session_id']);
 });
