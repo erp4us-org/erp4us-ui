@@ -31,8 +31,13 @@ const valid = (serial) =>
   serial.length <= 64 &&
   /^\S(?:[^\x00-\x1f\x7f]*\S)?$/.test(serial);
 
-export function createSerialShippingScenario(actor, actorName) {
+export function createSerialShippingScenario(
+  actor,
+  actorName,
+  articleVersions,
+) {
   const machine = articles.find(({ sku }) => sku === 'NM-PACKER');
+  const releases = articleVersions?.shippedReleases(machine.id);
   const order = {
     id: orderId,
     customer,
@@ -44,6 +49,7 @@ export function createSerialShippingScenario(actor, actorName) {
         id: machineLine,
         name: machine.name,
         sku: machine.sku,
+        ...(releases ? { article_version: releases[0] } : {}),
         quantity: ea('2'),
         unit_price: { ...eur('48900'), per: ea('1') },
         net: eur('97800.00'),
@@ -150,6 +156,16 @@ export function createSerialShippingScenario(actor, actorName) {
           quantity: ea(String(count)),
           shipped_total: ea(total),
           ordered: ea('2'),
+          ...(releases
+            ? {
+                versions: releases
+                  .slice(Number(shipped()), Number(total))
+                  .map((article_version) => ({
+                    article_version,
+                    quantity: ea('1'),
+                  })),
+              }
+            : {}),
           ...(serials.length
             ? {
                 serials: serials.map((serial) => ({ serial_number: serial })),
@@ -171,7 +187,9 @@ export function createSerialShippingScenario(actor, actorName) {
       shipment_id: shipment.shipment_id,
       delivery_note_number: shipment.delivery_note_number,
       shipped_at: shipment.shipped_at,
-      lines: shipment.lines.map(({ ordered: _ordered, ...rest }) => rest),
+      lines: shipment.lines.map(
+        ({ ordered: _ordered, versions: _versions, ...rest }) => rest,
+      ),
     });
     return { status: 201, json: shipment };
   };
@@ -200,5 +218,16 @@ export function createSerialShippingScenario(actor, actorName) {
       ]),
     };
   };
+  if (releases)
+    ship({
+      command_id: id(27503),
+      lines: [
+        {
+          line_id: machineLine,
+          quantity: ea('2'),
+          serial_numbers: ['PS-2026-0011', 'PS-2026-0012'],
+        },
+      ],
+    });
   return { entry, handle };
 }

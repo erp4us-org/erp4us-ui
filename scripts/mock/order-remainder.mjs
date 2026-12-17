@@ -172,5 +172,31 @@ export function createRemainderScenario(actor, actorName) {
     saved.set(body.command_id, true);
     return { status: 200, json: order };
   };
-  return { entry, cancel };
+  // The earlier delivery has no per-version evidence. Its original ordered
+  // quantity survives a later reduction of the open remainder.
+  const shipments = () => ({
+    sales_order_id: orderId,
+    lines: order.fulfillment.lines.map(
+      ({ line_id, ordered, shipped, open }) => ({
+        line_id,
+        sku: order.lines.find((item) => item.id === line_id).sku,
+        product_revision: 'A',
+        ordered,
+        shipped,
+        ready: ea('0'),
+        outstanding: open,
+      }),
+    ),
+    shipments: order.fulfillment.shipments.map((delivery) => ({
+      ...delivery,
+      sales_order_id: orderId,
+      lines: delivery.lines.map((item) => ({ ...item, ordered: ea('3') })),
+    })),
+  });
+  return {
+    entry,
+    cancel,
+    shipments,
+    shipmentsPath: `/v1/inventory/sales-orders/${orderId}/shipments`,
+  };
 }

@@ -69,6 +69,7 @@ import { DeliveryDateProposal } from './delivery-date-proposal';
 import { OrderServices } from './order-services';
 import { OrderShipping } from './order-shipping';
 import {
+  matchesShipment,
   orderShippingGrants,
   readOrderShipments,
   type Shipment,
@@ -494,6 +495,9 @@ type ReadResult =
           <erp-order-shipping
             id="sales-order-shipping"
             [order]="saved"
+            [history]="shipmentHistory()"
+            [historyMessage]="historyMessage()"
+            (retryHistory)="retryHistory()"
             [recorded]="lastShipment()"
             (shipped)="afterShipment($event)"
           />
@@ -746,9 +750,14 @@ export class SalesOrderDetail {
       held.includes(orderShippingGrants.ship)
     );
   });
-  // Who shipped the last shipment of a shipped order: Inventory records it
-  // (erp4us#699), Sales' copy does not. Read once the order is shipped.
-  private readonly shippedBy = signal<Shipment | null>(null);
+  // One scoped Inventory read supplies both the shipper and the actual
+  // article versions, including for partial deliveries.
+  protected readonly shipmentHistory = signal(new Map<string, Shipment>());
+  protected readonly historyMessage = signal<Message | null>(null);
+  private readonly historyAttempt = signal(0);
+  protected retryHistory() {
+    this.historyAttempt.update((attempt) => attempt + 1);
+  }
   private readonly lastShipped = computed(() => {
     const order = this.order();
     const shipments = order?.fulfillment?.shipments ?? [];
@@ -759,24 +768,51 @@ export class SalesOrderDetail {
         ? shipment
         : latest,
     );
-    return { orderId: order.id, id: last.id, at: last.shippedAt };
+    return { id: last.id, at: last.shippedAt };
   });
-  private readonly readShipper = effect((onCleanup) => {
-    const last = this.lastShipped();
+  private readonly readHistory = effect((onCleanup) => {
+    this.historyAttempt();
+    const order = this.order();
+    const deliveries = order?.fulfillment?.shipments;
     const held = this.api.grant()?.permissions ?? [];
-    this.shippedBy.set(null);
-    if (!last || !held.includes(orderShippingGrants.read)) return;
+    this.shipmentHistory.set(new Map());
+    this.historyMessage.set(null);
+    if (
+      !order ||
+      !deliveries?.length ||
+      !held.includes(orderShippingGrants.read)
+    )
+      return;
     const controller = new AbortController();
     onCleanup(() => controller.abort());
+    this.historyMessage.set('busy');
     void readOrderShipments(
-      last.orderId,
+      order.id.toLowerCase(),
       this.api.requestHeaders(),
       controller.signal,
     ).then((result) => {
-      if (controller.signal.aborted || result.kind !== 'ok') return;
-      this.shippedBy.set(
-        result.value.shipments.find((shipment) => shipment.id === last.id) ??
-          null,
+      if (controller.signal.aborted || !this.api.credentialStillCurrent())
+        return;
+      if (result.kind !== 'ok') {
+        this.historyMessage.set(
+          result.kind === 'denied'
+            ? 'orderShippingHistoryDenied'
+            : result.kind === 'missing'
+              ? 'orderShippingHistoryMissing'
+              : 'orderShippingHistoryUnavailable',
+        );
+        return;
+      }
+      const history = new Map<string, Shipment>();
+      for (const delivery of deliveries) {
+        const stock = result.value.shipments.find((entry) =>
+          matchesShipment(delivery, entry),
+        );
+        if (stock) history.set(delivery.id, stock);
+      }
+      this.shipmentHistory.set(history);
+      this.historyMessage.set(
+        history.size === deliveries.length ? null : 'orderShippingHistoryStale',
       );
     });
   });
@@ -786,10 +822,11 @@ export class SalesOrderDetail {
     clearTimeout(this.shipmentReread),
   );
   // Kept here: the re-read rebuilds the shipping section.
-  protected readonly lastShipment = signal<Shipment | null>(null);
-  private lastShipmentOrder: string | null = null;
+  protected readonly lastShipment = linkedSignal({
+    source: this.access,
+    computation: (): Shipment | null => null,
+  });
   protected afterShipment(shipment: Shipment) {
-    this.lastShipmentOrder = this.order()?.id ?? null;
     this.lastShipment.set(shipment);
     this.retryRead();
     clearTimeout(this.shipmentReread);
@@ -947,11 +984,10 @@ export class SalesOrderDetail {
   private shipmentDone() {
     const last = this.lastShipped();
     if (!last) return null;
-    const shipper = this.shippedBy();
-    const by =
-      shipper?.id === last.id
-        ? stepBy(this.t(), this.api.actorId(), shipper.by, shipper.byName)
-        : undefined;
+    const shipper = this.shipmentHistory().get(last.id);
+    const by = shipper
+      ? stepBy(this.t(), this.api.actorId(), shipper.by, shipper.byName)
+      : undefined;
     return { at: last.at, ...(by ? { by } : {}) };
   }
   // Shown once something shipped and while something is open, or once a
@@ -1216,8 +1252,6 @@ export class SalesOrderDetail {
       this.pdfController?.abort();
       this.pdfBusy.set(false);
       this.pdfMessage.set(null);
-      // A shipment confirmation belongs to the order it was recorded for.
-      if (this.lastShipmentOrder !== access.id) this.lastShipment.set(null);
       if (!access.id || !this.api.credentialStillCurrent()) return;
       this.result.set(null);
       const controller = new AbortController();

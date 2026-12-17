@@ -370,6 +370,7 @@ function initialScenario(mode) {
     serialShipping: createSerialShippingScenario(
       session.actor_id,
       session.display_name,
+      mode === 'article-versions' ? articleVersions : null,
     ),
     quotations: createQuotationScenario(
       session.actor_id,
@@ -1292,6 +1293,15 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           ),
         );
       });
+    if (
+      get &&
+      path === activeScenario.remainder.shipmentsPath &&
+      activeMode !== 'empty' &&
+      grant.tenant_id === tenant
+    )
+      return scoped(['inventory.reservation.read'], () =>
+        send(response, 200, activeScenario.remainder.shipments()),
+      );
     const serialShipping = serialShippingPermission(method, path);
     if (serialShipping && activeMode !== 'empty' && grant.tenant_id === tenant)
       return scoped([serialShipping], async () => {

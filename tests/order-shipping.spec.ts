@@ -11,6 +11,14 @@ const lineIds = [
 ];
 const firstShipment = '00000000-0000-4000-8000-000000000621';
 const ea = (value: string) => ({ value, unit: 'EA' });
+const release = (minor: number, pieces = '1') => ({
+  article_version: {
+    article_id: '00000000-0000-4000-8000-000000000650',
+    version_id: `00000000-0000-4000-8000-00000000066${minor}`,
+    label: `v1.${minor}`,
+  },
+  quantity: ea(pieces),
+});
 const eur = (amount: string) => ({ amount, currency: 'EUR' });
 const salesLine = (id: string, sku: string, name: string, pieces: string) => ({
   id,
@@ -165,6 +173,7 @@ async function serve(
     fulfillment: options.fulfillment,
     orderReads: 0,
     inventoryReads: 0,
+    inventoryAnswers: [] as ((route: Route) => Promise<void>)[],
     ready: ['2', '0'] as [string, string],
     posts: [] as Record<string, unknown>[],
     answers: [] as ((route: Route) => Promise<void>)[],
@@ -204,6 +213,8 @@ async function serve(
       const shipments = `/v1/inventory/sales-orders/${orderId}/shipments`;
       if (method === 'GET' && path === shipments) {
         state.inventoryReads += 1;
+        const answer = state.inventoryAnswers.shift();
+        if (answer) return answer(route);
         const view = inventoryView(state.ready, ['1', '0']);
         if (options.serialNumbered)
           Object.assign(view.lines[0], { serial_numbered: true });
@@ -282,6 +293,118 @@ test('fixture: Sales shows shipped and open quantities and opens each delivery n
   expect(unexpected).toEqual([]);
 });
 
+test('fixture: released quantities belong to the exact delivery, not the cumulative total or a serial number', async ({
+  page,
+  baseURL,
+}) => {
+  const second = {
+    shipment_id: '00000000-0000-4000-8000-000000000622',
+    delivery_note_number: 'DN-00000008',
+    shipped_at: '2026-12-15T10:30:00Z',
+    lines: [
+      {
+        ...shipmentLine(lineIds[0], 'NM-1000', '3', '4'),
+        serials: ['M-2', 'M-3', 'M-4'].map((serial_number) => ({
+          serial_number,
+        })),
+      },
+    ],
+  };
+  const { state, unexpected } = await serve(
+    page,
+    baseURL,
+    [...reader, 'inventory.reservation.read'],
+    {
+      fulfillment: {
+        ...partly,
+        lines: [
+          { ...partly.lines[0], shipped: ea('4'), open: ea('0') },
+          partly.lines[1],
+        ],
+        shipments: [...partly.shipments, second],
+      },
+    },
+  );
+  const view = inventoryView(['0', '0'], ['4', '0']);
+  const answer =
+    (versions: unknown, sku = 'NM-1000') =>
+    (route: Route) =>
+      route.fulfill({
+        json: {
+          ...view,
+          shipments: [
+            ...view.shipments,
+            {
+              ...second,
+              sales_order_id: orderId,
+              lines: [{ ...second.lines[0], sku, ordered: ea('4'), versions }],
+            },
+          ],
+        },
+      });
+  const valid = [release(1, '2'), release(3)];
+  state.inventoryAnswers.push(
+    answer(valid, 'OTHER'),
+    answer([release(1, '3'), release(3)]),
+    answer([release(1, '2'), release(1)]),
+    answer([
+      {
+        ...release(1, '3'),
+        article_version: { ...release(1).article_version, label: 'v1.01' },
+      },
+    ]),
+    answer(valid),
+  );
+  await visit(page, detail);
+  const shipping = page.locator('erp-order-shipping');
+  await expect(shipping).toContainText('do not match the warehouse records');
+  const retry = shipping.getByRole('button', { name: 'Read shipping again' });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await expect(shipping).not.toContainText('Versions shipped');
+    await retry.click();
+    await expect.poll(() => state.inventoryReads).toBe(attempt + 2);
+    await expect(shipping).toContainText('could not be verified');
+  }
+  await expect(retry).toBeVisible();
+  await retry.press('Enter');
+  await expect.poll(() => state.inventoryReads).toBe(5);
+  const deliveries = shipping.locator('.shipments > li');
+  await expect(deliveries.first()).not.toContainText('Versions shipped');
+  await expect(deliveries.last()).toContainText(
+    'Versions shipped: v1.1 × 2 EA · v1.3 × 1 EA',
+  );
+  await expect(deliveries.last()).toContainText('S/N: M-2, M-3, M-4');
+  await expect(shipping.getByRole('button', { name: 'Ship…' })).toHaveCount(0);
+  expect(state.orderReads).toBe(1);
+  expect(state.posts).toEqual([]);
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: denied warehouse history leaves the Sales delivery note readable', async ({
+  page,
+  baseURL,
+}) => {
+  const { state, unexpected } = await serve(
+    page,
+    baseURL,
+    [...reader, 'inventory.reservation.read'],
+    {
+      fulfillment: partly,
+    },
+  );
+  state.inventoryAnswers.push((route) => route.fulfill({ status: 403 }));
+  await visit(page, detail);
+  const shipping = page.locator('erp-order-shipping');
+  await expect(shipping).toContainText('You may not read shipped versions');
+  await expect(
+    shipping.getByRole('button', { name: 'Open delivery note DN-00000007' }),
+  ).toBeVisible();
+  await expect(
+    shipping.getByRole('button', { name: 'Read shipping again' }),
+  ).toHaveCount(0);
+  expect(unexpected).toEqual([]);
+});
+
 test('fixture: a shipment sends the confirmed quantities, repeats the same command after a lost answer and reads Sales again', async ({
   page,
   baseURL,
@@ -341,6 +464,7 @@ test('fixture: a shipment sends the confirmed quantities, repeats the same comma
         lines: [
           {
             ...shipmentLine(lineIds[0], 'NM-1000', '1', '2'),
+            versions: [release(3)],
             ordered: ea('4'),
           },
         ],
@@ -351,6 +475,7 @@ test('fixture: a shipment sends the confirmed quantities, repeats the same comma
   await expect(section).toContainText(
     'Inventory recorded delivery note DN-00000008.',
   );
+  await expect(section).toContainText('Versions shipped: v1.3 × 1 EA');
   expect(state.posts[1]).toEqual(state.posts[0]);
   await expect.poll(() => state.orderReads).toBeGreaterThan(readsBefore);
   expect(unexpected).toEqual([]);
@@ -564,6 +689,7 @@ test('fixture: the open rest of a partly shipped order is cancelled with a reaso
   );
   // Shipped now: the step names who shipped, as Inventory recorded it.
   await expect(tasks).toContainText('by Sam Example');
+  await expect(page.getByRole('button', { name: 'Ship…' })).toHaveCount(0);
   // Nothing is open any more: the button goes and the flow reads reduced.
   await expect(
     page.getByRole('button', { name: 'Cancel the rest' }),

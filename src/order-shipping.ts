@@ -24,6 +24,7 @@ import {
   type Fulfillment,
   type OrderShipments,
   type Shipment,
+  type ShipmentLine,
   type ShippableLine,
   type ShippingRead,
   type ShippingWrite,
@@ -119,9 +120,14 @@ const maxSerials = 200;
                     <li>
                       {{ lineName(line.lineId) }}:
                       {{ format().quantity(line.quantity, 'EA') }}
+                      @if (shippedSplit(shipment, line); as split) {
+                        <div class="text-sm">
+                          {{ t()('orderShippingVersions') }}:
+                          <span class="font-mono">{{ split }}</span>
+                        </div>
+                      }
                       @if (line.serialNumbers.length) {
-                        <br />
-                        <small class="serial-list">{{
+                        <small class="block text-muted-foreground">{{
                           t()('orderShippingSerialList').replace(
                             '{serials}',
                             line.serialNumbers.join(', ')
@@ -149,6 +155,25 @@ const maxSerials = 200;
               </li>
             }
           </ul>
+          @if (historyMessage(); as message) {
+            <erp-feedback
+              [tone]="message === 'busy' ? 'neutral' : 'error'"
+              [message]="t()(message)"
+            />
+            @if (
+              message !== 'busy' && message !== 'orderShippingHistoryDenied'
+            ) {
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                (click)="retryHistory.emit()"
+              >
+                <erp-action-icon action="retry" />
+                {{ t()('orderShippingRetry') }}
+              </button>
+            }
+          }
         } @else {
           <p>{{ t()('orderShippingNoShipments') }}</p>
         }
@@ -182,6 +207,16 @@ const maxSerials = 200;
             t()('orderShippingRecorded').replace('{note}', shipment.note)
           "
         />
+        @if (awaitingSales()) {
+          @for (line of shipment.lines; track line.lineId) {
+            @if (line.versions.length) {
+              <div class="text-sm">
+                {{ line.sku }} · {{ t()('orderShippingVersions') }}:
+                <span class="font-mono">{{ versionSplit(line) }}</span>
+              </div>
+            }
+          }
+        }
       }
       @if (panelOpen()) {
         <div
@@ -343,9 +378,6 @@ const maxSerials = 200;
       grid-template-columns: minmax(0, 24rem);
       margin-block-start: var(--space-3);
     }
-    .serial-list {
-      color: var(--muted-foreground, inherit);
-    }
     .panel {
       border-block-start: 1px solid var(--edge);
       margin-block-start: var(--space-3);
@@ -409,8 +441,33 @@ export class OrderShipping {
     },
   );
   readonly order = input.required<ShippingOrder>();
+  readonly history = input.required<ReadonlyMap<string, Shipment>>();
+  readonly historyMessage = input.required<Message | null>();
+  readonly retryHistory = output<void>();
   /** The shipment Inventory last recorded here, kept across Sales re-reads. */
   readonly recorded = input<Shipment | null>(null);
+  protected readonly awaitingSales = computed(() => {
+    const recorded = this.recorded();
+    return (
+      recorded &&
+      !this.order().fulfillment?.shipments.some(
+        (shipment) => shipment.id.toLowerCase() === recorded.id,
+      )
+    );
+  });
+  protected shippedSplit(shipment: Shipment, line: ShipmentLine) {
+    const stock = this.history().get(shipment.id);
+    const actual = stock?.lines.find(
+      (item) => item.lineId === line.lineId.toLowerCase(),
+    );
+    return actual ? this.versionSplit(actual) : '';
+  }
+  protected versionSplit(line: ShipmentLine) {
+    const format = this.format();
+    return line.versions
+      .map(({ label, pieces }) => `${label} × ${format.quantity(pieces, 'EA')}`)
+      .join(' · ');
+  }
   /** Inventory recorded a shipment; Sales learns it asynchronously. */
   readonly shipped = output<Shipment>();
 
@@ -418,6 +475,7 @@ export class OrderShipping {
     const held = this.api.grant()?.permissions ?? [];
     return (
       this.order().status === 'confirmed' &&
+      this.order().fulfillment?.status !== 'shipped' &&
       held.includes(grants.read) &&
       held.includes(grants.ship)
     );

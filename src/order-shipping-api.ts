@@ -75,6 +75,51 @@ function serials(value: unknown, quantity: string | null): string[] | null {
     : null;
 }
 
+type ShippedVersion = { id: string; label: string; pieces: string };
+
+// Inventory reports the split for this shipment, not the cumulative quantity.
+// Picking order says nothing about which serial number has which version.
+function shippedVersions(
+  value: unknown,
+  quantity: string,
+): ShippedVersion[] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || !value.length || value.length > +quantity)
+    return null;
+  const nil = '00000000-0000-0000-0000-000000000000';
+  const versions: ShippedVersion[] = [];
+  const ids = new Set<string>();
+  const labels = new Set<string>();
+  let article: string | undefined;
+  let sum = 0;
+  for (const entry of value) {
+    if (!object(entry) || !object(entry['article_version'])) return null;
+    const { article_id, version_id, label } = entry['article_version'];
+    const pieces = count(entry['quantity'], true);
+    if (
+      !pieces ||
+      +pieces > 1_000_000 ||
+      !isId(article_id) ||
+      article_id === nil ||
+      (article !== undefined && article !== article_id) ||
+      !isId(version_id) ||
+      version_id === nil ||
+      ids.has(version_id) ||
+      typeof label !== 'string' ||
+      label.length > 16 ||
+      !/^v[1-9]\d*\.(?:0|[1-9]\d*)$/.test(label) ||
+      labels.has(label)
+    )
+      return null;
+    article = article_id;
+    ids.add(version_id);
+    labels.add(label);
+    sum += +pieces;
+    versions.push({ id: version_id, label, pieces });
+  }
+  return sum === +quantity ? versions : null;
+}
+
 function decodeShipmentLine(value: unknown, inventory: boolean) {
   if (!object(value) || !(inventory ? isId : isAnyId)(value['line_id']))
     return null;
@@ -92,9 +137,14 @@ function decodeShipmentLine(value: unknown, inventory: boolean) {
     (inventory && (ordered === null || +ordered < +total))
   )
     return null;
+  const versions = inventory
+    ? shippedVersions(value['versions'], quantity)
+    : [];
+  if (!versions) return null;
   return {
     lineId: value['line_id'],
     ...key,
+    versions,
     quantity,
     total,
     ordered,
@@ -126,7 +176,8 @@ function decodeShipmentWith(
   );
   if (
     lines.some((line) => !line) ||
-    new Set(lines.map((line) => line?.lineId)).size !== lines.length
+    new Set(lines.map((line) => line?.lineId.toLowerCase())).size !==
+      lines.length
   )
     return null;
   return {
@@ -143,6 +194,25 @@ function decodeShipmentWith(
 
 export const decodeShipment = (value: unknown, orderId: string) =>
   decodeShipmentWith(value, orderId, true);
+
+/** Match by delivery and line, never by SKU, array position or offered version. */
+export function matchesShipment(sales: Shipment, stock: Shipment) {
+  return (
+    sales.id.toLowerCase() === stock.id &&
+    sales.note === stock.note &&
+    sales.lines.length === stock.lines.length &&
+    sales.lines.every((line) =>
+      stock.lines.some(
+        (actual) =>
+          line.lineId.toLowerCase() === actual.lineId &&
+          line.sku === actual.sku &&
+          line.revision === actual.revision &&
+          line.quantity === actual.quantity &&
+          line.total === actual.total,
+      ),
+    )
+  );
+}
 
 const fulfillmentStates = ['not_shipped', 'partly_shipped', 'shipped'] as const;
 export type FulfillmentStatus = (typeof fulfillmentStates)[number];
@@ -217,7 +287,9 @@ export function decodeFulfillment(value: unknown, lineIds: string[]) {
   if (
     lines.some((line) => !line || !lineIds.includes(line.lineId)) ||
     new Set(ids).size !== ids.length ||
-    shipments.some((shipment) => !shipment)
+    shipments.some((shipment) => !shipment) ||
+    new Set(shipments.map((shipment) => shipment?.id.toLowerCase())).size !==
+      shipments.length
   )
     return null;
   const status = value['status'] as FulfillmentStatus;
@@ -282,7 +354,8 @@ export function decodeOrderShipments(value: unknown, orderId: string) {
   if (
     lines.some((line) => !line) ||
     new Set(ids).size !== ids.length ||
-    shipments.some((shipment) => !shipment)
+    shipments.some((shipment) => !shipment) ||
+    new Set(shipments.map((shipment) => shipment?.id)).size !== shipments.length
   )
     return null;
   return {
