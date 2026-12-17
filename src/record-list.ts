@@ -466,6 +466,7 @@ export class RecordHeading {
         justify-self: start;
       }
       table,
+      caption,
       tbody,
       tr,
       :is(td, th) {
