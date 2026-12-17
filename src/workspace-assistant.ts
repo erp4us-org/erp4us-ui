@@ -12,6 +12,13 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
+import { goodsReceiptGrants } from './goods-receipt-route';
+import {
+  Handbook,
+  HandbookAnswer,
+  receiptQuestion,
+  type HandbookResult,
+} from './handbook';
 import { checkImport } from './master-data-import-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -29,7 +36,7 @@ import { WorkspaceProposal } from './workspace-proposal';
 
 type Turn = {
   question: string;
-  result: AssistantResult;
+  result: AssistantResult | HandbookResult;
   steps: AssistantStep[];
 };
 const stepNames: Readonly<
@@ -112,6 +119,7 @@ export function rephrase(
     AssistantTable,
     RouterLink,
     WorkspaceDocumentSources,
+    HandbookAnswer,
     WorkspaceProposal,
   ],
   template: `
@@ -168,7 +176,9 @@ export function rephrase(
                   </details>
                 }
                 @let result = turn.result;
-                @if (result.kind === 'notice') {
+                @if (result.kind === 'handbook') {
+                  <erp-handbook-answer [answer]="result" />
+                } @else if (result.kind === 'notice') {
                   <p>{{ t()(result.message) }}</p>
                   @if (result.examples; as examples) {
                     <p>{{ t()('assistantExamples') }}</p>
@@ -497,6 +507,7 @@ export function rephrase(
 })
 export class WorkspaceAssistant {
   protected readonly api = inject(ArticleApi);
+  private readonly handbook = inject(Handbook);
   private readonly host = inject(ElementRef);
   protected readonly t = inject(Preferences).t;
   readonly open = input.required<boolean>();
@@ -666,11 +677,17 @@ export class WorkspaceAssistant {
     this.steps.set([]);
     this.announcement.set(null);
     this.reveal('.running');
-    let result: AssistantResult;
+    let result: Turn['result'];
     const upload = file
       ? await checkImport(file, this.api.requestHeaders(), controller.signal)
       : null;
-    if (upload?.kind === 'unreadable')
+    if (!file && receiptQuestion(question))
+      result = goodsReceiptGrants.every((grant) =>
+        context.grant?.permissions.includes(grant),
+      )
+        ? await this.handbook.receipt(controller.signal)
+        : { kind: 'notice', message: 'goodsReceiptDenied' };
+    else if (upload?.kind === 'unreadable')
       result = {
         kind: 'answer',
         answer: this.t()('importUnreadable').replace('{detail}', upload.detail),

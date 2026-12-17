@@ -94,6 +94,61 @@ async function intercept(page: Page, reply: (route: Route) => Promise<void>) {
   });
 }
 
+test('fixture: receipt guidance cites only the installed handbook without sending the question', async ({
+  page,
+}) => {
+  const version = '2026.12.16.36';
+  const site = 'https://erp4us-org.github.io';
+  const path = `/docs/${version}/goods-receipt/#open-quantity`;
+  const heading = 'Check an outstanding delivery';
+  await page.route('**/release.json', (route) =>
+    route.fulfill({ json: { release: version } }),
+  );
+  let requests = 0;
+  await page.route(`${site}/**`, (route) => {
+    const request = route.request();
+    expect(request.url()).toBe(`${site}/docs/help/${version}/en.json`);
+    expect(request.postData()).toBeNull();
+    for (const header of [
+      'authorization',
+      'referer',
+      'cookie',
+      'x-erp4us-tenant',
+      'x-erp4us-organization',
+    ])
+      expect(request.headers()[header]).toBeUndefined();
+    requests++;
+    return route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      json: {
+        version: requests === 1 ? version : '2026.12.16.35',
+        locale: 'en',
+        sections: {
+          'inventory.goods-receipt.open': {
+            heading,
+            path,
+            text: 'Read Open on the line.',
+            audience: 'user',
+          },
+        },
+      },
+    });
+  });
+  const { prompt, panel } = await open(page, [
+    'procurement.purchase-order.read',
+    'inventory.reservation.read',
+  ]);
+  await ask(prompt, 'How do I check the open quantity on a goods receipt?');
+  await expect(
+    panel.getByRole('link', { name: `${heading} · ${version}` }),
+  ).toHaveAttribute('href', site + path);
+  await ask(prompt, 'How do I see the remaining quantity on a goods receipt?');
+  await expect(
+    panel.getByRole('link', { name: 'Choose a handbook release' }),
+  ).toHaveAttribute('href', site + '/docs/');
+  await expect(panel.getByText('Read Open on the line.')).toHaveCount(1);
+});
+
 test('fixture: a question in the central search opens scoped owner evidence by keyboard', async ({
   page,
 }, testInfo) => {

@@ -1,6 +1,9 @@
 // Assistant answers with their owner sources (erp4us#642, erp4us-ui#361).
 export const workspaceAssistantEn = {
   assistantSources: 'Sources',
+  handbookCheckRelease:
+    'The handbook could not be matched to this installation. Check the release in the footer and any service overrides.',
+  handbookChoose: 'Choose a handbook release',
   assistantDocuments: 'Documents',
   assistantDocumentUntitled: 'Document',
   assistantDocumentPage: 'p. {page}',
@@ -81,6 +84,9 @@ export const workspaceAssistantDe: Record<
   string
 > = {
   assistantSources: 'Quellen',
+  handbookCheckRelease:
+    'Das Handbuch ließ sich dieser Installation nicht eindeutig zuordnen. Prüfen Sie das Release in der Fußzeile und abweichende Dienstversionen.',
+  handbookChoose: 'Handbuchversion wählen',
   assistantDocuments: 'Dokumente',
   assistantDocumentUntitled: 'Dokument',
   assistantDocumentPage: 'S. {page}',
