@@ -711,6 +711,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   const deep = main.getByRole('combobox', { name: 'Reasoning' });
   const save = main.getByRole('button', { name: 'Save routing' });
   const edit = main.getByRole('button', { name: 'Change routing' });
+  const refresh = main.getByRole('button', { name: 'Refresh', exact: true });
   await edit.press('Enter');
   await enabled.check();
   await standard.selectOption('mock');
@@ -765,7 +766,18 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     main.getByText(/Someone changed the settings meanwhile/),
   ).toBeVisible();
   await expect(save).toHaveCount(0);
-  await main.getByRole('button', { name: 'Refresh' }).press('Enter');
+  // The conflict starts a status read. Enter is ignored until Refresh is enabled.
+  await expect(refresh).toBeEnabled();
+  const [reread] = await Promise.all([
+    page.waitForResponse(workspace + modelPolicyPath),
+    refresh.press('Enter'),
+  ]);
+  expect(reread.status()).toBe(200);
+  expect(await reread.json()).toMatchObject({
+    revision: winner.policy.revision,
+    saved: winner.policy.saved,
+  });
+  await expect(edit).toBeVisible();
   await edit.press('Enter');
   await expect(enabled).not.toBeChecked();
   await expect(deep).toHaveValue('mock-deep');
@@ -902,9 +914,10 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     sourceSha,
   );
 
+  await expect(refresh).toBeEnabled();
   const [refreshedStatus] = await Promise.all([
     page.waitForResponse(workspace + modelPath),
-    main.getByRole('button', { name: 'Refresh', exact: true }).press('Enter'),
+    refresh.press('Enter'),
   ]);
   expect(refreshedStatus.status()).toBe(200);
   expect(await refreshedStatus.json()).toEqual(before);
@@ -922,8 +935,14 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   await expect(
     page.getByRole('link', { name: 'HTTPS-MODEL-MOTOR — DeskProof motor' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Menu', exact: true }).click();
-  await page.getByRole('link', { name: 'Administration', exact: true }).click();
+  await closeWorkspaceSearch(page);
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  await menu.click();
+  await page
+    .getByRole('dialog', { name: 'Menu' })
+    .getByRole('link', { name: 'Administration', exact: true })
+    .click();
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await openAdministrationArea(page, 'AI & models');
   await expect(page).toHaveURL(workspace + modelsPage);
   await expect(reasoningProfiles).toHaveText(['mock-deep', 'No route']);
