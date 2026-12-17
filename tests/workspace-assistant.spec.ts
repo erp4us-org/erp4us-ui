@@ -626,6 +626,36 @@ async function routeProposal(
   return calls;
 }
 
+test('fixture: a reader cannot act on a user proposal returned without the management grant', async ({
+  page,
+}) => {
+  const proposal = {
+    ...quotationProposal(),
+    command: 'set_user_roles',
+    summary:
+      'Set the complete list of roles for pat@example.test to: Purchasing.',
+    details: { person: 'pat@example.test', roles: ['purchasing'] },
+    permission: 'registry.users.manage',
+    request: {
+      method: 'PUT',
+      service: 'registry',
+      path: `/v1/admin/users/${customerId}/roles`,
+      body: { roles: ['purchasing'] },
+    },
+  };
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: proposalAnswer({ answer: proposal.summary, proposal }),
+    }),
+  );
+  const { prompt, panel } = await open(page);
+  await ask(prompt, 'Grant buyer to pat@example.test');
+  await expect(panel).toContainText(
+    'The assistant did not return usable owner evidence.',
+  );
+  await expect(panel.locator('erp-workspace-proposal')).toHaveCount(0);
+});
+
 test('fixture: account confirmation shows the first password only on the original answer', async ({
   page,
 }) => {
@@ -700,6 +730,7 @@ test('fixture: compare a supplier confirmation before accepting the changes', as
       purchase_order: { purchase_order_number: 'PO-00000042' },
       lines: [
         {
+          line_id: customerId,
           supplier_article_number: 'SUP-A',
           ordered: terms('2027-01-03', '2', '125'),
           confirmed: terms('2027-01-05', '3', '130'),
@@ -707,6 +738,24 @@ test('fixture: compare a supplier confirmation before accepting the changes', as
       ],
     },
     permission: 'procurement.purchase-order.confirmation.write',
+    request: {
+      method: 'POST',
+      service: 'procurement',
+      path: `/v1/procurement/order-purchase-orders/${quotationId}/supplier-confirmation`,
+      body: {
+        command_id: proposalId,
+        expected_revision: 2,
+        delivery_date: '2027-01-05',
+        lines: [{ line_id: customerId, delivery_date: '2027-01-05' }],
+        amendments: [
+          {
+            line_id: customerId,
+            quantity: { value: '3', unit: 'EA' },
+            unit_price: terms('2027-01-05', '3', '130').unit_price,
+          },
+        ],
+      },
+    },
   };
   await intercept(page, (route) =>
     route.fulfill({
@@ -742,6 +791,35 @@ test('fixture: compare a supplier confirmation before accepting the changes', as
   expect(calls).toHaveLength(0);
   await review.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(review).toContainText('Confirmed and saved.');
+  expect(calls).toHaveLength(1);
+  // An amount without its price basis cannot be compared to EUR 125 / 100 EA.
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: proposalAnswer({
+        answer: proposal.summary,
+        proposal: {
+          ...proposal,
+          details: {
+            ...proposal.details,
+            lines: proposal.details.lines.map((line) => ({
+              ...line,
+              confirmed: {
+                ...line.confirmed,
+                unit_price: { currency: 'EUR', amount: '130' },
+              },
+            })),
+          },
+        },
+      }),
+    }),
+  );
+  await ask(prompt, 'Check supplier confirmation for PO-00000042');
+  await expect(panel).toContainText(
+    'The assistant did not return usable owner evidence.',
+  );
+  await expect(
+    panel.getByRole('button', { name: 'Confirm', exact: true }),
+  ).toHaveCount(0);
   expect(calls).toHaveLength(1);
 });
 

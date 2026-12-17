@@ -73,6 +73,7 @@ import { movementLabel, referenceLabels } from './warehouse-messages';
 import { WarehouseReservation } from './warehouse-reservation';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmInput } from '@spartan-ng/helm/input';
 import { DocumentTitle } from './document-title';
 
 type Permission = keyof typeof warehouseGrants;
@@ -171,6 +172,7 @@ interface MoveCommand {
     RecordList,
     RecordCell,
     HlmButton,
+    HlmInput,
     StockCountPanel,
   ],
   templateUrl: './warehouse-workspace.html',

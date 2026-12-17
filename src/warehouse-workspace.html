@@ -886,19 +886,19 @@
         @if (edit.kind === 'create' || !edit.row) {
           <label
             >{{ t()('warehouseCode')
-            }}<input formControlName="code" maxlength="32" required
+            }}<input hlmInput formControlName="code" maxlength="32" required
           /></label>
         }
         <label
           >{{ t()('warehouseName')
-          }}<input formControlName="name" maxlength="240" required
+          }}<input hlmInput formControlName="name" maxlength="240" required
         /></label>
         @if (edit.kind === 'create') {
           <details class="record-provenance">
             <summary>{{ t()('warehouseAdoptExisting') }}</summary>
             <label
               >{{ t()('warehouseAdoptId')
-              }}<input formControlName="adopt" maxlength="36"
+              }}<input hlmInput formControlName="adopt" maxlength="36"
             /></label>
           </details>
         }
@@ -906,6 +906,7 @@
           <label
             >{{ t()('warehouseCapacityPieces') }}
             <input
+              hlmInput
               formControlName="capacity"
               inputmode="numeric"
               maxlength="10"
@@ -932,13 +933,15 @@
             {{ t()('warehouseActive') }}</label
           >
         }
-        <button type="submit" [disabled]="busy()">
+        <button hlmBtn size="sm" type="submit" [disabled]="busy()">
           <erp-action-icon action="save" />
           {{ t()('warehouseSave') }}
         </button>
         <button
           type="button"
-          class="secondary"
+          hlmBtn
+          size="sm"
+          variant="outline"
           [disabled]="busy()"
           (click)="cancel()"
         >

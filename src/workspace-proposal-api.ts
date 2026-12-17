@@ -1,7 +1,13 @@
+import { usersManageGrant } from './access-api';
 import { isArticleId } from './article-api';
 import { readBoundedJson } from './bounded-json';
 import { importRoute, stockImportRoute } from './master-data-import-api';
+import { isPurchaseOrderNumber } from './purchase-directory-api';
 import { stockCorrectionRoute, stockSku } from './stock-correction-api';
+import {
+  calendarDate,
+  supplierConfirmationWrite,
+} from './supplier-confirmation-api';
 
 // Commands the assistant prepared for confirmation (erp4us#643,
 // contracts/openapi/registry-workspace-proposals-v1.yaml). Nothing is written
@@ -156,10 +162,19 @@ function party(
 
 function terms(value: unknown): string | null {
   if (!record(value)) return null;
-  const date = text(value['delivery_date'], 10);
+  const { delivery_date, unit_price } = value;
+  // Unlike a catalog amount, a supplier price always needs a price basis.
+  if (
+    !calendarDate(delivery_date) ||
+    !record(value['quantity']) ||
+    !record(unit_price) ||
+    !record(unit_price['per']) ||
+    !quantity(unit_price['per'])
+  )
+    return null;
   const count = quantity(value['quantity']);
-  const price = amount(value['unit_price']);
-  return date && count && price ? `${date} · ${count} · ${price}` : null;
+  const price = amount(unit_price);
+  return count && price ? `${delivery_date} · ${count} · ${price}` : null;
 }
 
 function line(value: unknown): ProposalLine | null {
@@ -236,13 +251,24 @@ export function decodeProposal(value: unknown): Proposal | null {
   )
     return null;
   const items = lines(details['lines']);
+  const number = reference(details);
+  if (
+    (command === 'add_user' || command === 'set_user_roles') &&
+    permission !== usersManageGrant
+  )
+    return null;
   if (
     command === 'supplier_confirmation' &&
-    (!Array.isArray(details['lines']) ||
+    (permission !== supplierConfirmationWrite ||
+      !Array.isArray(details['lines']) ||
       !items.length ||
       items.length !== details['lines'].length ||
       items.some((item) => item[0]?.fact !== 'supplierItem') ||
-      !reference(details) ||
+      !number ||
+      !isPurchaseOrderNumber(number) ||
+      !record(details['purchase_order']) ||
+      details['purchase_order']['purchase_order_number'] !== number ||
+      'customer' in details ||
       !party(details['supplier'], 'supplier') ||
       'purchase_orders' in details)
   )
@@ -276,7 +302,7 @@ export function decodeProposal(value: unknown): Proposal | null {
     summary: summary as string,
     permission,
     expiresAt: expires,
-    reference: reference(details),
+    reference: number,
     party:
       party(details['customer'], 'customer') ??
       party(details['supplier'], 'supplier'),
@@ -400,14 +426,24 @@ export async function confirmProposal(
       if (
         !confirmed ||
         confirmed.id !== proposal.id ||
-        confirmed.command !== proposal.command
+        confirmed.command !== proposal.command ||
+        confirmed.status !== 'confirmed' ||
+        typeof value['replayed'] !== 'boolean' ||
+        (confirmed.command === 'supplier_confirmation' &&
+          (confirmed.reference !== proposal.reference ||
+            value['result']['service'] !== 'procurement' ||
+            value['result']['status'] !== 200)) ||
+        ((confirmed.command === 'add_user' ||
+          confirmed.command === 'set_user_roles') &&
+          (value['result']['service'] !== 'registry' ||
+            value['result']['status'] !==
+              (confirmed.command === 'add_user' ? 201 : 200)))
       )
         return { kind: 'failed', status: 0 };
       const body = value['result']['body'];
       const result = outcome(confirmed.command, body);
       if (
         confirmed.command === 'add_user' &&
-        value['result']['service'] === 'registry' &&
         value['replayed'] === false &&
         record(body) &&
         typeof body['first_password'] === 'string'

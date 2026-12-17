@@ -8,6 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { PurchaseOrderChanges } from './purchase-order-changes';
 import { FirstPassword } from './administration-access';
 import {
   purchaseProcess,
@@ -92,7 +94,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
  * Nothing is written until Confirm; the owner then checks its own grants. */
 @Component({
   selector: 'erp-workspace-proposal',
-  imports: [ActionIcon, FirstPassword, ProcessStrip, RouterLink],
+  imports: [ActionIcon, FirstPassword, HlmButton, ProcessStrip, RouterLink],
   template: `
     @let item = proposal();
     @let current = state();
@@ -231,7 +233,8 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
           <div class="actions">
             <button
               type="button"
-              class="primary"
+              hlmBtn
+              size="sm"
               [disabled]="current.kind === 'working'"
               (click)="confirm()"
             >
@@ -247,7 +250,9 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
             </button>
             <button
               type="button"
-              class="secondary"
+              hlmBtn
+              size="sm"
+              variant="outline"
               [disabled]="current.kind === 'working'"
               (click)="cancel()"
             >
@@ -324,6 +329,7 @@ export class WorkspaceProposal {
   protected readonly outcomeLinks = outcomeLinks;
   protected readonly state = signal<State>({ kind: 'open', notice: null });
   private readonly grant = this.api.grant();
+  private readonly purchases = inject(PurchaseOrderChanges);
   protected readonly scopeQuery = computed(() => recordScopeQuery(this.grant));
   // The step this proposal prepares, on the same bar as the process pages.
   // A confirmed record links its own page from the button below; the bar
@@ -415,6 +421,11 @@ export class WorkspaceProposal {
       this.abort.signal,
     );
     if (!this.current()) return;
+    if (
+      result.kind === 'confirmed' &&
+      result.proposal.command === 'supplier_confirmation'
+    )
+      this.purchases.refresh();
     this.state.set(this.settle(result));
   }
 
