@@ -1,4 +1,5 @@
 import { ReleaseUpdate } from './release-update';
+import { MaintenanceControl } from './maintenance';
 import {
   afterRenderEffect,
   Component,
@@ -117,6 +118,7 @@ export class AdministrationCompaniesPage {
     DiagnosticLogsV2,
     PageHeading,
     ReleaseUpdate,
+    MaintenanceControl,
   ],
   providers: [RuntimeObservation],
   template: `
@@ -131,6 +133,7 @@ export class AdministrationCompaniesPage {
       @for (context of [api.diagnosticsContext()]; track context) {
         <erp-administration-overview />
         <erp-release-update />
+        <erp-maintenance />
         <!-- Services, logs, database and messaging are for the operator:
              one disclosure at the bottom, opened by a direct link. -->
         <details

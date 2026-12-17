@@ -287,6 +287,24 @@ export class ServiceReleases {
     this.tick.update((value) => value + 1);
   }
 
+  async setMaintenance(
+    change: { on: true; reason: string } | { on: false; revision: string },
+  ) {
+    const state = this.state();
+    if (!this.canUpdate() || state.kind !== 'observed') return 'denied';
+    const response = await this.post(
+      '/v1/admin/maintenance',
+      { deployment_id: state.deploymentId, ...change },
+      AbortSignal.timeout(15_000),
+    );
+    if (typeof response === 'string') return response;
+    if (response.status === 403) return 'denied';
+    return response.status === 200 &&
+      record(response.body)?.['on'] === change.on
+      ? 'confirmed'
+      : 'failed';
+  }
+
   release(id: string): ServiceRelease | null {
     const state = this.state();
     return state.kind === 'observed' ? (state.services.get(id) ?? null) : null;

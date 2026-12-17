@@ -614,6 +614,25 @@ export async function simulateAdministration(
         },
       }),
     );
+  if (post && path === '/v1/admin/maintenance') {
+    const body = await json();
+    if (body?.deployment_id !== state.deploymentId || tenant || organization)
+      return respond(403, { reason: 'target_denied' });
+    if (body.on === true && body.reason?.trim() && !state.maintenance)
+      state.maintenance = {
+        on: true,
+        reason: body.reason,
+        revision: randomUUID(),
+      };
+    else if (
+      body.on === false &&
+      state.maintenance?.revision === body.revision &&
+      body.revision
+    )
+      delete state.maintenance;
+    else return respond(409, { reason: 'state_changed' });
+    return respond(200, { on: body.on });
+  }
   if (get && path === '/v1/admin/service-releases') {
     if (state.mode === 'host-agent-missing')
       return respond(503, {

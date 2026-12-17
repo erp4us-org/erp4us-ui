@@ -471,6 +471,8 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         'X-Erp4us-Workspace-Assistant-Contract': 'assistant-v1',
       });
     if (get && path === releasePath) return reply(releaseBody);
+    if (get && path === '/maintenance.json')
+      return reply(scenario.administration.maintenance ?? { on: false });
     if (!/^\/v\d+\//.test(path)) return unsupported();
     if (request.headers.authorization !== `Bearer ${token}`)
       return reject(401, 'simulation_sign_in_required');

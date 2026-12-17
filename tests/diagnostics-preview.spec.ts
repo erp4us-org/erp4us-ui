@@ -591,8 +591,20 @@ test('a release update shows what changes, runs after confirmation and reports a
     }),
   );
   let releaseReads = 0;
+  let hold: { on: boolean; reason?: string; revision?: string } = { on: false };
+  await page.route('**/maintenance.json', (route) =>
+    route.fulfill({ json: hold }),
+  );
   await page.route('**/v1/admin/**', async (route) => {
     const { pathname } = new URL(route.request().url());
+    if (pathname === '/v1/admin/maintenance') {
+      const body = route.request().postDataJSON();
+      posts.push(body);
+      hold = body.on
+        ? { on: true, reason: body.reason, revision: preview }
+        : { on: false };
+      return route.fulfill({ json: { on: hold.on } });
+    }
     if (pathname === '/v1/admin/service-releases' && ++releaseReads)
       return route.fulfill({
         json: {
@@ -695,5 +707,17 @@ test('a release update shows what changes, runs after confirmation and reports a
       release: '2026.12.16.1',
       confirm_update: true,
     },
+  ]);
+  // Only an independent manual action needs a reason. Ending it names
+  // the specific notice the administrator saw, even after a release rollback.
+  const reason = page.getByLabel('Reason shown to everyone');
+  await reason.fill('Restore');
+  await reason.press('Enter');
+  await expect(page.locator('erp-system-banner')).toContainText('Restore');
+  await page.getByRole('button', { name: 'End maintenance' }).click();
+  await expect(reason).toHaveValue('');
+  expect(posts.slice(2)).toEqual([
+    { deployment_id: deployment, on: true, reason: 'Restore' },
+    { deployment_id: deployment, on: false, revision: preview },
   ]);
 });
