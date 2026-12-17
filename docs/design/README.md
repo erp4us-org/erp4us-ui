@@ -2,6 +2,34 @@
 
 This is the UI repository's reference for [the integrated Workspace](https://github.com/erp4us-org/erp4us/issues/191). Start with the actor's decision: lead with the business reference and answer, show the evidence and its scope, then offer the next permitted action. Keep classic routes and manual operation available without AI. A question, filter, or link never executes a business write.
 
+## Find the work
+
+Use the single search at the top for records, questions and the assistant.
+Lists lend it [their search context](../../src/page-search.ts). Choosing a
+reference returns you to the field you were filling. **Today** links to
+filtered lists; a single order may need attention for more than one reason.
+
+The [sidebar](../../src/shell-sidebar.ts) holds modules and their text entries.
+The collapsed rail opens a popover. On phones **Menu** opens the same tree in a
+drawer. Return focus to **Menu** on close. Status and notifications follow
+the content on phones.
+
+## Review a record
+
+Keep the breadcrumb and [horizontal process bar](../../src/process-strip.ts)
+in view. In [RecordLayout](../../src/record-layout.ts) the vertical
+[work steps](../../src/task-navigator.ts) scroll with the content. A visit
+never marks work complete. For example, [goods receipt](../../src/goods-receipt.ts)
+distinguishes expected, recorded and remaining quantities.
+
+Use **Article** and **Article no.** in English. Show who did a step and when
+only if the service supplies those facts. The assistant can prepare an action;
+the user reviews and confirms it and the owner checks permission and revision.
+
+Show record state inline with a warning mark on its step, a system-wide message
+in one slim banner below the header, the result of your own action in a toast,
+and later events in notifications linking to the record.
+
 ## Spartan first
 
 Before creating or changing a control, check the [spartan/ui components](https://spartan.ng/components/) and [blocks](https://spartan.ng/blocks), then [local Helm components](../../libs/ui) and their use in `src/`. A missing local copy does not mean Spartan lacks the component.

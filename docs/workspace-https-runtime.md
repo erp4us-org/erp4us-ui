@@ -1,6 +1,12 @@
 # Workspace HTTPS runtime configuration
 
-[UI #115](https://github.com/erp4us-org/erp4us-ui/issues/115) adds an installation-time public config to the existing Workspace image and OIDC mount. Platform selects the public Workspace origin and the Keycloak realm issuer. Installations can use different values with the same image.
+Use the [Platform installation guide](https://erp4us-org.github.io/docs/install/).
+Platform selects the public Workspace origin and Keycloak realm issuer.
+Only public sign-in settings belong in `demo-oidc.json`.
+The optional `workspaceAssistant`, `workspaceNotifications`, `workspaceAttention`
+and `workspacePreferences` flags grant no access. Enable a feature only with
+its matching service and protected ingress routes. Keep bearer and selected
+scope intact and let the owner validate both.
 
 ## Platform contract
 

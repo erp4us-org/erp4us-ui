@@ -1,5 +1,15 @@
 # Promote the qualified Workspace development image
 
+For an installation, see [updates and recovery](https://erp4us-org.github.io/docs/updates-and-backups/).
+The [image workflow](../.github/workflows/publish-workspace-ui.yml) publishes
+the main build by digest. Platform selects the installed version in
+[images.lock](https://github.com/erp4us-org/erp4us-platform/blob/main/images.lock).
+Use `erpctl status` to check the running release and service differences.
+The [promotion workflow](../.github/workflows/promote-workspace-runtime.yml)
+is a separate operation. A passing PR does not authorize promotion.
+
+## Maintainer scope
+
 [UI #81](https://github.com/erp4us-org/erp4us-ui/issues/81) covers the
 `workspace-ui` role at `ghcr.io/erp4us-org/workspace-ui` under the
 [maintainer's development publication approval](https://github.com/erp4us-org/erp4us-platform/issues/68#issuecomment-7472453418).
