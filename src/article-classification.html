@@ -293,20 +293,16 @@
 
     <div class="actions">
       @if (!exact && !appliedTerm()) {
-        <button
-          type="button"
-          [attr.aria-disabled]="!page() || !selection().previous.length"
-          (click)="previousPage()"
-        >
-          {{ t()('partnerPrevious') }}
-        </button>
-        <button
-          type="button"
-          [attr.aria-disabled]="!page()?.next"
-          (click)="nextPage()"
-        >
-          {{ t()('nextPage') }}
-        </button>
+        <erp-page-stepper
+          [page]="selection().previous.length + 1"
+          [pageSize]="pageSize()"
+          [complete]="!!page()?.items?.length"
+          (pageSizeChange)="resize($event)"
+          [busy]="!page()"
+          [hasNext]="!!page()?.next"
+          (previous)="previousPage()"
+          (next)="nextPage()"
+        />
       }
       @if (canRetry()) {
         <button type="button" (click)="retry()">

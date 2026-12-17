@@ -39,6 +39,7 @@ import {
   type PartnerSearchResult,
 } from './partner-api';
 import { PageSearch } from './page-search';
+import { PageStepper, type PageSize } from './page-stepper';
 import { Preferences } from './preferences';
 import { RegisterPartner } from './register-partner';
 import {
@@ -66,6 +67,7 @@ type CatalogView = PartnerSelection & {
     Feedback,
     FilterBar,
     ListPanel,
+    PageStepper,
     PageHeading,
     TableScroll,
     RegisterPartner,
@@ -192,20 +194,15 @@ type CatalogView = PartnerSelection & {
         <div class="actions">
           @if (view(); as selection) {
             @if (!isLegacy()) {
-              <button
-                type="button"
-                [attr.aria-disabled]="!selection.previous.length"
-                (click)="previousPage()"
-              >
-                {{ t()('partnerPrevious') }}
-              </button>
-              <button
-                type="button"
-                [attr.aria-disabled]="!next()"
-                (click)="nextPage()"
-              >
-                {{ t()('nextPage') }}
-              </button>
+              <erp-page-stepper
+                [page]="selection.previous.length + 1"
+                [pageSize]="pageSize()"
+                [complete]="!!visibleItems().length"
+                (pageSizeChange)="resize($event)"
+                [hasNext]="!!next()"
+                (previous)="previousPage()"
+                (next)="nextPage()"
+              />
             }
           }
           @if (result()?.kind === 'failed') {
@@ -246,10 +243,6 @@ type CatalogView = PartnerSelection & {
     }
     .actions {
       margin-block-start: var(--space-3);
-    }
-    button[aria-disabled='true'] {
-      color: var(--muted);
-      cursor: default;
     }
   `,
 })
@@ -342,6 +335,7 @@ export class Partners implements OnInit {
   protected readonly searchText = new FormControl('', { nonNullable: true });
   protected readonly validation = signal<'partnerSearchInvalid' | null>(null);
   protected readonly retry = signal(0);
+  protected readonly pageSize = signal<PageSize>(25);
   private readonly request = computed(() =>
     !this.accessError()
       ? {
@@ -432,7 +426,13 @@ export class Partners implements OnInit {
       // only the existing bounded POST lookup, which requires a selected role.
       const read: Promise<PartnerPage> = this.localPhrase()
         ? Promise.resolve({ kind: 'unsupported' })
-        : listPartners(headers, controller.signal, view, view.after);
+        : listPartners(
+            headers,
+            controller.signal,
+            view,
+            view.after,
+            this.pageSize(),
+          );
       void read.then(async (result) => {
         const page =
           result.kind === 'unsupported' &&
@@ -555,6 +555,11 @@ export class Partners implements OnInit {
     if (!search) return;
     this.roleFilter.reset(role);
     this.selectionChanged.emit({ ...search, role });
+  }
+
+  protected resize(size: PageSize) {
+    this.pageSize.set(size);
+    this.view.update((view) => ({ ...view, after: null, previous: [] }));
   }
 
   protected previousPage() {

@@ -15,7 +15,6 @@ export interface PartnerReference {
   roles: PartnerRole[];
 }
 
-const pageSize = 25;
 const searchLimit = 10;
 const partnerCode = /^[A-Z0-9-]{1,32}(?![\s\S])/;
 type ReadFailure = { kind: 'denied' } | { kind: 'failed' };
@@ -145,6 +144,7 @@ export async function listPartners(
   signal: AbortSignal,
   { role, text, sort }: PartnerSelection,
   after: PartnerPosition | null,
+  pageSize = 25,
 ): Promise<PartnerPage> {
   const query = new URLSearchParams({ limit: String(pageSize) });
   if (role) query.set('role', role);

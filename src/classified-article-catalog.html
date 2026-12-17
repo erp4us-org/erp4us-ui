@@ -287,20 +287,15 @@
       </ul>
     }
     <div class="catalog-actions">
-      <button
-        type="button"
-        [attr.aria-disabled]="!lookup.previous.length"
-        (click)="previousPage()"
-      >
-        {{ t()('partnerPrevious') }}
-      </button>
-      <button
-        type="button"
-        [attr.aria-disabled]="!page()?.next"
-        (click)="nextPage()"
-      >
-        {{ t()('nextPage') }}
-      </button>
+      <erp-page-stepper
+        [page]="lookup.previous.length + 1"
+        [pageSize]="pageSize()"
+        [complete]="!!page()?.items?.length && !page()?.truncated"
+        (pageSizeChange)="resize($event)"
+        [hasNext]="!!page()?.next"
+        (previous)="previousPage()"
+        (next)="nextPage()"
+      />
       @if (canRetry()) {
         <button type="button" (click)="retry()">
           {{ t()('classifiedRetry') }}
