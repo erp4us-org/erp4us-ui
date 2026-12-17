@@ -822,7 +822,6 @@ function requestedArticleTerm(text: string) {
       font-size: 0.85rem;
       font-weight: 600;
       white-space: nowrap;
-      /* A long page name gives way to the input on a phone. */
       flex: 0 1 auto;
       min-inline-size: 0;
       max-inline-size: 45%;
@@ -1065,6 +1064,13 @@ function requestedArticleTerm(text: string) {
       margin-inline-start: auto;
     }
 
+    @media (max-width: 760px), (any-pointer: coarse) {
+      .scope-chip button {
+        min-inline-size: 44px;
+        min-block-size: 44px;
+      }
+    }
+
     @media (max-width: 760px) {
       .search-trigger {
         padding-inline: var(--space-2);
@@ -1086,6 +1092,30 @@ function requestedArticleTerm(text: string) {
         max-block-size: 100dvh;
         margin: 0;
         border-radius: 0;
+      }
+
+      /* Reserve the same space for the search icon and the Back button. */
+      .center-head:has(> .scope-chip) {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr) auto auto;
+        gap: var(--space-1);
+        padding-block: var(--space-2);
+      }
+
+      .center-head:has(> .scope-chip) .lead {
+        display: block;
+        justify-self: center;
+      }
+
+      .scope-chip {
+        max-inline-size: 100%;
+        justify-self: start;
+        padding-block: 0;
+      }
+
+      .scope-chip + form {
+        grid-column: 1 / -1;
+        grid-row: 2;
       }
 
       .preview {
@@ -1111,6 +1141,10 @@ function requestedArticleTerm(text: string) {
     @media (max-width: 360px) {
       .center-head .lead {
         display: none;
+      }
+
+      .scope-chip + form input::placeholder {
+        letter-spacing: -0.04em;
       }
     }
 

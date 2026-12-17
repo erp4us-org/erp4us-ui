@@ -181,7 +181,7 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
   const readsOnHome = scopes.length;
   const search = await openWorkspaceSearch(page);
   const dialog = workspaceSearchDialog(page);
-  const options = dialog.getByRole('option');
+  const options = dialog.getByRole('listbox').getByRole('option');
   await expect(options).toHaveCount(1);
   await expect(options).toHaveAccessibleName(
     '2 Purchase orders awaiting supplier confirmation',
