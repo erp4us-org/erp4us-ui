@@ -256,9 +256,14 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
   await expect(
     articleGuide.getByRole('heading', { name: 'Article guide' }),
   ).toBeFocused();
-  await expect(articleGuide).toContainText(
-    /Stock Keeping Unit.*internal article number/,
-  );
+  await expect(
+    articleGuide.getByText('Article no.', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    articleGuide.getByText('Your internal number for this article.', {
+      exact: true,
+    }),
+  ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();
   await expect(article).toBeVisible();
