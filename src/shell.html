@@ -226,6 +226,9 @@
         <option value="comfortable">{{ t()('comfortable') }}</option>
         <option value="compact">{{ t()('compact') }}</option>
       </select>
+      @if (simulatedWorkspace && api.actorId() && api.grant()) {
+        <erp-search-ranking-settings />
+      }
       @if (loopback || identity.available()) {
         <div class="workspace-account-actions">
           @if (!api.signedIn() || api.usingManualCredential()) {

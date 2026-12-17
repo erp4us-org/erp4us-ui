@@ -77,6 +77,7 @@ import { simulatedWorkspace } from './loopback-profile';
 import { BreadcrumbBar, PageCrumbs } from './breadcrumb-bar';
 import { DirectoryColumns } from './list-columns';
 import { ShellSidebar } from './shell-sidebar';
+import { SearchRankingSettings } from './search-ranking-settings';
 
 const narrowScreen = '(max-width: 760px)';
 
@@ -112,6 +113,7 @@ const narrowScreen = '(max-width: 760px)';
     LucideX,
     BreadcrumbBar,
     ShellSidebar,
+    SearchRankingSettings,
     WorkspaceGoalInput,
     WorkspaceStatus,
   ],
