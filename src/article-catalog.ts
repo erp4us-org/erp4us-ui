@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
@@ -21,6 +22,8 @@ import {
   LucideTag,
   LucideWarehouse,
 } from '@lucide/angular';
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ArticleApi } from './article-api';
 import {
   type ArticlePosition,
@@ -86,6 +89,9 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
     StatusLabel,
     Feedback,
     FilterBar,
+    HlmLabel,
+    HlmNativeSelectImports,
+    NgTemplateOutlet,
     ArticlePimFilters,
     ListPanel,
     ColumnChooser,
@@ -623,7 +629,7 @@ export class ArticleCatalog implements OnInit {
     if (cursors) this.request.set({ ...request, cursors });
   }
 
-  protected changeSort(value: string) {
+  protected changeSort(value: string | null | undefined) {
     const request = this.request();
     if (!request || this.page()?.legacy) return;
     if (

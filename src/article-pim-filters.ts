@@ -1,5 +1,7 @@
 import { Component, inject, input } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import type { PimFilters } from './article-catalog-api';
 import { lifecycleLabels, lifecycles, type Lifecycle } from './article-pim';
 import { Preferences } from './preferences';
@@ -25,28 +27,48 @@ export function selectedPimFilters(
 
 @Component({
   selector: 'erp-article-pim-filters',
-  imports: [ReactiveFormsModule],
+  imports: [HlmLabel, HlmNativeSelectImports, ReactiveFormsModule],
   template: `
     <div [formGroup]="form()" class="filter-bar">
       @if (field() !== 'preferred') {
-        <div>
-          <label for="catalog-pim-lifecycle">{{ t()('pimLifecycle') }}</label>
-          <select id="catalog-pim-lifecycle" formControlName="lifecycle">
-            <option value="">{{ t()('pimAny') }}</option>
+        <div class="grid">
+          <label hlmLabel for="catalog-pim-lifecycle">{{
+            t()('pimLifecycle')
+          }}</label>
+          <hlm-native-select
+            selectId="catalog-pim-lifecycle"
+            class="min-w-0 max-w-full"
+            selectClass="min-h-(--control) max-[761px]:min-h-[44px]"
+            formControlName="lifecycle"
+          >
+            <option hlmNativeSelectOption value="">{{ t()('pimAny') }}</option>
             @for (lifecycle of lifecycles; track lifecycle) {
-              <option [value]="lifecycle">{{ t()(labels[lifecycle]) }}</option>
+              <option hlmNativeSelectOption [value]="lifecycle">
+                {{ t()(labels[lifecycle]) }}
+              </option>
             }
-          </select>
+          </hlm-native-select>
         </div>
       }
       @if (field() !== 'lifecycle') {
-        <div>
-          <label for="catalog-pim-preferred">{{ t()('pimPreferred') }}</label>
-          <select id="catalog-pim-preferred" formControlName="preferred">
-            <option value="">{{ t()('pimAny') }}</option>
-            <option value="yes">{{ t()('classificationTrue') }}</option>
-            <option value="no">{{ t()('classificationFalse') }}</option>
-          </select>
+        <div class="grid">
+          <label hlmLabel for="catalog-pim-preferred">{{
+            t()('pimPreferred')
+          }}</label>
+          <hlm-native-select
+            selectId="catalog-pim-preferred"
+            class="min-w-0 max-w-full"
+            selectClass="min-h-(--control) max-[761px]:min-h-[44px]"
+            formControlName="preferred"
+          >
+            <option hlmNativeSelectOption value="">{{ t()('pimAny') }}</option>
+            <option hlmNativeSelectOption value="yes">
+              {{ t()('classificationTrue') }}
+            </option>
+            <option hlmNativeSelectOption value="no">
+              {{ t()('classificationFalse') }}
+            </option>
+          </hlm-native-select>
         </div>
       }
     </div>
