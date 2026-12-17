@@ -55,6 +55,17 @@ export function createArticleVersionScenario(
       released_by_name: null,
     };
     const list = [first];
+    if (draft && article.sku === 'NM-PACKER')
+      list.push({
+        ...first,
+        id: id(7561),
+        order: 1,
+        reason: 'Improved access to the service panel.',
+        created_at: '2026-12-02T08:00:00Z',
+        released_at: '2026-12-03T08:00:00Z',
+        released_by: actor.actor_id,
+        released_by_name: actor.display_name,
+      });
     if (draft && article.sku === 'NM-ENDPLATE')
       list.push({
         id: id(7560),
@@ -92,6 +103,17 @@ export function createArticleVersionScenario(
   let sequence = 7600;
 
   return {
+    /** One piece of each release in the packaging station shipment. */
+    shippedReleases(articleId) {
+      return versions
+        .get(articleId)
+        .filter((entry) => entry.state === 'released')
+        .map((entry) => ({
+          article_id: articleId,
+          version_id: entry.id,
+          label: label(entry),
+        }));
+    },
     /** The article's current version as Master Data embeds it. */
     currentVersion(articleId) {
       const entry = current(articleId);

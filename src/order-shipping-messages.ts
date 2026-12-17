@@ -15,6 +15,15 @@ export const orderShippingEn = {
   orderShippingWaiting: 'Waiting for stock',
   orderShippingNow: 'Ship now',
   orderShippingShipments: 'Shipments',
+  orderShippingVersions: 'Versions shipped',
+  orderShippingHistoryDenied:
+    'You may not read shipped versions for this order.',
+  orderShippingHistoryMissing:
+    'The warehouse has no shipment record for this order. Check the delivery note.',
+  orderShippingHistoryStale:
+    'Some deliveries do not match the warehouse records. Check the delivery notes and try again.',
+  orderShippingHistoryUnavailable:
+    'The shipped versions could not be verified. Try again.',
   orderShippingNoShipments: 'Nothing has shipped yet.',
   orderShippingNote: 'Delivery note {note}',
   orderShippingShippedAt: 'shipped {date}',
@@ -77,6 +86,15 @@ export const orderShippingDe: Record<keyof typeof orderShippingEn, string> = {
   orderShippingWaiting: 'Wartet auf Bestand',
   orderShippingNow: 'Jetzt versenden',
   orderShippingShipments: 'Sendungen',
+  orderShippingVersions: 'Versandte Versionen',
+  orderShippingHistoryDenied:
+    'Du darfst die versandten Versionen dieses Auftrags nicht lesen.',
+  orderShippingHistoryMissing:
+    'Das Lager hat für diesen Auftrag keine Sendung erfasst. Prüfe den Lieferschein.',
+  orderShippingHistoryStale:
+    'Einige Lieferungen stimmen nicht mit den Lagerdaten überein. Prüfe die Lieferscheine und versuche es erneut.',
+  orderShippingHistoryUnavailable:
+    'Die versandten Versionen konnten nicht geprüft werden. Versuche es erneut.',
   orderShippingNoShipments: 'Noch nichts versandt.',
   orderShippingNote: 'Lieferschein {note}',
   orderShippingShippedAt: 'versandt {date}',
