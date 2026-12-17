@@ -6,7 +6,12 @@ import {
   Injectable,
   signal,
 } from '@angular/core';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { LucideLock, LucideLockOpen } from '@lucide/angular';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
@@ -96,7 +101,11 @@ export class Maintenance {
             </button>
           } @else {
             <p>{{ t()('maintenanceHelp') }}</p>
-            <form class="grid gap-2" (ngSubmit)="change(state)">
+            <form
+              class="grid gap-2"
+              [formGroup]="form"
+              (ngSubmit)="change(state)"
+            >
               <label hlmLabel for="maintenance-reason">{{
                 t()('maintenanceReason')
               }}</label>
@@ -105,7 +114,7 @@ export class Maintenance {
                   hlmInput
                   class="min-w-0 flex-[1_1_16rem]"
                   id="maintenance-reason"
-                  [formControl]="reason"
+                  formControlName="reason"
                   maxlength="200"
                   required
                 />
@@ -151,6 +160,7 @@ export class MaintenanceControl {
     nonNullable: true,
     validators: [Validators.required, Validators.pattern(/\S/)],
   });
+  protected readonly form = new FormGroup({ reason: this.reason });
   private timer?: number;
 
   constructor() {
