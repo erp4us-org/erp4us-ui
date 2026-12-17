@@ -201,6 +201,26 @@ fieldset:disabled button:where(:not([data-slot])) {
   max-inline-size: 100%;
   font-size: 0.85rem;
 }
+.workspace-account:has(.simulation-label) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.simulation-label {
+  flex: none;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.simulation-label:hover {
+  text-decoration: underline;
+}
+.simulation-label + .account-trigger {
+  min-inline-size: 0;
+}
 .account-trigger {
   max-inline-size: 100%;
   border-color: var(--edge);
@@ -357,7 +377,8 @@ main {
   width: 100%;
   max-width: 80rem;
   margin-inline: auto;
-  padding: clamp(1.1rem, 3vw, 3rem);
+  padding-block: var(--content-gap);
+  padding-inline: clamp(1.1rem, 3vw, 3rem);
   overflow-wrap: anywhere;
 }
 main th,

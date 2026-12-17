@@ -26,7 +26,6 @@ import { recordReturnTarget } from './record-links';
     @if (api.freshCredential() && api.grant()) {
       <section class="search-home" aria-labelledby="search-home-title">
         <h1 id="search-home-title">{{ t()('searchHomeTitle') }}</h1>
-        <p>{{ t()('searchHomeIntro') }}</p>
         <button
           type="button"
           class="search-home-input"
@@ -58,10 +57,7 @@ import { recordReturnTarget } from './record-links';
         }
       </section>
     } @else {
-      <erp-page-heading
-        [title]="t()('workspace')"
-        [description]="t()('workspaceIntro')"
-      />
+      <erp-page-heading [title]="t()('workspace')" />
       <a hlmBtn routerLink="/local-access">
         {{ t()('access') }}
       </a>
@@ -109,11 +105,6 @@ import { recordReturnTarget } from './record-links';
       margin: 0 0 var(--space-2);
       font-size: clamp(1.8rem, 4vw, 2.6rem);
       letter-spacing: -0.02em;
-    }
-
-    .search-home p {
-      margin: 0 0 var(--space-5);
-      color: var(--muted);
     }
 
     .search-home-input {

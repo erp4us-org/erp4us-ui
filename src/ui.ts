@@ -33,14 +33,16 @@ export interface ListPage<Row> {
 @Component({
   selector: 'erp-page-heading',
   template: `
-    <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <div
+      class="mb-(--section-gap) flex min-h-(--control) flex-wrap items-center justify-between gap-(--section-gap)"
+    >
       <div class="min-w-0">
         <h1 class="m-0 text-xl font-semibold tracking-tight text-foreground">
           {{ title() }}
         </h1>
-        @if (description()) {
+        @if (subtitle()) {
           <p class="mt-1 max-w-[65ch] text-sm text-muted-foreground">
-            {{ description() }}
+            {{ subtitle() }}
           </p>
         }
       </div>
@@ -49,12 +51,14 @@ export interface ListPage<Row> {
   `,
 })
 /**
- * The one page header: title, description and the page's actions in one row.
+ * The page header shows record facts and actions. Its description belongs
+ * in the existing help panel, where the route provides one.
  * Its parents (`crumbs`, below the module) go to the breadcrumb bar fixed
  * below the shell header, which adds the module and its nav entries.
  */
 export class PageHeading implements OnInit {
   readonly title = input.required<string>();
+  readonly subtitle = input<string>();
   readonly description = input<string>();
   readonly crumbs = input<readonly Crumb[]>([]);
   readonly t = inject(Preferences).t;
@@ -68,7 +72,7 @@ export class PageHeading implements OnInit {
   // Registered once inputs are set.
   ngOnInit(): void {
     this.pageCrumbs.register(
-      { title: this.title, crumbs: this.crumbs },
+      { title: this.title, crumbs: this.crumbs, description: this.description },
       this.destroyRef,
     );
     this.documentTitle.page(
@@ -92,11 +96,13 @@ export class PageHeading implements OnInit {
     class="min-w-0"
     [class]="
       divided()
-        ? 'border-t py-6'
-        : 'rounded-lg border bg-card p-4 text-card-foreground'
+        ? 'border-t py-(--content-gap)'
+        : 'rounded-lg border bg-card px-4 py-(--section-gap) text-card-foreground'
     "
   >
-    <h2 class="mt-0 mb-3 text-base font-semibold">{{ title() }}</h2>
+    <h2 class="mt-0 mb-(--section-gap) text-base font-semibold">
+      {{ title() }}
+    </h2>
     <ng-content />
   </section>`,
 })
@@ -109,14 +115,19 @@ export class Section {
   selector: 'section[erpListPanel]',
   host: {
     class:
-      'grid min-w-0 gap-3 rounded-lg border bg-card p-4 text-card-foreground',
+      'grid min-w-0 gap-(--section-gap) rounded-lg border bg-card px-4 py-(--section-gap) text-card-foreground',
   },
-  template: `<h2 class="m-0 text-base font-semibold" [id]="headingId()">
-      {{ title() }}
-    </h2>
+  template: `@if (showTitle()) {
+      <h2 class="m-0 text-base font-semibold" [id]="headingId()">
+        {{ title() }}
+      </h2>
+    } @else {
+      <span class="sr-only" [id]="headingId()">{{ title() }}</span>
+    }
     <ng-content />`,
 })
 export class ListPanel {
+  readonly showTitle = input(true);
   readonly headingId = input.required<string>();
   readonly title = input.required<string>();
 }

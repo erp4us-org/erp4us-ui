@@ -30,7 +30,7 @@ import {
   type StockRunActuals,
   type StockRunCompletion,
 } from './stock-run-api';
-import { Feedback, PageHeading, Section } from './ui';
+import { Feedback, PageHeading } from './ui';
 import { warehousePieces, type WarehouseResult } from './warehouse-api';
 import {
   WarehouseBinPicker,
@@ -48,7 +48,6 @@ interface Review {
   imports: [
     PageHeading,
     Feedback,
-    Section,
     StockRunActualsView,
     WarehouseBinPicker,
     RouterLink,

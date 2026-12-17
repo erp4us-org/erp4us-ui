@@ -1,6 +1,6 @@
 <erp-page-heading
   [title]="detail()?.name || t()('bomExplorer')"
-  [description]="detail()?.identifier"
+  [subtitle]="detail()?.identifier"
   [crumbs]="crumbs()"
 >
   @if (!access.error() && canRecordRun() && detail(); as item) {

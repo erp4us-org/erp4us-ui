@@ -69,7 +69,7 @@ import { SystemBanner } from './system-banner';
 import { recordReturnTarget } from './record-links';
 import { extendedSearchRoute } from './workspace-search-state';
 import { simulatedWorkspace } from './loopback-profile';
-import { BreadcrumbBar } from './breadcrumb-bar';
+import { BreadcrumbBar, PageCrumbs } from './breadcrumb-bar';
 import { ShellSidebar } from './shell-sidebar';
 
 const narrowScreen = '(max-width: 760px)';
@@ -109,6 +109,7 @@ const narrowScreen = '(max-width: 760px)';
 export class Shell {
   private readonly registration = inject(SHELL_REGISTRATION);
   readonly prefs = inject(Preferences);
+  protected readonly page = inject(PageCrumbs).current;
   readonly loopback = this.registration.localSetup;
   readonly simulatedWorkspace = simulatedWorkspace;
   readonly t = this.prefs.t;

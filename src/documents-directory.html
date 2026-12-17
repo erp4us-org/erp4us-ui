@@ -23,6 +23,7 @@
   <section
     erpListPanel
     headingId="documents-directory-results"
+    [showTitle]="false"
     [title]="t()('documentsDirectoryResults')"
   >
     <ng-template #searchFilters>
@@ -62,7 +63,6 @@
       (cleared)="clear()"
       (removed)="removeFilter($event)"
     />
-    <p class="hint">{{ t()('documentsDirectoryFilterNote') }}</p>
     @if (notice(); as message) {
       <erp-feedback
         [tone]="message === 'documentsDownloading' ? 'neutral' : 'error'"

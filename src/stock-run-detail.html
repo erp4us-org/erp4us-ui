@@ -1,6 +1,6 @@
 <erp-page-heading
   [title]="bom()?.name ?? completion()?.sku ?? t()('stockRuns')"
-  [description]="
+  [subtitle]="
     completion() ? completion()?.sku + '/' + completion()?.revision : undefined
   "
   [crumbs]="crumbs()"

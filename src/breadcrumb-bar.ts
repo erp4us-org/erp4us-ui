@@ -22,10 +22,11 @@ export interface Crumb {
   readonly fragment?: string;
 }
 
-/** What the shared page header adds to the breadcrumb bar. */
+/** The current page's heading and contextual help in the shell. */
 export interface PageCrumbSource {
   readonly title: Signal<string>;
   readonly crumbs: Signal<readonly Crumb[]>;
+  readonly description: Signal<string | undefined>;
 }
 
 /** The page headers on screen; the newest one feeds the breadcrumb bar. */

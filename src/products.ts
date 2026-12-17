@@ -324,7 +324,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
   template: `
     <erp-page-heading
       [title]="resultArticle()?.name ?? t()('details')"
-      [description]="headingSku()"
+      [subtitle]="headingSku()"
       [crumbs]="crumbs"
     >
       @if (resultArticle(); as record) {

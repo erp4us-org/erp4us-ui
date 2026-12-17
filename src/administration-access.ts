@@ -940,6 +940,7 @@ export class AdministrationUsers {
       <section
         erpListPanel
         headingId="access-roles-title"
+        [showTitle]="false"
         aria-labelledby="access-roles-title"
         [title]="t()('accessRoleList')"
       >

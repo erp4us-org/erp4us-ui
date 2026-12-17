@@ -124,6 +124,12 @@ export const articles = [
   ['NM-GEARBOX', 'Planetary gearbox 1:10'],
   ['NM-SHAFT', 'Output shaft 20 mm'],
   ['NM-BEARING', 'Ball bearing 6204'],
+  ['NM-SPACER', 'Spacer ring 12 mm'],
+  ['NM-SPRING', 'Compression spring'],
+  ['NM-SWITCH', 'Limit switch'],
+  ['NM-TERMINAL', 'Terminal block'],
+  ['NM-VALVE', 'Solenoid valve 24 V'],
+  ['NM-WASHER', 'Lock washer M8'],
 ].map(([sku, name], index) => ({
   id: id(index + 1),
   sku,

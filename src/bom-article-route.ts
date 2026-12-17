@@ -14,7 +14,7 @@ import { Feedback, PageHeading } from './ui';
   template: `
     <erp-page-heading
       [title]="t()('bomOpenArticle')"
-      [description]="sku() ?? undefined"
+      [subtitle]="sku() ?? undefined"
     />
     <erp-feedback [message]="t()(access.error() ?? message())" />
     @if (access.error() === 'bomExplorerSignIn') {

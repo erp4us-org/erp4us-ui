@@ -86,6 +86,7 @@ type CatalogView = PartnerSelection & {
       <section
         erpListPanel
         headingId="partner-page"
+        [showTitle]="!!search()"
         [title]="search() ? t()('searchPartners') : t()('partnerCatalog')"
         aria-labelledby="partner-page"
       >

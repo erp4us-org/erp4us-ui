@@ -1,6 +1,7 @@
 <section
   erpListPanel
   headingId="catalog-heading"
+  [showTitle]="!!search()"
   [title]="t()(search() ? 'searchArticles' : 'articleCatalog')"
   aria-labelledby="catalog-heading"
 >
@@ -89,7 +90,7 @@
     }
   }
   @let message = status();
-  <div>
+  <div class="contents">
     <erp-feedback
       [tone]="loadFailed() ? 'error' : 'neutral'"
       [message]="message ? t()(message) : ''"

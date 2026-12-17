@@ -400,9 +400,12 @@ test('Quotation directory lists owner states, searches loaded rows and opens rec
   await expect(
     table.getByRole('row', { name: /Draft quotation/ }),
   ).toContainText('Set on issue');
-  await expect(
-    main.getByText('The search covers the quotations shown'),
-  ).toBeVisible();
+  const searchHint = page.getByText('The search covers the quotations shown');
+  await expect(searchHint).toBeHidden();
+  await page.getByRole('button', { name: 'View help' }).click();
+  await expect(searchHint).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(searchHint).toBeHidden();
 
   await searchPage(page, 'SQ-00000001');
   await expect(table.getByRole('row')).toHaveCount(2);

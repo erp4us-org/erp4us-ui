@@ -98,6 +98,18 @@
   @let accountName =
     api.signedIn() ? (api.displayName() ?? t()('shellSignedIn')) : null;
   <div class="workspace-account">
+    @if (simulatedWorkspace) {
+      <a
+        class="simulation-label"
+        href="/__mock"
+        target="_blank"
+        rel="noopener"
+        [attr.aria-label]="t()('shellSimulation')"
+        [title]="t()('shellSimulation')"
+      >
+        {{ t()('simulationBadge') }}
+      </a>
+    }
     <button
       type="button"
       class="account-trigger"
@@ -245,16 +257,6 @@
     />
     <div class="content" [class.with-panel]="panelOpen()">
       <main #main id="content" tabindex="-1">
-        @if (simulatedWorkspace) {
-          <a
-            class="simulation-label"
-            href="/__mock"
-            target="_blank"
-            rel="noopener"
-          >
-            {{ t()('shellSimulation') }}
-          </a>
-        }
         @if (contextPanel()) {
           <div class="page-controls">
             <button
@@ -294,6 +296,9 @@
           </div>
           <!-- Keep the dynamic help outlet in the HTML namespace after the close icon. -->
           <div>
+            @if (page()?.description(); as description) {
+              <p class="mb-(--section-gap)">{{ description }}</p>
+            }
             <ng-container *ngComponentOutlet="panel.component" />
           </div>
         </aside>

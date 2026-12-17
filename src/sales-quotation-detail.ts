@@ -92,9 +92,8 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
     <erp-page-heading
       [title]="reference()"
       [crumbs]="crumbs()"
-      [description]="
-        quotation()?.offer?.customer?.name ?? t()('quotationDetailIntro')
-      "
+      [subtitle]="quotation()?.offer?.customer?.name"
+      [description]="t()('quotationDetailIntro')"
     />
     <erp-process-strip
       [label]="t()('quotationNavigation')"
