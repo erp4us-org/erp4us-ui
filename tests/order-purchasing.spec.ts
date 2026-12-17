@@ -59,6 +59,11 @@ const part = (
   ordered: ea(counts.ordered!),
   missing: ea(counts.missing!),
 });
+const articleVersion = {
+  article_id: 'bc8d3c28-4953-410f-af87-d06e3cdab042',
+  version_id: 'da79df37-5119-4bf8-a911-bbb2626170e0',
+  label: 'v1.2',
+};
 const purchaseLine = {
   sku: 'NM-1000',
   product_revision: 'A',
@@ -398,6 +403,7 @@ test('fixture: a supplier confirmation and a partial goods receipt serve the wai
       line_id: lineId,
       sku: 'NM-1000',
       product_revision: 'A',
+      article_version: articleVersion,
       ordered: ea('2'),
       received: ea(received),
       open: ea(`${2 - +received}`),
@@ -514,7 +520,7 @@ test('fixture: a supplier confirmation and a partial goods receipt serve the wai
 
   await list.getByRole('button', { name: 'Receive goods' }).click();
   const received = list.getByRole('textbox', {
-    name: /NM-1000 \/ A · 2 of 2 EA open/,
+    name: /NM-1000 · v1\.2 \/ A · 2 of 2 EA open/,
   });
   await expect(received).toHaveValue('2');
   expect(
@@ -539,6 +545,7 @@ test('fixture: a supplier confirmation and a partial goods receipt serve the wai
             line_id: lineId,
             sku: 'NM-1000',
             product_revision: 'A',
+            article_version: articleVersion,
             quantity: ea('1'),
             received_total: ea('1'),
             ordered: ea('2'),
@@ -559,7 +566,9 @@ test('fixture: a supplier confirmation and a partial goods receipt serve the wai
   });
   await book.click();
   const booked = main.getByRole('region', { name: 'Goods receipt booked' });
-  await expect(booked).toContainText('NM-1000: 1 EA · received 1 of 2 EA');
+  await expect(booked).toContainText(
+    'NM-1000 · v1.2: 1 EA · received 1 of 2 EA',
+  );
   await expect(booked).toContainText(
     'NM-1000: 1 EA · delivery date Jan 20, 2027',
   );
@@ -999,6 +1008,7 @@ test('fixture: the goods receipt shows expected, each booking by name and ordere
     confirmation: null,
   };
   const receiptId = '00000000-0000-4000-8000-000000000561';
+  let version: typeof articleVersion | undefined;
   const unexpected = await openFixtureWorkspace(
     page,
     baseURL,
@@ -1030,6 +1040,7 @@ test('fixture: the goods receipt shows expected, each booking by name and ordere
                 line_id: lineId,
                 sku: 'NM-1000',
                 product_revision: 'A',
+                article_version: version,
                 ordered: ea('2'),
                 received: ea('1'),
                 open: ea('1'),
@@ -1048,6 +1059,7 @@ test('fixture: the goods receipt shows expected, each booking by name and ordere
                     line_id: lineId,
                     sku: 'NM-1000',
                     product_revision: 'A',
+                    article_version: version,
                     quantity: ea('1'),
                     received_total: ea('1'),
                     ordered: ea('2'),
@@ -1077,7 +1089,25 @@ test('fixture: the goods receipt shows expected, each booking by name and ordere
   await expect(steps).toContainText('by Sam Receiver');
   await expect(steps).toContainText('Remaining goods');
   const row = main.getByRole('row', { name: /Linear module/ });
-  await expect(row).toContainText('NM-1000');
+  const bookings = main.locator('#goods-receipt-bookings');
+  await expect(row).toContainText('NM-1000 · A');
+  await expect(bookings).toContainText('NM-1000');
+  await expect(bookings).not.toContainText('v1.2');
   await expect(row.getByRole('cell')).toHaveText(['2 EA', '1 EA', '1 EA']);
+  version = { ...articleVersion, label: 'v1.02' };
+  await bookings.getByRole('link', { name: 'Show this receipt' }).click();
+  await expect(main).toContainText('Purchasing or Inventory is unavailable');
+  await expect(bookings).toHaveCount(0);
+  // The new Inventory response carries the version even without a PO label.
+  version = articleVersion;
+  await main.getByRole('button', { name: 'Try again' }).click();
+  await expect(row).toContainText('NM-1000 · v1.2 · A');
+  await expect(bookings).toContainText('NM-1000 · v1.2');
+  await expect(row.getByRole('cell')).toHaveText([
+    '2 EA',
+    '1 EA',
+    '1 EA',
+    '1 EA',
+  ]);
   expect(unexpected).toEqual([]);
 });
