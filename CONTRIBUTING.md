@@ -1,5 +1,10 @@
 # Contributing
 
-Follow the [central contribution rules](https://github.com/erp4us-org/erp4us/blob/dcb9bb8963594d25c5d6794d4a40a416c2d07c89/CONTRIBUTING.md), [governance](https://github.com/erp4us-org/erp4us/blob/dcb9bb8963594d25c5d6794d4a40a416c2d07c89/GOVERNANCE.md), [engineering standards](https://github.com/erp4us-org/erp4us/blob/7e7a9087fa5e802eca00b56fb8901b32452b312d/docs/engineering/README.md) and [Code of Conduct](CODE_OF_CONDUCT.md). The UI is governed by the same Apache-2.0 license and DCO process. Keep changes focused, link requirements/issues, open pull requests, and document focused local checks and required CI as described in [AGENTS.md](AGENTS.md). Never publish credentials or production data.
+Read the [project contribution guide](https://github.com/erp4us-org/erp4us/blob/main/CONTRIBUTING.md),
+[Code of Conduct](CODE_OF_CONDUCT.md) and [Workspace rules](AGENTS.md).
+Use synthetic data and keep credentials private. Sign off your own commits with
+`git commit -s` under the [Developer Certificate of Origin](https://developercertificate.org/).
 
-Read the [Developer Certificate of Origin 1.1](https://developercertificate.org/). Sign your own contributions with `git commit -s`; only sign for yourself. Reviewers verify DCO and required CI before merging. Do not bypass branch protection. Releases require separate approval.
+Open a focused PR. Describe the user task and the [checks](README.md#standalone-local-checks)
+you ran. Include one English `Changelog:` sentence. For screen changes, include the
+mock screenshots described in [AGENTS.md](AGENTS.md) and wait for owner review.
