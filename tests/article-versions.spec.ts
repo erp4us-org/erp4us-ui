@@ -198,5 +198,6 @@ test('Without the lifecycle grant the versions are read only', async ({
   await serve(page, read);
   const versions = page.locator('erp-article-versions');
   await expect(versions.getByRole('row', { name: /v1\.0/ })).toBeVisible();
-  await expect(versions.getByRole('button')).toHaveCount(0);
+  // Column headings can still be sorted by a reader.
+  await expect(versions.locator('button:not(thead button)')).toHaveCount(0);
 });

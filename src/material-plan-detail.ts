@@ -34,10 +34,7 @@ type ReadResult = Awaited<ReturnType<typeof readSavedMaterialPlan>>;
     RouterLink,
   ],
   template: `
-    <erp-page-heading
-      [title]="t()('materialPlanDetail')"
-      [description]="t()('materialPlanDetailIntro')"
-    />
+    <erp-page-heading [title]="t()('materialPlanDetail')" />
     @if (message(); as status) {
       <erp-feedback [message]="t()(status)" />
       @if (status === 'recordScopeSelect' && scopeLabel(); as label) {
@@ -55,6 +52,7 @@ type ReadResult = Awaited<ReturnType<typeof readSavedMaterialPlan>>;
         <h2 id="saved-plan-product">
           {{ saved.sku }} · {{ saved.product_revision }}
         </h2>
+        <p>{{ t()('materialPlanDetailIntro') }}</p>
         <erp-material-plan-quantities [plan]="saved" />
         <dl>
           <dt>{{ t()('shortagesPlanId') }}</dt>
