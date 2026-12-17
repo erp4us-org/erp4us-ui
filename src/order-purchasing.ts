@@ -10,6 +10,7 @@ import {
   untracked,
 } from '@angular/core';
 import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { stepBy } from './actor-name';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -79,6 +80,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
   imports: [
     ActionIcon,
     HlmInputImports,
+    HlmLabelImports,
     HlmButtonImports,
     Feedback,
     ReactiveFormsModule,
@@ -434,8 +436,9 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     </p>
                     @if (receiptLines(); as lines) {
                       @for (line of lines; track line.lineId) {
-                        <label>
-                          {{ line.sku }}
+                        <label hlmLabel>
+                          {{ line.sku
+                          }}{{ line.version ? ' · ' + line.version.label : '' }}
                           @if (line.revision) {
                             / {{ line.revision }}
                           }
@@ -523,7 +526,9 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
             <ul>
               @for (line of booked.lines; track line.lineId) {
                 <li>
-                  {{ line.sku }}: {{ format().quantity(line.quantity, 'EA') }} ·
+                  {{ line.sku
+                  }}{{ line.version ? ' · ' + line.version.label : '' }}:
+                  {{ format().quantity(line.quantity, 'EA') }} ·
                   {{
                     t()('orderPurchasingReceivedOf')
                       .replace('{received}', line.receivedTotal)

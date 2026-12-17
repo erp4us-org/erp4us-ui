@@ -248,13 +248,17 @@ export interface LineVersion {
   /** `v1.1`. */
   label: string;
 }
-function decodeLineVersion(value: unknown): LineVersion | null | false {
+function decodeLineVersion(
+  value: unknown,
+  labelPattern = /^v\d{1,6}\.\d{1,6}$/,
+): LineVersion | null | false {
   if (value === undefined || value === null) return null;
   return object(value) &&
     isId(value['article_id']) &&
     isId(value['version_id']) &&
     typeof value['label'] === 'string' &&
-    /^v\d{1,6}\.\d{1,6}$/.test(value['label'])
+    value['label'].length <= 16 &&
+    labelPattern.test(value['label'])
     ? {
         articleId: value['article_id'],
         versionId: value['version_id'],
@@ -660,12 +664,23 @@ const receiptLine = (value: unknown) => {
   return key ? { lineId: value['line_id'], ...key } : null;
 };
 
+// Inventory carries the ordered version on expected and booked goods only.
+function receiptArticle(value: Record<string, unknown>) {
+  const line = receiptLine(value);
+  const version = decodeLineVersion(
+    value['article_version'],
+    /^v[1-9]\d*\.(0|[1-9]\d*)$/,
+  );
+  return line && version !== false ? { ...line, version } : null;
+}
+
 export type ReceiptLine = NonNullable<
   ReturnType<typeof decodeReceiptStatusLine>
 >;
 function decodeReceiptStatusLine(value: unknown) {
-  const line = receiptLine(value);
-  if (!line || !object(value)) return null;
+  if (!object(value)) return null;
+  const line = receiptArticle(value);
+  if (!line) return null;
   const ordered = count(value['ordered']);
   const received = count(value['received']);
   const open = count(value['open']);
@@ -709,8 +724,9 @@ function decodeReceipt(value: unknown, purchaseOrderId: string) {
   )
     return null;
   const lines = value['lines'].map((line: unknown) => {
-    const key = receiptLine(line);
-    if (!key || !object(line)) return null;
+    if (!object(line)) return null;
+    const key = receiptArticle(line);
+    if (!key) return null;
     const quantity = count(line['quantity']);
     const total = count(line['received_total']);
     const ordered = count(line['ordered']);

@@ -245,14 +245,28 @@ export function createOrderPurchasingScenario(
       cancellation: null,
     });
   }
+  // Capture the ordered versions before creating Inventory's receipt snapshots.
+  const stamp = () => {
+    for (const entry of purchaseOrders)
+      for (const entryLine of entry.lines)
+        if (entryLine.sku && !('article_version' in entryLine))
+          entryLine.article_version = versionOf(entryLine.sku);
+  };
+  stamp();
   const colleague = {
     recorded_by: id(951),
     recorded_by_name: 'Jonas Weber',
   };
-  const receiptLine = (entryLine, quantity, total) => ({
+  const receiptArticle = (entryLine) => ({
     line_id: entryLine.line_id,
     sku: entryLine.sku,
     product_revision: entryLine.product_revision,
+    ...(entryLine.article_version && {
+      article_version: entryLine.article_version,
+    }),
+  });
+  const receiptLine = (entryLine, quantity, total) => ({
+    ...receiptArticle(entryLine),
     quantity: ea(quantity),
     received_total: ea(total),
     ordered: entryLine.quantity,
@@ -295,9 +309,7 @@ export function createOrderPurchasingScenario(
           : 'open',
     expected_date: entry.confirmation?.delivery_date ?? entry.expected_date,
     lines: entry.lines.map((entryLine) => ({
-      line_id: entryLine.line_id,
-      sku: entryLine.sku,
-      product_revision: entryLine.product_revision,
+      ...receiptArticle(entryLine),
       ordered: entryLine.quantity,
       received: entryLine.received,
       open: ea(
@@ -306,13 +318,6 @@ export function createOrderPurchasingScenario(
     })),
     receipts: receipts.get(entry.purchase_order_id) ?? [],
   });
-  // A line keeps the version it ordered; lines without one get the current.
-  const stamp = () => {
-    for (const entry of purchaseOrders)
-      for (const entryLine of entry.lines)
-        if (entryLine.sku && !('article_version' in entryLine))
-          entryLine.article_version = versionOf(entryLine.sku);
-  };
   const otherVersionLines = (sku, versionId) => {
     const items = purchaseOrders
       .filter((entry) =>
@@ -462,7 +467,6 @@ export function createOrderPurchasingScenario(
     return entry;
   };
 
-  stamp();
   return (method, path, query, body) => {
     stamp();
     if (
