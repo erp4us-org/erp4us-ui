@@ -94,6 +94,8 @@ const classifiedProductGlossary = [
     @if (assignment()) {
       <h3>{{ t()('assignmentTitle') }}</h3>
       <p>{{ t()('classificationAssignmentHelp') }}</p>
+      <h3>{{ t()('articleVersionsTab') }}</h3>
+      <p>{{ t()('articleVersionsHelp') }}</p>
     }
     <p>{{ t()('guideLookup') }}</p>
     <p>{{ t()('guideCatalogColumns') }}</p>
@@ -512,12 +514,16 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
         }
         @if (
           canReadManagement() &&
-          section() === 'versions' &&
+          (section() === 'versions' || versionEditor()?.hasOpenEdit()) &&
           record.id.toLowerCase() === id().toLowerCase()
         ) {
-          <div [id]="'article-' + 'versions'">
+          <div
+            [id]="'article-' + 'versions'"
+            [hidden]="section() !== 'versions'"
+          >
             <erp-article-versions
               [articleId]="record.id"
+              [active]="section() === 'versions'"
               [sku]="record.sku"
               (released)="acceptVersion($event)"
             />
@@ -540,6 +546,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
             >
               <erp-business-documents
                 kind="article"
+                [active]="section() === 'documents'"
                 [entityId]="article.id"
                 [scope]="api.grant()"
                 [files]="true"
@@ -674,6 +681,7 @@ export class ProductDetail {
     const version = record.currentVersion?.label;
     return version ? `${record.sku} · ${version}` : record.sku;
   });
+  protected readonly versionEditor = viewChild(ArticleVersions);
   protected readonly canReadManagement = computed(
     () => this.api.canSearchArticles() && !this.accessError(),
   );

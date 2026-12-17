@@ -82,6 +82,9 @@ export class BusinessDocuments {
   // As the files of an article: a list with kind, version and uploader, and
   // the kind asked on upload.
   readonly files = input(false);
+  // Keep the upload editor mounted between tabs, but only offer columns
+  // for the list the user is looking at.
+  readonly active = input(true);
   protected readonly documents = inject(DocumentsContext);
   protected readonly t = inject(Preferences).t;
   private readonly router = inject(Router);

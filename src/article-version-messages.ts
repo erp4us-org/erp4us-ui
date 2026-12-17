@@ -1,7 +1,7 @@
 export const articleVersionEn = {
   articleVersionsTab: 'Versions',
   articleVersionsHelp:
-    'Each design change gets a new version. Purchase orders order the current version and print it next to the article number.',
+    'Create a version for each design change. New purchase orders show the current version next to the article number.',
   articleVersionsUnavailable:
     'Master Data could not read the versions. Try again.',
   articleVersionsDenied: 'Your role may not see the versions of this article.',
@@ -41,7 +41,7 @@ export const articleVersionEn = {
   articleVersionReleaseConfirm: 'Release',
   articleVersionCancel: 'Cancel',
   articleVersionReleasedAs:
-    'Released as {label}. Purchase orders now order {label}.',
+    'Released as {label}. New purchase orders use this version.',
   articleVersionConflict:
     'The versions changed meanwhile. They were read again; check and try again.',
   articleVersionWriteFailed: 'Master Data did not save it. Try again.',
@@ -64,7 +64,7 @@ export const articleVersionEn = {
 export const articleVersionDe: Record<keyof typeof articleVersionEn, string> = {
   articleVersionsTab: 'Versionen',
   articleVersionsHelp:
-    'Jede Konstruktionsänderung bekommt eine neue Version. Bestellungen bestellen die aktuelle Version und drucken sie neben der Artikelnummer.',
+    'Legen Sie für jede Konstruktionsänderung eine Version an. Neue Bestellungen zeigen die aktuelle Version neben der Artikelnummer.',
   articleVersionsUnavailable:
     'Die Stammdaten konnten die Versionen nicht lesen. Versuchen Sie es erneut.',
   articleVersionsDenied:
@@ -107,7 +107,7 @@ export const articleVersionDe: Record<keyof typeof articleVersionEn, string> = {
   articleVersionReleaseConfirm: 'Freigeben',
   articleVersionCancel: 'Abbrechen',
   articleVersionReleasedAs:
-    'Als {label} freigegeben. Bestellungen bestellen jetzt {label}.',
+    'Als {label} freigegeben. Neue Bestellungen verwenden diese Version.',
   articleVersionConflict:
     'Die Versionen haben sich inzwischen geändert. Sie wurden neu gelesen; prüfen Sie und versuchen Sie es erneut.',
   articleVersionWriteFailed:

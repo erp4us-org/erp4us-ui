@@ -14,7 +14,9 @@ import {
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { HlmTextarea } from '@spartan-ng/helm/textarea';
 import { ArticleApi } from './article-api';
 import {
   draftVersion,
@@ -62,7 +64,9 @@ function nextLabels(current: string | null) {
     ActionIcon,
     Feedback,
     HlmButtonImports,
-    HlmInputImports,
+    HlmLabel,
+    HlmNativeSelectImports,
+    HlmTextarea,
     ReactiveFormsModule,
     RouterLink,
     StatusLabel,
@@ -71,8 +75,9 @@ function nextLabels(current: string | null) {
   ],
   template: `
     <section class="card" aria-labelledby="article-versions-title">
-      <h2 id="article-versions-title">{{ t()('articleVersionsTab') }}</h2>
-      <p class="muted">{{ t()('articleVersionsHelp') }}</p>
+      <h2 id="article-versions-title" class="sr-only">
+        {{ t()('articleVersionsTab') }}
+      </h2>
       @switch (state()) {
         @case ('loading') {
           <erp-feedback [message]="t()('busy')" />
@@ -93,7 +98,7 @@ function nextLabels(current: string | null) {
           </div>
         }
       }
-      @if (versions().length) {
+      @if (active() && versions().length) {
         <erp-record-list
           listId="article-versions"
           [caption]="t()('articleVersionsTab')"
@@ -185,17 +190,22 @@ function nextLabels(current: string | null) {
             } @empty {
               @if (canWrite() && drawings().length) {
                 @if (linking() === version.id) {
-                  <span class="flex flex-wrap items-center gap-2">
-                    <select
+                  <span class="flex min-w-0 flex-wrap items-center gap-2">
+                    <label hlmLabel class="sr-only" for="version-link-drawing">
+                      {{ t()('articleVersionDrawingLabel') }}
+                    </label>
+                    <hlm-native-select
+                      selectId="version-link-drawing"
+                      class="min-w-0 max-w-full"
+                      selectClass="max-[761px]:min-h-[44px]"
                       [formControl]="linkDrawing"
-                      [attr.aria-label]="t()('articleVersionDrawingLabel')"
                     >
                       @for (drawing of drawings(); track drawing.id) {
-                        <option [value]="drawing.id">
+                        <option hlmNativeSelectOption [value]="drawing.id">
                           {{ drawing.title }}
                         </option>
                       }
-                    </select>
+                    </hlm-native-select>
                     <button
                       hlmBtn
                       size="sm"
@@ -206,6 +216,17 @@ function nextLabels(current: string | null) {
                       <erp-action-icon action="save" />
                       {{ t()('articleVersionSaveDrawing') }}
                     </button>
+                    <button
+                      hlmBtn
+                      variant="outline"
+                      size="sm"
+                      type="button"
+                      [disabled]="busy()"
+                      (click)="linking.set(null)"
+                    >
+                      <erp-action-icon action="cancel" />
+                      {{ t()('articleVersionCancel') }}
+                    </button>
                   </span>
                 } @else {
                   <button
@@ -213,6 +234,7 @@ function nextLabels(current: string | null) {
                     variant="ghost"
                     size="sm"
                     type="button"
+                    [disabled]="busy() || !!linking()"
                     (click)="startLink(version)"
                   >
                     <erp-action-icon action="link" />
@@ -223,8 +245,16 @@ function nextLabels(current: string | null) {
                 <span class="muted">{{ t()('articleVersionNoDrawing') }}</span>
               }
             }
-            @if (version.state === 'draft' && canWrite()) {
-              <div class="mt-1">
+          </ng-template>
+          @if (canWrite() && draft()) {
+            <ng-template
+              [erpCellOf]="versions()"
+              erpCell="actions"
+              [label]="t()('articleVersionReleaseConfirm')"
+              hiddenLabel
+              let-version
+            >
+              @if (version.state === 'draft') {
                 <button
                   hlmBtn
                   size="sm"
@@ -235,9 +265,9 @@ function nextLabels(current: string | null) {
                   <erp-action-icon action="publish" />
                   {{ t()('articleVersionRelease') }}
                 </button>
-              </div>
-            }
-          </ng-template>
+              }
+            </ng-template>
+          }
         </erp-record-list>
       }
       <erp-feedback
@@ -314,34 +344,42 @@ function nextLabels(current: string | null) {
       @if (canWrite() && state() === 'ready' && !draft()) {
         @if (composing()) {
           <form
-            class="grid max-w-2xl gap-2"
+            class="grid min-w-0 max-w-2xl grid-cols-1 gap-2"
             (submit)="$event.preventDefault(); saveDraft()"
           >
             <h3 class="m-0">{{ t()('articleVersionNew') }}</h3>
-            <label class="grid gap-1">
+            <label hlmLabel for="article-version-reason">
               {{ t()('articleVersionReasonLabel') }}
-              <textarea
-                hlmInput
-                class="min-h-20 font-normal"
-                [formControl]="reason"
-                maxlength="500"
-                aria-describedby="article-version-reason-hint"
-              ></textarea>
             </label>
+            <textarea
+              hlmTextarea
+              id="article-version-reason"
+              class="min-h-20 font-normal"
+              [formControl]="reason"
+              maxlength="500"
+              aria-describedby="article-version-reason-hint"
+            ></textarea>
             <p id="article-version-reason-hint" class="m-0 muted">
               {{ t()('articleVersionReasonHint') }}
             </p>
-            <label class="grid gap-1">
+            <label hlmLabel for="article-version-drawing">
               {{ t()('articleVersionDrawingLabel') }}
-              <select [formControl]="drawing">
-                <option value="">
-                  {{ t()('articleVersionNoDrawingOption') }}
-                </option>
-                @for (item of drawings(); track item.id) {
-                  <option [value]="item.id">{{ item.title }}</option>
-                }
-              </select>
             </label>
+            <hlm-native-select
+              selectId="article-version-drawing"
+              class="min-w-0 max-w-full"
+              selectClass="max-[761px]:min-h-[44px]"
+              [formControl]="drawing"
+            >
+              <option hlmNativeSelectOption value="">
+                {{ t()('articleVersionNoDrawingOption') }}
+              </option>
+              @for (item of drawings(); track item.id) {
+                <option hlmNativeSelectOption [value]="item.id">
+                  {{ item.title }}
+                </option>
+              }
+            </hlm-native-select>
             @if (!drawings().length) {
               <p class="m-0 muted">{{ t()('articleVersionNoDrawings') }}</p>
             }
@@ -474,6 +512,7 @@ function nextLabels(current: string | null) {
 })
 export class ArticleVersions {
   readonly articleId = input.required<string>();
+  readonly active = input.required<boolean>();
   readonly sku = input.required<string>();
   /** A release made this the article's current version. */
   readonly released = output<{ id: string; label: string }>();
@@ -490,6 +529,9 @@ export class ArticleVersions {
   protected readonly busy = signal(false);
   protected readonly composing = signal(false);
   protected readonly linking = signal<string | null>(null);
+  // Keep the draft in this record while visiting another tab, but do not
+  // register a hidden table in the other tab's column chooser.
+  readonly hasOpenEdit = computed(() => this.composing() || !!this.linking());
   protected readonly releasing = signal<ArticleVersion | null>(null);
   protected readonly notice = signal<{
     key: Message;
@@ -546,6 +588,20 @@ export class ArticleVersions {
       this.api.scopedContext();
       untracked(() => {
         this.lifetime = new AbortController();
+        this.composing.set(false);
+        this.linking.set(null);
+        if (this.releasing()) {
+          this.dialog().nativeElement.close();
+          this.releasing.set(null);
+          this.answer.reset();
+        }
+        this.reason.reset();
+        this.drawing.reset();
+        this.linkDrawing.reset();
+        this.drawings.set([]);
+        this.versions.set([]);
+        this.currentId.set(null);
+        this.busy.set(false);
         this.notice.set(null);
         this.affected.set(null);
         void this.load();
@@ -670,6 +726,7 @@ export class ArticleVersions {
   }
 
   protected async saveLink(version: ArticleVersion) {
+    if (this.busy() || this.linking() !== version.id) return;
     const files = this.files(this.linkDrawing.value);
     if (!files.length) return;
     const signal = this.lifetime.signal;
@@ -683,8 +740,10 @@ export class ArticleVersions {
     );
     if (signal.aborted) return;
     this.busy.set(false);
+    if (result.kind === 'unknown') return this.fail(result.kind);
     this.linking.set(null);
     if (result.kind !== 'ok') return this.fail(result.kind);
+    this.notice.set(null);
     this.versions.update((list) =>
       list.map((item) => (item.id === result.value.id ? result.value : item)),
     );
