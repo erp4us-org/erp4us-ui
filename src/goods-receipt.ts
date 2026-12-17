@@ -282,7 +282,9 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
                     <li>
                       {{ format().quantity(line.quantity, 'EA') }} ×
                       <bdi>{{ names().get(line.lineId) ?? line.sku }}</bdi>
-                      <bdi class="ms-1 font-mono text-xs text-muted-foreground">
+                      <bdi
+                        class="block font-mono text-xs text-muted-foreground [overflow-wrap:anywhere] sm:ms-1 sm:inline"
+                      >
                         {{ line.sku }}
                         @if (line.version) {
                           · {{ line.version.label }}
