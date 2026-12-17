@@ -2,53 +2,50 @@ import { ActionIcon } from './action-icon';
 import { RecordList, RecordCell } from './record-list';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCard } from '@spartan-ng/helm/card';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ArticleApi } from './article-api';
+import {
+  decodeMaterialPlan,
+  decodePlanningProducts,
+  fetchBomEvidence,
+  validOutputPieces,
+  type MaterialPlan,
+  type PlanningProduct,
+} from './bom-revision-api';
+import { readBoundedJson } from './bounded-json';
 import type { Message } from './messages';
 import { MeasuredDefinitionPanel } from './measured-definition';
 import { measuredReadGrant } from './measured-definition-api';
 import { Preferences } from './preferences';
-import { Feedback, PageHeading } from './ui';
-
-interface Product {
-  sku: string;
-  name: string;
-  revision: string;
-}
-interface Node {
-  sku: string;
-  name: string;
-  pieces: string;
-  revision: string | null;
-  children: Node[];
-}
-interface Material {
-  sku: string;
-  name: string;
-  pieces: string;
-  unit: string;
-}
-interface Plan {
-  tree: Node[];
-  materials: Material[];
-  sku: string;
-  revision: string;
-  pieces: string;
-}
+import { Feedback, PageHeading, Section } from './ui';
+import { Values } from './values';
 
 @Component({
   imports: [
     ActionIcon,
     RecordList,
     RecordCell,
-    FormsModule,
+    ReactiveFormsModule,
+    HlmButtonImports,
+    HlmCard,
+    HlmInputImports,
+    HlmLabelImports,
+    HlmNativeSelectImports,
+    Section,
     NgTemplateOutlet,
     RouterLink,
     Feedback,
     MeasuredDefinitionPanel,
     PageHeading,
   ],
+  host: { class: 'block min-w-0 @container' },
   template: `
     <erp-page-heading
       [title]="t()('materialNeeds')"
@@ -59,142 +56,213 @@ interface Plan {
       <a routerLink="/local-access">{{ t()('access') }}</a>
     } @else {
       @if (products().length) {
-        <form class="card form-width" (ngSubmit)="calculate()">
-          <label for="planning-product">{{ t()('planningProduct') }}</label>
-          <select
-            id="planning-product"
-            name="product"
-            [(ngModel)]="productIndex"
-          >
-            @for (item of products(); track $index) {
-              <option [ngValue]="$index">
-                {{ item.sku }} · {{ item.name }} ({{ item.revision }})
-              </option>
-            }
-          </select>
-          <label for="planning-pieces">{{ t()('planningPieces') }}</label>
-          <input
-            id="planning-pieces"
-            name="pieces"
-            inputmode="numeric"
-            autocomplete="off"
-            [(ngModel)]="pieces"
-            required
-          />
-          <div class="actions">
-            <button type="submit" class="primary" [disabled]="pending()">
-              <erp-action-icon action="calculate" />
-              {{ t()('calculatePlan') }}
-            </button>
+        <form
+          hlmCard
+          size="sm"
+          class="grid min-w-0 grid-cols-1 items-end gap-3 px-3 @2xl:grid-cols-[minmax(0,1fr)_7rem_auto]"
+          [formGroup]="form"
+          (ngSubmit)="calculate()"
+        >
+          <div class="grid min-w-0 gap-2 @container">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-2">
+              <label hlmLabel for="planning-product">{{
+                t()('planningProduct')
+              }}</label>
+              <!-- Native selects can clip the revision after a long name. -->
+              <span
+                class="muted text-sm [overflow-wrap:anywhere] @2xl:hidden"
+                aria-hidden="true"
+                >{{ form.controls.product.value }}</span
+              >
+            </div>
+            <hlm-native-select
+              selectId="planning-product"
+              class="w-full min-w-0"
+              selectClass="truncate"
+              [attr.title]="form.controls.product.value"
+              formControlName="product"
+            >
+              @for (item of products(); track item.sku + '/' + item.revision) {
+                <option
+                  hlmNativeSelectOption
+                  [value]="item.sku + '/' + item.revision"
+                >
+                  {{ item.sku }} · {{ item.name }} ({{ item.revision }})
+                </option>
+              }
+            </hlm-native-select>
           </div>
+          <div class="grid min-w-0 gap-2">
+            <label hlmLabel for="planning-pieces">{{
+              t()('planningPieces')
+            }}</label>
+            <input
+              hlmInput
+              id="planning-pieces"
+              inputmode="numeric"
+              autocomplete="off"
+              formControlName="pieces"
+              [attr.aria-invalid]="message() === 'planningInvalid' || null"
+              [attr.aria-describedby]="
+                message() === 'planningInvalid' ? 'planning-feedback' : null
+              "
+              required
+            />
+          </div>
+          <button hlmBtn type="submit" [disabled]="pending()">
+            <erp-action-icon action="calculate" />
+            {{ t()('calculatePlan') }}
+          </button>
         </form>
       }
-      @if (message() !== 'planningReady') {
-        <erp-feedback [message]="t()(message())" />
+      <erp-feedback
+        id="planning-feedback"
+        [message]="feedback()"
+        [tone]="message() === 'planningInvalid' ? 'error' : 'neutral'"
+      />
+      @if (
+        (!products().length && message() !== 'busy') ||
+        message() === 'planningMissing'
+      ) {
+        <button hlmBtn type="button" variant="outline" (click)="reload()">
+          <erp-action-icon action="retry" />
+          {{ t()('planningReload') }}
+        </button>
       }
+      <span class="sr-only" role="status">{{
+        result() ? t()('planCalculated') : ''
+      }}</span>
       @if (result(); as plan) {
-        <section class="card">
-          <h2>
-            {{ t()('structure') }}: {{ plan.sku }} · {{ plan.revision }} ×
-            {{ plan.pieces }}
-          </h2>
-          <ng-template #tree let-nodes>
-            <ul>
-              @for (node of nodes; track $index) {
-                <li>
-                  {{ node.pieces }} × {{ node.sku }} · {{ node.name }}
-                  @if (node.revision) {
-                    ({{ node.revision }})
-                  }
-                  @if (node.children.length) {
-                    <ng-container
-                      *ngTemplateOutlet="
-                        tree;
-                        context: { $implicit: node.children }
-                      "
-                    />
-                  }
-                </li>
-              }
-            </ul>
-          </ng-template>
-          <ng-container
-            *ngTemplateOutlet="tree; context: { $implicit: plan.tree }"
-          />
-        </section>
-        <section class="card">
-          <h2>{{ t()('grossMaterials') }}</h2>
-          <erp-record-list
-            key="sku"
-            [caption]="t()('grossMaterials')"
-            [hideCaption]="true"
-            [rows]="plan.materials"
+        <div
+          class="mt-(--section-gap) grid min-w-0 grid-cols-1 items-start gap-(--section-gap) @5xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+        >
+          <erp-section
+            class="min-w-0 [overflow-wrap:anywhere]"
+            [title]="
+              t()('structure') +
+              ': ' +
+              plan.sku +
+              ' · ' +
+              plan.revision +
+              ' × ' +
+              format().decimal(plan.pieces)
+            "
           >
-            <ng-template
-              [erpCellOf]="plan.materials"
-              [sortValue]="(material) => material.sku"
-              erpCell="sku"
-              [label]="t()('sku')"
-              let-material
-            >
-              {{ material.sku }}
+            <ng-template #tree let-nodes>
+              <ul class="m-0 list-none p-0 text-sm">
+                @for (node of nodes; track $index) {
+                  <li>
+                    @if (node.children.length) {
+                      <details open>
+                        <summary
+                          class="min-h-(--control) cursor-pointer rounded-sm py-1.5 font-medium focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {{ format().decimal(node.pieces) }} × {{ node.sku }} ·
+                          {{ node.name }} ({{ node.revision }})
+                        </summary>
+                        <div class="ms-1 border-s ps-2">
+                          <ng-container
+                            *ngTemplateOutlet="
+                              tree;
+                              context: { $implicit: node.children }
+                            "
+                          />
+                        </div>
+                      </details>
+                    } @else {
+                      <div class="py-1.5">
+                        {{ format().decimal(node.pieces) }} × {{ node.sku }} ·
+                        {{ node.name }}
+                      </div>
+                    }
+                  </li>
+                }
+              </ul>
             </ng-template>
-            <ng-template
-              [erpCellOf]="plan.materials"
-              [sortValue]="(material) => material.name"
-              erpCell="name"
-              [label]="t()('name')"
-              let-material
+            <ng-container
+              *ngTemplateOutlet="tree; context: { $implicit: plan.tree }"
+            />
+          </erp-section>
+          <erp-section class="min-w-0" [title]="t()('grossMaterials')">
+            <erp-record-list
+              key="sku"
+              [caption]="t()('grossMaterials')"
+              [hideCaption]="true"
+              [rows]="plan.materials"
             >
-              {{ material.name }}
-            </ng-template>
-            <ng-template
-              [erpCellOf]="plan.materials"
-              [sortValue]="(material) => +material.pieces"
-              erpCell="planningPieces"
-              [label]="t()('planningPieces')"
-              let-material
-              numeric
-            >
-              {{ material.pieces }} {{ material.unit }}
-            </ng-template>
-          </erp-record-list>
-        </section>
+              <ng-template
+                [erpCellOf]="plan.materials"
+                [sortValue]="(material) => material.sku"
+                erpCell="sku"
+                [label]="t()('sku')"
+                let-material
+              >
+                {{ material.sku }}
+              </ng-template>
+              <ng-template
+                [erpCellOf]="plan.materials"
+                [sortValue]="(material) => material.name"
+                erpCell="name"
+                [label]="t()('name')"
+                let-material
+              >
+                {{ material.name }}
+              </ng-template>
+              <ng-template
+                [erpCellOf]="plan.materials"
+                [sortValue]="(material) => material.pieces"
+                erpCell="planningPieces"
+                [label]="t()('planningPieces')"
+                let-material
+                numeric
+              >
+                {{ format().quantity(material.pieces, material.unit) }}
+              </ng-template>
+            </erp-record-list>
+          </erp-section>
+        </div>
       }
     }
     @if (canReadMeasured()) {
       <erp-measured-definition />
     }
   `,
-  styles: [
-    `
-      select {
-        max-inline-size: 100%;
-      }
-    `,
-  ],
 })
 export class Manufacturing {
   readonly t = inject(Preferences).t;
+  readonly format = inject(Values).format;
   readonly api = inject(ArticleApi);
   readonly canReadMeasured = computed(
     () => this.api.grant()?.permissions.includes(measuredReadGrant) ?? false,
   );
-  readonly products = signal<Product[]>([]);
+  readonly products = signal<PlanningProduct[]>([]);
   readonly pending = signal(false);
-  readonly message = signal<Message>('busy');
-  readonly result = signal<Plan | null>(null);
-  productIndex = 0;
-  pieces = '10';
+  readonly message = signal<Message | null>('busy');
+  readonly feedback = computed(() => {
+    const key = this.message();
+    return key ? this.t()(key) : '';
+  });
+  readonly result = signal<MaterialPlan | null>(null);
+  readonly form = new FormGroup({
+    product: new FormControl('', { nonNullable: true }),
+    pieces: new FormControl('10', { nonNullable: true }),
+  });
+  private readonly refresh = signal(0);
   private calculation?: AbortController;
 
   constructor() {
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.clearPreview();
+    });
+    effect(() => {
+      this.api.scopedContext();
+      this.form.reset(undefined, { emitEvent: false });
+    });
     effect((onCleanup) => {
       const allowed = this.api.canPlan();
       const headers = this.api.requestHeaders();
-      this.calculation?.abort();
-      this.pending.set(false);
-      this.result.set(null);
+      this.refresh();
+      this.clearPreview();
       this.products.set([]);
       if (!allowed) return;
       const active = new AbortController();
@@ -207,66 +275,114 @@ export class Manufacturing {
     });
   }
 
+  reload() {
+    this.refresh.update((n) => n + 1);
+  }
+
+  private clearPreview() {
+    this.calculation?.abort();
+    this.pending.set(false);
+    this.result.set(null);
+    this.message.set(null);
+  }
+
   private async load(headers: Record<string, string>, signal: AbortSignal) {
     try {
-      const response = await fetch('/v1/manufacturing/products', {
+      const response = await fetchBomEvidence('/v1/manufacturing/products', {
         headers,
-        signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
-        cache: 'no-store',
-        redirect: 'error',
+        signal,
       });
-      const products: Product[] = response.ok ? await response.json() : [];
+      const products =
+        response.status === 200
+          ? decodePlanningProducts(await readBoundedJson(response, 2_097_152))
+          : null;
       if (signal.aborted) return;
-      this.productIndex = 0;
+      const first = products?.[0];
+      if (!products || !first) {
+        this.message.set(
+          response.status === 401 || response.status === 403
+            ? 'bomDenied'
+            : products || response.status === 404
+              ? 'planningEmpty'
+              : 'planningUnavailable',
+        );
+        return;
+      }
+      const current = this.form.controls.product;
+      if (
+        !products.some(
+          (item) => `${item.sku}/${item.revision}` === current.value,
+        )
+      ) {
+        current.setValue(`${first.sku}/${first.revision}`, {
+          emitEvent: false,
+        });
+      }
+      this.message.set(null);
       this.products.set(products);
-      this.message.set(
-        products.length
-          ? 'planningReady'
-          : response.status === 404
-            ? 'planningEmpty'
-            : 'unavailable',
-      );
     } catch {
-      if (!signal.aborted) this.message.set('unavailable');
+      if (!signal.aborted) this.message.set('planningUnavailable');
     }
   }
 
   async calculate() {
-    const product = this.products()[this.productIndex];
-    this.result.set(null);
-    if (!product || !/^(?:[1-9][0-9]{0,2}|1000)$/.test(this.pieces)) {
+    if (this.pending() || !this.api.canPlan()) return;
+    const { product, pieces } = this.form.getRawValue();
+    const selected = this.products().find(
+      (item) => `${item.sku}/${item.revision}` === product,
+    );
+    this.clearPreview();
+    if (!selected) {
+      this.message.set('planningMissing');
+      return;
+    }
+    if (!validOutputPieces(pieces)) {
       this.message.set('planningInvalid');
       return;
     }
-    this.calculation?.abort();
+    const request = { sku: selected.sku, revision: selected.revision, pieces };
     const active = new AbortController();
     this.calculation = active;
     this.pending.set(true);
     this.message.set('busy');
     try {
-      const response = await fetch('/v1/manufacturing/requirements:preview', {
-        method: 'POST',
-        headers: {
-          ...this.api.requestHeaders(),
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          sku: product.sku,
-          revision: product.revision,
-          pieces: this.pieces,
-        }),
-        signal: AbortSignal.any([active.signal, AbortSignal.timeout(5000)]),
-        cache: 'no-store',
-        redirect: 'error',
-      });
-      const plan: Plan | null = response.ok ? await response.json() : null;
+      const response = await fetchBomEvidence(
+        '/v1/manufacturing/requirements:preview',
+        { headers: this.api.requestHeaders(), signal: active.signal },
+        request,
+      );
+      const plan =
+        response.status === 200
+          ? decodeMaterialPlan(
+              await readBoundedJson(response, 2_097_152),
+              request,
+            )
+          : null;
       if (active.signal.aborted) return;
       this.result.set(plan);
-      this.message.set(plan ? 'planCalculated' : 'unavailable');
+      this.message.set(plan ? null : previewFailure(response.status));
     } catch {
-      if (!active.signal.aborted) this.message.set('unavailable');
+      if (!active.signal.aborted) this.message.set('planningUnavailable');
     } finally {
       if (!active.signal.aborted) this.pending.set(false);
     }
+  }
+}
+
+function previewFailure(status: number): Message {
+  switch (status) {
+    case 200:
+      return 'planningMismatch';
+    case 401:
+    case 403:
+      return 'bomDenied';
+    case 404:
+      return 'planningMissing';
+    case 409:
+      return 'planningConflict';
+    case 422:
+      return 'bomPreviewRejected';
+    default:
+      return 'planningUnavailable';
   }
 }

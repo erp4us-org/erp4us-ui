@@ -45,6 +45,22 @@ export interface GrossPreview extends PreviewRequest {
   materials: GrossMaterial[];
 }
 
+export interface PlanningProduct extends RevisionPin {
+  name: string;
+}
+
+export interface PlanningNode {
+  sku: string;
+  name: string;
+  pieces: string;
+  revision: string | null;
+  children: PlanningNode[];
+}
+
+export interface MaterialPlan extends GrossPreview {
+  tree: PlanningNode[];
+}
+
 export const validSku = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-Z0-9-]{1,32}(?![\s\S])/.test(value);
 
@@ -65,6 +81,26 @@ function record(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
+}
+
+export function decodePlanningProducts(
+  data: unknown,
+): PlanningProduct[] | null {
+  if (!Array.isArray(data)) return null;
+  const products: PlanningProduct[] = [];
+  const seen = new Set<string>();
+  for (const item of data) {
+    const row = record(item);
+    if (!row) return null;
+    const { sku, name, revision } = row;
+    if (!validSku(sku) || !validRevision(revision) || typeof name !== 'string')
+      return null;
+    const key = `${sku}/${revision}`;
+    if (seen.has(key)) return null;
+    seen.add(key);
+    products.push({ sku, name, revision });
+  }
+  return products;
 }
 
 function decodeArticleSnapshot(
@@ -117,6 +153,15 @@ export function decodeSavedRevision(
   return { ...output, revision: pin.revision, components };
 }
 
+// Manufacturing expands and sums whole pieces with checked u32 arithmetic.
+function validGrossPieces(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^[1-9]\d{0,9}$/.test(value) &&
+    Number(value) <= 4_294_967_295
+  );
+}
+
 function decodePreview(
   data: unknown,
   request: PreviewRequest,
@@ -128,7 +173,8 @@ function decodePreview(
     row.revision !== request.revision ||
     row.pieces !== request.pieces ||
     !Array.isArray(row.materials) ||
-    !row.materials.length
+    !row.materials.length ||
+    row.materials.length > 1024
   )
     return null;
 
@@ -142,8 +188,7 @@ function decodePreview(
       !validSku(sku) ||
       seen.has(sku) ||
       typeof name !== 'string' ||
-      typeof pieces !== 'string' ||
-      !/^[1-9][0-9]*(?![\s\S])/.test(pieces) ||
+      !validGrossPieces(pieces) ||
       unit !== 'EA'
     )
       return null;
@@ -156,6 +201,41 @@ function decodePreview(
 export interface OwnerRequest {
   headers: Record<string, string>;
   signal: AbortSignal;
+}
+
+// Material needs displays the expansion as well as the owner's totals.
+// Bound recursive rendering to Manufacturing's 16 levels and 1,024 edges.
+export function decodeMaterialPlan(
+  data: unknown,
+  request: PreviewRequest,
+): MaterialPlan | null {
+  const preview = decodePreview(data, request);
+  if (!preview) return null;
+  let remaining = 1024;
+  function branch(rows: unknown, level: number): PlanningNode[] | null {
+    if (!Array.isArray(rows) || level > 16 || !rows.length) return null;
+    const nodes: PlanningNode[] = [];
+    for (const item of rows) {
+      const row = record(item);
+      if (!row || --remaining < 0) return null;
+      const { sku, name, pieces, revision, children } = row;
+      if (
+        !validSku(sku) ||
+        typeof name !== 'string' ||
+        !validGrossPieces(pieces) ||
+        (revision !== null && !validRevision(revision)) ||
+        !Array.isArray(children) ||
+        (revision === null && children.length)
+      )
+        return null;
+      const nested = revision === null ? [] : branch(children, level + 1);
+      if (!nested) return null;
+      nodes.push({ sku, name, pieces, revision, children: nested });
+    }
+    return nodes;
+  }
+  const tree = branch(record(data)?.tree, 1);
+  return tree ? { ...preview, tree } : null;
 }
 
 export function fetchBomEvidence(
