@@ -8,6 +8,7 @@ import { stubWorkspaceSignIn } from './support/stock-threshold-signin';
 import {
   closeWorkspaceSearch,
   openWorkspaceSearch,
+  workspaceGoal,
   workspaceSearchTrigger,
 } from './support/workspace-search';
 
@@ -205,8 +206,10 @@ for (const design of designs) {
       await page.mouse.click(310, 400);
       await expect(menuDrawer).toBeHidden();
       await expect(menu).toBeFocused();
-      // The bar beside the Menu button names the module.
-      await expect(modules).toContainText('Master data');
+      // The fixed breadcrumb names the module without another navigation row.
+      await expect(page.locator('erp-breadcrumb-bar')).toContainText(
+        'Master data',
+      );
       expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBe(
         320,
       );
@@ -214,14 +217,18 @@ for (const design of designs) {
       expect(
         await scroller.evaluate((el) => el.scrollWidth - el.clientWidth),
       ).toBe(0);
-      // A short phone screen makes the page scroll under the footer.
+      // On short screens, reach the footer after the form.
       await page.setViewportSize({ width: 320, height: 480 });
       await page.goto('/products/new');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.getByRole('contentinfo')).not.toBeInViewport({
+        ratio: 1,
+      });
       await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
       expect(await scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
       const footer = page.getByRole('contentinfo');
-      await expect(footer).toBeInViewport({ ratio: 1 });
+      // Scroll offsets are rounded to whole CSS pixels.
+      await expect(footer).toBeInViewport({ ratio: 0.99 });
       await page.setViewportSize({ width: 320, height: 720 });
       const details = footer.getByRole('button', { name: 'Status details' });
       const status = footer.locator('#workspace-status-details');
@@ -543,6 +550,22 @@ test('a long verified display name stays plain text and usable in the mobile set
     const request = route.request();
     const path = new URL(request.url()).pathname;
     ownerRequests.push(`${request.method()} ${path}`);
+    if (path === '/v1/articles:catalog')
+      return route.fulfill({
+        json: {
+          items: [
+            {
+              id: 'c0120000-0000-4000-8000-000000000001',
+              sku: 'NM-BEARING',
+              name: 'Ball bearing 6204',
+              revision: 1,
+              management: { lifecycle: 'active', preferred: false },
+            },
+          ],
+          next_after: null,
+          truncated: false,
+        },
+      });
     return route.fulfill({
       json: {
         actor_id: actorId,
@@ -575,7 +598,13 @@ test('a long verified display name stays plain text and usable in the mobile set
   const search = header.locator('erp-workspace-goal .search-trigger');
   await expect(search).toHaveCount(1);
   for (const viewport of [320, 390, 901, 1440]) {
-    await page.setViewportSize({ width: viewport, height: 720 });
+    await page.setViewportSize({ width: viewport, height: 844 });
+    // Wait for the breakpoint observer to move the shared navigation.
+    await expect(
+      page
+        .locator(viewport > 760 ? '.shell-body' : 'header')
+        .getByRole('navigation', { name: 'Modules' }),
+    ).toBeVisible();
     const searchBox = await search.boundingBox();
     const scopeBox = await scope.boundingBox();
     const accountBox = await preferences.boundingBox();
@@ -592,6 +621,30 @@ test('a long verified display name stays plain text and usable in the mobile set
     } else {
       expect(accountBox.y + accountBox.height).toBeLessThan(searchBox.y);
       expect(scopeBox.x + scopeBox.width).toBeLessThan(accountBox.x);
+      const menu = header.getByRole('button', { name: 'Menu', exact: true });
+      await expect(menu).toBeInViewport({ ratio: 1 });
+      const menuBox = await menu.boundingBox();
+      const toolsBox = await header.locator('#page-tools').boundingBox();
+      if (!menuBox || !toolsBox) throw new Error('Missing phone controls');
+      expect(menuBox.y).toBeCloseTo(searchBox.y, 0);
+      expect(menuBox.x + menuBox.width).toBeLessThan(searchBox.x);
+      expect(searchBox.x + searchBox.width).toBeLessThan(toolsBox.x);
+      if (viewport === 390) {
+        const article = page.getByRole('link', { name: 'NM-BEARING' });
+        await expect(article).toBeInViewport({ ratio: 1 });
+        // Measure the visible number inside the taller touch target.
+        const numberTop = await article.evaluate((el) => {
+          const text = document.createRange();
+          text.selectNodeContents(el);
+          return text.getBoundingClientRect().top;
+        });
+        expect(numberTop).toBeGreaterThan(0);
+        expect(numberTop).toBeLessThan(200);
+      }
+      await search.press('Enter');
+      await expect(workspaceGoal(page)).toBeFocused();
+      await closeWorkspaceSearch(page);
+      await expect(search).toBeFocused();
     }
   }
   await page.setViewportSize({ width, height: 720 });
@@ -707,6 +760,7 @@ test('mobile Workspace keeps verified scope, search and content usable in EN and
       expect(
         await scroller.evaluate((el) => el.scrollWidth - el.clientWidth),
       ).toBe(0);
+      await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
       await expect(footer).toBeInViewport({ ratio: 1 });
       expect(
         await footer.evaluate((el) => el.getBoundingClientRect().height),
@@ -719,13 +773,12 @@ test('mobile Workspace keeps verified scope, search and content usable in EN and
 
       await details.press('Enter');
       await expect(details).toHaveAttribute('aria-expanded', 'true');
+      await expect(
+        footer.locator('#workspace-status-details'),
+      ).toBeInViewport();
       const footerTop = await footer.evaluate(
         (el) => el.getBoundingClientRect().top,
       );
-      expect(
-        await scroller.evaluate((el) => el.getBoundingClientRect().bottom),
-      ).toBeLessThanOrEqual(footerTop);
-      await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
       const main = page.getByRole('main');
       // The integer scroll offset can leave a fraction of a CSS pixel.
       expect(

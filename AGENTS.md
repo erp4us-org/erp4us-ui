@@ -12,7 +12,7 @@ Keep strict TypeScript and template typing, Signals, Reactive Forms, translated 
 
 Keep verified company/organization selection at the start of the shared header, one global goal centered on the viewport, and personal settings and available account actions at the end. On narrow screens give the goal a centered second row before truncating controls or introducing overlap. Use neutral translated labels when the verified session has no names. Preserve direct routes, the existing light/dark palette, accent, density tokens and icons; the collapsed sidebar rail must keep translated accessible names and tooltips. Check long labels, narrow layouts and keyboard focus.
 
-Keep the workspace status footer visible without covering page content. Show only owner-backed status, warnings, counts and activity; distinguish unknown, unavailable, stale and denied. Never infer deployment metadata from the browser URL, or user notifications and jobs from broker diagnostics. When something is missing, say in plain words what the operator can do.
+Keep the workspace status footer visible without covering page content. On phones it scrolls with the page after the content, keeping status and notifications reachable. Show only owner-backed status, warnings, counts and activity; distinguish unknown, unavailable, stale and denied. Never infer deployment metadata from the browser URL, or user notifications and jobs from broker diagnostics. When something is missing, say in plain words what the operator can do.
 
 Fixed UI rules:
 

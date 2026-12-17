@@ -694,8 +694,50 @@ dd {
   }
 }
 @media (max-width: 760px) {
-  .page-controls {
-    margin-inline-start: auto;
+  .topbar {
+    --phone-gap: calc(var(--space-1) / 2);
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: var(--phone-gap) var(--space-2);
+    gap: var(--phone-gap) var(--space-2);
+  }
+  .topbar :focus-visible {
+    outline-offset: 0;
+  }
+  .workspace-start,
+  .topbar .page-controls {
+    gap: var(--space-1);
+  }
+  .topbar .brand span,
+  .account-trigger > svg:last-child {
+    display: none;
+  }
+  .topbar .account-trigger {
+    inline-size: 44px;
+    padding: 0;
+  }
+  .account-trigger > :is(span:not(.avatar), bdi) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* The second row reserves the same space on both sides of the goal,
+     even when just one tool is available or the tools are collapsed. */
+  .topbar erp-shell-sidebar,
+  .topbar .page-controls {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-self: start;
+  }
+  .topbar .page-controls {
+    justify-self: end;
+  }
+  .workspace-entry {
+    inline-size: min(38rem, 100% - 2 * (88px + var(--space-2)));
+  }
+  .page-area {
+    padding: var(--space-1);
   }
   .page-controls button {
     min-inline-size: max(var(--control), 44px);
@@ -704,26 +746,45 @@ dd {
   .page-controls button {
     min-block-size: max(var(--control), 44px);
   }
+  /* Reveal newly expanded status details at the end of the page. */
+  .shell-scroll:has(> .statusbar .status-details:not([hidden])) {
+    scroll-snap-type: y proximity;
+  }
   .statusbar {
+    flex-shrink: 0;
+    scroll-snap-align: end;
     justify-content: space-between;
-    gap: var(--space-1) var(--space-3);
-    padding-block: var(--space-2);
+    gap: var(--space-1);
+    padding: var(--space-2);
   }
   .shell-body {
     display: flex;
     flex-direction: column;
   }
 }
-@media (max-width: 480px) {
-  .topbar .brand span {
-    display: none;
-  }
-  .account-trigger > :is(span, bdi) {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+@media (max-width: 640px) {
+  /* Let the native sort share the filter row. Keep feedback, results and
+     paging full width, and show the full selected order once applied. */
+  [erpListPanel]:has(> .sr-only + erp-filter-bar.faceted):has(
+      > erp-record-list.with-summary > .sort-control:not(.sorted)
+    ) {
+    --record-list-phone: 1;
+    --section-gap: var(--space-1);
+    container: list-toolbar / inline-size;
+    grid-template-columns: minmax(0, 1fr) 44px;
+
+    > *,
+    > .contents > *,
+    > erp-record-list > * {
+      grid-column: 1 / -1;
+    }
+    > erp-filter-bar.faceted {
+      grid-area: 1 / 1;
+    }
+    > erp-record-list > .sort-control {
+      grid-area: 1 / 2;
+      position: relative;
+      align-self: start;
+    }
   }
 }
