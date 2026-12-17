@@ -14,7 +14,10 @@ import {
   openProductsPage,
   selectNovaMotion,
 } from './support/workspace-preferences';
-import { openAdministrationArea } from './support/administration';
+import {
+  administrationArea,
+  openAdministrationArea,
+} from './support/administration';
 import {
   closeWorkspaceSearch,
   openWorkspaceSearch,
@@ -647,6 +650,15 @@ test('real HTTPS: browse classification catalogs and deny a foreign organization
   expect(denied).toBe(403);
 });
 
+// Phone cards add column labels to the accessible row name.
+function reasoningCells(page: Page) {
+  return page
+    .getByRole('table', { name: 'Saved and active assistant routes' })
+    .getByRole('row')
+    .filter({ has: page.getByRole('rowheader', { name: 'Reasoning' }) })
+    .getByRole('cell');
+}
+
 test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Registry', async ({
   page,
   browser,
@@ -788,14 +800,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   await standard.selectOption('mock');
   await save.press('Enter');
   await expect(main.getByText('Assistant routing saved.')).toBeVisible();
-  const routes = main.getByRole('table', {
-    name: 'Saved and active assistant routes',
-  });
-  // Phone cards add column labels to the accessible row name.
-  const reasoningProfiles = routes
-    .getByRole('row')
-    .filter({ has: page.getByRole('rowheader', { name: 'Reasoning' }) })
-    .getByRole('cell');
+  const reasoningProfiles = reasoningCells(page);
   await expect(reasoningProfiles).toHaveText(['mock-deep', 'mock-deep']);
   expect(policyWrites).toEqual([initial.revision, winner.policy.revision]);
   await captureDesignReference(
@@ -981,8 +986,14 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     await expect(
       reader.getByRole('main').getByText('Access denied to model status.'),
     ).toBeVisible();
+    // The production fixture can read the company letterhead, not models.
+    await expect(administrationArea(reader, 'Letterhead')).toBeVisible();
+    await expect(administrationArea(reader, 'AI & models')).toHaveCount(0);
     await expect(
-      reader.locator('.module-link').filter({ hasText: 'Administration' }),
+      reader.getByRole('button', { name: 'Test the connection' }),
+    ).toHaveCount(0);
+    await expect(
+      reader.getByRole('button', { name: 'Change routing' }),
     ).toHaveCount(0);
     const statuses = await reader.evaluate(
       async ({ path, authorization, scope }) => {
@@ -1017,9 +1028,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     await expect(
       reader.getByRole('button', { name: 'Save routing' }),
     ).toHaveCount(0);
-    await expect(
-      reader.getByRole('row', { name: 'Reasoning mock-deep No route' }),
-    ).toBeVisible();
+    await expect(reasoningCells(reader)).toHaveText(['mock-deep', 'No route']);
     const denied = await reader.evaluate(
       async ({ path, authorization, scope }) => {
         const headers = { authorization, ...scope };
