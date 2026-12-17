@@ -1199,6 +1199,7 @@ const en = {
   catalogDenied: 'Access denied for article browsing or search in this scope.',
   catalogUnavailable: 'The service could not return the articles. Try again.',
   catalogSort: 'Sort by',
+  moreActions: 'More actions',
   catalogRelevance: 'Relevance',
   catalogLegacyOrder: 'Service order',
   catalogLegacySearch:
@@ -2703,6 +2704,7 @@ const de: typeof en = {
   catalogUnavailable:
     'Der Dienst konnte keine Artikeldaten liefern. Versuche es erneut.',
   catalogSort: 'Sortieren nach',
+  moreActions: 'Weitere Aktionen',
   catalogRelevance: 'Relevanz',
   catalogLegacyOrder: 'Reihenfolge des Dienstes',
   catalogLegacySearch:

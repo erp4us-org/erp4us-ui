@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -38,11 +39,16 @@ export interface ListPage<Row> {
     <div
       class="flex flex-wrap items-center justify-between gap-(--section-gap) has-[a,button]:mb-(--section-gap)"
       [class]="
-        showTitle() || subtitle() ? 'mb-(--section-gap) min-h-(--control)' : ''
+        visibleTitle() || subtitle()
+          ? 'mb-(--section-gap) min-h-(--control)'
+          : ''
       "
     >
-      <div class="min-w-0" [class.sr-only]="!showTitle() && !subtitle()">
-        <h1 class="m-0 text-xl font-semibold tracking-tight text-foreground">
+      <div class="min-w-0" [class.sr-only]="!visibleTitle() && !subtitle()">
+        <h1
+          [class.sr-only]="!visibleTitle()"
+          class="m-0 text-xl font-semibold tracking-tight text-foreground"
+        >
           {{ title() }}
         </h1>
         @if (subtitle()) {
@@ -75,6 +81,10 @@ export class PageHeading implements OnInit {
 
   private readonly documentTitle = inject(DocumentTitle);
   private readonly pageCrumbs = inject(PageCrumbs);
+  // Keep the semantic heading, but only print information the path lacks.
+  protected readonly visibleTitle = computed(
+    () => this.showTitle() && this.title() !== this.pageCrumbs.currentLabel(),
+  );
   private readonly destroyRef = inject(DestroyRef);
 
   // The browser tab and the breadcrumb bar follow this header: its title,
@@ -133,7 +143,7 @@ export class Section {
     class:
       'grid min-w-0 gap-(--section-gap) rounded-lg border bg-card px-4 py-(--section-gap) text-card-foreground',
   },
-  template: `@if (showTitle()) {
+  template: `@if (showTitle() && title() !== currentLabel()) {
       <h2 class="m-0 text-base font-semibold" [id]="headingId()">
         {{ title() }}
       </h2>
@@ -143,6 +153,7 @@ export class Section {
     <ng-content />`,
 })
 export class ListPanel {
+  protected readonly currentLabel = inject(PageCrumbs).currentLabel;
   readonly showTitle = input(true);
   readonly headingId = input.required<string>();
   readonly title = input.required<string>();
@@ -173,11 +184,13 @@ export class StatusLabel {
 }
 
 @Component({
+  imports: [ActionIcon],
   selector: 'section[erpContextPanel]',
   host: { '[attr.aria-labelledby]': 'headingId()' },
   template: `<div class="panel-heading">
       <h2 [id]="headingId()">{{ title() }}</h2>
       <button type="button" (click)="dismissed.emit()">
+        <erp-action-icon action="cancel" />
         {{ closeLabel() }}
       </button>
     </div>

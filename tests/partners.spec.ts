@@ -476,17 +476,25 @@ test('fixture: record addresses and add a missing role at the reviewed revision'
   const assign = main.getByRole('button', {
     name: 'Also sell to this partner',
   });
+  const more = main.getByRole('button', { name: 'More actions' });
+  await more.press('Enter');
+  await expect(assign).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(more).toBeFocused();
+  await more.click();
   await assign.click();
   await expect(main.getByText('Add the customer role?')).toBeVisible();
   await expect(main.getByRole('button', { name: 'Add role' })).toBeFocused();
   await main.getByRole('button', { name: 'Cancel' }).click();
   expect(commands).toHaveLength(1);
+  await more.click();
   await assign.click();
   await main.getByRole('button', { name: 'Add role' }).click();
   await expect(
     main.getByText('The partner changed before this edit could be saved.'),
   ).toBeVisible();
   await expect(main.locator('dd').nth(2)).toHaveText('3');
+  await more.click();
   await assign.click();
   await main.getByRole('button', { name: 'Add role' }).click();
   await expect(main.getByText('Role added and read back.')).toBeVisible();
@@ -495,6 +503,7 @@ test('fixture: record addresses and add a missing role at the reviewed revision'
     { expected_revision: 3, role: 'customer' },
   ]);
   await expect(main.locator('.roles')).toHaveText(/Customer\s*Supplier/);
+  await expect(more).toHaveCount(0);
   await expect(assign).toHaveCount(0);
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,

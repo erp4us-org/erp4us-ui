@@ -37,6 +37,13 @@ export interface PageCrumbSource {
 export class PageCrumbs {
   private readonly pages = signal<readonly PageCrumbSource[]>([]);
   readonly current = computed(() => this.pages().at(-1));
+  private readonly documentTitle = inject(DocumentTitle);
+  readonly currentLabel = computed(
+    () =>
+      this.documentTitle.recordLabel() ??
+      this.current()?.title() ??
+      this.documentTitle.routeTitle(),
+  );
 
   /** Registers a page header until `destroyRef` ends. */
   register(source: PageCrumbSource, destroyRef = inject(DestroyRef)): void {
@@ -137,8 +144,8 @@ export class PageCrumbs {
 export class BreadcrumbBar {
   protected readonly t = inject(Preferences).t;
   private readonly routeTrail = inject(CurrentModule).trail;
-  private readonly page = inject(PageCrumbs).current;
-  private readonly documentTitle = inject(DocumentTitle);
+  private readonly crumbs = inject(PageCrumbs);
+  private readonly page = this.crumbs.current;
 
   protected text(crumb: Crumb): string {
     return crumb.text ?? (crumb.label ? this.t()(crumb.label) : '');
@@ -159,12 +166,7 @@ export class BreadcrumbBar {
    * the last route entry. */
   protected readonly here = computed(() => {
     const last = this.path().at(-1);
-    return (
-      this.documentTitle.recordLabel() ??
-      this.page()?.title() ??
-      this.documentTitle.routeTitle() ??
-      (last ? this.text(last) : undefined)
-    );
+    return this.crumbs.currentLabel() ?? (last ? this.text(last) : undefined);
   });
 
   protected readonly trail = computed<readonly Crumb[]>(() => {

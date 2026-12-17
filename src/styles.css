@@ -66,6 +66,24 @@
    legacy pages: borders are solid and take the border colour, and helm
    controls start without browser colours. */
 @layer base {
+  /* The workspace uses the small Helm button scale. Share it with the
+     remaining native actions without shrinking inputs or navigation. */
+  :root {
+    --action-height: 2rem;
+    --action-font: 0.875rem;
+    /* Center Inter's line box with the icon at both action font sizes. */
+    --action-line-height: calc(17rem / 14);
+    --action-padding: var(--space-3);
+  }
+  :root[data-density='compact'] {
+    --action-padding: var(--space-2);
+  }
+  @media (max-width: 760px), (pointer: coarse) {
+    :root {
+      --action-height: 44px;
+      --action-font: 1rem;
+    }
+  }
   :where(*:not(input, select, textarea, button, hr, dialog)),
   ::before,
   ::after {
