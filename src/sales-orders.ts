@@ -737,7 +737,7 @@ export class SalesOrders {
     }
     const field = this.searchBy.value;
     if (field === 'customer') {
-      this.customerSearch()?.find(text);
+      void this.customerSearch()?.find(text);
       return;
     }
     this.filterField.setValue(field);
