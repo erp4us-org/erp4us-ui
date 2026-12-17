@@ -1,89 +1,75 @@
 <fieldset [disabled]="disabled()">
   <legend>{{ t()(article() ? 'quoteLookupArticle' : 'supplier') }}</legend>
   @if (allowed()) {
-    <form (submit)="$event.preventDefault(); search()">
-      <div class="reference-fields">
-        <div>
-          <label [for]="'quote-' + kind() + '-mode'">{{
-            t()('quoteLookupBy')
-          }}</label>
-          <select
-            [id]="'quote-' + kind() + '-mode'"
-            [formControl]="mode"
-            (change)="editQuery()"
-          >
-            <option value="reference">
-              {{ t()(article() ? 'sku' : 'quoteLookupCode') }}
-            </option>
-            <option value="name">{{ t()('name') }}</option>
-          </select>
-        </div>
-        <div>
-          <label [for]="'quote-' + kind() + '-query'">{{
-            t()(
-              mode.value === 'name'
-                ? 'quoteLookupName'
-                : article()
-                  ? 'sku'
-                  : 'quoteLookupCode'
-            )
-          }}</label>
-          <input
-            #searchInput
-            [id]="'quote-' + kind() + '-query'"
-            [formControl]="query"
-            (input)="editQuery()"
-            autocomplete="off"
-            maxlength="240"
-          />
-        </div>
-      </div>
-      <div class="actions">
-        <button type="submit" [attr.aria-disabled]="busy() || null">
-          {{ t()('articleSearchSubmit') }}
-        </button>
-        @if (next(); as cursor) {
-          <button
-            type="button"
-            [attr.aria-disabled]="busy() || null"
-            (click)="search(cursor); searchInput.focus()"
-          >
-            {{ t()('quoteLookupNext') }}
-          </button>
-        }
-      </div>
-    </form>
+    <button type="button" aria-haspopup="dialog" (click)="open()">
+      <erp-action-icon action="search" />
+      {{ t()(article() ? 'bomChooseArticle' : 'chooseSupplier') }}
+    </button>
+  } @else {
+    <erp-feedback [message]="t()('quoteLookupDenied')" />
   }
-  @let message = allowed() ? notice() : 'quoteLookupDenied';
-  <erp-feedback [message]="message ? t()(message) : ''" />
-  @if (matches().length) {
-    <erp-business-reference-select
-      [fieldId]="'quote-' + kind() + '-selection'"
-      [label]="
-        t()(
-          article() ? 'quoteLookupArticleChoice' : 'quoteLookupSupplierChoice'
-        )
-      "
-      [control]="choice"
-      [options]="matches()"
-      [placeholder]="t()('quoteLookupPlaceholder')"
-      (change)="editChoice()"
-    />
-    <div class="actions">
-      <button
-        type="button"
-        [attr.aria-disabled]="!choice.value || busy() || null"
-        (click)="useChoice()"
-      >
-        {{ t()('quoteLookupUse') }}
-      </button>
+  <ng-template #results>
+    <div class="reference-fields">
+      <div>
+        <label [for]="'quote-' + kind() + '-mode'">{{
+          t()('quoteLookupBy')
+        }}</label>
+        <select
+          [id]="'quote-' + kind() + '-mode'"
+          [formControl]="mode"
+          (change)="clearResults()"
+        >
+          <option value="reference">
+            {{ t()(article() ? 'sku' : 'quoteLookupCode') }}
+          </option>
+          <option value="name">{{ t()('name') }}</option>
+        </select>
+      </div>
     </div>
-  }
+    <div class="actions">
+      @if (next(); as cursor) {
+        <button
+          type="button"
+          [attr.aria-disabled]="busy() || null"
+          (click)="search(cursor)"
+        >
+          <erp-action-icon action="next" />
+          {{ t()('quoteLookupNext') }}
+        </button>
+      }
+    </div>
+    @let message = allowed() ? notice() : 'quoteLookupDenied';
+    <erp-feedback [message]="message ? t()(message) : ''" />
+    @if (matches().length) {
+      <erp-business-reference-select
+        [fieldId]="'quote-' + kind() + '-selection'"
+        [label]="
+          t()(
+            article() ? 'quoteLookupArticleChoice' : 'quoteLookupSupplierChoice'
+          )
+        "
+        [control]="choice"
+        [options]="matches()"
+        [placeholder]="t()('quoteLookupPlaceholder')"
+      />
+      <div class="actions">
+        <button
+          type="button"
+          [attr.aria-disabled]="!choice.value || busy() || null"
+          (click)="useChoice()"
+        >
+          <erp-action-icon action="choose" />
+          {{ t()('quoteLookupUse') }}
+        </button>
+      </div>
+    }
+  </ng-template>
   @if (selected(); as record) {
     <p role="status">
       {{ t()('quoteLookupSelected') }}: {{ record.code }} · {{ record.name }}
     </p>
     <button type="button" (click)="clearChoice()">
+      <erp-action-icon action="cancel" />
       {{ t()('quoteLookupClear') }}
     </button>
   } @else if (allowManualId()) {

@@ -5,8 +5,11 @@ import {
   input,
   output,
   signal,
+  TemplateRef,
+  viewChild,
 } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { LucidePackagePlus } from '@lucide/angular';
+import { SearchCenter, type ReferencePicker } from './search-center';
 import type { Article } from './article-api';
 import { readBomArticle } from './bom-authoring-api';
 import type { BomOwner, BomResult } from './bom-explorer-api';
@@ -18,29 +21,28 @@ import { Feedback } from './ui';
 
 @Component({
   selector: 'erp-bom-article-picker',
-  imports: [BusinessReferenceChoices, Feedback, ReactiveFormsModule],
+  imports: [BusinessReferenceChoices, Feedback, LucidePackagePlus],
   template: `
-    <form class="filter-bar" (submit)="$event.preventDefault(); find()">
-      <label [for]="fieldId()">{{ t()('bomFindArticle') }}</label>
-      <input
-        [id]="fieldId()"
-        [formControl]="sku"
-        maxlength="32"
-        (input)="clear()"
-        required
-      />
-      <button type="submit" [disabled]="disabled()">
-        {{ t()('bomFindArticle') }}
-      </button>
-    </form>
-    <erp-business-reference-choices
-      [options]="choices()"
+    <button
+      type="button"
+      [id]="fieldId()"
       [disabled]="disabled()"
-      (selected)="choose($event.article)"
-    />
-    @if (message(); as status) {
-      <erp-feedback [message]="t()(status)" />
-    }
+      aria-haspopup="dialog"
+      (click)="open()"
+    >
+      <svg lucidePackagePlus aria-hidden="true"></svg>
+      {{ t()('bomChooseArticle') }}
+    </button>
+    <ng-template #results>
+      <erp-business-reference-choices
+        [options]="choices()"
+        [disabled]="disabled()"
+        (selected)="choose($event.article)"
+      />
+      @if (message(); as status) {
+        <erp-feedback [message]="t()(status)" />
+      }
+    </ng-template>
   `,
 })
 export class BomArticlePicker {
@@ -54,7 +56,10 @@ export class BomArticlePicker {
   readonly disabled = input(false);
   readonly selected = output<Article | null>();
   protected readonly t = inject(Preferences).t;
-  protected readonly sku = new FormControl('', { nonNullable: true });
+  private readonly center = inject(SearchCenter);
+  private readonly results =
+    viewChild.required<TemplateRef<unknown>>('results');
+  private picker?: ReferencePicker;
   protected readonly message = signal<Message | null>(null);
   protected readonly choices = signal<
     { id: string; code: string; name: string; article: Article }[]
@@ -62,20 +67,31 @@ export class BomArticlePicker {
   private active?: AbortController;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.active?.abort());
+    inject(DestroyRef).onDestroy(() => {
+      if (this.picker) this.center.finish(this.picker);
+    });
   }
 
-  protected clear() {
+  protected open() {
+    this.picker = {
+      label: 'bomFindArticle',
+      results: this.results(),
+      search: (text) => void this.find(text),
+      reset: () => this.clear(),
+    };
+    this.center.pick(this.picker);
+  }
+
+  private clear() {
     this.active?.abort();
     this.message.set(null);
     this.choices.set([]);
-    this.selected.emit(null);
   }
 
-  protected async find() {
+  private async find(text: string) {
     if (this.disabled()) return;
     this.clear();
-    const sku = this.sku.value.trim();
+    const sku = text.trim();
     if (!validSku(sku)) {
       this.message.set('bomSkuInvalid');
       return;
@@ -98,6 +114,8 @@ export class BomArticlePicker {
   }
 
   protected choose(article: Article) {
+    if (!this.picker || this.disabled()) return;
+    this.center.finish(this.picker);
     this.selected.emit(article);
   }
 }

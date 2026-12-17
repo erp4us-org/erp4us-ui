@@ -128,13 +128,17 @@ print(json.dumps({
     name: 'Article',
     exact: true,
   });
-  const sku = articleInput.getByLabel('Article no.', { exact: true });
+  const dialog = page.getByRole('dialog');
+  await articleInput.getByRole('button', { name: 'Choose article' }).click();
+  const sku = dialog.getByLabel('Article no.', { exact: true });
   await sku.fill(article.sku);
   await sku.press('Enter');
-  await articleInput
+  await page
+    .getByRole('dialog')
     .getByLabel('Matching articles')
     .selectOption({ label: `${article.sku} · Quote pack fixture` });
-  await articleInput
+  await page
+    .getByRole('dialog')
     .getByRole('button', { name: 'Use selected record' })
     .press('Enter');
   await expect(
@@ -144,13 +148,16 @@ print(json.dumps({
     name: 'Supplier',
     exact: true,
   });
-  const code = supplierInput.getByLabel('Supplier code');
+  await supplierInput.getByRole('button', { name: 'Choose supplier' }).click();
+  const code = page.getByRole('dialog').getByLabel('Supplier code');
   await code.fill(supplier.code);
   await code.press('Enter');
-  await supplierInput
+  await page
+    .getByRole('dialog')
     .getByLabel('Matching suppliers')
     .selectOption({ label: `${supplier.code} · Quote supplier fixture` });
-  await supplierInput
+  await page
+    .getByRole('dialog')
     .getByRole('button', { name: 'Use selected record' })
     .press('Enter');
   await expect(

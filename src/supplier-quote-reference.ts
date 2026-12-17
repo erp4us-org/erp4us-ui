@@ -1,8 +1,9 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
   DestroyRef,
-  type ElementRef,
+  type TemplateRef,
   effect,
   inject,
   input,
@@ -21,6 +22,7 @@ import {
   lookupQuoteSuppliers,
 } from './supplier-quote-references-api';
 import { Feedback } from './ui';
+import { SearchCenter, type ReferencePicker } from './search-center';
 
 type Candidate = {
   id: string;
@@ -33,7 +35,7 @@ const maxCandidates = 5;
 
 @Component({
   selector: 'erp-supplier-quote-reference',
-  imports: [BusinessReferenceSelect, Feedback, ReactiveFormsModule],
+  imports: [ActionIcon, BusinessReferenceSelect, Feedback, ReactiveFormsModule],
   templateUrl: './supplier-quote-reference.html',
   styles: `
     :host {
@@ -75,8 +77,10 @@ export class SupplierQuoteReference {
   protected readonly next = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly notice = signal<Message | null>(null);
-  private readonly searchInput =
-    viewChild<ElementRef<HTMLInputElement>>('searchInput');
+  private readonly center = inject(SearchCenter);
+  private readonly results =
+    viewChild.required<TemplateRef<unknown>>('results');
+  private picker?: ReferencePicker;
   private pending?: AbortController;
 
   constructor() {
@@ -84,18 +88,37 @@ export class SupplierQuoteReference {
       this.api.scopedContext();
       this.api.freshCredential();
       untracked(() => {
+        this.close();
         this.selected.set(null);
         this.clearResults();
         this.query.reset();
         this.mode.reset();
       });
     });
-    inject(DestroyRef).onDestroy(() => this.pending?.abort());
+    inject(DestroyRef).onDestroy(() => this.close());
   }
 
-  protected editQuery() {
-    this.clearSelection();
-    this.clearResults();
+  protected open() {
+    const mode = this.mode;
+    const reference = this.article() ? 'sku' : 'quoteLookupCode';
+    this.picker = {
+      get label(): Message {
+        return mode.value === 'name' ? 'quoteLookupName' : reference;
+      },
+      results: this.results(),
+      search: (text) => {
+        this.query.setValue(text);
+        void this.search();
+      },
+      reset: () => this.clearResults(),
+    };
+    this.center.pick(this.picker);
+  }
+
+  private close() {
+    if (this.picker) this.center.finish(this.picker);
+    this.picker = undefined;
+    this.pending?.abort();
   }
 
   private clearSelection() {
@@ -104,12 +127,8 @@ export class SupplierQuoteReference {
   }
 
   protected clearChoice() {
-    this.editQuery();
-    this.searchInput()?.nativeElement.focus();
-  }
-
-  protected editChoice() {
     this.clearSelection();
+    this.clearResults();
   }
 
   protected clearResults() {
@@ -148,7 +167,7 @@ export class SupplierQuoteReference {
 
   protected async search(after: string | null = null) {
     if (this.busy() || this.disabled()) return;
-    if (!after) this.editQuery();
+    if (!after) this.clearResults();
     const byName = this.mode.value === 'name';
     const text = this.query.value;
     const reference = text.trim();
@@ -226,7 +245,6 @@ export class SupplierQuoteReference {
   }
 
   private fail(kind: 'denied' | 'unknown' | 'failed' | 'stale') {
-    this.clearSelection();
     this.clearResults();
     const messages = {
       denied: 'quoteLookupDenied',
@@ -245,7 +263,6 @@ export class SupplierQuoteReference {
     if (!candidate) return;
     const request = this.start();
     if (!request) return;
-    this.clearSelection();
     if (candidate.article) {
       this.notice.set('articleContinuationPending');
       // Exact-name rows omit scope. Recheck the selected SKU against the full
@@ -274,6 +291,7 @@ export class SupplierQuoteReference {
     }
     this.selected.set(candidate);
     this.idControl().setValue(candidate.id);
+    this.close();
     this.busy.set(false);
     this.notice.set(null);
   }

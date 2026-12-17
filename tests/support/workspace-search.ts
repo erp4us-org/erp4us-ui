@@ -7,9 +7,12 @@ export function workspaceSearchDialog(page: Page) {
 }
 
 export function workspaceGoal(page: Page) {
-  return workspaceSearchDialog(page).getByRole('combobox', {
-    name: goalLabel,
-  });
+  const dialog = workspaceSearchDialog(page);
+  return dialog.getByRole('combobox', { name: goalLabel }).or(
+    dialog.getByRole('textbox', {
+      name: /^(Ask a follow-up question|Stelle eine weitere Frage)/,
+    }),
+  );
 }
 
 // The header trigger, or the start page field where the header one is hidden.

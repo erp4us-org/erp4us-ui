@@ -594,6 +594,22 @@ legend {
 .filter-bar .actions {
   margin: 0;
 }
+/* Page templates projected into the central search share one control row. */
+.search-center .page-filters > :not(.actions) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.search-center .page-filters label {
+  margin: 0 0 var(--space-1);
+  color: var(--muted);
+}
+.search-center .page-filters :is(select, input):not([data-slot]) {
+  display: block;
+  min-inline-size: 8rem;
+  max-inline-size: min(100%, 16rem);
+  padding: var(--space-1) var(--space-2);
+  text-overflow: ellipsis;
+}
 .workspace-table {
   inline-size: 100%;
   border-collapse: collapse;

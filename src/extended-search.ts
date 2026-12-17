@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -43,6 +44,7 @@ const categoryLabels = {
 
 @Component({
   imports: [
+    ActionIcon,
     ArticleCatalog,
     Feedback,
     ListPanel,
@@ -83,7 +85,7 @@ const categoryLabels = {
               [attr.aria-current]="
                 category === options()?.category ? 'page' : null
               "
-            >
+              ><erp-action-icon action="open" />
               @switch (category) {
                 @case ('all') {}
                 @case ('articles') {}

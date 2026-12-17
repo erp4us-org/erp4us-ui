@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -6,8 +7,12 @@ import {
   input,
   output,
   signal,
+  type TemplateRef,
+  viewChild,
+  untracked,
 } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { NgTemplateOutlet } from '@angular/common';
+import { SearchCenter, type ReferencePicker } from './search-center';
 import { ArticleApi } from './article-api';
 import { BusinessReferenceChoices } from './business-reference-select';
 import type { Message } from './messages';
@@ -61,32 +66,34 @@ export async function findPartners(
 
 @Component({
   selector: 'erp-sales-customer-search',
-  imports: [BusinessReferenceChoices, Feedback, ReactiveFormsModule],
+  imports: [ActionIcon, BusinessReferenceChoices, Feedback, NgTemplateOutlet],
   template: `
     @if (api.freshCredential() && api.canReadPartners()) {
       <div>
-        @if (!external()) {
-          <div class="filter-bar">
-            <div>
-              <label [for]="fieldId()">{{ t()(labels().discovery) }}</label>
-              <input
-                [id]="fieldId()"
-                [formControl]="query"
-                (input)="clearResults()"
-                (keydown.enter)="submit($event)"
-              />
-            </div>
-            <button type="button" (click)="search()" [disabled]="disabled()">
-              {{ t()(labels().find) }}
-            </button>
-          </div>
+        @if (external()) {
+          <ng-container [ngTemplateOutlet]="choices" />
+        } @else {
+          <button
+            type="button"
+            [id]="fieldId()"
+            aria-haspopup="dialog"
+            (click)="open()"
+            [disabled]="disabled()"
+          >
+            <erp-action-icon action="search" />
+            {{
+              t()(role() === 'supplier' ? 'chooseSupplier' : 'chooseCustomer')
+            }}
+          </button>
         }
-        <erp-feedback [message]="message() ? t()(message()!) : ''" />
-        <erp-business-reference-choices
-          [options]="results()"
-          [disabled]="disabled()"
-          (selected)="choose($event)"
-        />
+        <ng-template #choices>
+          <erp-feedback [message]="message() ? t()(message()!) : ''" />
+          <erp-business-reference-choices
+            [options]="results()"
+            [disabled]="disabled()"
+            (selected)="choose($event)"
+          />
+        </ng-template>
       </div>
     }
   `,
@@ -103,7 +110,6 @@ export class SalesCustomerSearch {
     this.role() === 'supplier'
       ? ({
           discovery: 'supplierDiscovery',
-          find: 'supplierFind',
           refine: 'supplierRefine',
           none: 'supplierNone',
           denied: 'supplierDenied',
@@ -111,7 +117,6 @@ export class SalesCustomerSearch {
         } as const)
       : ({
           discovery: 'salesCustomerDiscovery',
-          find: 'salesFindCustomer',
           refine: 'salesCustomerRefine',
           none: 'salesNoCustomers',
           denied: 'salesCustomerDenied',
@@ -120,7 +125,10 @@ export class SalesCustomerSearch {
   );
   protected readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
-  protected readonly query = new FormControl('', { nonNullable: true });
+  private readonly center = inject(SearchCenter);
+  private readonly choices =
+    viewChild.required<TemplateRef<unknown>>('choices');
+  private picker?: ReferencePicker;
   protected readonly message = signal<Message | null>(null);
   protected readonly results = signal<PartnerReference[]>([]);
   private request?: AbortController;
@@ -130,9 +138,12 @@ export class SalesCustomerSearch {
     effect((onCleanup) => {
       this.api.scopedContext();
       this.api.freshCredential();
-      this.query.reset();
       this.clearResults();
-      onCleanup(() => this.request?.abort());
+      onCleanup(() => {
+        this.request?.abort();
+        const picker = this.picker;
+        if (picker) untracked(() => this.center.finish(picker));
+      });
     });
   }
 
@@ -143,17 +154,17 @@ export class SalesCustomerSearch {
     this.message.set(null);
   }
 
-  protected submit(event: Event) {
-    event.preventDefault();
-    void this.search();
+  protected open() {
+    this.picker = {
+      label: this.labels().discovery,
+      results: this.choices(),
+      reset: () => this.clearResults(),
+      search: (value) => void this.find(value),
+    };
+    this.center.pick(this.picker);
   }
 
-  find(text: string) {
-    this.query.setValue(text);
-    void this.search();
-  }
-
-  protected async search() {
+  async find(query: string) {
     if (
       this.disabled() ||
       !this.api.canReadPartners() ||
@@ -161,7 +172,7 @@ export class SalesCustomerSearch {
     )
       return;
     this.clearResults();
-    const text = partnerSearchQuery(this.query.value);
+    const text = partnerSearchQuery(query);
     if (!text) {
       this.message.set('partnerSearchInvalid');
       return;
@@ -199,6 +210,7 @@ export class SalesCustomerSearch {
       this.api.credentialStillCurrent() &&
       this.results().includes(customer)
     ) {
+      if (this.picker) this.center.finish(this.picker);
       this.selected.emit(customer);
       this.clearResults();
     }

@@ -341,6 +341,26 @@ for (const viewport of [
     await main.getByRole('button', { name: 'Previous page' }).click();
     await expect(main.getByRole('link', { name: 'NM-01' })).toBeVisible();
     await openWorkspaceSearch(page);
+    if (viewport.name === 'desktop') {
+      await goal.fill('motor');
+      const dialog = workspaceSearchDialog(page);
+      const hit = dialog.getByRole('option', { name: /NM-01/ });
+      await expect(hit).toBeVisible();
+      // Hover near the trailing edge: opening the preview must leave this
+      // point clickable on the same option, even when filters are present.
+      const point = await hit.evaluate((row) => {
+        const { right, top, height } = row.getBoundingClientRect();
+        return { x: right - 12, y: top + height / 2 };
+      });
+      await page.mouse.move(point.x, point.y);
+      await expect(dialog.getByRole('complementary')).toContainText('NM-01');
+      expect(
+        await hit.evaluate(
+          (row, { x, y }) => row.contains(document.elementFromPoint(x, y)),
+          point,
+        ),
+      ).toBe(true);
+    }
     await closeWorkspaceSearch(page);
     await expect(workspaceSearchTrigger(page)).toBeInViewport();
     const pageFilters = await openPageFilters(page);

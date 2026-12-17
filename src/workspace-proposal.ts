@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -84,7 +85,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
  * Nothing is written until Confirm; the owner then checks its own grants. */
 @Component({
   selector: 'erp-workspace-proposal',
-  imports: [ProcessStrip, RouterLink],
+  imports: [ActionIcon, ProcessStrip, RouterLink],
   template: `
     @let item = proposal();
     @let current = state();
@@ -181,7 +182,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
               [routerLink]="link"
               [queryParams]="scopeQuery()"
               (click)="checkLink($event)"
-            >
+              ><erp-action-icon action="open" />
               {{ t()(outcomeLinks[link[0]]) }}
             </a>
           }
@@ -221,6 +222,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
               [disabled]="current.kind === 'working'"
               (click)="confirm()"
             >
+              <erp-action-icon action="confirm" />
               {{
                 t()(
                   current.kind === 'working' && current.action === 'confirm'
@@ -236,6 +238,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
               [disabled]="current.kind === 'working'"
               (click)="cancel()"
             >
+              <erp-action-icon action="cancel" />
               {{
                 t()(
                   decisions[item.command]?.cancel ?? 'assistantProposalCancel'

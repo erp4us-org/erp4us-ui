@@ -365,8 +365,13 @@ test('fixture: an editor changes details after a conflict and links the same fil
   ]);
 
   await page.getByRole('button', { name: 'Link to another article' }).click();
-  await page.getByLabel('Find exact article').fill(drive.sku);
-  await page.getByRole('button', { name: 'Find exact article' }).click();
+  await page.getByRole('button', { name: 'Choose article' }).click();
+  await page
+    .getByRole('textbox', { name: 'Find exact article' })
+    .fill(drive.sku);
+  await page
+    .getByRole('textbox', { name: 'Find exact article' })
+    .press('Enter');
   await page
     .getByRole('button', { name: new RegExp(drive.sku) })
     .first()
@@ -829,8 +834,8 @@ test('fixture: article cards preview a CSV as a table and a PDF inline, verified
   await log.click();
   const csvPreview = page.getByRole('dialog', { name: 'Winding test log' });
   const table = csvPreview.getByRole('table', { name: 'Winding test log' });
-  await expect(table.getByRole('row')).toHaveCount(2);
-  await expect(table.getByRole('row').nth(1)).toHaveText(/1000\s*2\.4/);
+  await expect(table.locator('tbody tr')).toHaveCount(2);
+  await expect(table.locator('tbody tr').nth(1)).toHaveText(/1000\s*2\.4/);
   const audit = await new AxeBuilder({ page })
     .include('dialog')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
