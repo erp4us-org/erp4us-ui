@@ -1,3 +1,5 @@
+import { ActionIcon } from './action-icon';
+import { ActionGroup } from './action-group';
 import {
   Component,
   DestroyRef,
@@ -101,6 +103,8 @@ function sameProfile(
 
 @Component({
   imports: [
+    ActionIcon,
+    ActionGroup,
     PartnerMail,
     BusinessDocuments,
     FactGrid,
@@ -124,6 +128,7 @@ function sameProfile(
       }
       @if (status === 'partnerUnavailable') {
         <button type="button" (click)="reload.update((value) => value + 1)">
+          <erp-action-icon action="retry" />
           {{ t()('partnerReload') }}
         </button>
       }
@@ -185,6 +190,7 @@ function sameProfile(
                     [disabled]="saving()"
                     (click)="assign(row, role)"
                   >
+                    <erp-action-icon action="confirm" />
                     {{ t()('partnerAssignConfirm') }}
                   </button>
                   <button
@@ -192,33 +198,45 @@ function sameProfile(
                     [disabled]="saving()"
                     (click)="confirmRole.set(null)"
                   >
+                    <erp-action-icon action="cancel" />
                     {{ t()('cancel') }}
                   </button>
                 </div>
               </div>
             } @else if (!editing()) {
-              <div class="actions">
+              <erp-action-group>
                 @if (canEdit()) {
-                  <button #editButton type="button" (click)="edit(row)">
+                  <button
+                    #editButton
+                    type="button"
+                    class="primary"
+                    (click)="edit(row)"
+                  >
+                    <erp-action-icon action="edit" />
                     {{ t()('partnerEdit') }}
                   </button>
                 }
-                @for (role of missingRoles(); track role) {
-                  <button
-                    type="button"
-                    [disabled]="saving()"
-                    (click)="openConfirm(role)"
-                  >
-                    {{
-                      t()(
-                        role === 'customer'
-                          ? 'partnerAssignCustomer'
-                          : 'partnerAssignSupplier'
-                      )
-                    }}
-                  </button>
+                @if (missingRoles().length) {
+                  <ng-template #more>
+                    @for (role of missingRoles(); track role) {
+                      <button
+                        type="button"
+                        [disabled]="saving()"
+                        (click)="openConfirm(role)"
+                      >
+                        <erp-action-icon action="create" />
+                        {{
+                          t()(
+                            role === 'customer'
+                              ? 'partnerAssignCustomer'
+                              : 'partnerAssignSupplier'
+                          )
+                        }}
+                      </button>
+                    }
+                  </ng-template>
                 }
-              </div>
+              </erp-action-group>
             }
             @if (editing()) {
               <form [formGroup]="form" (ngSubmit)="save(row)">
@@ -282,6 +300,7 @@ function sameProfile(
                 }
                 <div class="actions">
                   <button type="submit" class="primary" [disabled]="saving()">
+                    <erp-action-icon action="save" />
                     {{ t()('partnerSave') }}
                   </button>
                   <button
@@ -289,6 +308,7 @@ function sameProfile(
                     [disabled]="saving()"
                     (click)="closeEditor()"
                   >
+                    <erp-action-icon action="cancel" />
                     {{ t()('cancel') }}
                   </button>
                 </div>
@@ -407,6 +427,7 @@ function sameProfile(
               }
               <div class="actions">
                 <button type="submit" class="primary" [disabled]="saving()">
+                  <erp-action-icon action="save" />
                   {{ t()('partnerAddressesSave') }}
                 </button>
                 <button
@@ -414,6 +435,7 @@ function sameProfile(
                   [disabled]="saving()"
                   (click)="closeAddresses()"
                 >
+                  <erp-action-icon action="cancel" />
                   {{ t()('cancel') }}
                 </button>
               </div>
@@ -458,6 +480,7 @@ function sameProfile(
                 [disabled]="saving()"
                 (click)="editAddresses(row)"
               >
+                <erp-action-icon action="edit" />
                 {{
                   t()(
                     row.addresses
