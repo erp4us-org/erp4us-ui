@@ -304,6 +304,7 @@ class SalesDirectoryHistory {
       <section
         erpListPanel
         headingId="sales-saved-orders"
+        [showTitle]="draftOpen() || partialOpen()"
         [title]="t()('salesSavedOrders')"
       >
         <ng-template #searchFilters>

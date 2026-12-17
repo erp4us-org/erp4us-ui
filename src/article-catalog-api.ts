@@ -36,7 +36,7 @@ export type CatalogPage = {
   legacy?: true;
 };
 
-const pageSize = 20;
+const lookupLimit = 20;
 type CatalogResult =
   | { page: CatalogPage }
   | {
@@ -55,6 +55,7 @@ export async function readArticleCatalog(
   sort: ArticleSort,
   headers: Record<string, string>,
   signal: AbortSignal,
+  pageSize = lookupLimit,
 ): Promise<CatalogResult> {
   if (filter.kind === 'pim')
     return readPimCatalog(
@@ -64,6 +65,8 @@ export async function readArticleCatalog(
       sort,
       headers,
       signal,
+      undefined,
+      pageSize,
     );
   // Browsing uses the catalog read for Article traits when the owner offers it.
   if (
@@ -71,7 +74,16 @@ export async function readArticleCatalog(
     (filter.kind === 'browse' && !filter.skuPrefix && !filter.name)
   ) {
     const query = filter.kind === 'search' ? filter.query : '';
-    const rich = await readPimCatalog(query, {}, after, sort, headers, signal);
+    const rich = await readPimCatalog(
+      query,
+      {},
+      after,
+      sort,
+      headers,
+      signal,
+      undefined,
+      pageSize,
+    );
     if (!('error' in rich) || rich.error !== 'pimCatalogUnsupported')
       return rich;
   }
@@ -112,7 +124,7 @@ export async function readArticleCatalog(
     if (legacy)
       response = await post('/v1/articles:search', {
         query: filter.query,
-        limit: pageSize,
+        limit: Math.min(pageSize, lookupLimit),
       });
     if (response.status === 401 || response.status === 403)
       return { error: 'denied' };
@@ -133,7 +145,14 @@ export async function readArticleCatalog(
             (raw) => scopedArticle(raw, headers),
             false,
           )
-        : decodeCatalogPage(value, filter, after, sort, headers);
+        : decodeCatalogPage(
+            value,
+            filter,
+            after,
+            sort,
+            headers,
+            legacy ? Math.min(pageSize, lookupLimit) : pageSize,
+          );
     return page ? { page } : { error: 'unavailable' };
   } catch {
     return { error: 'unavailable' };
@@ -151,6 +170,7 @@ export async function readPimCatalog(
     reference: ClassificationReference;
     filters: readonly ClassificationFilter[];
   },
+  pageSize = lookupLimit,
 ): Promise<CatalogResult> {
   const criteria = classification?.filters.map(
     ({ attributeId, ...criterion }) => ({
@@ -333,6 +353,7 @@ function decodeCatalogPage(
   after: ArticlePosition | null,
   sort: ArticleSort,
   headers: Record<string, string>,
+  pageSize: number,
 ): CatalogPage | null {
   if (!value || typeof value !== 'object') return null;
   let candidates: unknown;

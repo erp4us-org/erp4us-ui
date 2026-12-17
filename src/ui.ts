@@ -6,11 +6,13 @@ import {
   input,
   output,
   type OnInit,
+  type TemplateRef,
 } from '@angular/core';
 import type { Params } from '@angular/router';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { PageCrumbs, type Crumb } from './breadcrumb-bar';
 import { DocumentTitle } from './document-title';
+import type { Message } from './messages';
 import { Preferences } from './preferences';
 
 export type { Crumb } from './breadcrumb-bar';
@@ -33,29 +35,41 @@ export interface ListPage<Row> {
 @Component({
   selector: 'erp-page-heading',
   template: `
-    <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
-      <div class="min-w-0">
+    <div
+      class="flex flex-wrap items-center justify-between gap-(--section-gap) has-[a,button]:mb-(--section-gap)"
+      [class]="
+        showTitle() || subtitle() ? 'mb-(--section-gap) min-h-(--control)' : ''
+      "
+    >
+      <div class="min-w-0" [class.sr-only]="!showTitle() && !subtitle()">
         <h1 class="m-0 text-xl font-semibold tracking-tight text-foreground">
           {{ title() }}
         </h1>
-        @if (description()) {
+        @if (subtitle()) {
           <p class="mt-1 max-w-[65ch] text-sm text-muted-foreground">
-            {{ description() }}
+            {{ subtitle() }}
           </p>
         }
       </div>
-      <div class="flex flex-wrap items-center gap-2"><ng-content /></div>
+      <div class="flex flex-wrap items-center gap-2">
+        <ng-content />
+      </div>
     </div>
   `,
 })
 /**
- * The one page header: title, description and the page's actions in one row.
+ * The page header shows record facts and actions. Its description belongs
+ * in the existing help panel, where the route provides one.
  * Its parents (`crumbs`, below the module) go to the breadcrumb bar fixed
  * below the shell header, which adds the module and its nav entries.
  */
 export class PageHeading implements OnInit {
+  readonly showTitle = input(true);
   readonly title = input.required<string>();
+  readonly subtitle = input<string>();
   readonly description = input<string>();
+  readonly settings = input<TemplateRef<unknown>>();
+  readonly settingsLabel = input<Message>('pageSettings');
   readonly crumbs = input<readonly Crumb[]>([]);
   readonly t = inject(Preferences).t;
 
@@ -68,7 +82,13 @@ export class PageHeading implements OnInit {
   // Registered once inputs are set.
   ngOnInit(): void {
     this.pageCrumbs.register(
-      { title: this.title, crumbs: this.crumbs },
+      {
+        title: this.title,
+        crumbs: this.crumbs,
+        description: this.description,
+        settings: this.settings,
+        settingsLabel: this.settingsLabel,
+      },
       this.destroyRef,
     );
     this.documentTitle.page(
@@ -92,11 +112,13 @@ export class PageHeading implements OnInit {
     class="min-w-0"
     [class]="
       divided()
-        ? 'border-t py-6'
-        : 'rounded-lg border bg-card p-4 text-card-foreground'
+        ? 'border-t py-(--content-gap)'
+        : 'rounded-lg border bg-card px-4 py-(--section-gap) text-card-foreground'
     "
   >
-    <h2 class="mt-0 mb-3 text-base font-semibold">{{ title() }}</h2>
+    <h2 class="mt-0 mb-(--section-gap) text-base font-semibold">
+      {{ title() }}
+    </h2>
     <ng-content />
   </section>`,
 })
@@ -109,14 +131,19 @@ export class Section {
   selector: 'section[erpListPanel]',
   host: {
     class:
-      'grid min-w-0 gap-3 rounded-lg border bg-card p-4 text-card-foreground',
+      'grid min-w-0 gap-(--section-gap) rounded-lg border bg-card px-4 py-(--section-gap) text-card-foreground',
   },
-  template: `<h2 class="m-0 text-base font-semibold" [id]="headingId()">
-      {{ title() }}
-    </h2>
+  template: `@if (showTitle()) {
+      <h2 class="m-0 text-base font-semibold" [id]="headingId()">
+        {{ title() }}
+      </h2>
+    } @else {
+      <span class="sr-only" [id]="headingId()">{{ title() }}</span>
+    }
     <ng-content />`,
 })
 export class ListPanel {
+  readonly showTitle = input(true);
   readonly headingId = input.required<string>();
   readonly title = input.required<string>();
 }

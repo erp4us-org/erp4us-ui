@@ -1,6 +1,6 @@
 <erp-page-heading
   [title]="warehouse()?.name ?? t()('warehouseWorkspace')"
-  [description]="
+  [subtitle]="
     warehouse()?.code !== warehouse()?.name ? warehouse()?.code : undefined
   "
   [crumbs]="crumbs()"
@@ -47,6 +47,7 @@
       erpListPanel
       class="warehouse-section"
       headingId="warehouses-list"
+      [showTitle]="false"
       aria-labelledby="warehouses-list"
       [title]="t()('warehouseCatalog')"
     >

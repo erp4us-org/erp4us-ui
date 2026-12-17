@@ -1,6 +1,6 @@
 <erp-page-heading
   [title]="t()('stockRunRecord')"
-  [description]="bom()?.name"
+  [subtitle]="bom()?.name"
   [crumbs]="crumbs()"
 >
   <a
@@ -12,9 +12,8 @@
 </erp-page-heading>
 
 @if (bom(); as item) {
-  <p>{{ t()('stockRunRecordBoundary') }}</p>
   <div [hidden]="!!review()">
-    <erp-section [title]="t()('stockRunRecord')">
+    <section class="card">
       <form class="run-form" (submit)="$event.preventDefault(); prepare()">
         <erp-warehouse-bin-picker
           [headers]="headers()"
@@ -83,11 +82,12 @@
           </button>
         </div>
       </form>
-    </erp-section>
+    </section>
   </div>
   @if (review(); as attempt) {
     <section class="card">
       <h2 tabindex="-1" #reviewTitle>{{ t()('stockRunReview') }}</h2>
+      <p>{{ t()('stockRunRecordBoundary') }}</p>
       <p>{{ attempt.label }}</p>
       <erp-stock-run-actuals [actuals]="attempt.actuals" [bom]="item" />
       <p>

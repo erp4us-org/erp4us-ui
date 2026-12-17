@@ -709,7 +709,8 @@ test('fixture: the mobile global input opens the scoped article read and clears 
     }),
   ).toBeVisible();
   await capture(page, 'search-from-global-prompt');
-  await page.keyboard.press('Tab');
+  // On phones the help button shares the module row just before the content.
+  await page.keyboard.press('Shift+Tab');
   await expect(page.getByRole('button', { name: 'View help' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(result).toBeFocused();

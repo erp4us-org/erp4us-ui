@@ -5,13 +5,21 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   type OnInit,
   output,
   signal,
   type TemplateRef,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import {
+  LucideShoppingCart,
+  LucideStar,
+  LucideTag,
+  LucideWarehouse,
+} from '@lucide/angular';
 import { ArticleApi } from './article-api';
 import {
   type ArticlePosition,
@@ -36,10 +44,12 @@ import {
   type StockFigure,
   stockDirectoryRead,
 } from './article-insights-api';
+import { ColumnChooser } from './column-chooser';
 import { type ActiveFilter, FilterBar } from './filter-bar';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import type { Message } from './messages';
 import { PageSearch } from './page-search';
+import { PageStepper, type PageSize } from './page-stepper';
 import { Term } from './master-data-glossary';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
@@ -64,18 +74,17 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
     FilterBar,
     ArticlePimFilters,
     ListPanel,
+    ColumnChooser,
+    LucideShoppingCart,
+    LucideStar,
+    LucideTag,
+    LucideWarehouse,
+    PageStepper,
     RouterLink,
     TableScroll,
   ],
   templateUrl: './article-catalog.html',
   styles: `
-    .catalog-actions {
-      display: flex;
-      align-items: end;
-      flex-wrap: wrap;
-      gap: var(--space-3);
-    }
-
     .catalog-criteria {
       display: flex;
       flex-wrap: wrap;
@@ -107,61 +116,6 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
       white-space: nowrap;
     }
 
-    .table-tools {
-      display: flex;
-      justify-content: flex-end;
-    }
-
-    .columns-menu {
-      position: relative;
-    }
-
-    .columns-menu summary {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-1);
-      padding: var(--space-1) var(--space-2);
-      border-radius: var(--radius-sm);
-      font-weight: 600;
-      cursor: pointer;
-      list-style: none;
-    }
-
-    .columns-menu summary::-webkit-details-marker {
-      display: none;
-    }
-
-    .columns-panel {
-      position: absolute;
-      inset-inline-end: 0;
-      z-index: 2;
-      display: grid;
-      gap: var(--space-2);
-      min-inline-size: 15rem;
-      margin-block-start: var(--space-1);
-      padding: var(--space-3) var(--space-4);
-      border: var(--border-width) solid var(--edge-strong);
-      border-radius: var(--radius);
-      background: var(--surface);
-      box-shadow: var(--elevation);
-    }
-
-    .check {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-      margin: 0;
-      font-weight: 400;
-      white-space: nowrap;
-    }
-
-    .check input {
-      inline-size: 1rem;
-      block-size: 1rem;
-      min-block-size: 0;
-      margin: 0;
-    }
-
     .article-cell {
       display: grid;
       gap: 0.1rem;
@@ -184,42 +138,41 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
       gap: var(--space-1) var(--space-2);
     }
 
-    /* Plain text facts: a muted label and its value, no icons. */
     .symbol,
     .chip {
       display: inline-flex;
-      align-items: baseline;
+      align-items: center;
       gap: var(--space-1);
       font-size: 0.85rem;
       white-space: nowrap;
       color: var(--ink);
     }
 
+    .chip {
+      min-inline-size: 4em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 480px) {
+      .workspace-table {
+        --table-cell-inline: var(--space-1);
+      }
+    }
+
     .symbol .label,
-    .chip .label {
+    .chip.empty,
+    .unknown,
+    .zero {
       color: var(--muted);
     }
 
     a.chip {
       color: var(--accent);
     }
-
-    .chip.empty {
-      color: var(--muted);
-    }
-
-    .unknown,
-    .zero {
-      color: var(--muted);
-    }
-
-    button[aria-disabled='true'] {
-      color: var(--muted);
-      cursor: default;
-    }
   `,
 })
 export class ArticleCatalog implements OnInit {
+  readonly columnSettings = viewChild<TemplateRef<unknown>>('columnSettings');
   readonly search = input<ArticleSearchSelection>();
   private readonly pageSearch = inject(PageSearch);
   private readonly destroyRef = inject(DestroyRef);
@@ -241,6 +194,7 @@ export class ArticleCatalog implements OnInit {
     context: ReturnType<ArticleApi['scopedContext']>;
     filter: CatalogFilter;
     sort: ArticleSort;
+    limit: PageSize;
     cursors: readonly (ArticlePosition | null)[];
   } | null>(null);
   private readonly response = signal<{
@@ -273,8 +227,13 @@ export class ArticleCatalog implements OnInit {
     return active;
   });
   protected readonly sort = computed(() => this.request()?.sort ?? 'sku');
+  protected readonly pageSize = signal<PageSize>(50);
+  private readonly offset = linkedSignal({
+    source: this.request,
+    computation: () => 0,
+  });
   protected readonly pageNumber = computed(
-    () => this.request()?.cursors.length ?? 1,
+    () => (this.request()?.cursors.length ?? 1) + this.offset(),
   );
   protected readonly status = computed<Message | null>(() => {
     if (!this.api.freshCredential()) return 'catalogSignIn';
@@ -305,9 +264,26 @@ export class ArticleCatalog implements OnInit {
       ? response.result
       : null;
   });
-  protected readonly page = computed(() => {
+  private readonly loadedPage = computed(() => {
     const result = this.currentResult();
     return result && 'page' in result ? result.page : null;
+  });
+  // A complete first response can be divided without another read. Never
+  // walk the remaining cursors to count results.
+  protected readonly totalPages = computed(() => {
+    const data = this.loadedPage();
+    return data?.items.length &&
+      !data.next &&
+      !data.truncated &&
+      this.request()?.cursors.length === 1
+      ? Math.ceil(data.items.length / this.pageSize())
+      : null;
+  });
+  protected readonly page = computed(() => {
+    const data = this.loadedPage();
+    if (!data || !this.totalPages()) return data;
+    const start = this.offset() * this.pageSize();
+    return { ...data, items: data.items.slice(start, start + this.pageSize()) };
   });
   protected readonly purchaseRoute = purchaseDirectoryRoute;
   protected readonly columns = inject(CatalogColumns);
@@ -374,6 +350,7 @@ export class ArticleCatalog implements OnInit {
               context,
               filter: this.catalogFilter(search?.query ?? '', search?.filters),
               sort: search?.sort ?? 'sku',
+              limit: untracked(this.pageSize),
               cursors: [null],
             }
           : null,
@@ -396,6 +373,7 @@ export class ArticleCatalog implements OnInit {
         request.sort,
         this.api.requestHeaders(),
         controller.signal,
+        request.limit,
       ).then((result) => {
         if (
           !controller.signal.aborted &&
@@ -503,9 +481,28 @@ export class ArticleCatalog implements OnInit {
       this.request.set({ ...request });
   }
 
+  protected resize(size: PageSize) {
+    const request = this.request();
+    if (!request || request.context !== this.api.scopedContext()) return;
+    this.pageSize.set(size);
+    this.offset.set(0);
+    if (!this.totalPages())
+      this.request.set({ ...request, limit: size, cursors: [null] });
+  }
+
   protected paginate(direction: 'next' | 'previous') {
     const request = this.request();
     if (!request || request.context !== this.api.scopedContext()) return;
+    const pages = this.totalPages();
+    if (pages) {
+      this.offset.update((index) =>
+        Math.min(
+          pages - 1,
+          Math.max(0, index + (direction === 'next' ? 1 : -1)),
+        ),
+      );
+      return;
+    }
     const next = this.page()?.next;
     const cursors =
       direction === 'next'
@@ -525,7 +522,13 @@ export class ArticleCatalog implements OnInit {
       return;
     const search = this.search();
     if (search) this.selectionChanged.emit({ ...search, sort: value });
-    else this.request.set({ ...request, sort: value, cursors: [null] });
+    else
+      this.request.set({
+        ...request,
+        sort: value,
+        limit: this.pageSize(),
+        cursors: [null],
+      });
   }
 
   private syncForm(filters: PimFilters = {}) {
@@ -550,6 +553,7 @@ export class ArticleCatalog implements OnInit {
     else
       this.request.set({
         ...current,
+        limit: this.pageSize(),
         filter: this.catalogFilter(query, filters),
         cursors: [null],
       });

@@ -1,10 +1,6 @@
 export const administrationEn = {
   adminUserDirectory: 'User directory',
-  adminUserDirectoryIntro:
-    'People of the selected organization with their account status and permissions. Names and status are read when the page opens.',
   adminOrganizationDirectory: 'Organization directory',
-  adminOrganizationDirectoryIntro:
-    'Organizations of the selected company that you may see.',
   adminDirectoryNoGrant:
     'You may not view the people and organizations of this organization.',
   adminDirectorySearched: 'Search:',
@@ -145,8 +141,6 @@ export const administrationEn = {
   adminCapabilityModelPolicy: 'Change assistant routing',
   adminCapabilityOther: 'Other platform permission',
   adminVerifiedScopes: 'Your companies and organizations',
-  adminVerifiedScopesIntro:
-    'The companies and organizations you may work in, with your permissions in each.',
   adminScopePermissions: 'Permissions',
   adminScopeState: 'Status',
   adminPermissionCount: 'permissions',
@@ -170,7 +164,7 @@ export const administrationEn = {
   adminIntro: 'Users, companies, letterhead, AI models and the running system.',
   adminOrganizations: 'Companies',
   adminCompaniesIntro:
-    'Companies and organizations your account may administer.',
+    'Check your permissions for each company and organization. The directory lists the organizations you may see in the selected company.',
   adminUsersIntro: 'Who can sign in and what each person may do.',
   adminModels: 'AI & models',
   adminLetterhead: 'Letterhead',
@@ -259,11 +253,7 @@ export const administrationEn = {
 
 export const administrationDe: typeof administrationEn = {
   adminUserDirectory: 'Benutzerverzeichnis',
-  adminUserDirectoryIntro:
-    'Personen der gewählten Organisation mit Kontostatus und Berechtigungen. Namen und Status werden beim Öffnen der Seite gelesen.',
   adminOrganizationDirectory: 'Organisationsverzeichnis',
-  adminOrganizationDirectoryIntro:
-    'Organisationen des gewählten Unternehmens, die Sie sehen dürfen.',
   adminDirectoryNoGrant:
     'Sie dürfen die Personen und Organisationen dieser Organisation nicht sehen.',
   adminDirectorySearched: 'Suche:',
@@ -407,8 +397,6 @@ export const administrationDe: typeof administrationEn = {
   adminCapabilityModelPolicy: 'Assistenten-Routing ändern',
   adminCapabilityOther: 'Weitere Plattformberechtigung',
   adminVerifiedScopes: 'Ihre Unternehmen und Organisationen',
-  adminVerifiedScopesIntro:
-    'Die Unternehmen und Organisationen, in denen Sie arbeiten dürfen, mit Ihren Berechtigungen.',
   adminScopePermissions: 'Berechtigungen',
   adminScopeState: 'Status',
   adminPermissionCount: 'Berechtigungen',
@@ -433,7 +421,7 @@ export const administrationDe: typeof administrationEn = {
     'Benutzer, Firmen, Briefkopf, KI-Modelle und das laufende System.',
   adminOrganizations: 'Firmen',
   adminCompaniesIntro:
-    'Firmen und Organisationen, die Ihr Konto verwalten darf.',
+    'Prüfen Sie Ihre Berechtigungen je Firma und Organisation. Das Verzeichnis zeigt die Organisationen der ausgewählten Firma, die Sie sehen dürfen.',
   adminUsersIntro: 'Wer sich anmelden kann und was jede Person darf.',
   adminModels: 'KI & Modelle',
   adminLetterhead: 'Briefkopf',

@@ -77,10 +77,7 @@ type Loaded =
     StatusLabel,
   ],
   template: `
-    <erp-page-heading
-      [title]="t()('salesQuotationList')"
-      [description]="t()('salesQuotationsIntro')"
-    >
+    <erp-page-heading [title]="t()('salesQuotationList')">
       @if (canRead() && canWrite() && !drafting()) {
         <button hlmBtn type="button" (click)="drafting.set(true)">
           {{ t()('quotationNew') }}
@@ -111,6 +108,7 @@ type Loaded =
       <section
         erpListPanel
         headingId="sales-quotation-results"
+        [showTitle]="drafting()"
         [title]="t()('salesQuotations')"
       >
         <ng-template #searchFilters>
@@ -139,9 +137,6 @@ type Loaded =
           (cleared)="clear()"
           (removed)="remove($event)"
         />
-        <p class="m-0 text-muted-foreground">
-          {{ t()('quotationSearchLoaded') }}
-        </p>
         @switch (loaded().kind) {
           @case ('loading') {
             <erp-feedback [message]="t()('busy')" />
@@ -496,6 +491,7 @@ export class SalesQuotations {
     <p>{{ t()('salesQuotationsIntro') }}</p>
     <p>{{ t()('quotationGuideLifecycle') }}</p>
     <p>{{ t()('quotationGuideSearch') }}</p>
+    <p>{{ t()('quotationSearchLoaded') }}</p>
     <erp-master-data-glossary [entries]="['sku', 'revision']" />
   `,
 })

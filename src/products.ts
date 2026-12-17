@@ -130,6 +130,9 @@ export class ClassifiedProductGuide {}
   template: `
     <erp-page-heading
       [title]="t()('products')"
+      [showTitle]="false"
+      [settings]="catalog.columnSettings()"
+      settingsLabel="catalogColumns"
       [description]="t()('productIntro')"
     >
       @if (api.canRegisterArticles()) {
@@ -138,7 +141,7 @@ export class ClassifiedProductGuide {}
         }}</a>
       }
     </erp-page-heading>
-    <erp-article-catalog />
+    <erp-article-catalog #catalog />
   `,
 })
 export class Products {
@@ -324,7 +327,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
   template: `
     <erp-page-heading
       [title]="resultArticle()?.name ?? t()('details')"
-      [description]="headingSku()"
+      [subtitle]="headingSku()"
       [crumbs]="crumbs"
     >
       @if (resultArticle(); as record) {

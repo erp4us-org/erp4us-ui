@@ -201,6 +201,26 @@ fieldset:disabled button:where(:not([data-slot])) {
   max-inline-size: 100%;
   font-size: 0.85rem;
 }
+.workspace-account:has(.simulation-label) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.simulation-label {
+  flex: none;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.simulation-label:hover {
+  text-decoration: underline;
+}
+.simulation-label + .account-trigger {
+  min-inline-size: 0;
+}
 .account-trigger {
   max-inline-size: 100%;
   border-color: var(--edge);
@@ -341,23 +361,53 @@ fieldset:disabled button:where(:not([data-slot])) {
   background: var(--accent-soft);
   font-weight: 700;
 }
+.path-bar {
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  border-block-end: 1px solid var(--edge);
+}
+.path-bar erp-breadcrumb-bar {
+  flex: 1;
+  min-inline-size: 0;
+}
+.path-bar .tools-toggle {
+  display: grid;
+  place-items: center;
+  min-block-size: 26px;
+  min-inline-size: 28px;
+  margin-inline: auto var(--space-3);
+  padding: 0;
+  color: var(--muted);
+  border-color: transparent;
+}
+.path-bar .tools-toggle:hover,
+.path-bar .tools-toggle[aria-expanded='false'] {
+  color: var(--accent);
+}
 .content {
   min-width: 0;
   grid-column: 2;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-content: start;
+  align-content: stretch;
 }
 .content.with-panel {
   grid-template-columns: minmax(0, 1fr) clamp(13rem, 20vw, 19rem);
-  align-content: stretch;
 }
 main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-inline-size: 0;
+}
+.page-area {
+  grid-area: 1 / 1;
   min-width: 0;
   width: 100%;
   max-width: 80rem;
   margin-inline: auto;
-  padding: clamp(1.1rem, 3vw, 3rem);
+  padding-block: var(--content-gap);
+  padding-inline: clamp(1.1rem, 3vw, 3rem);
   overflow-wrap: anywhere;
 }
 main th,
@@ -373,24 +423,41 @@ main:focus {
 }
 .page-controls {
   display: flex;
-  justify-content: flex-end;
-  gap: var(--space-1);
-  float: inline-end;
-  margin-inline-start: var(--space-3);
-  position: relative;
-  z-index: 1;
+  align-items: center;
+  gap: var(--space-2);
+}
+main .page-controls {
+  grid-area: 1 / 2;
+  position: sticky;
+  inset-block-start: 0;
+  align-self: start;
+  flex-direction: column;
+  inline-size: max(3.5rem, calc(var(--control) + var(--space-3)));
+  block-size: var(--shell-scroll-height, auto);
+  padding-block: var(--space-3);
+  border-inline-start: 1px solid var(--edge);
+  background: var(--nav);
+  overflow: auto;
 }
 .page-controls button {
   display: inline-grid;
   place-items: center;
   min-inline-size: var(--control);
   padding: 0;
-}
-.page-controls button[aria-expanded='true'] {
   color: var(--accent);
   border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.page-controls button:is([aria-expanded='true'], :hover) {
+  color: var(--on-accent);
+  background: var(--accent);
 }
 .context {
+  position: sticky;
+  inset-block-start: 0;
+  align-self: start;
+  block-size: var(--shell-scroll-height, auto);
+  overflow: auto;
   padding: var(--space-4);
   background: var(--surface);
   border-inline-start: 1px solid var(--edge);
@@ -565,10 +632,15 @@ dd {
 @media (max-width: 1080px) {
   .content.with-panel {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
   }
   .context {
+    grid-row: 1;
+    position: static;
+    block-size: auto;
+    max-block-size: min(45dvh, 24rem);
     border-inline-start: 0;
-    border-block-start: 1px solid var(--edge);
+    border-block-end: 1px solid var(--edge);
   }
 }
 @media (max-width: 900px) {
@@ -587,6 +659,12 @@ dd {
   }
 }
 @media (max-width: 760px) {
+  .page-controls {
+    margin-inline-start: auto;
+  }
+  .page-controls button {
+    min-inline-size: max(var(--control), 44px);
+  }
   .topbar :is(select, button, .button),
   .page-controls button {
     min-block-size: max(var(--control), 44px);

@@ -6,6 +6,7 @@ import {
   Injectable,
   signal,
   type Signal,
+  type TemplateRef,
 } from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
 import { DocumentTitle } from './document-title';
@@ -22,10 +23,13 @@ export interface Crumb {
   readonly fragment?: string;
 }
 
-/** What the shared page header adds to the breadcrumb bar. */
+/** The current page's heading and contextual help in the shell. */
 export interface PageCrumbSource {
   readonly title: Signal<string>;
   readonly crumbs: Signal<readonly Crumb[]>;
+  readonly description: Signal<string | undefined>;
+  readonly settings: Signal<TemplateRef<unknown> | undefined>;
+  readonly settingsLabel: Signal<Message>;
 }
 
 /** The page headers on screen; the newest one feeds the breadcrumb bar. */
@@ -76,8 +80,7 @@ export class PageCrumbs {
     :host {
       display: block;
       background: var(--surface);
-      border-block-end: 1px solid var(--edge);
-      font-size: 0.8rem;
+      font-size: 0.9rem;
       line-height: 1.2;
     }
     nav {

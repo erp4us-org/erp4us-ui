@@ -16,7 +16,7 @@
   --elevation: 0 2px 6px rgb(16 24 40 / 8%);
   --motion-fast: 120ms;
   --control: 2.5rem;
-  --content-gap: var(--space-5);
+  --content-gap: var(--space-4);
   --shell-inline: var(--space-4);
   --shell-block: var(--space-2);
   --section-gap: var(--space-3);
@@ -85,6 +85,7 @@
 :root[data-density="compact"] {
   --control: 2rem;
   --content-gap: var(--space-3);
+  --section-gap: var(--space-2);
   --table-cell-block: var(--space-1);
 }
 /* Touch keeps tap targets of at least 44px. */

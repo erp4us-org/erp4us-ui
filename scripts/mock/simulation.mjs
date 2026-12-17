@@ -807,7 +807,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           (body.query !== undefined && typeof body.query !== 'string')
         )
           return reject(400, 'invalid_query');
-        if (body.classification || body.after) return unsupported();
+        if (body.classification) return unsupported();
         const catalog = path === '/v1/articles:catalog';
         const { lifecycle, preferred } = body.filters ?? {};
         const items = search(body.query ?? '').filter(
@@ -840,7 +840,26 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             }));
         if (path === '/v1/articles:search')
           return reply({ matches: rows, truncated: false });
-        return reply({ items: rows, next_after: null, truncated: false });
+        const limit = body.limit ?? 25;
+        if (!Number.isInteger(limit) || limit < 1 || limit > 50)
+          return reject(422, 'invalid_limit');
+        const start = body.after
+          ? rows.findIndex(
+              ({ sku, name }) =>
+                sku === body.after.sku && name === body.after.name,
+            ) + 1
+          : 0;
+        if (body.after && !start) return reject(422, 'invalid_position');
+        const page = rows.slice(start, start + limit);
+        const last = page.at(-1);
+        return reply({
+          items: page,
+          next_after:
+            start + limit < rows.length
+              ? { sku: last.sku, name: last.name }
+              : null,
+          truncated: false,
+        });
       });
     if (
       /^\/v1\/manufacturing\/(?:boms(?:\/|$)|explosions$|where-used\/)/.test(

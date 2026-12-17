@@ -140,7 +140,8 @@ export class ReorderGuide {
 
 @Component({
   selector: 'erp-documents-guide',
-  template: `<p>{{ t()('documentsGuidePurpose') }}</p>`,
+  template: `<p>{{ t()('documentsGuidePurpose') }}</p>
+    <p>{{ t()('documentsDirectoryFilterNote') }}</p>`,
 })
 export class DocumentsGuide {
   protected readonly t = inject(Preferences).t;

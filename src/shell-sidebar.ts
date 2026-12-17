@@ -54,6 +54,7 @@ import { Preferences } from './preferences';
         @if (current(); as module) {
           <span class="narrow-module">{{ t()(module.label) }}</span>
         }
+        <ng-content />
       </div>
       @let railAction =
         t()(collapsed() ? 'shellExpandRail' : 'shellCollapseRail');
@@ -433,6 +434,9 @@ import { Preferences } from './preferences';
       }
       .narrow-module {
         font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
       .rail-toggle,
       .sidebar > .modules {

@@ -114,11 +114,7 @@ type ReadResult =
     <erp-page-heading
       [title]="orderReference() || t()('salesOrderDetail')"
       [crumbs]="crumbs()"
-      [description]="
-        order()?.customer.name ??
-        partialOrder()?.customer.name ??
-        t()('salesOrderDetailIntro')
-      "
+      [subtitle]="order()?.customer.name ?? partialOrder()?.customer.name"
     />
     <erp-process-strip
       [label]="t()('salesNavigation')"

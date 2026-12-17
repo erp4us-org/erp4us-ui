@@ -81,15 +81,6 @@ export const ShownAdministrationArea = new InjectionToken<{
         )
       "
     >
-      <p>
-        {{
-          t()(
-            kind() === 'users'
-              ? 'adminUserDirectoryIntro'
-              : 'adminOrganizationDirectoryIntro'
-          )
-        }}
-      </p>
       @if (!granted()) {
         <p>{{ t()('adminDirectoryNoGrant') }}</p>
       } @else {

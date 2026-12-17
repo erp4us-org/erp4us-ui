@@ -1,6 +1,17 @@
+@if (canRead()) {
+  <ng-template #columnSettings>
+    <erp-column-chooser
+      [choices]="columnChoices()"
+      [visible]="columns.visible()"
+      (changed)="columns.toggle($event.id, $event.visible)"
+      (reset)="columns.reset()"
+    />
+  </ng-template>
+}
 <section
   erpListPanel
   headingId="catalog-heading"
+  [showTitle]="!!search()"
   [title]="t()(search() ? 'searchArticles' : 'articleCatalog')"
   aria-labelledby="catalog-heading"
 >
@@ -89,7 +100,7 @@
     }
   }
   @let message = status();
-  <div>
+  <div class="contents">
     <erp-feedback
       [tone]="loadFailed() ? 'error' : 'neutral'"
       [message]="message ? t()(message) : ''"
@@ -105,37 +116,9 @@
       <p>{{ t()('catalogLegacySearch') }}</p>
     }
     @if (result.items.length) {
-      <div class="table-tools">
-        <span class="sr-only" id="catalog-results">{{
-          t()('catalogResults')
-        }}</span>
-        <details class="columns-menu">
-          <summary [title]="t()('catalogColumns')">
-            {{ t()('catalogColumns') }}
-          </summary>
-          <div
-            class="columns-panel"
-            role="group"
-            [attr.aria-label]="t()('catalogColumns')"
-          >
-            @for (column of columnChoices(); track column.id) {
-              <label class="check">
-                <input
-                  type="checkbox"
-                  [checked]="columns.shows(column.id)"
-                  (change)="
-                    columns.toggle(column.id, $any($event.target).checked)
-                  "
-                />
-                {{ t()(column.label) }}
-              </label>
-            }
-            <button type="button" class="tertiary" (click)="columns.reset()">
-              {{ t()('catalogColumnsReset') }}
-            </button>
-          </div>
-        </details>
-      </div>
+      <span class="sr-only" id="catalog-results">{{
+        t()('catalogResults')
+      }}</span>
       <erp-table-scroll labelledBy="catalog-results">
         <table class="workspace-table" aria-labelledby="catalog-heading">
           <thead>
@@ -188,8 +171,18 @@
                           }}</erp-status-label
                         >
                         @if (management.preferred) {
-                          <span class="symbol" [title]="t()('pimPreferred')">
-                            <span class="label">{{ t()('pimPreferred') }}</span>
+                          <span
+                            class="inline-flex"
+                            [title]="t()('pimPreferred')"
+                          >
+                            <svg
+                              lucideStar
+                              class="fill-current text-(--accent)"
+                              aria-hidden="true"
+                            ></svg>
+                            <span class="sr-only">{{
+                              t()('pimPreferred')
+                            }}</span>
                           </span>
                         }
                         @if (
@@ -235,7 +228,8 @@
                           "
                           [title]="t()('insightAvailable')"
                         >
-                          <span class="label">{{
+                          <svg lucideWarehouse aria-hidden="true"></svg>
+                          <span class="sr-only">{{
                             t()('insightAvailable')
                           }}</span>
                           @if (stockPart?.state === 'known') {
@@ -254,7 +248,8 @@
                               class="chip empty"
                               [title]="t()('insightOrdered')"
                             >
-                              <span class="label">{{
+                              <svg lucideShoppingCart aria-hidden="true"></svg>
+                              <span class="sr-only">{{
                                 t()('insightOrdered')
                               }}</span>0
                             </span>
@@ -265,7 +260,8 @@
                               [queryParams]="scope()"
                               [title]="t()('insightOrdered')"
                             >
-                              <span class="label">{{
+                              <svg lucideShoppingCart aria-hidden="true"></svg>
+                              <span class="sr-only">{{
                                 t()('insightOrdered')
                               }}</span>
                               {{ count(orderPart.value.pieces)
@@ -277,7 +273,8 @@
                               class="chip"
                               [title]="t()('insightLastPrice')"
                             >
-                              <span class="label">{{
+                              <svg lucideTag aria-hidden="true"></svg>
+                              <span class="sr-only">{{
                                 t()('insightLastPrice')
                               }}</span>
                               {{ money(price.amount, price.currency) }}
@@ -288,7 +285,11 @@
                             class="chip empty"
                             [title]="t()('insightOrdered')"
                           >
-                            {{ t()('insightOrdered') }} ?
+                            <svg lucideShoppingCart aria-hidden="true"></svg>
+                            <span class="sr-only">{{
+                              t()('insightOrdered')
+                            }}</span>
+                            ?
                           </span>
                         }
                       }
@@ -340,22 +341,15 @@
     }
   }
   @if (canRead() && !page()?.legacy) {
-    <div class="catalog-actions">
-      <button
-        type="button"
-        (click)="paginate('previous')"
-        [attr.aria-disabled]="pageNumber() === 1"
-      >
-        {{ t()('catalogPrevious') }}
-      </button>
-      <span>{{ t()('catalogPage') }} {{ pageNumber() }}</span>
-      <button
-        type="button"
-        (click)="paginate('next')"
-        [attr.aria-disabled]="!page()?.next"
-      >
-        {{ t()('catalogNext') }}
-      </button>
-    </div>
+    <erp-page-stepper
+      [page]="pageNumber()"
+      [pageSize]="pageSize()"
+      [totalPages]="totalPages()"
+      [complete]="!!page()?.items?.length && !page()?.truncated"
+      [hasNext]="!!page()?.next || pageNumber() < (totalPages() ?? 0)"
+      (pageSizeChange)="resize($event)"
+      (previous)="paginate('previous')"
+      (next)="paginate('next')"
+    />
   }
 </section>

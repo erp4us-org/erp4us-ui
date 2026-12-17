@@ -51,7 +51,11 @@ const categoryLabels = {
     RouterLink,
   ],
   template: `
-    <erp-page-heading [title]="t()('extendedSearch')" />
+    <erp-page-heading
+      [title]="t()('extendedSearch')"
+      [settings]="articleView()?.columnSettings()"
+      settingsLabel="catalogColumns"
+    />
     @if (accessError(); as error) {
       <erp-feedback [message]="t()(error)" />
       @if (error === 'recordScopeSelect' && scopeLabel(); as label) {
@@ -200,7 +204,7 @@ export class ExtendedSearch {
       (local?.scope === this.api.scopedContext() ? local.query : null)
     );
   });
-  private readonly articleView = viewChild(ArticleCatalog);
+  protected readonly articleView = viewChild(ArticleCatalog);
   private readonly partnerView = viewChild(Partners);
   protected readonly partial = computed(
     () =>

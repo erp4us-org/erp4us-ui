@@ -18,7 +18,6 @@ import { ListPanel, StatusLabel } from './ui';
       headingId="organizations-title"
       [title]="t()('adminVerifiedScopes')"
     >
-      <p>{{ t()('adminVerifiedScopesIntro') }}</p>
       @if (scopes().length) {
         <erp-table-scroll labelledBy="organizations-title">
           <table class="workspace-table" aria-labelledby="organizations-title">
