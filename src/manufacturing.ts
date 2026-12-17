@@ -1,3 +1,5 @@
+import { ActionIcon } from './action-icon';
+import { RecordList, RecordCell } from './record-list';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -37,6 +39,9 @@ interface Plan {
 
 @Component({
   imports: [
+    ActionIcon,
+    RecordList,
+    RecordCell,
     FormsModule,
     NgTemplateOutlet,
     RouterLink,
@@ -78,6 +83,7 @@ interface Plan {
           />
           <div class="actions">
             <button type="submit" class="primary" [disabled]="pending()">
+              <erp-action-icon action="calculate" />
               {{ t()('calculatePlan') }}
             </button>
           </div>
@@ -116,26 +122,43 @@ interface Plan {
             *ngTemplateOutlet="tree; context: { $implicit: plan.tree }"
           />
         </section>
-        <section class="card planning-table">
+        <section class="card">
           <h2>{{ t()('grossMaterials') }}</h2>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">{{ t()('sku') }}</th>
-                <th scope="col">{{ t()('name') }}</th>
-                <th scope="col">{{ t()('planningPieces') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (material of plan.materials; track material.sku) {
-                <tr>
-                  <th scope="row">{{ material.sku }}</th>
-                  <td>{{ material.name }}</td>
-                  <td>{{ material.pieces }} {{ material.unit }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
+          <erp-record-list
+            key="sku"
+            [caption]="t()('grossMaterials')"
+            [hideCaption]="true"
+            [rows]="plan.materials"
+          >
+            <ng-template
+              [erpCellOf]="plan.materials"
+              [sortValue]="(material) => material.sku"
+              erpCell="sku"
+              [label]="t()('sku')"
+              let-material
+            >
+              {{ material.sku }}
+            </ng-template>
+            <ng-template
+              [erpCellOf]="plan.materials"
+              [sortValue]="(material) => material.name"
+              erpCell="name"
+              [label]="t()('name')"
+              let-material
+            >
+              {{ material.name }}
+            </ng-template>
+            <ng-template
+              [erpCellOf]="plan.materials"
+              [sortValue]="(material) => +material.pieces"
+              erpCell="planningPieces"
+              [label]="t()('planningPieces')"
+              let-material
+              numeric
+            >
+              {{ material.pieces }} {{ material.unit }}
+            </ng-template>
+          </erp-record-list>
         </section>
       }
     }
@@ -145,20 +168,8 @@ interface Plan {
   `,
   styles: [
     `
-      .planning-table {
-        overflow: auto;
-      }
       select {
         max-inline-size: 100%;
-      }
-      table {
-        width: 100%;
-        border-collapse: collapse;
-      }
-      th,
-      td {
-        padding: 0.35rem 0.6rem;
-        text-align: left;
       }
     `,
   ],

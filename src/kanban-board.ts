@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
@@ -47,7 +48,8 @@ import { PageSearch } from './page-search';
 import { Preferences } from './preferences';
 import { receiptId } from './purchase-receipt-api';
 import { recordScopeQuery } from './record-links';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
+import { PageStepper, type PageSize } from './page-stepper';
 import { Feedback, ListPanel, StatusLabel } from './ui';
 import {
   decodeLocationDetails,
@@ -76,6 +78,7 @@ const field = () => new FormControl('', { nonNullable: true });
 @Component({
   selector: 'erp-kanban-board',
   imports: [
+    ActionIcon,
     Feedback,
     FilterBar,
     KanbanPointEditor,
@@ -84,7 +87,9 @@ const field = () => new FormControl('', { nonNullable: true });
     ReactiveFormsModule,
     RouterLink,
     StatusLabel,
-    TableScroll,
+    RecordList,
+    RecordCell,
+    PageStepper,
   ],
   templateUrl: './kanban-board.html',
   styleUrl: './kanban-board.css',
@@ -151,6 +156,28 @@ export class KanbanBoard implements OnInit {
     null,
   );
   protected readonly cursors = signal(['']);
+  protected readonly pageSize = signal<PageSize>(kanbanPageSize);
+  protected readonly facets = computed(() => [
+    {
+      key: 'status',
+      label: this.t()('kanbanStatus'),
+      options: (['outstanding', 'completed'] as const).map((value) => ({
+        value,
+        label: this.t()(this.statusLabel(value)),
+      })),
+    },
+  ]);
+
+  protected chooseStatus(status: string) {
+    if (status !== 'outstanding' && status !== 'completed') return;
+    this.filter.controls.status.setValue(status);
+    this.applyFilters();
+  }
+
+  protected resize(size: PageSize) {
+    this.pageSize.set(size);
+    void this.run(() => this.readPage(['']));
+  }
   protected readonly binLayouts = signal<Record<
     Side,
     WarehouseResult<BinLayout>
@@ -296,13 +323,14 @@ export class KanbanBoard implements OnInit {
   private async readPage(cursors: string[]) {
     const { status, point } = this.applied();
     const after = cursors.at(-1) ?? '';
-    const query = new URLSearchParams({ limit: String(kanbanPageSize) });
+    const limit = this.pageSize();
+    const query = new URLSearchParams({ limit: String(limit) });
     if (status) query.set('status', status);
     if (point) query.set('point_id', point);
     if (after) query.set('after', after);
     this.page.set(null);
     const result = await this.read(`${kanbanRequests}?${query}`, (raw) =>
-      decodeRequests(raw, point, status, after),
+      decodeRequests(raw, point, status, after, limit),
     );
     if (!this.current()) return;
     this.cursors.set(cursors);

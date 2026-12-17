@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -20,7 +21,7 @@ import {
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
-import { HlmTableImports } from '@spartan-ng/helm/table';
+import { RecordList, RecordCell } from './record-list';
 import { ArticleApi } from './article-api';
 import {
   stockCorrectionGrants,
@@ -74,11 +75,13 @@ const text = () => new FormControl('', { nonNullable: true });
   selector: 'erp-stock-correction',
   host: { class: 'block' },
   imports: [
+    ActionIcon,
     Feedback,
     HlmButtonImports,
     HlmInputImports,
     HlmLabelImports,
-    HlmTableImports,
+    RecordList,
+    RecordCell,
     NgTemplateOutlet,
     PageHeading,
     ReactiveFormsModule,
@@ -216,6 +219,7 @@ const text = () => new FormControl('', { nonNullable: true });
                 type="submit"
                 [disabled]="preview().kind === 'checking' || busy()"
               >
+                <erp-action-icon action="review" />
                 {{
                   t()(
                     preview().kind === 'checking'
@@ -231,7 +235,9 @@ const text = () => new FormControl('', { nonNullable: true });
                   class="px-0 no-underline"
                   [routerLink]="stockImportRoute"
                   [queryParams]="scopeQuery()"
-                  >{{ t()('stockImportLink') }}</a
+                  ><erp-action-icon action="upload" />{{
+                    t()('stockImportLink')
+                  }}</a
                 >
               }
             </div>
@@ -337,6 +343,7 @@ const text = () => new FormControl('', { nonNullable: true });
                       type="button"
                       (click)="another()"
                     >
+                      <erp-action-icon action="create" />
                       {{ t()('stockAnother') }}
                     </button>
                   </div>
@@ -356,6 +363,7 @@ const text = () => new FormControl('', { nonNullable: true });
                         [disabled]="busy()"
                         (click)="book(state)"
                       >
+                        <erp-action-icon action="confirm" />
                         {{ t()(busy() ? 'stockBooking' : 'stockBook') }}
                       </button>
                     </div>
@@ -378,68 +386,65 @@ const text = () => new FormControl('', { nonNullable: true });
                 {{ t()('stockHistoryEmpty') }}
               </p>
             } @else {
-              <div
-                hlmTableContainer
-                tabindex="0"
-                aria-labelledby="history-heading"
+              <erp-record-list
+                key="id"
+                [caption]="t()('stockHistory') + ': ' + past.sku"
+                [hideCaption]="true"
+                [rows]="past.items"
               >
-                <table hlmTable>
-                  <thead hlmTHead>
-                    <tr hlmTr>
-                      <th hlmTh scope="col">{{ t()('stockDate') }}</th>
-                      <th hlmTh scope="col">{{ t()('stockChange') }}</th>
-                      <th hlmTh scope="col">{{ t()('stockReason') }}</th>
-                      <th hlmTh scope="col" class="hidden @xl:table-cell">
-                        {{ t()('stockOrders') }}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody hlmTBody>
-                    @for (item of past.items; track item.id) {
-                      <tr hlmTr>
-                        <td hlmTd>{{ instant(item.recordedAt) }}</td>
-                        <td hlmTd class="tabular-nums">
-                          {{ item.expected }} → {{ item.counted }} EA
-                          <span
-                            class="text-muted-foreground"
-                            [class.text-destructive]="
-                              item.difference.startsWith('-')
-                            "
-                            >({{ signed(item.difference) }})</span
-                          >
-                          @if (item.revision) {
-                            <div class="text-sm text-muted-foreground">
-                              {{ item.revision }}
-                            </div>
-                          }
-                        </td>
-                        <td hlmTd class="whitespace-normal">
-                          {{ item.reason }}
-                          <div class="@xl:hidden">
-                            <ng-container
-                              *ngTemplateOutlet="
-                                orders;
-                                context: { $implicit: lines(item) }
-                              "
-                            />
-                          </div>
-                        </td>
-                        <td
-                          hlmTd
-                          class="hidden whitespace-normal @xl:table-cell"
-                        >
-                          <ng-container
-                            *ngTemplateOutlet="
-                              orders;
-                              context: { $implicit: lines(item) }
-                            "
-                          />
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
+                <ng-template
+                  [erpCellOf]="past.items"
+                  [sortValue]="(item) => item.recordedAt"
+                  erpCell="stockDate"
+                  [label]="t()('stockDate')"
+                  let-item
+                >
+                  {{ instant(item.recordedAt) }}
+                </ng-template>
+                <ng-template
+                  [erpCellOf]="past.items"
+                  [sortValue]="(item) => +item.difference"
+                  erpCell="stockChange"
+                  [label]="t()('stockChange')"
+                  let-item
+                  numeric
+                >
+                  {{ item.expected }} → {{ item.counted }} EA
+                  <span
+                    class="text-muted-foreground"
+                    [class.text-destructive]="item.difference.startsWith('-')"
+                    >({{ signed(item.difference) }})</span
+                  >
+                  @if (item.revision) {
+                    <div class="text-sm text-muted-foreground">
+                      {{ item.revision }}
+                    </div>
+                  }
+                </ng-template>
+                <ng-template
+                  [erpCellOf]="past.items"
+                  [sortValue]="(item) => item.reason"
+                  erpCell="stockReason"
+                  [label]="t()('stockReason')"
+                  let-item
+                >
+                  {{ item.reason }}
+                </ng-template>
+                <ng-template
+                  [erpCellOf]="past.items"
+                  [sortValue]="(item) => lines(item).length"
+                  erpCell="stockOrders"
+                  [label]="t()('stockOrders')"
+                  let-item
+                >
+                  <ng-container
+                    *ngTemplateOutlet="
+                      orders;
+                      context: { $implicit: lines(item) }
+                    "
+                  />
+                </ng-template>
+              </erp-record-list>
             }
           </section>
         }

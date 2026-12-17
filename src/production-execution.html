@@ -30,26 +30,51 @@
         <p>{{ labels.frozenPlan }}: {{ evidence.plan }}</p>
         <p>{{ labels.output }}: {{ evidence.output }} EA</p>
         <div class="input-evidence">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">{{ labels.input }}</th>
-                <th scope="col">{{ labels.required }}</th>
-                <th scope="col">{{ labels.held }}</th>
-                <th scope="col">{{ labels.missing }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of evidence.inputs; track pin(row)) {
-                <tr>
-                  <th scope="row">{{ pin(row) }}</th>
-                  <td>{{ row.required }} EA</td>
-                  <td>{{ row.held }} EA</td>
-                  <td>{{ row.missing }} EA</td>
-                </tr>
-              }
-            </tbody>
-          </table>
+          <erp-record-list
+            [caption]="labels.input"
+            [hideCaption]="true"
+            [rows]="evidence.inputs"
+          >
+            <ng-template
+              [erpCellOf]="evidence.inputs"
+              [sortValue]="(row) => pin(row)"
+              erpCell="input"
+              [label]="labels.input"
+              let-row
+            >
+              {{ pin(row) }}
+            </ng-template>
+            <ng-template
+              [erpCellOf]="evidence.inputs"
+              [sortValue]="(row) => +row.required"
+              erpCell="required"
+              [label]="labels.required"
+              let-row
+              numeric
+            >
+              {{ row.required }} EA
+            </ng-template>
+            <ng-template
+              [erpCellOf]="evidence.inputs"
+              [sortValue]="(row) => +row.held"
+              erpCell="held"
+              [label]="labels.held"
+              let-row
+              numeric
+            >
+              {{ row.held }} EA
+            </ng-template>
+            <ng-template
+              [erpCellOf]="evidence.inputs"
+              [sortValue]="(row) => +row.missing"
+              erpCell="missing"
+              [label]="labels.missing"
+              let-row
+              numeric
+            >
+              {{ row.missing }} EA
+            </ng-template>
+          </erp-record-list>
         </div>
       } @else if (result.issue; as issue) {
         <erp-feedback [message]="labels[issue]" />
@@ -93,8 +118,9 @@
   </div>
   <div class="actions">
     @if (savedLink(); as link) {
-      <a class="button" [routerLink]="link.path" [queryParams]="link.query">
-        {{ labels.openSavedRun }}: {{ sku() }}/A
+      <a class="button" [routerLink]="link.path" [queryParams]="link.query"
+        ><erp-action-icon action="open" /> {{ labels.openSavedRun }}:
+        {{ sku() }}/A
       </a>
     }
     <button
@@ -103,6 +129,7 @@
       (click)="refresh()"
       [disabled]="busy()"
     >
+      <erp-action-icon action="retry" />
       {{ labels.refresh }}
     </button>
     @if (canRelease()) {
@@ -112,6 +139,7 @@
         (click)="releaseRun()"
         [disabled]="busy()"
       >
+        <erp-action-icon action="publish" />
         {{ pendingRelease() ? labels.retry : labels.release }}
       </button>
     }
@@ -159,6 +187,7 @@
             data-testid="execution-complete"
             [disabled]="busy()"
           >
+            <erp-action-icon action="save" />
             {{ pendingCompletion() ? labels.retry : labels.record }}
           </button>
         </div>

@@ -1,3 +1,5 @@
+import { ActionIcon } from './action-icon';
+import { RecordList, RecordCell } from './record-list';
 import {
   Component,
   computed,
@@ -42,7 +44,14 @@ const wholePieces = () => new FormControl('', { nonNullable: true });
 
 @Component({
   selector: 'erp-production-execution',
-  imports: [Feedback, ReactiveFormsModule, RouterLink],
+  imports: [
+    ActionIcon,
+    RecordList,
+    RecordCell,
+    Feedback,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
   templateUrl: './production-execution.html',
   styles: `
     section {
@@ -50,14 +59,6 @@ const wholePieces = () => new FormControl('', { nonNullable: true });
     }
     .input-evidence {
       overflow: auto;
-    }
-    table {
-      width: 100%;
-    }
-    th,
-    td {
-      padding: 0.35rem;
-      text-align: start;
     }
     label {
       display: block;

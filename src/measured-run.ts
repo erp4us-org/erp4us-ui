@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -25,7 +26,7 @@ import type { Message } from './messages';
 import { MeasuredPostingPanel } from './measured-posting';
 import { PartialWarehousePicker } from './partial-warehouse-picker';
 import { Preferences } from './preferences';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import { Feedback } from './ui';
 import type { Warehouse } from './warehouse-api';
 
@@ -57,11 +58,13 @@ const readMessages = {
 @Component({
   selector: 'erp-measured-run',
   imports: [
+    ActionIcon,
     Feedback,
     MeasuredPostingPanel,
     PartialWarehousePicker,
     ReactiveFormsModule,
-    TableScroll,
+    RecordList,
+    RecordCell,
   ],
   template: `
     @if (canRecord() && !recorded()) {
@@ -116,6 +119,7 @@ const readMessages = {
           aria-describedby="measured-run-permanent"
           [disabled]="busy()"
         >
+          <erp-action-icon action="save" />
           {{ t()('measuredRunRecord') }}
         </button>
         <erp-feedback
@@ -130,6 +134,7 @@ const readMessages = {
         <span class="technical">{{ run.runId }}</span>
       </p>
       <button type="button" (click)="restart()">
+        <erp-action-icon action="create" />
         {{ t()('measuredRunNew') }}
       </button>
     }
@@ -146,6 +151,7 @@ const readMessages = {
         />
       </div>
       <button type="submit" [disabled]="busy()">
+        <erp-action-icon action="open" />
         {{ t()('measuredRunRead') }}
       </button>
     </form>
@@ -154,42 +160,49 @@ const readMessages = {
       [message]="readMessage() ? t()(readMessage()!) : ''"
     />
     @if (shown(); as run) {
-      <erp-table-scroll labelledBy="measured-run-materials">
-        <table class="workspace-table measured-actuals">
-          <caption id="measured-run-materials">
-            {{
-              t()('measuredRunMaterials')
-            }}
-            ·
-            <span class="technical">{{ run.definitionSku }}</span>
-            ({{
-              run.definitionRevision
-            }})
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">{{ t()('measuredRole') }}</th>
-              <th scope="col">{{ t()('measuredMaterial') }}</th>
-              <th scope="col" class="number">
-                {{ t()('measuredRunQuantity') }}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (actual of run.materials; track actual.pin.sku) {
-              <tr>
-                <td>{{ t()(roles[actual.pin.role]) }}</td>
-                <th scope="row" class="technical">{{ actual.pin.sku }}</th>
-                <td class="number">{{ actual.quantity }}</td>
-              </tr>
-            }
-            <tr>
-              <td colspan="2">{{ t()('measuredRunVariance') }}</td>
-              <td class="number">{{ run.variance }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </erp-table-scroll>
+      <erp-record-list
+        [caption]="
+          t()('measuredRunMaterials') +
+          ' · ' +
+          run.definitionSku +
+          ' (' +
+          run.definitionRevision +
+          ')'
+        "
+        [rows]="run.materials"
+      >
+        <ng-template
+          [erpCellOf]="run.materials"
+          [sortValue]="(actual) => actual.pin.sku"
+          erpCell="measuredMaterial"
+          [label]="t()('measuredMaterial')"
+          let-actual
+        >
+          {{ actual.pin.sku }}
+        </ng-template>
+        <ng-template
+          [erpCellOf]="run.materials"
+          [sortValue]="(actual) => t()(roles[actual.pin.role])"
+          erpCell="measuredRole"
+          [label]="t()('measuredRole')"
+          let-actual
+        >
+          {{ t()(roles[actual.pin.role]) }}
+        </ng-template>
+        <ng-template
+          [erpCellOf]="run.materials"
+          [sortValue]="(actual) => +actual.quantity"
+          erpCell="measuredRunQuantity"
+          [label]="t()('measuredRunQuantity')"
+          let-actual
+          numeric
+        >
+          {{ actual.quantity }}
+        </ng-template>
+        <ng-template erpCell="footer"
+          >{{ t()('measuredRunVariance') }}: {{ run.variance }}</ng-template
+        ></erp-record-list
+      >
       <erp-measured-posting [completion]="run" />
     }
   `,
@@ -207,12 +220,6 @@ const readMessages = {
     }
     .field small {
       color: var(--muted);
-    }
-    .measured-actuals {
-      overflow-wrap: normal;
-    }
-    .measured-actuals :is(th, td) {
-      white-space: nowrap;
     }
   `,
 })

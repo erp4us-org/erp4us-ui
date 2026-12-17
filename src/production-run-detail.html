@@ -42,7 +42,8 @@
         }
       </ul>
       @if (savedLink(); as link) {
-        <a class="button" [routerLink]="link.path" [queryParams]="link.query">
+        <a class="button" [routerLink]="link.path" [queryParams]="link.query"
+          ><erp-action-icon action="open" />
           {{ labels.openSavedRun }}
         </a>
       }
@@ -92,6 +93,7 @@
     (click)="refresh()"
     [disabled]="!evidence || (evidence.release.value && !evidence.completion)"
   >
+    <erp-action-icon action="retry" />
     {{ labels.refresh }}
   </button>
 }

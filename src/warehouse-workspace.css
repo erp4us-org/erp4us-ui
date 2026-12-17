@@ -71,22 +71,6 @@
   padding-block: 0.35rem;
 }
 
-.warehouse-balances {
-  inline-size: 100%;
-  table-layout: fixed;
-}
-
-.warehouse-balances th:first-child {
-  inline-size: 34%;
-}
-
-.warehouse-balances th,
-.warehouse-balances td {
-  padding-inline: 0.35rem;
-  text-align: start;
-  vertical-align: top;
-}
-
 .warehouse-journal {
   list-style: none;
   padding-inline-start: 0;

@@ -1,13 +1,14 @@
+import { ActionIcon } from './action-icon';
 import { Component, computed, inject, input } from '@angular/core';
 import { parseArticleQuery } from './article-query';
 import { Preferences } from './preferences';
 import type { StockResult } from './stock-threshold-api';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
 @Component({
   selector: 'erp-stock-threshold-evidence',
-  imports: [TableScroll],
+  imports: [ActionIcon, RecordList, RecordCell],
   template: `
     <section class="card" [attr.aria-labelledby]="headingId()">
       <h2 [id]="headingId()">{{ t()('stockAnswer') }}</h2>
@@ -29,49 +30,75 @@ import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
       </dl>
       @let result = answer();
       @if (result && result.rows.length) {
-        <erp-table-scroll [labelledBy]="headingId()">
-          <table [attr.aria-labelledby]="headingId()">
-            <thead>
-              <tr>
-                <th scope="col">{{ t()('sku') }}</th>
-                <th scope="col">{{ t()('stockRevision') }}</th>
-                <th scope="col">{{ t()('stockAvailable') }}</th>
-                <th scope="col">{{ t()('stockPhysical') }}</th>
-                <th scope="col">{{ t()('stockHeld') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of result.rows; track row.sku + '/' + row.revision) {
-                <tr>
-                  <th scope="row">
-                    {{ row.sku }}
-                    @if (canLookUp(row.sku)) {
-                      <button type="button" (click)="lookUp(row.sku)">
-                        {{ t()('stockLookUp') }} {{ row.sku }}
-                      </button>
-                    }
-                  </th>
-                  <td>{{ row.revision ?? t()('stockNoRevision') }}</td>
-                  <td>{{ numberFormat().format(row.available) }}</td>
-                  <td>
-                    {{
-                      row.onHand
-                        ? numberFormat().format(row.onHand.physical)
-                        : t()('stockNotEvidenced')
-                    }}
-                  </td>
-                  <td>
-                    {{
-                      row.onHand
-                        ? numberFormat().format(row.onHand.held)
-                        : t()('stockNotEvidenced')
-                    }}
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </erp-table-scroll>
+        <erp-record-list
+          listId="stock-threshold"
+          [caption]="t()('stockAnswer')"
+          [hideCaption]="true"
+          [rows]="result.rows"
+        >
+          <ng-template
+            [erpCellOf]="result.rows"
+            [sortValue]="(row) => row.sku"
+            erpCell="sku"
+            [label]="t()('sku')"
+            let-row
+          >
+            {{ row.sku }}
+            @if (canLookUp(row.sku)) {
+              <button type="button" (click)="lookUp(row.sku)">
+                <erp-action-icon action="search" /> {{ t()('stockLookUp') }}
+                {{ row.sku }}
+              </button>
+            }
+          </ng-template>
+          <ng-template
+            [erpCellOf]="result.rows"
+            [sortValue]="(row) => row.revision"
+            erpCell="stockRevision"
+            [label]="t()('stockRevision')"
+            let-row
+          >
+            {{ row.revision ?? t()('stockNoRevision') }}
+          </ng-template>
+          <ng-template
+            [erpCellOf]="result.rows"
+            [sortValue]="(row) => row.available"
+            erpCell="stockAvailable"
+            [label]="t()('stockAvailable')"
+            let-row
+            numeric
+          >
+            {{ numberFormat().format(row.available) }}
+          </ng-template>
+          <ng-template
+            [erpCellOf]="result.rows"
+            [sortValue]="(row) => row.onHand?.physical"
+            erpCell="stockPhysical"
+            [label]="t()('stockPhysical')"
+            let-row
+            numeric
+          >
+            {{
+              row.onHand
+                ? numberFormat().format(row.onHand.physical)
+                : t()('stockNotEvidenced')
+            }}
+          </ng-template>
+          <ng-template
+            [erpCellOf]="result.rows"
+            [sortValue]="(row) => row.onHand?.held"
+            erpCell="stockHeld"
+            [label]="t()('stockHeld')"
+            let-row
+            numeric
+          >
+            {{
+              row.onHand
+                ? numberFormat().format(row.onHand.held)
+                : t()('stockNotEvidenced')
+            }}
+          </ng-template>
+        </erp-record-list>
       }
     </section>
   `,

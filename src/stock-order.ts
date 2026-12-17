@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
@@ -35,6 +36,7 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
 // the stated lines, drafted on an explicit command and issued separately.
 @Component({
   imports: [
+    ActionIcon,
     HlmButtonImports,
     HlmInputImports,
     Feedback,
@@ -139,6 +141,7 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     [disabled]="busy()"
                     (click)="lines.removeAt(index)"
                   >
+                    <erp-action-icon action="remove" />
                     {{ t()('stockOrderRemoveLine') }}
                   </button>
                 </div>
@@ -154,6 +157,7 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 [disabled]="busy()"
                 (click)="lines.push(newLine())"
               >
+                <erp-action-icon action="create" />
                 {{ t()('stockOrderAddLine') }}
               </button>
             </div>
@@ -161,6 +165,7 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
         </fieldset>
         <div>
           <button hlmBtn type="submit" [disabled]="busy()">
+            <erp-action-icon action="create" />
             {{ t()('stockOrderCreate') }}
           </button>
         </div>

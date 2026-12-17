@@ -13,6 +13,7 @@
         [disabled]="busy()"
         (click)="refresh()"
       >
+        <erp-action-icon action="retry" />
         {{ t()('kanbanReadAgain') }}
       </button>
     }
@@ -79,6 +80,7 @@
               [disabled]="busy()"
               (click)="prepareSignal(current)"
             >
+              <erp-action-icon action="review" />
               {{ t()('kanbanSignalReview') }}
             </button>
           }
@@ -89,6 +91,7 @@
               [disabled]="busy()"
               (click)="editing.set(true)"
             >
+              <erp-action-icon action="edit" />
               {{ t()('kanbanEdit') }}
             </button>
           }
@@ -160,6 +163,7 @@
               [disabled]="busy()"
               (click)="reviewBins(current)"
             >
+              <erp-action-icon action="review" />
               {{ t()('kanbanReviewBins') }}
             </button>
           </div>
@@ -322,6 +326,7 @@
             [disabled]="busy() || !selection()"
             (click)="prepareFulfillment(current)"
           >
+            <erp-action-icon action="review" />
             {{ t()('kanbanReviewRefill') }}
           </button>
         }
@@ -405,6 +410,7 @@
       <div class="actions">
         @if (uncertain()) {
           <button type="button" [disabled]="busy()" (click)="checkOutcome()">
+            <erp-action-icon action="review" />
             {{ t()('kanbanCheck') }}
           </button>
         }
@@ -414,6 +420,7 @@
           [disabled]="busy()"
           (click)="submit()"
         >
+          <erp-action-icon action="confirm" />
           {{
             t()(
               uncertain()
@@ -433,6 +440,7 @@
             [disabled]="busy()"
             (click)="cancelReview()"
           >
+            <erp-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
         }
@@ -490,6 +498,8 @@
     <erp-filter-bar
       [chipsOnly]="true"
       [active]="chips()"
+      [facets]="facets()"
+      (chosen)="chooseStatus($event.value)"
       [disabled]="busy()"
       (cleared)="clearFilters()"
       (removed)="applyFilters($event)"
@@ -497,81 +507,80 @@
     @if (page(); as result) {
       @if (result.kind === 'ok') {
         @if (result.value.rows.length) {
-          <erp-table-scroll labelledBy="kanban-requests">
-            <table
-              class="workspace-table"
-              [attr.aria-label]="t()('kanbanRequests')"
+          <erp-record-list
+            listId="kanban.requests"
+            [pageOnly]="cursors().length > 1 || !!result.value.next_after"
+            [caption]="t()('kanbanRequests')"
+            [hideCaption]="true"
+            [rows]="result.value.rows"
+            key="request_id"
+          >
+            <ng-template
+              [erpCellOf]="result.value.rows"
+              [sortValue]="(row) => row.terms.sku"
+              erpCell="warehouseSku"
+              [label]="t()('warehouseSku')"
+              let-row
+              ><a
+                [routerLink]="[route, 'requests', row.request_id]"
+                [queryParams]="scopeQuery"
+                [attr.aria-label]="
+                  row.terms.sku +
+                  ' · ' +
+                  row.terms.revision +
+                  ' · ' +
+                  date(row.signaled_at)
+                "
+              >
+                {{ row.terms.sku }} · {{ row.terms.revision }}
+              </a></ng-template
             >
-              <thead>
-                <tr>
-                  <th scope="col">{{ t()('warehouseSku') }}</th>
-                  <th scope="col">{{ t()('kanbanStatus') }}</th>
-                  <th scope="col">{{ t()('kanbanContainer') }}</th>
-                  <th scope="col">{{ t()('kanbanSignaled') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of result.value.rows; track row.request_id) {
-                  <tr>
-                    <th scope="row">
-                      <a
-                        [routerLink]="[route, 'requests', row.request_id]"
-                        [queryParams]="scopeQuery"
-                        [attr.aria-label]="
-                          row.terms.sku +
-                          ' · ' +
-                          row.terms.revision +
-                          ' · ' +
-                          date(row.signaled_at)
-                        "
-                      >
-                        {{ row.terms.sku }} · {{ row.terms.revision }}
-                      </a>
-                    </th>
-                    <td>
-                      <erp-status-label
-                        [tone]="
-                          row.status === 'completed' ? 'success' : 'warning'
-                        "
-                        >{{ t()(statusLabel(row.status)) }}</erp-status-label
-                      >
-                    </td>
-                    <td>{{ row.terms.container_quantity }} EA</td>
-                    <td>
-                      <time [attr.datetime]="row.signaled_at">{{
-                        date(row.signaled_at)
-                      }}</time>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </erp-table-scroll>
+            <ng-template
+              [erpCellOf]="result.value.rows"
+              [sortValue]="(row) => row.status"
+              erpCell="kanbanStatus"
+              [label]="t()('kanbanStatus')"
+              let-row
+              ><erp-status-label
+                [tone]="row.status === 'completed' ? 'success' : 'warning'"
+                >{{ t()(statusLabel(row.status)) }}</erp-status-label
+              ></ng-template
+            >
+            <ng-template
+              [erpCellOf]="result.value.rows"
+              [sortValue]="(row) => +row.terms.container_quantity"
+              erpCell="kanbanContainer"
+              [label]="t()('kanbanContainer')"
+              let-row
+              numeric
+              >{{ row.terms.container_quantity }} EA</ng-template
+            >
+            <ng-template
+              [erpCellOf]="result.value.rows"
+              [sortValue]="(row) => row.signaled_at"
+              erpCell="kanbanSignaled"
+              [label]="t()('kanbanSignaled')"
+              let-row
+              ><time [attr.datetime]="row.signaled_at">{{
+                date(row.signaled_at)
+              }}</time></ng-template
+            >
+          </erp-record-list>
         } @else {
           <erp-feedback [message]="t()('kanbanEmpty')" />
         }
-        <div class="actions">
-          @if (cursors().length > 1) {
-            <button
-              type="button"
-              class="secondary"
-              [disabled]="busy()"
-              (click)="changePage()"
-            >
-              {{ t()('warehousePrevious') }}
-            </button>
-          }
-          @if (result.value.next_after; as next) {
-            <button
-              type="button"
-              class="secondary"
-              [disabled]="busy()"
-              (click)="changePage(next)"
-            >
-              {{ t()('warehouseNext') }}
-            </button>
-          }
-        </div>
+        <erp-page-stepper
+          [page]="cursors().length"
+          [pageSize]="pageSize()"
+          (pageSizeChange)="resize($event)"
+          [busy]="busy()"
+          [complete]="true"
+          [hasNext]="!!result.value.next_after"
+          (previous)="changePage()"
+          (next)="
+            result.value.next_after && changePage(result.value.next_after)
+          "
+        />
       } @else {
         <erp-feedback [message]="t()(notices[result.kind])" />
       }

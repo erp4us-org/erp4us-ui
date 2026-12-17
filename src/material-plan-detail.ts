@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -25,7 +26,13 @@ import { Feedback, PageHeading } from './ui';
 type ReadResult = Awaited<ReturnType<typeof readSavedMaterialPlan>>;
 
 @Component({
-  imports: [Feedback, MaterialPlanQuantities, PageHeading, RouterLink],
+  imports: [
+    ActionIcon,
+    Feedback,
+    MaterialPlanQuantities,
+    PageHeading,
+    RouterLink,
+  ],
   template: `
     <erp-page-heading
       [title]="t()('materialPlanDetail')"
@@ -38,6 +45,7 @@ type ReadResult = Awaited<ReturnType<typeof readSavedMaterialPlan>>;
       }
       @if (status === 'materialPlanUnavailable') {
         <button type="button" (click)="retryRead()">
+          <erp-action-icon action="retry" />
           {{ t()('materialPlanRetry') }}
         </button>
       }
@@ -72,7 +80,7 @@ type ReadResult = Awaited<ReturnType<typeof readSavedMaterialPlan>>;
               saved.line_id,
             ]"
             [queryParams]="scopeQuery()"
-          >
+            ><erp-action-icon action="reservation" />
             {{ t()('reservationLink') }}
           </a>
         }

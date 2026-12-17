@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -38,7 +39,14 @@ import { Values } from './values';
 type ReadResult = Awaited<ReturnType<typeof readSavedReceiptTiming>>;
 
 @Component({
-  imports: [HlmButtonImports, Feedback, PageHeading, ProcessStrip, RouterLink],
+  imports: [
+    ActionIcon,
+    HlmButtonImports,
+    Feedback,
+    PageHeading,
+    ProcessStrip,
+    RouterLink,
+  ],
   template: `
     <erp-page-heading [title]="title()" [crumbs]="crumbs()" />
     @if (access().selection) {
@@ -108,7 +116,7 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptTiming>>;
                   identity.plan.line,
                 ]"
                 [queryParams]="scopeQuery()"
-              >
+                ><erp-action-icon action="reservation" />
                 {{ t()('reservationLink') }}
               </a>
             }
@@ -119,6 +127,7 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptTiming>>;
                 type="button"
                 (click)="retryRead()"
               >
+                <erp-action-icon action="retry" />
                 {{ t()('receiptCheckpointRefresh') }}
               </button>
             }
@@ -146,6 +155,7 @@ type ReadResult = Awaited<ReturnType<typeof readSavedReceiptTiming>>;
       }
     } @else if (access().selection && result()) {
       <button hlmBtn variant="outline" type="button" (click)="retryRead()">
+        <erp-action-icon action="retry" />
         {{ t()('receiptCheckpointRefresh') }}
       </button>
     }

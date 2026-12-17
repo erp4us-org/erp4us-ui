@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -33,7 +34,7 @@ import {
 import type { Message } from './messages';
 import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import { MeasuredRelease } from './measured-release';
 import { MeasuredRun } from './measured-run';
 import { Feedback } from './ui';
@@ -60,11 +61,13 @@ const roles = {
 @Component({
   selector: 'erp-measured-definition',
   imports: [
+    ActionIcon,
     Feedback,
     MeasuredRelease,
     MeasuredRun,
     ReactiveFormsModule,
-    TableScroll,
+    RecordList,
+    RecordCell,
   ],
   template: `
     <section class="card" aria-labelledby="measured-title">
@@ -89,36 +92,41 @@ const roles = {
         />
       }
       @if (definition(); as found) {
-        <erp-table-scroll labelledBy="measured-materials">
-          <table class="workspace-table measured">
-            <caption id="measured-materials">
-              {{
-                t()('measuredMaterials')
-              }}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">{{ t()('measuredRole') }}</th>
-                <th scope="col">{{ t()('measuredMaterial') }}</th>
-                <th scope="col" class="number">
-                  {{ t()('measuredIncrement') }}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (pin of found.materials; track pin.sku) {
-                <tr>
-                  <td>{{ t()(roles[pin.role]) }}</td>
-                  <th scope="row">
-                    <span class="technical">{{ pin.sku }}</span>
-                    ({{ pin.revision ?? t()('measuredUnversioned') }})
-                  </th>
-                  <td class="number">{{ pin.increment }} kg</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </erp-table-scroll>
+        <erp-record-list
+          key="sku"
+          [caption]="t()('measuredMaterials')"
+          [rows]="found.materials"
+        >
+          <ng-template
+            [erpCellOf]="found.materials"
+            [sortValue]="(pin) => pin.sku"
+            erpCell="measuredMaterial"
+            [label]="t()('measuredMaterial')"
+            let-pin
+          >
+            <span class="technical">{{ pin.sku }}</span>
+            ({{ pin.revision ?? t()('measuredUnversioned') }})
+          </ng-template>
+          <ng-template
+            [erpCellOf]="found.materials"
+            [sortValue]="(pin) => t()(roles[pin.role])"
+            erpCell="measuredRole"
+            [label]="t()('measuredRole')"
+            let-pin
+          >
+            {{ t()(roles[pin.role]) }}
+          </ng-template>
+          <ng-template
+            [erpCellOf]="found.materials"
+            [sortValue]="(pin) => +pin.increment"
+            erpCell="measuredIncrement"
+            [label]="t()('measuredIncrement')"
+            let-pin
+            numeric
+          >
+            {{ pin.increment }} kg
+          </ng-template>
+        </erp-record-list>
         <form
           class="measured-form"
           (submit)="$event.preventDefault(); preview()"
@@ -134,6 +142,7 @@ const roles = {
             />
           </div>
           <button type="submit" [disabled]="busy()">
+            <erp-action-icon action="preview" />
             {{ t()('measuredPreview') }}
           </button>
         </form>
@@ -176,6 +185,7 @@ const roles = {
               />
             </div>
             <button type="submit" class="primary" [disabled]="busy()">
+              <erp-action-icon action="save" />
               {{ t()('measuredYieldSet') }}
             </button>
             <p id="measured-yield-permanent">
@@ -206,12 +216,6 @@ const roles = {
     .measured-form > div {
       display: grid;
       gap: var(--space-1);
-    }
-    .measured {
-      overflow-wrap: normal;
-    }
-    .measured :is(th, td) {
-      white-space: nowrap;
     }
   `,
 })

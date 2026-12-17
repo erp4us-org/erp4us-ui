@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -45,7 +46,7 @@ const inputLine = () =>
 // absent. Every material is named explicitly by the operator.
 @Component({
   selector: 'erp-measured-release',
-  imports: [Feedback, ReactiveFormsModule],
+  imports: [ActionIcon, Feedback, ReactiveFormsModule],
   template: `
     <form
       class="release"
@@ -83,6 +84,7 @@ const inputLine = () =>
             </label>
             @if (inputs.length > 1) {
               <button type="button" [disabled]="busy()" (click)="remove(i)">
+                <erp-action-icon action="remove" />
                 {{ t()('measuredReleaseRemoveInput') }} {{ i + 1 }}
               </button>
             }
@@ -90,6 +92,7 @@ const inputLine = () =>
         }
         @if (inputs.length < 16) {
           <button type="button" [disabled]="busy()" (click)="add()">
+            <erp-action-icon action="create" />
             {{ t()('measuredReleaseAddInput') }}
           </button>
         }
@@ -111,6 +114,7 @@ const inputLine = () =>
         aria-describedby="measured-release-intro"
         [disabled]="busy()"
       >
+        <erp-action-icon action="confirm" />
         {{ t()('measuredReleaseSubmit') }}
       </button>
       <erp-feedback

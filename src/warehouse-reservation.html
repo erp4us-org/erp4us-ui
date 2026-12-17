@@ -58,6 +58,7 @@
             <input formControlName="reference" maxlength="240" required />
           </label>
           <button type="submit">
+            <erp-action-icon action="review" />
             {{ t()('locatedReviewReserve') }}
           </button>
         </fieldset>
@@ -145,6 +146,7 @@
       }
       <div class="warehouse-toolbar">
         <button type="button" [disabled]="busy()" (click)="submit()">
+          <erp-action-icon action="confirm" />
           {{
             t()(
               uncertain()
@@ -163,6 +165,7 @@
               [disabled]="busy()"
               (click)="readCommitment()"
             >
+              <erp-action-icon action="review" />
               {{ t()('locatedCheckCommitment') }}
             </button>
             <a
@@ -184,6 +187,7 @@
             [disabled]="busy()"
             (click)="cancelReview()"
           >
+            <erp-action-icon action="cancel" />
             {{ t()('warehouseCancel') }}
           </button>
         }
@@ -286,6 +290,7 @@
             class="secondary"
             (click)="reviewSettlement('release')"
           >
+            <erp-action-icon action="review" />
             {{ t()('locatedReviewRelease') }}
           </button>
           @if (saved.allocated !== '0') {
@@ -294,6 +299,7 @@
               class="secondary"
               (click)="reviewSettlement('consume')"
             >
+              <erp-action-icon action="review" />
               {{ t()('locatedReviewConsume') }}
             </button>
           }
@@ -320,6 +326,7 @@
             [disabled]="busy()"
             (click)="startAnother()"
           >
+            <erp-action-icon action="create" />
             {{ t()('locatedStartAnother') }}
           </button>
         </div>
@@ -335,6 +342,7 @@
       [disabled]="busy()"
       (click)="readCommitment()"
     >
+      <erp-action-icon action="review" />
       {{ t()('locatedCheckCommitment') }}
     </button>
   }

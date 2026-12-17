@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -54,7 +55,7 @@ async function readEvidence<T>(
 }
 
 @Component({
-  imports: [Feedback, PageHeading, RouterLink],
+  imports: [ActionIcon, Feedback, PageHeading, RouterLink],
   templateUrl: './production-run-detail.html',
   styles: `
     section {

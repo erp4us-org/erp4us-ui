@@ -10,6 +10,7 @@
     [disabled]="busy() || completionRead.isLoading() || postingRead.isLoading()"
     (click)="refresh()"
   >
+    <erp-action-icon action="retry" />
     {{ t()('stockRunReadAgain') }}
   </button>
 </erp-page-heading>
@@ -129,10 +130,12 @@
             "
             (click)="post()"
           >
+            <erp-action-icon action="confirm" />
             {{ t()(uncertain() ? 'stockRunReplay' : 'stockRunPost') }}
           </button>
           @if (!uncertain()) {
             <button type="button" [disabled]="busy()" (click)="cancel()">
+              <erp-action-icon action="cancel" />
               {{ t()('cancel') }}
             </button>
           }
@@ -142,6 +145,7 @@
         }
       } @else if (canReview()) {
         <button #reviewButton type="button" (click)="prepare()">
+          <erp-action-icon action="review" />
           {{ t()('stockRunPostReview') }}
         </button>
       } @else if (completion() && !canPost()) {
@@ -163,47 +167,103 @@
       } @else if (stock.isLoading()) {
         <erp-feedback [message]="t()('busy')" />
       } @else if (stock.value(); as balances) {
-        <erp-table-scroll labelledBy="run-stock">
-          <table class="workspace-table">
-            <thead>
-              <tr>
-                <th scope="col">{{ t()('sku') }}</th>
-                <th scope="col">{{ t()('stockRevision') }}</th>
-                <th scope="col">{{ t()('stockPhysical') }} (EA)</th>
-                <th scope="col">{{ t()('warehouseFree') }} (EA)</th>
-                <th scope="col">{{ t()('stockHeld') }} (EA)</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of balances; track item.sku) {
-                <tr>
-                  <th scope="row">
-                    <bdi>{{ item.sku }}</bdi>
-                  </th>
-                  <td>{{ item.revision ?? t()('stockRunUnrevisioned') }}</td>
-                  @if (
-                    item.read.kind === 'ok' && item.read.value.total;
-                    as balance
-                  ) {
-                    <td>{{ balance.physical ?? t()('stockNotEvidenced') }}</td>
-                    <td>{{ balance.available }}</td>
-                    <td>{{ balance.reserved ?? t()('stockNotEvidenced') }}</td>
-                  } @else {
-                    <td colspan="3">
-                      {{
-                        t()(
-                          item.read.kind === 'ok'
-                            ? 'stockRunNoBalance'
-                            : readNotice(item.read, 'warehouseStockMissing')
-                        )
-                      }}
-                    </td>
-                  }
-                </tr>
-              }
-            </tbody>
-          </table>
-        </erp-table-scroll>
+        <erp-record-list
+          listId="stock-run.balances"
+          [caption]="t()('stockRunCurrentStock')"
+          [hideCaption]="true"
+          [rows]="balances"
+          key="sku"
+        >
+          <ng-template
+            [erpCellOf]="balances"
+            [sortValue]="(item) => item.sku"
+            erpCell="sku"
+            [label]="t()('sku')"
+            let-item
+          >
+            <bdi>{{ item.sku }}</bdi>
+          </ng-template>
+          <ng-template
+            [erpCellOf]="balances"
+            [sortValue]="(item) => item.revision"
+            erpCell="stockRevision"
+            [label]="t()('stockRevision')"
+            let-item
+          >
+            {{ item.revision ?? t()('stockRunUnrevisioned') }}
+          </ng-template>
+          <ng-template
+            [erpCellOf]="balances"
+            [sortValue]="
+              (item) =>
+                item.read.kind === 'ok' ? item.read.value.total?.physical : null
+            "
+            erpCell="stockPhysical"
+            [label]="t()('stockPhysical') + ' (EA)'"
+            let-item
+            numeric
+          >
+            @if (item.read.kind === 'ok' && item.read.value.total; as balance) {
+              {{ balance.physical ?? t()('stockNotEvidenced') }}
+            } @else {
+              {{
+                t()(
+                  item.read.kind === 'ok'
+                    ? 'stockRunNoBalance'
+                    : readNotice(item.read, 'warehouseStockMissing')
+                )
+              }}
+            }
+          </ng-template>
+          <ng-template
+            [erpCellOf]="balances"
+            [sortValue]="
+              (item) =>
+                item.read.kind === 'ok'
+                  ? item.read.value.total?.available
+                  : null
+            "
+            erpCell="warehouseFree"
+            [label]="t()('warehouseFree') + ' (EA)'"
+            let-item
+            numeric
+          >
+            @if (item.read.kind === 'ok' && item.read.value.total; as balance) {
+              {{ balance.available }}
+            } @else {
+              {{
+                t()(
+                  item.read.kind === 'ok'
+                    ? 'stockRunNoBalance'
+                    : readNotice(item.read, 'warehouseStockMissing')
+                )
+              }}
+            }
+          </ng-template>
+          <ng-template
+            [erpCellOf]="balances"
+            [sortValue]="
+              (item) =>
+                item.read.kind === 'ok' ? item.read.value.total?.reserved : null
+            "
+            erpCell="stockHeld"
+            [label]="t()('stockHeld') + ' (EA)'"
+            let-item
+            numeric
+          >
+            @if (item.read.kind === 'ok' && item.read.value.total; as balance) {
+              {{ balance.reserved ?? t()('stockNotEvidenced') }}
+            } @else {
+              {{
+                t()(
+                  item.read.kind === 'ok'
+                    ? 'stockRunNoBalance'
+                    : readNotice(item.read, 'warehouseStockMissing')
+                )
+              }}
+            }
+          </ng-template>
+        </erp-record-list>
       }
     </section>
   }
@@ -233,40 +293,50 @@
             <erp-feedback [message]="t()('stockRunJournalPending')" />
           }
           @if (entries.value.length) {
-            <erp-table-scroll labelledBy="run-journal">
-              <table class="workspace-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{{ t()('sku') }}</th>
-                    <th scope="col">{{ t()('stockRunDelta') }}</th>
-                    <th scope="col">{{ t()('stockRunMovement') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (
-                    entry of entries.value;
-                    track entry.references.movement_id
-                  ) {
-                    @if ('sku' in entry.item) {
-                      <tr>
-                        <th scope="row">
-                          <bdi
-                            >{{ entry.item.sku }}
-                            @if (entry.item.revision) {
-                              / {{ entry.item.revision }}
-                            }
-                          </bdi>
-                        </th>
-                        <td>{{ entry.warehouse_delta }}</td>
-                        <td>
-                          <bdi>{{ entry.references.movement_id }}</bdi>
-                        </td>
-                      </tr>
+            <erp-record-list
+              listId="stock-run.journal"
+              [caption]="t()('stockRunJournal')"
+              [hideCaption]="true"
+              [rows]="entries.value"
+            >
+              <ng-template
+                [erpCellOf]="entries.value"
+                [sortValue]="
+                  (entry) => ('sku' in entry.item ? entry.item.sku : null)
+                "
+                erpCell="sku"
+                [label]="t()('sku')"
+                let-entry
+              >
+                @if ('sku' in entry.item) {
+                  <bdi
+                    >{{ entry.item.sku }}
+                    @if (entry.item.revision) {
+                      / {{ entry.item.revision }}
                     }
-                  }
-                </tbody>
-              </table>
-            </erp-table-scroll>
+                  </bdi>
+                }
+              </ng-template>
+              <ng-template
+                [erpCellOf]="entries.value"
+                [sortValue]="(entry) => +entry.warehouse_delta"
+                erpCell="stockRunDelta"
+                [label]="t()('stockRunDelta')"
+                let-entry
+                numeric
+              >
+                {{ entry.warehouse_delta }}
+              </ng-template>
+              <ng-template
+                [erpCellOf]="entries.value"
+                [sortValue]="(entry) => entry.references.movement_id"
+                erpCell="stockRunMovement"
+                [label]="t()('stockRunMovement')"
+                let-entry
+              >
+                <bdi>{{ entry.references.movement_id }}</bdi>
+              </ng-template>
+            </erp-record-list>
           }
         } @else {
           <erp-feedback

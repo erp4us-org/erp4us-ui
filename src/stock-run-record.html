@@ -78,6 +78,7 @@
         </fieldset>
         <div class="actions">
           <button type="submit">
+            <erp-action-icon action="review" />
             {{ t()('stockRunReview') }}
           </button>
         </div>
@@ -102,16 +103,19 @@
       <div class="actions">
         @if (!locked()) {
           <button type="button" [disabled]="busy()" (click)="edit()">
+            <erp-action-icon action="edit" />
             {{ t()('stockRunEdit') }}
           </button>
         }
         @if ((!locked() || uncertain()) && !different()) {
           <button type="button" [disabled]="busy()" (click)="submit(true)">
+            <erp-action-icon action="save" />
             {{ t()(uncertain() ? 'stockRunReplay' : 'stockRunRecordReviewed') }}
           </button>
         }
         @if (notice() && !different()) {
           <button type="button" [disabled]="busy()" (click)="submit(false)">
+            <erp-action-icon action="retry" />
             {{ t()('stockRunReadAgain') }}
           </button>
         }
@@ -130,6 +134,7 @@
     [message]="t()('message' in result ? result.message : 'stockRunIneligible')"
   />
   <button type="button" (click)="basis.reload()">
+    <erp-action-icon action="retry" />
     {{ t()('bomReadAgain') }}
   </button>
 }

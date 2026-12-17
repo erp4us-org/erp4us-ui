@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   afterNextRender,
   Component,
@@ -46,6 +47,7 @@ interface Review {
 @Component({
   selector: 'erp-stock-run-record',
   imports: [
+    ActionIcon,
     PageHeading,
     Feedback,
     StockRunActualsView,

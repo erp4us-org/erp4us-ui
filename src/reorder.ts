@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -30,6 +31,7 @@ import { Values } from './values';
 // command, the drafts for stock. Every figure is Procurement's answer.
 @Component({
   imports: [
+    ActionIcon,
     HlmButtonImports,
     Feedback,
     ListPanel,
@@ -47,6 +49,7 @@ import { Values } from './values';
       <erp-feedback tone="error" [message]="t()(notice)" />
       @if (notice === 'reorderUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="load()">
+          <erp-action-icon action="retry" />
           {{ t()('reorderRetry') }}
         </button>
       }
@@ -71,6 +74,7 @@ import { Values } from './values';
         }
         @if (notice === 'busy' || proposal()?.articles?.length) {
           <erp-record-list
+            listId="reorder"
             [caption]="t()('reorderArticles')"
             [hideCaption]="true"
             [columns]="columns()"
@@ -164,6 +168,7 @@ import { Values } from './values';
                 [disabled]="busy()"
                 (click)="create()"
               >
+                <erp-action-icon action="create" />
                 {{ t()('reorderCreate') }}
               </button>
             </div>
@@ -227,6 +232,7 @@ export class Reorder {
       key,
       label: t(label),
       numeric: true,
+      sort: (article) => Number(article[key]),
       value: (article) => quantity(article[key] as string),
     });
     return [
