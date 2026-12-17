@@ -21,14 +21,14 @@ export const quotationEn = {
     'No article matches. An exact article no. is looked up in Master Data.',
   quotationPiecesHelp: 'Whole pieces from 1 to 1,000.',
   quotationPriceByOwner:
-    'Sales takes the customer details and catalog prices from their owners and computes every net amount and total when it saves the draft.',
+    'When you save the draft, Sales checks customer details and catalog prices and calculates net amounts and the total.',
   quotationLine: 'Line',
   quotationAddLine: 'Add line',
   quotationRemoveLine: 'Remove line',
   quotationLineLimit: 'A quotation holds at most 50 lines.',
   quotationUnitPriceInput: 'Unit price in EUR (optional)',
   quotationUnitPriceHelp:
-    'Empty uses the catalog price when Sales saves the draft. An entered price is per 1 EA, with up to six decimals.',
+    'Leave the price blank for the catalog price, or enter a price per piece or hour with up to six decimals.',
   quotationSavedPrice: 'Saved price',
   quotationArticleMissing: 'Master Data has no article with this number.',
   quotationArticleUnpriced:
@@ -58,6 +58,9 @@ export const quotationEn = {
   quotationNoMatches: 'No loaded quotation matches the search or filters.',
   quotationLoadMore: 'Load more quotations',
   quotationRetry: 'Read quotation again',
+  quotationListRetry: 'Reload quotations',
+  quotationSaveUnconfirmed:
+    'Saving could not be confirmed. Retry with the same details to avoid a duplicate quotation.',
   quotationTotal: 'Offer total',
   quotationLines: 'Lines',
   quotationLineProduct: 'Article',
@@ -142,14 +145,14 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
     'Kein Artikel passt. Eine genaue Artikelnummer wird in den Stammdaten gesucht.',
   quotationPiecesHelp: 'Ganze Stück von 1 bis 1.000.',
   quotationPriceByOwner:
-    'Sales übernimmt Kundendaten und Katalogpreise beim Speichern von den zuständigen Stammdaten und berechnet alle Nettobeträge und Summen.',
+    'Beim Speichern des Entwurfs prüft der Vertrieb die Kundendaten und Katalogpreise und berechnet die Nettobeträge und die Gesamtsumme.',
   quotationLine: 'Position',
   quotationAddLine: 'Position hinzufügen',
   quotationRemoveLine: 'Position entfernen',
   quotationLineLimit: 'Ein Angebot hat höchstens 50 Positionen.',
   quotationUnitPriceInput: 'Preis pro Einheit in EUR (optional)',
   quotationUnitPriceHelp:
-    'Leer übernimmt Sales beim Speichern den Katalogpreis. Ein eingegebener Preis gilt pro 1 EA, mit bis zu sechs Nachkommastellen.',
+    'Für den Katalogpreis das Preisfeld leer lassen. Eigene Preise pro Stück oder Stunde mit bis zu sechs Nachkommastellen eingeben.',
   quotationSavedPrice: 'Gespeicherter Preis',
   quotationArticleMissing:
     'Die Stammdaten kennen keinen Artikel mit dieser Artikelnummer.',
@@ -182,6 +185,9 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationNoMatches: 'Kein geladenes Angebot passt zu Suche oder Filtern.',
   quotationLoadMore: 'Weitere Angebote laden',
   quotationRetry: 'Angebot erneut lesen',
+  quotationListRetry: 'Angebote neu laden',
+  quotationSaveUnconfirmed:
+    'Speichern nicht bestätigt. Mit denselben Angaben erneut speichern, um ein doppeltes Angebot zu vermeiden.',
   quotationTotal: 'Angebotssumme',
   quotationLines: 'Positionen',
   quotationLineProduct: 'Artikel',
