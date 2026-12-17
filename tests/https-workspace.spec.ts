@@ -289,8 +289,13 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
   await expect(
     page.getByRole('heading', { name: 'Business partners', exact: true }),
   ).toBeVisible();
-  const role = page.getByLabel('Role', { exact: true });
-  await expect(role).toHaveValue('supplier');
+  const supplierFilter = page
+    .getByRole('region', { name: 'Partner catalog' })
+    .getByRole('button', {
+      name: 'Remove filter: Role: Supplier',
+      exact: true,
+    });
+  await expect(supplierFilter).toBeVisible();
   await help.press('Enter');
   const partnerGuide = page.getByRole('complementary', {
     name: 'Business partner guide',
@@ -301,7 +306,7 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
   await expect(partnerGuide).toContainText('a 30-day payment period');
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();
-  await expect(role).toHaveValue('supplier');
+  await expect(supplierFilter).toBeVisible();
 
   await settings.press('Enter');
   const logoutRequest = page.waitForRequest((request) =>
