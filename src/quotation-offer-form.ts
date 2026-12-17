@@ -498,6 +498,10 @@ export class QuotationOfferForm {
         this.form.controls.discount.reset(offer?.discount?.percent ?? '');
       });
     });
+    effect(() => {
+      if (this.busy()) this.form.disable({ emitEvent: false });
+      else this.form.enable({ emitEvent: false });
+    });
     effect((onCleanup) => {
       this.api.scopedContext();
       if (!this.api.credentialStillCurrent()) return;

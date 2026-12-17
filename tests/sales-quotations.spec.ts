@@ -802,11 +802,16 @@ test('Reloading the quotation list preserves the reviewed draft and its retry ID
     (route) => route.fulfill({ status: 503, json: {} }),
     { times: 1 },
   );
+  let release!: () => void;
+  const response = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   let firstAttempt: unknown;
   await page.route(
     '**/v1/sales/quotations',
-    (route) => {
+    async (route) => {
       firstAttempt = route.request().postDataJSON();
+      await response;
       return route.fulfill({ status: 503, json: {} });
     },
     { times: 1 },
@@ -829,8 +834,19 @@ test('Reloading the quotation list preserves the reviewed draft and its retry ID
   await line.getByLabel('Pieces').fill('7');
   const save = main.getByRole('button', { name: 'Save quotation draft' });
   await save.click();
+  try {
+    await expect(line.getByRole('combobox')).toBeDisabled();
+    await expect(line.getByLabel('Pieces')).toBeDisabled();
+    await expect(
+      main.getByLabel('Document discount in % (optional)'),
+    ).toBeDisabled();
+  } finally {
+    release();
+  }
   const warning = main.getByText('Saving could not be confirmed');
   await expect(warning).toBeVisible();
+  await expect(line.getByRole('combobox')).toBeEditable();
+  await expect(line.getByLabel('Pieces')).toBeEditable();
   await retry.click();
   await expect(main.getByRole('row', { name: /SQ-00000001/ })).toBeVisible();
   await expect(warning).toBeVisible();
