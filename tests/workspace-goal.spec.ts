@@ -265,6 +265,8 @@ async function openWorkspace(page: Page, workspaceArticleSearch = false) {
       .click();
   }
   await page.getByRole('link', { name: 'erp4us', exact: true }).click();
+  // The access page's header trigger disappears when home takes over search.
+  await expect(page.locator('.search-home-input')).toBeVisible();
 }
 
 const articleSearch = '/v1/articles:search';
@@ -680,9 +682,11 @@ test('fixture: the mobile global input opens the scoped article read and clears 
   await expect(input).toHaveAccessibleDescription(
     /Search by article no\. or name/,
   );
-  await expect(
-    page.getByRole('option', { name: /Explain material shortages/ }),
-  ).toHaveCount(0);
+  // Neither example records nor unrelated commands fill an empty search.
+  await expect(workspaceSearchDialog(page).getByRole('option')).toHaveCount(0);
+  await input.fill('NM');
+  await expect(workspaceSearchDialog(page).getByRole('option')).toHaveCount(0);
+  await input.clear();
   const scan = await new AxeBuilder({ page })
     .include('dialog.search-center')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -877,13 +881,16 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
     expect(businessRequests).toEqual([]);
   }
 
-  // An example in the results runs its goal, which only opens the form.
+  // Never propose a made-up order quantity or article. Only the user's
+  // complete request opens the review form.
   const prompt = 'Bestelle 20 Eingangsbuchsen';
   await closeWorkspaceSearch(page);
   await setWorkspaceLanguage(page, 'de');
   const germanInput = await openWorkspaceSearch(page);
   await germanInput.fill('Bestelle');
-  await page.getByRole('option', { name: prompt, exact: true }).click();
+  await expect(page.getByRole('option', { name: prompt })).toHaveCount(0);
+  await germanInput.fill(prompt);
+  await germanInput.press('Enter');
   await expect(page).toHaveURL(/\/purchase-drafts$/);
   const purchaseInput = page.getByLabel(
     /^(Describe what you need to buy|Beschreibe, was du einkaufen möchtest)$/,

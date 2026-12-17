@@ -1,4 +1,11 @@
-import { Injectable, signal, type TemplateRef } from '@angular/core';
+import {
+  inject,
+  Injectable,
+  linkedSignal,
+  signal,
+  type TemplateRef,
+} from '@angular/core';
+import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 
 export interface ReferencePicker {
@@ -11,9 +18,16 @@ export interface ReferencePicker {
 // Opens the central search from anywhere (start page, shortcuts) and keeps this tab's recent searches.
 @Injectable({ providedIn: 'root' })
 export class SearchCenter {
-  private readonly requests = signal<{ text: string } | null>(null);
+  private readonly context = inject(ArticleApi).scopedContext;
+  private readonly requests = linkedSignal({
+    source: this.context,
+    computation: (): { text: string } | null => null,
+  });
   readonly openRequest = this.requests.asReadonly();
-  private readonly recentEntries = signal<readonly string[]>([]);
+  private readonly recentEntries = linkedSignal({
+    source: this.context,
+    computation: (): readonly string[] => [],
+  });
   readonly recent = this.recentEntries.asReadonly();
   private readonly selection = signal<ReferencePicker | null>(null);
   readonly picker = this.selection.asReadonly();

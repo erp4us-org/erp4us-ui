@@ -53,7 +53,7 @@
     <ng-container [ngTemplateOutlet]="sidebar" />
   }
   @if (api.freshCredential() && api.grant()) {
-    <erp-workspace-goal class="workspace-entry">
+    <erp-workspace-goal class="workspace-entry" [modules]="visible()">
       <nav
         class="workflow-links"
         [attr.aria-label]="t()('workspaceWorkflowLinks')"
