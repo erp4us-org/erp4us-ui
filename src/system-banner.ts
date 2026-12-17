@@ -5,6 +5,8 @@ import { systemRoute } from './administration-routes';
 import { ApplicationHealth, checkLabel } from './application-health';
 import { serviceLabel } from './diagnostics-preview-api';
 import { Preferences } from './preferences';
+import { Maintenance } from './maintenance';
+import type { Message } from './messages';
 import { ServiceReleases } from './service-releases-api';
 
 /**
@@ -38,18 +40,35 @@ import { ServiceReleases } from './service-releases-api';
 export class SystemBanner {
   private readonly health = inject(ApplicationHealth);
   private readonly releases = inject(ServiceReleases);
+  private readonly maintenance = inject(Maintenance);
   protected readonly t = inject(Preferences).t;
   protected readonly systemRoute = systemRoute;
   protected readonly admin = this.health.allowed;
 
   private name(id: string) {
-    const label = checkLabel(id) ?? serviceLabel(id);
+    const areas = new Map<string, Message>([
+      ['procurement', 'versionProcurement'],
+      ['inventory', 'versionInventory'],
+      ['sales', 'versionSales'],
+      ['documents', 'versionDocuments'],
+      ['ui', 'workspace'],
+      ['registry', 'versionRegistry'],
+    ]);
+    const label = checkLabel(id) ?? serviceLabel(id) ?? areas.get(id);
     return label ? this.t()(label) : id;
   }
 
   protected readonly message = computed(() => {
     const t = this.t();
     const running = this.releases.running();
+    const notice = this.maintenance.state();
+    if (notice?.on && !running)
+      return `${t('maintenanceActive')} ${notice.reason} ${t('maintenanceKeepInput')}`;
+    if (notice && !notice.on && notice.service && !running)
+      return t('bannerUpdateRunning').replace(
+        '{service}',
+        this.name(notice.service),
+      );
     if (running?.operation === 'release_update')
       return t('bannerReleaseRunning').replace(
         '{release}',

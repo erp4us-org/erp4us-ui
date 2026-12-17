@@ -1,5 +1,17 @@
 // Updating the whole installation to a newer release (erp4us-ui#438).
 export const releaseUpdateEn = {
+  maintenanceTitle: 'Manual maintenance',
+  maintenanceHelp:
+    'Pause work for a restore or migration. Release updates start and end maintenance automatically.',
+  maintenanceReason: 'Reason shown to everyone',
+  maintenanceStart: 'Start maintenance',
+  maintenanceEnd: 'End maintenance',
+  maintenanceActive: 'Maintenance in progress:',
+  maintenanceKeepInput: 'Keep this tab open to preserve your entries.',
+  maintenanceCheck:
+    'The change could not be confirmed. Check the current status before trying again.',
+  maintenanceStarted: 'Maintenance started.',
+  maintenanceEnded: 'Access restored.',
   relTitle: 'Release update',
   relAvailable: 'Release {to} is available. This installation runs {from}.',
   relCurrent: 'This installation runs release {release}.',
@@ -36,6 +48,19 @@ export const releaseUpdateEn = {
 };
 
 export const releaseUpdateDe: Record<keyof typeof releaseUpdateEn, string> = {
+  maintenanceTitle: 'Manuelle Wartung',
+  maintenanceHelp:
+    'Pausieren Sie die Arbeit für eine Wiederherstellung oder Datenmigration. Bei Release-Updates beginnt und endet die Wartung automatisch.',
+  maintenanceReason: 'Grund (für alle sichtbar)',
+  maintenanceStart: 'Wartung starten',
+  maintenanceEnd: 'Wartung beenden',
+  maintenanceActive: 'Wartung läuft:',
+  maintenanceKeepInput:
+    'Lassen Sie diesen Tab geöffnet, damit Ihre Eingaben erhalten bleiben.',
+  maintenanceCheck:
+    'Die Änderung konnte nicht bestätigt werden. Prüfen Sie vor einem erneuten Versuch den aktuellen Stand.',
+  maintenanceStarted: 'Wartung gestartet.',
+  maintenanceEnded: 'Zugriff wieder freigegeben.',
   relTitle: 'Release-Update',
   relAvailable:
     'Release {to} ist verfügbar. Diese Installation läuft mit {from}.',
