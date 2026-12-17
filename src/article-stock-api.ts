@@ -60,6 +60,7 @@ function releases(pool: Record<string, unknown>) {
     if (
       !release ||
       !quantities ||
+      (quantities.physical === null) !== (total.physical === null) ||
       ids.has(release.id) ||
       labels.has(release.label) ||
       (rows.length && release.articleId !== rows[0].articleId)

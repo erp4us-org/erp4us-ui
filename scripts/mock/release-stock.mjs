@@ -1,4 +1,4 @@
-import { articles, warehouse } from './novamotion.mjs';
+import { articles, directoryStock, warehouse } from './novamotion.mjs';
 
 const root = '/v1/inventory/warehouses';
 const detail = `${root}/${warehouse}`;
@@ -21,26 +21,21 @@ export function releaseStock(versions) {
     in_stock: quantity(index === 0 ? 3 : 5),
     available: quantity(index === 0 ? 3 : 5),
   }));
-  const balance = { physical: '8', reserved: '0', available: '8' };
-  const row = {
-    warehouse_id: warehouse,
-    location_id: null,
-    sku,
-    revision: null,
-    unit: 'EA',
-    ...balance,
-  };
-  const pool = {
-    warehouse_id: warehouse,
-    versions: layers,
-    in_stock: quantity(8),
-    available: quantity(8),
-    reserved: quantity(0),
-    outstanding: quantity(0),
-    on_order: quantity(0),
-    orders: [],
-    purchase_orders: [],
-  };
+  const rows = [
+    ...directoryStock,
+    { sku, revision: null, physical: '8', available: '8' },
+  ]
+    .sort((a, b) => a.sku.localeCompare(b.sku))
+    .map(({ sku, revision, physical, available }) => ({
+      warehouse_id: warehouse,
+      location_id: null,
+      sku,
+      revision,
+      unit: 'EA',
+      physical,
+      reserved: String(Number(physical) - Number(available)),
+      available,
+    }));
   return (path, query) => {
     const layout = (value) => ({
       permission: 'inventory.warehouse.read',
@@ -68,40 +63,66 @@ export function releaseStock(versions) {
         permission: 'inventory.warehouse-stock.journal.read',
         value: { rows: [], next_after: null },
       };
-    if (path === '/v1/inventory/stock' && query.has('warehouse_id'))
+    if (path === '/v1/inventory/stock')
       return {
         permission: 'inventory.warehouse-stock.directory.read',
         value: {
           rows:
-            query.get('warehouse_id') === warehouse &&
-            sku.startsWith(query.get('sku_prefix') ?? '')
-              ? [row]
+            (!query.has('warehouse_id') ||
+              query.get('warehouse_id') === warehouse) &&
+            !query.has('after')
+              ? rows.filter((item) =>
+                  item.sku.startsWith(query.get('sku_prefix') ?? ''),
+                )
               : [],
           next_after: null,
         },
       };
-    if (path === `${detail}/stock`)
+    const article = path === '/v1/inventory/article-stock';
+    if (!article && path !== `${detail}/stock`) return null;
+    const revision = query.get(article ? 'product_revision' : 'revision');
+    const row = rows.find(
+      (item) => item.sku === query.get('sku') && item.revision === revision,
+    );
+    if (!article) {
+      const total = row && {
+        physical: row.physical,
+        available: row.available,
+        reserved: row.reserved,
+      };
       return {
         permission: 'inventory.warehouse-stock.read',
         value:
-          query.get('sku') === sku &&
-          !query.has('revision') &&
-          !query.has('location_id')
+          row && !query.has('location_id')
             ? {
                 ...row,
-                total: balance,
-                buckets: [{ ...balance, location_id: null }],
+                total,
+                buckets: [{ ...total, location_id: null }],
               }
             : null,
       };
-    if (path === '/v1/inventory/article-stock')
-      return {
-        permission: 'inventory.reservation.read',
-        value:
-          query.get('sku') === sku && !query.has('product_revision')
-            ? { sku, product_revision: null, warehouses: [pool] }
-            : null,
-      };
-    return null;
+    }
+    return {
+      permission: 'inventory.reservation.read',
+      value: row
+        ? {
+            sku: row.sku,
+            product_revision: revision,
+            warehouses: [
+              {
+                warehouse_id: warehouse,
+                ...(row.sku === sku ? { versions: layers } : {}),
+                in_stock: quantity(row.physical),
+                available: quantity(row.available),
+                reserved: quantity(row.reserved),
+                outstanding: quantity(0),
+                on_order: quantity(0),
+                orders: [],
+                purchase_orders: [],
+              },
+            ],
+          }
+        : null,
+    };
   };
 }
