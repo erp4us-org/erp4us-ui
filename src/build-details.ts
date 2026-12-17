@@ -9,10 +9,10 @@ import {
 import { RouterLink } from '@angular/router';
 import { LucideX } from '@lucide/angular';
 import { systemRoute } from './administration-routes';
-import { readBoundedJson } from './bounded-json';
+import { InstalledRelease, readMetadata } from './installed-release';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { releaseName, uiBuild, type Build } from './release-overview';
+import { uiBuild, type Build } from './release-overview';
 import { ServiceReleases } from './service-releases-api';
 
 const NAMES: Record<string, Message> = {
@@ -303,10 +303,7 @@ export class BuildDetails {
           : 'versionBuildsNotReported';
   });
   private readonly ui = signal<Build | null>(null);
-  private readonly served = signal<string | null>(null);
-  protected readonly release = computed(
-    () => this.served() ?? this.overview()?.release ?? null,
-  );
+  protected readonly release = inject(InstalledRelease).name;
   protected readonly builds = computed(() => [
     this.ui() ?? { service: 'ui', commit: null, builtAt: null },
     ...(this.overview()?.builds ?? []),
@@ -317,36 +314,14 @@ export class BuildDetails {
   private readonly dialog =
     viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
-  constructor() {
-    void this.read('/release.json', 512).then((body) =>
-      this.served.set(releaseName(body)),
-    );
-  }
-
   protected open() {
     this.dialog().nativeElement.showModal();
     // A missed answer is asked again now rather than at the next poll.
     if (!['loading', 'observed'].includes(this.releases.state().kind))
       this.releases.refresh();
-    void this.read('/build-info.json', 4096).then((build) =>
+    void readMetadata('/build-info.json', 4096).then((build) =>
       this.ui.set(uiBuild(build)),
     );
-  }
-
-  private read(path: string, limit: number): Promise<unknown> {
-    return fetch(path, {
-      cache: 'no-store',
-      credentials: 'omit',
-      redirect: 'error',
-      signal: AbortSignal.timeout(5000),
-    })
-      .then((response) =>
-        response.ok &&
-        response.headers.get('content-type')?.includes('application/json')
-          ? readBoundedJson(response, limit)
-          : null,
-      )
-      .catch(() => null);
   }
 
   // Returns nothing: a false handler result would cancel every click inside.

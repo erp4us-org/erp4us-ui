@@ -137,16 +137,17 @@ export class Shell {
   });
   readonly materialShortagesRoute = materialShortagesRoute;
   readonly stockThresholdRoute = stockThresholdRoute;
+  private readonly access = computed(() => ({
+    ...this.registration.access,
+    permissions: new Set([
+      ...(this.api.grant()?.permissions ?? []).filter(
+        (permission) => !permission.startsWith('platform.'),
+      ),
+      ...this.api.diagnosticsPermissions(),
+    ]),
+  }));
   readonly visible = computed(() =>
-    visibleModules(this.registration.modules, {
-      ...this.registration.access,
-      permissions: new Set([
-        ...(this.api.grant()?.permissions ?? []).filter(
-          (permission) => !permission.startsWith('platform.'),
-        ),
-        ...this.api.diagnosticsPermissions(),
-      ]),
-    }),
+    visibleModules(this.registration.modules, this.access()),
   );
   readonly initials = computed(() => {
     const name = this.api.signedIn() ? this.api.displayName() : null;
@@ -251,8 +252,7 @@ export class Shell {
   readonly contextPanel = computed(() =>
     this.registration.panels.find(
       (panel) =>
-        panel.id === this.routeData()['panel'] &&
-        permits(this.registration.access, panel),
+        panel.id === this.routeData()['panel'] && permits(this.access(), panel),
     ),
   );
   readonly panelOpen = computed(

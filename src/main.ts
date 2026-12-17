@@ -145,6 +145,7 @@ import { StockThreshold } from './stock-threshold';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { warehouseReaders, warehouseRoute } from './warehouse-api';
 import { goodsReceiptGrants, goodsReceiptRoute } from './goods-receipt-route';
+import { ReceiptGuide, receiptHelp } from './handbook';
 import { kanbanGrants, kanbanRoute } from './kanban-api';
 import {
   workspaceModelsGrant,
@@ -454,6 +455,12 @@ const registration: ShellRegistration = {
       component: WarehouseGuide,
     },
     { id: 'kanban-guide', title: 'kanbanGuide', component: KanbanGuide },
+    {
+      id: receiptHelp,
+      title: 'goodsReceipts',
+      component: ReceiptGuide,
+      permissions: goodsReceiptGrants,
+    },
     { id: 'bom-guide', title: 'bomGuide', component: BomGuide },
     {
       id: 'manufacturing-guide',
@@ -628,17 +635,17 @@ const routes: Routes = [
   {
     path: goodsReceiptRoute.slice(1),
     loadComponent: loadGoodsReceipt,
-    data: { module: 'inventory' },
+    data: { module: 'inventory', panel: receiptHelp },
   },
   {
     path: `${goodsReceiptRoute.slice(1)}/:id`,
     loadComponent: loadGoodsReceipt,
-    data: { module: 'inventory' },
+    data: { module: 'inventory', panel: receiptHelp },
   },
   {
     path: `${goodsReceiptRoute.slice(1)}/:id/:receipt`,
     loadComponent: loadGoodsReceipt,
-    data: { module: 'inventory' },
+    data: { module: 'inventory', panel: receiptHelp },
   },
   {
     path: kanbanRoute.slice(1),

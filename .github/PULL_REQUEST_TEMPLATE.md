@@ -2,6 +2,8 @@
 
 Who needs this change, what outcome or decision does it support, and how can a reviewer verify it? Link related requirements, issues or PRs.
 
+Handbook: link the EN/DE page or docs PR and give the help ID, or say why no business workflow changed.
+
 ## Boundaries and compatibility
 
 Record affected services, contracts, permissions, tenant/organization isolation, dependencies, data migrations and rollout or rollback implications. Link any decision or approved exception.
