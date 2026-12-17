@@ -63,6 +63,7 @@ import {
 import { PageSearch } from './page-search';
 import type { ModuleManifest } from './navigation';
 import { SearchHabits, searchDestinations } from './search-habits';
+import { SearchRanking } from './search-ranking';
 import { Preferences } from './preferences';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { recordLinkScope, recordScopeQuery } from './record-links';
@@ -1202,6 +1203,7 @@ export class WorkspaceGoalInput {
   private readonly api = inject(ArticleApi);
   readonly modules = input.required<readonly ModuleManifest[]>();
   private readonly habits = inject(SearchHabits);
+  private readonly ranking = inject(SearchRanking).session;
   private readonly destinations = computed(() =>
     searchDestinations(this.modules()).filter(
       ({ id }) => id !== 'products' || this.api.canSearchArticles(),
@@ -1426,9 +1428,15 @@ export class WorkspaceGoalInput {
           });
         }
       }
+      const ranking = this.ranking();
       const frequent = candidates
         .filter(({ count }) => count >= 2)
-        .sort((a, b) => b.count - a.count)
+        .sort(
+          (a, b) =>
+            b.count - a.count ||
+            (ranking?.weight(b.item.route) ?? 0) -
+              (ranking?.weight(a.item.route) ?? 0),
+        )
         .slice(0, 2)
         .map(({ item }) => item);
       add(
@@ -1803,6 +1811,14 @@ export class WorkspaceGoalInput {
 
   openCenter(text?: string) {
     const dialog = this.center().nativeElement;
+    const ranking = this.ranking();
+    if (
+      !dialog.open &&
+      !this.picker() &&
+      ranking?.value() &&
+      ranking.value()?.cadence !== 'off'
+    )
+      void ranking.load();
     if (text !== undefined) {
       this.input.setValue(text);
       this.editQuery();
@@ -1906,10 +1922,11 @@ export class WorkspaceGoalInput {
       this.closeCenter();
       if (
         (await this.router.navigate(item.route, { queryParams: item.query })) &&
-        context === this.api.scopedContext() &&
-        (item.article || item.partner)
-      )
-        this.habits.searched(text);
+        context === this.api.scopedContext()
+      ) {
+        if (item.article || item.partner) this.habits.searched(text);
+        void this.ranking()?.selected(item.route);
+      }
       return;
     }
     if (item.kind === 'keyword') {

@@ -16,6 +16,7 @@ import {
 } from './article-classification.mjs';
 import { simulateBom } from './bom.mjs';
 import { listPermissions, listPreference } from './list-preferences.mjs';
+import { searchRanking } from './search-ranking.mjs';
 import {
   companyProfilePermission,
   createCompanyProfileScenario,
@@ -261,6 +262,9 @@ function controls(response, mode) {
         )
         .join('')}</select></label>
       <button>Apply and reset</button>
+    </form>
+    <form method="post" action="/__mock">
+      <button name="advance" value="day">Advance the simulated search ranking clock by one day</button>
     </form><p><a href="/">Return to Workspace</a></p>${
       mode === 'partial-fulfillment'
         ? `<p><a href="/sales/orders/${partialOrder.id}?tenant=${tenant}&amp;organization=${organization}">Open ${partialOrder.order_number}</a></p>`
@@ -354,6 +358,7 @@ function initialScenario(mode) {
     stockCorrections: null,
     notificationState: 'unread',
     listPreferences: new Map(),
+    ranking: searchRanking(),
     modelPolicy: initialModelPolicy(mode),
     documents,
     articleVersions,
@@ -437,10 +442,14 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
     if (method === 'POST' && path === '/__mock') {
       if (request.headers.origin !== origin)
         return reject(403, 'loopback_origin_required');
-      const choice = new URLSearchParams(await readBody(request)).get(
-        'scenario',
-      );
+      const form = new URLSearchParams(await readBody(request));
+      if (form.get('advance') === 'day') {
+        scenario.ranking.advance();
+        return send(response, 303, undefined, { Location: '/__mock' });
+      }
+      const choice = form.get('scenario');
       if (!modes.includes(choice)) return reject(400, 'unknown_scenario');
+      scenario.ranking.stop();
       scenario = initialScenario(choice);
       return send(response, 303, undefined, { Location: '/__mock' });
     }
@@ -584,6 +593,21 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             },
           ],
         });
+      });
+    if (
+      path === '/v1/workspace/search-ranking' ||
+      path === '/v1/workspace/search-ranking/selections'
+    )
+      return scoped([], async () => {
+        const result = activeScenario.ranking.request({
+          scenario: activeScenario,
+          grant,
+          method,
+          selection: path.endsWith('/selections'),
+          conflict: activeMode === 'conflict',
+          body: get ? null : await json(request),
+        });
+        return send(response, result.status, result.json);
       });
     const preference = /^\/v1\/workspace\/preferences\/([^/]+)$/.exec(path);
     if (preference) {
