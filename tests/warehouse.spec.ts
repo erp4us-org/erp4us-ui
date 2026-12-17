@@ -123,6 +123,21 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
         });
       case detail:
         return route.fulfill({ json: row });
+      case `${detail}/bin-usage`:
+        return route.fulfill({
+          json: {
+            warehouse_revision: 1,
+            rows: [
+              {
+                warehouse: row.code,
+                location_id: location,
+                code: 'GENERAL',
+                capacity: { value: '40', unit: 'EA' },
+                used: '12',
+              },
+            ],
+          },
+        });
       case `${detail}/locations`:
         return route.fulfill({
           json: {
@@ -133,6 +148,7 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
                 id: location,
                 code: 'GENERAL',
                 name: 'General',
+                capacity: { value: '40', unit: 'EA' },
                 active: true,
                 parent_id: null,
               },
@@ -242,6 +258,7 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
   );
   await layoutTab.press('Enter');
   await expect(page).toHaveURL(`${bookmark}#warehouse-layout`);
+  await expect(main.getByText('Used: 12 / 40 EA')).toBeVisible();
   await expect(layoutTab).toHaveAttribute('aria-current', 'location');
   await stockTab.click();
   await expect(page).toHaveURL(`${bookmark}#warehouse-stock`);

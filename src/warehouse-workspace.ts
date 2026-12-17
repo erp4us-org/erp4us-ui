@@ -38,6 +38,7 @@ import { TableScroll } from './table-scroll';
 import { type Crumb, Feedback, ListPanel, PageHeading } from './ui';
 import {
   decodeJournal,
+  decodeBinUsage,
   decodeLocationDetails,
   decodeMovementAck,
   decodeStock,
@@ -45,6 +46,7 @@ import {
   decodeWarehousePage,
   listWarehouseStock,
   readWarehouseLayout,
+  validCapacity,
   warehouseCode,
   warehouseGrants,
   warehouseItemRevision,
@@ -290,6 +292,7 @@ export class WarehouseWorkspace {
 
   protected readonly catalog = signal<Read<Page<Warehouse>> | null>(null);
   protected readonly layout = signal<Read<Layout> | null>(null);
+  protected readonly binUsage = signal<Read<Map<string, string>> | null>(null);
   protected readonly stock = signal<Read<Stock> | null>(null);
   protected readonly journal = signal<Read<Page<Movement>> | null>(null);
   protected readonly busy = signal(false);
@@ -346,6 +349,7 @@ export class WarehouseWorkspace {
 
   protected readonly editor = signal<Editor | null>(null);
   protected readonly layoutForm = new FormGroup({
+    capacity: field(),
     code: field(),
     name: field(),
     parent: field(),
@@ -560,6 +564,7 @@ export class WarehouseWorkspace {
     this.currentContext = context;
     this.catalog.set(null);
     this.layout.set(null);
+    this.binUsage.set(null);
     this.stock.set(null);
     this.journal.set(null);
     this.notice.set(null);
@@ -678,12 +683,30 @@ export class WarehouseWorkspace {
     const id = this.warehouseId();
     if (!id || !this.can('layout')) return;
     this.layout.set({ kind: 'loading' });
+    this.binUsage.set(null);
     const result = await readWarehouseLayout(
       id,
       this.api.requestHeaders(),
       signal,
     );
-    if (this.valid(signal)) this.layout.set(result);
+    if (!this.valid(signal)) return;
+    this.layout.set(result);
+    if (result.kind !== 'ok' || !this.can('directory') || this.reservationId())
+      return;
+    const { warehouse, locations } = result.value;
+    if (!locations.some((bin) => bin.active && bin.capacity)) return;
+    this.binUsage.set({ kind: 'loading' });
+    const usage = await this.read(`${this.path}/bin-usage`, signal, (raw) =>
+      decodeBinUsage(raw, warehouse, locations),
+    );
+    if (this.valid(signal))
+      this.binUsage.set(
+        usage.kind !== 'ok'
+          ? usage
+          : usage.value.stale
+            ? { kind: 'stale' }
+            : { ...usage, value: usage.value.used },
+      );
   }
 
   protected async readStock() {
@@ -774,6 +797,7 @@ export class WarehouseWorkspace {
   protected async refreshRecordedStock() {
     await this.run(async (signal) => {
       await Promise.all([
+        this.loadLayout(signal),
         this.loadStock(signal, this.stockQuery),
         this.loadStockRows(signal, null),
       ]);
@@ -862,6 +886,7 @@ export class WarehouseWorkspace {
     const row = target === 'warehouse' ? warehouse : location;
     this.notice.set(null);
     this.layoutForm.reset({
+      capacity: location?.capacity?.value ?? '',
       code: row?.code ?? '',
       name: row?.name ?? '',
       parent: location?.parent_id ?? '',
@@ -879,6 +904,7 @@ export class WarehouseWorkspace {
     if (
       !warehouseCode.test(code) ||
       !warehouseText(input.name) ||
+      (input.capacity && !validCapacity(input.capacity)) ||
       (input.adopt && !receiptId(input.adopt)) ||
       (input.parent && !this.locationsById().has(input.parent))
     ) {
@@ -967,12 +993,27 @@ export class WarehouseWorkspace {
   private async saveLocation(
     signal: AbortSignal,
     edit: Extract<Editor, { kind: 'location' }>,
-    input: { code: string; name: string; parent: string; active: boolean },
+    input: {
+      code: string;
+      name: string;
+      parent: string;
+      active: boolean;
+      capacity: string;
+    },
   ) {
+    const unit =
+      edit.row?.capacity?.unit ??
+      this.locations().find((bin) => bin.capacity)?.capacity?.unit ??
+      'EA';
     const base = {
       expected_revision: edit.revision,
       name: input.name,
       parent_id: input.parent || null,
+      capacity: input.capacity
+        ? { value: input.capacity, unit }
+        : edit.row?.capacity
+          ? null
+          : undefined,
     };
     const existing = edit.row;
     const path = `${this.path}/locations${existing ? `/${existing.id}` : ''}`;
@@ -1003,6 +1044,8 @@ export class WarehouseWorkspace {
         (!existing || row.id === existing.id) &&
         row.name === input.name &&
         row.parent_id === base.parent_id &&
+        row.capacity?.value === base.capacity?.value &&
+        row.capacity?.unit === base.capacity?.unit &&
         row.active === (existing ? input.active : true) &&
         this.warehouse()?.revision === edit.revision + 1 &&
         result.value.warehouse_revision === edit.revision + 1,

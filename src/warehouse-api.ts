@@ -44,9 +44,10 @@ export interface Location {
   name: string;
   active: boolean;
   parent_id: string | null;
+  capacity?: { value: string; unit: string };
 }
 
-export interface Warehouse extends Omit<Location, 'parent_id'> {
+export interface Warehouse extends Omit<Location, 'parent_id' | 'capacity'> {
   revision: number;
   linked_existing: boolean;
 }
@@ -287,11 +288,70 @@ export function decodeWarehouse(raw: unknown): Warehouse | null {
     : null;
 }
 
+export function validCapacity(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^[1-9]\d{0,9}$/.test(value) &&
+    Number(value) <= 2147483647
+  );
+}
+
 function decodeLocation(raw: unknown): Location | null {
   const row = layoutRow(raw);
-  return row && object(raw) && nullableId(raw['parent_id'])
-    ? { ...row, parent_id: raw['parent_id'] }
+  if (!row || !object(raw) || !nullableId(raw['parent_id'])) return null;
+  const location = { ...row, parent_id: raw['parent_id'] };
+  const capacity = raw['capacity'];
+  if (capacity === undefined || capacity === null) return location;
+  if (!object(capacity)) return null;
+  const { value, unit } = capacity;
+  return validCapacity(value) &&
+    typeof unit === 'string' &&
+    /^[A-Z][A-Z0-9]{0,15}$/.test(unit)
+    ? { ...location, capacity: { value, unit } }
     : null;
+}
+
+export function decodeBinUsage(
+  raw: unknown,
+  warehouse: Warehouse,
+  locations: Location[],
+) {
+  if (
+    !object(raw) ||
+    !layoutRevision(raw['warehouse_revision']) ||
+    !Array.isArray(raw['rows'])
+  )
+    return null;
+  const bins = new Map(
+    locations.filter((bin) => bin.active).map((bin) => [bin.id, bin]),
+  );
+  const used = new Map<string, string>();
+  if (raw['warehouse_revision'] !== warehouse.revision)
+    return { stale: true, used };
+  if (raw['rows'].length !== bins.size) return null;
+  for (const row of raw['rows']) {
+    if (!object(row) || !receiptId(row['location_id'])) return null;
+    const bin = bins.get(row['location_id']);
+    if (!bin || row['code'] !== bin.code || row['warehouse'] !== warehouse.code)
+      return null;
+    bins.delete(bin.id);
+    const capacity = row['capacity'];
+    const count = row['used'];
+    if (!bin.capacity) {
+      if (capacity !== null || count !== null) return null;
+      continue;
+    }
+    if (
+      !object(capacity) ||
+      capacity['unit'] !== bin.capacity.unit ||
+      capacity['value'] !== bin.capacity.value ||
+      typeof count !== 'string' ||
+      !/^(?:0|[1-9]\d{0,18})$/.test(count)
+    )
+      return null;
+    used.set(bin.id, count);
+  }
+  return { stale: false, used };
 }
 
 export function decodeLocationDetails(raw: unknown) {
